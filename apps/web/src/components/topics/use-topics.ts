@@ -1,0 +1,152 @@
+import type { Topic } from "@novogent/api/schemas/topics";
+import { useTranslation } from "@novogent/i18n";
+import { ORPCError } from "@orpc/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useCallback, useMemo } from "react";
+import { toast } from "sonner";
+
+import { client, orpc } from "@/utils/orpc";
+
+/** A Bot's topics as the server lists them, pinned first, then the most recent. */
+export function useTopics(botId: string, options: { archived?: boolean; enabled?: boolean } = {}) {
+  return useQuery({
+    ...orpc.topics.list.queryOptions({
+      input: { botId, ...(options.archived ? { archived: true } : {}) },
+    }),
+    enabled: options.enabled ?? true,
+    staleTime: 30_000,
+    meta: { ownErrorState: true },
+  });
+}
+
+/** Reads a Bot's topic lists again after one of them changed. */
+export function useRefreshTopics(): (botId: string) => Promise<void> {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (botId: string) =>
+      queryClient.invalidateQueries({ queryKey: orpc.topics.list.key({ input: { botId } }) }),
+    [queryClient],
+  );
+}
+
+/** Starts a new topic with the Bot and opens it. */
+export function useStartTopic(botId: string): () => void {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const refresh = useRefreshTopics();
+  return useCallback(
+    () =>
+      void client.topics.create({ botId }).then(
+        (created) => {
+          void refresh(botId);
+          void navigate({ to: "/bots/$botId", params: { botId }, search: { topic: created.id } });
+        },
+        () => toast.error(t("topics.failed")),
+      ),
+    [botId, navigate, refresh, t],
+  );
+}
+
+/**
+ * Continues a chat of the Bot (the Bot Chat for `topic` null) in a new topic from the message with
+ * that stored row, and opens the topic; resolves once it opened or the failure was said.
+ */
+export function useBranchTopic(
+  botId: string,
+  topic: string | null,
+): (rowId: number) => Promise<void> {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const refresh = useRefreshTopics();
+  return useCallback(
+    (rowId: number) =>
+      client.topics.branch({ botId, rowId, ...(topic ? { topic } : {}) }).then(
+        (branched) => {
+          void refresh(botId);
+          void navigate({ to: "/bots/$botId", params: { botId }, search: { topic: branched.id } });
+        },
+        (error: unknown) =>
+          void toast.error(
+            error instanceof ORPCError && error.code === "NO_SUCH_MESSAGE"
+              ? t("topics.branchGone")
+              : error instanceof ORPCError && error.code === "CHAT_BUSY"
+                ? t("topics.branchBusy")
+                : t("topics.branchFailed"),
+          ),
+      ),
+    [botId, topic, navigate, refresh, t],
+  );
+}
+
+/**
+ * What can be done to one of a Bot's topics, wherever it is shown: rename it, pin it, archive it
+ * with an undo (leaving it for the Bot Chat when it is open) and bring it back. Failures say so.
+ */
+export function useTopicActions(botId: string) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const refresh = useRefreshTopics();
+  const name = useTopicName();
+  const open = useOpenTopic();
+  const failed = useCallback(() => void toast.error(t("topics.failed")), [t]);
+  return useMemo(() => {
+    const rename = (topic: Topic, title: string) =>
+      client.topics.rename({ botId, topic: topic.id, title }).then(
+        () => void refresh(botId),
+        (error: unknown) =>
+          void toast.error(
+            error instanceof ORPCError && error.code === "TITLE_TAKEN"
+              ? t("topics.titleTaken", { title })
+              : t("topics.failed"),
+          ),
+      );
+    const pin = (topic: Topic) =>
+      client.topics
+        .pin({ botId, topic: topic.id, pinned: !topic.pinned })
+        .then(() => void refresh(botId), failed);
+    /** Resolves true once the topic is archived or back, false after a failure it reported. */
+    const archive = (topic: Topic, archived: boolean): Promise<boolean> =>
+      client.topics.archive({ botId, topic: topic.id, archived }).then(
+        () => {
+          void refresh(botId);
+          if (!archived) return true;
+          if (topic.id === open)
+            void navigate({ to: "/bots/$botId", params: { botId }, search: {} });
+          toast(t("topics.archivedToast", { name: name(topic) }), {
+            action: { label: t("topics.undo"), onClick: () => void archive(topic, false) },
+          });
+          return true;
+        },
+        () => {
+          failed();
+          return false;
+        },
+      );
+    return { rename, pin, archive };
+  }, [botId, refresh, failed, navigate, open, name, t]);
+}
+
+/** The topic the address names, or null in the Bot Chat. */
+export function useOpenTopic(): string | null {
+  return useRouterState({
+    select: (state) => {
+      const topic: unknown = state.location.search.topic;
+      return typeof topic === "string" ? topic : null;
+    },
+  });
+}
+
+/**
+ * What a chat is called: a topic's title, else its first message, else "New topic"; the Bot Chat
+ * (`null`) is the main chat.
+ */
+export function useTopicName(): (
+  topic: { title: string | null; preview?: string | null } | null,
+) => string {
+  const { t } = useTranslation();
+  return useCallback(
+    (topic) => (topic ? (topic.title ?? topic.preview ?? t("topics.untitled")) : t("topics.main")),
+    [t],
+  );
+}

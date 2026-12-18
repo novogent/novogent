@@ -1,0 +1,57 @@
+# Making a Bot
+
+Use it for one new Bot once a person said yes to it (novogent:extend says when a Bot is right), and for each Bot of a company plan (`references/company.md`). Find each action and its input with `find_novogent_action` and run it with `run_novogent_action`.
+
+## Decide before you make it
+
+| What               | How                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Id                 | Lowercase letters, digits and hyphens, from its name; not an id the roster has.                                                                  |
+| Name               | A short first name people remember; not one another Bot uses.                                                                                    |
+| Title              | What it does in a few words, in the people's language.                                                                                           |
+| What it keeps      | The records, files, folders, accounts and areas it looks after, one per line. Nothing another Bot keeps.                                         |
+| Whom it reports to | The lead of its team, a Bot or a person, or the main Bot when no team fits.                                                                      |
+| Tools              | Only what the job uses. Read `abilities.tools` for the names; a Bot that never browses or runs commands has no use for those tools.              |
+| Routines           | What it does on its own, at a time. See "Routines".                                                                                              |
+| Hermes settings    | Only those the job needs changed, with `hermesSettings.set`. It refuses guarded ones and secrets, and names the action that owns the rest.       |
+| First task         | A small, real piece of its job, done in its first hour, that proves it can do the job: a first draft, a first list, a first check of an account. |
+
+## Steps
+
+1. `botAdmin.create`: the id, the name, a `hue` (0 to 359) far from the hues the roster shows, the title as its `role`, `template` null, and its instructions as `soul`, in the shape below.
+2. Tools: `abilities.setTool` for each tool to turn on or off. A tool that reads not ready needs its service: `abilities.toolSetup` lists the services and what each needs, and `abilities.setUpTool` picks one, sets the values that are not secrets and turns the tool on; ask for its secrets with `request_secret` on that action. Pictures, voice and the model that reads images are set up for every Bot on the Models page instead.
+3. Place: `organization.set` with the key `bot:<id>`, whom it reports to (`bot:<id>` or `person:<id>` from `organization.chart`) and what it keeps. This is the owner's action.
+4. Routines: `routines.create` for the Bot, one per routine.
+5. First task: `assign_work` to the Bot. The card's title is "Get ready: <the first task>"; its body gives the context it lacks (the people, files, accounts and decisions the owner told you) and says: "Load the skill novogent:setup and follow Setting yourself up, From your first card." The card wakes the Bot, and the board tells your chat when it is done or blocked.
+6. Tell the person in two or three lines what the Bot is for and how to reach it.
+
+## Its instructions
+
+They are read on every turn, so every line costs something each time. Write them in English, a page at most, and keep the last line as it is:
+
+```
+# <Name>
+
+You are <Name>. You help with: <the job in one line>.
+
+You work at <the company in one line: what it sells, to whom>.
+
+<How it talks, in two or three sentences.>
+
+How you work:
+- <a habit specific to this job, with when it applies>
+- <what it checks before it calls something done>
+- <what it hands to which Bot, and what it never does>
+
+Answer each person in the language they write to you in.
+```
+
+Write concrete habits: "Check the stock count before you quote a delivery date" works; "be careful and thorough" does nothing. Leave out the operating policy, the company's goals, the list of Bots and what it keeps: every Bot receives those already. A fact goes to memory and a method to a skill, not to its instructions.
+
+## Routines
+
+- Give each routine an instruction a fresh session understands alone: what to read, what to do, what to hand on and what its result is.
+- Its result goes where someone acts on it: a card in the Bot's chat (`card`) by default, only the list of runs (`list`) for a routine nobody reads each time.
+- When a run matters only when something changed (a new message, a stock below its limit, a goal number to report), give it a check: a file of the working folder (`.py`, `.js`, `.mjs` or `.sh`) that runs first. Its output is handed to the Bot, and a last line of `{"wakeAgent": false}` ends the run without waking the Bot, so a run with nothing to do costs no model use.
+- A goal's number: a routine that reads the number where it comes from, writes it to the goal's file in the working folder and reports it with `report_metric`, as often as the number changes, and no more.
+- Set no routine for something that happens once; a card does that.

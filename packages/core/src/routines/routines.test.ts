@@ -1,0 +1,309 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { Preset, Routine, RoutineRun } from "@novogent/api/schemas/routines";
+
+import {
+  checkLine,
+  createInput,
+  draftProblem,
+  draftWhen,
+  editDraft,
+  nameFromInstruction,
+  onceInstant,
+  ownDraft,
+  parseCheck,
+  presetDraft,
+  updateInput,
+} from "./draft.ts";
+import { foldRuns, gallery, presetNameSource, routinesNote, startValues } from "./gallery.ts";
+import {
+  describeMoment,
+  describeWhen,
+  firstWeekday,
+  weekOrder,
+  zoneLabel,
+  type Say,
+} from "./words.ts";
+
+// The sentence a key picks, with its values, so a test reads which words a schedule chose.
+const say: Say = (key, values) =>
+  `${key.split(".").pop()}${values ? `(${Object.values(values).join("|")})` : ""}`;
+const now = Date.UTC(2026, 10, 28, 9, 0); // Saturday 28 Nov 2026, 09:00 UTC
+const en = { say, locale: "en-US", zone: "UTC", now };
+const tr = { say, locale: "tr", zone: "UTC", now };
+
+test("a time on chosen days reads as every day, weekdays, one day or the days listed", () => {
+  const at = (days: number[]) => ({ kind: "time" as const, hour: 8, minute: 30, days });
+  assert.equal(describeWhen(at([0, 1, 2, 3, 4, 5, 6]), en), "everyDayAt(8:30 AM)");
+  assert.equal(describeWhen(at([5, 4, 3, 2, 1]), tr), "weekdaysAt(08:30)");
+  assert.equal(describeWhen(at([6, 0]), en), "weekendsAt(8:30 AM)");
+  assert.equal(describeWhen(at([1]), en), "dayAt(Monday|8:30 AM)");
+  assert.equal(describeWhen(at([1]), tr), "dayAt(Pazartesi|08:30)");
+  assert.equal(describeWhen(at([5, 1, 3]), en), "daysAt(Mon, Wed, and Fri|8:30 AM)");
+  // Turkish weeks start on Monday, so Sunday comes last.
+  assert.equal(describeWhen(at([0, 1]), tr), "daysAt(Pzt ve Paz|08:30)");
+});
+
+test("hourly, once and a schedule set elsewhere", () => {
+  assert.equal(describeWhen({ kind: "every", minutes: 180 }, en), "everyHours(3)");
+  assert.equal(describeWhen({ kind: "every", minutes: 30 }, en), "everyMinutes(30)");
+  assert.equal(
+    describeWhen({ kind: "once", at: Date.UTC(2026, 10, 29, 7, 0) }, en),
+    "onceAt(dayAt(tomorrow|7:00 AM))",
+  );
+  assert.equal(describeWhen({ kind: "other", text: "0 9 1 * *" }, en), "other");
+});
+
+test("a moment reads like a messaging app: today, tomorrow, a weekday, then a date", () => {
+  const at = (days: number, hour = 10) => Date.UTC(2026, 10, 28 + days, hour, 0);
+  assert.equal(describeMoment(at(0), en), "dayAt(today|10:00 AM)");
+  assert.equal(describeMoment(at(-1), tr, false), "yesterday");
+  assert.equal(describeMoment(at(2), en, false), "Monday");
+  assert.equal(describeMoment(at(10), en, false), "Dec 8");
+  assert.equal(describeMoment(Date.UTC(2027, 1, 3, 10), en, false), "Feb 3, 2027");
+});
+
+test("a routine kept on another clock names that clock's city", () => {
+  const atNine = { kind: "time" as const, hour: 9, minute: 0, days: [1] };
+  assert.equal(
+    describeWhen(atNine, en, "Europe/Istanbul"),
+    "inZone(dayAt(Monday|9:00 AM)|Istanbul)",
+  );
+  assert.equal(
+    describeWhen(atNine, { ...en, zone: "Europe/Istanbul" }, "Europe/Istanbul"),
+    "dayAt(Monday|9:00 AM)",
+  );
+  assert.equal(zoneLabel("America/New_York", "UTC", now), "New York");
+  assert.equal(zoneLabel("Etc/UTC", "UTC", now), "");
+});
+
+test("the week starts where the language says", () => {
+  assert.equal(firstWeekday("en-US"), 0);
+  assert.equal(firstWeekday("tr"), 1);
+  assert.deepEqual(weekOrder("tr"), [1, 2, 3, 4, 5, 6, 0]);
+});
+
+const preset = (fields: Preset["fields"], days: Preset["days"] = "any"): Preset => ({
+  key: "news-digest",
+  title: "Topic news digest",
+  description: "",
+  fields,
+  time: { hour: 18, minute: 0 },
+  days,
+  defaultDays: days === "one" ? [0] : [1, 2, 3, 4, 5],
+});
+const topic = {
+  name: "topic",
+  kind: "text" as const,
+  label: "What topic?",
+  help: "",
+  default: "AI and technology",
+  options: [],
+  optional: false,
+};
+
+test("a ready-made routine starts from Hermes's time and days, and needs its own fields filled", () => {
+  const news = preset([topic]);
+  const draft = presetDraft(news, now, startValues("news-digest", news.fields));
+  assert.deepEqual([draft.hour, draft.minute, draft.days], [18, 0, [1, 2, 3, 4, 5]]);
+  assert.equal(draft.values.topic, "", "the English example is a placeholder, not a value");
+  assert.equal(draftProblem(draft, { now, preset: news, needsInstruction: false }), "field");
+  const filled = { ...draft, values: { topic: " solar power " } };
+  assert.equal(draftProblem(filled, { now, preset: news, needsInstruction: false }), null);
+  assert.deepEqual(
+    createInput(filled, { botId: "ada", name: "Solar power news", preset: "news-digest" })?.from,
+    {
+      kind: "preset",
+      key: "news-digest",
+      values: { topic: "solar power" },
+    },
+  );
+  assert.deepEqual(presetNameSource("news-digest", filled.values), {
+    kind: "topic",
+    topic: "Solar power",
+  });
+  assert.deepEqual(presetNameSource("custom-reminder", { what: "drink water." }), {
+    kind: "words",
+    text: "Drink water",
+  });
+  assert.deepEqual(presetNameSource("morning-brief", {}), { kind: "title" });
+  assert.equal(presetDraft(preset([], "one"), now).days.length, 1);
+});
+
+test("the gallery shows the presets it knows, in its order, and only the ones Hermes offers", () => {
+  const offered: Preset[] = ["meal-plan", "important-mail", "morning-brief", "price-watch"].map(
+    (key) => ({
+      ...preset([]),
+      key,
+      time: key === "price-watch" ? null : { hour: 8, minute: 0 },
+    }),
+  );
+  assert.deepEqual(
+    gallery(offered).map((p) => p.key),
+    ["morning-brief", "meal-plan"],
+  );
+});
+
+test("a one-off drafted late in the evening starts at the next hour, tomorrow", () => {
+  const late = new Date(2026, 11, 17, 23, 30).getTime();
+  const draft = { ...ownDraft(late), instruction: "Send the invoices.", kind: "once" as const };
+  assert.equal(draft.onceDate, "2026-12-18");
+  assert.equal(draft.hour, 0);
+  assert.equal(draftProblem(draft, { now: late, needsInstruction: true }), null);
+});
+
+test("a routine in the person's own words needs the words, at least one day, and a time ahead", () => {
+  const draft = ownDraft(now);
+  assert.equal(draftProblem(draft, { now, needsInstruction: true }), "instruction");
+  const said = { ...draft, instruction: "Tell me if I need an umbrella." };
+  assert.equal(draftProblem(said, { now, needsInstruction: true }), null);
+  assert.equal(draftProblem({ ...said, days: [] }, { now, needsInstruction: true }), "days");
+  const past = { ...said, kind: "once" as const, onceDate: "2026-11-27", hour: 9, minute: 0 };
+  assert.equal(draftProblem(past, { now, needsInstruction: true }), "past");
+  assert.equal(draftProblem({ ...past, onceDate: "bad" }, { now, needsInstruction: true }), "past");
+
+  assert.deepEqual(draftWhen({ ...said, kind: "every", everyHours: 6 }), {
+    kind: "every",
+    minutes: 360,
+  });
+  assert.equal(
+    (
+      draftWhen({ ...said, kind: "once", onceDate: "2026-12-05", hour: 9, minute: 30 }) as {
+        at: number;
+      }
+    ).at,
+    onceInstant("2026-12-05", 9, 30),
+  );
+  const input = createInput(
+    { ...said, days: [3, 1, 1] },
+    { botId: "ada", name: nameFromInstruction(said.instruction) },
+  );
+  assert.equal(input?.name, "Tell me if I need an umbrella");
+  assert.deepEqual(input?.when, { kind: "time", hour: draft.hour, minute: 0, days: [1, 3] });
+  assert.deepEqual(input?.from, { kind: "own", instruction: "Tell me if I need an umbrella." });
+});
+
+test("a name comes from the first sentence of the person's words, kept short", () => {
+  assert.equal(nameFromInstruction("remind me to stretch. Then breathe."), "Remind me to stretch");
+  assert.equal(nameFromInstruction("  "), "");
+  assert.equal(nameFromInstruction("x".repeat(80)).length, 60);
+});
+
+const routine = (fields: Partial<Routine> = {}): Routine => ({
+  id: "r1",
+  botId: "ada",
+  name: "Morning briefing",
+  instruction: "Brief me.",
+  schedule: { kind: "time", hour: 8, minute: 0, days: [1, 2, 3, 4, 5] },
+  scheduleText: "0 8 * * 1-5",
+  timezone: "UTC",
+  status: "on",
+  running: false,
+  nextRunAt: null,
+  lastRun: null,
+  failing: null,
+  delivery: { chat: true, channels: [] },
+  result: "review",
+  check: null,
+  createdAt: 1,
+  review: null,
+  model: null,
+  thinking: "auto",
+  ...fields,
+});
+
+test("editing sends only what changed, and keeps a schedule the form cannot say", () => {
+  const unchanged = editDraft(routine(), now);
+  assert.deepEqual(updateInput(unchanged, routine(), "Morning briefing"), {
+    botId: "ada",
+    routineId: "r1",
+  });
+
+  const later = { ...unchanged, hour: 9 };
+  const changed = updateInput(later, routine(), "Mornings");
+  assert.equal(changed.name, "Mornings");
+  assert.deepEqual(changed.when, { kind: "time", hour: 9, minute: 0, days: [1, 2, 3, 4, 5] });
+
+  const other = editDraft(routine({ schedule: { kind: "other", text: "0 9 1 * *" } }), now);
+  assert.equal(other.kind, "keep");
+  assert.equal(
+    updateInput(other, routine({ schedule: { kind: "other", text: "x" } }), "Morning briefing")
+      .when,
+    undefined,
+  );
+
+  // Where results go changes only when the person changed it.
+  const reviewed = routine();
+  const same = updateInput(editDraft(reviewed, now), reviewed, "Morning briefing");
+  assert.equal(same.channels, undefined);
+  assert.equal(same.result, undefined);
+  const asCard = updateInput(
+    { ...editDraft(reviewed, now), result: "card" },
+    reviewed,
+    "Morning briefing",
+  );
+  assert.equal(asCard.result, "card");
+});
+
+const run = (
+  outcome: RoutineRun["outcome"],
+  id: string,
+  reason: string | null = null,
+): RoutineRun => ({
+  id,
+  startedAt: 1,
+  endedAt: 2,
+  outcome,
+  output: outcome === "ok" ? "found" : null,
+  reason,
+  decisions: [],
+});
+
+test("quiet runs and failures in a row fold into one line each; the newest failure's reason wins", () => {
+  const groups = foldRuns([
+    run("ok", "a"),
+    run("quiet", "b"),
+    run("quiet", "c"),
+    run("failed", "d", "new reason"),
+    run("failed", "e", "old reason"),
+    run("ok", "f"),
+    run("quiet", "g"),
+  ]);
+  assert.deepEqual(
+    groups.map((g) => (g.kind === "run" ? g.run.id : `${g.kind}:${g.runs.length}`)),
+    ["a", "quiet:2", "failed:2", "f", "quiet:1"],
+  );
+  const failed = groups[2];
+  assert.equal(failed?.kind === "failed" ? failed.reason : null, "new reason");
+});
+
+test("the Bot page's note: none yet, not running, failing, how many are on, or paused", () => {
+  const list = (routines: Routine[], running = true) => ({ routines, scheduler: { running } });
+  assert.deepEqual(routinesNote(list([])), { kind: "none" });
+  assert.deepEqual(routinesNote(list([routine({ status: "done" })])), { kind: "none" });
+  assert.deepEqual(routinesNote(list([routine()], false)), { kind: "notRunning" });
+  assert.deepEqual(routinesNote(list([routine(), routine({ id: "r2" })])), {
+    kind: "on",
+    count: 2,
+  });
+  assert.deepEqual(routinesNote(list([routine({ status: "paused" })])), { kind: "paused" });
+  assert.deepEqual(routinesNote(list([routine()]), true), { kind: "paused" });
+  assert.deepEqual(
+    routinesNote(list([routine({ failing: { kind: "run", at: 1, times: 2, reason: "" } })])),
+    { kind: "failing" },
+  );
+});
+
+test("a check line names a file and its arguments, and an unchanged one is not sent", () => {
+  assert.deepEqual(parseCheck(`company/bin/ops job run "day open" --cron`), {
+    file: "company/bin/ops",
+    args: ["job", "run", "day open", "--cron"],
+  });
+  assert.equal(parseCheck("   "), null);
+  const check = { file: "company/bin/ops", args: ["job", "run", "day open"], managed: true };
+  const held = routine({ check });
+  assert.equal(checkLine(check), `company/bin/ops job run "day open"`);
+  assert.equal("check" in updateInput(editDraft(held, 0), held, held.name), false);
+  assert.equal(updateInput({ ...editDraft(held, 0), check: "" }, held, held.name).check, null);
+});

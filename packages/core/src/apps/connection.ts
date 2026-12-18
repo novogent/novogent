@@ -1,0 +1,72 @@
+import type { ConnectionOperation, ConnectionTarget } from "@novogent/api/schemas/apps";
+
+/** What one row of a Bot's connection card asks of the person. */
+export type ConnectionRowNeed =
+  /** Open the sign-in Hermes made for it. */
+  | "sign-in"
+  /** Hermes's in-chat sign-in returns only to the server itself, so it is finished on the Apps page. */
+  | "apps-page"
+  /** Type the values the app asks for, then approve. */
+  | "values"
+  /** Approve adding or turning it on. */
+  | "approve"
+  /** Hermes is working on it. */
+  | "waiting"
+  | "done"
+  | "skipped"
+  | "failed";
+
+/**
+ * `local`: the page runs on the server's own machine, where Hermes's loopback sign-in return
+ * works, so an app's in-chat sign-in can be opened from the card.
+ */
+export function rowNeed(target: ConnectionTarget, local: boolean): ConnectionRowNeed {
+  if (target.state === "connected") return "done";
+  if (target.state === "skipped") return "skipped";
+  if (target.state === "failed" || target.state === "expired") return "failed";
+  if (target.resolved) return "waiting";
+  if (target.kind === "app" && target.action !== "add" && target.action !== "turn-on") {
+    return local && target.signInUrl ? "sign-in" : "apps-page";
+  }
+  if (target.signInUrl) return "sign-in";
+  if (target.state === "started") return "waiting";
+  if (target.fields.length > 0) return "values";
+  return "approve";
+}
+
+const ENDED: readonly ConnectionTarget["state"][] = ["connected", "skipped", "failed", "expired"];
+
+/** Whether every row is settled, so the card can fold into its receipt. */
+export function isOperationDone(operation: ConnectionOperation): boolean {
+  return operation.settled || operation.targets.every((target) => ENDED.includes(target.state));
+}
+
+/**
+ * Whether Hermes is still connecting a row the person answered (its install or turn-on started).
+ * Finishing the card then makes Hermes end that row unconnected while the app connects a moment
+ * later, so the card waits for it. A sign-in waiting on the person's browser is not counted.
+ */
+export function isConnecting(operation: ConnectionOperation): boolean {
+  return (
+    !operation.settled && operation.targets.some((target) => rowNeed(target, false) === "waiting")
+  );
+}
+
+/** A newer frame wins; an older one (lower `seq`) never moves the card back. */
+export function newerOperation(
+  held: ConnectionOperation | null,
+  next: ConnectionOperation,
+): ConnectionOperation {
+  return held && held.id === next.id && held.seq >= next.seq ? held : next;
+}
+
+/** Counts for the card's receipt: "2 of 3 connected". */
+export function operationCounts(operation: ConnectionOperation): {
+  connected: number;
+  total: number;
+} {
+  return {
+    connected: operation.targets.filter((target) => target.state === "connected").length,
+    total: operation.targets.length,
+  };
+}

@@ -1,0 +1,142 @@
+import type { HermesHub, HermesProfile } from "@novogent/hermes";
+
+import { defaultAvatar } from "@novogent/avatar";
+import { hexHue, oklchHex } from "@novogent/tokens";
+
+import { botImagePath } from "./bot-image";
+import { botAvatarSchema, type Bot, type BotAvatar } from "./schemas/bots";
+
+// What Novogent adds to a Hermes profile lives where Hermes Bot Mode keeps it, so every app that
+// reads Bot Mode sees the same Bot: the name and colour in ui_meta['hermes-bots'] ({title, color}),
+// and the exact hue, the template it came from and its look in ui_meta['novogent']
+// ({hue, template, avatar}). What a Bot is for is the
+// profile's description, which Hermes also uses to route board tasks. A Bot made by chat carries
+// `setup: "chat"` there until its next edit: it names itself through the profile's display name
+// (the plugin's `set_up_bot`), which then wins over the title it was made with. The picture a Bot
+// wears is the profile's own avatar asset; ui_meta['novogent'].image stamps when Novogent last set it,
+// so the address clients load it from changes with it.
+
+export const BOT_MODE_KEY = "hermes-bots";
+export const NOVOGENT_KEY = "novogent";
+
+const record = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/** A Hermes profile as the Bot every client shows. */
+export function toBot(profile: HermesProfile): Bot {
+  const meta = record(profile.ui_meta);
+  const look = record(meta?.[BOT_MODE_KEY]);
+  const own = record(meta?.[NOVOGENT_KEY]);
+  const byChat = own?.setup === "chat";
+  const named = byChat ? text(profile.display_name) : "";
+  const name = named || text(look?.title) || profile.display_name || profile.name;
+  const description = (profile.description ?? "").trim();
+  const hue =
+    typeof own?.hue === "number" && Number.isInteger(own.hue) && own.hue >= 0 && own.hue < 360
+      ? own.hue
+      : hexHue(text(look?.color));
+  const template = text(own?.template);
+  return {
+    id: profile.name,
+    name,
+    // Bot Mode writes "Name — what it is for"; the Bot's purpose is what follows the name.
+    description: description.startsWith(`${name} — `)
+      ? description.slice(name.length + 3)
+      : description,
+    hue,
+    template: /^[a-z][a-z0-9-]{0,31}$/.test(template) ? template : null,
+    section: text(look?.sectionName) || null,
+    model: profile.model || null,
+    isDefault: profile.is_default ?? false,
+    avatar: avatarOf(own?.avatar, profile.name),
+    image: profile.has_avatar
+      ? botImagePath(profile.name, typeof own?.image === "number" ? own.image : 0)
+      : null,
+    ...(byChat && !named ? { settingUp: true } : {}),
+  };
+}
+
+/**
+ * The Bots as every client shows them, read from Hermes now in one list, whose every row carries
+ * Bot Mode's name and colour. `ids` keeps only those Bots.
+ */
+export async function freshBots(hub: HermesHub, ids?: readonly string[]): Promise<Bot[]> {
+  const listed = await hub.listBots();
+  return (ids ? listed.filter((row) => ids.includes(row.name)) : listed).map(toBot);
+}
+
+/** The names people read for these Bots, from Hermes now; a Bot Hermes does not list is left out. */
+export async function botNames(
+  hub: HermesHub,
+  ids: readonly string[],
+): Promise<Map<string, string>> {
+  return new Map((await freshBots(hub, ids)).map((bot) => [bot.id, bot.name]));
+}
+
+/** The look the Bot wears, or the one its id picks when nobody chose one. */
+function avatarOf(stored: unknown, id: string): BotAvatar {
+  const own = botAvatarSchema.safeParse(stored);
+  return own.success ? own.data : defaultAvatar(id);
+}
+
+/**
+ * The records of a Bot made by chat: its first name, colour and look, and the mark that it names
+ * itself.
+ */
+export function setupRecords(
+  profile: HermesProfile | null,
+  look: { name: string; hue: number; avatar?: BotAvatar },
+): Record<string, Record<string, unknown>> {
+  const records = lookRecords(profile, { ...look, template: null });
+  return { ...records, [NOVOGENT_KEY]: { ...records[NOVOGENT_KEY], setup: "chat" } };
+}
+
+/**
+ * The ui_meta records that carry a Bot's name, colour and, when one is given, its look, merged over
+ * what the profile holds. Bot Mode's colour is the look's own colour when it has one. `image` is
+ * when its picture was set, or null once it is taken off; left out, the stamp stays as it is.
+ */
+export function lookRecords(
+  profile: HermesProfile | null,
+  look: {
+    name: string;
+    hue: number;
+    template: string | null;
+    avatar?: BotAvatar;
+    image?: number | null;
+  },
+): Record<string, Record<string, unknown>> {
+  const meta = record(profile?.ui_meta);
+  const botMode = record(meta?.[BOT_MODE_KEY]) ?? {};
+  const own = record(meta?.[NOVOGENT_KEY]) ?? {};
+  // An edit names the Bot here, so a name it gave itself in chat no longer wins.
+  const { template: _template, setup: _setup, image: stamp, ...ownRest } = own;
+  const image = look.image === undefined ? stamp : look.image;
+  const avatar = look.avatar ?? botAvatarSchema.safeParse(own.avatar).data;
+  return {
+    [BOT_MODE_KEY]: {
+      ...(botMode.created === undefined ? { created: Date.now() } : {}),
+      ...botMode,
+      title: look.name,
+      color: avatar?.color ?? hueHex(look.hue),
+    },
+    [NOVOGENT_KEY]: {
+      ...ownRest,
+      hue: look.hue,
+      ...(look.template ? { template: look.template } : {}),
+      ...(look.avatar ? { avatar: look.avatar } : {}),
+      ...(typeof image === "number" ? { image } : {}),
+    },
+  };
+}
+
+// The colour Bot Mode stores is a CSS hex; Novogent draws in OKLCH. Without a colour of its own the
+// hex is the avatar's middle tone, oklch(0.66 0.17 hue), and a hex written by another app reads back as its hue.
+
+/** A Bot hue as the sRGB hex Bot Mode keeps in `color`. */
+export function hueHex(hue: number): string {
+  return oklchHex(0.66, 0.17, hue);
+}

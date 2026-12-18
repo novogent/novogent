@@ -1,0 +1,43 @@
+# Novogent with Docker Compose. From this folder:
+#   docker compose up -d --build                    the company at http://localhost:5831
+#   docker compose --profile tunnel up -d --build   and a Cloudflare Tunnel in front of it
+# Settings come from a .env file beside this one; deploy/docker/README.md lists them.
+name: novogent
+
+services:
+  novogent:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        HERMES_IMAGE: ${HERMES_IMAGE:-nousresearch/hermes-agent:v1.0.7-desktop}
+    image: novogent:local
+    restart: unless-stopped
+    environment:
+      # The address people open. Sign-in and passkeys work only at this address and localhost.
+      NOVOGENT_URL: ${NOVOGENT_URL:-http://localhost:5831}
+      # The first account's sign-up needs it; when empty, Novogent makes one in the volume
+      # (/opt/data/.novogent/owner-code).
+      NOVOGENT_OWNER_CODE: ${NOVOGENT_OWNER_CODE:-}
+      # Files the Bots write belong to this host user (Hermes remaps its user at start).
+      HERMES_UID: ${HERMES_UID:-10000}
+      HERMES_GID: ${HERMES_GID:-10000}
+    ports:
+      # Loopback by default: a tunnel or a proxy on this machine reaches it, nothing else does.
+      - ${NOVOGENT_BIND:-127.0.0.1}:${NOVOGENT_PORT:-5831}:5831
+    volumes:
+      - novogent-data:/opt/data
+
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.12.0
+    restart: unless-stopped
+    # In the Cloudflare dashboard, the tunnel's public hostname points at http://novogent:5831.
+    command: [tunnel, --no-autoupdate, run]
+    environment:
+      # The tunnel's token from the Cloudflare dashboard (Zero Trust > Networks > Tunnels).
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [novogent]
+
+volumes:
+  novogent-data:

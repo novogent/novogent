@@ -1,0 +1,148 @@
+@import "@novogent/ui/globals.css";
+
+/* Roundo, the page and sheet titles' face: THIRD_PARTY_NOTICES.md, "Roundo typeface". */
+@font-face {
+  font-family: "Roundo Variable";
+  src: url("./assets/fonts/roundo-variable.woff2") format("woff2-variations");
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+ * A focus ring shows where the keyboard is, so after a press (`data-input="pointer"`, from
+ * src/lib/last-input.ts) only a text field keeps one. WebKit draws a ring on focus a script moves,
+ * such as a closed picture handing focus back, and Safari gives a tapped button's focus to the
+ * nearest focusable box, such as the chat log. `:where` keeps each utility's specificity.
+ */
+@custom-variant focus-visible {
+  &:focus-visible:where(:read-write, :root:not([data-input="pointer"]) *) {
+    @slot;
+  }
+}
+@layer base {
+  :root[data-input="pointer"] :not(:read-write):focus-visible {
+    outline: none;
+  }
+}
+
+/*
+ * The app's own words (the rail, rows, buttons, labels, titles) take no selection, as in a native
+ * app, so a drag across them marks nothing. What a person may copy does: a text field, code and
+ * values set as code (`code`, `pre`, `kbd`, `samp`, `output`), and what its owner marks
+ * `select-text`: words a person or a Bot wrote, and a value a person pastes elsewhere.
+ */
+@layer base {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  :is(
+    input,
+    textarea,
+    [contenteditable]:not([contenteditable="false"]),
+    code,
+    pre,
+    kbd,
+    samp,
+    output
+  ) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+/*
+ * The desktop app's title bar (src/lib/title-bar.ts). `--ng-titlebar-h` is its height and
+ * `--ng-titlebar-start`/`-end` how far the window's buttons reach in from each side; all are 0 in
+ * a browser. In `strip` mode a page starts under the strip (`--ng-page-top`), so sticky headers
+ * stick there. `--ng-inset-top` is what a layer over the whole window keeps clear at its top: a
+ * phone's status bar or the title bar. The wide frame sets `--ng-frame-top`, the room over its
+ * island (components/shell/shell.tsx).
+ */
+:root {
+  --ng-titlebar-h: 0px;
+  --ng-titlebar-start: 0px;
+  --ng-titlebar-end: 0px;
+  --ng-page-top: 0px;
+  --ng-inset-top: max(env(safe-area-inset-top, 0px), var(--ng-titlebar-h));
+}
+:root[data-titlebar] {
+  --ng-titlebar-h: env(titlebar-area-height, 0px);
+  --ng-titlebar-start: env(titlebar-area-x, 0px);
+  --ng-titlebar-end: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+}
+:root[data-titlebar="strip"] {
+  --ng-page-top: var(--ng-titlebar-h);
+  --ng-pane-h: calc(100dvh - var(--ng-page-top));
+  & body {
+    padding-top: var(--ng-page-top);
+  }
+}
+/*
+ * A title bar row moves the window wherever its box is, whatever stands over it, so a layer over
+ * the page (a dialog, a menu, a popover, anything portaled to the body) takes its own box back to
+ * keep its clicks. A row inside a layer can be a title bar again.
+ */
+:root[data-titlebar] :is(dialog, body > :not(#app)) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+/*
+ * Where the wide frame's island reaches the window's top (the window's buttons sit in the rail's
+ * top row, as on a Mac; components/shell/shell.tsx sets `data-island-top`), the top rows of its
+ * columns are the title bar too: `island-top:title-bar`. A row inside a dialog is not.
+ */
+@custom-variant island-top (&:is([data-island-top] *):not(dialog *));
+
+/*
+ * Under the desktop app's window buttons the top row is the frame's black from the first paint,
+ * before the app draws its own title row there, so the buttons never stand on a box of their own.
+ * The row is 0 high in a browser.
+ */
+body {
+  background-image: linear-gradient(var(--ng-frame), var(--ng-frame));
+  background-size: 100% env(titlebar-area-height, 0px);
+  background-repeat: no-repeat;
+}
+
+/*
+ * The colour of the page's top edge, for iOS on the Home Screen (index.html holds the element, so
+ * it is there from the first frame). iOS takes that edge's colour from the fixed or sticky box at
+ * its midpoint when the box is over 10px tall, spans 90% of the width and has a background colour;
+ * a transparent or glass header gets a blur drawn over the top of the page instead. The colour comes
+ * from the style, so `background-clip: text` with no text paints nothing.
+ */
+.top-edge {
+  display: none;
+}
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    .top-edge {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 2147483647;
+      height: 12px;
+      background-color: var(--ng-bg);
+      -webkit-background-clip: text;
+      background-clip: text;
+      pointer-events: none;
+    }
+  }
+}
+/* From 900 px the wide frame's black top band is the edge. */
+@media (display-mode: standalone) and (min-width: 900px) {
+  .top-edge {
+    background-color: var(--ng-frame);
+  }
+}
+
+/* A page's height in the app frame: the content card's on wide screens, the viewport's on phones
+   less the desktop app's title strip. */
+@utility h-pane {
+  height: var(--ng-pane-h, 100dvh);
+}
+@utility min-h-pane {
+  min-height: var(--ng-pane-h, 100dvh);
+}

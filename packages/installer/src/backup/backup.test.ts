@@ -1,0 +1,407 @@
+import assert from "node:assert/strict";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer, type IncomingMessage } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { test, type TestContext } from "node:test";
+
+import { layoutOf } from "../layout.ts";
+import { readBackupSettings, changeBackupSettings } from "./settings.ts";
+import { BackupError } from "./errors.ts";
+import { makeRecoveryKey } from "./keys.ts";
+import { openBackup, restoreOpened } from "./restore.ts";
+import { lastRestore, restorableBackups, runRestore, startRestore } from "./restore-run.ts";
+import { beyondKeep, runBackup } from "./run-backup.ts";
+import { checkS3, downloadFromS3, listS3, S3Error, uploadToS3, deleteFromS3 } from "./s3.ts";
+import { writeState } from "../state.ts";
+
+// A stand-in for `hermes`: its backup is the home's config.yaml, which its import puts back, so a
+// restore elsewhere shows whether the old home's paths were moved to the new one. It notes each
+// gateway command beside its home, so a test sees whether the gateway was stopped.
+const FAKE_HERMES = `#!/bin/sh
+case "$1" in
+  backup) cp "$HERMES_HOME/config.yaml" "$3" ;;
+  import) cp "$2" "$HERMES_HOME/config.yaml"; echo "Import complete: 1 files restored in 0.0s" ;;
+  gateway) echo "$2" >> "$HERMES_HOME/../gateway-calls" ;;
+  *) exit 2 ;;
+esac
+`;
+
+/** An installed Novogent with its own Hermes home, a database, a secret and a working folder. */
+function installation(t: TestContext, name: string) {
+  const root = mkdtempSync(join(tmpdir(), `novogent-backup-${name}-`));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const home = join(root, "novogent");
+  const hermes = join(root, "hermes");
+  const workspace = join(root, "workspace");
+  const layout = layoutOf(home);
+  mkdirSync(join(layout.versions, "0.0.1"), { recursive: true });
+  symlinkSync(join(layout.versions, "0.0.1"), layout.current);
+  mkdirSync(join(home, "data"), { recursive: true });
+  const bin = join(root, "hermes-bin");
+  writeFileSync(bin, FAKE_HERMES);
+  chmodSync(bin, 0o755);
+  mkdirSync(join(hermes, "plugins"), { recursive: true });
+  mkdirSync(join(hermes, "profiles", "bora", "plugins"), { recursive: true });
+  symlinkSync(join(layout.current, "hermes-plugin"), join(hermes, "plugins", "novogent"));
+  writeFileSync(
+    join(hermes, "config.yaml"),
+    `skills:\n  external_dirs: [${workspace}/skills]\nhosted_rooms:\n  profiles:\n    bora: ${hermes}/profiles/bora\n`,
+  );
+  writeFileSync(layout.secret, `secret-${name}`, { mode: 0o600 });
+  const database = new DatabaseSync(layout.database);
+  database.exec("create table company (name text)");
+  database.prepare("insert into company values (?)").run(name);
+  database.close();
+  mkdirSync(join(workspace, "notes"), { recursive: true });
+  writeFileSync(join(workspace, "notes", "plan.md"), `plan of ${name}`);
+  const now = new Date().toISOString();
+  writeState(layout, {
+    schema: 1,
+    version: "0.0.1",
+    language: "en",
+    port: 5731,
+    workspace,
+    hermes: {
+      mode: "separate",
+      bin,
+      agentDir: root,
+      home: hermes,
+      lockDir: null,
+      version: "0.23.6",
+    },
+    node: { source: "system", folder: "/usr/bin", version: "24.15.0" },
+    access: { kind: "local" },
+    service: "none",
+    gatewayService: false,
+    installedAt: now,
+    updatedAt: now,
+  });
+  return { root, home, hermes, workspace, layout };
+}
+
+const companyIn = (file: string) => {
+  const database = new DatabaseSync(file, { readOnly: true });
+  try {
+    return database.prepare("select name from company").get()?.name;
+  } finally {
+    database.close();
+  }
+};
+
+test("a backup opens only with its recovery key and restores on another computer's paths", async (t) => {
+  const source = installation(t, "first");
+  const target = installation(t, "second");
+  const copies = join(source.root, "copies");
+  mkdirSync(copies);
+  const { key, recipient } = await makeRecoveryKey();
+  changeBackupSettings(source.home, (now) => ({
+    ...now,
+    on: true,
+    recipient,
+    keep: 1,
+    folder: copies,
+  }));
+
+  const older = await runBackup(source.home, { now: new Date("2026-12-09T04:00:00") });
+  const { last } = await runBackup(source.home, { now: new Date("2026-12-10T04:00:00") });
+  assert.equal(last.problem, null);
+  assert.deepEqual(last.missing, []);
+  assert.equal(last.folder, "copied");
+  assert.equal(readBackupSettings(source.home).last?.name, last.name);
+  // Each place keeps the newest one only, and nothing it did not write is touched.
+  const backups = join(source.home, "backups");
+  assert.deepEqual(
+    readdirSync(backups).filter((name) => name.endsWith(".age")),
+    [last.name],
+  );
+  assert.ok(!existsSync(join(copies, older.last.name ?? "")));
+  const file = join(copies, last.name ?? "");
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+  // Encrypted: the working folder's text is nowhere in the file.
+  assert.ok(!readFileSync(file).includes("plan of first"));
+
+  const other = await makeRecoveryKey();
+  // Another key, and this key with one character mistyped, are refused as the wrong key.
+  for (const wrong of [
+    other.key,
+    `${key.slice(0, -2)}${key.at(-2) === "Q" ? "P" : "Q"}${key.at(-1)}`,
+  ])
+    await assert.rejects(
+      openBackup(target.home, file, wrong),
+      (error) => error instanceof BackupError && error.problem === "wrongKey",
+    );
+
+  // The key file Settings saves, which the age tool reads as an identity file too.
+  const opened = await openBackup(target.home, file, `# Novogent recovery key\n${key}\n`);
+  assert.equal(opened.manifest.hermes.home, source.hermes);
+  assert.deepEqual(opened.manifest.hermes.links, { default: ["novogent"] });
+  writeFileSync(join(target.workspace, "notes", "only-here.md"), "kept aside");
+  const result = await restoreOpened(target.home, opened, { now: new Date("2026-12-10T05:00:00") });
+
+  assert.equal(result.hermesNote, null);
+  assert.equal(result.memory, "absent");
+  assert.equal(companyIn(target.layout.database), "first");
+  assert.equal(readFileSync(target.layout.secret, "utf8"), "secret-first");
+  assert.equal(readFileSync(join(target.workspace, "notes", "plan.md"), "utf8"), "plan of first");
+  // The working folder that was there is moved aside, never deleted.
+  assert.equal(
+    readFileSync(join(result.workspaceAside ?? "", "notes", "only-here.md"), "utf8"),
+    "kept aside",
+  );
+  const config = readFileSync(join(target.hermes, "config.yaml"), "utf8");
+  assert.ok(config.includes(`${target.workspace}/skills`));
+  assert.ok(config.includes(`${target.hermes}/profiles/bora`));
+  assert.ok(!config.includes(source.root));
+  assert.equal(
+    readlinkSync(join(target.hermes, "plugins", "novogent")),
+    join(target.layout.current, "hermes-plugin"),
+  );
+  assert.ok(!existsSync(opened.folder));
+});
+
+test("a backup without a recovery key is refused and recorded nowhere", async (t) => {
+  const { home } = installation(t, "off");
+  await assert.rejects(
+    runBackup(home),
+    (error) => error instanceof BackupError && error.problem === "off",
+  );
+  assert.equal(readBackupSettings(home).last, null);
+});
+
+test("retention keeps the newest backups and the last few taken before a restore", () => {
+  const names = [
+    "novogent-backup-2026-12-08-040000.age",
+    "novogent-backup-2026-12-10-040000.age",
+    "novogent-backup-2026-12-09-040000.age",
+    "novogent-backup-2026-12-09-120000-before-restore.age",
+    "notes.txt",
+  ];
+  assert.deepEqual(beyondKeep(names, 2), ["novogent-backup-2026-12-08-040000.age"]);
+});
+
+/**
+ * A bucket as S3 answers it, for the calls Novogent makes, refusing any unsigned call; a listing
+ * returns `page` keys at a time, as S3 returns 1000.
+ */
+async function fakeBucket(t: TestContext, page = 1000) {
+  const objects = new Map<string, Buffer>();
+  const read = async (request: IncomingMessage) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    return Buffer.concat(chunks);
+  };
+  const server = createServer(async (request, response) => {
+    const url = new URL(request.url ?? "/", "http://bucket");
+    const [, bucket, ...key] = url.pathname.split("/");
+    if (!request.headers.authorization?.startsWith("AWS4-HMAC-SHA256") || bucket !== "backups") {
+      response.writeHead(403).end("<Error><Code>AccessDenied</Code></Error>");
+      return;
+    }
+    const name = key.map(decodeURIComponent).join("/");
+    if (request.method === "PUT") objects.set(name, await read(request));
+    else if (request.method === "DELETE") objects.delete(name);
+    else if (request.method === "GET" && name) {
+      const object = objects.get(name);
+      const range = /^bytes=(\d+)-(\d+)$/.exec(request.headers.range ?? "");
+      if (!object) response.writeHead(404).end("<Error><Code>NoSuchKey</Code></Error>");
+      else if (!range) response.end(object);
+      else {
+        const part = object.subarray(Number(range[1]), Number(range[2]) + 1);
+        const upTo = Number(range[1]) + part.byteLength - 1;
+        response
+          .writeHead(206, { "content-range": `bytes ${range[1]}-${upTo}/${object.byteLength}` })
+          .end(part);
+      }
+      return;
+    } else if (request.method === "GET") {
+      const prefix = url.searchParams.get("prefix") ?? "";
+      const keys = [...objects.keys()].filter((object) => object.startsWith(prefix)).toSorted();
+      const from = Number(url.searchParams.get("continuation-token") ?? 0);
+      const more = from + page < keys.length;
+      const contents = keys
+        .slice(from, from + page)
+        .map((k) => `<Contents><Key>${k}</Key></Contents>`)
+        .join("");
+      const rest = more
+        ? `<IsTruncated>true</IsTruncated><NextContinuationToken>${from + page}</NextContinuationToken>`
+        : "<IsTruncated>false</IsTruncated>";
+      response.end(`<ListBucketResult>${contents}${rest}</ListBucketResult>`);
+      return;
+    }
+    response.end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const { port } = server.address() as AddressInfo;
+  return { objects, endpoint: `http://127.0.0.1:${port}` };
+}
+
+test("a backup goes to S3 storage under its prefix, and refused keys say why", async (t) => {
+  const bucket = await fakeBucket(t, 2);
+  const target = {
+    endpoint: bucket.endpoint,
+    region: "auto",
+    bucket: "backups",
+    prefix: "novogent/",
+    accessKeyId: "test-access",
+    secretAccessKey: "test-secret",
+  };
+  await checkS3(target);
+  assert.equal(bucket.objects.size, 0);
+  const folder = mkdtempSync(join(tmpdir(), "novogent-s3-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, "novogent-backup-2026-12-10-040000.age");
+  writeFileSync(file, "sealed");
+  await uploadToS3(target, file, "novogent-backup-2026-12-10-040000.age");
+  assert.equal(
+    bucket.objects.get("novogent/novogent-backup-2026-12-10-040000.age")?.toString(),
+    "sealed",
+  );
+  assert.deepEqual(await listS3(target), ["novogent-backup-2026-12-10-040000.age"]);
+  // A listing longer than one page is read to its end.
+  for (const hour of ["05", "06", "07", "08"])
+    bucket.objects.set(`novogent/novogent-backup-2026-12-10-${hour}0000.age`, Buffer.from(hour));
+  assert.equal((await listS3(target)).length, 5);
+  for (const name of await listS3(target)) await deleteFromS3(target, name);
+  assert.equal(bucket.objects.size, 0);
+
+  await assert.rejects(
+    checkS3({ ...target, bucket: "someone-else" }),
+    (error) => error instanceof S3Error && error.status === 403 && error.code === "AccessDenied",
+  );
+});
+
+test("a restore with the wrong key ends before anything stops, and the right key leaves the backup that undoes it", async (t) => {
+  const company = installation(t, "first");
+  const { key, recipient } = await makeRecoveryKey();
+  changeBackupSettings(company.home, (now) => ({ ...now, on: true, recipient }));
+  const { last } = await runBackup(company.home, { now: new Date("2026-12-10T04:00:00") });
+  const name = last.name ?? "";
+  const database = new DatabaseSync(company.layout.database);
+  database.exec("update company set name = 'later'");
+  database.close();
+  const backups = join(company.home, "backups");
+  const gatewayCalls = join(company.root, "gateway-calls");
+
+  const stages: string[] = [];
+  const refused = await runRestore(
+    company.home,
+    { place: "here", name },
+    (await makeRecoveryKey()).key,
+    { stage: (stage) => stages.push(stage) },
+  );
+  assert.deepEqual(
+    refused.outcome === "failed" && [refused.problem, refused.changed, refused.undo],
+    ["wrongKey", false, null],
+  );
+  assert.deepEqual(stages, ["opening"]);
+  assert.ok(!existsSync(gatewayCalls));
+  assert.equal(companyIn(company.layout.database), "later");
+  assert.ok(!readdirSync(backups).some((file) => file.endsWith("-before-restore.age")));
+
+  const done = await runRestore(company.home, { place: "here", name }, key);
+  assert.equal(done.outcome, "done");
+  if (done.outcome !== "done") return;
+  assert.equal(readFileSync(gatewayCalls, "utf8"), "stop\n");
+  assert.equal(companyIn(company.layout.database), "first");
+  // Nothing starts this installation's server, which the end says.
+  assert.equal(done.server, "startYourself");
+  assert.deepEqual(lastRestore(company.home), done);
+  // The installation as it was is a backup of its own, listed for a restore that undoes this one.
+  assert.ok(done.undo.endsWith("-before-restore.age"));
+  assert.ok(existsSync(join(backups, done.undo)));
+  const { backups: listed } = await restorableBackups(company.home);
+  assert.deepEqual(listed.find((backup) => backup.name === done.undo)?.beforeRestore, true);
+  // The restore's record is the owner's alone and holds no key.
+  const record = join(backups, ".restore.json");
+  assert.equal(statSync(record).mode & 0o777, 0o600);
+  assert.ok(!readFileSync(record, "utf8").includes(key));
+});
+
+test("a restore the app asks for gets its recovery key on its input alone, and one that ends without a word is lost", async (t) => {
+  const company = installation(t, "first");
+  const { key } = await makeRecoveryKey();
+  const request = {
+    source: { place: "here" as const, name: "novogent-backup-2026-12-10-040000.age" },
+    key,
+  };
+  // A stand-in for the `novogent` command, which notes what it was started with and ends.
+  mkdirSync(join(company.layout.current, "bin"));
+  writeFileSync(
+    join(company.layout.current, "bin", "novogent.mjs"),
+    `import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+let asked = "";
+for await (const chunk of process.stdin.setEncoding("utf8")) asked += chunk;
+const told = [...process.argv, ...Object.values(process.env)].join("\\n");
+writeFileSync(
+  join(process.argv.at(-1), "asked.json"),
+  JSON.stringify({ argv: process.argv.slice(2), asked: JSON.parse(asked), told: told.includes(JSON.parse(asked).key) }),
+);
+`,
+  );
+
+  assert.equal(startRestore(company.home, request), true);
+  const record = join(company.home, "backups", ".restore.json");
+  assert.ok(!readFileSync(record, "utf8").includes(key));
+  const noted = join(company.home, "asked.json");
+  for (let tries = 0; tries < 200 && !existsSync(noted); tries += 1)
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.deepEqual(JSON.parse(readFileSync(noted, "utf8")), {
+    argv: ["restore", "--stdin", "--home", company.home],
+    asked: request,
+    told: false,
+  });
+  let end = lastRestore(company.home);
+  for (let tries = 0; tries < 200 && !end; tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    end = lastRestore(company.home);
+  }
+  assert.deepEqual(end?.outcome === "failed" && [end.problem, end.changed], ["lost", false]);
+});
+
+test("a backup only in S3 storage is listed for a restore and downloaded whole", async (t) => {
+  const bucket = await fakeBucket(t);
+  const company = installation(t, "first");
+  const s3 = {
+    endpoint: bucket.endpoint,
+    region: "auto",
+    bucket: "backups",
+    prefix: "novogent/",
+    accessKeyId: "test-access",
+    secretAccessKey: "test-secret",
+  };
+  const name = "novogent-backup-2026-12-10-040000.age";
+  bucket.objects.set(`novogent/${name}`, Buffer.from("sealed bytes"));
+  changeBackupSettings(company.home, (now) => ({ ...now, s3 }));
+
+  const found = await restorableBackups(company.home);
+  assert.deepEqual(
+    found.backups.map((backup) => [backup.place, backup.name]),
+    [["s3", name]],
+  );
+  assert.deepEqual(found.unread, []);
+  const file = join(company.root, "fetched.age");
+  await downloadFromS3(s3, name, file);
+  assert.equal(readFileSync(file, "utf8"), "sealed bytes");
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+
+  // A storage that refuses is named, and the backups the server keeps are still listed.
+  changeBackupSettings(company.home, (now) => ({ ...now, s3: { ...s3, bucket: "someone-else" } }));
+  assert.deepEqual(await restorableBackups(company.home), { backups: [], unread: ["s3"] });
+});

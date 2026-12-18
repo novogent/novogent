@@ -1,0 +1,294 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { user } from "@novogent/db/schema/auth";
+import { goalMeasurement, workLink } from "@novogent/db/schema/goals";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import type { kanban } from "@novogent/hermes";
+
+import { listAudit, undoChange } from "./audit";
+import { ToolRefusal } from "./desk";
+import { GOALS_MAX_CHARS, GoalDesk, renderGoals, weekStart, type GoalHermes } from "./goals";
+import type { Actor } from "./policy";
+
+let store: TestDatabase;
+beforeEach(async () => {
+  store = createTestDatabase();
+  await store.db.insert(user).values({ id: "u1", name: "Deniz", email: "deniz@example.test" });
+});
+afterEach(() => store.close());
+
+const owner: Actor = { kind: "person", id: "u1" };
+// Thursday 3 December 2026, noon on this machine's clock.
+const THURSDAY = new Date(2026, 11, 3, 12).getTime();
+const DAY = 24 * 60 * 60 * 1000;
+
+/** The company's Hermes as the goal desk reaches it, keeping the cards and what was published. */
+function fakeHermes(options: { bots?: string[]; down?: boolean } = {}) {
+  const bots = options.bots ?? ["default", "ada", "bora"];
+  const cards: (kanban.KanbanCard & { goalMode: boolean })[] = [];
+  const published: string[] = [];
+  const hermes: GoalHermes = {
+    bots: async () => {
+      if (options.down) throw new Error("Hermes is down");
+      return bots;
+    },
+    cards: async () => cards,
+    createCard: async (card) => {
+      const made = {
+        id: `t_${cards.length + 1}`,
+        title: card.title,
+        body: card.body,
+        assignee: card.assignee,
+        status: "ready",
+        goal_mode: card.goalMode,
+        goalMode: card.goalMode,
+      };
+      cards.push(made);
+      return made;
+    },
+    publish: async (content) => {
+      published.push(content);
+    },
+    botName: async (botId) => (botId === "ada" ? "Ada" : null),
+  };
+  return { hermes, cards, published };
+}
+
+function deskFor(fake: ReturnType<typeof fakeHermes>, now: { at: number }) {
+  const desk = new GoalDesk(store.db, async () => fake.hermes, { now: () => now.at });
+  let ticks = 0;
+  desk.subscribe(() => (ticks += 1));
+  return { desk, ticks: () => ticks };
+}
+
+const revenue = {
+  title: "Monthly revenue",
+  target: 10_000,
+  unit: "USD",
+  sourceFile: "finance/revenue.md",
+};
+
+test("a week begins on Monday at midnight on this machine's clock", () => {
+  const monday = new Date(2026, 10, 30).getTime();
+  assert.equal(weekStart(THURSDAY), monday);
+  assert.equal(weekStart(monday), monday);
+  assert.equal(
+    weekStart(monday - 1),
+    new Date(2026, 10, 23).getTime(),
+    "Sunday night is last week",
+  );
+});
+
+test("the Bots' goals list each goal and project by id, and stay within Hermes's section budget", () => {
+  assert.equal(renderGoals([]), "", "no goals, no section");
+  const text = renderGoals([
+    {
+      id: "goal-aaaaaa",
+      ...revenue,
+      projects: [{ id: "proj-bbbbbb", title: "Open the online store" }],
+    },
+  ]);
+  assert.match(
+    text,
+    /Goal `goal-aaaaaa`: Monthly revenue\. Target 10,000 USD, read from finance\/revenue\.md\./,
+  );
+  assert.match(text, /Project `proj-bbbbbb`: Open the online store/);
+  assert.match(text, /report_metric/);
+  assert.match(text, /assign_work/);
+
+  const many = Array.from({ length: 80 }, (_, index) => ({
+    id: `goal-${String(index).padStart(6, "0")}`,
+    ...revenue,
+    title: `Goal number ${index} with a long enough title to fill the section`,
+    projects: [{ id: `proj-${String(index).padStart(6, "0")}`, title: "A project" }],
+  }));
+  const bounded = renderGoals(many);
+  assert.ok(bounded.length <= GOALS_MAX_CHARS, `${bounded.length} characters`);
+  assert.match(bounded, /\d+ more goals are on Novogent's Goals screen/);
+});
+
+test("people set goals and projects, each change is audited, and an undo takes a new goal away", async () => {
+  const now = { at: THURSDAY };
+  const fake = fakeHermes();
+  const { desk, ticks } = deskFor(fake, now);
+
+  const id = await desk.saveGoal(owner, { ...revenue });
+  assert.match(id, /^goal-[a-z0-9]{12}$/);
+  now.at += 1000;
+  const projectId = await desk.saveProject(owner, { goalId: id, title: "Open the online store" });
+  now.at += 1000;
+  await desk.saveGoal(owner, { id, ...revenue, target: 12_000 });
+  await desk.publish();
+
+  const state = await desk.state();
+  assert.equal(state.goals.length, 1);
+  assert.equal(state.goals[0]?.target, 12_000);
+  assert.deepEqual(
+    state.goals[0]?.projects.map((item) => item.id),
+    [projectId],
+  );
+  assert.ok(ticks() >= 3, "every change tells open screens");
+  assert.match(fake.published.at(-1) ?? "", /Target 12,000 USD/);
+  assert.match(fake.published.at(-1) ?? "", new RegExp(projectId));
+
+  const page = await listAudit(store.db, { limit: 10 });
+  assert.deepEqual(
+    page.entries.map((entry) => entry.subject),
+    ["goal", "project", "goal"],
+  );
+  const latest = page.entries[0];
+  assert.ok(latest?.subject === "goal");
+  assert.equal(latest.before?.target, 10_000);
+  assert.equal(latest.after?.target, 12_000);
+
+  // Undoing the creation of the project hides it; undoing the undo brings it back.
+  const created = page.entries[1];
+  assert.ok(created?.subject === "project");
+  await undoChange(store.db, owner, created.id);
+  assert.equal((await desk.state()).goals[0]?.projects.length, 0);
+  const undo = (await listAudit(store.db, { limit: 10 })).entries.find(
+    (entry) => entry.undoes === created.id,
+  );
+  assert.ok(undo);
+  await undoChange(store.db, owner, undo.id);
+  assert.equal((await desk.state()).goals[0]?.projects.length, 1);
+
+  await desk.archiveGoal(owner, id);
+  assert.equal((await desk.state()).goals.length, 0);
+  await desk.publish();
+  assert.equal(fake.published.at(-1), "", "an archived goal leaves the Bots' prompts");
+  await assert.rejects(desk.saveProject(owner, { goalId: id, title: "Late" }), {
+    name: "GoalNotFound",
+  });
+});
+
+test("a Bot's report_metric gives the goal this week's value beside last week's", async () => {
+  const now = { at: THURSDAY - 7 * DAY };
+  const fake = fakeHermes();
+  const { desk } = deskFor(fake, now);
+  const id = await desk.saveGoal(owner, { ...revenue });
+
+  await desk.report("ada", { goal: id, value: 3_100, source_file: "finance/revenue.md" });
+  now.at = THURSDAY;
+  await desk.report("ada", { goal: id, value: 4_000, source_file: "finance/revenue.md" });
+  now.at = THURSDAY + DAY;
+  const answer = await desk.report("ada", {
+    goal: id,
+    value: 4_200,
+    source_file: "finance/revenue-2.md",
+    note: "Two refunds came in",
+  });
+  assert.equal(answer.this_week, 4_200);
+  assert.equal(answer.last_week, 3_100);
+  assert.equal(answer.target, 10_000);
+
+  const [view] = (await desk.state()).goals;
+  assert.equal(view?.thisWeek?.value, 4_200);
+  assert.equal(view?.thisWeek?.sourceFile, "finance/revenue-2.md");
+  assert.equal(view?.thisWeek?.note, "Two refunds came in");
+  assert.deepEqual(view?.thisWeek?.by, { kind: "bot", id: "ada" });
+  assert.equal(view?.lastWeek?.value, 3_100);
+  assert.deepEqual(
+    view?.recent.map((each) => each.value),
+    [4_200, 4_000, 3_100],
+  );
+
+  await assert.rejects(
+    desk.report("ada", { goal: "goal-ffffff", value: 1, source_file: "a.md" }),
+    (error: unknown) =>
+      error instanceof ToolRefusal &&
+      error.message.includes("goal-ffffff") &&
+      error.message.includes(`\`${id}\` Monthly revenue`),
+  );
+  assert.equal((await store.db.select().from(goalMeasurement)).length, 3);
+});
+
+test("a Bot's assign_work puts a goal-mode card for another Bot with the goal and project in its body", async () => {
+  const now = { at: THURSDAY };
+  const fake = fakeHermes();
+  const { desk } = deskFor(fake, now);
+  const id = await desk.saveGoal(owner, { ...revenue });
+  const projectId = await desk.saveProject(owner, { goalId: id, title: "Open the online store" });
+  await desk.report("bora", { goal: id, value: 4_000, source_file: "finance/revenue.md" });
+
+  const answer = await desk.assign("ada", {
+    assignee: "bora",
+    title: "Write the product pages",
+    body: "Ten pages, one per product.",
+    project: projectId,
+    goal_mode: true,
+  });
+  assert.equal(answer.card_id, "t_1");
+  assert.equal(answer.goal, "Monthly revenue");
+  assert.equal(answer.project, "Open the online store");
+  const [card] = fake.cards;
+  assert.equal(card?.assignee, "bora");
+  assert.equal(card?.goalMode, true);
+  assert.match(card?.body ?? "", /^Ten pages, one per product\./);
+  assert.match(card?.body ?? "", /serves the company goal "Monthly revenue": target 10,000 USD/);
+  assert.match(card?.body ?? "", /4,000 this week/);
+  assert.match(card?.body ?? "", /part of the project "Open the online store"/);
+  assert.match(card?.body ?? "", /Handed over by Ada \(ada\)/);
+
+  const [link] = await store.db.select().from(workLink);
+  assert.equal(link?.goalId, id);
+  assert.equal(link?.projectId, projectId);
+  const state = await desk.state();
+  assert.equal(state.boardRead, true);
+  assert.deepEqual(
+    state.goals[0]?.projects[0]?.work.map((item) => [item.cardId, item.status]),
+    [["t_1", "ready"]],
+  );
+
+  // Work for the goal alone, and work for no goal, are cards too; goal mode can be turned off.
+  await desk.assign("ada", {
+    assignee: "bora",
+    title: "Price check",
+    body: "Compare.",
+    goal: id,
+    goal_mode: false,
+  });
+  assert.equal(fake.cards[1]?.goalMode, false);
+  assert.deepEqual(
+    (await desk.state()).goals[0]?.work.map((item) => item.cardId),
+    ["t_2"],
+  );
+  await desk.assign("ada", {
+    assignee: "bora",
+    title: "Tidy up",
+    body: "The shared folder.",
+    goal_mode: true,
+  });
+  assert.match(fake.cards[2]?.body ?? "", /not linked to a company goal/);
+});
+
+test("assign_work refuses itself, an unknown Bot or goal, a project of another goal, and a Hermes that is down", async () => {
+  const now = { at: THURSDAY };
+  const fake = fakeHermes();
+  const { desk } = deskFor(fake, now);
+  const id = await desk.saveGoal(owner, { ...revenue });
+  const other = await desk.saveGoal(owner, { ...revenue, title: "Customers", unit: "customers" });
+  const projectId = await desk.saveProject(owner, { goalId: id, title: "Open the online store" });
+  const work = { title: "Something", body: "Do it.", goal_mode: true };
+  const refused = async (args: Parameters<GoalDesk["assign"]>[1], words: RegExp, on = desk) =>
+    assert.rejects(
+      on.assign("ada", args),
+      (error: unknown) => error instanceof ToolRefusal && words.test(error.message),
+    );
+
+  await refused({ ...work, assignee: "ada" }, /hands work to another Bot/);
+  await refused(
+    { ...work, assignee: "carol" },
+    /No Bot named carol\. The company's Bots: default, ada, bora/,
+  );
+  await refused({ ...work, assignee: "bora", goal: "goal-ffffff" }, /No goal `goal-ffffff`/);
+  await refused({ ...work, assignee: "bora", project: "proj-ffffff" }, /No project `proj-ffffff`/);
+  await refused(
+    { ...work, assignee: "bora", project: projectId, goal: other },
+    /belongs to the goal/,
+  );
+  const down = deskFor(fakeHermes({ down: true }), now).desk;
+  await refused({ ...work, assignee: "bora" }, /cannot be reached/, down);
+  assert.equal(fake.cards.length, 0);
+});

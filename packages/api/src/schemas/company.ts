@@ -1,0 +1,505 @@
+// Core's tests load this module at runtime without a bundler, so it imports no relative module (a
+// sibling comes by the package's own name); a Bot id here repeats the profile-name pattern of
+// `BOT_ID_PATTERN` in ./bot-id.
+import { pictureSchema } from "@novogent/api/schemas/picture";
+import { BOT_HUES } from "@novogent/tokens";
+import { z } from "zod";
+
+/** The closed-list topics every company starts with (plan 5.4); each is worded by its id. */
+export const BUILT_IN_TOPICS = ["spending", "legal", "account-health", "goal-conflict"] as const;
+export type BuiltInTopic = (typeof BUILT_IN_TOPICS)[number];
+
+/** Hermes's approval modes for a Bot's dangerous commands. */
+export const approvalModeSchema = z.enum(["off", "smart", "manual"]);
+export type ApprovalMode = z.infer<typeof approvalModeSchema>;
+
+/**
+ * When a Bot gives its view of a person's approach without being asked: only when asked
+ * (`asked`), when it changes the result (`matters`: an error, a cost, a loss, a clearly better
+ * way) or whenever it sees a better way (`always`). At every level it names an error it sees.
+ */
+export const adviceSchema = z.enum(["asked", "matters", "always"]);
+export type Advice = z.infer<typeof adviceSchema>;
+
+/** Hermes skips a plugin prompt section longer than this, so a longer policy is refused. */
+export const POLICY_MAX_CHARS = 4000;
+
+const ownText = z.string().trim().min(1).max(200);
+const levelText = z.string().trim().min(1).max(300).nullable();
+
+/** A company's own closed-list topic carries an id of this shape; a built-in carries its own. */
+export const OWN_TOPIC = /^own-[a-z0-9]{6,16}$/;
+
+const closedListItemSchema = z.union([
+  z.object({ id: z.enum(BUILT_IN_TOPICS), text: z.null(), on: z.boolean() }),
+  z.object({ id: z.string().regex(OWN_TOPIC), text: ownText, on: z.boolean() }),
+]);
+
+/** A Bot named in the policy, by its Hermes profile name. */
+const policyBot = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9_-]{0,63}$/, "A Bot id is a Hermes profile name")
+  .nullable();
+
+/**
+ * The company's operating policy (plan 5.4) as people edit it. Every built-in topic appears once,
+ * switched on or off; the company's own topics follow it.
+ */
+export const operatingPolicySchema = z.object({
+  levels: z.object({ act: levelText, record: levelText }),
+  /** What a Bot may spend on one decision without a person, in US cents. */
+  spendLimitCents: z.number().int().min(0).max(100_000_000),
+  closedList: z
+    .array(closedListItemSchema)
+    .max(BUILT_IN_TOPICS.length + 16)
+    .superRefine((items, ctx) => {
+      const ids = items.map((item) => item.id);
+      if (new Set(ids).size !== ids.length)
+        ctx.addIssue({ code: "custom", message: "Duplicate topic" });
+      for (const topic of BUILT_IN_TOPICS)
+        if (!ids.includes(topic)) ctx.addIssue({ code: "custom", message: `Missing ${topic}` });
+    }),
+  approvalMode: approvalModeSchema,
+  /** Every Bot's Hermes snapshots the files its turns change, so a chat can put them back. */
+  fileSnapshots: z.boolean(),
+  /** A Bot's message to someone outside the company waits as a draft a person sends or cancels. */
+  holdSends: z.boolean(),
+  advice: adviceSchema,
+  /** The Bot that runs the weekly and nightly reviews (the learning loop); null when none does. */
+  reviewBot: policyBot,
+});
+export type OperatingPolicy = z.infer<typeof operatingPolicySchema>;
+export type PolicyField = keyof OperatingPolicy;
+/** Every field of the policy, in the order the schema declares them. */
+export const POLICY_FIELDS: readonly PolicyField[] = operatingPolicySchema.keyof().options;
+
+/** One of the Bot hues in packages/tokens: their contrast holds in both themes. */
+export const companyHueSchema = z
+  .number()
+  .int()
+  .refine((hue) => (BOT_HUES as readonly number[]).includes(hue), "Not a palette hue");
+
+/**
+ * How the company looks in every app: a palette hue, and a colour of the owner's own, which the apps
+ * show exactly in its place while it is set.
+ */
+export const appearanceSchema = z.object({
+  hue: companyHueSchema,
+  // Lowercase `#rrggbb`, as `botColorSchema` in ./bots, which this module may not import.
+  colour: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/)
+    .nullable(),
+});
+export type Appearance = z.infer<typeof appearanceSchema>;
+
+/** What the company is called; the apps write their own generic word while it has none. */
+export const companyNameSchema = z.string().trim().min(1).max(80);
+
+/** How the company looks in every app: its name, its colour, and its logo once the owner gave one. */
+export const companyLookSchema = appearanceSchema.extend({
+  name: companyNameSchema.nullable(),
+  logo: pictureSchema.nullable(),
+});
+export type CompanyLook = z.infer<typeof companyLookSchema>;
+
+/** The owner's name for the company, or null to take it away. */
+export const nameInputSchema = z.object({ name: companyNameSchema.nullable() });
+
+/** The owner's new logo for the company, or null to show its initial on its colour again. */
+export const logoInputSchema = z.object({ logo: pictureSchema.nullable() });
+
+/** The policy as a person sees it, with who changed it last and how much of the prompt it fills. */
+export const policyViewSchema = z.object({
+  policy: operatingPolicySchema,
+  updatedAt: z.number().nullable(),
+  updatedBy: z.string().nullable(),
+  chars: z.number().int(),
+});
+export type PolicyView = z.infer<typeof policyViewSchema>;
+
+/**
+ * What reaching the Bots did after a change: whether the policy file was written, whether the
+ * Bots could be listed at all, and the Bots whose approval setting or running prompt was missed.
+ */
+export const policyAppliedSchema = z.object({
+  written: z.boolean(),
+  everyBot: z.boolean(),
+  failed: z.array(z.string()),
+});
+export type PolicyApplied = z.infer<typeof policyAppliedSchema>;
+
+export const ACTOR_KINDS = ["person", "bot", "system"] as const;
+
+/** A budget's monthly limit in US cents: at least a cent, at most a million dollars. */
+export const budgetLimitSchema = z.number().int().min(1).max(100_000_000);
+/** The share of a budget's limit at which people are told, in percent. */
+export const warnPercentSchema = z.number().int().min(1).max(99);
+
+/** A budget's values as the change log records them before and after a change. */
+export const budgetValuesSchema = z.object({
+  limitCents: budgetLimitSchema,
+  warnPercent: warnPercentSchema,
+});
+export type BudgetValues = z.infer<typeof budgetValuesSchema>;
+
+/** A goal's or project's title, as people and Bots read it. */
+export const goalTitleSchema = z.string().trim().min(1).max(200);
+/** The words a goal's number is counted in: `USD`, `customers`, `%`. */
+export const goalUnitSchema = z.string().trim().min(1).max(40);
+/** A goal's number: a target or a measured value. */
+export const goalNumberSchema = z.number().finite().min(-1e12).max(1e12);
+
+/** A file in the company's working folder, named by its path inside it: `finance/revenue.md`. */
+export const sourceFileSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(300)
+  .refine(
+    (path) =>
+      !path.startsWith("/") &&
+      !path.includes("\\") &&
+      ![...path].some((char) => char.charCodeAt(0) < 0x20) &&
+      path.split("/").every((part) => part !== "" && part !== "." && part !== ".."),
+    "A path inside the working folder, such as finance/revenue.md",
+  );
+
+/** A goal's values as the change log records them; an archived goal is hidden, not deleted. */
+export const goalValuesSchema = z.object({
+  title: goalTitleSchema,
+  target: goalNumberSchema,
+  unit: goalUnitSchema,
+  sourceFile: sourceFileSchema.nullable(),
+  archived: z.boolean(),
+});
+export type GoalValues = z.infer<typeof goalValuesSchema>;
+
+/** A project's values as the change log records them. */
+export const projectValuesSchema = z.object({
+  goalId: z.string().min(1).max(64),
+  title: goalTitleSchema,
+  archived: z.boolean(),
+});
+export type ProjectValues = z.infer<typeof projectValuesSchema>;
+
+/** A person (`person:<user id>`) or a Bot (`bot:<profile>`) in the organization. */
+export const memberKeySchema = z
+  .string()
+  .regex(
+    /^(person:[A-Za-z0-9_-]{1,64}|bot:[a-z0-9][a-z0-9_-]{0,63})$/,
+    "A member is person:<user id> or bot:<profile>",
+  );
+/** A person's title in the organization. */
+export const memberTitleSchema = z.string().trim().min(1).max(80);
+
+/** The most a Bot's directory entry holds, so every Bot's entry fits the prompt section. */
+export const MEMBER_KEEPS_MAX = 600;
+/** What a Bot keeps for the company, one thing per line, as its directory entry. */
+export const memberKeepsSchema = z.string().trim().min(1).max(MEMBER_KEEPS_MAX);
+
+/** A member's place in the organization as the change log records it. */
+export const memberValuesSchema = z.object({
+  title: memberTitleSchema.nullable(),
+  reportsTo: memberKeySchema.nullable(),
+  /** A Bot's directory entry; a person's is always null. */
+  keeps: memberKeepsSchema.nullable(),
+});
+export type MemberValues = z.infer<typeof memberValuesSchema>;
+
+/** Whether a person is an owner of the installation (a superadmin), as the change log records it. */
+export const ownerValuesSchema = z.object({ owner: z.boolean() });
+export type OwnerValues = z.infer<typeof ownerValuesSchema>;
+
+/** A reply view as the change log records it: the version that was current and its title. */
+export const viewValuesSchema = z.object({ version: z.string(), title: z.string() });
+export type ViewValues = z.infer<typeof viewValuesSchema>;
+
+/** What every audit entry carries, whatever it changed. */
+const auditEntryBase = {
+  id: z.string(),
+  at: z.number(),
+  actor: z.object({
+    kind: z.enum(ACTOR_KINDS),
+    id: z.string().nullable(),
+    /** A person's name or a Bot's profile name; empty for the server itself. */
+    name: z.string().nullable(),
+  }),
+  /** The change this one undid. */
+  undoes: z.string().nullable(),
+  undone: z.boolean(),
+  /** Only the latest change of a record can be undone. */
+  undoable: z.boolean(),
+};
+
+/**
+ * One change in the audit log, with who made it and whether it can still be undone: the operating
+ * policy, with the fields it touched, or a budget, a goal, a project, a member of the organization,
+ * the installation's owner or a reply view, with its values before and after (null where there was
+ * none).
+ */
+export const auditEntrySchema = z.discriminatedUnion("subject", [
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("policy"),
+    fields: z.array(z.string()),
+    /** How many of the Bots the change reached once applied; null when Hermes did not answer. */
+    reach: z.object({ reached: z.number().int().min(0), of: z.number().int().min(0) }).nullable(),
+  }),
+  /** A Bot's instructions (its SOUL) changed; the texts stay in the log and are not listed. */
+  z.object({ ...auditEntryBase, subject: z.literal("instructions"), botId: z.string() }),
+  /** One setting of a Bot's Hermes config, by its dotted key, with its values before and after. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("hermesSetting"),
+    botId: z.string(),
+    key: z.string(),
+    before: z.unknown(),
+    after: z.unknown(),
+  }),
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("budget"),
+    /** The Bot the budget limits, by profile name; null for the company's and a team's. */
+    botId: z.string().nullable(),
+    /** The member whose team the budget limits; null for the company's and a Bot's. */
+    team: z.string().nullable(),
+    /** A person's name for a team led by a person, by member key; a Bot's comes from the roster. */
+    names: z.record(z.string(), z.string()),
+    before: budgetValuesSchema.nullable(),
+    after: budgetValuesSchema.nullable(),
+  }),
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("goal"),
+    goalId: z.string(),
+    before: goalValuesSchema.nullable(),
+    after: goalValuesSchema.nullable(),
+  }),
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("project"),
+    projectId: z.string(),
+    before: projectValuesSchema.nullable(),
+    after: projectValuesSchema.nullable(),
+  }),
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("member"),
+    member: memberKeySchema,
+    /** A person's name for each member key the entry names; a Bot's name comes from the roster. */
+    names: z.record(z.string(), z.string()),
+    before: memberValuesSchema.nullable(),
+    after: memberValuesSchema.nullable(),
+  }),
+  /**
+   * A team handed from one lead to another, or that hand-over undone: what it moved is counted from
+   * its parts, which the log does not list on their own.
+   */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("handover"),
+    from: memberKeySchema,
+    to: memberKeySchema,
+    /** A person's name for each member key the entry names; a Bot's name comes from the roster. */
+    names: z.record(z.string(), z.string()),
+    /** Members whose line moved. */
+    members: z.number().int().nonnegative(),
+    /** Whether a team budget moved. */
+    budget: z.boolean(),
+    /** Memory facts moved. */
+    facts: z.number().int().nonnegative(),
+  }),
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("owner"),
+    /** The person made an owner or a member again, and their name when the account still exists. */
+    userId: z.string(),
+    person: z.string().nullable(),
+    before: ownerValuesSchema.nullable(),
+    after: ownerValuesSchema.nullable(),
+  }),
+  /** A view Bots draw replies with, saved or removed; null before its first save or after removal. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("view"),
+    name: z.string(),
+    before: viewValuesSchema.nullable(),
+    after: viewValuesSchema.nullable(),
+  }),
+]);
+export type AuditEntry = z.infer<typeof auditEntrySchema>;
+export type AuditSubject = AuditEntry["subject"];
+
+/** Every kind of record the change log lists. */
+export const AUDIT_SUBJECTS: readonly AuditSubject[] = auditEntrySchema.options.map(
+  (option) => option.shape.subject.value,
+);
+
+export const auditPageSchema = z.object({
+  entries: z.array(auditEntrySchema),
+  /** The cursor for the older page; empty at the oldest. */
+  next: z.string().nullable(),
+});
+export type AuditPage = z.infer<typeof auditPageSchema>;
+
+/** Who recorded or settled a decision, with the name a person sees. */
+const actorViewSchema = z.object({
+  kind: z.enum(ACTOR_KINDS),
+  id: z.string().nullable(),
+  /** A person's name or a Bot's profile name; empty for the server itself. */
+  name: z.string().nullable(),
+});
+
+export const DECISION_KINDS = [
+  "escalation",
+  "decision",
+  "draft",
+  "change",
+  "reversal",
+  "takeover",
+  "review",
+] as const;
+
+/** One option of an escalation, by the id an answer names. */
+export const decisionOptionSchema = z.object({ id: z.string(), label: z.string() });
+
+/**
+ * The money a decision spends or commits: a sum, its ISO 4217 currency code and, when its Bot gave
+ * them, a few words on what it covers ("2 weeks, 2 channels").
+ */
+export const decisionAmountSchema = z.object({
+  value: z.number().nonnegative().max(1e12),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  note: z.string().trim().min(1).max(80).optional(),
+});
+export type DecisionAmount = z.infer<typeof decisionAmountSchema>;
+export type DecisionOptionView = z.infer<typeof decisionOptionSchema>;
+
+export const REVIEW_VERDICTS = ["approve", "change", "skip"] as const;
+export const reviewVerdictSchema = z.enum(REVIEW_VERDICTS);
+export type ReviewVerdict = z.infer<typeof reviewVerdictSchema>;
+
+/** One option of a review: the Bot's words, and what a person said of it once answered. */
+export const reviewItemSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  detail: z.string().nullable(),
+  verdict: reviewVerdictSchema.nullable(),
+  note: z.string().nullable(),
+});
+export type ReviewItem = z.infer<typeof reviewItemSchema>;
+
+/**
+ * A decision as people see it: a Bot's escalation waiting for a person or answered, a decision a
+ * Bot made itself, a policy change, a reversal, a held draft, or a Bot's request for a person to
+ * take its computer over for one step (`takeover`, whose `data.takenBy` names who has it), or a
+ * review of options a person approves, changes or skips one by one (`review`). Option ids name the
+ * recommendation, the silence default and the choice.
+ */
+export const decisionViewSchema = z.object({
+  id: z.string(),
+  kind: z.enum(DECISION_KINDS),
+  status: z.enum(["pending", "settled"]),
+  /** The Bot it concerns, by profile name. */
+  bot: z.string().nullable(),
+  cardId: z.string().nullable(),
+  /**
+   * The board task the decision holds, by its title and the goal it serves, when a Bot handed it
+   * over with `assign_work`; null for a decision on no task or on a task Novogent did not record.
+   */
+  work: z.object({ title: z.string(), goal: z.string().nullable() }).nullable(),
+  title: z.string().nullable(),
+  detail: z.string().nullable(),
+  level: z.number().int().nullable(),
+  options: z.array(decisionOptionSchema),
+  recommendation: z.string().nullable(),
+  costOfWaiting: z.string().nullable(),
+  /** The money it spends or commits, when its Bot named any. */
+  amount: decisionAmountSchema.nullable(),
+  silenceDefault: z.string().nullable(),
+  deadline: z.number().nullable(),
+  /** What a kind needs beyond the shared fields, such as a policy change's values. */
+  data: z.record(z.string(), z.unknown()).nullable(),
+  choice: z.string().nullable(),
+  note: z.string().nullable(),
+  actor: actorViewSchema,
+  settledBy: actorViewSchema.nullable(),
+  settledAt: z.number().nullable(),
+  /** The decision this one reverses, and the latest reversal of this one. */
+  reverses: z.string().nullable(),
+  reversedBy: z.string().nullable(),
+  /** The answer reached the Bot's work. */
+  delivered: z.boolean(),
+  createdAt: z.number(),
+  /** A review's options with their verdicts; null for every other kind. */
+  review: z.array(reviewItemSchema).nullable(),
+});
+export type DecisionView = z.infer<typeof decisionViewSchema>;
+
+export const decisionsPageSchema = z.object({
+  decisions: z.array(decisionViewSchema),
+  /** The cursor for the older page; empty at the oldest. */
+  next: z.string().nullable(),
+});
+export type DecisionsPage = z.infer<typeof decisionsPageSchema>;
+
+export const decisionsInputSchema = z.object({
+  status: z.enum(["pending", "settled"]).optional(),
+  /** Words every listed decision holds in its title, detail or note: the precedent search. */
+  query: z.string().trim().max(200).optional(),
+  bot: z.string().max(64).optional(),
+  cursor: z.string().max(200).optional(),
+  limit: z.number().int().min(1).max(100).default(30),
+});
+
+/** A person's answer to a waiting escalation, and where they gave it. */
+export const answerInputSchema = z.object({
+  id: z.string().min(1).max(64),
+  choice: z.string().min(1).max(16),
+  note: z.string().trim().max(1000).optional(),
+  via: z.enum(["notification", "app"]).default("app"),
+});
+
+/** A person's verdict on every option of a waiting review; a change says what to change. */
+export const answerReviewInputSchema = z.object({
+  id: z.string().min(1).max(64),
+  verdicts: z
+    .array(
+      z
+        .object({
+          id: z.string().min(1).max(16),
+          verdict: reviewVerdictSchema,
+          note: z.string().trim().max(1000).optional(),
+        })
+        .refine((each) => each.verdict !== "change" || Boolean(each.note), {
+          message: "a change says what to change",
+          path: ["note"],
+        }),
+    )
+    .min(1)
+    .max(8),
+});
+export type AnswerReviewInput = z.infer<typeof answerReviewInputSchema>;
+
+/** A reversal: another option for an escalation, or a reason for undoing a Bot's own decision. */
+export const reverseInputSchema = z.object({
+  id: z.string().min(1).max(64),
+  choice: z.string().min(1).max(16).optional(),
+  note: z.string().trim().max(1000).optional(),
+});
+
+/** A company record that changed, named so an open screen reads it again. */
+export const companyChangeSchema = z.object({
+  topic: z.enum([
+    "decisions",
+    "budget",
+    "goals",
+    "organization",
+    "reports",
+    "board",
+    "cards",
+    "views",
+  ]),
+});
+export type CompanyChange = z.infer<typeof companyChangeSchema>;

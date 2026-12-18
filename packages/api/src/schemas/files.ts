@@ -1,0 +1,169 @@
+import { z } from "zod";
+
+import { botIdSchema } from "./bots";
+import { deliverableSchema } from "./chat";
+import { FILE_CATEGORIES } from "./file-kinds";
+import { FOLDER_PATH_MAX, isFolderPath } from "./folder-path";
+
+/**
+ * The folder of the working folder each Bot keeps its files under, as `bots/<profile>/`. Novogent's
+ * Hermes plugin tells every Bot the same (hermes-plugin/files.py), and the Files page lists each
+ * Bot's work from it.
+ */
+export const BOTS_FOLDER = "bots";
+
+/** The folder a Bot saves the files it makes in. */
+export const botFolder = (botId: string) => `${BOTS_FOLDER}/${botId}`;
+
+/** The folder of the working folder a person's files given with a task land in. */
+export const ATTACHMENTS_FOLDER = "attachments";
+
+/** A file a chat named, read through `files.image`, `files.deliverable` or `files.attachment`. */
+export const imageInputSchema = z.object({
+  botId: botIdSchema,
+  /** A path a chat event or history item named. */
+  path: z.string().min(1).max(4096),
+});
+
+/**
+ * What a reply's `::preview{file="…"}` line shows: a page drawn live in the reply, or any other
+ * file as a card that downloads it.
+ */
+export const previewSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("page"), name: z.string(), text: z.string() }),
+  z.object({ kind: z.literal("file"), file: deliverableSchema }),
+]);
+export type Preview = z.infer<typeof previewSchema>;
+
+/** The largest file a person uploads to the working folder (plan section 7). */
+export const UPLOAD_MAX_BYTES = 300 * 1024 * 1024;
+/** What one upload call carries; a dropped connection costs at most this much again. */
+export const UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024;
+
+/** A path inside the company's working folder, "/"-separated; "" is the folder itself. */
+export const folderPathSchema = z
+  .string()
+  .max(FOLDER_PATH_MAX)
+  .refine(isFolderPath, "A path inside the working folder");
+
+/** A name for a new folder or a renamed entry: one path segment. */
+export const entryNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(255)
+  .refine(
+    (name) => !name.includes("/") && !name.includes("\\") && name !== "." && name !== "..",
+    "One name, without a slash",
+  );
+
+export const folderEntrySchema = z.object({
+  path: folderPathSchema,
+  name: z.string(),
+  folder: z.boolean(),
+  /** Bytes; null for a folder. */
+  size: z.number().nullable(),
+  /** Last change (ms). */
+  at: z.number().nullable(),
+  /** How many entries a folder holds directly; null for a file and where no listing counted them. */
+  items: z.number().int().min(0).nullable(),
+});
+export type FolderEntry = z.infer<typeof folderEntrySchema>;
+
+export const folderListingSchema = z.object({
+  path: folderPathSchema,
+  entries: z.array(folderEntrySchema),
+});
+export type FolderListing = z.infer<typeof folderListingSchema>;
+
+export const folderSearchSchema = z.object({
+  /** A content search gives each file's first line that holds every word. */
+  entries: z.array(
+    folderEntrySchema.extend({
+      match: z.object({ line: z.number().int().min(1), text: z.string() }).optional(),
+    }),
+  ),
+  /** More entries match than were returned, or the folder was too large to search whole. */
+  truncated: z.boolean(),
+});
+
+/** The most files one `files.find` returns. */
+export const FIND_LIMIT = 500;
+
+export const findInputSchema = z.object({
+  /** The folder whose files, at any depth, are listed; "" is the working folder. */
+  under: folderPathSchema.default(""),
+  /** One group of files; none takes every file. */
+  category: z.enum([...FILE_CATEGORIES, "other"]).optional(),
+  /** Changed at or after this time (ms). */
+  since: z.number().int().min(0).optional(),
+  /** Every word in the name. */
+  query: z.string().trim().max(200).optional(),
+  sort: z.enum(["recent", "name", "size"]).default("recent"),
+  limit: z.number().int().min(1).max(FIND_LIMIT).default(200),
+});
+export type FindInput = z.input<typeof findInputSchema>;
+
+export const foundFilesSchema = z.object({
+  entries: z.array(folderEntrySchema),
+  /** Every file that matched, of which `entries` are the first in order. */
+  total: z.number().int().min(0),
+  /** The folder was too large to walk whole, so `total` counts only what was walked. */
+  truncated: z.boolean(),
+});
+export type FoundFiles = z.infer<typeof foundFilesSchema>;
+
+/** Names one content of a text file, so a save can tell the file changed since it was opened. */
+export const textVersionSchema = z.string().regex(/^[0-9a-f]{32}$/);
+
+/** The most text one save carries. */
+export const TEXT_SAVE_MAX = 2_000_000;
+
+export const textFileSchema = z.object({
+  text: z.string(),
+  version: textVersionSchema,
+  /** False for a binary file or one too large to edit in place. */
+  editable: z.boolean(),
+});
+export type TextFile = z.infer<typeof textFileSchema>;
+
+export const folderHistorySchema = z.object({
+  /** False when the working folder is not in a git repository. */
+  repository: z.boolean(),
+  commits: z.array(
+    z.object({ hash: z.string(), at: z.number(), author: z.string(), subject: z.string() }),
+  ),
+});
+export type FolderHistory = z.infer<typeof folderHistorySchema>;
+
+export const uploadIdSchema = z.string().regex(/^[0-9a-f]{24}$/);
+
+export const uploadProgressSchema = z.object({
+  id: uploadIdSchema,
+  path: folderPathSchema,
+  size: z.number().int().min(0),
+  /** Bytes the server holds; the next chunk starts here. */
+  offset: z.number().int().min(0),
+});
+export type UploadProgress = z.infer<typeof uploadProgressSchema>;
+
+/** A file a Bot handed over in its Bot Chat, newest first. */
+export const handedOverSchema = z.object({
+  files: z.array(
+    z.object({
+      botId: botIdSchema,
+      /** The path to read it again through `files.deliverable`. */
+      path: z.string(),
+      name: z.string(),
+      kind: z.enum(["image", "file"]),
+      size: z.number(),
+      /** Its path inside the company's working folder, when it is there. */
+      folderPath: z.string().optional(),
+      /** When the reply that handed it over was written (ms); null when Hermes did not say. */
+      at: z.number().nullable(),
+    }),
+  ),
+  /** Some Bots' chats could not be read. */
+  partial: z.boolean(),
+});
+export type HandedOver = z.infer<typeof handedOverSchema>;

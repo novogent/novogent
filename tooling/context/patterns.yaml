@@ -1,0 +1,86 @@
+# Curated exemplars: one blessed construction per recurring shape.
+#
+# `exemplar.symbol` locates the span by exported name, so the pointer survives
+# edits above it; `pnpm ctx check` fails when a file or symbol disappears.
+# Add an entry only for a construction that repeats across owners and whose
+# nearest neighbour is not guaranteed to be correct. Keep companions concrete:
+# they are the things that must change together. `decisions` and `skill` may
+# name only records and skills that exist when `pnpm ctx check` runs.
+
+- id: orpc-router
+  title: oRPC router with zod input and output schemas
+  applies:
+    - "packages/api/src/routers/**"
+  exemplar: { file: packages/api/src/routers/bots.ts, symbol: botsRouter }
+  companions:
+    - "Client-facing zod schemas and their inferred types in packages/api/src/schemas/ (bots.ts, chat.ts); clients import the types from @novogent/api/schemas/*"
+    - "Mount the router under a key of appRouter in packages/api/src/routers/index.ts; ctx unit @novogent/api shows the resulting client paths"
+    - "Every client call site of a renamed or reshaped procedure: ctx consumers <path> lists them (apps/web/src/utils/orpc.ts, packages/core/src/react/use-bot-chat.ts)"
+  decisions: [ADR-010]
+  skill: ng-api
+  notes: >-
+    protectedProcedure for anything that reads or changes the company; declare .output() as every
+    botsRouter procedure does, so the response is validated and documented in /api-reference; a live
+    stream is .output(eventIterator(schema)) and releases its subscription in finally; Hermes shapes
+    are mapped to client schemas (toBot in the router, toChatEvent and toHistoryItem in packages/api/src/live/mapping.ts), never passed through.
+
+- id: hermes-gateway-response
+  title: Hermes gateway response validated with a zod schema
+  applies:
+    - "packages/hermes/src/**"
+  exemplar: { file: packages/hermes/src/schemas.ts, symbol: hermesProfileSchema }
+  companions:
+    - "The call in packages/hermes/src/connection.ts goes through BotConnection.request(method, params, schema), which parses every result; never cast a gateway result"
+    - "pnpm hermes:contract (packages/hermes/scripts/contract.ts) exercises the method against the development Hermes"
+    - "The router mapping in packages/api/src/routers/bots.ts when the field reaches a client"
+  decisions: [ADR-007]
+  skill: ng-hermes
+  notes: >-
+    Fields the caller can do without are .nullish(), as in hermesProfileSchema, so an absent
+    optional field never fails the parse; a field is required only when the caller cannot work
+    without it.
+
+- id: hermes-gateway-event
+  title: Gateway notification normalized into a HermesEvent with safeParse
+  applies:
+    - "packages/hermes/src/events.ts"
+  exemplar: { file: packages/hermes/src/events.ts, symbol: normalizeEvent }
+  companions:
+    - "The HermesEvent union in packages/hermes/src/events.ts"
+    - "chatEventSchema in packages/api/src/schemas/chat.ts and toChatEvent in packages/api/src/live/mapping.ts when clients should see the event; BotLive.apply when a reconnecting client must see it again"
+    - "applyEvent in packages/core/src/chat.ts and its cases in packages/core/src/chat.test.ts"
+  decisions: [ADR-007, ADR-008]
+  skill: ng-hermes
+  notes: >-
+    A payload that does not parse, or an unknown type, yields null and is dropped; the normalizer
+    uses safeParse and never throws inside the gateway client's event listener.
+
+- id: client-chat-reducer
+  title: Shared client state as a pure reducer with node:test cases
+  applies:
+    - "packages/core/src/**"
+  exemplar: { file: packages/core/src/chat.ts, symbol: chatReducer }
+  companions:
+    - "A node:test case per action and event in packages/core/src/chat.test.ts (pnpm --filter @novogent/core test)"
+    - "The React binding in packages/core/src/react/use-bot-chat.ts dispatches the actions; platform code (web, native, desktop) only renders the state"
+  decisions: [ADR-010]
+  skill: ng-api
+  notes: >-
+    packages/core imports no platform module (validator core-platform-free); events arrive typed
+    from @novogent/api/schemas/chat; the reducer returns a new state and never performs I/O.
+
+- id: i18n-catalog-key
+  title: User-facing text as a catalog key in both languages
+  applies:
+    - "packages/i18n/src/locales/**"
+    - "apps/web/src/routes/**"
+    - "apps/web/src/components/**"
+  exemplar: { file: packages/i18n/src/locales/en/chat.ts, symbol: chat }
+  companions:
+    - "The same key in the same group file under packages/i18n/src/locales/tr/; the Catalog type makes a missing or extra key a type error, and each language's index.ts joins the group"
+    - 'Call sites use t("chat.placeholder", { name }) through useTranslation from @novogent/i18n; never a literal user-facing string'
+  decisions: [ADR-016]
+  skill: ng-web-ui
+  notes: >-
+    Interpolate values with {{name}} instead of concatenating; validators hardcoded-user-text,
+    translation-key-resolution and locale-parity check the call sites and both catalogs.

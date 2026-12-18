@@ -1,0 +1,26 @@
+{
+  "name": "@novogent/i18n",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./catalog": "./src/catalog.ts"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "check-types": "heavy-lock tsc -b"
+  },
+  "dependencies": {
+    "i18next": "catalog:",
+    "react-i18next": "catalog:"
+  },
+  "devDependencies": {
+    "@novogent/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "19.3.3",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}

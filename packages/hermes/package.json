@@ -1,0 +1,30 @@
+{
+  "name": "@novogent/hermes",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./install": "./src/install.ts",
+    "./control": "./src/control.ts",
+    "./plugin-links": "./src/plugin-links.ts"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "check-types": "heavy-lock tsc -b",
+    "contract": "tsx scripts/contract.ts",
+    "plugin-check": "tsx scripts/plugin-check.ts",
+    "test": "heavy-lock tsx --test src/*.test.ts"
+  },
+  "dependencies": {
+    "tar": "catalog:",
+    "tsx": "^4.23.15",
+    "ws": "catalog:",
+    "yaml": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@novogent/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/ws": "catalog:",
+    "typescript": "^6.0.3"
+  }
+}

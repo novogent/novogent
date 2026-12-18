@@ -1,0 +1,134 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { createAuth, type Session } from "@novogent/auth";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import type { HermesHub } from "@novogent/hermes";
+import { call, ORPCError } from "@orpc/server";
+
+import type { Context } from "../context";
+import { appRouter } from "./index";
+
+// An app's sign-in returns its code to a page of this installation; a return origin the server
+// does not serve is refused before anything reaches Hermes or changes the Bot. An app Novogent
+// offers by name is added at its address the way Hermes 1.0.7 adds one (`POST /api/mcp/servers`).
+
+const env = {
+  NODE_ENV: "test",
+  BETTER_AUTH_URL: "http://localhost:5731",
+  BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+  CORS_ORIGIN: "http://localhost:5732",
+} as const;
+
+let store: TestDatabase;
+beforeEach(() => {
+  store = createTestDatabase();
+});
+afterEach(() => store.close());
+
+function context(session: Session): Context {
+  return {
+    session,
+    db: store.db,
+    trustedOrigins: [env.CORS_ORIGIN],
+    hermes: () => Promise.reject(new Error("Hermes must not be reached by a refused sign-in")),
+  };
+}
+
+async function owner(): Promise<Session> {
+  const auth = createAuth(env, store.db);
+  const response = await auth.handler(
+    new Request(`${env.BETTER_AUTH_URL}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: env.CORS_ORIGIN },
+      body: JSON.stringify({
+        name: "Test owner",
+        email: `owner-${randomBytes(6).toString("hex")}@example.test`,
+        password: randomBytes(18).toString("base64url"),
+      }),
+    }),
+  );
+  assert.equal(response.status, 200);
+  const cookie = response.headers
+    .getSetCookie()
+    .map((header) => header.split(";")[0])
+    .join("; ");
+  const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+  assert.ok(session);
+  return session;
+}
+
+test("a sign-in that would return to another site is refused before Hermes is reached", async () => {
+  const session = await owner();
+  for (const returnOrigin of ["https://elsewhere.example", "http://localhost:5799"]) {
+    await assert.rejects(
+      call(
+        appRouter.apps.connect,
+        { botId: "ada", app: "linear", returnOrigin },
+        { context: context(session) },
+      ),
+      (error: unknown) => error instanceof ORPCError && error.code === "BAD_REQUEST",
+    );
+  }
+});
+
+test("the installation's own origin passes the check and goes on to Hermes", async () => {
+  const session = await owner();
+  await assert.rejects(
+    call(
+      appRouter.apps.connect,
+      { botId: "ada", app: "linear", returnOrigin: env.CORS_ORIGIN },
+      { context: context(session) },
+    ),
+    /Hermes must not be reached/,
+  );
+});
+
+/** A Hermes API host with no apps on the Bot yet; `posted` records every app added. */
+function appsHub() {
+  const posted: unknown[] = [];
+  const api = {
+    request: async <T>(
+      method: string,
+      path: string,
+      request: { body?: unknown; schema: { parse: (value: unknown) => T } },
+    ) => {
+      if (method === "GET" && path === "/api/mcp/servers")
+        return request.schema.parse({ servers: [] });
+      if (method === "POST" && path === "/api/mcp/servers") {
+        posted.push(request.body);
+        return request.schema.parse({ ok: true });
+      }
+      throw new Error(`unexpected ${method} ${path}`);
+    },
+  };
+  const bot = { call: async () => ({}) };
+  return { hub: { api, bot: () => bot } as unknown as HermesHub, posted };
+}
+
+test("an app Novogent offers is added to the Bot at its maker's address", async () => {
+  const session = await owner();
+  const { hub, posted } = appsHub();
+  const result = await call(
+    appRouter.apps.connect,
+    { botId: "ada", app: "context7", returnOrigin: env.CORS_ORIGIN },
+    { context: { ...context(session), hermes: () => Promise.resolve(hub) } },
+  );
+  assert.deepEqual(result, { state: "connected" });
+  assert.deepEqual(posted, [
+    { name: "context7", url: "https://mcp.context7.com/mcp", auth: "none", profile: "ada" },
+  ]);
+});
+
+test("an app Novogent does not offer is refused and nothing is added", async () => {
+  const session = await owner();
+  const { hub, posted } = appsHub();
+  const result = await call(
+    appRouter.apps.connect,
+    { botId: "ada", app: "unlisted-app", returnOrigin: env.CORS_ORIGIN },
+    { context: { ...context(session), hermes: () => Promise.resolve(hub) } },
+  );
+  assert.deepEqual(result, { state: "failed", reason: "not_allowed" });
+  assert.deepEqual(posted, []);
+});

@@ -1,0 +1,612 @@
+import { z } from "zod";
+
+import { connectionOperationSchema } from "./apps";
+import { botIdSchema, busyInputSchema } from "./bots";
+import { cardIdSchema } from "./hub";
+import { lookoutNoteSchema } from "./lookout";
+import { thinkingSchema } from "./models";
+import { scanEndSchema } from "./scan-requests";
+
+/** A tool call's arguments as the step shows them: scalar values only, cut to a readable length. */
+export const toolArgsSchema = z.record(
+  z.string(),
+  z.union([z.string(), z.number(), z.boolean(), z.null()]),
+);
+
+export const planItemSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  status: z.enum(["pending", "in_progress", "completed", "cancelled"]),
+});
+export type PlanItem = z.infer<typeof planItemSchema>;
+
+export const goalSchema = z.object({
+  title: z.string(),
+  status: z.string(),
+  turnsUsed: z.number(),
+  maxTurns: z.number(),
+  pausedReason: z.string().optional(),
+});
+export type Goal = z.infer<typeof goalSchema>;
+
+/** A task the Bot runs again and again in the chat (`/loop`): on an interval, or at its own pace. */
+export const loopSchema = z.object({
+  prompt: z.string(),
+  /** `active`, `paused` or `done`. */
+  status: z.string(),
+  /** Seconds between runs; null when the Bot sets its own pace. */
+  intervalSeconds: z.number().nullable(),
+  runs: z.number(),
+  /** The runs it stops after; 0 when the person set none. */
+  times: z.number(),
+  /** A condition it stops on once met; empty for none. */
+  until: z.string(),
+  /** Unix seconds of the next run; null when none is due. */
+  nextRunAt: z.number().nullable(),
+  /** Due, but held while the chat's goal is working. */
+  heldByGoal: z.boolean(),
+});
+export type Loop = z.infer<typeof loopSchema>;
+
+/** What the Bot Chat keeps doing by itself: its goal and its loop. */
+export const controlTargetSchema = z.enum(["goal", "loop"]);
+
+/** The files a chat exports as: Markdown, a web page or JSON, as Hermes renders them. */
+export const chatExportFormatSchema = z.enum(["md", "html", "json"]);
+export type ChatExportFormat = z.infer<typeof chatExportFormatSchema>;
+export type ControlTarget = z.infer<typeof controlTargetSchema>;
+
+export const approvalChoiceSchema = z.enum(["once", "session", "always", "deny"]);
+export type ApprovalChoice = z.infer<typeof approvalChoiceSchema>;
+
+export const askQuestionSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  choices: z.array(z.string()),
+  multiple: z.boolean(),
+  /** The choice the Bot suggests, by index. */
+  recommended: z.number().optional(),
+});
+export type AskQuestion = z.infer<typeof askQuestionSchema>;
+
+/** Something a Bot waits on the person for. Answered through `bots.respond`. */
+export const askSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("approval"),
+    id: z.string(),
+    choices: z.array(approvalChoiceSchema),
+    /** What the step touches; `screen`: an action on the Bot's own computer, held in `command`. */
+    target: z.enum(["command", "access", "network", "screen"]),
+    command: z.string().optional(),
+    description: z.string().optional(),
+    toolName: z.string().optional(),
+    path: z.string().optional(),
+    readWrite: z.boolean().optional(),
+    host: z.string().optional(),
+    label: z.string().optional(),
+    risk: z.string().optional(),
+    /** When the Bot stops waiting, in epoch milliseconds. */
+    expiresAt: z.number().optional(),
+  }),
+  z.object({
+    kind: z.literal("question"),
+    id: z.string(),
+    questions: z.array(askQuestionSchema),
+    expiresAt: z.number().optional(),
+  }),
+  z.object({ kind: z.literal("secret"), id: z.string(), name: z.string(), prompt: z.string() }),
+  z.object({
+    kind: z.literal("password"),
+    id: z.string(),
+    purpose: z.enum(["sudo", "unlock"]),
+    detail: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("code"),
+    id: z.string(),
+    site: z.string().optional(),
+    hint: z.string().optional(),
+  }),
+  z.object({ kind: z.literal("login"), id: z.string(), site: z.string(), origin: z.string() }),
+]);
+export type Ask = z.infer<typeof askSchema>;
+
+export const askAnswerSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("approval"),
+    choice: approvalChoiceSchema,
+    reason: z.string().max(2000).optional(),
+  }),
+  z.object({
+    kind: z.literal("question"),
+    answers: z.record(z.string(), z.string().max(10_000)),
+  }),
+  // A value only the person has (a secret, a password, a code). It goes to Hermes and is never kept.
+  z.object({ kind: z.literal("value"), value: z.string().max(10_000) }),
+  z.object({ kind: z.literal("dismiss") }),
+]);
+export type AskAnswer = z.infer<typeof askAnswerSchema>;
+
+/**
+ * A person's answer to a Bot's ask, as For you lists today's: what was asked and said (a value is
+ * never kept), and how it can be taken back. `undo`: `tell` tells the Bot (a question's answer, a
+ * refusal), `forget` takes an `always` approval off the Bot's allowlist; null once it ran or is back.
+ */
+export const answerViewSchema = z.object({
+  id: z.string(),
+  at: z.number(),
+  botId: botIdSchema,
+  kind: z.enum(["approval", "question", "value"]),
+  choice: approvalChoiceSchema.nullable(),
+  asked: z.string().nullable(),
+  said: z.string().nullable(),
+  undone: z.boolean(),
+  undo: z.enum(["tell", "forget"]).nullable(),
+});
+export type AnswerView = z.infer<typeof answerViewSchema>;
+
+export const helperStatusSchema = z.enum(["queued", "running", "done", "failed", "stopped"]);
+
+/** One file an edit changed, with the lines it added and removed. */
+export const fileChangeSchema = z.object({
+  path: z.string().max(1000),
+  added: z.number().int().nonnegative(),
+  removed: z.number().int().nonnegative(),
+});
+export type FileChange = z.infer<typeof fileChangeSchema>;
+
+/** The files a file edit changed. */
+export const fileChangesSchema = z.object({
+  files: z.array(fileChangeSchema).max(50),
+  /** Hermes's preview was cut short, so a count can be higher than shown. */
+  more: z.boolean(),
+});
+export type FileChanges = z.infer<typeof fileChangesSchema>;
+
+/** What became of a question the Bot asked, read from its step. */
+export const askedSchema = z.object({
+  /** `missed`: nobody answered in time; `cancelled`: it was withdrawn or declined. */
+  outcome: z.enum(["answered", "missed", "cancelled"]),
+  answers: z.array(z.object({ question: z.string(), answer: z.string().nullable() })),
+});
+export type Asked = z.infer<typeof askedSchema>;
+
+/** The Bot's settings for this chat, and how full the chat is, as far as Hermes reported them. */
+export const chatInfoSchema = z.object({
+  model: z.string().optional(),
+  thinking: thinkingSchema.optional(),
+  /** False when the person switched off "ask first" for this chat. */
+  askFirst: z.boolean().optional(),
+  contextPercent: z.number().optional(),
+  contextUsed: z.number().optional(),
+  contextMax: z.number().optional(),
+  /** What the chat cost so far, when the model's service reports it. */
+  costUsd: z.number().optional(),
+  /** The plan its model runs on includes the chat, which Hermes bills at nothing. */
+  costIncluded: z.boolean().optional(),
+  /** How fast the model writes replies in this chat, in output tokens a second. */
+  tokensPerSecond: z.number().nonnegative().optional(),
+  /** The share of the prompt the model read from its cache in this chat. */
+  cacheHitPercent: z.number().min(0).max(100).optional(),
+  /** When the cached prompt goes cold, epoch milliseconds; a past moment means it is cold now. */
+  cacheWarmUntil: z.number().nonnegative().optional(),
+  /** The Bot's choice for a message sent while it writes a reply; the composer's Enter does this. */
+  busyInput: busyInputSchema.optional(),
+});
+export type ChatInfo = z.infer<typeof chatInfoSchema>;
+
+/**
+ * Who wrote a person's message in a chat several people share: the name the Bot saw, and their
+ * `person:<user id>` when it is known.
+ */
+export const authorSchema = z.object({ name: z.string(), id: z.string().optional() });
+export type Author = z.infer<typeof authorSchema>;
+
+/** A message a person sent to run after the current turn, held in Hermes's queue. */
+export const queuedMessageSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  author: authorSchema.optional(),
+});
+export type QueuedMessage = z.infer<typeof queuedMessageSchema>;
+
+/** Live events of a Bot Chat. A new subscriber first receives the running turn's events so far. */
+export const chatEventSchema = z.discriminatedUnion("type", [
+  /**
+   * Opens every stream, before the state as it stands. A client that reconnects drops what it showed
+   * live (open asks, helpers out, app connections in progress, and the turn unless `running`): the
+   * events after this one bring back what still holds, and the stored history holds what ended.
+   */
+  z.object({ type: z.literal("sync"), running: z.boolean() }),
+  /**
+   * `origin` names a turn the Bot started itself: helpers came back, a command finished. `by` is
+   * the person whose message the turn answers, when the server saw it sent.
+   */
+  z.object({
+    type: z.literal("turn.start"),
+    at: z.number(),
+    origin: z.enum(["helpers", "command", "resume"]).optional(),
+    by: authorSchema.optional(),
+  }),
+  z.object({ type: z.literal("text"), text: z.string() }),
+  /** The text segment so far is complete; what follows starts a new paragraph of the reply. */
+  z.object({ type: z.literal("text.break") }),
+  z.object({ type: z.literal("reasoning"), text: z.string() }),
+  z.object({
+    type: z.literal("step.start"),
+    id: z.string(),
+    tool: z.string(),
+    at: z.number(),
+    label: z.string().optional(),
+    app: z.string().optional(),
+    context: z.string().optional(),
+    args: toolArgsSchema.optional(),
+  }),
+  z.object({
+    type: z.literal("step.progress"),
+    id: z.string(),
+    message: z.string().optional(),
+    percent: z.number().optional(),
+  }),
+  z.object({
+    type: z.literal("step.end"),
+    id: z.string(),
+    ok: z.boolean(),
+    summary: z.string().optional(),
+    error: z.string().optional(),
+    seconds: z.number().optional(),
+    /** A picture the step produced or looked at, served by `files.image`. */
+    image: z.string().optional(),
+    /** A question step's answers. */
+    asked: askedSchema.optional(),
+    /** The step waited for the person's permission, and got it. */
+    allowed: z.boolean().optional(),
+    /** The decision an escalation, a takeover request or a held send recorded. */
+    decision: z.string().optional(),
+    changes: fileChangesSchema.optional(),
+  }),
+  z.object({ type: z.literal("plan"), items: z.array(planItemSchema), revision: z.number() }),
+  z.object({
+    type: z.literal("helper"),
+    id: z.string(),
+    goal: z.string(),
+    index: z.number(),
+    count: z.number(),
+    status: helperStatusSchema,
+    /** The tool the helper runs now, and its short detail. */
+    tool: z.string().optional(),
+    detail: z.string().optional(),
+    summary: z.string().optional(),
+    seconds: z.number().optional(),
+  }),
+  /**
+   * A transient state of the turn: summarizing earlier messages, or waiting before the model is
+   * asked again (`until`, epoch milliseconds; `limit` when a usage limit is the reason).
+   */
+  z.object({
+    type: z.literal("status"),
+    kind: z.enum(["summarizing", "summarized", "waiting", "note"]),
+    text: z.string(),
+    until: z.number().optional(),
+    limit: z.boolean().optional(),
+  }),
+  z.object({ type: z.literal("ask.open"), ask: askSchema }),
+  /** `settled`: closed without an answer from here: answered in another app, or timed out. */
+  z.object({
+    type: z.literal("ask.close"),
+    id: z.string(),
+    outcome: z.enum(["answered", "cancelled", "settled"]),
+  }),
+  z.object({
+    type: z.literal("turn.end"),
+    status: z.enum(["complete", "error", "interrupted"]),
+    text: z.string(),
+    error: z.string().optional(),
+    recoverable: z.boolean().optional(),
+    warning: z.string().optional(),
+    userRowId: z.number().optional(),
+    assistantRowId: z.number().optional(),
+  }),
+  /**
+   * Every reaction on a stored row now, one per author. `role` says whose the row is when Hermes
+   * reported the change; a person's reaction sent from an app carries none.
+   */
+  z.object({
+    type: z.literal("reaction"),
+    rowId: z.number(),
+    role: z.string().optional(),
+    reactions: z.array(z.object({ emoji: z.string(), author: z.string() })),
+  }),
+  /** The Bot reacts to the person (hearts from its face). */
+  z.object({ type: z.literal("vibe"), kind: z.string() }),
+  /** The answer to a side question asked with `bots.aside`. */
+  z.object({
+    type: z.literal("aside"),
+    id: z.string(),
+    text: z.string(),
+    question: z.string().optional(),
+  }),
+  /**
+   * A request a person asked the Bot to do in the background (`bots.background`): a fresh agent of
+   * the Bot works on it in its own session, `id`, beside the chat, and its result comes back here.
+   * Every app following the chat shows it until a person dismisses it; the session keeps the work.
+   */
+  z.object({
+    type: z.literal("background"),
+    id: z.string(),
+    request: z.string().optional(),
+    status: z.enum(["running", "done", "failed"]),
+    /** The result, or for a failed one what went wrong, in Hermes's words. */
+    text: z.string().optional(),
+    /** When it was asked for. */
+    at: z.number(),
+    by: authorSchema.optional(),
+  }),
+  z.object({ type: z.literal("background.dismissed"), id: z.string() }),
+  z.object({ type: z.literal("link"), url: z.string(), label: z.string().optional() }),
+  /** Hermes's background review saved a memory or changed a skill, in Hermes's words. */
+  z.object({ type: z.literal("learned"), text: z.string().max(2000) }),
+  /** An app connection the Bot opened (its card), as the newest frame; answered through `apps.respond`. */
+  z.object({ type: z.literal("connection"), operation: connectionOperationSchema }),
+  z.object({
+    type: z.literal("notice"),
+    key: z.string(),
+    text: z.string(),
+    level: z.string(),
+    ttlMs: z.number().optional(),
+  }),
+  z.object({ type: z.literal("notice.clear"), key: z.string() }),
+  z.object({ type: z.literal("info"), ...chatInfoSchema.shape }),
+  z.object({
+    type: z.literal("control"),
+    goal: goalSchema.nullable(),
+    loop: loopSchema.nullable(),
+  }),
+  /**
+   * The messages waiting to run after the current turn, oldest first, as every app sees them.
+   * `started` names the ones that just began their own turn; one that left without starting was
+   * taken back or dropped.
+   */
+  z.object({
+    type: z.literal("queue"),
+    items: z.array(queuedMessageSchema),
+    started: z.array(z.string()).optional(),
+  }),
+  /**
+   * A person's message the Bot took, as every app following the chat shows it until the stored
+   * history holds it: Hermes stores it only while the turn runs. `clientId` is the sending app's
+   * own id for it, so that app keeps the copy it already shows. `mode` as `bots.send` answers.
+   * A queued message shows through `queue` instead.
+   */
+  z.object({
+    type: z.literal("said"),
+    id: z.string(),
+    clientId: z.string().optional(),
+    text: z.string(),
+    author: authorSchema,
+    at: z.number(),
+    mode: z.enum(["sent", "redirected", "steered", "instead"]),
+    attachments: z
+      .array(z.object({ kind: z.enum(["image", "file"]), name: z.string() }))
+      .optional(),
+  }),
+  /** Stored history may have changed out of sight (a reconnect, a turn from another app). */
+  z.object({ type: z.literal("refresh") }),
+  /**
+   * The lookout's note beside the chat for the person this stream is for, or null when none shows
+   * any more. Only that person's stream carries it.
+   */
+  z.object({ type: z.literal("lookout"), note: lookoutNoteSchema.nullable() }),
+  z.object({ type: z.literal("error"), message: z.string() }),
+]);
+export type ChatEvent = z.infer<typeof chatEventSchema>;
+
+/**
+ * A file that came with a message. Images are served by `files.image`; another file kept in the
+ * working folder is a file of the folder, and one Hermes staged is served by `files.attachment`.
+ */
+export const attachmentSchema = z.object({
+  /** A voice note is `audio`: its recording plays through `files.audio`. */
+  kind: z.enum(["image", "file", "audio"]),
+  name: z.string(),
+  /** Relative to the working folder for a file kept there; absolute for one Hermes staged. */
+  path: z.string(),
+});
+export type Attachment = z.infer<typeof attachmentSchema>;
+
+/**
+ * A file a Bot's reply hands over: a picture shows in the chat through `files.image`, anything else
+ * is a card that downloads through `files.deliverable`.
+ */
+/** The longest prompt a live preview sends to its Bot, as Hermes caps a widget's prompt. */
+export const PREVIEW_PROMPT_MAX = 500;
+
+export const deliverableSchema = z.object({
+  kind: z.enum(["image", "file"]),
+  name: z.string(),
+  path: z.string(),
+  size: z.number().int().nonnegative(),
+  /** Its path inside the company's working folder, when it is there: the Files page opens it. */
+  folderPath: z.string().optional(),
+});
+export type Deliverable = z.infer<typeof deliverableSchema>;
+
+/**
+ * What happened to a board task, as the board told the Bot: finished, stuck, never started,
+ * stopped or out of time (both tried again), or moved to another column (`detail`, Hermes's status).
+ */
+export const boardEventSchema = z.object({
+  kind: z.enum(["done", "blocked", "gaveUp", "crashed", "timedOut", "moved"]),
+  card: cardIdSchema,
+  /** The Bot the task is given to; none for a task on nobody. */
+  bot: botIdSchema.optional(),
+  /** The task's title, which only a finished task's event names. */
+  title: z.string().optional(),
+  /** The summary a finished task left, why it is stuck, the error, or the new column. */
+  detail: z.string().optional(),
+});
+export type BoardEvent = z.infer<typeof boardEventSchema>;
+
+/**
+ * A person's answer to a Bot's request for a secret, as the chat's event tells it: the request by
+ * its tool call's id, what the Bot called each value, and whether the action took it. Never a value.
+ */
+export const secretAnswerSchema = z.object({
+  call: z.string(),
+  outcome: z.enum(["done", "refused"]),
+  labels: z.array(z.string()),
+});
+export type SecretAnswer = z.infer<typeof secretAnswerSchema>;
+
+/** One row of a Bot Chat's stored history, as every client renders it. */
+export const historyItemSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("message"),
+    id: z.string(),
+    rowId: z.number().nullable(),
+    role: z.enum(["user", "assistant"]),
+    text: z.string(),
+    at: z.number().nullable(),
+    reasoning: z.string().optional(),
+    attachments: z.array(attachmentSchema).optional(),
+    /** Files a Bot's reply hands over, taken out of its `text`. */
+    files: z.array(deliverableSchema).optional(),
+    reactions: z.array(z.object({ emoji: z.string(), author: z.string() })).optional(),
+    /** The person who wrote a `user` message, from the label the Bot saw on it. */
+    author: authorSchema.optional(),
+    /**
+     * How the message was made, when not typed: spoken on a call, sent by a routine, a message
+     * Hermes wrote for itself (helpers reporting back) that stands for no one's words, another
+     * Bot's message to this one (`teammate`), the board telling the Bot about its tasks, a person
+     * taking back an answer to the Bot's ask (`answer`), or the server telling the Bot how a
+     * person's answer to its request for a secret went (`secret`, by `author`, with no `text`) or
+     * how the link a person started on its scan card ended (`scan`, the same way).
+     */
+    via: z
+      .enum([
+        "voice",
+        "routine",
+        "system",
+        "helpers",
+        "decision",
+        "teammate",
+        "board",
+        "answer",
+        "secret",
+        "scan",
+      ])
+      .optional(),
+    /** The routine a `routine` message came from, by its name. */
+    routine: z.string().optional(),
+    /** The Bot that wrote a `teammate` message; `text` holds its words without the signature. */
+    teammate: botIdSchema.optional(),
+    /** A `board` message's events, one a line, in the order the board sent them. */
+    board: z.array(boardEventSchema).optional(),
+    /** The decision a `decision` message brought to the Bot: an answer, a silence default or a reversal. */
+    decision: z.string().optional(),
+    /** What a `secret` message reports. */
+    secret: secretAnswerSchema.optional(),
+    /** What a `scan` message reports. */
+    scan: scanEndSchema.optional(),
+    /** The lookout note the message opened with, quoted (Markdown); `text` holds their words. */
+    note: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("step"),
+    id: z.string(),
+    tool: z.string(),
+    at: z.number().nullable(),
+    label: z.string().optional(),
+    app: z.string().optional(),
+    context: z.string().optional(),
+    args: toolArgsSchema.optional(),
+    ok: z.boolean(),
+    summary: z.string().optional(),
+    /** The plan as this step left it (a todo step). */
+    plan: z.array(planItemSchema).optional(),
+    asked: askedSchema.optional(),
+    image: z.string().optional(),
+    decision: z.string().optional(),
+    changes: fileChangesSchema.optional(),
+  }),
+  /** Hermes summarized the messages before this point to make room. */
+  z.object({
+    kind: z.literal("compaction"),
+    id: z.string(),
+    at: z.number().nullable(),
+    count: z.number().optional(),
+  }),
+]);
+export type HistoryItem = z.infer<typeof historyItemSchema>;
+
+export const historyPageSchema = z.object({
+  items: z.array(historyItemSchema),
+  /** Reads the next older page; null when the start of the chat is reached. */
+  cursor: z.string().nullable(),
+});
+export type HistoryPage = z.infer<typeof historyPageSchema>;
+
+/**
+ * A file staged for the next message by `bots.upload`. `ref` goes into the message text, where
+ * Hermes reads the file from; a picture's names the copy kept in the working folder, null without
+ * one, and its `path` goes in the message's `images`.
+ */
+export const uploadSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("image"),
+    path: z.string(),
+    mime: z.string(),
+    name: z.string(),
+    ref: z.string().nullable(),
+  }),
+  z.object({ kind: z.literal("file"), ref: z.string(), name: z.string() }),
+]);
+export type Upload = z.infer<typeof uploadSchema>;
+
+/** A slash command the chat offers, from Novogent or from the Bot's Hermes. */
+export const commandSchema = z.object({
+  /** Without the slash. */
+  name: z.string(),
+  /** Hermes's own description, in English. */
+  description: z.string(),
+  takesArgument: z.boolean(),
+});
+export type Command = z.infer<typeof commandSchema>;
+
+/**
+ * Hermes commands a Bot Chat never runs: they would start another session in place of the one Bot
+ * Chat, or switch the model for this session only (the model sheet changes the Bot's). Hermes runs
+ * a command it receives as a message too, so the server refuses these at send as well.
+ */
+export const UNAVAILABLE_COMMANDS: ReadonlySet<string> = new Set([
+  "new",
+  "reset",
+  "clear",
+  "branch",
+  "resume",
+  "sessions",
+  "title",
+  "handoff",
+  "quit",
+  "exit",
+  "start",
+  "topic",
+  "model",
+]);
+
+/** The command a message starts with ("/new idea" is "new"), lower-cased; null for a message. */
+export function leadingCommand(text: string): string | null {
+  return /^\/([a-z0-9][a-z0-9_-]{0,63})(?:\s|$)/i.exec(text.trim())?.[1]?.toLowerCase() ?? null;
+}
+
+/** What to do after a command ran: send a message, show the output, or fill the composer. */
+export const commandResultSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("send"), text: z.string(), notice: z.string().optional() }),
+  z.object({ action: z.literal("show"), text: z.string() }),
+  z.object({ action: z.literal("prefill"), text: z.string() }),
+]);
+export type CommandResult = z.infer<typeof commandResultSchema>;
+
+/** Whether the Bot asks before risky steps in this chat. `everywhere-off`: off for the whole Bot. */
+export const askFirstStateSchema = z.enum(["on", "off", "everywhere-off"]);
+export type AskFirstState = z.infer<typeof askFirstStateSchema>;

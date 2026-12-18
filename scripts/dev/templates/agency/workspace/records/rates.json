@@ -1,0 +1,14 @@
+{
+  "currency": "USD",
+  "hourly": {
+    "strategy": 140,
+    "pm": 110,
+    "seo": 110,
+    "content": 90,
+    "ads": 110,
+    "social": 80,
+    "design": 120,
+    "development": 130,
+    "qa": 95
+  }
+}

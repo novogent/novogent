@@ -1,0 +1,85 @@
+import { BOT_ID_PATTERN } from "@novogent/api/schemas/bot-id";
+import { GROUP_ID_PATTERN } from "@novogent/api/schemas/group-id";
+
+/**
+ * The app's pages a Bot may send a person to by their path, besides each Bot's own and each group
+ * chat. Every path the plugin's chat-output skill lists must be one of them (`pages.test.ts`).
+ */
+const PAGES = {
+  "/bots": "bots",
+  "/bots/new": "bots-new",
+  "/settings": "settings",
+  "/settings/profile": "settings-profile",
+  "/settings/models": "settings-models",
+  "/settings/local-models": "settings-local-models",
+  "/settings/memory": "settings-memory",
+  "/settings/notifications/bots": "settings-notifications-bots",
+  "/settings/security": "settings-security",
+  "/settings/server": "settings-server",
+  "/settings/transfer": "settings-transfer",
+  "/settings/about": "settings-about",
+  "/settings/changes": "settings-changes",
+  "/company": "company",
+  "/company/budget": "company-budget",
+  "/company/usage": "company-usage",
+  "/company/policy": "company-policy",
+  "/company/goals": "company-goals",
+  "/company/organization": "company-organization",
+  "/company/decisions": "company-decisions",
+  "/company/reports": "company-reports",
+  "/company/memory": "company-memory",
+  "/company/views": "company-views",
+  "/board": "board",
+  "/files": "files",
+  "/files/handed-over": "files-handed-over",
+  "/routines": "routines",
+  "/invitations": "invitations",
+  "/groups/new": "groups-new",
+} as const;
+
+const BOT_PAGES = {
+  "": "bot",
+  about: "bot-about",
+  abilities: "bot-abilities",
+  apps: "bot-apps",
+  computer: "bot-computer",
+  memory: "bot-memory",
+  messaging: "bot-messaging",
+  passwords: "bot-passwords",
+  routines: "bot-routines",
+} as const;
+
+// The new Bot screens sit where a Bot's own pages would.
+const NOT_BOTS = new Set(["new", "from-link"]);
+
+export type AppPageKind =
+  | (typeof PAGES)[keyof typeof PAGES]
+  | (typeof BOT_PAGES)[keyof typeof BOT_PAGES]
+  | "group";
+
+/** A page of the app a reply links to: its path, which page it is, and the Bot it belongs to. */
+export interface AppPage {
+  path: string;
+  kind: AppPageKind;
+  botId: string | null;
+}
+
+/** The app page `href` names (`/settings/models`, `/bots/ada/memory`), or null for any other address. */
+export function appPage(href: string): AppPage | null {
+  const path = href.trim().replace(/(?<=.)\/$/, "");
+  if (Object.hasOwn(PAGES, path))
+    return { path, kind: PAGES[path as keyof typeof PAGES], botId: null };
+  const group = /^\/groups\/([^/]+)$/.exec(path)?.[1];
+  if (group) return GROUP_ID_PATTERN.test(group) ? { path, kind: "group", botId: null } : null;
+  const bot = /^\/bots\/([^/]+)(?:\/([a-z]+))?$/.exec(path);
+  const botId = bot?.[1];
+  const sub = bot?.[2] ?? "";
+  if (
+    !botId ||
+    !BOT_ID_PATTERN.test(botId) ||
+    NOT_BOTS.has(botId) ||
+    !Object.hasOwn(BOT_PAGES, sub)
+  )
+    return null;
+  return { path, kind: BOT_PAGES[sub as keyof typeof BOT_PAGES], botId };
+}

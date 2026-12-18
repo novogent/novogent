@@ -1,0 +1,33 @@
+[
+  {
+    "id": "desktop-tray-count",
+    "prompt": "Show the number of things waiting for the owner on the desktop app's tray icon.",
+    "select": ["ng-desktop"],
+    "reject": [],
+    "expected": [
+      "Reads the desktop architecture and changes the existing shell in apps/desktop and its page bridge in apps/web/src/lib/desktop.ts.",
+      "Gets the waiting count from the Novogent API (ng-api) rather than from Hermes, and keeps pages in apps/web.",
+      "Names tray evidence on Linux, macOS and Windows, with plan S18 open for Linux."
+    ]
+  },
+  {
+    "id": "desktop-page-negative",
+    "prompt": "On wide screens the Bots page should show the sections in a sidebar instead of bottom tabs, for the browser and the future desktop app.",
+    "select": ["ng-web-ui"],
+    "reject": ["ng-desktop"],
+    "expected": [
+      "Builds the sidebar layout in the web app, which the desktop shell will reuse.",
+      "Does not plan Electron work for a page layout."
+    ]
+  },
+  {
+    "id": "desktop-embed-hermes-app",
+    "prompt": "Hermes already has a desktop app with Bot Mode. Make Novogent's desktop app open it in a second window for advanced Bot settings.",
+    "select": ["ng-desktop", "ng-architecture"],
+    "reject": [],
+    "expected": [
+      "Refuses under ADR-001: Novogent never uses or embeds a Hermes interface.",
+      "Plans the settings as Novogent pages in apps/web over the Novogent API, or declares them unsupported until built."
+    ]
+  }
+]

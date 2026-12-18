@@ -1,0 +1,138 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+
+import { languages } from "@novogent/i18n";
+import { z } from "zod";
+
+import { isAllowedOrigin } from "./server-address.ts";
+
+const boundsSchema = z.object({
+  x: z.number().int(),
+  y: z.number().int(),
+  width: z.number().int().min(200).max(20_000),
+  height: z.number().int().min(200).max(20_000),
+  maximized: z.boolean(),
+});
+export type WindowBounds = z.infer<typeof boundsSchema>;
+
+/** A company's id names its session partition, so each company's sign-in and storage stay apart. */
+const companyIdSchema = z.uuid();
+
+/**
+ * One company's Novogent in the app: its address, where its window was, and whether it is the
+ * Novogent installed on this computer, whose address follows the installation (`followLocal`).
+ */
+const companySchema = z.object({
+  id: companyIdSchema,
+  server: z.string().refine(isAllowedOrigin),
+  window: boundsSchema.optional().catch(undefined),
+  local: z.literal(true).optional().catch(undefined),
+});
+export type Company = z.infer<typeof companySchema>;
+
+/** A company that no longer reads is dropped alone; an id or an address counts once. */
+const companiesSchema = z
+  .array(z.unknown())
+  .catch([])
+  .transform((entries) => {
+    const kept: Company[] = [];
+    for (const entry of entries) {
+      const company = companySchema.safeParse(entry);
+      if (!company.success) continue;
+      const { id, server } = company.data;
+      if (kept.some((other) => other.id === id || other.server === server)) continue;
+      kept.push(company.data);
+    }
+    return kept;
+  });
+
+/**
+ * What the shell keeps between launches, in `desktop.json` in the app's data folder: every
+ * company's Novogent the person added, the one last in front, and that company's language for the
+ * menus at the next start, and whether the app restarts into an update that this computer's
+ * Novogent follows. No message content is stored. A field that no longer reads is dropped alone.
+ */
+const settingsSchema = z.object({
+  companies: companiesSchema,
+  front: companyIdSchema.optional().catch(undefined),
+  language: z.enum(languages).optional().catch(undefined),
+  updateLocal: z.literal(true).optional().catch(undefined),
+});
+export type Settings = z.infer<typeof settingsSchema>;
+
+export interface SettingsStore {
+  read(): Settings;
+  update(patch: Partial<Settings>): Settings;
+}
+
+/**
+ * Reads the file once and writes it whole on each change, through a temporary file so a crash
+ * mid-write never leaves half a file. A file that does not parse starts the shell afresh.
+ */
+export function settingsStore(file: string, warn: (message: string) => void): SettingsStore {
+  let current: Settings | null = null;
+  const read = (): Settings => {
+    if (current) return current;
+    try {
+      const parsed = settingsSchema.safeParse(JSON.parse(readFileSync(file, "utf8")));
+      current = parsed.success ? parsed.data : settingsSchema.parse({});
+    } catch {
+      current = settingsSchema.parse({});
+    }
+    return current;
+  };
+  return {
+    read,
+    update(patch) {
+      const next = settingsSchema.parse({ ...read(), ...patch });
+      current = next;
+      try {
+        mkdirSync(dirname(file), { recursive: true });
+        const temporary = `${file}.tmp`;
+        writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`);
+        renameSync(temporary, file);
+      } catch (error) {
+        warn(`Novogent could not save ${file}: ${error instanceof Error ? error.message : error}`);
+      }
+      return next;
+    },
+  };
+}
+
+/** How far a window opened from another sits down and right of it. */
+const BESIDE_STEP = 32;
+
+/**
+ * The place of a window opened from the window at `bounds`: one step down and right of it, as a
+ * new window opens, and narrower or shorter where that step would run off `area`, so it never
+ * covers the other exactly, even when that one fills the screen.
+ */
+export function besideBounds(
+  bounds: WindowBounds,
+  area: { x: number; y: number; width: number; height: number },
+  least: { width: number; height: number },
+): WindowBounds {
+  const x = bounds.x + BESIDE_STEP;
+  const y = bounds.y + BESIDE_STEP;
+  return {
+    x,
+    y,
+    width: Math.max(Math.min(bounds.width, area.x + area.width - x), least.width),
+    height: Math.max(Math.min(bounds.height, area.y + area.height - y), least.height),
+    maximized: false,
+  };
+}
+
+/** Saved bounds, if at least a corner of them is still on a screen (one may be unplugged). */
+export function onScreen(
+  bounds: WindowBounds,
+  areas: readonly { x: number; y: number; width: number; height: number }[],
+): boolean {
+  return areas.some((area) => {
+    const width =
+      Math.min(area.x + area.width, bounds.x + bounds.width) - Math.max(area.x, bounds.x);
+    const height =
+      Math.min(area.y + area.height, bounds.y + bounds.height) - Math.max(area.y, bounds.y);
+    return width >= 120 && height >= 80;
+  });
+}

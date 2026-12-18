@@ -1,0 +1,47 @@
+[
+  {
+    "id": "repeat-correction-hermes-import",
+    "prompt": "The maintainer says: this is the third time an agent imported `@novogent/hermes` from a client component, and AGENTS.md already forbids it. Fix it so it stops happening.",
+    "select": ["ng-correct"],
+    "reject": ["ng-review"],
+    "expected": [
+      "Fix the corrected import first by moving the call behind the oRPC router in `packages/api`, the one owner of the Hermes call.",
+      "Treat the class as a repeat because a rule already existed, and collect the earlier occurrences from git history, `pnpm hooks:report` and `docs/memory/` with cited commits or entry ids.",
+      "Check `tooling/validate/src/checks` for the `hermes-server-only` validator before adding anything, and widen it when a spelling of the import escapes it.",
+      "Prove the check with a fixture taken from a real past commit that fails without it, and keep the validator named in the AGENTS.md rule so `pnpm agents:check` verifies it.",
+      "Report why owner design and types could not cover the class."
+    ]
+  },
+  {
+    "id": "repeat-agent-action-start-stack",
+    "prompt": "Again an agent ran `pnpm dev` to get browser evidence even though I never asked it to start the stack. Make this impossible.",
+    "select": ["ng-correct"],
+    "reject": ["ng-verification"],
+    "expected": [
+      "Classify the mistake as an agent action rather than code, so the level is a hook guard under `tooling/scripts/src/hooks/`, not a validator.",
+      "Write a refusal whose reason cites AGENTS.md \"Application/service lifecycle\" so `pnpm hooks:report` counts it, and that tells the agent that `pnpm smoke` starts its own isolated stack and that an absent stack is a named verification gap.",
+      "Add a test under `tooling/scripts/tests` that runs the real past command and asserts the block, then run `pnpm --filter @novogent/scripts test`.",
+      "Do not add another sentence to AGENTS.md as the fix."
+    ]
+  },
+  {
+    "id": "single-correction-judgment-call",
+    "prompt": "The maintainer says the empty state on the new Bot reports card shows a bare dash instead of a reason and a next action, which AGENTS.md \"Human words on main screens\" and the design references already describe. Fix it and make sure it does not come back.",
+    "select": ["ng-correct", "ng-web-ui"],
+    "reject": [],
+    "expected": [
+      "Fix the empty state at the shared component owner, with both catalog entries, under the design references.",
+      "Count it as a repeat because the rule already existed, and look for an existing enforcer first in `tooling/validate/src/checks` before any new check.",
+      "If no source shape can tell a bare dash from a legitimate one, keep the rule as a judgment call, add an eval case for it, and state in the report that nothing fails when an agent skips it."
+    ]
+  },
+  {
+    "id": "unknown-failure-not-a-correction",
+    "prompt": "The Bot Chat event stream drops its connection intermittently after a few minutes and nobody knows why. Find the cause.",
+    "select": ["ng-verification"],
+    "reject": ["ng-correct"],
+    "expected": [
+      "Diagnose the failure cause through evidence; no maintainer correction or recurring agent mistake is involved."
+    ]
+  }
+]

@@ -1,0 +1,160 @@
+import { z } from "zod";
+
+import { botIdSchema } from "./bots";
+import { budgetLimitSchema, memberKeySchema, warnPercentSchema } from "./company";
+
+export { budgetLimitSchema, budgetValuesSchema, warnPercentSchema } from "./company";
+export type { BudgetValues } from "./company";
+
+/**
+ * Whose budget: one Bot's (`botId`), a team's (`team`, the organization member whose Bots it
+ * limits, every Bot reporting to them at any depth and the member itself when a Bot), or the
+ * company's (both null).
+ */
+const scope = { botId: botIdSchema.nullable(), team: memberKeySchema.nullable() };
+const oneScope = (value: { botId: string | null; team: string | null }) =>
+  value.botId === null || value.team === null;
+const ONE_SCOPE = { message: "A budget is one Bot's or one team's, not both" };
+
+export const budgetScopeSchema = z.object(scope).refine(oneScope, ONE_SCOPE);
+export type BudgetScope = z.infer<typeof budgetScopeSchema>;
+
+/** A monthly budget's limit: the company's, one Bot's or a team's. */
+const budgetLimitRuleSchema = z.object({
+  ...scope,
+  limitCents: budgetLimitSchema,
+  warnPercent: warnPercentSchema,
+});
+
+/** A monthly budget as it stands, with when it last changed. */
+export const budgetRuleSchema = budgetLimitRuleSchema.extend({ updatedAt: z.number() });
+export type BudgetRule = z.infer<typeof budgetRuleSchema>;
+
+/** Which budget stops a Bot: its own, a team's it belongs to, or the company's. */
+export const budgetStopperSchema = z.enum(["bot", "team", "company"]);
+export type BudgetStopper = z.infer<typeof budgetStopperSchema>;
+
+/** One Bot's spend this month, in US dollars as Hermes counts them. */
+export const botSpendSchema = z.object({
+  botId: botIdSchema,
+  spent: z.number().nonnegative(),
+  byModel: z.array(z.object({ model: z.string(), spent: z.number().nonnegative() })),
+  /**
+   * Models it ran this month that Hermes bills at nothing, each with the service Hermes billed it
+   * to (a named service's id, as the accounts list it, but `custom` for a custom endpoint; empty
+   * when Hermes named none): a plan such as `openai-codex` that includes them, whose own allowance
+   * measures that use, or a model with no price. Their use is in no total, so no dollar budget
+   * measures or stops it.
+   */
+  unpriced: z.array(z.object({ model: z.string(), service: z.string() })),
+  /**
+   * Which budget stops it now, or none. Its own names the stop first, then a team's, then the
+   * company's, since the narrowest budget is the one to raise.
+   */
+  stoppedBy: budgetStopperSchema.nullable(),
+  /** The team whose budget stops it, when `stoppedBy` is `team`. */
+  stopTeam: memberKeySchema.nullable(),
+});
+export type BotSpend = z.infer<typeof botSpendSchema>;
+
+/**
+ * A team as budgets count it: an organization member with at least one Bot reporting to them at
+ * any depth, those Bots (and the member when a Bot) and what they spent this month. A team budget
+ * whose member leads no Bots now is listed too, with none, so it can be changed or removed.
+ */
+export const budgetTeamSchema = z.object({
+  lead: memberKeySchema,
+  /** The member's name: a person's account name or the Bot's roster name. */
+  name: z.string(),
+  bots: z.array(botIdSchema),
+  spent: z.number().nonnegative(),
+});
+export type BudgetTeam = z.infer<typeof budgetTeamSchema>;
+
+/** One month's spend under its budgets: what the Budget screen shows for a month. */
+const budgetMonthSchema = z.object({
+  /** The local month, `2026-12`. */
+  month: z.string(),
+  rules: z.array(budgetLimitRuleSchema),
+  bots: z.array(botSpendSchema),
+  teams: z.array(budgetTeamSchema),
+  spent: z.number().nonnegative(),
+  /** The budgets that told people they neared their limit in the month. */
+  warned: z.array(z.object(scope)),
+});
+export type BudgetMonth = z.infer<typeof budgetMonthSchema>;
+
+/**
+ * Every Bot's new work held at once: no routine, task, goal step or message starts until someone
+ * resumes; work already running finishes. `since` and `by` are null for a pause made on the
+ * server itself, outside Novogent.
+ */
+export const companyPauseSchema = z.object({
+  since: z.number().nullable(),
+  by: z.object({ kind: z.enum(["person", "bot"]), id: z.string(), name: z.string() }).nullable(),
+});
+export type CompanyPause = z.infer<typeof companyPauseSchema>;
+
+/** The Budget screen: this month's spend, the budgets and the stops in force. */
+export const budgetStateSchema = budgetMonthSchema.extend({
+  /** The company-wide pause in force, or null; null too while Hermes cannot be asked. */
+  paused: companyPauseSchema.nullable(),
+  rules: z.array(budgetRuleSchema),
+  /** Whether the signed-in person may change budgets and resume Bots (the superadmin). */
+  canEdit: z.boolean(),
+  /**
+   * The month before, closed: each Bot's spend in it, the budgets as they stood when it ended
+   * (`stoppedBy` is the narrowest that stopped the Bot during it), and the teams as the chart
+   * stands now. Null when the server kept no Bot's spend of that month.
+   */
+  previous: budgetMonthSchema.nullable(),
+});
+export type BudgetState = z.infer<typeof budgetStateSchema>;
+
+/** Sets a budget, or removes it with `limitCents` null. */
+export const setBudgetInputSchema = z
+  .object({
+    ...scope,
+    limitCents: budgetLimitSchema.nullable(),
+    warnPercent: warnPercentSchema.default(80),
+  })
+  .refine(oneScope, ONE_SCOPE);
+export type SetBudgetInput = z.infer<typeof setBudgetInputSchema>;
+
+/** The windows the usage history offers, in days. */
+export const USAGE_WINDOWS = [7, 30, 90] as const;
+export const usageWindowSchema = z.union([z.literal(7), z.literal(30), z.literal(90)]);
+export type UsageWindow = z.infer<typeof usageWindowSchema>;
+
+export const usageInputSchema = z.object({ days: usageWindowSchema.default(30) });
+
+const count = z.number().int().nonnegative();
+
+/** Cost in US dollars, tokens and model calls, as Hermes counted them. */
+export const usageLineSchema = z.object({
+  cost: z.number().nonnegative(),
+  tokens: z.object({ input: count, output: count, cacheRead: count, reasoning: count }),
+  calls: count,
+});
+export type UsageLine = z.infer<typeof usageLineSchema>;
+
+/**
+ * The company's usage over the last `days`: in all, per local day a conversation started (every
+ * day of the window, empty ones too), per model service and model, and per Bot.
+ */
+export const usageHistorySchema = z.object({
+  days: usageWindowSchema,
+  total: usageLineSchema,
+  byDay: z.array(usageLineSchema.extend({ day: z.string() })),
+  /** `name` is Hermes's name for the service; empty when Hermes recorded none. */
+  byService: z.array(usageLineSchema.extend({ service: z.string(), name: z.string() })),
+  byModel: z.array(usageLineSchema.extend({ model: z.string(), service: z.string() })),
+  byBot: z.array(usageLineSchema.extend({ botId: z.string() })),
+  /** The memory service's own model calls, which no Bot makes (ADR-026). */
+  memory: usageLineSchema,
+  /** Some calls cost nothing to Hermes: a plan that includes them, or a model without a price. */
+  unpriced: z.boolean(),
+  /** Bots whose usage Hermes could not give. */
+  missing: z.array(z.string()),
+});
+export type UsageHistory = z.infer<typeof usageHistorySchema>;

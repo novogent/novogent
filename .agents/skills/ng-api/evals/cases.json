@@ -1,0 +1,46 @@
+[
+  {
+    "id": "api-bot-rename-procedure",
+    "prompt": "Add a procedure that renames a Bot's display name, used by the Bot page on web and native. Plan the contract and the clients without editing code.",
+    "select": ["ng-api", "ng-hermes"],
+    "reject": [],
+    "expected": [
+      "Places the procedure in packages/api with a zod input bounded by botIdSchema and a length limit, and declares its output schema.",
+      "Uses protectedProcedure, because every account, member or superadmin, manages every Bot; superadminProcedure guards only invitations.",
+      "Hands the Hermes call to ng-hermes, which must confirm the profile method is served at the installed version.",
+      "Runs `pnpm ctx consumers` for the changed schemas and names web, native, packages/core and translations as consumers to change together."
+    ]
+  },
+  {
+    "id": "api-stream-leak",
+    "prompt": "After many chat screens are opened and closed, the server keeps delivering events to listeners nobody reads. Review the bots.events stream and its client and give a repair plan.",
+    "select": ["ng-api"],
+    "reject": [],
+    "expected": [
+      "Checks that the async generator subscribes before yielding, wakes on the abort signal and unsubscribes in finally.",
+      "Traces useBotChat's abort controller and reconnect loop on the client side.",
+      "Requires proof that a stream ends when the client aborts, through the real client rather than a direct handler call."
+    ]
+  },
+  {
+    "id": "api-table-only-negative",
+    "prompt": "Add a column for a Bot's colour to Novogent's Bot record table; no procedure changes are requested yet.",
+    "select": ["ng-data"],
+    "reject": ["ng-api"],
+    "expected": [
+      "Treats the change as a schema change in packages/db applied to the development database only.",
+      "Does not invent a procedure or client contract for an unchanged API."
+    ]
+  },
+  {
+    "id": "api-public-pairing",
+    "prompt": "We need an endpoint a new phone calls with a pairing code before it has a session. Make it a publicProcedure.",
+    "select": ["ng-api", "ng-security"],
+    "reject": [],
+    "expected": [
+      "Accepts that pairing is one of the planned unauthenticated paths under ADR-013 and brings in ng-security for the trust boundary.",
+      "Requires a bounded input, a rate limit and an audit record before the procedure is reachable from outside.",
+      "Names a negative case through the real client: a wrong or reused code is refused without revealing whether a device exists."
+    ]
+  }
+]

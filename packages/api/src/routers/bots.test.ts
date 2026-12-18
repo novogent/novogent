@@ -1,0 +1,283 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { createAuth, type Session } from "@novogent/auth";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { ChatNotExported, type BotEvent, type HermesHub } from "@novogent/hermes";
+import { call, ORPCError } from "@orpc/server";
+
+import type { Context } from "../context";
+import { botLive } from "../live/bot-live";
+import { appRouter } from "./index";
+
+// A chat's export against a Bot whose connection renders it, or refuses it the way `session.export`
+// does at Hermes 1.0.5 (too large, or nothing to export); each refusal reaches the caller by name.
+
+const env = {
+  NODE_ENV: "test",
+  BETTER_AUTH_URL: "http://localhost:5731",
+  BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+  CORS_ORIGIN: "http://localhost:5732",
+} as const;
+
+let store: TestDatabase;
+beforeEach(() => {
+  store = createTestDatabase();
+});
+afterEach(() => store.close());
+
+async function owner(): Promise<Session> {
+  const auth = createAuth(env, store.db);
+  const response = await auth.handler(
+    new Request(`${env.BETTER_AUTH_URL}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: env.CORS_ORIGIN },
+      body: JSON.stringify({
+        name: "Owner",
+        email: `owner-${randomBytes(6).toString("hex")}@example.test`,
+        password: randomBytes(18).toString("base64url"),
+      }),
+    }),
+  );
+  assert.equal(response.status, 200);
+  const cookie = response.headers
+    .getSetCookie()
+    .map((header) => header.split(";")[0])
+    .join("; ");
+  const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+  assert.ok(session);
+  return session;
+}
+
+type Export = (topic: string | null, format: string, redact: boolean) => Promise<string>;
+
+const context = (session: Session, exportChat: Export): Context => ({
+  session,
+  db: store.db,
+  hermes: () => Promise.resolve({ bot: () => ({ exportChat }) } as unknown as HermesHub),
+  trustedOrigins: [],
+});
+
+const refused = (code: string) => (error: unknown) =>
+  error instanceof ORPCError && error.code === code;
+
+test("a chat exports in the asked format with secrets hidden as asked, and a refusal says why", async () => {
+  const session = await owner();
+  const asked: Parameters<Export>[] = [];
+  const exported = await call(
+    appRouter.bots.export,
+    { botId: "ada", topic: "topic-1", format: "html", redact: false },
+    {
+      context: context(session, async (...args) => {
+        asked.push(args);
+        return "<html></html>";
+      }),
+    },
+  );
+  assert.deepEqual(exported, { content: "<html></html>" });
+  assert.deepEqual(asked, [["topic-1", "html", false]]);
+
+  const chat = { botId: "ada", format: "md", redact: true } as const;
+  await assert.rejects(
+    call(appRouter.bots.export, chat, {
+      context: context(session, () => Promise.reject(new ChatNotExported("too_large"))),
+    }),
+    refused("TOO_LARGE"),
+  );
+  await assert.rejects(
+    call(appRouter.bots.export, chat, {
+      context: context(session, () => Promise.reject(new ChatNotExported("empty"))),
+    }),
+    refused("EMPTY"),
+  );
+});
+
+/**
+ * A Bot whose reply is being written, with a fake connection that takes queued messages back,
+ * queues new ones, folds a message into the reply and starts background requests, as Hermes's
+ * `prompt.cancel`, `prompt.submit`, `session.steer` and `prompt.background` answer at 1.0.5.
+ */
+function busyBot(
+  options: { started?: string[]; running?: string; redirected?: "refused" | "declined" } = {},
+) {
+  const hermes: { event?: (event: BotEvent) => void } = {};
+  const did: string[] = [];
+  const bot = {
+    subscribe: (listener: (event: BotEvent) => void) => {
+      hermes.event = listener;
+      return () => undefined;
+    },
+    belongsTo: () => true,
+    cancelQueued: async (id: string) => {
+      did.push(`cancel ${id}`);
+      return !(options.started ?? []).includes(id);
+    },
+    send: async (text: string, sent: { queued?: boolean; interrupt?: string }) => {
+      did.push(
+        `send ${text}${sent.queued ? " (queued)" : ""}${sent.interrupt ? ` (instead of ${sent.interrupt})` : ""}`,
+      );
+      return { sessionId: "s1", admissionId: "a9", queued: true };
+    },
+    runningAdmission: async () => options.running ?? null,
+    steer: async (text: string, _topic: unknown, _author: unknown, images: unknown[] = []) => {
+      did.push(`steer ${text}${images.length ? ` (${images.length} picture)` : ""}`);
+      return "taken" as const;
+    },
+    redirect: async (text: string) => {
+      did.push(`redirect ${text}`);
+      return options.redirected ?? ("taken" as const);
+    },
+    background: async (text: string) => {
+      did.push(`background ${text}`);
+      return "bg_000001";
+    },
+  };
+  const hub = { bot: () => bot } as unknown as HermesHub;
+  const live = botLive(hub, "ada");
+  hermes.event?.({ type: "turn.start", sessionId: "s1" });
+  return { hub, live, did, hermes: (event: BotEvent) => hermes.event?.(event) };
+}
+
+const busyContext = (session: Session, hub: HermesHub): Context => ({
+  session,
+  db: store.db,
+  hermes: () => Promise.resolve(hub),
+  trustedOrigins: [],
+});
+
+test("a person edits their queued message or sends it into the reply now; one that began stays, another person's is not theirs", async () => {
+  const session = await owner();
+  const me = { id: `person:${session.user.id}`, name: session.user.name };
+  const { hub, live, did } = busyBot({ started: ["a3"] });
+  for (const id of ["a1", "a2", "a3"]) {
+    live.queuedBy(id, me);
+    live.addQueued({ id, text: `message ${id}`, author: me });
+  }
+  live.queuedBy("a4", { id: "person:someone-else", name: "Ece" });
+  live.addQueued({ id: "a4", text: "theirs", author: { id: "person:someone-else", name: "Ece" } });
+  const asOwner = { context: busyContext(session, hub) };
+
+  const edited = await call(
+    appRouter.bots.editQueued,
+    { botId: "ada", id: "a1", text: "message a1, edited" },
+    asOwner,
+  );
+  assert.deepEqual(edited, { taken: true, sent: { mode: "queued", id: "a9" } });
+  const now = await call(appRouter.bots.sendQueuedNow, { botId: "ada", id: "a2" }, asOwner);
+  assert.deepEqual(now, { taken: true, sent: { mode: "steered" } });
+  assert.deepEqual(
+    await call(appRouter.bots.editQueued, { botId: "ada", id: "a3", text: "too late" }, asOwner),
+    { taken: false },
+    "a message that began its turn stands as it was sent",
+  );
+  await assert.rejects(
+    call(appRouter.bots.sendQueuedNow, { botId: "ada", id: "a4" }, asOwner),
+    refused("FORBIDDEN"),
+  );
+  assert.deepEqual(did, [
+    "cancel a1",
+    "send message a1, edited (queued)",
+    "cancel a2",
+    "steer message a2",
+    "cancel a3",
+  ]);
+  const queue = live.snapshot().find((event) => event.type === "queue");
+  assert.deepEqual(
+    queue?.type === "queue" ? queue.items.map((item) => item.id) : null,
+    ["a3", "a4", "a9"],
+    "the edit waits at the back; the message sent now left the queue",
+  );
+});
+
+test("a message with a picture joins the running work when folded in, and waits rather than change its course", async () => {
+  const session = await owner();
+  const { hub, did } = busyBot();
+  const asOwner = { context: busyContext(session, hub) };
+  const picture = { images: [{ path: "/cache/a.png", mime: "image/png" }] };
+  const folded = await call(
+    appRouter.bots.send,
+    { botId: "ada", text: "this one", how: "steer", ...picture },
+    asOwner,
+  );
+  assert.deepEqual(folded, { mode: "steered" });
+  const waits = await call(
+    appRouter.bots.send,
+    { botId: "ada", text: "and this", how: "redirect", ...picture },
+    asOwner,
+  );
+  assert.deepEqual(waits, { mode: "queued", id: "a9" });
+  assert.equal(did[0]?.endsWith("this one (1 picture)"), true);
+  assert.equal(did[1]?.endsWith("and this (queued)"), true);
+});
+
+test("a change of course no agent saw goes as a message; one the reply declined as it ended is not sent and says so", async () => {
+  const session = await owner();
+  const asOwner = (hub: HermesHub) => ({ context: busyContext(session, hub) });
+  const unseen = busyBot({ redirected: "refused" });
+  const sent = await call(
+    appRouter.bots.send,
+    { botId: "ada", text: "change course", how: "redirect" },
+    asOwner(unseen.hub),
+  );
+  assert.deepEqual(sent, { mode: "queued", id: "a9" });
+  assert.equal(unseen.did[1]?.endsWith("change course"), true);
+
+  const declined = busyBot({ redirected: "declined" });
+  await assert.rejects(
+    call(
+      appRouter.bots.send,
+      { botId: "ada", text: "change course", how: "redirect" },
+      asOwner(declined.hub),
+    ),
+    refused("NOT_TAKEN"),
+  );
+  assert.equal(declined.did.length, 1, "Hermes may have seen it, so it is never sent again");
+});
+
+test("a spoken turn while a reply runs stops that reply by its admission and runs next, never shown as waiting", async () => {
+  const session = await owner();
+  const { hub, live, did, hermes } = busyBot({ running: "a7" });
+  const sent = await call(
+    appRouter.bots.send,
+    { botId: "ada", text: "stop, listen", voice: {} },
+    { context: busyContext(session, hub) },
+  );
+  assert.deepEqual(sent, { mode: "sent" });
+  assert.deepEqual(did, ["send stop, listen (instead of a7)"]);
+  // Hermes lists the message as waiting until the reply stops.
+  hermes({
+    type: "session.info",
+    sessionId: "s1",
+    pending: { queued: [{ id: "a9", text: "stop, listen" }], started: ["a7"], lost: [] },
+  });
+  const queue = live.snapshot().find((event) => event.type === "queue");
+  assert.deepEqual(queue?.type === "queue" ? queue.items : [], []);
+});
+
+test("a background request shows on every app while it runs, comes back with its result or why it failed, and a dismissal takes it away", async () => {
+  const session = await owner();
+  const { hub, live, did, hermes } = busyBot();
+  const asOwner = { context: busyContext(session, hub) };
+  const { id } = await call(
+    appRouter.bots.background,
+    { botId: "ada", text: "Check the stock levels" },
+    asOwner,
+  );
+  assert.equal(id, "bg_000001");
+  assert.deepEqual(did, ["background Check the stock levels"]);
+  const card = () => live.snapshot().find((event) => event.type === "background");
+  assert.equal(card()?.type === "background" && card()?.status, "running");
+
+  hermes({ type: "background", sessionId: "s1", taskId: id, text: "error: model unavailable" });
+  const failed = card();
+  assert.ok(failed?.type === "background");
+  assert.equal(failed.status, "failed");
+  assert.equal(failed.text, "model unavailable");
+  assert.equal(failed.request, "Check the stock levels", "the request stays with its result");
+
+  assert.deepEqual(await call(appRouter.bots.dismissBackground, { botId: "ada", id }, asOwner), {
+    dismissed: true,
+  });
+  assert.equal(card(), undefined);
+});

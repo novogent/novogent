@@ -1,0 +1,45 @@
+[
+  {
+    "id": "mobile-chat-screen",
+    "prompt": "Build the Bot chat screen in the Expo app, matching the web chat. Plan it and the evidence needed; this machine is Linux.",
+    "select": ["ng-mobile"],
+    "reject": ["ng-web-ui"],
+    "expected": [
+      "Reuses useBotChat from packages/core with the native oRPC client, and adds packages/core, i18n and tokens as workspace dependencies.",
+      "Follows the design system's chat spec with Uniwind and the tokens, with native navigation per platform.",
+      "Names iOS simulator and device evidence as a gap on Linux because iOS builds run on a Mac, and plans Android emulator evidence.",
+      "Includes screen reader labels, Dynamic Type, both themes, both languages and reconnection after backgrounding."
+    ]
+  },
+  {
+    "id": "mobile-offline-cache-request",
+    "prompt": "Save the last 200 messages of every Bot Chat on the phone so the app shows them instantly without a connection.",
+    "select": ["ng-mobile"],
+    "reject": [],
+    "expected": [
+      "Applies ADR-019: the phone keeps only the chat list and the session key, so message content is not persisted.",
+      "Offers the allowed alternative (fast chat list, history loaded on open) and states that offline reading needs a new decision."
+    ]
+  },
+  {
+    "id": "mobile-push-setup",
+    "prompt": "Wire up push notifications so a Bot that finishes a task notifies the owner's phone, and send a test notification to my phone.",
+    "select": ["ng-mobile", "ng-security"],
+    "reject": [],
+    "expected": [
+      "Follows ADR-018: Expo push service, address stored only on the paired server, payload encrypted with the device key and decrypted on the device.",
+      "Stops at the maintainer's Expo project, APNs key and Firebase account and never creates or enters their credentials.",
+      "Treats sending a real notification as real delivery that needs explicit authorization for that device."
+    ]
+  },
+  {
+    "id": "mobile-responsive-web-negative",
+    "prompt": "The web chat composer overlaps the keyboard on a phone browser at 390 px. Fix the layout.",
+    "select": ["ng-web-ui"],
+    "reject": ["ng-mobile"],
+    "expected": [
+      "Treats it as responsive web work in apps/web with browser evidence at phone width.",
+      "Does not add native code for a web layout issue."
+    ]
+  }
+]

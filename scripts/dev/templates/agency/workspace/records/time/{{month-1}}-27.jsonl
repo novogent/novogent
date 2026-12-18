@@ -1,0 +1,4 @@
+{"who":"dev","client":"atlas-logistics","project":"customer-portal","role":"development","hours":6,"billable":true,"note":"Shipment list filters and pagination"}
+{"who":"design","client":"blue-cup-cafe","project":"ordering-app","role":"design","hours":4,"billable":true,"note":"Loyalty points screen"}
+{"who":"social","client":"blue-cup-cafe","project":"social","role":"social","hours":3,"billable":true,"note":"Branch opening posts"}
+{"who":"ops","client":"northlight","project":"internal","role":"pm","hours":2,"billable":false,"note":"Month-end close"}

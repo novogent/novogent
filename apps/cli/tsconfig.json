@@ -1,0 +1,8 @@
+{
+  "extends": "@novogent/config/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src/**/*.ts", "*.config.ts"]
+}

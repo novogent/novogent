@@ -1,0 +1,1 @@
+ALTER TABLE `operating_policy` ADD `advice` text DEFAULT 'matters' NOT NULL;

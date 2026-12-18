@@ -1,0 +1,268 @@
+import type { Page, Route, WebSocketRoute } from "@playwright/test";
+
+import { unreached } from "../../src/capture.ts";
+import { fakeMicLaunch, fakeMicRecording, wav } from "../../src/fake-mic.ts";
+import { expect, test } from "../../src/test.ts";
+
+// Voice with ada of the development Hermes. The voice sheet reads the development Hermes's real
+// speech settings; transcription and the voice socket are answered in the page (a spoken turn
+// would otherwise reach Microsoft's voice service), while each spoken turn goes to the Bot for
+// real. The browser's microphone is Chromium's fake device playing a recording made here. ada's
+// chat holds no scenario tags, so the fake model echoes the turn as Hermes hands it over,
+// spoken-turn note first.
+// voice-hermes.spec.ts covers the same paths through Hermes's own audio routes.
+
+const BOT = "ada";
+/** What the answered voice says: long enough to capture the call while it speaks. */
+const SPOKEN = wav(25, () => 0);
+
+test.use({ launchOptions: fakeMicLaunch(fakeMicRecording()) });
+
+// In an evidence run each capture takes twelve screenshots, and a call capture sends a spoken turn on each page.
+test.describe.configure({ timeout: 900_000 });
+
+const TRANSCRIBE = /\/rpc\/voice\/transcribe/;
+const STATUS = /\/rpc\/voice\/status/;
+const VOICE_SOCKET = /\/voice\//;
+
+/** An oRPC answer as the RPC link reads it. */
+const answer = (route: Route, json: unknown) =>
+  route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ json }) });
+/**
+ * The Bot's voice socket, answered in the page: no turn is heard live, so each one goes as its
+ * recording, and every sentence comes back whole as the answered voice.
+ */
+const speech = (socket: WebSocketRoute) =>
+  socket.onMessage((message) => {
+    if (typeof message !== "string") return;
+    const frame = JSON.parse(message) as { type: string; turn?: number; id?: number };
+    if (frame.type === "listen") socket.send(JSON.stringify({ type: "unheard", turn: frame.turn }));
+    if (frame.type !== "say") return;
+    socket.send(JSON.stringify({ type: "clip", id: frame.id, mime: "audio/wav" }));
+    socket.send(SPOKEN);
+    socket.send(JSON.stringify({ type: "said", id: frame.id }));
+  });
+/** An oRPC refusal with a code the procedure declares. */
+const refuse = (code: string, status: number) => (route: Route) =>
+  route.fulfill({
+    status,
+    contentType: "application/json",
+    body: JSON.stringify({ json: { defined: true, code, status, message: code } }),
+  });
+const READY = {
+  inUse: "hermes",
+  hears: true,
+  speaks: true,
+  hearing: "Local Whisper",
+  speaking: "Microsoft Edge TTS",
+  options: [
+    { id: "hermes", ready: true, needs: null },
+    { id: "openai", ready: false, needs: "key" },
+    { id: "elevenlabs", ready: false, needs: "key" },
+  ],
+  settingUp: false,
+};
+/** A Hermes that can speak but has nothing to hear with yet. */
+const DEAF = {
+  ...READY,
+  hears: false,
+  hearing: null,
+  options: [{ id: "hermes", ready: false, needs: "setup" }, ...READY.options.slice(1)],
+};
+
+const composer = (page: Page) => page.locator("#composer");
+const callSurface = (page: Page) => page.locator("dialog[data-phase]");
+const dictate = (page: Page) => page.locator('[data-voice="dictate"]');
+const dictateDone = (page: Page) => page.locator('[data-voice="dictate-done"]');
+
+async function openChat(page: Page): Promise<void> {
+  await page.goto(`/bots/${BOT}`);
+  await expect(composer(page)).toBeVisible({ timeout: 60_000 });
+  // A reply still running from another spec would hold the next turn.
+  const live = page.getByRole("log").locator('article[aria-busy="true"]');
+  if ((await live.count()) > 0) {
+    await page
+      .locator("#chat-stop")
+      .click()
+      .catch(() => undefined);
+    await expect(live).toHaveCount(0, { timeout: 30_000 });
+  }
+}
+
+/** A call whose voice hears and speaks: transcription and speech are answered in the page. */
+async function hearingCall(page: Page, words: string): Promise<void> {
+  await page.route(STATUS, (route) => answer(route, READY));
+  await page.route(TRANSCRIBE, (route) => answer(route, { text: words }));
+  await page.routeWebSocket(VOICE_SOCKET, speech);
+  await openChat(page);
+  await page.locator("#chat-call").click();
+  await expect(callSurface(page)).toHaveAttribute("data-phase", "speaking", { timeout: 90_000 });
+}
+
+test("Settings › Voice opens the voice sheet; a voice that needs a key asks for it in place", async ({
+  page,
+  capture,
+}) => {
+  await page.goto("/settings/models");
+  const row = page.locator("#settings-voice");
+  await expect(row).toBeVisible({ timeout: 60_000 });
+  await expect(row, "the row names the voice in use").toContainText(/Hermes/, { timeout: 60_000 });
+  await row.focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.locator("dialog[open]");
+  const openai = sheet.locator('[data-voice-option="openai"] > button');
+  await expect(openai).toBeVisible({ timeout: 60_000 });
+  await expect(sheet.locator('[data-voice-option="hermes"] > button')).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await openai.focus();
+  await page.keyboard.press("Enter");
+  await expect(openai).toHaveAttribute("aria-expanded", "true");
+  const key = sheet.locator('input[type="password"]');
+  await expect(key).toBeVisible();
+  await expect(sheet.locator('button[type="submit"]'), "nothing to use yet").toBeDisabled();
+  await capture("voice-sheet", async (each) => {
+    await each.goto("/settings/models");
+    await each.locator("#settings-voice").click({ timeout: 60_000 });
+    const opened = each.locator("dialog[open]");
+    await opened.locator('[data-voice-option="openai"] > button').click({ timeout: 60_000 });
+    await expect(opened.locator('input[type="password"]')).toBeVisible();
+  });
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  unreached(info(), "voice-key-rejected", "a key check needs a real key, which a spec never types");
+  unreached(
+    info(),
+    "voice-setting-up",
+    "setting up would install speech recognition on the server",
+  );
+});
+
+test("the composer's microphone turns speech into text to read over, and says when it cannot", async ({
+  page,
+  capture,
+}) => {
+  await page.route(TRANSCRIBE, (route) => answer(route, { text: "Book the train for Friday" }));
+  await openChat(page);
+  await composer(page).fill("Please");
+  await dictate(page).click();
+  await expect(dictateDone(page)).toBeEnabled({ timeout: 30_000 });
+  await expect(dictateDone(page), "Done takes focus while it records").toBeFocused();
+  await capture("dictation", async (each) => {
+    await each.route(TRANSCRIBE, (route) => answer(route, { text: "Book the train for Friday" }));
+    await openChat(each);
+    await dictate(each).click();
+    await expect(dictateDone(each)).toBeEnabled({ timeout: 30_000 });
+  });
+  await dictateDone(page).click();
+  await expect(composer(page), "the words land in the box; nothing is sent").toHaveValue(
+    "Please Book the train for Friday",
+    { timeout: 30_000 },
+  );
+
+  await dictate(page).click();
+  await expect(dictateDone(page)).toBeEnabled({ timeout: 30_000 });
+  await page.keyboard.press("Escape");
+  await expect(dictateDone(page), "Esc cancels the recording").toHaveCount(0);
+  await expect(composer(page)).toHaveValue("Please Book the train for Friday");
+
+  // Hermes without speech-to-text refuses the recording, and the composer says so.
+  await page.unroute(TRANSCRIBE);
+  await page.route(TRANSCRIBE, refuse("VOICE_NOT_SET_UP", 409));
+  await dictate(page).click();
+  await expect(dictateDone(page)).toBeEnabled({ timeout: 30_000 });
+  // A tap at once records nothing; a moment of speech is a recording.
+  await page.waitForTimeout(1500);
+  await dictateDone(page).click();
+  await expect(page.locator("[data-sonner-toast]").first()).toContainText(
+    /Voice typing isn’t set up|Sesle yazma henüz kurulmadı/,
+    { timeout: 60_000 },
+  );
+  await composer(page).fill("");
+  unreached(info(), "microphone-refused", "the browser's fake device always lends the microphone");
+  unreached(info(), "insecure-page", "the stack is served from this computer, a secure context");
+});
+
+/** A call on a Hermes that cannot hear yet: what it hears stays unsent. */
+async function deafCall(page: Page): Promise<void> {
+  await page.route(STATUS, (route) => answer(route, DEAF));
+  await page.route(TRANSCRIBE, refuse("VOICE_NOT_SET_UP", 409));
+  await page.routeWebSocket(VOICE_SOCKET, speech);
+  await openChat(page);
+}
+
+test("a call opens full screen, says when the voice is not set up, folds into the chat and ends", async ({
+  page,
+  capture,
+}) => {
+  await deafCall(page);
+  await page.locator("#chat-call").click();
+  const surface = callSurface(page);
+  await expect(surface).toBeVisible();
+  await expect(surface.getByRole("alert"), "the development Hermes cannot hear").toBeVisible({
+    timeout: 60_000,
+  });
+  await capture("call-not-set-up", async (each) => {
+    await deafCall(each);
+    await each.locator("#chat-call").click();
+    await expect(callSurface(each).getByRole("alert")).toBeVisible({ timeout: 60_000 });
+  });
+  const mute = surface.locator("button[aria-pressed]");
+  await mute.click();
+  await expect(mute).toHaveAttribute("aria-pressed", "true");
+  await mute.click();
+  await expect(mute).toHaveAttribute("aria-pressed", "false");
+
+  await page.keyboard.press("Escape");
+  const pill = page.locator('[data-call="live"]');
+  await expect(pill, "Esc folds the call into a live pill").toBeVisible();
+  await expect(surface).not.toBeVisible();
+  await pill.click();
+  await expect(surface).toBeVisible();
+
+  await surface.locator('[data-call-control="end"]').click();
+  await expect(surface).toHaveCount(0);
+  await expect(pill).toHaveCount(0);
+  await expect(page.locator("#chat-call")).toBeEnabled();
+});
+
+test("on a call the person's words go to the Bot as a spoken turn, its answer is said, and both land in the chat", async ({
+  page,
+  capture,
+}) => {
+  const words = `What is on today ${Math.random().toString(36).slice(2, 7)}`;
+  await hearingCall(page, words);
+  const surface = callSurface(page);
+  await expect(surface, "the person's words show near the bottom").toContainText(words);
+  await surface.locator('[data-call-control="end"]').click();
+  await expect(surface).toHaveCount(0);
+  await capture("call-speaking", async (each) => {
+    await hearingCall(each, `What is on today ${Math.random().toString(36).slice(2, 7)}`);
+  });
+
+  const log = page.getByRole("log");
+  const mine = log.locator('[data-role="user"]').filter({ hasText: words }).last();
+  await expect(mine).toBeVisible({ timeout: 60_000 });
+  await expect(mine.locator("svg.lucide-audio-lines"), "a spoken message is marked").toHaveCount(1);
+  // Hermes answered it as a spoken turn: its note for voice reached the model the fake echoes.
+  const reply = log.locator("article").filter({ hasText: "live spoken conversation" }).last();
+  await expect(reply).toBeVisible({ timeout: 60_000 });
+
+  const read = reply.locator('[data-voice="read-aloud"]');
+  const readLabel = await read.getAttribute("aria-label");
+  await read.click();
+  await expect(read, "Read aloud turns into Stop").not.toHaveAttribute(
+    "aria-label",
+    readLabel ?? "",
+  );
+  await read.click();
+  await expect(read).toHaveAttribute("aria-label", readLabel ?? "");
+
+  unreached(info(), "call-bot-hangs-up", "the fake model never ends a reply with the hang-up mark");
+  unreached(info(), "call-barge-in", "the fake microphone cannot talk over the Bot on cue");
+});
+
+function info() {
+  return test.info();
+}

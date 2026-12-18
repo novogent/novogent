@@ -1,0 +1,5 @@
+/* A searched passage, where the palette opened its chat: the words are marked without touching the thread's DOM. */
+::highlight(palette-seek) {
+  background-color: var(--ng-selection);
+  color: inherit;
+}

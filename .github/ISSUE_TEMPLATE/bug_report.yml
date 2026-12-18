@@ -1,0 +1,54 @@
+name: "Bug report"
+description: Report something in Novogent that does not work as expected
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search open and closed issues first; the problem may already be reported. Never paste secrets, tokens, gateway tickets or a company's private data.
+  - type: textarea
+    id: bug-description
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How to reproduce
+      description: Steps on a fresh installation or the development Hermes.
+      placeholder: |
+        1. Open ...
+        2. Ask the Bot ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where
+      multiple: true
+      options:
+        - Web
+        - iOS or iPadOS
+        - Android
+        - Desktop
+        - Server or installation
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Novogent commit or release, Hermes Agent version, operating system, browser or device.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Browser console and server log lines around the failure, as text. Remove secrets first.
+      render: text

@@ -1,0 +1,6 @@
+/* At the smallest text size a field would drop under 16 px, which makes iOS zoom in on focus. */
+@media (pointer: coarse) {
+  html[data-text-size="small"] :is(input, textarea, select) {
+    font-size: max(1rem, 16px);
+  }
+}

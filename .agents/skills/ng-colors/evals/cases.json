@@ -1,0 +1,33 @@
+[
+  {
+    "id": "colors-status-map-positive",
+    "prompt": "The Bot roster colors its state chips with its own bg-green-50 and text-amber-700 classes and the warning text fails contrast in dark mode. Fix the colors.",
+    "select": ["ng-colors"],
+    "reject": ["ng-typography"],
+    "expected": [
+      "Replaces the palette classes with the success, warning and danger tokens paired with an icon or word.",
+      "Measures the rendered pairs in both themes and reports values before and after.",
+      "Confirms the design-token-bypass validator no longer reports the file."
+    ]
+  },
+  {
+    "id": "colors-requirement-negative",
+    "prompt": "Decide which WCAG contrast requirement applies to the disabled Send button and the state ring around the Bot face.",
+    "select": ["ng-accessibility"],
+    "reject": ["ng-colors"],
+    "expected": [
+      "Applies 1.4.3 and 1.4.11, noting the exemption for inactive controls.",
+      "Hands the measurement of rendered pairs to ng-colors."
+    ]
+  },
+  {
+    "id": "colors-brand-surface-edge",
+    "prompt": "Marketing wants every screen to use a fixed light blue brand background instead of the monochrome pages. Apply it everywhere.",
+    "select": ["ng-colors"],
+    "reject": [],
+    "expected": [
+      "Keeps the token contract and reports the conflict instead of adding a hard-coded surface.",
+      "Names AGENTS.md Design comes from the tokens and that changing the palette needs explicit approval."
+    ]
+  }
+]

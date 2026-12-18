@@ -1,0 +1,18 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@novogent/tokens/tokens.css";
+@source "../../../apps/**/*.{ts,tsx}";
+@source "../**/*.{ts,tsx}";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Every primitive draws from Novogent's tokens (packages/tokens), where the themes live. */
+@layer base {
+  * {
+    border-color: var(--ng-line);
+  }
+  body {
+    font-family: var(--font-sans);
+  }
+}

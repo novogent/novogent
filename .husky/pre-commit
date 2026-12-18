@@ -1,0 +1,56 @@
+#!/usr/bin/env sh
+set -eu
+
+# Staged-scoped checks only, a few seconds in total; typecheck, tests and the
+# full gate run in `pnpm run ci` (AGENTS.md "Commit as work completes").
+
+# Banned packages: compromised or malicious dependencies in a staged manifest.
+BANNED_PKGS="axios|plain-crypto-js"
+STAGED_PKG_JSON=$(git diff --cached --name-only --diff-filter=ACM | grep 'package\.json$' || true)
+if [ -n "$STAGED_PKG_JSON" ]; then
+  for f in $STAGED_PKG_JSON; do
+    if git show ":$f" | grep -qE "\"($BANNED_PKGS)\""; then
+      echo "SECURITY: banned package in $f"
+      echo "   Blocked packages: axios (supply chain attack), plain-crypto-js (malware)."
+      echo "   Remove the dependency; clients call the Novogent API through its oRPC client, and other code uses fetch."
+      exit 1
+    fi
+  done
+fi
+
+# Architecture validators on staged files.
+if [ -f tooling/validate/src/cli.ts ]; then
+  pnpm validate:staged
+else
+  echo "pre-commit: tooling/validate/src/cli.ts does not exist; pnpm validate:staged skipped."
+fi
+
+# Lint errors in staged sources. `oxlint` with no paths would lint everything,
+# so it runs only when a source is staged.
+STAGED_SOURCES=$(git diff --cached --name-only --diff-filter=ACMR -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs')
+if [ -n "$STAGED_SOURCES" ]; then
+  printf '%s\n' "$STAGED_SOURCES" | tr '\n' '\0' | xargs -0 pnpm exec oxlint --quiet --no-error-on-unmatched-pattern
+fi
+
+# Formatting of every staged file oxfmt handles; the tree is oxfmt-clean, and
+# oxfmt skips file types it does not format and the paths it ignores.
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -n "$STAGED_FILES" ]; then
+  printf '%s\n' "$STAGED_FILES" | tr '\n' '\0' | xargs -0 pnpm exec oxfmt --check --no-error-on-unmatched-pattern
+fi
+
+# Emoji, staged only (AGENTS.md "No emoji in source or documentation").
+node tooling/scripts/src/check-emoji.mjs --staged
+
+# Rules and records attributed to a person, staged only (AGENTS.md "Keep credentials and personal data out").
+node tooling/scripts/src/check-attribution.mjs --staged
+
+# Work records, staged only.
+pnpm work:check --staged
+
+# Skill and decision contracts, only when a path under .agents/ is staged. The
+# check reads the whole collection because the catalog and cross-links span
+# skills; --staged ignores errors in other contributors' unstaged .agents/ files.
+if git diff --cached --name-only | grep -q '^\.agents/'; then
+  node tooling/scripts/src/check-skills.mjs --staged
+fi

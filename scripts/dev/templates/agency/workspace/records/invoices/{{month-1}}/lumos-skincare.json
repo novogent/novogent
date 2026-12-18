@@ -1,0 +1,10 @@
+{
+  "client": "lumos-skincare",
+  "month": "{{month-1}}",
+  "status": "sent",
+  "retainerUsd": 6800,
+  "lines": [],
+  "totalUsd": 6800,
+  "draftedOn": "{{day-12}}",
+  "sentOn": "{{day-11}}"
+}

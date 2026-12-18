@@ -1,0 +1,18 @@
+{
+  "name": "@novogent/tokens",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./src/tokens.css"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "check-types": "heavy-lock tsc -b",
+    "test": "heavy-lock node --test src/*.test.ts"
+  },
+  "devDependencies": {
+    "@novogent/config": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "^6.0.3"
+  }
+}

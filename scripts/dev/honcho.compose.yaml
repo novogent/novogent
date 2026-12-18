@@ -1,0 +1,94 @@
+# The development Honcho: its own database, API, deriver and the image's deterministic model
+# provider, so memory runs with no real model and no spend. `pnpm dev:honcho` runs it as the compose
+# project `novogent-dev-honcho`; nothing here reads a Honcho configuration outside this project.
+name: novogent-dev-honcho
+
+x-honcho: &honcho
+  image: ghcr.io/plastic-labs/honcho@sha256:eb906a2d251aa48b22347e4465b40785ea7a84e2bfd1105780416bf1f0121099 # v3.6.0
+  restart: unless-stopped
+  env_file:
+    - path: ${NOVOGENT_HONCHO_ENV:?run through pnpm dev:honcho}
+      required: true
+  environment: &honcho-env
+    DB_CONNECTION_URI: postgresql+psycopg://postgres:postgres@database:5432/postgres
+    CACHE_ENABLED: "false"
+    # The image reads no .env or config.toml of its own; these keep it that way.
+    PYTHON_DOTENV_DISABLED: "1"
+    HONCHO_CONFIG_TOML_DISABLED: "1"
+    AUTH_USE_AUTH: "true"
+    # All three, or a module would reach a real provider: see src/mock_provider/main.py.
+    LLM_OPENAI_API_KEY: novogent-dev-not-a-key
+    LLM_OPENAI_BASE_URL: http://mock:8000/v1
+    EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL: http://mock:8000/v1
+    # Conclusions appear within seconds instead of waiting for a 512-token batch.
+    DERIVER_FLUSH_ENABLED: "true"
+
+services:
+  database:
+    image: pgvector/pgvector@sha256:e0b617fffc06dd37323ee99873c7a8683f19f1dce34633670262b0113ce32638 # pg15
+    restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=200"]
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  mock:
+    <<: *honcho
+    env_file: []
+    environment:
+      PYTHON_DOTENV_DISABLED: "1"
+      HONCHO_CONFIG_TOML_DISABLED: "1"
+    entrypoint:
+      [
+        "/app/.venv/bin/fastapi",
+        "run",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "src/mock_provider/main.py",
+      ]
+    ports:
+      - "127.0.0.1:${NOVOGENT_HONCHO_MOCK_PORT:-5737}:8000"
+
+  api:
+    <<: *honcho
+    entrypoint: ["sh", "docker/entrypoint.sh"]
+    depends_on:
+      database:
+        condition: service_healthy
+      mock:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${NOVOGENT_HONCHO_PORT:-5736}:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/app/.venv/bin/python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2).read()",
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  deriver:
+    <<: *honcho
+    entrypoint: ["/app/.venv/bin/python", "-m", "src.deriver"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:

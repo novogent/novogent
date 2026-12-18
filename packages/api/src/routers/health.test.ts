@@ -1,0 +1,195 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { createAuth, type Session } from "@novogent/auth";
+import { createInvitation } from "@novogent/auth/invitations";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import type { HermesHub } from "@novogent/hermes";
+import { call, ORPCError } from "@orpc/server";
+
+import type { Context } from "../context";
+import { appRouter } from "./index";
+
+// The server's health for its owner, against a Hermes whose dashboard answers `/api/logs`,
+// `/api/config/issues` and the audit's action log the way Hermes 1.0.5 does
+// (hermes_cli/web_routers/status.py, config_env.py, actions.py); every request is recorded.
+
+const env = {
+  NODE_ENV: "test",
+  BETTER_AUTH_URL: "http://localhost:5731",
+  BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+  CORS_ORIGIN: "http://localhost:5732",
+} as const;
+
+let store: TestDatabase;
+let auth: ReturnType<typeof createAuth>;
+beforeEach(() => {
+  store = createTestDatabase();
+  auth = createAuth(env, store.db);
+});
+afterEach(() => store.close());
+
+async function signUp(name: string, invitation?: string): Promise<Session> {
+  const response = await auth.handler(
+    new Request(`${env.BETTER_AUTH_URL}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: env.CORS_ORIGIN },
+      body: JSON.stringify({
+        name,
+        email: `person-${randomBytes(6).toString("hex")}@example.test`,
+        password: randomBytes(18).toString("base64url"),
+        invitation,
+      }),
+    }),
+  );
+  assert.equal(response.status, 200);
+  const cookie = response.headers
+    .getSetCookie()
+    .map((header) => header.split(";")[0])
+    .join("; ");
+  const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+  assert.ok(session);
+  return session;
+}
+
+type Request = { method: string; path: string; query: Record<string, unknown> | undefined };
+
+/** A hub whose dashboard answers `answers` by path; `requests` records each request. */
+function fakeHub(answers: Record<string, (query: Record<string, unknown>) => unknown>) {
+  const requests: Request[] = [];
+  const api = {
+    request: async (
+      method: string,
+      path: string,
+      options: { query?: Record<string, unknown>; schema: { parse: (value: unknown) => unknown } },
+    ) => {
+      requests.push({ method, path, query: options.query });
+      const answer = answers[path];
+      if (!answer) throw new Error(`no answer for ${path}`);
+      return options.schema.parse(answer(options.query ?? {}));
+    },
+  };
+  const listBots = async () => [{ name: "default" }, { name: "ada" }];
+  return { hub: { api, listBots } as unknown as HermesHub, requests };
+}
+
+const context = (session: Session, hermes: () => Promise<HermesHub>): Context => ({
+  session,
+  db: store.db,
+  hermes,
+  trustedOrigins: [],
+});
+
+const refused = (code: string) => (error: unknown) =>
+  error instanceof ORPCError && error.code === code;
+
+test("the owner reads a Bot's log, every Bot's settings problems and the last audit", async () => {
+  const owner = await signUp("Owner");
+  const { hub, requests } = fakeHub({
+    "/api/logs": () => ({ file: "errors", lines: ["2026-12-17 11:00:00,000 ERROR x: boom\n"] }),
+    "/api/config/issues": (query) => ({
+      issues:
+        query.profile === "ada"
+          ? [
+              {
+                severity: "warning",
+                message: "Unknown key 'modle'",
+                hint: " Did you mean 'model'? ",
+              },
+            ]
+          : [],
+    }),
+    "/api/actions/security-audit/status": () => ({
+      running: false,
+      exit_code: 0,
+      lines: [
+        "=== security-audit started 2026-12-17 11:44:55 ===",
+        "No known vulnerabilities found across 105 component(s).",
+      ],
+    }),
+  });
+  const asOwner = { context: context(owner, () => Promise.resolve(hub)) };
+
+  const log = await call(
+    appRouter.settings.serverLog,
+    { source: "errors", botId: "ada", level: "warning", search: " boom " },
+    asOwner,
+  );
+  assert.deepEqual(log, { lines: ["2026-12-17 11:00:00,000 ERROR x: boom"] });
+  assert.deepEqual(requests[0], {
+    method: "GET",
+    path: "/api/logs",
+    query: { file: "errors", lines: 300, profile: "ada", level: "WARNING", search: "boom" },
+  });
+  // A development server runs from no installation, so it keeps no service log of its own.
+  assert.deepEqual(
+    await call(
+      appRouter.settings.serverLog,
+      { source: "server", botId: "ada", level: "all", search: "" },
+      asOwner,
+    ),
+    { lines: null },
+  );
+
+  assert.deepEqual(await call(appRouter.settings.configIssues, undefined, asOwner), {
+    issues: [
+      {
+        botId: "ada",
+        severity: "warning",
+        message: "Unknown key 'modle'",
+        hint: "Did you mean 'model'?",
+      },
+    ],
+  });
+  assert.deepEqual(await call(appRouter.settings.securityAudit, undefined, asOwner), {
+    state: "done",
+    at: new Date("2026-12-17T11:44:55").getTime(),
+    components: 105,
+    findings: [],
+  });
+});
+
+test("a person who is not the owner is refused before Hermes, and an unreachable Hermes fails", async () => {
+  const owner = await signUp("Owner");
+  const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
+  const member = await signUp("Member", token);
+  const untouched = () => Promise.reject(new Error("Hermes must not be reached by a refused call"));
+  const asMember = { context: context(member, untouched) };
+  const read = { source: "agent", botId: "ada", level: "all", search: "" } as const;
+  await assert.rejects(call(appRouter.settings.serverLog, read, asMember), refused("FORBIDDEN"));
+  await assert.rejects(
+    call(appRouter.settings.configIssues, undefined, asMember),
+    refused("FORBIDDEN"),
+  );
+  await assert.rejects(
+    call(appRouter.settings.runSecurityAudit, undefined, asMember),
+    refused("FORBIDDEN"),
+  );
+
+  const offline = {
+    context: context(owner, () => Promise.reject(new Error("Hermes is not running"))),
+  };
+  await assert.rejects(call(appRouter.settings.serverLog, read, offline), /Hermes is not running/);
+});
+
+test("the owner chooses when the server keeps its computer awake, and a member cannot", async () => {
+  const owner = await signUp("Owner");
+  const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
+  const member = await signUp("Member", token);
+  const { hub } = fakeHub({});
+  const asOwner = { context: context(owner, () => Promise.resolve(hub)) };
+  const first = await call(appRouter.settings.keepAwake, undefined, asOwner);
+  assert.equal(first.mode, "working");
+  assert.equal(first.holding, false, "a server that did not start its desk holds nothing");
+  const changed = await call(appRouter.settings.setKeepAwake, { mode: "always" }, asOwner);
+  assert.equal(changed.mode, "always");
+  assert.equal((await call(appRouter.settings.keepAwake, undefined, asOwner)).mode, "always");
+
+  const asMember = { context: context(member, () => Promise.resolve(hub)) };
+  await assert.rejects(
+    call(appRouter.settings.setKeepAwake, { mode: "off" }, asMember),
+    refused("FORBIDDEN"),
+  );
+  assert.equal((await call(appRouter.settings.keepAwake, undefined, asOwner)).mode, "always");
+});

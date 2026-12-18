@@ -1,0 +1,6 @@
+/* The address page draws from the same tokens and utilities as the web app (packages/tokens). */
+@import "tailwindcss" source(none);
+@import "@novogent/tokens/tokens.css";
+@source "./index.html";
+@source "./setup.ts";
+@source "./installer.ts";

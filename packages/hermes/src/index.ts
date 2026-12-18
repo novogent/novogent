@@ -1,0 +1,128 @@
+export {
+  activeSessions,
+  placementRecords,
+  ProfileWriteConflict,
+  ProfileWritesUnavailable,
+  readRosterProfile,
+  searchChats,
+  sectionList,
+  sectionListRecords,
+  sectionPlacement,
+  type ActiveSession,
+  type ChatSearchHit,
+  type RosterProfile,
+  type SectionRef,
+} from "./activity";
+export { HermesApi, HermesApiError, type HermesApiOptions, type HermesApiRequest } from "./api";
+export {
+  askFromPrompt,
+  askFromRequest,
+  type ApprovalChoice,
+  type Ask,
+  type AskAnswer,
+} from "./asks";
+export {
+  personParts,
+  readLabel,
+  submissionAuthor,
+  unlabelled,
+  withoutRepeatedLabels,
+  type Author,
+  type WrittenBy,
+} from "./authors";
+export { deliveredReply } from "./silence";
+export {
+  BOT_CHAT_TITLE,
+  ChatBusy,
+  ChatNotExported,
+  NoSuchMessage,
+  NoSuchTopic,
+  TOPIC_ID,
+  TOPIC_TITLE_MAX,
+  TopicTitleTaken,
+  type ChatExportFormat,
+  type Topic,
+} from "./chats";
+export {
+  BotConnection,
+  NoSuchBot,
+  type BotChat,
+  type BotConnectionOptions,
+  type BotEvent,
+  type StagedImage,
+  type SubmitOptions,
+} from "./connection";
+export {
+  clarifyFrom,
+  normalizeEvent,
+  shortArgs,
+  toTodoItems,
+  type ControlState,
+  type GoalState,
+  type HelperUpdate,
+  type HermesEvent,
+  type TodoItem,
+  type ToolArgs,
+} from "./events";
+export { HermesHub, type HermesHubOptions } from "./hub";
+export {
+  hermesProcessEnv,
+  HermesNotFoundError,
+  resolveHermesInstall,
+  type HermesEnv,
+  type HermesInstall,
+} from "./install";
+export { assertProfileName, PROFILE_NAME } from "./profile-name";
+export { cacheOf, readPending } from "./schemas";
+export type {
+  HermesProcess,
+  HermesProfile,
+  LostPrompt,
+  PendingAdmissions,
+  QueuedPrompt,
+  StoredRow,
+  TranscriptPage,
+  TranscriptRow,
+} from "./schemas";
+export { storedToolCall } from "./tool-rows";
+export * as apps from "./mcp";
+export * as connections from "./connectors";
+export * as vault from "./vault";
+export * as accounts from "./accounts";
+export * as localModels from "./local-models";
+export * as hermesStatus from "./status";
+export * as hermesHealth from "./health";
+export * as hermesUpdater from "./update";
+export * as company from "./company";
+export * as budget from "./budget";
+export * as checkpoints from "./checkpoints";
+export * as kanban from "./kanban";
+export * as novogentPlugin from "./novogent-plugin";
+export * as plugins from "./plugins";
+export { changesFromMetadata, readInlineDiff, type FileChange, type FileChanges } from "./changes";
+export * as memory from "./memory";
+export * as memoryModel from "./memory-model";
+export * as skills from "./skills";
+export * as toolsets from "./toolsets";
+export * as terminalBackends from "./terminal-backends";
+export * as routines from "./routines";
+export * as routineHooks from "./routine-hooks";
+export * as routineCheck from "./routine-check";
+export { ImageRefused, MAX_IMAGE_BYTES, readImage } from "./files";
+export * as deliverables from "./deliverables";
+export * as folder from "./folder";
+export * as keys from "./keys";
+export * as profiles from "./profiles";
+export * as templates from "./templates";
+export * as botModels from "./models";
+export * as setup from "./setup";
+export * as messaging from "./messaging";
+export * as pairing from "./pairing";
+export * as display from "./display";
+export * as groups from "./groups";
+export * as audio from "./audio";
+export * as voiceStream from "./voice-stream";
+export * as voiceLive from "./voice-live";
+export * as teammates from "./teammates";
+export * as learning from "./learning";
+export * as hermesSettings from "./settings";

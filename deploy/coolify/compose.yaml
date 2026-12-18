@@ -1,0 +1,20 @@
+# Novogent on Coolify, as a Docker Compose resource built from this repository:
+#   Base Directory: /deploy/coolify    Docker Compose Location: /compose.yaml
+# Coolify gives the service a domain and passes it as NOVOGENT_URL, and makes the owner code the
+# first account's sign-up needs (shown as SERVICE_PASSWORD_OWNER in the resource's variables).
+services:
+  novogent:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        HERMES_IMAGE: ${HERMES_IMAGE:-nousresearch/hermes-agent:v1.0.7-desktop}
+    environment:
+      - SERVICE_URL_NOVOGENT_5831
+      - NOVOGENT_URL=${SERVICE_URL_NOVOGENT_5831}
+      - NOVOGENT_OWNER_CODE=${SERVICE_PASSWORD_OWNER}
+    volumes:
+      - novogent-data:/opt/data
+
+volumes:
+  novogent-data:

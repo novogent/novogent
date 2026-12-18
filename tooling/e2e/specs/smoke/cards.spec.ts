@@ -1,0 +1,127 @@
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+
+import { rpc, type StateCookie } from "../../src/account.ts";
+import { devHermesHome } from "../../src/paths.ts";
+import type { StackUrls } from "../../src/stack/stack.ts";
+import { expect, test } from "../../src/test.ts";
+
+// A card a Bot raises with Novogent's plugin tool raise_card, handled on the Company Hub: rated
+// helpful, which reaches the Bot's prompt file, postponed and brought back with Undo, then marked
+// done. The run's own Bot raises it through the fake model's card scenario; a Bot Novogent makes
+// carries the plugin, which the development Bots ada and bora do not until they join the company.
+
+test.describe.configure({ mode: "serial", timeout: 300_000 });
+
+const ACT = { timeout: 30_000 };
+const word = randomBytes(3).toString("hex");
+const BOT = `keeper-${word}`;
+const TITLE = `File the VAT return ${word}`;
+const card = (page: Page) => page.locator("#hub-cards li[data-card]").filter({ hasText: TITLE });
+
+/** The id of this run's card once the Bot raised it; null while it is not showing. */
+async function raised(stack: StackUrls, cookies: readonly StateCookie[]): Promise<string | null> {
+  const list = await rpc(stack, "cards/list", undefined, cookies);
+  const cards =
+    typeof list === "object" && list !== null && "cards" in list && Array.isArray(list.cards)
+      ? (list.cards as unknown[])
+      : [];
+  for (const each of cards)
+    if (
+      typeof each === "object" &&
+      each !== null &&
+      "title" in each &&
+      each.title === TITLE &&
+      "id" in each &&
+      typeof each.id === "string"
+    )
+      return each.id;
+  return null;
+}
+
+const botSection = () => {
+  try {
+    const sections: unknown = JSON.parse(
+      readFileSync(join(devHermesHome, "novogent", "card-ratings.json"), "utf8"),
+    );
+    if (typeof sections !== "object" || sections === null) return "";
+    const entry = Object.entries(sections).find(([bot]) => bot === BOT);
+    return entry ? String(entry[1]) : "";
+  } catch {
+    return "";
+  }
+};
+
+test.beforeAll(async ({ stack, owner }) => {
+  const { cookies } = await owner.session();
+  await rpc(
+    stack,
+    "botAdmin/create",
+    { id: BOT, name: `Keeper ${word}`, hue: 140, role: "", soul: "", template: null },
+    cookies,
+    300_000,
+  );
+});
+
+test.afterAll(async ({ stack, owner }) => {
+  const { cookies } = await owner.session();
+  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+});
+
+test("a Bot's card is rated, postponed and brought back, then marked done on the Hub", async ({
+  page,
+  stack,
+  owner,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  await rpc(
+    stack,
+    "bots/send",
+    { botId: BOT, text: `[[scenario: card deadline|${TITLE}|2026-12-31T17:00:00+03:00]]` },
+    cookies,
+  );
+  let id: string | null = null;
+  await expect
+    .poll(async () => (id = await raised(stack, cookies)), { timeout: 120_000 })
+    .not.toBeNull();
+
+  try {
+    await page.goto("/company");
+    await expect(card(page)).toBeVisible({ timeout: 60_000 });
+    await expect(card(page)).toHaveAttribute("data-kind", "deadline");
+    await expect(card(page).locator("[data-due]")).toBeVisible();
+    await capture("hub-card", async (each) => {
+      await each.goto("/company");
+      await expect(card(each)).toBeVisible({ timeout: 60_000 });
+    });
+
+    // Helpful reaches the Bot: its prompt file names the card under what helped.
+    const helpful = card(page).locator('button[name="helpful"]');
+    await helpful.click(ACT);
+    await expect(helpful).toHaveAttribute("aria-pressed", "true", ACT);
+    await expect.poll(botSection, { timeout: 30_000 }).toContain(`Helpful: "${TITLE}"`);
+
+    // Later hides it until its time; Undo brings it back now.
+    await card(page).locator('[data-action="postpone"]').click();
+    await page.locator('[role="menuitem"][data-choice="tomorrow"]').click();
+    await expect(card(page)).toHaveCount(0, ACT);
+    await page.locator("[data-sonner-toast] button[data-action]").last().click(ACT);
+    await expect(card(page)).toBeVisible(ACT);
+
+    // Done takes it off the Hub, by keyboard.
+    await card(page).locator('button[name="card-done"]').focus();
+    await page.keyboard.press("Enter");
+    await expect(card(page)).toHaveCount(0, ACT);
+    expect(await raised(stack, cookies)).toBeNull();
+  } finally {
+    // The rating leaves the Bot's prompt file again; the card was this run's only one.
+    if (id) {
+      await rpc(stack, "cards/restore", { id }, cookies).catch(() => undefined);
+      await rpc(stack, "cards/rate", { id, rating: null }, cookies).catch(() => undefined);
+      await rpc(stack, "cards/done", { id }, cookies).catch(() => undefined);
+    }
+  }
+});

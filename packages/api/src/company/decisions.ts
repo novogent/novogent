@@ -1,0 +1,1318 @@
+import { randomBytes } from "node:crypto";
+
+import type { Database } from "@novogent/db";
+import { user } from "@novogent/db/schema/auth";
+import { decision, type DecisionOption } from "@novogent/db/schema/company";
+import { goal, workLink } from "@novogent/db/schema/goals";
+import { kanban, type Author, type HermesApi, type HermesHub } from "@novogent/hermes";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  lt,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
+import { z } from "zod";
+
+import { botNames } from "../bot-record";
+import { notifierFor } from "../push/notifier";
+import { rosterWatch } from "../live/roster";
+import { sendToBotChat } from "../live/submit";
+import type { HistoryItem } from "../schemas/chat";
+import {
+  decisionAmountSchema,
+  reviewVerdictSchema,
+  type AnswerReviewInput,
+  type DecisionView,
+  type DecisionsPage,
+  type ReviewItem,
+} from "../schemas/company";
+import { cardHeld } from "./budget";
+import { decisionMark } from "./decision-mark";
+import { CompanyDesk } from "./desk";
+import type { Actor } from "./policy";
+
+// Decisions and escalations (ADR-024): a Bot's escalation waits for a person without a timeout,
+// an answer from a notification, the Decisions screen or the chat reaches the Bot's work, and an
+// escalation nobody answers takes its silence default at its deadline, also across a restart.
+
+type Row = typeof decision.$inferSelect;
+
+/** The escalation a Bot sends with the `escalate` tool; options are named by their own words. */
+export const escalationArgs = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    detail: z.string().trim().max(4000).optional(),
+    options: z.array(z.string().trim().min(1).max(120)).min(2).max(6),
+    recommendation: z.string().trim().min(1).max(120),
+    cost_of_waiting: z.string().trim().min(1).max(500),
+    silence_default: z.string().trim().min(1).max(120),
+    deadline_minutes: z
+      .number()
+      .int()
+      .min(1)
+      .max(60 * 24 * 30),
+    card_id: z.string().trim().regex(kanban.CARD_ID).optional(),
+    amount: decisionAmountSchema.optional(),
+    /** Only the installation's owner answers it, and the answer's turn runs with the owner's rights. */
+    for_owner: z.boolean().optional(),
+  })
+  .superRefine((args, ctx) => {
+    const labels = args.options.map((label) => label.toLowerCase());
+    if (new Set(labels).size !== labels.length)
+      ctx.addIssue({ code: "custom", path: ["options"], message: "two options say the same" });
+    for (const key of ["recommendation", "silence_default"] as const)
+      if (optionIndex(args.options, args[key]) < 0)
+        ctx.addIssue({ code: "custom", path: [key], message: "must be one of the options" });
+  });
+export type EscalationArgs = z.infer<typeof escalationArgs>;
+
+/** A Bot's own decision, recorded with the `record_decision` tool. */
+export const recordArgs = z.object({
+  title: z.string().trim().min(1).max(200),
+  detail: z.string().trim().max(4000).optional(),
+  level: z.union([z.literal(1), z.literal(2)]).optional(),
+  card_id: z.string().trim().regex(kanban.CARD_ID).optional(),
+  amount: decisionAmountSchema.optional(),
+});
+export type RecordArgs = z.infer<typeof recordArgs>;
+
+export const precedentArgs = z.object({ query: z.string().trim().min(2).max(200) });
+
+/** A send Novogent's plugin held: the tool, its arguments and the fingerprint the plugin made of both. */
+export const heldSendArgs = z.object({
+  tool: z.string().min(1).max(64),
+  args: z.record(z.string(), z.unknown()),
+  digest: z.string().regex(/^[0-9a-f]{64}$/),
+});
+export type HeldSendArgs = z.infer<typeof heldSendArgs>;
+
+/** A Bot's request for a person to take its computer over for one step (`ask_to_take_over`). */
+export const takeoverArgs = z.object({
+  step: z.string().trim().min(1).max(300),
+  detail: z.string().trim().max(2000).optional(),
+});
+export type TakeoverArgs = z.infer<typeof takeoverArgs>;
+
+/** Options a Bot asks a person to approve, change or skip one by one (`ask_review`). */
+export const reviewArgs = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    detail: z.string().trim().max(4000).optional(),
+    items: z
+      .array(
+        z.object({
+          label: z.string().trim().min(1).max(200),
+          detail: z.string().trim().max(2000).optional(),
+        }),
+      )
+      .min(1)
+      .max(8),
+    card_id: z.string().trim().regex(kanban.CARD_ID).optional(),
+    amount: decisionAmountSchema.optional(),
+  })
+  .superRefine((args, ctx) => {
+    const labels = args.items.map((item) => item.label.toLowerCase());
+    if (new Set(labels).size !== labels.length)
+      ctx.addIssue({ code: "custom", path: ["items"], message: "two options say the same" });
+  });
+export type ReviewArgs = z.infer<typeof reviewArgs>;
+
+/** The tools the plugin holds (hermes-plugin/sends.py): a chat step of one may carry its draft. */
+export const SENDER_TOOLS: ReadonlySet<string> = new Set([
+  "a2a_call",
+  "a2a_orchestrate",
+  "discord",
+  "discord_admin",
+]);
+
+/** A draft's answers, by the ids people and the plugin name them with. */
+const DRAFT_OPTIONS: DecisionOption[] = [
+  { id: "send", label: "Send" },
+  { id: "cancel", label: "Cancel" },
+];
+
+/**
+ * A takeover's outcomes: `done` when the computer is handed back, which only giving it back
+ * settles; `declined` from its card, when nobody can do the step now.
+ */
+const TAKEOVER_OPTIONS: DecisionOption[] = [
+  { id: "done", label: "Handed back" },
+  { id: "declined", label: "Not now" },
+];
+
+const text = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() ? value.trim() : null;
+
+/** Who a held send goes to and what it says, as people read the draft. */
+function draftOf(tool: string, args: Record<string, unknown>): { to: string; words: string } {
+  const to =
+    text(args.agent) ??
+    text(args.agent_name) ??
+    text(args.capability) ??
+    (text(args.channel_id) ? `#${text(args.channel_id)}` : null) ??
+    tool;
+  const words = text(args.message) ?? text(args.name) ?? JSON.stringify(args).slice(0, 2_000) ?? "";
+  return { to: to.slice(0, 200), words: words.slice(0, 4_000) };
+}
+
+const draftDigest = sql`json_extract(${decision.data}, '$.digest')`;
+
+/** An option named by its words or by its number, as a Bot may name it. */
+function optionIndex(options: string[], named: string): number {
+  const wanted = named.trim().toLowerCase();
+  const byWords = options.findIndex((label) => label.toLowerCase() === wanted);
+  if (byWords >= 0) return byWords;
+  const number = Number(wanted);
+  return Number.isInteger(number) && number >= 1 && number <= options.length ? number - 1 : -1;
+}
+
+export class DecisionNotFound extends Error {
+  override name = "DecisionNotFound";
+}
+/** The escalation was already answered, by a person or by its silence default. */
+export class AlreadySettled extends Error {
+  override name = "AlreadySettled";
+}
+/** The answer names no option of the escalation, a review's verdicts miss or repeat an option, or a reversal changes nothing. */
+export class BadChoice extends Error {
+  override name = "BadChoice";
+}
+/** The escalation asks for something only an owner of the installation may allow, and a member answered. */
+export class OwnerOnly extends Error {
+  override name = "OwnerOnly";
+}
+/** Whether only an owner of the installation answers this escalation. */
+export const forOwner = (row: { data?: unknown }): boolean =>
+  typeof row.data === "object" && row.data !== null && "forOwner" in row.data
+    ? row.data.forOwner === true
+    : false;
+/** Only an answered escalation or a Bot's own decision can be reversed. */
+export class NotReversible extends Error {
+  override name = "NotReversible";
+}
+
+const newId = () => randomBytes(12).toString("base64url");
+/** The kinds that wait for a person's answer. */
+const ANSWERED_KINDS: ReadonlySet<Row["kind"]> = new Set(["escalation", "draft", "takeover"]);
+const REVIEW_KINDS: ReadonlySet<Row["kind"]> = new Set(["review"]);
+const labelOf = (row: Pick<Row, "options">, id: string | null) =>
+  row.options?.find((option) => option.id === id)?.label ?? null;
+
+/** What a review keeps in `data`: each option's detail and, once answered, its verdict. */
+const reviewData = z.object({
+  details: z.record(z.string(), z.string()).catch({}),
+  verdicts: z
+    .array(z.object({ id: z.string(), verdict: reviewVerdictSchema, note: z.string().nullable() }))
+    .catch([]),
+});
+
+function reviewOf(row: Pick<Row, "kind" | "options" | "data">): ReviewItem[] | null {
+  if (row.kind !== "review") return null;
+  const data = reviewData.parse(row.data ?? {});
+  return (row.options ?? []).map((option) => {
+    const said = data.verdicts.find((each) => each.id === option.id);
+    return {
+      id: option.id,
+      label: option.label,
+      detail: data.details[option.id] ?? null,
+      verdict: said?.verdict ?? null,
+      note: said?.note ?? null,
+    };
+  });
+}
+
+const VERDICT_WORDS = { approve: "approved", change: "change it", skip: "skipped" } as const;
+
+// ── Reading ─────────────────────────────────────────────────────────────────
+
+type Reader = Pick<Database, "select">;
+
+async function namesOf(db: Reader, ids: (string | null)[]): Promise<Map<string, string>> {
+  const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+  if (wanted.length === 0) return new Map();
+  const rows = await db
+    .select({ id: user.id, name: user.name })
+    .from(user)
+    .where(inArray(user.id, wanted));
+  return new Map(rows.map((row) => [row.id, row.name]));
+}
+
+async function reversalsOf(db: Reader, ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({ id: decision.id, reverses: decision.reverses })
+    .from(decision)
+    .where(inArray(decision.reverses, ids))
+    .orderBy(asc(decision.createdAt), asc(decision.id));
+  const latest = new Map<string, string>();
+  for (const row of rows) if (row.reverses) latest.set(row.reverses, row.id);
+  return latest;
+}
+
+/** The title and goal of each handed-over task the rows hold, by card id. */
+async function workOf(db: Reader, rows: Row[]): Promise<Map<string, DecisionView["work"]>> {
+  const cards = [...new Set(rows.flatMap((row) => (row.cardId ? [row.cardId] : [])))];
+  if (cards.length === 0) return new Map();
+  const found = await db
+    .select({ cardId: workLink.cardId, title: workLink.title, goal: goal.title })
+    .from(workLink)
+    .leftJoin(goal, eq(goal.id, workLink.goalId))
+    .where(inArray(workLink.cardId, cards));
+  return new Map(found.map((each) => [each.cardId, { title: each.title, goal: each.goal }]));
+}
+
+async function viewsOf(db: Reader, rows: Row[]): Promise<DecisionView[]> {
+  const work = await workOf(db, rows);
+  const people = await namesOf(
+    db,
+    rows.flatMap((row) => [
+      row.actorKind === "person" ? row.actorId : null,
+      row.settledByKind === "person" ? row.settledBy : null,
+    ]),
+  );
+  const reversed = await reversalsOf(
+    db,
+    rows.map((row) => row.id),
+  );
+  const actor = (kind: Row["actorKind"], id: string | null) => ({
+    kind,
+    id,
+    name: kind === "person" ? (id ? (people.get(id) ?? null) : null) : kind === "bot" ? id : null,
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    status: row.status,
+    bot: row.botId,
+    cardId: row.cardId,
+    work: row.cardId ? (work.get(row.cardId) ?? null) : null,
+    title: row.title,
+    detail: row.detail,
+    level: row.level,
+    options: row.options ?? [],
+    recommendation: row.recommendation,
+    costOfWaiting: row.costOfWaiting,
+    amount: row.amount ?? null,
+    silenceDefault: row.silenceDefault,
+    deadline: row.deadline?.getTime() ?? null,
+    data: row.data ?? null,
+    choice: row.choice,
+    note: row.note,
+    actor: actor(row.actorKind, row.actorId),
+    settledBy: row.settledByKind ? actor(row.settledByKind, row.settledBy) : null,
+    settledAt: row.settledAt?.getTime() ?? null,
+    reverses: row.reverses,
+    reversedBy: reversed.get(row.id) ?? null,
+    delivered: row.deliveredAt !== null,
+    createdAt: row.createdAt.getTime(),
+    review: reviewOf(row),
+  }));
+}
+
+export async function readDecision(db: Reader, id: string): Promise<DecisionView | null> {
+  const [row] = await db.select().from(decision).where(eq(decision.id, id)).limit(1);
+  return row ? ((await viewsOf(db, [row]))[0] ?? null) : null;
+}
+
+const cursorOf = (row: Row) => `${row.createdAt.getTime()}.${row.id}`;
+function parseCursor(cursor: string): { at: Date; id: string } | null {
+  const dot = cursor.indexOf(".");
+  const at = Number(cursor.slice(0, dot));
+  return dot > 0 && Number.isSafeInteger(at)
+    ? { at: new Date(at), id: cursor.slice(dot + 1) }
+    : null;
+}
+
+/** Words of a search, each of which a found decision holds; LIKE's own wildcards are taken literally. */
+function wordsOf(query: string): string[] {
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .map((word) => word.replace(/[%_\\]/g, ""))
+    .filter((word) => word.length >= 2)
+    .slice(0, 8);
+}
+
+function holdsEvery(words: string[]): SQL | undefined {
+  if (words.length === 0) return undefined;
+  return and(
+    ...words.map((word) =>
+      or(
+        like(decision.title, `%${word}%`),
+        like(decision.detail, `%${word}%`),
+        like(decision.note, `%${word}%`),
+      ),
+    ),
+  );
+}
+
+/**
+ * A page of decisions, newest first: those waiting for a person, or the history with the Bots' own
+ * decisions, narrowed to the ones that hold every word of `query` (the precedent search).
+ */
+export async function listDecisions(
+  db: Reader,
+  input: {
+    status?: "pending" | "settled";
+    query?: string;
+    bot?: string;
+    cursor?: string;
+    limit: number;
+  },
+): Promise<DecisionsPage> {
+  const after = input.cursor ? parseCursor(input.cursor) : null;
+  const rows = await db
+    .select()
+    .from(decision)
+    .where(
+      and(
+        input.status ? eq(decision.status, input.status) : undefined,
+        input.bot ? eq(decision.botId, input.bot) : undefined,
+        input.query ? holdsEvery(wordsOf(input.query)) : undefined,
+        after
+          ? or(
+              lt(decision.createdAt, after.at),
+              and(eq(decision.createdAt, after.at), lt(decision.id, after.id)),
+            )
+          : undefined,
+      ),
+    )
+    .orderBy(desc(decision.createdAt), desc(decision.id))
+    .limit(input.limit + 1);
+  const page = rows.slice(0, input.limit);
+  const last = page.at(-1);
+  return {
+    decisions: await viewsOf(db, page),
+    next: rows.length > input.limit && last ? cursorOf(last) : null,
+  };
+}
+
+/** How far apart in time an escalate step and the escalation it recorded may be. */
+const STEP_SLACK_MS = 10 * 60_000;
+
+/**
+ * Gives a Bot's stored escalate and ask_to_take_over steps the decision each one recorded.
+ * Hermes's history keeps a step's arguments but not its result, so a step is matched to the record
+ * its Bot made under those words, nearest in time; a refused call made none and stays a plain step.
+ */
+export async function attachEscalations(
+  db: Reader,
+  botId: string,
+  items: readonly HistoryItem[],
+): Promise<HistoryItem[]> {
+  return attachDrafts(db, botId, await attachEscalationSteps(db, botId, items));
+}
+
+/** The plugin tools whose step shows the record it made, by the argument that is its title. */
+const RECORDING_STEPS = {
+  escalate: { kind: "escalation", title: "title" },
+  ask_to_take_over: { kind: "takeover", title: "step" },
+  ask_review: { kind: "review", title: "title" },
+} as const;
+
+async function attachEscalationSteps(
+  db: Reader,
+  botId: string,
+  items: readonly HistoryItem[],
+): Promise<HistoryItem[]> {
+  const open = items.flatMap((item, index) => {
+    if (
+      item.kind !== "step" ||
+      item.decision ||
+      item.at === null ||
+      !Object.hasOwn(RECORDING_STEPS, item.tool)
+    )
+      return [];
+    const records = RECORDING_STEPS[item.tool as keyof typeof RECORDING_STEPS];
+    const title = item.args?.[records.title];
+    return typeof title === "string"
+      ? [{ index, kind: records.kind, title: title.trim(), at: item.at * 1000 }]
+      : [];
+  });
+  if (open.length === 0) return [...items];
+  const rows = await db
+    .select({
+      id: decision.id,
+      kind: decision.kind,
+      title: decision.title,
+      createdAt: decision.createdAt,
+    })
+    .from(decision)
+    .where(
+      and(
+        inArray(decision.kind, [...new Set(open.map((step) => step.kind))]),
+        eq(decision.botId, botId),
+        inArray(decision.title, [...new Set(open.map((step) => step.title))]),
+      ),
+    );
+  const out = [...items];
+  for (const step of open) {
+    let best: { id: string; gap: number } | null = null;
+    for (const row of rows) {
+      const gap = Math.abs(row.createdAt.getTime() - step.at);
+      if (
+        row.kind === step.kind &&
+        row.title === step.title &&
+        gap <= STEP_SLACK_MS &&
+        (!best || gap < best.gap)
+      )
+        best = { id: row.id, gap };
+    }
+    const item = out[step.index];
+    if (best && item?.kind === "step") out[step.index] = { ...item, decision: best.id };
+  }
+  return out;
+}
+
+/**
+ * Gives a Bot's stored held sends the draft each one recorded: a step of a tool the plugin holds is
+ * matched to the Bot's draft for that tool nearest in time, as Hermes's history drops the result
+ * that named it. Each draft goes to one step.
+ */
+async function attachDrafts(
+  db: Reader,
+  botId: string,
+  items: readonly HistoryItem[],
+): Promise<HistoryItem[]> {
+  const open = items.flatMap((item, index) =>
+    item.kind === "step" && SENDER_TOOLS.has(item.tool) && !item.decision && item.at !== null
+      ? [{ index, tool: item.tool, at: item.at * 1000 }]
+      : [],
+  );
+  if (open.length === 0) return [...items];
+  const rows = await db
+    .select({ id: decision.id, data: decision.data, createdAt: decision.createdAt })
+    .from(decision)
+    .where(and(eq(decision.kind, "draft"), eq(decision.botId, botId)));
+  const out = [...items];
+  const taken = new Set<string>();
+  for (const step of open) {
+    let best: { id: string; gap: number } | null = null;
+    for (const row of rows) {
+      const gap = Math.abs(row.createdAt.getTime() - step.at);
+      if (row.data?.tool === step.tool && !taken.has(row.id) && gap <= STEP_SLACK_MS)
+        if (!best || gap < best.gap) best = { id: row.id, gap };
+    }
+    const item = out[step.index];
+    if (best && item?.kind === "step") {
+      taken.add(best.id);
+      out[step.index] = { ...item, decision: best.id };
+    }
+  }
+  return out;
+}
+
+const waitingTakeoverOf = (botId: string) =>
+  and(eq(decision.kind, "takeover"), eq(decision.botId, botId), eq(decision.status, "pending"));
+
+/** A Bot's waiting request for a person to take its computer over, as its computer shows it. */
+export interface TakeoverAsk {
+  id: string;
+  step: string;
+  detail: string | null;
+  at: number;
+  /** The person who took the computer over for it, by name; null until someone has. */
+  takenBy: string | null;
+}
+
+/** The Bot's waiting takeover request, or null. */
+export async function waitingTakeover(db: Reader, botId: string): Promise<TakeoverAsk | null> {
+  const [row] = await db.select().from(decision).where(waitingTakeoverOf(botId)).limit(1);
+  if (!row) return null;
+  const taker = typeof row.data?.takenBy === "string" ? row.data.takenBy : null;
+  return {
+    id: row.id,
+    step: row.title ?? "",
+    detail: row.detail,
+    at: row.createdAt.getTime(),
+    takenBy: taker ? ((await namesOf(db, [taker])).get(taker) ?? null) : null,
+  };
+}
+
+/** Earlier settled decisions like `query`, for a Bot to follow one level lower (plan 5.4). */
+export async function findPrecedents(db: Reader, query: string, limit = 5) {
+  const rows = await db
+    .select()
+    .from(decision)
+    .where(
+      and(
+        eq(decision.status, "settled"),
+        inArray(decision.kind, ["escalation", "decision", "reversal"]),
+        holdsEvery(wordsOf(query)),
+      ),
+    )
+    .orderBy(desc(decision.createdAt))
+    .limit(limit);
+  const views = await viewsOf(db, rows);
+  return views.map((view) => ({
+    id: view.id,
+    kind: view.kind,
+    title: view.title,
+    decided: labelOf(view, view.choice) ?? view.title,
+    by: view.settledBy?.name ?? (view.settledBy?.kind === "system" ? "the silence default" : null),
+    at: new Date(view.settledAt ?? view.createdAt).toISOString(),
+    reversed: view.reversedBy !== null,
+  }));
+}
+
+// ── What a Bot reads ────────────────────────────────────────────────────────
+
+/** The turn that brings a settled decision to its Bot, in English as all Bot-facing text. */
+function turnText(row: Row, original: Row | null, who: string | null): string {
+  const mark = decisionMark(row.id);
+  const said = row.note ? ` Their note: ${row.note}` : "";
+  const label = labelOf(row, row.choice);
+  if (row.kind === "reversal" && original) {
+    const was = labelOf(original, original.choice);
+    if (label)
+      return `${mark}\n${who ?? "A person"} changed the decision on "${original.title ?? ""}" to: ${label}${was ? ` (it was: ${was})` : ""}.${said} Carry on on that basis, and undo what the earlier answer started where you can.`;
+    return `${mark}\n${who ?? "A person"} reversed your decision "${original.title ?? ""}".${said} Undo what it started where you can, and carry on without it.`;
+  }
+  if (row.kind === "draft") {
+    const tool = typeof row.data?.tool === "string" ? row.data.tool : "the tool";
+    // The arguments are spelled out because a Bot may hold several drafts to the same peer.
+    return row.choice === "send"
+      ? `${mark}\n${who ?? "A person"} sent your held draft to ${row.title ?? ""}.${said} Call ${tool} again now with exactly these arguments, and that one call goes out; any change makes it wait as a new draft:\n${JSON.stringify(row.data?.args ?? {})}`
+      : `${mark}\n${who ?? "A person"} cancelled your held draft to ${row.title ?? ""}.${said} Do not send it, and carry on without it.`;
+  }
+  if (row.kind === "takeover") {
+    // Hermes tells a Bot nothing when its computer comes back, so this turn is how it learns.
+    return row.choice === "done"
+      ? `${mark}\n${who ?? "A person"} took over your computer for "${row.title ?? ""}" and handed it back.${said} Look at the screen again, since they may have left it somewhere new, and carry on with the work from there.`
+      : `${mark}\n${who ?? "A person"} cannot take over your computer for "${row.title ?? ""}" now.${said} Do not wait for it: carry on with what you can do without that step, and say in your reply what it still holds up.`;
+  }
+  if (row.kind === "review") {
+    const lines = (reviewOf(row) ?? []).map(
+      (item, index) =>
+        `${index + 1}. ${item.label}: ${item.verdict ? VERDICT_WORDS[item.verdict] : "no verdict"}.${item.note ? ` ${item.note}` : ""}`,
+    );
+    return `${mark}\n${who ?? "A person"} reviewed "${row.title ?? ""}":\n${lines.join("\n")}\nGo on with the approved ones, rework the ones to change as their notes say, and drop the skipped ones.`;
+  }
+  if (row.settledByKind === "system")
+    return `${mark}\nNobody answered your escalation "${row.title ?? ""}" by its deadline, so your silence default applies: ${label ?? ""}. Carry on with the work on that basis.`;
+  return `${mark}\n${who ?? "A person"} answered your escalation "${row.title ?? ""}": ${label ?? ""}.${said} Carry on with the work on that basis.`;
+}
+
+/** The comment a card gets, read by its worker when the dispatcher wakes it again. */
+function cardText(row: Row, original: Row | null, who: string | null): string {
+  const title = (original ?? row).title ?? "";
+  const label = labelOf(row, row.choice);
+  const by =
+    row.settledByKind === "system"
+      ? "the silence default, nobody answered in time"
+      : (who ?? "a person");
+  if (row.kind === "review") {
+    const items = reviewOf(row) ?? [];
+    const count = (verdict: string) => items.filter((item) => item.verdict === verdict).length;
+    return `Review of "${title}": ${count("approve")} approved, ${count("change")} to change, ${count("skip")} skipped (by ${by}).`;
+  }
+  if (row.kind === "reversal")
+    return label
+      ? `Decision changed on "${title}": ${label} (by ${by}).${row.note ? ` ${row.note}` : ""}`
+      : `Decision "${title}" reversed (by ${by}).${row.note ? ` ${row.note}` : ""}`;
+  return `Decision on "${title}": ${label ?? ""} (by ${by}).${row.note ? ` ${row.note}` : ""}`;
+}
+
+// ── The desk ────────────────────────────────────────────────────────────────
+
+/** What the desk reaches in the company's Hermes: its API host, the Bots' chats and their names. */
+export interface DeskHermes {
+  api: Pick<HermesApi, "request">;
+  /**
+   * Starts a turn in the Bot's Bot Chat with `text`, after the turn running there now. `by` is the
+   * person whose decision the text brings: the turn then runs with that person's rights.
+   */
+  send(botId: string, text: string, by?: Author): Promise<void>;
+  /** The name people read for the Bot; a Bot the roster has not seen yet is read from Hermes. */
+  botName(botId: string): Promise<string | null>;
+}
+
+/** The desk's view of a running company Hermes. */
+export function deskHermes(hub: HermesHub): DeskHermes {
+  return {
+    api: hub.api,
+    async send(botId, text, by) {
+      await sendToBotChat(hub, botId, text, by ? { onBehalfOf: by } : {});
+    },
+    async botName(botId) {
+      return rosterWatch(hub).nameOf(botId) ?? (await botNames(hub, [botId])).get(botId) ?? null;
+    },
+  };
+}
+
+/** Timers hold at most this long; a later deadline is looked at again when it fires. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+const SWEEP_MS = 60_000;
+
+/**
+ * The server's side of decisions for one installation: it records escalations and answers, tells
+ * people, delivers each answer to the Bot's work once, and applies silence defaults on time.
+ * Records live in the database, so a restarted server finds every deadline and undelivered answer.
+ */
+export class DecisionDesk extends CompanyDesk {
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private sweep: ReturnType<typeof setInterval> | null = null;
+  private readonly delivering = new Set<string>();
+  private queue: Promise<void> = Promise.resolve();
+  private stopped = false;
+
+  constructor(
+    private readonly db: Database,
+    private readonly hermes: () => Promise<DeskHermes>,
+    private readonly options: { log?: (line: string) => void; now?: () => number } = {},
+  ) {
+    super(options.now);
+  }
+
+  /** Applies the deadlines that passed while the server was away, and delivers what is owed. */
+  async start(): Promise<void> {
+    this.stopped = false;
+    this.sweep ??= setInterval(() => void this.catchUp(), SWEEP_MS);
+    this.sweep.unref?.();
+    await this.catchUp();
+  }
+
+  stop(): void {
+    this.stopped = true;
+    if (this.timer) clearTimeout(this.timer);
+    if (this.sweep) clearInterval(this.sweep);
+    this.timer = null;
+    this.sweep = null;
+  }
+
+  /** Resolves once the deliveries on their way are done. */
+  idle(): Promise<void> {
+    return this.queue;
+  }
+
+  async catchUp(): Promise<void> {
+    if (this.stopped) return;
+    await this.settleDue();
+    const owed = await this.db
+      .select()
+      .from(decision)
+      .where(
+        and(
+          eq(decision.status, "settled"),
+          isNull(decision.deliveredAt),
+          inArray(decision.kind, ["escalation", "reversal", "draft", "takeover", "review"]),
+          isNotNull(decision.botId),
+        ),
+      )
+      .orderBy(asc(decision.settledAt))
+      .limit(50);
+    for (const row of owed) this.deliverLater(row.id);
+    await this.schedule();
+  }
+
+  // ── A Bot's calls ─────────────────────────────────────────────────────────
+
+  /** Records a Bot's escalation, parks its card, tells people and returns what the Bot reads. */
+  async escalate(profile: string, args: EscalationArgs): Promise<Record<string, unknown>> {
+    const options: DecisionOption[] = args.options.map((label, index) => ({
+      id: String(index + 1),
+      label,
+    }));
+    const pick = (named: string) => options[optionIndex(args.options, named)]?.id ?? null;
+    const now = this.now();
+    const deadline = new Date(now + args.deadline_minutes * 60_000);
+    const row: typeof decision.$inferInsert = {
+      id: newId(),
+      kind: "escalation",
+      actorKind: "bot",
+      actorId: profile,
+      botId: profile,
+      cardId: args.card_id ?? null,
+      title: args.title,
+      detail: args.detail ?? null,
+      level: 3,
+      options,
+      recommendation: pick(args.recommendation),
+      costOfWaiting: args.cost_of_waiting,
+      amount: args.amount ?? null,
+      silenceDefault: pick(args.silence_default),
+      deadline,
+      ...(args.for_owner ? { data: { forOwner: true } } : {}),
+      status: "pending",
+      createdAt: new Date(now),
+    };
+    await this.db.insert(decision).values(row);
+    const parked = args.card_id ? await this.park(args.card_id, args.title, deadline) : null;
+    this.changed();
+    void this.schedule();
+    void this.tell(row.id);
+    const fallback = labelOf(row as Row, row.silenceDefault ?? null);
+    return {
+      id: row.id,
+      waiting: true,
+      deadline: deadline.toISOString(),
+      message: [
+        `Recorded as a decision for a person. They answer by ${deadline.toISOString()}; if nobody does, "${fallback ?? ""}" applies.`,
+        parked === true
+          ? `The card ${args.card_id ?? ""} waits, parked, until the answer arrives.`
+          : "",
+        parked === false
+          ? `The card ${args.card_id ?? ""} could not be parked; leave it as it is.`
+          : "",
+        "Do not wait for the answer in this turn: carry on with the rest of the work. The answer arrives in your Bot Chat.",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    };
+  }
+
+  /**
+   * A send the plugin held while the policy holds sends. A call a person sent from its draft goes
+   * out once: the first matching call after Send uses the draft up. Any other call waits as a
+   * draft, the same one while an identical call already waits.
+   */
+  async holdSend(profile: string, held: HeldSendArgs): Promise<Record<string, unknown>> {
+    const result = await this.db.transaction(
+      async (tx) => {
+        const mine = and(
+          eq(decision.kind, "draft"),
+          eq(decision.botId, profile),
+          sql`${draftDigest} = ${held.digest}`,
+        );
+        const [sent] = await tx
+          .select()
+          .from(decision)
+          .where(
+            and(
+              mine,
+              eq(decision.status, "settled"),
+              eq(decision.choice, "send"),
+              sql`coalesce(json_extract(${decision.data}, '$.released'), 0) = 0`,
+            ),
+          )
+          .orderBy(asc(decision.settledAt))
+          .limit(1);
+        if (sent) {
+          await tx
+            .update(decision)
+            .set({ data: { ...sent.data, released: true } })
+            .where(eq(decision.id, sent.id));
+          return { release: true as const, id: sent.id };
+        }
+        const [waiting] = await tx
+          .select({ id: decision.id })
+          .from(decision)
+          .where(and(mine, eq(decision.status, "pending")))
+          .limit(1);
+        if (waiting) return { release: false as const, id: waiting.id, fresh: false };
+        const { to, words } = draftOf(held.tool, held.args);
+        const id = newId();
+        await tx.insert(decision).values({
+          id,
+          kind: "draft",
+          actorKind: "bot",
+          actorId: profile,
+          botId: profile,
+          title: to,
+          detail: words,
+          options: DRAFT_OPTIONS,
+          data: { tool: held.tool, args: held.args, digest: held.digest, released: false },
+          status: "pending",
+          createdAt: new Date(this.now()),
+        });
+        return { release: false as const, id, fresh: true };
+      },
+      { behavior: "immediate" },
+    );
+    this.changed();
+    if (result.release) return { release: true, id: result.id };
+    if (result.fresh) void this.tell(result.id);
+    return {
+      held: true,
+      id: result.id,
+      message: `Held as a draft for a person: it goes out only when they send it. Do not send it another way. Carry on with the rest of the work; you are told in your Bot Chat what they chose. [Novogent draft ${result.id}]`,
+    };
+  }
+
+  /** Records a decision a Bot made itself. */
+  async record(profile: string, args: RecordArgs): Promise<Record<string, unknown>> {
+    const id = newId();
+    const now = new Date(this.now());
+    await this.db.insert(decision).values({
+      id,
+      kind: "decision",
+      actorKind: "bot",
+      actorId: profile,
+      botId: profile,
+      cardId: args.card_id ?? null,
+      title: args.title,
+      detail: args.detail ?? null,
+      level: args.level ?? null,
+      amount: args.amount ?? null,
+      status: "settled",
+      settledByKind: "bot",
+      settledBy: profile,
+      settledAt: now,
+      deliveredAt: now,
+      createdAt: now,
+    });
+    this.changed();
+    return { id, recorded: true, bot: profile };
+  }
+
+  /**
+   * Records a Bot's request for a person to take its computer over for one step, tells people and
+   * returns what the Bot reads. A Bot has one request at a time: asking again while one waits
+   * rewords that one.
+   */
+  async askTakeover(profile: string, args: TakeoverArgs): Promise<Record<string, unknown>> {
+    const now = new Date(this.now());
+    const result = await this.db.transaction(
+      async (tx) => {
+        const [waiting] = await tx
+          .select({ id: decision.id, title: decision.title })
+          .from(decision)
+          .where(waitingTakeoverOf(profile))
+          .limit(1);
+        if (waiting) {
+          if (waiting.title !== args.step)
+            await tx
+              .update(decision)
+              .set({ title: args.step, detail: args.detail ?? null, createdAt: now })
+              .where(eq(decision.id, waiting.id));
+          return { id: waiting.id, fresh: false };
+        }
+        const id = newId();
+        await tx.insert(decision).values({
+          id,
+          kind: "takeover",
+          actorKind: "bot",
+          actorId: profile,
+          botId: profile,
+          title: args.step,
+          detail: args.detail ?? null,
+          options: TAKEOVER_OPTIONS,
+          status: "pending",
+          createdAt: now,
+        });
+        return { id, fresh: true };
+      },
+      { behavior: "immediate" },
+    );
+    this.changed();
+    if (result.fresh) void this.tell(result.id);
+    return {
+      id: result.id,
+      message:
+        "A person was asked to take your computer over for this step. Stop using the computer and end this turn now; do not wait for them in it. When they hand it back, or say they cannot do it now, you are told in your Bot Chat, and you carry on from there.",
+    };
+  }
+
+  /** Records options a Bot asks people to review one by one, tells them and returns what the Bot reads. */
+  async askReview(profile: string, args: ReviewArgs): Promise<Record<string, unknown>> {
+    const options: DecisionOption[] = args.items.map((item, index) => ({
+      id: String(index + 1),
+      label: item.label,
+    }));
+    const details: Record<string, string> = {};
+    args.items.forEach((item, index) => {
+      if (item.detail) details[String(index + 1)] = item.detail;
+    });
+    const id = newId();
+    await this.db.insert(decision).values({
+      id,
+      kind: "review",
+      actorKind: "bot",
+      actorId: profile,
+      botId: profile,
+      cardId: args.card_id ?? null,
+      title: args.title,
+      detail: args.detail ?? null,
+      options,
+      amount: args.amount ?? null,
+      data: { details, verdicts: [] },
+      status: "pending",
+      createdAt: new Date(this.now()),
+    });
+    this.changed();
+    void this.tell(id);
+    return {
+      id,
+      waiting: true,
+      message:
+        "Recorded as a review for a person: they approve, change or skip each option. Do not wait for it in this turn; carry on with the work that does not depend on it. Their verdicts arrive in your Bot Chat.",
+    };
+  }
+
+  /** Settles a waiting review with a person's verdict on each of its options. */
+  answerReview(
+    actor: Exclude<Actor, { kind: "system" }>,
+    input: AnswerReviewInput,
+  ): Promise<DecisionView> {
+    return this.settle(actor, input.id, REVIEW_KINDS, (row) => {
+      const ids = (row.options ?? []).map((option) => option.id);
+      const named = input.verdicts.map((each) => each.id);
+      if (named.length !== ids.length || ids.some((id) => !named.includes(id)))
+        throw new BadChoice("a verdict for every option");
+      return {
+        choice: "reviewed",
+        data: {
+          ...row.data,
+          verdicts: input.verdicts.map((each) => ({
+            id: each.id,
+            verdict: each.verdict,
+            note: each.note || null,
+          })),
+        },
+      };
+    });
+  }
+
+  /**
+   * Settles one waiting decision of `kinds` in one transaction with the fields `fields` returns
+   * (which throws to refuse the answer), then delivers it and returns its view.
+   */
+  private async settle(
+    actor: Exclude<Actor, { kind: "system" }>,
+    id: string,
+    kinds: ReadonlySet<Row["kind"]>,
+    fields: (row: Row) => Pick<typeof decision.$inferInsert, "choice" | "note" | "data">,
+  ): Promise<DecisionView> {
+    const settled = await this.db.transaction(
+      async (tx) => {
+        const [row] = await tx.select().from(decision).where(eq(decision.id, id)).limit(1);
+        if (!row || !kinds.has(row.kind)) throw new DecisionNotFound(id);
+        if (row.status !== "pending") throw new AlreadySettled(id);
+        await tx
+          .update(decision)
+          .set({
+            ...fields(row),
+            status: "settled",
+            settledByKind: actor.kind,
+            settledBy: actor.id,
+            settledAt: new Date(this.now()),
+          })
+          .where(and(eq(decision.id, row.id), eq(decision.status, "pending")));
+        return row.id;
+      },
+      { behavior: "immediate" },
+    );
+    this.afterSettled(settled);
+    const view = await readDecision(this.db, settled);
+    if (!view) throw new DecisionNotFound(settled);
+    return view;
+  }
+
+  /** Notes who took the Bot's computer over for its waiting request, once they have it. */
+  async takeoverTaken(id: string, userId: string): Promise<void> {
+    await this.db
+      .update(decision)
+      .set({ data: { takenBy: userId, takenAt: this.now() } })
+      .where(and(eq(decision.id, id), eq(decision.status, "pending")));
+    this.changed();
+  }
+
+  /**
+   * Settles the Bot's waiting takeover request once its computer is back with it, which tells the
+   * Bot in its Bot Chat to carry on. Nothing when no request waits.
+   */
+  async handBack(actor: Exclude<Actor, { kind: "system" }>, botId: string): Promise<void> {
+    const settled = await this.db
+      .update(decision)
+      .set({
+        status: "settled",
+        choice: "done",
+        settledByKind: actor.kind,
+        settledBy: actor.id,
+        settledAt: new Date(this.now()),
+      })
+      .where(waitingTakeoverOf(botId))
+      .returning({ id: decision.id });
+    for (const { id } of settled) this.afterSettled(id);
+  }
+
+  /** Parks the escalation's card until its answer; the deadline bounds the wait. */
+  private async park(cardId: string, title: string, deadline: Date): Promise<boolean> {
+    try {
+      const hub = await this.hermes();
+      const reason = `Waiting for a person's decision by ${deadline.toISOString()}: ${title}`;
+      const card = await kanban.schedule(hub.api, cardId, reason).catch(async (error: unknown) => {
+        // Hermes refuses to park a parked card; one another escalation holds stays held for this one.
+        const now = await kanban.readCard(hub.api, cardId);
+        if (now?.status === "scheduled") return now;
+        throw error;
+      });
+      return card?.status === "scheduled";
+    } catch (error) {
+      this.options.log?.(`decisions: card ${cardId} was not parked (${String(error)})`);
+      return false;
+    }
+  }
+
+  // ── A person's answers ────────────────────────────────────────────────────
+
+  /**
+   * Settles a waiting escalation, held draft or takeover request with a person's choice and
+   * delivers it to the Bot's work.
+   */
+  answer(
+    actor: Exclude<Actor, { kind: "system" }>,
+    input: { id: string; choice: string; note?: string },
+    owner = false,
+  ): Promise<DecisionView> {
+    return this.settle(actor, input.id, ANSWERED_KINDS, (row) => {
+      if (forOwner(row) && !owner) throw new OwnerOnly(input.id);
+      // A takeover is done only by handing the computer back (`handBack`); its card declines it.
+      const allowed =
+        row.kind === "takeover" ? input.choice === "declined" : labelOf(row, input.choice) !== null;
+      if (!allowed) throw new BadChoice(input.choice);
+      return { choice: input.choice, note: input.note || null };
+    });
+  }
+
+  /**
+   * Reverses an answered escalation (to another option) or a Bot's own decision (with a reason),
+   * as a decision of its own that reaches the Bot the same way.
+   */
+  async reverse(
+    actor: Exclude<Actor, { kind: "system" }>,
+    input: { id: string; choice?: string; note?: string },
+    owner = false,
+  ): Promise<DecisionView> {
+    const id = await this.db.transaction(
+      async (tx) => {
+        const [row] = await tx.select().from(decision).where(eq(decision.id, input.id)).limit(1);
+        if (!row) throw new DecisionNotFound(input.id);
+        if (forOwner(row) && !owner) throw new OwnerOnly(input.id);
+        if (row.status !== "settled" || (row.kind !== "escalation" && row.kind !== "decision"))
+          throw new NotReversible(input.id);
+        const [latest] = await tx
+          .select()
+          .from(decision)
+          .where(eq(decision.reverses, row.id))
+          .orderBy(desc(decision.createdAt), desc(decision.id))
+          .limit(1);
+        const current = latest ?? row;
+        if (row.kind === "escalation") {
+          if (!input.choice || !labelOf(row, input.choice) || input.choice === current.choice)
+            throw new BadChoice(input.choice ?? "");
+        } else if (latest) throw new NotReversible(input.id);
+        const now = new Date(this.now());
+        const made = newId();
+        await tx.insert(decision).values({
+          id: made,
+          kind: "reversal",
+          actorKind: actor.kind,
+          actorId: actor.id,
+          botId: row.botId,
+          cardId: row.cardId,
+          title: row.title,
+          options: row.options,
+          choice: row.kind === "escalation" ? (input.choice ?? null) : null,
+          note: input.note || null,
+          data: { was: current.choice },
+          status: "settled",
+          settledByKind: actor.kind,
+          settledBy: actor.id,
+          settledAt: now,
+          reverses: row.id,
+          createdAt: now,
+        });
+        return made;
+      },
+      { behavior: "immediate" },
+    );
+    this.changed();
+    this.deliverLater(id);
+    const view = await readDecision(this.db, id);
+    if (!view) throw new DecisionNotFound(id);
+    return view;
+  }
+
+  /** Applies the silence default of every escalation whose deadline passed. */
+  private async settleDue(): Promise<void> {
+    const due = await this.db
+      .select({ id: decision.id })
+      .from(decision)
+      .where(
+        and(
+          eq(decision.status, "pending"),
+          eq(decision.kind, "escalation"),
+          lte(decision.deadline, new Date(this.now())),
+        ),
+      );
+    for (const { id } of due) {
+      const changed = await this.db
+        .update(decision)
+        .set({
+          status: "settled",
+          choice: sql`${decision.silenceDefault}`,
+          settledByKind: "system",
+          settledBy: null,
+          settledAt: new Date(this.now()),
+        })
+        .where(and(eq(decision.id, id), eq(decision.status, "pending")))
+        .returning({ id: decision.id });
+      if (changed.length > 0) this.afterSettled(id);
+    }
+  }
+
+  private afterSettled(id: string): void {
+    this.changed();
+    void this.schedule();
+    try {
+      void notifierFor(this.db).hear({ kind: "answered", key: `decision:${id}` });
+    } catch {
+      // Notifications are not running in this process.
+    }
+    this.deliverLater(id);
+  }
+
+  /** Times the next deadline; a sweep each minute catches anything a timer missed. */
+  private async schedule(): Promise<void> {
+    if (this.stopped) return;
+    const [next] = await this.db
+      .select({ deadline: decision.deadline })
+      .from(decision)
+      .where(and(eq(decision.status, "pending"), eq(decision.kind, "escalation")))
+      .orderBy(asc(decision.deadline))
+      .limit(1);
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    if (!next?.deadline || this.stopped) return;
+    const wait = Math.min(Math.max(next.deadline.getTime() - this.now(), 0), MAX_TIMER_MS);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      void this.settleDue().then(() => this.schedule());
+    }, wait);
+    this.timer.unref?.();
+  }
+
+  // ── Telling people ────────────────────────────────────────────────────────
+
+  private async tell(id: string): Promise<void> {
+    let notifier;
+    try {
+      notifier = notifierFor(this.db);
+    } catch {
+      return;
+    }
+    const view = await readDecision(this.db, id);
+    if (!view?.bot) return;
+    const hub = await this.hermes().catch(() => null);
+    const name = (await hub?.botName(view.bot).catch(() => null)) || view.bot;
+    if (view.kind === "review") {
+      await notifier.hear({
+        kind: "ask",
+        key: `decision:${id}`,
+        fact: {
+          kind: "review",
+          botId: view.bot,
+          botName: name,
+          decisionId: id,
+          title: view.title ?? "",
+        },
+      });
+      return;
+    }
+    if (view.kind === "takeover") {
+      await notifier.hear({
+        kind: "ask",
+        key: `decision:${id}`,
+        fact: {
+          kind: "takeover",
+          botId: view.bot,
+          botName: name,
+          decisionId: id,
+          step: view.title ?? "",
+        },
+      });
+      return;
+    }
+    const recommended = view.options.find((option) => option.id === view.recommendation);
+    const other = view.options.find((option) => option.id !== recommended?.id);
+    await notifier.hear({
+      kind: "ask",
+      key: `decision:${id}`,
+      fact: {
+        kind: "decision",
+        botId: view.bot,
+        botName: name,
+        decisionId: id,
+        title: view.title ?? "",
+        recommendation: recommended?.label ?? null,
+        // A draft has no recommendation: its notice offers Send and Cancel.
+        actions: recommended
+          ? [recommended, other].filter((option) => option !== undefined)
+          : view.options.slice(0, 2),
+        ...(forOwner(view) ? { forOwner: true as const } : {}),
+      },
+    });
+  }
+
+  // ── Delivering ────────────────────────────────────────────────────────────
+
+  /** Delivers one settled decision after the ones before it; a failure waits for the next sweep. */
+  private deliverLater(id: string): void {
+    if (this.delivering.has(id)) return;
+    this.delivering.add(id);
+    this.queue = this.queue
+      .then(() => this.deliver(id))
+      .catch((error: unknown) => {
+        this.options.log?.(`decisions: ${id} did not reach its Bot yet (${String(error)})`);
+      })
+      .finally(() => this.delivering.delete(id));
+  }
+
+  private async deliver(id: string): Promise<void> {
+    if (this.stopped) return;
+    const [row] = await this.db.select().from(decision).where(eq(decision.id, id)).limit(1);
+    if (!row || row.deliveredAt || row.status !== "settled" || !row.botId) return;
+    const [original] = row.reverses
+      ? await this.db.select().from(decision).where(eq(decision.id, row.reverses)).limit(1)
+      : [];
+    const who =
+      row.settledByKind === "person" && row.settledBy
+        ? ((await namesOf(this.db, [row.settledBy])).get(row.settledBy) ?? null)
+        : null;
+    const hub = await this.hermes();
+    const card = row.cardId;
+    if (card) {
+      await kanban.comment(hub.api, card, cardText(row, original ?? null, who), "novogent");
+      const now = await kanban.readCard(hub.api, card);
+      if (now?.status === "scheduled" && !(await cardHeld(this.db, card, { decision: row.id })))
+        await kanban.makeReady(hub.api, card);
+    }
+    // A person's decision starts the Bot's turn with that person's rights; a silence default has none.
+    const by =
+      row.settledByKind === "person" && row.settledBy
+        ? { id: `person:${row.settledBy}`, name: who ?? "" }
+        : undefined;
+    await hub.send(row.botId, turnText(row, original ?? null, who), by);
+    await this.db
+      .update(decision)
+      .set({ deliveredAt: new Date(this.now()) })
+      .where(eq(decision.id, row.id));
+    this.changed();
+  }
+}
+
+const desks = new WeakMap<Database, DecisionDesk>();
+
+/** The decision desk of the installation that owns `db`, made on first use. */
+export function decisionDesk(
+  db: Database,
+  hermes: () => Promise<HermesHub>,
+  options?: { log?: (line: string) => void },
+): DecisionDesk {
+  let desk = desks.get(db);
+  if (!desk) {
+    desk = new DecisionDesk(db, async () => deskHermes(await hermes()), options);
+    desks.set(db, desk);
+  }
+  return desk;
+}

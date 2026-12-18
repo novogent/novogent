@@ -1,0 +1,32 @@
+import type { Catalog } from "../en";
+
+export const desktopSignIn: Catalog["desktopSignIn"] = {
+  withBrowser: "Tarayıcınla giriş yap",
+  withBrowserHint: "Tarayıcın geçiş anahtarını kullanabilir.",
+  starting: "Tarayıcın açılıyor…",
+  waitingTitle: "Tarayıcında devam et",
+  waitingBody: "Orada giriş yap ve bu kodu onayla. Bu pencere kendiliğinden giriş yapar.",
+  code: "Kod",
+  openAgain: "Tarayıcıyı yeniden aç",
+  cancel: "Vazgeç",
+  denied: "Giriş tarayıcıda reddedildi.",
+  expired: "Kod onaylanmadan süresi doldu.",
+  failed: "Giriş başlatılamadı. Bağlantıyı kontrol edip tekrar dene.",
+  tryAgain: "Tekrar dene",
+  approval: {
+    title: "Masaüstü uygulamasına giriş",
+    signInFirst: "Önce burada giriş yap. Sonra masaüstü uygulamasının gösterdiği kodu onayla.",
+    body: "Novogent masaüstü uygulaması {{name}} olarak giriş yapmak istiyor. Yalnızca masaüstü uygulaman şu anda aynı kodu gösteriyorsa onayla.",
+    approve: "Onayla",
+    deny: "Reddet",
+    working: "Kaydediliyor…",
+    approved: "Masaüstü uygulaması giriş yaptı. Bu sayfayı kapatabilirsin.",
+    denied: "Reddedildi. Masaüstü uygulaması giriş yapmadı.",
+    invalid: "Bu kod çalışmıyor. Masaüstü uygulamasında baştan başla.",
+    expired: "Bu kodun süresi doldu. Masaüstü uygulamasında baştan başla.",
+    used: "Bu kod zaten kullanıldı. Gerekirse masaüstü uygulamasında baştan başla.",
+    enterCode: "Masaüstü uygulamasındaki kod",
+    continue: "Devam et",
+    loadFailed: "Kod kontrol edilemedi. Tekrar dene.",
+  },
+};

@@ -1,0 +1,39 @@
+import type { Session } from "@novogent/auth";
+import type { Database } from "@novogent/db";
+import type { HermesHub } from "@novogent/hermes";
+
+/** A person with an account, as a sign-in session carries them. */
+export type Person = Session["user"];
+
+/** A Bot's call through the plugin's channel, with the person whose message started its turn. */
+export interface BotCaller {
+  /** The calling Bot's profile. */
+  profile: string;
+  /** Null for a turn no person started: a routine, a card, another Bot or a messaging app. */
+  person: Person | null;
+}
+
+export type Context = {
+  session: Session | null;
+  /** Set only for a Bot's call; `session` is then null. */
+  bot?: BotCaller;
+  db: Database;
+  /** The company's Hermes, connected on first use. */
+  hermes: () => Promise<HermesHub>;
+  /** The web origins this installation serves people on (its own address, the tunnel domain). */
+  trustedOrigins: readonly string[];
+  /** Whether the first account's sign-up needs the installation's owner code; absent means no. */
+  ownerCodeRequired?: boolean;
+  /** The loopback port Hermes's webhook listener takes when it is first turned on; absent means 5735. */
+  hookPort?: number;
+  /** The port this server listens on; absent means 5731. */
+  serverPort?: number;
+  /**
+   * The installation folder `novogent serve` runs from; absent in development. A container's has no
+   * installation in it (`install.json`), only the database and secrets.
+   */
+  installation?: string;
+};
+
+/** Everything a procedure's context holds besides who calls it, as the server builds it. */
+export type ServerContext = Omit<Context, "session" | "bot">;

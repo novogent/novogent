@@ -1,0 +1,85 @@
+import { useTranslation } from "@novogent/i18n";
+import { useQuery } from "@tanstack/react-query";
+import { createContext, useContext, useEffect } from "react";
+
+import { orpc } from "@/utils/orpc";
+
+import { LiveFramePage, type FrameSend } from "./live-frame";
+import { ReplyFiles } from "./reply-files";
+
+/** What a reply's preview or view needs from the chat it sits in. */
+interface PreviewChat {
+  botId: string;
+  botName: string;
+  /** Hands a page's prompt to the Bot as a turn with no message of the person shown. */
+  onSend: FrameSend;
+  /** Grows when a turn ends, so a preview reads its file again after the Bot may have changed it. */
+  version: number;
+}
+
+const PreviewContext = createContext<PreviewChat | null>(null);
+export const PreviewProvider = PreviewContext.Provider;
+
+/** The Bot's chat a reply sits in, or null outside one (a report, a card, a routine's run). */
+export const usePreviewChat = () => useContext(PreviewContext);
+
+const START_HEIGHT = 280;
+
+const fileName = (path: string) => path.split("/").filter(Boolean).at(-1) ?? path;
+
+/**
+ * A reply's `::preview{file="…"}` line. A page is drawn live in the reply in a closed frame that
+ * follows the chat's theme and its content's height, and whose buttons can prompt the Bot; any
+ * other file shows as the file a reply hands over. Outside a Bot Chat the line shows its file name.
+ */
+export function PreviewBlock({ file, height }: { file: string; height: number | null }) {
+  const chat = usePreviewChat();
+  if (!chat) return <p className="text-subhead text-ink-2">{fileName(file)}</p>;
+  return <PreviewCard chat={chat} file={file} height={height} />;
+}
+
+function PreviewCard({
+  chat,
+  file,
+  height,
+}: {
+  chat: PreviewChat;
+  file: string;
+  height: number | null;
+}) {
+  const { t } = useTranslation();
+  const name = fileName(file);
+  const preview = useQuery({
+    ...orpc.files.preview.queryOptions({ input: { botId: chat.botId, path: file } }),
+    meta: { ownErrorState: true },
+    retry: false,
+  });
+  const { refetch } = preview;
+  useEffect(() => {
+    if (chat.version > 0) void refetch();
+  }, [chat.version, refetch]);
+
+  if (preview.isPending)
+    return (
+      <div
+        role="status"
+        aria-label={t("chat.preview.opening", { name })}
+        style={{ height: height ?? START_HEIGHT }}
+        className="animate-pulse rounded-xl bg-fill-1"
+      />
+    );
+  if (preview.isError || !preview.data)
+    return <p className="text-footnote text-ink-2">{t("chat.preview.missing", { name })}</p>;
+  if (preview.data.kind === "file")
+    return <ReplyFiles files={[preview.data.file]} botId={chat.botId} botName={chat.botName} />;
+  return (
+    <LiveFramePage
+      marker={{ "data-preview": preview.data.name }}
+      page={preview.data.text}
+      title={t("chat.preview.title", { name: preview.data.name })}
+      caption={<span dir="ltr">{preview.data.name}</span>}
+      start={height ?? START_HEIGHT}
+      onSend={chat.onSend}
+    />
+  );
+}

@@ -1,0 +1,192 @@
+import { z } from "zod";
+
+import { botIdSchema } from "./bots";
+import { chatEventSchema, historyItemSchema } from "./chat";
+import { GROUP_ID_PATTERN } from "./group-id.ts";
+
+/** A group holds 2 to 6 Bots, fixed when it is made: changing who is in it makes a new group. */
+export const GROUP_MIN_MEMBERS = 2;
+export const GROUP_MAX_MEMBERS = 6;
+export const GROUP_NAME_MAX = 40;
+export const GROUP_PURPOSE_MAX = 500;
+/** Characters of one message; the server also holds Hermes's limit of 64 KiB. */
+export const GROUP_TEXT_MAX = 60_000;
+
+/** A group's id: Hermes's room identifier, which Novogent mints as `g-…` for the groups it makes. */
+export const groupIdSchema = z.string().regex(GROUP_ID_PATTERN, "A group id is a room identifier");
+
+/** One Bot in a group: who it is, and the handle the group's messages mention it by. */
+export const groupMemberSchema = z.object({
+  botId: botIdSchema,
+  handle: z.string(),
+  /** Its name when the group was made; screens prefer the Bot's name now. */
+  name: z.string(),
+});
+export type GroupMember = z.infer<typeof groupMemberSchema>;
+
+/** Who a group is: its name, its members in their order, and when it was made (ms). */
+export const groupInfoSchema = z.object({
+  id: groupIdSchema,
+  name: z.string(),
+  members: z.array(groupMemberSchema),
+  createdAt: z.number(),
+});
+export type GroupInfo = z.infer<typeof groupInfoSchema>;
+
+/**
+ * One thing in a group's conversation, in the order it happened. `said` is the person's message, or
+ * a routine's post; `reply` is a member's message with the steps it took for it; `note` is what the
+ * group itself says (stopped, paused at its limit, a member who could not answer, a new name, who a
+ * message was handed to, a Continue used). `seq` orders everything.
+ */
+export const groupItemSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("said"),
+    id: z.string(),
+    seq: z.number(),
+    at: z.number(),
+    /** `routine`: a scheduled post, named after its routine. */
+    from: z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("you") }),
+      z.object({ kind: z.literal("routine"), name: z.string() }),
+    ]),
+    text: z.string(),
+  }),
+  z.object({
+    kind: z.literal("reply"),
+    id: z.string(),
+    seq: z.number(),
+    at: z.number(),
+    botId: botIdSchema,
+    text: z.string(),
+    /** The message of the person this round answers, so a paused round can be continued. */
+    discussion: z.string().nullable(),
+    /** The steps the member took for this reply, as its own chat stores them (steps only). */
+    steps: z.array(historyItemSchema),
+  }),
+  z.object({
+    kind: z.literal("note"),
+    id: z.string(),
+    seq: z.number(),
+    at: z.number(),
+    note: z.enum([
+      "stopped",
+      "paused",
+      "continued",
+      "failed",
+      "unavailable",
+      "renamed",
+      "assigned",
+    ]),
+    /** The member the note is about; on `assigned`, the lead who handed the message on. */
+    botId: botIdSchema.optional(),
+    botIds: z.array(botIdSchema).optional(),
+    name: z.string().optional(),
+    /** What went wrong, in Hermes's words (a failed turn); data, never shown as markup. */
+    detail: z.string().optional(),
+    discussion: z.string().optional(),
+  }),
+]);
+export type GroupItem = z.infer<typeof groupItemSchema>;
+
+/** Who answers a message that names nobody: everyone, a lead who hands it on, or picked per message. */
+export const groupAnswersSchema = z.enum(["everyone", "lead", "auto"]);
+export type GroupAnswers = z.infer<typeof groupAnswersSchema>;
+
+export const groupSettingsSchema = z.object({
+  purpose: z.string(),
+  notes: z.string(),
+  answers: groupAnswersSchema,
+  lead: botIdSchema.nullable(),
+});
+export type GroupSettings = z.infer<typeof groupSettingsSchema>;
+
+/** What the group is doing now, as Hermes runs it. */
+export const groupStatusSchema = z.object({
+  working: z.boolean(),
+  /** Members whose turn is queued or running, in Hermes's order. */
+  activity: z.array(
+    z.object({
+      botId: botIdSchema,
+      state: z.enum(["queued", "running", "stopping"]),
+      /** The tool it runs now, when Hermes reports one. */
+      tool: z.string().optional(),
+      since: z.number().optional(),
+    }),
+  ),
+  /** Steps a member waits for the person to allow; answered with `groups.approve`. */
+  approvals: z.array(
+    z.object({
+      id: z.string(),
+      botId: botIdSchema,
+      command: z.string().optional(),
+      description: z.string().optional(),
+    }),
+  ),
+  /** Turns that ended without an answer and can be tried again with `groups.retry`. */
+  retries: z.array(z.object({ id: z.string(), botId: botIdSchema.nullable() })),
+  /** Something keeps the group from going on until it is retried. */
+  blocked: z.boolean(),
+  /** Why Hermes could not start the group's turns, in its words. */
+  problem: z.string().nullable(),
+  /** How many times one round may be continued past its limit. */
+  maxContinues: z.number(),
+  settings: groupSettingsSchema,
+});
+export type GroupStatus = z.infer<typeof groupStatusSchema>;
+
+/** One group as the roster and the lists show it. */
+export const groupSchema = groupInfoSchema.extend({
+  /** When the group last moved (ms): something said, or the group made. */
+  at: z.number(),
+  /** Grows with every entry of the group's log; a device compares it with what it saw. */
+  seq: z.number(),
+  working: z.boolean(),
+  /** A member waits for the person (an approval). */
+  waiting: z.boolean(),
+  /** The newest things said, oldest first, for the group's last line. */
+  recent: z.array(groupItemSchema),
+});
+export type Group = z.infer<typeof groupSchema>;
+
+/** The groups, whenever they change. `unavailable`: this Hermes cannot run group chats. */
+export const groupsEventSchema = z.object({
+  status: z.enum(["ready", "unavailable", "unreachable"]),
+  groups: z.array(groupSchema),
+});
+export type GroupsEvent = z.infer<typeof groupsEventSchema>;
+
+/** A page of a group's conversation, oldest first; `before` reads the page before it. */
+export const groupHistorySchema = z.object({
+  group: groupInfoSchema,
+  items: z.array(groupItemSchema),
+  before: z.number().nullable(),
+});
+export type GroupHistory = z.infer<typeof groupHistorySchema>;
+
+/** Live events of one group. A new subscriber first receives its identity, its status and the turns running. */
+export const groupEventSchema = z.discriminatedUnion("type", [
+  /**
+   * Opens every stream, before the state as it stands: the members whose turn runs. A client that
+   * reconnects drops what it showed live of the others; their replies are in the conversation.
+   */
+  z.object({ type: z.literal("sync"), running: z.array(botIdSchema) }),
+  z.object({ type: z.literal("group"), group: groupInfoSchema }),
+  z.object({ type: z.literal("items"), items: z.array(groupItemSchema) }),
+  /** The steps of a reply, read from its member's own copy after the reply landed. */
+  z.object({ type: z.literal("steps"), id: z.string(), steps: z.array(historyItemSchema) }),
+  z.object({ type: z.literal("status"), status: groupStatusSchema }),
+  /** A member's turn as it happens: its text, thinking and steps. */
+  z.object({ type: z.literal("member"), botId: botIdSchema, event: chatEventSchema }),
+  /** The group was deleted. */
+  z.object({ type: z.literal("gone") }),
+]);
+export type GroupEvent = z.infer<typeof groupEventSchema>;
+
+export const newGroupSchema = z.object({
+  name: z.string().trim().max(GROUP_NAME_MAX),
+  botIds: z.array(botIdSchema).min(GROUP_MIN_MEMBERS).max(GROUP_MAX_MEMBERS),
+});
+
+/** A client's id for one message, so sending it again after a dropped answer never posts it twice. */
+export const groupMessageIdSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);

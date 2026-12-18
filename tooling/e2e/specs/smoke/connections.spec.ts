@@ -1,0 +1,234 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+import type { Page } from "@playwright/test";
+
+import { rpc, type StateCookie } from "../../src/account.ts";
+import { unreached } from "../../src/capture.ts";
+import { settleChat } from "../../src/chat.ts";
+import {
+  newNotesKey as newKey,
+  NOTES_APP as APP,
+  NOTES_KEY as KEY,
+  notesAppSeen as seenByApp,
+  sha256Text as sha256,
+  storedKeyHash as storedHashOf,
+  storedNotesKeyHash,
+} from "../../src/notes-app.ts";
+import { devHermesHome } from "../../src/paths.ts";
+import { expect, test } from "../../src/test.ts";
+
+// An app a Bot adds from its chat (/bots/bora), then its key on the Passwords page, with bora of the
+// development Hermes. The fake model's connect scenario has bora install "novogent-notes", an app
+// the fake model serves on loopback behind a key, with Hermes's manage_connections. The key typed
+// into the card must reach the app and bora's credential store and nothing else: not the chat, not
+// Hermes's session files or logs.
+
+const BOT = "bora";
+const profile = join(devHermesHome, "profiles", BOT);
+const composer = (page: Page) => page.locator("#composer");
+const log = (page: Page) => page.getByRole("log");
+const keyField = (page: Page) => log(page).locator(`#connect-${APP}-${KEY}`);
+const keyRow = (page: Page) => page.locator(`#bot-keys-list li[data-key="${KEY}"]`);
+const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
+const storedKeyHash = () => storedNotesKeyHash(BOT);
+/** The card's receipt for one app connected, in either language. */
+const CONNECTED = /^(1 of 1 connected|1 uygulamadan 1 tanesi bağlandı)$/;
+
+test.describe.configure({ timeout: 900_000 });
+
+async function cookiesOf(owner: { session(): Promise<{ cookies: StateCookie[] }> }) {
+  return (await owner.session()).cookies;
+}
+
+/**
+ * Files Hermes wrote since `since` that hold `text`, bora's credential store aside: everything in
+ * bora's profile, and the home's own databases, sessions and logs, where a gateway serving several
+ * profiles keeps its records.
+ */
+function filesHolding(text: string, since: number): string[] {
+  const found: string[] = [];
+  const needle = Buffer.from(text);
+  const credentials = join(profile, ".env");
+  const visit = (path: string) => {
+    const stat = statSync(path);
+    if (path !== credentials && stat.mtimeMs >= since && readFileSync(path).includes(needle))
+      found.push(path);
+  };
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.isFile()) visit(path);
+    }
+  };
+  walk(profile);
+  walk(join(devHermesHome, "sessions"));
+  walk(join(devHermesHome, "logs"));
+  for (const entry of readdirSync(devHermesHome, { withFileTypes: true }))
+    if (entry.isFile()) visit(join(devHermesHome, entry.name));
+  return found;
+}
+
+async function openPasswords(page: Page): Promise<void> {
+  await page.goto(`/bots/${BOT}/passwords`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(busy(page)).toHaveCount(0, { timeout: 60_000 });
+}
+
+test("a key typed into the card a Bot shows in its chat reaches the app and the Bot's credential store, never the chat", async ({
+  page,
+  capture,
+  owner,
+  stack,
+}, info) => {
+  const cookies = await cookiesOf(owner);
+  // A run that ended early may have left the app or its key on bora.
+  await rpc(stack, "apps/remove", { botId: BOT, app: APP }, cookies).catch(() => undefined);
+  await rpc(stack, "passwords/removeKey", { botId: BOT, name: KEY }, cookies).catch(
+    () => undefined,
+  );
+
+  await settleChat(page, BOT);
+  const key = newKey();
+  const since = Date.now() - 1_000;
+  await composer(page).fill(`Add my notes app [[scenario: connect ${APP}]]`);
+  await composer(page).press("Enter");
+  await expect(keyField(page)).toBeVisible({ timeout: 90_000 });
+  await expect(keyField(page)).toHaveAttribute("type", "password");
+
+  await capture("chat-connect-card", async (each) => {
+    await each.goto(`/bots/${BOT}`);
+    await expect(keyField(each)).toBeVisible({ timeout: 60_000 });
+  });
+
+  // Keyboard only: the key, then Enter answers the app's row. Hermes connects the app and closes the
+  // card itself once every row is answered; Done would end it before the app connects.
+  await keyField(page).focus();
+  await page.keyboard.type(key);
+  await page.keyboard.press("Enter");
+  await expect(
+    log(page).locator("p[role='status']").filter({ hasText: CONNECTED }).last(),
+  ).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(
+    log(page).locator("article").filter({ hasText: "The connection says:" }).last(),
+  ).toBeVisible({ timeout: 90_000 });
+
+  await expect
+    .poll(seenByApp, { message: "the app was called with the key typed", timeout: 60_000 })
+    .toContain(sha256(key));
+  expect(storedKeyHash(), "bora's credential store holds the key").toBe(sha256(key));
+
+  const history = JSON.stringify(await rpc(stack, "bots/history", { botId: BOT }, cookies));
+  expect(history.includes(key), "the chat history holds the key").toBe(false);
+  await page.reload();
+  await expect(composer(page)).toBeVisible({ timeout: 60_000 });
+  await expect(log(page)).not.toHaveAttribute("aria-busy", "true", { timeout: 60_000 });
+  expect((await page.content()).includes(key), "the chat page shows the key").toBe(false);
+  expect(filesHolding(key, since), "Hermes's files for bora, its credential store aside").toEqual(
+    [],
+  );
+
+  // The Apps page lists the app the chat added.
+  await page.goto(`/bots/${BOT}/apps`);
+  await expect(page.locator(`main a[href$="app=${APP}"]`).first()).toBeVisible({
+    timeout: 60_000,
+  });
+
+  // The Passwords page shows the key by the app it opens, never its value.
+  await openPasswords(page);
+  await expect(keyRow(page)).toBeVisible();
+  await expect(keyRow(page)).toContainText(APP);
+  await expect(keyRow(page)).toContainText(KEY);
+  expect((await page.content()).includes(key), "the Passwords page shows the key").toBe(false);
+  await capture("passwords-keys", async (each) => {
+    await openPasswords(each);
+    await expect(keyRow(each)).toBeVisible();
+  });
+
+  // Replace: the new key reaches the store and the app once the Bot's apps reconnect.
+  const replaced = newKey();
+  await keyRow(page).locator('[data-action="replace"]').click();
+  const field = keyRow(page).locator(`#key-${KEY}`);
+  await expect(field).toBeFocused();
+  await capture("passwords-keys-replace", async (each) => {
+    await openPasswords(each);
+    await keyRow(each).locator('[data-action="replace"]').click();
+    await expect(keyRow(each).locator(`#key-${KEY}`)).toBeVisible();
+  });
+  await page.keyboard.type(replaced);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-sonner-toast]").last()).toBeVisible({ timeout: 30_000 });
+  await expect(field).toHaveCount(0);
+  expect(storedKeyHash(), "bora's credential store holds the new key").toBe(sha256(replaced));
+  await expect
+    .poll(seenByApp, { message: "the app was called with the new key", timeout: 60_000 })
+    .toContain(sha256(replaced));
+  expect(filesHolding(replaced, since), "Hermes's files after the replace").toEqual([]);
+
+  // Remove asks once, because a removed key cannot come back.
+  await keyRow(page).locator('[data-action="remove"]').click();
+  await capture("passwords-keys-remove", async (each) => {
+    await openPasswords(each);
+    await keyRow(each).locator('[data-action="remove"]').click();
+    await expect(keyRow(each).locator('[data-action="confirm-remove"]')).toBeVisible();
+  });
+  await keyRow(page).locator('[data-action="confirm-remove"]').click();
+  await expect(keyRow(page)).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator("#bot-keys-empty")).toBeVisible();
+  expect(storedKeyHash(), "bora's credential store no longer holds the key").toBeNull();
+  await capture("passwords-keys-empty", async (each) => {
+    await openPasswords(each);
+    await expect(each.locator("#bot-keys-empty")).toBeVisible();
+  });
+
+  await capture("passwords-keys-error", async (each) => {
+    await each.route(/\/rpc\/passwords\/keys/, (route) => route.fulfill({ status: 500, body: "" }));
+    await openPasswords(each);
+    await expect(each.locator("#bot-keys-error")).toBeVisible();
+  });
+
+  // A name the Bot does not hold reaches no setting.
+  await expect(
+    rpc(stack, "passwords/replaceKey", { botId: BOT, name: "TERMINAL_ENV", value: "x" }, cookies),
+  ).rejects.toMatchObject({ status: 404 });
+
+  // A key a person adds by name reaches the store and the list bora's commands read, and a name
+  // that is a setting holds no key.
+  const OWN = "SHOP_ADMIN_TOKEN";
+  const own = newKey();
+  const passesThrough = () => readFileSync(join(profile, "config.yaml"), "utf8").includes(OWN);
+  await page.locator("#bot-key-add").click();
+  await expect(page.locator("#bot-key-name")).toBeFocused();
+  await page.keyboard.type("path");
+  await page.locator("#bot-key-value").fill(own);
+  await page.locator("#bot-key-value").press("Enter");
+  await expect(page.locator("#bot-key-name-error")).toBeVisible({ timeout: 30_000 });
+  await page.locator("#bot-key-name").fill(OWN.toLowerCase());
+  await page.locator("#bot-key-value").press("Enter");
+  const ownRow = page.locator(`#bot-keys-list li[data-key="${OWN}"]`);
+  await expect(ownRow).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("#bot-key-add")).toBeFocused();
+  expect(storedHashOf(BOT, OWN), "bora's credential store holds the added key").toBe(sha256(own));
+  expect(passesThrough(), "bora's commands may read the added key").toBe(true);
+  expect((await page.content()).includes(own), "the Passwords page shows the added key").toBe(
+    false,
+  );
+  await capture("passwords-keys-add", async (each) => {
+    await openPasswords(each);
+    await each.locator("#bot-key-add").click();
+    await expect(each.locator("#bot-key-name")).toBeVisible();
+  });
+  await rpc(stack, "passwords/removeKey", { botId: BOT, name: OWN }, cookies);
+  expect(storedHashOf(BOT, OWN), "the removed key left the store").toBeNull();
+  expect(passesThrough(), "the removed key left the commands' list").toBe(false);
+
+  await rpc(stack, "apps/remove", { botId: BOT, app: APP }, cookies);
+  unreached(
+    info,
+    "chat-connect-card-sign-in",
+    "an app that signs in through its maker registers Novogent there, an outside effect; the fake model's notes app asks for a key",
+  );
+});

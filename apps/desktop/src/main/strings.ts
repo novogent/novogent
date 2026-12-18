@@ -1,0 +1,42 @@
+import { languages, loadFixedT, pickLanguage, type en, type Language } from "@novogent/i18n";
+
+/** Dotted paths to the leaves of a catalog group. */
+type Leaves<T, P extends string = ""> = {
+  [K in keyof T & string]: T[K] extends string ? `${P}${K}` : Leaves<T[K], `${P}${K}.`>;
+}[keyof T & string];
+/** Plural forms collapse into the key i18next is called with. */
+type Plural<K extends string> = K extends `${infer Base}_${"one" | "other"}` ? Base : K;
+
+/** A key of the `desktop` group, the shell's own words. */
+export type DesktopKey = Plural<Leaves<(typeof en)["desktop"]>>;
+
+export type Translate = (key: DesktopKey, values?: Record<string, string | number>) => string;
+
+export interface Strings {
+  language: Language;
+  t: Translate;
+  /** A whole group of the catalog in this language, for the address page. */
+  setupStrings(): Record<string, string>;
+}
+
+export function isLanguage(value: unknown): value is Language {
+  return typeof value === "string" && (languages as readonly string[]).includes(value);
+}
+
+/**
+ * The shell's words in one language, from the same catalogs the web app reads
+ * (`packages/i18n`), so menus and the tray speak the person's language.
+ */
+export async function createStrings(language: Language): Promise<Strings> {
+  const { catalog, t: fixed } = await loadFixedT(language);
+  return {
+    language,
+    t: (key, values) => fixed(`desktop.${key}`, values ?? {}),
+    setupStrings: () => ({ ...catalog.desktop.setup }),
+  };
+}
+
+/** The language the shell starts in: the person's choice in Novogent, else the system's. */
+export function startLanguage(stored: Language | undefined, system: readonly string[]): Language {
+  return stored ?? pickLanguage(system);
+}

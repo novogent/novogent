@@ -1,0 +1,1 @@
+ALTER TABLE `decision` ADD `amount` text;

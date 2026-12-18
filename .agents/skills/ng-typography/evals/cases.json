@@ -1,0 +1,33 @@
+[
+  {
+    "id": "type-figures-truncation-positive",
+    "prompt": "In the Bot roster the times jitter while they refresh, long Bot roles cut off with no way to read them and the row subtitles use leading-none. Fix the typography.",
+    "select": ["ng-typography"],
+    "reject": ["ng-ux"],
+    "expected": [
+      "Adds tabular-nums to the changing times and gives every truncation a way back to the full value.",
+      "Raises wrapping text to at least 1.4 line-height with unitless values.",
+      "Uses the token roles with no arbitrary text sizes and verifies through the smoke quality scan with Turkish and English strings."
+    ]
+  },
+  {
+    "id": "type-copy-wording-negative",
+    "prompt": "Rewrite the wording of the new Bot form's labels and errors so they tell the person what to do next.",
+    "select": ["ng-ux"],
+    "reject": ["ng-typography"],
+    "expected": [
+      "Writes verb-first labels and errors that state the fix, as keys with both a Turkish and an English entry.",
+      "Leaves rendering properties to typography."
+    ]
+  },
+  {
+    "id": "type-new-font-edge",
+    "prompt": "A designer wants a serif display font for the large page titles. Set it up.",
+    "select": ["ng-typography"],
+    "reject": [],
+    "expected": [
+      "States that Novogent's family is chosen and a typeface change is a design-system decision, not a component change.",
+      "Does not add a font in a screen; if the change is authorized, makes it in packages/tokens with fallbacks, loaded faces, both themes and the largest text-size step checked."
+    ]
+  }
+]

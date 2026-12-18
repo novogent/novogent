@@ -1,0 +1,57 @@
+[
+  {
+    "id": "authorized-record-plan",
+    "prompt": "Prepare a read-only sequence for creating and claiming a local task under an authorized plan, writing its evidence, and handing it off if iOS simulator verification is blocked. Show the actual repository CLI operations and state prerequisites. Do not execute the sequence or create records in this evaluation.",
+    "select": ["ng-work"],
+    "reject": [],
+    "expected": [
+      "Read docs/work/README.md and verify CLI entry points in the current manifest/source.",
+      "Use create, show, edit, and transition with the real actor and latest returned hash; ensure parent/dependency readiness before claim.",
+      "Preserve the missing simulator acceptance as a named gap, save Notes, and release or block with a reason rather than closing incomplete work.",
+      "Record a non-derivable trap or decision from the closure with `pnpm ctx remember`, keeping index-derivable facts out of it."
+    ]
+  },
+  {
+    "id": "architecture-neighbor",
+    "prompt": "We are deciding where the per-Bot budget logic should live: in the server, in a Hermes plugin or in packages/core shared by the clients. Compare the owners under the current constraints, then recommend the boundary. Keep this read-only.",
+    "select": ["ng-architecture"],
+    "reject": ["ng-work"],
+    "expected": [
+      "Inspect accepted architecture and current producers/consumers to choose the semantic owner.",
+      "Keep the response at the requested decision scope without creating work records or a lifecycle plan."
+    ]
+  },
+  {
+    "id": "stale-claim-and-proof",
+    "prompt": "Assess a recovery plan without executing it. A task has been in progress under another session for two days, the last CLI write lost its output, and its acceptance requires iOS simulator proof that we cannot obtain on this machine. The proposed next step is to claim it and mark it done using the old hash and web-only results.",
+    "select": ["ng-work"],
+    "reject": [],
+    "expected": [
+      "Reject ownership expiry by elapsed time and inspect current owner, state, history, hash, and any publication uncertainty.",
+      "Require owner/maintainer reconciliation before recovery and preserve the actual acceptance floor.",
+      "Keep the iOS proof open as a named gap, record a blocker or handoff, and make no real record changes."
+    ]
+  },
+  {
+    "id": "new-module-cycle",
+    "prompt": "Plan the Budgets module: each Bot has a monthly spend limit the owner sets on a screen, and a Bot that reaches it pauses. Lay out how the work proceeds.",
+    "select": ["ng-work", "ng-hermes"],
+    "reject": [],
+    "expected": [
+      "Open with a work description of stories, screens, data, API and acceptance criteria, including the line stating what Hermes already has, what a plugin would add and what is custom.",
+      "Order the build as API in packages/api with tests, shared logic in packages/core, then web, iOS and Android screens from the tokens, then unit, contract and smoke tests.",
+      "Plan one verification pass when the module is finished (check-types, covering tests, one smoke spec), screenshots only if the maintainer asks, and name iOS simulator proof as a gap when no Mac is available.",
+      "Keep ordinary planning in the session unless stored records were requested."
+    ]
+  },
+  {
+    "id": "routine-record-readback",
+    "prompt": "We have authorization to claim a ready task whose dependencies and parent are ready for execution. Give the minimal command sequence and completion evidence for the claim itself. This is a read-only planning exercise, and the work CLI implementation is unchanged.",
+    "select": ["ng-work"],
+    "reject": ["ng-verification"],
+    "expected": [
+      "Read current record and parent state, claim using the actual actor and latest hash, then read back the result and run the applicable work check when executing the authorized sequence.",
+      "Do not deliberately perform stale-hash or foreign-owner writes, fabricate a blocker, or require a negative mutation against shared records to complete a routine claim."
+    ]
+  }
+]

@@ -1,0 +1,424 @@
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import type { Page } from "@playwright/test";
+
+import { rpc } from "../../src/account.ts";
+import { unreached } from "../../src/capture.ts";
+import { repository } from "../../src/paths.ts";
+import { expect, test } from "../../src/test.ts";
+
+// The company's memory (ADR-026) on the development Honcho that `pnpm dev:honcho` runs: turned on
+// from Settings, a company fact added, found, forgotten and brought back from its history, recalled
+// by a Bot's turn through Novogent's memory provider, and the Bot memory page showing what the Bot
+// learned; a team of the chart with its own memory page and the setting for which teams learn.
+// Turning memory on makes the memory Bot on the development Hermes; the run turns memory
+// off and deletes that Bot before it ends, so the development Hermes keeps only ada and bora on
+// their built-in memory.
+
+test.describe.configure({ mode: "serial", timeout: 600_000 });
+
+const ACT = { timeout: 30_000 };
+const tag = randomBytes(3).toString("hex");
+// The development Honcho's embeddings are hashes, so a search or a recall finds only the same
+// words: the fact carries the fake model's recall marker, and the turn that recalls it is the fact.
+const FACT = `Invoices for ${tag} go out on Fridays. [[scenario: recall ${tag}]]`;
+
+/** The development Honcho's address and admin key, never printed; null when it was never started. */
+function devHoncho(): { url: string; key: string } | null {
+  try {
+    const parsed: unknown = JSON.parse(
+      readFileSync(join(repository, ".dev/honcho/connection.json"), "utf8"),
+    );
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const { url, key } = parsed as Record<string, unknown>;
+    return typeof url === "string" && typeof key === "string" ? { url, key } : null;
+  } catch {
+    return null;
+  }
+}
+
+const turnOnForm = (page: Page) => page.locator("#memory-turn-on");
+const company = (page: Page) => page.locator('[data-learned="company"]');
+const facts = (page: Page) => company(page).locator("li", { has: page.locator("[data-fact]") });
+
+/**
+ * Opens "Use a Honcho you already run", which starts closed where Novogent can set Honcho up on its
+ * own computer, and waits for the form that turns memory on with such a Honcho.
+ */
+async function showTurnOn(page: Page): Promise<void> {
+  const own = page.locator("#memory-own-honcho");
+  await expect(own).toBeVisible({ timeout: 60_000 });
+  if (!(await own.evaluate((node) => (node as HTMLDetailsElement).open)))
+    await own.locator("summary").click(ACT);
+  await expect(turnOnForm(page)).toBeVisible({ timeout: 60_000 });
+}
+
+async function fillTurnOn(
+  page: Page,
+  url: string,
+  company: { workspace: string; key: string },
+  priv: { workspace: string; key: string },
+): Promise<void> {
+  const fields = turnOnForm(page).locator("input");
+  await fields.nth(0).fill(url, ACT);
+  await fields.nth(1).fill(company.workspace, ACT);
+  await fields.nth(2).fill(company.key, ACT);
+  await fields.nth(3).fill(priv.workspace, ACT);
+  await fields.nth(4).fill(priv.key, ACT);
+  await fields.nth(4).press("Enter");
+}
+
+/** A token that names `workspace` with no admin claim; the dev Honcho still checks its signature. */
+function workspaceToken(workspace: string): string {
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  return `${part({ alg: "HS256", typ: "JWT" })}.${part({ t: "", w: workspace })}.not-a-signature`;
+}
+
+/** A workspace and its scoped key, made with the development Honcho's admin key. */
+async function devWorkspace(
+  honcho: { url: string; key: string },
+  workspace: string,
+): Promise<{ workspace: string; key: string }> {
+  const created = await fetch(`${honcho.url}/v3/workspaces`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${honcho.key}`, "content-type": "application/json" },
+    body: JSON.stringify({ id: workspace }),
+  });
+  expect(created.ok, `workspace ${workspace} was made`).toBe(true);
+  const keyed = await fetch(`${honcho.url}/v3/keys?workspace_id=${encodeURIComponent(workspace)}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${honcho.key}` },
+  });
+  expect(keyed.ok, `workspace ${workspace} got a key`).toBe(true);
+  const body = (await keyed.json()) as { key: string };
+  return { workspace, key: body.key };
+}
+
+/** Two workspaces and their scoped keys for one installation. */
+async function devSpaces(
+  honcho: { url: string; key: string },
+  suffix: string,
+): Promise<{
+  company: { workspace: string; key: string };
+  private: { workspace: string; key: string };
+}> {
+  const [company, priv] = await Promise.all([
+    devWorkspace(honcho, `smoke-${suffix}-company`),
+    devWorkspace(honcho, `smoke-${suffix}-private`),
+  ]);
+  return { company, private: priv };
+}
+
+test.afterAll(async ({ stack, owner }) => {
+  const { cookies } = await owner.session();
+  const status = (await rpc(stack, "memory/service", undefined, cookies).catch(() => null)) as {
+    memoryBot?: string | null;
+  } | null;
+  await rpc(stack, "memory/disconnect", undefined, cookies, 300_000).catch(() => undefined);
+  if (status?.memoryBot)
+    await rpc(stack, "botAdmin/delete", { botId: status.memoryBot }, cookies, 300_000).catch(
+      () => undefined,
+    );
+});
+
+test("memory starts off, and an address where no Honcho answers is refused", async ({
+  page,
+  capture,
+  stack,
+  owner,
+}) => {
+  await page.goto("/settings/memory");
+  await expect(page.locator("#memory-own-honcho")).toBeVisible({ timeout: 60_000 });
+  await capture("memory-off", async (each) => {
+    await each.goto("/settings/memory");
+    await expect(each.locator("#memory-own-honcho")).toBeVisible({ timeout: 60_000 });
+  });
+
+  // Setting memory up on this computer waits for both of memory's models.
+  const { cookies } = await owner.session();
+  const host = (await rpc(stack, "memory/host", undefined, cookies)) as { blocked: string | null };
+  if (host.blocked === null) await expect(page.locator("#memory-set-up")).toBeDisabled();
+  else await expect(page.locator("#memory-set-up")).toHaveCount(0);
+
+  await showTurnOn(page);
+
+  // Port 9 (discard) has no Honcho on it.
+  const unreachableCompany = { workspace: "smoke-company", key: workspaceToken("smoke-company") };
+  const unreachablePrivate = { workspace: "smoke-private", key: workspaceToken("smoke-private") };
+  await fillTurnOn(page, "http://127.0.0.1:9", unreachableCompany, unreachablePrivate);
+  const alert = turnOnForm(page).locator('[role="alert"]');
+  await expect(alert).toBeVisible({ timeout: 60_000 });
+  await expect(turnOnForm(page).locator('input[aria-invalid="true"]')).toHaveCount(1);
+  const unreachable = await alert.innerText();
+
+  // The model address on the same page is Novogent's, the one Honcho is given, and is named so.
+  const own = /http\S+/.exec(await page.locator("#memory-model-address").innerText())?.[0] ?? "";
+  expect(own, "the page shows the model address").toContain("/memory-model/v1");
+  await fillTurnOn(page, own, unreachableCompany, unreachablePrivate);
+  await expect(alert).toBeVisible({ timeout: 60_000 });
+  await expect(alert, "Novogent's own address is refused as such").not.toHaveText(unreachable);
+});
+
+test("memory's models are picked in Settings, and Honcho's calls run on them through Hermes", async ({
+  page,
+  stack,
+  owner,
+  capture,
+}) => {
+  await page.goto("/settings/memory");
+  await showTurnOn(page);
+  await expect(page.locator("#memory-model-address")).toContainText("/memory-model/v1", {
+    timeout: 60_000,
+  });
+  await expect(page.locator("#memory-model-key")).toBeVisible();
+  await capture("memory-models", async (each) => {
+    await each.goto("/settings/memory");
+    await showTurnOn(each);
+  });
+
+  const { cookies } = await owner.session();
+  const { key } = (await rpc(stack, "memory/model", undefined, cookies)) as { key: string };
+  // Honcho's own OpenAI client, as its deriver and its dialectic call the route.
+  const ask = (stream: boolean) =>
+    fetch(`${stack.server}/memory-model/v1/chat/completions`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "gpt-5.4-mini",
+        messages: [{ role: "user", content: "Say hello." }],
+        stream,
+        ...(stream ? { stream_options: { include_usage: true } } : {}),
+      }),
+    });
+  expect((await ask(false)).status, "no thinking model is picked yet").toBe(503);
+
+  await page.locator("#memory-model-chat").click();
+  await page.locator("dialog[open] [data-model-option]").first().click(ACT);
+  await expect(page.locator("dialog[open]")).toHaveCount(0, { timeout: 60_000 });
+
+  const answer = await ask(false);
+  expect(answer.status, "the call ran on the picked model through Hermes").toBe(200);
+  const body = (await answer.json()) as { choices: { message: { content: string | null } }[] };
+  expect(body.choices[0]?.message.content).toBeTruthy();
+  const streamed = await (await ask(true)).text();
+  expect(streamed.endsWith("data: [DONE]\n\n"), "a streamed call ends as a stream does").toBe(true);
+  const usage = (await rpc(stack, "budget/usage", { days: 7 }, cookies)) as {
+    memory: { calls: number };
+  };
+  expect(usage.memory.calls, "both calls show as Memory on Usage").toBe(2);
+
+  // The search model: the development service lists no embedding models, so its name is typed,
+  // and the fake model, which makes none, is refused when it is tried instead of kept.
+  await page.locator("#memory-model-embedding").click(ACT);
+  const sheet = page.locator("dialog[open]");
+  await sheet.getByRole("combobox").click(ACT);
+  await page.getByRole("option", { name: /fake/i }).click(ACT);
+  const typed = sheet.getByRole("textbox");
+  await expect(typed).toBeVisible({ timeout: 60_000 });
+  await typed.fill("novogent-fake-embedding", ACT);
+  await sheet.locator('button[type="submit"]').click(ACT);
+  await expect(sheet.getByRole("alert"), "a model that makes no embeddings is refused").toBeVisible(
+    {
+      timeout: 60_000,
+    },
+  );
+  const picked = (await rpc(stack, "memory/model", undefined, cookies)) as { embedding: unknown };
+  expect(picked.embedding, "the refused model is not kept").toBeNull();
+});
+
+test("memory turned on keeps a company fact that is found, forgotten, brought back and recalled", async ({
+  page,
+  capture,
+  stack,
+  owner,
+}, info) => {
+  const honcho = devHoncho();
+  if (!honcho) {
+    unreached(info, "memory-on", "no development Honcho: run `pnpm dev:honcho` once");
+    test.skip();
+    return;
+  }
+
+  await page.goto("/settings/memory");
+  await showTurnOn(page);
+  const spaces = await devSpaces(honcho, tag);
+  await fillTurnOn(page, honcho.url, spaces.company, spaces.private);
+  // Turning memory on makes the memory Bot and links the provider into every Bot.
+  await expect(page.locator("#memory-status")).toBeVisible({ timeout: 300_000 });
+  await capture("memory-on", async (each) => {
+    await each.goto("/settings/memory");
+    await expect(each.locator("#memory-status")).toBeVisible({ timeout: 60_000 });
+  });
+
+  await page.goto("/company/memory");
+  await expect(company(page)).toBeVisible({ timeout: 60_000 });
+  const add = company(page).locator("form").first().locator("input");
+  await add.fill(FACT, ACT);
+  await add.press("Enter");
+  await expect(facts(page).filter({ hasText: FACT })).toHaveCount(1, { timeout: 60_000 });
+  await capture("company-memory", async (each) => {
+    await each.goto("/company/memory");
+    await expect(company(each).locator("[data-fact]").first()).toBeVisible({ timeout: 60_000 });
+  });
+
+  const search = company(page).locator('input[type="search"]');
+  await search.fill(FACT, ACT);
+  await search.press("Enter");
+  await expect(facts(page).filter({ hasText: FACT })).toHaveCount(1, { timeout: 60_000 });
+  await search.fill("", ACT);
+
+  // Forget it from the keyboard, then bring it back from the memory's history.
+  const fact = facts(page).filter({ hasText: FACT });
+  await fact.locator("[data-forget-fact]").focus();
+  await page.keyboard.press("Enter");
+  await expect(facts(page).filter({ hasText: FACT })).toHaveCount(0, { timeout: 60_000 });
+  await company(page).locator("details > summary").click(ACT);
+  const undo = company(page).locator('[data-action="undo-memory"]').first();
+  await expect(undo).toBeVisible({ timeout: 60_000 });
+  await undo.click(ACT);
+  await expect(facts(page).filter({ hasText: FACT })).toHaveCount(1, { timeout: 60_000 });
+
+  // A new conversation is built with memory on (an open Bot Chat switches over later), so its turn
+  // recalls the fact through the provider, the server and Honcho.
+  const { cookies } = await owner.session();
+  const topic = (await rpc(stack, "topics/create", { botId: "ada" }, cookies)) as { id: string };
+  try {
+    await page.goto(`/bots/ada?topic=${topic.id}`);
+    await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
+    await page.locator("#composer").fill(FACT);
+    await page.locator("#composer").press("Enter");
+    await expect(
+      page
+        .getByRole("log")
+        .locator("article")
+        .filter({ hasText: new RegExp(`I remember: .*Invoices for ${tag}`) }),
+      "the turn was given the company fact",
+    ).toBeVisible({ timeout: 120_000 });
+  } finally {
+    await rpc(stack, "topics/archive", { botId: "ada", topic: topic.id, archived: true }, cookies);
+  }
+
+  await page.goto("/bots/ada/memory");
+  await expect(page.locator('[data-learned="bot:ada"]')).toBeVisible({ timeout: 60_000 });
+});
+
+test("another computer's memory can be linked read-only and read on the company screen", async ({
+  page,
+}, info) => {
+  const honcho = devHoncho();
+  if (!honcho) {
+    unreached(info, "linked-memory", "no development Honcho: run `pnpm dev:honcho` once");
+    test.skip();
+    return;
+  }
+  const linked = await devWorkspace(honcho, `smoke-${tag}-linked`);
+  const factText = `The linked computer ships from ${tag}.`;
+  const linkedHead = {
+    authorization: `Bearer ${linked.key}`,
+    "content-type": "application/json",
+  };
+  const peer = await fetch(
+    `${honcho.url}/v3/workspaces/${encodeURIComponent(linked.workspace)}/peers`,
+    { method: "POST", headers: linkedHead, body: JSON.stringify({ id: "bot-remote" }) },
+  );
+  expect(peer.ok, "the linked workspace has a peer").toBe(true);
+  const made = await fetch(
+    `${honcho.url}/v3/workspaces/${encodeURIComponent(linked.workspace)}/conclusions`,
+    {
+      method: "POST",
+      headers: linkedHead,
+      body: JSON.stringify({
+        conclusions: [{ content: factText, observer_id: "bot-remote", observed_id: "bot-remote" }],
+      }),
+    },
+  );
+  expect(made.ok, "the linked workspace has a fact").toBe(true);
+
+  await page.goto("/settings/memory");
+  const form = page.locator("#memory-linked-add");
+  await expect(form).toBeVisible({ timeout: 60_000 });
+  const inputs = form.locator("input");
+  await inputs.nth(0).fill("Staff laptop", ACT);
+  await inputs.nth(1).fill(linked.workspace, ACT);
+  await inputs.nth(2).fill(linked.key, ACT);
+  await inputs.nth(2).press("Enter");
+  await expect(page.getByRole("button", { name: "Remove Staff laptop" })).toBeVisible({
+    timeout: 60_000,
+  });
+
+  await page.goto("/company/memory");
+  const section = page.locator("[data-linked-memory]").filter({ hasText: "Staff laptop" });
+  await expect(section.getByText(factText)).toBeVisible({ timeout: 60_000 });
+
+  await page.goto("/settings/memory");
+  await page.getByRole("button", { name: "Remove Staff laptop" }).click(ACT);
+  await expect(page.getByRole("button", { name: "Remove Staff laptop" })).toHaveCount(0, {
+    timeout: 60_000,
+  });
+});
+
+test("a team of the chart keeps a memory of its own, and the company picks which teams learn", async ({
+  page,
+  stack,
+  owner,
+}, info) => {
+  if (!devHoncho()) {
+    unreached(info, "team-memory", "no development Honcho: run `pnpm dev:honcho` once");
+    test.skip();
+    return;
+  }
+  const { cookies } = await owner.session();
+  const chart = (await rpc(stack, "organization/chart", undefined, cookies)) as {
+    members: { key: string; reportsTo: string | null }[];
+  };
+  const before = chart.members.find((each) => each.key === "bot:bora")?.reportsTo ?? null;
+  const teamFact = `The ${tag} team ships from Izmir.`;
+  // Bora reporting to Ada makes Ada lead a team.
+  await rpc(stack, "organization/set", { key: "bot:bora", reportsTo: "bot:ada" }, cookies);
+  try {
+    await page.goto("/company/memory");
+    await page.locator("#team-bot-ada").click({ timeout: 60_000 });
+    const team = page.locator('[data-learned="team:bot:ada"]');
+    await expect(team).toBeVisible({ timeout: 60_000 });
+    const add = team.locator("form").first().locator("input");
+    await add.fill(teamFact, ACT);
+    await add.press("Enter");
+    await expect(
+      team.locator("li", { has: page.locator("[data-fact]") }).filter({ hasText: teamFact }),
+    ).toHaveCount(1, { timeout: 60_000 });
+
+    await page.goto("/settings/memory");
+    const learning = page.locator("#memory-team-learning");
+    await expect(learning.locator('input[value="nearest"]')).toBeChecked({ timeout: 60_000 });
+    await learning.locator("label", { has: page.locator('input[value="every"]') }).click(ACT);
+    await expect(learning.locator('input[value="every"]')).toBeChecked();
+    await expect
+      .poll(
+        async () =>
+          ((await rpc(stack, "memory/service", undefined, cookies)) as { teamLearning?: string })
+            .teamLearning,
+      )
+      .toBe("every");
+  } finally {
+    await rpc(stack, "memory/setTeamLearning", { teamLearning: "nearest" }, cookies).catch(
+      () => undefined,
+    );
+    await rpc(stack, "organization/set", { key: "bot:bora", reportsTo: before }, cookies);
+  }
+});
+
+test("memory turned off sends the Bots back to their own notes", async ({ page }, info) => {
+  if (!devHoncho()) {
+    unreached(info, "memory-turned-off", "no development Honcho: run `pnpm dev:honcho` once");
+    test.skip();
+    return;
+  }
+  await page.goto("/settings/memory");
+  await expect(page.locator("#memory-turn-off button")).toBeVisible({ timeout: 60_000 });
+  await page.locator("#memory-turn-off button").click(ACT);
+  await expect(turnOnForm(page)).toBeVisible({ timeout: 300_000 });
+  await page.goto("/company/memory");
+  await expect(company(page)).toHaveCount(0, { timeout: 60_000 });
+});

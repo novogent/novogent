@@ -1,0 +1,37 @@
+# syntax=docker/dockerfile:1
+# Novogent on Hermes's official image. Hermes keeps its own layout (the code in /opt/hermes, the
+# /opt/data volume as its home, the s6 supervisor that runs the gateway); Novogent's database,
+# secret and the company's working folder live in the same volume, so one volume holds the company.
+# The -desktop tag carries the Bot's own screen; the plain tag (:v1.0.7) is about 1 GB smaller.
+ARG HERMES_IMAGE=nousresearch/hermes-agent:v1.0.7-desktop
+
+FROM node:24-trixie-slim AS build
+WORKDIR /src
+ENV CI=1 HUSKY=0
+COPY package.json ./
+RUN npm install --global --no-audit --no-fund \
+    "pnpm@$(node -p 'require("./package.json").packageManager.split("@")[1]')"
+COPY . .
+# Only what the package is built from: the server, the web app and the command, with the root
+# for its postinstall (varlock writes each app's env module there).
+RUN pnpm install --frozen-lockfile \
+    --filter novogent --filter "server..." --filter "web..." --filter "@novogent/cli..."
+RUN pnpm novogent:pack && mv apps/cli/dist/novogent-*.tgz /novogent.tgz
+
+FROM ${HERMES_IMAGE}
+USER root
+COPY --from=build /novogent.tgz /tmp/novogent.tgz
+# npm installs the database's native binding for this image's platform.
+RUN npm install --prefix /opt/novogent --omit=dev --no-audit --no-fund /tmp/novogent.tgz && \
+    ln -s /opt/novogent/node_modules/novogent/bin/novogent.mjs /usr/local/bin/novogent && \
+    rm /tmp/novogent.tgz && npm cache clean --force
+# Not /opt/data/novogent: that folder is the company's, shared with the Bots through the plugin.
+ENV NOVOGENT_HOME=/opt/data/.novogent \
+    NOVOGENT_WORKSPACE=/opt/data/workspace \
+    HOST=0.0.0.0 \
+    PORT=5831
+EXPOSE 5831
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+    CMD ["node", "-e", "fetch('http://127.0.0.1:5831/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+# Hermes's entrypoint runs this as its unprivileged user, after its own start-up scripts.
+CMD ["novogent", "serve"]

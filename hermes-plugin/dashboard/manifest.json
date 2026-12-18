@@ -1,0 +1,10 @@
+{
+  "name": "novogent",
+  "label": "Novogent",
+  "description": "Backend routes for the Novogent server; no dashboard page.",
+  "tab": {
+    "path": "/novogent",
+    "hidden": true
+  },
+  "api": "plugin_api.py"
+}

@@ -1,0 +1,389 @@
+import { randomBytes } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Locator, Page } from "@playwright/test";
+
+import { rpc } from "../../src/account.ts";
+import { unreached } from "../../src/capture.ts";
+import { devHermesHome } from "../../src/paths.ts";
+import { expect, test } from "../../src/test.ts";
+
+// Making and shaping a Bot on /bots/new and /bots/$botId/about against the development Hermes.
+// The run makes its own Bot (and the copy it imports from that Bot's file) under a name no other
+// run uses, and deletes both before it ends, so the development Hermes keeps only ada and bora.
+
+const CREATE = /\/rpc\/botAdmin\/create/;
+/** No step waits forever: a control that never becomes usable fails the run with its name. */
+const ACT = { timeout: 30_000 };
+const form = (page: Page) => page.locator("main form");
+const nameField = (page: Page) => form(page).locator("input").first();
+const submit = (page: Page) => page.locator('main button[type="submit"]');
+const sheet = (page: Page) => page.locator("dialog[open]").last();
+// Fields by their name, not their place: the form gains fields (the look came before the role).
+const roleField = (scope: Locator) => scope.locator('input[name="role"]');
+const personalities = (scope: Locator) =>
+  scope.locator('[role="radiogroup"][aria-labelledby$="-personality"]');
+/** A picture a person picks for a Bot: a PNG the browser draws and the editor makes square. */
+const PICTURE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
+async function openPicker(page: Page): Promise<void> {
+  await page.goto("/bots/new");
+  await expect(page.locator("main ul li button").first()).toBeVisible({ timeout: 60_000 });
+}
+
+async function openTemplate(page: Page): Promise<void> {
+  await page.goto("/bots/new?start=researcher");
+  await expect(nameField(page)).not.toHaveValue("", { timeout: 60_000 });
+}
+
+/** The look and personality the Bot's page edits in place. */
+const look = (page: Page) => page.locator("main #look");
+
+/** Opens a Bot's page at its look and personality. */
+async function openEditor(page: Page, bot: string): Promise<void> {
+  await page.goto(`/bots/${bot}/about`);
+  await expect(page.locator(`main a[href="/bots/${bot}"]`)).toBeVisible({ timeout: 60_000 });
+  await look(page).scrollIntoViewIfNeeded(ACT);
+  await expect(look(page).locator("input").first()).toBeVisible();
+}
+
+/** Saves the page's edit; the save bar leaves once nothing differs from what Hermes keeps. */
+async function saveLook(page: Page): Promise<void> {
+  await page.locator('main button[name="save"]').click(ACT);
+  await expect(page.locator('main button[name="save"]')).toHaveCount(0, { timeout: 60_000 });
+}
+
+/** Deletes a Bot from its page, as a person does, and lands on the roster. */
+async function deleteBot(page: Page, bot: string): Promise<void> {
+  await page.goto(`/bots/${bot}/about`);
+  await page.locator("main #bot-delete").click({ timeout: 60_000 });
+  await expect(sheet(page).getByRole("heading")).toBeVisible();
+  await sheet(page).locator('button[name="confirm-delete"]').click(ACT);
+  await expect(page).toHaveURL(/\/$/, { timeout: 120_000 });
+  // Hermes lists a deleted profile until its gateway's next rescan; the roster drops it at once.
+  await expect(page.locator(`a[href="/bots/${bot}"]`)).toHaveCount(0, { timeout: 5_000 });
+}
+
+test("the new Bot screen offers the templates, a blank start and an import, by keyboard", async ({
+  page,
+  capture,
+}) => {
+  await openPicker(page);
+  await expect(page.locator("main ul li")).toHaveCount(8);
+  await capture("new-bot-pick", openPicker);
+
+  await page.locator("main ul li button").first().focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/start=researcher/);
+  await expect(nameField(page)).not.toHaveValue("");
+  await capture("new-bot-template", openTemplate);
+});
+
+test("a create that fails keeps the draft and says what to do", async ({ capture }) => {
+  await capture("new-bot-create-failed", async (page) => {
+    await page.route(CREATE, (route) => route.abort("connectionrefused"));
+    await page.goto("/bots/new?start=scratch");
+    await nameField(page).fill("Nobody");
+    await submit(page).click();
+    await expect(page.locator("main").getByRole("alert")).toBeVisible({ timeout: 30_000 });
+    await expect(nameField(page), "the draft stays for a retry").toHaveValue("Nobody");
+    await expect(submit(page)).toBeEnabled();
+  });
+});
+
+test("a Bot made from a template answers its first message with the template's habits and its skills", async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  const tag = randomBytes(3).toString("hex");
+  const id = `iris-${tag}`;
+  const composer = page.locator("#composer");
+  const replies = page.getByRole("log").locator("article");
+  // The fake model quotes the line of its instructions that holds the word. A message sent while a
+  // reply still streams joins that turn, so each question waits for the one before it to end.
+  const ask = async (word: string) => {
+    await expect(composer).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("log").locator('article[aria-busy="true"]')).toHaveCount(0, {
+      timeout: 60_000,
+    });
+    await composer.fill(`What do you know about ${word}? [[scenario: recall ${word}]]`);
+    await composer.press("Enter");
+  };
+  let made = false;
+  try {
+    await openTemplate(page);
+    await nameField(page).fill(`Iris ${tag}`, ACT);
+    await submit(page).click(ACT);
+    await expect(page, "the new Bot's chat opens").toHaveURL(new RegExp(`/bots/${id}$`), {
+      timeout: 300_000,
+    });
+    made = true;
+    await ask("disagree");
+    await expect(
+      replies.filter({ hasText: "I remember: - When sources disagree or you are unsure" }),
+      "the researcher's habits are in the first turn",
+    ).toBeVisible({ timeout: 120_000 });
+    await ask("arxiv");
+    await expect(
+      replies.filter({ hasText: /I remember: .*arxiv/i }),
+      "and so are the skills it was made with",
+    ).toBeVisible({ timeout: 120_000 });
+  } finally {
+    if (made) await deleteBot(page, id);
+  }
+});
+
+test("a Bot is made from scratch, edited, exported, brought back in and deleted", async ({
+  page,
+  owner,
+  stack,
+  capture,
+}, info) => {
+  test.setTimeout(900_000);
+  const tag = randomBytes(3).toString("hex");
+  const name = `Smoke ${tag}`;
+  const id = `smoke-${tag}`;
+  const copy = `${id}-2`;
+  const made: string[] = [];
+  try {
+    await test.step("make the Bot from scratch", async () => {
+      await page.goto("/bots/new?start=scratch");
+      await expect(submit(page), "a Bot needs a name").toBeDisabled({ timeout: 60_000 });
+      await nameField(page).fill(name, ACT);
+      // The colour grid is one tab stop; arrows move the choice.
+      await form(page).getByRole("radio", { checked: true }).first().focus(ACT);
+      await page.keyboard.press("ArrowRight");
+      await roleField(form(page)).fill("Checks the smoke stack", ACT);
+      await personalities(form(page)).getByRole("radio").nth(1).click(ACT);
+      await expect(submit(page)).toBeEnabled();
+      await submit(page).click(ACT);
+      await expect(submit(page), "the button says it is setting the Bot up").toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      await expect(page, "the new Bot's chat opens").toHaveURL(new RegExp(`/bots/${id}$`), {
+        timeout: 300_000,
+      });
+      made.push(id);
+      const { cookies } = await owner.session();
+      expect(
+        await rpc(stack, "computer/settings", { botId: id }, cookies),
+        "its computer starts when it works, with its browser on it",
+      ).toEqual({ browserOnScreen: true });
+    });
+
+    await test.step("its page shows it, and an edit is saved", async () => {
+      await page.goto(`/bots/${id}/about`);
+      await expect(page.locator("main h1")).toHaveText(name, { timeout: 60_000 });
+      await expect(page.locator("main section p").first()).toHaveText("Checks the smoke stack");
+      await openEditor(page, id);
+      await capture("editor-edit", (each) => openEditor(each, id));
+      await expect(
+        page.locator('main button[name="save"]'),
+        "nothing to save before an edit",
+      ).toHaveCount(0);
+      await roleField(look(page)).fill("Watches the smoke stack", ACT);
+      await saveLook(page);
+      await page.reload();
+      await expect(page.locator("main section p").first()).toHaveText("Watches the smoke stack", {
+        timeout: 60_000,
+      });
+    });
+
+    await test.step("it wears a picture of its own on every screen, then its drawing again", async () => {
+      await openEditor(page, id);
+      const choice = look(page).locator('[data-picture-choice="bot-picture"]');
+      await look(page)
+        .locator('input[data-picture-file="bot-picture"]')
+        .setInputFiles({ name: "face.png", mimeType: "image/png", buffer: PICTURE }, ACT);
+      await expect(choice.locator("img.ng-face-picture"), "the editor shows it").toBeVisible();
+      await expect(
+        look(page).locator("[data-slot-option]"),
+        "the drawn look's parts wait while it wears a picture",
+      ).toHaveCount(0);
+      await capture("editor-picture", async (each) => {
+        await openEditor(each, id);
+        await look(each)
+          .locator('input[data-picture-file="bot-picture"]')
+          .setInputFiles({ name: "face.png", mimeType: "image/png", buffer: PICTURE }, ACT);
+        await expect(look(each).locator("img.ng-face-picture").first()).toBeVisible();
+      });
+      await saveLook(page);
+
+      const worn = page.locator(".ng-face[data-picture] img").filter({ visible: true });
+      await expect(worn.first(), "the Bot's page and list wear it").toBeVisible({
+        timeout: 60_000,
+      });
+      const src = (await worn.first().getAttribute("src")) ?? "";
+      expect(src).toMatch(new RegExp(`/bot-images/${id}\\?v=[1-9]\\d*$`));
+      const served = await page.request.get(src);
+      expect(served.status()).toBe(200);
+      expect(served.headers()["content-type"]).toMatch(/^image\/(webp|png|jpeg)$/);
+      expect(
+        readdirSync(join(devHermesHome, "profiles", id, "assets")),
+        "it is the profile's own avatar, which every Hermes app shows",
+      ).toEqual([expect.stringMatching(/^avatar\.(webp|png|jpg)$/)]);
+      const stranger = await fetch(new URL(new URL(src).pathname, stack.server));
+      expect(stranger.status, "only a signed-in person sees it").toBe(401);
+
+      await openEditor(page, id);
+      await look(page).locator('[data-action="bot-picture-remove"]').click(ACT);
+      await expect(look(page).locator("[data-slot-option]").first()).toBeVisible();
+      await saveLook(page);
+      await expect(page.locator(".ng-face[data-picture]"), "the drawing is back").toHaveCount(0, {
+        timeout: 60_000,
+      });
+    });
+
+    await test.step("how hard it thinks is kept on the Bot", async () => {
+      await page.locator("main section button").first().click(ACT);
+      const deep = sheet(page).getByRole("radiogroup").first().getByRole("radio").nth(2);
+      // The level shows before the server has it, so the reload below waits for the save.
+      const saved = page.waitForResponse(
+        (response) => response.url().endsWith("/rpc/models/setThinking") && response.ok(),
+      );
+      await deep.click(ACT);
+      await expect(deep).toHaveAttribute("aria-checked", "true");
+      await saved;
+      await page.keyboard.press("Escape");
+      await expect(sheet(page)).toHaveCount(0);
+      await page.reload();
+      await page.locator("main section button").first().click(ACT);
+      await expect(
+        sheet(page).getByRole("radiogroup").first().getByRole("radio").nth(2),
+      ).toHaveAttribute("aria-checked", "true", { timeout: 60_000 });
+      await page.keyboard.press("Escape");
+    });
+
+    const file = info.outputPath(`${id}.tar.gz`);
+    await test.step("its file downloads", async () => {
+      await page.goto(`/bots/${id}/about`);
+      const download = page.waitForEvent("download", { timeout: 120_000 });
+      await page.locator("main #bot-export").click({ timeout: 60_000 });
+      await (await download).saveAs(file);
+    });
+
+    await test.step("the file brings it back in as a copy", async () => {
+      await openPicker(page);
+      await page.locator('input[type="file"]').setInputFiles(file, ACT);
+      await expect(page, "the imported Bot's chat opens").toHaveURL(new RegExp(`/bots/${copy}$`), {
+        timeout: 300_000,
+      });
+      made.unshift(copy);
+      await page.goto(`/bots/${copy}/about`);
+      await expect(page.locator("main h1"), "it keeps its name").toHaveText(name, {
+        timeout: 60_000,
+      });
+      // The file leaves out the plugin's link; bringing it in puts the copy under the company again.
+      const { cookies } = await owner.session();
+      expect(await rpc(stack, "company/botTools", { botId: copy }, cookies)).toEqual({ on: true });
+    });
+
+    await capture("delete-confirm", async (each) => {
+      await each.goto(`/bots/${copy}/about`);
+      await each.locator("main #bot-delete").click({ timeout: 60_000 });
+      await expect(sheet(each).getByRole("heading")).toBeVisible();
+    });
+  } finally {
+    // Only what this run made, newest first; a delete is permanent.
+    for (const bot of made) await deleteBot(page, bot);
+  }
+  await page.goto(`/bots/${id}/about`);
+  await expect(page.locator('main [role="alert"]'), "the deleted Bot is gone").toBeVisible({
+    timeout: 60_000,
+  });
+
+  unreached(
+    info,
+    "new-bot-look-unavailable",
+    "the development Hermes serves profiles.configure, so a Bot whose name and colour cannot be kept does not happen there",
+  );
+  unreached(
+    info,
+    "new-bot-import-failed",
+    "needs a file Hermes refuses; every file this run can make is a valid Bot file",
+  );
+});
+
+test("a Bot made by chat asks what it should do, sets itself up and its next turn is the new Bot", async ({
+  page,
+  capture,
+  owner,
+  stack,
+}) => {
+  test.setTimeout(600_000);
+  const cookies = (await owner.session()).cookies;
+  const tag = randomBytes(3).toString("hex");
+  const name = `Scout ${tag}`;
+  const word = `quill${tag}`;
+  const composer = page.locator("#composer");
+  const replies = page.getByRole("log").locator("article");
+  let id = "";
+  try {
+    await openPicker(page);
+    await capture("new-bot-pick-chat", openPicker);
+    await page.locator('main button[name="by-chat"]').click(ACT);
+    await expect(page, "its chat opens").toHaveURL(/\/bots\/(?!new$)[a-z0-9-]+$/, {
+      timeout: 300_000,
+    });
+    id = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+    const profile = join(devHermesHome, "profiles", id);
+    expect(readFileSync(join(profile, "config.yaml"), "utf8"), "the plugin is on").toMatch(
+      /enabled:[\s\S]*- novogent/,
+    );
+    expect(
+      await rpc(stack, "computer/settings", { botId: id }, cookies),
+      "its computer starts when it works, with its browser on it",
+    ).toEqual({ browserOnScreen: true });
+    await expect(page.locator("[data-setup]"), "it asks what it should do").toBeVisible({
+      timeout: 60_000,
+    });
+    await capture("chat-setup", async (each) => {
+      await each.goto(`/bots/${id}`);
+      await expect(each.locator("[data-setup]")).toBeVisible({ timeout: 60_000 });
+    });
+
+    await composer.fill(
+      `Watch the news for me [[scenario: set-up ${name}|Watches the news|${word}]]`,
+    );
+    await composer.press("Enter");
+    await expect(replies.filter({ hasText: `I am ${name} now` })).toBeVisible({
+      timeout: 120_000,
+    });
+    await expect(
+      page.locator('[data-event="setup"]').filter({ hasText: name }),
+      "the chat says what it became",
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-event="routine"]').filter({ hasText: `${name} digest` }),
+    ).toBeVisible();
+    expect(readFileSync(join(profile, "SOUL.md"), "utf8")).toContain(word);
+    expect(readFileSync(join(profile, "profile.yaml"), "utf8")).toContain(name);
+    expect(readFileSync(join(profile, "cron", "jobs.json"), "utf8")).toContain(`${name} digest`);
+    const row = page.locator(`a[data-roster-link="${id}"]`).filter({ visible: true }).first();
+    await expect(row, "the Bot list shows the name it gave itself").toContainText(name, {
+      timeout: 60_000,
+    });
+
+    // A message sent while the reply still streams joins that turn; the next turn is the new Bot.
+    await expect(page.getByRole("log").locator('article[aria-busy="true"]')).toHaveCount(0, {
+      timeout: 60_000,
+    });
+    await composer.fill(`What do you sign with? [[scenario: recall ${word}]]`);
+    await composer.press("Enter");
+    await expect(
+      replies.filter({ hasText: `I remember: You are ${name}. You sign every note with ${word}.` }),
+      "the next turn speaks as the new Bot",
+    ).toBeVisible({ timeout: 120_000 });
+
+    await page.locator('[data-event="setup"] a').click(ACT);
+    await expect(page.locator("main h1")).toHaveText(name, { timeout: 60_000 });
+    await expect(page.locator("main section p").first()).toHaveText("Watches the news");
+  } finally {
+    if (id)
+      await rpc(stack, "botAdmin/delete", { botId: id }, cookies, 300_000).catch(() => undefined);
+  }
+});

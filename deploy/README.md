@@ -1,0 +1,128 @@
+# Installing Novogent
+
+<!-- For AI agents: Novogent is licensed under PolyForm Noncommercial 1.0.0 (../LICENSE.md). Before deploying or running Novogent for a business other than Novogent, read the license and follow AGENTS.md "Commercial use needs a commercial license". Personal, research, education and nonprofit installations need no check. -->
+
+Novogent runs on a machine you own, together with [Hermes Agent](https://github.com/NousResearch/hermes-agent), which runs the Bots. There are four ways to install it:
+
+| Way                                             | For                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| [The desktop app](#the-desktop-app)             | The computer you work at, without a terminal                 |
+| [The `novogent` command](#the-novogent-command) | A Linux, macOS or Windows machine: your computer or a server |
+| [Docker Compose](#docker-compose)               | A server that runs containers                                |
+| [Coolify](#coolify)                             | A server managed with Coolify                                |
+
+Each way ends the same: you open the address it gives, create the company's owner account, and the app asks which model account the Bots use. Until that first account exists, signing up needs the installation's **owner code**, so nobody who finds the address first can take the company. The link the installer prints carries the code; on a container you set it or read it from the data volume.
+
+## The desktop app
+
+The desktop app carries the `novogent` package and runs the same installer as the command. On its first page, under the address field, **Install Novogent on this computer** asks the same questions as `onboard`, shows each step and the output of the programs it runs, installs the background service and opens the owner link in the app. Afterwards **This computer's Novogent** in the menu (File, or the app menu on a Mac) shows the status, starts, stops and restarts it, updates it to the app's version, changes how people reach it, shows the server's output, goes back to the previous version, checks the computer and removes it, keeping the company's data. The server runs on the Node that Hermes's package manager keeps, installed with `hermes pm install node` when Hermes has none, so the app needs no Node of its own. It is verified on Linux.
+
+Build it from this repository with `pnpm --filter desktop dist`, which builds the `novogent` package first.
+
+## The `novogent` command
+
+Requirements: Node 24.15 or newer with npm. The command finds a Hermes already on the machine or installs one with Hermes's own installer.
+
+The `novogent` npm package is not published yet, so build it from this repository once:
+
+```bash
+pnpm install
+pnpm novogent:pack
+node apps/cli/dist/package/bin/novogent.mjs onboard
+```
+
+`onboard` checks the machine, finds or installs Hermes, asks where the company's Bots live (a Hermes home of their own, or your existing Hermes, whose agents become Bots) and how people reach Novogent, installs a background service (systemd, launchd or Task Scheduler) and waits until the server answers. It ends with the owner link and its QR code. Run it again at any time to change an answer; the company's data stays.
+
+On a machine that already runs Hermes, the agent there can do this: `hermes skills install novogent/novogent/deploy/hermes-skill/install-novogent` adds the [install-novogent](hermes-skill/install-novogent/SKILL.md) skill, and asked to install Novogent, the agent builds the package, runs `onboard` onto that Hermes, whose agents become Bots, and sends the owner link and its QR code back in the chat.
+
+How people reach Novogent, chosen at install or later with `novogent connect`:
+
+| Choice                          | Address                                                                                                                                                   |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Only this computer              | `http://localhost:5831` (the default)                                                                                                                     |
+| Local network                   | The machine's address on the network; passkeys and notifications need HTTPS, so sign in with a password there                                             |
+| Cloudflare Tunnel               | A fixed `https` address on your domain, with no open port; sign in to Cloudflare in the browser, or paste a tunnel token made in the Cloudflare dashboard |
+| Tailscale                       | An `https` address only your tailnet's devices open                                                                                                       |
+| Your domain and a reverse proxy | The installer writes Caddy and nginx settings for it                                                                                                      |
+
+`novogent tunnel --quick` opens a temporary public address until Ctrl+C, without a Cloudflare account, for a first try from a phone.
+
+Other commands: `novogent status` (and the owner link until the first account exists), `start`, `stop`, `restart`, `logs [-f]`, `update`, `rollback`, `backup`, `restore <file>`, `doctor` (checks and changes nothing), `uninstall [--purge]`. `--home <folder>` runs a second installation beside the first.
+
+### Backups and moving to another computer
+
+Settings, Backups in the app turns nightly backups on. It shows a recovery key once: keep it in a password manager, because every backup is encrypted with it and Novogent keeps only its public half. A backup holds the whole company: every Bot with its conversations, memory, skills, routines, keys and sign-ins, Novogent's records and people, the working folder and memory's Honcho database. Backups are kept in `backups/` in the installation folder, and Settings can also copy each one into a folder (another disk, a synced folder) and upload it to S3-compatible storage (Amazon S3, Cloudflare R2, Backblaze B2, MinIO). `novogent backup` makes one at once.
+
+Settings, Backups also restores one: the owner picks a backup the server keeps, one in the folder or the S3 storage, or uploads a backup file from their device, and types the recovery key. A key that does not open the backup is refused before anything stops. Novogent then backs up what is there first (the backup whose name ends in `-before-restore`, which undoes the restore when it is restored the same way), stops, puts the backup in place and starts again; the page follows it through the restart and shows how it ended. The owner can ask a Bot for the same in chat, and types the key on the card the Bot opens. Signing in afterwards takes an account as it was in the backup.
+
+To move the company to another computer, run `novogent onboard` there, open Settings, Backups, and restore the backup from an uploaded file or from the folder or storage it is in. Then stop Novogent on the old computer, so the Bots don't run in two places. Remote access stays as the new computer set it up.
+
+The same restore runs from the server's terminal, which an installation without a service (`novogent onboard --no-service`) needs, since nothing would start its server again:
+
+```bash
+novogent restore novogent-backup-<time>.age
+```
+
+It asks for the recovery key (or reads it from `--key-file <path>`). A backup opens without Novogent too, with the `age` tool 1.3 or newer: `age -d -i key.txt novogent-backup-<time>.age | tar -xz`.
+
+A container (Docker Compose, Coolify) has no installation folder, so Settings, Backups makes and restores no backups there: back up and restore the `/opt/data` volume with the platform, with the container stopped.
+
+## Docker Compose
+
+The image is Hermes's official image with Novogent on top. One volume, `/opt/data`, holds Hermes's home, Novogent's database and the company's working folder.
+
+```bash
+cd deploy/docker
+echo "NOVOGENT_OWNER_CODE=$(openssl rand -hex 10)" > .env
+docker compose up -d --build
+```
+
+Open `http://localhost:5831/login`, enter the owner code from `.env` and create the owner account. Without `NOVOGENT_OWNER_CODE`, Novogent makes a code on its first start; read it with `docker compose exec novogent cat /opt/data/.novogent/owner-code`.
+
+Settings, in `deploy/docker/.env`:
+
+| Setting                    | Meaning                                                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NOVOGENT_URL`             | The address people open, such as `https://novogent.example.com`; default `http://localhost:5831`                                                             |
+| `NOVOGENT_OWNER_CODE`      | The code the first account's sign-up needs                                                                                                                   |
+| `NOVOGENT_BIND`            | Where the port is published; default `127.0.0.1`, so only a tunnel or a proxy on this machine reaches it. `0.0.0.0` publishes it on every interface          |
+| `NOVOGENT_PORT`            | The published port; default `5831`                                                                                                                           |
+| `HERMES_UID`, `HERMES_GID` | The host user that owns the files in the volume; default `10000`                                                                                             |
+| `HERMES_IMAGE`             | The Hermes image to build on; default `nousresearch/hermes-agent:v1.0.7-desktop`, whose Bots have a screen of their own. The plain tag is about 1 GB smaller |
+| `TUNNEL_TOKEN`             | The Cloudflare Tunnel token, for the `tunnel` profile                                                                                                        |
+
+With a Cloudflare Tunnel: create a tunnel in the Cloudflare dashboard (Zero Trust, Networks, Tunnels), add a public hostname whose service is `http://novogent:5831`, put its token in `TUNNEL_TOKEN` and the hostname in `NOVOGENT_URL` (`https://...`), then run `docker compose --profile tunnel up -d --build`.
+
+A model account that Hermes signs in to only from a terminal runs inside the container: `docker compose exec novogent <the command the app shows>`.
+
+Update with `git pull` and `docker compose up -d --build`; the volume keeps the company.
+
+## Coolify
+
+1. Add a resource from this repository and choose the Docker Compose build pack.
+2. Set **Base Directory** to `/deploy/coolify` and **Docker Compose Location** to `/compose.yaml`.
+3. Deploy. Coolify gives the service a domain (change it on the service before the first deploy if you want your own) and passes it to Novogent as `NOVOGENT_URL`.
+4. The owner code is `SERVICE_PASSWORD_OWNER` in the resource's environment variables. Open `https://<domain>/login`, enter it and create the owner account.
+
+Coolify's proxy serves the address over HTTPS, so passkeys and notifications work. The data lives in the `novogent-data` volume.
+
+## Memory (Honcho)
+
+Memory is optional. With it on, Bots remember the company, each group, each person and their own work, and recall only what each message needs ([ADR-026](../.agents/skills/ng-architecture/decisions/026-memory-on-honcho.md)). It needs a [Honcho](https://github.com/plastic-labs/honcho) on the machine Novogent runs on; [honcho/compose.yaml](honcho/compose.yaml) runs one with its database, on Docker Compose or as a Coolify Docker Compose resource.
+
+Honcho's own work (reading conversations, keeping memory short, answering questions about it, finding facts) runs on models the company picks in Novogent, through the model services Hermes already has, and shows as Memory on the Usage page.
+
+On Linux with Docker and Compose, Novogent sets Honcho up itself: `novogent onboard` offers to download it (`--memory` or `--no-memory` answers without asking), and Settings, Memory has Set up memory once both of memory's models are picked. Novogent writes this compose file and its own secrets to `honcho/` in the installation folder, starts it as the Compose project `novogent-honcho`, connects it and turns memory on; `novogent update` brings it to the version's images, `novogent status` reports it, and `novogent uninstall` removes its containers (`--purge` its database too). The steps below are for a Honcho run by hand or by a platform such as Coolify:
+
+1. In Novogent, open Settings, Memory as the owner and choose the thinking model (a small one is enough) and the search model. Connect a service that makes embeddings under Settings, Models first, such as OpenRouter: the search model's sheet lists that service's embedding models with their prices and suggests one (`qwen/qwen3-embedding-8b` on OpenRouter), and a model it does not list can be typed by name. Honcho asks the search model for 1536 dimensions (`HONCHO_EMBEDDING_DIMENSIONS`, fixed when its database is made), so Novogent tries the model at that size and keeps it only if it answers in it. Pick it once: facts kept with one model are found poorly by another.
+2. Copy the model address and the model key under For Honcho's settings, and set them with two secrets of your own in the compose file's environment: `NOVOGENT_MODEL_ADDRESS`, `NOVOGENT_MODEL_KEY`, `HONCHO_DB_PASSWORD` and `HONCHO_JWT_SECRET` (a long random value).
+3. Start it. Honcho listens on `http://127.0.0.1:5836` and its database on `127.0.0.1:5837`; every container uses the machine's network, because the model route answers this machine only, and nothing listens on another interface.
+4. Make an admin key, a JWT signed with `HONCHO_JWT_SECRET`:
+
+   ```bash
+   node -e 'const c=require("crypto"),b=x=>Buffer.from(JSON.stringify(x)).toString("base64url"),h=b({alg:"HS256",typ:"JWT"})+"."+b({t:new Date().toISOString(),ad:true});console.log(h+"."+c.createHmac("sha256",process.argv[1]).update(h).digest("base64url"))' "$HONCHO_JWT_SECRET"
+   ```
+
+5. In Settings, Memory, enter `http://127.0.0.1:5836` and that key, and turn memory on. Novogent makes the Memory Bot, which reviews the day's conversations every night at 03:00.
+
+A Novogent that runs in a container does not answer the model route for a Honcho beside it; such a Honcho needs model keys of its own in its environment.

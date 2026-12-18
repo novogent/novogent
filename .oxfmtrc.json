@@ -1,0 +1,13 @@
+{
+  "ignorePatterns": [
+    "**/*.hbs",
+    "LICENSE.md",
+    "packages/db/src/migrations/**",
+    ".agents/skills/mcp-builder/**",
+    ".agents/skills/technical-writing/**",
+    ".agents/skills/turborepo/**",
+    ".agents/skills/unslop/**",
+    ".agents/skills/vercel-react-best-practices/**",
+    ".claude/skills/**"
+  ]
+}

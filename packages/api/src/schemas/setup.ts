@@ -1,0 +1,164 @@
+import { z } from "zod";
+
+import { languageCodeSchema } from "./appearance";
+import { botIdSchema, botSchema } from "./bots";
+
+// What a new installation still needs before its people can work with Bots, read by the welcome
+// and by the home's check that sends a fresh installation there. Facts only; which step comes next
+// is decided by the clients' shared logic (packages/core/src/onboarding).
+
+export const SETUP_MODEL_STATES = ["ready", "missing", "unknown"] as const;
+export const setupModelSchema = z.enum(SETUP_MODEL_STATES);
+export type SetupModel = z.infer<typeof setupModelSchema>;
+
+export const setupStateSchema = z.object({
+  /** The signed-in person may connect models and shape the main Bot: the superadmin. */
+  canSetUp: z.boolean(),
+  /**
+   * Whether the main Bot can think, as Hermes checks before a chat opens: `ready`, `missing`, or
+   * `unknown` when Hermes did not answer in time.
+   */
+  model: setupModelSchema,
+  /** The main Bot as every screen shows it. */
+  main: botSchema,
+  /** Every Bot with the conversations people have had with it; the main Bot first, then the busiest. */
+  bots: z.array(z.object({ id: botIdSchema, chats: z.number().int().nonnegative() })),
+  /** Conversations with any Bot, routine runs left out; null when Hermes could not count them. */
+  chats: z.number().int().nonnegative().nullable(),
+});
+export type SetupState = z.infer<typeof setupStateSchema>;
+
+// How ready the whole installation is, one item per capability it sets up, read by Settings and by
+// the main Bot's setup skill (`setup.readiness`). `detail` is English for a Bot to repeat; screens
+// word each item from its `reason`.
+
+/** The capabilities, in the order Settings lists them and the main Bot goes through them. */
+export const READINESS_ITEMS = [
+  "mainModel",
+  "botModels",
+  "tools",
+  "memory",
+  "remoteAccess",
+  "backups",
+  "phone",
+  "company",
+  "hermes",
+  "messaging",
+  "voice",
+  "computer",
+] as const;
+export const readinessItemIdSchema = z.enum(READINESS_ITEMS);
+export type ReadinessItemId = z.infer<typeof readinessItemIdSchema>;
+
+/** `unknown`: the item could not be read now (Hermes did not answer); the rest still answer. */
+export const READINESS_STATES = [
+  "ready",
+  "missing",
+  "attention",
+  "unsupported",
+  "unknown",
+] as const;
+export const readinessStateSchema = z.enum(READINESS_STATES);
+export type ReadinessState = z.infer<typeof readinessStateSchema>;
+
+/**
+ * Whose input a fix needs: `none` (a Bot does it alone), the owner's `decision`, a `key` (asked
+ * with `request_secret`), a `phone` (a QR scan or the device itself) or a `browser` sign-in.
+ */
+export const FIX_INPUTS = ["none", "decision", "key", "phone", "browser"] as const;
+export const fixInputSchema = z.enum(FIX_INPUTS);
+export type FixInput = z.infer<typeof fixInputSchema>;
+
+/** Why an item stands where it does; each is one line of the Settings list. */
+export const READINESS_REASONS = [
+  "modelReady",
+  "modelMissing",
+  "botModelsReady",
+  "botModelsMissing",
+  "toolsReady",
+  "toolsWaiting",
+  "memoryOn",
+  "memoryHere",
+  "memoryDocker",
+  "memoryOutside",
+  "memorySettingUp",
+  "memorySetupFailed",
+  "remoteReady",
+  "remoteLan",
+  "remoteLocal",
+  "remoteNotInstalled",
+  "backupsReady",
+  "backupsNoKey",
+  "backupsOff",
+  "backupsNotYet",
+  "backupsFailed",
+  "backupsOnlyHere",
+  "backupsCopyFailed",
+  "backupsUnavailable",
+  "phoneReady",
+  "phoneMissing",
+  "companyReady",
+  "companyNew",
+  "companyNoGoals",
+  "hermesCurrent",
+  "hermesUpdate",
+  "hermesUpdating",
+  "hermesUpdateElsewhere",
+  "messagingNone",
+  "messagingConnected",
+  "messagingProblem",
+  "voiceReady",
+  "voiceOff",
+  "voiceBroken",
+  "voiceSettingUp",
+  "computerReady",
+  "computerOff",
+  "computerNotLinux",
+  "computerUnavailable",
+  "unread",
+  "ownerReady",
+  "ownerNotReady",
+] as const;
+export const readinessReasonSchema = z.enum(READINESS_REASONS);
+export type ReadinessReason = z.infer<typeof readinessReasonSchema>;
+
+/** One way to fix an item: the procedure that does it (null when nothing in Novogent does). */
+export const readinessFixSchema = z.object({
+  /** The action's dotted name, as `run_novogent_action` takes it. */
+  action: z.string().nullable(),
+  input: fixInputSchema,
+  /** The Bot the fix is for, when it is one Bot's. */
+  botId: botIdSchema.nullable(),
+  /** What it concerns within the item: a tool family, a messaging app. */
+  subject: z.string().nullable(),
+});
+export type ReadinessFix = z.infer<typeof readinessFixSchema>;
+
+export const readinessItemSchema = z.object({
+  id: readinessItemIdSchema,
+  state: readinessStateSchema,
+  /** Nothing is missing when it is not set up: messaging apps, voice, a Bot's computer. */
+  optional: z.boolean(),
+  reason: readinessReasonSchema,
+  /** The Bots it concerns, by the name people know them by. */
+  bots: z.array(z.object({ id: botIdSchema, name: z.string() })),
+  /** How many of what `reason` counts (tools waiting, apps connected, devices). */
+  count: z.number().int().nonnegative(),
+  /** What exactly stands or is missing, in English, with the actions that fix it. */
+  detail: z.string(),
+  fixes: z.array(readinessFixSchema),
+});
+export type ReadinessItem = z.infer<typeof readinessItemSchema>;
+
+export const readinessSchema = z.object({
+  /** The main Bot, which finishes the setup in its chat; null when Hermes did not answer. */
+  main: z.object({ id: botIdSchema, name: z.string() }).nullable(),
+  items: z.array(readinessItemSchema),
+});
+export type Readiness = z.infer<typeof readinessSchema>;
+
+/** The welcome's last step hands the company's setup to the main Bot, in the owner's language. */
+export const beginSetupInputSchema = z.object({ language: languageCodeSchema });
+
+/** Whether the main Bot started it: false for a company already set up, or made from a template. */
+export const beginSetupSchema = z.object({ started: z.boolean() });

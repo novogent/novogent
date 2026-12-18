@@ -1,0 +1,172 @@
+import { open, stat } from "node:fs/promises";
+
+import { AwsClient } from "aws4fetch";
+
+import type { S3Target } from "./schemas";
+
+// Backups go to any S3-compatible storage by its path-style address (`<endpoint>/<bucket>/<key>`),
+// which Amazon S3, Cloudflare R2, Backblaze B2 and MinIO all answer. aws4fetch signs each call.
+
+/** A file larger than this goes up in parts, each read whole into memory and signed on its own. */
+const PART_SIZE = 64 << 20;
+
+function client(target: S3Target): AwsClient {
+  return new AwsClient({
+    accessKeyId: target.accessKeyId,
+    secretAccessKey: target.secretAccessKey,
+    service: "s3",
+    region: target.region,
+    retries: 3,
+  });
+}
+
+function objectUrl(target: S3Target, key: string, query = ""): string {
+  const base = target.endpoint.replace(/\/+$/, "");
+  const path = key
+    .split("/")
+    .map((part) => encodeURIComponent(part))
+    .join("/");
+  return `${base}/${encodeURIComponent(target.bucket)}/${path}${query}`;
+}
+
+/** A call the storage refused, with its status and the code it named. */
+export class S3Error extends Error {
+  override name = "S3Error";
+  constructor(
+    readonly status: number,
+    readonly code: string | null,
+  ) {
+    super(`S3 answered ${status}${code ? ` ${code}` : ""}`);
+  }
+}
+
+async function call(aws: AwsClient, url: string, init: RequestInit): Promise<Response> {
+  const answer = await aws.fetch(url, { ...init, signal: AbortSignal.timeout(10 * 60_000) });
+  if (answer.ok) return answer;
+  const text = await answer.text().catch(() => "");
+  throw new S3Error(answer.status, /<Code>([^<]+)<\/Code>/.exec(text)?.[1] ?? null);
+}
+
+/** A part of the file in memory of its own, the kind a fetch body takes in every TypeScript lib. */
+async function readPart(
+  file: string,
+  start: number,
+  length: number,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const handle = await open(file, "r");
+  try {
+    const bytes = new Uint8Array(length);
+    const { bytesRead } = await handle.read(bytes, 0, length, start);
+    return bytes.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+}
+
+/** Uploads `file` as `<prefix><name>`, in parts when it is large. */
+export async function uploadToS3(target: S3Target, file: string, name: string): Promise<void> {
+  const aws = client(target);
+  const key = `${target.prefix}${name}`;
+  const { size } = await stat(file);
+  if (size <= PART_SIZE) {
+    await call(aws, objectUrl(target, key), { method: "PUT", body: await readPart(file, 0, size) });
+    return;
+  }
+  const started = await call(aws, objectUrl(target, key, "?uploads"), { method: "POST" });
+  const uploadId = /<UploadId>([^<]+)<\/UploadId>/.exec(await started.text())?.[1];
+  if (!uploadId) throw new S3Error(started.status, "NoUploadId");
+  const id = encodeURIComponent(uploadId);
+  try {
+    const etags: string[] = [];
+    for (let start = 0, number = 1; start < size; start += PART_SIZE, number += 1) {
+      const body = await readPart(file, start, Math.min(PART_SIZE, size - start));
+      const part = await call(aws, objectUrl(target, key, `?partNumber=${number}&uploadId=${id}`), {
+        method: "PUT",
+        body,
+      });
+      etags.push(part.headers.get("etag") ?? "");
+    }
+    const parts = etags
+      .map(
+        (etag, index) => `<Part><PartNumber>${index + 1}</PartNumber><ETag>${etag}</ETag></Part>`,
+      )
+      .join("");
+    await call(aws, objectUrl(target, key, `?uploadId=${id}`), {
+      method: "POST",
+      body: `<CompleteMultipartUpload>${parts}</CompleteMultipartUpload>`,
+    });
+  } catch (error) {
+    await aws
+      .fetch(objectUrl(target, key, `?uploadId=${id}`), { method: "DELETE" })
+      .catch(() => null);
+    throw error;
+  }
+}
+
+/**
+ * The object names under the prefix, without it, every page of the listing: a listing returns at
+ * most 1000, and a place may keep more backups than that.
+ */
+export async function listS3(target: S3Target): Promise<string[]> {
+  const aws = client(target);
+  const names: string[] = [];
+  let token: string | null = null;
+  do {
+    const query = `?list-type=2&prefix=${encodeURIComponent(target.prefix)}${
+      token ? `&continuation-token=${encodeURIComponent(token)}` : ""
+    }`;
+    const answer = await call(aws, objectUrl(target, "", query).replace(/\/\?/, "?"), {
+      method: "GET",
+    });
+    const text = await answer.text();
+    for (const match of text.matchAll(/<Key>([^<]+)<\/Key>/g)) {
+      const key = (match[1] ?? "").replaceAll("&amp;", "&");
+      if (key.startsWith(target.prefix)) names.push(key.slice(target.prefix.length));
+    }
+    token = /<IsTruncated>true<\/IsTruncated>/.test(text)
+      ? (/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(text)?.[1] ?? null)
+      : null;
+  } while (token);
+  return names;
+}
+
+/**
+ * Downloads `<prefix><name>` into `file`, in the parts an upload sends, so a large backup is never
+ * held whole in memory and each call keeps its own time limit.
+ */
+export async function downloadFromS3(target: S3Target, name: string, file: string): Promise<void> {
+  const aws = client(target);
+  const url = objectUrl(target, `${target.prefix}${name}`);
+  const out = await open(file, "w", 0o600);
+  try {
+    for (let start = 0, size = Infinity; start < size; start += PART_SIZE) {
+      const answer = await call(aws, url, {
+        method: "GET",
+        headers: { range: `bytes=${start}-${start + PART_SIZE - 1}` },
+      });
+      const part = new Uint8Array(await answer.arrayBuffer());
+      await out.write(part);
+      // A storage that ignores the range answers with the whole object at once.
+      const whole = /\/(\d+)$/.exec(answer.headers.get("content-range") ?? "")?.[1];
+      size = whole ? Number(whole) : start + part.byteLength;
+    }
+  } finally {
+    await out.close();
+  }
+}
+
+export async function deleteFromS3(target: S3Target, name: string): Promise<void> {
+  await call(client(target), objectUrl(target, `${target.prefix}${name}`), { method: "DELETE" });
+}
+
+/**
+ * Checks that the keys may write, read the listing and delete in the bucket, with a small object
+ * written and deleted again, before Settings keeps them.
+ */
+export async function checkS3(target: S3Target): Promise<void> {
+  const aws = client(target);
+  const probe = `${target.prefix}novogent-check-${Date.now()}`;
+  await call(aws, objectUrl(target, probe), { method: "PUT", body: "Novogent backup check" });
+  await listS3(target);
+  await call(aws, objectUrl(target, probe), { method: "DELETE" });
+}

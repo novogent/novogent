@@ -1,0 +1,240 @@
+/**
+ * The IPC channels between the preload and the main process. The preload asks `role` once per
+ * page, synchronously, and exposes only the API that answer names; the main process checks the
+ * sender of every other message again, so a page never gains more by calling a channel directly.
+ */
+export const CHANNELS = {
+  role: "novogent:role",
+  attention: "novogent:attention",
+  notify: "novogent:notify",
+  language: "novogent:language",
+  theme: "novogent:theme",
+  open: "novogent:open",
+  answer: "novogent:answer",
+  wake: "novogent:wake",
+  openInBrowser: "novogent:open-in-browser",
+  menu: "novogent:menu",
+  openFile: "novogent:open-file",
+  companies: "novogent:companies",
+  companyLook: "novogent:company-look",
+  switchCompany: "novogent:switch-company",
+  openCompanyWindow: "novogent:open-company-window",
+  addCompany: "novogent:add-company",
+  openAtLogin: "novogent:open-at-login",
+  setOpenAtLogin: "novogent:set-open-at-login",
+  setupState: "novogent:setup-state",
+  setupConnect: "novogent:setup-connect",
+  setupBack: "novogent:setup-back",
+  setupCheck: "novogent:setup-check",
+  setupOpenLocal: "novogent:setup-open-local",
+  installStart: "novogent:install-start",
+  installEvent: "novogent:install-event",
+  installAnswer: "novogent:install-answer",
+  installCancel: "novogent:install-cancel",
+  installPickFolder: "novogent:install-pick-folder",
+  installLink: "novogent:install-link",
+  update: "novogent:update",
+  updateCheck: "novogent:update-check",
+  updateInstall: "novogent:update-install",
+} as const;
+
+/** `app`: the company's Novogent in the main window; `setup`: the local address page; else nothing. */
+export type PageRole = "app" | "setup" | "none";
+
+export interface RoleAnswer {
+  role: PageRole;
+  version: string;
+  /** The app page shows this computer's Novogent, so a picture its chat names can be read here. */
+  pictures: boolean;
+}
+
+/**
+ * The scheme on which the shell shows a picture from this computer to the page of this computer's
+ * Novogent: the page draws it but cannot read its bytes (no fetch, no CORS), so it can show what a
+ * Bot's step names on this computer without the page holding the file.
+ */
+export const PICTURE_SCHEME = "novogent-picture";
+
+/** The address of the picture at `path` on this computer, for an `<img>` of the app page. */
+export const pictureAddress = (path: string): string =>
+  `${PICTURE_SCHEME}://picture/?path=${encodeURIComponent(path)}`;
+
+/** What the app page is asked to open: a path of the web app, and whether to put the cursor in the composer. */
+export interface OpenRequest {
+  path: string;
+  focus: boolean;
+}
+
+/** A notification button the person pressed: the page answers the decision with that option. */
+export interface AnswerRequest {
+  decision: string;
+  choice: string;
+}
+
+/**
+ * Tells the app page it is likely to have missed something: its window came back after `awayMs`
+ * hidden or minimized, or the computer woke from sleep. Some desktops never tell a page that its
+ * window was hidden, so the page cannot learn this itself.
+ */
+export type Wake = { reason: "shown"; awayMs: number } | { reason: "resumed" };
+
+/** Why a file of the working folder did not open on this computer. */
+export type OpenFileProblem = "unsafe" | "download" | "no-app" | "cancelled" | "failed";
+
+/**
+ * How `openFile` ended: the real file was used (`in-place`, the server runs on this computer) or
+ * a read-only copy read from the server (`copy`).
+ */
+export type OpenFileResult =
+  | { ok: true; where: "in-place" | "copy" }
+  | { ok: false; problem: OpenFileProblem };
+
+/**
+ * How a company is named and looks as its page reports it: the name its owner gave it or null, a
+ * palette hue, a `#rrggbb` of its own that replaces it, and its logo as a picture data URL, or null.
+ */
+export interface CompanyLook {
+  name: string | null;
+  hue: number;
+  colour: string | null;
+  logo: string | null;
+}
+
+/**
+ * A company in the app, as the shell tells each company's page for its switcher: how the app names
+ * it, its colour and logo as its page last reported, how many of its Bots wait for the person, and
+ * whether it is this page's own company.
+ */
+export interface CompanyChoice {
+  id: string;
+  label: string;
+  hue: number | null;
+  colour: string | null;
+  logo: string | null;
+  waiting: number;
+  current: boolean;
+}
+
+/**
+ * Where the app's own update stands: `checking` the channel, `downloading` the version it found,
+ * `ready` to install it with the person's click, `failed` at the last check, else `idle`.
+ */
+export type UpdatePhase = "idle" | "checking" | "downloading" | "ready" | "failed";
+
+/**
+ * What the app tells every company's page about updates, once the page loads and on each change.
+ * `local` is this computer's Novogent when it runs an older build than the one the app carries, as
+ * after the app updated and before the installation followed; the page offers the update when the
+ * app's own is `ready` or `local` is set.
+ */
+export interface UpdateStatus {
+  /** The app's own version. */
+  version: string;
+  /** Whether this copy updates itself: a packaged app of a kind the channel serves. */
+  supported: boolean;
+  phase: UpdatePhase;
+  /** The version found, downloading or ready. */
+  next: string | null;
+  /** How much of `next` has downloaded, 0 to 100. */
+  percent: number | null;
+  /** When the last check ended, in milliseconds since the epoch. */
+  checkedAt: number | null;
+  /** Whether a Novogent is installed on this computer, which an update of the app updates next. */
+  installed: boolean;
+  local: { from: string; to: string } | null;
+}
+
+const ROLES: ReadonlySet<unknown> = new Set(["app", "setup", "none"]);
+const PHASES: ReadonlySet<unknown> = new Set([
+  "idle",
+  "checking",
+  "downloading",
+  "ready",
+  "failed",
+]);
+
+const textOrNull = (value: unknown) => value === null || typeof value === "string";
+const numberOrNull = (value: unknown) => value === null || typeof value === "number";
+
+export function isUpdateStatus(value: unknown): value is UpdateStatus {
+  if (typeof value !== "object" || value === null) return false;
+  const status = value as Record<string, unknown>;
+  const local = status.local as Record<string, unknown> | null;
+  return (
+    typeof status.version === "string" &&
+    typeof status.supported === "boolean" &&
+    PHASES.has(status.phase) &&
+    textOrNull(status.next) &&
+    numberOrNull(status.percent) &&
+    numberOrNull(status.checkedAt) &&
+    typeof status.installed === "boolean" &&
+    (local === null ||
+      (typeof local === "object" && typeof local.from === "string" && typeof local.to === "string"))
+  );
+}
+
+export function isRoleAnswer(value: unknown): value is RoleAnswer {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "role" in value &&
+    ROLES.has(value.role) &&
+    "version" in value &&
+    typeof value.version === "string" &&
+    "pictures" in value &&
+    typeof value.pictures === "boolean"
+  );
+}
+
+export function isOpenRequest(value: unknown): value is OpenRequest {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "path" in value &&
+    typeof value.path === "string" &&
+    "focus" in value &&
+    typeof value.focus === "boolean"
+  );
+}
+
+export function isAnswerRequest(value: unknown): value is AnswerRequest {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "decision" in value &&
+    typeof value.decision === "string" &&
+    "choice" in value &&
+    typeof value.choice === "string"
+  );
+}
+
+export function isCompanyList(value: unknown): value is CompanyChoice[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item: unknown) =>
+        typeof item === "object" &&
+        item !== null &&
+        "id" in item &&
+        typeof item.id === "string" &&
+        "label" in item &&
+        typeof item.label === "string" &&
+        "hue" in item &&
+        (item.hue === null || typeof item.hue === "number") &&
+        "colour" in item &&
+        (item.colour === null || typeof item.colour === "string") &&
+        "logo" in item &&
+        (item.logo === null || typeof item.logo === "string") &&
+        "waiting" in item &&
+        typeof item.waiting === "number" &&
+        "current" in item &&
+        typeof item.current === "boolean",
+    )
+  );
+}
+
+export function isWake(value: unknown): value is Wake {
+  if (typeof value !== "object" || value === null || !("reason" in value)) return false;
+  if (value.reason === "resumed") return true;
+  return value.reason === "shown" && "awayMs" in value && typeof value.awayMs === "number";
+}

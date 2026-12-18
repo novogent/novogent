@@ -1,0 +1,11 @@
+{
+  "client": "blue-cup-cafe",
+  "month": "{{month-2}}",
+  "status": "paid",
+  "retainerUsd": 3600,
+  "lines": [{ "role": "design", "hours": 9, "rate": 120, "amount": 1080 }],
+  "totalUsd": 4680,
+  "draftedOn": "{{day-42}}",
+  "sentOn": "{{day-41}}",
+  "paidOn": "{{day-30}}"
+}

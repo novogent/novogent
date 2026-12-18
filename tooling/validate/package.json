@@ -1,0 +1,19 @@
+{
+  "name": "@novogent/validate",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "tsx src/cli.ts --all",
+    "test": "heavy-lock vitest run",
+    "check-types": "heavy-lock tsc --noEmit"
+  },
+  "devDependencies": {
+    "@novogent/config": "workspace:*",
+    "@novogent/scripts": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

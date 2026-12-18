@@ -1,0 +1,283 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { createAuth, type Session } from "@novogent/auth";
+import { createInvitation } from "@novogent/auth/invitations";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { backupFiles, makeRecoveryKey } from "@novogent/installer/backup";
+import { call, ORPCError } from "@orpc/server";
+
+import { startOrFollowRestore } from "../backups/restore";
+import { runAction } from "../bot-calls";
+import { ToolRefusal } from "../company/desk";
+import type { Context } from "../context";
+import type { RestoreEvent } from "../schemas/backups";
+import { appRouter } from "./index";
+
+// Restoring a backup through the app: only the owner asks for it, a Bot never fills the recovery
+// key, a restore that cannot run says why before anything starts, and one that runs is followed
+// from the installation's record. No test here starts a real restore: it would stop a server.
+
+const env = {
+  NODE_ENV: "test",
+  BETTER_AUTH_URL: "http://localhost:5731",
+  BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+  CORS_ORIGIN: "http://localhost:5732",
+} as const;
+
+const NAME = "novogent-backup-2026-12-10-040000.age";
+const AT = "2026-12-10T04:00:00.000Z";
+
+let store: TestDatabase;
+const homes: string[] = [];
+
+beforeEach(() => {
+  store = createTestDatabase();
+});
+afterEach(() => {
+  store.close();
+  for (const home of homes.splice(0)) rmSync(home, { recursive: true, force: true });
+});
+
+/** An installed Novogent; `service` says what starts its server again, if anything does. */
+function installation(service: "systemd" | "none"): string {
+  const folder = mkdtempSync(join(tmpdir(), "novogent-restore-"));
+  homes.push(folder);
+  mkdirSync(join(folder, "versions", "v1"), { recursive: true });
+  symlinkSync(join(folder, "versions", "v1"), join(folder, "current"));
+  writeFileSync(
+    join(folder, "install.json"),
+    JSON.stringify({
+      schema: 1,
+      version: "0.0.1",
+      language: "en",
+      port: 5841,
+      workspace: join(folder, "workspace"),
+      hermes: {
+        mode: "separate",
+        bin: "/usr/bin/hermes",
+        agentDir: "/opt/hermes",
+        home: join(folder, "hermes"),
+        lockDir: join(folder, "hermes-locks"),
+        version: null,
+      },
+      node: { source: "system", folder: "/opt/node/bin", version: "24.0.0" },
+      access: { kind: "local" },
+      service,
+      gatewayService: false,
+      installedAt: AT,
+      updatedAt: AT,
+    }),
+  );
+  return folder;
+}
+
+const hermes = () => Promise.reject(new Error("A restore never reaches Hermes here"));
+
+function context(session: Session | null, home?: string): Context {
+  return {
+    session,
+    db: store.db,
+    trustedOrigins: [],
+    hermes,
+    ...(home ? { installation: home } : {}),
+  };
+}
+
+async function signUp(invitation?: string): Promise<Session> {
+  const auth = createAuth(env, store.db);
+  const response = await auth.handler(
+    new Request(`${env.BETTER_AUTH_URL}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: env.CORS_ORIGIN },
+      body: JSON.stringify({
+        name: "Test person",
+        email: `person-${randomBytes(6).toString("hex")}@example.test`,
+        password: randomBytes(18).toString("base64url"),
+        invitation,
+      }),
+    }),
+  );
+  assert.equal(response.status, 200);
+  const cookie = response.headers
+    .getSetCookie()
+    .map((header) => header.split(";")[0])
+    .join("; ");
+  const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+  assert.ok(session);
+  return session;
+}
+
+async function events(stream: AsyncIterable<RestoreEvent>): Promise<RestoreEvent[]> {
+  const seen: RestoreEvent[] = [];
+  for await (const event of stream) seen.push(event);
+  return seen;
+}
+
+const refused = (code: string) => (error: unknown) =>
+  error instanceof ORPCError && error.code === code;
+
+test("a member cannot restore, list or upload a backup, and a Bot never fills the recovery key", async () => {
+  const home = installation("systemd");
+  const owner = await signUp();
+  const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
+  const member = { context: context(await signUp(token), home) };
+  const { key } = await makeRecoveryKey();
+  const input = { source: { place: "here" as const, name: NAME }, key };
+
+  await assert.rejects(call(appRouter.backups.restore, input, member), refused("FORBIDDEN"));
+  await assert.rejects(call(appRouter.backups.restorable, undefined, member), refused("FORBIDDEN"));
+  await assert.rejects(
+    call(appRouter.backups.upload.start, { size: 5 }, member),
+    refused("FORBIDDEN"),
+  );
+
+  // The owner asked, and still the key is the owner's to type on the card `request_secret` opens.
+  await assert.rejects(
+    runAction(
+      { db: store.db, hermes, trustedOrigins: [], installation: home },
+      { profile: "ada", person: owner.user },
+      { action: "backups.restore", input },
+    ),
+    (error) =>
+      error instanceof ToolRefusal &&
+      /^backups\.restore: key is a secret only a person types.*request_secret/s.test(error.message),
+  );
+  assert.equal(
+    statSync(backupFiles(home).restore, { throwIfNoEntry: false }),
+    undefined,
+    "nothing started",
+  );
+});
+
+test("a key that is no recovery key is the wrong key, and a server nothing restarts says so before anything starts", async () => {
+  const home = installation("none");
+  const owner = { context: context(await signUp(), home) };
+  const source = { place: "here" as const, name: NAME };
+
+  await assert.rejects(
+    async () => events(await call(appRouter.backups.restore, { source, key: "not a key" }, owner)),
+    refused("WRONG_KEY"),
+  );
+
+  const { key } = await makeRecoveryKey();
+  const [ended, ...more] = await events(
+    await call(appRouter.backups.restore, { source, key }, owner),
+  );
+  assert.deepEqual(more, []);
+  assert.ok(ended?.type === "ended" && ended.end.outcome === "failed");
+  assert.deepEqual([ended.end.problem, ended.end.changed], ["noService", false]);
+  const status = await call(appRouter.backups.status, undefined, owner);
+  assert.deepEqual(status.restore, { way: "noService", running: null, last: null });
+});
+
+test("a restore's call ends once it is under way and its record tells the rest, and a second call follows it instead of starting another", async () => {
+  const home = installation("systemd");
+  const owner = { context: context(await signUp(), home) };
+  const { key } = await makeRecoveryKey();
+  const request = { source: { place: "here" as const, name: NAME }, key };
+  mkdirSync(backupFiles(home).folder, { recursive: true });
+  // The restore's own process, which keeps the record: this test's process, so it reads as alive.
+  const record = (change: object) =>
+    writeFileSync(
+      backupFiles(home).restore,
+      JSON.stringify({
+        startedAt: AT,
+        pid: process.pid,
+        stage: "opening",
+        backupAt: null,
+        undo: null,
+        end: null,
+        ...change,
+      }),
+    );
+  let launched = 0;
+  const options = {
+    pollMs: 5,
+    launch: () => {
+      launched += 1;
+      record({});
+      return true;
+    },
+  };
+
+  const first = startOrFollowRestore({ installation: home, hermes }, request, undefined, options);
+  const opening = { type: "step", step: "opening", backupAt: null };
+  assert.deepEqual((await first.next()).value, opening);
+  const second = startOrFollowRestore({ installation: home, hermes }, request, undefined, options);
+  assert.deepEqual((await second.next()).value, opening);
+  await second.return(undefined);
+  assert.equal(launched, 1);
+  assert.deepEqual((await call(appRouter.backups.status, undefined, owner)).restore, {
+    way: "here",
+    running: "opening",
+    last: null,
+  });
+  assert.ok(!readFileSync(backupFiles(home).restore, "utf8").includes(key));
+
+  // The backup opened: the restore stops the server next, so the call that started it ends here.
+  record({ stage: "undoPoint", backupAt: AT });
+  const underWay = { type: "step", step: "undoPoint", backupAt: AT };
+  assert.deepEqual((await first.next()).value, underWay);
+  assert.deepEqual((await first.next()).value, { type: "started", backupAt: AT });
+  assert.equal((await first.next()).done, true);
+  const following = (await call(appRouter.backups.followRestore, undefined, owner))[
+    Symbol.asyncIterator
+  ]();
+  assert.deepEqual((await following.next()).value, underWay);
+
+  const end = {
+    outcome: "done",
+    at: "2026-12-10T05:00:09.000Z",
+    backupAt: AT,
+    undo: "novogent-backup-2026-12-10-050000-before-restore.age",
+    hermesNote: null,
+    workspaceAside: null,
+    memory: "absent",
+    server: "started",
+  };
+  record({ stage: "starting", backupAt: AT, undo: end.undo, end });
+  assert.deepEqual((await following.next()).value, { type: "ended", end });
+  assert.equal((await following.next()).done, true);
+  // What a page opened after the server's restart reads, and a Bot asking how it went.
+  assert.deepEqual((await call(appRouter.backups.status, undefined, owner)).restore, {
+    way: "here",
+    running: null,
+    last: end,
+  });
+});
+
+test("a backup file arrives in chunks in order, and a chunk out of place is refused with where the upload stands", async () => {
+  const home = installation("systemd");
+  const owner = { context: context(await signUp(), home) };
+  const chunk = (id: string, offset: number, text: string) =>
+    call(appRouter.backups.upload.chunk, { id, offset, bytes: new File([text], "chunk") }, owner);
+
+  const { id } = await call(appRouter.backups.upload.start, { size: 5 }, owner);
+  assert.equal((await chunk(id, 0, "abc")).offset, 3);
+  await assert.rejects(
+    chunk(id, 0, "abc"),
+    (error) =>
+      error instanceof ORPCError &&
+      error.code === "PRECONDITION_FAILED" &&
+      JSON.stringify(error.data) === JSON.stringify({ offset: 3 }),
+  );
+  assert.equal((await chunk(id, 3, "de")).offset, 5);
+  await call(appRouter.backups.upload.finish, { id }, owner);
+
+  const file = backupFiles(home).upload(id);
+  assert.equal(readFileSync(file, "utf8"), "abcde");
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+});

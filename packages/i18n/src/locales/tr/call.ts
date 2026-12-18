@@ -1,0 +1,37 @@
+import type { Catalog } from "../en";
+
+export const call: Catalog["call"] = {
+  start: "Ara",
+  startLabel: "Ara, {{name}} ile sesli konuş",
+  heading: "{{name}} ile arama",
+  back: "Aramaya dön",
+  onCall: "Aramada",
+  status: {
+    connecting: "Bağlanıyor…",
+    listening: "Dinliyor",
+    transcribing: "Düşünüyor",
+    thinking: "Düşünüyor",
+    speaking: "Konuşuyor",
+    waiting: "{{name}} ekranda seni bekliyor",
+    ended: "Arama bitti",
+    muted: "Sessizde",
+  },
+  you: "Sen",
+  spokenMark: "Aramada söylendi",
+  doneTalking: "Konuşmam bitti",
+  mute: "Sessize al",
+  typeInstead: "Yazarak devam et",
+  end: "Aramayı bitir",
+  openChat: "Sohbeti aç",
+  tryAgain: "Tekrar dene",
+  chooseVoice: "Bir ses seç",
+  turnByTurn: "Sırayla konuş",
+  problems: {
+    notSetUp: "{{name}} henüz duyamıyor ya da konuşamıyor. Konuşmak için bir ses seç.",
+    notHeard: "Bu anlaşılamadı. Tekrar söyle.",
+    notSent: "Söylediğin, {{name}} adlı Bot’a ulaşmadı. Tekrar söyle.",
+    notSpoken: "Bu sesli söylenemedi. Sözler sohbette duruyor.",
+    replyFailed: "{{name}} cevap veremedi. Tekrar söyle ya da aramayı bitir.",
+    liveFailed: "{{name}} adlı Bot’un canlı sesi kesildi. Tekrar dene ya da sırayla konuş.",
+  },
+};

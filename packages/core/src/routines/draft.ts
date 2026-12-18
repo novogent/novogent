@@ -1,0 +1,285 @@
+import type {
+  CreateRoutineInput,
+  Preset,
+  Routine,
+  RoutineNotify,
+  RoutineResult,
+  UpdateRoutineInput,
+  Weekday,
+  When,
+} from "@novogent/api/schemas/routines";
+
+import { EVERY_DAY, normalizeDays } from "./words.ts";
+
+// The new-routine and edit forms as data, shared by every client: what the person has picked so
+// far, whether it can be saved, and the API input it becomes.
+
+/** How often: at a time on chosen days, every few hours, once, or (editing) as it already is. */
+export type WhenKind = "time" | "every" | "once" | "keep";
+
+export interface RoutineDraft {
+  /** The person's own instruction (a new routine of their own, or editing one). */
+  instruction: string;
+  /** Values of a ready-made routine's own fields, by field name. */
+  values: Record<string, string>;
+  kind: WhenKind;
+  hour: number;
+  minute: number;
+  days: Weekday[];
+  /** For `every`: hours between runs. */
+  everyHours: number;
+  /** For `once`: the day, `YYYY-MM-DD` on the device's calendar. */
+  onceDate: string;
+  /** Messaging platforms that receive the result besides the Bot's chat. */
+  channels: string[];
+  /** A file of the working folder to run first, with its arguments, as one line; empty for none. */
+  check: string;
+  /** How its results reach people: a card in the chat, the Bot's review, or the list alone. */
+  result: RoutineResult;
+  /** When the person setting it up hears about a run; a new routine only. */
+  notify: RoutineNotify;
+}
+
+/** The file and arguments a check line names; quotes keep an argument with spaces together. */
+export function parseCheck(line: string): { file: string; args: string[] } | null {
+  const words = [...line.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map(
+    (match) => match[1] ?? match[2] ?? match[3] ?? "",
+  );
+  const [file, ...args] = words.filter(Boolean);
+  return file ? { file, args } : null;
+}
+
+/** A routine's check as the one line its form edits. */
+export function checkLine(check: Routine["check"]): string {
+  if (!check) return "";
+  return [check.file, ...check.args]
+    .map((word) => (/\s/.test(word) ? `"${word}"` : word))
+    .join(" ");
+}
+
+/** The hours a person can pick for "every few hours". */
+export const EVERY_HOURS = [1, 2, 3, 6, 12] as const;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** A day as a date field writes it, on the device's calendar. */
+export const dateField = (at: number) => {
+  const d = new Date(at);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+/** The instant a day and time on the device's calendar and clock stand for; NaN for a bad day. */
+export function onceInstant(date: string, hour: number, minute: number): number {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!day) return Number.NaN;
+  return new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]), hour, minute).getTime();
+}
+
+const blank = (now: number): RoutineDraft => {
+  const nextHour = new Date(now + 60 * 60_000);
+  return {
+    instruction: "",
+    values: {},
+    kind: "time",
+    hour: nextHour.getHours(),
+    minute: 0,
+    days: [...EVERY_DAY],
+    everyHours: 3,
+    // The day of that next hour, so a draft opened after 23:00 starts tomorrow, not in the past.
+    onceDate: dateField(nextHour.getTime()),
+    channels: [],
+    check: "",
+    result: "card",
+    notify: "needs",
+  };
+};
+
+/** A routine in the person's own words, starting at the next full hour, every day. */
+export const ownDraft = (now: number): RoutineDraft => blank(now);
+
+/** A ready-made routine with Hermes's defaults; `defaults` replaces a field's default text. */
+export function presetDraft(
+  preset: Preset,
+  now: number,
+  defaults: Record<string, string> = {},
+): RoutineDraft {
+  const values: Record<string, string> = {};
+  for (const field of preset.fields) values[field.name] = defaults[field.name] ?? field.default;
+  return {
+    ...blank(now),
+    values,
+    hour: preset.time?.hour ?? 8,
+    minute: preset.time?.minute ?? 0,
+    days:
+      preset.days === "one"
+        ? normalizeDays(preset.defaultDays).slice(0, 1)
+        : normalizeDays(preset.defaultDays),
+  };
+}
+
+/** A routine as it stands, to change. A schedule the form cannot say is kept unless replaced. */
+export function editDraft(routine: Routine, now: number): RoutineDraft {
+  const draft: RoutineDraft = {
+    ...blank(now),
+    instruction: routine.instruction,
+    channels: [...routine.delivery.channels],
+    check: checkLine(routine.check),
+    result: routine.result,
+  };
+  const schedule = routine.schedule;
+  switch (schedule.kind) {
+    case "time":
+      return {
+        ...draft,
+        hour: schedule.hour,
+        minute: schedule.minute,
+        days: normalizeDays(schedule.days),
+      };
+    case "every":
+      return schedule.minutes % 60 === 0
+        ? { ...draft, kind: "every", everyHours: schedule.minutes / 60 }
+        : { ...draft, kind: "keep" };
+    case "once": {
+      const at = new Date(schedule.at);
+      return {
+        ...draft,
+        kind: "once",
+        onceDate: dateField(schedule.at),
+        hour: at.getHours(),
+        minute: at.getMinutes(),
+      };
+    }
+    case "other":
+      return { ...draft, kind: "keep" };
+  }
+}
+
+/** The schedule a draft picks; null when it keeps the one the routine has. */
+export function draftWhen(draft: RoutineDraft): When | null {
+  switch (draft.kind) {
+    case "time":
+      return {
+        kind: "time",
+        hour: draft.hour,
+        minute: draft.minute,
+        days: normalizeDays(draft.days),
+      };
+    case "every":
+      return { kind: "every", minutes: draft.everyHours * 60 };
+    case "once":
+      return { kind: "once", at: onceInstant(draft.onceDate, draft.hour, draft.minute) };
+    case "keep":
+      return null;
+  }
+}
+
+/** What stops a draft from being saved, first problem first; null when it can be saved. */
+export type DraftProblem = "instruction" | "field" | "days" | "past";
+
+/** A one-off must be at least this far ahead, so it does not land in the past before it is saved. */
+const ONCE_LEAD_MS = 60_000;
+
+export function draftProblem(
+  draft: RoutineDraft,
+  options: { now: number; preset?: Preset; needsInstruction: boolean },
+): DraftProblem | null {
+  if (options.needsInstruction && !draft.instruction.trim()) return "instruction";
+  if (options.preset?.fields.some((f) => !f.optional && !(draft.values[f.name] ?? "").trim())) {
+    return "field";
+  }
+  if (draft.kind === "time" && draft.days.length === 0) return "days";
+  if (draft.kind === "once") {
+    const at = onceInstant(draft.onceDate, draft.hour, draft.minute);
+    if (Number.isNaN(at) || at < options.now + ONCE_LEAD_MS) return "past";
+  }
+  return null;
+}
+
+/** The device's time zone, so "at 08:00" means 08:00 where the person is. */
+const zone = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** A short name from the person's own words: their first sentence, at most 60 characters. */
+export function nameFromInstruction(text: string): string {
+  const first = (text.trim().split(/\n|(?<=[.!?])\s/)[0] ?? "").replace(/[.!?\s]+$/, "").trim();
+  const short = first.length > 60 ? `${first.slice(0, 59).trimEnd()}…` : first;
+  return short ? short.charAt(0).toLocaleUpperCase() + short.slice(1) : "";
+}
+
+/** The create input for a draft; null while it keeps a schedule a new routine does not have. */
+export function createInput(
+  draft: RoutineDraft,
+  routine: { botId: string; name: string; preset?: string },
+): CreateRoutineInput | null {
+  const when = draftWhen(draft);
+  if (!when) return null;
+  const tz = zone();
+  const check = parseCheck(draft.check);
+  return {
+    botId: routine.botId,
+    name: routine.name.trim().slice(0, 80),
+    when,
+    ...(tz ? { timezone: tz } : {}),
+    ...(check ? { check } : {}),
+    channels: draft.channels,
+    result: draft.result,
+    notify: draft.notify,
+    from: routine.preset
+      ? {
+          kind: "preset",
+          key: routine.preset,
+          values: Object.fromEntries(Object.entries(draft.values).map(([k, v]) => [k, v.trim()])),
+        }
+      : { kind: "own", instruction: draft.instruction.trim() },
+  };
+}
+
+function sameWhen(when: When, schedule: Routine["schedule"]): boolean {
+  if (when.kind !== schedule.kind) return false;
+  if (when.kind === "time" && schedule.kind === "time") {
+    const days = normalizeDays(schedule.days);
+    return (
+      when.hour === schedule.hour &&
+      when.minute === schedule.minute &&
+      when.days.length === days.length &&
+      when.days.every((d, i) => d === days[i])
+    );
+  }
+  if (when.kind === "every" && schedule.kind === "every") return when.minutes === schedule.minutes;
+  if (when.kind === "once" && schedule.kind === "once") {
+    // The form keeps minutes only; Hermes may hold seconds.
+    return Math.floor(when.at / 60_000) === Math.floor(schedule.at / 60_000);
+  }
+  return false;
+}
+
+/** The update input for an edited routine: only what changed. */
+export function updateInput(
+  draft: RoutineDraft,
+  routine: Routine,
+  name: string,
+): UpdateRoutineInput {
+  const when = draftWhen(draft);
+  const tz = zone();
+  const sameChannels =
+    draft.channels.length === routine.delivery.channels.length &&
+    draft.channels.every((c) => routine.delivery.channels.includes(c));
+  const trimmedName = name.trim().slice(0, 80);
+  return {
+    botId: routine.botId,
+    routineId: routine.id,
+    ...(trimmedName && trimmedName !== routine.name ? { name: trimmedName } : {}),
+    ...(draft.instruction.trim() && draft.instruction.trim() !== routine.instruction
+      ? { instruction: draft.instruction.trim() }
+      : {}),
+    ...(when && !sameWhen(when, routine.schedule) ? { when, ...(tz ? { timezone: tz } : {}) } : {}),
+    ...(sameChannels ? {} : { channels: draft.channels }),
+    ...(draft.result === routine.result ? {} : { result: draft.result }),
+    ...(draft.check.trim() === checkLine(routine.check) ? {} : { check: parseCheck(draft.check) }),
+  };
+}

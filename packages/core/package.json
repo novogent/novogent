@@ -1,0 +1,36 @@
+{
+  "name": "@novogent/core",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./markdown": "./src/chat/markdown.ts",
+    "./notifications": "./src/notifications/index.ts",
+    "./preferences": "./src/settings/preferences.ts"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "check-types": "heavy-lock tsc -b",
+    "test": "heavy-lock node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@novogent/api": "workspace:*",
+    "@novogent/avatar": "workspace:*",
+    "@novogent/tokens": "workspace:*",
+    "@orpc/client": "catalog:",
+    "emojibase": "catalog:",
+    "lowlight": "catalog:",
+    "marked": "catalog:",
+    "toqr": "catalog:"
+  },
+  "devDependencies": {
+    "@novogent/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "19.3.3",
+    "react": "^19.3.1",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}

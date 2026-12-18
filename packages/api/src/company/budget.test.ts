@@ -1,0 +1,538 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { user } from "@novogent/db/schema/auth";
+import { budgetEvent } from "@novogent/db/schema/budget";
+import { decision } from "@novogent/db/schema/company";
+import { orgMember } from "@novogent/db/schema/organization";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { asc, eq, sql } from "drizzle-orm";
+
+import { listAudit, undoChange } from "./audit";
+import { setBudgetInputSchema } from "../schemas/budget";
+import { BudgetDesk, type BudgetHermes } from "./budget";
+import type { Actor } from "./policy";
+
+let store: TestDatabase;
+beforeEach(async () => {
+  store = createTestDatabase();
+  await store.db.insert(user).values({ id: "u1", name: "Deniz", email: "deniz@example.test" });
+});
+afterEach(() => store.close());
+
+const owner: Actor = { kind: "person", id: "u1" };
+const company = { botId: null, team: null };
+const bot = (botId: string) => ({ botId, team: null });
+const DAY = "2026-12-03";
+
+/** The company's Hermes as the budget desk reaches it, keeping what each call did. */
+function fakeHermes(bots = ["default", "ada", "bora"]) {
+  const spend = new Map<string, number>(bots.map((id) => [id, 0]));
+  const free = new Map<string, number>(bots.map((id) => [id, 0]));
+  const auxiliary = new Map<string, number>(bots.map((id) => [id, 0]));
+  const stopped = new Map<string, string>();
+  const routines = new Map<string, Map<string, boolean>>(
+    bots.map((id) => [id, new Map([[`${id}-daily`, true]])]),
+  );
+  const cards = new Map<string, { assignee: string; status: string }>([
+    ["card-1", { assignee: "ada", status: "ready" }],
+    ["card-2", { assignee: "ada", status: "running" }],
+    ["card-3", { assignee: "bora", status: "todo" }],
+  ]);
+  const ended: string[] = [];
+  const pause: { held: { since: string | null; by: string | null } | null } = { held: null };
+  const hermes: BudgetHermes = {
+    bots: async () => bots,
+    usage: async (botId) => ({
+      byDay: { [DAY]: spend.get(botId) ?? 0 },
+      byModel: { "novogent-fake": spend.get(botId) ?? 0 },
+      unpriced: Object.fromEntries(
+        (free.get(botId) ?? 0) > 0
+          ? [["openai-codex", { "gpt-5.6-terra": free.get(botId) ?? 0 }]]
+          : [],
+      ),
+      auxiliary: auxiliary.get(botId) ?? 0,
+    }),
+    stop: async (botId, reason) => {
+      stopped.set(botId, reason);
+      // The main profile's home is the root every Bot shares, so it gets no sentinel.
+      return { sentinel: botId !== "default" };
+    },
+    resume: async (botId) => {
+      stopped.delete(botId);
+    },
+    endWork: async (botId) => {
+      ended.push(botId);
+      // Hermes's reclaim ends a card's worker and puts the card back in `ready`.
+      for (const card of cards.values())
+        if (card.assignee === botId && card.status === "running") card.status = "ready";
+    },
+    waitingCards: async (botId) =>
+      [...cards]
+        .filter(([, card]) => card.assignee === botId && ["todo", "ready"].includes(card.status))
+        .map(([id]) => id),
+    park: async (cardId) => {
+      const card = cards.get(cardId);
+      if (!card) return false;
+      card.status = "scheduled";
+      return true;
+    },
+    release: async (cardId) => {
+      const card = cards.get(cardId);
+      if (card?.status === "scheduled") card.status = "ready";
+    },
+    enabledRoutines: async (botId) =>
+      [...(routines.get(botId) ?? [])].filter(([, on]) => on).map(([id]) => id),
+    setRoutine: async (botId, id, enabled) => {
+      routines.get(botId)?.set(id, enabled);
+    },
+    botName: async (botId) => botId.toUpperCase(),
+    paused: async () => pause.held,
+    pause: async (by) => {
+      if (pause.held) return false;
+      pause.held = { since: new Date(december(3)).toISOString(), by };
+      return true;
+    },
+    unpause: async () => {
+      const held = pause.held !== null;
+      pause.held = null;
+      return held;
+    },
+  };
+  return { hermes, spend, free, auxiliary, stopped, routines, cards, ended, pause };
+}
+
+type Told = { botId: string; event: string; spentCents: number; limitCents: number };
+
+function deskFor(fake: ReturnType<typeof fakeHermes>, now: { at: number }) {
+  const told: Told[] = [];
+  const teams: string[] = [];
+  const desk = new BudgetDesk(store.db, async () => fake.hermes, {
+    now: () => now.at,
+    log: (line) => {
+      throw new Error(line);
+    },
+    tell: async ({ botId, team, teamName, event, spentCents, limitCents }) => {
+      told.push({ botId, event, spentCents, limitCents });
+      if (team) teams.push(`${event} ${team} ${teamName}`);
+    },
+  });
+  return { desk, told, teams };
+}
+
+const december = (day: number, hour = 12) => new Date(2026, 11, day, hour).getTime();
+
+test("a Bot's budget tells people once at its warning share, then stops the Bot at its limit", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk, told } = deskFor(fake, now);
+  await desk.check();
+  await desk.setRule(owner, bot("ada"), { limitCents: 100, warnPercent: 80 });
+
+  fake.spend.set("ada", 0.85);
+  now.at += 60_000;
+  await desk.check();
+  now.at += 60_000;
+  await desk.check();
+  assert.deepEqual(told, [{ botId: "ada", event: "warned", spentCents: 85, limitCents: 100 }]);
+  assert.equal(fake.stopped.size, 0);
+
+  fake.spend.set("ada", 1.02);
+  now.at += 60_000;
+  await desk.check();
+  assert.deepEqual(told.at(-1), {
+    botId: "ada",
+    event: "stopped",
+    spentCents: 102,
+    limitCents: 100,
+  });
+  assert.match(fake.stopped.get("ada") ?? "", /\$1\.02 of its \$1\.00 budget for 2026-12/);
+  // Hermes's sentinel holds ada's routines, so they are left as they were; its running work ends
+  // and its waiting card parks, with the card whose worker was ended.
+  assert.equal(fake.routines.get("ada")?.get("ada-daily"), true);
+  assert.equal(fake.cards.get("card-1")?.status, "scheduled");
+  assert.equal(fake.cards.get("card-2")?.status, "scheduled");
+  assert.deepEqual(fake.ended, ["ada"]);
+  assert.equal(fake.stopped.has("bora"), false);
+
+  const state = await desk.state();
+  assert.equal(state.bots.find((bot) => bot.botId === "ada")?.stoppedBy, "bot");
+  assert.deepEqual(state.bots.find((bot) => bot.botId === "ada")?.byModel, [
+    { model: "novogent-fake", spent: 1.02 },
+  ]);
+  assert.deepEqual(state.warned, [{ botId: "ada", team: null }]);
+  assert.equal(await desk.stoppedBy("ada"), "bot");
+  assert.equal(await desk.stoppedBy("bora"), null);
+});
+
+test("a Bot whose model costs nothing per call is named as unpriced and never stopped by a dollar budget", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk, told } = deskFor(fake, now);
+  let ticks = 0;
+  desk.subscribe(() => ticks++);
+  await desk.check();
+  await desk.setRule(owner, bot("bora"), { limitCents: 1, warnPercent: 50 });
+  const before = ticks;
+
+  fake.free.set("bora", 19);
+  now.at += 60_000;
+  await desk.check();
+  assert.ok(ticks > before, "unpriced use alone tells open screens to read again");
+  const state = await desk.state();
+  const bora = state.bots.find((bot) => bot.botId === "bora");
+  assert.deepEqual(
+    [bora?.spent, bora?.unpriced, bora?.stoppedBy],
+    [0, [{ model: "gpt-5.6-terra", service: "openai-codex" }], null],
+  );
+  assert.deepEqual(state.bots.find((bot) => bot.botId === "ada")?.unpriced, []);
+  assert.deepEqual(told, []);
+  assert.equal(fake.stopped.size, 0);
+});
+
+test("a Bot's auxiliary calls count toward its budget, and alone can stop it", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  fake.spend.set("ada", 0.5);
+  fake.auxiliary.set("ada", 0.2);
+  await desk.check();
+  await desk.setRule(owner, bot("ada"), { limitCents: 100, warnPercent: 80 });
+  assert.equal((await desk.state()).bots.find((bot) => bot.botId === "ada")?.spent, 0.5);
+
+  // Titles, compression and reviews ran on a priced model; no session's total grew.
+  fake.auxiliary.set("ada", 0.75);
+  now.at += 60_000;
+  await desk.check();
+  const ada = (await desk.state()).bots.find((bot) => bot.botId === "ada");
+  assert.deepEqual([ada?.spent, ada?.stoppedBy], [1.05, "bot"]);
+  assert.ok(fake.stopped.has("ada"));
+});
+
+test("a stored reading of another shape restarts the month's count instead of failing", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  // Written as raw JSON because the column's type admits only the current reading.
+  const older = JSON.stringify({ at: december(1), byDay: { [DAY]: 0.4 }, byModel: {} });
+  await store.db.run(
+    sql`insert into budget_reading (bot_id, month, baseline, latest) values ('ada', '2026-12', ${older}, ${older})`,
+  );
+  fake.spend.set("ada", 0.5);
+  await desk.check();
+  assert.equal((await desk.state()).bots.find((bot) => bot.botId === "ada")?.spent, 0.5);
+  fake.spend.set("ada", 0.75);
+  now.at += 60_000;
+  await desk.check();
+  assert.equal((await desk.state()).bots.find((bot) => bot.botId === "ada")?.spent, 0.75);
+});
+
+test("raising the limit above the spend lets the Bot run and releases what the stop parked", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  await desk.check();
+  fake.spend.set("ada", 2);
+  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
+  assert.ok(fake.stopped.has("ada"));
+
+  now.at += 60_000;
+  await desk.setRule(owner, bot("ada"), { limitCents: 500, warnPercent: 80 });
+  assert.equal(fake.stopped.has("ada"), false);
+  assert.equal(fake.cards.get("card-1")?.status, "ready");
+  assert.equal(await desk.stoppedBy("ada"), null);
+});
+
+test("a card given to a stopped Bot waits too, and goes back with the rest", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  await desk.check();
+  fake.spend.set("ada", 2);
+  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
+  fake.cards.set("card-4", { assignee: "ada", status: "ready" });
+
+  now.at += 60_000;
+  await desk.check();
+  assert.equal(fake.cards.get("card-4")?.status, "scheduled");
+  now.at += 60_000;
+  await desk.resume(owner, "ada");
+  assert.equal(fake.cards.get("card-4")?.status, "ready");
+  assert.equal(fake.cards.get("card-1")?.status, "ready");
+});
+
+test("a card an escalation still waits on stays parked when the stop lifts", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  await desk.check();
+  fake.spend.set("ada", 2);
+  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
+  await store.db.insert(decision).values({
+    id: "d1",
+    kind: "escalation",
+    actorKind: "bot",
+    actorId: "ada",
+    botId: "ada",
+    cardId: "card-1",
+    status: "pending",
+  });
+
+  now.at += 60_000;
+  await desk.setRule(owner, bot("ada"), null);
+  assert.equal(fake.stopped.has("ada"), false);
+  assert.equal(fake.cards.get("card-1")?.status, "scheduled");
+});
+
+test("a resumed Bot runs for the rest of the month until its budget changes", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  await desk.check();
+  fake.spend.set("ada", 2);
+  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
+
+  now.at += 60_000;
+  assert.equal(await desk.resume(owner, "ada"), true);
+  assert.equal(fake.stopped.has("ada"), false);
+  fake.spend.set("ada", 3);
+  now.at += 60_000;
+  await desk.check();
+  assert.equal(fake.stopped.has("ada"), false);
+  assert.equal(await desk.resume(owner, "ada"), false);
+
+  now.at += 60_000;
+  await desk.setRule(owner, bot("ada"), { limitCents: 250, warnPercent: 80 });
+  assert.ok(fake.stopped.has("ada"));
+});
+
+test("the company budget stops every Bot, and a Bot its own budget also stops waits for both", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk, told } = deskFor(fake, now);
+  await desk.check();
+  fake.spend.set("ada", 2);
+  fake.spend.set("bora", 1);
+  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
+  now.at += 60_000;
+  await desk.setRule(owner, company, { limitCents: 250, warnPercent: 80 });
+
+  assert.deepEqual([...fake.stopped.keys()].sort(), ["ada", "bora", "default"]);
+  assert.equal(told.filter((note) => note.event === "stopped" && note.botId === "").length, 1);
+  // The main profile shares the root, so its routines are paused instead of held by a sentinel.
+  assert.equal(fake.routines.get("default")?.get("default-daily"), false);
+  assert.equal(fake.cards.get("card-3")?.status, "scheduled");
+  const state = await desk.state();
+  assert.equal(state.bots.find((bot) => bot.botId === "ada")?.stoppedBy, "bot");
+  assert.equal(state.bots.find((bot) => bot.botId === "bora")?.stoppedBy, "company");
+
+  now.at += 60_000;
+  await desk.setRule(owner, company, null);
+  assert.deepEqual([...fake.stopped.keys()], ["ada"]);
+  assert.equal(fake.routines.get("default")?.get("default-daily"), true);
+  assert.equal(fake.cards.get("card-3")?.status, "ready");
+  assert.equal(fake.cards.get("card-1")?.status, "scheduled");
+
+  now.at += 60_000;
+  await desk.setRule(owner, bot("ada"), null);
+  assert.equal(fake.stopped.size, 0);
+  assert.equal(fake.cards.get("card-1")?.status, "ready");
+});
+
+test("a team budget stops every Bot under its lead in the chart, and a Bot moved out runs again", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk, teams } = deskFor(fake, now);
+  await store.db.insert(orgMember).values([
+    { id: "bot:ada", reportsTo: "person:u1" },
+    { id: "bot:bora", reportsTo: "bot:ada" },
+  ]);
+  await desk.check();
+  fake.spend.set("ada", 3.2);
+  fake.spend.set("bora", 1);
+  fake.spend.set("default", 9);
+  await desk.setRule(
+    owner,
+    { botId: null, team: "person:u1" },
+    { limitCents: 300, warnPercent: 80 },
+  );
+
+  assert.deepEqual([...fake.stopped.keys()].sort(), ["ada", "bora"]);
+  assert.match(fake.stopped.get("bora") ?? "", /\$4\.20 of its team's \$3\.00 budget/);
+  assert.deepEqual(teams, ["stopped person:u1 Deniz"]);
+  let state = await desk.state();
+  assert.deepEqual(
+    state.teams.map((team) => [team.lead, team.name, team.bots, team.spent]),
+    [
+      ["bot:ada", "ADA", ["ada", "bora"], 4.2],
+      ["person:u1", "Deniz", ["ada", "bora"], 4.2],
+    ],
+  );
+  const bora = state.bots.find((bot) => bot.botId === "bora");
+  assert.deepEqual([bora?.stoppedBy, bora?.stopTeam], ["team", "person:u1"]);
+  assert.equal(await desk.stoppedBy("bora"), "team");
+
+  // bora now reports to nobody: it leaves the team, whose spend still holds ada.
+  await store.db.update(orgMember).set({ reportsTo: null }).where(eq(orgMember.id, "bot:bora"));
+  now.at += 60_000;
+  await desk.applyNow();
+  assert.deepEqual([...fake.stopped.keys()], ["ada"]);
+  state = await desk.state();
+  assert.equal(state.teams.find((team) => team.lead === "person:u1")?.spent, 3.2);
+  assert.equal(state.bots.find((bot) => bot.botId === "bora")?.stoppedBy, null);
+
+  assert.equal(
+    setBudgetInputSchema.safeParse({ botId: "ada", team: "person:u1", limitCents: 100 }).success,
+    false,
+    "a budget is one Bot's or one team's",
+  );
+});
+
+test("a new month lifts last month's stops and counts from zero", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(30) };
+  const { desk } = deskFor(fake, now);
+  await desk.check();
+  fake.spend.set("ada", 2);
+  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
+  assert.ok(fake.stopped.has("ada"));
+
+  now.at = new Date(2027, 0, 1, 9).getTime();
+  await desk.check();
+  assert.equal(fake.stopped.has("ada"), false);
+  const state = await desk.state();
+  assert.equal(state.month, "2027-01");
+  assert.equal(state.bots.find((bot) => bot.botId === "ada")?.spent, 0);
+  const kinds = await store.db
+    .select({ kind: budgetEvent.kind, month: budgetEvent.month })
+    .from(budgetEvent)
+    .orderBy(asc(budgetEvent.at));
+  assert.deepEqual(kinds.at(-1), { kind: "lifted", month: "2026-12" });
+});
+
+test("the month before stays readable after the turn, under its budgets as they stood", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(30) };
+  const { desk } = deskFor(fake, now);
+  await desk.check();
+  assert.equal((await desk.state()).previous, null, "nothing was read in November");
+  fake.spend.set("ada", 2);
+  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
+
+  now.at = new Date(2027, 0, 1, 9).getTime();
+  await desk.check();
+  await desk.setRule(owner, bot("ada"), { limitCents: 500, warnPercent: 80 });
+  const state = await desk.state();
+  assert.equal(state.rules.find((rule) => rule.botId === "ada")?.limitCents, 500);
+  const previous = state.previous;
+  assert.equal(previous?.month, "2026-12");
+  assert.deepEqual(
+    previous?.rules.find((rule) => rule.botId === "ada"),
+    { botId: "ada", team: null, limitCents: 150, warnPercent: 80 },
+    "the limit as December ended, not January's",
+  );
+  const ada = previous?.bots.find((each) => each.botId === "ada");
+  assert.equal(ada?.spent, 2);
+  assert.equal(ada?.stoppedBy, "bot");
+  assert.equal(previous?.spent, 2);
+});
+
+test("a budget change is an audit entry, and undoing it brings the budget before it back", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  await desk.check();
+  fake.spend.set("ada", 2);
+  await desk.setRule(owner, bot("ada"), { limitCents: 500, warnPercent: 80 });
+  now.at += 60_000;
+  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 60 });
+  assert.ok(fake.stopped.has("ada"));
+  // The same values again change nothing and record nothing.
+  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 60 });
+
+  const { entries } = await listAudit(store.db, { limit: 10 });
+  assert.equal(entries.length, 2);
+  const [latest, first] = entries;
+  assert.equal(latest?.subject, "budget");
+  if (latest?.subject !== "budget" || first?.subject !== "budget") return;
+  assert.deepEqual(
+    { botId: latest.botId, before: latest.before, after: latest.after, undoable: latest.undoable },
+    {
+      botId: "ada",
+      before: { limitCents: 500, warnPercent: 80 },
+      after: { limitCents: 150, warnPercent: 60 },
+      undoable: true,
+    },
+  );
+  assert.deepEqual([first.before, first.undoable], [null, false]);
+
+  assert.deepEqual(await undoChange(store.db, owner, latest.id), {
+    subject: "budget",
+    botId: "ada",
+    team: null,
+  });
+  await desk.applyNow();
+  assert.equal(fake.stopped.has("ada"), false);
+  const [rule] = (await desk.state()).rules;
+  assert.deepEqual([rule?.limitCents, rule?.warnPercent], [500, 80]);
+  const after = (await listAudit(store.db, { limit: 10 })).entries;
+  assert.equal(after[0]?.undoes, latest.id);
+  assert.equal(after[1]?.undone, true);
+});
+
+test("the policy and a budget share the record id `company` in the log without hiding each other", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  await desk.setRule(owner, company, { limitCents: 10_000, warnPercent: 80 });
+  const { changePolicy, DEFAULT_POLICY } = await import("./policy");
+  await changePolicy(store.db, owner, { ...DEFAULT_POLICY, spendLimitCents: 1_000 });
+
+  const { entries } = await listAudit(store.db, { limit: 10 });
+  assert.deepEqual(entries.map((entry) => [entry.subject, entry.undoable]).sort(), [
+    ["budget", true],
+    ["policy", true],
+  ]);
+});
+
+test("pausing the company names who paused it and keeps that pause until someone resumes", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  await desk.check();
+  let ticks = 0;
+  desk.subscribe(() => ticks++);
+
+  assert.equal(await desk.pauseAll(owner), true);
+  assert.equal(await desk.isPaused(), true);
+  assert.equal(await desk.pauseAll({ kind: "bot", id: "ada" }), false);
+  const { paused } = await desk.state();
+  assert.deepEqual(paused, {
+    since: december(3),
+    by: { kind: "person", id: "u1", name: "Deniz" },
+  });
+  assert.equal(ticks, 1);
+
+  assert.equal(await desk.resumeAll(), true);
+  assert.equal(await desk.isPaused(), false);
+  assert.equal((await desk.state()).paused, null);
+  assert.equal(ticks, 2);
+});
+
+test("resuming a company that is not paused changes nothing, and a budget stop outlasts a resume", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  await desk.setRule(owner, bot("ada"), { limitCents: 100, warnPercent: 80 });
+  fake.spend.set("ada", 2);
+  now.at += 60_000;
+  await desk.check();
+  assert.equal(await desk.resumeAll(), false);
+
+  // A pause made on the server, outside Novogent, names no one and is lifted the same way.
+  fake.pause.held = { since: null, by: null };
+  assert.deepEqual((await desk.state()).paused, { since: null, by: null });
+  assert.equal(await desk.resumeAll(), true);
+  assert.equal(await desk.stoppedBy("ada"), "bot");
+  assert.equal(fake.stopped.has("ada"), true);
+});

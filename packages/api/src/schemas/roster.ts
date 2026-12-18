@@ -1,0 +1,139 @@
+import { z } from "zod";
+
+import { boardCardSchema } from "./board";
+import { botIdSchema, botSchema } from "./bots";
+import { askSchema } from "./chat";
+import { reviewKindSchema } from "./reports";
+import { sectionIdSchema } from "./section-id.ts";
+import { topicIdSchema } from "./topics";
+
+/** What a Bot is doing in its Bot Chat right now, for the roster's live line. */
+export const rosterActivitySchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("thinking") }),
+  z.object({ kind: z.literal("writing") }),
+  z.object({
+    kind: z.literal("step"),
+    tool: z.string(),
+    label: z.string().optional(),
+    app: z.string().optional(),
+  }),
+  /** Helpers the Bot sent off are working while the Bot waits for them. */
+  z.object({ kind: z.literal("helpers"), count: z.number().int().positive() }),
+]);
+export type RosterActivity = z.infer<typeof rosterActivitySchema>;
+
+/** The Bot Chat as the server's live view of it stands. */
+export const rosterLiveSchema = z.object({
+  /** A reply is being written. */
+  running: z.boolean(),
+  activity: rosterActivitySchema.nullable(),
+  /** What the Bot waits on the person for, oldest first. */
+  asks: z.array(askSchema),
+  /** How the last reply this server saw ended, and an id that changes with every ending. */
+  ended: z
+    .object({ status: z.enum(["complete", "error", "interrupted"]), seq: z.number().int() })
+    .nullable(),
+});
+export type RosterLive = z.infer<typeof rosterLiveSchema>;
+
+const workFields = {
+  /** The routine's name, the task's or the chat's title; null when Hermes gives none (yet). */
+  title: z.string().nullable(),
+  /** The group chat a group turn belongs to. */
+  groupId: z.string().nullable(),
+  /** Where a chat runs, as Hermes names its source (`telegram`, `whatsapp`, `cli`…). */
+  source: z.string().nullable(),
+  /** Held by a question for whoever runs it there. */
+  waiting: z.boolean(),
+};
+
+/**
+ * Work a Bot is doing outside its Bot Chat, as Hermes lists it: a routine run, a task, its turn in
+ * a group chat, or a chat in another app. None of it is the person's to answer here.
+ */
+export const rosterWorkSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("routine"),
+    ...workFields,
+    /** Which of Novogent's reviews the routine runs; null for any other routine. */
+    review: reviewKindSchema.nullable(),
+  }),
+  z.object({ kind: z.enum(["group", "chat"]), ...workFields }),
+  z.object({
+    kind: z.literal("task"),
+    ...workFields,
+    /** The board card the task worker runs, with the board's progress; null when none matches. */
+    card: boardCardSchema.pick({ id: true, title: true, progress: true }).nullable(),
+  }),
+]);
+export type RosterWork = z.infer<typeof rosterWorkSchema>;
+
+/** One Bot on the roster: who it is and what it is doing. */
+export const rosterBotSchema = z.object({
+  bot: botSchema,
+  live: rosterLiveSchema,
+  /** The Bot's work outside its Bot Chat, waiting runs first. */
+  elsewhere: z.array(rosterWorkSchema),
+  /** The Bot Chat's newest message and when the chat last moved (ms); null before any message. */
+  last: z.object({ text: z.string(), at: z.number() }).nullable(),
+  /** The section the Bot is filed under, when that section is on the list. */
+  sectionId: z.string().nullable(),
+  /** False when the Bot's Hermes connection failed on the last read. */
+  reachable: z.boolean(),
+});
+export type RosterBot = z.infer<typeof rosterBotSchema>;
+
+export const sectionNameSchema = z.string().trim().min(1).max(40);
+
+/** A named group of Bots on the roster. */
+export const sectionSchema = z.object({ id: sectionIdSchema, name: z.string() });
+export type Section = z.infer<typeof sectionSchema>;
+
+export const rosterSchema = z.object({
+  /** `loading` until Hermes first answers; `unreachable` while it does not (the last Bots stay). */
+  status: z.enum(["loading", "ready", "unreachable"]),
+  bots: z.array(rosterBotSchema),
+  /** Sections in the order they were made; each person orders them in their appearance. */
+  sections: z.array(sectionSchema),
+  /** False when this Hermes does not take section changes. */
+  canSort: z.boolean(),
+});
+export type Roster = z.infer<typeof rosterSchema>;
+
+export const rosterSearchInputSchema = z.object({ query: z.string().trim().min(2).max(200) });
+
+/** A piece of a matched passage; `match` pieces are the words searched for. */
+export const snippetPartSchema = z.object({ text: z.string(), match: z.boolean() });
+export type SnippetPart = z.infer<typeof snippetPartSchema>;
+
+/** A passage of a Bot's Bot Chat or topic that matched a search. */
+export const chatMatchSchema = z.object({
+  botId: botIdSchema,
+  /** The topic it is in (its title null until the first exchange names it), or null for the Bot Chat. */
+  topic: z.object({ id: topicIdSchema, title: z.string().nullable() }).nullable(),
+  /** Who wrote it: the person, the Bot, or unknown. */
+  from: z.enum(["you", "bot", "unknown"]),
+  parts: z.array(snippetPartSchema),
+  /** When its chat last moved (ms), when Hermes says. */
+  at: z.number().nullable(),
+});
+export type ChatMatch = z.infer<typeof chatMatchSchema>;
+
+/** The most chats one search answers with; a person narrows the words to reach older ones. */
+export const ROSTER_SEARCH_MAX = 50;
+
+export const rosterSearchSchema = z.object({
+  /** The chats with the most recent activity first. */
+  matches: z.array(chatMatchSchema).max(ROSTER_SEARCH_MAX),
+  /** True when some Bots could not be searched. */
+  partial: z.boolean(),
+});
+export type RosterSearch = z.infer<typeof rosterSearchSchema>;
+
+/** What a deleted section held, so the deletion can be undone. */
+export const sectionUndoSchema = z.object({
+  section: sectionSchema,
+  index: z.number().int().min(0).max(1000),
+  botIds: z.array(botIdSchema).max(1000),
+});
+export type SectionUndo = z.infer<typeof sectionUndoSchema>;

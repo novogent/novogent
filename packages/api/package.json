@@ -1,0 +1,32 @@
+{
+  "name": "@novogent/api",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "check-types": "heavy-lock tsc -b",
+    "test": "heavy-lock tsx --test 'src/**/*.test.ts'",
+    "smoke": "tsx scripts/smoke.ts"
+  },
+  "dependencies": {
+    "@novogent/auth": "workspace:*",
+    "@novogent/avatar": "workspace:*",
+    "@novogent/db": "workspace:*",
+    "@novogent/hermes": "workspace:*",
+    "@novogent/installer": "workspace:*",
+    "@novogent/memory": "workspace:*",
+    "@novogent/tokens": "workspace:*",
+    "@orpc/client": "catalog:",
+    "@orpc/server": "catalog:",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@novogent/config": "workspace:*",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
+  }
+}

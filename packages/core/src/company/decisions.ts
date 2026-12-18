@@ -1,0 +1,61 @@
+import type { AppRouterClient } from "@novogent/api/routers/index";
+import type { DecisionView } from "@novogent/api/schemas/company";
+
+import { widgetFigure } from "../chat/widgets.ts";
+import { useCompanyTicks } from "./ticks.ts";
+
+/**
+ * The money a decision spends or commits in the reader's language, in its own currency ("₺4.500");
+ * null when its Bot named none.
+ */
+export function decisionAmount(view: Pick<DecisionView, "amount">, locale: string): string | null {
+  return view.amount ? widgetFigure(view.amount.value, view.amount.currency, locale).main : null;
+}
+
+/** The words of one of a decision's options, by its id. */
+export function optionLabel(view: Pick<DecisionView, "options">, id: string | null): string | null {
+  return view.options.find((option) => option.id === id)?.label ?? null;
+}
+
+/**
+ * Where a decision stands, as every screen words it: an escalation, a held draft or a takeover
+ * request waiting for a person or answered by one, one its silence default settled, a decision a
+ * Bot made itself, a reversal, or a change of the operating policy.
+ */
+export type DecisionState = "waiting" | "answered" | "silence" | "bot" | "reversal" | "change";
+
+export function decisionState(
+  view: Pick<DecisionView, "kind" | "status" | "settledBy">,
+): DecisionState {
+  if (
+    view.kind === "escalation" ||
+    view.kind === "draft" ||
+    view.kind === "takeover" ||
+    view.kind === "review"
+  ) {
+    if (view.status === "pending") return "waiting";
+    return view.settledBy?.kind === "system" ? "silence" : "answered";
+  }
+  if (view.kind === "decision") return "bot";
+  if (view.kind === "reversal") return "reversal";
+  return "change";
+}
+
+/** Options a reversal may switch an answered escalation to: every one but the standing choice. */
+export function reversalOptions(view: DecisionView, standing: string | null) {
+  return view.options.filter((option) => option.id !== standing);
+}
+
+/**
+ * Calls `onChange` whenever a decision changes anywhere in the company (a Bot escalated, someone
+ * answered, a deadline passed), so a client reads its decisions again without a reload.
+ */
+export function useDecisionTicks({
+  client,
+  onChange,
+}: {
+  client: AppRouterClient;
+  onChange: () => void;
+}): void {
+  useCompanyTicks({ client, topic: "decisions", onChange });
+}

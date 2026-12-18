@@ -1,0 +1,25 @@
+{
+  "name": "@novogent/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The novogent command: installs, runs, connects and updates Novogent on a company's machine.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsdown",
+    "bundle": "node scripts/bundle.mjs",
+    "check-types": "heavy-lock tsc --noEmit",
+    "test": "heavy-lock tsx --test 'src/**/*.test.ts'"
+  },
+  "devDependencies": {
+    "@clack/prompts": "catalog:",
+    "@novogent/config": "workspace:*",
+    "@novogent/hermes": "workspace:*",
+    "@novogent/installer": "workspace:*",
+    "@types/node": "catalog:",
+    "toqr": "catalog:",
+    "tsdown": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  }
+}

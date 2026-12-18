@@ -1,0 +1,105 @@
+import type { RouterClient } from "@orpc/server";
+
+import { protectedProcedure, publicProcedure } from "../index";
+import { accessRouter } from "./access";
+import { backupsRouter } from "./backups";
+import { actionsRouter } from "./actions";
+import { abilitiesRouter } from "./abilities";
+import { appsRouter } from "./apps";
+import { botsRouter } from "./bots";
+import { capabilitiesRouter } from "./capabilities";
+import { checkpointsRouter } from "./checkpoints";
+import { invitationsRouter } from "./invitations";
+import { memoryRouter } from "./memory";
+import { passwordsRouter } from "./passwords";
+import { pinsRouter } from "./pins";
+import { rosterRouter } from "./roster";
+import { routinesRouter } from "./routines";
+import { accountsRouter } from "./accounts";
+import { localModelsRouter } from "./local-models";
+import { cardsRouter } from "./cards";
+import { lookoutRouter } from "./lookout";
+import { settingsRouter } from "./settings";
+import { templatesRouter } from "./templates";
+import { transferRouter } from "./transfer";
+import { filesRouter } from "./files";
+import { botAdminRouter } from "./bot-admin";
+import { modelsRouter } from "./models";
+import { setupRouter } from "./setup";
+import { messagingRouter } from "./messaging";
+import { computerRouter } from "./computer";
+import { notificationsRouter } from "./notifications";
+import { voiceRouter } from "./voice";
+import { groupsRouter } from "./groups";
+import { hermesSettingsRouter } from "./hermes-settings";
+import { companyRouter } from "./company";
+import { budgetRouter } from "./budget";
+import { goalsRouter } from "./goals";
+import { organizationRouter } from "./organization";
+import { hubRouter } from "./hub";
+import { boardRouter } from "./board";
+import { reportsRouter } from "./reports";
+import { liveRouter } from "./live";
+import { topicsRouter } from "./topics";
+import { remoteAccessRouter } from "./remote-access";
+import { scansRouter } from "./scans";
+import { secretsRouter } from "./secrets";
+import { viewsRouter } from "./views";
+
+export const appRouter = {
+  access: accessRouter,
+  backups: backupsRouter,
+  actions: actionsRouter,
+  abilities: abilitiesRouter,
+  apps: appsRouter,
+  bots: botsRouter,
+  topics: topicsRouter,
+  capabilities: capabilitiesRouter,
+  checkpoints: checkpointsRouter,
+  invitations: invitationsRouter,
+  memory: memoryRouter,
+  passwords: passwordsRouter,
+  pins: pinsRouter,
+  roster: rosterRouter,
+  routines: routinesRouter,
+  accounts: accountsRouter,
+  localModels: localModelsRouter,
+  settings: settingsRouter,
+  cards: cardsRouter,
+  lookout: lookoutRouter,
+  templates: templatesRouter,
+  transfer: transferRouter,
+  files: filesRouter,
+  botAdmin: botAdminRouter,
+  models: modelsRouter,
+  setup: setupRouter,
+  messaging: messagingRouter,
+  computer: computerRouter,
+  notifications: notificationsRouter,
+  voice: voiceRouter,
+  groups: groupsRouter,
+  hermesSettings: hermesSettingsRouter,
+  company: companyRouter,
+  budget: budgetRouter,
+  goals: goalsRouter,
+  organization: organizationRouter,
+  hub: hubRouter,
+  board: boardRouter,
+  reports: reportsRouter,
+  live: liveRouter,
+  remoteAccess: remoteAccessRouter,
+  secrets: secretsRouter,
+  scans: scansRouter,
+  views: viewsRouter,
+  healthCheck: publicProcedure.handler(() => {
+    return "OK";
+  }),
+  privateData: protectedProcedure.handler(({ context }) => {
+    return {
+      message: "This is private",
+      user: context.session?.user,
+    };
+  }),
+};
+export type AppRouter = typeof appRouter;
+export type AppRouterClient = RouterClient<typeof appRouter>;

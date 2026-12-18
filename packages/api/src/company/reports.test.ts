@@ -1,0 +1,267 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { user } from "@novogent/db/schema/auth";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import type { routines } from "@novogent/hermes";
+
+import { toRoutine } from "../routers/routines";
+import { GoalDesk, weekStart, type GoalHermes } from "./goals";
+import {
+  publishArgs,
+  REVIEWS,
+  ReportDesk,
+  reviewOf,
+  rewordReviews,
+  syncReviews,
+  type ReviewRoutines,
+} from "./reports";
+
+let store: TestDatabase;
+beforeEach(async () => {
+  store = createTestDatabase();
+  await store.db.insert(user).values({ id: "u1", name: "Deniz", email: "deniz@example.test" });
+});
+afterEach(() => store.close());
+
+// Thursday 3 December 2026, noon on this machine's clock.
+const THURSDAY = new Date(2026, 11, 3, 12).getTime();
+const DAY = 24 * 60 * 60 * 1000;
+
+type Job = routines.CronJob;
+
+/** Hermes's cron as the review sync reaches it: every profile's jobs, and what was done to them. */
+function cron(jobs: Job[]) {
+  const done: string[] = [];
+  let next = 1;
+  const store: ReviewRoutines = {
+    list: async () => jobs.map((job) => ({ ...job })),
+    create: async (profile, fields) => {
+      const job: Job = {
+        id: `j${next++}`,
+        profile,
+        name: fields.name,
+        prompt: fields.prompt,
+        schedule: { kind: "cron", expr: fields.schedule },
+        deliver: fields.deliver,
+      };
+      jobs.push(job);
+      done.push(`create ${profile} ${fields.name} ${fields.schedule} ${fields.deliver}`);
+      return job;
+    },
+    update: async (profile, id, fields) => {
+      const job = jobs.find((each) => each.id === id && each.profile === profile);
+      assert.ok(job, `no job ${id} for ${profile}`);
+      if (fields.prompt !== undefined) job.prompt = fields.prompt;
+      done.push(`update ${profile} ${id}`);
+      return job;
+    },
+    remove: async (profile, id) => {
+      jobs.splice(
+        jobs.findIndex((each) => each.id === id && each.profile === profile),
+        1,
+      );
+      done.push(`remove ${profile} ${id}`);
+    },
+  };
+  return { store, jobs, done };
+}
+
+const weekly = REVIEWS.find((review) => review.kind === "weekly_review")!;
+const nightly = REVIEWS.find((review) => review.kind === "nightly_review")!;
+const brief = REVIEWS.find((review) => review.kind === "morning_brief")!;
+
+test("the reviews move to the Bot the company picks: made there, taken off every other Bot", async () => {
+  const hermes = cron([
+    { id: "a1", profile: "ada", name: "[bot:ada] Weekly review", prompt: weekly.prompt },
+    { id: "a2", profile: "ada", name: "[bot:ada] Nightly review", prompt: nightly.prompt },
+    // A person's own routine with the same name is not Novogent's review.
+    { id: "a3", profile: "ada", name: "[bot:ada] Weekly review", prompt: "Count the orders." },
+  ]);
+  await syncReviews(hermes.store, "bora");
+  assert.deepEqual(hermes.done, [
+    "remove ada a1",
+    "remove ada a2",
+    "create bora [bot:bora] Weekly review 0 8 * * 1 local",
+    "create bora [bot:bora] Nightly review 30 23 * * * local",
+    "create bora [bot:bora] Morning brief 0 8 * * * local",
+  ]);
+  assert.deepEqual(
+    hermes.jobs.map((job) => [job.profile, reviewOf(job)]),
+    [
+      ["ada", null],
+      ["bora", "weekly_review"],
+      ["bora", "nightly_review"],
+      ["bora", "morning_brief"],
+    ],
+  );
+
+  hermes.done.length = 0;
+  await syncReviews(hermes.store, "bora");
+  assert.deepEqual(hermes.done, [], "a second sync changes nothing");
+
+  await syncReviews(hermes.store, null);
+  assert.deepEqual(
+    hermes.jobs.map((job) => job.id),
+    ["a3"],
+    "no review Bot takes every review off",
+  );
+});
+
+test("a review a person rescheduled keeps its schedule; a reworded instruction and a second copy are put right", async () => {
+  const hermes = cron([
+    {
+      id: "b1",
+      profile: "bora",
+      name: "[bot:bora] Friday wrap-up",
+      schedule: { kind: "cron", expr: "0 17 * * 5" },
+      prompt: `${weekly.prompt.split("\n")[0]}\nAn older wording.`,
+    },
+    { id: "b2", profile: "bora", name: "[bot:bora] Weekly review", prompt: weekly.prompt },
+    { id: "b3", profile: "bora", name: "[bot:bora] Nightly review", prompt: nightly.prompt },
+    { id: "b4", profile: "bora", name: "[bot:bora] Morning brief", prompt: brief.prompt },
+  ]);
+  await syncReviews(hermes.store, "bora");
+  assert.deepEqual(hermes.done, ["remove bora b2", "update bora b1"]);
+  const kept = hermes.jobs.find((job) => job.id === "b1");
+  assert.equal(kept?.prompt, weekly.prompt);
+  assert.equal(kept?.schedule?.expr, "0 17 * * 5", "the person's schedule stays");
+});
+
+test("a reworded instruction reaches a review routine on any Bot at start, and nothing is made or removed", async () => {
+  const hermes = cron([
+    {
+      id: "c1",
+      profile: "ada",
+      name: "[bot:ada] Morning brief",
+      prompt: `${brief.prompt.split("\n")[0]}\nAn older wording.`,
+    },
+    { id: "c2", profile: "ada", name: "[bot:ada] Weekly review", prompt: weekly.prompt },
+    { id: "c3", profile: "bora", name: "[bot:bora] Count", prompt: "Count the orders." },
+  ]);
+  await rewordReviews(hermes.store);
+  assert.deepEqual(hermes.done, ["update ada c1"]);
+  assert.equal(hermes.jobs.find((job) => job.id === "c1")?.prompt, brief.prompt);
+});
+
+test("a published report is listed newest first and read back with its body", async () => {
+  let at = THURSDAY;
+  const desk = new ReportDesk(store.db, { now: () => at });
+  let ticks = 0;
+  desk.subscribe(() => (ticks += 1));
+  const first = await desk.publish(
+    "ada",
+    publishArgs.parse({
+      title: "Night of 2 Dec",
+      body: "- Learned **one** thing",
+      kind: "nightly_review",
+    }),
+  );
+  at += DAY;
+  const second = await desk.publish(
+    "bora",
+    publishArgs.parse({ title: "Orders today", body: "12 orders.", card_id: "t_abc123" }),
+  );
+  assert.equal(first.published, true);
+  assert.match(String(first.message), /Company, Reports/);
+  assert.equal(ticks, 2, "each report reaches open screens");
+  const list = await desk.list(10);
+  assert.deepEqual(
+    list.map((each) => [each.id, each.kind, each.botId, each.title, each.at]),
+    [
+      [second.id, "report", "bora", "Orders today", THURSDAY + DAY],
+      [first.id, "nightly_review", "ada", "Night of 2 Dec", THURSDAY],
+    ],
+  );
+  assert.equal((await desk.read(String(first.id)))?.body, "- Learned **one** thing");
+  assert.equal((await desk.read(String(first.id)))?.cardId, null);
+  assert.equal((await desk.read(String(second.id)))?.cardId, "t_abc123");
+  assert.equal(await desk.read("missing"), null);
+  assert.equal((await desk.list(1)).length, 1);
+});
+
+test("a listed report carries the start of its body for its row's line, never all of it", async () => {
+  const desk = new ReportDesk(store.db, { now: () => THURSDAY });
+  const body = `Revenue reached 86 % of the target. ${"More. ".repeat(400)}`;
+  await desk.publish("ada", publishArgs.parse({ title: "Week", body }));
+  const [listed] = await desk.list(1);
+  assert.equal(listed?.opening, body.trim().slice(0, 1000));
+});
+
+test("publish_report refuses an empty title or body, a kind it does not know and a card that is no card id", () => {
+  assert.equal(publishArgs.safeParse({ title: " ", body: "x" }).success, false);
+  assert.equal(publishArgs.safeParse({ title: "x", body: "" }).success, false);
+  assert.equal(publishArgs.safeParse({ title: "x", body: "y", kind: "daily" }).success, false);
+  assert.equal(publishArgs.safeParse({ title: "x", body: "y".repeat(20_001) }).success, false);
+  assert.equal(publishArgs.safeParse({ title: "x", body: "y", card_id: "../t1" }).success, false);
+});
+
+const noHermes: GoalHermes = {
+  bots: async () => ["ada"],
+  cards: async () => [],
+  createCard: async () => {
+    throw new Error("not used");
+  },
+  publish: async () => undefined,
+  botName: async () => null,
+};
+
+test("a week's scorecard has each goal's value that week and the week before, and the weeks offered are those measured", async () => {
+  let at = THURSDAY;
+  const desk = new GoalDesk(store.db, async () => noHermes, { now: () => at });
+  assert.deepEqual(await desk.scorecardWeeks(), [], "no goals, no scorecard");
+  const revenue = await desk.saveGoal(
+    { kind: "person", id: "u1" },
+    { title: "Revenue", target: 10_000, unit: "USD", sourceFile: "finance/revenue.md" },
+  );
+  const customers = await desk.saveGoal(
+    { kind: "person", id: "u1" },
+    { title: "Customers", target: 50, unit: "customers", sourceFile: null },
+  );
+  const report = (goal: string, value: number) =>
+    desk.report("ada", { goal, value, source_file: "finance/revenue.md" });
+
+  at = THURSDAY - 14 * DAY;
+  await report(revenue, 2_000);
+  at = THURSDAY - 7 * DAY;
+  await report(revenue, 3_000);
+  await report(customers, 20);
+  at = THURSDAY - 7 * DAY + 60_000;
+  await report(revenue, 3_500);
+  at = THURSDAY;
+
+  const thisWeek = weekStart(THURSDAY);
+  const lastWeek = weekStart(THURSDAY - 7 * DAY);
+  assert.deepEqual(await desk.scorecardWeeks(), [
+    { weekStart: thisWeek, measured: 0, goals: 2 },
+    { weekStart: lastWeek, measured: 2, goals: 2 },
+    { weekStart: weekStart(THURSDAY - 14 * DAY), measured: 1, goals: 2 },
+  ]);
+
+  const card = await desk.scorecard(lastWeek);
+  assert.equal(card.weekStart, lastWeek);
+  assert.deepEqual(
+    card.lines.map((line) => [line.title, line.thisWeek?.value, line.lastWeek?.value, line.target]),
+    [
+      ["Revenue", 3_500, 2_000, 10_000],
+      ["Customers", 20, undefined, 50],
+    ],
+  );
+  const now = await desk.scorecard(thisWeek);
+  assert.deepEqual(
+    now.lines.map((line) => [line.thisWeek, line.lastWeek?.value]),
+    [
+      [null, 3_500],
+      [null, 20],
+    ],
+  );
+});
+
+test("a review routine reads as Novogent's review while it keeps Novogent's name, and as itself once renamed", () => {
+  const routine = (name: string, prompt: string) =>
+    toRoutine({ id: "r1", profile: "bora", name: `[bot:bora] ${name}`, prompt });
+  assert.equal(routine("Weekly review", weekly.prompt).review, "weekly_review");
+  assert.equal(routine("Nightly review", nightly.prompt).review, "nightly_review");
+  assert.equal(routine("Friday wrap-up", weekly.prompt).review, null, "a person's name stays");
+  assert.equal(routine("Weekly review", "Count the orders.").review, null, "not Novogent's review");
+});

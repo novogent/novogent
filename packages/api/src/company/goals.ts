@@ -1,0 +1,693 @@
+import { randomBytes } from "node:crypto";
+
+import type { Database } from "@novogent/db";
+import { goal, goalMeasurement, project, workLink } from "@novogent/db/schema/goals";
+import { company, kanban, type HermesHub } from "@novogent/hermes";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
+import { z } from "zod";
+
+import { botNames } from "../bot-record";
+import { rosterWatch } from "../live/roster";
+import { botIdSchema } from "../schemas/bots";
+import {
+  goalIdSchema,
+  goalNumberSchema,
+  goalTitleSchema,
+  sourceFileSchema,
+  type GoalsState,
+  type GoalValues,
+  type GoalView,
+  type Measurement,
+  type ProjectValues,
+  type SaveGoalInput,
+  type SaveProjectInput,
+  type WorkItem,
+} from "../schemas/goals";
+import type { Scorecard, ScorecardLine } from "../schemas/reports";
+import { CompanyDesk, ToolRefusal } from "./desk";
+import { writePromptFile } from "./files";
+import { entryMoment, recordChange, type Actor, type Tx } from "./policy";
+
+// Goals and projects (ADR-024): what the company works toward. People set them; Bots read a goal's
+// value with `report_metric` and hand work to another Bot with `assign_work`, which puts a card on
+// Hermes's Kanban board in goal mode with the goal and project written into its body. Every Bot's
+// prompt lists the goals and projects by id, so the tools can name them.
+
+/** The most of a goals section Hermes keeps beside the operating policy within its prompt budget. */
+export const GOALS_MAX_CHARS = 3500;
+/** How many of a goal's latest values the Goals screen shows. */
+const RECENT = 8;
+
+const newId = () => randomBytes(12).toString("base64url");
+/** Ids a Bot types into its tools: short, lower case, and named by what they are. */
+const shortId = (prefix: "goal" | "proj") => `${prefix}-${randomBytes(6).toString("hex")}`;
+
+/** A goal or project the caller names that does not exist or is archived. */
+export class GoalNotFound extends Error {
+  override name = "GoalNotFound";
+}
+
+/** When the week of `now` began on this machine's clock: Monday at midnight. */
+export function weekStart(now: number): number {
+  const day = new Date(now);
+  day.setHours(0, 0, 0, 0);
+  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  return day.getTime();
+}
+
+/** The week `weeks` on from the one that began at `start`, by the calendar for clock changes. */
+function weekFrom(start: number, weeks: number): number {
+  const day = new Date(start);
+  day.setDate(day.getDate() + 7 * weeks);
+  return day.getTime();
+}
+
+/** How many weeks back the Reports screen offers a scorecard for. */
+const SCORECARD_WEEKS = 8;
+
+/** What the goal desk reaches in the company's Hermes. */
+export interface GoalHermes {
+  bots(): Promise<string[]>;
+  /** Every card on the board, for the status of the work linked to a goal. */
+  cards(): Promise<kanban.KanbanCard[]>;
+  createCard(card: {
+    title: string;
+    body: string;
+    assignee: string;
+    goalMode: boolean;
+  }): Promise<kanban.KanbanCard>;
+  /** Writes the goals every Bot's new sessions read, and asks running Bot Chats to rebuild. */
+  publish(content: string): Promise<void>;
+  botName(botId: string): Promise<string | null>;
+}
+
+/** The goal desk's view of a running company Hermes. */
+export function goalHermes(hub: HermesHub): GoalHermes {
+  return {
+    bots: async () => (await hub.listBots()).map((row) => row.name),
+    cards: () => kanban.listCards(hub.api),
+    createCard: (card) => kanban.createCard(hub.api, card),
+    publish: async (content) => {
+      await writePromptFile(hub, "goals.md", content);
+      await company.refreshEveryPrompt(hub);
+    },
+    botName: async (botId) =>
+      rosterWatch(hub).nameOf(botId) ?? (await botNames(hub, [botId])).get(botId) ?? null,
+  };
+}
+
+type GoalRow = typeof goal.$inferSelect;
+type ProjectRow = typeof project.$inferSelect;
+type MeasurementRow = typeof goalMeasurement.$inferSelect;
+
+const goalValuesOf = (row: GoalRow): GoalValues => ({
+  title: row.title,
+  target: row.target,
+  unit: row.unit,
+  sourceFile: row.sourceFile,
+  archived: row.archivedAt !== null,
+});
+const projectValuesOf = (row: ProjectRow): ProjectValues => ({
+  goalId: row.goalId,
+  title: row.title,
+  archived: row.archivedAt !== null,
+});
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Writes a goal and its audit entry inside the caller's transaction: a new goal when none has the
+ * id. `undoes` names the entry this write reverses. Returns the entry, or null when nothing changed.
+ */
+export async function writeGoalIn(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  next: GoalValues,
+  { undoes = null, now = Date.now() }: { undoes?: string | null; now?: number } = {},
+): Promise<string | null> {
+  const [row] = await tx.select().from(goal).where(eq(goal.id, id)).limit(1);
+  const before = row ? goalValuesOf(row) : null;
+  if (same(before, next)) return null;
+  const at = await entryMoment(tx, now);
+  const values = {
+    title: next.title,
+    target: next.target,
+    unit: next.unit,
+    sourceFile: next.sourceFile,
+    archivedAt: next.archived ? (row?.archivedAt ?? at) : null,
+    updatedAt: at,
+  };
+  if (row) await tx.update(goal).set(values).where(eq(goal.id, id));
+  else await tx.insert(goal).values({ id, ...values, createdAt: at });
+  return recordChange(tx, {
+    actor,
+    at,
+    subject: "goal",
+    subjectId: id,
+    before,
+    after: next,
+    undoes,
+  });
+}
+
+/** Writes a project and its audit entry inside the caller's transaction, as `writeGoalIn` does. */
+export async function writeProjectIn(
+  tx: Tx,
+  actor: Actor,
+  id: string,
+  next: ProjectValues,
+  { undoes = null, now = Date.now() }: { undoes?: string | null; now?: number } = {},
+): Promise<string | null> {
+  const [row] = await tx.select().from(project).where(eq(project.id, id)).limit(1);
+  const before = row ? projectValuesOf(row) : null;
+  if (same(before, next)) return null;
+  const at = await entryMoment(tx, now);
+  const values = {
+    goalId: next.goalId,
+    title: next.title,
+    archivedAt: next.archived ? (row?.archivedAt ?? at) : null,
+    updatedAt: at,
+  };
+  if (row) await tx.update(project).set(values).where(eq(project.id, id));
+  else await tx.insert(project).values({ id, ...values, createdAt: at });
+  return recordChange(tx, {
+    actor,
+    at,
+    subject: "project",
+    subjectId: id,
+    before,
+    after: next,
+    undoes,
+  });
+}
+
+const measurementOf = (row: MeasurementRow): Measurement => ({
+  value: row.value,
+  unit: row.unit,
+  sourceFile: row.sourceFile,
+  note: row.note,
+  by: { kind: row.actorKind, id: row.actorId },
+  at: row.at.getTime(),
+});
+
+/** A number as a Bot reads it in English, without a trailing `.0`. */
+const plain = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 4 });
+
+/** The goals and projects as every Bot reads them in its prompt, within Hermes's section budget. */
+export function renderGoals(
+  goals: readonly (Pick<GoalRow, "id" | "title" | "target" | "unit" | "sourceFile"> & {
+    projects: readonly Pick<ProjectRow, "id" | "title">[];
+  })[],
+): string {
+  if (goals.length === 0) return "";
+  const head = [
+    "# Company goals",
+    "The goals the company's people set in Novogent, each with its projects. When you read a goal's value from its file, record it with report_metric. When another Bot should do part of the work, hand it over with assign_work and name the goal or project, so the card says why the work matters. Name both by the id in backticks.",
+  ].join("\n\n");
+  const blocks = goals.map((each) =>
+    [
+      `- Goal \`${each.id}\`: ${each.title}. Target ${plain(each.target)} ${each.unit}${each.sourceFile ? `, read from ${each.sourceFile}` : ""}.`,
+      ...each.projects.map((item) => `  - Project \`${item.id}\`: ${item.title}`),
+    ].join("\n"),
+  );
+  let text = head;
+  for (const [index, block] of blocks.entries()) {
+    const left = blocks.length - index;
+    const more = `\n\n${left} more goals are on Novogent's Goals screen; a tool call with an unknown id lists every goal.`;
+    const next = `${text}\n\n${block}`;
+    if (next.length + (left > 1 ? more.length : 0) > GOALS_MAX_CHARS) return `${text}${more}`;
+    text = next;
+  }
+  return text;
+}
+
+/** The arguments of `report_metric`. */
+export const reportArgs = z.object({
+  goal: goalIdSchema,
+  value: goalNumberSchema,
+  source_file: sourceFileSchema,
+  note: z.string().trim().max(500).optional(),
+});
+export type ReportArgs = z.infer<typeof reportArgs>;
+
+/** The arguments of `assign_work`. */
+export const assignArgs = z.object({
+  assignee: botIdSchema,
+  title: goalTitleSchema,
+  body: z.string().trim().min(1).max(8000),
+  goal: goalIdSchema.optional(),
+  project: goalIdSchema.optional(),
+  goal_mode: z.boolean().default(true),
+});
+export type AssignArgs = z.infer<typeof assignArgs>;
+
+/** The week's values of one goal: the latest this week and the latest the week before. */
+interface Weeks {
+  thisWeek: MeasurementRow | null;
+  lastWeek: MeasurementRow | null;
+}
+
+/**
+ * The company's goals while the server runs: the records people change, the values Bots report and
+ * the work Bots hand over. Every change is announced to open screens, and a change to a goal or
+ * project reaches every Bot's prompt.
+ */
+export class GoalDesk extends CompanyDesk {
+  private publishing: Promise<void> = Promise.resolve();
+
+  constructor(
+    private readonly db: Database,
+    private readonly hermes: () => Promise<GoalHermes>,
+    private readonly options: { now?: () => number; log?: (line: string) => void } = {},
+  ) {
+    super(options.now);
+  }
+
+  private activeGoals(): Promise<GoalRow[]> {
+    return this.db.select().from(goal).where(isNull(goal.archivedAt)).orderBy(asc(goal.createdAt));
+  }
+
+  private activeProjects(goalIds: readonly string[]): Promise<ProjectRow[]> {
+    if (goalIds.length === 0) return Promise.resolve([]);
+    return this.db
+      .select()
+      .from(project)
+      .where(and(inArray(project.goalId, [...goalIds]), isNull(project.archivedAt)))
+      .orderBy(asc(project.createdAt));
+  }
+
+  /** A goal's latest value in the week that began at `start`, and in the week before it. */
+  private async weeks(goalId: string, start: number): Promise<Weeks> {
+    const latestIn = async (from: number, to: number) => {
+      const [row] = await this.db
+        .select()
+        .from(goalMeasurement)
+        .where(
+          and(
+            eq(goalMeasurement.goalId, goalId),
+            gte(goalMeasurement.at, new Date(from)),
+            lt(goalMeasurement.at, new Date(to)),
+          ),
+        )
+        .orderBy(desc(goalMeasurement.at), desc(goalMeasurement.id))
+        .limit(1);
+      return row ?? null;
+    };
+    return {
+      thisWeek: await latestIn(start, weekFrom(start, 1)),
+      lastWeek: await latestIn(weekFrom(start, -1), start),
+    };
+  }
+
+  /**
+   * The weekly scorecard of the week that began at `start`: each goal that is not archived, with its
+   * latest value that week and the week before, and its target. Composed when read, never stored.
+   */
+  async scorecard(start: number): Promise<Scorecard> {
+    const lines: ScorecardLine[] = [];
+    for (const row of await this.activeGoals()) {
+      const { thisWeek, lastWeek } = await this.weeks(row.id, start);
+      lines.push({
+        goalId: row.id,
+        title: row.title,
+        unit: row.unit,
+        target: row.target,
+        thisWeek: thisWeek ? measurementOf(thisWeek) : null,
+        lastWeek: lastWeek ? measurementOf(lastWeek) : null,
+      });
+    }
+    return { weekStart: start, lines };
+  }
+
+  /**
+   * The weeks a scorecard is offered for, newest first: this week while the company has goals, and
+   * each of the weeks before it in which a goal was measured.
+   */
+  async scorecardWeeks(): Promise<{ weekStart: number; measured: number; goals: number }[]> {
+    const goals = await this.activeGoals();
+    if (goals.length === 0) return [];
+    const current = weekStart(this.now());
+    const from = weekFrom(current, -(SCORECARD_WEEKS - 1));
+    const rows = await this.db
+      .select({ goalId: goalMeasurement.goalId, at: goalMeasurement.at })
+      .from(goalMeasurement)
+      .where(
+        and(
+          inArray(
+            goalMeasurement.goalId,
+            goals.map((row) => row.id),
+          ),
+          gte(goalMeasurement.at, new Date(from)),
+        ),
+      );
+    const measured = new Map<number, Set<string>>();
+    for (const row of rows) {
+      const week = weekStart(row.at.getTime());
+      measured.set(week, (measured.get(week) ?? new Set()).add(row.goalId));
+    }
+    const weeks = [];
+    for (let back = 0; back < SCORECARD_WEEKS; back += 1) {
+      const start = weekFrom(current, -back);
+      const count = measured.get(start)?.size ?? 0;
+      if (back === 0 || count > 0)
+        weeks.push({ weekStart: start, measured: count, goals: goals.length });
+    }
+    return weeks;
+  }
+
+  /** The Goals screen: every goal that is not archived, with its week, projects and work. */
+  async state(): Promise<GoalsState> {
+    const now = this.now();
+    const goals = await this.activeGoals();
+    const projects = await this.activeProjects(goals.map((row) => row.id));
+    const links =
+      goals.length === 0
+        ? []
+        : await this.db
+            .select()
+            .from(workLink)
+            .where(
+              or(
+                inArray(
+                  workLink.goalId,
+                  goals.map((row) => row.id),
+                ),
+                projects.length === 0
+                  ? undefined
+                  : inArray(
+                      workLink.projectId,
+                      projects.map((row) => row.id),
+                    ),
+              ),
+            )
+            .orderBy(desc(workLink.createdAt));
+    const statuses = await this.hermes()
+      .then((hermes) => hermes.cards())
+      .then((cards) => new Map(cards.map((card) => [card.id, card.status])))
+      .catch(() => null);
+    const workOf = (row: typeof workLink.$inferSelect): WorkItem => ({
+      cardId: row.cardId,
+      title: row.title,
+      assignee: row.assignee,
+      assignedBy: row.assignedBy,
+      status: statuses?.get(row.cardId) ?? null,
+      at: row.createdAt.getTime(),
+    });
+    const views: GoalView[] = [];
+    for (const row of goals) {
+      const { thisWeek, lastWeek } = await this.weeks(row.id, weekStart(now));
+      const recent = await this.db
+        .select()
+        .from(goalMeasurement)
+        .where(eq(goalMeasurement.goalId, row.id))
+        .orderBy(desc(goalMeasurement.at), desc(goalMeasurement.id))
+        .limit(RECENT);
+      const own = projects.filter((item) => item.goalId === row.id);
+      views.push({
+        id: row.id,
+        title: row.title,
+        target: row.target,
+        unit: row.unit,
+        sourceFile: row.sourceFile,
+        thisWeek: thisWeek ? measurementOf(thisWeek) : null,
+        lastWeek: lastWeek ? measurementOf(lastWeek) : null,
+        recent: recent.map(measurementOf),
+        projects: own.map((item) => ({
+          id: item.id,
+          title: item.title,
+          work: links.filter((link) => link.projectId === item.id).map(workOf),
+        })),
+        work: links
+          .filter(
+            (link) => link.goalId === row.id && !own.some((item) => item.id === link.projectId),
+          )
+          .map(workOf),
+        updatedAt: row.updatedAt.getTime(),
+      });
+    }
+    return { goals: views, weekStart: weekStart(now), boardRead: statuses !== null };
+  }
+
+  /** Creates a goal or changes one; returns its id. */
+  async saveGoal(actor: Actor, input: SaveGoalInput): Promise<string> {
+    const id = input.id ?? shortId("goal");
+    await this.db.transaction(
+      async (tx) => {
+        if (input.id) {
+          const [row] = await tx.select().from(goal).where(eq(goal.id, input.id)).limit(1);
+          if (!row || row.archivedAt) throw new GoalNotFound(input.id);
+        }
+        const values = {
+          title: input.title,
+          target: input.target,
+          unit: input.unit,
+          sourceFile: input.sourceFile,
+          archived: false,
+        };
+        await writeGoalIn(tx, actor, id, values, { now: this.now() });
+      },
+      { behavior: "immediate" },
+    );
+    this.settled();
+    return id;
+  }
+
+  /** Archives a goal: it leaves the screens and the Bots' prompts and keeps its values and work. */
+  async archiveGoal(actor: Actor, id: string): Promise<void> {
+    await this.db.transaction(
+      async (tx) => {
+        const [row] = await tx.select().from(goal).where(eq(goal.id, id)).limit(1);
+        if (!row || row.archivedAt) throw new GoalNotFound(id);
+        await writeGoalIn(
+          tx,
+          actor,
+          id,
+          { ...goalValuesOf(row), archived: true },
+          { now: this.now() },
+        );
+      },
+      { behavior: "immediate" },
+    );
+    this.settled();
+  }
+
+  /** Creates a project under a goal or renames one; returns its id. */
+  async saveProject(actor: Actor, input: SaveProjectInput): Promise<string> {
+    const id = input.id ?? shortId("proj");
+    await this.db.transaction(
+      async (tx) => {
+        const [parent] = await tx.select().from(goal).where(eq(goal.id, input.goalId)).limit(1);
+        if (!parent || parent.archivedAt) throw new GoalNotFound(input.goalId);
+        if (input.id) {
+          const [row] = await tx.select().from(project).where(eq(project.id, input.id)).limit(1);
+          if (!row || row.archivedAt || row.goalId !== input.goalId)
+            throw new GoalNotFound(input.id);
+        }
+        await writeProjectIn(
+          tx,
+          actor,
+          id,
+          { goalId: input.goalId, title: input.title, archived: false },
+          { now: this.now() },
+        );
+      },
+      { behavior: "immediate" },
+    );
+    this.settled();
+    return id;
+  }
+
+  async archiveProject(actor: Actor, id: string): Promise<void> {
+    await this.db.transaction(
+      async (tx) => {
+        const [row] = await tx.select().from(project).where(eq(project.id, id)).limit(1);
+        if (!row || row.archivedAt) throw new GoalNotFound(id);
+        await writeProjectIn(
+          tx,
+          actor,
+          id,
+          { ...projectValuesOf(row), archived: true },
+          { now: this.now() },
+        );
+      },
+      { behavior: "immediate" },
+    );
+    this.settled();
+  }
+
+  /** Tells open screens and every Bot's prompt that a goal or project changed. */
+  settled(): void {
+    this.changed();
+    void this.publish().catch((error: unknown) => {
+      this.options.log?.(`goals: the Bots' goals were not written (${String(error)})`);
+    });
+  }
+
+  /**
+   * Writes the goals every Bot's new sessions read and asks running Bot Chats to rebuild their
+   * prompt. Writes run one after another, so the file ends as the latest records say.
+   */
+  publish(): Promise<void> {
+    const run = this.publishing.then(async () => {
+      const text = await this.rendered();
+      await (await this.hermes()).publish(text);
+    });
+    this.publishing = run.catch(() => undefined);
+    return run;
+  }
+
+  /** The goals section every Bot's prompt reads, from the records now. */
+  async rendered(): Promise<string> {
+    const goals = await this.activeGoals();
+    const projects = await this.activeProjects(goals.map((row) => row.id));
+    return renderGoals(
+      goals.map((row) => ({ ...row, projects: projects.filter((item) => item.goalId === row.id) })),
+    );
+  }
+
+  /** The goals a Bot can name, for a refusal that lets it correct its call. */
+  private async goalList(): Promise<string> {
+    const goals = await this.activeGoals();
+    if (goals.length === 0) return "The company has set no goals yet.";
+    const projects = await this.activeProjects(goals.map((row) => row.id));
+    return `The company's goals: ${goals
+      .map((row) => {
+        const own = projects.filter((item) => item.goalId === row.id);
+        const named = own.map((item) => `\`${item.id}\` ${item.title}`).join(", ");
+        return `\`${row.id}\` ${row.title}${named ? ` (projects: ${named})` : ""}`;
+      })
+      .join("; ")}.`;
+  }
+
+  /** `report_metric`: records a goal's value as the Bot read it from a file. */
+  async report(profile: string, args: ReportArgs): Promise<Record<string, unknown>> {
+    const [row] = await this.db
+      .select()
+      .from(goal)
+      .where(and(eq(goal.id, args.goal), isNull(goal.archivedAt)))
+      .limit(1);
+    if (!row) throw new ToolRefusal(`No goal \`${args.goal}\`. ${await this.goalList()}`);
+    const now = this.now();
+    await this.db.insert(goalMeasurement).values({
+      id: newId(),
+      goalId: row.id,
+      value: args.value,
+      unit: row.unit,
+      sourceFile: args.source_file,
+      note: args.note ?? null,
+      actorKind: "bot",
+      actorId: profile,
+      at: new Date(now),
+    });
+    this.changed();
+    const { thisWeek, lastWeek } = await this.weeks(row.id, weekStart(now));
+    return {
+      recorded: true,
+      goal: row.title,
+      value: args.value,
+      unit: row.unit,
+      target: row.target,
+      this_week: thisWeek?.value ?? null,
+      last_week: lastWeek?.value ?? null,
+      message: "Recorded. The company's people see it on the Goals screen.",
+    };
+  }
+
+  /**
+   * `assign_work`: puts a card for another Bot on Hermes's board, in goal mode unless the Bot turns
+   * it off, with the goal and project the work serves written into its body, and links it to them.
+   */
+  async assign(profile: string, args: AssignArgs): Promise<Record<string, unknown>> {
+    if (args.assignee === profile)
+      throw new ToolRefusal(
+        "assign_work hands work to another Bot. Do your own part yourself, or name the Bot that owns the work.",
+      );
+    const named = args.project ?? args.goal;
+    const [item] = args.project
+      ? await this.db
+          .select()
+          .from(project)
+          .where(and(eq(project.id, args.project), isNull(project.archivedAt)))
+          .limit(1)
+      : [];
+    if (args.project && !item)
+      throw new ToolRefusal(`No project \`${args.project}\`. ${await this.goalList()}`);
+    const goalId = item?.goalId ?? args.goal;
+    if (args.goal && item && item.goalId !== args.goal)
+      throw new ToolRefusal(
+        `The project \`${item.id}\` belongs to the goal \`${item.goalId}\`, not \`${args.goal}\`.`,
+      );
+    const [target] = goalId
+      ? await this.db
+          .select()
+          .from(goal)
+          .where(and(eq(goal.id, goalId), isNull(goal.archivedAt)))
+          .limit(1)
+      : [];
+    if (goalId && !target) throw new ToolRefusal(`No goal \`${named}\`. ${await this.goalList()}`);
+
+    const hermes = await this.hermes().catch(() => null);
+    const bots = await hermes?.bots().catch(() => null);
+    if (!hermes || !bots)
+      throw new ToolRefusal(
+        "Hermes's board cannot be reached right now, so nothing was handed over.",
+      );
+    if (!bots.includes(args.assignee))
+      throw new ToolRefusal(
+        `No Bot named ${args.assignee}. The company's Bots: ${bots.join(", ")}.`,
+      );
+
+    const from = (await hermes.botName(profile).catch(() => null)) ?? profile;
+    const weeks = target ? await this.weeks(target.id, weekStart(this.now())) : null;
+    const why = target
+      ? [
+          `This work serves the company goal "${target.title}": target ${plain(target.target)} ${target.unit}${target.sourceFile ? `, read from ${target.sourceFile}` : ""}${weeks?.thisWeek ? `, ${plain(weeks.thisWeek.value)} this week` : ""}.`,
+          ...(item ? [`It is part of the project "${item.title}".`] : []),
+        ].join(" ")
+      : "This work is not linked to a company goal.";
+    const body =
+      `${args.body}\n\n---\n${why}\nHanded over by ${from} (${profile}) through Novogent. ` +
+      "Put the result in the card's completion summary when you finish: the board tells " +
+      `${from} when the card is done or blocked, so it needs no separate message.`;
+    const card = await hermes
+      .createCard({ title: args.title, body, assignee: args.assignee, goalMode: args.goal_mode })
+      .catch((error: unknown) => {
+        throw new ToolRefusal(`Hermes's board refused the card: ${String(error)}`);
+      });
+    await this.db.insert(workLink).values({
+      cardId: card.id,
+      goalId: target?.id ?? null,
+      projectId: item?.id ?? null,
+      title: args.title,
+      assignee: args.assignee,
+      assignedBy: profile,
+      createdAt: new Date(this.now()),
+    });
+    this.changed();
+    return {
+      card_id: card.id,
+      assignee: args.assignee,
+      status: card.status,
+      goal_mode: args.goal_mode,
+      goal: target?.title ?? null,
+      project: item?.title ?? null,
+      message: `The card is on the board for ${args.assignee}; Hermes's dispatcher starts its worker on its next pass.`,
+    };
+  }
+}
+
+const desks = new WeakMap<Database, GoalDesk>();
+
+/** The goal desk of the installation that owns `db`, made on first use. */
+export function goalDesk(
+  db: Database,
+  hermes: () => Promise<HermesHub>,
+  options: { log?: (line: string) => void } = {},
+): GoalDesk {
+  let desk = desks.get(db);
+  if (!desk) {
+    desk = new GoalDesk(db, async () => goalHermes(await hermes()), options);
+    desks.set(db, desk);
+  }
+  return desk;
+}

@@ -1,0 +1,143 @@
+"""What each Bot did: every tool call Hermes ran, sent to the Novogent server in batches.
+
+The `post_tool_call` hook runs on the Bot's turn, so it only queues a short record (the tool, how
+it ended, how long it took, its arguments in short with secrets hidden) and returns; one worker
+thread per process sends the queue through the channel. Neither the full arguments nor the result
+leave Hermes, whose session keeps them. While the server cannot be reached the records are dropped:
+the Bot's work never waits on them.
+"""
+
+import atexit
+import json
+import queue
+import re
+import threading
+import time
+
+from .channel import call_server
+
+ROUTE = "actions"
+NAME = "record"
+# Tool Search's own catalog reads; the call it bridges reaches the hook under the real tool's name.
+SKIPPED = frozenset({"tool_search", "tool_describe"})
+OUTCOMES = frozenset({"ok", "error", "blocked"})
+# The same limit as ACTION_SUMMARY_MAX in packages/api/src/schemas/actions.ts.
+SUMMARY_MAX = 200
+VALUE_MAX = 60
+BATCH_MAX = 100
+QUEUE_MAX = 1000
+SEND_TIMEOUT_S = 5
+FLUSH_AT_EXIT_S = 2
+
+HIDDEN = "[hidden]"
+_SECRET_KEY = re.compile(r"pass|secret|token|key|auth|cookie|credential|signature", re.IGNORECASE)
+_SECRET_VALUE = re.compile(
+    r"-----BEGIN [A-Z ]+-----.*?(?:-----END [A-Z ]+-----|$)"
+    r"|\b(?:sk|pk|rk|ghp|gho|ghs|xox[abprs])[-_][A-Za-z0-9_-]{8,}"
+    r"|\bBearer\s+\S+"
+    r"|\b[A-Za-z0-9+/_=-]{32,}",
+    re.DOTALL,
+)
+
+
+def _short(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def summarize(args) -> str:
+    """The arguments in one short line, with values under a secret-looking name or of a secret's
+    shape hidden; best effort, so a record never carries more than a few words of each value."""
+    if not isinstance(args, dict):
+        return ""
+    parts = []
+    for key, value in args.items():
+        name = str(key)
+        if _SECRET_KEY.search(name):
+            text = HIDDEN
+        else:
+            raw = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+            text = _short(_SECRET_VALUE.sub(HIDDEN, " ".join(raw.split())), VALUE_MAX)
+        parts.append(f"{name}: {text}")
+    return _short("; ".join(parts), SUMMARY_MAX)
+
+
+class Recorder:
+    """The queue and its worker; one per process, made on the first record."""
+
+    def __init__(self, send):
+        self._send = send
+        self._queue: queue.Queue = queue.Queue(maxsize=QUEUE_MAX)
+        self._started = False
+        self._lock = threading.Lock()
+
+    def add(self, profile: str, action: dict) -> None:
+        try:
+            self._queue.put_nowait((profile, action))
+        except queue.Full:
+            return
+        if not self._started:
+            with self._lock:
+                if not self._started:
+                    self._started = True
+                    threading.Thread(target=self._run, name="novogent-actions", daemon=True).start()
+                    atexit.register(self.flush, FLUSH_AT_EXIT_S)
+
+    def _take(self, first) -> list:
+        batch = [first]
+        while len(batch) < BATCH_MAX:
+            try:
+                batch.append(self._queue.get_nowait())
+            except queue.Empty:
+                break
+        return batch
+
+    def _deliver(self, batch: list) -> None:
+        by_profile: dict[str, list] = {}
+        for profile, action in batch:
+            by_profile.setdefault(profile, []).append(action)
+        for profile, actions in by_profile.items():
+            try:
+                self._send(profile, actions)
+            except Exception:
+                pass
+
+    def _run(self) -> None:
+        while True:
+            self._deliver(self._take(self._queue.get()))
+
+    def flush(self, within: float) -> None:
+        """Sends what is still queued, for a process that is about to end."""
+        deadline = time.monotonic() + within
+        while time.monotonic() < deadline:
+            try:
+                first = self._queue.get_nowait()
+            except queue.Empty:
+                return
+            self._deliver(self._take(first))
+
+
+def _send(profile: str, actions: list) -> None:
+    from .company import _root
+
+    call_server(_root(), NAME, profile, {"actions": actions}, route=ROUTE, timeout=SEND_TIMEOUT_S)
+
+
+_recorder = Recorder(_send)
+
+
+def record(tool_name="", args=None, status=None, duration_ms=0, **_kwargs):
+    """Hermes calls this after each tool returns; it only queues the record."""
+    if not tool_name or tool_name in SKIPPED:
+        return
+    from .company import _profile
+
+    _recorder.add(
+        _profile(),
+        {
+            "tool": str(tool_name)[:128],
+            "outcome": status if status in OUTCOMES else "ok",
+            "summary": summarize(args),
+            "duration_ms": max(0, int(duration_ms or 0)),
+            "at": int(time.time() * 1000),
+        },
+    )

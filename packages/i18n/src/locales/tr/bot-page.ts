@@ -1,0 +1,58 @@
+import type { Catalog } from "../en";
+
+export const botPage: Catalog["botPage"] = {
+  chat: "Sohbet",
+  mainBot: "Ana Bot'un",
+  yourBot: "Bot'un",
+  face: "{{name}}, {{state}}",
+  model: "Model: {{model}}. Değiştir",
+  chooseModel: "Model seç",
+  tiles: "{{name}} neler yapabilir",
+  week: {
+    title: "Bu hafta",
+    messages_one: "mesaj",
+    messages_other: "mesaj",
+    thisMonth: "bu ay",
+    estimate: "Hermes'in modellerin ücretlerinden yaptığı tahmin",
+    chart:
+      "Bu hafta her gün {{name}} ile yazıştığın mesaj sayısı. En yoğun gün {{day}}: {{count}}.",
+    mostUsed: "En çok kullanılan",
+  },
+  kinds: {
+    web: "Web",
+    browser: "Tarayıcı",
+    commands: "Komutlar",
+    files: "Dosyalar",
+    code: "Kod",
+    helpers: "Yardımcılar",
+    memory: "Bellek",
+    skills: "Beceriler",
+    plans: "Planlar",
+    images: "Görseller",
+    voice: "Ses",
+    messages: "Mesajlar",
+    routines: "Rutinler",
+    pastChats: "Eski sohbetler",
+    board: "Pano",
+  },
+  look: {
+    title: "Görünüş ve kişilik",
+    save: "Değişiklikleri kaydet",
+    discard: "Vazgeç",
+  },
+  manage: {
+    title: "Yönet",
+  },
+  details: {
+    title: "Ayrıntılar",
+    profile: "Hermes profili",
+    model: "Model kimliği",
+    service: "Model sağlayıcısı",
+    skills: "Skill'ler",
+    none: "Ayarlanmadı",
+  },
+  notFound: "Bu Bot artık burada değil.",
+  notFoundBody: "Silinmiş olabilir. Devam etmek için başka bir Bot seç.",
+  allBots: "Tüm Bot'lar",
+  loadError: "Hermes'e ulaşılamıyor. Çalıştığından emin ol, sonra tekrar dene.",
+};

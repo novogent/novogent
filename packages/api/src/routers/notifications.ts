@@ -1,0 +1,143 @@
+import { z } from "zod";
+
+import { personProcedure, signedInProcedure } from "../index";
+import { notifierFor, NotificationsError } from "../push/notifier";
+import {
+  deviceIdSchema,
+  notificationsOverviewSchema,
+  presenceInputSchema,
+  registerDeviceInputSchema,
+  setBotDefaultInputSchema,
+  setBotNotifyInputSchema,
+  setDeviceInputSchema,
+  setRoutineNotifyInputSchema,
+  updateNotificationsInputSchema,
+} from "../schemas/notifications";
+
+const okSchema = z.object({ ok: z.boolean() });
+
+/** Runs a change to one of the person's devices; a device that is not theirs is NOT_FOUND. */
+async function onDevice(work: () => Promise<void>, notFound: () => Error): Promise<{ ok: true }> {
+  try {
+    await work();
+  } catch (error) {
+    if (error instanceof NotificationsError && error.code === "NOT_FOUND") throw notFound();
+    throw error;
+  }
+  return { ok: true };
+}
+
+/**
+ * A person's notifications: the devices they get them on (this browser signs up with its push
+ * subscription), what they hear about, and where they are, so the server tells only the right
+ * device. Every procedure acts on the signed-in person's own records.
+ */
+export const notificationsRouter = {
+  /** The push key to subscribe with, the person's devices and choices, and whether the asking browser is known. */
+  overview: personProcedure
+    .input(z.object({ device: deviceIdSchema.optional() }))
+    .output(notificationsOverviewSchema)
+    .handler(({ context, input }) =>
+      notifierFor(context.db).overview(context.person.id, input.device),
+    ),
+
+  /** Signs this browser up, or refreshes it (new keys, language or name); returns its device id. */
+  register: signedInProcedure
+    .input(registerDeviceInputSchema)
+    .output(z.object({ device: z.string() }))
+    .errors({ BAD_SUBSCRIPTION: { status: 422 } })
+    .handler(async ({ context, input, errors }) => {
+      try {
+        const device = await notifierFor(context.db).register(
+          context.session.user.id,
+          context.session.session.id,
+          input,
+        );
+        return { device };
+      } catch (error) {
+        if (error instanceof NotificationsError) throw errors.BAD_SUBSCRIPTION();
+        throw error;
+      }
+    }),
+
+  /** Forgets one of the person's devices; nothing is sent to it again. */
+  remove: personProcedure
+    .input(z.object({ device: deviceIdSchema }))
+    .output(okSchema)
+    .handler(async ({ context, input }) => {
+      await notifierFor(context.db).remove(context.person.id, input.device);
+      return { ok: true };
+    }),
+
+  /**
+   * Turns one of the person's devices on or off, keeping it signed up, and gives it its own Bot
+   * choices or sends it back to the person's.
+   */
+  setDevice: personProcedure
+    .input(setDeviceInputSchema)
+    .output(okSchema)
+    .errors({ NOT_FOUND: {} })
+    .handler(({ context, input, errors }) =>
+      onDevice(
+        () => notifierFor(context.db).setDevice(context.person.id, input.device, input),
+        () => errors.NOT_FOUND(),
+      ),
+    ),
+
+  /** Hides what notes say, or sets or clears the quiet hours. */
+  update: personProcedure
+    .input(updateNotificationsInputSchema)
+    .output(okSchema)
+    .handler(async ({ context, input }) => {
+      await notifierFor(context.db).update(context.person.id, input);
+      return { ok: true };
+    }),
+
+  /** How much the person, or one of their devices, hears from this Bot. */
+  setBot: personProcedure
+    .input(setBotNotifyInputSchema)
+    .output(okSchema)
+    .errors({ NOT_FOUND: {} })
+    .handler(({ context, input, errors }) =>
+      onDevice(
+        () =>
+          notifierFor(context.db).setBot(context.person.id, input.botId, input.level, input.device),
+        () => errors.NOT_FOUND(),
+      ),
+    ),
+
+  /** How much the person, or one of their devices, hears from every Bot not chosen for. */
+  setBotDefault: personProcedure
+    .input(setBotDefaultInputSchema)
+    .output(okSchema)
+    .errors({ NOT_FOUND: {} })
+    .handler(({ context, input, errors }) =>
+      onDevice(
+        () => notifierFor(context.db).setBotDefault(context.person.id, input.level, input.device),
+        () => errors.NOT_FOUND(),
+      ),
+    ),
+
+  /** Mutes one routine's results for the person; a failing run still reaches them. */
+  setRoutine: personProcedure
+    .input(setRoutineNotifyInputSchema)
+    .output(okSchema)
+    .handler(async ({ context, input }) => {
+      await notifierFor(context.db).setRoutine(
+        context.person.id,
+        input.botId,
+        input.routineId,
+        input.muted,
+      );
+      return { ok: true };
+    }),
+
+  /** One tab says where the person is: on every change, every 20 seconds, and as it closes. */
+  presence: signedInProcedure
+    .input(presenceInputSchema)
+    .output(okSchema)
+    .handler(({ context, input }) => {
+      notifierFor(context.db).presenceReport(context.session.user.id, input);
+      return { ok: true };
+    }),
+};

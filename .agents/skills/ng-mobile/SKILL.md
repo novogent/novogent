@@ -1,0 +1,45 @@
+---
+name: ng-mobile
+description: "Use when designing, implementing or reviewing a Novogent native screen or flow on iPhone, iPad or Android: the Expo app, Uniwind styling, the planned ui-native components, native navigation, secure session storage, what the phone keeps, push notifications through Expo, or Swift system extensions (watch, share, Siri, notification service). Needs simulator or device evidence; iOS builds run on a Mac. Responsive web is ng-web-ui, the Electron shell is ng-desktop, procedure contracts are ng-api, and the push threat model is ng-security."
+---
+
+# Novogent native apps
+
+## Scope
+
+Inputs are the native interaction, its actor, the devices and platforms required, connectivity expectations and the shared contract it uses. Output is a reachable native screen with simulator or device evidence, or a read-only plan. The app owns routing, providers and device integrations; `packages/core`, `packages/i18n`, `packages/tokens` and the planned `packages/ui-native` own shared behavior ([ADR-017](decisions/017-native-apps-with-expo-and-uniwind.md)).
+
+## Procedure
+
+1. Read the [native architecture](references/architecture.md), [apps/native/package.json](../../../apps/native/package.json), `app.json`, `app/_layout.tsx` and the target route under `app/` (expo-router). The current screens are a scaffold; the Novogent screens (roster, Bot chat) are phase 0 work, specified in the [design system](../ng-web-ui/references/design-system.md).
+2. Reuse the shared owners: `useBotChat` from `@novogent/core` with the native oRPC `client`, `createI18n` from `@novogent/i18n` with the device language, and `@novogent/tokens` for hues, faces, type, radius and motion. They are not dependencies of the app yet; add them as workspace dependencies. Import only types and client-safe schemas from `@novogent/api` (`client-bundle-purity`).
+3. Style with Uniwind on the shared Tailwind theme and tokens. Put a component that more than one screen needs into `packages/ui-native` (planned; create it with `pnpm gen` when the first one is needed). Use Expo UI for real SwiftUI or Compose components when the platform needs them (tab bar, Liquid Glass). Navigation follows iOS on iOS and Material 3 on Android.
+4. Keep the session in secure storage through the better-auth Expo client; the oRPC link sends the stored cookie. The phone stores only the chat list and the session key; message content is read from the server on every open ([ADR-019](decisions/019-phone-keeps-only-the-chat-list.md)). The app lock with Face ID or a fingerprint is planned ([ADR-012](../ng-security/decisions/012-better-auth-sessions-with-passkeys.md)).
+5. For notifications ([ADR-018](decisions/018-push-through-expo-with-encrypted-payloads.md)), register the Expo push address only with the server the phone paired with, decrypt payloads on the device (a Swift notification service extension on iOS, the app on Android), show a generic text when decryption fails, and put decision options on action buttons. The Expo project, the APNs key and the Firebase account belong to the maintainer: an agent never creates them or enters their credentials, and sending a real notification needs authorization.
+6. Swift extensions (watch app, share extension, App Intents for Siri and Shortcuts, notification service extension) and `expo-widgets` are planned; their folder layout is open (plan S16). Design a change to one as missing work until that question is settled.
+7. Verify on the requested platforms (AGENTS.md "Done means every platform"): `pnpm --filter native check-types`, then the screen on an iOS simulator or device built on a Mac and on an Android emulator or device, with VoiceOver and TalkBack labels, Dynamic Type, 44 px targets, safe areas, keyboard avoidance, light and dark, Turkish and English, and backgrounding and returning with the stream reconnecting (plan S5). The mobile end-to-end tool is not chosen (plan S17).
+
+## References
+
+- Read the [native architecture](references/architecture.md) for the app's composition, transport, session storage, known limits and the planned native features.
+- Read the [design system](../ng-web-ui/references/design-system.md) and [motion](../ng-web-ui/references/motion.md) for the screens, the Bot face and motion; they cover native too.
+- Accessibility conformance is [ADR-050](../ng-accessibility/decisions/050-accessibility-conformance-target.md).
+- Use [ng-api](../ng-api/SKILL.md) for procedure changes, [ng-security](../ng-security/SKILL.md) for pairing keys, push addresses and the app lock, and [ng-web-ui](../ng-web-ui/SKILL.md) when the same change touches web screens.
+
+## Failure handling
+
+- If no Mac is available, iOS builds, signing and simulator evidence are a named gap; do not claim iOS from an Android or web run.
+- If no simulator or device is available, keep native acceptance open and name the run that is needed.
+- If push needs the maintainer's accounts or keys, stop at that boundary and report the exact action needed.
+- If a screen would need a web component, build the native equivalent or report the missing native owner; never show the web app in a web view as the native screen.
+- If the stream drops when the app backgrounds, fix reconnection in the shared hook rather than in the screen.
+
+## Completion
+
+The screen is reachable through native navigation and proven on the requested platforms with simulator or device evidence, including its primary interaction, a negative case (signed out, server unreachable, a dropped stream) and the accessibility checks. It uses the shared core, translations and tokens. A platform without evidence is a named gap.
+
+## Decisions
+
+- [ADR-017: Native apps with Expo, React Native and Uniwind](decisions/017-native-apps-with-expo-and-uniwind.md), Accepted.
+- [ADR-018: Push through the Expo push service with encrypted payloads](decisions/018-push-through-expo-with-encrypted-payloads.md), Accepted.
+- [ADR-019: The phone keeps only the chat list and the session key](decisions/019-phone-keeps-only-the-chat-list.md), Accepted.

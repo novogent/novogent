@@ -1,0 +1,3 @@
+{"who":"dev","client":"blue-cup-cafe","project":"ordering-app","role":"development","hours":3,"billable":true,"note":"Fix for the double charge on retry"}
+{"who":"growth","client":"lumos-skincare","project":"reporting","role":"strategy","hours":1.5,"billable":true,"note":"Weekly report"}
+{"who":"sales","client":"northlight","project":"new-business","role":"pm","hours":2,"billable":false,"note":"Orbit Pay proposal"}

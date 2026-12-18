@@ -1,0 +1,100 @@
+import { app } from "./app";
+import { common } from "./common";
+import { bots } from "./bots";
+import { botState } from "./bot-state";
+import { chat } from "./chat";
+import { auth } from "./auth";
+import { invitations } from "./invitations";
+import { errors } from "./errors";
+import { apps } from "./apps";
+import { passwords } from "./passwords";
+import { roster } from "./roster";
+import { shell } from "./shell";
+import { sections } from "./sections";
+import { knowledge } from "./knowledge";
+import { memory } from "./memory";
+import { abilities } from "./abilities";
+import { botPage } from "./bot-page";
+import { botEditor } from "./bot-editor";
+import { templates } from "./templates";
+import { models } from "./models";
+import { settings } from "./settings";
+import { accounts } from "./accounts";
+import { localModels } from "./local-models";
+import { routines } from "./routines";
+import { steps } from "./steps";
+import { asks } from "./asks";
+import { onboarding } from "./onboarding";
+import { messaging } from "./messaging";
+import { computer } from "./computer";
+import { palette } from "./palette";
+import { voice } from "./voice";
+import { call } from "./call";
+import { desktop } from "./desktop";
+import { notifications } from "./notifications";
+import { groups } from "./groups";
+import { security } from "./security";
+import { desktopSignIn } from "./desktop-sign-in";
+import { company } from "./company";
+import { board } from "./board";
+import { files } from "./files";
+import { topics } from "./topics";
+import { transfer } from "./transfer";
+import { installer } from "./installer";
+import { actions } from "./actions";
+import { readiness } from "./readiness";
+import { views } from "./views";
+
+/** English catalog, one file per group. Every other language has exactly these keys (checked by TypeScript). */
+export const en = {
+  app,
+  common,
+  bots,
+  botState,
+  chat,
+  auth,
+  invitations,
+  errors,
+  apps,
+  passwords,
+  roster,
+  shell,
+  sections,
+  knowledge,
+  memory,
+  abilities,
+  botPage,
+  botEditor,
+  templates,
+  models,
+  settings,
+  accounts,
+  localModels,
+  routines,
+  steps,
+  asks,
+  onboarding,
+  messaging,
+  computer,
+  palette,
+  voice,
+  call,
+  desktop,
+  notifications,
+  groups,
+  security,
+  desktopSignIn,
+  company,
+  board,
+  files,
+  topics,
+  transfer,
+  installer,
+  actions,
+  readiness,
+  views,
+} as const;
+
+type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
+/** The shape every catalog must have. */
+export type Catalog = Widen<typeof en>;

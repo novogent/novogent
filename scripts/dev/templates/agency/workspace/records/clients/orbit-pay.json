@@ -1,0 +1,13 @@
+{
+  "id": "orbit-pay",
+  "name": "Orbit Pay",
+  "sector": "Payments start-up",
+  "status": "proposal",
+  "services": ["paid-search", "landing-pages"],
+  "retainerUsd": 0,
+  "proposalUsd": 5400,
+  "since": null,
+  "lead": "sales",
+  "contact": { "role": "Founder", "channel": "email", "replies": "fast" },
+  "notes": "Proposal sent; see proposals/orbit-pay.md. Finance ads need a person's check of every claim."
+}

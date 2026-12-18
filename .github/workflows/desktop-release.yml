@@ -1,0 +1,165 @@
+name: Desktop release
+
+# Builds the desktop installers for Windows x64, Linux x64, macOS arm64 and macOS Intel x64 in
+# independent jobs on GitHub's runners and publishes them as one release on the same repository
+# (novogent/novogent). Start it from the Actions tab on main with workflow_dispatch; publishing
+# happens only there. One failing or cancelled build does not cancel the others. The publish job
+# uses the workflow's GITHUB_TOKEN with contents: write. Signing secrets are optional:
+# MAC_CSC_LINK, MAC_CSC_KEY_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID for
+# macOS, WIN_CSC_LINK and WIN_CSC_KEY_PASSWORD for Windows. Without a Developer ID certificate the
+# macOS app is signed ad hoc (apps/desktop/scripts/builder.ts).
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build every installer and list what would be published without publishing
+        type: boolean
+        default: false
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Full gate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: green-marker
+          path: .cache/ci/${{ github.sha }}.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: check
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS arm64
+            os: macos-15
+            artifact: desktop-macos-arm64
+            builder: --mac --arm64 --config.publish.channel=latest-arm64
+          - name: macOS Intel
+            os: macos-15-intel
+            artifact: desktop-macos-x64
+            builder: --mac --x64 --config.publish.channel=latest-x64
+          - name: Windows x64
+            os: windows-latest
+            artifact: desktop-windows
+            builder: --win --x64
+          - name: Linux x64
+            os: ubuntu-latest
+            artifact: desktop-linux
+            builder: --linux --x64
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the Novogent package and desktop shell
+        run: |
+          pnpm -w novogent:pack
+          pnpm --filter desktop run build
+          pnpm --filter desktop run icon
+      - name: Use the signing secrets for this system
+        env:
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            if [ -n "$MAC_CSC_LINK" ]; then
+              {
+                echo "CSC_LINK=$MAC_CSC_LINK"
+                echo "CSC_KEY_PASSWORD=$MAC_CSC_KEY_PASSWORD"
+                [ -n "$APPLE_ID" ] && echo "APPLE_ID=$APPLE_ID"
+                [ -n "$APPLE_APP_SPECIFIC_PASSWORD" ] && echo "APPLE_APP_SPECIFIC_PASSWORD=$APPLE_APP_SPECIFIC_PASSWORD"
+                [ -n "$APPLE_TEAM_ID" ] && echo "APPLE_TEAM_ID=$APPLE_TEAM_ID"
+              } >> "$GITHUB_ENV"
+            fi
+          fi
+          if [ "$RUNNER_OS" = "Windows" ] && [ -n "$WIN_CSC_LINK" ]; then
+            {
+              echo "WIN_CSC_LINK=$WIN_CSC_LINK"
+              echo "WIN_CSC_KEY_PASSWORD=$WIN_CSC_KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          fi
+      - name: Build installers
+        run: pnpm --filter desktop exec tsx scripts/builder.ts ${{ matrix.builder }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.zip
+            apps/desktop/release/*.exe
+            apps/desktop/release/*.blockmap
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.deb
+            apps/desktop/release/latest*.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish release
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: green-marker
+          path: .cache/ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish or list the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(--publish-dir "$GITHUB_WORKSPACE/release-assets" --commit "$GITHUB_SHA")
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          pnpm --filter desktop exec tsx scripts/release.ts "${args[@]}"

@@ -1,0 +1,255 @@
+import type { Bot } from "@novogent/api/schemas/bots";
+import { dayKey, groupRoutines } from "@novogent/core";
+import { useTranslation } from "@novogent/i18n";
+import { hueForBot } from "@novogent/tokens";
+import { IconButton, iconButtonVariants, MainAction } from "@novogent/ui/components/button";
+import { Segmented } from "@novogent/ui/components/segmented";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { CalendarDays, ChevronRight, Plus } from "lucide-react";
+import { useState } from "react";
+
+import { useWorkTitle } from "@/components/board/work-switch";
+import { BotFace } from "@/components/bot-face";
+import { Sheet } from "@/components/bot-page/sheet";
+import { Page } from "@/components/page";
+import { useTwoPanes, useWide } from "@/components/shell/browser";
+import { ListSkeleton, LoadError } from "@/components/states";
+import type { RoutinesSearch } from "@/routes/_auth/routines";
+import { orpc } from "@/utils/orpc";
+
+import { listRefresh, useRoutineToggle } from "./actions";
+import { RoutinesHeld } from "./parts";
+import { RoutineCalendar } from "./routine-calendar";
+import { RoutineList } from "./routine-list";
+import { RoutinePane } from "./routine-pane";
+import { RunsList } from "./runs-list";
+import { useRoutineWords } from "./use-words";
+
+type View = "list" | "calendar" | "runs";
+
+/**
+ * Every Bot's routines on one page: grouped by when they next run, with the open one beside the
+ * list where the window has room; all of them on a calendar (`?view=calendar`); or every run they
+ * made (`?view=runs`). On a phone the page is the Work tab's, and the bar opens the calendar.
+ */
+export function AllRoutines({
+  search,
+  onSearch,
+}: {
+  search: RoutinesSearch;
+  onSearch: (next: RoutinesSearch) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const wide = useWide();
+  const title = useWorkTitle(t("routines.title"));
+  const split = useTwoPanes();
+  const { now } = useRoutineWords();
+  const view: View = search.view ?? "list";
+  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  const all = useQuery({
+    ...orpc.routines.all.queryOptions(),
+    refetchInterval: (query) => listRefresh(query.state.data),
+    meta: { ownErrorState: true },
+  });
+  const toggle = useRoutineToggle();
+  const [choosing, setChoosing] = useState(false);
+
+  const known = bots.data ?? [];
+  const botOf = (id: string): Pick<Bot, "id" | "name" | "isDefault" | "hue"> =>
+    known.find((bot) => bot.id === id) ?? { id, name: id, isDefault: false, hue: null };
+  const rowBot = (id: string) => {
+    const bot = botOf(id);
+    return { name: bot.name, hue: hueForBot(bot) };
+  };
+  const pending = all.isPending || bots.isPending;
+  const failed = all.isError || bots.isError;
+  const routines = all.data?.routines ?? [];
+  const any = routines.length > 0;
+  const on = routines.filter((routine) => routine.status === "on").length;
+  const count = t("routines.count", { count: routines.length });
+  const onCount = t("routines.onCount", { count: on });
+  const intro = wide
+    ? all.isSuccess
+      ? `${t("routines.allIntro")} · ${count}, ${onCount}`
+      : t("routines.allIntro")
+    : all.isSuccess
+      ? `${count} · ${onCount}`
+      : undefined;
+
+  const picked = routines.find((r) => r.id === search.routine && r.botId === search.bot);
+  const open = picked ?? groupRoutines(routines, now, i18n.language)[0]?.routines[0];
+  const add = t("routines.newRoutine");
+  const views = (
+    <Segmented
+      look="view"
+      legend={t("routines.calendar.views")}
+      value={view}
+      options={(["list", "calendar", "runs"] as const).map((value) => ({
+        value,
+        label: t(`routines.calendar.${value}`),
+        name: t(`routines.calendar.${value}`),
+      }))}
+      onChange={(next) => onSearch({ view: next === "list" ? undefined : next })}
+      className={wide ? "shrink-0" : undefined}
+    />
+  );
+
+  return (
+    <Page
+      // On a phone the page is one section of the Work tab, which names it.
+      title={title}
+      intro={intro}
+      back={{ to: "/" }}
+      width="wide"
+      search={false}
+      actions={
+        wide ? null : (
+          <div className="flex items-center gap-2">
+            {any && view === "list" ? (
+              <Link
+                to="/routines"
+                search={{ view: "calendar" }}
+                replace
+                data-view="calendar"
+                aria-label={t("routines.showOnCalendar")}
+                title={t("routines.showOnCalendar")}
+                className={iconButtonVariants({ variant: "raised" })}
+              >
+                <CalendarDays aria-hidden />
+              </Link>
+            ) : null}
+            {known.length ? (
+              <IconButton
+                data-action="new-routine"
+                variant="primary"
+                label={add}
+                onClick={() => setChoosing(true)}
+              >
+                <Plus strokeWidth={2} aria-hidden />
+              </IconButton>
+            ) : null}
+          </div>
+        )
+      }
+      aside={
+        wide ? (
+          <>
+            {any ? views : null}
+            {known.length ? (
+              <MainAction
+                data-action="new-routine"
+                icon={<Plus aria-hidden />}
+                onClick={() => setChoosing(true)}
+              >
+                {add}
+              </MainAction>
+            ) : null}
+          </>
+        ) : null
+      }
+    >
+      {pending ? (
+        <ListSkeleton rows={3} />
+      ) : failed ? (
+        <LoadError
+          botId="default"
+          message={t("routines.loadError")}
+          onRetry={() => {
+            void all.refetch();
+            void bots.refetch();
+          }}
+        />
+      ) : (
+        <div className="space-y-4">
+          <RoutinesHeld running={all.data.scheduler.running} />
+          {!any ? (
+            <section className="pt-6 text-center">
+              <h2 className="text-title">{t("routines.allEmptyTitle")}</h2>
+              <p className="mx-auto mt-1 max-w-90 text-subhead text-ink-2">
+                {t("routines.allEmptyBody")}
+              </p>
+              <div className="mx-auto mt-6 max-w-120 text-start">
+                <BotChoices bots={known} />
+              </div>
+            </section>
+          ) : view !== "list" ? (
+            <div className="max-w-160 space-y-4">
+              {wide ? null : views}
+              {view === "runs" ? (
+                <RunsList bots={known} />
+              ) : (
+                <RoutineCalendar
+                  routines={routines}
+                  botOf={botOf}
+                  span={search.span ?? "week"}
+                  day={search.day ?? dayKey(Date.now())}
+                  onMove={(to) => onSearch(to)}
+                />
+              )}
+            </div>
+          ) : split ? (
+            <div className="grid grid-cols-[24rem_minmax(0,1fr)] items-start gap-4">
+              <RoutineList
+                routines={routines}
+                botOf={rowBot}
+                showBot
+                split
+                current={open}
+                link="all"
+                toggle={toggle}
+              />
+              {open ? (
+                <RoutinePane
+                  key={`${open.botId}-${open.id}`}
+                  routine={open}
+                  named
+                  onDeleted={() => onSearch({ bot: undefined, routine: undefined })}
+                />
+              ) : null}
+            </div>
+          ) : (
+            <RoutineList
+              routines={routines}
+              botOf={rowBot}
+              showBot
+              split={false}
+              link="page"
+              toggle={toggle}
+            />
+          )}
+        </div>
+      )}
+      <Sheet open={choosing} onOpenChange={setChoosing} title={t("routines.newFor")}>
+        <BotChoices bots={known} />
+      </Sheet>
+    </Page>
+  );
+}
+
+/** Each Bot as a row that opens its routines with the new-routine sheet up. */
+function BotChoices({ bots }: { bots: Bot[] }) {
+  return (
+    <ul className="card overflow-hidden">
+      {bots.map((bot) => (
+        <li key={bot.id} className="not-first:separator-t">
+          <Link
+            to="/bots/$botId/routines"
+            params={{ botId: bot.id }}
+            search={{ new: true }}
+            className="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-fill-2"
+          >
+            <BotFace botId={bot.id} hue={hueForBot(bot)} size={40} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-body font-medium">{bot.name}</span>
+              {bot.description ? (
+                <span className="block truncate text-footnote text-ink-2">{bot.description}</span>
+              ) : null}
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-ink-3 rtl:rotate-180" aria-hidden />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}

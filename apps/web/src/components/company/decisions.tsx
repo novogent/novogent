@@ -1,0 +1,1274 @@
+import type { Bot } from "@novogent/api/schemas/bots";
+import type { DecisionView } from "@novogent/api/schemas/company";
+import { decisionAmount, decisionState, optionLabel, reversalOptions } from "@novogent/core";
+import { useTranslation } from "@novogent/i18n";
+import { hueForBot } from "@novogent/tokens";
+import { Button, buttonVariants } from "@novogent/ui/components/button";
+import { Input } from "@novogent/ui/components/field";
+import { FilterPills } from "@novogent/ui/components/filter-pills";
+import { SearchField } from "@novogent/ui/components/search-field";
+import { cn } from "@novogent/ui/lib/utils";
+import { ORPCError } from "@orpc/client";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronRight,
+  ListChecks,
+  MessageSquare,
+  Monitor,
+  Scale,
+  Undo2,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { toast } from "sonner";
+
+import { BotFace } from "@/components/bot-face";
+import { Markdown } from "@/components/chat/markdown";
+// The open decision draws these two kinds with their own cards, which read this file's words in
+// turn; the cycle is safe because neither side touches the other while its module loads.
+import { ReviewCard } from "@/components/company/review-card";
+import { TakeoverCard } from "@/components/company/takeover-card";
+import { useBotSection } from "@/components/for-you/ask-card";
+import { useRosterWords } from "@/components/roster/words";
+import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
+import { sessionQuery } from "@/lib/session";
+import { useBotNames } from "@/lib/use-bot-names";
+import { client, orpc } from "@/utils/orpc";
+
+/** A week, in milliseconds: a deadline nearer than this reads as its weekday. */
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * A decision's words in the person's language: its title, where it stands, the line a list row
+ * shows under it, and when things happen.
+ */
+export function useDecisionWords() {
+  const { t, i18n } = useTranslation();
+  const words = useRosterWords();
+  const botName = useBotNames();
+  const session = useQuery({ ...sessionQuery, meta: { ownErrorState: true } });
+  const me = session.data?.user.id ?? null;
+  const language = i18n.language;
+  return useMemo(() => {
+    const moment = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
+    const weekdayTime = new Intl.DateTimeFormat(language, {
+      weekday: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const dayTime = new Intl.DateTimeFormat(language, {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    // A deadline this week reads as its weekday and time ("Friday 12:00"), a later one with its date.
+    const soon = (at: number) => (at - Date.now() < WEEK_MS ? weekdayTime : dayTime).format(at);
+    const mine = (actor: DecisionView["actor"] | null) =>
+      actor?.kind === "person" && me !== null && actor.id === me;
+    const field = (view: DecisionView) => {
+      const name = view.data?.field;
+      return name === "approvalMode" ? t("company.changes.fields.approvalMode") : "";
+    };
+    const title = (view: DecisionView): string =>
+      view.kind === "draft"
+        ? t("company.decisions.draft.title", { to: view.title ?? "" })
+        : view.kind === "takeover"
+          ? (view.title ?? t("steps.takeover.done"))
+          : view.kind === "review"
+            ? (view.title ?? t("company.decisions.review.title"))
+            : (view.title ??
+              (view.kind === "change"
+                ? t("company.decisions.changeTitle", { field: field(view) })
+                : t("company.decisions.detailTitle")));
+    // A draft's and a takeover's answers are Novogent's own, so they read in the person's language.
+    const option = (view: DecisionView, id: string | null): string | null =>
+      view.kind === "draft" && (id === "send" || id === "cancel")
+        ? t(`company.decisions.draft.${id}`)
+        : view.kind === "takeover" && (id === "done" || id === "declined")
+          ? t(`company.decisions.takeover.${id}`)
+          : optionLabel(view, id);
+    const person = (view: DecisionView) => view.settledBy?.name ?? view.actor.name;
+    const state = (view: DecisionView): string => {
+      const chosen = option(view, view.choice) ?? "";
+      if (view.kind === "review") {
+        if (view.status === "pending") return t("company.decisions.review.waiting");
+        const name = person(view);
+        return name
+          ? t("company.decisions.review.reviewed", { name })
+          : t("company.decisions.review.reviewedSomeone");
+      }
+      switch (decisionState(view)) {
+        case "waiting":
+          return t("company.decisions.state.waiting");
+        case "answered": {
+          const name = person(view);
+          return name
+            ? t("company.decisions.state.answered", { name, option: chosen })
+            : t("company.decisions.state.answeredSomeone", { option: chosen });
+        }
+        case "silence":
+          return t("company.decisions.state.silence", { option: chosen });
+        case "bot":
+          return t("company.decisions.state.bot", { bot: botName(view.bot) });
+        case "reversal": {
+          const name = person(view);
+          return name
+            ? t("company.decisions.state.reversal", { name })
+            : t("company.decisions.state.reversalSomeone");
+        }
+        case "change": {
+          const name = person(view);
+          return name
+            ? t("company.decisions.state.change", { name })
+            : t("company.decisions.state.changeSomeone");
+        }
+      }
+    };
+    const when = (at: number) => words.time(at, Date.now());
+    /** When a waiting decision is due, or how long it has waited when it has no deadline. */
+    const due = (view: Pick<DecisionView, "deadline" | "createdAt">): string =>
+      view.deadline !== null
+        ? t("company.decisions.line.until", { when: soon(view.deadline) })
+        : when(view.createdAt);
+    /**
+     * A list row's line under the title: the Bot, then when a waiting decision is due or what
+     * settled it and when, in the second person where the signed-in person did it.
+     */
+    const line = (view: DecisionView): string => {
+      const bot = view.bot ? botName(view.bot) : null;
+      const at = view.settledAt ?? view.createdAt;
+      const chosen = option(view, view.choice) ?? "";
+      const parts = (...items: (string | null)[]) => items.filter(Boolean).join(" · ");
+      switch (decisionState(view)) {
+        case "waiting":
+          return parts(bot, due(view));
+        case "answered":
+          return parts(
+            bot,
+            view.kind !== "review" && mine(view.settledBy) && chosen
+              ? t("company.decisions.line.youChose", { option: chosen })
+              : state(view),
+            when(at),
+          );
+        case "silence":
+          return parts(bot, state(view));
+        case "reversal":
+          return parts(
+            bot,
+            mine(view.settledBy ?? view.actor)
+              ? t("company.decisions.line.youReversed")
+              : state(view),
+            when(at),
+          );
+        case "bot":
+        case "change":
+          return parts(state(view), when(at));
+      }
+    };
+    const amount = (view: Pick<DecisionView, "amount">) => decisionAmount(view, language);
+    return {
+      title,
+      option,
+      state,
+      line,
+      botName,
+      when,
+      due,
+      amount,
+      /**
+       * A list row's words: the amount at the end of the title, except on a Bot's own decision,
+       * whose row ends in its Undo and whose line starts with the amount.
+       */
+      row: (view: DecisionView) => {
+        const sum = amount(view);
+        const own = view.kind === "decision";
+        return {
+          amount: own ? null : sum,
+          line: own && sum ? `${sum} · ${line(view)}` : line(view),
+        };
+      },
+      moment: (at: number) => moment.format(at),
+    };
+  }, [t, words, botName, language, me]);
+}
+
+/** Each Bot by its profile name, for the colour of its face. */
+function useBotsById(): ReadonlyMap<string, Bot> {
+  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  return useMemo(() => new Map((bots.data ?? []).map((bot) => [bot.id, bot])), [bots.data]);
+}
+
+/**
+ * The face a decision shows: its Bot's, or a grey disc with the scale for one no Bot raised (a
+ * change of the operating policy). `waiting` adds the pulsing `warning` dot at its corner.
+ */
+export function DecisionFace({
+  view,
+  size,
+  waiting = false,
+}: {
+  view: DecisionView;
+  size: 32 | 36 | 40;
+  waiting?: boolean;
+}) {
+  const bots = useBotsById();
+  const bot = view.bot ? bots.get(view.bot) : undefined;
+  return (
+    <span
+      className={cn(
+        "relative shrink-0",
+        size === 40 ? "size-10" : size === 36 ? "size-9" : "size-8",
+      )}
+    >
+      {view.bot ? (
+        <BotFace botId={view.bot} size={size} hue={bot ? hueForBot(bot) : undefined} />
+      ) : (
+        <span
+          aria-hidden
+          className="grid size-full place-items-center rounded-full bg-fill-2 text-ink-2 [&_svg]:size-1/2"
+        >
+          {view.kind === "takeover" ? (
+            <Monitor />
+          ) : view.kind === "review" ? (
+            <ListChecks />
+          ) : (
+            <Scale />
+          )}
+        </span>
+      )}
+      {waiting ? <WaitingDot large={size === 40} /> : null}
+    </span>
+  );
+}
+
+/** The pulsing `warning` dot at the corner of a face that waits for the person. */
+export function WaitingDot({ large = false }: { large?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "absolute -end-px -bottom-px animate-pulse rounded-full bg-warning ring-2 ring-elevated",
+        large ? "size-3" : "size-2.75",
+      )}
+    />
+  );
+}
+
+/** Reverses a settled decision, to another option when `choice` names one, and tells its Bot. */
+function useReverse(view: Pick<DecisionView, "id" | "bot">) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const botName = useBotNames();
+  return useMutation({
+    mutationFn: (input: { choice?: string; note?: string }) =>
+      client.company.reverse({ id: view.id, ...input }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
+      void queryClient.invalidateQueries({ queryKey: orpc.company.decisions.key() });
+      toast(t("company.decisions.reversedToast", { bot: botName(view.bot) }));
+    },
+    onError: () => toast.error(t("company.decisions.reverseFailed")),
+  });
+}
+
+/**
+ * One decision in the phone's list: its Bot's face (with the waiting dot), its title and line,
+ * opening its page. A Bot's own decision is reversed from the row itself, and says so once it is.
+ */
+export function DecisionRow({ view }: { view: DecisionView }) {
+  const { t } = useTranslation();
+  const words = useDecisionWords();
+  const reverse = useReverse(view);
+  const title = words.title(view);
+  const row = words.row(view);
+  const own = view.kind === "decision";
+  return (
+    <li className="flex min-h-17 items-center gap-3 ps-3.5 pe-2.5 not-first:separator-t [--ng-separator-end:0.875rem] [--ng-separator-start:4.125rem]">
+      <Link
+        id={`decision-${view.id}`}
+        to="/company/decisions/$decisionId"
+        params={{ decisionId: view.id }}
+        className="flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-xl focus-visible:-outline-offset-2"
+      >
+        <DecisionFace view={view} size={40} waiting={view.status === "pending"} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex items-baseline gap-2 font-heading text-subhead font-medium">
+            <span className="min-w-0 flex-1 truncate">{title}</span>
+            {row.amount ? (
+              <span data-amount className="flex-none tabular-nums">
+                {row.amount}
+              </span>
+            ) : null}
+          </span>
+          <span className="truncate text-footnote text-ink-2">{row.line}</span>
+        </span>
+      </Link>
+      {own && view.reversedBy ? (
+        <span className="flex h-8 shrink-0 items-center gap-1 px-1 text-caption text-ink-2">
+          <Check aria-hidden className="size-3.5 text-success" strokeWidth={2.4} />
+          {t("company.decisions.pill.reversed")}
+        </span>
+      ) : own ? (
+        <Button
+          size="sm"
+          data-action="reverse-row"
+          aria-label={t("company.decisions.undoRow", { title })}
+          busy={reverse.isPending}
+          onClick={() => reverse.mutate({})}
+        >
+          {t("company.decisions.reverseBot")}
+        </Button>
+      ) : (
+        <ChevronRight aria-hidden className="size-4.5 shrink-0 text-ink-3" strokeWidth={2} />
+      )}
+    </li>
+  );
+}
+
+/**
+ * One decision in the wide frame's list beside the open one: a 54 px row with its face, title and
+ * line, lit while its decision is open.
+ */
+export function DecisionPaneRow({ view }: { view: DecisionView }) {
+  const words = useDecisionWords();
+  const row = words.row(view);
+  return (
+    <li>
+      <Link
+        id={`decision-${view.id}`}
+        to="/company/decisions/$decisionId"
+        params={{ decisionId: view.id }}
+        className="flex h-13.5 items-center gap-3 rounded-xl px-3 transition-colors hover:bg-fill-1 focus-visible:-outline-offset-2 data-[status=active]:bg-fill-1"
+      >
+        <DecisionFace view={view} size={36} waiting={view.status === "pending"} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="flex items-baseline gap-2 font-heading font-medium">
+            <span className="min-w-0 flex-1 truncate text-subhead compact:text-title">
+              {words.title(view)}
+            </span>
+            {row.amount ? (
+              <span
+                data-amount
+                className="flex-none text-footnote tabular-nums compact:text-subhead"
+              >
+                {row.amount}
+              </span>
+            ) : null}
+          </span>
+          <span className="truncate text-footnote text-ink-2 compact:text-subhead">{row.line}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** How long typing rests before the search runs. */
+const SEARCH_REST_MS = 300;
+
+type DecisionFilter = "all" | "waiting" | "decided";
+
+/**
+ * The Decisions screen's list and what narrows it: the words typed into the search, the filter,
+ * and the decisions they keep, waiting ones first. `enabled` holds the reads back where no list
+ * shows (a decision's own page on a phone).
+ */
+export function useDecisionBrowse({ enabled }: { enabled: boolean }) {
+  const [typed, setTyped] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<DecisionFilter>("all");
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(typed.trim()), SEARCH_REST_MS);
+    return () => clearTimeout(timer);
+  }, [typed]);
+
+  const waiting = useQuery({
+    ...orpc.company.decisions.queryOptions({ input: { status: "pending", limit: 100 } }),
+    enabled,
+    meta: { ownErrorState: true },
+  });
+  const history = useInfiniteQuery({
+    ...orpc.company.decisions.infiniteOptions({
+      input: (cursor: string | undefined) => ({ status: "settled" as const, limit: 30, cursor }),
+      initialPageParam: undefined,
+      getNextPageParam: (page) => page.next ?? undefined,
+    }),
+    enabled,
+    meta: { ownErrorState: true },
+  });
+  const found = useQuery({
+    ...orpc.company.decisions.queryOptions({ input: { query, limit: 50 } }),
+    enabled: enabled && query !== "",
+    meta: { ownErrorState: true },
+  });
+
+  const searching = query !== "";
+  const status: "loading" | "error" | "ready" = searching
+    ? found.isPending
+      ? "loading"
+      : found.isError
+        ? "error"
+        : "ready"
+    : waiting.isPending || history.isPending
+      ? "loading"
+      : waiting.isError || history.isError
+        ? "error"
+        : "ready";
+  const waitingAll = searching
+    ? (found.data?.decisions ?? []).filter((view) => view.status === "pending")
+    : (waiting.data?.decisions ?? []);
+  const decidedAll = searching
+    ? (found.data?.decisions ?? []).filter((view) => view.status === "settled")
+    : (history.data?.pages.flatMap((page) => page.decisions) ?? []);
+  // A count shows only once the list is read and whole; a page still to load would make it wrong.
+  const ready = status === "ready";
+  const waitingKnown = ready && (searching ? !found.data?.next : !waiting.data?.next);
+  const decidedKnown = ready && (searching ? !found.data?.next : !history.hasNextPage);
+  const shownWaiting = filter === "decided" ? [] : waitingAll;
+  const shownDecided = filter === "waiting" ? [] : decidedAll;
+
+  return {
+    typed,
+    setTyped,
+    searching,
+    filter,
+    setFilter,
+    /** On a phone, the search field under the title is open. */
+    open,
+    setOpen,
+    status,
+    retry: () => {
+      if (searching) void found.refetch();
+      else {
+        void waiting.refetch();
+        void history.refetch();
+      }
+    },
+    waiting: shownWaiting,
+    decided: shownDecided,
+    counts: {
+      all: waitingKnown && decidedKnown ? waitingAll.length + decidedAll.length : undefined,
+      waiting: waitingKnown ? waitingAll.length : undefined,
+      decided: decidedKnown ? decidedAll.length : undefined,
+    },
+    /** The decision the wide frame opens when none is named: the list's first. */
+    first: shownWaiting[0] ?? shownDecided[0] ?? null,
+    older: {
+      shown: !searching && filter !== "waiting" && history.hasNextPage,
+      busy: history.isFetchingNextPage,
+      load: () => void history.fetchNextPage(),
+    },
+  };
+}
+
+type DecisionBrowse = ReturnType<typeof useDecisionBrowse>;
+
+const Browse = createContext<DecisionBrowse | null>(null);
+
+/** Shares the list's state from the Decisions layout with the pages under it. */
+export const DecisionBrowseProvider = Browse.Provider;
+
+export function useBrowse(): DecisionBrowse {
+  const browse = useContext(Browse);
+  if (!browse) throw new Error("useBrowse needs the Decisions layout around it.");
+  return browse;
+}
+
+/** All, Waiting (with the `warning` dot) and Decided over the list, each with its count. */
+export function DecisionFilters() {
+  const { t } = useTranslation();
+  const browse = useBrowse();
+  return (
+    <FilterPills
+      label={t("company.decisions.filter.label")}
+      value={browse.filter}
+      onChange={browse.setFilter}
+      options={[
+        { value: "all", label: t("company.decisions.filter.all"), count: browse.counts.all },
+        {
+          value: "waiting",
+          label: t("company.decisions.filter.waiting"),
+          count: browse.counts.waiting,
+          dot: "warning",
+        },
+        {
+          value: "decided",
+          label: t("company.decisions.filter.decided"),
+          count: browse.counts.decided,
+        },
+      ]}
+    />
+  );
+}
+
+/**
+ * The precedent search: words every decision it keeps holds in its title, detail or note, as Bots
+ * look for an earlier case before they bring one, with that hint under it.
+ */
+export function DecisionSearch({
+  autoFocus = false,
+  className,
+}: {
+  autoFocus?: boolean;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  const browse = useBrowse();
+  const hintId = useId();
+  return (
+    <div className={cn("flex flex-col gap-1", className)}>
+      <SearchField
+        name="decision-search"
+        label={t("company.decisions.search")}
+        value={browse.typed}
+        onChange={browse.setTyped}
+        describedBy={hintId}
+        autoFocus={autoFocus}
+      />
+      <p id={hintId} className="px-3.5 text-caption text-pretty text-ink-3 compact:text-footnote">
+        {t("company.decisions.searchHint")}
+      </p>
+    </div>
+  );
+}
+
+/** The ink plate at the head of an open decision or a review, in the dark palette's words. */
+export const PLATE = "scheme-dark bg-plate text-ink";
+
+/** The card an open item stands in beside its list: a decision, a Bot's ask, a request. */
+export const DETAIL_CARD = "card flex min-w-0 flex-col gap-4.5 p-2 pb-5";
+
+/** A heading inside an open item, 16 px under a finger and 15 px for a mouse. */
+export const DETAIL_HEADING = "font-heading text-body font-medium compact:text-title";
+
+/** A decision read by its id, shown from the list's copy of it while the read runs. */
+export function useDecision(decisionId: string, initial?: DecisionView) {
+  return useQuery({
+    ...orpc.company.decision.queryOptions({ input: { id: decisionId } }),
+    ...(initial ? { placeholderData: initial } : {}),
+    meta: { ownErrorState: true },
+    retry: (count, error) =>
+      !(error instanceof ORPCError && error.code === "NOT_FOUND") && count < 3,
+  });
+}
+
+/** A decision's read while it loads, is gone or fails; `children` draws it once it is here. */
+export function DecisionLoaded({
+  decision,
+  children,
+}: {
+  decision: ReturnType<typeof useDecision>;
+  children: (view: DecisionView) => ReactNode;
+}) {
+  const { t } = useTranslation();
+  if (decision.data) return children(decision.data);
+  if (decision.isPending) return <ListSkeleton label={t("common.loading")} rows={3} />;
+  if (decision.error instanceof ORPCError && decision.error.code === "NOT_FOUND")
+    return <EmptyState role="alert">{t("company.decisions.notFound")}</EmptyState>;
+  return (
+    <LoadError
+      message={t("company.decisions.loadError")}
+      retry={t("common.retry")}
+      onRetry={() => void decision.refetch()}
+    />
+  );
+}
+
+/**
+ * One open decision: the plate with its Bot and title, why it came, the answer while it waits or
+ * the outcome once settled, its facts, and the reversal. A takeover or a review is its own card,
+ * with the outcome under it once settled. `titled` leaves the title to the page on a phone.
+ */
+export function DecisionDetail({ view, titled = true }: { view: DecisionView; titled?: boolean }) {
+  const { t } = useTranslation();
+  const words = useDecisionWords();
+  const titleId = useId();
+  const reasonId = useId();
+  const bot = view.bot ? words.botName(view.bot) : "";
+  const waiting = decisionState(view) === "waiting";
+  const title = words.title(view);
+
+  if (view.kind === "takeover" || view.kind === "review")
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
+        {view.kind === "takeover" ? (
+          <TakeoverCard decisionId={view.id} title={view.title} initial={view} />
+        ) : (
+          <ReviewCard decisionId={view.id} title={view.title} initial={view} />
+        )}
+        {waiting ? null : (
+          <article aria-label={title} className="card flex flex-col gap-4.5 p-2 pt-4 pb-5">
+            <Outcome view={view} bot={bot} />
+            <Facts view={view} />
+          </article>
+        )}
+      </div>
+    );
+
+  const reason = view.kind === "reversal" ? view.note : view.detail;
+  return (
+    <article
+      {...(titled ? { "aria-labelledby": titleId } : { "aria-label": title })}
+      className={DETAIL_CARD}
+    >
+      <Plate view={view} title={titled ? <PlateTitle id={titleId}>{title}</PlateTitle> : null} />
+      {reason ? (
+        <section aria-labelledby={reasonId} className="px-3">
+          <h3 id={reasonId} className={DETAIL_HEADING}>
+            {view.kind === "reversal"
+              ? t("company.decisions.whyReversed")
+              : t("company.decisions.why")}
+          </h3>
+          {/* Bots write their reasons in Markdown, as they write in chat. */}
+          <div className="mt-1.5 max-w-155 text-subhead font-normal text-pretty break-words compact:text-title">
+            <Markdown text={reason} />
+          </div>
+        </section>
+      ) : null}
+      {waiting ? <Answer view={view} bot={bot} /> : <Outcome view={view} bot={bot} />}
+      <Facts view={view} />
+      {!waiting &&
+      (view.kind === "escalation" || (view.kind === "decision" && !view.reversedBy)) ? (
+        <Reverse view={view} bot={bot} />
+      ) : null}
+      {view.reverses ? (
+        <Link
+          to="/company/decisions/$decisionId"
+          params={{ decisionId: view.reverses }}
+          className="pressable mx-3 inline-flex h-10 items-center gap-1.5 self-start rounded-full bg-fill-1 px-4 text-subhead font-medium hover:bg-fill-2 compact:text-body pointer-coarse:h-11 [&_svg]:size-4"
+        >
+          {t("company.decisions.seeOriginal")}
+          <ArrowRight aria-hidden className="rtl:-scale-x-100" />
+        </Link>
+      ) : null}
+    </article>
+  );
+}
+
+/**
+ * The plate: the Bot's face, who brought or made the decision and when, where it stands, the way
+ * to the Bot's chat, then the title.
+ */
+function Plate({ view, title }: { view: DecisionView; title: ReactNode }) {
+  const { t } = useTranslation();
+  const words = useDecisionWords();
+  const bot = view.bot ? words.botName(view.bot) : null;
+  const section = useBotSection(view.bot);
+  const state = decisionState(view);
+  const by =
+    view.kind === "reversal" && bot
+      ? t("company.decisions.reversalOf", { bot })
+      : view.kind === "escalation" || view.kind === "draft"
+        ? bot
+          ? t("company.decisions.from", { bot })
+          : words.state(view)
+        : words.state(view);
+  const pill =
+    state === "waiting"
+      ? t("company.decisions.state.waiting")
+      : view.reversedBy || state === "reversal"
+        ? t("company.decisions.pill.reversed")
+        : state === "bot"
+          ? t("company.decisions.pill.own")
+          : state === "silence"
+            ? t("company.decisions.pill.silence")
+            : t("company.decisions.pill.settled");
+  return (
+    <DetailPlate
+      face={<DecisionFace view={view} size={32} />}
+      by={by}
+      meta={[section, words.when(view.createdAt)].filter(Boolean).join(" · ")}
+      pill={pill}
+      waiting={state === "waiting"}
+      chat={view.bot}
+    >
+      {title}
+      <DecisionSum view={view} />
+    </DetailPlate>
+  );
+}
+
+/**
+ * The ink plate at the head of an open item, a decision, a Bot's ask or a request: its face, who
+ * brought it, where it sits and when, the pill saying where it stands (lime while it waits), the
+ * way to the Bot's chat, and under them its title.
+ */
+export function DetailPlate({
+  face,
+  by,
+  meta,
+  pill,
+  waiting,
+  chat,
+  children,
+}: {
+  face: ReactNode;
+  by: ReactNode;
+  meta: string;
+  pill: string;
+  waiting: boolean;
+  /** The Bot whose chat the plate opens; none for an item no Bot brought. */
+  chat: string | null;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={cn(PLATE, "rounded-2xl pt-4 ps-4.5 pe-4 pb-4.5")}>
+      <div className="flex items-center gap-2.5">
+        {face}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-subhead font-medium compact:text-body">{by}</span>
+          <span className="truncate text-caption text-ink-2 compact:text-footnote">{meta}</span>
+        </span>
+        <span
+          className={cn(
+            "inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-caption font-medium compact:text-footnote",
+            waiting ? "bg-highlight/16 text-highlight" : "bg-fill-3",
+          )}
+        >
+          {pill}
+        </span>
+        {chat ? (
+          <Link
+            to="/bots/$botId"
+            params={{ botId: chat }}
+            className="pressable inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-fill-3 px-3 text-footnote font-medium hover:bg-fill-2 max-sm:w-11 max-sm:px-0 compact:text-subhead pointer-coarse:h-11 [&_svg]:size-4"
+          >
+            <MessageSquare aria-hidden />
+            <span className="max-sm:sr-only">{t("company.decisions.openChat")}</span>
+          </Link>
+        ) : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** An open item's title on its plate, where the page above does not already carry it. */
+export function PlateTitle({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <h2 id={id} className="mt-3.5 font-heading text-headline text-balance break-words">
+      {children}
+    </h2>
+  );
+}
+
+/**
+ * The money a decision spends or commits on its ink plate, in Roundo's figure size, with the few
+ * words its Bot gave on what it covers; nothing when it named no money.
+ */
+export function DecisionSum({ view, className }: { view: DecisionView; className?: string }) {
+  const words = useDecisionWords();
+  const sum = words.amount(view);
+  if (!sum) return null;
+  return (
+    <p data-amount className={cn("mt-1 flex flex-wrap items-baseline gap-x-2.5", className)}>
+      <span className="font-heading text-figure tabular-nums">{sum}</span>
+      {view.amount?.note ? (
+        <span className="text-footnote text-ink-2">{view.amount.note}</span>
+      ) : null}
+    </p>
+  );
+}
+
+/** The options while a decision waits, the recommended one in the ink, and a note for the Bot. */
+function Answer({ view, bot }: { view: DecisionView; bot: string }) {
+  const { t } = useTranslation();
+  const words = useDecisionWords();
+  const answer = useAnswer(view);
+  const [note, setNote] = useState("");
+  const headId = useId();
+  const noteId = useId();
+  return (
+    <section aria-labelledby={headId} className="flex flex-col gap-2 px-3">
+      <h3 id={headId} className={cn(DETAIL_HEADING, "mb-0.5")}>
+        {t("company.decisions.answer")}
+      </h3>
+      <div role="group" aria-labelledby={headId} className="flex flex-col gap-2">
+        {view.options.map((option) => {
+          const recommended = option.id === view.recommendation;
+          return (
+            <button
+              key={option.id}
+              id={`option-${option.id}`}
+              type="button"
+              disabled={answer.isPending}
+              onClick={() => answer.mutate({ choice: option.id, ...(note.trim() ? { note } : {}) })}
+              className={cn(
+                "pressable flex min-h-12 items-center gap-2.5 rounded-full py-1.5 ps-4.5 pe-1.5 text-start disabled:opacity-50",
+                recommended
+                  ? "bg-accent text-accent-ink hover:bg-accent-hover"
+                  : "bg-fill-1 text-ink hover:bg-fill-2",
+              )}
+            >
+              <span className="min-w-0 flex-1 text-subhead font-medium break-words compact:text-title">
+                {words.option(view, option.id) ?? option.label}
+              </span>
+              {recommended ? (
+                <span className="shrink-0 text-footnote opacity-72 compact:text-subhead">
+                  {t("company.decisions.recommended")}
+                </span>
+              ) : null}
+              <span
+                aria-hidden
+                className={cn(
+                  "grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4.5 [&_svg]:stroke-2",
+                  recommended ? "bg-highlight text-highlight-ink" : "bg-elevated text-ink",
+                )}
+              >
+                <ArrowUpRight />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mx-1.5 text-caption text-pretty text-ink-2 compact:text-footnote">
+        {view.deadline !== null
+          ? t("company.decisions.deadline", {
+              when: words.moment(view.deadline),
+              option: optionLabel(view, view.silenceDefault) ?? "",
+            })
+          : t("company.decisions.answerHint", { bot })}
+      </p>
+      <label htmlFor={noteId} className="sr-only">
+        {t("company.decisions.note", { bot })}
+      </label>
+      <Input
+        id={noteId}
+        name="decision-note"
+        value={note}
+        maxLength={1000}
+        autoComplete="off"
+        placeholder={t("company.decisions.note", { bot })}
+        onChange={(event) => setNote(event.target.value)}
+      />
+    </section>
+  );
+}
+
+/** What was decided, by whom and when, and whether the Bot has heard it. */
+function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
+  const { t } = useTranslation();
+  const words = useDecisionWords();
+  const headId = useId();
+  const option = words.option(view, view.choice);
+  const at = view.settledAt ?? view.createdAt;
+  const by =
+    view.settledBy?.kind === "system"
+      ? t("company.decisions.decidedBySilence", { when: words.moment(at) })
+      : view.settledBy?.kind === "bot"
+        ? t("company.decisions.decidedByBot", { bot, when: words.moment(at) })
+        : t("company.decisions.decidedBy", {
+            name: view.settledBy?.name ?? view.actor.name ?? "",
+            when: words.moment(at),
+          });
+  const delivers =
+    view.kind === "escalation" ||
+    view.kind === "reversal" ||
+    view.kind === "takeover" ||
+    view.kind === "review";
+  return (
+    <section aria-labelledby={headId} className="flex flex-col gap-2.5 px-3">
+      <h3 id={headId} className={DETAIL_HEADING}>
+        {t("company.decisions.outcome")}
+      </h3>
+      <div
+        id="decision-outcome"
+        className="flex items-center gap-3 rounded-2xl bg-fill-1 py-3 ps-3.5 pe-3"
+      >
+        <span
+          aria-hidden
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-ink [&_svg]:size-4.5"
+        >
+          <Check strokeWidth={2.4} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-heading text-body font-medium break-words compact:text-title">
+            {option ?? words.state(view)}
+          </span>
+          <span className="text-footnote text-ink-2 compact:text-subhead">{by}</span>
+        </span>
+      </div>
+      {delivers && bot ? (
+        <p
+          id="decision-delivery"
+          className="flex items-center gap-2 px-1 text-footnote compact:text-subhead"
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "size-2 shrink-0 rounded-full",
+              view.delivered ? "bg-success" : "bg-warning",
+            )}
+          />
+          {view.delivered
+            ? t("company.decisions.delivered", { bot })
+            : t("company.decisions.notDelivered", { bot })}
+        </p>
+      ) : null}
+      {view.reversedBy ? (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-2xl bg-fill-1 py-3 ps-3.5 pe-3"
+        >
+          <Check aria-hidden className="size-4.5 shrink-0 text-success" strokeWidth={2.4} />
+          <span className="min-w-0 flex-1 text-footnote compact:text-subhead">
+            {t("company.decisions.reversedLater")}
+          </span>
+          <Link
+            to="/company/decisions/$decisionId"
+            params={{ decisionId: view.reversedBy }}
+            className="shrink-0 text-footnote font-medium underline-offset-2 hover:underline compact:text-subhead"
+          >
+            {t("company.decisions.seeReversal")}
+          </Link>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** The facts under the outcome: what waiting costs, the work it belongs to and the person's note. */
+function Facts({ view }: { view: DecisionView }) {
+  const { t } = useTranslation();
+  const facts = [
+    view.costOfWaiting
+      ? { key: "cost", label: t("company.decisions.costOfWaiting"), text: view.costOfWaiting }
+      : null,
+    view.cardId
+      ? {
+          key: "card",
+          label: t("company.decisions.linkedWork"),
+          text: view.work
+            ? [
+                view.work.title,
+                view.work.goal ? t("company.decisions.forGoal", { goal: view.work.goal }) : null,
+              ]
+                .filter(Boolean)
+                .join("\n")
+            : t("company.decisions.card", { id: view.cardId }),
+        }
+      : null,
+    view.note && view.kind !== "reversal"
+      ? { key: "note", label: t("company.decisions.noteFact"), text: view.note }
+      : null,
+  ].filter((fact) => fact !== null);
+  if (facts.length === 0) return null;
+  return (
+    <dl className="mx-3 rounded-2xl bg-fill-1 px-4 py-0.5">
+      {facts.map((fact) => (
+        <div key={fact.key} className="py-2.5 not-first:border-t not-first:border-line">
+          <dt className="text-caption text-ink-3 compact:text-footnote">{fact.label}</dt>
+          <dd className="mt-0.5 text-footnote whitespace-pre-line text-pretty break-words select-text compact:text-subhead">
+            {fact.text}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * Reversing a settled decision: an answered escalation changes to any other option, a Bot's own
+ * decision is reversed once. The Bot hears of it either way.
+ */
+function Reverse({ view, bot }: { view: DecisionView; bot: string }) {
+  const { t } = useTranslation();
+  const [why, setWhy] = useState("");
+  const headId = useId();
+  const whyId = useId();
+  const reverse = useReverse(view);
+  const standing = useQuery({
+    ...orpc.company.decision.queryOptions({ input: { id: view.reversedBy ?? view.id } }),
+    enabled: view.reversedBy !== null,
+    meta: { ownErrorState: true },
+  });
+  const current = view.reversedBy ? (standing.data?.choice ?? null) : view.choice;
+  const run = (choice?: string) =>
+    reverse.mutate(
+      { ...(choice ? { choice } : {}), ...(why.trim() ? { note: why } : {}) },
+      { onSuccess: () => setWhy("") },
+    );
+  return (
+    <section id="decision-reverse" aria-labelledby={headId} className="flex flex-col gap-2.5 px-3">
+      <div>
+        <h3 id={headId} className={DETAIL_HEADING}>
+          {t("company.decisions.reverse")}
+        </h3>
+        <p className="mt-0.5 text-footnote text-pretty text-ink-2 compact:text-subhead">
+          {t("company.decisions.reverseHint", { bot })}
+        </p>
+      </div>
+      <label htmlFor={whyId} className="sr-only">
+        {t("company.decisions.reverseWhy")}
+      </label>
+      <Input
+        id={whyId}
+        name="reverse-why"
+        value={why}
+        maxLength={1000}
+        autoComplete="off"
+        placeholder={t("company.decisions.reverseWhy")}
+        onChange={(event) => setWhy(event.target.value)}
+      />
+      <div className="flex flex-wrap gap-2">
+        {view.kind === "escalation" ? (
+          reversalOptions(view, current).map((option) => (
+            <Button
+              key={option.id}
+              id={`reverse-${option.id}`}
+              icon={<Undo2 aria-hidden />}
+              disabled={reverse.isPending}
+              onClick={() => run(option.id)}
+            >
+              {t("company.decisions.reverseTo", { option: option.label })}
+            </Button>
+          ))
+        ) : (
+          <Button icon={<Undo2 aria-hidden />} busy={reverse.isPending} onClick={() => run()}>
+            {t("company.decisions.reverseBot")}
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Answers an escalation as the signed-in person; a stale answer reads the decision again. */
+export function useAnswer(view: Pick<DecisionView, "id" | "bot">) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const botName = useBotNames();
+  return useMutation({
+    mutationFn: (input: { choice: string; note?: string }) =>
+      client.company.answer({ id: view.id, ...input }),
+    onSuccess: (answered) => {
+      queryClient.setQueryData(
+        orpc.company.decision.queryKey({ input: { id: view.id } }),
+        answered,
+      );
+      void queryClient.invalidateQueries({ queryKey: orpc.company.decisions.key() });
+      toast(t("company.decisions.answeredToast", { bot: botName(view.bot) }));
+    },
+    onError: (error) => {
+      void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
+      toast.error(
+        error instanceof ORPCError && error.code === "ALREADY_SETTLED"
+          ? t("company.decisions.alreadySettled")
+          : t("company.decisions.answerFailed"),
+      );
+    },
+  });
+}
+
+/**
+ * The head of a decision card: its icon, title, state (and its Bot when `named`, outside the
+ * Bot's own chat) and the link to the decision's page.
+ */
+function DecisionCardHead({
+  Icon,
+  heading,
+  view,
+  named,
+  decisionId,
+}: {
+  Icon: LucideIcon;
+  heading: string;
+  view: DecisionView | undefined;
+  named: boolean;
+  decisionId: string;
+}) {
+  const { t } = useTranslation();
+  const words = useDecisionWords();
+  const sum = view ? words.amount(view) : null;
+  return (
+    <div className="flex items-start gap-3">
+      <span className="grid size-8 flex-none place-items-center rounded-md bg-accent-soft text-accent">
+        <Icon aria-hidden className="size-4" strokeWidth={2} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="flex items-baseline gap-2 text-subhead font-medium">
+          <span className="min-w-0 flex-1 text-pretty break-words">{heading}</span>
+          {sum ? (
+            <span data-amount className="flex-none font-heading tabular-nums">
+              {sum}
+            </span>
+          ) : null}
+        </p>
+        <p className="text-footnote text-ink-2">
+          {view
+            ? [named && view.bot ? words.botName(view.bot) : null, words.state(view)]
+                .filter(Boolean)
+                .join(" · ")
+            : t("common.loading")}
+        </p>
+      </div>
+      <Link
+        to="/company/decisions/$decisionId"
+        params={{ decisionId }}
+        className={buttonVariants({ variant: "accent" })}
+      >
+        {t("company.decisions.open")}
+        <ChevronRight aria-hidden />
+      </Link>
+    </div>
+  );
+}
+
+/**
+ * An escalation or a held draft where the Bot raised it, in its chat or in the Hub: waiting, with
+ * its options to answer in place, or answered, with what was chosen and by whom. Outside the chat
+ * (`initial` given, from a list already read) it also names its Bot.
+ */
+export function EscalationCard({
+  decisionId,
+  title,
+  initial,
+}: {
+  decisionId: string;
+  title: string | null;
+  initial?: DecisionView;
+}) {
+  const { t } = useTranslation();
+  const words = useDecisionWords();
+  const decision = useQuery({
+    ...orpc.company.decision.queryOptions({ input: { id: decisionId } }),
+    ...(initial ? { initialData: initial, staleTime: 30_000 } : {}),
+    meta: { ownErrorState: true },
+  });
+  const view = decision.data;
+  const answer = useAnswer({ id: decisionId, bot: view?.bot ?? null });
+  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  const waiting = view?.status === "pending";
+  // A request for the owner shows its options to everyone, and only the owner can pick one.
+  const ownersOnly = view?.data?.forOwner === true && access.data?.superadmin !== true;
+  const heading = view ? words.title(view) : (title ?? t("company.decisions.detailTitle"));
+
+  return (
+    <section
+      data-event={view?.kind === "draft" ? "draft" : "escalation"}
+      data-decision={decisionId}
+      data-state={view ? decisionState(view) : "loading"}
+      aria-label={heading}
+      className="max-w-full card p-3"
+    >
+      <DecisionCardHead
+        Icon={Scale}
+        heading={heading}
+        view={view}
+        named={initial !== undefined}
+        decisionId={decisionId}
+      />
+      {view?.kind === "draft" && view.detail ? (
+        <blockquote className="mt-3 rounded-lg bg-fill-2 px-3 py-2 text-subhead text-pretty break-words whitespace-pre-wrap select-text">
+          {view.detail}
+        </blockquote>
+      ) : null}
+      {view && waiting ? (
+        <div className="mt-3 space-y-2">
+          <div
+            role="group"
+            aria-label={t("company.decisions.answer")}
+            className="flex flex-wrap gap-2"
+          >
+            {view.options.map((option) => (
+              // A Bot writes the options, so a long one wraps instead of running out of the card.
+              <Button
+                key={option.id}
+                variant={option.id === view.recommendation ? "primary" : "secondary"}
+                name="answer"
+                value={option.id}
+                disabled={answer.isPending || ownersOnly}
+                onClick={() => answer.mutate({ choice: option.id })}
+                className="h-auto min-h-10 py-2 whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11"
+              >
+                {words.option(view, option.id) ?? option.label}
+                {option.id === view.recommendation ? (
+                  <span className="sr-only">, {t("company.decisions.recommended")}</span>
+                ) : null}
+              </Button>
+            ))}
+          </div>
+          {ownersOnly ? (
+            <p className="text-footnote text-pretty text-ink-2" data-note="for-owner">
+              {t("company.decisions.forOwner")}
+            </p>
+          ) : null}
+          {view.deadline !== null ? (
+            <p className="text-footnote text-pretty text-ink-2">
+              {t("company.decisions.deadline", {
+                when: words.moment(view.deadline),
+                option: optionLabel(view, view.silenceDefault) ?? "",
+              })}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** The line a delivered decision leaves in the chat, above the Bot's reply to it. */
+export function DecisionMadeLine({ decisionId }: { decisionId: string }) {
+  const { t } = useTranslation();
+  const decision = useQuery({
+    ...orpc.company.decision.queryOptions({ input: { id: decisionId } }),
+    meta: { ownErrorState: true },
+  });
+  const view = decision.data;
+  const words = useDecisionWords();
+  const option = view ? words.option(view, view.choice) : null;
+  const verdicts = (verdict: string) =>
+    String(view?.review?.filter((item) => item.verdict === verdict).length ?? 0);
+  const text = !view
+    ? t("company.decisions.madeLineGeneric")
+    : view.kind === "review"
+      ? t("company.decisions.review.madeLine", {
+          approved: verdicts("approve"),
+          changed: verdicts("change"),
+          skipped: verdicts("skip"),
+        })
+      : view.kind === "takeover"
+        ? view.choice === "declined"
+          ? t("company.decisions.takeover.madeDeclined")
+          : t("company.decisions.takeover.madeDone")
+        : view.kind === "reversal"
+          ? option
+            ? t("company.decisions.madeLineChanged", { option })
+            : t("company.decisions.madeLineReversed")
+          : view.settledBy?.kind === "system" && option
+            ? t("company.decisions.madeLineSilence", { option })
+            : option
+              ? t("company.decisions.madeLine", { option })
+              : t("company.decisions.madeLineGeneric");
+  return (
+    <Link
+      to="/company/decisions/$decisionId"
+      params={{ decisionId }}
+      data-wake="decision"
+      className="pressable mx-auto flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full px-3 text-footnote text-ink-2"
+    >
+      {view?.kind === "takeover" ? (
+        <Monitor aria-hidden className="size-3.5 flex-none" />
+      ) : view?.kind === "review" ? (
+        <ListChecks aria-hidden className="size-3.5 flex-none" />
+      ) : (
+        <Scale aria-hidden className="size-3.5 flex-none" />
+      )}
+      <span className="min-w-0 truncate">{text}</span>
+    </Link>
+  );
+}

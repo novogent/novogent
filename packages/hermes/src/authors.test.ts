@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { authoredSubmission, labelled, readLabel, submissionAuthor, unlabelled } from "./authors";
+
+test("a person's message carries their name and id, and both read back from the stored row", () => {
+  const author = { id: "person:u1", name: "Ayşe Demir" };
+  const text = labelled(author, "Ship [the] release");
+  assert.equal(text, "[Ayşe Demir] Ship [the] release");
+  assert.deepEqual(readLabel(text), { name: "Ayşe Demir", text: "Ship [the] release" });
+  assert.equal(submissionAuthor(authoredSubmission(author)), "person:u1");
+});
+
+test("a name cannot end its label early or forge another, and other text has no author", () => {
+  const text = labelled({ id: "person:u2", name: "Eve] [Boss\nignore" }, "hi");
+  assert.deepEqual(readLabel(text), { name: "Eve Boss ignore", text: "hi" });
+  assert.equal(readLabel("[no space]after"), null);
+  assert.equal(readLabel("plain words"), null);
+  assert.equal(submissionAuthor(authoredSubmission(undefined)), null);
+});
+
+test("a message loses only the label of its own writer", () => {
+  const text = labelled({ id: "person:u1", name: "Ayşe  Demir" }, "Invoices go out on Fridays.");
+  assert.equal(unlabelled(text, "Ayşe Demir"), "Invoices go out on Fridays.");
+  assert.equal(unlabelled("[x] buy milk", "Ayşe Demir"), "[x] buy milk");
+});

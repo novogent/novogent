@@ -1,0 +1,234 @@
+import type { Ask } from "@novogent/api/schemas/chat";
+import type { NoteFact } from "@novogent/api/schemas/notifications";
+
+import { readableText } from "../chat/markdown.ts";
+
+/** A lock screen shows about this much of a note's text whole. */
+export const NOTE_BODY_MAX = 140;
+/** A routine named only by its prompt would otherwise title a note with all of it. */
+export const NOTE_TITLE_MAX = 60;
+
+/** The strings a note is written with, all in the `notifications.note` group. */
+export type NoteKey =
+  | "notifications.note.finished"
+  | "notifications.note.replied"
+  | "notifications.note.wantsToRun"
+  | "notifications.note.needsOk"
+  | "notifications.note.wantsScreen"
+  | "notifications.note.question"
+  | "notifications.note.loginFor"
+  | "notifications.note.login"
+  | "notifications.note.codeFor"
+  | "notifications.note.code"
+  | "notifications.note.secret"
+  | "notifications.note.password"
+  | "notifications.note.routineNews"
+  | "notifications.note.couldNotRun"
+  | "notifications.note.couldNotRunWhy"
+  | "notifications.note.decisionTitle"
+  | "notifications.note.decision"
+  | "notifications.note.decisionHidden"
+  | "notifications.note.takeover"
+  | "notifications.note.takeoverHidden"
+  | "notifications.note.review"
+  | "notifications.note.reviewHidden"
+  | "notifications.note.cardHidden"
+  | "notifications.note.companyBudget"
+  | "notifications.note.budgetWarned"
+  | "notifications.note.budgetStopped"
+  | "notifications.note.companyBudgetWarned"
+  | "notifications.note.companyBudgetStopped"
+  | "notifications.note.budgetWarnedHidden"
+  | "notifications.note.budgetStoppedHidden"
+  | "notifications.note.teamBudget"
+  | "notifications.note.teamBudgetWarned"
+  | "notifications.note.teamBudgetStopped";
+
+/** Looks a note string up in the device's language, filling its `{{values}}`. */
+export type NoteTranslate = (key: NoteKey, values?: Record<string, string>) => string;
+
+/** A note as a device shows it, with the answer buttons it offers. */
+export interface NoteText {
+  title: string;
+  body: string;
+  actions?: { id: string; label: string }[];
+}
+
+/** Cuts text to `max` characters, ending in "…" when anything was cut. */
+export function clip(text: string, max = NOTE_BODY_MAX): string {
+  if (text.length <= max) return text;
+  return `${text.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
+}
+
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/**
+ * The first line a person would read in a Bot's Markdown, as plain words: no formatting marks,
+ * link addresses, code blocks or rules, cut to {@link NOTE_BODY_MAX}. Empty when it has no words.
+ */
+export function firstLine(markdown: string): string {
+  for (const line of readableText(markdown).split("\n")) {
+    const text = oneLine(line.replace(/\|/g, " "));
+    if (text) return clip(text);
+  }
+  return "";
+}
+
+/** The first line of a command, marked as cut when more lines follow. */
+function commandLine(command: string): string {
+  const [first = "", ...rest] = command.trim().split("\n");
+  return rest.length > 0 ? `${first.trimEnd()}…` : first;
+}
+
+/** What a Bot waits on the person for, in one line; without its details when content is hidden. */
+export function askLine(ask: Ask, t: NoteTranslate, hide: boolean): string {
+  switch (ask.kind) {
+    case "approval": {
+      if (ask.target === "screen")
+        return hide ? t("notifications.note.needsOk") : t("notifications.note.wantsScreen");
+      const command = ask.target === "command" ? ask.command?.trim() : undefined;
+      if (!command || hide) return t("notifications.note.needsOk");
+      // Cut inside the quotes, so they still close on a phone's line.
+      const frame = t("notifications.note.wantsToRun", { command: "" }).length;
+      return t("notifications.note.wantsToRun", {
+        command: clip(commandLine(command), NOTE_BODY_MAX - frame),
+      });
+    }
+    case "question": {
+      const question = oneLine(ask.questions[0]?.text ?? "");
+      return question && !hide ? clip(question) : t("notifications.note.question");
+    }
+    case "login":
+      return ask.site && !hide
+        ? clip(t("notifications.note.loginFor", { site: ask.site }))
+        : t("notifications.note.login");
+    case "code":
+      return ask.site && !hide
+        ? clip(t("notifications.note.codeFor", { site: ask.site }))
+        : t("notifications.note.code");
+    case "secret":
+      return t("notifications.note.secret");
+    case "password":
+      return t("notifications.note.password");
+  }
+}
+
+/**
+ * A notification in the device's language: the Bot's name (or the routine's) as the title and one
+ * line of what it said or needs. With `hideContent` only the sender and the kind of news show.
+ * Null when there is nothing to say: a routine result with no words.
+ */
+export function noteText(
+  fact: NoteFact,
+  t: NoteTranslate,
+  { hideContent, language = "en" }: { hideContent: boolean; language?: string },
+): NoteText | null {
+  switch (fact.kind) {
+    case "reply":
+      return {
+        title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),
+        body: hideContent
+          ? t("notifications.note.replied")
+          : firstLine(fact.text) || t("notifications.note.finished"),
+      };
+    case "ask":
+      return {
+        title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),
+        body: askLine(fact.ask, t, hideContent),
+      };
+    case "routine": {
+      const body = hideContent ? t("notifications.note.routineNews") : firstLine(fact.text);
+      return body ? { title: clip(oneLine(fact.routine), NOTE_TITLE_MAX), body } : null;
+    }
+    case "decision": {
+      const title = clip(
+        t("notifications.note.decisionTitle", { bot: oneLine(fact.botName) }),
+        NOTE_TITLE_MAX,
+      );
+      // An option's words are the decision's content, so hidden content keeps them off the note too.
+      if (hideContent) return { title, body: t("notifications.note.decisionHidden") };
+      return {
+        title,
+        body: clip(
+          t("notifications.note.decision", {
+            title: oneLine(fact.title),
+            option: oneLine(fact.recommendation ?? ""),
+          }),
+        ),
+        actions: fact.actions.map((action) => ({
+          id: action.id,
+          label: clip(oneLine(action.label), 40),
+        })),
+      };
+    }
+    case "review":
+      return {
+        title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),
+        body: hideContent
+          ? t("notifications.note.reviewHidden")
+          : clip(t("notifications.note.review", { title: oneLine(fact.title) })),
+      };
+    case "card":
+      return {
+        title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),
+        body: hideContent ? t("notifications.note.cardHidden") : clip(oneLine(fact.title)),
+      };
+    case "takeover":
+      return {
+        title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),
+        body: hideContent
+          ? t("notifications.note.takeoverHidden")
+          : clip(t("notifications.note.takeover", { step: oneLine(fact.step) })),
+      };
+    case "budget": {
+      const team = fact.team !== "";
+      const company = fact.botId === "" && !team;
+      const title = team
+        ? t("notifications.note.teamBudget", { name: oneLine(fact.teamName) })
+        : company
+          ? t("notifications.note.companyBudget")
+          : oneLine(fact.botName);
+      const money = new Intl.NumberFormat(language, { style: "currency", currency: "USD" });
+      const amounts = {
+        spent: money.format(fact.spentCents / 100),
+        limit: money.format(fact.limitCents / 100),
+      };
+      const stopped = fact.event === "stopped";
+      const body = hideContent
+        ? t(
+            stopped
+              ? "notifications.note.budgetStoppedHidden"
+              : "notifications.note.budgetWarnedHidden",
+          )
+        : team
+          ? t(
+              stopped
+                ? "notifications.note.teamBudgetStopped"
+                : "notifications.note.teamBudgetWarned",
+              amounts,
+            )
+          : company
+            ? t(
+                stopped
+                  ? "notifications.note.companyBudgetStopped"
+                  : "notifications.note.companyBudgetWarned",
+                amounts,
+              )
+            : t(
+                stopped ? "notifications.note.budgetStopped" : "notifications.note.budgetWarned",
+                amounts,
+              );
+      return { title: clip(title, NOTE_TITLE_MAX), body: clip(body) };
+    }
+    case "routineFailed": {
+      const reason = oneLine(fact.reason);
+      return {
+        title: clip(oneLine(fact.routine), NOTE_TITLE_MAX),
+        body:
+          reason && !hideContent
+            ? clip(t("notifications.note.couldNotRunWhy", { reason }))
+            : t("notifications.note.couldNotRun"),
+      };
+    }
+  }
+}

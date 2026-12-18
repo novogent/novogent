@@ -1,0 +1,24 @@
+{
+  "name": "@novogent/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "smoke": "heavy-lock --lock smoke node src/smoke.ts",
+    "bots:eval": "heavy-lock --lock smoke node src/smoke.ts --config eval.config.ts",
+    "smoke:list": "playwright test --list",
+    "browsers": "node src/browsers.ts",
+    "perf": "node src/perf/run.ts",
+    "perf:check": "playwright test --config perf-check.config.ts",
+    "check-types": "heavy-lock tsc --noEmit"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "catalog:",
+    "@novogent/config": "workspace:*",
+    "@novogent/scripts": "workspace:*",
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "web-vitals": "catalog:"
+  }
+}

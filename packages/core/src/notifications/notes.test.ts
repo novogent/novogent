@@ -1,0 +1,324 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { Ask } from "@novogent/api/schemas/chat";
+import type { NoteFact } from "@novogent/api/schemas/notifications";
+
+import {
+  askLine,
+  clip,
+  firstLine,
+  NOTE_BODY_MAX,
+  NOTE_TITLE_MAX,
+  noteText,
+  type NoteKey,
+  type NoteTranslate,
+} from "./notes.ts";
+
+// The English strings of the `notifications.note` group, so the lines read as a person sees them.
+const ENGLISH: Record<NoteKey, string> = {
+  "notifications.note.finished": "Finished",
+  "notifications.note.replied": "Sent a reply",
+  "notifications.note.wantsToRun": "Wants to run “{{command}}”",
+  "notifications.note.needsOk": "Needs your OK",
+  "notifications.note.wantsScreen": "Wants to use its computer",
+  "notifications.note.question": "Has a question for you",
+  "notifications.note.loginFor": "Needs your login for {{site}}",
+  "notifications.note.login": "Needs your login",
+  "notifications.note.codeFor": "Needs a code for {{site}}",
+  "notifications.note.code": "Needs a sign-in code",
+  "notifications.note.secret": "Needs a secret from you",
+  "notifications.note.password": "Needs your password",
+  "notifications.note.routineNews": "Has a new result",
+  "notifications.note.couldNotRun": "Couldn’t run",
+  "notifications.note.couldNotRunWhy": "Couldn’t run: {{reason}}",
+  "notifications.note.decisionTitle": "{{bot}} needs your decision",
+  "notifications.note.decision": "{{title}} · Recommends: {{option}}",
+  "notifications.note.decisionHidden": "Waiting for your answer",
+  "notifications.note.takeover": "Needs you on its computer: {{step}}",
+  "notifications.note.takeoverHidden": "Needs you on its computer",
+  "notifications.note.review": "Wants your review: {{title}}",
+  "notifications.note.reviewHidden": "Wants your review",
+  "notifications.note.cardHidden": "Has a card for you",
+  "notifications.note.companyBudget": "Company budget",
+  "notifications.note.budgetWarned": "Spent {{spent}} of its {{limit}} budget this month",
+  "notifications.note.budgetStopped": "Stopped: spent {{spent}} of its {{limit}} budget this month",
+  "notifications.note.companyBudgetWarned":
+    "The Bots spent {{spent}} of the {{limit}} budget this month",
+  "notifications.note.companyBudgetStopped":
+    "Every Bot stopped: the Bots spent {{spent}} of the {{limit}} budget this month",
+  "notifications.note.budgetWarnedHidden": "Close to this month’s budget",
+  "notifications.note.budgetStoppedHidden": "Stopped by this month’s budget",
+  "notifications.note.teamBudget": "{{name}}’s team budget",
+  "notifications.note.teamBudgetWarned":
+    "The team spent {{spent}} of its {{limit}} budget this month",
+  "notifications.note.teamBudgetStopped":
+    "The team stopped: it spent {{spent}} of its {{limit}} budget this month",
+};
+
+const t: NoteTranslate = (key, values = {}) =>
+  ENGLISH[key].replace(/\{\{(\w+)\}\}/g, (_match, name: string) => values[name] ?? "");
+
+const reply = (text: string): NoteFact => ({ kind: "reply", botId: "ada", botName: "Ada", text });
+const asking = (ask: Ask): NoteFact => ({ kind: "ask", botId: "ada", botName: "Ada", ask });
+const shown = { hideContent: false };
+const hidden = { hideContent: true };
+
+test("a reply's note is the Bot's name and the first line it wrote, as plain words", () => {
+  assert.deepEqual(noteText(reply("**Done.** I sent the [report](https://x.test)."), t, shown), {
+    title: "Ada",
+    body: "Done. I sent the report.",
+  });
+  assert.equal(firstLine("# Weekly numbers\n\nSales went up."), "Weekly numbers");
+  assert.equal(firstLine("- [x] Booked the room\n- Sent invites"), "Booked the room");
+  assert.equal(firstLine("> Quoted `code` here"), "Quoted code here");
+});
+
+test("code blocks, rules and table borders say nothing, so the first words after them are used", () => {
+  assert.equal(firstLine("```js\nconsole.log(1)\n```\n\nIt ran."), "It ran.");
+  assert.equal(firstLine("---\n\nAfter the rule"), "After the rule");
+  assert.equal(firstLine("| Name | Total |\n| --- | --- |\n| A | 3 |"), "Name Total");
+});
+
+test("a long line is cut to 140 characters ending in an ellipsis", () => {
+  const long = "word ".repeat(60).trim();
+  const line = firstLine(long);
+  assert.ok(line.length <= NOTE_BODY_MAX);
+  assert.ok(line.endsWith("…"));
+  assert.equal(clip("short"), "short");
+});
+
+test("a reply with no words says Finished; hidden content says only that a reply came", () => {
+  assert.equal(noteText(reply(""), t, shown)?.body, "Finished");
+  assert.equal(noteText(reply("```\nonly code\n```"), t, shown)?.body, "Finished");
+  assert.deepEqual(noteText(reply("Secret plans"), t, hidden), {
+    title: "Ada",
+    body: "Sent a reply",
+  });
+});
+
+test("asks say what the Bot waits for", () => {
+  const command: Ask = {
+    kind: "approval",
+    id: "a1",
+    choices: ["once", "deny"],
+    target: "command",
+    command: "rm -rf build",
+  };
+  assert.equal(askLine(command, t, false), "Wants to run “rm -rf build”");
+  assert.equal(
+    askLine(
+      { kind: "approval", id: "a2", choices: ["once"], target: "network", host: "x.test" },
+      t,
+      false,
+    ),
+    "Needs your OK",
+  );
+  const screen: Ask = {
+    kind: "approval",
+    id: "a3",
+    choices: ["once", "deny"],
+    target: "screen",
+    command: "click at (720, 877)",
+  };
+  assert.equal(askLine(screen, t, false), "Wants to use its computer");
+  assert.equal(askLine(screen, t, true), "Needs your OK");
+  const question: Ask = {
+    kind: "question",
+    id: "q1",
+    questions: [{ id: "1", text: "Which  day\nworks?", choices: [], multiple: false }],
+  };
+  assert.equal(askLine(question, t, false), "Which day works?");
+  assert.equal(askLine({ ...question, questions: [] }, t, false), "Has a question for you");
+  assert.equal(
+    askLine(
+      { kind: "login", id: "l1", site: "example.com", origin: "https://example.com" },
+      t,
+      false,
+    ),
+    "Needs your login for example.com",
+  );
+  assert.equal(askLine({ kind: "code", id: "c1" }, t, false), "Needs a sign-in code");
+  assert.equal(
+    askLine({ kind: "password", id: "p1", purpose: "sudo" }, t, false),
+    "Needs your password",
+  );
+});
+
+test("a long or many-line command is cut inside the quotes, so they still close", () => {
+  const ask: Ask = {
+    kind: "approval",
+    id: "a1",
+    choices: ["once"],
+    target: "command",
+    command: `${"x".repeat(300)}\nsecond line`,
+  };
+  const line = askLine(ask, t, false);
+  assert.ok(line.length <= NOTE_BODY_MAX, `${line.length} characters`);
+  assert.ok(line.endsWith("…”"));
+  const script = askLine({ ...ask, command: "npm test\nnpm run build" }, t, false);
+  assert.equal(script, "Wants to run “npm test…”");
+});
+
+test("hidden content keeps what kind of thing the Bot waits for, never its details", () => {
+  const login: Ask = {
+    kind: "login",
+    id: "l1",
+    site: "bank.example",
+    origin: "https://bank.example",
+  };
+  assert.equal(askLine(login, t, true), "Needs your login");
+  assert.equal(
+    askLine(
+      { kind: "approval", id: "a", choices: ["once"], target: "command", command: "ls" },
+      t,
+      true,
+    ),
+    "Needs your OK",
+  );
+  assert.equal(noteText(asking(login), t, hidden)?.title, "Ada");
+});
+
+test("a routine's note carries the routine's name; a result with no words says nothing", () => {
+  const found: NoteFact = {
+    kind: "routine",
+    botId: "ada",
+    botName: "Ada",
+    routineId: "r1",
+    routine: "Morning brief",
+    text: "Three meetings today.",
+  };
+  assert.deepEqual(noteText(found, t, shown), {
+    title: "Morning brief",
+    body: "Three meetings today.",
+  });
+  assert.equal(noteText({ ...found, text: "   " }, t, shown), null);
+  assert.equal(noteText(found, t, hidden)?.body, "Has a new result");
+  const named = noteText({ ...found, routine: "Check ".repeat(30) }, t, shown);
+  assert.ok((named?.title.length ?? 0) <= NOTE_TITLE_MAX);
+});
+
+test("a failing routine says it couldn't run, and why unless content is hidden", () => {
+  const failed: NoteFact = {
+    kind: "routineFailed",
+    botId: "ada",
+    botName: "Ada",
+    routineId: "r1",
+    routine: "Morning brief",
+    reason: "The model's limit was reached",
+  };
+  assert.equal(noteText(failed, t, shown)?.body, "Couldn’t run: The model's limit was reached");
+  assert.equal(noteText({ ...failed, reason: "" }, t, shown)?.body, "Couldn’t run");
+  assert.equal(noteText(failed, t, hidden)?.body, "Couldn’t run");
+});
+
+test("a decision's note names the Bot, the question and its recommendation, with answer buttons", () => {
+  const fact: NoteFact = {
+    kind: "decision",
+    botId: "ada",
+    botName: "Ada",
+    decisionId: "d1",
+    title: "Renew the hosting plan?",
+    recommendation: "Renew for a year",
+    actions: [
+      { id: "1", label: "Renew for a year" },
+      { id: "2", label: "Move to a cheaper host" },
+    ],
+  };
+  assert.deepEqual(noteText(fact, t, shown), {
+    title: "Ada needs your decision",
+    body: "Renew the hosting plan? · Recommends: Renew for a year",
+    actions: [
+      { id: "1", label: "Renew for a year" },
+      { id: "2", label: "Move to a cheaper host" },
+    ],
+  });
+  // The options are the decision's content: hidden content offers no buttons that would show them.
+  assert.deepEqual(noteText(fact, t, hidden), {
+    title: "Ada needs your decision",
+    body: "Waiting for your answer",
+  });
+});
+
+test("a takeover request's note names the Bot and the step, and hidden content only the need", () => {
+  const fact: NoteFact = {
+    kind: "takeover",
+    botId: "ada",
+    botName: "Ada",
+    decisionId: "d1",
+    step: "Sign in to the\nnotes site",
+  };
+  assert.deepEqual(noteText(fact, t, shown), {
+    title: "Ada",
+    body: "Needs you on its computer: Sign in to the notes site",
+  });
+  assert.deepEqual(noteText(fact, t, hidden), {
+    title: "Ada",
+    body: "Needs you on its computer",
+  });
+});
+
+test("a review's note names the Bot and what it wants reviewed, and hidden content only the ask", () => {
+  const fact: NoteFact = {
+    kind: "review",
+    botId: "ada",
+    botName: "Ada",
+    decisionId: "d2",
+    title: "Three subject\nlines",
+  };
+  assert.deepEqual(noteText(fact, t, shown), {
+    title: "Ada",
+    body: "Wants your review: Three subject lines",
+  });
+  assert.deepEqual(noteText(fact, t, hidden), { title: "Ada", body: "Wants your review" });
+});
+
+test("a card's note names the Bot and the card's title, and hidden content only that there is one", () => {
+  const fact: NoteFact = {
+    kind: "card",
+    botId: "ada",
+    botName: "Ada",
+    cardId: "c1",
+    card: "deadline",
+    title: "File the VAT\nreturn",
+  };
+  assert.deepEqual(noteText(fact, t, shown), { title: "Ada", body: "File the VAT return" });
+  assert.deepEqual(noteText(fact, t, hidden), { title: "Ada", body: "Has a card for you" });
+});
+
+test("a budget's note names the Bot, the team or the company and the amounts in the device's language", () => {
+  const stopped: NoteFact = {
+    kind: "budget",
+    botId: "ada",
+    botName: "Ada",
+    team: "",
+    teamName: "",
+    event: "stopped",
+    spentCents: 1_025,
+    limitCents: 1_000,
+  };
+  assert.deepEqual(noteText(stopped, t, shown), {
+    title: "Ada",
+    body: "Stopped: spent $10.25 of its $10.00 budget this month",
+  });
+  assert.deepEqual(noteText(stopped, t, hidden), {
+    title: "Ada",
+    body: "Stopped by this month’s budget",
+  });
+  const warned: NoteFact = { ...stopped, botId: "", botName: "", event: "warned", spentCents: 812 };
+  assert.deepEqual(noteText(warned, t, { hideContent: false, language: "tr" }), {
+    title: "Company budget",
+    body: "The Bots spent $8,12 of the $10,00 budget this month",
+  });
+  const team: NoteFact = {
+    ...stopped,
+    botId: "",
+    botName: "",
+    team: "person:u1",
+    teamName: "Deniz",
+  };
+  assert.deepEqual(noteText(team, t, shown), {
+    title: "Deniz’s team budget",
+    body: "The team stopped: it spent $10.25 of its $10.00 budget this month",
+  });
+});

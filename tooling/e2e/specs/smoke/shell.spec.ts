@@ -1,0 +1,748 @@
+import type { Locator, Page } from "@playwright/test";
+
+import { describeViolations, scanAccessibility } from "../../src/accessibility.ts";
+import { resetAppearance, rpc } from "../../src/account.ts";
+import { unreached } from "../../src/capture.ts";
+import { settleChat } from "../../src/chat.ts";
+import { expect, test } from "../../src/test.ts";
+
+// The app frame from 900 px: the sidebar beside the routed pane, its selection,
+// the document title, walking the Bots by keyboard, sections and crossing 900 px.
+// Signed in as the run's owner on the development Hermes (main Bot, ada, bora).
+
+const WIDE = { width: 1280, height: 800 };
+/** The desktop boards' window, wide enough for the list, a chat and a widened side panel. */
+const DESK = { width: 1440, height: 900 };
+const PHONE = { width: 390, height: 844 };
+
+const sidebar = (page: Page) => page.locator("aside#chat-list");
+const sideLink = (page: Page, bot: string) => sidebar(page).locator(`a[data-roster-link="${bot}"]`);
+const action = (page: Page, name: string) =>
+  page.locator(`[role="menuitem"][data-action="${name}"]`);
+const block = (page: Page, id: string) => sidebar(page).locator(`li[data-block="${id}"]`);
+/** The blocks of the list in the order shown: section ids, and ":loose" for the Bots on no section. */
+const blockOrder = (page: Page) =>
+  sidebar(page)
+    .locator("li[data-block]")
+    .evaluateAll((items) => items.map((item) => item.getAttribute("data-block")));
+
+/** Resolves once the person's appearance was saved in their account. */
+const saved = (page: Page) =>
+  page.waitForResponse(
+    (response) => response.url().includes("/rpc/settings/setAppearance") && response.ok(),
+  );
+
+/** Carries what is under `from` to `to` with the mouse, in small steps, as a hand does. */
+async function dragTo(page: Page, from: Locator, to: { x: number; y: number }): Promise<void> {
+  const box = await from.boundingBox();
+  if (!box) throw new Error("Nothing to drag on screen.");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 10, { steps: 4 });
+  await page.mouse.move(to.x, to.y, { steps: 16 });
+  await page.mouse.up();
+}
+
+async function openWide(page: Page, path = "/", size = WIDE): Promise<void> {
+  await page.setViewportSize(size);
+  await page.goto(path);
+  await expect(sideLink(page, "ada")).toBeVisible({ timeout: 60_000 });
+}
+
+// The home at every width, with the sidebar from 900 px, is captured by roster.spec.ts.
+test("from 900 px the roster sits beside the pane, where the home gives the main Bot work", async ({
+  page,
+}) => {
+  await openWide(page);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.locator("main #composer")).toBeVisible();
+  const bots = await sidebar(page).locator("a[data-roster-link]").count();
+  await page.setViewportSize(PHONE);
+  await expect(sidebar(page)).toHaveCount(0);
+  await expect(page.locator("a[data-roster-link]").filter({ visible: true })).toHaveCount(bots);
+});
+
+test("a Bot's page is selected in the sidebar, named in the title, and Alt+arrows walk the Bots", async ({
+  page,
+}) => {
+  await openWide(page, "/bots/ada");
+  await expect(sideLink(page, "ada")).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveTitle("ada · Novogent");
+
+  // The roster orders by latest news, and news from any Bot (a routine's result, a late reply) can
+  // move one between reading the sidebar and pressing the key. Each walk therefore repeats from
+  // wherever it stands until the key lands on the sidebar's neighbour, or stays put at an end.
+  const order = () =>
+    sidebar(page)
+      .locator("a[data-roster-link]")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("data-roster-link") ?? ""));
+  const walk = (step: 1 | -1) =>
+    expect(async () => {
+      const from = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+      const bots = await order();
+      const to = bots[bots.indexOf(from) + step] ?? from;
+      await page.locator("body").press(step > 0 ? "Alt+ArrowDown" : "Alt+ArrowUp");
+      await expect(page).toHaveURL(new RegExp(`/bots/${to}$`), { timeout: 2_000 });
+      await expect(sideLink(page, to)).toHaveAttribute("aria-current", "page", { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+  const first = (await order()).at(-1) === "ada" ? -1 : 1;
+  await walk(first);
+  await walk(first === 1 ? -1 : 1);
+});
+
+test("the first Bot opened from the home keeps the list on screen while its chat loads", async ({
+  page,
+}) => {
+  await openWide(page);
+  // The address moves to the Bot before the chat's code has loaded; the frame follows the page on
+  // screen, so the list stays through that wait instead of stepping away and fading back in.
+  await sidebar(page).evaluate((aside) => {
+    new MutationObserver(() => {
+      if (aside.hasAttribute("data-away")) aside.setAttribute("data-was-away", "");
+    }).observe(aside, { attributes: true, attributeFilter: ["data-away"] });
+  });
+  await sideLink(page, "bora").click();
+  await expect(sideLink(page, "bora")).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
+  await expect(sidebar(page)).not.toHaveAttribute("data-was-away");
+});
+
+test("news from another Bot counts in the title while the tab is in the background", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  await openWide(page, "/bots/ada");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await rpc(stack, "bots/send", { botId: "bora", text: "smoke: a note for the title" }, cookies);
+  await expect(page).toHaveTitle(/^\(\d+\) ada · Novogent$/, { timeout: 60_000 });
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "visible",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page).toHaveTitle("ada · Novogent");
+  // Looking at bora reads its news.
+  await sideLink(page, "bora").click();
+  await expect(sideLink(page, "bora").locator(".sr-only")).toHaveCount(0);
+});
+
+test("sections are made, filled, folded, renamed and deleted with an undo", async ({
+  page,
+  capture,
+}, info) => {
+  const name = `Smoke ${Date.now().toString(36)}`;
+  await openWide(page);
+
+  // A new section from "+", named in place.
+  await sidebar(page).locator('[data-menu="new"]').click();
+  await action(page, "new-section").click();
+  const field = sidebar(page).locator("form[data-section-name] input");
+  await expect(field).toBeFocused();
+  await field.fill(name);
+  await field.press("Enter");
+  const head = sidebar(page).locator("[data-section]").filter({ hasText: name });
+  await expect(head).toBeVisible({ timeout: 30_000 });
+  const sectionId = await head.getAttribute("data-section");
+  expect(sectionId).toBeTruthy();
+
+  try {
+    // Ada goes in through her row's menu, opened with a right click.
+    await sideLink(page, "ada").click({ button: "right" });
+    await action(page, "move").click();
+    await action(page, `file:${sectionId}`).click();
+    const member = block(page, sectionId ?? "")
+      .locator("a[data-roster-link]")
+      .first();
+    await expect(member).toHaveAttribute("data-roster-link", "ada", { timeout: 30_000 });
+
+    await capture("shell-sections", async (each) => {
+      await each.goto("/");
+      await expect(
+        each.locator(`[data-section="${sectionId}"]`).filter({ visible: true }),
+      ).toBeVisible({ timeout: 60_000 });
+    });
+
+    // Folding hides ada; unfolding shows her again. The fold is kept with the person.
+    const fold = head.locator("h3 button");
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    const folded = saved(page);
+    await fold.click();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await expect(sideLink(page, "ada")).toHaveCount(0);
+    await folded;
+    await page.reload();
+    await expect(sidebar(page).locator(`[data-section="${sectionId}"]`)).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(sideLink(page, "ada")).toHaveCount(0);
+    await sidebar(page).locator(`[data-section="${sectionId}"] h3 button`).click();
+    await expect(sideLink(page, "ada")).toBeVisible();
+
+    // Renamed from its own menu, by keyboard.
+    const renamed = `${name} 2`;
+    const section = sidebar(page).locator(`[data-section="${sectionId}"]`);
+    await section.locator("[data-section-menu]").focus();
+    await page.keyboard.press("Enter");
+    await action(page, "rename").click();
+    await expect(field).toBeFocused();
+    await field.fill(renamed);
+    await field.press("Enter");
+    await expect(section).toContainText(renamed, { timeout: 30_000 });
+
+    // Deleted without a question; the toast's undo puts it back with ada in it.
+    await section.locator("[data-section-menu]").click();
+    await action(page, "delete-section").click();
+    await expect(section).toHaveCount(0, { timeout: 30_000 });
+    await page.locator("[data-sonner-toast] button[data-button]").click();
+    await expect(section).toBeVisible({ timeout: 30_000 });
+    await expect(member).toHaveAttribute("data-roster-link", "ada", { timeout: 30_000 });
+  } finally {
+    // Leave the development Hermes as it was: no section, nobody filed.
+    const left = sidebar(page).locator(`[data-section="${sectionId}"]`);
+    if (await left.count()) {
+      await left.locator("[data-section-menu]").click();
+      await action(page, "delete-section").click();
+      await expect(left).toHaveCount(0, { timeout: 30_000 });
+    }
+  }
+  unreached(
+    info,
+    "sections-unavailable",
+    "the development Hermes takes profile writes; a Hermes that refuses profiles.configure is not available to the stack",
+  );
+});
+
+test("a person orders the sections around the Bots on no section, drags Bots into them and sizes the list", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  const name = `Order ${Date.now().toString(36)}`;
+  await openWide(page);
+  // The development Hermes may hold sections of its own; ada starts on none and goes back after.
+  const home = await sideLink(page, "ada")
+    .locator("xpath=ancestor::li[@data-block][1]")
+    .getAttribute("data-block");
+  if (home && home !== ":loose")
+    await rpc(stack, "roster/sections/file", { botIds: ["ada"], sectionId: null }, cookies);
+  let sectionId: string | null = null;
+  try {
+    // A new section comes last; the Bots on no section have no header while they come first.
+    await expect(block(page, ":loose").locator('a[data-roster-link="ada"]')).toBeVisible({
+      timeout: 30_000,
+    });
+    await sidebar(page).locator('[data-menu="new"]').click();
+    await action(page, "new-section").click();
+    const field = sidebar(page).locator("form[data-section-name] input");
+    await field.fill(name);
+    await field.press("Enter");
+    const head = sidebar(page).locator("[data-section]").filter({ hasText: name });
+    await expect(head).toBeVisible({ timeout: 30_000 });
+    sectionId = await head.getAttribute("data-section");
+    if (!sectionId) throw new Error("The new section has no id.");
+    const id = sectionId;
+    await expect.poll(async () => (await blockOrder(page)).at(-1)).toBe(id);
+    expect((await blockOrder(page))[0]).toBe(":loose");
+    await expect(sidebar(page).locator('[data-section=":loose"]')).toHaveCount(0);
+
+    // Its menu moves it up, place by place, to the top; the Bots on no section then sit under
+    // their own header, and the order holds after a reload.
+    for (let places = (await blockOrder(page)).length; places > 1; places -= 1) {
+      if ((await blockOrder(page))[0] === id) break;
+      const before = await blockOrder(page);
+      const moved = saved(page);
+      await head.locator("[data-section-menu]").click();
+      await action(page, "move-up").click();
+      await expect.poll(() => blockOrder(page)).not.toEqual(before);
+      await moved;
+    }
+    expect((await blockOrder(page))[0]).toBe(id);
+    const loose = sidebar(page).locator('[data-section=":loose"]');
+    await expect(loose).toBeVisible();
+    await page.reload();
+    await expect(sideLink(page, "ada")).toBeVisible({ timeout: 60_000 });
+    await expect.poll(async () => (await blockOrder(page))[0]).toBe(id);
+    await expect(loose).toBeVisible();
+
+    // Dragged by their header, the Bots on no section go back to the top.
+    const top = await block(page, id).boundingBox();
+    if (!top) throw new Error("The section is not on screen.");
+    const back = saved(page);
+    await dragTo(page, loose.locator("h3 button"), { x: top.x + top.width / 2, y: top.y + 4 });
+    await expect.poll(async () => (await blockOrder(page)).slice(0, 2)).toEqual([":loose", id]);
+    await back;
+    await expect(loose, "first again, they need no header").toHaveCount(0);
+
+    // The development Hermes may hold many Bots, which push the section under the list's end, so
+    // the window grows until the whole list is on screen.
+    const hidden = await sidebar(page).evaluate((aside) => {
+      const list = [...aside.querySelectorAll("*")].find(
+        (each) =>
+          getComputedStyle(each).overflowY === "auto" && each.scrollHeight > each.clientHeight,
+      );
+      return list ? list.scrollHeight - list.clientHeight : 0;
+    });
+    if (hidden > 0) await page.setViewportSize({ ...WIDE, height: WIDE.height + hidden + 48 });
+
+    // Dragged by its header to the top, the section goes above the Bots on no section, however
+    // much taller they are, and they take their header again.
+    const first = await block(page, ":loose").boundingBox();
+    if (!first) throw new Error("The Bots on no section are not on screen.");
+    const above = saved(page);
+    await dragTo(page, head.locator("h3 button"), { x: first.x + first.width / 2, y: first.y + 4 });
+    await expect.poll(async () => (await blockOrder(page)).slice(0, 2)).toEqual([id, ":loose"]);
+    await above;
+    await expect(loose).toBeVisible();
+
+    // A Bot dragged onto the section is filed there, and letting go opens nothing.
+    const target = await block(page, id).boundingBox();
+    if (!target) throw new Error("The section is not on screen.");
+    await dragTo(page, sideLink(page, "ada"), {
+      x: target.x + target.width / 2,
+      y: target.y + target.height / 2,
+    });
+    // While the row settles the drag library keeps a hidden copy beside it; it must not stay.
+    await expect(block(page, id).locator('a[data-roster-link="ada"]')).toHaveCount(1, {
+      timeout: 30_000,
+    });
+    await expect(page).not.toHaveURL(/\/bots\/ada$/);
+
+    // The list's edge sets its width by keyboard, kept with the person; a double-click resets it.
+    const edge = sidebar(page).locator('[data-resizer="chat-list"]');
+    await expect(edge).toHaveAttribute("aria-valuenow", "340");
+    const wider = saved(page);
+    await edge.focus();
+    for (let step = 0; step < 4; step += 1) await page.keyboard.press("ArrowRight");
+    await wider;
+    await expect(edge).toHaveAttribute("aria-valuenow", "404");
+    await page.reload();
+    await expect(sideLink(page, "ada")).toBeVisible({ timeout: 60_000 });
+    await expect
+      .poll(async () => Math.round((await sidebar(page).boundingBox())?.width ?? 0))
+      .toBe(404);
+    await edge.dblclick();
+    await expect(edge).toHaveAttribute("aria-valuenow", "340");
+  } finally {
+    // Leave the development Hermes and the owner as they were.
+    if (sectionId)
+      await rpc(stack, "roster/sections/remove", { id: sectionId }, cookies).catch(() => undefined);
+    if (home && home !== ":loose")
+      await rpc(stack, "roster/sections/file", { botIds: ["ada"], sectionId: home }, cookies);
+    await page.goto("about:blank");
+    await resetAppearance(stack, cookies);
+  }
+});
+
+test("the chat's side panel sizes at its start edge, keeps its width with the person and closes when dragged shut", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  try {
+    await openWide(page, "/bots/ada", DESK);
+    const tool = page.locator('[data-tool="panel"]');
+    await tool.click();
+    const panel = page.locator("aside[data-chat-panel]");
+    const edge = panel.locator('[role="separator"][data-resizer]');
+    const width = async () => Math.round((await panel.boundingBox())?.width ?? 0);
+    await expect(edge).toHaveAttribute("aria-valuenow", "320");
+
+    // The panel sits at the window's end, so the left arrow widens it.
+    const wider = saved(page);
+    await edge.focus();
+    for (let step = 0; step < 4; step += 1) await page.keyboard.press("ArrowLeft");
+    await wider;
+    await expect(edge).toHaveAttribute("aria-valuenow", "384");
+    await page.reload();
+    await expect(panel).toBeVisible({ timeout: 60_000 });
+    await expect.poll(width).toBe(384);
+
+    // Dragged nearly shut it folds away and closes as the pointer lets go, keeping its width.
+    const box = await edge.boundingBox();
+    if (!box) throw new Error("The panel's edge is not on screen.");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(DESK.width - 40, box.y + box.height / 2, { steps: 12 });
+    await page.mouse.up();
+    await expect(panel).toHaveCount(0);
+    await tool.click();
+    await expect.poll(width).toBe(384);
+
+    // End widens it only as far as it shows, leaving the thread its room, and keeps that width.
+    const widest = saved(page);
+    await edge.focus();
+    await page.keyboard.press("End");
+    await widest;
+    const shown = await width();
+    expect(shown).toBeGreaterThan(384);
+    expect(shown).toBeLessThan(1200);
+    await expect(edge).toHaveAttribute("aria-valuenow", String(shown));
+
+    const usual = saved(page);
+    await edge.dblclick();
+    await usual;
+    await expect(edge).toHaveAttribute("aria-valuenow", "320");
+  } finally {
+    await page.goto("about:blank");
+    await resetAppearance(stack, cookies);
+  }
+});
+
+test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Waiting keeps the Bots that wait", async ({
+  page,
+}) => {
+  await openWide(page, "/bots/ada");
+  const rail = page.locator("nav[data-rail]");
+  await expect(rail).toBeVisible();
+  await rail.locator('a[data-rail-link="/routines"]').click();
+  await expect(page).toHaveURL(/\/routines$/);
+  await expect(rail.locator('a[data-rail-link="/routines"]')).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  // Chats goes back to the chat open last.
+  await rail.locator('a[data-rail-link="chats"]').click();
+  await expect(page).toHaveURL(/\/bots\/ada$/);
+
+  // The account's card names the person over its rows.
+  await rail.locator('[data-menu="rail-account"]').click();
+  await expect(page.locator('[data-account-card] [data-action="sign-out"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-account-card]")).toHaveCount(0);
+
+  // Folded, the list keeps each Bot's face, links included; the fold is kept with the person.
+  const folded = saved(page);
+  await page.locator("body").press("Control+b");
+  await expect(sidebar(page)).toHaveAttribute("data-folded", "");
+  await folded;
+  await expect(sidebar(page).locator('a[href="/bots/bora"]')).toBeVisible();
+  await page.reload();
+  await expect(sidebar(page)).toHaveAttribute("data-folded", "", { timeout: 60_000 });
+  await page.locator("body").press("Control+b");
+  await expect(sidebar(page)).not.toHaveAttribute("data-folded", "");
+  await expect(sideLink(page, "ada")).toBeVisible();
+
+  // Waiting keeps only the Bots waiting for the person, none while they rest; All brings them back.
+  await sidebar(page).locator('[data-filter="waiting"]').click();
+  await expect(sideLink(page, "ada")).toHaveCount(0);
+  await sidebar(page).locator('[data-filter="all"]').click();
+  await expect(sideLink(page, "bora")).toBeVisible();
+
+  // A tall window shows every page on the rail; a shorter one moves the pages it has no room for
+  // to More, keeps the account in view and lights More while it holds the open page.
+  const more = rail.locator('[data-menu="rail-more"]');
+  const policy = rail.locator('a[data-rail-link="/company/policy"]');
+  await page.setViewportSize({ width: WIDE.width, height: 1200 });
+  await expect(policy).toBeVisible();
+  await expect(more).toHaveCount(0);
+  await page.setViewportSize({ width: WIDE.width, height: 560 });
+  await expect(more).toBeVisible();
+  await expect(policy).toHaveCount(0);
+  await expect(rail.locator('[data-menu="rail-account"]')).toBeInViewport({ ratio: 1 });
+  await more.click();
+  await page.locator('[data-rail-more="/company/policy"]').click();
+  await expect(page).toHaveURL(/\/company\/policy$/);
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await more.click();
+  await expect(
+    page.locator('[role="menu"][data-open] [data-rail-more="/company/policy"]'),
+  ).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+
+  // A window too short even for More scrolls the rail under the wheel, so its last button is in
+  // reach.
+  await page.setViewportSize({ width: WIDE.width, height: 300 });
+  const account = rail.locator('[data-menu="rail-account"]');
+  await expect(account).not.toBeInViewport({ ratio: 1 });
+  await rail.locator('a[data-rail-link="chats"]').hover();
+  await page.mouse.wheel(0, 600);
+  await expect(account).toBeInViewport({ ratio: 1 });
+  await account.click();
+  await expect(page.locator('[data-account-card] [data-action="sign-out"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+});
+
+test("the rail folds to its icons and the list to faces, each from its own button, apart and kept", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  await resetAppearance(stack, cookies);
+  await openWide(page, "/bots/ada");
+  const rail = page.locator("nav[data-rail]");
+  const board = rail.locator('a[data-rail-link="/board"]');
+  const open = (await rail.boundingBox())?.width ?? 0;
+
+  // The rail's button folds it to icons; each row keeps its link, its name and a tooltip, and the
+  // list stays as it was.
+  const railKept = saved(page);
+  await rail.locator('[data-fold="page-rail"]').click();
+  await expect(rail).toHaveAttribute("data-folded", "");
+  await railKept;
+  expect((await rail.boundingBox())?.width ?? open, "the folded rail is narrow").toBeLessThan(
+    open / 2,
+  );
+  const name = (await board.getAttribute("aria-label")) ?? "";
+  expect(name, "a folded row keeps its name").not.toBe("");
+  await expect(board).toHaveAttribute("title", name);
+  await expect(sidebar(page)).not.toHaveAttribute("data-folded", "");
+
+  // The list's own button folds it to faces and leaves the rail folded.
+  const listKept = saved(page);
+  await sidebar(page).locator('[data-fold="chat-list"]').click();
+  await expect(sidebar(page)).toHaveAttribute("data-folded", "");
+  await listKept;
+  await expect(rail).toHaveAttribute("data-folded", "");
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    const found = await scanAccessibility(page);
+    expect(found, describeViolations(found)).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: null });
+
+  // Both folds are kept with the person, and the folded rail still opens its pages.
+  await page.reload();
+  await expect(rail).toHaveAttribute("data-folded", "", { timeout: 60_000 });
+  await expect(sidebar(page)).toHaveAttribute("data-folded", "");
+  await board.click();
+  await expect(page).toHaveURL(/\/board$/);
+  await expect(board).toHaveAttribute("aria-current", "page");
+
+  // Ctrl+Shift+B opens the rail again, and the list keeps its own fold.
+  await page.locator("body").press("Control+Shift+B");
+  await expect(rail).not.toHaveAttribute("data-folded", "");
+  await expect(board.locator("span.truncate")).toBeVisible();
+  await expect(sidebar(page)).toHaveAttribute("data-folded", "");
+
+  await page.goto("about:blank");
+  await resetAppearance(stack, cookies);
+});
+
+test("off the chat pages the list steps away, back and forward stay in the rail's top row, and Chats shows what is new", async ({
+  page,
+  owner,
+  stack,
+}, info) => {
+  const { cookies } = await owner.session();
+  await resetAppearance(stack, cookies);
+  await openWide(page, "/bots/ada");
+  const rail = page.locator("nav[data-rail]");
+  const chats = rail.locator('a[data-rail-link="chats"]');
+  const badge = chats.locator("[data-chats-badge]");
+  const history = page.locator("[data-history]").filter({ visible: true });
+  const overList = await history.boundingBox();
+  const name = (await chats.locator("span.truncate").textContent()) ?? "";
+  expect(name, "Chats names itself on the rail").not.toBe("");
+  const quiet = (await badge.count()) === 0;
+
+  // Off the chat pages the island holds the page alone and reaches the rail; in a browser the rail
+  // runs up to the window's top, and back and forward stay where they stood.
+  await rail.locator('a[data-rail-link="/board"]').click();
+  await expect(page).toHaveURL(/\/board$/);
+  await expect(chats).not.toHaveAttribute("aria-current", "page");
+  await expect(sidebar(page)).toBeHidden();
+  const [edge, pane, here] = await Promise.all([
+    rail.boundingBox(),
+    page.locator("[data-pane]").boundingBox(),
+    history.boundingBox(),
+  ]);
+  expect(
+    edge && pane && Math.abs(pane.x - (edge.x + edge.width)) < 1,
+    "the page reaches the rail",
+  ).toBe(true);
+  expect(edge && Math.abs(edge.y) < 1, "the rail reaches the window's top").toBe(true);
+  expect(
+    overList &&
+      here &&
+      edge &&
+      here.x + here.width <= edge.x + edge.width &&
+      Math.abs(here.x - overList.x) < 1 &&
+      Math.abs(here.y - overList.y) < 1,
+    "back and forward stay in the rail's top row",
+  ).toBe(true);
+  // There is no list here to fold.
+  await page.locator("body").press("Control+b");
+  await expect(sidebar(page)).not.toHaveAttribute("data-folded", "");
+
+  // Back returns to the chat with the list as it was; Forward leaves it again.
+  await history.getByRole("button").first().click();
+  await expect(page).toHaveURL(/\/bots\/ada$/);
+  await expect(sideLink(page, "ada")).toBeVisible();
+  await history.getByRole("button").nth(1).click();
+  await expect(page).toHaveURL(/\/board$/);
+  await expect(sidebar(page)).toBeHidden();
+
+  // A reply from bora while the person is away marks Chats, and the mark says so in words.
+  await rpc(stack, "bots/send", { botId: "bora", text: "smoke: news for the Chats mark" }, cookies);
+  await expect(badge).toBeVisible({ timeout: 60_000 });
+  await expect(chats).toHaveAccessibleName(new RegExp(`^${name} \\S`));
+
+  // Reading bora clears it, when nothing else was new or waiting to begin with.
+  await chats.click();
+  await sideLink(page, "bora").click();
+  await expect(page).toHaveURL(/\/bots\/bora$/);
+  if (quiet) await expect(badge).toHaveCount(0, { timeout: 30_000 });
+  else unreached(info, "Chats without a mark", "another chat had news or waited when it began");
+});
+
+test("a topic opens from the Topics menu, answers apart, and is renamed, archived and brought back", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  const marker = `topic ${Date.now().toString(36)}`;
+  await openWide(page, "/bots/ada");
+  const topics = page.locator('[data-menu="topics"]');
+  const openTopics = async () => {
+    await topics.click();
+    await expect(page.getByRole("menu")).toBeVisible();
+  };
+  await openTopics();
+  await expect(page.locator('[role="menuitem"][data-topic="main"]')).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await action(page, "new-topic").click();
+  await expect(page).toHaveURL(/\?topic=/, { timeout: 30_000 });
+  const topic = new URL(page.url()).searchParams.get("topic") ?? "";
+  expect(topic).not.toBe("");
+
+  try {
+    // The topic answers in its own thread; the Bot Chat never shows the message.
+    const composer = page.locator("#composer");
+    await expect(composer).toBeVisible({ timeout: 60_000 });
+    await composer.fill(marker);
+    await composer.press("Enter");
+    await expect(
+      page
+        .getByRole("log")
+        .locator("article")
+        .filter({ hasText: `Fake reply: ${marker}` }),
+    ).toBeVisible({ timeout: 120_000 });
+    await expect(sidebar(page).locator(`[data-row-topic="${topic}"]`)).toBeVisible({
+      timeout: 30_000,
+    });
+    await openTopics();
+    await page.locator('[role="menuitem"][data-topic="main"]').click();
+    await expect(page).toHaveURL(/\/bots\/ada$/);
+    await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("log").getByText(marker, { exact: true })).toHaveCount(0);
+
+    // Renamed from the Topics menu, in place of the pill, which then names it.
+    await openTopics();
+    await page.locator(`[role="menuitem"][data-topic="${topic}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`topic=${topic}`));
+    await openTopics();
+    await action(page, "rename-topic").click();
+    const field = page.locator(`input[data-topic-title="${topic}"]`);
+    await expect(field).toBeFocused();
+    await field.fill(marker);
+    await field.press("Enter");
+    await expect(topics).toContainText(marker, { timeout: 30_000 });
+
+    // The header: how much the Bot thinks in the chat menu, and the details button for the side
+    // panel with the topics.
+    await page.locator("#chat-menu").click();
+    await expect(page.locator('[role="menuitem"][data-tool="thinking"]')).toBeVisible();
+    await page.keyboard.press("Escape");
+    const details = page.locator('[data-tool="panel"]');
+    await details.click();
+    await expect(details).toHaveAttribute("aria-pressed", "true");
+    const panel = page.locator("aside[data-chat-panel]");
+    await expect(panel).toBeVisible({ timeout: 30_000 });
+    await panel.locator('[data-panel-tab="topics"]').click();
+    await expect(panel.locator(`a[data-panel-topic="${topic}"]`)).toContainText(marker);
+    await panel.locator("[data-close-panel]").click();
+    await expect(panel).toHaveCount(0);
+
+    // The row's "..." menu in the list of Bots pins it, and archives it out of the list.
+    const rowMenu = () => sidebar(page).locator(`[data-topic-menu="${topic}"]`);
+    await rowMenu().click();
+    await action(page, "pin-topic").click();
+    await expect
+      .poll(async () => {
+        const list = await rpc(stack, "topics/list", { botId: "ada" }, cookies);
+        return (
+          Array.isArray(list) &&
+          list.some(
+            (each: unknown) =>
+              typeof each === "object" &&
+              each !== null &&
+              "id" in each &&
+              each.id === topic &&
+              "pinned" in each &&
+              each.pinned === true,
+          )
+        );
+      })
+      .toBe(true);
+    await rowMenu().click();
+    await action(page, "archive-topic").click();
+    await expect(page).toHaveURL(/\/bots\/ada$/, { timeout: 30_000 });
+    await expect(topics).not.toContainText(marker);
+    await expect(sidebar(page).locator(`[data-row-topic="${topic}"]`)).toHaveCount(0);
+    await openTopics();
+    await action(page, "archived-topics").click();
+    await page.locator(`[role="menuitem"][data-archived-topic="${topic}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`topic=${topic}`), { timeout: 30_000 });
+    await expect(topics).toContainText(marker);
+  } finally {
+    // Leave ada's topics as they were: this run's topic archived.
+    await rpc(stack, "topics/archive", { botId: "ada", topic, archived: true }, cookies);
+  }
+});
+
+test("a Bot's page opens from the Topics menu and from the Bots page, and its computer from the chat menu", async ({
+  page,
+}) => {
+  await openWide(page, "/bots/ada");
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    const found = await scanAccessibility(page);
+    expect(found, describeViolations(found)).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: null });
+
+  await page.locator('[data-menu="topics"]').click();
+  await action(page, "bot-page").click();
+  await expect(page).toHaveURL(/\/bots\/ada\/about$/);
+
+  // In the wide frame a card on the Bots page chooses bora for the summary beside the cards; its
+  // close hands the focus back to the card, and its Details opens bora's page. Bora's chat's menu
+  // then opens bora's computer.
+  await page.goto("/bots");
+  const boraCard = page.locator('main [data-bot-card="bora"]');
+  const summary = page.locator('[data-bot-summary="bora"]');
+  await boraCard.click();
+  await expect(summary).toBeVisible();
+  await expect(boraCard).toHaveAttribute("aria-pressed", "true");
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    const found = await scanAccessibility(page);
+    expect(found, describeViolations(found)).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: null });
+  await summary.getByRole("button").click();
+  await expect(summary).toHaveCount(0);
+  await expect(boraCard).toBeFocused();
+  await page.keyboard.press("Enter");
+  await summary.locator('a[href="/bots/bora/about"]').click();
+  await expect(page).toHaveURL(/\/bots\/bora\/about$/);
+  await page.goto("/bots/bora");
+  await settleChat(page, "bora");
+  await page.locator("#chat-menu").click();
+  await page.locator('[role="menuitem"][data-item="computer"]').click();
+  await expect(page).toHaveURL(/\/bots\/bora\/computer$/);
+});

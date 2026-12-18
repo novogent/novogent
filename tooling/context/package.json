@@ -1,0 +1,26 @@
+{
+  "name": "@novogent/context",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ctx": "tsx src/cli.ts",
+    "mcp": "tsx src/mcp.ts",
+    "test": "heavy-lock vitest run",
+    "check-types": "heavy-lock tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@novogent/config": "workspace:*",
+    "@novogent/scripts": "workspace:*",
+    "@types/node": "catalog:",
+    "drizzle-orm": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "catalog:"
+  }
+}

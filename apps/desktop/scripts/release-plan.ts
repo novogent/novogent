@@ -1,0 +1,81 @@
+/**
+ * What a desktop release decides before it publishes anything: how a macOS build is signed and
+ * which update channel it reads, whether this version may go to the release channel, and which of
+ * electron-builder's files go with it.
+ */
+import { compareVersions } from "@novogent/installer";
+
+/** The channel's release of `version`. */
+export const releaseTag = (version: string): string => `v${version}`;
+
+/** The update channel a macOS build publishes and reads, so arm64 and x64 metadata never collide. */
+export const macUpdateChannel = (arch: string): string =>
+  arch === "arm64" ? "latest-arm64" : "latest-x64";
+
+/**
+ * The electron-builder arguments that sign a macOS build ad hoc when electron-builder has no
+ * certificate to sign it with: none in `CSC_LINK` or `CSC_NAME`, and none it may take from the
+ * keychain. Unsigned, the bundle keeps only Electron's own signature, which no longer matches it,
+ * and macOS refuses it as a damaged app.
+ */
+export function macSignatureArgs(input: {
+  env: Readonly<Record<string, string | undefined>>;
+  /** What `security find-identity -v -p codesigning` prints. */
+  identities: string;
+}): string[] {
+  const { env, identities } = input;
+  // electron-builder falls back to any valid identity, an Apple Development one included.
+  const discovered =
+    env.CSC_IDENTITY_AUTO_DISCOVERY !== "false" && /^\s*\d+\) [0-9A-F]{40} "/m.test(identities);
+  if (env.CSC_LINK?.trim() || env.CSC_NAME?.trim() || discovered) return [];
+  // The hardened runtime's library validation refuses ad-hoc frameworks, which have no team.
+  return ["--config.mac.identity=-", "--config.mac.hardenedRuntime=false"];
+}
+
+/** A release of this version already on the channel, with the names of its files. */
+export interface ExistingRelease {
+  tag: string;
+  assets: readonly string[];
+}
+
+export type ReleaseDecision =
+  | { kind: "create" }
+  /** The release exists without this system's files: they go into it. */
+  | { kind: "add" }
+  | { kind: "refuse"; reason: string };
+
+/**
+ * A new release only for a version above the channel's latest, so every app sees it as newer; a
+ * release of this version that lacks this system's files takes them, which is how the macOS and
+ * Windows builds join the Linux one.
+ */
+export function decideRelease(input: {
+  version: string;
+  latest: string | null;
+  existing: ExistingRelease | null;
+  files: readonly string[];
+}): ReleaseDecision {
+  const { version, latest, existing, files } = input;
+  if (existing) {
+    const taken = files.filter((name) => existing.assets.includes(name));
+    return taken.length > 0
+      ? {
+          kind: "refuse",
+          reason: `${existing.tag} already has ${taken.join(", ")}; raise NOVOGENT_VERSION for a new release`,
+        }
+      : { kind: "add" };
+  }
+  if (latest !== null && compareVersions(version, latest.replace(/^v/, "")) <= 0)
+    return {
+      kind: "refuse",
+      reason: `the channel's latest is ${latest}; raise NOVOGENT_VERSION above it for a new release`,
+    };
+  return { kind: "create" };
+}
+
+/** electron-builder's update files and the installers and block maps they name. */
+const SHIPPED = /^(latest(-[a-z0-9]+)*\.yml|.+\.(AppImage|deb|dmg|zip|exe|blockmap))$/;
+
+/** The files of electron-builder's output folder that go to the channel. */
+export const releaseFiles = (names: readonly string[]): string[] =>
+  names.filter((name) => SHIPPED.test(name)).sort();

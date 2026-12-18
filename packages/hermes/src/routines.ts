@@ -1,0 +1,442 @@
+import { z } from "zod";
+
+import { HermesApiError, type HermesApi } from "./api";
+import { assertProfileName } from "./profile-name";
+
+// A Bot's routines are Hermes cron jobs in the Bot's own profile store, read and changed through
+// the HTTP API host's `/api/cron/*` routes (Hermes 0.23.4). Field names stay inside this package.
+
+const text = z.string().nullish();
+
+/** A schedule as Hermes stores it: a cron line, an interval in minutes or a one-off instant. */
+const cronScheduleSchema = z.object({
+  kind: z.string(),
+  expr: text,
+  minutes: z.number().nullish(),
+  run_at: text,
+  display: text,
+});
+
+/** One job as `/api/cron/jobs` answers it, with the fields Novogent reads. */
+export const cronJobSchema = z.object({
+  id: z.string().min(1),
+  name: text,
+  prompt: text,
+  schedule: cronScheduleSchema.nullish(),
+  schedule_display: text,
+  enabled: z.boolean().nullish(),
+  state: text,
+  created_at: text,
+  next_run_at: text,
+  last_run_at: text,
+  last_status: text,
+  last_error: text,
+  last_delivery_error: text,
+  last_failure: z.object({ at: text, detail: text }).nullish(),
+  failure_streak: z.number().nullish(),
+  // A hand-edited store may hold a list; Hermes itself joins it with commas.
+  deliver: z.union([z.string(), z.array(z.string())]).nullish(),
+  timezone: text,
+  /** A model pinned for this job's runs; unset runs on the Bot's own model. */
+  model: text,
+  provider: text,
+  /** A thinking level pinned for this job's runs, in Hermes's effort words. */
+  reasoning_effort: text,
+  /** A file under the profile's `scripts/` that runs before the Bot, and the folder a run starts in. */
+  script: text,
+  workdir: text,
+  repeat: z.object({ times: z.number().nullish(), completed: z.number().nullish() }).nullish(),
+  /** Only the list answer carries it: the run in flight under a live owner. */
+  live_execution: z.object({ id: z.string() }).nullish(),
+  profile: z.string(),
+  /** Seconds since this profile's scheduler last ticked; null when Hermes cannot tell. */
+  scheduler_heartbeat_age_s: z.number().nullish(),
+});
+export type CronJob = z.infer<typeof cronJobSchema>;
+
+// Hermes Bot Mode names a Bot's routines "[bot:<name>] <routine>", so they read the same in
+// `hermes cron list` and in Hermes's own apps; Novogent writes the tag and never shows it.
+const BOT_TAG = /^\[bot:[a-z0-9][a-z0-9_-]*\]\s*/i;
+
+/** The name Hermes stores for a Bot's routine. */
+export const taggedName = (botId: string, name: string) => `[bot:${botId}] ${name.trim()}`;
+
+/** The name a person reads: without Bot Mode's tag, or the start of the instruction when unnamed. */
+export function routineName(job: Pick<CronJob, "name" | "prompt">): string {
+  return (job.name ?? "").replace(BOT_TAG, "").trim() || (job.prompt ?? "").trim().slice(0, 80);
+}
+
+const runRowSchema = z.object({
+  id: z.string().min(1),
+  source: text,
+  title: text,
+  preview: text,
+  started_at: z.number().nullish(),
+  ended_at: z.number().nullish(),
+  end_reason: text,
+  is_active: z.boolean().nullish(),
+});
+type RunRow = z.infer<typeof runRowSchema>;
+
+const runMessagesSchema = z.object({
+  messages: z.array(
+    z.object({
+      role: z.string(),
+      content: z.string().nullish(),
+      display_kind: text,
+      display_metadata: z.object({ error: z.unknown() }).partial().nullish(),
+    }),
+  ),
+});
+
+/** One run of a job: when it ran, how it ended and the reply that was its result. */
+export interface CronRun {
+  id: string;
+  startedAt: number | null;
+  endedAt: number | null;
+  running: boolean;
+  endReason: string | null;
+  /** The last thing the Bot wrote in the run; null when it wrote nothing (or the run is not a chat). */
+  output: string | null;
+  /** Hermes's reason when the run's own turn failed. */
+  turnError: string | null;
+  /** Hermes's one-line title or preview, for runs that are not chats (script-only jobs). */
+  summary: string | null;
+}
+
+const blueprintFieldSchema = z.object({
+  name: z.string().min(1),
+  type: z.string(),
+  label: z.string(),
+  default: z.union([z.string(), z.number()]).nullish(),
+  options: z.array(z.union([z.string(), z.number()])).default([]),
+  optional: z.boolean().nullish(),
+  help: text,
+});
+
+/** A Hermes automation blueprint: a ready routine whose slots a form fills. */
+export const blueprintSchema = z.object({
+  key: z.string().min(1),
+  title: z.string(),
+  description: z.string(),
+  fields: z.array(blueprintFieldSchema),
+  /** Cron template with `{slot}` placeholders, e.g. `{minute} {hour} * * 1-5`. */
+  schedule: z.string(),
+  scheduleHuman: text,
+});
+export type Blueprint = z.infer<typeof blueprintSchema>;
+
+const deliveryTargetSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  home_target_set: z.boolean().nullish(),
+});
+export type DeliveryTarget = z.infer<typeof deliveryTargetSchema>;
+
+/** What a new or changed job says, in Hermes's own create and update fields. */
+export interface CronJobFields {
+  name?: string;
+  prompt?: string;
+  /** A schedule string Hermes parses: `30 8 * * 1-5`, `every 2h`, an ISO instant. */
+  schedule?: string;
+  /** Comma-separated delivery targets, e.g. `bot-chat:ada,telegram`. */
+  deliver?: string;
+  /** IANA zone the schedule's wall clock is read in; empty clears the pin. */
+  timezone?: string;
+  /** The model and its provider pinned for every run; empty clears the pin. */
+  model?: string;
+  provider?: string;
+  /** Hermes's effort word (`low`, `high`, `max`) pinned for every run; empty clears the pin. */
+  reasoning_effort?: string;
+  /** A file under the profile's `scripts/` that runs before the Bot; empty clears it. */
+  script?: string;
+  /** The folder a run starts in. */
+  workdir?: string;
+}
+
+// Hermes's scheduler writes its heartbeat every 60 s; it reads one older than three ticks and
+// 20 s as a stopped ticker (`hermes_cli/cron.py` `_ticker_age_is_fresh`).
+const TICKER_STALE_S = 60 * 3 + 20;
+// Run now executes the job inside the API host and answers when the run ends; the caller is
+// answered as soon as Hermes accepted it, and the request itself may last as long as a run.
+const TRIGGER_ACCEPT_MS = 4_000;
+const TRIGGER_TIMEOUT_MS = 60 * 60_000;
+const RUN_READS_AT_ONCE = 5;
+/** Finished runs kept per Hermes, so a list of every routine's runs reads each run's messages once. */
+const FINISHED_RUNS_KEPT = 3_000;
+
+/** A finished run never changes, so its reading is kept for as long as the Hermes connection lives. */
+const finishedRuns = new WeakMap<HermesApi, Map<string, CronRun>>();
+
+function keptRuns(api: HermesApi): Map<string, CronRun> {
+  let kept = finishedRuns.get(api);
+  if (!kept) {
+    kept = new Map();
+    finishedRuns.set(api, kept);
+  }
+  return kept;
+}
+
+const jobPath = (id: string, action?: string) =>
+  `/api/cron/jobs/${encodeURIComponent(id)}${action ? `/${action}` : ""}`;
+
+/**
+ * Whether Hermes's scheduler is running: the gateway that ticks every profile's jobs is up (from
+ * `/api/status`), and none of `jobs` reports a ticker that stopped writing its heartbeat.
+ */
+export function schedulerRunning(gatewayRunning: boolean, jobs: readonly CronJob[]): boolean {
+  if (!gatewayRunning) return false;
+  return !jobs.some(
+    (job) =>
+      job.scheduler_heartbeat_age_s != null && job.scheduler_heartbeat_age_s > TICKER_STALE_S,
+  );
+}
+
+/** A job a Bot does not hold, or one that no longer exists. */
+export class RoutineNotFoundError extends Error {
+  override name = "RoutineNotFoundError";
+}
+
+/**
+ * A Bot's routines on the company Hermes. Every call names the Bot's profile, and a job is acted
+ * on only after the Bot's own list holds it: Hermes treats `?profile=` as a hint and would
+ * otherwise find a job with the same id in another profile.
+ */
+export class HermesRoutines {
+  constructor(private readonly api: HermesApi) {}
+
+  /** The jobs in one profile's store, or in every profile's when `profile` is omitted. */
+  async list(profile?: string): Promise<CronJob[]> {
+    // "all" is not a profile name, so this call passes the scope as a plain query value.
+    if (profile !== undefined) assertProfileName(profile);
+    const jobs = await this.api.request("GET", "/api/cron/jobs", {
+      query: { profile: profile ?? "all" },
+      schema: z.array(cronJobSchema),
+    });
+    return profile === undefined ? jobs : jobs.filter((job) => job.profile === profile);
+  }
+
+  /** One of a profile's jobs; throws {@link RoutineNotFoundError} when the profile does not hold it. */
+  async get(profile: string, id: string): Promise<CronJob> {
+    const job = (await this.list(profile)).find((candidate) => candidate.id === id);
+    if (!job) throw new RoutineNotFoundError(`No routine ${id} for ${profile}`);
+    return job;
+  }
+
+  async create(profile: string, fields: CronJobFields & { schedule: string }): Promise<CronJob> {
+    return this.api.request("POST", "/api/cron/jobs", {
+      profile,
+      body: fields,
+      schema: cronJobSchema,
+    });
+  }
+
+  /**
+   * Creates a job from a Hermes blueprint, then applies what the blueprint's slots cannot say
+   * (name, exact days, time zone). If that second step fails the new job is removed again, so a
+   * routine never exists with a schedule the person did not choose.
+   */
+  async createFromBlueprint(
+    profile: string,
+    blueprint: string,
+    values: Record<string, string>,
+    then: CronJobFields,
+  ): Promise<CronJob> {
+    const created = await this.api.request("POST", "/api/cron/blueprints/instantiate", {
+      profile,
+      body: { blueprint, values },
+      schema: cronJobSchema,
+    });
+    if (Object.keys(then).length === 0) return created;
+    try {
+      return await this.update(profile, created.id, then);
+    } catch (error) {
+      await this.remove(profile, created.id).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  async update(profile: string, id: string, fields: CronJobFields): Promise<CronJob> {
+    await this.get(profile, id);
+    return this.api.request("PUT", jobPath(id), {
+      profile,
+      body: { updates: fields },
+      schema: cronJobSchema,
+    });
+  }
+
+  async setEnabled(profile: string, id: string, enabled: boolean): Promise<CronJob> {
+    await this.get(profile, id);
+    return this.api.request("POST", jobPath(id, enabled ? "resume" : "pause"), {
+      profile,
+      schema: cronJobSchema,
+    });
+  }
+
+  /**
+   * Starts a run now, outside the schedule. Resolves once Hermes accepted it; a run already in
+   * flight (409) counts as started.
+   */
+  async trigger(profile: string, id: string): Promise<void> {
+    await this.get(profile, id);
+    const run = this.api.request("POST", jobPath(id, "trigger"), {
+      profile,
+      schema: z.unknown(),
+      timeoutMs: TRIGGER_TIMEOUT_MS,
+    });
+    const accepted = new Promise<"accepted">((resolve) => {
+      setTimeout(() => resolve("accepted"), TRIGGER_ACCEPT_MS).unref?.();
+    });
+    try {
+      await Promise.race([run, accepted]);
+    } catch (error) {
+      if (error instanceof HermesApiError && error.status === 409) return;
+      throw error;
+    }
+    // A run that outlives the wait settles later; its outcome is read from the job, not here.
+    run.catch(() => undefined);
+  }
+
+  /**
+   * Stops the profile's routine runs in flight; their schedules stay. Hermes ends an agent run at
+   * its next check and books it `cancelled`, with no failure notice. Returns the jobs it stopped.
+   */
+  async cancelRuns(profile: string): Promise<string[]> {
+    const live = (await this.list(profile)).filter((job) => job.live_execution);
+    const stopped = await Promise.all(
+      live.map(async (job) => ((await this.cancelRun(profile, job.id)) ? job.id : null)),
+    );
+    return stopped.filter((id): id is string => id !== null);
+  }
+
+  /** Stops one job's run in flight; false when none was. */
+  async cancelRun(profile: string, id: string): Promise<boolean> {
+    const { cancelled } = await this.api.request("POST", jobPath(id, "cancel"), {
+      profile,
+      schema: z.object({ cancelled: z.boolean().nullish() }),
+    });
+    return cancelled === true;
+  }
+
+  async remove(profile: string, id: string): Promise<void> {
+    await this.get(profile, id);
+    await this.api.request("DELETE", jobPath(id), { profile, schema: z.unknown() });
+  }
+
+  /**
+   * The routine a run in flight belongs to, from the run's session id: Hermes lists a routine run
+   * with no title, and only a job with a run in flight (`live_execution`) can own it. That marker
+   * can outlive its run, so the job's newest run must be this session. Null when none matches.
+   */
+  async routineOfRun(profile: string, sessionId: string): Promise<CronJob | null> {
+    const live = (await this.list(profile)).filter((job) => job.live_execution);
+    const owners = await Promise.all(
+      live.slice(0, RUN_READS_AT_ONCE).map(async (job) => {
+        const { runs } = await this.api.request("GET", jobPath(job.id, "runs"), {
+          profile,
+          query: { limit: 1 },
+          schema: z.object({ runs: z.array(runRowSchema) }),
+        });
+        return runs.some((run) => run.id === sessionId) ? job : null;
+      }),
+    );
+    return owners.find((job) => job !== null) ?? null;
+  }
+
+  /** A job's newest runs, newest first, each with what the Bot wrote as its result. */
+  async runs(profile: string, id: string, limit: number): Promise<CronRun[]> {
+    await this.get(profile, id);
+    return this.runsOf(profile, id, limit);
+  }
+
+  /**
+   * The newest runs of a job just read from a profile's list, newest first: the job is already
+   * known to belong to that profile, so it is not looked up again.
+   */
+  async recentRuns(job: Pick<CronJob, "id" | "profile">, limit: number): Promise<CronRun[]> {
+    assertProfileName(job.profile);
+    return this.runsOf(job.profile, job.id, limit);
+  }
+
+  private async runsOf(profile: string, id: string, limit: number): Promise<CronRun[]> {
+    const { runs } = await this.api.request("GET", jobPath(id, "runs"), {
+      profile,
+      query: { limit },
+      schema: z.object({ runs: z.array(runRowSchema) }),
+    });
+    const out: CronRun[] = [];
+    for (let at = 0; at < runs.length; at += RUN_READS_AT_ONCE) {
+      const batch = runs.slice(at, at + RUN_READS_AT_ONCE);
+      out.push(...(await Promise.all(batch.map((row) => this.readRun(profile, row)))));
+    }
+    return out;
+  }
+
+  /** The blueprint catalog a profile offers: Hermes's built-ins and its plugins' own. */
+  async blueprints(profile: string): Promise<Blueprint[]> {
+    const { blueprints } = await this.api.request("GET", "/api/cron/blueprints", {
+      profile,
+      schema: z.object({ blueprints: z.array(blueprintSchema) }),
+    });
+    return blueprints;
+  }
+
+  /** Where a profile's routines can deliver: connected messaging platforms and every Bot Chat. */
+  async deliveryTargets(profile: string): Promise<DeliveryTarget[]> {
+    const { targets } = await this.api.request("GET", "/api/cron/delivery-targets", {
+      profile,
+      schema: z.object({ targets: z.array(deliveryTargetSchema) }),
+    });
+    return targets;
+  }
+
+  private async readRun(profile: string, row: RunRow): Promise<CronRun> {
+    const kept = keptRuns(this.api);
+    const key = `${profile}\n${row.id}`;
+    const known = kept.get(key);
+    if (known) return known;
+    const run = await this.readRunNow(profile, row);
+    if (!run.running && run.endedAt !== null) {
+      kept.set(key, run);
+      if (kept.size > FINISHED_RUNS_KEPT) kept.delete(kept.keys().next().value as string);
+    }
+    return run;
+  }
+
+  private async readRunNow(profile: string, row: RunRow): Promise<CronRun> {
+    const base = {
+      id: row.id,
+      startedAt: row.started_at ?? null,
+      endedAt: row.ended_at ?? null,
+      running: row.ended_at == null && row.is_active === true,
+      endReason: row.end_reason ?? null,
+    };
+    // Script-only runs are not chats: Hermes lists them with a title and a preview only.
+    if (row.source !== "cron") {
+      return {
+        ...base,
+        output: row.preview ?? null,
+        turnError: null,
+        summary: row.title ?? row.preview ?? null,
+      };
+    }
+    const { messages } = await this.api.request(
+      "GET",
+      `/api/sessions/${encodeURIComponent(row.id)}/messages`,
+      { profile, query: { order: "latest", limit: 12 }, schema: runMessagesSchema },
+    );
+    const reply = messages.find(
+      (message) => message.role === "assistant" && (message.content ?? "").trim().length > 0,
+    );
+    const failed = messages.find(
+      (message) => message.role === "assistant" && message.display_kind === "failed_turn",
+    );
+    const error = failed?.display_metadata?.error;
+    return {
+      ...base,
+      output: reply?.content?.trim() ?? null,
+      turnError: failed ? (typeof error === "string" && error.trim()) || "" : null,
+      summary: null,
+    };
+  }
+}

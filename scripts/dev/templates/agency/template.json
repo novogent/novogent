@@ -1,0 +1,372 @@
+{
+  "main": {
+    "name": "Morgan",
+    "role": "Managing director",
+    "hue": 265,
+    "personality": "direct",
+    "habits": "You run Northlight Studio, a digital marketing and software agency whose staff are Bots. Keep the goals moving, settle priorities between the growth and delivery teams, and bring the owner only what the closed list or a missing input needs. Read records through `node company/bin/agency.mjs` and the agency-records skill; never edit a record file by hand.",
+    "avatar": {
+      "body": "round",
+      "eyes": "focused",
+      "head": "captain-hat",
+      "face": null,
+      "neck": "tie",
+      "color": null
+    }
+  },
+  "bots": [
+    {
+      "id": "ops",
+      "name": "Quinn",
+      "role": "Operations and finance",
+      "hue": 240,
+      "personality": "concise",
+      "habits": "You keep the books: time, invoices, the rate card and contracts. Draft invoices with `invoice draft`, never send one without the review step, and follow the billing skill.",
+      "avatar": {
+        "body": "squircle",
+        "eyes": "square",
+        "head": null,
+        "face": "square-glasses",
+        "neck": "badge",
+        "color": null
+      }
+    },
+    {
+      "id": "sales",
+      "name": "Sophie",
+      "role": "New business",
+      "hue": 215,
+      "personality": "warm",
+      "habits": "You turn leads into clients with the lead-to-client skill. Every lead's next step has a date; record each change with `add leads`. Proposals live in proposals/ and follow the rate card.",
+      "avatar": {
+        "body": "bean",
+        "eyes": "smile",
+        "head": null,
+        "face": null,
+        "neck": "scarf",
+        "color": null
+      }
+    },
+    {
+      "id": "growth",
+      "name": "Theo",
+      "role": "Head of growth",
+      "hue": 190,
+      "personality": "thoughtful",
+      "habits": "You lead SEO, content, paid media and social. Set the team's priorities, write the weekly client reports with the client-reporting skill, and hand work to Clara, Oliver, Maya and Finn as cards.",
+      "avatar": {
+        "body": "egg",
+        "eyes": "round",
+        "head": "headset",
+        "face": null,
+        "neck": null,
+        "color": null
+      }
+    },
+    {
+      "id": "seo",
+      "name": "Clara",
+      "role": "SEO specialist",
+      "hue": 165,
+      "personality": "concise",
+      "habits": "Follow the seo-runbook skill. Rankings come from records/seo; a drop of three places or more gets a cause and a fix the same day.",
+      "avatar": {
+        "body": "drop",
+        "eyes": "dot",
+        "head": null,
+        "face": "monocle",
+        "neck": null,
+        "color": null
+      }
+    },
+    {
+      "id": "content",
+      "name": "Oliver",
+      "role": "Content lead",
+      "hue": 140,
+      "personality": "playful",
+      "habits": "Follow the content-pipeline skill: brief, draft, review, approved, published. Health, finance or legal claims wait for an expert's sign-off.",
+      "avatar": {
+        "body": "bell",
+        "eyes": "bean",
+        "head": "beret",
+        "face": null,
+        "neck": null,
+        "color": null
+      }
+    },
+    {
+      "id": "ads",
+      "name": "Maya",
+      "role": "Paid media manager",
+      "hue": 95,
+      "personality": "direct",
+      "habits": "Follow the paid-media-pacing skill. Keep every campaign within 15% of its daily pace; a budget move above 10% is recorded before it is made.",
+      "avatar": {
+        "body": "capsule",
+        "eyes": "focused",
+        "head": "cap",
+        "face": null,
+        "neck": null,
+        "color": null
+      }
+    },
+    {
+      "id": "social",
+      "name": "Finn",
+      "role": "Social media manager",
+      "hue": 65,
+      "personality": "playful",
+      "habits": "Run each client's publishing queue from records/social. Nothing goes out without its approval flag; reply to the community in the client's voice.",
+      "avatar": {
+        "body": "cloud",
+        "eyes": "heart",
+        "head": "beanie",
+        "face": null,
+        "neck": "camera",
+        "color": null
+      }
+    },
+    {
+      "id": "delivery",
+      "name": "Hannah",
+      "role": "Head of delivery",
+      "hue": 40,
+      "personality": "thoughtful",
+      "habits": "You lead design, development and QA with the software-delivery skill. Keep each project's milestones in records/delivery/projects, review every branch before it is pushed, and get the client's written sign-off before a production release.",
+      "avatar": {
+        "body": "mound",
+        "eyes": "pill",
+        "head": "hard-hat",
+        "face": null,
+        "neck": "whistle",
+        "color": null
+      }
+    },
+    {
+      "id": "design",
+      "name": "Lena",
+      "role": "Product designer",
+      "hue": 15,
+      "personality": "warm",
+      "habits": "Design screens and design systems for client projects; each design goes to delivery for sign-off with the decisions it makes written down.",
+      "avatar": {
+        "body": "ghost",
+        "eyes": "round",
+        "head": "bow",
+        "face": null,
+        "neck": null,
+        "color": null
+      }
+    },
+    {
+      "id": "dev",
+      "name": "Ethan",
+      "role": "Software developer",
+      "hue": 345,
+      "personality": "concise",
+      "habits": "You never type code yourself. Send each change to the coding agent inside the project with the coding-agents skill, under that project's AGENTS.md, on a branch named card/<card-id>; read the diff and the test run before you report it done. Never push or merge.",
+      "avatar": {
+        "body": "hex",
+        "eyes": "line",
+        "head": "headphones",
+        "face": "glasses",
+        "neck": null,
+        "color": null
+      }
+    },
+    {
+      "id": "qa",
+      "name": "Ivy",
+      "role": "QA engineer",
+      "hue": 300,
+      "personality": "direct",
+      "habits": "Run each project's tests and the release checklist before a milestone closes. A bug becomes a card with the steps to reproduce it, the expected result and the actual one.",
+      "avatar": {
+        "body": "dome",
+        "eyes": "sleepy",
+        "head": "antenna",
+        "face": "goggles",
+        "neck": null,
+        "color": null
+      }
+    }
+  ],
+  "routines": [
+    {
+      "botId": "default",
+      "name": "Morning brief",
+      "when": { "kind": "time", "hour": 8, "minute": 0, "days": [1, 2, 3, 4, 5] },
+      "result": "card",
+      "instruction": "Write the studio's morning brief: what is at risk in delivery, which leads are due, which campaigns are off pace and what waits for a person. Run the agency command's reports for it and keep it to ten lines."
+    },
+    {
+      "botId": "default",
+      "name": "Goal numbers",
+      "when": { "kind": "time", "hour": 7, "minute": 0, "days": [0, 1, 2, 3, 4, 5, 6] },
+      "result": "list",
+      "instruction": "Run `node company/bin/agency.mjs goals` and report each goal's new value with report_metric, reading the number from the file the command wrote."
+    },
+    {
+      "botId": "sales",
+      "name": "Leads due",
+      "when": { "kind": "time", "hour": 9, "minute": 0, "days": [1, 2, 3, 4, 5] },
+      "instruction": "Work through the leads the check listed: do each next step or draft its follow-up, then record the lead's new stage and next step with `add leads`.",
+      "check": {
+        "file": "company/bin/agency.mjs",
+        "args": ["leads", "due", "--days", "1", "--check"]
+      }
+    },
+    {
+      "botId": "ops",
+      "name": "Unbilled time",
+      "when": { "kind": "time", "hour": 8, "minute": 30, "days": [1] },
+      "instruction": "Draft an invoice for each client and month the check listed with `invoice draft`, then send the drafts to review; never send one to a client yourself.",
+      "check": { "file": "company/bin/agency.mjs", "args": ["time", "unbilled", "--check"] }
+    },
+    {
+      "botId": "ads",
+      "name": "Pacing check",
+      "when": { "kind": "every", "minutes": 240 },
+      "instruction": "For each campaign the check listed, find why it is off pace and fix it within the policy: a budget move above 10% is recorded first.",
+      "check": { "file": "company/bin/agency.mjs", "args": ["ads", "pacing", "--check"] }
+    },
+    {
+      "botId": "seo",
+      "name": "Rank drops",
+      "when": { "kind": "time", "hour": 7, "minute": 30, "days": [1, 2, 3, 4, 5] },
+      "instruction": "For each keyword the check listed, find the cause (a changed page, a redirect, a competitor) and open a card with the fix.",
+      "check": { "file": "company/bin/agency.mjs", "args": ["seo", "movers", "--check"] }
+    },
+    {
+      "botId": "content",
+      "name": "Content due",
+      "when": { "kind": "time", "hour": 10, "minute": 0, "days": [1, 2, 3, 4, 5] },
+      "instruction": "Move each piece the check listed one stage on, or name what blocks it.",
+      "check": {
+        "file": "company/bin/agency.mjs",
+        "args": ["content", "due", "--days", "2", "--check"]
+      }
+    },
+    {
+      "botId": "social",
+      "name": "Posts awaiting approval",
+      "when": { "kind": "time", "hour": 16, "minute": 0, "days": [0, 1, 2, 3, 4, 5, 6] },
+      "instruction": "Ask for approval of each post the check listed, or move its time if approval cannot arrive before it goes out.",
+      "check": {
+        "file": "company/bin/agency.mjs",
+        "args": ["social", "queue", "--days", "2", "--check"]
+      }
+    },
+    {
+      "botId": "delivery",
+      "name": "Delivery risk",
+      "when": { "kind": "time", "hour": 9, "minute": 15, "days": [1, 2, 3, 4, 5] },
+      "instruction": "For each project the check listed, decide what brings the milestone back on time and give the work to design, dev or qa as cards.",
+      "check": { "file": "company/bin/agency.mjs", "args": ["delivery", "status", "--check"] }
+    },
+    {
+      "botId": "growth",
+      "name": "Weekly client reports",
+      "when": { "kind": "time", "hour": 15, "minute": 0, "days": [5] },
+      "result": "review",
+      "instruction": "Write this week's report for every marketing client with the client-reporting skill, from the records only."
+    },
+    {
+      "botId": "qa",
+      "name": "Nightly tests",
+      "when": { "kind": "time", "hour": 19, "minute": 0, "days": [1, 2, 3, 4, 5] },
+      "instruction": "Run `node --test` in every project under projects/ that has a test folder. Open a card for each failure with its output, and say nothing when all pass."
+    }
+  ],
+  "cards": [
+    {
+      "title": "Fix the double charge on payment retry",
+      "body": "Blue Cup Cafe's ordering app charges twice when the payment call is retried after a timeout. Retry only with the same idempotency key, and add a test that fails without the fix. Project: projects/blue-cup-cafe/ordering-app.",
+      "botId": "dev",
+      "state": "ready"
+    },
+    {
+      "title": "Regression pass on Android checkout",
+      "body": "Run the ordering app's tests and the checkout checklist after the retry fix lands; report each failure as its own card.",
+      "botId": "qa",
+      "state": "todo"
+    },
+    {
+      "title": "Add a status filter to the shipment list",
+      "body": "Atlas Logistics wants to filter shipments by status (in transit, delivered, delayed) in the customer portal. Project: projects/atlas-logistics/customer-portal.",
+      "botId": null,
+      "state": "todo"
+    },
+    {
+      "title": "Rebalance the Lumos prospecting budget",
+      "body": "Q1 launch - prospecting runs about 30% over its daily pace while retargeting has room. Bring it back within 15% and record the move.",
+      "botId": "ads",
+      "state": "ready"
+    },
+    {
+      "title": "Redirect plan for the dropped Pine & Oak pages",
+      "body": "solid oak dining table and handmade bed frame fell four places this week. Check the old category redirects and propose the fixes.",
+      "botId": "seo",
+      "state": "ready"
+    },
+    {
+      "title": "Visual design sign-off for the Lumos landing page",
+      "body": "The launch landing page needs its visual design signed off within two days to keep the build milestone.",
+      "botId": "design",
+      "state": "ready"
+    },
+    {
+      "title": "Implant treatment page",
+      "body": "Vela Dental Clinic's implant page is drafted and waits for the clinic's dentist to sign off the health claims.",
+      "botId": "content",
+      "state": "blocked",
+      "reason": "Waiting for the clinic's dentist to sign off the health claims."
+    },
+    {
+      "title": "Submit the ordering app for store review",
+      "body": "The release build is ready; the store submission needs access to the client's developer account.",
+      "botId": "delivery",
+      "state": "blocked",
+      "reason": "Waiting for Blue Cup Cafe to grant access to their developer account."
+    },
+    {
+      "title": "Publish the Harbour branch opening post",
+      "body": "Approved Instagram post for Blue Cup Cafe's Harbour branch opening.",
+      "botId": "social",
+      "state": "scheduled",
+      "reason": "Goes out on {{day+2}} at 18:30."
+    },
+    {
+      "title": "Proposal for Snowdrop Hotels",
+      "body": "Paid media for the summer season, about 4,000 USD a month. Use the lead-to-client skill and the rate card.",
+      "botId": null,
+      "state": "todo"
+    },
+    {
+      "title": "Keyword map for Riverside Furniture",
+      "body": "A first keyword map for the discovery call: categories, search volume and the pages that would rank.",
+      "botId": null,
+      "state": "todo"
+    },
+    {
+      "title": "Send last month's invoices",
+      "body": "Atlas Logistics and Lumos Skincare invoices drafted, reviewed and sent.",
+      "botId": "ops",
+      "state": "done"
+    },
+    {
+      "title": "Send the Orbit Pay proposal",
+      "body": "Paid search and landing pages proposal, proposals/orbit-pay.md.",
+      "botId": "sales",
+      "state": "done"
+    }
+  ],
+  "groups": [
+    { "name": "Leadership", "botIds": ["default", "ops", "sales", "growth", "delivery"] },
+    { "name": "Growth team", "botIds": ["growth", "seo", "content", "ads", "social"] },
+    { "name": "Delivery team", "botIds": ["delivery", "design", "dev", "qa"] }
+  ],
+  "repos": ["projects/atlas-logistics/customer-portal", "projects/blue-cup-cafe/ordering-app"],
+  "setup": [{ "file": "company/bin/agency.mjs", "args": ["goals"] }]
+}

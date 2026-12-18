@@ -1,0 +1,2 @@
+{"id":"L-0412","company":"Hartley Legal","source":"cold-email","service":"website","budgetUsd":900,"stage":"lost","next":"None: budget below our minimum","nextOn":null,"owner":"sales"}
+{"id":"L-0414","company":"Route Fitness","source":"instagram","service":"social","budgetUsd":1500,"stage":"new","next":"Qualify: locations, budget, start date","nextOn":"{{day}}","owner":"sales"}

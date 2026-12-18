@@ -1,0 +1,55 @@
+import type { Page } from "@playwright/test";
+
+import { rpc } from "../../src/account.ts";
+import { expect, test } from "../../src/test.ts";
+
+// The usage history (the Budget module) on the development Hermes with the fake model, which
+// reports tokens for every call: a turn of ada's is counted under the last 7 days, per service,
+// model and Bot, and the period switches between 7, 30 and 90 days in the address, by pointer and
+// keyboard. Elements are found by id and data attributes, never by translated text.
+
+test.describe.configure({ mode: "serial", timeout: 300_000 });
+
+const bars = (page: Page) => page.locator("[data-usage-chart] > span");
+
+test("the usage history counts a Bot's turn and switches its period in the address", async ({
+  page,
+  stack,
+  owner,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  await rpc(stack, "bots/send", { botId: "ada", text: "Count this turn.", how: "queue" }, cookies);
+  await expect
+    .poll(
+      async () => {
+        const usage = await rpc(stack, "budget/usage", { days: 7 }, cookies);
+        return JSON.stringify(usage).includes('"botId":"ada"');
+      },
+      { timeout: 120_000, message: "Hermes counts ada's turn" },
+    )
+    .toBe(true);
+
+  await page.goto("/company/budget");
+  await page.locator("a#budget-usage").click();
+  await expect(page).toHaveURL(/\/company\/usage$/);
+  await expect(page.locator('[data-usage="30"]')).toBeVisible({ timeout: 60_000 });
+  await expect(bars(page)).toHaveCount(30);
+
+  await page.locator('a[data-days="7"]').click();
+  await expect(page).toHaveURL(/\/company\/usage\?days=7$/);
+  await expect(page.locator('[data-usage="7"]')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('a[data-days="7"]')).toHaveAttribute("aria-current", "page");
+  await expect(bars(page)).toHaveCount(7);
+  await expect(page.locator("#usage-bot-ada")).toBeVisible();
+  await expect(page.locator('[id^="usage-service-"]').first()).toBeVisible();
+  await capture("usage-week", async (each) => {
+    await each.goto("/company/usage?days=7");
+    await expect(each.locator("#usage-bot-ada")).toBeVisible({ timeout: 60_000 });
+  });
+
+  await page.locator('a[data-days="90"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator('[data-usage="90"]')).toBeVisible({ timeout: 60_000 });
+  await expect(bars(page)).toHaveCount(90);
+});

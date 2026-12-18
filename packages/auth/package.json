@@ -1,0 +1,27 @@
+{
+  "name": "@novogent/auth",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "check-types": "heavy-lock tsc -b",
+    "test": "heavy-lock node --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@better-auth/core": "1.7.22",
+    "@better-auth/drizzle-adapter": "1.7.22",
+    "@better-auth/expo": "catalog:",
+    "@better-auth/passkey": "catalog:",
+    "@novogent/db": "workspace:*",
+    "better-auth": "catalog:",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@novogent/config": "workspace:*",
+    "typescript": "^6.0.3"
+  }
+}

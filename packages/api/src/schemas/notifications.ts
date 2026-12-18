@@ -1,0 +1,297 @@
+import { z } from "zod";
+
+import { botIdSchema } from "./bots";
+import type { Ask } from "./chat";
+import { routineIdSchema } from "./routines";
+
+const base64url = (bytes: number) =>
+  z
+    .string()
+    .regex(/^[A-Za-z0-9_-]+={0,2}$/, "base64url")
+    .refine((value) => decodedLength(value) === bytes, `${bytes} bytes`);
+
+/** The byte length of a base64url string, without decoding it. */
+function decodedLength(value: string): number {
+  const bare = value.replace(/=+$/, "");
+  return Math.floor((bare.length * 3) / 4);
+}
+
+/** A browser's push subscription as `PushSubscription.toJSON()` gives it. */
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.url().max(2048),
+  keys: z.object({ p256dh: base64url(65), auth: base64url(16) }),
+});
+export type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>;
+
+/** A device id as the server makes them from a push address. */
+export const deviceIdSchema = z
+  .string()
+  .min(8)
+  .max(64)
+  .regex(/^[A-Za-z0-9_-]+$/, "A device id");
+
+export const noteLanguageSchema = z.enum(["tr", "en"]);
+export type NoteLanguage = z.infer<typeof noteLanguageSchema>;
+
+/** Minutes after midnight. */
+const minuteOfDaySchema = z
+  .number()
+  .int()
+  .min(0)
+  .max(24 * 60 - 1);
+
+/** Quiet hours on the person's wall clock: notes still arrive, without sound. */
+export const quietHoursSchema = z
+  .object({
+    start: minuteOfDaySchema,
+    end: minuteOfDaySchema,
+    timeZone: z
+      .string()
+      .min(1)
+      .max(64)
+      .regex(/^[A-Za-z][\w+-]*(?:\/[\w+-]+)*$/, "An IANA time zone"),
+  })
+  .refine((hours) => hours.start !== hours.end, "Quiet hours start and end at different times");
+export type QuietHours = z.infer<typeof quietHoursSchema>;
+
+/** Minutes after midnight on the wall clock of `timeZone`; null for a zone the runtime lacks. */
+function wallMinutes(at: number, timeZone: string): number | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(at));
+    const hour = Number(parts.find((part) => part.type === "hour")?.value);
+    const minute = Number(parts.find((part) => part.type === "minute")?.value);
+    return Number.isFinite(hour) && Number.isFinite(minute) ? hour * 60 + minute : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether `at` falls inside the quiet hours; they may run past midnight. */
+export function inQuietHours(hours: QuietHours | null, at: number): boolean {
+  if (!hours) return false;
+  const now = wallMinutes(at, hours.timeZone);
+  if (now === null) return false;
+  return hours.start < hours.end
+    ? now >= hours.start && now < hours.end
+    : now >= hours.start || now < hours.end;
+}
+
+/** How much a person hears from one Bot. */
+export const botNotifyLevelSchema = z.enum(["all", "needs", "off"]);
+export type BotNotifyLevel = z.infer<typeof botNotifyLevelSchema>;
+
+/** Bot choices: the level of each Bot chosen for, and `default` for every other Bot. */
+export const botChoicesSchema = z.object({
+  default: botNotifyLevelSchema,
+  bots: z.record(z.string(), botNotifyLevelSchema),
+});
+export type BotChoices = z.infer<typeof botChoicesSchema>;
+
+/** How much `choices` hear from a Bot; a company-wide note (no Bot) is heard whatever they say. */
+export const levelOf = (choices: BotChoices, botId: string): BotNotifyLevel =>
+  botId ? (choices.bots[botId] ?? choices.default) : "all";
+
+export const notificationDeviceSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  enabled: z.boolean(),
+  createdAt: z.number(),
+  /** The device the asking browser signed up as. */
+  current: z.boolean(),
+  /** The device's own Bot choices; null while it follows the person's. */
+  bots: botChoicesSchema.nullable(),
+});
+export type NotificationDevice = z.infer<typeof notificationDeviceSchema>;
+
+export const notificationsOverviewSchema = z.object({
+  /** The installation's public push key, for `PushManager.subscribe`. */
+  publicKey: z.string(),
+  /** Whether the server still knows the asking browser's device, and whether it is on. */
+  device: z.object({ known: z.boolean(), enabled: z.boolean() }),
+  devices: z.array(notificationDeviceSchema),
+  hideContent: z.boolean(),
+  quietHours: z.object({ start: z.number(), end: z.number(), timeZone: z.string() }).nullable(),
+  /** The person's Bot choices, which every device without its own follows. */
+  bots: botChoicesSchema,
+  /** Routines whose results this person muted. */
+  mutedRoutines: z.array(z.object({ botId: z.string(), routineId: z.string() })),
+});
+export type NotificationsOverview = z.infer<typeof notificationsOverviewSchema>;
+
+export const registerDeviceInputSchema = z.object({
+  subscription: pushSubscriptionSchema,
+  /** The push address a renewed subscription replaces. */
+  previous: z.url().max(2048).optional(),
+  language: noteLanguageSchema,
+  label: z.string().trim().min(1).max(80),
+});
+
+export const updateNotificationsInputSchema = z.object({
+  hideContent: z.boolean().optional(),
+  quietHours: quietHoursSchema.nullable().optional(),
+});
+
+/** One Bot's level, for the person or, with `device`, for that device alone. */
+export const setBotNotifyInputSchema = z.object({
+  botId: botIdSchema,
+  level: botNotifyLevelSchema,
+  device: deviceIdSchema.optional(),
+});
+
+/** The level of every Bot not chosen for, for the person or, with `device`, for that device. */
+export const setBotDefaultInputSchema = z.object({
+  level: botNotifyLevelSchema,
+  device: deviceIdSchema.optional(),
+});
+
+/**
+ * One device's settings: whether it gets notes at all, and whether it keeps its own Bot choices
+ * (made from the person's at that moment) or follows the person's.
+ */
+export const setDeviceInputSchema = z
+  .object({
+    device: deviceIdSchema,
+    enabled: z.boolean().optional(),
+    ownBots: z.boolean().optional(),
+  })
+  .refine((input) => input.enabled !== undefined || input.ownBots !== undefined, "Nothing to set");
+
+export const setRoutineNotifyInputSchema = z.object({
+  botId: botIdSchema,
+  routineId: routineIdSchema,
+  muted: z.boolean(),
+});
+
+const tabIdSchema = z
+  .string()
+  .min(8)
+  .max(64)
+  .regex(/^[A-Za-z0-9_-]+$/, "A tab id");
+
+/** A tab's count of its messages; each is its own request, so the server drops one that arrives late. */
+const presenceSeqSchema = z.number().int().nonnegative();
+
+/**
+ * Where the person is, as one tab of the app says it on every change and every 20 seconds:
+ * `active` while it is in front, focused and touched lately; `here` while the person is at that
+ * device; `viewing` the Bot whose chat is open in front, about which nobody hears meanwhile.
+ */
+export const presenceInputSchema = z.union([
+  z.object({
+    tab: tabIdSchema,
+    seq: presenceSeqSchema,
+    device: deviceIdSchema.optional(),
+    active: z.boolean(),
+    here: z.boolean(),
+    viewing: botIdSchema.optional(),
+  }),
+  z.object({ tab: tabIdSchema, seq: presenceSeqSchema, gone: z.literal(true) }),
+]);
+export type PresenceInput = z.infer<typeof presenceInputSchema>;
+
+/**
+ * Something worth a notification, as the server's watcher noticed it, before it is put into
+ * words for a device's language. Each kind is about one Bot, except a company budget's, whose
+ * empty `botId` reaches everyone.
+ */
+export type NoteFact =
+  /**
+   * The Bot finished a reply in its Bot Chat; `text` is the reply's Markdown. `routineId` names the
+   * routine whose result, delivered to the Bot Chat, started the turn.
+   */
+  | { kind: "reply"; botId: string; botName: string; text: string; routineId?: string }
+  /** The Bot waits on the person in its Bot Chat. */
+  | { kind: "ask"; botId: string; botName: string; ask: Ask }
+  /** A routine whose results stay on the server found something. */
+  | {
+      kind: "routine";
+      botId: string;
+      botName: string;
+      routineId: string;
+      routine: string;
+      text: string;
+    }
+  /**
+   * A Bot's escalation waits for a person's decision. `actions` are the answer buttons a note
+   * offers: the recommendation and one other option, by option id.
+   */
+  | {
+      kind: "decision";
+      botId: string;
+      botName: string;
+      decisionId: string;
+      title: string;
+      recommendation: string | null;
+      actions: { id: string; label: string }[];
+      /** Only the installation's owner answers it, so only the owner is told. */
+      forOwner?: true;
+    }
+  /** The Bot asks a person to approve, change or skip each option of a review titled `title`. */
+  | {
+      kind: "review";
+      botId: string;
+      botName: string;
+      decisionId: string;
+      title: string;
+    }
+  /** A card the Bot raised shows on the Hub: just raised, or back after being postponed. */
+  | {
+      kind: "card";
+      botId: string;
+      botName: string;
+      cardId: string;
+      card: "brief" | "follow_up" | "deadline";
+      title: string;
+    }
+  /** The Bot asks a person to take its computer over for `step`, until it is handed back. */
+  | {
+      kind: "takeover";
+      botId: string;
+      botName: string;
+      decisionId: string;
+      step: string;
+    }
+  /**
+   * A monthly budget reached its warning share, or its limit and stopped its Bots. `botId` and
+   * `botName` are empty for the company's budget and a team's; `team` (the member's key) and
+   * `teamName` are empty except for a team's. Amounts are US cents.
+   */
+  | {
+      kind: "budget";
+      botId: string;
+      botName: string;
+      team: string;
+      teamName: string;
+      event: "warned" | "stopped";
+      spentCents: number;
+      limitCents: number;
+    }
+  /** A routine started failing; told once per run of failures. */
+  | {
+      kind: "routineFailed";
+      botId: string;
+      botName: string;
+      routineId: string;
+      routine: string;
+      reason: string;
+    };
+
+/** What a person hears at the `needs` level: what only a person can give, and the risks. */
+const NEEDS: ReadonlySet<NoteFact["kind"]> = new Set([
+  "ask",
+  "decision",
+  "takeover",
+  "review",
+  "budget",
+  "routineFailed",
+]);
+
+/** Whether a Bot set to `level` tells the person a note of `kind`. */
+export function levelHears(level: BotNotifyLevel, kind: NoteFact["kind"]): boolean {
+  return level === "all" || (level === "needs" && NEEDS.has(kind));
+}

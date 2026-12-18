@@ -1,0 +1,73 @@
+import { useTranslation } from "@novogent/i18n";
+import type { BotFaceState } from "@novogent/tokens";
+import { IconButton } from "@novogent/ui/components/button";
+import { Ellipsis } from "lucide-react";
+
+import { BackButton } from "@/components/back-button";
+
+import { FaceRow } from "./faces";
+import type { MemberView } from "./members";
+
+/**
+ * The group's bar: back on phones, the members' faces (whoever has the floor steps forward), the
+ * group's name, and a live line in the colour of whoever it is about. The name opens the group's sheet.
+ */
+export function RoomHeader({
+  name,
+  members,
+  faces,
+  speaking,
+  line,
+  showBack,
+  scrolled,
+  onOpenSheet,
+}: {
+  name: string;
+  members: readonly MemberView[];
+  faces: Record<string, BotFaceState>;
+  speaking: string | null;
+  line: { text: string; about: MemberView | null };
+  showBack: boolean;
+  scrolled: boolean;
+  onOpenSheet: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <header
+      data-scrolled={scrolled || undefined}
+      className="island-top:title-bar relative z-10 shrink-0 scroll-edge"
+    >
+      <div className="mx-auto flex h-14 max-w-184 items-center gap-1 px-2 sm:px-4">
+        {showBack ? <BackButton fallback={{ to: "/" }} /> : null}
+        <button
+          type="button"
+          id="group-title"
+          onClick={onOpenSheet}
+          className="pressable flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl pr-2 text-left"
+        >
+          <FaceRow
+            size={34}
+            speaking={speaking}
+            faces={members.map((member) => ({
+              id: member.id,
+              hue: member.hue,
+              state: faces[member.id] ?? "idle",
+            }))}
+          />
+          <span className="min-w-0">
+            <span className="block truncate text-subhead font-semibold">{name}</span>
+            <span
+              aria-live="polite"
+              className={`block truncate text-caption ${line.about ? "font-medium text-accent" : "text-ink-2"}`}
+            >
+              {line.text}
+            </span>
+          </span>
+        </button>
+        <IconButton id="group-menu" onClick={onOpenSheet} label={t("groups.sheet.open")}>
+          <Ellipsis aria-hidden />
+        </IconButton>
+      </div>
+    </header>
+  );
+}

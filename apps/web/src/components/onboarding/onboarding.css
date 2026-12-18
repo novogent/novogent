@@ -1,0 +1,80 @@
+/*
+ * The welcome's moments (.agents/skills/ng-web-ui/references/motion.md, "Rare moments are rich").
+ * Only transform and opacity animate. Each moment plays once and then rests; a tap settles it
+ * (`data-settled`), and under reduced motion everything is in place after a short fade.
+ */
+
+@keyframes ng-onboarding-gather {
+  from {
+    opacity: 0;
+    transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(0.8);
+  }
+}
+
+@keyframes ng-onboarding-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes ng-onboarding-land {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.8);
+  }
+}
+
+@keyframes ng-onboarding-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  10% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+/* Faces gathering or arriving: from their own point on a loose ring, a small overshoot on landing. */
+.ng-onboarding-gather {
+  animation: ng-onboarding-gather 900ms var(--ease-spring) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.ng-onboarding-rise {
+  animation: ng-onboarding-rise 600ms var(--ease-out) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.ng-onboarding-land {
+  animation: ng-onboarding-land 700ms var(--ease-spring) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.ng-onboarding-bloom-ring {
+  opacity: 0;
+  animation: ng-onboarding-ring 1200ms var(--ease-out) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+[data-settled] :is(.ng-onboarding-gather, .ng-onboarding-rise, .ng-onboarding-land) {
+  animation: none;
+}
+
+[data-settled] .ng-onboarding-bloom {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.ng-onboarding-gather, .ng-onboarding-rise, .ng-onboarding-land) {
+    animation: ng-fade 150ms linear both !important;
+    animation-delay: 0ms !important;
+  }
+  .ng-onboarding-bloom {
+    display: none;
+  }
+}

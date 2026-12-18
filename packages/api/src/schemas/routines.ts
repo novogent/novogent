@@ -1,0 +1,347 @@
+import { z } from "zod";
+
+import { botIdSchema } from "./bots";
+import { modelPickSchema, thinkingSchema } from "./models";
+import { secret } from "./secret";
+
+/** A day of the week as cron counts it: 0 is Sunday, 6 is Saturday. */
+export const weekdaySchema = z.number().int().min(0).max(6);
+export type Weekday = z.infer<typeof weekdaySchema>;
+
+const atTimeSchema = z.object({
+  kind: z.literal("time"),
+  hour: z.number().int().min(0).max(23),
+  minute: z.number().int().min(0).max(59),
+  days: z.array(weekdaySchema).min(1).max(7),
+});
+const everySchema = z.object({
+  kind: z.literal("every"),
+  /** Hermes keeps an interval in minutes; Novogent offers whole hours. */
+  minutes: z
+    .number()
+    .int()
+    .min(1)
+    .max(7 * 24 * 60),
+});
+const onceSchema = z.object({
+  kind: z.literal("once"),
+  /** The instant, in milliseconds since the epoch. */
+  at: z.number().int().positive(),
+});
+
+/** When a routine runs, in the terms a person picks: at a time on chosen days, every few hours, or once. */
+export const whenSchema = z.discriminatedUnion("kind", [atTimeSchema, everySchema, onceSchema]);
+export type When = z.infer<typeof whenSchema>;
+
+/**
+ * A routine's schedule as it stands. A schedule set elsewhere (the Hermes CLI, a Bot in its chat)
+ * that none of the picked forms says is `other`, with Hermes's own words for it.
+ */
+export const scheduleSchema = z.discriminatedUnion("kind", [
+  atTimeSchema,
+  everySchema,
+  onceSchema,
+  z.object({ kind: z.literal("other"), text: z.string() }),
+]);
+export type Schedule = z.infer<typeof scheduleSchema>;
+
+/** A job id as Hermes makes them (hexadecimal), or a name a person gave one in the CLI. */
+export const routineIdSchema = z
+  .string()
+  .min(1)
+  .max(80)
+  .regex(/^[\w.-]+$/, "A routine id is a Hermes job id");
+
+/** An IANA time zone, such as `Europe/Istanbul`; Hermes refuses one it does not know. */
+export const timezoneSchema = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z][\w+-]*(?:\/[\w+-]+)*$/, "An IANA time zone");
+
+/** A messaging platform a routine also sends its result to, as Hermes names it (`telegram`). */
+export const channelIdSchema = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
+
+export const routineNameSchema = z.string().trim().min(1).max(80);
+export const instructionSchema = z.string().trim().min(1).max(8000);
+
+/**
+ * How a routine's results reach people: a card in its Bot's chat (`card`, the default), handed to
+ * the Bot, which reviews each one in its chat (`review`, a second model call per run), or only in
+ * the list of runs (`list`).
+ */
+export const routineResultSchema = z.enum(["card", "review", "list"]);
+export type RoutineResult = z.infer<typeof routineResultSchema>;
+
+/**
+ * When a routine's runs reach the person's devices: only a run that needs them or fails (`needs`),
+ * or every run that found something (`every`). Each person chooses for themselves.
+ */
+export const routineNotifySchema = z.enum(["needs", "every"]);
+export type RoutineNotify = z.infer<typeof routineNotifySchema>;
+
+/** What a routine runs before its Bot: a file of the working folder, with its arguments. */
+export const routineCheckSchema = z.object({
+  /** The file's path from the working folder's root, such as `company/bin/ops`. */
+  file: z
+    .string()
+    .trim()
+    .min(1)
+    .max(300)
+    .regex(/^[^\0\n\r]+$/),
+  args: z
+    .array(
+      z
+        .string()
+        .min(1)
+        .max(200)
+        .regex(/^[^\0\n\r]+$/),
+    )
+    .max(24)
+    .default([]),
+});
+export type RoutineCheck = z.input<typeof routineCheckSchema>;
+
+export const routineSchema = z.object({
+  id: routineIdSchema,
+  botId: botIdSchema,
+  /** The name a person reads; Hermes's `[bot:<name>]` tag is not part of it. */
+  name: z.string(),
+  /** What the Bot is asked to do on each run. */
+  instruction: z.string(),
+  schedule: scheduleSchema,
+  /** Hermes's own words for the schedule (`30 8 * * 1-5`), for the routine's detail page only. */
+  scheduleText: z.string(),
+  /** The zone the schedule's clock is read in; null follows the Bot's own zone. */
+  timezone: z.string().nullable(),
+  /** `done`: a one-off that already ran. */
+  status: z.enum(["on", "paused", "done"]),
+  /** A run is in flight now. */
+  running: z.boolean(),
+  nextRunAt: z.number().nullable(),
+  /** The newest run; `outcome` is null for a state Novogent does not name. */
+  lastRun: z
+    .object({
+      at: z.number(),
+      outcome: z.enum(["ok", "failed", "undelivered", "stopped"]).nullable(),
+    })
+    .nullable(),
+  /**
+   * The newest run failed (`run`), or ran but its result did not arrive (`delivery`). One streak
+   * of failures is one value, however many runs it spans.
+   */
+  failing: z
+    .object({
+      kind: z.enum(["run", "delivery"]),
+      /** When the newest failure happened. */
+      at: z.number().nullable(),
+      times: z.number().int().min(1),
+      reason: z.string(),
+    })
+    .nullable(),
+  /**
+   * Where results go: `chat` when Hermes hands each result to the Bot (`result` is `review`), and
+   * any messaging platforms besides.
+   */
+  delivery: z.object({ chat: z.boolean(), channels: z.array(z.string()) }),
+  result: routineResultSchema,
+  /**
+   * What runs before the Bot on each run. Its output is handed to the Bot, and when its last line
+   * is `{"wakeAgent": false}` the Bot is not woken. `managed` is false for a script set outside
+   * Novogent, which the page shows and can only remove.
+   */
+  check: z.object({ file: z.string(), args: z.array(z.string()), managed: z.boolean() }).nullable(),
+  createdAt: z.number().nullable(),
+  /**
+   * The company review this routine runs while it keeps the name Novogent gave it, so a screen
+   * words it in the person's language; null for every other routine and for a renamed review.
+   */
+  review: z.enum(["weekly_review", "nightly_review", "morning_brief"]).nullable(),
+  /** The model every run uses; null runs on the Bot's own model. */
+  model: modelPickSchema.nullable(),
+  /** How hard every run thinks; `auto` follows the Bot. */
+  thinking: thinkingSchema,
+});
+export type Routine = z.infer<typeof routineSchema>;
+
+/** Whether Hermes's scheduler is running; while it is not, no routine runs on time. */
+export const schedulerSchema = z.object({ running: z.boolean() });
+export type Scheduler = z.infer<typeof schedulerSchema>;
+
+export const routineListSchema = z.object({
+  routines: z.array(routineSchema),
+  scheduler: schedulerSchema,
+});
+export type RoutineList = z.infer<typeof routineListSchema>;
+
+/** A decision a run brought to a person; `pending` while nobody has answered it. */
+export const runDecisionSchema = z.object({
+  id: z.string(),
+  title: z.string().nullable(),
+  pending: z.boolean(),
+});
+export type RunDecision = z.infer<typeof runDecisionSchema>;
+
+/** One run of a routine and what came of it. `output` is the Bot's reply as written (Markdown). */
+export const routineRunSchema = z.object({
+  id: z.string(),
+  startedAt: z.number().nullable(),
+  endedAt: z.number().nullable(),
+  /** `quiet`: the Bot found nothing worth saying, so nothing was sent. */
+  outcome: z.enum(["running", "ok", "quiet", "failed", "unknown"]),
+  output: z.string().nullable(),
+  reason: z.string().nullable(),
+  /**
+   * Decisions the run's Bot brought to a person while the run went on (an escalation, a held
+   * draft, a review or a takeover request), oldest first.
+   */
+  decisions: z.array(runDecisionSchema).default([]),
+});
+export type RoutineRun = z.infer<typeof routineRunSchema>;
+
+/** A run in a list of several routines' runs, with the routine it belongs to. */
+export const listedRunSchema = routineRunSchema.extend({
+  botId: botIdSchema,
+  routineId: routineIdSchema,
+  /** The routine's name as a person reads it. */
+  routine: z.string(),
+  result: routineResultSchema,
+});
+export type ListedRun = z.infer<typeof listedRunSchema>;
+
+export const recentRunsInputSchema = z.object({
+  /** One Bot's runs; every Bot's when omitted. */
+  botId: botIdSchema.optional(),
+  /** Only runs that started or ended at or after this instant, in milliseconds since the epoch. */
+  since: z.number().int().nonnegative().optional(),
+  limit: z.number().int().min(1).max(300).default(150),
+});
+export type RecentRunsInput = z.input<typeof recentRunsInputSchema>;
+
+/** A field of a ready-made routine that the person fills in, besides its time and days. */
+export const presetFieldSchema = z.object({
+  name: z.string(),
+  kind: z.enum(["text", "choice"]),
+  /** Hermes's own words, shown only for a field Novogent has no words of its own for. */
+  label: z.string(),
+  help: z.string(),
+  default: z.string(),
+  options: z.array(z.string()),
+  optional: z.boolean(),
+});
+export type PresetField = z.infer<typeof presetFieldSchema>;
+
+/** A ready-made routine from Hermes's catalog, which writes the Bot's instructions itself. */
+export const presetSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  description: z.string(),
+  fields: z.array(presetFieldSchema),
+  /** The default time of day; null when Hermes fixes the rhythm and there is no time to pick. */
+  time: z.object({ hour: z.number().int(), minute: z.number().int() }).nullable(),
+  /** Which days the person picks: any set, or one day for a weekly routine. */
+  days: z.enum(["any", "one"]),
+  defaultDays: z.array(weekdaySchema),
+});
+export type Preset = z.infer<typeof presetSchema>;
+
+/** What the new-routine sheet offers for one Bot. */
+export const routineChoicesSchema = z.object({
+  presets: z.array(presetSchema),
+  /** Connected messaging platforms that can carry results too. */
+  channels: z.array(z.object({ id: channelIdSchema, name: z.string() })),
+});
+export type RoutineChoices = z.infer<typeof routineChoicesSchema>;
+
+export const routineRefSchema = z.object({ botId: botIdSchema, routineId: routineIdSchema });
+
+export const createRoutineInputSchema = z.object({
+  botId: botIdSchema,
+  name: routineNameSchema,
+  when: whenSchema,
+  /** The person's zone, so "at 08:00" means 08:00 on their clock. */
+  timezone: timezoneSchema.optional(),
+  channels: z.array(channelIdSchema).max(8).default([]),
+  result: routineResultSchema.default("card"),
+  /** For the person setting it up; everyone else keeps their own choice. */
+  notify: routineNotifySchema.default("needs"),
+  from: z.discriminatedUnion("kind", [
+    z.object({
+      kind: z.literal("preset"),
+      key: z.string().regex(/^[\w:.-]{1,80}$/),
+      values: z.record(z.string().regex(/^\w{1,40}$/), z.string().trim().max(500)).default({}),
+    }),
+    z.object({ kind: z.literal("own"), instruction: instructionSchema }),
+  ]),
+  check: routineCheckSchema.optional(),
+});
+export type CreateRoutineInput = z.input<typeof createRoutineInputSchema>;
+
+export const updateRoutineInputSchema = routineRefSchema.extend({
+  name: routineNameSchema.optional(),
+  instruction: instructionSchema.optional(),
+  when: whenSchema.optional(),
+  timezone: timezoneSchema.optional(),
+  channels: z.array(channelIdSchema).max(8).optional(),
+  result: routineResultSchema.optional(),
+  /** null runs it on the Bot's own model again. */
+  model: modelPickSchema.nullable().optional(),
+  thinking: thinkingSchema.optional(),
+  /** null removes the check, so every run wakes the Bot. */
+  check: routineCheckSchema.nullable().optional(),
+});
+export type UpdateRoutineInput = z.input<typeof updateRoutineInputSchema>;
+
+/** How the service that calls a routine's webhook signs it; Hermes refuses any other signature. */
+export const hookSignerSchema = z.enum(["standard", "github", "gitlab", "linear"]);
+export type HookSigner = z.infer<typeof hookSignerSchema>;
+
+/**
+ * Hermes's webhook listener: answering, starting, waiting for messaging to restart (Hermes does not
+ * restart it while a Bot is busy), or never turned on.
+ */
+export const hookListenerSchema = z.enum(["listening", "starting", "waiting", "off"]);
+
+/** A routine's webhook: a web address another service calls to start the routine. */
+export const routineHookSchema = z.object({
+  hook: z
+    .object({
+      on: z.boolean(),
+      signer: hookSignerSchema,
+      /** Event types the routine starts for; empty starts it for every call. */
+      events: z.array(z.string()),
+      /** The address's path on this server; a client puts its own server address in front. */
+      path: z.string(),
+    })
+    .nullable(),
+  listener: hookListenerSchema,
+});
+export type RoutineHook = z.infer<typeof routineHookSchema>;
+
+/** An event type as GitHub, GitLab and Linear name them (`pull_request`, `Issue Hook`, `Issue`). */
+const hookEventSchema = z
+  .string()
+  .trim()
+  .regex(/^[\w .:-]{1,64}$/);
+
+export const saveHookInputSchema = routineRefSchema.extend({
+  signer: hookSignerSchema,
+  events: z.array(hookEventSchema).max(20).default([]),
+  /**
+   * The secret the calling service made (Linear and Standard Webhooks services make their own,
+   * `whsec_…` included). Without it a new webhook, or `newSecret`, gets one made here.
+   */
+  secret: secret(
+    z
+      .string()
+      .trim()
+      .regex(/^[\x21-\x7e]{16,256}$/),
+  ).optional(),
+  newSecret: z.boolean().default(false),
+});
+export type SaveHookInput = z.input<typeof saveHookInputSchema>;
+
+export const savedHookSchema = routineHookSchema.extend({
+  /** A secret made here, shown this once; null when none was made. */
+  secret: z.string().nullable(),
+});

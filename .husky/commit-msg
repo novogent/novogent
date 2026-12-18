@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+
+# Conventional Commits enforcement via commitlint (commitlint.config.ts).
+pnpm exec commitlint --edit "$1"
+
+# A commit message is public text too (AGENTS.md "Keep credentials and personal data out").
+node tooling/scripts/src/check-attribution.mjs --message "$1"

@@ -1,0 +1,4 @@
+name: novogent-memory
+version: 0.1.0
+description: Novogent's memory provider. Forwards the session's cards, recall before each turn, finished turns, built-in memory writes and the memory tools to the Novogent server, which keeps each Bot's, group's and the company's memory.
+license: PolyForm-Noncommercial-1.0.0

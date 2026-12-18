@@ -1,0 +1,1 @@
+ALTER TABLE `operating_policy` DROP COLUMN `coordinator`;

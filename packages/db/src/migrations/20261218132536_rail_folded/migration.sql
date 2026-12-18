@@ -1,0 +1,1 @@
+ALTER TABLE `user_appearance` ADD `rail_folded` integer DEFAULT false NOT NULL;

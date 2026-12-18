@@ -1,0 +1,1 @@
+ALTER TABLE `user_appearance` ADD `steps_open` integer DEFAULT false NOT NULL;

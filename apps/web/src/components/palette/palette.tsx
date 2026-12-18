@@ -1,0 +1,470 @@
+import {
+  PALETTE_SECTIONS,
+  markedPieces,
+  paletteKeep,
+  paletteMove,
+  paletteResults,
+  type PaletteSection,
+  type Ranked,
+} from "@novogent/core";
+import { useTranslation } from "@novogent/i18n";
+import { Button } from "@novogent/ui/components/button";
+import { fieldClass } from "@novogent/ui/components/field";
+import { cn } from "@novogent/ui/lib/utils";
+import { Check, RotateCw, Search } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+
+import { BotFace } from "@/components/bot-face";
+import { EmptyState } from "@/components/states";
+import { useBackdropPress } from "@/lib/backdrop-press";
+
+import { usePaletteEntries, type Lead, type SourceState, type WebEntry } from "./entries";
+import { Keys } from "./keys";
+import { usePreferences, useRunTarget } from "./run";
+import { ShortcutsSheet } from "./shortcuts-sheet";
+import { closeLayer, rememberRecent, storedRecents, useFinePointer, useLayer } from "./state";
+
+/** The palette and the shortcut help, loaded on their first use (see `PaletteLayer`). */
+export function PaletteLayers() {
+  const layer = useLayer();
+  return (
+    <>
+      <PaletteDialog open={layer === "palette"} />
+      <ShortcutsSheet open={layer === "shortcuts"} />
+    </>
+  );
+}
+
+/**
+ * Search and commands: a full-screen sheet on phones, a dialog near the top from 900 px. It is a
+ * native modal `<dialog>`, so the page behind is inert, Esc closes it and focus goes back where it
+ * was; its content mounts on every open, so each opening starts from an empty field.
+ */
+function PaletteDialog({ open }: { open: boolean }) {
+  const { t } = useTranslation();
+  const backdrop = useBackdropPress<HTMLDialogElement>(closeLayer);
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      data-palette-layer=""
+      aria-label={t("palette.open")}
+      // Esc closes the layer at once; the close event comes a task later and may find the
+      // palette opened again by a quick Cmd/Ctrl+K, which it must leave open.
+      onCancel={closeLayer}
+      onClose={(event) => {
+        if (!event.currentTarget.open) closeLayer();
+      }}
+      {...backdrop}
+      className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-bg p-0 text-ink outline-none backdrop:bg-scrim open:animate-fade min-[900px]:mx-auto min-[900px]:mt-[12dvh] min-[900px]:mb-auto min-[900px]:h-auto min-[900px]:max-h-[min(36rem,76dvh)] min-[900px]:w-[min(40rem,calc(100vw-3rem))] min-[900px]:rounded-xl min-[900px]:bg-elevated min-[900px]:shadow-float min-[900px]:ring-1 min-[900px]:ring-line"
+    >
+      {open ? <PaletteBody /> : null}
+    </dialog>
+  );
+}
+
+interface ViewSection {
+  section: PaletteSection;
+  items: Ranked<WebEntry>[];
+  state: SourceState;
+}
+
+const retryId = (section: PaletteSection) => `retry:${section}`;
+
+function PaletteBody() {
+  const { t } = useTranslation();
+  const fine = useFinePointer();
+  const preferences = usePreferences();
+  const run = useRunTarget();
+  const [query, setQuery] = useState("");
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [recents] = useState(storedRecents);
+  const listId = useId();
+  const { prepared, states, partial, retry } = usePaletteEntries({
+    open: true,
+    query,
+    theme: preferences.theme,
+    textSize: preferences.textSize,
+    language: preferences.language,
+    keyboard: fine,
+  });
+  const typed = query.trim() !== "";
+
+  const results = useMemo(
+    () =>
+      new Map(paletteResults(prepared, query, recents).map((each) => [each.section, each.items])),
+    [prepared, query, recents],
+  );
+  const view = useMemo((): ViewSection[] => {
+    return PALETTE_SECTIONS.flatMap((section) => {
+      const items = results.get(section) ?? [];
+      const state = states[section] ?? "ready";
+      // Before anything is typed only the Bots' own loading shows; a search's sources show theirs.
+      const shown = items.length > 0 || (state !== "ready" && (typed || section === "bots"));
+      return shown ? [{ section, items, state }] : [];
+    });
+  }, [results, states, typed]);
+
+  const ids = useMemo(
+    () =>
+      view.flatMap((section) => [
+        ...section.items.map((item) => item.entry.id),
+        ...(section.state === "failed" ? [retryId(section.section)] : []),
+      ]),
+    [view],
+  );
+  const active = paletteKeep(ids, activeId);
+  const optionId = (id: string) => `${listId}-${encodeURIComponent(id)}`;
+
+  useEffect(() => {
+    if (!active) return;
+    document
+      .getElementById(`${listId}-${encodeURIComponent(active)}`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [active, listId]);
+
+  const choose = (id: string | null) => {
+    if (!id) return;
+    const failed = view.find((section) => retryId(section.section) === id);
+    if (failed) {
+      retry(failed.section);
+      return;
+    }
+    const entry = view
+      .flatMap((section) => section.items)
+      .find((item) => item.entry.id === id)?.entry;
+    if (!entry || entry.target.kind === "retry") return;
+    // A found passage counts as a visit to its Bot.
+    rememberRecent(entry.target.kind === "chat" ? `chat:${entry.target.botId}` : entry.id);
+    closeLayer();
+    run(entry.target);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveId(paletteMove(ids, active, event.key === "ArrowDown" ? 1 : -1));
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      choose(active);
+    }
+  };
+
+  const loading = view.some((section) => section.state === "loading");
+  // A listbox holds only what can be chosen; a section that is still loading waits beside it.
+  const choosable = view.filter(
+    (section) => section.items.length > 0 || section.state === "failed",
+  );
+  const pending = view.filter(
+    (section) => section.items.length === 0 && section.state === "loading",
+  );
+  const nothing = typed && ids.length === 0 && !loading;
+  const listed = choosable.length > 0;
+  const count = view.reduce((sum, section) => sum + section.items.length, 0);
+
+  return (
+    <div className="flex h-full max-h-[inherit] flex-col">
+      <div className="flex shrink-0 items-center gap-1 px-4 pt-[max(var(--ng-inset-top),8px)] pb-2 hairline-b min-[900px]:gap-3 min-[900px]:px-4 min-[900px]:pt-0 min-[900px]:pb-0">
+        <label className="relative flex min-w-0 flex-1 items-center">
+          <span className="sr-only">{t("palette.label")}</span>
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute left-3 size-4.5 text-ink-3 min-[900px]:left-1 min-[900px]:size-5"
+            strokeWidth={2}
+          />
+          <input
+            type="text"
+            role="combobox"
+            aria-expanded={listed}
+            aria-controls={listed ? listId : undefined}
+            aria-autocomplete="list"
+            aria-activedescendant={active ? optionId(active) : undefined}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            value={query}
+            placeholder={t("palette.placeholder")}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={onKeyDown}
+            className={cn(
+              fieldClass,
+              "h-10 pr-3 pl-9.5 min-[900px]:h-14 min-[900px]:rounded-none min-[900px]:bg-transparent min-[900px]:pl-9 min-[900px]:focus-visible:ring-0",
+            )}
+          />
+        </label>
+        <Button variant="accent" onClick={closeLayer} className="-me-3 min-[900px]:hidden">
+          {t("palette.cancel")}
+        </Button>
+        {fine ? (
+          <span className="hidden flex-none min-[900px]:block">
+            <Keys combo="esc" small />
+          </span>
+        ) : null}
+      </div>
+
+      {/* A tab stop of its own: a long list scrolls by keyboard too, while arrows stay the field's. */}
+      <div
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2 pb-[max(env(safe-area-inset-bottom),12px)] focus-visible:outline-offset-[-2px] min-[900px]:pb-2"
+      >
+        {listed ? (
+          <div id={listId} role="listbox" aria-label={t("palette.results")}>
+            {choosable.map((section) => (
+              <SectionView
+                key={section.section}
+                section={section}
+                partial={partial}
+                active={active}
+                optionId={optionId}
+                fine={fine}
+                onHover={setActiveId}
+                onChoose={choose}
+              />
+            ))}
+          </div>
+        ) : null}
+        {pending.map((section) => (
+          <PendingSection key={section.section} section={section.section} />
+        ))}
+        {nothing ? (
+          <div className="animate-fade">
+            <EmptyState quiet title={t("palette.none", { query: query.trim() })}>
+              {t("palette.noneHint")}
+            </EmptyState>
+          </div>
+        ) : null}
+      </div>
+
+      {fine ? (
+        <div className="hidden shrink-0 items-center gap-4 px-4 py-2 text-caption text-ink-2 hairline-t min-[900px]:flex">
+          <span className="flex items-center gap-1.5">
+            <Keys combo="up down" small />
+            {t("palette.hints.move")}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Keys combo="enter" small />
+            {t("palette.hints.open")}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Keys combo="esc" small />
+            {t("palette.hints.close")}
+          </span>
+        </div>
+      ) : null}
+      <p role="status" className="sr-only">
+        {typed && !loading ? t("palette.count", { count }) : ""}
+      </p>
+    </div>
+  );
+}
+
+const sourceWords = (section: PaletteSection) =>
+  section === "routines" || section === "messages" ? section : "bots";
+
+const headClass =
+  "px-5 pt-1 pb-1 text-footnote font-semibold text-ink-2 min-[900px]:px-4 min-[900px]:text-caption";
+
+/** A searched section still on its way: its header and a quiet row saying what it is doing. */
+function PendingSection({ section }: { section: PaletteSection }) {
+  const { t } = useTranslation();
+  const headId = useId();
+  return (
+    <section aria-labelledby={headId} aria-busy="true" className="pb-2">
+      <h2 id={headId} className={headClass}>
+        {t(`palette.sections.${section}`)}
+      </h2>
+      <p className="mx-2 flex min-h-11 items-center gap-3 px-2.5 text-footnote text-ink-2">
+        <span aria-hidden className="size-7 flex-none animate-pulse rounded-md bg-fill-2" />
+        {t(`palette.loading.${sourceWords(section)}`)}
+      </p>
+    </section>
+  );
+}
+
+function SectionView({
+  section,
+  partial,
+  active,
+  optionId,
+  fine,
+  onHover,
+  onChoose,
+}: {
+  section: ViewSection;
+  partial: boolean;
+  active: string | null;
+  optionId: (id: string) => string;
+  fine: boolean;
+  onHover: (id: string) => void;
+  onChoose: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const headId = useId();
+  const retry = retryId(section.section);
+  return (
+    <div role="group" aria-labelledby={headId} className="pb-2">
+      <div id={headId} role="presentation" className={headClass}>
+        {t(`palette.sections.${section.section}`)}
+      </div>
+      {section.items.map((item) => (
+        <Row
+          key={item.entry.id}
+          item={item}
+          id={optionId(item.entry.id)}
+          active={item.entry.id === active}
+          fine={fine}
+          onHover={onHover}
+          onChoose={onChoose}
+        />
+      ))}
+      {section.state === "failed" ? (
+        <div
+          role="option"
+          id={optionId(retry)}
+          aria-selected={retry === active}
+          onPointerMove={fine && retry !== active ? () => onHover(retry) : undefined}
+          onClick={() => onChoose(retry)}
+          className="mx-2 flex min-h-11 cursor-default items-center gap-3 rounded-lg px-2.5 text-footnote text-ink-2 aria-selected:bg-fill-2 pointer-coarse:min-h-13"
+        >
+          <span
+            aria-hidden
+            className="grid size-7 flex-none place-items-center rounded-md bg-fill-2 text-danger"
+          >
+            <RotateCw className="size-4" strokeWidth={2} />
+          </span>
+          {t(`palette.failed.${sourceWords(section.section)}`)}
+        </div>
+      ) : null}
+      {section.section === "messages" && partial && section.state === "ready" ? (
+        <p role="presentation" className="px-5 pt-1 text-caption text-ink-2 min-[900px]:px-4">
+          {t("palette.partial")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Row({
+  item,
+  id,
+  active,
+  fine,
+  onHover,
+  onChoose,
+}: {
+  item: Ranked<WebEntry>;
+  id: string;
+  active: boolean;
+  fine: boolean;
+  onHover: (id: string) => void;
+  onChoose: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { entry } = item;
+  return (
+    <div
+      role="option"
+      id={id}
+      aria-selected={active}
+      data-palette-option={entry.id}
+      onPointerMove={fine && !active ? () => onHover(entry.id) : undefined}
+      onClick={() => onChoose(entry.id)}
+      className="mx-2 flex min-h-11 cursor-default items-center gap-3 rounded-lg px-2.5 py-1.5 select-none aria-selected:bg-fill-2 active:bg-fill-2 pointer-coarse:min-h-13"
+    >
+      <LeadView lead={entry.lead} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-2">
+          <span className="min-w-0 flex-1 truncate text-subhead font-medium text-ink">
+            {markedPieces(entry.title, item.marks).map((piece, index) =>
+              piece.match ? (
+                <mark key={index} className="bg-transparent font-semibold text-ink">
+                  {piece.text}
+                </mark>
+              ) : (
+                <span key={index}>{piece.text}</span>
+              ),
+            )}
+            {entry.passage ? (
+              <span className="font-normal text-ink-2">{` · ${entry.passage.chat}`}</span>
+            ) : null}
+          </span>
+          {entry.passage?.time ? (
+            <span className="flex-none text-caption text-ink-2 tabular-nums">
+              {entry.passage.time}
+            </span>
+          ) : null}
+        </span>
+        {entry.passage ? (
+          <span className="line-clamp-2 text-footnote text-ink-2">
+            {entry.passage.from === "you" ? (
+              <span className="font-medium">{`${t("palette.you")}: `}</span>
+            ) : null}
+            {entry.passage.parts.map((part, index) =>
+              part.match ? (
+                <mark key={index} className="bg-transparent font-semibold text-ink">
+                  {part.text}
+                </mark>
+              ) : (
+                <span key={index}>{part.text}</span>
+              ),
+            )}
+          </span>
+        ) : entry.subtitle ? (
+          <span className="block truncate text-footnote text-ink-2">{entry.subtitle}</span>
+        ) : null}
+      </span>
+      {entry.current ? (
+        <span className="flex flex-none items-center gap-1 text-caption text-ink-2">
+          <Check aria-hidden className="size-4 text-accent" strokeWidth={2.5} />
+          <span className="sr-only">{t("palette.inUse")}</span>
+        </span>
+      ) : fine && entry.keys ? (
+        <span className="flex-none">
+          <Keys combo={entry.keys} small />
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function LeadView({ lead }: { lead: Lead }) {
+  if (lead.kind === "face") {
+    return (
+      <BotFace
+        botId={lead.botId}
+        hue={lead.hue}
+        size={28}
+        state={lead.state}
+        className="flex-none"
+      />
+    );
+  }
+  const Icon = lead.icon;
+  if (lead.hue === null) {
+    return (
+      <span
+        aria-hidden
+        className="grid size-7 flex-none place-items-center rounded-md bg-fill-2 text-ink-2"
+      >
+        <Icon className="size-4" strokeWidth={1.85} />
+      </span>
+    );
+  }
+  return (
+    <span
+      aria-hidden
+      className="grid size-7 flex-none place-items-center rounded-md bg-accent-soft text-accent"
+    >
+      <Icon className="size-4" strokeWidth={1.85} />
+    </span>
+  );
+}

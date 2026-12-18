@@ -1,0 +1,136 @@
+/**
+ * One thing a release brought: its title and description as translation keys, and the app page
+ * it lives on, if one.
+ */
+export interface ReleaseNote {
+  id: string;
+  title: string;
+  body: string;
+  page: string | null;
+}
+
+export interface Release {
+  version: string;
+  notes: readonly ReleaseNote[];
+}
+
+/**
+ * Novogent's releases, newest first: the first entry is the running version, whose notes a release
+ * adds with its version bump (a test holds the two together).
+ */
+export const RELEASES: readonly Release[] = [
+  {
+    version: "0.0.3",
+    notes: [
+      {
+        id: "pause-all",
+        title: "settings.whatsNew.notes.pauseAll.title",
+        body: "settings.whatsNew.notes.pauseAll.body",
+        page: null,
+      },
+      {
+        id: "for-you",
+        title: "settings.whatsNew.notes.forYou.title",
+        body: "settings.whatsNew.notes.forYou.body",
+        page: "/waiting",
+      },
+      {
+        id: "views",
+        title: "settings.whatsNew.notes.views.title",
+        body: "settings.whatsNew.notes.views.body",
+        page: "/company/views",
+      },
+      {
+        id: "calls",
+        title: "settings.whatsNew.notes.calls.title",
+        body: "settings.whatsNew.notes.calls.body",
+        page: null,
+      },
+      {
+        id: "plan-budget",
+        title: "settings.whatsNew.notes.planBudget.title",
+        body: "settings.whatsNew.notes.planBudget.body",
+        page: "/company/budget",
+      },
+      {
+        id: "restore-backup",
+        title: "settings.whatsNew.notes.restoreBackup.title",
+        body: "settings.whatsNew.notes.restoreBackup.body",
+        page: "/settings/backups",
+      },
+    ],
+  },
+  {
+    version: "0.0.1",
+    notes: [
+      {
+        id: "usage-history",
+        title: "settings.whatsNew.notes.usageHistory.title",
+        body: "settings.whatsNew.notes.usageHistory.body",
+        page: "/company/usage",
+      },
+      {
+        id: "page-links",
+        title: "settings.whatsNew.notes.pageLinks.title",
+        body: "settings.whatsNew.notes.pageLinks.body",
+        page: null,
+      },
+      {
+        id: "reviews",
+        title: "settings.whatsNew.notes.reviews.title",
+        body: "settings.whatsNew.notes.reviews.body",
+        page: "/company/decisions",
+      },
+      {
+        id: "tasks-line",
+        title: "settings.whatsNew.notes.tasksLine.title",
+        body: "settings.whatsNew.notes.tasksLine.body",
+        page: "/board",
+      },
+      {
+        id: "learning",
+        title: "settings.whatsNew.notes.learning.title",
+        body: "settings.whatsNew.notes.learning.body",
+        page: null,
+      },
+      {
+        id: "file-panel",
+        title: "settings.whatsNew.notes.filePanel.title",
+        body: "settings.whatsNew.notes.filePanel.body",
+        page: null,
+      },
+    ],
+  },
+];
+
+/** Orders two `major.minor.patch` versions: negative when `a` is older. */
+export function compareVersions(a: string, b: string): number {
+  const left = a.split(".").map(Number);
+  const right = b.split(".").map(Number);
+  for (let index = 0; index < 3; index += 1) {
+    const step = (left[index] ?? 0) - (right[index] ?? 0);
+    if (step !== 0) return step;
+  }
+  return 0;
+}
+
+/**
+ * What a person reads after an update: the releases after the one they last read, up to the
+ * running one, newest first. `mark` says the running version should be recorded as read without
+ * showing anything: on a first visit, or when the releases in between brought no notes.
+ */
+export function whatsNewFor(
+  current: string,
+  seen: string | null,
+  releases: readonly Release[] = RELEASES,
+): { releases: Release[]; mark: boolean } {
+  if (seen === null) return { releases: [], mark: true };
+  if (compareVersions(seen, current) >= 0) return { releases: [], mark: false };
+  const unread = releases.filter(
+    (release) =>
+      release.notes.length > 0 &&
+      compareVersions(release.version, seen) > 0 &&
+      compareVersions(release.version, current) <= 0,
+  );
+  return { releases: unread, mark: unread.length === 0 };
+}

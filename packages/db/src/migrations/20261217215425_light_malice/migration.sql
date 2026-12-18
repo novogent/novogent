@@ -1,0 +1,1 @@
+ALTER TABLE `company_appearance` ADD `name` text;

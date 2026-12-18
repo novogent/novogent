@@ -1,0 +1,28 @@
+name: novogent
+version: 0.1.0
+description: Novogent's company layer on Hermes. The operating policy and the company's goals in every session, the chat and handbook skills, the company tools and reports, options a Bot asks people to review, a Bot's request to have its computer taken over, a question to a teammate from a topic, every action of Novogent's apps for reading and changing its settings, a Bot's request for a secret a person types on their own device, a Bot's request for a code a person scans with their phone, emoji reactions between a Bot and the people in its chat, a note on what a Bot's last reply could not show, the budget stop, held sends, a snapshot of a chat's working folder before a Bot first changes a file in it, a record of each tool call a Bot makes, a person's recording heard in the language they speak, and routes that answer the Novogent server only.
+license: PolyForm-Noncommercial-1.0.0
+provides_tools:
+  - set_up_bot
+  - record_decision
+  - escalate
+  - ask_review
+  - find_precedent
+  - report_metric
+  - assign_work
+  - publish_report
+  - ask_to_take_over
+  - ask_teammate
+  - raise_card
+  - update_directory
+  - find_novogent_action
+  - run_novogent_action
+  - request_secret
+  - request_scan
+  - react_with_emoji
+provides_hooks:
+  - pre_llm_call
+  - pre_tool_call
+  - post_tool_call
+  - post_approval_response
+  - pre_transcription

@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { createClient } from "@libsql/client";
+
+import { trialMigrations } from "./migrate.ts";
+
+const committed = join(dirname(fileURLToPath(import.meta.url)), "migrations");
+
+test("the committed migrations build a sound database, and a second trial applies nothing", async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "novogent-trial-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, "novogent.db");
+
+  const first = await trialMigrations(file, committed);
+  assert.equal(
+    first.applied.length,
+    readdirSync(committed).filter((name) => !name.includes(".")).length,
+  );
+  assert.deepEqual(first.problems, []);
+
+  const again = await trialMigrations(file, committed);
+  assert.deepEqual(again, { applied: [], problems: [] });
+});
+
+test("a migration that fails throws and leaves the database as it was", async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "novogent-trial-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, "novogent.db");
+  await trialMigrations(file, committed);
+
+  const broken = join(folder, "migrations");
+  cpSync(committed, broken, { recursive: true });
+  const next = join(broken, "29991231000000_broken");
+  cpSync(join(broken, readdirSync(broken).sort().at(-1) ?? ""), next, { recursive: true });
+  writeFileSync(
+    join(next, "migration.sql"),
+    "CREATE TABLE `trial_marker` (`id` integer);\n--> statement-breakpoint\nALTER TABLE `no_such_table` ADD `x` integer;\n",
+  );
+
+  await assert.rejects(trialMigrations(file, broken));
+  const client = createClient({ url: `file:${file}` });
+  t.after(() => client.close());
+  const marker = await client.execute(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'trial_marker'",
+  );
+  assert.equal(marker.rows.length, 0, "the failed batch rolled back");
+});

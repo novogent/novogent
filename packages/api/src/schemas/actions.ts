@@ -1,0 +1,58 @@
+import { z } from "zod";
+
+import { botIdSchema } from "./bots.ts";
+
+/** How many days a Bot's actions are kept; older ones are deleted as new ones arrive. */
+export const BOT_ACTION_DAYS = 7;
+
+/** How a Bot's action ended: done, failed, or refused before it ran. */
+export const actionOutcomeSchema = z.enum(["ok", "error", "blocked"]);
+
+/** The longest summary of an action's arguments the plugin sends and the server keeps. */
+export const ACTION_SUMMARY_MAX = 200;
+
+/** One tool call a Bot made, newest first in a list. */
+export const botActionSchema = z.object({
+  id: z.string(),
+  /** Hermes's tool name, such as `send_message`; shown as words on the page. */
+  tool: z.string(),
+  outcome: actionOutcomeSchema,
+  /** The arguments in short, with secrets hidden. */
+  summary: z.string(),
+  durationMs: z.number().int().nonnegative(),
+  at: z.date(),
+});
+export type BotAction = z.infer<typeof botActionSchema>;
+
+export const actionsInputSchema = z.object({
+  botId: botIdSchema,
+  /** The `next` of the page already shown, for the actions before it. */
+  cursor: z.string().max(100).optional(),
+  limit: z.number().int().min(1).max(100).default(50),
+});
+
+export const actionsPageSchema = z.object({
+  actions: z.array(botActionSchema),
+  /** The cursor of the next, older page; null on the last one. */
+  next: z.string().nullable(),
+});
+
+/**
+ * Novogent actions (the procedures a Bot runs with `run_novogent_action`) that change something
+ * the company keeps on a page of its own: the line a chat shows after the step, and that page's
+ * path. A test keeps every name to a procedure that exists.
+ */
+export const ACTION_PAGES = {
+  "goals.save": { event: "goal", path: "/company/goals" },
+  "goals.saveProject": { event: "goal", path: "/company/goals" },
+  "goals.archive": { event: "goal", path: "/company/goals" },
+  "goals.archiveProject": { event: "goal", path: "/company/goals" },
+  "board.create": { event: "task", path: "/board" },
+  "routines.create": { event: "routine", path: "/routines" },
+  "botAdmin.create": { event: "bot", path: "/bots" },
+  "company.setPolicy": { event: "policy", path: "/company/policy" },
+  "budget.set": { event: "budget", path: "/company/budget" },
+  "organization.set": { event: "organization", path: "/company/organization" },
+  "organization.handOver": { event: "organization", path: "/company/organization" },
+} as const;
+export type ActionPageEvent = (typeof ACTION_PAGES)[keyof typeof ACTION_PAGES]["event"];

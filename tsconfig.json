@@ -1,0 +1,3 @@
+{
+  "extends": "@novogent/config/tsconfig.base.json"
+}

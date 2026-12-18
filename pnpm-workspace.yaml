@@ -1,0 +1,108 @@
+packages:
+  - apps/*
+  - packages/*
+  - tooling/*
+allowBuilds:
+  # Picks a 7-Zip binary for Squirrel.Windows installers; the desktop app ships NSIS (apps/desktop)
+  electron-winstaller: false
+  esbuild: true
+  sharp: true
+# pdf.js draws through it only on Node; the browser draws pages on its own canvas.
+ignoredOptionalDependencies:
+  - "@napi-rs/canvas"
+# electron-builder (the desktop app's packager) still asks for tar 7, node-gyp 12 (on tar 7) and
+# cross-spawn 7.0, all with high or critical advisories. Drop an entry once electron-builder asks for
+# the patched release itself; `pnpm deps:audit` names the advisory it would bring back.
+overrides:
+  "app-builder-lib>tar": "catalog:"
+  "@electron/rebuild>node-gyp": 13.2.0
+  "cross-spawn@<7.1.1": ^7.1.2
+catalog:
+  i18next: 27.1.1
+  react-i18next: 18.0.1
+  zod: ^4.6.7
+  "@types/node": ^26.6.6
+  varlock: 1.25.0
+  "@orpc/server": ^1.16.2
+  "@orpc/openapi": ^1.16.2
+  "@orpc/zod": ^1.16.2
+  better-auth: 1.7.22
+  lucide-react: ^1.72.0
+  next-themes: ^0.4.6
+  sonner: ^2.0.8
+  "@orpc/tanstack-query": ^1.16.2
+  "@orpc/client": ^1.16.2
+  "@tanstack/react-query": ^5.107.1
+  "@tanstack/react-form": ^1.33.5
+  "@types/react-dom": ^19.3.0
+  tailwindcss: ^4.3.5
+  "@better-auth/expo": 1.7.22
+  "@better-auth/passkey": 1.7.22
+  drizzle-orm: 1.0.0-rc.5
+  # SQLite through libSQL: the database (packages/db), a direct dependency of the installed server so
+  # its native binding is installed for the machine it runs on
+  "@libsql/client": 0.18.0
+  toqr: 0.1.1
+  # Dragging cards between the Board's columns and the roster's sections (apps/web lib/drag.tsx);
+  # collision and abstract are dom's own parts, for the sorted lists' collision detector.
+  "@dnd-kit/react": 0.5.3
+  "@dnd-kit/dom": 0.5.3
+  "@dnd-kit/abstract": 0.5.3
+  "@dnd-kit/collision": 0.5.3
+  # Reading a working-folder file in the app (apps/web components/files/)
+  pdfjs-dist: 6.5.438
+  papaparse: 5.7.1
+  read-excel-file: 9.3.20
+  mammoth: 1.13.0
+  "@types/papaparse": 5.5.2
+  "@tanstack/react-virtual": 3.14.31
+  # The Bot screen's live view relay (packages/hermes, apps/server)
+  ws: 8.23.0
+  "@types/ws": 8.18.2
+  # A Bot exported to a file Hermes can bring back in (packages/hermes), and the installation's backups (packages/installer)
+  tar: 8.1.5
+  # The installation's backups: encrypted to the owner's recovery key (age), copied to S3-compatible storage,
+  # run on the owner's cron schedule (croner)
+  age-encryption: 0.3.1
+  aws4fetch: 1.0.20
+  croner: 11.1.0
+  # Syntax highlighting of code in replies, as a tree rather than markup (packages/core)
+  lowlight: 3.3.0
+  # Maths and diagrams in replies, each loaded the first time a reply has one (apps/web)
+  katex: 0.19.1
+  mermaid: 12.4.0
+  # Emoji reactions in a chat: the picker (apps/web components/chat/reaction-picker.tsx), the
+  # Emojibase dataset it reads, served from the web app's own origin (apps/web vite.config.ts), and
+  # the hexcode helpers that spell the quick reactions (packages/core chat/reactions.ts)
+  frimousse: 0.4.0
+  emojibase: 18.0.0
+  emojibase-data: 18.0.0
+  # Registers the app's service worker and tells an open page a new version took over (apps/web lib/app-update.ts)
+  workbox-window: 7.4.1
+  # The desktop shell (apps/desktop): Electron, its packager, its own updates from the release channel,
+  # its bundler and the first-run page's CSS
+  electron: 45.5.0
+  electron-builder: 26.18.0
+  electron-updater: 6.8.12
+  tsdown: ^0.23.7
+  "@tailwindcss/node": 4.3.5
+  "@tailwindcss/oxide": 4.3.5
+  # The installer's questions in a terminal (apps/cli)
+  "@clack/prompts": 1.9.0
+  # Repository tooling (tooling/*, root checks and hooks)
+  "@axe-core/playwright": 4.14.0
+  "@commitlint/cli": 21.2.4
+  "@commitlint/config-conventional": 21.2.4
+  "@commitlint/types": 21.2.3
+  "@modelcontextprotocol/sdk": 1.32.2
+  "@playwright/test": 1.65.0
+  "@turbo/gen": 2.11.11
+  husky: 9.1.7
+  jscpd: 5.4.3
+  knip: 6.45.1
+  marked: 18.2.0
+  tsx: 4.23.15
+  typescript: 6.0.3
+  vitest: 5.1.0
+  web-vitals: 6.2.3
+  yaml: 2.9.1

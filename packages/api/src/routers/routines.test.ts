@@ -1,0 +1,398 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { routines as hermesRoutines } from "@novogent/hermes";
+
+import {
+  blueprintValues,
+  deliverTo,
+  pinFields,
+  toHermesSchedule,
+  toPreset,
+  toRoutine,
+  toRun,
+  toSchedule,
+} from "./routines";
+
+// The mapping between Hermes's cron jobs and Novogent's routines. Fixtures are shaped like the
+// answers of the development Hermes (0.23.4) to `/api/cron/jobs`, `/runs` and `/blueprints`.
+
+const job = (fields: Partial<hermesRoutines.CronJob> = {}): hermesRoutines.CronJob =>
+  hermesRoutines.cronJobSchema.parse({
+    id: "332c455dad2a",
+    name: "[bot:ada] Morning briefing",
+    prompt: "Give me a short morning briefing.",
+    schedule: { kind: "cron", expr: "0 9 * * 1,3,5", display: "0 9 * * 1,3,5" },
+    enabled: true,
+    state: "scheduled",
+    created_at: "2026-11-28T23:44:51.018929+02:00",
+    next_run_at: "2026-11-30T09:00:00+03:00",
+    last_run_at: null,
+    last_status: null,
+    failure_streak: 0,
+    deliver: "bot-chat:ada",
+    timezone: "Europe/Istanbul",
+    profile: "ada",
+    scheduler_heartbeat_age_s: 31.4,
+    ...fields,
+  });
+
+test("a time on chosen days reads back as the time and days, and writes the same cron line", () => {
+  const schedule = toSchedule(job());
+  assert.deepEqual(schedule, { kind: "time", hour: 9, minute: 0, days: [1, 3, 5] });
+  assert.equal(
+    toHermesSchedule({ kind: "time", hour: 9, minute: 0, days: [5, 1, 3, 3] }),
+    "0 9 * * 1,3,5",
+  );
+  assert.equal(
+    toHermesSchedule({ kind: "time", hour: 7, minute: 30, days: [1, 2, 3, 4, 5] }),
+    "30 7 * * 1-5",
+  );
+  assert.equal(
+    toHermesSchedule({ kind: "time", hour: 7, minute: 5, days: [0, 1, 2, 3, 4, 5, 6] }),
+    "5 7 * * *",
+  );
+  assert.deepEqual(toSchedule(job({ schedule: { kind: "cron", expr: "30 8 * * 1-5" } })), {
+    kind: "time",
+    hour: 8,
+    minute: 30,
+    days: [1, 2, 3, 4, 5],
+  });
+});
+
+test("intervals, one-offs and schedules Novogent cannot say", () => {
+  assert.deepEqual(
+    toSchedule(job({ schedule: { kind: "interval", minutes: 120, display: "every 120m" } })),
+    {
+      kind: "every",
+      minutes: 120,
+    },
+  );
+  assert.equal(toHermesSchedule({ kind: "every", minutes: 180 }), "every 3h");
+  assert.equal(toHermesSchedule({ kind: "every", minutes: 45 }), "every 45m");
+  assert.deepEqual(toSchedule(job({ schedule: { kind: "cron", expr: "*/30 * * * *" } })), {
+    kind: "every",
+    minutes: 30,
+  });
+
+  const at = Date.parse("2026-12-05T09:30:00+03:00");
+  assert.equal(toHermesSchedule({ kind: "once", at }), "2026-12-05T06:30:00+00:00");
+  assert.deepEqual(
+    toSchedule(
+      job({
+        schedule: {
+          kind: "once",
+          run_at: "2026-12-05T09:30:00+03:00",
+          display: "once at 2026-12-05 09:30",
+        },
+      }),
+    ),
+    { kind: "once", at },
+  );
+
+  // The first of the month, or every two hours on weekdays only, is not one of the picked forms.
+  assert.deepEqual(
+    toSchedule(job({ schedule: { kind: "cron", expr: "0 9 1 * *", display: "0 9 1 * *" } })),
+    {
+      kind: "other",
+      text: "0 9 1 * *",
+    },
+  );
+  assert.deepEqual(
+    toSchedule(
+      job({ schedule: { kind: "cron", expr: "0 */2 * * 1-5" }, schedule_display: "0 */2 * * 1-5" }),
+    ),
+    {
+      kind: "other",
+      text: "0 */2 * * 1-5",
+    },
+  );
+});
+
+test("a Bot's routine drops Hermes's tag from its name and knows its state", () => {
+  const routine = toRoutine(job());
+  assert.equal(routine.name, "Morning briefing");
+  assert.equal(routine.botId, "ada");
+  assert.equal(routine.status, "on");
+  assert.equal(routine.nextRunAt, Date.parse("2026-11-30T09:00:00+03:00"));
+  assert.deepEqual(routine.delivery, { chat: true, channels: [] });
+  assert.equal(routine.running, false);
+  assert.equal(routine.lastRun, null);
+  assert.equal(routine.failing, null);
+
+  // A paused routine has no next run, even though Hermes keeps the old slot.
+  const paused = toRoutine(job({ enabled: false, state: "paused" }));
+  assert.equal(paused.status, "paused");
+  assert.equal(paused.nextRunAt, null);
+  assert.equal(toRoutine(job({ enabled: false, state: "completed" })).status, "done");
+  assert.equal(toRoutine(job({ live_execution: { id: "e1" } })).running, true);
+});
+
+test("a failing streak is one failure with its count and a reason a person can read", () => {
+  const failing = toRoutine(
+    job({
+      last_run_at: "2026-11-28T08:00:00+03:00",
+      last_status: "error",
+      last_error: "RuntimeError: model refused",
+      last_failure: { at: "2026-11-28T08:00:01+03:00", detail: "RuntimeError: model refused" },
+      failure_streak: 3,
+    }),
+  );
+  assert.deepEqual(failing.failing, {
+    kind: "run",
+    at: Date.parse("2026-11-28T08:00:01+03:00"),
+    times: 3,
+    reason: "model refused",
+  });
+  assert.deepEqual(failing.lastRun, {
+    at: Date.parse("2026-11-28T08:00:00+03:00"),
+    outcome: "failed",
+  });
+
+  const undelivered = toRoutine(
+    job({
+      last_run_at: "2026-11-28T08:00:00+03:00",
+      last_status: "delivery_failed",
+      last_delivery_error: "chat gone",
+    }),
+  );
+  assert.equal(undelivered.failing?.kind, "delivery");
+  assert.equal(undelivered.failing?.reason, "chat gone");
+
+  // A recovered routine keeps Hermes's sticky last failure, but is not failing any more.
+  const healed = toRoutine(
+    job({
+      last_run_at: "2026-11-29T08:00:00+03:00",
+      last_status: "ok",
+      last_failure: { at: "x", detail: "old" },
+    }),
+  );
+  assert.equal(healed.failing, null);
+  assert.equal(healed.lastRun?.outcome, "ok");
+});
+
+test("results reach the chat through the Bot's own Bot Chat, and connected platforms are channels", () => {
+  assert.deepEqual(toRoutine(job({ deliver: "bot-chat:ada,telegram" })).delivery, {
+    chat: true,
+    channels: ["telegram"],
+  });
+  assert.deepEqual(toRoutine(job({ deliver: "local" })).delivery, { chat: false, channels: [] });
+  assert.equal(toRoutine(job({ deliver: "local" })).result, "card");
+  assert.equal(toRoutine(job({ deliver: "bot-chat:ada,telegram" })).result, "review");
+  assert.equal(
+    toRoutine(job({ deliver: "local" }), null, new Map([["ada\n" + job({}).id, "list"]])).result,
+    "list",
+  );
+  assert.deepEqual(toRoutine(job({ deliver: ["bot-chat", "discord"] })).delivery, {
+    chat: true,
+    channels: ["discord"],
+  });
+  assert.deepEqual(toRoutine(job({ deliver: "bot-chat:bora" })).delivery, {
+    chat: false,
+    channels: [],
+  });
+});
+
+const run = (fields: Partial<hermesRoutines.CronRun>): hermesRoutines.CronRun => ({
+  id: "local-1",
+  startedAt: 1795902301.16,
+  endedAt: 1795902302.41,
+  running: false,
+  endReason: "cron_complete",
+  output: "Rain after 3 pm.",
+  turnError: null,
+  summary: null,
+  ...fields,
+});
+
+test("a run says how it went: a result, nothing to report, a failure or still running", () => {
+  const ok = toRun(run({}));
+  assert.equal(ok.outcome, "ok");
+  assert.equal(ok.output, "Rain after 3 pm.");
+  assert.equal(ok.startedAt, 1795902301160);
+
+  assert.equal(toRun(run({ output: "[SILENT]" })).outcome, "quiet");
+  assert.equal(toRun(run({ output: "`[SILENT]`" })).outcome, "quiet");
+  assert.equal(toRun(run({ output: "Nothing [SILENT] here, but a real answer" })).outcome, "ok");
+
+  const marked = toRun(run({ output: "[CRON_FAILURE]\nThe helper could not log in." }));
+  assert.deepEqual(
+    [marked.outcome, marked.reason, marked.output],
+    ["failed", "The helper could not log in.", null],
+  );
+  assert.equal(toRun(run({ turnError: "provider refused" })).reason, "provider refused");
+  assert.equal(
+    toRun(run({ output: null, endReason: "cron_incomplete_no_output" })).outcome,
+    "failed",
+  );
+  assert.equal(toRun(run({ running: true, endedAt: null, output: null })).outcome, "running");
+
+  const script = toRun(run({ summary: "FAILED · exit 2", output: null }));
+  assert.deepEqual([script.outcome, script.reason], ["failed", "exit 2"]);
+});
+
+const blueprint = (
+  fields: unknown[],
+  schedule = "{minute} {hour} * * {dow}",
+): hermesRoutines.Blueprint =>
+  hermesRoutines.blueprintSchema.parse({
+    key: "news-digest",
+    title: "Topic news digest",
+    description: "A recurring digest on a topic.",
+    schedule,
+    scheduleHuman: "daily at 18:00",
+    fields,
+  });
+
+const deliverField = {
+  name: "deliver",
+  type: "enum",
+  label: "Where to deliver?",
+  default: "origin",
+  options: ["origin", "local"],
+};
+
+test("a blueprint becomes a preset: its own fields, its time and which days to pick", () => {
+  const news = blueprint([
+    {
+      name: "topic",
+      type: "text",
+      label: "What topic?",
+      default: "AI and technology",
+      options: [],
+    },
+    { name: "time", type: "time", label: "What time?", default: "18:00", options: [] },
+    {
+      name: "recurrence",
+      type: "weekdays",
+      label: "Repeat on",
+      default: "weekdays",
+      options: ["everyday", "weekdays", "weekends"],
+    },
+    {
+      name: "count",
+      type: "enum",
+      label: "How many bullets?",
+      default: "5",
+      options: ["3", "5", "8"],
+    },
+    deliverField,
+  ]);
+  const preset = toPreset(news);
+  assert.deepEqual(
+    preset.fields.map((f) => [f.name, f.kind, f.default]),
+    [
+      ["topic", "text", "AI and technology"],
+      ["count", "choice", "5"],
+    ],
+  );
+  assert.deepEqual(preset.time, { hour: 18, minute: 0 });
+  assert.equal(preset.days, "any");
+  assert.deepEqual(preset.defaultDays, [1, 2, 3, 4, 5]);
+
+  const weekly = toPreset(
+    blueprint([
+      { name: "time", type: "time", label: "What time?", default: "17:00", options: [] },
+      {
+        name: "day",
+        type: "enum",
+        label: "Which day?",
+        default: "sunday",
+        options: ["sunday", "monday", "friday", "saturday"],
+      },
+      deliverField,
+    ]),
+  );
+  assert.equal(weekly.days, "one");
+  assert.deepEqual(weekly.defaultDays, [0]);
+
+  const workday = toPreset(
+    blueprint(
+      [{ name: "time", type: "time", label: "t", default: "09:00", options: [] }],
+      "{minute} {hour} * * 1-5",
+    ),
+  );
+  assert.deepEqual(workday.defaultDays, [1, 2, 3, 4, 5]);
+});
+
+test("the person's picks fill the blueprint's slots; what a slot cannot say is left to the schedule", () => {
+  const news = blueprint([
+    { name: "topic", type: "text", label: "What topic?", default: "AI", options: [] },
+    { name: "time", type: "time", label: "What time?", default: "18:00", options: [] },
+    { name: "recurrence", type: "weekdays", label: "Repeat on", default: "weekdays", options: [] },
+    deliverField,
+  ]);
+  assert.deepEqual(
+    blueprintValues(news, {
+      values: { topic: "Solar power", stray: "ignored" },
+      when: { kind: "time", hour: 7, minute: 5, days: [0, 6] },
+      deliver: "bot-chat:ada",
+    }),
+    { topic: "Solar power", time: "07:05", recurrence: "weekends", deliver: "bot-chat:ada" },
+  );
+  // Monday, Wednesday and Friday have no Hermes preset: the slot keeps its default, the schedule says it.
+  assert.equal(
+    blueprintValues(news, {
+      values: {},
+      when: { kind: "time", hour: 7, minute: 0, days: [1, 3, 5] },
+      deliver: "x",
+    }).recurrence,
+    "weekdays",
+  );
+
+  const weekly = blueprint([
+    { name: "time", type: "time", label: "t", default: "17:00", options: [] },
+    {
+      name: "day",
+      type: "enum",
+      label: "d",
+      default: "sunday",
+      options: ["sunday", "monday", "friday", "saturday"],
+    },
+  ]);
+  assert.equal(
+    blueprintValues(weekly, {
+      values: {},
+      when: { kind: "time", hour: 9, minute: 0, days: [5] },
+      deliver: "x",
+    }).day,
+    "friday",
+  );
+  assert.equal(
+    blueprintValues(weekly, {
+      values: {},
+      when: { kind: "time", hour: 9, minute: 0, days: [2] },
+      deliver: "x",
+    }).day,
+    "sunday",
+  );
+});
+
+test("a routine's own model and thinking level read back, and the Bot's own clears the pins", () => {
+  const pinned = toRoutine(
+    job({ model: "claude-sonnet-5-5", provider: "anthropic", reasoning_effort: "high" }),
+  );
+  assert.deepEqual(pinned.model, { service: "anthropic", model: "claude-sonnet-5-5" });
+  assert.equal(pinned.thinking, "deep");
+  assert.deepEqual(pinFields({ model: pinned.model, thinking: "quick" }), {
+    model: "claude-sonnet-5-5",
+    provider: "anthropic",
+    reasoning_effort: "low",
+  });
+
+  const own = toRoutine(job());
+  assert.equal(own.model, null);
+  assert.equal(own.thinking, "auto");
+  assert.deepEqual(pinFields({ model: null, thinking: "auto" }), {
+    model: "",
+    provider: "",
+    reasoning_effort: "",
+  });
+});
+
+test("a result mode becomes Hermes's delivery: the Bot Chat only for a routine the Bot reviews", () => {
+  assert.equal(deliverTo("ada", [], "card"), "local");
+  assert.equal(deliverTo("ada", [], "list"), "local");
+  assert.equal(deliverTo("ada", ["telegram", "telegram"], "card"), "telegram");
+  assert.equal(deliverTo("ada", ["telegram"], "review"), "bot-chat:ada,telegram");
+});

@@ -1,0 +1,85 @@
+/* Find in chat marks matches with the CSS Custom Highlight API, so the thread's DOM is untouched. */
+::highlight(chat-find) {
+  background-color: color-mix(in oklab, var(--ng-warning) 28%, transparent);
+  color: inherit;
+}
+::highlight(chat-find-current) {
+  background-color: color-mix(in oklab, var(--ng-warning) 62%, transparent);
+  color: inherit;
+}
+
+/* The live work line rolls each new step in from below. */
+@keyframes chat-roll {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.chat-roll {
+  animation: chat-roll 260ms var(--ease-out) both;
+}
+
+/* While the Bot works, a slow light travels around the composer's rim. */
+@property --chat-rim {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes chat-rim {
+  to {
+    --chat-rim: 360deg;
+  }
+}
+.chat-rim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--chat-rim),
+    transparent 0deg,
+    var(--ng-accent) 40deg,
+    transparent 90deg
+  );
+  -webkit-mask:
+    linear-gradient(var(--ng-ink) 0 0) content-box,
+    linear-gradient(var(--ng-ink) 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.75;
+  pointer-events: none;
+  animation: chat-rim 3.6s linear infinite;
+}
+
+/* Each new word of a streaming reply fades in. */
+@keyframes chat-word {
+  from {
+    opacity: 0;
+  }
+}
+.chat-streaming > :last-child {
+  animation: chat-word 140ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-rim::after {
+    animation: none;
+    opacity: 0.35;
+  }
+  .chat-roll {
+    animation: ng-fade 150ms linear both !important;
+  }
+}
+
+/* A message reached from the pinned list glows once in the Bot's soft colour, then fades. */
+@keyframes chat-shown {
+  from {
+    background-color: var(--ng-accent-soft);
+  }
+}
+[data-row][data-shown] {
+  border-radius: 20px;
+  outline: none;
+  animation: chat-shown 1.8s var(--ease-out);
+}

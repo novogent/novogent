@@ -1,0 +1,32 @@
+{
+  "name": "@novogent/db",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "check-types": "heavy-lock tsc -b",
+    "test": "heavy-lock tsx --test 'src/**/*.test.ts'",
+    "db:push": "drizzle-kit push",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "node scripts/check-migrations.mjs",
+    "db:migrate:deploy": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "db:migrate": "drizzle-kit migrate"
+  },
+  "dependencies": {
+    "@libsql/client": "catalog:",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@novogent/config": "workspace:*",
+    "@types/node": "catalog:",
+    "drizzle-kit": "1.0.0-rc.5",
+    "tsx": "catalog:",
+    "typescript": "^6.0.3",
+    "varlock": "catalog:"
+  }
+}

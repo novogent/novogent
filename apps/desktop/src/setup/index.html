@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Novogent</title>
+    <link rel="stylesheet" href="setup.css" />
+    <script type="module" src="setup.js"></script>
+  </head>
+  <body>
+    <!-- The window's title bar: the system's own buttons sit over it (env(titlebar-area-*)). -->
+    <div
+      class="title-bar fixed inset-x-0 top-0 z-10 h-[env(titlebar-area-height,0px)] bg-sunken"
+    ></div>
+    <main
+      id="page"
+      class="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-5 pt-[calc(env(titlebar-area-height,0px)+3rem)] pb-12"
+      hidden
+    >
+      <p class="flex items-center gap-2 text-footnote font-semibold text-ink-2">
+        <svg id="mark" viewBox="0 0 64 64" aria-hidden="true" class="size-6 text-ink"></svg>
+        <span>Novogent</span>
+      </p>
+      <h1 id="title" class="mt-1 text-large font-semibold tracking-[-0.025em]"></h1>
+      <p id="intro" class="mt-2 text-subhead text-ink-2"></p>
+
+      <div id="offline" class="mt-8 space-y-3" hidden>
+        <button
+          id="retry"
+          type="button"
+          class="pressable h-13 w-full rounded-full bg-accent text-body font-medium text-accent-ink"
+        ></button>
+        <button
+          id="repair"
+          type="button"
+          class="pressable h-12 w-full rounded-full bg-fill-2 text-subhead font-medium"
+          hidden
+        ></button>
+        <button
+          id="another"
+          type="button"
+          class="pressable h-12 w-full rounded-full bg-fill-2 text-subhead font-medium"
+        ></button>
+      </div>
+
+      <form id="form" novalidate class="mt-8 space-y-4">
+        <div class="space-y-1.5">
+          <label
+            id="label"
+            for="address"
+            class="block text-footnote font-medium text-ink-2"
+          ></label>
+          <input
+            id="address"
+            name="address"
+            type="text"
+            inputmode="url"
+            autocomplete="url"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-describedby="error"
+            class="h-12 w-full rounded-lg bg-fill-1 px-4 text-body ring-danger outline-offset-2 aria-invalid:ring-1"
+          />
+        </div>
+        <p
+          id="error"
+          role="alert"
+          class="rounded-lg bg-[color-mix(in_oklab,var(--ng-danger)_8%,transparent)] px-4 py-3 text-subhead empty:hidden"
+        ></p>
+        <label id="startup" class="flex min-h-11 items-center gap-3 text-subhead" hidden>
+          <input id="open-at-login" type="checkbox" class="size-5 shrink-0 accent-accent" />
+          <span id="startup-label"></span>
+        </label>
+        <button
+          id="connect"
+          type="submit"
+          class="pressable mt-2 h-13 w-full rounded-full bg-accent text-body font-medium text-accent-ink disabled:bg-fill-3 disabled:text-ink-2"
+        ></button>
+        <button
+          id="back"
+          type="button"
+          class="pressable h-12 w-full rounded-full bg-fill-2 text-subhead font-medium"
+          hidden
+        ></button>
+      </form>
+
+      <p id="hint" class="mt-6 text-center text-footnote text-ink-2"></p>
+
+      <!-- Novogent on this computer: installs it through the installer, or opens it once installed. -->
+      <section id="here" class="mt-10 space-y-3 border-t border-line pt-6" hidden>
+        <p id="here-intro" class="text-subhead text-ink-2"></p>
+        <p
+          id="here-error"
+          role="alert"
+          class="rounded-lg bg-danger-soft px-4 py-3 text-subhead empty:hidden"
+        ></p>
+        <button
+          id="here-button"
+          type="button"
+          class="pressable h-12 w-full rounded-full bg-fill-2 text-subhead font-medium disabled:text-ink-2"
+        ></button>
+      </section>
+    </main>
+
+    <!-- The installer: a flow of @novogent/installer the main process runs, with its questions. -->
+    <main
+      id="installer"
+      class="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-5 pt-[calc(env(titlebar-area-height,0px)+2.5rem)] pb-8"
+      hidden
+    >
+      <p class="flex items-center gap-2 text-footnote font-semibold text-ink-2">
+        <svg
+          id="installer-mark"
+          viewBox="0 0 64 64"
+          aria-hidden="true"
+          class="size-6 text-ink"
+        ></svg>
+        <span>Novogent</span>
+      </p>
+      <h1 id="installer-title" class="mt-1 text-large font-semibold tracking-[-0.025em]"></h1>
+      <p id="installer-intro" class="mt-1 text-subhead text-ink-2 empty:hidden"></p>
+      <ol id="log" class="mt-6 space-y-3" aria-live="polite"></ol>
+      <details id="details" class="mt-4" hidden>
+        <summary class="min-h-11 cursor-default py-2 text-footnote font-medium text-ink-2">
+          <span id="details-label"></span>
+          <span id="details-last" class="block truncate font-mono text-caption text-ink-3"></span>
+        </summary>
+        <pre
+          id="output"
+          class="max-h-72 overflow-auto rounded-lg bg-fill-1 p-3 font-mono text-caption break-all whitespace-pre-wrap"
+        ></pre>
+      </details>
+      <form id="question" novalidate class="mt-6 space-y-4 rounded-xl bg-fill-1 p-4" hidden></form>
+      <div class="mt-auto flex gap-3 pt-8">
+        <button
+          id="cancel"
+          type="button"
+          class="pressable h-12 flex-1 rounded-full bg-fill-2 text-subhead font-medium"
+        ></button>
+        <button
+          id="close"
+          type="button"
+          class="pressable h-12 flex-1 rounded-full bg-fill-2 text-subhead font-medium"
+          hidden
+        ></button>
+        <button
+          id="open"
+          type="button"
+          class="pressable h-12 flex-1 rounded-full bg-accent text-body font-medium text-accent-ink disabled:bg-fill-3 disabled:text-ink-2"
+          hidden
+        ></button>
+      </div>
+    </main>
+  </body>
+</html>

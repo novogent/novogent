@@ -1,0 +1,145 @@
+import { useTranslation } from "@novogent/i18n";
+import { Button, buttonVariants } from "@novogent/ui/components/button";
+import { Skeleton, SkeletonGroup } from "@novogent/ui/components/skeleton";
+import { Link } from "@tanstack/react-router";
+import { CalendarClock, CalendarDays, Lightbulb, Mail, Newspaper, PenLine } from "lucide-react";
+
+import { BotFace } from "@/components/bot-face";
+import { EmptyState } from "@/components/states";
+
+import { usePaneId } from "./pane";
+
+/**
+ * A chat with nothing in it yet: the Bot's face, hello, its role and a few ways to start. A Bot made
+ * by chat asks what it should do instead, with a few jobs to start from.
+ */
+export function EmptyChat({
+  botId,
+  hue,
+  name,
+  role,
+  settingUp = false,
+  onStarter,
+}: {
+  botId: string;
+  hue: number;
+  name: string;
+  role?: string;
+  settingUp?: boolean;
+  onStarter: (text: string) => void;
+}) {
+  const { t } = useTranslation();
+  const starters = settingUp
+    ? [
+        { icon: Newspaper, text: t("chat.setup.starters.news") },
+        { icon: Mail, text: t("chat.setup.starters.email") },
+        { icon: CalendarClock, text: t("chat.setup.starters.week") },
+      ]
+    : [
+        { icon: CalendarDays, text: t("chat.starters.plan") },
+        { icon: Lightbulb, text: t("chat.starters.explain") },
+        { icon: PenLine, text: t("chat.starters.write") },
+      ];
+  const line = settingUp ? t("chat.setup.hint") : role;
+  return (
+    <div
+      className="flex flex-col items-center gap-3 pt-16 text-center"
+      data-setup={settingUp || undefined}
+    >
+      <BotFace botId={botId} hue={hue} size={96} className="animate-pop" />
+      <p className="animate-rise text-title text-balance [animation-delay:120ms]">
+        {settingUp ? t("chat.setup.title", { name }) : t("chat.hello", { name })}
+      </p>
+      {line ? (
+        <p className="animate-rise max-w-96 text-subhead text-ink-2 text-pretty [animation-delay:180ms]">
+          {line}
+        </p>
+      ) : null}
+      <ul
+        aria-label={t("chat.starters.label")}
+        className="mt-4 flex flex-wrap justify-center gap-2"
+      >
+        {starters.map(({ icon: Icon, text }, index) => (
+          <li
+            key={text}
+            className="animate-rise"
+            style={{ animationDelay: `${200 + 50 * index}ms` }}
+          >
+            <button
+              type="button"
+              onClick={() => onStarter(text)}
+              className="pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-fill-1 px-4 text-subhead hover:bg-fill-2"
+            >
+              <Icon aria-hidden className="size-4 shrink-0 text-accent" />
+              <span className="text-balance">{text}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Bubble-shaped placeholders while the history is read. */
+export function ChatSkeleton() {
+  const { t } = useTranslation();
+  return (
+    <SkeletonGroup label={t("chat.loading")} className="flex flex-col gap-6 pt-6">
+      {[0, 1, 2].map((index) => (
+        <div key={index} className="flex flex-col gap-3">
+          <Skeleton className="h-10 w-2/5 self-end rounded-xl rounded-br-sm" />
+          <Skeleton className="h-4 w-4/5" />
+          <Skeleton className="h-4 w-3/5" />
+        </div>
+      ))}
+    </SkeletonGroup>
+  );
+}
+
+/** The Bot is gone (deleted, or never existed): say so and lead back to the Bots. */
+export function BotGone({ botId }: { botId: string }) {
+  const { t } = useTranslation();
+  const goneId = usePaneId("chat-gone");
+  return (
+    <div id={goneId} className="flex min-h-pane flex-col justify-center px-5">
+      <h1 className="sr-only">{t("chat.notFound.title")}</h1>
+      <EmptyState
+        quiet
+        art={<BotFace botId={botId} size={64} state="offline" />}
+        title={t("chat.notFound.title")}
+        action={
+          <Link to="/" className={buttonVariants()}>
+            {t("chat.notFound.action")}
+          </Link>
+        }
+      >
+        {t("chat.notFound.body")}
+      </EmptyState>
+    </div>
+  );
+}
+
+/** The chat cannot be opened right now; the person can try again. */
+export function CantOpen({
+  botId,
+  hue,
+  onRetry,
+}: {
+  botId: string;
+  hue: number;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div role="alert" className="pt-10">
+      <EmptyState
+        quiet
+        art={<BotFace botId={botId} hue={hue} size={64} state="offline" />}
+        title={t("chat.cantOpen.title")}
+        action={<Button onClick={onRetry}>{t("chat.tryAgain")}</Button>}
+      >
+        {t("chat.cantOpen.body")}
+      </EmptyState>
+    </div>
+  );
+}

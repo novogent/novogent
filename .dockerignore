@@ -1,0 +1,14 @@
+# The image builds from source (deploy/docker/Dockerfile); nothing built or installed here, and
+# no local settings, reaches the build.
+.git
+.dev
+.cache
+.turbo
+**/node_modules
+**/dist
+**/dev-dist
+**/.turbo
+**/.env
+**/.env.*
+!**/.env.schema
+**/*.log

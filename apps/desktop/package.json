@@ -1,0 +1,120 @@
+{
+  "name": "desktop",
+  "version": "0.0.3",
+  "private": true,
+  "description": "Novogent for macOS, Windows and Linux: the company's Novogent in its own window.",
+  "homepage": "https://github.com/novogent/novogent",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "Novogent",
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "tsdown && node scripts/setup-css.ts",
+    "dev": "pnpm run build && electron .",
+    "start": "electron .",
+    "icon": "tsx scripts/app-icon.ts",
+    "package": "pnpm -w novogent:pack && pnpm run build && pnpm run icon && tsx scripts/builder.ts --dir --publish never",
+    "dist": "pnpm -w novogent:pack && pnpm run build && pnpm run icon && tsx scripts/builder.ts --publish never",
+    "release": "tsx scripts/release.ts",
+    "check-types": "heavy-lock tsc --noEmit",
+    "test": "heavy-lock tsx --test 'src/**/*.test.ts'"
+  },
+  "devDependencies": {
+    "@novogent/api": "workspace:*",
+    "@novogent/avatar": "workspace:*",
+    "@novogent/config": "workspace:*",
+    "@novogent/i18n": "workspace:*",
+    "@novogent/installer": "workspace:*",
+    "@novogent/tokens": "workspace:*",
+    "@tailwindcss/node": "catalog:",
+    "@tailwindcss/oxide": "catalog:",
+    "@types/node": "catalog:",
+    "electron": "catalog:",
+    "electron-builder": "catalog:",
+    "electron-updater": "catalog:",
+    "tailwindcss": "catalog:",
+    "tsdown": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "zod": "catalog:"
+  },
+  "build": {
+    "appId": "com.novogent.desktop",
+    "productName": "Novogent",
+    "extraMetadata": {
+      "name": "novogent-desktop"
+    },
+    "directories": {
+      "output": "release",
+      "buildResources": "resources"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../cli/dist/package",
+        "to": "novogent"
+      }
+    ],
+    "protocols": [
+      {
+        "name": "Novogent",
+        "schemes": [
+          "novogent"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Novogent uses the microphone when you talk to a Bot."
+      }
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office",
+      "maintainer": "Novogent",
+      "executableName": "novogent",
+      "icon": "resources/icons",
+      "description": "Your company's Bots in their own window",
+      "desktop": {
+        "entry": {
+          "Comment[tr]": "Şirketinin Bot'ları kendi penceresinde"
+        }
+      }
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "novogent",
+      "repo": "novogent",
+      "releaseType": "release"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    }
+  },
+  "desktopName": "novogent.desktop",
+  "productName": "Novogent"
+}

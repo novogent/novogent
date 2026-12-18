@@ -1,0 +1,24 @@
+import { z } from "zod";
+
+import { TOPIC_ID_PATTERN, TOPIC_TITLE_MAX } from "./topic-id";
+
+/** A topic: one of a Bot's conversations besides its Bot Chat, named by the id Hermes stores it under. */
+export const topicIdSchema = z.string().regex(TOPIC_ID_PATTERN);
+
+export const topicTitleSchema = z.string().trim().min(1).max(TOPIC_TITLE_MAX);
+
+export const topicSchema = z.object({
+  id: topicIdSchema,
+  /** Null until the person or Hermes names it; Hermes names one after its first exchange. */
+  title: z.string().nullable(),
+  /** The first message, shortened. */
+  preview: z.string().nullable(),
+  lastReply: z.string().nullable(),
+  /** When it last moved (ms). */
+  at: z.number().nullable(),
+  messages: z.number().int().nonnegative(),
+  running: z.boolean(),
+  pinned: z.boolean(),
+  archived: z.boolean(),
+});
+export type Topic = z.infer<typeof topicSchema>;

@@ -1,0 +1,115 @@
+import { randomBytes } from "node:crypto";
+
+import type { Page } from "@playwright/test";
+
+import { rpc, type StateCookie } from "../../src/account.ts";
+import type { StackUrls } from "../../src/stack/stack.ts";
+import { expect, test } from "../../src/test.ts";
+
+// How plainly Bots speak, and the history of a Bot's instructions, on the development Hermes: the
+// owner chooses when Bots give their view on the policy page, and a change to a Bot's instructions
+// shows in the change log, where the owner puts the earlier text back. The policy is restored and
+// the Bot this spec makes is removed before it ends. Elements are found by id, name and value.
+
+test.describe.configure({ timeout: 300_000 });
+
+const tag = randomBytes(3).toString("hex");
+const BOT = `candid-${tag}`;
+const FIRST = `# Candid ${tag}\n\nYou are Candid. You help with: the books.\n`;
+const SECOND = `${FIRST}\nCheck every total twice before you report it.\n`;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+async function policyNow(
+  stack: StackUrls,
+  cookies: readonly StateCookie[],
+): Promise<Record<string, unknown>> {
+  const view = await rpc(stack, "company/policy", undefined, cookies);
+  if (!isRecord(view) || !isRecord(view.policy))
+    throw new Error("The policy answer has no policy.");
+  return view.policy;
+}
+
+async function soulNow(stack: StackUrls, cookies: readonly StateCookie[]): Promise<unknown> {
+  const details = await rpc(stack, "botAdmin/get", { botId: BOT }, cookies);
+  return isRecord(details) ? details.soul : undefined;
+}
+
+const form = (page: Page) => page.locator("form#policy");
+const advice = (page: Page) => form(page).locator('[data-section="advice"]');
+const level = (page: Page, value: string) =>
+  advice(page).locator(`label:has(input[type="radio"][value="${value}"])`);
+
+async function openPolicy(page: Page): Promise<void> {
+  await page.goto("/company/policy");
+  await expect(form(page).locator('[data-level="act"]')).toBeVisible({ timeout: 60_000 });
+  // The wide page shows one part of the policy at a time; a phone shows every part at once.
+  const work = form(page).locator('[data-group="work"]');
+  if (await work.isVisible()) await work.click();
+  await expect(advice(page)).toBeVisible();
+}
+
+test("the owner chooses when Bots give their view, and the choice is saved", async ({
+  page,
+  owner,
+  stack,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  const initial = await policyNow(stack, cookies);
+  try {
+    await openPolicy(page);
+    await capture("policy-advice", openPolicy);
+    const save = page.locator('button[type="submit"][form="policy"]');
+    await expect(advice(page).locator(`input[value="${String(initial.advice)}"]`)).toBeChecked();
+    await level(page, "asked").click();
+    await expect(advice(page).locator('input[value="asked"]')).toBeChecked();
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(save, "the saved policy is the form's new start").toBeDisabled({
+      timeout: 120_000,
+    });
+    expect((await policyNow(stack, cookies)).advice).toBe("asked");
+  } finally {
+    const now = await policyNow(stack, cookies);
+    if (JSON.stringify(now) !== JSON.stringify(initial))
+      await rpc(stack, "company/setPolicy", initial, cookies, 120_000);
+  }
+});
+
+test("a change to a Bot's instructions shows in the change log and is undone there", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  await rpc(
+    stack,
+    "botAdmin/create",
+    { id: BOT, name: `Candid ${tag}`, hue: 200, role: "", soul: FIRST, template: null },
+    cookies,
+    300_000,
+  );
+  try {
+    const changed = await rpc(
+      stack,
+      "botAdmin/setInstructions",
+      { botId: BOT, soul: SECOND },
+      cookies,
+      120_000,
+    );
+    expect(changed).toEqual({ changed: true });
+    expect(await soulNow(stack, cookies)).toBe(SECOND);
+
+    await page.goto("/settings/changes");
+    const undo = page.locator('main li[id^="change-"]').first().locator('[data-action="undo"]');
+    await expect(undo).toBeVisible({ timeout: 60_000 });
+    await undo.click();
+    // The undo also rebuilds the Bot's running prompts; its toast says the whole of it is done.
+    await expect(page.locator("[data-sonner-toast]").last()).toBeVisible({ timeout: 120_000 });
+    await expect.poll(() => soulNow(stack, cookies), { timeout: 120_000 }).toBe(FIRST);
+  } finally {
+    await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+  }
+});

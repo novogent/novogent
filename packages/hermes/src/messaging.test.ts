@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { HermesApiError } from "./api";
+import type { HermesHub } from "./hub";
+import { TelegramSetups, WhatsAppLinks } from "./messaging";
+
+// Saving a Telegram bot or a WhatsApp link against Hermes 1.0.7's answers to the apply routes: its
+// write guard refuses a managed install with a 409 of its own, which is final, while its other 409
+// (the setup not ready yet) passes. Nothing reaches Telegram or WhatsApp.
+
+type Answer = { body: unknown } | { refuse: HermesApiError };
+
+/** An API host that answers each route from its list in turn, keeping the last, and logs each call. */
+function fakeHub(routes: Record<string, Answer[]>) {
+  const calls: string[] = [];
+  const api = {
+    request: async (
+      method: string,
+      path: string,
+      options: { schema: { parse: (value: unknown) => unknown } },
+    ) => {
+      const key = `${method} ${path}`;
+      calls.push(key);
+      const answers = routes[key] ?? [];
+      const answer = answers.length > 1 ? answers.shift() : answers[0];
+      if (!answer) throw new HermesApiError("Not Found", 404, { detail: "Not Found" });
+      if ("refuse" in answer) throw answer.refuse;
+      return options.schema.parse(answer.body);
+    },
+  };
+  const applies = () => calls.filter((call) => call.endsWith("/apply")).length;
+  return { hub: { api } as unknown as HermesHub, applies };
+}
+
+const settled = async <T>(read: () => T, done: (value: T) => boolean): Promise<T> => {
+  const end = Date.now() + 5_000;
+  while (!done(read()) && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 10));
+  return read();
+};
+
+const expiresAt = () => new Date(Date.now() + 10 * 60_000).toISOString();
+
+test("a managed Hermes's refusal to save a Telegram bot is final; a bot not ready yet is looked at again", async (t) => {
+  const telegram = (apply: Answer[]) =>
+    fakeHub({
+      "POST /api/messaging/telegram/onboarding/start": [
+        {
+          body: {
+            pairing_id: "pair-1",
+            deep_link: "https://t.me/setup_bot?start=pair-1",
+            expires_at: expiresAt(),
+          },
+        },
+      ],
+      "GET /api/messaging/telegram/onboarding/pair-1": [
+        { body: { status: "ready", bot_username: "bora_bot", owner_user_id: "4242" } },
+      ],
+      "POST /api/messaging/telegram/onboarding/pair-1/apply": apply,
+      "GET /api/messaging/platforms": [{ body: { platforms: [] } }],
+    });
+  const running = (phase: string | undefined) => phase === "waiting" || phase === "saving";
+
+  const managed = telegram([
+    {
+      refuse: new HermesApiError("refused", 409, {
+        detail:
+          "Cannot save Telegram setup: this Hermes installation is managed by Homebrew. Use your package manager to upgrade or reinstall Hermes.",
+      }),
+    },
+  ]);
+  const refused = new TelegramSetups(managed.hub, { pollMs: 10 });
+  t.after(() => refused.close());
+  await refused.start("bora", "Bora");
+  const failed = await settled(
+    () => refused.get("bora"),
+    (setup) => !running(setup?.phase),
+  );
+  assert.equal(failed?.phase, "failed");
+  assert.equal(failed?.failure, "not_saved");
+  assert.equal(managed.applies(), 1, "a managed refusal is not asked again");
+
+  const notReady = telegram([
+    {
+      refuse: new HermesApiError("refused", 409, { detail: "Telegram setup is not ready yet." }),
+    },
+    { body: { ok: true, bot_username: "bora_bot", restart_started: true } },
+  ]);
+  const saved = new TelegramSetups(notReady.hub, { pollMs: 10 });
+  t.after(() => saved.close());
+  await saved.start("bora", "Bora");
+  const done = await settled(
+    () => saved.get("bora"),
+    (setup) => !running(setup?.phase),
+  );
+  assert.equal(done?.phase, "done");
+  assert.equal(done?.restart, "started");
+  assert.equal(notReady.applies(), 2);
+});
+
+test("a WhatsApp link an administrator's lock refuses is not saved; one still connecting is applied again", async (t) => {
+  const whatsapp = (apply: Answer[]) =>
+    fakeHub({
+      "POST /api/messaging/whatsapp/onboarding/start": [
+        {
+          body: {
+            pairing_id: "wa-1",
+            status: "connected",
+            expires_at: expiresAt(),
+            account_name: "Bora's phone",
+            account_phone: "15551234567",
+          },
+        },
+      ],
+      "POST /api/messaging/whatsapp/onboarding/wa-1/apply": apply,
+    });
+  const running = (phase: string | undefined) =>
+    phase === "starting" || phase === "installing" || phase === "waiting" || phase === "saving";
+
+  const locked = whatsapp([
+    {
+      refuse: new HermesApiError("refused", 409, {
+        detail:
+          "Cannot set WHATSAPP_ENABLED: it is managed by your administrator (/etc/hermes/managed/.env) and cannot be changed.",
+      }),
+    },
+  ]);
+  const refused = new WhatsAppLinks(locked.hub, { pollMs: 10 });
+  t.after(() => refused.close());
+  refused.start("bora", "bot");
+  const failed = await settled(
+    () => refused.get("bora"),
+    (link) => !running(link?.phase),
+  );
+  assert.equal(failed?.phase, "failed");
+  assert.equal(failed?.failure, "not_saved");
+  assert.equal(locked.applies(), 1, "a managed refusal is not asked again");
+
+  const connecting = whatsapp([
+    {
+      refuse: new HermesApiError("refused", 409, {
+        detail: "WhatsApp setup is not connected yet.",
+      }),
+    },
+    { body: { ok: true, restart_started: true } },
+  ]);
+  const linked = new WhatsAppLinks(connecting.hub, { pollMs: 10 });
+  t.after(() => linked.close());
+  linked.start("bora", "bot");
+  const done = await settled(
+    () => linked.get("bora"),
+    (link) => !running(link?.phase),
+  );
+  assert.equal(done?.phase, "done");
+  assert.equal(connecting.applies(), 2);
+});

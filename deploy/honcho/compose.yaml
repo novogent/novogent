@@ -1,0 +1,93 @@
+# Honcho for Novogent's memory (ADR-026), on the machine Novogent runs on. On Linux Novogent writes
+# this same file and runs it itself (Settings, Memory); the steps below are for running it by hand.
+#
+# Honcho's own model work goes to the Novogent server's model route, which answers on loopback
+# only, so every container shares the machine's network and listens on 127.0.0.1: nothing here is
+# reachable from outside.
+#
+# Settings, Memory in Novogent shows the model route's address and key. Set:
+#   HONCHO_DB_PASSWORD     a password for Honcho's database
+#   HONCHO_JWT_SECRET      a long random secret; Novogent's admin key is signed with it
+#   NOVOGENT_MODEL_ADDRESS  the address Settings, Memory shows (http://127.0.0.1:5831/memory-model/v1)
+#   NOVOGENT_MODEL_KEY      the key Settings, Memory shows
+# Then turn memory on in Settings, Memory with http://127.0.0.1:5836 and an admin key: a JWT of
+# {"t":"<now>","ad":true} signed with HONCHO_JWT_SECRET (HS256), as deploy/README.md shows.
+
+x-honcho: &honcho
+  image: ghcr.io/plastic-labs/honcho@sha256:eb906a2d251aa48b22347e4465b40785ea7a84e2bfd1105780416bf1f0121099 # v3.6.0
+  restart: unless-stopped
+  network_mode: host
+  environment: &honcho-env
+    DB_CONNECTION_URI: postgresql+psycopg://honcho:${HONCHO_DB_PASSWORD}@127.0.0.1:${HONCHO_DB_PORT:-5837}/honcho
+    CACHE_ENABLED: "false"
+    PYTHON_DOTENV_DISABLED: "1"
+    HONCHO_CONFIG_TOML_DISABLED: "1"
+    AUTH_USE_AUTH: "true"
+    AUTH_JWT_SECRET: ${HONCHO_JWT_SECRET}
+    # Honcho sends every feature to its OpenAI transport by default; the route maps each call to
+    # the model the company picked, so the model names Honcho sends do not matter.
+    LLM_OPENAI_BASE_URL: ${NOVOGENT_MODEL_ADDRESS:-http://127.0.0.1:5831/memory-model/v1}
+    LLM_OPENAI_API_KEY: ${NOVOGENT_MODEL_KEY}
+    EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL: ${NOVOGENT_MODEL_ADDRESS:-http://127.0.0.1:5831/memory-model/v1}
+    # Set, the size is asked of the embedding model with each call, so a model whose own vectors are
+    # larger (Qwen3 Embedding, Gemini) answers in it. The database is made with it on first start.
+    EMBEDDING_VECTOR_DIMENSIONS: ${HONCHO_EMBEDDING_DIMENSIONS:-1536}
+
+services:
+  database:
+    image: pgvector/pgvector@sha256:e0b617fffc06dd37323ee99873c7a8683f19f1dce34633670262b0113ce32638 # pg15
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - postgres
+      - -c
+      - listen_addresses=127.0.0.1
+      - -c
+      - port=${HONCHO_DB_PORT:-5837}
+      - -c
+      - max_connections=200
+    environment:
+      POSTGRES_DB: honcho
+      POSTGRES_USER: honcho
+      POSTGRES_PASSWORD: ${HONCHO_DB_PASSWORD}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - honcho-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p ${HONCHO_DB_PORT:-5837} -U honcho -d honcho"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    <<: *honcho
+    entrypoint:
+      - sh
+      - -c
+      - /app/.venv/bin/python scripts/provision_db.py && exec /app/.venv/bin/fastapi run --host 127.0.0.1 --port ${HONCHO_PORT:-5836} src/main.py
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - /app/.venv/bin/python
+        - -c
+        - import os, urllib.request; urllib.request.urlopen(f"http://127.0.0.1:{os.environ.get('HONCHO_PORT', '5836')}/health", timeout=2).read()
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+    environment:
+      <<: *honcho-env
+      HONCHO_PORT: ${HONCHO_PORT:-5836}
+
+  deriver:
+    <<: *honcho
+    entrypoint: ["/app/.venv/bin/python", "-m", "src.deriver"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  honcho-db:

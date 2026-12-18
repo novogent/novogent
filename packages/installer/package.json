@@ -1,0 +1,38 @@
+{
+  "name": "@novogent/installer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Installs, runs, connects and updates Novogent on a company's machine, for the novogent command and the desktop app.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./access": "./src/access-change.ts",
+    "./backup": "./src/backup/index.ts",
+    "./backup/schemas": "./src/backup/schemas.ts",
+    "./honcho": "./src/steps/honcho.ts",
+    "./repair": "./src/repair-server.ts",
+    "./keep-awake": "./src/keep-awake.ts",
+    "./server-log": "./src/server-log.ts"
+  },
+  "scripts": {
+    "check-types": "heavy-lock tsc -b",
+    "test": "heavy-lock tsx --test 'src/**/*.test.ts'"
+  },
+  "dependencies": {
+    "@novogent/auth": "workspace:*",
+    "@novogent/hermes": "workspace:*",
+    "@novogent/i18n": "workspace:*",
+    "age-encryption": "catalog:",
+    "aws4fetch": "catalog:",
+    "croner": "catalog:",
+    "tar": "catalog:",
+    "yaml": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@novogent/config": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  }
+}

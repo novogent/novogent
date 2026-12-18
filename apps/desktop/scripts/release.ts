@@ -1,0 +1,203 @@
+/**
+ * `pnpm desktop:release [--dry-run] [--commit <sha>] [--publish-dir <dir>]`: publishes the desktop
+ * app of one commit to the release channel, the public GitHub repository `build.publish` names in
+ * package.json, which every installed app asks for updates. Without `--publish-dir` it builds from
+ * `git archive` of the commit in a folder of its own, so the release is that commit and nothing of
+ * the working tree, and builds the installers of the system it runs on. With `--publish-dir` it
+ * publishes the release files already built in that folder, as the hosted workflow does after the
+ * macOS, Windows and Linux jobs upload their artifacts. Both refuse a commit without a green
+ * `pnpm run ci`, a version the channel already has above it, and a release that already holds
+ * this system's files. `--dry-run` lists what it would publish and keeps the build or the files.
+ * Publishing needs `gh` signed in with the right to the channel.
+ */
+import { spawnSync, type SpawnSyncOptions } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+import { z } from "zod";
+
+import {
+  decideRelease,
+  macUpdateChannel,
+  releaseFiles,
+  releaseTag,
+  type ExistingRelease,
+} from "./release-plan.ts";
+
+const repository = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+
+const { values } = parseArgs({
+  options: {
+    "dry-run": { type: "boolean", default: false },
+    commit: { type: "string" },
+    "publish-dir": { type: "string" },
+  },
+});
+const dryRun = values["dry-run"] ?? false;
+const publishDir = values["publish-dir"] ? resolve(values["publish-dir"]) : null;
+
+function sh(command: string, args: string[], options: SpawnSyncOptions = {}): string {
+  const result = spawnSync(command, args, { encoding: "utf8", ...options });
+  if (result.status !== 0)
+    throw new Error(`${command} ${args.join(" ")}: ${String(result.stderr ?? "").trim()}`);
+  return String(result.stdout ?? "");
+}
+
+/** Like `sh`, but null when the program fails, for a question whose answer may be "none". */
+function ask(command: string, args: string[]): string | null {
+  const result = spawnSync(command, args, { encoding: "utf8" });
+  return result.status === 0 ? result.stdout : null;
+}
+
+const fail = (message: string): never => {
+  console.error(`desktop:release: ${message}`);
+  process.exit(1);
+};
+
+const commit = sh("git", [
+  "-C",
+  repository,
+  "rev-parse",
+  "--verify",
+  values.commit ?? "HEAD",
+]).trim();
+const show = (path: string) => sh("git", ["-C", repository, "show", `${commit}:${path}`]);
+
+// The gate a push needs (AGENTS.md "Push a green main only") holds for a release too.
+const marker = join(repository, ".cache", "ci", `${commit}.json`);
+const green =
+  existsSync(marker) &&
+  z.object({ status: z.literal("green") }).safeParse(JSON.parse(readFileSync(marker, "utf8")))
+    .success;
+if (!green) {
+  const message = `${commit.slice(0, 12)} has no green pnpm run ci`;
+  if (!dryRun) fail(message);
+  console.warn(`desktop:release: ${message}; a release of it would be refused`);
+}
+
+const manifest = z
+  .object({
+    version: z.string(),
+    build: z.object({
+      publish: z.object({ provider: z.literal("github"), owner: z.string(), repo: z.string() }),
+    }),
+  })
+  .parse(JSON.parse(show("apps/desktop/package.json")));
+const version = manifest.version;
+const novogent = /NOVOGENT_VERSION = "([^"]+)"/.exec(show("packages/api/src/version.ts"))?.[1];
+if (novogent !== version)
+  fail(`apps/desktop/package.json carries ${version} and NOVOGENT_VERSION is ${novogent}`);
+const channel = `${manifest.build.publish.owner}/${manifest.build.publish.repo}`;
+const tag = releaseTag(version);
+
+const channelFound = ask("gh", [
+  "repo",
+  "view",
+  channel,
+  "--json",
+  "visibility",
+  "--jq",
+  ".visibility",
+]);
+if (channelFound === null) {
+  const message = `the channel ${channel} does not exist or gh cannot read it`;
+  if (!dryRun) fail(message);
+  console.warn(`desktop:release: ${message}`);
+} else if (channelFound.trim() !== "PUBLIC") {
+  fail(`the channel ${channel} is not public, so installed apps cannot read it`);
+}
+const latest =
+  channelFound === null
+    ? null
+    : ask("gh", ["api", `repos/${channel}/releases/latest`, "--jq", ".tag_name"])?.trim() || null;
+const existingJson =
+  channelFound === null
+    ? null
+    : ask("gh", ["release", "view", tag, "--repo", channel, "--json", "tagName,assets"]);
+const existing: ExistingRelease | null = existingJson
+  ? (({ tagName, assets }) => ({ tag: tagName, assets: assets.map((asset) => asset.name) }))(
+      z
+        .object({ tagName: z.string(), assets: z.array(z.object({ name: z.string() })) })
+        .parse(JSON.parse(existingJson)),
+    )
+  : null;
+
+console.log(`desktop:release: Novogent ${version} from ${commit.slice(0, 12)} to ${channel}`);
+const build = publishDir ? null : mkdtempSync(join(tmpdir(), "novogent-release-"));
+let keep = dryRun;
+try {
+  let output: string;
+  if (publishDir) {
+    console.log(`desktop:release: publishing files from ${publishDir}`);
+    output = publishDir;
+  } else {
+    console.log(`desktop:release: building in ${build}`);
+    const archive = spawnSync("git", ["-C", repository, "archive", "--format=tar", commit], {
+      maxBuffer: 1 << 30,
+    });
+    if (archive.status !== 0) throw new Error(`git archive: ${String(archive.stderr)}`);
+    sh("tar", ["-x", "-C", build!], { input: archive.stdout });
+    const inherit: SpawnSyncOptions = { cwd: build!, stdio: "inherit" };
+    sh("pnpm", ["install", "--frozen-lockfile"], inherit);
+    const dist = ["--filter", "desktop", "run", "dist"];
+    // pnpm hands a `--` to the script, and electron-builder takes everything after one as positional.
+    if (process.platform === "darwin")
+      dist.push(`--config.publish.channel=${macUpdateChannel(process.arch)}`);
+    sh("pnpm", dist, inherit);
+    output = join(build!, "apps", "desktop", "release");
+  }
+  const files = releaseFiles(readdirSync(output));
+  if (!files.some((name) => name.startsWith("latest")))
+    throw new Error(`electron-builder wrote no update file into ${output}`);
+  const decision = decideRelease({ version, latest, existing, files });
+  for (const name of files)
+    console.log(`  ${name}  ${Math.round(statSync(join(output, name)).size / (1 << 20))} MB`);
+  if (decision.kind === "refuse") throw new Error(decision.reason);
+  if (dryRun) {
+    console.log(
+      `desktop:release: dry run; would ${decision.kind} ${tag}. ${build ? "The build stays" : "The files stay"} in ${output}`,
+    );
+    process.exit(0);
+  }
+
+  const paths = files.map((name) => join(output, name));
+  if (decision.kind === "create") {
+    // A draft takes every file first, so no app ever reads a release without its update file.
+    const notes = `Novogent ${version}, built from ${commit.slice(0, 12)}. What's new opens in the app after the update.`;
+    sh(
+      "gh",
+      [
+        "release",
+        "create",
+        tag,
+        "--repo",
+        channel,
+        "--draft",
+        "--title",
+        `Novogent ${version}`,
+        "--notes",
+        notes,
+        ...paths,
+      ],
+      { stdio: "inherit" },
+    );
+    sh("gh", ["release", "edit", tag, "--repo", channel, "--draft=false", "--latest"], {
+      stdio: "inherit",
+    });
+  } else {
+    sh("gh", ["release", "upload", tag, "--repo", channel, ...paths], { stdio: "inherit" });
+  }
+  console.log(
+    `desktop:release: published ${tag} to https://github.com/${channel}/releases/tag/${tag}`,
+  );
+} catch (error) {
+  keep = true;
+  fail(
+    `${error instanceof Error ? error.message : String(error)} (${build ? `the build stays in ${build}` : `the files stay in ${publishDir}`})`,
+  );
+} finally {
+  if (build && !keep) rmSync(build, { recursive: true, force: true });
+}

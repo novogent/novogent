@@ -1,0 +1,54 @@
+import type { Bot } from "@novogent/api/schemas/bots";
+import type { GroupMember } from "@novogent/api/schemas/groups";
+import { shownNames } from "@novogent/core";
+import { useTranslation } from "@novogent/i18n";
+import { hueForBot } from "@novogent/tokens";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+
+import { orpc } from "@/utils/orpc";
+
+/** A group member as the screens draw it: its handle, its name now and its colour. */
+export interface MemberView {
+  id: string;
+  handle: string;
+  name: string;
+  hue: number;
+  bot: Bot | null;
+}
+
+/** The members of a group with the names and colours their Bots wear now. */
+export function useGroupMembers(members: readonly GroupMember[] | undefined): MemberView[] {
+  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  return useMemo(
+    () =>
+      (members ?? []).map((member) => {
+        const bot = bots.data?.find((each) => each.id === member.botId) ?? null;
+        return {
+          id: member.botId,
+          handle: member.handle,
+          name: bot?.name ?? member.name,
+          hue: hueForBot(bot ?? { id: member.botId }),
+          bot,
+        };
+      }),
+    [members, bots.data],
+  );
+}
+
+/** Names joined the way the person's language joins them: "Ada, Bora and Nova", or "… and 2 more". */
+export function useJoinNames(): (names: readonly string[]) => string {
+  const { t, i18n } = useTranslation();
+  const list = useMemo(
+    () => new Intl.ListFormat(i18n.language, { style: "long", type: "conjunction" }),
+    [i18n.language],
+  );
+  return useCallback(
+    (names: readonly string[]) => {
+      const shown = shownNames(names);
+      if (shown.more === 0) return list.format(shown.names);
+      return t("groups.andMore", { names: shown.names.join(", "), count: shown.more });
+    },
+    [list, t],
+  );
+}

@@ -1,0 +1,94 @@
+import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
+import { expo } from "@better-auth/expo";
+import type { Database } from "@novogent/db";
+import * as schema from "@novogent/db/schema/auth";
+import { betterAuth } from "better-auth";
+
+import { accessRules } from "./access";
+import { desktopSignIn } from "./desktop";
+import { plainHostsFor, signInOriginsFor, trustedOriginsFor, type AuthConfig } from "./origins";
+import { passkeys } from "./passkeys";
+import { passwordFallback } from "./password";
+
+export { trustedOriginsFor, type AuthConfig };
+
+/**
+ * The cookies a sign-in sets: Secure, for every https address and for localhost, or plain, for an
+ * http address on the local network, where a browser drops a Secure cookie and with it the session.
+ */
+export type CookieSecurity = "secure" | "plain";
+
+export function createAuth(
+  env: AuthConfig,
+  database: Database,
+  cookies: CookieSecurity = "secure",
+) {
+  // Accounts the passkey sign-up admitted itself; the sign-up rules let each through once.
+  const admitted = new Set<string>();
+  return betterAuth({
+    database: drizzleAdapter(database, {
+      provider: "sqlite",
+      schema,
+    }),
+    trustedOrigins: trustedOriginsFor(env),
+    emailAndPassword: { enabled: true },
+    user: {
+      additionalFields: {
+        // Set on the installation's owners: its first account, and each person an owner made one
+        // (`transfer.setOwner`). Members leave it empty; a request can never set it.
+        superadmin: {
+          type: "boolean",
+          required: false,
+          input: false,
+        },
+      },
+    },
+    ...accessRules(database, admitted, env.NOVOGENT_OWNER_CODE),
+    secret: env.BETTER_AUTH_SECRET,
+    // One server answers at several trusted addresses (localhost, a LAN name, a tunnel domain), each
+    // with its own cookies and passkeys; a request naming any other host is answered as BETTER_AUTH_URL.
+    baseURL: { allowedHosts: signInOriginsFor(env), fallback: env.BETTER_AUTH_URL },
+    advanced:
+      cookies === "secure"
+        ? { defaultCookieAttributes: { sameSite: "none", secure: true, httpOnly: true } }
+        : {
+            // SameSite=None needs Secure; the web app on such an address is the server's own site.
+            useSecureCookies: false,
+            defaultCookieAttributes: { sameSite: "lax", secure: false, httpOnly: true },
+          },
+    plugins: [
+      expo(),
+      ...passkeys(database, admitted, env.NOVOGENT_OWNER_CODE),
+      passwordFallback(),
+      ...desktopSignIn(env.CORS_ORIGIN),
+    ],
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;
+export type Session = Auth["$Infer"]["Session"];
+
+/** Sign-in for every address the server answers at, each with the cookies its browsers keep. */
+export interface SignIn {
+  /** Answers a request to `/api/auth/*`. */
+  handler(request: Request): Promise<Response>;
+  /** The session the request's cookies carry, or null. */
+  getSession(headers: Headers): Promise<Session | null>;
+}
+
+/**
+ * One server answers at localhost, https addresses and plain http addresses on the local network.
+ * A request naming one of the plain hosts signs in with plain cookies, every other one with Secure
+ * cookies; both read the same accounts and sessions.
+ */
+export function createSignIn(env: AuthConfig, database: Database): SignIn {
+  const secure = createAuth(env, database, "secure");
+  const hosts = plainHostsFor(env);
+  const plain = hosts.size > 0 ? createAuth(env, database, "plain") : secure;
+  const authFor = (headers: Headers) =>
+    hosts.has(headers.get("host")?.toLowerCase() ?? "") ? plain : secure;
+  return {
+    handler: (request) => authFor(request.headers).handler(request),
+    getSession: (headers) => authFor(headers).api.getSession({ headers }),
+  };
+}

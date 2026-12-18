@@ -1,0 +1,48 @@
+import {
+  useBudgetTicks,
+  useCardTicks,
+  useDecisionTicks,
+  useGoalTicks,
+  useOrganizationTicks,
+  useViewTicks,
+} from "@novogent/core";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
+
+import { client, orpc } from "@/utils/orpc";
+
+// Apart from the company screens: the frame calls it on every signed-in route, and a screen's module
+// would bring that screen's code with it.
+
+/**
+ * Reads the company's decisions, budgets, goals, organization chart, cards and views again whenever
+ * the server says one changed, so every open screen shows them current.
+ */
+export function useCompanyLive(): void {
+  const queryClient = useQueryClient();
+  const decisions = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.company.decisions.key() });
+    void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
+  }, [queryClient]);
+  const budgets = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.budget.state.key() });
+  }, [queryClient]);
+  const goals = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.goals.state.key() });
+  }, [queryClient]);
+  const organization = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.organization.chart.key() });
+  }, [queryClient]);
+  useDecisionTicks({ client, onChange: decisions });
+  useBudgetTicks({ client, onChange: budgets });
+  useGoalTicks({ client, onChange: goals });
+  useOrganizationTicks({ client, onChange: organization });
+  const cards = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.cards.list.key() });
+  }, [queryClient]);
+  useCardTicks({ client, onChange: cards });
+  const views = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.views.key() });
+  }, [queryClient]);
+  useViewTicks({ client, onChange: views });
+}

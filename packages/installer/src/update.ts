@@ -1,0 +1,413 @@
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statfsSync,
+  statSync,
+} from "node:fs";
+import { join } from "node:path";
+
+import { z } from "zod";
+
+import { BackupError } from "./backup/errors";
+import { copyDatabase, databaseOf } from "./backup/make";
+import { holdRunning } from "./backup/running";
+import { backupFiles } from "./backup/settings";
+import { compareVersions } from "./detect/system";
+import { waitForServer } from "./finish";
+import { layoutOf, packageParts, type Layout } from "./layout";
+import { installed, refreshMemory, reloadPlugin, sizeOf } from "./manage";
+import { run } from "./run";
+import { readInstallation, writeState, type InstallState } from "./state";
+import { activate, currentRoot, installVersion, pruneVersions, readPackage } from "./steps/app";
+import { updateHermes } from "./steps/hermes";
+import { dumpHoncho, honchoInstalled, honchoRunning } from "./steps/honcho";
+import { settleNode } from "./steps/node";
+import { serverService, servicesFor, type Services } from "./steps/service";
+import type { Ui } from "./ui";
+
+type Build = ReturnType<typeof readPackage>;
+
+/** Orders two builds of the `novogent` package, by version and then by when each was built. */
+function compareBuilds(a: Build, b: Build): number {
+  return compareVersions(a.version, b.version) || (a.builtAt ?? "").localeCompare(b.builtAt ?? "");
+}
+
+/**
+ * The update the package at `source` brings to the installation at `home`: the version that runs
+ * and the one the package carries, when the package is a newer build; null when it is the same
+ * build or an older one, or nothing is installed.
+ */
+export function pendingUpdate(home: string, source: string): { from: string; to: string } | null {
+  const layout = layoutOf(home);
+  const root = currentRoot(layout);
+  if (!root || !readInstallation(layout)) return null;
+  try {
+    const [from, to] = [readPackage(root), readPackage(source)];
+    return compareBuilds(to, from) > 0 ? { from: from.version, to: to.version } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Room an update needs beside the database's two copies: the new version's own packages. */
+const VERSION_ROOM = 512 * 1024 * 1024;
+/** How long the new version has to answer, beyond what its migrations took on the copy. */
+const START_TIMEOUT_MS = 90_000;
+/** A version that answers is asked again after this long, so one that falls over at once counts as failed. */
+const STEADY_MS = 5_000;
+
+/** What an update keeps to put the installation back as it was: `updates/<version folder>/`. */
+function undoFiles(layout: Layout, folder: string) {
+  const root = join(layout.home, "updates", folder);
+  return {
+    root,
+    database: join(root, "novogent.db"),
+    trial: join(root, "trial.db"),
+    memory: join(root, "honcho.dump"),
+  };
+}
+
+const trialSchema = z.object({ applied: z.array(z.string()), problems: z.array(z.string()) });
+
+type Trial = { ok: true; applied: number; ms: number } | { ok: false; problem: string };
+
+const lastLines = (text: string) => text.trim().split("\n").slice(-5).join("\n");
+
+/**
+ * Runs the new version's migrations on a copy of the saved database with the version's own code
+ * (`server/check-migrations.mjs`), so a migration that fails or leaves the data unsound stops the
+ * update before anything switches.
+ */
+async function tryMigrations(
+  layout: Layout,
+  root: string,
+  undo: ReturnType<typeof undoFiles>,
+): Promise<Trial> {
+  const parts = packageParts(root);
+  const check = join(parts.server, "check-migrations.mjs");
+  copyFileSync(undo.database, undo.trial);
+  const started = Date.now();
+  try {
+    const result = await run(layout.node, [check, undo.trial, parts.migrations], {
+      timeoutMs: 30 * 60_000,
+    });
+    if (!result.ok) return { ok: false, problem: lastLines(result.stderr || result.stdout) };
+    const line = result.stdout.trim().split("\n").at(-1) ?? "";
+    let parsed: z.infer<typeof trialSchema>;
+    try {
+      parsed = trialSchema.parse(JSON.parse(line));
+    } catch {
+      return { ok: false, problem: lastLines(result.stdout) };
+    }
+    if (parsed.problems.length > 0)
+      return { ok: false, problem: parsed.problems.slice(0, 5).join("\n") };
+    return { ok: true, applied: parsed.applied.length, ms: Date.now() - started };
+  } finally {
+    rmSync(undo.trial, { force: true });
+  }
+}
+
+/** Puts the saved database back in place of the one the new version changed, journals and all. */
+function putDatabaseBack(saved: string, database: string): void {
+  const temp = `${database}.restoring`;
+  copyFileSync(saved, temp);
+  chmodSync(temp, 0o600);
+  for (const suffix of ["-wal", "-shm", "-journal"])
+    rmSync(`${database}${suffix}`, { force: true });
+  renameSync(temp, database);
+}
+
+/** Removes what earlier updates kept for versions no longer installed. */
+function pruneUndo(layout: Layout): void {
+  const folder = join(layout.home, "updates");
+  if (!existsSync(folder)) return;
+  for (const name of readdirSync(folder))
+    if (!existsSync(join(layout.versions, name)))
+      rmSync(join(folder, name), { recursive: true, force: true });
+}
+
+function freeBytes(path: string): number | null {
+  try {
+    const stats = statfsSync(path);
+    return stats.bavail * stats.bsize;
+  } catch {
+    return null;
+  }
+}
+
+/** Starts the server and waits until it answers with `version` and still does a moment later. */
+async function startAndCheck(
+  ui: Ui,
+  services: Services,
+  layout: Layout,
+  port: number,
+  version: string,
+  timeoutMs: number,
+): Promise<boolean> {
+  const { t } = ui;
+  await services.install(serverService(layout));
+  await services.start("server", layout);
+  const answer = await ui.task(
+    t("update.waiting", { version }),
+    async () => {
+      const first = await waitForServer(port, timeoutMs);
+      if (first !== version) return first;
+      await new Promise((resolve) => setTimeout(resolve, STEADY_MS));
+      return waitForServer(port, 15_000);
+    },
+    (answered) =>
+      answered === version ? t("health.up", { version }) : t("update.noAnswer", { version }),
+  );
+  return answer === version;
+}
+
+/**
+ * `novogent update`: installs the `novogent` package at `source` (the command's own, or the one the
+ * desktop app carries) and switches the installation to it without risking its data. The server
+ * keeps running while the version installs; then it stops, the database is saved as it is (and
+ * memory's, when Novogent runs Honcho here), and the new version's migrations run on a copy first.
+ * Only a clean trial switches versions, and a version that does not answer puts the saved database
+ * and the previous version back by itself. `withHermes` runs Hermes's own update first. The
+ * previous version stays for `novogent rollback`.
+ */
+export async function update(
+  ui: Ui,
+  home: string,
+  source: string,
+  withHermes: boolean,
+): Promise<number> {
+  const { t } = ui;
+  const found = installed(ui, home);
+  if (!found) return 1;
+  const { layout, state } = found;
+  const built = readPackage(source);
+  const fromRoot = currentRoot(layout);
+  const from = fromRoot ? readPackage(fromRoot) : null;
+  if (from && compareBuilds(built, from) === 0) {
+    ui.ok(t("update.same", { version: from.version }));
+    return 0;
+  }
+  if (from && compareBuilds(built, from) < 0) {
+    ui.fail(t("update.older", { version: built.version, installed: from.version }));
+    return 1;
+  }
+  const files = backupFiles(home);
+  mkdirSync(files.folder, { recursive: true, mode: 0o700 });
+  let release: () => void;
+  try {
+    release = holdRunning(files.running);
+  } catch (error) {
+    if (!(error instanceof BackupError && error.problem === "busy")) throw error;
+    ui.fail(t("update.busy"));
+    return 1;
+  }
+  try {
+    return await switchVersion(ui, layout, state, source, built, fromRoot, withHermes);
+  } finally {
+    release();
+  }
+}
+
+async function switchVersion(
+  ui: Ui,
+  layout: Layout,
+  state: InstallState,
+  source: string,
+  built: Build,
+  fromRoot: string | null,
+  withHermes: boolean,
+): Promise<number> {
+  const { t } = ui;
+  ui.intro(t("update.title"));
+  if (withHermes) {
+    ui.step(t("hermes.updating"));
+    const code = await updateHermes(ui.attach, state.hermes);
+    if (code !== 0) ui.warn(t("hermes.updateFailed", { code }));
+  }
+  // Hermes's update may have moved its Node; the launcher follows it.
+  const node = await settleNode(ui, layout, state.hermes.bin);
+  const database = databaseOf(layout);
+  const hasDatabase = existsSync(database);
+  const needed = (hasDatabase ? 2 * statSync(database).size : 0) + VERSION_ROOM;
+  const free = freeBytes(layout.home);
+  if (free !== null && free < needed) {
+    ui.fail(t("update.noRoom", { needed: sizeOf(needed), free: sizeOf(free) }));
+    return 1;
+  }
+  const root = await ui.task(
+    t("app.installing"),
+    () => installVersion(layout, source, node),
+    () => t("app.installed", { folder: built.folder }),
+  );
+  const undo = undoFiles(layout, built.folder);
+  rmSync(undo.root, { recursive: true, force: true });
+  mkdirSync(undo.root, { recursive: true, mode: 0o700 });
+  const next: InstallState = {
+    ...state,
+    node,
+    version: built.version,
+    updatedAt: new Date().toISOString(),
+  };
+  const services = servicesFor(state.service);
+  const dropNewVersion = () => {
+    rmSync(join(layout.versions, built.folder), { recursive: true, force: true });
+    rmSync(undo.root, { recursive: true, force: true });
+  };
+
+  // From here the server is stopped, so the saved database is exactly the one the new version
+  // migrates; every way out below starts a version again.
+  if (services)
+    await ui.task(
+      t("update.stopping"),
+      () => services.stop("server", layout),
+      () => t("update.stopped"),
+    );
+  let trial: Trial = { ok: true, applied: 0, ms: 0 };
+  let memorySaved = false;
+  try {
+    if (hasDatabase) {
+      await ui.task(
+        t("update.saving"),
+        () => copyDatabase(database, undo.database),
+        () => t("update.saved", { file: undo.database }),
+      );
+      chmodSync(undo.database, 0o600);
+    }
+    if (honchoInstalled(layout.home) && (await honchoRunning(layout.home)) === true) {
+      try {
+        await ui.task(
+          t("update.savingMemory"),
+          () => dumpHoncho(layout.home, undo.memory),
+          () => t("update.memorySaved", { file: undo.memory }),
+        );
+        memorySaved = true;
+      } catch {
+        ui.warn(t("update.memoryNotSaved"));
+      }
+    }
+    if (hasDatabase && existsSync(join(packageParts(root).server, "check-migrations.mjs")))
+      trial = await ui.task(
+        t("update.trying"),
+        () => tryMigrations(layout, root, undo),
+        (result) =>
+          !result.ok
+            ? t("update.trialFailed")
+            : result.applied > 0
+              ? t("update.tried", { count: result.applied })
+              : t("update.noChanges"),
+      );
+  } catch (error) {
+    trial = { ok: false, problem: error instanceof Error ? error.message : String(error) };
+  }
+
+  if (!trial.ok) {
+    ui.note(trial.problem, t("update.stoppedBy"));
+    dropNewVersion();
+    if (!services) {
+      ui.fail(t("update.unchanged", { version: state.version }));
+      return 1;
+    }
+    const back = await startAndCheck(
+      ui,
+      services,
+      layout,
+      state.port,
+      state.version,
+      START_TIMEOUT_MS,
+    );
+    ui.fail(
+      back
+        ? t("update.unchanged", { version: state.version })
+        : t("update.stillDown", { version: state.version }),
+    );
+    return 1;
+  }
+
+  if (!services) {
+    activate(layout, root);
+    writeState(layout, next);
+    pruneVersions(layout);
+    pruneUndo(layout);
+    ui.outro(t("manage.restartYourself"));
+    return 0;
+  }
+  let answered = false;
+  try {
+    activate(layout, root);
+    writeState(layout, next);
+    answered = await startAndCheck(
+      ui,
+      services,
+      layout,
+      state.port,
+      built.version,
+      START_TIMEOUT_MS + 2 * trial.ms,
+    );
+  } catch (error) {
+    ui.warn(error instanceof Error ? error.message : String(error));
+  }
+  if (!answered) {
+    ui.fail(t("update.didNotStart", { version: built.version }));
+    ui.step(t("update.serverOutput"));
+    await services.logs("server", layout, false, ui.attach);
+    return revert(ui, services, layout, state, fromRoot, hasDatabase ? undo.database : null, () =>
+      rmSync(join(layout.versions, built.folder), { recursive: true, force: true }),
+    );
+  }
+
+  await reloadPlugin(ui, next);
+  if (memorySaved || !honchoInstalled(layout.home)) await refreshMemory(ui, layout, next);
+  else ui.warn(t("update.memoryKept"));
+  pruneVersions(layout);
+  pruneUndo(layout);
+  ui.outro(t("update.done"));
+  return 0;
+}
+
+/**
+ * Puts the installation back after the new version did not answer: the database as it was saved,
+ * the previous version, its record and its service, and starts it.
+ */
+async function revert(
+  ui: Ui,
+  services: Services,
+  layout: Layout,
+  state: InstallState,
+  fromRoot: string | null,
+  saved: string | null,
+  dropNewVersion: () => void,
+): Promise<number> {
+  const { t } = ui;
+  if (!fromRoot) {
+    ui.fail(t("update.cannotRevert"));
+    return 1;
+  }
+  ui.step(t("update.reverting", { version: state.version }));
+  await services.stop("server", layout);
+  if (saved) putDatabaseBack(saved, databaseOf(layout));
+  activate(layout, fromRoot);
+  writeState(layout, state);
+  dropNewVersion();
+  const back = await startAndCheck(
+    ui,
+    services,
+    layout,
+    state.port,
+    state.version,
+    START_TIMEOUT_MS,
+  );
+  if (back) ui.warn(t("update.reverted", { version: state.version }));
+  else
+    ui.fail(
+      t("update.revertFailed", {
+        version: state.version,
+        file: saved ?? databaseOf(layout),
+      }),
+    );
+  return 1;
+}

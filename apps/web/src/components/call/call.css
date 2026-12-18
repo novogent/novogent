@@ -1,0 +1,25 @@
+/* The call grows out of the chat: a short fade and rise, never from nothing. */
+@keyframes call-open {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.call-open {
+  animation: call-open 320ms var(--ease-sheet) both;
+}
+
+/* The Bot's sentence lights up word by word as it is said. */
+.call-word {
+  color: var(--ng-ink-3);
+  transition: color 160ms var(--ease-out);
+}
+.call-word[data-lit] {
+  color: var(--ng-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-open {
+    animation: ng-fade 150ms var(--ease-out) both;
+  }
+}

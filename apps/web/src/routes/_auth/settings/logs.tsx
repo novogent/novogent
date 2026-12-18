@@ -1,0 +1,184 @@
+import type { LogLevelChoice, LogSource } from "@novogent/api/schemas/health";
+import { useTranslation } from "@novogent/i18n";
+import { IconButton } from "@novogent/ui/components/button";
+import { Field, Input } from "@novogent/ui/components/field";
+import { Segmented } from "@novogent/ui/components/segmented";
+import { Select } from "@novogent/ui/components/select";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { RefreshCw } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+import { useBotOptions } from "@/components/bot-options";
+import { OwnerOnly } from "@/components/settings/owner-only";
+import { SettingsPage } from "@/components/settings/settings-page";
+import { EmptyState } from "@/components/states";
+import { orpc } from "@/utils/orpc";
+
+export const Route = createFileRoute("/_auth/settings/logs")({
+  component: LogsScreen,
+});
+
+const SOURCES: readonly LogSource[] = ["errors", "agent", "gateway", "mcp", "update", "server"];
+const LEVELS: readonly LogLevelChoice[] = ["all", "info", "warning", "error"];
+/** How long typing rests before the search is read. */
+const SEARCH_REST_MS = 300;
+
+/**
+ * The owner reads the newest lines of Hermes's logs, each Bot's, and of Novogent's own server where
+ * its installation keeps one: the log, the Bot, the lowest level and words to look for narrow them.
+ */
+function LogsScreen() {
+  const { t } = useTranslation();
+  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  const owner = access.data?.superadmin === true;
+  const bots = useQuery({
+    ...orpc.bots.list.queryOptions(),
+    enabled: owner,
+    meta: { ownErrorState: true },
+  });
+  const botOptions = useBotOptions(bots.data);
+  const [source, setSource] = useState<LogSource>("errors");
+  const [chosenBot, setChosenBot] = useState<string | null>(null);
+  const [level, setLevel] = useState<LogLevelChoice>("all");
+  const [typed, setTyped] = useState("");
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const rest = setTimeout(() => setSearch(typed.trim()), SEARCH_REST_MS);
+    return () => clearTimeout(rest);
+  }, [typed]);
+  const botId =
+    chosenBot ?? bots.data?.find((bot) => bot.isDefault)?.id ?? bots.data?.[0]?.id ?? null;
+  const ofHermes = source !== "server";
+  const log = useQuery({
+    ...orpc.settings.serverLog.queryOptions({
+      input: { source, botId: botId ?? "default", level: ofHermes ? level : "all", search },
+    }),
+    enabled: owner && botId !== null,
+    placeholderData: keepPreviousData,
+    meta: { ownErrorState: true },
+  });
+
+  return (
+    <SettingsPage
+      title={t("settings.logs.title")}
+      intro={t("settings.logs.intro")}
+      actions={
+        owner ? (
+          <IconButton
+            variant="raised"
+            label={t("settings.logs.refresh")}
+            disabled={log.isFetching}
+            aria-busy={log.isFetching || undefined}
+            onClick={() => void log.refetch()}
+          >
+            <RefreshCw />
+          </IconButton>
+        ) : null
+      }
+    >
+      <OwnerOnly access={access} status={bots}>
+        {() => (
+          <div className="space-y-6">
+            <div className="card space-y-4 p-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t("settings.logs.source")}>
+                  {({ id }) => (
+                    <Select
+                      id={id}
+                      name="source"
+                      value={source}
+                      options={SOURCES.map((each) => ({
+                        value: each,
+                        label: t(`settings.logs.sources.${each}`),
+                      }))}
+                      onValueChange={setSource}
+                    />
+                  )}
+                </Field>
+                {ofHermes ? (
+                  <Field label={t("settings.logs.bot")}>
+                    {({ id }) => (
+                      <Select
+                        id={id}
+                        name="bot"
+                        value={botId}
+                        options={botOptions}
+                        onValueChange={setChosenBot}
+                      />
+                    )}
+                  </Field>
+                ) : null}
+              </div>
+              {ofHermes ? (
+                <Segmented
+                  legend={t("settings.logs.level")}
+                  value={level}
+                  onChange={setLevel}
+                  options={LEVELS.map((each) => ({
+                    value: each,
+                    label: t(`settings.logs.levels.${each}`),
+                    name: t(`settings.logs.levels.${each}`),
+                  }))}
+                />
+              ) : null}
+              <Field label={t("settings.logs.search")} hint={t("settings.logs.searchHint")}>
+                {({ id, describedBy }) => (
+                  <Input
+                    id={id}
+                    type="search"
+                    name="search"
+                    value={typed}
+                    maxLength={200}
+                    aria-describedby={describedBy}
+                    onChange={(event) => setTyped(event.target.value)}
+                  />
+                )}
+              </Field>
+            </div>
+            {log.isError ? (
+              <EmptyState role="alert">{t("settings.logs.failed")}</EmptyState>
+            ) : log.data?.lines === null ? (
+              <EmptyState>{t("settings.logs.noServerLog")}</EmptyState>
+            ) : log.data && log.data.lines.length === 0 ? (
+              <EmptyState quiet>{t("settings.logs.empty")}</EmptyState>
+            ) : (
+              <LogLines lines={log.data?.lines ?? []} busy={log.isPending} />
+            )}
+          </div>
+        )}
+      </OwnerOnly>
+    </SettingsPage>
+  );
+}
+
+/** The lines in their own scrolling box, opened at the newest; an error line is marked. */
+function LogLines({ lines, busy }: { lines: string[]; busy: boolean }) {
+  const { t } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    box.current?.scrollTo({ top: box.current.scrollHeight });
+  }, [lines]);
+  return (
+    <div
+      ref={box}
+      role="region"
+      aria-label={t("settings.logs.lines")}
+      aria-busy={busy || undefined}
+      tabIndex={0}
+      className="card max-h-[70vh] overflow-auto p-3"
+    >
+      <pre className="font-mono text-caption whitespace-pre-wrap break-all">
+        {lines.map((line, index) => (
+          <span
+            // Lines repeat word for word, so their place is part of their key.
+            key={`${index}:${line}`}
+            className={/ (ERROR|CRITICAL) /.test(line) ? "block text-danger" : "block text-ink"}
+          >
+            {line}
+          </span>
+        ))}
+      </pre>
+    </div>
+  );
+}

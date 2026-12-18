@@ -1,0 +1,338 @@
+import { randomBytes } from "node:crypto";
+
+import type { StackUrls } from "./stack/stack.ts";
+
+/** The cookie shape Playwright's `storageState` takes. */
+export interface StateCookie {
+  readonly name: string;
+  readonly value: string;
+  readonly domain: string;
+  readonly path: string;
+  readonly expires: number;
+  readonly httpOnly: boolean;
+  readonly secure: boolean;
+  readonly sameSite: "Strict" | "Lax" | "None";
+}
+
+export interface StorageState {
+  readonly cookies: StateCookie[];
+  readonly origins: [];
+}
+
+export interface Credentials {
+  readonly name: string;
+  readonly email: string;
+  /** Not enumerable, so printing or serializing the object leaves it out. */
+  readonly password: string;
+}
+
+/**
+ * The run's superadmin: the first account of the stack's empty database. A spec may create it
+ * through the owner sign-up page; otherwise the first `session()` signs it up through the API.
+ */
+export interface Owner extends Credentials {
+  /** The signed-in browser state, after the first Bot list has attached the development Hermes. */
+  session(): Promise<StorageState>;
+}
+
+/** Why the stack refused an auth request: the HTTP status and the field-free code. */
+export class Refused extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string | undefined,
+  ) {
+    super(`The smoke stack refused the request (${status} ${code ?? "no code"}).`);
+  }
+}
+
+const withPassword = <T extends object>(value: T, password: string): T & { password: string } => {
+  Object.defineProperty(value, "password", { value: password, enumerable: false });
+  return value as T & { password: string };
+};
+
+/**
+ * Random credentials for one run. They exist only in this process's memory and
+ * in the temporary database the stack deletes; nothing prints or stores them.
+ */
+export function newCredentials(name = "Smoke check"): Credentials {
+  const tag = randomBytes(6).toString("hex");
+  return withPassword(
+    { name, email: `smoke-${tag}@example.test` },
+    randomBytes(24).toString("base64url"),
+  );
+}
+
+const OWNER_EMAIL = "E2E_OWNER_EMAIL";
+const OWNER_PASSWORD = "E2E_OWNER_PASSWORD";
+
+/**
+ * Hands the run's owner credentials to the workers. A worker restarts after a failed test and
+ * must sign the same owner in again, and the global setup's environment is the one channel
+ * Playwright gives it; like the stack's per-run auth secret, it is never written to a file.
+ */
+export function shareOwner(credentials: Credentials): void {
+  process.env[OWNER_EMAIL] = credentials.email;
+  process.env[OWNER_PASSWORD] = credentials.password;
+}
+
+export function sharedOwner(): Credentials {
+  const email = process.env[OWNER_EMAIL];
+  const password = process.env[OWNER_PASSWORD];
+  if (!email || !password)
+    throw new Error(
+      "No owner credentials: run specs through `pnpm smoke`, whose global setup creates them.",
+    );
+  return withPassword({ name: "Smoke check", email }, password);
+}
+
+async function codeOf(response: Response): Promise<string | undefined> {
+  const body: unknown = await response.json().catch(() => null);
+  return typeof body === "object" &&
+    body !== null &&
+    "code" in body &&
+    typeof body.code === "string"
+    ? body.code
+    : undefined;
+}
+
+async function authRequest(urls: StackUrls, path: string, body: object): Promise<StateCookie[]> {
+  const response = await fetch(`${urls.server}/api/auth/${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: urls.web },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Refused(response.status, await codeOf(response));
+  const host = new URL(urls.server).hostname;
+  const cookies = response.headers.getSetCookie().map((header) => parseSetCookie(header, host));
+  if (cookies.length === 0) throw new Error(`The smoke stack answered ${path} but set no cookie.`);
+  return cookies;
+}
+
+/**
+ * Signs `credentials` up, through an invitation when one is given, else with the run's owner code
+ * as the first account's sign-up needs; returns the session cookies.
+ */
+export function signUp(
+  urls: StackUrls,
+  credentials: Credentials,
+  invitation?: string,
+): Promise<StateCookie[]> {
+  return authRequest(urls, "sign-up/email", {
+    name: credentials.name,
+    email: credentials.email,
+    password: credentials.password,
+    ...(invitation ? { invitation } : { ownerCode: urls.ownerCode }),
+  });
+}
+
+export function signIn(urls: StackUrls, credentials: Credentials): Promise<StateCookie[]> {
+  return authRequest(urls, "sign-in/email", {
+    email: credentials.email,
+    password: credentials.password,
+  });
+}
+
+/** A desktop sign-in code as the desktop app gets it: the one to show and the one to poll with. */
+export interface DesktopCode {
+  readonly userCode: string;
+  readonly deviceCode: string;
+}
+
+/** Asks for a desktop sign-in code the way the desktop app does. */
+export async function requestDesktopCode(urls: StackUrls): Promise<DesktopCode> {
+  const response = await fetch(`${urls.server}/api/auth/device/code`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: urls.web },
+    body: JSON.stringify({ client_id: "novogent-desktop" }),
+  });
+  const body: unknown = await response.json().catch(() => null);
+  if (
+    !response.ok ||
+    typeof body !== "object" ||
+    body === null ||
+    !("user_code" in body) ||
+    typeof body.user_code !== "string" ||
+    !("device_code" in body) ||
+    typeof body.device_code !== "string"
+  )
+    throw new Refused(response.status, undefined);
+  return { userCode: body.user_code, deviceCode: body.device_code };
+}
+
+/** Approves or declines a desktop sign-in code as the signed-in person in `cookies`. */
+export async function answerDesktopCode(
+  urls: StackUrls,
+  cookies: readonly StateCookie[],
+  userCode: string,
+  approve: boolean,
+): Promise<void> {
+  const headers = {
+    origin: urls.web,
+    cookie: cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join("; "),
+  };
+  // Reading the code while signed in ties it to the account, which answering requires.
+  const seen = await fetch(
+    `${urls.server}/api/auth/device?user_code=${encodeURIComponent(userCode)}`,
+    { headers },
+  );
+  if (!seen.ok) throw new Refused(seen.status, await codeOf(seen));
+  const answered = await fetch(`${urls.server}/api/auth/device/${approve ? "approve" : "deny"}`, {
+    method: "POST",
+    headers: { ...headers, "content-type": "application/json" },
+    body: JSON.stringify({ userCode }),
+  });
+  if (!answered.ok) throw new Refused(answered.status, await codeOf(answered));
+}
+
+/** Calls an oRPC procedure the way the RPC link does and returns its JSON payload. */
+export async function rpc(
+  urls: StackUrls,
+  path: string,
+  input: unknown,
+  cookies: readonly StateCookie[] = [],
+  timeoutMs = 30_000,
+): Promise<unknown> {
+  const response = await fetch(`${urls.server}/rpc/${path}`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      origin: urls.web,
+      cookie: cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join("; "),
+    },
+    body: JSON.stringify(input === undefined ? {} : { json: input }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  const body: unknown = await response.json().catch(() => null);
+  const payload = typeof body === "object" && body !== null && "json" in body ? body.json : body;
+  if (!response.ok) {
+    const code =
+      typeof payload === "object" && payload !== null && "code" in payload
+        ? String(payload.code)
+        : undefined;
+    throw new Refused(response.status, code);
+  }
+  return payload;
+}
+
+/**
+ * Puts a person's appearance back to choices not made, so later tests follow their browser's
+ * language and theme again. Take the pages signed in as them to about:blank first: an open app
+ * gives its own choices back to the account when it reads it again.
+ */
+export async function resetAppearance(
+  urls: StackUrls,
+  cookies: readonly StateCookie[],
+): Promise<void> {
+  await rpc(
+    urls,
+    "settings/setAppearance",
+    {
+      theme: null,
+      textSize: null,
+      language: null,
+      speechLanguage: null,
+      listWidth: null,
+      listFolded: false,
+      railFolded: false,
+      stepsOpen: false,
+      panelWidth: null,
+      sectionOrder: [],
+      foldedSections: [],
+    },
+    cookies,
+  );
+}
+
+/** Whether the installation still takes its first account's sign-up. */
+export async function takesOwnerSignUp(urls: StackUrls): Promise<boolean> {
+  const status = await rpc(urls, "access/status", undefined);
+  return typeof status === "object" && status !== null && "signUp" in status
+    ? status.signUp === "owner"
+    : false;
+}
+
+/** A new invitation link's token, created as the signed-in superadmin whose cookies are given. */
+export async function createInvitationToken(
+  urls: StackUrls,
+  cookies: readonly StateCookie[],
+  label?: string,
+): Promise<string> {
+  const created = await rpc(urls, "invitations/create", label ? { label } : {}, cookies);
+  if (typeof created !== "object" || created === null || !("token" in created))
+    throw new Error("The smoke stack created an invitation without a token.");
+  return String(created.token);
+}
+
+/**
+ * The run's owner. Its session signs in, or signs the owner up when the installation still takes
+ * the owner sign-up, then lists the Bots once: the first list starts the development Hermes
+ * gateway, which can take longer than a spec's wait.
+ */
+export function createOwner(urls: StackUrls, credentials: Credentials): Owner {
+  let pending: Promise<StorageState> | undefined;
+  const open = async (): Promise<StorageState> => {
+    let cookies: StateCookie[];
+    try {
+      cookies = await signIn(urls, credentials);
+    } catch (error) {
+      if (!(error instanceof Refused) || !(await takesOwnerSignUp(urls))) throw error;
+      cookies = await signUp(urls, credentials);
+    }
+    await rpc(urls, "bots/list", undefined, cookies, 120_000);
+    return { cookies, origins: [] };
+  };
+  const owner = {
+    name: credentials.name,
+    email: credentials.email,
+    session: () => {
+      pending ??= open().catch((error: unknown) => {
+        pending = undefined;
+        throw error;
+      });
+      return pending;
+    },
+  };
+  return withPassword(owner, credentials.password);
+}
+
+function parseSetCookie(header: string, host: string): StateCookie {
+  const [pair = "", ...attributes] = header.split(";").map((part) => part.trim());
+  const split = pair.indexOf("=");
+  const cookie = {
+    name: pair.slice(0, split),
+    value: pair.slice(split + 1),
+    domain: host,
+    path: "/",
+    expires: -1,
+    httpOnly: false,
+    secure: false,
+    sameSite: "Lax" as StateCookie["sameSite"],
+  };
+  for (const attribute of attributes) {
+    const [key = "", value = ""] = attribute.split("=", 2);
+    switch (key.toLowerCase()) {
+      case "path":
+        cookie.path = value || "/";
+        break;
+      case "httponly":
+        cookie.httpOnly = true;
+        break;
+      case "secure":
+        cookie.secure = true;
+        break;
+      case "samesite": {
+        const normalized = value.toLowerCase();
+        cookie.sameSite =
+          normalized === "none" ? "None" : normalized === "strict" ? "Strict" : "Lax";
+        break;
+      }
+      case "max-age":
+        cookie.expires = Math.floor(Date.now() / 1000) + Number(value);
+        break;
+      case "expires":
+        if (cookie.expires === -1) cookie.expires = Math.floor(Date.parse(value) / 1000);
+        break;
+    }
+  }
+  return cookie;
+}

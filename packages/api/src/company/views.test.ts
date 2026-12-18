@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { user } from "@novogent/db/schema/auth";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+
+import { saveViewInputSchema } from "../schemas/views";
+import { listAudit, undoChange } from "./audit";
+import type { Actor } from "./policy";
+import { ViewDesk, ViewNotFound } from "./views";
+
+let store: TestDatabase;
+beforeEach(async () => {
+  store = createTestDatabase();
+  await store.db.insert(user).values({ id: "u1", name: "Deniz", email: "deniz@example.test" });
+});
+afterEach(() => store.close());
+
+const ada: Actor = { kind: "bot", id: "ada" };
+const owner: Actor = { kind: "person", id: "u1" };
+
+const adResults = (title: string) =>
+  saveViewInputSchema.parse({
+    name: "ad-results",
+    title,
+    use: "Results of ad campaigns by platform",
+    template: "<div id=out></div><script>out.textContent=novogent.data.clicks</script>",
+    schema: { type: "object", properties: { clicks: { type: "number" } }, required: ["clicks"] },
+    sample: { clicks: 12 },
+  });
+
+test("a reply draws with the version of its time, and a removal keeps the replies drawn before it", async () => {
+  const now = { at: 1_000_000 };
+  const desk = new ViewDesk(store.db, { now: () => now.at });
+
+  await desk.save(ada, adResults("Ad results"));
+  now.at += 1000;
+  const changed = await desk.save(ada, adResults("Ads by platform"));
+  now.at += 1000;
+  await desk.remove(owner, "ad-results");
+
+  const first = await desk.versionAt("ad-results", 1_000_500);
+  assert.equal(first?.title, "Ad results");
+  assert.equal((await desk.versionAt("ad-results", 1_001_500))?.id, changed.version);
+  assert.equal(await desk.versionAt("ad-results", now.at + 1), null);
+  assert.deepEqual(await desk.list(), []);
+  assert.deepEqual(
+    (await desk.history("ad-results")).map((version) => version.removed),
+    [false, false, true],
+  );
+
+  // Undoing the removal brings the second version back for new replies.
+  const [removal] = (await listAudit(store.db, { limit: 5, subjects: ["view"] })).entries;
+  assert.ok(removal?.subject === "view" && removal.after === null);
+  await undoChange(store.db, owner, removal.id);
+  const [back] = await desk.list();
+  assert.equal(back?.title, "Ads by platform");
+  assert.equal(back?.by.kind, "person");
+});
+
+test("a sample that misses the schema is refused, and so is removing a view never registered", async () => {
+  const desk = new ViewDesk(store.db);
+  const refused = saveViewInputSchema.safeParse({
+    ...adResults("Ad results"),
+    sample: { clicks: "many" },
+  });
+  assert.equal(refused.success, false);
+  assert.match(refused.error?.issues[0]?.message ?? "", /^clicks: /);
+  await assert.rejects(desk.remove(owner, "funnel"), ViewNotFound);
+});

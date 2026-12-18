@@ -1,0 +1,447 @@
+import type { Database } from "@novogent/db";
+import { user } from "@novogent/db/schema/auth";
+import { auditEntry } from "@novogent/db/schema/company";
+import { hermesSettings, type HermesHub } from "@novogent/hermes";
+import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { z } from "zod";
+
+import { budgetValuesSchema, type BudgetScope } from "../schemas/budget";
+import {
+  AUDIT_SUBJECTS,
+  goalValuesSchema,
+  memberValuesSchema,
+  ownerValuesSchema,
+  operatingPolicySchema,
+  projectValuesSchema,
+  viewValuesSchema,
+  type AuditEntry,
+  type AuditPage,
+  type AuditSubject,
+} from "../schemas/company";
+import { settingRecordSchema } from "../schemas/hermes-settings";
+import { scopeOfRule, writeRuleIn } from "./budget";
+import { writeGoalIn, writeProjectIn } from "./goals";
+import { writeMemberIn } from "./organization";
+import { LastOwner, OwnerNotFound, writeOwnerIn } from "./owner";
+import { restoreViewIn, ViewNotFound } from "./views";
+import {
+  checkLength,
+  entryMoment,
+  recordChange,
+  writePolicy,
+  type Actor,
+  type PolicyChange,
+} from "./policy";
+
+/** The entry is not the latest change of its record, so undoing it would lose a later one. */
+export class NotUndoable extends Error {
+  override name = "NotUndoable";
+}
+
+export class EntryNotFound extends Error {
+  override name = "EntryNotFound";
+}
+
+/** The top-level keys whose values differ between two recorded states. */
+function differingKeys(before: unknown, after: unknown): string[] {
+  const record = (value: unknown): Record<string, unknown> =>
+    value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const a = record(before);
+  const b = record(after);
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(
+    (key) => JSON.stringify(a[key]) !== JSON.stringify(b[key]),
+  );
+}
+
+const cursorOf = (at: Date, id: string) => `${at.getTime()}.${id}`;
+
+function parseCursor(cursor: string): { at: Date; id: string } | null {
+  const dot = cursor.indexOf(".");
+  const at = Number(cursor.slice(0, dot));
+  if (dot < 1 || !Number.isSafeInteger(at)) return null;
+  return { at: new Date(at), id: cursor.slice(dot + 1) };
+}
+
+type Entry = typeof auditEntry.$inferSelect;
+const recordKey = (entry: Pick<Entry, "subject" | "subjectId">) =>
+  `${entry.subject}\u0000${entry.subjectId}`;
+const budgetValues = (value: unknown) => budgetValuesSchema.nullable().catch(null).parse(value);
+const goalValues = (value: unknown) => goalValuesSchema.nullable().catch(null).parse(value);
+const projectValues = (value: unknown) => projectValuesSchema.nullable().catch(null).parse(value);
+const memberValues = (value: unknown) => memberValuesSchema.nullable().catch(null).parse(value);
+const ownerValues = (value: unknown) => ownerValuesSchema.nullable().catch(null).parse(value);
+const viewValues = (value: unknown) => viewValuesSchema.nullable().catch(null).parse(value);
+const handOverValues = z.object({ from: z.string(), to: z.string() });
+const settingValue = (value: unknown) => settingRecordSchema.safeParse(value).data?.value ?? null;
+
+/** The audit subject of a change to one setting of a Bot's Hermes config; the record is `<bot>:<key>`. */
+export const HERMES_SETTING = "hermesSetting";
+
+function settingOf(subjectId: string): { botId: string; key: string } {
+  const cut = subjectId.indexOf(":");
+  return { botId: subjectId.slice(0, cut), key: subjectId.slice(cut + 1) };
+}
+
+/**
+ * The names of the people the entries name: a member entry's member and lines before and after,
+ * the person leading a team budget and the person an owner change names, keyed `person:<id>`.
+ */
+async function personNames(
+  db: Pick<Database, "select">,
+  entries: Entry[],
+): Promise<Map<string, string>> {
+  const ids = new Set<string>();
+  for (const entry of entries) {
+    if (entry.subject === "owner") {
+      ids.add(entry.subjectId);
+      continue;
+    }
+    if (entry.subject === "budget") {
+      const { team } = scopeOfRule(entry.subjectId);
+      if (team?.startsWith("person:")) ids.add(team.slice("person:".length));
+      continue;
+    }
+    if (entry.subject === "handover") {
+      const moved = handOverValues.safeParse(entry.after ?? entry.before);
+      for (const key of moved.success ? [moved.data.from, moved.data.to] : [])
+        if (key.startsWith("person:")) ids.add(key.slice("person:".length));
+      continue;
+    }
+    if (entry.subject !== "member") continue;
+    const keys = [
+      entry.subjectId,
+      memberValues(entry.before)?.reportsTo,
+      memberValues(entry.after)?.reportsTo,
+    ];
+    for (const key of keys) if (key?.startsWith("person:")) ids.add(key.slice("person:".length));
+  }
+  if (ids.size === 0) return new Map();
+  const rows = await db
+    .select({ id: user.id, name: user.name })
+    .from(user)
+    .where(inArray(user.id, [...ids]));
+  return new Map(rows.map((row) => [`person:${row.id}`, row.name]));
+}
+
+/** What each hand-over entry moved, counted from its parts, for the change log. */
+async function handOverSummaries(
+  db: Pick<Database, "select">,
+  entries: readonly string[],
+): Promise<Map<string, { members: number; budget: boolean; facts: number }>> {
+  const summaries = new Map<string, { members: number; budget: boolean; facts: number }>();
+  for (const id of entries) {
+    const [row] = await db
+      .select({
+        members: sql<number>`sum(${auditEntry.subject} = 'member')`,
+        budgets: sql<number>`sum(${auditEntry.subject} = 'budget')`,
+        facts: sql<number>`sum(${auditEntry.subject} = 'memory')`,
+      })
+      .from(auditEntry)
+      .where(eq(auditEntry.partOf, id));
+    summaries.set(id, {
+      members: Number(row?.members ?? 0),
+      budget: Number(row?.budgets ?? 0) > 0,
+      // A moved fact is two writes: forgotten under one team, saved under the other.
+      facts: Math.ceil(Number(row?.facts ?? 0) / 2),
+    });
+  }
+  return summaries;
+}
+
+/** A page of the audit log, newest first, with the actor's name and whether each change can be undone. */
+export async function listAudit(
+  db: Database,
+  options: { cursor?: string; limit: number; subjects?: readonly AuditSubject[] },
+): Promise<AuditPage> {
+  const after = options.cursor ? parseCursor(options.cursor) : null;
+  const rows = await db
+    .select({ entry: auditEntry, name: user.name })
+    .from(auditEntry)
+    .leftJoin(user, and(eq(auditEntry.actorKind, "person"), eq(user.id, auditEntry.actorId)))
+    .where(
+      and(
+        inArray(auditEntry.subject, [...(options.subjects ?? AUDIT_SUBJECTS)]),
+        // A part of a larger change shows as that change.
+        isNull(auditEntry.partOf),
+        after
+          ? or(
+              lt(auditEntry.at, after.at),
+              and(eq(auditEntry.at, after.at), lt(auditEntry.id, after.id)),
+            )
+          : undefined,
+      ),
+    )
+    .orderBy(desc(auditEntry.at), desc(auditEntry.id))
+    .limit(options.limit + 1);
+  const page = rows.slice(0, options.limit);
+  const latest = await latestOf(
+    db,
+    page.map(({ entry }) => entry),
+  );
+  const people = await personNames(
+    db,
+    page.map(({ entry }) => entry),
+  );
+  const handOvers = await handOverSummaries(
+    db,
+    page.flatMap(({ entry }) => (entry.subject === "handover" ? [entry.id] : [])),
+  );
+  const entries: AuditEntry[] = page.map(({ entry, name }): AuditEntry => {
+    const base = {
+      id: entry.id,
+      at: entry.at.getTime(),
+      actor: {
+        kind: entry.actorKind,
+        id: entry.actorId,
+        name: entry.actorKind === "bot" ? entry.actorId : (name ?? null),
+      },
+      undoes: entry.undoes,
+      undone: entry.undoneBy !== null,
+      undoable: latest.get(recordKey(entry)) === entry.id,
+    };
+    switch (entry.subject) {
+      case "budget": {
+        const { botId, team } = scopeOfRule(entry.subjectId);
+        const known = team ? people.get(team) : undefined;
+        return {
+          ...base,
+          subject: "budget",
+          botId,
+          team,
+          names: team && known ? { [team]: known } : {},
+          before: budgetValues(entry.before),
+          after: budgetValues(entry.after),
+        };
+      }
+      case "goal":
+        return {
+          ...base,
+          subject: "goal",
+          goalId: entry.subjectId,
+          before: goalValues(entry.before),
+          after: goalValues(entry.after),
+        };
+      case "project":
+        return {
+          ...base,
+          subject: "project",
+          projectId: entry.subjectId,
+          before: projectValues(entry.before),
+          after: projectValues(entry.after),
+        };
+      case "owner":
+        return {
+          ...base,
+          subject: "owner",
+          userId: entry.subjectId,
+          person: people.get(`person:${entry.subjectId}`) ?? null,
+          before: ownerValues(entry.before),
+          after: ownerValues(entry.after),
+        };
+      case "instructions":
+        return { ...base, subject: "instructions", botId: entry.subjectId };
+      case "view":
+        return {
+          ...base,
+          subject: "view",
+          name: entry.subjectId,
+          before: viewValues(entry.before),
+          after: viewValues(entry.after),
+        };
+      case "handover": {
+        const moved = handOverValues.safeParse(entry.after ?? entry.before);
+        const from = moved.success ? moved.data.from : entry.subjectId;
+        const to = moved.success ? moved.data.to : entry.subjectId;
+        const names = Object.fromEntries(
+          [from, to].flatMap((key) => {
+            const known = people.get(key);
+            return known ? [[key, known]] : [];
+          }),
+        );
+        const summary = handOvers.get(entry.id) ?? { members: 0, budget: false, facts: 0 };
+        return { ...base, subject: "handover", from, to, names, ...summary };
+      }
+      case "member": {
+        const before = memberValues(entry.before);
+        const after = memberValues(entry.after);
+        const names = Object.fromEntries(
+          [entry.subjectId, before?.reportsTo, after?.reportsTo].flatMap((key) => {
+            const known = key ? people.get(key) : undefined;
+            return key && known ? [[key, known]] : [];
+          }),
+        );
+        return { ...base, subject: "member", member: entry.subjectId, names, before, after };
+      }
+      case HERMES_SETTING:
+        return {
+          ...base,
+          subject: "hermesSetting",
+          ...settingOf(entry.subjectId),
+          before: settingValue(entry.before),
+          after: settingValue(entry.after),
+        };
+      default:
+        return {
+          ...base,
+          subject: "policy",
+          fields: differingKeys(entry.before, entry.after),
+          reach: entry.reach ?? null,
+        };
+    }
+  });
+  const last = page.at(-1);
+  return {
+    entries,
+    next: rows.length > options.limit && last ? cursorOf(last.entry.at, last.entry.id) : null,
+  };
+}
+
+/** The latest entry of each record, by subject and record id. */
+export async function latestOf(
+  db: Pick<Database, "select">,
+  records: Pick<Entry, "subject" | "subjectId">[],
+): Promise<Map<string, string>> {
+  const latest = new Map<string, string>();
+  const unique = new Map(records.map((record) => [recordKey(record), record]));
+  for (const [key, { subject, subjectId }] of unique) {
+    const [row] = await db
+      .select({ id: auditEntry.id })
+      .from(auditEntry)
+      .where(and(eq(auditEntry.subject, subject), eq(auditEntry.subjectId, subjectId)))
+      // Two changes in one millisecond tie on `at`; the row's insert order says which came last.
+      .orderBy(desc(auditEntry.at), desc(sql`${auditEntry}.rowid`))
+      .limit(1);
+    if (row) latest.set(key, row.id);
+  }
+  return latest;
+}
+
+/** What an undo changed: the operating policy, a budget, a goal, a project, the organization or a view. */
+export type UndoneChange =
+  | { subject: "policy"; change: PolicyChange }
+  | ({ subject: "budget" } & BudgetScope)
+  | { subject: "goal" }
+  | { subject: "project" }
+  | { subject: "member" }
+  | { subject: "owner" }
+  | { subject: "view" };
+
+/**
+ * Restores the value a change replaced, as a change of its own that names the one it undoes. Only
+ * a record's latest change can be undone, so undoing an undo puts the undone change back.
+ */
+export async function undoChange(db: Database, actor: Actor, id: string): Promise<UndoneChange> {
+  return db.transaction(
+    async (tx): Promise<UndoneChange> => {
+      const [entry] = await tx.select().from(auditEntry).where(eq(auditEntry.id, id)).limit(1);
+      if (!entry || !(AUDIT_SUBJECTS as readonly string[]).includes(entry.subject))
+        throw new EntryNotFound(id);
+      const latest = await latestOf(tx, [entry]);
+      if (latest.get(recordKey(entry)) !== entry.id) throw new NotUndoable(id);
+      // Instructions and Hermes settings live in Hermes, so their undo writes there first
+      // (company/instructions.ts, `changeHermesSetting`); a hand-over moves memory in Honcho too
+      // (company/handover.ts).
+      if (["instructions", "handover", HERMES_SETTING].includes(entry.subject))
+        throw new NotUndoable(id);
+      if (entry.subject === "budget") {
+        const scope = scopeOfRule(entry.subjectId);
+        await writeRuleIn(tx, actor, scope, budgetValues(entry.before), { undoes: entry.id });
+        return { subject: "budget", ...scope };
+      }
+      if (entry.subject === "goal") {
+        // A goal that did not exist before the change goes back to not showing: it is archived.
+        const after = goalValues(entry.after);
+        const back = goalValues(entry.before) ?? (after ? { ...after, archived: true } : null);
+        if (!back) throw new NotUndoable(id);
+        await writeGoalIn(tx, actor, entry.subjectId, back, { undoes: entry.id });
+        return { subject: "goal" };
+      }
+      if (entry.subject === "project") {
+        const after = projectValues(entry.after);
+        const back = projectValues(entry.before) ?? (after ? { ...after, archived: true } : null);
+        if (!back) throw new NotUndoable(id);
+        await writeProjectIn(tx, actor, entry.subjectId, back, { undoes: entry.id });
+        return { subject: "project" };
+      }
+      if (entry.subject === "owner") {
+        const back = ownerValues(entry.before);
+        if (!back) throw new NotUndoable(id);
+        await writeOwnerIn(tx, actor, entry.subjectId, back.owner, { undoes: entry.id }).catch(
+          (error: unknown) => {
+            // The account is gone, or taking the flag back would leave no owner.
+            if (error instanceof OwnerNotFound || error instanceof LastOwner)
+              throw new NotUndoable(id);
+            throw error;
+          },
+        );
+        return { subject: "owner" };
+      }
+      if (entry.subject === "view") {
+        await restoreViewIn(tx, actor, entry.subjectId, viewValues(entry.before), entry.id).catch(
+          (error: unknown) => {
+            if (error instanceof ViewNotFound) throw new NotUndoable(id);
+            throw error;
+          },
+        );
+        return { subject: "view" };
+      }
+      if (entry.subject === "member") {
+        const back = memberValues(entry.before) ?? { title: null, reportsTo: null, keeps: null };
+        await writeMemberIn(tx, actor, entry.subjectId, back, { undoes: entry.id });
+        return { subject: "member" };
+      }
+      const previous = operatingPolicySchema.parse(entry.before);
+      checkLength(previous);
+      return { subject: "policy", change: await writePolicy(tx, actor, previous, entry.id) };
+    },
+    { behavior: "immediate" },
+  );
+}
+
+/**
+ * Writes one setting of a Bot's Hermes config and records the change with the value it replaced.
+ * Hermes is written first, so a refused write leaves no record; a value the setting already had
+ * records nothing. Returns both values as Hermes holds them.
+ */
+export async function changeHermesSetting(
+  db: Database,
+  hub: Pick<HermesHub, "api">,
+  actor: Actor,
+  setting: { botId: string; key: string },
+  value: unknown,
+  undoes: string | null = null,
+): Promise<{ before: unknown; after: unknown; changed: boolean }> {
+  const written = await hermesSettings.writeSetting(hub.api, setting.botId, setting.key, value);
+  if (!written.changed) return written;
+  await db.transaction(
+    async (tx) => {
+      await recordChange(tx, {
+        actor,
+        at: await entryMoment(tx),
+        subject: HERMES_SETTING,
+        subjectId: `${setting.botId}:${setting.key}`,
+        before: { value: written.before },
+        after: { value: written.after },
+        undoes,
+      });
+    },
+    { behavior: "immediate" },
+  );
+  return written;
+}
+
+/**
+ * The value a change replaced, when `id` is a Hermes setting's entry: what its undo writes back.
+ * Null for an entry of another subject; only the latest change of a Bot's setting can be undone.
+ */
+export async function replacedHermesSetting(
+  db: Pick<Database, "select">,
+  id: string,
+): Promise<{ botId: string; key: string; value: unknown } | null> {
+  const [entry] = await db.select().from(auditEntry).where(eq(auditEntry.id, id)).limit(1);
+  if (!entry) throw new EntryNotFound(id);
+  if (entry.subject !== HERMES_SETTING) return null;
+  const latest = await latestOf(db, [entry]);
+  if (latest.get(recordKey(entry)) !== entry.id) throw new NotUndoable(id);
+  return { ...settingOf(entry.subjectId), value: settingValue(entry.before) };
+}

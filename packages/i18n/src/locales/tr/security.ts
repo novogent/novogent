@@ -1,0 +1,53 @@
+import type { Catalog } from "../en";
+
+export const security: Catalog["security"] = {
+  title: "Giriş ve güvenlik",
+  loadFailed: "Bu yüklenemedi. Tekrar dene.",
+  confirm: {
+    title: "Sen olduğunu doğrula",
+    body: "Güvenliğin için geçiş anahtarlarını, parolanı ve cihazlarını yönetmeden önce yeniden giriş yap.",
+    passkey: "Geçiş anahtarıyla doğrula",
+    password: "Parola",
+    submit: "Parolayla doğrula",
+    working: "Kontrol ediliyor…",
+  },
+  passkeys: {
+    title: "Geçiş anahtarları",
+    footer:
+      "Geçiş anahtarı seni parmak izin, yüzün ya da cihaz şifrenle içeri alır. Bu şirketin ana adresinde çalışır.",
+    unnamed: "Geçiş anahtarı",
+    added: "{{date}} eklendi",
+    empty: "Henüz geçiş anahtarı yok",
+    add: "Geçiş anahtarı ekle",
+    adding: "Geçiş anahtarın bekleniyor…",
+    remove: "Kaldır",
+    lastWayIn:
+      "Tek geçiş anahtarını kaldırmadan önce bir parola ya da başka bir geçiş anahtarı ekle.",
+    notHere: "Geçiş anahtarı bu pencerede ya da bu adreste çalışmıyor.",
+  },
+  password: {
+    title: "Parola",
+    footer:
+      "Geçiş anahtarının çalışmadığı yerlerde, örneğin masaüstü uygulamasında parolanı kullan.",
+    isSet: "Ayarlı",
+    none: "Yok",
+    setUp: "Yedek parola belirle",
+    change: "Parolayı değiştir",
+    current: "Şu anki parola",
+    new: "Yeni parola",
+    save: "Parolayı kaydet",
+    saving: "Kaydediliyor…",
+    saved: "Parola kaydedildi.",
+    cancel: "Vazgeç",
+  },
+  devices: {
+    title: "Cihazlar",
+    footer: "Bir cihazdan çıkış yapınca oradaki giriş sona erer. O cihaz yeniden giriş yapabilir.",
+    thisDevice: "Bu cihaz",
+    lastActive: "Son kullanım: {{time}}",
+    desktop: "Novogent masaüstü uygulaması",
+    unknown: "Bilinmeyen cihaz",
+    signOut: "Çıkış yap",
+    signOutOthers: "Diğer tüm cihazlardan çıkış yap",
+  },
+};

@@ -1,0 +1,945 @@
+import { randomBytes } from "node:crypto";
+
+import type { Database } from "@novogent/db";
+import { user } from "@novogent/db/schema/auth";
+import {
+  budgetEvent,
+  budgetReading,
+  budgetRule,
+  COMPANY_BUDGET,
+  type StoredUsage,
+} from "@novogent/db/schema/budget";
+import { auditEntry, decision } from "@novogent/db/schema/company";
+import {
+  botModels,
+  budget as hermesBudget,
+  kanban,
+  routines as hermesRoutines,
+  type HermesHub,
+} from "@novogent/hermes";
+import { and, asc, desc, eq, gte, inArray, ne } from "drizzle-orm";
+
+import { botNames } from "../bot-record";
+import { rosterWatch } from "../live/roster";
+import { notifierFor } from "../push/notifier";
+import {
+  budgetValuesSchema,
+  type BudgetMonth,
+  type BudgetScope,
+  type BudgetState,
+  type BudgetStopper,
+  type BudgetValues,
+  type CompanyPause,
+} from "../schemas/budget";
+import type { NoteFact } from "../schemas/notifications";
+import { CompanyDesk } from "./desk";
+import { leadsOf, parseMember, reportingLines } from "./organization";
+import { entryMoment, recordChange, type Actor, type Tx } from "./policy";
+import {
+  baselineFor,
+  monthBefore,
+  monthOf,
+  monthSpend,
+  monthStart,
+  storedReading,
+  storedSpend,
+  type MonthSpend,
+  type UsageReading,
+} from "./spend";
+
+// Budgets (ADR-024): the server reads each Bot's spend from Hermes, tells people at a budget's
+// warning share, and stops a Bot at its limit with Hermes's own stop and the plugin's gate. A stop
+// lasts until the limit rises above the month's spend, a person resumes the Bot, the month turns
+// or, for a team's, the Bot leaves the team; lifting it releases exactly what it parked and paused.
+// A team is read from the organization chart on every pass, so it is always the chart as it stands.
+
+/** How often spend is read while some budget exists, and otherwise, to keep month baselines close. */
+const WATCH_MS = 20_000;
+const IDLE_MS = 15 * 60_000;
+
+/** A procedure's refusal of work that would start a Bot's turn while the company is paused. */
+export const PAUSED_ERROR = { PAUSED: { status: 409 } } as const;
+
+/** A budget's rule id: the company's, `bot:<profile>` or `team:<member key>`. */
+export const ruleIdOf = ({ botId, team }: BudgetScope) =>
+  team !== null ? `team:${team}` : botId === null ? COMPANY_BUDGET : `bot:${botId}`;
+
+/** Whose budget a rule id names. */
+export function scopeOfRule(ruleId: string): BudgetScope {
+  if (ruleId.startsWith("team:")) return { botId: null, team: ruleId.slice(5) };
+  if (ruleId.startsWith("bot:")) return { botId: ruleId.slice(4), team: null };
+  return { botId: null, team: null };
+}
+
+const stopperOf = (ruleId: string): BudgetStopper =>
+  ruleId.startsWith("team:") ? "team" : ruleId === COMPANY_BUDGET ? "company" : "bot";
+const NARROWEST: Record<BudgetStopper, number> = { bot: 0, team: 1, company: 2 };
+
+/** Whether the Bot belongs to the team `lead` leads in the chart: it is the lead or reports to it. */
+const inTeam = (lines: ReadonlyMap<string, string | null>, botId: string, lead: string) =>
+  `bot:${botId}` === lead || leadsOf(lines, `bot:${botId}`).includes(lead);
+
+const cents = (dollars: number) => Math.round(dollars * 100);
+const parkReason = (botId: string) => `Waiting until ${botId}'s budget allows more work.`;
+const dollars = (amount: number) => `$${(amount / 100).toFixed(2)}`;
+const newId = () => randomBytes(12).toString("base64url");
+
+/** What the budget desk reaches in the company's Hermes. */
+export interface BudgetHermes {
+  bots(): Promise<string[]>;
+  usage(botId: string): Promise<botModels.BotUsage>;
+  stop(botId: string, reason: string): Promise<{ sentinel: boolean }>;
+  resume(botId: string): Promise<void>;
+  /**
+   * Ends the work the Bot has running: the turns of its Bot Chat and topics, its routine runs and
+   * the workers on its cards, which go back to `ready`.
+   */
+  endWork(botId: string, reason: string): Promise<void>;
+  /** The Bot's Kanban cards that have not started: `todo` and `ready`. */
+  waitingCards(botId: string): Promise<string[]>;
+  park(cardId: string, reason: string): Promise<boolean>;
+  /** Moves a parked card back to `ready` when it is still parked. */
+  release(cardId: string): Promise<void>;
+  enabledRoutines(botId: string): Promise<string[]>;
+  setRoutine(botId: string, id: string, enabled: boolean): Promise<void>;
+  botName(botId: string): Promise<string | null>;
+  /** The company-wide pause in force, or null. */
+  paused(): Promise<hermesBudget.CompanyPause | null>;
+  /** Holds every Bot's new work; false when the company was already paused. */
+  pause(by: string | null): Promise<boolean>;
+  /** Lifts the company-wide pause; false when there was none. */
+  unpause(): Promise<boolean>;
+}
+
+/** The Bots a rule covers among `bots`: every one, the rule's Bot, or the team's. */
+function coveredBy(
+  rule: { botId: string | null; team: string | null },
+  bots: readonly string[],
+  lines: ReadonlyMap<string, string | null>,
+): string[] {
+  const { team } = rule;
+  if (team !== null) return bots.filter((id) => inTeam(lines, id, team));
+  return rule.botId === null ? [...bots] : bots.filter((id) => id === rule.botId);
+}
+
+/** The budget desk's view of a running company Hermes. */
+export function budgetHermes(hub: HermesHub): BudgetHermes {
+  const jobs = new hermesRoutines.HermesRoutines(hub.api);
+  return {
+    bots: async () => (await hub.listBots()).map((row) => row.name),
+    usage: (botId) => botModels.botUsage(hub, botId),
+    stop: (botId, reason) => hermesBudget.stopBot(hub, botId, reason),
+    resume: (botId) => hermesBudget.resumeBot(hub, botId),
+    endWork: async (botId, reason) => {
+      const bot = hub.bot(botId);
+      const [topics, cards] = await Promise.all([
+        bot.listTopics().catch(() => []),
+        kanban.listCards(hub.api).catch(() => []),
+      ]);
+      // Each ends apart: one Hermes refuses still lets the others stop.
+      await Promise.allSettled([
+        bot.interrupt(),
+        ...topics.filter((topic) => topic.running).map((topic) => bot.interrupt(topic.id)),
+        jobs.cancelRuns(botId),
+        ...cards
+          .filter((card) => card.assignee === botId && card.status === "running")
+          .map((card) => kanban.reclaim(hub.api, card.id, reason)),
+      ]);
+    },
+    waitingCards: async (botId) =>
+      (await kanban.listCards(hub.api))
+        .filter((card) => card.assignee === botId && ["todo", "ready"].includes(card.status))
+        .map((card) => card.id),
+    park: async (cardId, reason) =>
+      (await kanban.schedule(hub.api, cardId, reason))?.status === "scheduled",
+    release: async (cardId) => {
+      const card = await kanban.readCard(hub.api, cardId);
+      if (card?.status === "scheduled") await kanban.makeReady(hub.api, cardId);
+    },
+    enabledRoutines: async (botId) =>
+      (await jobs.list(botId)).filter((job) => job.enabled !== false).map((job) => job.id),
+    setRoutine: async (botId, id, enabled) => {
+      await jobs.setEnabled(botId, id, enabled);
+    },
+    botName: async (botId) =>
+      rosterWatch(hub).nameOf(botId) ?? (await botNames(hub, [botId])).get(botId) ?? null,
+    paused: () => hermesBudget.companyPause(hub),
+    pause: (by) => hermesBudget.pauseCompany(hub, by),
+    unpause: () => hermesBudget.resumeCompany(hub),
+  };
+}
+
+type EventRow = typeof budgetEvent.$inferSelect;
+type RuleRow = typeof budgetRule.$inferSelect;
+
+/** The stops still in force: a rule's `stopped` on a Bot with no later `resumed` or `lifted`. */
+export async function activeStops(
+  db: Pick<Database, "select">,
+  botId?: string,
+): Promise<EventRow[]> {
+  const rows = await db
+    .select()
+    .from(budgetEvent)
+    .where(
+      and(
+        inArray(budgetEvent.kind, ["stopped", "resumed", "lifted"]),
+        botId === undefined ? undefined : eq(budgetEvent.botId, botId),
+      ),
+    )
+    .orderBy(asc(budgetEvent.at), asc(budgetEvent.id));
+  const latest = new Map<string, EventRow>();
+  for (const row of rows) latest.set(`${row.ruleId}\u0000${row.botId ?? ""}`, row);
+  return [...latest.values()].filter((row) => row.kind === "stopped");
+}
+
+/**
+ * Whether something other than `except` still holds a parked card: an escalation waiting on it,
+ * or a budget stop that parked it. Only an unheld card goes back to `ready`.
+ */
+export async function cardHeld(
+  db: Pick<Database, "select">,
+  cardId: string,
+  except: { decision?: string; stop?: string } = {},
+): Promise<boolean> {
+  const [waiting] = await db
+    .select({ id: decision.id })
+    .from(decision)
+    .where(
+      and(
+        eq(decision.cardId, cardId),
+        eq(decision.status, "pending"),
+        except.decision ? ne(decision.id, except.decision) : undefined,
+      ),
+    )
+    .limit(1);
+  if (waiting) return true;
+  return (await activeStops(db)).some(
+    (stop) => stop.id !== except.stop && (stop.data?.cards ?? []).includes(cardId),
+  );
+}
+
+/**
+ * The server's side of budgets for one installation. Rules, events and readings live in the
+ * database, so a restarted server keeps its stops and reads on from its baselines.
+ */
+export class BudgetDesk extends CompanyDesk {
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private running: Promise<void> | null = null;
+  private queued: Promise<void> | null = null;
+  private stopped = true;
+  /** The company-wide pause as last seen, so a change tells open screens once. */
+  private pauseSeen: string | undefined;
+
+  constructor(
+    private readonly db: Database,
+    private readonly hermes: () => Promise<BudgetHermes>,
+    private readonly options: {
+      log?: (line: string) => void;
+      now?: () => number;
+      /** Where notes go; the installation's notifier when left out. */
+      tell?: (fact: Extract<NoteFact, { kind: "budget" }>) => Promise<void>;
+    } = {},
+  ) {
+    super(options.now);
+  }
+
+  async start(): Promise<void> {
+    this.stopped = false;
+    await this.check();
+  }
+
+  stop(): void {
+    this.stopped = true;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  /**
+   * Reads every Bot's spend and applies the rules, one pass at a time. A check asked for during a
+   * pass runs one more pass after it, since the running one may have read the rules before.
+   */
+  check(): Promise<void> {
+    if (!this.running) {
+      this.running = this.pass().finally(() => {
+        this.running = null;
+      });
+      return this.running;
+    }
+    this.queued ??= this.running.then(() => {
+      this.queued = null;
+      return this.check();
+    });
+    return this.queued;
+  }
+
+  private async pass(): Promise<void> {
+    try {
+      const hermes = await this.hermes();
+      await this.read(hermes);
+      await this.apply(hermes);
+      // A pause made on the server itself (`hermes pause`, `/pause` in a chat) reaches screens here.
+      await this.notePause(hermes);
+    } catch (error) {
+      this.options.log?.(`budget: spend was not read (${String(error)})`);
+    } finally {
+      await this.schedule();
+    }
+  }
+
+  private async schedule(): Promise<void> {
+    if (this.stopped) return;
+    if (this.timer) clearTimeout(this.timer);
+    const [rule] = await this.db.select({ id: budgetRule.id }).from(budgetRule).limit(1);
+    this.timer = setTimeout(() => void this.check(), rule ? WATCH_MS : IDLE_MS);
+    this.timer.unref?.();
+  }
+
+  // ── Spend ─────────────────────────────────────────────────────────────────
+
+  /** Takes a reading of every Bot and keeps the month's baseline. */
+  private async read(hermes: BudgetHermes): Promise<void> {
+    const at = this.now();
+    const month = monthOf(at);
+    const bots = await hermes.bots();
+    const stored = new Map(
+      (await this.db.select().from(budgetReading)).map((row) => [row.botId, row]),
+    );
+    let moved = false;
+    for (const botId of bots) {
+      const usage = await hermes.usage(botId).catch(() => null);
+      if (!usage) continue;
+      const now: UsageReading = { at, ...usage };
+      const row = readings(stored.get(botId));
+      const baseline = baselineFor(month, row, now);
+      // The month that closes keeps its spend: the readings that measured it are replaced now.
+      const closed =
+        row && row.month !== month
+          ? { month: row.month, spend: monthSpend(row.month, row.latest, row.baseline) }
+          : null;
+      // A subscription's calls move only `unpriced`, and auxiliary calls only `auxiliary`.
+      const seen = (reading: UsageReading) =>
+        JSON.stringify([reading.byDay, reading.unpriced, reading.auxiliary]);
+      if (row && seen(row.latest) !== seen(now)) moved = true;
+      await this.db
+        .insert(budgetReading)
+        .values({ botId, month, baseline, latest: now, previous: closed })
+        .onConflictDoUpdate({
+          target: budgetReading.botId,
+          set: {
+            month,
+            baseline: baseline as StoredUsage,
+            latest: now,
+            ...(closed ? { previous: closed } : {}),
+          },
+        });
+    }
+    if (moved) this.changed();
+  }
+
+  /** This month's spend of every Bot read so far. */
+  private async spends(): Promise<Map<string, MonthSpend>> {
+    const month = monthOf(this.now());
+    const out = new Map<string, MonthSpend>();
+    for (const stored of await this.db.select().from(budgetReading)) {
+      const row = readings(stored);
+      if (!row) continue;
+      const baseline = row.month === month ? row.baseline : row.latest;
+      out.set(stored.botId, monthSpend(month, row.latest, baseline));
+    }
+    return out;
+  }
+
+  /** The budgets, spend and stops, as the Budget screen shows them, and the month before. */
+  async state(): Promise<Omit<BudgetState, "canEdit">> {
+    const month = monthOf(this.now());
+    const [rules, spends, stops, warnedRows, lines, paused] = await Promise.all([
+      this.db.select().from(budgetRule).orderBy(asc(budgetRule.id)),
+      this.spends(),
+      activeStops(this.db),
+      this.warnedIn(month),
+      reportingLines(this.db),
+      this.pauseView(),
+    ]);
+    const warned = new Set(warnedRows);
+    return {
+      month,
+      paused,
+      rules: rules.map((rule) => ({
+        botId: rule.botId,
+        team: rule.team,
+        limitCents: rule.limitCents,
+        warnPercent: rule.warnPercent,
+        updatedAt: rule.updatedAt.getTime(),
+      })),
+      ...(await this.spendView(spends, stops, lines, rules)),
+      warned: rules
+        .filter((rule) => warned.has(rule.id))
+        .map((rule) => ({ botId: rule.botId, team: rule.team })),
+      previous: await this.previousMonth(month, lines),
+    };
+  }
+
+  /** The budgets that told people they neared their limit in `month`, by rule id. */
+  private async warnedIn(month: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ ruleId: budgetEvent.ruleId })
+      .from(budgetEvent)
+      .where(and(eq(budgetEvent.month, month), eq(budgetEvent.kind, "warned")));
+    return rows.map((row) => row.ruleId);
+  }
+
+  /**
+   * The month before `month`, closed: each Bot's spend in it, the budgets as they stood when it
+   * ended, and the Bots they stopped in it. Null when no Bot's spend of that month was kept.
+   */
+  private async previousMonth(
+    month: string,
+    lines: ReadonlyMap<string, string | null>,
+  ): Promise<BudgetMonth | null> {
+    const before = monthBefore(month);
+    const spends = new Map<string, MonthSpend>();
+    for (const stored of await this.db.select().from(budgetReading)) {
+      const row = readings(stored);
+      // A Bot not read since the month turned still holds that month's readings.
+      if (row?.month === before) {
+        spends.set(stored.botId, monthSpend(before, row.latest, row.baseline));
+        continue;
+      }
+      const kept = storedSpend(stored.previous);
+      if (stored.month === month && kept?.month === before) spends.set(stored.botId, kept.spend);
+    }
+    if (spends.size === 0) return null;
+    const [rules, stops, warnedRows] = await Promise.all([
+      this.rulesAt(monthStart(month)),
+      this.db
+        .select({ ruleId: budgetEvent.ruleId, botId: budgetEvent.botId })
+        .from(budgetEvent)
+        .where(and(eq(budgetEvent.month, before), eq(budgetEvent.kind, "stopped"))),
+      this.warnedIn(before),
+    ]);
+    const warned = new Set(warnedRows);
+    return {
+      month: before,
+      rules: rules.map((rule) => ({ ...rule.scope, ...rule.values })),
+      ...(await this.spendView(
+        spends,
+        stops,
+        lines,
+        rules.map((rule) => rule.scope),
+      )),
+      warned: rules.filter((rule) => warned.has(rule.id)).map((rule) => rule.scope),
+    };
+  }
+
+  /**
+   * The budgets as they stood at `at`: today's, each taken back through the changes made since.
+   * Walking from the newest change, each one's `before` is the budget as it stood until then.
+   */
+  private async rulesAt(
+    at: number,
+  ): Promise<{ id: string; scope: BudgetScope; values: BudgetValues }[]> {
+    const rules = new Map<string, BudgetValues | null>(
+      (await this.db.select().from(budgetRule)).map((rule) => [
+        rule.id,
+        { limitCents: rule.limitCents, warnPercent: rule.warnPercent },
+      ]),
+    );
+    const changes = await this.db
+      .select({ subjectId: auditEntry.subjectId, before: auditEntry.before })
+      .from(auditEntry)
+      .where(and(eq(auditEntry.subject, "budget"), gte(auditEntry.at, new Date(at))))
+      .orderBy(desc(auditEntry.at), desc(auditEntry.id));
+    for (const change of changes) {
+      const before = budgetValuesSchema.nullable().safeParse(change.before);
+      rules.set(change.subjectId, before.success ? before.data : null);
+    }
+    return [...rules]
+      .flatMap(([id, values]) => (values ? [{ id, scope: scopeOfRule(id), values }] : []))
+      .sort((a, b) => a.id.localeCompare(b.id));
+  }
+
+  /**
+   * The Bots' spend in a month with the narrowest budget that stopped each, and the teams' spend:
+   * every member some Bot reports to, and every team a budget names.
+   */
+  private async spendView(
+    spends: ReadonlyMap<string, MonthSpend>,
+    stops: readonly { ruleId: string; botId: string | null }[],
+    lines: ReadonlyMap<string, string | null>,
+    rules: readonly { team: string | null }[],
+  ): Promise<Pick<BudgetMonth, "bots" | "teams" | "spent">> {
+    const stopper = new Map<string, { by: BudgetStopper; team: string | null }>();
+    for (const stop of stops) {
+      if (!stop.botId) continue;
+      const by = stopperOf(stop.ruleId);
+      const held = stopper.get(stop.botId);
+      if (held && NARROWEST[held.by] <= NARROWEST[by]) continue;
+      stopper.set(stop.botId, { by, team: scopeOfRule(stop.ruleId).team });
+    }
+    const bots = [...spends.entries()].map(([botId, spend]) => ({
+      botId,
+      spent: spend.total,
+      byModel: Object.entries(spend.byModel)
+        .map(([model, spent]) => ({ model, spent }))
+        .sort((a, b) => b.spent - a.spent),
+      unpriced: spend.unpriced,
+      stoppedBy: stopper.get(botId)?.by ?? null,
+      stopTeam: stopper.get(botId)?.team ?? null,
+    }));
+    return {
+      bots,
+      teams: await this.teams(
+        lines,
+        bots,
+        rules.flatMap((rule) => (rule.team === null ? [] : [rule.team])),
+      ),
+      spent: bots.reduce((sum, bot) => sum + bot.spent, 0),
+    };
+  }
+
+  /** Every member some Bot reports to, with the Bots under them, and every team a budget names. */
+  private async teams(
+    lines: ReadonlyMap<string, string | null>,
+    bots: readonly { botId: string; spent: number }[],
+    budgeted: readonly string[],
+  ): Promise<BudgetState["teams"]> {
+    const leads = new Set(budgeted);
+    for (const bot of bots) for (const lead of leadsOf(lines, `bot:${bot.botId}`)) leads.add(lead);
+    const names = await this.memberNames([...leads]);
+    return [...leads]
+      .map((lead) => {
+        const members = bots.filter((bot) => inTeam(lines, bot.botId, lead));
+        return {
+          lead,
+          name: names.get(lead) ?? parseMember(lead).ref,
+          bots: members.map((bot) => bot.botId),
+          spent: members.reduce((sum, bot) => sum + bot.spent, 0),
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name) || a.lead.localeCompare(b.lead));
+  }
+
+  /** The names of members: a person's account name, a Bot's roster name when Hermes answers. */
+  private async memberNames(keys: readonly string[]): Promise<Map<string, string>> {
+    const names = new Map<string, string>();
+    const people = keys.filter((key) => key.startsWith("person:")).map((key) => key.slice(7));
+    if (people.length > 0) {
+      const rows = await this.db
+        .select({ id: user.id, name: user.name })
+        .from(user)
+        .where(inArray(user.id, people));
+      for (const row of rows) names.set(`person:${row.id}`, row.name);
+    }
+    const bots = keys.filter((key) => key.startsWith("bot:"));
+    if (bots.length > 0) {
+      const hermes = await this.hermes().catch(() => null);
+      for (const key of bots) {
+        const name = await hermes?.botName(key.slice(4)).catch(() => null);
+        if (name) names.set(key, name);
+      }
+    }
+    return names;
+  }
+
+  /** The narrowest budget that stops the Bot now, or null when none does. */
+  async stoppedBy(botId: string): Promise<BudgetStopper | null> {
+    const by = (await activeStops(this.db, botId)).map((stop) => stopperOf(stop.ruleId));
+    return by.sort((a, b) => NARROWEST[a] - NARROWEST[b])[0] ?? null;
+  }
+
+  // ── The company-wide pause ────────────────────────────────────────────────
+
+  /** Whether the company is paused; false while Hermes cannot say, since then nothing runs. */
+  async isPaused(): Promise<boolean> {
+    const hermes = await this.hermes().catch(() => null);
+    return (await hermes?.paused().catch(() => null)) != null;
+  }
+
+  /**
+   * Holds every Bot's new work until someone resumes: Hermes's own pause, which lets work already
+   * running finish. False when the company was already paused; that pause keeps its author.
+   */
+  async pauseAll(actor: Actor): Promise<boolean> {
+    const hermes = await this.hermes();
+    const paused = await hermes.pause(actor.kind === "system" ? null : `${actor.kind}:${actor.id}`);
+    await this.notePause(hermes);
+    return paused;
+  }
+
+  /** Lifts the company-wide pause, whoever made it; budget stops stay. False when there was none. */
+  async resumeAll(): Promise<boolean> {
+    const hermes = await this.hermes();
+    const resumed = await hermes.unpause();
+    await this.notePause(hermes);
+    return resumed;
+  }
+
+  /** Tells open screens when the pause changed since the last look, wherever it was made. */
+  private async notePause(hermes: BudgetHermes): Promise<void> {
+    const seen = JSON.stringify(await hermes.paused().catch(() => null));
+    if (this.pauseSeen !== seen) this.changed();
+    this.pauseSeen = seen;
+  }
+
+  /** The pause as screens show it, its author named; null with no pause or no answer from Hermes. */
+  private async pauseView(): Promise<CompanyPause | null> {
+    const hermes = await this.hermes().catch(() => null);
+    const pause = await hermes?.paused().catch(() => null);
+    if (!pause) return null;
+    const since = pause.since ? Date.parse(pause.since) : Number.NaN;
+    const key = pause.by;
+    const kind = key?.startsWith("person:") ? "person" : key?.startsWith("bot:") ? "bot" : null;
+    const id = key && kind ? key.slice(kind.length + 1) : "";
+    const name = key && kind ? (await this.memberNames([key])).get(key) : undefined;
+    return {
+      since: Number.isFinite(since) ? since : null,
+      by: kind && id ? { kind, id, name: name ?? id } : null,
+    };
+  }
+
+  // ── Rules ─────────────────────────────────────────────────────────────────
+
+  /** Sets or removes a budget, as an audit entry with its undo, and applies it at once. */
+  async setRule(actor: Actor, scope: BudgetScope, next: BudgetValues | null): Promise<void> {
+    const entry = await this.db.transaction(
+      (tx) => writeRuleIn(tx, actor, scope, next, { now: this.now() }),
+      { behavior: "immediate" },
+    );
+    if (entry) await this.applyNow();
+  }
+
+  /** Applies the budgets at once after a change made elsewhere, such as an undo. */
+  async applyNow(): Promise<void> {
+    this.changed();
+    await this.check();
+  }
+
+  /** Lets a stopped Bot run for the rest of the month, whatever its budgets say. */
+  async resume(actor: Actor, botId: string): Promise<boolean> {
+    const stops = await activeStops(this.db, botId);
+    if (stops.length === 0) return false;
+    const hermes = await this.hermes();
+    for (const stop of stops) await this.lift(hermes, stop, "resumed", actor);
+    return true;
+  }
+
+  // ── Applying the rules ────────────────────────────────────────────────────
+
+  private async apply(hermes: BudgetHermes): Promise<void> {
+    const at = this.now();
+    const month = monthOf(at);
+    const rules = await this.db.select().from(budgetRule);
+    const spends = await this.spends();
+    const bots = await hermes.bots();
+    const lines = await reportingLines(this.db);
+    const system: Actor = { kind: "system", id: null };
+    // A new month starts every budget at zero, so last month's stops end.
+    for (const stop of await activeStops(this.db)) {
+      if (stop.month !== month || !rules.some((rule) => rule.id === stop.ruleId))
+        await this.lift(hermes, stop, "lifted", system);
+    }
+    for (const rule of rules) {
+      const covered = coveredBy(rule, bots, lines);
+      const spent = cents(covered.reduce((sum, id) => sum + (spends.get(id)?.total ?? 0), 0));
+      const events = await this.db
+        .select()
+        .from(budgetEvent)
+        .where(and(eq(budgetEvent.ruleId, rule.id), eq(budgetEvent.month, month)))
+        .orderBy(desc(budgetEvent.at));
+      const sinceRule = events.filter((event) => event.at.getTime() >= rule.updatedAt.getTime());
+      const warnAt = Math.ceil((rule.limitCents * rule.warnPercent) / 100);
+      if (
+        spent >= warnAt &&
+        spent < rule.limitCents &&
+        !sinceRule.some((e) => e.kind === "warned")
+      ) {
+        await this.record(rule, null, month, "warned", spent, system);
+        await this.tell(hermes, rule, "warned", spent);
+      }
+      const ruleStops = (await activeStops(this.db)).filter((stop) => stop.ruleId === rule.id);
+      // A Bot that left the team runs again; a Bot Hermes no longer lists keeps its stop's record.
+      const left = ruleStops.filter(
+        (stop) => stop.botId !== null && bots.includes(stop.botId) && !covered.includes(stop.botId),
+      );
+      for (const stop of left) await this.lift(hermes, stop, "lifted", system);
+      const stops = ruleStops.filter((stop) => !left.includes(stop));
+      if (spent >= rule.limitCents) {
+        let stoppedAny = false;
+        for (const botId of covered) {
+          if (stops.some((stop) => stop.botId === botId)) continue;
+          const resumed = sinceRule.some((e) => e.kind === "resumed" && e.botId === botId);
+          if (resumed) continue;
+          await this.stopBot(hermes, rule, botId, month, spent);
+          stoppedAny = true;
+        }
+        if (stoppedAny) await this.tell(hermes, rule, "stopped", spent);
+      } else {
+        for (const stop of stops) await this.lift(hermes, stop, "lifted", system);
+      }
+    }
+    await this.parkLate(hermes);
+  }
+
+  /**
+   * Parks the cards given to a stopped Bot after its stop, so they wait like the rest instead of
+   * starting a worker the plugin's gate then refuses. Any stop of the Bot may carry them: lifting
+   * merges what every stop of the Bot parked.
+   */
+  private async parkLate(hermes: BudgetHermes): Promise<void> {
+    const byBot = new Map<string, EventRow>();
+    for (const stop of await activeStops(this.db))
+      if (stop.botId && !byBot.has(stop.botId)) byBot.set(stop.botId, stop);
+    for (const [botId, stop] of byBot) {
+      const parked: string[] = [];
+      for (const card of await hermes.waitingCards(botId).catch(() => [])) {
+        if (await hermes.park(card, parkReason(botId)).catch(() => false)) parked.push(card);
+      }
+      if (parked.length === 0) continue;
+      await this.db
+        .update(budgetEvent)
+        .set({
+          data: {
+            cards: [...(stop.data?.cards ?? []), ...parked],
+            routines: stop.data?.routines ?? [],
+          },
+        })
+        .where(eq(budgetEvent.id, stop.id));
+    }
+  }
+
+  /**
+   * A new event's moment: now, or just after the latest event, so events keep their order. Which
+   * stops are in force is read from that order, and one pass can lift and stop in one millisecond.
+   */
+  private async moment(): Promise<Date> {
+    const [latest] = await this.db
+      .select({ at: budgetEvent.at })
+      .from(budgetEvent)
+      .orderBy(desc(budgetEvent.at))
+      .limit(1);
+    return new Date(Math.max(this.now(), (latest?.at.getTime() ?? 0) + 1));
+  }
+
+  private async record(
+    rule: RuleRow,
+    botId: string | null,
+    month: string,
+    kind: EventRow["kind"],
+    spent: number,
+    actor: Actor,
+    data: EventRow["data"] = null,
+  ): Promise<EventRow> {
+    const [row] = await this.db
+      .insert(budgetEvent)
+      .values({
+        id: newId(),
+        ruleId: rule.id,
+        botId,
+        month,
+        kind,
+        spentCents: spent,
+        limitCents: rule.limitCents,
+        actorKind: actor.kind,
+        actorId: actor.id,
+        data,
+        at: await this.moment(),
+      })
+      .returning();
+    if (!row) throw new Error("The budget event was not recorded");
+    this.changed();
+    return row;
+  }
+
+  /**
+   * Stops one Bot under a rule: Hermes's stop, the work it has running ended, so no run outspends
+   * the limit by more than one reading, and its waiting cards parked, those just ended among them.
+   */
+  private async stopBot(
+    hermes: BudgetHermes,
+    rule: RuleRow,
+    botId: string,
+    month: string,
+    spent: number,
+  ): Promise<void> {
+    const already = (await activeStops(this.db, botId)).length > 0;
+    const data: { cards: string[]; routines: string[] } = { cards: [], routines: [] };
+    if (!already) {
+      const whose =
+        rule.team !== null ? "its team's" : rule.botId === null ? "the company's" : "its";
+      const reason = `It spent ${dollars(spent)} of ${whose} ${dollars(rule.limitCents)} budget for ${month}.`;
+      const { sentinel } = await hermes.stop(botId, reason);
+      await hermes.endWork(botId, reason).catch(() => undefined);
+      if (!sentinel) {
+        for (const id of await hermes.enabledRoutines(botId).catch(() => [])) {
+          await hermes.setRoutine(botId, id, false).then(
+            () => data.routines.push(id),
+            (error: unknown) =>
+              this.options.log?.(`budget: routine ${id} kept on (${String(error)})`),
+          );
+        }
+      }
+      for (const card of await hermes.waitingCards(botId).catch(() => [])) {
+        const parked = await hermes.park(card, `${parkReason(botId)} ${reason}`).catch(() => false);
+        if (parked) data.cards.push(card);
+      }
+    }
+    await this.record(rule, botId, month, "stopped", spent, { kind: "system", id: null }, data);
+  }
+
+  /** Ends one stop; the Bot runs again once no other stop holds it. */
+  private async lift(
+    hermes: BudgetHermes,
+    stop: EventRow,
+    kind: "resumed" | "lifted",
+    actor: Actor,
+  ): Promise<void> {
+    const [rule] = await this.db.select().from(budgetRule).where(eq(budgetRule.id, stop.ruleId));
+    await this.db.insert(budgetEvent).values({
+      id: newId(),
+      ruleId: stop.ruleId,
+      botId: stop.botId,
+      month: stop.month,
+      kind,
+      spentCents: stop.spentCents,
+      limitCents: rule?.limitCents ?? stop.limitCents,
+      actorKind: actor.kind,
+      actorId: actor.id,
+      at: await this.moment(),
+    });
+    this.changed();
+    if (!stop.botId) return;
+    const others = await activeStops(this.db, stop.botId);
+    // Every stop of the Bot carried what the first one parked; the last one releases it.
+    const held = [stop, ...others];
+    const cards = new Set(held.flatMap((each) => each.data?.cards ?? []));
+    const routines = new Set(held.flatMap((each) => each.data?.routines ?? []));
+    if (others.length > 0) {
+      if (cards.size > 0 || routines.size > 0) {
+        const [next] = others;
+        if (next) {
+          await this.db
+            .update(budgetEvent)
+            .set({ data: { cards: [...cards], routines: [...routines] } })
+            .where(eq(budgetEvent.id, next.id));
+        }
+      }
+      return;
+    }
+    await hermes.resume(stop.botId);
+    for (const id of routines) {
+      await hermes.setRoutine(stop.botId, id, true).catch((error: unknown) => {
+        this.options.log?.(`budget: routine ${id} stayed paused (${String(error)})`);
+      });
+    }
+    for (const card of cards) {
+      if (await cardHeld(this.db, card, { stop: stop.id })) continue;
+      await hermes.release(card).catch((error: unknown) => {
+        this.options.log?.(`budget: card ${card} stayed parked (${String(error)})`);
+      });
+    }
+  }
+
+  private async tell(
+    hermes: BudgetHermes,
+    rule: RuleRow,
+    kind: "warned" | "stopped",
+    spent: number,
+  ): Promise<void> {
+    const botName = rule.botId
+      ? ((await hermes.botName(rule.botId).catch(() => null)) ?? rule.botId)
+      : "";
+    const teamName = rule.team
+      ? ((await this.memberNames([rule.team])).get(rule.team) ?? parseMember(rule.team).ref)
+      : "";
+    const fact = {
+      kind: "budget" as const,
+      botId: rule.botId ?? "",
+      botName,
+      team: rule.team ?? "",
+      teamName,
+      event: kind,
+      spentCents: spent,
+      limitCents: rule.limitCents,
+    };
+    try {
+      if (this.options.tell) await this.options.tell(fact);
+      else await notifierFor(this.db).hear({ kind: "note", fact });
+    } catch (error) {
+      this.options.log?.(`budget: people were not told (${String(error)})`);
+    }
+  }
+}
+
+/**
+ * Writes a budget, or removes it with `next` null, and its audit entry, inside `tx`. `undoes`
+ * names the entry an undo reverses, which then names the undo back. A change that changes nothing
+ * writes nothing and returns null; otherwise the entry's id.
+ */
+export async function writeRuleIn(
+  tx: Tx,
+  actor: Actor,
+  scope: BudgetScope,
+  next: BudgetValues | null,
+  {
+    undoes = null,
+    now = Date.now(),
+    partOf = null,
+  }: { undoes?: string | null; now?: number; partOf?: string | null } = {},
+): Promise<string | null> {
+  const id = ruleIdOf(scope);
+  const { botId, team } = scope;
+  const [current] = await tx.select().from(budgetRule).where(eq(budgetRule.id, id)).limit(1);
+  const before: BudgetValues | null = current
+    ? { limitCents: current.limitCents, warnPercent: current.warnPercent }
+    : null;
+  if (JSON.stringify(before) === JSON.stringify(next)) return null;
+  const at = await entryMoment(tx, now);
+  const person = actor.kind === "person" ? actor.id : null;
+  if (next) {
+    await tx
+      .insert(budgetRule)
+      .values({ id, botId, team, ...next, updatedAt: at, updatedBy: person })
+      .onConflictDoUpdate({
+        target: budgetRule.id,
+        set: { ...next, updatedAt: at, updatedBy: person },
+      });
+  } else {
+    await tx.delete(budgetRule).where(eq(budgetRule.id, id));
+  }
+  return recordChange(tx, {
+    actor,
+    at,
+    subject: "budget",
+    subjectId: id,
+    before,
+    after: next,
+    undoes,
+    partOf,
+  });
+}
+
+const desks = new WeakMap<Database, BudgetDesk>();
+
+/** The budget desk of the installation that owns `db`, made on first use. */
+export function budgetDesk(
+  db: Database,
+  hermes: () => Promise<HermesHub>,
+  options: { log?: (line: string) => void } = {},
+): BudgetDesk {
+  let desk = desks.get(db);
+  if (!desk) {
+    desk = new BudgetDesk(db, async () => budgetHermes(await hermes()), options);
+    desks.set(db, desk);
+  }
+  return desk;
+}
+
+/** A Bot's stored readings, or null when either is not a reading this desk writes. */
+function readings(
+  row: { month: string; baseline: unknown; latest: unknown } | undefined,
+): { month: string; baseline: UsageReading; latest: UsageReading } | null {
+  if (!row) return null;
+  const baseline = storedReading(row.baseline);
+  const latest = storedReading(row.latest);
+  return baseline && latest ? { month: row.month, baseline, latest } : null;
+}

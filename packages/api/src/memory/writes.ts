@@ -1,0 +1,206 @@
+import { randomBytes } from "node:crypto";
+
+import type { Database } from "@novogent/db";
+import { user } from "@novogent/db/schema/auth";
+import { auditEntry } from "@novogent/db/schema/company";
+import type { FactState, MemoryService, MemoryWrite } from "@novogent/memory";
+import { and, count, desc, eq, gte, or, sql } from "drizzle-orm";
+import { z } from "zod";
+
+import type { Actor } from "../company/policy";
+
+// The audit trail of memory writes (ADR-004, ADR-026). Honcho gives a fact a new id on every
+// change, so a record's subject id is `<memory>|<lineage>`: the memory, and the id the fact had
+// when Novogent first saw it. Only a lineage's latest change can be undone, as with every record.
+
+export const MEMORY_SUBJECT = "memory";
+
+const factStateSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  observer: z.string(),
+  observed: z.string(),
+});
+const stateOf = (value: unknown): FactState | null =>
+  factStateSchema.nullable().catch(null).parse(value);
+
+const newId = () => randomBytes(12).toString("base64url");
+// Two writes in one millisecond tie on `at`; the row's insert order says which came last.
+const newestFirst = [desc(auditEntry.at), desc(sql`${auditEntry}.rowid`)] as const;
+
+/** The record a fact belongs to: the lineage a recorded write left it in, or the fact itself. */
+async function lineageOf(
+  db: Pick<Database, "select">,
+  memory: string,
+  factId: string,
+): Promise<string> {
+  const [row] = await db
+    .select({ subjectId: auditEntry.subjectId })
+    .from(auditEntry)
+    .where(
+      and(
+        eq(auditEntry.subject, MEMORY_SUBJECT),
+        sql`json_extract(${auditEntry.after}, '$.id') = ${factId}`,
+      ),
+    )
+    .orderBy(...newestFirst)
+    .limit(1);
+  return row?.subjectId ?? `${memory}|${factId}`;
+}
+
+/** Records a write a person or a Bot made; returns the entry's id. */
+export async function recordMemoryWrite(
+  db: Database,
+  actor: Actor,
+  write: MemoryWrite,
+  options: { undoes?: string; partOf?: string } = {},
+): Promise<string> {
+  const known = write.before ?? write.after;
+  const subjectId = known
+    ? await lineageOf(db, write.memory, write.before?.id ?? known.id)
+    : `${write.memory}|`;
+  const id = newId();
+  await db.transaction(async (tx) => {
+    await tx.insert(auditEntry).values({
+      id,
+      actorKind: actor.kind,
+      actorId: actor.id,
+      subject: MEMORY_SUBJECT,
+      subjectId,
+      before: write.before,
+      after: write.after,
+      undoes: options.undoes ?? null,
+      partOf: options.partOf ?? null,
+    });
+    if (options.undoes)
+      await tx.update(auditEntry).set({ undoneBy: id }).where(eq(auditEntry.id, options.undoes));
+  });
+  return id;
+}
+
+export class MemoryChangeNotUndoable extends Error {
+  override name = "MemoryChangeNotUndoable";
+}
+
+/**
+ * Undoes a recorded memory write: the fact it saved or changed is removed and the text it replaced
+ * comes back, as a write of its own. Only the latest change of a fact can be undone.
+ */
+export async function undoMemoryWrite(
+  db: Database,
+  memory: Pick<MemoryService, "removeFact" | "restore">,
+  actor: Actor,
+  entryId: string,
+  options: { partOf?: string } = {},
+): Promise<{ memory: string }> {
+  const [entry] = await db
+    .select()
+    .from(auditEntry)
+    .where(and(eq(auditEntry.id, entryId), eq(auditEntry.subject, MEMORY_SUBJECT)))
+    .limit(1);
+  if (!entry) throw new MemoryChangeNotUndoable(entryId);
+  const [latest] = await db
+    .select({ id: auditEntry.id })
+    .from(auditEntry)
+    .where(and(eq(auditEntry.subject, MEMORY_SUBJECT), eq(auditEntry.subjectId, entry.subjectId)))
+    .orderBy(...newestFirst)
+    .limit(1);
+  if (latest?.id !== entry.id) throw new MemoryChangeNotUndoable(entryId);
+  const key = entry.subjectId.slice(0, entry.subjectId.indexOf("|"));
+  const before = stateOf(entry.before);
+  const after = stateOf(entry.after);
+  if (after) await memory.removeFact(after.id);
+  const back = before
+    ? { ...before, id: (await memory.restore(before.observer, before.observed, before.text)).id }
+    : null;
+  await recordMemoryWrite(
+    db,
+    actor,
+    { memory: key, before: after, after: back },
+    { undoes: entry.id, ...options },
+  );
+  return { memory: key };
+}
+
+// An exact prefix: a memory key may hold `_`, which LIKE reads as any character.
+const inMemory = (memory: string) =>
+  sql`substr(${auditEntry.subjectId}, 1, ${memory.length + 1}) = ${`${memory}|`}`;
+
+/** The memory a recorded write changed, or null when no memory write has that id. */
+export async function memoryOfEntry(
+  db: Pick<Database, "select">,
+  entryId: string,
+): Promise<string | null> {
+  const [entry] = await db
+    .select({ subjectId: auditEntry.subjectId })
+    .from(auditEntry)
+    .where(and(eq(auditEntry.id, entryId), eq(auditEntry.subject, MEMORY_SUBJECT)))
+    .limit(1);
+  return entry ? entry.subjectId.slice(0, entry.subjectId.indexOf("|")) : null;
+}
+
+/** A person's own memory key, `person:<user id>` (`memoryKey` in @novogent/memory). */
+const PERSON_MEMORY = "person:";
+
+/**
+ * The recorded memory writes a viewer may see, as the memory pages let them open memories: every
+ * one for the superadmin, and for anyone else none to another person's own memory.
+ */
+function seenBy(viewer: { id: string; superadmin?: boolean | null } | null) {
+  if (viewer?.superadmin === true) return undefined;
+  const personal = sql`substr(${auditEntry.subjectId}, 1, ${PERSON_MEMORY.length}) = ${PERSON_MEMORY}`;
+  if (!viewer) return sql`not (${personal})`;
+  return or(sql`not (${personal})`, inMemory(`${PERSON_MEMORY}${viewer.id}`));
+}
+
+/**
+ * The memory writes a viewer may see made since `since`, counted, and the newest of them with who
+ * made it; null when there is none.
+ */
+export async function memoryChangesSince(
+  db: Database,
+  viewer: { id: string; superadmin?: boolean | null } | null,
+  since: number,
+) {
+  const seen = seenBy(viewer);
+  const [today] = await db
+    .select({ changes: count() })
+    .from(auditEntry)
+    .where(and(eq(auditEntry.subject, MEMORY_SUBJECT), gte(auditEntry.at, new Date(since)), seen));
+  const [newest] = await db
+    .select({ subjectId: auditEntry.subjectId })
+    .from(auditEntry)
+    .where(and(eq(auditEntry.subject, MEMORY_SUBJECT), seen))
+    .orderBy(...newestFirst)
+    .limit(1);
+  const memory = newest ? newest.subjectId.slice(0, newest.subjectId.indexOf("|")) : null;
+  const latest = memory ? await recentMemoryWrites(db, memory, 1) : [];
+  return { today: today?.changes ?? 0, latest: latest[0] ?? null };
+}
+
+/** The latest recorded writes to one memory, newest first, with who made them. */
+export async function recentMemoryWrites(db: Database, memory: string, limit: number) {
+  const rows = await db
+    .select({ entry: auditEntry, name: user.name })
+    .from(auditEntry)
+    .leftJoin(user, and(eq(auditEntry.actorKind, "person"), eq(user.id, auditEntry.actorId)))
+    .where(and(eq(auditEntry.subject, MEMORY_SUBJECT), inMemory(memory)))
+    .orderBy(...newestFirst)
+    .limit(limit);
+  const latest = new Map<string, string>();
+  for (const { entry } of [...rows].reverse()) latest.set(entry.subjectId, entry.id);
+  return rows.map(({ entry, name }) => ({
+    id: entry.id,
+    at: entry.at.getTime(),
+    actor: {
+      kind: entry.actorKind,
+      id: entry.actorId,
+      name: entry.actorKind === "person" ? (name ?? null) : entry.actorId,
+    },
+    before: stateOf(entry.before)?.text ?? null,
+    after: stateOf(entry.after)?.text ?? null,
+    undone: entry.undoneBy !== null,
+    undoes: entry.undoes,
+    undoable: latest.get(entry.subjectId) === entry.id,
+  }));
+}

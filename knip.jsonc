@@ -1,0 +1,90 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": [
+    // A skill's scripts and viewer assets are run by path from its procedure.
+    ".agents/skills/*/{scripts,assets}/**",
+  ],
+  // hermes: Hermes Agent is installed outside the repository; ctx: the root script
+  // the session-start hook runs through pnpm.
+  "ignoreBinaries": ["hermes", "ctx"],
+  "ignoreDependencies": [
+    // Knip's expo plugin assumes expo-updates; the app ships no OTA updates.
+    "expo-updates",
+  ],
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/**/*.mjs"],
+    },
+    // Package tests run under `node --test`, which has no knip plugin.
+    "{apps,packages,tooling}/*": {
+      "entry": [
+        "src/{index,cli,main,mcp}.{js,mjs,ts,mts,tsx}",
+        "{src/,}scripts/**/*.{ts,mts,mjs}",
+        "src/**/*.test.ts",
+        "drizzle.config.ts",
+      ],
+    },
+    // The router plugin generates routeTree.gen.ts (gitignored) from these
+    // files, so their `Route` exports have no importer knip can see. A fresh
+    // clone has no routeTree.gen.ts until the web build runs, after this check.
+    // Tailwind is imported from CSS (`@import "tailwindcss"`), which knip does not read.
+    // public/push-worker.js runs inside the generated service worker (vite.config.ts importScripts).
+    // vite.config.ts reads emojibase-data's JSON files by path and serves them (`emojibaseData`).
+    "apps/web": {
+      "entry": ["src/routes/**/*.tsx", "public/push-worker.js"],
+      "ignoreUnresolved": ["./routeTree.gen"],
+      "ignoreDependencies": ["tailwindcss", "emojibase-data"],
+    },
+    // The address page's stylesheet imports Tailwind and the tokens from CSS, which
+    // scripts/setup-css.ts compiles; knip does not read CSS.
+    "apps/desktop": {
+      "ignore": ["src/setup/setup.css"],
+      "ignoreDependencies": ["tailwindcss", "@novogent/tokens"],
+    },
+    // The auth:generate script reads the better-auth instance by path. @libsql/client is bundled
+    // through @novogent/db; the server declares it so the `novogent` package installs its native
+    // binding for the machine (apps/cli/scripts/bundle.mjs).
+    // scripts/dev/company.mjs runs scripts/company-template.ts by path.
+    "apps/server": {
+      "entry": ["src/services.ts", "src/auth-schema.ts", "scripts/*.ts"],
+      "ignoreDependencies": ["@libsql/client"],
+    },
+    // Their tests run with tsx behind heavy-lock, whose arguments knip does not read as a command.
+    "packages/db": {
+      "ignoreDependencies": ["tsx"],
+    },
+    "packages/installer": {
+      "ignoreDependencies": ["tsx"],
+    },
+    // The schema loader forks its worker by path.
+    "tooling/context": {
+      "entry": ["src/{cli,mcp}.ts", "src/index/schema-worker.ts"],
+    },
+    // perf:check and perf pass these Playwright configs with --config, and the desktop specs
+    // run with `pnpm smoke --config desktop.config.ts`. The smoke script runs src/smoke.ts
+    // behind heavy-lock, whose arguments knip does not read as a command.
+    "tooling/e2e": {
+      "entry": [
+        "src/smoke.ts",
+        "perf.config.ts",
+        "perf-check.config.ts",
+        "desktop.config.ts",
+        "specs/desktop/*.spec.ts",
+        "eval.config.ts",
+        "specs/eval/*.spec.ts",
+      ],
+      // The desktop spec's headless Linux session runs these system programs when present.
+      "ignoreBinaries": ["mutter", "dbus-daemon", "gjs", "gdbus"],
+    },
+    // Every module under src/ is a CLI the root manifest or a Claude Code hook
+    // runs by path. The work editor's page loads its module, which imports
+    // marked through the work-ui server's /vendor route.
+    "tooling/scripts": {
+      "entry": ["src/*.mjs", "src/hooks/*.mjs", "src/work-ui/app.js", "tests/**/*.test.mjs"],
+      "paths": {
+        "/vendor/marked.js": ["node_modules/marked/lib/marked.esm.js"],
+      },
+    },
+  },
+}

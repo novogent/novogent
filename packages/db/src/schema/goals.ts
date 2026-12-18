@@ -1,0 +1,94 @@
+import { sql } from "drizzle-orm";
+import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+import { ACTOR_KINDS } from "./company";
+
+// Goals and projects (ADR-024): what the company works toward. Hermes keeps the work itself as
+// Kanban cards; a card a Bot hands over with `assign_work` is linked to its goal and project here.
+// Hermes's own projects are folder workspaces for its desktop app, not a company's projects.
+
+const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
+
+/** When a goal or project was archived, made and last changed; fresh builders for each table. */
+const lifetime = () => ({
+  archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .default(now)
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull(),
+});
+
+/**
+ * A company goal: a number to reach in its unit, and the working-folder file it is read from. An
+ * archived goal keeps its measurements and the work linked to it. Every change is an audit entry.
+ */
+export const goal = sqliteTable(
+  "goal",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    target: real("target").notNull(),
+    /** The words the number is counted in, as people typed them: `USD`, `customers`, `%`. */
+    unit: text("unit").notNull(),
+    /** A path in the company's working folder, such as `finance/revenue.md`. */
+    sourceFile: text("source_file"),
+    ...lifetime(),
+  },
+  (table) => [index("goal_archivedAt_idx").on(table.archivedAt)],
+);
+
+/** A project under a goal: the step between the goal and the cards that do the work. */
+export const project = sqliteTable(
+  "project",
+  {
+    id: text("id").primaryKey(),
+    goalId: text("goal_id").notNull(),
+    title: text("title").notNull(),
+    ...lifetime(),
+  },
+  (table) => [index("project_goalId_idx").on(table.goalId)],
+);
+
+/**
+ * A goal's value at a moment, as a Bot read it with `report_metric` from a file in the working
+ * folder. Measurements are only added; the goal's unit is kept as it was when the value was read.
+ */
+export const goalMeasurement = sqliteTable(
+  "goal_measurement",
+  {
+    id: text("id").primaryKey(),
+    goalId: text("goal_id").notNull(),
+    value: real("value").notNull(),
+    unit: text("unit").notNull(),
+    sourceFile: text("source_file").notNull(),
+    note: text("note"),
+    actorKind: text("actor_kind", { enum: ACTOR_KINDS }).notNull(),
+    actorId: text("actor_id"),
+    at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (table) => [index("goal_measurement_goal_idx").on(table.goalId, table.at)],
+);
+
+/**
+ * A Kanban card one Bot handed to another with `assign_work`, and the goal and project it serves
+ * (empty when the work serves none yet). The card itself stays in Hermes; its title is kept for a
+ * board that cannot be read.
+ */
+export const workLink = sqliteTable(
+  "work_link",
+  {
+    cardId: text("card_id").primaryKey(),
+    goalId: text("goal_id"),
+    projectId: text("project_id"),
+    title: text("title").notNull(),
+    /** The Bot the card is for, and the Bot that handed it over, by profile name. */
+    assignee: text("assignee").notNull(),
+    assignedBy: text("assigned_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (table) => [
+    index("work_link_goalId_idx").on(table.goalId),
+    index("work_link_projectId_idx").on(table.projectId),
+  ],
+);

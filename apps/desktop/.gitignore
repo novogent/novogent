@@ -1,0 +1,5 @@
+# electron-builder output (pnpm --filter desktop package)
+release/
+# The app icons scripts/app-icon.ts draws for each package (pnpm --filter desktop icon)
+resources/icon.png
+resources/icons/

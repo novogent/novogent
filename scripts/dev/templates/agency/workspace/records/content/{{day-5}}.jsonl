@@ -1,0 +1,4 @@
+{"id":"C-118","client":"lumos-skincare","title":"Winter skin barrier guide","channel":"blog","stage":"brief","due":"{{day+2}}","owner":"content"}
+{"id":"C-119","client":"lumos-skincare","title":"Launch email: meet the night serum","channel":"email","stage":"brief","due":"{{day+5}}","owner":"content"}
+{"id":"C-120","client":"vela-clinic","title":"Implant treatment page","channel":"website","stage":"draft","due":"{{day+1}}","owner":"content"}
+{"id":"C-121","client":"pine-oak","title":"How to care for an oak table","channel":"blog","stage":"review","due":"{{day+9}}","owner":"content"}

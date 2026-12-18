@@ -1,0 +1,403 @@
+import { defaultAvatar } from "@novogent/avatar";
+import {
+  accounts,
+  botModels,
+  display,
+  novogentPlugin,
+  profiles,
+  type HermesHub,
+} from "@novogent/hermes";
+import { ORPCError } from "@orpc/server";
+import { z } from "zod";
+
+import { lookRecords, setupRecords, toBot } from "../bot-record";
+import type { Context } from "../context";
+import { SETUP_SOUL } from "../bot-setup";
+import { followPolicy, joinCompany } from "../company/bots";
+import { changeInstructions, recordInstructions } from "../company/instructions";
+import { organizationDesk } from "../company/organization";
+import { protectedProcedure } from "../index";
+import { rosterWatch } from "../live/roster";
+import {
+  BOT_FILE_MAX_BYTES,
+  BOT_SOUL_MAX,
+  botDetailsSchema,
+  botDraftSchema,
+  botIdSchema,
+  botSavedSchema,
+  botWeekSchema,
+  newBotIdSchema,
+  type BotAvatar,
+  type BotDraftInput,
+  type BotLook,
+  type BotSaved,
+} from "../schemas/bots";
+
+// Making and shaping a Bot. A Bot is a Hermes profile (ADR-008): its id is the profile name, which
+// the client derives from the display name and the server checks before Hermes sees it. Every
+// signed-in person may shape every Bot, as with its chat; only the main Bot cannot be deleted.
+
+const botInput = z.object({ botId: botIdSchema });
+
+/** The Bot as the main Bot's list shows it, or NOT_FOUND. */
+async function botOf(hub: HermesHub, id: string) {
+  const listed = (await hub.listBots()).find((profile) => profile.name === id);
+  if (!listed) throw new ORPCError("NOT_FOUND", { message: "No such Bot." });
+  return toBot(listed);
+}
+
+/** Writes the name and colour; a Hermes that cannot keep them still leaves a working Bot. */
+async function saveLook(
+  hub: HermesHub,
+  id: string,
+  draft: {
+    name: string;
+    hue: number;
+    role: string;
+    template: string | null;
+    soul?: string;
+    avatar?: BotAvatar;
+    /** When its picture was set, or null once taken off; left out, the record stays as it is. */
+    image?: number | null;
+  },
+  fields: { soul: boolean; description: boolean },
+): Promise<BotLook> {
+  const { look } = await profiles.configureProfile(hub, id, {
+    uiMeta: (row) => lookRecords(row, draft),
+    ...(fields.soul && draft.soul !== undefined ? { soul: draft.soul } : {}),
+    ...(fields.description ? { description: draft.role } : {}),
+  });
+  return look;
+}
+
+/**
+ * A new Bot's computer starts by itself when the Bot works on it, and its browser opens there. Only
+ * on a host that gives Bots a screen: elsewhere a visible browser would open on the host's desktop.
+ */
+async function computerOnByDefault(hub: HermesHub, id: string): Promise<void> {
+  const status = await display.screenStatus(hub.bot(id)).catch(() => null);
+  if (status?.supported) await display.setBrowserOnScreen(hub.api, id, true);
+}
+
+const refused = (error: unknown): never => {
+  if (error instanceof profiles.ProfileRefused) {
+    throw new ORPCError("CONFLICT", { message: "Hermes refused this Bot.", cause: error });
+  }
+  throw error;
+};
+
+/**
+ * Puts the picture on the Bot, or takes it off for null. Returns the stamp its look records: when
+ * it was set, null once taken off, undefined when this Hermes cannot keep pictures.
+ */
+async function wearImage(
+  hub: HermesHub,
+  id: string,
+  image: string | null,
+): Promise<number | null | undefined> {
+  const saved = await profiles.setProfileImage(hub, id, image).catch((error: unknown) => {
+    if (error instanceof profiles.ProfileImageRefused) {
+      throw new ORPCError("BAD_REQUEST", { message: "Hermes did not keep this picture." });
+    }
+    throw error;
+  });
+  if (saved === "unavailable") return undefined;
+  return image ? Date.now() : null;
+}
+
+/**
+ * Makes a Bot. It shares the main Bot's model accounts and starts on its model; without a look it
+ * wears the one its id picks, saved so a longer part list later does not change it.
+ */
+export async function makeBot(
+  context: Pick<Context, "db" | "hermes">,
+  input: BotDraftInput & { id: string },
+): Promise<BotSaved> {
+  const hub = await context.hermes();
+  const { image: picture, ...fields } = input;
+  await profiles
+    .createProfile(hub, { name: input.id, description: input.role, soul: input.soul })
+    .catch(refused);
+  // The profile exists from here on; a look Hermes cannot keep must not undo it, nor can the
+  // picture choice (a drawing service this Bot cannot reach leaves it without pictures). A Bot
+  // picture Hermes refuses leaves the drawn look on.
+  const image = picture ? await wearImage(hub, input.id, picture).catch(() => undefined) : null;
+  const look = await saveLook(
+    hub,
+    input.id,
+    {
+      ...fields,
+      avatar: input.avatar ?? defaultAvatar(input.id),
+      ...(image ? { image } : {}),
+    },
+    { soul: false, description: false },
+  )
+    .catch((): BotLook => "unavailable")
+    .then((saved): BotLook => (picture && !image ? "unavailable" : saved));
+  await accounts.followMain(hub, input.id).catch(() => undefined);
+  await joinCompany(context.db, hub, input.id);
+  await computerOnByDefault(hub, input.id).catch(() => undefined);
+  void rosterWatch(hub).created(input.id);
+  return { bot: await botOf(hub, input.id), look };
+}
+
+const DAY_MS = 86_400_000;
+const WEEK_PAGES = 4;
+const PAGE_ROWS = 500;
+
+/** Transcript times arrive in seconds; anything already in milliseconds passes through. */
+const epochMs = (value: number) => (value < 1e12 ? value * 1000 : value);
+
+export const botAdminRouter = {
+  /** One Bot with its personality and the technical facts its page lists under Details. */
+  get: protectedProcedure
+    .input(botInput)
+    .output(botDetailsSchema)
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes();
+      const bot = await botOf(hub, input.botId);
+      const [described, busyInput] = await Promise.all([
+        profiles.describeProfile(hub, input.botId),
+        profiles.readBusyInput(hub, input.botId).catch(() => null),
+      ]);
+      return {
+        bot: { ...bot, model: described.model ?? bot.model },
+        soul: described.soul,
+        profile: input.botId,
+        provider: described.provider,
+        skills: described.skills,
+        busyInput,
+      };
+    }),
+
+  /** Makes a Bot ({@link makeBot}). */
+  create: protectedProcedure
+    .input(botDraftSchema.extend({ id: newBotIdSchema }))
+    .output(botSavedSchema)
+    .handler(({ context, input }) => makeBot(context, input)),
+
+  /**
+   * Makes a Bot that sets itself up in its own chat: it asks what it should do, proposes a name,
+   * title, personality and routines, and sets them up once the person agrees. `name` and `hue` are
+   * what it shows until then.
+   */
+  createByChat: protectedProcedure
+    .input(botDraftSchema.pick({ name: true, hue: true }).extend({ id: newBotIdSchema }))
+    .output(botSavedSchema)
+    .handler(async ({ context, input }): Promise<BotSaved> => {
+      const hub = await context.hermes();
+      // Without the plugin the Bot cannot set itself up, so its absence refuses before anything is made.
+      await novogentPlugin.requireInstalled(hub).catch((error: unknown) => {
+        throw new ORPCError("PRECONDITION_FAILED", {
+          message: "Novogent's Hermes plugin is not installed.",
+          cause: error,
+        });
+      });
+      await profiles
+        .createProfile(hub, { name: input.id, description: "", soul: SETUP_SOUL })
+        .catch(refused);
+      await novogentPlugin.enable(hub, input.id);
+      await followPolicy(context.db, hub, input.id);
+      const { look } = await profiles
+        .configureProfile(hub, input.id, {
+          uiMeta: (row) => setupRecords(row, { ...input, avatar: defaultAvatar(input.id) }),
+        })
+        .catch(() => ({ look: "unavailable" as const }));
+      await accounts.followMain(hub, input.id).catch(() => undefined);
+      await computerOnByDefault(hub, input.id).catch(() => undefined);
+      void rosterWatch(hub).created(input.id);
+      return { bot: await botOf(hub, input.id), look };
+    }),
+
+  /**
+   * Makes a copy of a Bot under a new name and colour: its personality, look and picture, settings
+   * and know-how, not its memory, chat or messaging channels.
+   */
+  duplicate: protectedProcedure
+    .input(
+      botDraftSchema
+        .pick({ name: true, hue: true })
+        .extend({ botId: botIdSchema, id: newBotIdSchema }),
+    )
+    .output(botSavedSchema)
+    .handler(async ({ context, input }): Promise<BotSaved> => {
+      const hub = await context.hermes();
+      const source = await botOf(hub, input.botId);
+      await profiles
+        .createProfile(hub, {
+          name: input.id,
+          description: source.description,
+          cloneFrom: input.botId,
+        })
+        .catch(refused);
+      // Hermes copies the profile's settings, not its picture.
+      const picture = source.image ? await profiles.readProfileImage(hub, input.botId) : null;
+      const image = picture
+        ? await wearImage(hub, input.id, picture.data).catch(() => undefined)
+        : undefined;
+      const look = await saveLook(
+        hub,
+        input.id,
+        {
+          name: input.name,
+          hue: input.hue,
+          role: source.description,
+          template: source.template,
+          // The copy wears the colour picked for it.
+          avatar: { ...source.avatar, color: null },
+          ...(image ? { image } : {}),
+        },
+        { soul: false, description: false },
+      ).catch((): BotLook => "unavailable");
+      await joinCompany(context.db, hub, input.id);
+      void rosterWatch(hub).created(input.id);
+      return { bot: await botOf(hub, input.id), look };
+    }),
+
+  /**
+   * Saves the editor's fields. Without `soul`, the personality stays as Hermes holds it; without
+   * `image`, so does its picture. The picture is saved first, so a refused one saves nothing.
+   */
+  update: protectedProcedure
+    .input(
+      botDraftSchema.extend({
+        botId: botIdSchema,
+        soul: z.string().max(BOT_SOUL_MAX).optional(),
+      }),
+    )
+    .output(botSavedSchema)
+    .handler(async ({ context, input }): Promise<BotSaved> => {
+      const hub = await context.hermes();
+      await botOf(hub, input.botId);
+      const { image: picture, ...fields } = input;
+      const before =
+        input.soul === undefined ? null : (await profiles.describeProfile(hub, input.botId)).soul;
+      const image = picture === undefined ? undefined : await wearImage(hub, input.botId, picture);
+      const look = await saveLook(
+        hub,
+        input.botId,
+        { ...fields, ...(image !== undefined ? { image } : {}) },
+        { soul: true, description: true },
+      ).then((saved): BotLook =>
+        picture !== undefined && image === undefined ? "unavailable" : saved,
+      );
+      if (before !== null && input.soul !== undefined)
+        await recordInstructions(context.db, context.actor, input.botId, {
+          before,
+          after: input.soul,
+        });
+      // Every open roster shows the new name and colour now, not at its next profile read.
+      void rosterWatch(hub).refresh();
+      organizationDesk(context.db, context.hermes).rosterChanged();
+      return { bot: await botOf(hub, input.botId), look };
+    }),
+
+  /**
+   * Replaces a Bot's instructions (its SOUL.md): who it is, how it talks and how it works. Read
+   * them with `get` first and send the whole text back with the change made. The change is in the
+   * change log, where a person puts the earlier instructions back.
+   */
+  setInstructions: protectedProcedure
+    .input(z.object({ botId: botIdSchema, soul: z.string().trim().min(1).max(BOT_SOUL_MAX) }))
+    .output(z.object({ changed: z.boolean() }))
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes();
+      await botOf(hub, input.botId);
+      const changed = await changeInstructions(
+        context.db,
+        hub,
+        context.actor,
+        input.botId,
+        `${input.soul}\n`,
+      );
+      return { changed };
+    }),
+
+  /** Deletes a Bot with its chat, memory, skills and routines. This cannot be undone. */
+  delete: protectedProcedure
+    .input(botInput)
+    .output(z.object({ deleted: z.boolean() }))
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes();
+      const bot = await botOf(hub, input.botId);
+      if (bot.isDefault) {
+        throw new ORPCError("FORBIDDEN", { message: "The main Bot cannot be deleted." });
+      }
+      await profiles.deleteProfile(hub, input.botId);
+      rosterWatch(hub).forget(input.botId);
+      organizationDesk(context.db, context.hermes).rosterChanged();
+      return { deleted: true };
+    }),
+
+  /** The Bot as a file to keep or bring into another Novogent or Hermes; keys and sign-ins stay here. */
+  export: protectedProcedure
+    .input(botInput)
+    .output(z.object({ file: z.file() }))
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes();
+      await botOf(hub, input.botId);
+      const bytes = await profiles.exportProfile(hub, input.botId);
+      return {
+        file: new File([bytes], `${input.botId}.tar.gz`, { type: "application/gzip" }),
+      };
+    }),
+
+  /** Brings in a Bot file as the Bot `id`, with the name and colour it was exported with. */
+  import: protectedProcedure
+    .input(z.object({ id: newBotIdSchema, file: z.file().max(BOT_FILE_MAX_BYTES) }))
+    .output(botSavedSchema)
+    .handler(async ({ context, input }): Promise<BotSaved> => {
+      const bytes = new Uint8Array(await input.file.arrayBuffer());
+      // Every Bot file is a gzip archive; anything else is refused before Hermes reads it.
+      if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) {
+        throw new ORPCError("BAD_REQUEST", { message: "Not a Bot file." });
+      }
+      const hub = await context.hermes();
+      const id = await profiles.importProfile(hub, bytes, input.id).catch(refused);
+      await accounts.followMain(hub, id).catch(() => undefined);
+      await joinCompany(context.db, hub, id);
+      void rosterWatch(hub).created(id);
+      return { bot: await botOf(hub, id), look: "saved" };
+    }),
+
+  /**
+   * The week behind the Bot page's "This week": when the person wrote in the Bot Chat over the
+   * last seven days, the tools the Bot used there meanwhile, and Hermes's cost rows for 31 days.
+   */
+  week: protectedProcedure
+    .input(botInput)
+    .output(botWeekSchema)
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes();
+      const bot = hub.bot(input.botId);
+      const since = Date.now() - 8 * DAY_MS;
+      const messages: number[] = [];
+      const tools = new Map<string, number>();
+      let cursor: string | undefined;
+      for (let page = 0; page < WEEK_PAGES; page += 1) {
+        const { rows, nextCursor } = await bot.history({
+          limit: PAGE_ROWS,
+          ...(cursor ? { cursor } : {}),
+        });
+        let older = false;
+        for (const row of rows) {
+          if (row.timestamp == null) continue;
+          const at = epochMs(row.timestamp);
+          if (at < since) {
+            older = true;
+            continue;
+          }
+          if (row.role === "user" && row.row_kind !== "compaction") messages.push(at);
+          if (row.role === "tool" && row.name) tools.set(row.name, (tools.get(row.name) ?? 0) + 1);
+        }
+        if (older || !nextCursor) break;
+        cursor = nextCursor;
+      }
+      const costs = await botModels.botDailyCosts(hub, input.botId, 31).catch(() => []);
+      return {
+        messages,
+        tools: [...tools].map(([name, count]) => ({ name, count })),
+        costs,
+      };
+    }),
+};

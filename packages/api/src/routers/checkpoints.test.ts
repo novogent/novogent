@@ -1,0 +1,267 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { createAuth, type Session } from "@novogent/auth";
+import { createInvitation } from "@novogent/auth/invitations";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import type { HermesHub } from "@novogent/hermes";
+import { call } from "@orpc/server";
+import type { z } from "zod";
+
+import type { Context } from "../context";
+import { appRouter } from "./index";
+
+// The file snapshot procedures against a Bot whose gateway answers `rollback.*` the way Hermes
+// 1.0.5 does (tui_gateway/methods_tools.py), recording every call; nothing touches a folder.
+
+const env = {
+  NODE_ENV: "test",
+  BETTER_AUTH_URL: "http://localhost:5731",
+  BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+  CORS_ORIGIN: "http://localhost:5732",
+} as const;
+
+let store: TestDatabase;
+let auth: ReturnType<typeof createAuth>;
+beforeEach(() => {
+  store = createTestDatabase();
+  auth = createAuth(env, store.db);
+});
+afterEach(() => store.close());
+
+async function signUp(name: string, invitation?: string): Promise<Session> {
+  const response = await auth.handler(
+    new Request(`${env.BETTER_AUTH_URL}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: env.CORS_ORIGIN },
+      body: JSON.stringify({
+        name,
+        email: `person-${randomBytes(6).toString("hex")}@example.test`,
+        password: randomBytes(18).toString("base64url"),
+        invitation,
+      }),
+    }),
+  );
+  assert.equal(response.status, 200);
+  const cookie = response.headers
+    .getSetCookie()
+    .map((header) => header.split(";")[0])
+    .join("; ");
+  const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+  assert.ok(session);
+  return session;
+}
+
+const OLD = "a".repeat(40);
+const NEW = "b".repeat(40);
+const LISTED = {
+  enabled: true,
+  checkpoints: [
+    { hash: NEW, timestamp: "2026-12-17T10:05:00+03:00", message: "pre-rollback snapshot (x)" },
+    { hash: OLD, timestamp: "2026-12-17T10:00:00+03:00", message: "before write_file" },
+  ],
+};
+const DIFF = [
+  "diff --git a/notes.md b/notes.md",
+  "index 1..2 100644",
+  "--- a/notes.md",
+  "+++ b/notes.md",
+  "@@ -1,2 +1,2 @@",
+  " # Notes",
+  "-old line",
+  "+new line",
+  "diff --git a/draft.md b/draft.md",
+  "new file mode 100644",
+  "--- /dev/null",
+  "+++ b/draft.md",
+  "@@ -0,0 +1 @@",
+  "+a draft",
+].join("\n");
+
+type Answer = (params: Record<string, unknown>) => unknown;
+
+/** A hub whose Bots answer the rollback methods with `answers`; `calls` records each call. */
+function fakeHub(answers: Record<string, Answer>) {
+  const calls: { method: string; params: Record<string, unknown> }[] = [];
+  const bot = {
+    open: async (topic: string | null) => ({ sessionId: topic ?? "bot-chat" }),
+    call: async <T>(method: string, params: Record<string, unknown>, schema: z.ZodType<T>) => {
+      calls.push({ method, params });
+      const answer = answers[method];
+      if (!answer) throw Object.assign(new Error("method not found"), { code: -32601 });
+      return schema.parse(answer(params));
+    },
+    subscribe: () => () => undefined,
+    belongsTo: () => false,
+  };
+  const hub = { bot: () => bot } as unknown as HermesHub;
+  return { hub, calls };
+}
+
+const context = (session: Session, hub: HermesHub): Context => ({
+  session,
+  db: store.db,
+  hermes: () => Promise.resolve(hub),
+  trustedOrigins: [],
+});
+
+test("a chat's snapshots are listed, and how the files differ from one reads file by file", async () => {
+  const owner = await signUp("Owner");
+  const { hub, calls } = fakeHub({
+    "rollback.list": () => LISTED,
+    "rollback.diff": () => ({ stat: " 2 files changed", diff: DIFF }),
+  });
+  const chat = { botId: "ada", topic: "topic-1" };
+
+  const listed = await call(appRouter.checkpoints.list, chat, { context: context(owner, hub) });
+  assert.deepEqual(listed, {
+    enabled: true,
+    checkpoints: [
+      { id: NEW, at: Date.parse("2026-12-17T07:05:00Z"), beforeRestore: true },
+      { id: OLD, at: Date.parse("2026-12-17T07:00:00Z"), beforeRestore: false },
+    ],
+  });
+  assert.deepEqual(calls[0], { method: "rollback.list", params: { session_id: "topic-1" } });
+
+  const diff = await call(
+    appRouter.checkpoints.diff,
+    { ...chat, checkpoint: OLD },
+    { context: context(owner, hub) },
+  );
+  assert.deepEqual(diff, {
+    ok: true,
+    cut: false,
+    files: [
+      {
+        path: "notes.md",
+        created: false,
+        added: 1,
+        removed: 1,
+        lines: [
+          { kind: "hunk", text: "@@ -1,2 +1,2 @@" },
+          { kind: "same", text: "# Notes" },
+          { kind: "remove", text: "old line" },
+          { kind: "add", text: "new line" },
+        ],
+      },
+      {
+        path: "draft.md",
+        created: true,
+        added: 1,
+        removed: 0,
+        lines: [
+          { kind: "hunk", text: "@@ -0,0 +1 @@" },
+          { kind: "add", text: "a draft" },
+        ],
+      },
+    ],
+  });
+
+  // Hermes answers a snapshot it no longer keeps with an empty difference, so it is checked first.
+  calls.length = 0;
+  const gone = await call(
+    appRouter.checkpoints.diff,
+    { ...chat, checkpoint: "c".repeat(40) },
+    { context: context(owner, hub) },
+  );
+  assert.deepEqual(gone, { ok: false, reason: "gone" });
+  assert.deepEqual(
+    calls.map((each) => each.method),
+    ["rollback.list"],
+  );
+});
+
+test("a restore puts the files back and is recorded in its chat; a refused one says why", async () => {
+  const owner = await signUp("Owner");
+  const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
+  const member = await signUp("Member", token);
+  let running = false;
+  const { hub, calls } = fakeHub({
+    "rollback.list": () => LISTED,
+    "rollback.restore": (params) => {
+      if (running && !params.file_path)
+        throw Object.assign(new Error("session busy"), { code: 4009 });
+      return params.file_path
+        ? { success: true, restored_to: "aaaaaaaa", file: params.file_path }
+        : {
+            success: true,
+            restored_to: "aaaaaaaa",
+            restored_files: ["notes.md"],
+            skipped_user_edits: ["hand.md"],
+            history_removed: 2,
+          };
+    },
+  });
+
+  const all = await call(
+    appRouter.checkpoints.restore,
+    { botId: "ada", checkpoint: OLD },
+    { context: context(member, hub) },
+  );
+  assert.deepEqual(all, { ok: true, kept: ["hand.md"], rewound: true });
+  assert.deepEqual(calls.at(-1), {
+    method: "rollback.restore",
+    params: { session_id: "bot-chat", hash: OLD },
+  });
+
+  running = true;
+  const one = await call(
+    appRouter.checkpoints.restore,
+    { botId: "ada", checkpoint: OLD, file: "notes.md" },
+    { context: context(owner, hub) },
+  );
+  assert.deepEqual(one, { ok: true, kept: [], rewound: false });
+  const busy = await call(
+    appRouter.checkpoints.restore,
+    { botId: "ada", checkpoint: OLD },
+    { context: context(owner, hub) },
+  );
+  assert.deepEqual(busy, { ok: false, reason: "busy", detail: "session busy" });
+
+  calls.length = 0;
+  const gone = await call(
+    appRouter.checkpoints.restore,
+    { botId: "ada", checkpoint: "c".repeat(40) },
+    { context: context(owner, hub) },
+  );
+  assert.deepEqual(gone, { ok: false, reason: "gone", detail: null });
+  assert.equal(
+    calls.some((each) => each.method === "rollback.restore"),
+    false,
+  );
+
+  // Both restores that went through are in the Bot Chat's record; a topic has none.
+  const restores = await call(
+    appRouter.checkpoints.restores,
+    { botId: "ada" },
+    { context: context(owner, hub) },
+  );
+  assert.deepEqual(
+    restores
+      .map(({ checkpoint, checkpointAt, file, by }) => ({ checkpoint, checkpointAt, file, by }))
+      .sort((a, b) => String(a.by).localeCompare(String(b.by))),
+    [
+      {
+        checkpoint: OLD,
+        checkpointAt: Date.parse("2026-12-17T07:00:00Z"),
+        file: null,
+        by: "Member",
+      },
+      {
+        checkpoint: OLD,
+        checkpointAt: Date.parse("2026-12-17T07:00:00Z"),
+        file: "notes.md",
+        by: "Owner",
+      },
+    ],
+  );
+  assert.deepEqual(
+    await call(
+      appRouter.checkpoints.restores,
+      { botId: "ada", topic: "topic-1" },
+      { context: context(owner, hub) },
+    ),
+    [],
+  );
+});

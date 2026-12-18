@@ -1,0 +1,102 @@
+import { z } from "zod";
+
+import { scanEndSchema, type ScanEnd } from "../schemas/scan-requests";
+
+// The first line of every turn that brings a decision to a Bot (an answer, a silence default or a
+// reversal), a person's taking back of an answer to its ask, or how a person's answer to its
+// request for a secret or a scan went. The chat shows such a turn as an event instead of a
+// person's message.
+
+/** The mark a delivered decision's turn starts with. */
+export const decisionMark = (id: string) => `[Novogent decision ${id}]`;
+
+const MARK = /^\[Novogent decision ([\w-]{1,64})\]\n?/;
+
+/** The decision a delivered turn brings, and the words the Bot reads after the mark. */
+export function readDecisionMark(text: string): { id: string; rest: string } | null {
+  const found = MARK.exec(text);
+  return found?.[1] ? { id: found[1], rest: text.slice(found[0].length) } : null;
+}
+
+/** The mark of a turn that takes back a person's answer, by the answer's record id. */
+export const answerMark = (id: string) => `[Novogent answer ${id}]`;
+
+const ANSWER_MARK = /^\[Novogent answer ([\w-]{1,64})\]\n?/;
+
+/** The answer a turn takes back, and the words the Bot reads after the mark. */
+export function readAnswerMark(text: string): { id: string; rest: string } | null {
+  const found = ANSWER_MARK.exec(text);
+  return found?.[1] ? { id: found[1], rest: text.slice(found[0].length) } : null;
+}
+
+// A Bot's request a person answers on a card in its chat (a secret they type, a code they scan)
+// ends in a turn that tells the Bot how it went. That turn starts with two lines: the mark (the
+// kind, the request by its tool call's id, the outcome), then the detail as one line of JSON, so
+// neither a name nor a label can end the line early.
+
+type RequestKind = "secret" | "scan";
+
+const requestMark = (kind: RequestKind, call: string, outcome: string, detail: object) =>
+  `[Novogent ${kind} ${call} ${outcome}]\n${JSON.stringify(detail)}`;
+
+const REQUEST_MARK = /^\[Novogent (secret|scan) ([^\s[\]]{1,200}) ([a-z]{1,16})\]\n([^\n]*)\n?/;
+
+/** The answer a turn of `kind` reports, read with `detail` (which checks the outcome too). */
+function readRequestMark<T extends z.ZodType<object>>(
+  text: string,
+  kind: RequestKind,
+  detail: T,
+): (z.infer<T> & { call: string; rest: string }) | null {
+  const [whole, marked, call, outcome, line] = REQUEST_MARK.exec(text) ?? [];
+  if (!whole || marked !== kind || !call) return null;
+  let told: unknown;
+  try {
+    told = JSON.parse(line ?? "");
+  } catch {
+    return null;
+  }
+  if (typeof told !== "object" || told === null || Array.isArray(told)) return null;
+  const read = detail.safeParse({ ...told, outcome });
+  return read.success ? { ...read.data, call, rest: text.slice(whole.length) } : null;
+}
+
+/** How a person's answer to a Bot's request for a secret went, as the chat's event tells it. */
+export interface SecretMark {
+  /** The request, by the id of the Bot's tool call. */
+  call: string;
+  /** `done`: the action ran with the value; `refused`: it did not take it. */
+  outcome: "done" | "refused";
+  /** The person who typed the value. */
+  by: string;
+  /** What the Bot called each value it asked for. */
+  labels: string[];
+}
+
+const markedSecret = z.object({
+  outcome: z.enum(["done", "refused"]),
+  by: z.string(),
+  labels: z.array(z.string()),
+});
+
+/** The two lines a turn that reports a person's answer to a request for a secret starts with. */
+export const secretMark = (mark: SecretMark) =>
+  requestMark("secret", mark.call, mark.outcome, { by: mark.by, labels: mark.labels });
+
+/** The answer a turn reports, and the words the Bot reads after the mark. */
+export function readSecretMark(text: string): (SecretMark & { rest: string }) | null {
+  return readRequestMark(text, "secret", markedSecret);
+}
+
+/** How a link a person started on a Bot's scan card ended, and who started it. */
+export type ScanMark = ScanEnd & { by: string };
+
+const markedScan = scanEndSchema.omit({ call: true }).extend({ by: z.string() });
+
+/** The two lines a turn that reports how a scan card's link ended starts with. */
+export const scanMark = ({ call, outcome, ...detail }: ScanMark) =>
+  requestMark("scan", call, outcome, detail);
+
+/** How a link ended, as a turn reports it, and the words the Bot reads after the mark. */
+export function readScanMark(text: string): (ScanMark & { rest: string }) | null {
+  return readRequestMark(text, "scan", markedScan);
+}

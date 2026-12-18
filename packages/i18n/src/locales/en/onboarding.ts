@@ -1,0 +1,63 @@
+export const onboarding = {
+  skip: "Skip",
+  welcome: {
+    title: "Meet Novogent",
+    body: "Bots that work for your company, on your own machine.",
+    start: "Get started",
+  },
+  ready: {
+    title: "Getting ready",
+    body: "Novogent is checking in with your company’s Hermes.",
+    slow: "Still going. The first start can take a minute or two.",
+    failedTitle: "Couldn’t reach Hermes",
+    failedBody:
+      "Novogent’s server can’t reach your company’s Hermes. Check that it’s running, then try again.",
+    retry: "Try again",
+    later: "Skip for now",
+  },
+  connect: {
+    title: "Connect a model",
+    body: "Your Bots need a model to think with. You can change it anytime in Settings.",
+    checking: "Checking that Hermes can use it…",
+    unusable:
+      "{{name}} is connected, but Hermes can’t use it yet. Try another way, or skip and sort it out in Settings.",
+    unusableUnnamed:
+      "That service is connected, but Hermes can’t use it yet. Try another way, or skip and sort it out in Settings.",
+    unreachable: "Can’t reach Hermes to check the model. Check that it’s running, then try again.",
+    localUnsupported: "This Hermes can’t run models on this server. Pick another way.",
+    localEmpty: "Hermes has no models that fit this server. Pick another way.",
+    localStarting: "Starting the download…",
+  },
+  done: {
+    title: "{{name}} is ready",
+    body: "It asks about your company first, then sets up your team with you.",
+    start: "Start chatting",
+    lookFailed: "Couldn’t give the main Bot its name and look. You can change them on its page.",
+    setupFailed: "{{name}} could not start setting up your company. Ask it in its chat.",
+  },
+  arrived: {
+    title_one: "Your Bot is here",
+    title_other: "Your Bots are here",
+    withChats: "{{who}} came along, with all their chats.",
+    ready_one: "{{who}} is ready to chat.",
+    ready_other: "{{who}} are ready to chat.",
+    more_one: "{{count}} more",
+    more_other: "{{count}} more",
+    faces: "+{{count}}",
+    counts: "{{bots}} · {{chats}}",
+    bots_one: "{{count}} Bot",
+    bots_other: "{{count}} Bots",
+    chats_one: "{{count}} chat",
+    chats_other: "{{count}} chats",
+    chatsCapped: "100+ chats",
+    openChat: "Start chatting",
+    openRoster: "See your Bots",
+  },
+  waiting: {
+    title: "Your company is still being set up",
+    body: "The person who set up Novogent hasn’t finished yet. This page moves on by itself once they’re done.",
+    model: "Still to come: a model for the Bots to think with.",
+    bot: "Still to come: the main Bot that sets up the company.",
+    lookAround: "Look around anyway",
+  },
+} as const;

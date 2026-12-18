@@ -1,0 +1,602 @@
+import { PANEL_WIDTH } from "@novogent/api/schemas/appearance";
+import type { AskFirstState, ChatInfo } from "@novogent/api/schemas/chat";
+import type { ChatPin } from "@novogent/api/schemas/pins";
+import type { Topic } from "@novogent/api/schemas/topics";
+import type { TimelineEntry } from "@novogent/core";
+import { useTranslation } from "@novogent/i18n";
+import { Button, IconButton } from "@novogent/ui/components/button";
+import { cn } from "@novogent/ui/lib/utils";
+import { Link } from "@tanstack/react-router";
+import {
+  Activity,
+  AlarmClock,
+  ArchiveRestore,
+  ChevronDown,
+  Folder,
+  Hash,
+  Info,
+  MessagesSquare,
+  Pin,
+  Plus,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  lazy,
+  Suspense,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DOMAttributes,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from "react";
+
+import { useRosterWords } from "@/components/roster/words";
+import { useWide } from "@/components/shell/browser";
+import { EdgeResizer } from "@/components/shell/edge-resizer";
+import { useShell } from "@/components/shell/shell-context";
+import { ListSkeleton, LoadError } from "@/components/states";
+import { useTopicActions, useTopicName, useTopics } from "@/components/topics/use-topics";
+import { useBackdropPress } from "@/lib/backdrop-press";
+import { useModalWhileMounted } from "@/lib/use-modal";
+
+import { BotFiles } from "./bot-files";
+import { ChatInfoList } from "./chat-info";
+import type { PanelFile } from "./panel-file";
+import type { PanelRun } from "./panel-run";
+import { PANEL_TABS, type PanelTab } from "./panel-state";
+import { PinsList } from "./pins-list";
+import { RoutinesPanel } from "./routines-panel";
+import { WorkPanel } from "./work-panel";
+
+// The readers load only when a file opens beside the chat, so the chat keeps its bytes.
+const PanelReader = lazy(() =>
+  import("./panel-reader").then((module) => ({ default: module.PanelReader })),
+);
+const RunReader = lazy(() =>
+  import("./run-reader").then((module) => ({ default: module.RunReader })),
+);
+
+const ICONS: Record<PanelTab, LucideIcon> = {
+  info: Info,
+  work: Activity,
+  routines: AlarmClock,
+  files: Folder,
+  topics: Hash,
+  pins: Pin,
+};
+
+interface PanelProps {
+  tab: PanelTab;
+  onTab: (tab: PanelTab) => void;
+  onClose: () => void;
+  botId: string;
+  topic: string | null;
+  name: string;
+  busy: boolean;
+  info: ChatInfo;
+  askFirst: AskFirstState | null;
+  onChangeModel: () => void;
+  onNewTopic: () => void;
+  pins: ChatPin[];
+  pinsFailed: boolean;
+  onShowPin: (rowId: number) => void;
+  onUnpin: (pin: ChatPin) => void;
+  entries: TimelineEntry[];
+  /** The file the panel reads over its tab, if one is open. */
+  file: PanelFile | null;
+  /** What opened the file, where focus goes back when it closes. */
+  from: HTMLElement | null;
+  onFile: (file: PanelFile | null) => void;
+  /** The routine run the panel reads over its tab, if one is open. */
+  run: PanelRun | null;
+  onRun: (run: PanelRun | null) => void;
+  /** Grows when a turn ends. */
+  version: number;
+}
+
+/**
+ * The side panel beside a chat in the wide frame: the chat's info, what the Bot works on, its
+ * routines and their runs, the Bot's own files, its topics and the pinned messages, one at a time. A file a chat names or a tab lists
+ * opens over the tab at the panel's own width and goes back to it, focus on what opened it. It docks
+ * beside the thread where the card has room and lies over it where it has not. Its start edge sets
+ * its width, kept with the person; docked it leaves the thread at least 22.5rem. Dragged nearly
+ * shut, the panel folds away and closes when the pointer lets go.
+ */
+export function ChatPanel(props: PanelProps) {
+  const { t } = useTranslation();
+  const { panelWidth } = useShell();
+  const id = useId();
+  const [closing, setClosing] = useState(false);
+  const reader = useReader(props);
+  const width = panelWidth.width ?? PANEL_WIDTH.usual;
+  return (
+    <aside
+      id={id}
+      data-chat-panel={props.tab}
+      style={{ "--ng-panel-w": `${width}px` } as CSSProperties}
+      aria-label={t("chat.panel.label")}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !event.defaultPrevented) {
+          event.preventDefault();
+          if (props.file || props.run) reader.close();
+          else props.onClose();
+        }
+      }}
+      className={cn(
+        "relative z-30 flex w-(--ng-panel-w) max-w-[calc(100%-22.5rem)] flex-none flex-col border-s border-line bg-bg transition-[width] duration-200 ease-out [&:has(>[data-dragging])]:transition-none",
+        "max-[1199px]:absolute max-[1199px]:inset-y-0 max-[1199px]:end-0 max-[1199px]:max-w-[calc(100%-3rem)] max-[1199px]:shadow-float",
+        closing && "w-0 overflow-hidden",
+      )}
+    >
+      <EdgeResizer
+        column={id}
+        edge="start"
+        variable="--ng-panel-w"
+        bounds={{ min: PANEL_WIDTH.min, max: PANEL_WIDTH.max, usual: PANEL_WIDTH.usual }}
+        width={width}
+        folded={closing}
+        label={t("chat.panel.resize")}
+        hint={t("chat.panel.resizeHint")}
+        onResize={panelWidth.set}
+        onFold={setClosing}
+        onDragEnd={(folded) => {
+          if (!folded) return;
+          setClosing(false);
+          props.onClose();
+        }}
+        className="inset-y-0"
+      />
+      <PanelTabs {...props} reader={reader} />
+    </aside>
+  );
+}
+
+/**
+ * The same panel where the wide frame's band is not: a drawer that rises from the bottom on a
+ * phone, and a centred dialog from 900 px beside a second chat. It is a native modal `<dialog>`, so
+ * the chat behind is inert; Escape closes an open file first and then the drawer, as a press on the
+ * scrim does. On a phone its top drags down, and let go far or fast enough it closes. It exists only
+ * while open, and focus goes back to what opened it.
+ */
+export function ChatDrawer(props: PanelProps) {
+  const { t } = useTranslation();
+  const backdrop = useBackdropPress<HTMLDialogElement>(props.onClose);
+  const ref = useRef<HTMLDialogElement>(null);
+  const reader = useReader(props);
+  const wide = useWide();
+  const drag = useDragDown(ref, props.onClose, !wide);
+
+  useModalWhileMounted(ref);
+
+  return (
+    <dialog
+      ref={ref}
+      data-chat-panel={props.tab}
+      data-chat-drawer
+      aria-label={t("chat.panel.label")}
+      onClose={props.onClose}
+      // Escape on its way to closing the dialog closes an open file instead.
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && (props.file || props.run) && !event.defaultPrevented) {
+          event.preventDefault();
+          reader.close();
+        }
+      }}
+      {...backdrop}
+      className="m-0 mt-auto flex h-[min(85dvh,calc(100dvh-var(--ng-inset-top)-12px))] max-h-none w-full max-w-none flex-col overflow-hidden rounded-t-3xl border-0 bg-elevated p-0 pb-[env(safe-area-inset-bottom)] text-ink shadow-sheet outline-none backdrop:bg-scrim open:animate-drawer min-[900px]:m-auto min-[900px]:h-[min(720px,calc(100dvh-48px))] min-[900px]:max-w-140 min-[900px]:rounded-3xl min-[900px]:pb-0 min-[900px]:shadow-float min-[900px]:ring-1 min-[900px]:ring-line min-[900px]:open:animate-rise"
+    >
+      <div
+        aria-hidden
+        data-drawer-handle
+        {...drag}
+        className="flex h-5 flex-none items-end justify-center max-[899px]:touch-none min-[900px]:h-2"
+      >
+        <span className="h-1.25 w-9 rounded-full bg-fill-3 min-[900px]:hidden" />
+      </div>
+      <PanelTabs {...props} reader={reader} drag={drag} />
+    </dialog>
+  );
+}
+
+interface Reader {
+  /** The tab's area, where focus lands when what opened a file is gone. */
+  body: RefObject<HTMLDivElement | null>;
+  /** Goes back from the open file to its tab, focus on what opened the file. */
+  close: () => void;
+}
+
+function useReader({ from, onFile, onRun }: PanelProps): Reader {
+  const body = useRef<HTMLDivElement>(null);
+  return {
+    body,
+    close: () => {
+      onFile(null);
+      onRun(null);
+      requestAnimationFrame(() => {
+        // Behind the drawer the chat is inert, so a file opened from it gives focus to the tab.
+        const drawer = body.current?.closest("dialog");
+        const reachable =
+          from?.isConnected && !from.closest("[hidden]") && (!drawer || drawer.contains(from));
+        (reachable ? from : body.current)?.focus();
+      });
+    },
+  };
+}
+
+type DragDown = Pick<
+  DOMAttributes<HTMLElement>,
+  "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel"
+>;
+
+/**
+ * The drawer's top follows a finger or a pointer down, on a phone only. Let go past a third of its
+ * height or still moving down fast, it slides away and closes; otherwise it slides back. A press
+ * that never moved stays a press on what it landed on.
+ */
+function useDragDown(
+  ref: RefObject<HTMLDialogElement | null>,
+  onClose: () => void,
+  enabled: boolean,
+): DragDown {
+  const drag = useRef<{ id: number; y: number; last: number; at: number; speed: number } | null>(
+    null,
+  );
+  const moved = useRef(false);
+  const end = (event: ReactPointerEvent<HTMLElement>, cancelled: boolean) => {
+    const now = drag.current;
+    const dialog = ref.current;
+    drag.current = null;
+    if (!now || now.id !== event.pointerId || !dialog || !moved.current) return;
+    moved.current = false;
+    const offset = Math.max(0, event.clientY - now.y);
+    const away =
+      !cancelled && (offset > dialog.offsetHeight / 3 || (now.speed > 0.5 && offset > 24));
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const easing = getComputedStyle(dialog).getPropertyValue("--ease-sheet").trim() || "ease-out";
+    dialog.style.translate = "";
+    if (away) {
+      if (still) return onClose();
+      dialog
+        .animate([{ translate: `0 ${offset}px` }, { translate: "0 100%" }], {
+          duration: 220,
+          easing,
+          fill: "forwards",
+        })
+        .finished.then(onClose, onClose);
+    } else if (!still) {
+      dialog.animate([{ translate: `0 ${offset}px` }, { translate: "0 0" }], {
+        duration: 260,
+        easing,
+      });
+    }
+  };
+  return {
+    onPointerDown: (event) => {
+      if (!enabled || !event.isPrimary || event.button !== 0) return;
+      drag.current = {
+        id: event.pointerId,
+        y: event.clientY,
+        last: event.clientY,
+        at: event.timeStamp,
+        speed: 0,
+      };
+    },
+    onPointerMove: (event) => {
+      const now = drag.current;
+      const dialog = ref.current;
+      if (!now || now.id !== event.pointerId || !dialog) return;
+      const offset = Math.max(0, event.clientY - now.y);
+      if (!moved.current) {
+        if (offset < 8) return;
+        // From here the drag owns the pointer, so letting go over a tab does not press it.
+        moved.current = true;
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
+      const elapsed = event.timeStamp - now.at;
+      if (elapsed > 0) now.speed = (event.clientY - now.last) / elapsed;
+      now.last = event.clientY;
+      now.at = event.timeStamp;
+      dialog.style.translate = `0 ${offset}px`;
+    },
+    onPointerUp: (event) => end(event, false),
+    onPointerCancel: (event) => end(event, true),
+  };
+}
+
+/** The tabs and what the open one shows, or a file read over it: the side panel's and the drawer's. */
+function PanelTabs({
+  tab,
+  onTab,
+  onClose,
+  botId,
+  topic,
+  name,
+  busy,
+  info,
+  askFirst,
+  onChangeModel,
+  onNewTopic,
+  pins,
+  pinsFailed,
+  onShowPin,
+  onUnpin,
+  entries,
+  file,
+  onFile,
+  run,
+  onRun,
+  version,
+  reader,
+  drag,
+}: PanelProps & { reader: Reader; drag?: DragDown }) {
+  const { t } = useTranslation();
+  const label: Record<PanelTab, string> = {
+    info: t("chat.panel.info"),
+    work: t("chat.panel.work"),
+    routines: t("chat.panel.routines"),
+    files: t("chat.panel.files"),
+    topics: t("chat.panel.topics"),
+    pins: t("chat.panel.pins"),
+  };
+  // The folder the Files tab shows, relative to the Bot's own; another Bot starts at its top.
+  const [place, setPlace] = useState({ botId, folder: "" });
+  const folder = place.botId === botId ? place.folder : "";
+  const reading = file !== null || run !== null;
+  return (
+    <>
+      <div
+        {...drag}
+        className={cn(
+          "flex h-12 flex-none items-center gap-1 px-2",
+          drag && "max-[899px]:touch-none",
+        )}
+      >
+        {/* Narrow, only the open tab shows its name beside its icon; from 40rem, room for every
+            name in either language, every tab does. Each tab is named by its label either way. */}
+        <div
+          role="tablist"
+          aria-label={t("chat.panel.label")}
+          className="@container flex min-w-0 flex-1 gap-0.5 rounded-full bg-fill-1 p-0.5"
+        >
+          {PANEL_TABS.map((each) => {
+            const Icon = ICONS[each];
+            const open = tab === each;
+            return (
+              <button
+                key={each}
+                type="button"
+                role="tab"
+                data-panel-tab={each}
+                aria-selected={open}
+                aria-label={label[each]}
+                title={label[each]}
+                onClick={() => {
+                  if (reading) {
+                    onFile(null);
+                    onRun(null);
+                  }
+                  onTab(each);
+                }}
+                className={cn(
+                  "flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-footnote font-medium transition-colors duration-100 @min-[40rem]:flex-auto",
+                  open
+                    ? "flex-1 bg-elevated text-ink shadow-float"
+                    : "flex-none text-ink-2 hover:text-ink",
+                )}
+              >
+                <Icon aria-hidden className="size-4 flex-none" strokeWidth={1.85} />
+                <span aria-hidden className={cn("truncate", !open && "hidden @min-[40rem]:block")}>
+                  {label[each]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <IconButton data-close-panel onClick={onClose} label={t("chat.panel.close")} size="sm">
+          <X strokeWidth={2} aria-hidden />
+        </IconButton>
+      </div>
+      <div
+        ref={reader.body}
+        role="tabpanel"
+        tabIndex={-1}
+        aria-label={label[tab]}
+        className="min-h-0 flex-1 overflow-y-auto pb-4 outline-none"
+      >
+        {run ? (
+          <Suspense
+            fallback={<p className="px-4 text-footnote text-ink-3">{t("common.loading")}</p>}
+          >
+            <RunReader
+              run={run}
+              botName={name}
+              backLabel={t("chat.panel.back", { tab: label[tab] })}
+              onBack={reader.close}
+            />
+          </Suspense>
+        ) : file ? (
+          <Suspense
+            fallback={<p className="px-4 text-footnote text-ink-3">{t("common.loading")}</p>}
+          >
+            <PanelReader
+              botId={botId}
+              file={file}
+              backLabel={t("chat.panel.back", { tab: label[tab] })}
+              onBack={reader.close}
+            />
+          </Suspense>
+        ) : null}
+        {/* The tab stays under an open file, so its place and the row that opened it remain. */}
+        <div hidden={reading}>
+          {tab === "info" ? (
+            <ChatInfoList
+              botId={botId}
+              topic={topic}
+              busy={busy}
+              name={name}
+              info={info}
+              askFirst={askFirst}
+              onChangeModel={onChangeModel}
+              className="px-3 pt-1"
+            />
+          ) : tab === "work" ? (
+            <WorkPanel
+              botId={botId}
+              name={name}
+              entries={entries}
+              hidden={reading}
+              onFile={onFile}
+            />
+          ) : tab === "routines" ? (
+            <RoutinesPanel botId={botId} name={name} onRun={onRun} />
+          ) : tab === "files" ? (
+            <BotFiles
+              botId={botId}
+              name={name}
+              folder={folder}
+              onFolder={(next) => setPlace({ botId, folder: next })}
+              onFile={onFile}
+              version={version}
+            />
+          ) : tab === "topics" ? (
+            <TopicsList botId={botId} topic={topic} onNewTopic={onNewTopic} />
+          ) : (
+            <PinsList
+              name={name}
+              pins={pins}
+              failed={pinsFailed}
+              onShow={onShowPin}
+              onUnpin={onUnpin}
+              className="px-4"
+            />
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+const row =
+  "flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-subhead text-ink-2 transition-colors duration-100 hover:bg-fill-1 hover:text-ink aria-[current=page]:bg-fill-2 aria-[current=page]:font-medium aria-[current=page]:text-ink";
+
+/** The Bot Chat and every topic, a new one, and the archived ones to bring back. */
+function TopicsList({
+  botId,
+  topic,
+  onNewTopic,
+}: {
+  botId: string;
+  topic: string | null;
+  onNewTopic: () => void;
+}) {
+  const { t } = useTranslation();
+  const words = useRosterWords();
+  const name = useTopicName();
+  const topics = useTopics(botId);
+  const [showArchived, setShowArchived] = useState(false);
+  const archived = useTopics(botId, { archived: true, enabled: showArchived });
+  const now = Date.now();
+  return (
+    <div className="flex flex-col gap-px px-2 pt-1">
+      <button
+        type="button"
+        onClick={onNewTopic}
+        className={cn(row, "font-medium text-accent hover:text-accent")}
+      >
+        <Plus className="size-4 flex-none" strokeWidth={2} aria-hidden />
+        {t("topics.new")}
+      </button>
+      <Link
+        to="/bots/$botId"
+        params={{ botId }}
+        search={{}}
+        aria-current={topic === null ? "page" : undefined}
+        className={row}
+      >
+        <MessagesSquare className="size-4 flex-none" strokeWidth={1.85} aria-hidden />
+        <span className="min-w-0 flex-1 truncate">{t("topics.main")}</span>
+      </Link>
+      {topics.isError ? (
+        <LoadError message={t("topics.loadFailed")} onRetry={() => void topics.refetch()} />
+      ) : null}
+      {(topics.data ?? []).map((each) => (
+        <Link
+          key={each.id}
+          to="/bots/$botId"
+          params={{ botId }}
+          search={{ topic: each.id }}
+          data-panel-topic={each.id}
+          aria-current={each.id === topic ? "page" : undefined}
+          className={row}
+        >
+          {each.pinned ? (
+            <Pin className="size-4 flex-none" strokeWidth={1.85} aria-hidden />
+          ) : (
+            <Hash className="size-4 flex-none" strokeWidth={1.85} aria-hidden />
+          )}
+          <span className="min-w-0 flex-1 truncate">{name(each)}</span>
+          {each.running ? (
+            <span
+              aria-label={t("topics.working")}
+              className="size-1.5 flex-none animate-pulse rounded-full bg-accent"
+            />
+          ) : each.at ? (
+            <span className="flex-none text-caption text-ink-3 tabular-nums">
+              {words.time(each.at, now)}
+            </span>
+          ) : null}
+        </Link>
+      ))}
+      <Button
+        variant="quiet"
+        size="sm"
+        aria-expanded={showArchived}
+        onClick={() => setShowArchived(!showArchived)}
+        className="mt-3 gap-1.5 self-start px-2.5"
+      >
+        {t("topics.archived")}
+        <ChevronDown
+          className={cn("transition-transform duration-150", showArchived && "rotate-180")}
+          strokeWidth={2}
+          aria-hidden
+        />
+      </Button>
+      {showArchived ? (
+        archived.data === undefined ? (
+          <ListSkeleton rows={2} />
+        ) : archived.data.length === 0 ? (
+          <p className="px-2.5 py-2 text-footnote text-ink-2">{t("topics.noArchived")}</p>
+        ) : (
+          archived.data.map((each) => <ArchivedRow key={each.id} botId={botId} topic={each} />)
+        )
+      ) : null}
+    </div>
+  );
+}
+
+function ArchivedRow({ botId, topic }: { botId: string; topic: Topic }) {
+  const { t } = useTranslation();
+  const name = useTopicName();
+  const actions = useTopicActions(botId);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex min-h-10 items-center gap-2.5 px-2.5 text-subhead text-ink-2">
+      <span className="min-w-0 flex-1 truncate">{name(topic)}</span>
+      <IconButton
+        disabled={busy}
+        data-restore-topic={topic.id}
+        label={t("topics.restore", { name: name(topic) })}
+        size="sm"
+        onClick={() => {
+          setBusy(true);
+          void actions.archive(topic, false).finally(() => setBusy(false));
+        }}
+      >
+        <ArchiveRestore strokeWidth={1.85} aria-hidden />
+      </IconButton>
+    </div>
+  );
+}

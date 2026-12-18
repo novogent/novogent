@@ -1,0 +1,316 @@
+import { z } from "zod";
+
+import { HermesApiError, type HermesApi } from "./api";
+
+/**
+ * A profile's toolsets over the Hermes HTTP API (`/api/tools/toolsets*`): every toolset the
+ * profile can switch, on or off for the platform it is configured on (`platform_toolsets.cli`,
+ * which the gateway's Bot Chat reads), and whether its service has the keys it needs.
+ */
+
+export interface HermesToolset {
+  /** The toolset key (`web`, `terminal`, a plugin's own key). */
+  name: string;
+  /** Hermes's English title and description, for a toolset Novogent has no words of its own for. */
+  label: string;
+  description: string;
+  enabled: boolean;
+  /** Its provider has the credentials it needs. */
+  configured: boolean;
+  /** The tools it brings, by their technical names. */
+  tools: string[];
+}
+
+const toolsetRowSchema = z.object({
+  name: z.string().min(1),
+  label: z.string(),
+  description: z.string(),
+  enabled: z.boolean(),
+  configured: z.boolean(),
+  tools: z.array(z.string()),
+});
+
+const toggleSchema = z.object({
+  ok: z.literal(true),
+  enabled: z.boolean(),
+  post_setup_started: z.string().nullish(),
+});
+
+/** Turning these on runs Hermes's install-on-enable, which installs a program for the machine. */
+export const TOOLSETS_THAT_INSTALL = new Set(["computer_use"]);
+
+export async function listToolsets(api: HermesApi, profile: string): Promise<HermesToolset[]> {
+  const rows = await api.request("GET", "/api/tools/toolsets", {
+    profile,
+    schema: z.array(toolsetRowSchema),
+  });
+  return rows.map((row) => ({ ...row, description: row.description.trim() }));
+}
+
+/**
+ * Turns a toolset on or off for this profile. `setupStarted` is true when turning it on started
+ * Hermes's background install of what its provider needs.
+ */
+export async function setToolsetEnabled(
+  api: HermesApi,
+  profile: string,
+  name: string,
+  enabled: boolean,
+): Promise<{ enabled: boolean; setupStarted: boolean }> {
+  const result = await api.request("PUT", `/api/tools/toolsets/${encodeURIComponent(name)}`, {
+    profile,
+    body: { enabled },
+    schema: toggleSchema,
+  });
+  return { enabled: result.enabled, setupStarted: Boolean(result.post_setup_started) };
+}
+
+// A toolset whose tools call a service (web search, a cloud browser, video) needs one chosen and,
+// for most, its keys. Hermes serves the choice per profile (`hermes_cli/web_routers/tools.py`):
+// `config` lists services, `provider` picks one, `env` writes its values (only variables a service
+// names) and `post-setup` starts its install. Which value is a secret is `GET /api/env`'s mark.
+
+type Api = Pick<HermesApi, "request">;
+
+const envVarSchema = z.object({
+  key: z.string().min(1),
+  prompt: z.string().nullish(),
+  url: z.string().nullish(),
+  default: z.string().nullish(),
+  is_set: z.boolean(),
+});
+const providerSchema = z.object({
+  name: z.string().min(1),
+  tag: z.string().nullish(),
+  env_vars: z.array(envVarSchema),
+  post_setup: z.string().nullish(),
+  is_active: z.boolean(),
+  status: z.string(),
+});
+const toolsetConfigSchema = z.object({ providers: z.array(providerSchema) });
+const passwordsSchema = z.record(z.string(), z.object({ is_password: z.boolean().nullish() }));
+
+/**
+ * Where a service stands: `ready` to use, `values` waiting for its keys or settings, `install`
+ * waiting for Hermes's one-time install, `elsewhere` waiting for a sign-in or step Novogent does
+ * not make (a subscription's account, a vendor's browser login).
+ */
+export type ServiceState = "ready" | "values" | "install" | "elsewhere";
+
+/** One value a service reads, by the variable Hermes keeps it under; never its value. */
+export interface ServiceField {
+  key: string;
+  /** Hermes's English words for it. */
+  label: string;
+  /** Where to get it, when Hermes names a web address. */
+  url: string | null;
+  /** The value Hermes uses when none is given. */
+  placeholder: string | null;
+  set: boolean;
+  /** Hermes marks it a password, or does not know it; only a person gives it. */
+  secret: boolean;
+}
+
+export interface ToolsetService {
+  /** Hermes's name for it, which also picks it. */
+  name: string;
+  /** Hermes's English line on it. */
+  about: string;
+  state: ServiceState;
+  /** In use now. */
+  chosen: boolean;
+  fields: ServiceField[];
+  /** Hermes's install step, for `install`. */
+  install: string | null;
+}
+
+export interface ToolsetSetup {
+  name: string;
+  on: boolean;
+  /** Hermes counts its service as having what it needs. */
+  ready: boolean;
+  /** Hermes's services for it, in Hermes's order; none for a toolset that has no choice. */
+  services: ToolsetService[];
+}
+
+const STATES: Record<string, ServiceState> = {
+  ready: "ready",
+  needs_keys: "values",
+  needs_setup: "install",
+  needs_auth: "elsewhere",
+};
+
+const webAddress = (text: string | null | undefined): string | null => {
+  const url = text ? URL.parse(text) : null;
+  return url && (url.protocol === "https:" || url.protocol === "http:") ? url.href : null;
+};
+
+function stateOf(row: z.infer<typeof providerSchema>): ServiceState {
+  const state = STATES[row.status] ?? "elsewhere";
+  // A step Hermes cannot start from its routes (a plugin's own engine) is not Novogent's to make.
+  return state === "install" && !row.post_setup ? "elsewhere" : state;
+}
+
+/** A toolset's services, what each needs and which is in use, for one profile. */
+export async function readToolsetSetup(
+  api: Api,
+  profile: string,
+  name: string,
+): Promise<ToolsetSetup> {
+  const [rows, passwords] = await Promise.all([
+    api.request("GET", "/api/tools/toolsets", { profile, schema: z.array(toolsetRowSchema) }),
+    api.request("GET", "/api/env", { profile, schema: passwordsSchema }),
+  ]);
+  const row = rows.find((each) => each.name === name);
+  if (!row) throw new ToolsetUnknown();
+  const config = await api.request(
+    "GET",
+    `/api/tools/toolsets/${encodeURIComponent(name)}/config`,
+    { profile, schema: toolsetConfigSchema },
+  );
+  return {
+    name,
+    on: row.enabled,
+    ready: row.configured,
+    services: config.providers.map((provider) => ({
+      name: provider.name,
+      about: provider.tag?.trim() ?? "",
+      state: stateOf(provider),
+      chosen: provider.is_active,
+      fields: provider.env_vars.map((field) => ({
+        key: field.key,
+        label: field.prompt?.trim() || field.key,
+        url: webAddress(field.url),
+        placeholder: field.default?.trim() || null,
+        set: field.is_set,
+        secret: passwords[field.key]?.is_password !== false,
+      })),
+      install: provider.post_setup ?? null,
+    })),
+  };
+}
+
+/** The keys among `keys` that only a person gives for `service`: secrets, and any it does not read. */
+export function secretKeys(
+  setup: ToolsetSetup,
+  service: string,
+  keys: readonly string[],
+): string[] {
+  const fields = setup.services.find((each) => each.name === service)?.fields ?? [];
+  const open = new Set(fields.filter((field) => !field.secret).map((field) => field.key));
+  return keys.filter((key) => !open.has(key));
+}
+
+/** The profile has no toolset by that name. */
+export class ToolsetUnknown extends Error {
+  constructor() {
+    super("No such toolset");
+    this.name = "ToolsetUnknown";
+  }
+}
+
+/** The toolset has no service by that name. */
+export class ServiceUnknown extends Error {
+  constructor() {
+    super("No such service for this toolset");
+    this.name = "ServiceUnknown";
+  }
+}
+
+/** The service needs a sign-in or step Novogent does not make. */
+export class ServiceElsewhere extends Error {
+  constructor() {
+    super("This service is set up outside Novogent");
+    this.name = "ServiceElsewhere";
+  }
+}
+
+/** Values the service does not read, by key. */
+export class ServiceValueUnknown extends Error {
+  constructor(readonly keys: string[]) {
+    super(`The service reads no ${keys.join(", ")}`);
+    this.name = "ServiceValueUnknown";
+  }
+}
+
+/** Hermes refused a value; `detail` is its words, which may quote what was sent. */
+export class ServiceValueRefused extends Error {
+  constructor(readonly detail: string) {
+    super("Hermes refused a value");
+    this.name = "ServiceValueRefused";
+  }
+}
+
+const detailOf = (error: HermesApiError): string => {
+  const detail = error.detail;
+  if (typeof detail === "string") return detail;
+  if (detail && typeof detail === "object" && "detail" in detail)
+    return typeof detail.detail === "string" ? detail.detail : "";
+  return "";
+};
+
+/**
+ * Sets a toolset's service up for one profile, from a `setup` just read: writes its values to the
+ * profile's own store (never logged or returned), picks it, starts its install when it needs one
+ * and turns the toolset on when `turnOn`. Answers how the toolset stands afterwards; `settingUp`
+ * when an install runs on in the background.
+ */
+export async function setUpToolset(
+  api: Api,
+  profile: string,
+  setup: ToolsetSetup,
+  choice: { service: string; values: Readonly<Record<string, string>>; turnOn: boolean },
+): Promise<{ on: boolean; ready: boolean; settingUp: boolean }> {
+  const service = setup.services.find((each) => each.name === choice.service);
+  if (!service) throw new ServiceUnknown();
+  if (service.state === "elsewhere") throw new ServiceElsewhere();
+  const keys = Object.keys(choice.values);
+  const unknown = keys.filter((key) => !service.fields.some((field) => field.key === key));
+  if (unknown.length > 0) throw new ServiceValueUnknown(unknown);
+  const path = `/api/tools/toolsets/${encodeURIComponent(setup.name)}`;
+  if (keys.length > 0) {
+    try {
+      await api.request("PUT", `${path}/env`, {
+        profile,
+        body: { env: choice.values },
+        schema: z.unknown(),
+      });
+    } catch (error) {
+      if (error instanceof HermesApiError && error.status === 400)
+        throw new ServiceValueRefused(detailOf(error));
+      throw error;
+    }
+  }
+  await api.request("PUT", `${path}/provider`, {
+    profile,
+    body: { provider: service.name },
+    schema: z.unknown(),
+  });
+  let settingUp = false;
+  if (service.state === "install" && service.install) {
+    await api.request("POST", `${path}/post-setup`, {
+      profile,
+      body: { key: service.install },
+      schema: z.unknown(),
+    });
+    settingUp = true;
+  }
+  if (choice.turnOn && !setup.on) {
+    const result = await api.request("PUT", path, {
+      profile,
+      body: { enabled: true },
+      schema: toggleSchema,
+    });
+    settingUp ||= Boolean(result.post_setup_started);
+  }
+  const rows = await api.request("GET", "/api/tools/toolsets", {
+    profile,
+    schema: z.array(toolsetRowSchema),
+  });
+  const after = rows.find((each) => each.name === setup.name);
+  return {
+    on: after?.enabled ?? setup.on,
+    ready: after?.configured ?? false,
+    settingUp,
+  };
+}

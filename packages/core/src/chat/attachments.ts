@@ -1,0 +1,55 @@
+/** How many files one message carries, and how large each may be (Hermes's own cap for images). */
+export const MAX_ATTACHMENTS = 10;
+export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+
+const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+
+/** True for a picture the Bot can look at (sent as an image, not as a file). */
+export const isImageType = (type: string) => IMAGE_TYPES.has(type);
+
+export type AttachmentProblem = "empty" | "tooLarge" | "tooMany";
+
+/**
+ * Which of the picked files can go with the message, and why the others cannot. `already` is how
+ * many files the message carries so far.
+ */
+export function checkAttachments<T extends { name: string; size: number }>(
+  files: T[],
+  already: number,
+): { accepted: T[]; refused: { file: T; problem: AttachmentProblem }[] } {
+  const accepted: T[] = [];
+  const refused: { file: T; problem: AttachmentProblem }[] = [];
+  for (const file of files) {
+    if (file.size === 0) refused.push({ file, problem: "empty" });
+    else if (file.size > MAX_ATTACHMENT_BYTES) refused.push({ file, problem: "tooLarge" });
+    else if (already + accepted.length >= MAX_ATTACHMENTS)
+      refused.push({ file, problem: "tooMany" });
+    else accepted.push(file);
+  }
+  return { accepted, refused };
+}
+
+/** A file's size as the reader's language writes it: megabytes from one, kilobytes below. */
+export function fileSize(bytes: number, locale: string): string {
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1
+    ? new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: "megabyte",
+        maximumFractionDigits: 1,
+      }).format(mb)
+    : new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: "kilobyte",
+        maximumFractionDigits: 0,
+      }).format(Math.max(1, bytes / 1024));
+}
+
+/** A paste longer than this goes as a text file instead of filling the message box. */
+export const LONG_PASTE_CHARS = 3000;
+
+/** The file name a long paste goes under, by the local time it was pasted. */
+export function pastedTextName(at: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `pasted-text-${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}-${pad(at.getHours())}${pad(at.getMinutes())}${pad(at.getSeconds())}.txt`;
+}

@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { normalizeEvent } from "./events";
+
+// The control snapshot as Hermes 0.23.6's gateway publishes it after `/loop` (tui_gateway's
+// `_snapshot_control`); a self-paced loop stores an interval of 0 and paces itself by `current_delay`.
+const update = (loop: Record<string, unknown>) =>
+  normalizeEvent({
+    type: "session.control.update",
+    session_id: "s1",
+    payload: {
+      control: {
+        goal: null,
+        heartbeat: null,
+        revision: "r1",
+        loop: {
+          prompt: "Watch the build",
+          status: "active",
+          interval_seconds: 3600,
+          current_delay: 3600,
+          times: 3,
+          until: "",
+          max_ticks: 100,
+          ticks_fired: 1,
+          created_at: 1_800_000_000,
+          last_fired_at: 1_800_000_000,
+          next_due_at: 1_800_003_600,
+          awaiting_response: false,
+          deferred_by_goal: false,
+          ...loop,
+        },
+      },
+    },
+  });
+
+test("a loop on an interval reads back its cadence, runs and next run", () => {
+  const event = update({ mode: "interval" });
+  assert.deepEqual(event?.type === "control" && event.loop, {
+    prompt: "Watch the build",
+    status: "active",
+    intervalSeconds: 3600,
+    runs: 1,
+    times: 3,
+    until: "",
+    nextRunAt: 1_800_003_600,
+    heldByGoal: false,
+  });
+});
+
+test("a self-paced loop has no interval, whatever delay it waits now", () => {
+  const event = update({ mode: "self_paced", interval_seconds: 0, current_delay: 240 });
+  assert.equal(event?.type === "control" && event.loop?.intervalSeconds, null);
+});
+
+// The pending list as Hermes 0.23.6 publishes it (`PendingAdmission`): a teammate's message
+// waiting behind the running turn is an automation's, not something the person sent.
+test("the queue holds the person's messages, not a teammate's or Hermes's own", () => {
+  const event = normalizeEvent({
+    type: "session.info",
+    session_id: "s1",
+    payload: {
+      pending: [
+        { admission_id: "a1", status: "started", text: "go on" },
+        { admission_id: "a2", status: "queued", text: "and the logo" },
+        {
+          admission_id: "a3",
+          status: "queued",
+          text: "Message from Iris (@iris): done",
+          automation: true,
+        },
+        { admission_id: "a4", status: "queued", text: "note", display_kind: "hidden" },
+      ],
+    },
+  });
+  assert.ok(event?.type === "session.info");
+  assert.deepEqual(event.pending?.queued, [{ id: "a2", text: "and the logo" }]);
+  assert.deepEqual(event.pending?.started, ["a1"]);
+});

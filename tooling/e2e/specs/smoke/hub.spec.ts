@@ -1,0 +1,285 @@
+import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+
+import type { Page } from "@playwright/test";
+
+import { rpc, type StateCookie } from "../../src/account.ts";
+import { unreached } from "../../src/capture.ts";
+import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
+import type { StackUrls } from "../../src/stack/stack.ts";
+import { expect, test } from "../../src/test.ts";
+
+// The Hub (ADR-024) on the development Hermes with the fake model: Company opens on what waits for
+// the person, what is happening now and how the goals are going. A spec Bot escalates, asks a
+// question and blocks a card on the person through the fake model; each is answered where the Hub
+// opens it and leaves the list without a reload. A Bot at work shows under Now, a goal under
+// Going, and a company without goals is led to its first. Cards are made unassigned on the
+// development board, so no worker takes them. Elements are found by id, name, value and data
+// attributes, never by translated text.
+
+test.describe.configure({ mode: "serial", timeout: 300_000 });
+
+const tag = randomBytes(3).toString("hex");
+const BOT = `steward-${tag}`;
+const hermesEnv = {
+  ...process.env,
+  HERMES_HOME: devHermesHome,
+  HERMES_GATEWAY_LOCK_DIR: devHermesLocks,
+};
+const cards: string[] = [];
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+function hermesJson(args: string[]): unknown {
+  return JSON.parse(
+    execFileSync("hermes", args, { env: hermesEnv, encoding: "utf8", timeout: 60_000 }),
+  );
+}
+
+/** An unassigned card on the development board, for the Bot to block on the person. */
+function makeCard(title: string): string {
+  const made = hermesJson(["kanban", "create", title, "--created-by", "novogent-e2e", "--json"]);
+  if (!isRecord(made) || typeof made.id !== "string") throw new Error("No card id from Hermes.");
+  cards.push(made.id);
+  return made.id;
+}
+
+function cardNow(id: string): { status: string; comments: { author: string; body: string }[] } {
+  const shown = hermesJson(["kanban", "show", id, "--json"]);
+  if (!isRecord(shown) || !isRecord(shown.task)) throw new Error(`Hermes shows no card ${id}.`);
+  const comments = Array.isArray(shown.comments) ? shown.comments : [];
+  return {
+    status: String(shown.task.status),
+    comments: comments.map((each) =>
+      isRecord(each)
+        ? { author: String(each.author), body: String(each.body) }
+        : { author: "", body: "" },
+    ),
+  };
+}
+
+async function pendingTitled(
+  stack: StackUrls,
+  cookies: readonly StateCookie[],
+  title: string,
+): Promise<string> {
+  let id = "";
+  await expect
+    .poll(
+      async () => {
+        const page = await rpc(
+          stack,
+          "company/decisions",
+          { status: "pending", limit: 50 },
+          cookies,
+        );
+        const list = isRecord(page) && Array.isArray(page.decisions) ? page.decisions : [];
+        const found = list.find((each) => isRecord(each) && each.title === title);
+        id = isRecord(found) && typeof found.id === "string" ? found.id : "";
+        return id;
+      },
+      { timeout: 120_000, message: `the escalation "${title}" waits` },
+    )
+    .not.toBe("");
+  return id;
+}
+
+/** A message to the Bot; one sent while a turn runs waits for it rather than redirecting it. */
+const send = (stack: StackUrls, cookies: readonly StateCookie[], text: string) =>
+  rpc(stack, "bots/send", { botId: BOT, text, how: "queue" }, cookies);
+
+const waiting = (page: Page) => page.locator("section#hub-waiting");
+const toast = (page: Page) => page.locator("[data-sonner-toast]");
+
+async function openHub(page: Page): Promise<void> {
+  await page.goto("/company");
+  await expect(page.locator("section#hub-going")).toBeVisible({ timeout: 60_000 });
+}
+
+test.beforeAll(async ({ stack, owner }) => {
+  const { cookies } = await owner.session();
+  await rpc(
+    stack,
+    "botAdmin/create",
+    { id: BOT, name: `Steward ${tag}`, hue: 290, role: "", soul: "", template: null },
+    cookies,
+    300_000,
+  );
+  // Hermes serves the Kanban tools in a Bot's own chat only with its kanban toolset on.
+  await rpc(stack, "abilities/setTool", { botId: BOT, name: "kanban", on: true }, cookies, 120_000);
+});
+
+test.afterAll(async ({ stack, owner }) => {
+  const { cookies } = await owner.session();
+  await rpc(stack, "bots/stop", { botId: BOT }, cookies).catch(() => undefined);
+  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+  for (const card of cards)
+    try {
+      execFileSync("hermes", ["kanban", "archive", card], {
+        env: hermesEnv,
+        stdio: "ignore",
+        timeout: 60_000,
+      });
+    } catch {
+      // A card left on the development board is harmless; the next run makes its own.
+    }
+});
+
+test("a company without goals is led from the Hub to its first goal", async ({
+  page,
+  owner,
+  stack,
+  capture,
+}, info) => {
+  const { cookies } = await owner.session();
+  const goals = await rpc(stack, "goals/state", undefined, cookies);
+  if (isRecord(goals) && Array.isArray(goals.goals) && goals.goals.length > 0) {
+    unreached(info, "hub-empty", "an earlier spec of this run already set a goal");
+    return;
+  }
+  // On a phone Company opens from the tab bar, and from 900 px from the rail.
+  const wide = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('#tab-bar a[href="/company"]').click();
+  await expect(page.locator("section#hub-going")).toBeVisible({ timeout: 60_000 });
+  if (wide) await page.setViewportSize(wide);
+  await page.goto("/");
+  await page.locator('[data-rail] a[href="/company"]').click();
+  await expect(page.locator("#hub-going-empty")).toBeVisible({ timeout: 60_000 });
+  await expect(waiting(page)).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
+  const quiet = await page.locator("#hub-waiting-empty").count();
+  if (quiet === 1) await expect(page.locator("#hub-now-empty")).toBeVisible();
+  else
+    unreached(
+      info,
+      "hub-waiting-empty",
+      "the development Hermes shared with this run has something waiting on a person",
+    );
+  await capture("hub-empty", async (each) => {
+    await openHub(each);
+    await expect(each.locator("#hub-going-empty")).toBeVisible({ timeout: 60_000 });
+  });
+
+  await page.locator("a#hub-first-goal").click();
+  await expect(page).toHaveURL(/\/company\/goals/);
+  // The sheet takes focus itself, so a phone does not raise its keyboard over the explanation.
+  await expect(page.locator("dialog[open]")).toBeFocused({ timeout: 30_000 });
+  await expect(page.locator('dialog[open] input[name="title"]')).toBeVisible();
+  await expect(page, "the sheet clears the link's request").not.toHaveURL(/add=/);
+});
+
+test("what waits shows in the Hub and is answered in place; a Bot's answered question closes with Undo", async ({
+  page,
+  owner,
+  stack,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  const title = `Approve the print run ${tag}?`;
+  const card = makeCard(`Cover for the catalogue ${tag}`);
+  const need = `Which cover should the catalogue have ${tag}?`;
+
+  // The Bot escalates, then blocks the card on the person; then it asks, which waits in its chat.
+  await send(stack, cookies, `[[scenario: escalate ${title}|30]]`);
+  const decision = await pendingTitled(stack, cookies, title);
+  await send(stack, cookies, `[[scenario: block ${card}|${need}]]`);
+  await expect.poll(() => cardNow(card).status, { timeout: 120_000 }).toBe("blocked");
+  await send(stack, cookies, "[[scenario: question]]");
+
+  await openHub(page);
+  const escalation = waiting(page).locator(
+    `[data-event="escalation"][data-decision="${decision}"]`,
+  );
+  const blocked = waiting(page).locator(`li#hub-card-${card}`);
+  const ask = waiting(page).locator(`[data-waiting="${BOT}"] section[data-ask="question"]`);
+  await expect(escalation).toHaveAttribute("data-state", "waiting", { timeout: 60_000 });
+  await expect(blocked).toContainText(need, { timeout: 60_000 });
+  await expect(ask).toBeVisible({ timeout: 60_000 });
+  await capture("hub-waiting", async (each) => {
+    await openHub(each);
+    await expect(waiting(each).locator(`li#hub-card-${card}`)).toBeVisible({ timeout: 60_000 });
+  });
+
+  // The escalation is answered in place and leaves the list.
+  await escalation.locator('button[name="answer"][value="1"]').click();
+  await expect(toast(page).last()).toBeVisible({ timeout: 30_000 });
+  await expect(escalation).toHaveCount(0, { timeout: 30_000 });
+
+  // The card is answered in place by keyboard: a comment in the person's name, then ready.
+  const answer = `The blue one ${tag}`;
+  await blocked.locator('textarea[name="card-answer"]').fill(answer);
+  await blocked.locator('button[data-action="answer-card"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(toast(page).last()).toBeVisible({ timeout: 30_000 });
+  await expect(blocked).toHaveCount(0, { timeout: 30_000 });
+  const after = cardNow(card);
+  expect(after.status, "the answer sends the card back").toBe("ready");
+  expect(after.comments.map((each) => each.body)).toContain(answer);
+  expect(after.comments.find((each) => each.body === answer)?.author).not.toBe("novogent");
+
+  // The Bot's question is answered in place: one choice sends it, and the card closes where it
+  // stood with Undo, which tells the Bot to ask again; the chat shows that as an event.
+  await ask.getByRole("radio").first().click();
+  const closed = waiting(page).locator("[data-answered]");
+  await expect(closed).toBeVisible({ timeout: 30_000 });
+  await expect(ask).toHaveCount(0);
+  const undo = closed.locator('button[data-action="take-back"]');
+  await expect(undo).toBeVisible({ timeout: 30_000 });
+  await undo.focus();
+  await page.keyboard.press("Enter");
+  await expect(undo).toHaveCount(0, { timeout: 60_000 });
+  await page.goto(`/bots/${BOT}`);
+  await expect(page.getByRole("log").locator('[data-wake="answer"]')).toBeVisible({
+    timeout: 60_000,
+  });
+  await openHub(page);
+  await expect(waiting(page).locator(`[data-waiting="${BOT}"]`)).toHaveCount(0, {
+    timeout: 30_000,
+  });
+});
+
+test("a Bot at work shows under Now, and a goal under Going with its week and target", async ({
+  page,
+  owner,
+  stack,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  const goalTitle = `Catalogue orders ${tag}`;
+  const saved = await rpc(
+    stack,
+    "goals/save",
+    { title: goalTitle, target: 250, unit: "orders", sourceFile: null },
+    cookies,
+  );
+  const goal = isRecord(saved) && typeof saved.id === "string" ? saved.id : "";
+
+  await openHub(page);
+  const going = page.locator(`section#hub-going a[data-goal="${goal}"]`);
+  await expect(going).toContainText(goalTitle, { timeout: 60_000 });
+  await expect(going).toContainText("250");
+
+  // A turn held at work: the Bot shows under Now while it runs, and leaves when it stops.
+  await send(stack, cookies, "Plan the launch [[scenario: plan hold]]");
+  const now = page.locator(`section#hub-now [data-bot="${BOT}"]`);
+  await expect(now).toBeVisible({ timeout: 60_000 });
+  await capture("hub", async (each) => {
+    await openHub(each);
+    await expect(each.locator(`section#hub-now [data-bot="${BOT}"]`)).toBeVisible({
+      timeout: 60_000,
+    });
+  });
+  await now.locator("a").first().click();
+  await expect(page).toHaveURL(new RegExp(`/bots/${BOT}$`));
+  await rpc(stack, "bots/stop", { botId: BOT }, cookies);
+  await openHub(page);
+  await expect(page.locator(`section#hub-now [data-bot="${BOT}"]`)).toHaveCount(0, {
+    timeout: 60_000,
+  });
+  await going.click();
+  await expect(page).toHaveURL(/\/company\/goals/);
+  await expect(page.locator(`#goal-${goal}`)).toBeVisible({ timeout: 60_000 });
+  await rpc(stack, "goals/archive", { id: goal }, cookies);
+});

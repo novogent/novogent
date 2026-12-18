@@ -1,0 +1,26 @@
+name: "Feature request"
+description: Suggest a capability for Novogent
+title: "[Feature]: "
+labels: ["request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search open and closed issues first. Describe the outcome a company owner needs, not only the screen you picture.
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: What should a person or a Bot be able to do, and why does it matter for running the company?
+    validations:
+      required: true
+  - type: textarea
+    id: hermes
+    attributes:
+      label: What Hermes already offers
+      description: Optional. A Hermes feature or plugin that already covers part of this.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots, examples or links.

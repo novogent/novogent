@@ -1,0 +1,22 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "dev": {
+      "passThroughEnv": [
+        "WAYLAND_DISPLAY",
+        "XDG_SESSION_TYPE",
+        "XDG_CURRENT_DESKTOP",
+        "XDG_SESSION_DESKTOP",
+        "DESKTOP_SESSION",
+        "GDK_BACKEND",
+        "GTK_THEME",
+        "GTK_IM_MODULE",
+        "XMODIFIERS",
+        "XCURSOR_THEME",
+        "XCURSOR_SIZE",
+        "ELECTRON_OZONE_PLATFORM_HINT"
+      ]
+    }
+  }
+}

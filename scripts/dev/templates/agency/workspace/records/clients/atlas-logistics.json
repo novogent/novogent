@@ -1,0 +1,12 @@
+{
+  "id": "atlas-logistics",
+  "name": "Atlas Logistics",
+  "sector": "B2B freight and warehousing",
+  "status": "active",
+  "services": ["software", "seo"],
+  "retainerUsd": 4200,
+  "since": "{{month-8}}-01",
+  "lead": "delivery",
+  "contact": { "role": "CTO", "channel": "email", "replies": "within a day" },
+  "notes": "Customer portal v1 in build; the SEO retainer covers the corporate site."
+}

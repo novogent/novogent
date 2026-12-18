@@ -1,0 +1,16 @@
+{
+  "name": "@novogent/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "bin": {
+    "heavy-lock": "./src/heavy-lock.mjs"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "heavy-lock node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "marked": "catalog:",
+    "yaml": "catalog:"
+  }
+}

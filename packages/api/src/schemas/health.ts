@@ -1,0 +1,77 @@
+import { z } from "zod";
+
+import { botIdSchema } from "./bots";
+
+/** Where a log comes from: one of Hermes's logs, or Novogent's own server. */
+export const logSourceSchema = z.enum(["agent", "errors", "gateway", "mcp", "update", "server"]);
+export type LogSource = z.infer<typeof logSourceSchema>;
+
+/** The lowest level a Hermes log line is shown at; `all` shows every line. */
+export const logLevelSchema = z.enum(["all", "info", "warning", "error"]);
+export type LogLevelChoice = z.infer<typeof logLevelSchema>;
+
+/** A log read: Hermes's logs are each Bot's, the server's is one. */
+export const serverLogInputSchema = z.object({
+  source: logSourceSchema,
+  botId: botIdSchema,
+  level: logLevelSchema,
+  search: z.string().trim().max(200),
+});
+
+/** The newest lines, oldest first; null when this server keeps no log of its own here. */
+export const serverLogSchema = z.object({ lines: z.array(z.string()).nullable() });
+export type ServerLog = z.infer<typeof serverLogSchema>;
+
+/** The problems Hermes finds in each Bot's settings, in Hermes's own words (technical, English). */
+export const configIssuesSchema = z.object({
+  issues: z.array(
+    z.object({
+      botId: botIdSchema,
+      severity: z.enum(["error", "warning"]),
+      message: z.string(),
+      hint: z.string().nullable(),
+    }),
+  ),
+});
+export type ConfigIssues = z.infer<typeof configIssuesSchema>;
+
+export const auditSeveritySchema = z.enum(["critical", "high", "moderate", "low", "unknown"]);
+export type AuditSeverity = z.infer<typeof auditSeveritySchema>;
+
+/** Hermes's audit of the packages it runs on; `at` is when the run started. */
+export const securityAuditSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("never") }),
+  z.object({ state: z.literal("running"), at: z.number().nullable() }),
+  z.object({
+    state: z.literal("done"),
+    at: z.number().nullable(),
+    components: z.number().int().nonnegative(),
+    findings: z.array(
+      z.object({
+        severity: auditSeveritySchema,
+        package: z.string(),
+        version: z.string(),
+        id: z.string(),
+        source: z.string(),
+        summary: z.string().nullable(),
+        fixedIn: z.array(z.string()),
+      }),
+    ),
+  }),
+  z.object({ state: z.literal("failed"), at: z.number().nullable(), output: z.array(z.string()) }),
+]);
+export type SecurityAudit = z.infer<typeof securityAuditSchema>;
+
+/** When the server's computer is kept from falling asleep: never, while a Bot works, or always. */
+export const keepAwakeModeSchema = z.enum(["off", "working", "always"]);
+
+/**
+ * The owner's choice, whether it applies on this computer (not in a container, where the computer
+ * is not this server's to keep awake), and whether the server holds the computer awake now.
+ */
+export const keepAwakeSchema = z.object({
+  mode: keepAwakeModeSchema,
+  applies: z.boolean(),
+  holding: z.boolean(),
+});
+export type KeepAwake = z.infer<typeof keepAwakeSchema>;

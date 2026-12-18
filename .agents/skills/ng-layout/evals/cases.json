@@ -1,0 +1,33 @@
+[
+  {
+    "id": "layout-clip-positive",
+    "prompt": "On the Bot page the action buttons clip at 390px with the Turkish labels and the header overlaps the first row when the keyboard opens. Fix the layout so it survives narrow widths, zoom and longer strings.",
+    "select": ["ng-layout"],
+    "reject": ["ng-colors"],
+    "expected": [
+      "Replaces fixed widths and heights with max-width, min-height and wrapping, and uses logical properties for direction-dependent values.",
+      "Keeps visual order equal to DOM order and the actions in normal flow or stable chrome, clear of the keyboard and safe areas.",
+      "Verifies once through the smoke spec, then 320 pixels and 200 percent zoom by hand; evidence screenshots only when the maintainer asks."
+    ]
+  },
+  {
+    "id": "layout-screen-ranking-negative",
+    "prompt": "Decide which facts the Bot page should lead with and recompose its sections around the one thing the person came to do.",
+    "select": ["ng-web-ui"],
+    "reject": ["ng-layout"],
+    "expected": [
+      "Ranks content with the design system's one-thing-per-screen stance and Human words on main screens before arranging it.",
+      "Implements the composition with the shared components and records smoke evidence."
+    ]
+  },
+  {
+    "id": "layout-token-gap-edge",
+    "prompt": "Several screens hand-write a 20px gap between sections and the new Pano screen needs the same gap. Fix the spacing.",
+    "select": ["ng-layout"],
+    "reject": [],
+    "expected": [
+      "Uses the existing 4 px scale step or adds a missing token at its owner in packages/tokens with its dark value.",
+      "Refuses an arbitrary per-screen value and names the shared owner change and its consumers."
+    ]
+  }
+]

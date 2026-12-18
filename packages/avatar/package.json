@@ -1,0 +1,21 @@
+{
+  "name": "@novogent/avatar",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "check-types": "heavy-lock tsc -b",
+    "test": "heavy-lock node --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@novogent/tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "@novogent/config": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

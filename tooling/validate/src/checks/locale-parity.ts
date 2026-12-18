@@ -1,0 +1,162 @@
+import { join } from "node:path";
+
+import {
+  LOCALES_DIR,
+  REFERENCE_LOCALE,
+  REQUIRED_LOCALES,
+  groupFiles,
+  indexGroups,
+  interpolations,
+  localeDir,
+  readLocale,
+  sourceFor,
+  type Catalog,
+  type CatalogSource,
+} from "../i18n-catalog";
+import { parseFile } from "../parser";
+import type { CheckDefinition, Violation } from "../types";
+
+/**
+ * Check: Locale parity
+ *
+ * AGENTS.md "No literal UI text": Novogent ships Turkish and English from its first release, so
+ * every language directory under `packages/i18n/src/locales/` holds the same keys. A key present in
+ * one language only renders its key path, or falls back to English, for everyone using the other.
+ * The `{{name}}` variables of a key must match too: a translation that drops one loses the value.
+ * Each language's `index.ts` must join every group file of its directory, because a group file
+ * it leaves out passes the static checks but never reaches the app.
+ *
+ * Any locale file in the run triggers the whole comparison, so an edit to either side is caught
+ * in a one-file or staged run; with several locale files in the run only the first reports, so a
+ * mismatch is reported once.
+ */
+
+const CHECK_ID = "locale-parity";
+
+const LOCALE_FILE = /^packages\/i18n\/src\/locales\/[^/]+\/[^/]+\.ts$/;
+
+const locales = (source: CatalogSource): string[] =>
+  [...new Set([...REQUIRED_LOCALES, ...source.dirs(LOCALES_DIR)])].sort();
+
+export const localeParity: CheckDefinition = {
+  id: CHECK_ID,
+  name: "Locale parity",
+  severity: "error",
+  fileFilter: (relativePath) => LOCALE_FILE.test(relativePath),
+
+  check: (ctx): Violation[] => {
+    const firstInRun = ctx.runFiles.filter((file) => LOCALE_FILE.test(file)).sort()[0];
+    if (firstInRun !== undefined && firstInRun !== ctx.relativePath) return [];
+
+    const violations: Violation[] = [];
+    const report = (file: string, line: number, message: string, suggestion?: string) =>
+      violations.push({
+        checkId: CHECK_ID,
+        severity: "error",
+        file,
+        line,
+        column: 1,
+        message,
+        ...(suggestion ? { suggestion } : {}),
+      });
+
+    const current = { file: ctx.relativePath, sourceFile: ctx.sourceFile };
+    // A staged run judges the commit: other contributors' unfinished catalog files stay out of it.
+    const source = sourceFor(ctx.repoRoot, ctx.mode);
+    const catalogs: Catalog[] = [];
+    for (const locale of locales(source)) {
+      const dir = localeDir(locale);
+      const catalog = readLocale(ctx.repoRoot, locale, current, source);
+      if (!catalog) {
+        report(
+          dir,
+          1,
+          `Locale ${locale} has no catalog files in ${dir}; Novogent ships Turkish and English.`,
+        );
+        continue;
+      }
+      if (catalog.error || !catalog.complete) {
+        report(
+          dir,
+          1,
+          `${dir} cannot be read statically (${catalog.error ?? "a spread, computed key or non-literal value"}).`,
+          "Write each group file as one exported object literal of string values.",
+        );
+        continue;
+      }
+      catalogs.push(catalog);
+
+      const indexFile = `${dir}/index.ts`;
+      const indexText = indexFile === ctx.relativePath ? null : source.read(indexFile);
+      const index =
+        indexFile === ctx.relativePath
+          ? ctx.sourceFile
+          : indexText !== null
+            ? parseFile(join(ctx.repoRoot, indexFile), indexText)
+            : null;
+      const joined = index ? indexGroups(index) : null;
+      if (!joined) {
+        report(indexFile, 1, `${indexFile} does not export the joined ${locale} catalog.`);
+        continue;
+      }
+      const groups = [...catalog.groups.entries()].filter(([key]) => !key.includes("."));
+      for (const [group, where] of groups) {
+        if (joined.includes(group)) continue;
+        report(
+          where.file,
+          where.line,
+          `Group "${group}" (${where.file}) is not joined in ${indexFile}, so the app never sees it.`,
+          `Import ${group} in ${indexFile} and add it to the exported object.`,
+        );
+      }
+      const files = new Set(groupFiles(ctx.repoRoot, locale, source));
+      for (const name of joined) {
+        if (groups.some(([group]) => group === name)) continue;
+        report(
+          indexFile,
+          1,
+          `${indexFile} joins "${name}", which no group file in ${dir} defines (${files.size} files).`,
+        );
+      }
+    }
+
+    const allKeys = new Set(catalogs.flatMap((catalog) => [...catalog.entries.keys()]));
+    for (const catalog of catalogs) {
+      for (const key of [...allKeys].sort()) {
+        if (catalog.entries.has(key)) continue;
+        const holders = catalogs
+          .filter((other) => other.entries.has(key))
+          .map((other) => other.entries.get(key)?.file ?? other.file);
+        const parent = catalog.groups.get(key.split(".").slice(0, -1).join("."));
+        report(
+          parent?.file ?? catalog.file,
+          parent?.line ?? 1,
+          `Key "${key}" is missing from ${catalog.file} (present in ${holders.join(", ")}).`,
+          `Add "${key}" to ${catalog.file}, or remove it from ${holders.join(", ")}.`,
+        );
+      }
+    }
+
+    const reference = catalogs.find((catalog) => catalog.file === localeDir(REFERENCE_LOCALE));
+    const others = catalogs.filter((catalog) => catalog !== reference);
+    if (reference) {
+      for (const [key, entry] of reference.entries) {
+        if (entry.value === null) continue;
+        const expected = interpolations(entry.value).join(", ");
+        for (const other of others) {
+          const translated = other.entries.get(key);
+          if (!translated || translated.value === null) continue;
+          const actual = interpolations(translated.value).join(", ");
+          if (actual === expected) continue;
+          report(
+            translated.file,
+            translated.line,
+            `"${key}" uses {{${actual || "none"}}} in ${translated.file} but {{${expected || "none"}}} in ${entry.file}.`,
+            "Use the same interpolation variables in every language.",
+          );
+        }
+      }
+    }
+    return violations;
+  },
+};
