@@ -102,6 +102,9 @@ test.describe("signed out", () => {
       // The first account is welcomed; the development Hermes already has Bots, so they "arrive".
       await expect(page).toHaveURL(/\/welcome$/, { timeout: 60_000 });
       await page.locator('main button[name="start"]').click();
+      // This device's language and look, kept as they are.
+      await expect(page).toHaveURL(/\/welcome\/look$/, { timeout: 60_000 });
+      await page.locator('main button[name="continue"]').click();
       await expect(page).toHaveURL(/\/welcome\/arrived$/, { timeout: 60_000 });
       await page.locator('main button[name="continue"]').click();
       await expect(page).toHaveURL(/\/$/);

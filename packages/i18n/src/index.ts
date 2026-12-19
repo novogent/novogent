@@ -10,6 +10,7 @@ export {
   languages,
   loadCatalog,
   loadFixedT,
+  matchLanguage,
   pickLanguage,
   type Language,
 } from "./catalog";

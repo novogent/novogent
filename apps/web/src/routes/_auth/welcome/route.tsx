@@ -5,9 +5,9 @@ export const Route = createFileRoute("/_auth/welcome")({
 });
 
 /**
- * The welcome of a new installation: welcome, a model, the first Bot, then its chat; or the Bots
- * already here. Each step is a route below, and each decides from the setup state whether it
- * still fits (components/onboarding/setup.ts).
+ * The welcome of a new installation: welcome, this device's language and look, a model, the first
+ * Bot, then its chat; or the Bots already here. Each step is a route below, and each decides from
+ * the setup state whether it still fits (components/onboarding/setup.ts).
  */
 function WelcomeLayout() {
   return (

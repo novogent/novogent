@@ -7,6 +7,14 @@ export const onboarding: Catalog["onboarding"] = {
     body: "Şirketin için çalışan Bot'lar, kendi makinende.",
     start: "Başla",
   },
+  look: {
+    title: "Kendine göre ayarla",
+    body: "Bir dil ve görünüm seç. İstediğin zaman Ayarlar'dan değiştirebilirsin.",
+    detected: "Bu cihazın dilinden alındı.",
+    fallback:
+      "Bu cihazın dili Novogent'in konuştuğu diller arasında henüz yok, bu yüzden İngilizce başlıyor.",
+    continue: "Devam et",
+  },
   ready: {
     title: "Hazırlanıyor",
     body: "Novogent, şirketinin Hermes'iyle bağlantı kuruyor.",

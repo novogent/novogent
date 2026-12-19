@@ -41,6 +41,7 @@ export function rememberWelcome(change: (memory: WelcomeMemory) => WelcomeMemory
 
 const PATHS = {
   welcome: "/welcome",
+  look: "/welcome/look",
   connect: "/welcome/connect",
   done: "/welcome/done",
   arrived: "/welcome/arrived",

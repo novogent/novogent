@@ -34,14 +34,19 @@ export async function loadFixedT(language: Language): Promise<{ catalog: Catalog
   return { catalog, t: instance.getFixedT(language) };
 }
 
-/** Picks the first supported language from the user's preferred list (e.g. navigator.languages). */
-export function pickLanguage(preferred: readonly string[] = []): Language {
+/** The first supported language in the user's preferred list (e.g. navigator.languages), if any. */
+export function matchLanguage(preferred: readonly string[] = []): Language | null {
   for (const tag of preferred) {
     const base = tag.toLowerCase().split("-")[0];
     const match = languages.find((l) => l === base);
     if (match) return match;
   }
-  return fallbackLanguage;
+  return null;
+}
+
+/** The first supported language from the user's preferred list, else `fallbackLanguage`. */
+export function pickLanguage(preferred: readonly string[] = []): Language {
+  return matchLanguage(preferred) ?? fallbackLanguage;
 }
 
 export type { Catalog, en } from "./locales/en";

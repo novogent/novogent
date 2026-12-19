@@ -5,6 +5,13 @@ export const onboarding = {
     body: "Bots that work for your company, on your own machine.",
     start: "Get started",
   },
+  look: {
+    title: "Make it yours",
+    body: "Pick a language and a look. You can change them anytime in Settings.",
+    detected: "Taken from this device’s language.",
+    fallback: "This device’s language isn’t one Novogent speaks yet, so it starts in English.",
+    continue: "Continue",
+  },
   ready: {
     title: "Getting ready",
     body: "Novogent is checking in with your company’s Hermes.",

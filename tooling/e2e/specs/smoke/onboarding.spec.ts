@@ -55,10 +55,13 @@ function newInstallation(page: Page, held: () => boolean = () => false) {
   });
 }
 
-/** This browser has seen the welcome screen, so /welcome goes straight to what is missing. */
+/**
+ * This browser has seen the welcome screen and settled its language and look, so /welcome goes
+ * straight to what the company is missing.
+ */
 const seenWelcome = (page: Page) =>
   page.addInitScript(
-    (key) => localStorage.setItem(key, JSON.stringify({ seen: true, skipped: [] })),
+    (key) => localStorage.setItem(key, JSON.stringify({ seen: true, looked: true, skipped: [] })),
     MEMORY_KEY,
   );
 
@@ -68,6 +71,20 @@ const keyCard = (page: Page) => page.locator('main button[aria-controls="welcome
 const keyField = (page: Page) => page.locator('#welcome-way-key input[type="password"]');
 const keySubmit = (page: Page) => page.locator('#welcome-way-key button[type="submit"]');
 const startChat = (page: Page) => page.locator('main button[name="start-chat"]');
+const lookLanguage = (page: Page) => page.locator('main [data-name="language"]');
+const goOn = (page: Page) => page.locator('main button[name="continue"]');
+
+async function openLook(page: Page): Promise<void> {
+  await newInstallation(page);
+  await page.goto("/welcome/look");
+  await expect(lookLanguage(page)).toBeVisible(SLOW);
+}
+
+/** Passes this device's language and look as they are, which the welcome asks once per device. */
+async function passLook(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/welcome\/look$/, SLOW);
+  await goOn(page).click();
+}
 
 async function openWelcome(page: Page): Promise<void> {
   await page.goto("/welcome");
@@ -159,9 +176,32 @@ test.describe("a new installation", () => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
     });
 
-    await test.step("Get started goes to the missing model", async () => {
+    await test.step("Get started asks for the language and look, which change in place", async () => {
       await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/welcome\/look$/, SLOW);
+      await expect(heading(page), "the step's question takes focus").toBeFocused();
+      const shown = await page.evaluate(() => document.documentElement.lang.split("-")[0]);
+      expect(shown, "the browser's own language, which Novogent speaks").toBe("en");
+      await expect(lookLanguage(page)).toHaveAttribute("data-value", "en");
+      await lookLanguage(page).click();
+      await page.locator('[role="option"][data-value="tr"]').click();
+      await expect(lookLanguage(page)).toHaveAttribute("data-value", "tr");
+      await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("tr");
+      await lookLanguage(page).click();
+      await page.locator('[role="option"][data-value="en"]').click();
+      await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("en");
+      const theme = (value: string) =>
+        page.locator(`main label:has(> input[type="radio"][value="${value}"])`);
+      await theme("dark").click();
+      await expect(page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
+      await theme("light").click();
+      await expect(page.locator("html")).toHaveClass(/(^|\s)light(\s|$)/);
+      await capture("look", openLook);
+    });
+
+    await test.step("Continue goes to the missing model", async () => {
+      await goOn(page).click();
       await expect(page).toHaveURL(/\/welcome\/connect$/, SLOW);
       await expect(heading(page), "the step's question takes focus").toBeFocused();
       await capture("connect", openConnect);
@@ -204,7 +244,11 @@ test.describe("a new installation", () => {
       await page.locator('main button[name="skip"]').click();
       await expect(page).toHaveURL(/\/welcome\/done$/, SLOW);
       const memory = await page.evaluate((key) => localStorage.getItem(key), MEMORY_KEY);
-      expect(JSON.parse(memory ?? "{}")).toEqual({ seen: true, skipped: ["connect"] });
+      expect(JSON.parse(memory ?? "{}")).toEqual({
+        seen: true,
+        looked: true,
+        skipped: ["connect"],
+      });
       await expect(heading(page)).toContainText("Nova", SLOW);
       await expect(heading(page)).toBeFocused();
       expect(saves, "the main Bot is saved once, in its own template").toHaveLength(1);
@@ -300,6 +344,7 @@ test.describe("an installation in use", () => {
     expect(bots, "the main Bot, ada and bora at least").toBeGreaterThanOrEqual(3);
     await expect(start(page)).toBeVisible(SLOW);
     await start(page).click();
+    await passLook(page);
     await expect(page).toHaveURL(/\/welcome\/arrived$/, SLOW);
     await expect(page.locator("main .ng-face"), "a face for every Bot here").toHaveCount(
       Math.min(bots, ARRIVAL_FACES),
@@ -401,6 +446,7 @@ test.describe("a member", () => {
       await view.goto("/welcome");
       await expect(start(view)).toBeVisible(SLOW);
       await start(view).click();
+      await passLook(view);
       await expect(view, "no setup step for a member").toHaveURL(/\/welcome\/waiting$/, SLOW);
       await expect(view.locator("main h1")).toBeFocused();
       await view.goto("/welcome/connect");
@@ -416,7 +462,11 @@ test.describe("a member", () => {
       await view.locator('main button[name="look-around"]').click();
       await expect(view).toHaveURL(/\/$/, SLOW);
       const memory = await view.evaluate((key) => localStorage.getItem(key), MEMORY_KEY);
-      expect(JSON.parse(memory ?? "{}")).toEqual({ seen: true, skipped: ["waiting"] });
+      expect(JSON.parse(memory ?? "{}")).toEqual({
+        seen: true,
+        looked: true,
+        skipped: ["waiting"],
+      });
 
       // Once the owner is done, the note moves on by itself.
       await view.unroute(SETUP);

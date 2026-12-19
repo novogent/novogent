@@ -14,6 +14,7 @@ import {
   parseWelcomeMemory,
   serializeWelcomeMemory,
   shouldWelcome,
+  withLooked,
   withSkipped,
   type WelcomeMemory,
 } from "./flow.ts";
@@ -59,35 +60,42 @@ const inUseState = (over: Partial<SetupState> = {}): SetupState =>
 
 const remember = (...skipped: WelcomeMemory["skipped"]): WelcomeMemory => ({
   seen: true,
+  looked: true,
   skipped,
 });
 
+test("a new device picks its language and look first, unless the welcome has nothing to show", () => {
+  assert.equal(firstMissing(fresh(), NO_WELCOME_MEMORY), "look");
+  assert.equal(firstMissing(inUseState(), NO_WELCOME_MEMORY), "look", "then the Bots arrive");
+  assert.equal(firstMissing(fresh({ canSetUp: false }), NO_WELCOME_MEMORY), "look");
+  assert.equal(firstMissing(inUseState({ canSetUp: false }), NO_WELCOME_MEMORY), "home");
+  assert.equal(firstMissing(fresh(), withLooked(NO_WELCOME_MEMORY)), "connect");
+  assert.equal(canShow("look", inUseState()), true);
+});
+
 test("a new installation's owner connects a model, then meets the main Bot", () => {
-  assert.equal(firstMissing(fresh(), NO_WELCOME_MEMORY), "connect");
-  assert.equal(firstMissing(fresh({ model: "ready" }), NO_WELCOME_MEMORY), "done");
+  assert.equal(firstMissing(fresh(), remember()), "connect");
+  assert.equal(firstMissing(fresh({ model: "ready" }), remember()), "done");
   assert.equal(
-    firstMissing(fresh({ model: "unknown" }), NO_WELCOME_MEMORY),
+    firstMissing(fresh({ model: "unknown" }), remember()),
     "done",
     "a model Hermes could not check does not hold the owner at the connect step",
   );
 });
 
 test("an installation already in use greets its Bots instead of making one", () => {
-  assert.equal(firstMissing(inUseState(), NO_WELCOME_MEMORY), "arrived");
+  assert.equal(firstMissing(inUseState(), remember()), "arrived");
   assert.equal(
-    firstMissing(fresh({ model: "ready", chats: 4 }), NO_WELCOME_MEMORY),
+    firstMissing(fresh({ model: "ready", chats: 4 }), remember()),
     "arrived",
     "the main Bot alone, but someone has talked to it",
   );
   assert.equal(
-    firstMissing(
-      fresh({ model: "ready", main: main({ name: "Juniper", hue: 190 }) }),
-      NO_WELCOME_MEMORY,
-    ),
+    firstMissing(fresh({ model: "ready", main: main({ name: "Juniper", hue: 190 }) }), remember()),
     "arrived",
     "a main Bot another app already named is kept",
   );
-  assert.equal(firstMissing(inUseState({ model: "missing" }), NO_WELCOME_MEMORY), "connect");
+  assert.equal(firstMissing(inUseState({ model: "missing" }), remember()), "connect");
 });
 
 test("a skipped step is not offered again on the same device", () => {
@@ -97,10 +105,10 @@ test("a skipped step is not offered again on the same device", () => {
 
 test("a member never gets setup steps, only the note while the owner is not done", () => {
   const member = { canSetUp: false };
-  assert.equal(firstMissing(fresh(member), NO_WELCOME_MEMORY), "waiting");
-  assert.equal(firstMissing(fresh({ ...member, model: "ready" }), NO_WELCOME_MEMORY), "waiting");
+  assert.equal(firstMissing(fresh(member), remember()), "waiting");
+  assert.equal(firstMissing(fresh({ ...member, model: "ready" }), remember()), "waiting");
   assert.equal(firstMissing(fresh(member), remember("waiting")), "home");
-  assert.equal(firstMissing(inUseState(member), NO_WELCOME_MEMORY), "home");
+  assert.equal(firstMissing(inUseState(member), remember()), "home");
   assert.equal(canShow("connect", fresh(member)), false);
   assert.equal(canShow("done", fresh(member)), false, "the main Bot is the owner's to shape");
   assert.equal(canShow("waiting", fresh(member)), true);
@@ -119,7 +127,7 @@ test("a step that no longer fits gives way: a connected model, a main Bot someon
   assert.equal(canShow("connect", fresh()), true);
   assert.equal(canShow("connect", fresh({ model: "ready" })), false);
   assert.equal(
-    firstMissing(fresh({ model: "ready", chats: null }), NO_WELCOME_MEMORY),
+    firstMissing(fresh({ model: "ready", chats: null }), remember()),
     "arrived",
     "an uncounted Hermes may be in use: its main Bot is not reshaped",
   );
@@ -140,13 +148,19 @@ test("a shaped Bot is one someone gave a look, a purpose or a name", () => {
 
 test("the device's memory survives a round trip and shrugs off what it cannot read", () => {
   const memory = withSkipped(withSkipped(remember(), "connect"), "connect");
-  assert.deepEqual(memory, { seen: true, skipped: ["connect"] }, "a step is skipped once");
+  assert.deepEqual(
+    memory,
+    { seen: true, looked: true, skipped: ["connect"] },
+    "a step is skipped once",
+  );
   assert.deepEqual(parseWelcomeMemory(serializeWelcomeMemory(memory)), memory);
   assert.deepEqual(parseWelcomeMemory(null), NO_WELCOME_MEMORY);
   assert.deepEqual(parseWelcomeMemory("{nope"), NO_WELCOME_MEMORY);
-  assert.deepEqual(parseWelcomeMemory("[]"), { seen: false, skipped: [] });
+  assert.deepEqual(parseWelcomeMemory("[]"), NO_WELCOME_MEMORY);
   assert.deepEqual(
-    parseWelcomeMemory(JSON.stringify({ seen: 1, skipped: ["connect", "connect", "bot", 3] })),
-    { seen: false, skipped: ["connect"] },
+    parseWelcomeMemory(
+      JSON.stringify({ seen: 1, looked: "yes", skipped: ["connect", "connect", "bot", 3] }),
+    ),
+    { seen: false, looked: false, skipped: ["connect"] },
   );
 });
