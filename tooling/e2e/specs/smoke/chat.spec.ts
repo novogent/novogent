@@ -123,6 +123,62 @@ test("a message to ada streams the fake model's reply, and the history shows it 
   );
 });
 
+test("an edited message runs its turn again in sight: its new words show at once and the reply streams in", async ({
+  page,
+}) => {
+  const first = smokeMessage();
+  const edited = smokeMessage();
+  const reply = (text: string) =>
+    log(page)
+      .locator("article")
+      .filter({ hasText: `Fake reply: ${text}` });
+  await openChat(page);
+  await composer(page).fill(first);
+  await composer(page).press("Enter");
+  await expect(reply(first)).toBeVisible({ timeout: 120_000 });
+  await expect(log(page).locator('article[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 });
+
+  const mine = log(page).locator('[data-role="user"]').filter({ hasText: first });
+  await mine.hover();
+  await mine.getByRole("button", { name: /^(Edit|Düzenle)$/ }).click();
+  await expect(composer(page), "the composer takes the message's words").toHaveValue(first);
+  await composer(page).fill(edited);
+  // Mid-reply, with the new words already above it: Hermes stores them only as the turn ends.
+  const streaming = page.waitForFunction(
+    ([whole, words]) => {
+      const thread = document.querySelector('[role="log"]');
+      const text = thread?.querySelector('article[aria-busy="true"]')?.textContent ?? "";
+      return (
+        text.startsWith("Fake reply:") &&
+        text.length < whole.length &&
+        (thread?.textContent ?? "").includes(words)
+      );
+    },
+    [`Fake reply: ${edited}`, edited] as const,
+    { timeout: 120_000 },
+  );
+  await composer(page).press("Enter");
+  await expect(
+    log(page).getByText(edited, { exact: true }),
+    "the edited message shows at once",
+  ).toBeVisible({ timeout: 5_000 });
+  await expect(
+    log(page).getByText(first, { exact: true }),
+    "the words it replaced leave",
+  ).toHaveCount(0);
+  await streaming;
+  await expect(reply(edited)).toBeVisible({ timeout: 60_000 });
+  await expect(log(page).locator('article[aria-busy="true"]')).toHaveCount(0, { timeout: 30_000 });
+  await expect(reply(first), "the reply to the replaced words is gone").toHaveCount(0);
+
+  // The chat goes on following the Bot: the next message after the edit streams as well.
+  const next = smokeMessage();
+  await composer(page).fill(next);
+  await composer(page).press("Enter");
+  await expect(reply(next)).toBeVisible({ timeout: 120_000 });
+  await expect(log(page).locator('article[aria-busy="true"]')).toHaveCount(0, { timeout: 30_000 });
+});
+
 test("two tabs of one browser each hold a Bot's chat, and the second still sends and hears its reply", async ({
   page,
 }) => {

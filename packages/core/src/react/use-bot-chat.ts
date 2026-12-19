@@ -425,7 +425,18 @@ export function useBotChat({
 
   const resend = useCallback(
     async (rowId: number, text: string) => {
-      await client.bots.resend({ botId, topic, rowId, text });
+      sendCounter.current += 1;
+      const id = `${Date.now()}-${sendCounter.current}`;
+      dispatch({ type: "rewound", rowId, id, text, at: Date.now() });
+      try {
+        await client.bots.resend({ botId, topic, rowId, text, clientId: id });
+      } catch (error) {
+        // Nothing changed in Hermes: the message and what followed it come back from the history.
+        dispatch({ type: "withdraw", id });
+        await loadLatest().catch(() => undefined);
+        throw error;
+      }
+      dispatch({ type: "accepted", id, mode: "sent" });
       await loadLatest().catch(() => undefined);
     },
     [client, botId, topic, loadLatest],

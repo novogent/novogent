@@ -620,6 +620,8 @@ export const botsRouter = {
       chatInput.extend({
         rowId: z.number().int().nonnegative(),
         text: z.string().trim().min(1).max(100_000),
+        /** The app's own id for the new message, which the chat's `said` event carries back. */
+        clientId: z.string().min(1).max(100).optional(),
       }),
     )
     .output(z.object({ accepted: z.boolean() }))
@@ -630,11 +632,25 @@ export const botsRouter = {
       const hub = await context.hermes();
       const bot = hub.bot(input.botId);
       const topic = input.topic ?? null;
+      const live = botLive(hub, input.botId, topic);
       const author = authorOf(context.session.user);
+      const at = Date.now();
       for (let attempt = 0; ; attempt += 1) {
         try {
-          botLive(hub, input.botId, topic).expectTurn(author);
+          live.expectTurn(author);
           await bot.send(input.text, { rewindToRowId: input.rowId, topic, author });
+          // Hermes stores the message only as its turn ends: every app shows it until then, and
+          // reads the history again, which no longer holds what the message replaced.
+          live.said({
+            type: "said",
+            id: randomUUID(),
+            ...(input.clientId ? { clientId: input.clientId } : {}),
+            text: input.text,
+            author: { name: author.name, id: author.id },
+            at,
+            mode: "sent",
+          });
+          live.refreshed();
           return { accepted: true };
         } catch (error) {
           if (!BUSY.test(String((error as Error)?.message)) || attempt >= 10) throw error;

@@ -146,6 +146,51 @@ test("a queued message the reply declined as it ended shows as not sent, with it
   );
 });
 
+test("a message sent again with new words drops it and what followed, shows the new words at once and keeps them through the server's echo", () => {
+  const reply: HistoryItem = {
+    kind: "message",
+    id: "a-3",
+    rowId: 3,
+    role: "assistant",
+    text: "Fake reply: second",
+    at: 3,
+  };
+  const s = run([
+    { type: "history", items: [userRow("first", 1), userRow("second", 2), reply], cursor: null },
+    { type: "rewound", rowId: 2, id: "m1", text: "second, better", at: 4 },
+    { type: "accepted", id: "m1", mode: "sent" },
+    event({
+      type: "said",
+      id: "s1",
+      clientId: "m1",
+      text: "second, better",
+      author: { name: "Sam" },
+      at: 4,
+      mode: "sent",
+    }),
+  ]);
+  assert.deepEqual(
+    s.items.map((item) => item.id),
+    ["u-1"],
+  );
+  assert.deepEqual(
+    s.pending.map((m) => [m.id, m.text, m.state]),
+    [["m1", "second, better", "sent"]],
+  );
+});
+
+test("an edit of a row the page no longer holds keeps the history and still shows the new words", () => {
+  const s = run([
+    { type: "history", items: [userRow("first", 1)], cursor: null },
+    { type: "rewound", rowId: 9, id: "m1", text: "again", at: 2 },
+  ]);
+  assert.deepEqual(
+    s.items.map((item) => item.id),
+    ["u-1"],
+  );
+  assert.equal(s.pending[0]?.state, "sending");
+});
+
 test("older pages go in front without repeating rows", () => {
   const s = run([
     { type: "history", items: [userRow("b", 2), userRow("c", 3)], cursor: "next" },

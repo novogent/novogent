@@ -272,6 +272,11 @@ export type ChatAction =
       mode: "sent" | "redirected" | "steered" | "instead" | "queued";
       queueId?: string;
     }
+  /**
+   * The person's stored message `rowId` goes again as `text`: it and everything after it leave the
+   * chat, and the new words show as message `id` on its way.
+   */
+  | { type: "rewound"; rowId: number; id: string; text: string; at: number }
   /** A send failed; `notTaken` when the reply declined it, `text` when it went with new words. */
   | { type: "sendFailed"; id: string; stoppedBy?: SendStop; notTaken?: true; text?: string }
   /** The person takes a failed or queued message back (to edit it, or to drop it). */
@@ -599,6 +604,26 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         },
         state.state,
       );
+    case "rewound": {
+      const from = state.items.findIndex(
+        (item) => item.kind === "message" && item.rowId === action.rowId,
+      );
+      // Only the newest message goes again, so the turn a chat still holds is the one it answered.
+      return withState(
+        {
+          ...state,
+          items: from === -1 ? state.items : state.items.slice(0, from),
+          settled: null,
+          error: null,
+          ended: null,
+          pending: [
+            ...state.pending,
+            { id: action.id, text: action.text, at: action.at, state: "sending" },
+          ],
+        },
+        state.state,
+      );
+    }
     case "withdraw":
       return withState(
         {
