@@ -630,6 +630,14 @@ export const settings = {
         title: "Your language and look from the start",
         body: "A new person picks the language and look of their device first. The language starts as the device’s own, else English.",
       },
+      notePlaces: {
+        title: "Notifications open their own place",
+        body: "A Bot’s reply opens its chat at that reply, in an app added to a phone’s home screen too, and a request to take over a computer opens that request.",
+      },
+      memoryFormat: {
+        title: "Memory learns with more models",
+        body: "A memory model that refuses the answer format memory asks for now answers without it, so memory keeps what conversations teach.",
+      },
       liveChat: {
         title: "Replies you can follow",
         body: "A reply shows as the Bot writes it, on a phone too. An edited message shows at once, and the words of a Bot’s steps can be copied.",

@@ -20,6 +20,23 @@ export interface Release {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.0.5",
+    notes: [
+      {
+        id: "note-places",
+        title: "settings.whatsNew.notes.notePlaces.title",
+        body: "settings.whatsNew.notes.notePlaces.body",
+        page: "/settings/notifications",
+      },
+      {
+        id: "memory-format",
+        title: "settings.whatsNew.notes.memoryFormat.title",
+        body: "settings.whatsNew.notes.memoryFormat.body",
+        page: "/settings/memory",
+      },
+    ],
+  },
+  {
     version: "0.0.4",
     notes: [
       {

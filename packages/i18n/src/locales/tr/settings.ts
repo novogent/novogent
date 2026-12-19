@@ -629,6 +629,14 @@ export const settings: Catalog["settings"] = {
         title: "Baştan kendi dilin ve görünümün",
         body: "Yeni gelen kişi önce cihazının dilini ve görünümünü seçer. Dil, cihazın kendi dili olarak başlar; o yoksa İngilizce.",
       },
+      notePlaces: {
+        title: "Bildirimler kendi yerini açar",
+        body: "Bot’un cevabı, telefonun ana ekranına eklenen uygulamada da sohbeti o cevapta açar. Bilgisayarı devralma isteği de kendi sayfasını açar.",
+      },
+      memoryFormat: {
+        title: "Bellek daha çok modelle öğrenir",
+        body: "Belleğin istediği cevap biçimini kabul etmeyen bir model artık o biçim olmadan cevap verir. Böylece bellek konuşmalardan öğrendiğini saklar.",
+      },
       liveChat: {
         title: "Yazılırken izlenen cevaplar",
         body: "Bot'un cevabı, telefonda da, yazıldıkça görünür. Düzenlenen mesaj hemen görünür ve Bot'un adımlarındaki metinler kopyalanabilir.",
