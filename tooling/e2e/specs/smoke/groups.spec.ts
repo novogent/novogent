@@ -61,7 +61,10 @@ async function openGroup(page: Page): Promise<void> {
 async function send(page: Page, text: string): Promise<void> {
   await composer(page).fill(text);
   await composer(page).press("Enter");
-  await expect(log(page).locator('[data-role="user"]').last()).toContainText(text.slice(0, 12));
+  // A mention shows as the Bot's face and name, without the "@".
+  await expect(log(page).locator('[data-role="user"]').last()).toContainText(
+    text.replace(/^@/, "").slice(0, 12),
+  );
 }
 
 /** The round is over: Hermes runs no member's turn and the Stop button is gone. */
@@ -130,18 +133,20 @@ test("naming nobody asks all three, each as itself; @ asks one, and its steps st
   await expect(picker).toBeHidden();
 
   // Nobody named: every member answers, each in its own copy of the group with its own profile.
-  // The fake model's reply starts with the request Hermes handed that member, "You are @<handle>".
+  // The fake model's reply starts with the request Hermes handed that member, "You are @<handle>,
+  // one participant"; the chat draws a mention as the Bot's face and name, without the "@".
   await send(page, "Hello everyone, one line each please");
+  const handed = /You are @?(.+?), one participant/;
   for (const bot of ["ada", "bora", "default"]) {
-    await expect(log(page).locator(`section[data-speaker="${bot}"]`).last()).toContainText(
-      "You are @",
-      { timeout: 120_000 },
-    );
+    await expect(log(page).locator(`section[data-speaker="${bot}"]`).last()).toContainText(handed, {
+      timeout: 120_000,
+    });
   }
   const prompts = await Promise.all(
     ["ada", "bora", "default"].map(async (bot) => {
-      const text = await log(page).locator(`section[data-speaker="${bot}"]`).first().innerText();
-      return /You are @([\w.-]+)/.exec(text)?.[1] ?? "";
+      // The words alone: the drawn text breaks the line around a mention's face.
+      const text = await log(page).locator(`section[data-speaker="${bot}"]`).first().textContent();
+      return handed.exec(text ?? "")?.[1] ?? "";
     }),
   );
   expect(new Set(prompts).size).toBe(3);

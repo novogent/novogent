@@ -723,7 +723,9 @@ test("a reply's widget cards sit side by side with every word whole, a goal's ca
     });
 
     await live.getByRole("link").click();
-    await expect(page).toHaveURL(/\/company\/goals$/);
+    await expect(page, "the card opens its own goal").toHaveURL(
+      new RegExp(`/company/goals\\?goal=${goal}$`),
+    );
     await expect(page.locator("main")).toContainText(title, { timeout: 60_000 });
   } finally {
     await rpc(stack, "goals/archive", { id: goal }, cookies).catch(() => undefined);

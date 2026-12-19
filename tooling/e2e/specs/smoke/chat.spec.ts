@@ -19,15 +19,22 @@ async function openChat(page: Page, bot = "ada"): Promise<void> {
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
 }
 
-/** What a pointer drag across the first line of `locator` selects. */
+/**
+ * What a pointer drag across the first line of `locator`'s words selects. The drag runs along the
+ * line itself: a bubble's rounded corner is outside it, so a press there lands on what is behind.
+ */
 async function dragSelect(page: Page, locator: ReturnType<Page["locator"]>): Promise<string> {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error("Nothing to drag across.");
+  const line = await locator.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const first = range.getClientRects()[0];
+    return first && { x: first.x, y: first.y + first.height / 2, width: first.width };
+  });
+  if (!line) throw new Error("Nothing to drag across.");
   await page.evaluate(() => window.getSelection()?.removeAllRanges());
-  const y = box.y + Math.min(box.height / 2, 10);
-  await page.mouse.move(box.x + 2, y);
+  await page.mouse.move(line.x + 2, line.y);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width - 2, y, { steps: 8 });
+  await page.mouse.move(line.x + line.width - 2, line.y, { steps: 8 });
   await page.mouse.up();
   return page.evaluate(() => window.getSelection()?.toString().trim() ?? "");
 }
