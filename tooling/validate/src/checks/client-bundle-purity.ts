@@ -69,9 +69,11 @@ export const isClientSurface = (relativePath: string): boolean =>
   isScriptFile(relativePath) &&
   !isDeclarationFile(relativePath) &&
   !isTestPath(relativePath) &&
-  // Build configuration and Babel plugins run in Node at build time, not in the bundle.
+  // Build configuration, Babel plugins and the scripts a developer runs (such as the one that writes
+  // the app icons) run in Node, not in the bundle; Metro bundles only what the entry imports.
   !isConfigFile(relativePath) &&
-  !relativePath.startsWith("apps/native/babel-plugins/");
+  !relativePath.startsWith("apps/native/babel-plugins/") &&
+  !relativePath.startsWith("apps/native/scripts/");
 
 interface Leak {
   specifier: string;

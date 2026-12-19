@@ -68,6 +68,7 @@
     ],
     "mac": {
       "category": "public.app-category.productivity",
+      "icon": "resources/mac-icon.png",
       "target": [
         "dmg",
         "zip"

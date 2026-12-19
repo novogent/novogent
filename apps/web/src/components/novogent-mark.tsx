@@ -2,7 +2,7 @@ import { NOVOGENT_MARK } from "@novogent/tokens";
 
 /**
  * Novogent's mark: the body in the ink of the ground it stands on (`currentColor`), so it reads on
- * a company's colour and in both themes, and the antenna's ball in the mark's own violet.
+ * a company's colour and in both themes, and the antenna's ball in the highlight's lime (`--ng-mark`).
  */
 export function NovogentMark({ className }: { className: string }) {
   return (

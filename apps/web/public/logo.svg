@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Novogent">
   <style>
     .ink { fill: #121418; }
-    @media (prefers-color-scheme: dark) { .ink { fill: #f3f3f5; } }
+    .ball { fill: #739c00; }
+    @media (prefers-color-scheme: dark) { .ink { fill: #f3f3f5; } .ball { fill: #d8f24d; } }
   </style>
   <path class="ink" d="M30.25 12L33.75 12L33.75 21L30.25 21Z"/>
   <path class="ink" fill-rule="evenodd" d="M10 38C10 26 19 20 32 20C45 20 54 26 54 38L54 43C54 54 45 60 32 60C19 60 10 54 10 43ZM24 33C25.657 33 27 34.343 27 36L27 40C27 41.657 25.657 43 24 43C22.343 43 21 41.657 21 40L21 36C21 34.343 22.343 33 24 33ZM40 33C41.657 33 43 34.343 43 36L43 40C43 41.657 41.657 43 40 43C38.343 43 37 41.657 37 40L37 36C37 34.343 38.343 33 40 33Z"/>
-  <path fill="#7b5bf6" d="M32 4C34.761 4 37 6.239 37 9C37 11.761 34.761 14 32 14C29.239 14 27 11.761 27 9C27 6.239 29.239 4 32 4Z"/>
+  <path class="ball" d="M32 4C34.761 4 37 6.239 37 9C37 11.761 34.761 14 32 14C29.239 14 27 11.761 27 9C27 6.239 29.239 4 32 4Z"/>
 </svg>

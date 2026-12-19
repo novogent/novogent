@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { z } from "zod";
 
-import { LINUX_ICONS, LINUX_SIZES } from "../../scripts/app-icon.ts";
+import { LINUX_ICONS, LINUX_SIZES, MAC_ICON } from "../../scripts/app-icon.ts";
 
 // The sizes the freedesktop hicolor theme lists under apps/ (its index.theme).
 const HICOLOR_APP_SIZES = new Set([16, 22, 24, 32, 36, 48, 64, 72, 96, 128, 192, 256, 512]);
@@ -14,6 +14,7 @@ const manifest = z
     version: z.string(),
     build: z.object({
       linux: z.object({ icon: z.string().optional() }),
+      mac: z.object({ icon: z.string().optional() }),
       publish: z.object({ provider: z.string(), owner: z.string(), repo: z.string() }),
       extraMetadata: z.object({ name: z.string() }),
     }),
@@ -26,6 +27,11 @@ test("the Linux package takes its icons at sizes the icon theme resolves", () =>
   assert.equal(manifest.build.linux.icon, LINUX_ICONS);
   for (const size of LINUX_SIZES) assert.ok(HICOLOR_APP_SIZES.has(size), `${size} px`);
   assert.ok(LINUX_SIZES.includes(48), "48 px, the size launchers ask for first");
+});
+
+test("the macOS package takes the icon drawn on Apple's grid", () => {
+  // Without mac.icon, electron-builder makes the .icns from icon.png, whose tile fills the square.
+  assert.equal(manifest.build.mac.icon, MAC_ICON);
 });
 
 test("the app carries Novogent's version, which its updates compare against the channel's", () => {

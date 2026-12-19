@@ -21,19 +21,22 @@ The design system every Novogent client follows: web, iOS, Android and desktop. 
   decoration. Other colour appears only where it carries
   meaning: a Bot's face in its own colour, a mention's name in its Bot's, the company's tile, the
   blue of keyboard focus and selection, and the status colours (`danger`, `success`, `warning`,
-  `info`). A screen never takes a Bot's colour: no tinted buttons, washes or glows. The Novogent mark keeps its own colours and
-  appears at the head of the rail, in the header and on sign-in.
+  `info`). A screen never takes a Bot's colour: no tinted buttons, washes or glows. The Novogent mark's ball takes the lime and
+  the mark appears at the head of the rail, in the header and on sign-in.
 - **What a Bot sends takes every colour.** The rules above are the app's own: its frame, pages and
   controls. Inside a message, the content a Bot made (a chart, a diagram, a widget, a picture) is
   coloured as its data needs, with as many hues as it has series, shares or states; the data
   palette (`data-1` to `data-8`) gives it hues that read in both themes, and a widget may bring its
   own. The bubble, cards and controls around that content stay the app's.
 - **The Novogent mark** is a Bot with an antenna: a soft body with two eyes cut out, in the ink of
-  the ground it stands on, and the antenna's ball in its own violet (`--ng-mark`). One drawing,
-  `NOVOGENT_MARK` in `packages/tokens`, serves every place: `NovogentMark` on the web, the desktop
-  shell's icons and address page, and the icons in `apps/web/public` (`logo.svg`, and
-  `app-icon.svg`, the mark in white on an ink tile, from which the PWA icons and the tab icon are
-  generated).
+  the ground it stands on, and the antenna's ball in the highlight's lime (`--ng-mark`): the lime
+  itself on a dark ground, and on a light one the lime darkened to 3:1 on white
+  (`oklch(0.64 0.17 126)`), where the lime itself fades. The app icon is the whole mark, ball
+  included, in `highlight-ink` on a rounded `highlight` tile. One drawing, `NOVOGENT_MARK` in
+  `packages/tokens` (with `APP_ICON` for the tile), serves every place: `NovogentMark` on the web,
+  the desktop shell's icons and address page, the icons in `apps/web/public` (`logo.svg`, and
+  `app-icon.svg`, from which the PWA icons and the tab icon are generated) and the phone app's
+  icons in `apps/native/assets/images`, which `pnpm --filter native icon` writes.
 
 ## 2. Colour
 
