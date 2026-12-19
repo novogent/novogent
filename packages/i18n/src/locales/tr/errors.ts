@@ -26,4 +26,7 @@ export const errors: Catalog["errors"] = {
   sessionNotFresh: "Güvenliğin için geçiş anahtarı eklemeden önce yeniden giriş yap.",
   forbidden: "Bunu yalnız Novogent’i kuran kişi yapabilir.",
   unknown: "Bir sorun çıktı. Tekrar dene.",
+  page: "Bu sayfa açılamadı.",
+  pageUpdated: "Novogent güncellendi. Yeni sürüm yükleniyor…",
+  pageRetry: "Yeniden yükle",
 };

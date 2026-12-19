@@ -24,4 +24,7 @@ export const errors = {
   sessionNotFresh: "For your security, sign in again before you add a passkey.",
   forbidden: "Only the person who set up Novogent can do this.",
   unknown: "Something went wrong. Try again.",
+  page: "This page couldn’t open.",
+  pageUpdated: "Novogent was updated. Loading the new version…",
+  pageRetry: "Load again",
 } as const;

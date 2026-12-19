@@ -746,3 +746,47 @@ test("a Bot's page opens from the Topics menu and from the Bots page, and its co
   await page.locator('[role="menuitem"][data-item="computer"]').click();
   await expect(page).toHaveURL(/\/bots\/bora\/computer$/);
 });
+
+test("a page whose code an update removed loads the new version and opens; code that stays missing offers to load again", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  // The budget route's own code file, as the router loads it the moment the page opens.
+  const budgetCode = (url: URL) =>
+    url.pathname.endsWith("/routes/_auth/company/budget.tsx") && url.search.includes("tsr-split");
+  const budget = page.getByRole("heading", { level: 1, name: /^(Bütçe|Budget)$/ });
+  let refused = 0;
+  await page.route(
+    budgetCode,
+    (route) => {
+      refused += 1;
+      return route.abort();
+    },
+    { times: 1 },
+  );
+  await page.goto("/company/budget");
+  await expect(budget, "the page loads again and opens with the code the server has").toBeAttached({
+    timeout: 30_000,
+  });
+  expect(refused).toBe(1);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  // Missing again within the minute: no second load, the page says so and offers it.
+  await page.route(budgetCode, (route) => route.abort());
+  await page.goto("/company/budget");
+  const failed = page.getByRole("alert");
+  await expect(failed).toContainText(/Bu sayfa açılamadı\.|This page couldn’t open\./, {
+    timeout: 30_000,
+  });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    const found = await scanAccessibility(page);
+    expect(found, describeViolations(found)).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: null });
+  await page.unroute(budgetCode);
+  const again = failed.getByRole("button", { name: /^(Yeniden yükle|Load again)$/ });
+  await again.focus();
+  await page.keyboard.press("Enter");
+  await expect(budget).toBeAttached({ timeout: 30_000 });
+});
