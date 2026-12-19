@@ -2,6 +2,7 @@
 // doctor, then the plugin's tests on the Python that Hermes runs it with. Run from the repository
 // root: pnpm hermes:plugin
 import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 
 import { hermesProcessEnv, resolveHermesInstall } from "../src/index";
@@ -18,7 +19,13 @@ if (!process.env.HERMES_HOME || resolve(process.env.HERMES_HOME) !== devHome) {
 
 const plugin = resolve(import.meta.dirname, "../../../hermes-plugin");
 const install = await resolveHermesInstall(process.env);
-const env = { ...hermesProcessEnv(install), PYTHONDONTWRITEBYTECODE: "1" };
+// Without TMPDIR Hermes puts temporary files in its home's scratch folder, and the development home
+// lies inside this repository: a test's git folder there would find the repository above it.
+const env = {
+  ...hermesProcessEnv(install),
+  PYTHONDONTWRITEBYTECODE: "1",
+  TMPDIR: process.env.TMPDIR ?? tmpdir(),
+};
 
 const run = (title: string, command: string, args: string[]): void => {
   console.log(`plugin: ${title}`);
