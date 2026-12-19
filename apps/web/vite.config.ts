@@ -253,6 +253,11 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: "shell", tags: ["$initial"], priority: 3 },
+            // The icons the shell does not hold, in one chunk that imports only the shell. Grouped
+            // with the code that uses them, an icon can land in a chunk that imports its user's
+            // chunk back; the user then runs first and a module-level list of icons (the rail's
+            // pages) holds undefined.
+            { name: "icons", test: /[\\/]lucide-react[\\/]/, priority: 2 },
             // Below the shell, which keeps the preload helper the renderers' imports also reach.
             {
               name: "renderer",
