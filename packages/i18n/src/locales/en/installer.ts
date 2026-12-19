@@ -93,6 +93,10 @@ export const installer = {
     stop: "Stop here",
     stopHint: "Install Hermes yourself, then run this again",
     missingQuestion: "This machine has no Hermes Novogent can use. Install it now?",
+    namedBroken:
+      "The Hermes chosen for Novogent does not run ({{bin}}: {{problem}}). Nothing was changed. Repair that Hermes or choose another, then run this again.",
+    namedNoClient:
+      "The Hermes chosen for Novogent ({{bin}}) has no gateway client for Novogent. Nothing was changed. Update that Hermes or choose another, then run this again.",
     stopped: "Stopped. Install Hermes ({{url}}), then run novogent onboard again.",
     stopped_app: "Stopped. Install Hermes ({{url}}), then install Novogent on this computer again.",
     updating: "Updating Hermes with its own updater",

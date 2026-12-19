@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 
 import {
@@ -106,10 +106,20 @@ async function checkSystem(ui: Ui): Promise<SystemReport> {
 
 type HermesAction = "use" | "update" | "install" | "stop";
 
+const sameFile = (a: string, b: string) => {
+  try {
+    return realpathSync(a) === realpathSync(b);
+  } catch {
+    return resolve(a) === resolve(b);
+  }
+};
+
 /**
  * Finds every Hermes on the machine, explains what each can do, and settles on one: the one found
  * (`hermesBin` first), after Hermes's own update when it is too old, or a new one from Hermes's own
- * installer.
+ * installer. A named Hermes (`hermesBin`, or the one an installation saved) is the only one updated:
+ * an update restarts the gateway of every agent that runs on that Hermes, so one the person did not
+ * name is updated or installed over only when they choose it, never as an unattended default.
  */
 export async function settleHermes(
   ui: Ui,
@@ -124,8 +134,18 @@ export async function settleHermes(
       (found) => t("hermes.found", { count: found.candidates.length }),
     );
     ui.note(hermesLines(t, report).join("\n"), t("hermes.title"));
-    const best = report.best;
+    const wanted = flags.hermesBin;
+    const named = wanted
+      ? report.candidates.find((candidate) => sameFile(candidate.bin, wanted))
+      : undefined;
+    if (named && !named.version)
+      throw new Stop(t("hermes.namedBroken", { bin: named.bin, problem: named.error ?? "" }));
+    if (named?.compatible && !named.gatewayClient)
+      throw new Stop(t("hermes.namedNoClient", { bin: named.bin }));
+    const best = named ?? report.best;
     const usable = best && best.compatible && best.gatewayClient ? best : null;
+    // With the named Hermes gone, another one is changed only when the person picks it.
+    const otherHermes = Boolean(wanted) && !named;
 
     let action: HermesAction;
     if (usable) {
@@ -138,7 +158,7 @@ export async function settleHermes(
           { value: "install", label: t("hermes.install"), hint: installerUrl() },
           { value: "stop", label: t("hermes.stop") },
         ],
-        "update",
+        otherHermes ? "stop" : "update",
       );
     } else {
       action = await ui.select<HermesAction>(
@@ -147,7 +167,7 @@ export async function settleHermes(
           { value: "install", label: t("hermes.install"), hint: installerUrl() },
           { value: "stop", label: t("hermes.stop"), hint: t("hermes.stopHint") },
         ],
-        "install",
+        otherHermes ? "stop" : "install",
       );
     }
 
@@ -155,7 +175,7 @@ export async function settleHermes(
     if (action === "stop") throw new Stop(t("hermes.stopped", { url: installerUrl() }));
     if (action === "update" && best) {
       ui.step(t("hermes.updating"));
-      const code = await updateHermes(ui.attach, { bin: best.bin, home: null, lockDir: null });
+      const code = await updateHermes(ui.attach, { bin: best.bin, home: best.home, lockDir: null });
       if (code !== 0) ui.warn(t("hermes.updateFailed", { code }));
       continue;
     }

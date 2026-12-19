@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 
 import {
   GATEWAY_CLIENT_PATH,
@@ -29,6 +29,8 @@ export interface HermesCandidate {
   compatible: boolean;
   /** Why `hermes --version` failed, when it did. */
   error: string | null;
+  /** The Hermes home it was asked under, which its own update runs under too. */
+  home: string | null;
 }
 
 export interface HermesHomeReport {
@@ -102,12 +104,32 @@ function candidatePaths(env: NodeJS.ProcessEnv): Array<Pick<HermesCandidate, "bi
   });
 }
 
+/**
+ * The Hermes home an install was made for, when it sits where Hermes's installer puts it
+ * (`<home>/hermes-agent`): its launcher finds its tools only under that home, so a Hermes installed
+ * for another home than `HERMES_HOME` names runs only when asked under its own.
+ */
+export function installHome(bin: string): string | null {
+  let real: string;
+  try {
+    real = realpathSync(bin);
+  } catch {
+    return null;
+  }
+  const parts = real.split(sep);
+  const at = parts.lastIndexOf("hermes-agent");
+  if (at < 1) return null;
+  const home = parts.slice(0, at).join(sep) || sep;
+  return existsSync(join(home, "config.yaml")) ? home : null;
+}
+
 async function probe(
   path: Pick<HermesCandidate, "bin" | "source">,
-  home: string | undefined,
+  envRoot: string | null,
 ): Promise<HermesCandidate> {
+  const home = installHome(path.bin) ?? envRoot;
   const result = await run(path.bin, ["--version"], {
-    env: hermesProcessEnv({ home }),
+    env: hermesProcessEnv({ home: home ?? undefined }),
     timeoutMs: 30_000,
   });
   const info = parseVersionOutput(result.stdout);
@@ -126,6 +148,7 @@ async function probe(
     error: result.ok
       ? null
       : (result.stderr || result.stdout).trim().split("\n").at(-1) || "failed",
+    home,
   };
 }
 
@@ -237,7 +260,7 @@ function desktopApp(): string | null {
 /** Every Hermes on this machine, what each can do for Novogent, and the one to use. */
 export async function detectHermes(env: NodeJS.ProcessEnv = process.env): Promise<HermesReport> {
   const probed = await Promise.all(
-    candidatePaths(env).map((path) => probe(path, hermesHomeRoot(env) ?? undefined)),
+    candidatePaths(env).map((path) => probe(path, hermesHomeRoot(env))),
   );
   // A launcher script and the checkout it starts are one install: the first found (PATH) stays.
   const installs = new Set<string>();

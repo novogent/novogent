@@ -91,6 +91,10 @@ export const installer: Catalog["installer"] = {
     stop: "Burada dur",
     stopHint: "Hermes'i kendin kurup bunu yeniden çalıştır",
     missingQuestion: "Bu makinede Novogent'in kullanabileceği bir Hermes yok. Şimdi kurulsun mu?",
+    namedBroken:
+      "Novogent için seçilen Hermes çalışmıyor ({{bin}}: {{problem}}). Hiçbir şey değiştirilmedi. O Hermes'i onar ya da başkasını seç, sonra bunu yeniden çalıştır.",
+    namedNoClient:
+      "Novogent için seçilen Hermes'te ({{bin}}) Novogent'in kullandığı ağ geçidi istemcisi yok. Hiçbir şey değiştirilmedi. O Hermes'i güncelle ya da başkasını seç, sonra bunu yeniden çalıştır.",
     stopped:
       "Durduruldu. Hermes'i kur ({{url}}), sonra novogent onboard komutunu yeniden çalıştır.",
     stopped_app: "Durduruldu. Hermes'i kur ({{url}}), sonra Novogent'i bu bilgisayara yeniden kur.",
