@@ -21,7 +21,6 @@ export function TemplateGrid({
   takenNames,
   takenIds,
   onChat,
-  chatting,
   onPick,
   onScratch,
   onImport,
@@ -31,8 +30,6 @@ export function TemplateGrid({
   takenIds: readonly string[];
   /** Makes a Bot that sets itself up in its chat; onboarding's main Bot has no such way. */
   onChat?: () => void;
-  /** The Bot made by chat is being set up. */
-  chatting?: boolean;
   onPick: (template: BotTemplate) => void;
   onScratch: () => void;
   onImport: () => void;
@@ -46,18 +43,13 @@ export function TemplateGrid({
           type="button"
           name="by-chat"
           onClick={onChat}
-          disabled={chatting}
-          aria-busy={chatting || undefined}
-          className="pressable mb-5 flex w-full animate-rise items-center gap-3.5 card p-4 text-left hover:bg-elevated-hover disabled:opacity-60"
+          className="pressable mb-5 flex w-full animate-rise items-center gap-3.5 card p-4 text-left hover:bg-elevated-hover"
         >
           <span
             aria-hidden
             className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-accent-ink"
           >
-            <MessageCircle
-              className={chatting ? "size-5.5 animate-pulse" : "size-5.5"}
-              strokeWidth={2}
-            />
+            <MessageCircle className="size-5.5" strokeWidth={2} />
           </span>
           <span className="min-w-0">
             <span className="block text-subhead font-semibold">{t("botEditor.byChat")}</span>

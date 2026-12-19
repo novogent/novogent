@@ -131,7 +131,9 @@ try {
   // One at a time: Hermes provisions each new profile for about a minute, and three at once pushed
   // `profiles.create` past the gateway's 120-second limit.
   for (const bot of template.bots.filter((each) => !present.has(each.id))) {
-    await api.botAdmin.create({ id: bot.id, ...look(bot), template: null });
+    const making = await api.botAdmin.create({ id: bot.id, ...look(bot), template: null });
+    for await (const event of making)
+      if (event.type === "step") log(`Bot ${bot.id}: ${event.step}`);
     log(`Bot ${bot.id} (${bot.name}) made`);
   }
 

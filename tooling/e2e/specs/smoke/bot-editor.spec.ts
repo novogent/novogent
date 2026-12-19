@@ -160,10 +160,14 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
       await personalities(form(page)).getByRole("radio").nth(1).click(ACT);
       await expect(submit(page)).toBeEnabled();
       await submit(page).click(ACT);
-      await expect(submit(page), "the button says it is setting the Bot up").toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
+      const making = page.locator("main [data-making]");
+      await expect(making, "the steps of making it take the editor's place").toBeVisible();
+      await expect(making.locator("h2"), "its title takes focus").toBeFocused();
+      await expect(making.locator("li[data-step]")).toHaveCount(5, { timeout: 60_000 });
+      await expect(
+        making.locator('li[data-state="done"]').first(),
+        "each step is checked off as the server finishes it",
+      ).toBeVisible({ timeout: 300_000 });
       await expect(page, "the new Bot's chat opens").toHaveURL(new RegExp(`/bots/${id}$`), {
         timeout: 300_000,
       });
@@ -326,6 +330,10 @@ test("a Bot made by chat asks what it should do, sets itself up and its next tur
     await openPicker(page);
     await capture("new-bot-pick-chat", openPicker);
     await page.locator('main button[name="by-chat"]').click(ACT);
+    await expect(
+      page.locator("main [data-making] li[data-step]"),
+      "the page shows what making it takes, at once",
+    ).toHaveCount(5, { timeout: 60_000 });
     await expect(page, "its chat opens").toHaveURL(/\/bots\/(?!new$)[a-z0-9-]+$/, {
       timeout: 300_000,
     });

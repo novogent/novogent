@@ -1,7 +1,9 @@
+import type { BotSaved } from "@novogent/api/schemas/bots";
 import {
   blankBotDraft,
   botIdFor,
   botDraftReady,
+  draftAvatar,
   newBotInput,
   botDraftFromTemplate,
   offeredTemplateById,
@@ -20,9 +22,10 @@ import { toast } from "sonner";
 import { BackButton, useHistoryBack } from "@/components/back-button";
 import { PageBar } from "@/components/bot-page/page-bar";
 import { usePageScroll } from "@/components/bot-page/use-page-scroll";
-import { CreateButton, type CreatePhase } from "@/components/bot-editor/create-button";
+import { CreateButton } from "@/components/bot-editor/create-button";
 import { startSearch } from "@/components/bot-editor/start-search";
 import { EditorFields } from "@/components/bot-editor/editor-fields";
+import { MakingBot, useBotMaking } from "@/components/bot-editor/making-bot";
 import { TemplateGrid } from "@/components/bot-editor/template-grid";
 import { useImportBot } from "@/components/bot-editor/use-import-bot";
 import { Notice } from "@/components/states";
@@ -58,8 +61,8 @@ function NewBotScreen() {
   }, [bots.data]);
 
   const [draft, setDraft] = useState<BotDraft>(() => blankBotDraft(freeHue));
-  const [phase, setPhase] = useState<CreatePhase>("idle");
   const [failure, setFailure] = useState<"taken" | "failed" | null>(null);
+  const { making, make } = useBotMaking();
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -78,45 +81,55 @@ function NewBotScreen() {
   const futureId = botIdFor(draft.name.trim() || "new", takenIds);
   const name = draft.name.trim();
 
+  /** The new Bot's moment, then its chat. */
+  const openMade = (saved: BotSaved) => {
+    navigator.vibrate?.(10);
+    void queryClient.invalidateQueries();
+    timers.current.push(
+      setTimeout(() => {
+        void navigate({ to: "/bots/$botId", params: { botId: saved.bot.id }, replace: true });
+      }, CEREMONY_MS),
+    );
+  };
+
   // A Bot made by chat names itself in its chat; until then it wears this name and a free colour.
-  const [chatting, setChatting] = useState(false);
   const createByChat = async () => {
-    if (chatting) return;
-    setChatting(true);
     const first = t("botEditor.byChatName");
+    const id = botIdFor(first, takenIds);
     try {
-      const saved = await client.botAdmin.createByChat({
-        id: botIdFor(first, takenIds),
-        name: first,
-        hue: freeHue,
-      });
-      void queryClient.invalidateQueries();
-      void navigate({ to: "/bots/$botId", params: { botId: saved.bot.id }, replace: true });
+      const saved = await make(
+        { name: first, botId: id, hue: freeHue, look: null, image: null },
+        (signal) => client.botAdmin.createByChat({ id, name: first, hue: freeHue }, { signal }),
+      );
+      if (saved) openMade(saved);
     } catch {
-      setChatting(false);
+      // A Bot partly made before the failure is in the roster now; the names are read again.
+      void queryClient.invalidateQueries({ queryKey: orpc.bots.list.key() });
       toast.error(t("botEditor.byChatFailed"));
     }
   };
 
   const create = async () => {
-    if (!botDraftReady(draft) || phase !== "idle") return;
+    if (!botDraftReady(draft) || making) return;
     setFailure(null);
-    setPhase("busy");
     try {
-      const saved = await client.botAdmin.create({ ...newBotInput(draft), id: futureId });
-      setPhase("born");
-      navigator.vibrate?.(10);
+      const saved = await make(
+        {
+          name: name || t("botEditor.newTitle"),
+          botId: futureId,
+          hue: draft.hue,
+          look: draftAvatar(draft.avatar, futureId),
+          image: draft.image,
+        },
+        (signal) => client.botAdmin.create({ ...newBotInput(draft), id: futureId }, { signal }),
+      );
+      if (!saved) return;
       if (saved.look === "unavailable") {
         toast(t("botEditor.lookUnavailable", { name: saved.bot.name }));
       }
-      void queryClient.invalidateQueries();
-      timers.current.push(
-        setTimeout(() => {
-          void navigate({ to: "/bots/$botId", params: { botId: saved.bot.id }, replace: true });
-        }, CEREMONY_MS),
-      );
+      openMade(saved);
     } catch (error) {
-      setPhase("idle");
+      void queryClient.invalidateQueries({ queryKey: orpc.bots.list.key() });
       setFailure(error instanceof ORPCError && error.code === "CONFLICT" ? "taken" : "failed");
     }
   };
@@ -135,7 +148,7 @@ function NewBotScreen() {
               onClick={() =>
                 back ? back() : void navigate({ to: "/bots/new", search: {}, replace: true })
               }
-              disabled={phase !== "idle"}
+              disabled={making !== null}
               icon={<ChevronLeft strokeWidth={2} aria-hidden />}
               className="ml-1 gap-0.5 ps-1 pe-3 disabled:opacity-0 [&_svg]:size-5.5"
             >
@@ -152,7 +165,9 @@ function NewBotScreen() {
           {t("botEditor.newTitle")}
         </h1>
 
-        {editing ? (
+        {making ? (
+          <MakingBot making={making} />
+        ) : editing ? (
           <>
             <EditorFields
               key={start}
@@ -162,8 +177,6 @@ function NewBotScreen() {
               onSubmit={() => void create()}
               faceId={futureId}
               takenNames={takenNames}
-              busy={phase === "busy"}
-              celebrate={phase === "born"}
               entering
             />
             <div className="sticky bottom-0 z-10 mt-6 bg-[linear-gradient(to_top,var(--ng-bg)_calc(100%-24px),transparent)] pt-6 pb-4">
@@ -174,12 +187,7 @@ function NewBotScreen() {
                     : t("botEditor.createFailed", { name: name || t("botEditor.newTitle") })}
                 </Notice>
               ) : null}
-              <CreateButton
-                form={formId}
-                name={draft.name}
-                phase={phase}
-                disabled={!botDraftReady(draft)}
-              />
+              <CreateButton form={formId} name={draft.name} disabled={!botDraftReady(draft)} />
             </div>
           </>
         ) : (
@@ -189,7 +197,6 @@ function NewBotScreen() {
               takenNames={takenNames}
               takenIds={takenIds}
               onChat={() => void createByChat()}
-              chatting={chatting}
               onPick={(picked) => void navigate({ to: "/bots/new", search: { start: picked.id } })}
               onScratch={() => void navigate({ to: "/bots/new", search: { start: "scratch" } })}
               onImport={importer.pick}

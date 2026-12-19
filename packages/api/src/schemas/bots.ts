@@ -155,6 +155,24 @@ export type BotLook = z.infer<typeof botLookSchema>;
 export const botSavedSchema = z.object({ bot: botSchema, look: botLookSchema });
 export type BotSaved = z.infer<typeof botSavedSchema>;
 
+/**
+ * What making a Bot takes, each a part of its Hermes setup: its profile, the company's plugin,
+ * policy and know-how, its name and look, the main Bot's model accounts, and the last checks.
+ */
+export const botMakeStepSchema = z.enum(["profile", "company", "look", "model", "finish"]);
+export type BotMakeStep = z.infer<typeof botMakeStepSchema>;
+
+/**
+ * Making a Bot as it happens: the steps it will take in their order, each step as it starts, then
+ * the Bot made. A failure ends the stream with the procedure's error.
+ */
+export const botMakeEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("steps"), steps: z.array(botMakeStepSchema).min(1) }),
+  z.object({ type: z.literal("step"), step: botMakeStepSchema }),
+  z.object({ type: z.literal("made"), saved: botSavedSchema }),
+]);
+export type BotMakeEvent = z.infer<typeof botMakeEventSchema>;
+
 /** The largest Bot file an import accepts. */
 export const BOT_FILE_MAX_BYTES = 200 * 1024 * 1024;
 

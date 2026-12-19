@@ -184,7 +184,48 @@ export async function answerDesktopCode(
   if (!answered.ok) throw new Refused(answered.status, await codeOf(answered));
 }
 
-/** Calls an oRPC procedure the way the RPC link does and returns its JSON payload. */
+const payloadOf = (body: unknown): unknown =>
+  typeof body === "object" && body !== null && "json" in body ? body.json : body;
+
+const payloadCode = (payload: unknown): string | undefined =>
+  typeof payload === "object" && payload !== null && "code" in payload
+    ? String(payload.code)
+    : undefined;
+
+/**
+ * The last event of a procedure that streams its progress (oRPC's `event: message` and `done`
+ * blocks), read to its end; an `event: error` block is the refusal it ended with.
+ */
+function lastEvent(stream: string): unknown {
+  let last: unknown = null;
+  for (const block of stream.split("\n\n")) {
+    const lines = block.split("\n");
+    const event = lines
+      .find((line) => line.startsWith("event:"))
+      ?.slice(6)
+      .trim();
+    const data = lines
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trimStart())
+      .join("\n");
+    if (!event || !data) continue;
+    const payload = payloadOf(JSON.parse(data));
+    if (event === "error") {
+      const status =
+        typeof payload === "object" && payload !== null && "status" in payload
+          ? Number(payload.status)
+          : 500;
+      throw new Refused(status, payloadCode(payload));
+    }
+    last = payload;
+  }
+  return last;
+}
+
+/**
+ * Calls an oRPC procedure the way the RPC link does and returns its JSON payload; for a procedure
+ * that streams its progress, its last event once the stream ends.
+ */
 export async function rpc(
   urls: StackUrls,
   path: string,
@@ -202,15 +243,11 @@ export async function rpc(
     body: JSON.stringify(input === undefined ? {} : { json: input }),
     signal: AbortSignal.timeout(timeoutMs),
   });
+  if (response.ok && (response.headers.get("content-type") ?? "").includes("text/event-stream"))
+    return lastEvent(await response.text());
   const body: unknown = await response.json().catch(() => null);
-  const payload = typeof body === "object" && body !== null && "json" in body ? body.json : body;
-  if (!response.ok) {
-    const code =
-      typeof payload === "object" && payload !== null && "code" in payload
-        ? String(payload.code)
-        : undefined;
-    throw new Refused(response.status, code);
-  }
+  const payload = payloadOf(body);
+  if (!response.ok) throw new Refused(response.status, payloadCode(payload));
   return payload;
 }
 

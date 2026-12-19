@@ -7,9 +7,10 @@ import {
   profiles,
   type HermesHub,
 } from "@novogent/hermes";
-import { ORPCError } from "@orpc/server";
+import { eventIterator, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { followMaking, unseen, type MakeStepper } from "../bot-making";
 import { lookRecords, setupRecords, toBot } from "../bot-record";
 import type { Context } from "../context";
 import { SETUP_SOUL } from "../bot-setup";
@@ -24,12 +25,14 @@ import {
   botDetailsSchema,
   botDraftSchema,
   botIdSchema,
+  botMakeEventSchema,
   botSavedSchema,
   botWeekSchema,
   newBotIdSchema,
   type BotAvatar,
   type BotDraftInput,
   type BotLook,
+  type BotMakeStep,
   type BotSaved,
 } from "../schemas/bots";
 
@@ -105,22 +108,29 @@ async function wearImage(
   return image ? Date.now() : null;
 }
 
+/** The steps of {@link makeBot}, in its order. */
+const MAKE_STEPS: readonly BotMakeStep[] = ["profile", "look", "model", "company", "finish"];
+
 /**
- * Makes a Bot. It shares the main Bot's model accounts and starts on its model; without a look it
- * wears the one its id picks, saved so a longer part list later does not change it.
+ * Makes a Bot, telling `at` each step as it starts. It shares the main Bot's model accounts and
+ * starts on its model; without a look it wears the one its id picks, saved so a longer part list
+ * later does not change it.
  */
 export async function makeBot(
   context: Pick<Context, "db" | "hermes">,
   input: BotDraftInput & { id: string },
+  at: MakeStepper = unseen,
 ): Promise<BotSaved> {
   const hub = await context.hermes();
   const { image: picture, ...fields } = input;
+  at("profile");
   await profiles
     .createProfile(hub, { name: input.id, description: input.role, soul: input.soul })
     .catch(refused);
   // The profile exists from here on; a look Hermes cannot keep must not undo it, nor can the
   // picture choice (a drawing service this Bot cannot reach leaves it without pictures). A Bot
   // picture Hermes refuses leaves the drawn look on.
+  at("look");
   const image = picture ? await wearImage(hub, input.id, picture).catch(() => undefined) : null;
   const look = await saveLook(
     hub,
@@ -134,8 +144,51 @@ export async function makeBot(
   )
     .catch((): BotLook => "unavailable")
     .then((saved): BotLook => (picture && !image ? "unavailable" : saved));
+  at("model");
   await accounts.followMain(hub, input.id).catch(() => undefined);
+  at("company");
   await joinCompany(context.db, hub, input.id);
+  at("finish");
+  await computerOnByDefault(hub, input.id).catch(() => undefined);
+  void rosterWatch(hub).created(input.id);
+  return { bot: await botOf(hub, input.id), look };
+}
+
+/** The steps of a Bot made to set itself up in its chat, in their order. */
+const CHAT_MAKE_STEPS: readonly BotMakeStep[] = ["profile", "company", "look", "model", "finish"];
+
+/**
+ * Makes a Bot that sets itself up in its own chat, telling `at` each step as it starts. Without
+ * Novogent's plugin the Bot cannot set itself up, so its absence refuses before anything is made.
+ */
+async function makeChatBot(
+  context: Pick<Context, "db" | "hermes">,
+  input: { id: string; name: string; hue: number },
+  at: MakeStepper,
+): Promise<BotSaved> {
+  const hub = await context.hermes();
+  at("profile");
+  await novogentPlugin.requireInstalled(hub).catch((error: unknown) => {
+    throw new ORPCError("PRECONDITION_FAILED", {
+      message: "Novogent's Hermes plugin is not installed.",
+      cause: error,
+    });
+  });
+  await profiles
+    .createProfile(hub, { name: input.id, description: "", soul: SETUP_SOUL })
+    .catch(refused);
+  at("company");
+  await novogentPlugin.enable(hub, input.id);
+  await followPolicy(context.db, hub, input.id);
+  at("look");
+  const { look } = await profiles
+    .configureProfile(hub, input.id, {
+      uiMeta: (row) => setupRecords(row, { ...input, avatar: defaultAvatar(input.id) }),
+    })
+    .catch(() => ({ look: "unavailable" as const }));
+  at("model");
+  await accounts.followMain(hub, input.id).catch(() => undefined);
+  at("finish");
   await computerOnByDefault(hub, input.id).catch(() => undefined);
   void rosterWatch(hub).created(input.id);
   return { bot: await botOf(hub, input.id), look };
@@ -170,43 +223,24 @@ export const botAdminRouter = {
       };
     }),
 
-  /** Makes a Bot ({@link makeBot}). */
+  /** Makes a Bot ({@link makeBot}) step by step; it is made to the end when the person leaves. */
   create: protectedProcedure
     .input(botDraftSchema.extend({ id: newBotIdSchema }))
-    .output(botSavedSchema)
-    .handler(({ context, input }) => makeBot(context, input)),
+    .output(eventIterator(botMakeEventSchema))
+    .handler(async function* ({ context, input, signal }) {
+      yield* followMaking(MAKE_STEPS, (at) => makeBot(context, input, at), signal);
+    }),
 
   /**
-   * Makes a Bot that sets itself up in its own chat: it asks what it should do, proposes a name,
-   * title, personality and routines, and sets them up once the person agrees. `name` and `hue` are
-   * what it shows until then.
+   * Makes a Bot that sets itself up in its own chat, step by step: it asks what it should do,
+   * proposes a name, title, personality and routines, and sets them up once the person agrees.
+   * `name` and `hue` are what it shows until then.
    */
   createByChat: protectedProcedure
     .input(botDraftSchema.pick({ name: true, hue: true }).extend({ id: newBotIdSchema }))
-    .output(botSavedSchema)
-    .handler(async ({ context, input }): Promise<BotSaved> => {
-      const hub = await context.hermes();
-      // Without the plugin the Bot cannot set itself up, so its absence refuses before anything is made.
-      await novogentPlugin.requireInstalled(hub).catch((error: unknown) => {
-        throw new ORPCError("PRECONDITION_FAILED", {
-          message: "Novogent's Hermes plugin is not installed.",
-          cause: error,
-        });
-      });
-      await profiles
-        .createProfile(hub, { name: input.id, description: "", soul: SETUP_SOUL })
-        .catch(refused);
-      await novogentPlugin.enable(hub, input.id);
-      await followPolicy(context.db, hub, input.id);
-      const { look } = await profiles
-        .configureProfile(hub, input.id, {
-          uiMeta: (row) => setupRecords(row, { ...input, avatar: defaultAvatar(input.id) }),
-        })
-        .catch(() => ({ look: "unavailable" as const }));
-      await accounts.followMain(hub, input.id).catch(() => undefined);
-      await computerOnByDefault(hub, input.id).catch(() => undefined);
-      void rosterWatch(hub).created(input.id);
-      return { bot: await botOf(hub, input.id), look };
+    .output(eventIterator(botMakeEventSchema))
+    .handler(async function* ({ context, input, signal }) {
+      yield* followMaking(CHAT_MAKE_STEPS, (at) => makeChatBot(context, input, at), signal);
     }),
 
   /**

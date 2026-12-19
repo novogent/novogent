@@ -49,7 +49,6 @@ export function EditorFields({
   faceId,
   takenNames,
   busy = false,
-  celebrate = false,
   entering = false,
   children,
 }: {
@@ -61,8 +60,6 @@ export function EditorFields({
   faceId: string;
   takenNames: readonly string[];
   busy?: boolean;
-  /** Just created: the face is delighted. */
-  celebrate?: boolean;
   /** Arriving from the template grid: fields rise in one after another. */
   entering?: boolean;
   children?: ReactNode;
@@ -102,7 +99,7 @@ export function EditorFields({
 
   const free = useMemo(() => freeNames(takenNames), [takenNames]);
   const placeholder = useRotating(free, 2400, !draft.name);
-  const faceState: BotFaceState = celebrate ? "done" : busy ? "working" : hop ? "done" : "idle";
+  const faceState: BotFaceState = busy ? "working" : hop ? "done" : "idle";
   const template = botTemplateById(draft.template);
   const rise = (ms: number) =>
     entering ? { className: "animate-rise", style: { animationDelay: `${ms}ms` } } : {};
