@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 
-import { LiveFramePage } from "@/components/chat/live-frame";
+import { LiveFramePage, LiveFramePlaceholder } from "@/components/chat/live-frame";
 import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
 import { useBotNames } from "@/lib/use-bot-names";
@@ -79,7 +79,7 @@ export function ViewDetail({ view }: { view: ViewSummary }) {
   const words = useRosterWords();
   const maker = useMaker();
   const version = useQuery({
-    ...orpc.views.version.queryOptions({ input: { id: view.version } }),
+    ...orpc.views.drawn.queryOptions({ input: { id: view.version } }),
     meta: { ownErrorState: true },
     staleTime: Number.POSITIVE_INFINITY,
   });
@@ -97,6 +97,7 @@ export function ViewDetail({ view }: { view: ViewSummary }) {
           <LiveFramePage
             marker={{ "data-view": view.name }}
             page={version.data.template}
+            css={version.data.css}
             title={view.title}
             caption={view.title}
             data={version.data.sample}
@@ -106,11 +107,9 @@ export function ViewDetail({ view }: { view: ViewSummary }) {
         ) : version.isError ? (
           <p className="text-footnote text-ink-2">{t("chat.view.unread")}</p>
         ) : (
-          <div
-            role="status"
-            aria-label={t("chat.view.opening", { name: view.title })}
-            style={{ height: PREVIEW_HEIGHT }}
-            className="animate-pulse rounded-xl bg-fill-1"
+          <LiveFramePlaceholder
+            label={t("chat.view.opening", { name: view.title })}
+            height={PREVIEW_HEIGHT}
           />
         )}
       </section>

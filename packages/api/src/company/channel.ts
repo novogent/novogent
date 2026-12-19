@@ -36,7 +36,7 @@ import { ToolRefusal } from "./desk";
 import { tiePromptFiles } from "./files";
 import { assignArgs, goalDesk, reportArgs } from "./goals";
 import { directoryArgs, organizationDesk } from "./organization";
-import { replyArgs, replyNotes, type ReplyMarkdown, type ViewSchemaOf } from "./replies";
+import { replyArgs, replyNotes, type ReplyMarkdown, type ViewNamed } from "./replies";
 import { publishArgs, reportDesk } from "./reports";
 import { askTeammate, teammateArgs } from "./teammates";
 import {
@@ -305,7 +305,7 @@ export async function handleApprovalRecord(
   return answer(200, { ok: true, kept });
 }
 
-/** Answers what a Bot's last reply could not show in the chat, with the tool route's checks. */
+/** Answers how a Bot's last reply came out in the chat, with the tool route's checks. */
 export async function handleReplyCheck(
   request: Request,
   options: {
@@ -313,7 +313,7 @@ export async function handleReplyCheck(
     channel: ToolChannel | null;
     hermes: () => Promise<HermesHub>;
     markdown: (text: string) => ReplyMarkdown;
-    viewSchema: ViewSchemaOf;
+    viewNamed: ViewNamed;
   },
 ): Promise<Response> {
   const read = await readCall(request, options, { schema: replyArgs });
@@ -324,7 +324,7 @@ export async function handleReplyCheck(
     read.call.profile,
     read.args.text,
     options.markdown,
-    options.viewSchema,
+    options.viewNamed,
   );
   return answer(200, { ok: true, notes });
 }

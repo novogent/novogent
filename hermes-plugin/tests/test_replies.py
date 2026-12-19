@@ -1,4 +1,4 @@
-"""The notes that tell a Bot what its last reply in Novogent's chat could not show."""
+"""The notes that tell a Bot how its last reply in Novogent's chat came out."""
 
 import importlib
 import unittest
@@ -51,6 +51,16 @@ class RepliesTest(unittest.TestCase):
             self.call({"ok": True, "notes": [note]}),
         )
         self.assertEqual(len(self.calls), 1)
+        self.assertEqual(found.splitlines(), [replies.HEADING, f"- {note}"])
+
+    def test_a_view_fence_alone_is_checked(self):
+        note = "```view ad-results showed, but at 343 px wide in the dark theme 1 piece of text is only 0 px from the card's edge."
+        found = replies.notes(
+            'Clicks this week.\n\n```view ad-results\n{"clicks": 12}\n```',
+            "/hermes",
+            "ada",
+            self.call({"ok": True, "notes": [note]}),
+        )
         self.assertEqual(found.splitlines(), [replies.HEADING, f"- {note}"])
 
     def test_a_plain_reply_a_messaging_platform_or_a_stopped_server_adds_nothing(self):

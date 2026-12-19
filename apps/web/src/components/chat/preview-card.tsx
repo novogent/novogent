@@ -2,9 +2,10 @@ import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useEffect } from "react";
 
+import type { FrameSend } from "@/components/page-frame";
 import { orpc } from "@/utils/orpc";
 
-import { LiveFramePage, type FrameSend } from "./live-frame";
+import { LiveFramePage, LiveFramePlaceholder } from "./live-frame";
 import { ReplyFiles } from "./reply-files";
 
 /** What a reply's preview or view needs from the chat it sits in. */
@@ -61,11 +62,9 @@ function PreviewCard({
 
   if (preview.isPending)
     return (
-      <div
-        role="status"
-        aria-label={t("chat.preview.opening", { name })}
-        style={{ height: height ?? START_HEIGHT }}
-        className="animate-pulse rounded-xl bg-fill-1"
+      <LiveFramePlaceholder
+        label={t("chat.preview.opening", { name })}
+        height={height ?? START_HEIGHT}
       />
     );
   if (preview.isError || !preview.data)
@@ -76,10 +75,15 @@ function PreviewCard({
     <LiveFramePage
       marker={{ "data-preview": preview.data.name }}
       page={preview.data.text}
+      css={preview.data.css}
       title={t("chat.preview.title", { name: preview.data.name })}
       caption={<span dir="ltr">{preview.data.name}</span>}
       start={height ?? START_HEIGHT}
       onSend={chat.onSend}
+      drawn={{
+        botId: chat.botId,
+        page: { kind: "file", path: file, version: preview.data.version },
+      }}
     />
   );
 }

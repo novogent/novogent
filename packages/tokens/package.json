@@ -3,6 +3,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./page": "./src/page.ts",
     "./tokens.css": "./src/tokens.css"
   },
   "scripts": {

@@ -135,15 +135,15 @@ app.post(APPROVAL_ROUTE, (c) =>
   }),
 );
 
-// The plugin's hook asks here, before a Bot's turn, what its last reply could not show; the chat's
-// Markdown is read by core's parser, the one every client draws a reply with.
+// The plugin's hook asks here, before a Bot's turn, how its last reply came out; the chat's Markdown
+// is read by core's parser, the one every client draws a reply with.
 app.post(REPLY_ROUTE, (c) =>
   handleReplyCheck(c.req.raw, {
     remote: getConnInfo(c).remote.address,
     channel: company?.channel() ?? null,
     hermes,
     markdown: markdownReport,
-    viewSchema: async (name) => (await viewDesk(db).versionAt(name, Date.now()))?.schema ?? null,
+    viewNamed: (name) => viewDesk(db).versionAt(name, Date.now()),
   }),
 );
 

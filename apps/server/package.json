@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.8",
+    "@iconify-json/lucide": "catalog:",
     "@libsql/client": "catalog:",
     "@novogent/api": "workspace:*",
     "@novogent/auth": "workspace:*",
@@ -24,6 +25,7 @@
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",
     "hono": "^4.13.18",
+    "tailwindcss": "catalog:",
     "tsx": "^4.23.15",
     "varlock": "catalog:",
     "ws": "catalog:",

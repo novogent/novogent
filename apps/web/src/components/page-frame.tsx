@@ -1,0 +1,138 @@
+import { PREVIEW_PROMPT_MAX } from "@novogent/api/schemas/chat";
+import type { PageFindings } from "@novogent/api/schemas/pages";
+import {
+  frameAck,
+  frameFonts,
+  pageDocument,
+  pageFonts,
+  readFrameMessage,
+  type FrameAck,
+  type FrameTheme,
+} from "@novogent/core";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+
+import { pageFontFaces } from "@/lib/page-fonts";
+import { useFrameLocale } from "@/lib/page-frame";
+
+/** Everything a Bot's page may do: run scripts, load from the web, submit, open links, save files. */
+const PAGE_SANDBOX =
+  "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals";
+/** Hermes lets a widget send one prompt a second. */
+const SEND_GAP_MS = 1000;
+
+/** Hands a page's prompt to its Bot as a turn with no message of the person shown. */
+export type FrameSend = (prompt: string) => Promise<void>;
+
+/** A random name for a frame. `crypto.randomUUID` is missing on a plain-http address. */
+const randomToken = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+
+/**
+ * A page a Bot wrote, drawn live in a closed frame that never gets this app's origin (ADR-025), and
+ * the bridge between the two: it hands the page its fonts and carries the page's height, its
+ * prompts and its faults out. Without `onSend` the page's prompts answer undelivered.
+ */
+export function PageFrame({
+  page,
+  css,
+  theme,
+  title,
+  surface,
+  data = null,
+  onSend = null,
+  onHeight,
+  onFindings,
+  className,
+  style,
+  marker,
+}: {
+  page: string;
+  /** The page's Tailwind classes and icons, as the server compiled them. */
+  css: string;
+  theme: FrameTheme;
+  /** The frame's accessible name. */
+  title: string;
+  surface: "card" | "page";
+  data?: unknown;
+  onSend?: FrameSend | null;
+  onHeight?: (height: number) => void;
+  onFindings?: (findings: PageFindings) => void;
+  className: string;
+  style?: CSSProperties;
+  marker?: { "data-html": boolean };
+}) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [token] = useState(randomToken);
+  const locale = useFrameLocale();
+  const lastSend = useRef(0);
+  const checks = onFindings !== undefined;
+
+  useEffect(() => {
+    // The frame's origin is opaque, so a message can only be addressed to "*"; none carries data of
+    // the company's.
+    const post = (message: unknown) => frame.current?.contentWindow?.postMessage(message, "*");
+    const reply = (id: number, ack: FrameAck) => post(frameAck(token, id, ack));
+    const deliver = (id: number, prompt: string) => {
+      if (!onSend) return reply(id, { ok: false, error: "undelivered" });
+      if (!prompt) return reply(id, { ok: false, error: "invalid" });
+      if (prompt.length > PREVIEW_PROMPT_MAX)
+        return reply(id, { ok: false, error: "too_long", maxLength: PREVIEW_PROMPT_MAX });
+      const wait = lastSend.current + SEND_GAP_MS - Date.now();
+      if (wait > 0) return reply(id, { ok: false, error: "throttled", retryAfterMs: wait });
+      lastSend.current = Date.now();
+      onSend(prompt).then(
+        () => reply(id, { ok: true }),
+        () => reply(id, { ok: false, error: "undelivered" }),
+      );
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (!frame.current || event.source !== frame.current.contentWindow) return;
+      const message = readFrameMessage(event.data);
+      if (!message || message.token !== token) return;
+      switch (message.type) {
+        case "novogent:ready":
+          void pageFontFaces(pageFonts(page)).then((fonts) => post(frameFonts(token, fonts)));
+          return;
+        case "novogent:height":
+          onHeight?.(Math.ceil(message.height));
+          return;
+        case "novogent:check":
+          onFindings?.(message.findings);
+          return;
+        case "novogent:send":
+          deliver(message.id, message.prompt.trim());
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [token, page, onSend, onHeight, onFindings]);
+
+  const srcDoc = useMemo(
+    () =>
+      pageDocument({
+        page,
+        css,
+        theme,
+        surface,
+        host: { token, maxLength: PREVIEW_PROMPT_MAX, checks },
+        locale,
+        data,
+      }),
+    [page, css, theme, surface, token, checks, locale, data],
+  );
+  return (
+    <iframe
+      ref={frame}
+      {...marker}
+      title={title}
+      sandbox={PAGE_SANDBOX}
+      allow="fullscreen; clipboard-write"
+      allowFullScreen
+      srcDoc={srcDoc}
+      style={style}
+      className={className}
+    />
+  );
+}

@@ -43,6 +43,15 @@ catalog:
   # its native binding is installed for the machine it runs on
   "@libsql/client": 0.18.0
   toqr: 0.1.1
+  # What a page a Bot wrote draws with: the icon set the server compiles into it (packages/api
+  # company/page-styles.ts) and the fonts beside Inter the web app hands its frame (lib/page-fonts.ts)
+  "@iconify-json/lucide": 1.2.168
+  "@fontsource-variable/caveat": 5.3.1
+  "@fontsource-variable/fraunces": 5.3.2
+  "@fontsource-variable/geist-mono": 5.3.1
+  "@fontsource-variable/oswald": 5.3.1
+  "@fontsource-variable/playfair-display": 5.3.1
+  "@fontsource-variable/space-grotesk": 5.3.1
   # Dragging cards between the Board's columns and the roster's sections (apps/web lib/drag.tsx);
   # collision and abstract are dom's own parts, for the sorted lists' collision detector.
   "@dnd-kit/react": 0.5.3

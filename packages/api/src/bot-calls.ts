@@ -102,6 +102,7 @@ const AREAS: Record<keyof typeof appRouter, string> = {
   templates: "Bot templates: share a Bot as a template, read and install one.",
   transfer: "Export the company's settings as a file, hand the installation to another owner.",
   files: "The company's working folder: list, read and write text, move, remove, restore, search.",
+  pages: "How the pages Bots draw in replies come out on a person's screen. People only.",
   botAdmin:
     "One Bot's identity and setup: create, name, title, colour, avatar, instructions (personality), duplicate, delete, export.",
   models: "Which model each Bot uses and how hard it thinks.",

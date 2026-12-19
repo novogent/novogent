@@ -8,6 +8,7 @@ import type { HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { handleReplyCheck, type ToolChannel } from "./channel";
+import { pageChecks } from "./page-checks";
 import type { ReplyMarkdown } from "./replies";
 
 // What the plugin's hook hears about a Bot's last reply, through the channel route: the files the
@@ -39,12 +40,15 @@ const hub = () =>
   }) as unknown as HermesHub;
 
 /** The one registered view the checks know: `ad-results`, whose data holds a number of clicks. */
-const viewSchema = async (name: string) =>
+const viewNamed = async (name: string) =>
   name === "ad-results"
     ? {
-        type: "object",
-        properties: { clicks: { type: "number" } },
-        required: ["clicks"],
+        id: "view-1",
+        schema: {
+          type: "object",
+          properties: { clicks: { type: "number" } },
+          required: ["clicks"],
+        },
       }
     : null;
 
@@ -60,7 +64,7 @@ function check(text: string, markdown: ReplyMarkdown, token = channel.token) {
       channel,
       hermes: () => Promise.resolve(hub()),
       markdown: () => markdown,
-      viewSchema,
+      viewNamed,
     },
   );
 }
@@ -107,6 +111,39 @@ test("a view that names no registered view, or whose data misses its schema, com
   assert.equal(found.length, 2);
   assert.match(found[0] ?? "", /^```view ad-results data does not meet its schema: clicks: /);
   assert.match(found[1] ?? "", /^```view funnel names no registered view .*empty card/);
+});
+
+test("a page that showed with a fault comes back once, and again only when its file changed", async () => {
+  const reply: ReplyMarkdown = {
+    previews: ["board.html"],
+    html: [],
+    pictures: [],
+    widgets: [],
+    views: [{ name: "ad-results", data: { clicks: 12 }, problem: null }],
+  };
+  const drawn = (version: string) =>
+    pageChecks.note(
+      "ada",
+      { kind: "file", path: "board.html", version },
+      { width: 343, scheme: "dark", problems: [{ kind: "edge", gap: 0, count: 4 }] },
+    );
+  drawn("one");
+  pageChecks.note(
+    "ada",
+    { kind: "view", version: "view-1" },
+    { width: 343, scheme: "light", problems: [{ kind: "overflow", by: 80 }] },
+  );
+  const found = await notes(await check("…", reply));
+  assert.equal(found.length, 2);
+  assert.match(
+    found[0] ?? "",
+    /^::preview\{file="board\.html"\} showed, but at 343 px wide in the dark theme 4 pieces of text are only 0 px from the card's edge/,
+  );
+  assert.match(found[1] ?? "", /^```view ad-results showed, but .* 80 px wider .*views\.save/);
+  drawn("one");
+  assert.deepEqual(await notes(await check("…", reply)), []);
+  drawn("two");
+  assert.equal((await notes(await check("…", reply))).length, 1);
 });
 
 test("a reply that showed in full has no note, and a call without the token is refused", async () => {

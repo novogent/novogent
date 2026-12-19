@@ -45,6 +45,7 @@ import { remoteAccessRouter } from "./remote-access";
 import { scansRouter } from "./scans";
 import { secretsRouter } from "./secrets";
 import { viewsRouter } from "./views";
+import { pagesRouter } from "./pages";
 
 export const appRouter = {
   access: accessRouter,
@@ -91,6 +92,7 @@ export const appRouter = {
   secrets: secretsRouter,
   scans: scansRouter,
   views: viewsRouter,
+  pages: pagesRouter,
   healthCheck: publicProcedure.handler(() => {
     return "OK";
   }),

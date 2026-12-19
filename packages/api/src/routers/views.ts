@@ -1,8 +1,10 @@
 import { z } from "zod";
 
+import { pageStyles } from "../company/page-styles";
 import { ViewNotFound, viewDesk } from "../company/views";
-import { protectedProcedure } from "../index";
+import { protectedProcedure, signedInProcedure } from "../index";
 import {
+  drawnViewSchema,
   saveViewInputSchema,
   viewHistorySchema,
   viewNameSchema,
@@ -35,6 +37,22 @@ export const viewsRouter = {
       const version = await viewDesk(context.db).version(input.id);
       if (!version) throw errors.NOT_FOUND();
       return version;
+    }),
+
+  /**
+   * A version as a screen draws it, with its page's styles compiled. No Bot calls it: a compiled
+   * stylesheet would only fill its turn, and `views.version` gives it the page it wrote.
+   */
+  drawn: signedInProcedure
+    .input(z.object({ id: z.string().min(1).max(64) }))
+    .output(drawnViewSchema)
+    .errors({ NOT_FOUND: {} })
+    .handler(async ({ context, input, errors }) => {
+      const version = await viewDesk(context.db).version(input.id);
+      if (!version) throw errors.NOT_FOUND();
+      // An icon may come from the data: the schema names its choices, the sample one of each.
+      const words = JSON.stringify([version.schema, version.sample]);
+      return { ...version, css: await pageStyles(version.template, words) };
     }),
 
   /**

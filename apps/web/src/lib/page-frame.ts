@@ -1,15 +1,11 @@
-// A page drawn in a frame that never gets this app's origin (ADR-025): a reply's live preview or
-// view and a working-folder page or document on the Files page. Core builds the document; this
-// reads the theme at the frame's place, since a panel or a plate resolves the tokens its own way.
-import { FRAME_COLORS, frameHead, type FrameColor, type FrameTheme } from "@novogent/core";
+// What a page drawn in a closed frame (ADR-025) takes from the place it sits in. The theme is read at
+// the frame's own place, since a panel or a plate resolves the tokens its own way.
+import type { FrameTheme } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
+import { FRAME_COLORS, type FrameColor } from "@novogent/tokens/page";
 import { useEffect, useState, type RefObject } from "react";
 
 import { useTheme } from "@/components/theme-provider";
-
-/** Everything a Bot's page may do: run scripts, load from the web, submit, open links, save files. */
-export const PAGE_SANDBOX =
-  "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals";
 
 /** Each frame colour as the token it reads resolves inside `element`. */
 function colorsAt(element: HTMLElement): Record<FrameColor, string> {
@@ -25,25 +21,18 @@ function colorsAt(element: HTMLElement): Record<FrameColor, string> {
   return colors;
 }
 
-/** The theme the element under `box` shows, or null until it is read. */
+/** The theme the element under `box` shows, the same object until it changes; null until it is read. */
 export function useFrameTheme(box: RefObject<HTMLElement | null>): FrameTheme | null {
   const { resolvedTheme } = useTheme();
-  const [colors, setColors] = useState<Record<FrameColor, string> | null>(null);
+  const [theme, setTheme] = useState<FrameTheme | null>(null);
   useEffect(() => {
-    if (box.current) setColors(colorsAt(box.current));
+    if (box.current)
+      setTheme({
+        scheme: resolvedTheme === "dark" ? "dark" : "light",
+        colors: colorsAt(box.current),
+      });
   }, [box, resolvedTheme]);
-  if (!colors) return null;
-  return {
-    scheme: resolvedTheme === "dark" ? "dark" : "light",
-    colors,
-    font: getComputedStyle(document.body).fontFamily,
-  };
-}
-
-/** The frame's head for the theme under `box`, or null until it is read; `css` follows the theme. */
-export function useThemeHead(box: RefObject<HTMLElement | null>, css = ""): string | null {
-  const theme = useFrameTheme(box);
-  return theme ? frameHead(theme, css) : null;
+  return theme;
 }
 
 /** The language a page formats the person's numbers and dates in. */

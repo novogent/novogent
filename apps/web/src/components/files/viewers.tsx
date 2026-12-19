@@ -1,13 +1,6 @@
 import { extensionOf } from "@novogent/api/schemas/file-kinds";
-import {
-  FRAME_KIT_CSS,
-  framed,
-  frameScript,
-  splitFrontMatter,
-  VIEW_LIMIT,
-  viewerOf,
-  type FileViewer,
-} from "@novogent/core";
+import type { PageFile } from "@novogent/api/schemas/files";
+import { splitFrontMatter, VIEW_LIMIT, viewerOf, type FileViewer } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { cn } from "@novogent/ui/lib/utils";
@@ -27,8 +20,9 @@ import {
 
 import { CodeBlock, Markdown } from "@/components/chat/markdown";
 import { Lightbox } from "@/components/lightbox";
+import { PageFrame } from "@/components/page-frame";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { PAGE_SANDBOX, useFrameLocale, useThemeHead } from "@/lib/page-frame";
+import { useFrameTheme } from "@/lib/page-frame";
 import { client } from "@/utils/orpc";
 
 import { ActionPill, DownloadButton, OpenButtons, type ListedFile } from "./file-actions";
@@ -69,8 +63,8 @@ export interface FileSource {
   /** Names the file's content in the query cache, read as text, bytes or a blob. */
   key: (as: "text" | "bytes" | "blob" | "page") => readonly unknown[];
   read: (signal?: AbortSignal) => Promise<Blob>;
-  /** A web page with the pictures it names put in, for its frame; null draws the page as written. */
-  page: ((signal?: AbortSignal) => Promise<string>) | null;
+  /** A web page with its pictures put in and its styles compiled; null draws the page as written. */
+  page: ((signal?: AbortSignal) => Promise<PageFile>) | null;
   /** An address a picture or a player loads itself; null reads the file through `read` first. */
   src: string | null;
   /** What it offers when it cannot show here: a download, and other apps to open it in. */
@@ -84,7 +78,7 @@ function folderSource(file: ListedFile): FileSource {
     size: file.size,
     key: (as) => ["files", as, file.path, file.at],
     read: async (signal) => (await readFile(file.path, signal)).blob(),
-    page: async (signal) => (await client.files.page({ path: file.path }, { signal })).text,
+    page: (signal) => client.files.page({ path: file.path }, { signal }),
     src: `${fileUrl(file.path)}&v=${file.at ?? 0}`,
     elsewhere: (
       <>
@@ -207,22 +201,24 @@ function SvgView({ text, name, onError }: { text: string; name: string; onError:
 
 /**
  * A web page of the working folder, drawn live like a reply's preview (ADR-025) with the pictures
- * it names put in, or its code. A page whose pictures cannot be read is drawn as written.
+ * it names put in and its styles compiled, or its code. A page that cannot be read that way is
+ * drawn as written.
  */
 function HtmlView({ source, text, name }: { source: FileSource; text: string; name: string }) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
-  // A page a chat showed draws the same here: the kit, and `window.novogent` with no host to prompt.
-  const head = useThemeHead(box, FRAME_KIT_CSS);
-  const locale = useFrameLocale();
-  const withPictures = useQuery({
+  const theme = useFrameTheme(box);
+  const written = useMemo(() => ({ text, css: "" }), [text]);
+  const whole = useQuery({
     queryKey: source.key("page"),
-    queryFn: ({ signal }) => (source.page ?? (async () => text))(signal),
+    queryFn: ({ signal }) => (source.page ?? (async () => written))(signal),
     enabled: source.page !== null,
     retry: false,
     meta: { ownErrorState: true },
   });
-  const page = source.page === null || withPictures.isError ? text : withPictures.data;
+  const page = source.page === null || whole.isError ? written : whole.data;
+  const drawn = theme &&
+    page && { page: page.text, css: page.css, theme, title: name, surface: "page" as const };
   const [shown, setShown] = useState<"page" | "code">("page");
   const [full, setFull] = useState(false);
   return (
@@ -238,7 +234,7 @@ function HtmlView({ source, text, name }: { source: FileSource; text: string; na
           ]}
           onChange={setShown}
         />
-        {shown === "page" && head ? (
+        {shown === "page" && drawn ? (
           <ActionPill
             data-action="full-screen"
             icon={Expand}
@@ -249,14 +245,10 @@ function HtmlView({ source, text, name }: { source: FileSource; text: string; na
       </div>
       {shown === "code" ? (
         <CodeBlock lang="html" code={text} />
-      ) : head && page !== undefined ? (
-        <iframe
-          data-html
-          title={name}
-          sandbox={PAGE_SANDBOX}
-          allow="fullscreen; clipboard-write"
-          allowFullScreen
-          srcDoc={framed(page, head + frameScript({ host: null, locale }))}
+      ) : drawn ? (
+        <PageFrame
+          {...drawn}
+          marker={{ "data-html": true }}
           className="h-[min(75dvh,900px)] w-full rounded-xl border-0 bg-transparent ring-[0.5px] ring-line"
         />
       ) : (
@@ -266,21 +258,14 @@ function HtmlView({ source, text, name }: { source: FileSource; text: string; na
           className="h-[min(75dvh,900px)] w-full animate-pulse rounded-xl bg-fill-1"
         />
       )}
-      {head && page !== undefined ? (
+      {drawn ? (
         <Lightbox
           open={full}
           onClose={() => setFull(false)}
           title={name}
           className="place-items-stretch px-0 pb-0"
         >
-          <iframe
-            title={name}
-            sandbox={PAGE_SANDBOX}
-            allow="fullscreen; clipboard-write"
-            allowFullScreen
-            srcDoc={framed(page, head + frameScript({ host: null, locale }))}
-            className="size-full border-0 bg-transparent"
-          />
+          <PageFrame {...drawn} className="size-full border-0 bg-transparent" />
         </Lightbox>
       ) : null}
     </div>

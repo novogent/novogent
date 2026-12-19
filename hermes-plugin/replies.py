@@ -1,11 +1,12 @@
-"""What a Bot's last reply in Novogent's chat could not show, told to the Bot before its next turn.
+"""How a Bot's last reply came out in Novogent's chat, told to the Bot before its next turn.
 
 A Bot never sees its reply drawn, so a widget line the chat cannot read, a page whose file it
-cannot serve, a `MEDIA:` line naming a missing file, raw HTML or a picture from the web fails
-silently and repeats. Hermes has no
-check for what a client draws (rung 3): the hook sends the last reply to the Novogent server, which
-reads it with the same parser and file rules the chat uses, and the notes it answers go into the
-turn. A Mermaid diagram that does not parse is not reported: only a browser can draw one.
+cannot serve, a `MEDIA:` line naming a missing file, raw HTML, a picture from the web or a page
+with unreadable text fails silently and repeats. Hermes has no check for what a client draws
+(rung 3): the hook sends the last reply to the Novogent server, which reads it with the same parser
+and file rules the chat uses and adds what people's screens measured of its pages, and the notes it
+answers go into the turn. A Mermaid diagram that does not parse is not reported: only a browser can
+draw one.
 """
 
 import re
@@ -15,11 +16,11 @@ from .chat import LOCAL_PLATFORMS
 # The check runs before every turn whose last reply could hold one of these; a slow or stopped
 # server costs the Bot the note, never the turn.
 CHECK_TIMEOUT_S = 3
-MAY_NOT_SHOW = re.compile(r"::[a-z]+\{|MEDIA:|!\[|<[A-Za-z]")
+MAY_NOT_SHOW = re.compile(r"::[a-z]+\{|MEDIA:|!\[|<[A-Za-z]|(?:`{3}|~{3})\s*view\b")
 
 HEADING = (
-    "Your previous reply did not show as you wrote it in Novogent's chat. Fix it in this reply "
-    "only where the person still needs it, and use the right form from now on:"
+    "Parts of your previous reply came out wrong in Novogent's chat, which you cannot see. Write "
+    "them right from now on, and send one again in this reply only where the person still needs it:"
 )
 
 
@@ -39,7 +40,7 @@ def last_reply(history) -> str:
 
 
 def notes(text: str, root, profile: str, call) -> str | None:
-    """The server's notes on ``text`` as one context block, or None when all of it showed."""
+    """The server's notes on ``text`` as one context block, or None when all of it came out right."""
     if not MAY_NOT_SHOW.search(text):
         return None
     answer = call(root, "check", profile, {"text": text}, route="replies", timeout=CHECK_TIMEOUT_S)
@@ -49,7 +50,7 @@ def notes(text: str, root, profile: str, call) -> str | None:
 
 
 def check(platform="", conversation_history=None, **_kwargs):
-    """`pre_llm_call`: what the Bot's last reply in a Novogent chat could not show, as context."""
+    """`pre_llm_call`: how the Bot's last reply in a Novogent chat came out, as context."""
     if str(platform or "").strip().lower() not in LOCAL_PLATFORMS:
         return None
     from . import company

@@ -12,6 +12,7 @@
     "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
+    "@iconify-json/lucide": "catalog:",
     "@novogent/auth": "workspace:*",
     "@novogent/avatar": "workspace:*",
     "@novogent/db": "workspace:*",
@@ -22,6 +23,7 @@
     "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
     "drizzle-orm": "catalog:",
+    "tailwindcss": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

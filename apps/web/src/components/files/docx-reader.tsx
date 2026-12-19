@@ -1,10 +1,10 @@
-import { framed } from "@novogent/core";
+import { framed, frameHead } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import mammoth from "mammoth";
 import { useEffect, useRef, useState } from "react";
 
 import { ListSkeleton } from "@/components/states";
-import { useThemeHead } from "@/lib/page-frame";
+import { useFrameTheme } from "@/lib/page-frame";
 
 // The document's own markup, read from the file and drawn in a frame whose content policy runs no
 // script and loads nothing but its own pictures; a link opens in a new tab. The sandbox still
@@ -29,7 +29,7 @@ export default function DocxReader({
 }) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
-  const head = useThemeHead(box, DOCUMENT_CSS);
+  const theme = useFrameTheme(box);
   const [html, setHtml] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,12 +45,12 @@ export default function DocxReader({
 
   return (
     <div ref={box}>
-      {html !== null && head ? (
+      {html !== null && theme ? (
         <iframe
           data-docx
           title={name}
           sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-          srcDoc={framed(html, LOCKED + head)}
+          srcDoc={framed(html, LOCKED + frameHead(theme, DOCUMENT_CSS))}
           className="h-[min(75dvh,900px)] w-full rounded-xl border-0 bg-fill-1 ring-[0.5px] ring-line"
         />
       ) : (

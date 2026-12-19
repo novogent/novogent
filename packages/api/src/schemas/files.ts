@@ -25,12 +25,16 @@ export const imageInputSchema = z.object({
   path: z.string().min(1).max(4096),
 });
 
+/** A web page to draw: its text, and its Tailwind classes and icons compiled to `css`. */
+export const pageFileSchema = z.object({ text: z.string(), css: z.string() });
+export type PageFile = z.infer<typeof pageFileSchema>;
+
 /**
  * What a reply's `::preview{file="…"}` line shows: a page drawn live in the reply, or any other
- * file as a card that downloads it.
+ * file as a card that downloads it. `version` changes with the page's text.
  */
 export const previewSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("page"), name: z.string(), text: z.string() }),
+  pageFileSchema.extend({ kind: z.literal("page"), name: z.string(), version: z.string() }),
   z.object({ kind: z.literal("file"), file: deliverableSchema }),
 ]);
 export type Preview = z.infer<typeof previewSchema>;

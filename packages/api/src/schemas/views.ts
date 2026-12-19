@@ -136,6 +136,9 @@ export const viewVersionSchema = z.object({
 });
 export type ViewVersion = z.infer<typeof viewVersionSchema>;
 
+/** A version as a screen draws it: `css` is its Tailwind classes and icons, compiled. */
+export const drawnViewSchema = viewVersionSchema.extend({ css: z.string() });
+
 /** When each version of a view took over, oldest first; a removal is a version that draws nothing. */
 export const viewHistorySchema = z.array(
   z.object({ id: z.string(), at: z.number(), removed: z.boolean() }),

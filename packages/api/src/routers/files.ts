@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import {
   ImageRefused,
   deliverables,
@@ -9,6 +11,7 @@ import {
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { pageStyles } from "../company/page-styles";
 import { protectedProcedure } from "../index";
 import { toHistoryItem } from "../live/mapping";
 import { categoryExtensions } from "../schemas/file-kinds";
@@ -23,6 +26,7 @@ import {
   folderSearchSchema,
   handedOverSchema,
   imageInputSchema,
+  pageFileSchema,
   previewSchema,
   TEXT_SAVE_MAX,
   textFileSchema,
@@ -216,10 +220,11 @@ export const filesRouter = {
    */
   page: protectedProcedure
     .input(z.object({ path: folderPathSchema.min(1) }))
-    .output(z.object({ text: z.string() }))
+    .output(pageFileSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      return { text: await inFolder(() => folder.readPage(hub.api, input.path)) };
+      const text = await inFolder(() => folder.readPage(hub.api, input.path));
+      return { text, css: await pageStyles(text) };
     }),
 
   /**
@@ -354,9 +359,12 @@ export const filesRouter = {
     .output(previewSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      return found("No such file.", () =>
+      const preview = await found("No such file.", () =>
         deliverables.readPreview(hub.install, hub.bot(input.botId).workspace, input.path),
       );
+      if (preview.kind === "file") return preview;
+      const version = createHash("sha256").update(preview.text).digest("hex").slice(0, 16);
+      return { ...preview, version, css: await pageStyles(preview.text) };
     }),
 
   /**

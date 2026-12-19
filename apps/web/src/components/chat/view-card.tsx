@@ -6,7 +6,7 @@ import { createContext, useContext, useMemo } from "react";
 
 import { orpc } from "@/utils/orpc";
 
-import { LiveFramePage } from "./live-frame";
+import { LiveFramePage, LiveFramePlaceholder } from "./live-frame";
 import { usePreviewChat } from "./preview-card";
 
 /**
@@ -35,7 +35,7 @@ export function ViewBlock({ view }: { view: ViewUse }) {
   });
   const id = history.data ? viewVersionAt(history.data, at ?? Number.POSITIVE_INFINITY) : null;
   const version = useQuery({
-    ...orpc.views.version.queryOptions({ input: { id: id ?? "" } }),
+    ...orpc.views.drawn.queryOptions({ input: { id: id ?? "" } }),
     enabled: id !== null,
     meta: { ownErrorState: true },
     staleTime: Number.POSITIVE_INFINITY,
@@ -51,22 +51,22 @@ export function ViewBlock({ view }: { view: ViewUse }) {
     return <EmptyView label={view.name} text={t("chat.view.unread")} />;
   if (!version.data)
     return (
-      <div
-        role="status"
-        aria-label={t("chat.view.opening", { name: view.name })}
-        style={{ height: START_HEIGHT }}
-        className="animate-pulse rounded-xl bg-fill-1"
+      <LiveFramePlaceholder
+        label={t("chat.view.opening", { name: view.name })}
+        height={START_HEIGHT}
       />
     );
   return (
     <LiveFramePage
       marker={{ "data-view": view.name }}
       page={version.data.template}
+      css={version.data.css}
       title={version.data.title}
       caption={version.data.title}
       data={view.data}
       start={START_HEIGHT}
       onSend={chat?.onSend ?? null}
+      drawn={chat && { botId: chat.botId, page: { kind: "view", version: version.data.id } }}
     />
   );
 }

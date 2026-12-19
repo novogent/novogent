@@ -44,11 +44,15 @@
     },
     // The auth:generate script reads the better-auth instance by path. @libsql/client is bundled
     // through @novogent/db; the server declares it so the `novogent` package installs its native
-    // binding for the machine (apps/cli/scripts/bundle.mjs).
+    // binding for the machine (apps/cli/scripts/bundle.mjs). It declares Tailwind and the icon set
+    // too, whose files packages/api reads by path (company/page-styles.ts).
     // scripts/dev/company.mjs runs scripts/company-template.ts by path.
     "apps/server": {
       "entry": ["src/services.ts", "src/auth-schema.ts", "scripts/*.ts"],
-      "ignoreDependencies": ["@libsql/client"],
+      "ignoreDependencies": ["@libsql/client", "@iconify-json/lucide", "tailwindcss"],
+    },
+    "packages/api": {
+      "ignoreDependencies": ["@iconify-json/lucide"],
     },
     // Their tests run with tsx behind heavy-lock, whose arguments knip does not read as a command.
     "packages/db": {

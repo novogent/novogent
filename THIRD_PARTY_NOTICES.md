@@ -124,7 +124,7 @@ SOFTWARE.
 ## Roundo typeface
 
 - Source: Roundo Variable, version 2.000, by Indian Type Foundry.
-- Copied into: `apps/web/src/assets/fonts/roundo-variable.woff2`, unchanged; `apps/web/src/index.css` declares it. The font file carries the copyright and the license in its own metadata.
+- Copied into: `apps/web/src/assets/fonts/roundo-variable.woff2`, unchanged; `apps/web/src/index.css` declares it, and `apps/web/src/lib/page-fonts.ts` sends it to a page a Bot wrote. The font file carries the copyright and the license in its own metadata.
 - License: SIL Open Font License 1.1 (OFL-1.1). It lets the font be bundled with software; the font itself stays under this license and is never sold on its own.
 
 ```text

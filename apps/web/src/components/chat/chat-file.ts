@@ -1,3 +1,4 @@
+import type { PageFile } from "@novogent/api/schemas/files";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -28,15 +29,15 @@ export async function readChatFile(
 }
 
 /**
- * A web page a Bot handed over, with the pictures it names put in, as a reply's preview reads it;
- * null for a file that came by another door.
+ * A web page a Bot handed over, with the pictures it names put in and its styles compiled, as a
+ * reply's preview reads it; null for a file that came by another door.
  */
 export function readChatPage(door: ChatFileDoor, botId: string, path: string) {
   if (door !== "deliverable") return null;
-  return async (signal?: AbortSignal): Promise<string> => {
+  return async (signal?: AbortSignal): Promise<PageFile> => {
     const preview = await client.files.preview({ botId, path }, { signal });
     if (preview.kind !== "page") throw new Error("not a page to draw");
-    return preview.text;
+    return preview;
   };
 }
 
