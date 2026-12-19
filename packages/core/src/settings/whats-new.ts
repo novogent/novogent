@@ -34,6 +34,12 @@ export const RELEASES: readonly Release[] = [
         body: "settings.whatsNew.notes.languageLook.body",
         page: "/settings/profile",
       },
+      {
+        id: "live-chat",
+        title: "settings.whatsNew.notes.liveChat.title",
+        body: "settings.whatsNew.notes.liveChat.body",
+        page: null,
+      },
     ],
   },
   {

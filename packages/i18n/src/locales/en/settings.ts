@@ -630,6 +630,10 @@ export const settings = {
         title: "Your language and look from the start",
         body: "A new person picks the language and look of their device first. The language starts as the device’s own, else English.",
       },
+      liveChat: {
+        title: "Replies you can follow",
+        body: "A reply shows as the Bot writes it, on a phone too. An edited message shows at once, and the words of a Bot’s steps can be copied.",
+      },
       pauseAll: {
         title: "Pause all",
         body: "One switch holds every Bot: routines and new turns wait until anyone resumes, and work already running finishes.",

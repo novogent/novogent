@@ -629,6 +629,10 @@ export const settings: Catalog["settings"] = {
         title: "Baştan kendi dilin ve görünümün",
         body: "Yeni gelen kişi önce cihazının dilini ve görünümünü seçer. Dil, cihazın kendi dili olarak başlar; o yoksa İngilizce.",
       },
+      liveChat: {
+        title: "Yazılırken izlenen cevaplar",
+        body: "Bot'un cevabı, telefonda da, yazıldıkça görünür. Düzenlenen mesaj hemen görünür ve Bot'un adımlarındaki metinler kopyalanabilir.",
+      },
       pauseAll: {
         title: "Tümünü duraklat",
         body: "Tek düğme bütün Bot'ları bekletir: rutinler ve yeni turlar biri devam ettirene kadar bekler, sürmekte olan iş biter.",
