@@ -27,8 +27,10 @@ test("a reply draws with the version live when it was written, and with none aft
     { id: "v2", at: 200, removed: false },
     { id: "v3", at: 300, removed: true },
   ];
-  assert.equal(viewVersionAt(history, 50), null);
   assert.equal(viewVersionAt(history, 150), "v1");
   assert.equal(viewVersionAt(history, 250), "v2");
   assert.equal(viewVersionAt(history, 350), null);
+  // A clock behind the server's stamps a reply before the view it draws with.
+  assert.equal(viewVersionAt(history, 50), "v1");
+  assert.equal(viewVersionAt([], 50), null);
 });

@@ -9,7 +9,10 @@ import { orpc } from "@/utils/orpc";
 import { LiveFramePage } from "./live-frame";
 import { usePreviewChat } from "./preview-card";
 
-/** When the reply around a view was written, so it draws with the version of its time; null: now. */
+/**
+ * When the reply around a view was written, so it draws with the version of its time; null for the
+ * reply being written, which draws with the newest. The device's own clock never picks a version.
+ */
 const ViewMoment = createContext<number | null>(null);
 export const ViewMomentProvider = ViewMoment.Provider;
 
@@ -30,7 +33,7 @@ export function ViewBlock({ view }: { view: ViewUse }) {
     enabled: readable,
     meta: { ownErrorState: true },
   });
-  const id = history.data ? viewVersionAt(history.data, at ?? Date.now()) : null;
+  const id = history.data ? viewVersionAt(history.data, at ?? Number.POSITIVE_INFINITY) : null;
   const version = useQuery({
     ...orpc.views.version.queryOptions({ input: { id: id ?? "" } }),
     enabled: id !== null,

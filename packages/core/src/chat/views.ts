@@ -28,17 +28,17 @@ export function readViewFence(info: string, body: string): ViewUse {
   }
 }
 
-/** The version of a view live at `at`, from its history oldest first; null when none was then. */
+/**
+ * The version of a view a reply written at `at` draws with, from its history oldest first; null
+ * when the view was removed by then. A reply can only name a view that existed, so one that seems
+ * older than the first version was stamped by another clock and draws with that version.
+ */
 export function viewVersionAt(
   history: readonly { id: string; at: number; removed: boolean }[],
   at: number,
 ): string | null {
-  let live: string | null = null;
-  for (const version of history) {
-    if (version.at > at) break;
-    live = version.removed ? null : version.id;
-  }
-  return live;
+  const live = history.findLast((version) => version.at <= at) ?? history[0];
+  return live && !live.removed ? live.id : null;
 }
 
 /** A view's data as words, for a reply read as plain text: each value on a line under its name. */
