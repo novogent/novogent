@@ -108,7 +108,7 @@ export const settings = {
     note: "Kept with your account, so every device you sign in on looks the same.",
     companyColour: "Company colour",
     companyColourNote:
-      "On a wide screen everyone in the company sees it behind the menu on the left, so a person in several companies tells them apart.",
+      "Everyone in the company sees it on the company’s mark at the top of the menu, so a person in several companies tells them apart.",
     companyColourFailed: "The colour did not change. Try again.",
     companyLogo: "Company logo",
     companyLogoNote:

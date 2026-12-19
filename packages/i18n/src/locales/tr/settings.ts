@@ -110,7 +110,7 @@ export const settings: Catalog["settings"] = {
     note: "Hesabında saklanır; giriş yaptığın her cihaz aynı görünür.",
     companyColour: "Şirket rengi",
     companyColourNote:
-      "Geniş ekranda şirketteki herkes bu rengi soldaki menünün arkasında görür; birden çok şirkette çalışan biri şirketleri böyle ayırt eder.",
+      "Şirketteki herkes bu rengi menünün en üstündeki şirket işaretinde görür; birden çok şirkette çalışan biri şirketleri böyle ayırt eder.",
     companyColourFailed: "Renk değişmedi. Yeniden dene.",
     companyLogo: "Şirket logosu",
     companyLogoNote:
