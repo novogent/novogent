@@ -34,8 +34,9 @@ The design system every Novogent client follows: web, iOS, Android and desktop. 
   (`oklch(0.64 0.17 126)`), where the lime itself fades. The app icon is the whole mark, ball
   included, in `highlight-ink` on a rounded `highlight` tile. One drawing, `NOVOGENT_MARK` in
   `packages/tokens` (with `APP_ICON` for the tile), serves every place: `NovogentMark` on the web,
-  the desktop shell's icons and address page, and the icons in `apps/web/public` (`logo.svg`, and
-  `app-icon.svg`, from which the PWA icons and the tab icon are generated).
+  the desktop shell's icons and address page, the icons in `apps/web/public` (`logo.svg`, and
+  `app-icon.svg`, from which the PWA icons and the tab icon are generated) and the phone app's
+  icons in `apps/native/assets/images`, which `pnpm --filter native icon` writes.
 
 ## 2. Colour
 
