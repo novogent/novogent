@@ -156,9 +156,39 @@ test("a reply a routine's result started is told with that routine, and another 
   assert.deepEqual(w.told, [
     {
       kind: "note",
-      fact: { kind: "reply", botId: "ada", botName: "Ada", text: "Brief done.", routineId: "r1" },
+      fact: {
+        kind: "reply",
+        botId: "ada",
+        botName: "Ada",
+        text: "Brief done.",
+        routineId: "r1",
+        rowId: 7,
+      },
     },
-    { kind: "note", fact: { kind: "reply", botId: "ada", botName: "Ada", text: "Hello." } },
+    {
+      kind: "note",
+      fact: { kind: "reply", botId: "ada", botName: "Ada", text: "Hello.", rowId: 9 },
+    },
+  ]);
+  w.watch.stop();
+});
+
+test("a reply's note opens the chat at the reply's own stored row, before the message it answered", () => {
+  const w = setup();
+  w.roster([{ id: "ada", name: "Ada" }]);
+  w.event("ada", start);
+  w.event("ada", {
+    type: "turn.end",
+    status: "complete",
+    text: "Done.",
+    userRowId: 11,
+    assistantRowId: 14,
+  });
+  assert.deepEqual(w.told, [
+    {
+      kind: "note",
+      fact: { kind: "reply", botId: "ada", botName: "Ada", text: "Done.", rowId: 14 },
+    },
   ]);
   w.watch.stop();
 });

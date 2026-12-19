@@ -9,6 +9,7 @@ import { BotFace } from "@/components/bot-face";
 
 import { noteLanguageOf, shouldOffer, syncDevice, turnOff } from "./device";
 import { NotificationOffer, type OfferBot } from "./offer";
+import { firstOpening, takeOpening } from "./opening";
 import { isOpenMessage, startPresence } from "./presence";
 
 /** A toast about a Bot that needs the person stays this long. */
@@ -48,12 +49,20 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
   );
   useEffect(() => startPresence().setReplying(replying), [replying]);
 
-  // A clicked notification opens its page in this window; a renewed subscription signs up again.
+  // A clicked notification opens its page in this window, told by the worker or kept for the app
+  // to find as it comes to the front; a renewed subscription signs up again.
   useEffect(() => {
     const worker = navigator.serviceWorker;
     if (!worker) return;
+    const kept = () => {
+      if (document.visibilityState !== "visible") return;
+      void takeOpening().then((href) => {
+        if (href) router.history.push(href);
+      });
+    };
     const onMessage = (event: MessageEvent<unknown>) => {
       if (isOpenMessage(event.data)) {
+        if (!firstOpening(event.data.id)) return;
         window.focus();
         router.history.push(event.data.href);
       } else if (
@@ -66,7 +75,14 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
     };
     worker.addEventListener("message", onMessage);
     worker.startMessages();
-    return () => worker.removeEventListener("message", onMessage);
+    document.addEventListener("visibilitychange", kept);
+    window.addEventListener("pageshow", kept);
+    kept();
+    return () => {
+      worker.removeEventListener("message", onMessage);
+      document.removeEventListener("visibilitychange", kept);
+      window.removeEventListener("pageshow", kept);
+    };
   }, [router, language, unknownDevice]);
 
   useNeedToasts(roster.waiting, viewing, (card) => {

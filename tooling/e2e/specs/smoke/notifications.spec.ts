@@ -102,9 +102,10 @@ test("turned on in Settings, this browser gets a finished reply from the server,
     expect(payload).toMatchObject({
       title: expect.any(String),
       body: "A long reply",
-      href: "/bots/bora",
+      href: expect.stringMatching(/^\/bots\/bora\?row=\d+$/),
       tag: "novogent-bot-bora",
     });
+    const href = String((payload as { href: unknown }).href);
 
     await capture("settings-on", async (each) => {
       await each.context().grantPermissions(["notifications"]);
@@ -114,13 +115,33 @@ test("turned on in Settings, this browser gets a finished reply from the server,
 
     await deviceSwitch(page).click();
     await expect(deviceSwitch(page)).toHaveAttribute("aria-checked", "false", { timeout: 30_000 });
+
+    // A tap on the note: the worker keeps the page it asks for, and the app, opening at its start
+    // page as a home-screen app on iOS may, takes it there and lands on the reply itself.
+    await say(page, "bora", `After the note ${randomBytes(3).toString("hex")}`);
+    await page.evaluate(async (target) => {
+      const cache = await caches.open("novogent-opening");
+      await cache.put(
+        "/novogent-opening",
+        new Response(JSON.stringify({ id: "tap-1", href: target, at: Date.now() })),
+      );
+    }, href);
+    await page.goto("/");
+    await expect(page, "the chat opens, and the address lets the row go").toHaveURL(
+      /\/bots\/bora$/,
+      { timeout: 30_000 },
+    );
+    await expect(
+      page.locator('[role="log"] [data-entry]:focus'),
+      "the reply the note was about takes the focus, not the chat's last message",
+    ).toContainText("A long reply", { timeout: 30_000 });
   } finally {
     await service.close();
   }
   unreached(
     info,
     "push-shown",
-    "showing a delivered push and opening its page happen in the service worker after a vendor push service delivers it, which a test browser has none of",
+    "showing a delivered push and its click run in the service worker after a vendor push service delivers it, which a test browser has none of; the page the click keeps is opened above as the app opens it",
   );
 });
 

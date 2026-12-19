@@ -76,6 +76,42 @@ const answer = async (id, choice) => {
   }
 };
 
+/**
+ * The page a clicked note asked for, kept where the app reads it as it comes to the front
+ * (apps/web/src/components/notifications/opening.ts, which names the same cache and key). A
+ * home-screen app on iOS may lose the message below while it wakes, and may open at its start page
+ * whatever `openWindow` asked; the kept request takes it there all the same.
+ * @param {string} id @param {string} href
+ */
+const keepOpening = async (id, href) => {
+  try {
+    const cache = await caches.open("novogent-opening");
+    await cache.put(
+      "/novogent-opening",
+      new Response(JSON.stringify({ id, href, at: Date.now() }), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
+  } catch {
+    // No cache storage: the message and openWindow still carry the page.
+  }
+};
+
+/** Opens `href` in the app: an open window routes there itself, keeping what it holds. @param {string} href */
+const openPage = async (href) => {
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  await keepOpening(id, href);
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const open =
+    windows.find((client) => client.focused) ||
+    windows.find((client) => client.visibilityState === "visible") ||
+    windows[0];
+  if (!open) return self.clients.openWindow(href);
+  open.postMessage({ type: "novogent:open", href, id });
+  // A home-screen app in the background on iOS refuses the focus; the tap brings it forward.
+  return open.focus().catch(() => undefined);
+};
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
@@ -85,28 +121,11 @@ self.addEventListener("notificationclick", (event) => {
   // signed out) opens the decision instead, where the person sees why.
   if (decision && event.action) {
     event.waitUntil(
-      answer(decision, event.action).then((taken) => {
-        if (!taken) return self.clients.openWindow(href);
-        return undefined;
-      }),
+      answer(decision, event.action).then((taken) => (taken ? undefined : openPage(href))),
     );
     return;
   }
-  event.waitUntil(
-    (async () => {
-      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      const open =
-        windows.find((client) => client.focused) ||
-        windows.find((client) => client.visibilityState === "visible") ||
-        windows[0];
-      // An open window routes there itself, keeping what it holds; without one, a new window opens.
-      if (open) {
-        open.postMessage({ type: "novogent:open", href });
-        return open.focus();
-      }
-      return self.clients.openWindow(href);
-    })(),
-  );
+  event.waitUntil(openPage(href));
 });
 
 // The push service replaced this browser's subscription: open windows sign up again with the new

@@ -5,7 +5,7 @@ import { hueForBot } from "@novogent/tokens";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
@@ -19,10 +19,12 @@ export const Route = createFileRoute("/_auth/bots/$botId/")({
   // `?seek=` opens the chat on a passage a search found (`seekParam` in packages/core); `?text=`
   // (from a `novogent://bots/<id>?text=` link) puts text in the composer, never sending it;
   // `?with=` opens another Bot's chat beside this one where the screen has room for two;
-  // `?topic=` opens one of the Bot's topics in place of its Bot Chat.
+  // `?topic=` opens one of the Bot's topics in place of its Bot Chat; `?row=` opens the chat at a
+  // stored row (a notification's reply), then leaves the address.
   validateSearch: (
     search: Record<string, unknown>,
-  ): { seek?: string; text?: string; with?: string; topic?: string } => ({
+  ): { seek?: string; text?: string; with?: string; topic?: string; row?: number } => ({
+    row: rowOf(search.row),
     seek:
       typeof search.seek === "string" && search.seek.length > 0 && search.seek.length <= 1000
         ? search.seek
@@ -43,15 +45,26 @@ export const Route = createFileRoute("/_auth/bots/$botId/")({
 
 const TEXT_MAX = 8000;
 
+/** A stored row's id from the address, which reads `?row=12` as a number. */
+function rowOf(value: unknown): number | undefined {
+  const row = typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : value;
+  return typeof row === "number" && Number.isSafeInteger(row) && row >= 0 ? row : undefined;
+}
+
 /**
  * A Bot's chat (its Bot Chat or a topic), and another Bot's beside it on a wide screen. Keyed by
  * the Bot and topic, so each starts fresh.
  */
 function BotChatRoute() {
   const { botId } = Route.useParams();
-  const { seek, text, with: withBot, topic } = Route.useSearch();
+  const { seek, text, with: withBot, topic, row } = Route.useSearch();
   const chatKey = topic ? `${botId}/${topic}` : botId;
   const navigate = Route.useNavigate();
+  // The row is opened once; a reload or Back starts at the chat's end again.
+  const opened = useCallback(
+    () => void navigate({ search: (search) => ({ ...search, row: undefined }), replace: true }),
+    [navigate],
+  );
   const two = useTwoPanes();
   const [choosing, setChoosing] = useState(false);
   const [active, setActive] = useState<"main" | "beside">("main");
@@ -85,6 +98,8 @@ function BotChatRoute() {
           topic={topic ?? null}
           initialText={text}
           onOpenBeside={openBeside}
+          openAt={row}
+          onOpened={opened}
         />
         {seek ? <SeekMessage key={`${chatKey}:${seek}`} seek={seek} /> : null}
         {two ? chooser : null}
@@ -105,6 +120,8 @@ function BotChatRoute() {
           initialText={text}
           pane={{ active: active === "main" }}
           onOpenBeside={openBeside}
+          openAt={row}
+          onOpened={opened}
         />
       </div>
       <div

@@ -202,9 +202,17 @@ export type PresenceInput = z.infer<typeof presenceInputSchema>;
 export type NoteFact =
   /**
    * The Bot finished a reply in its Bot Chat; `text` is the reply's Markdown. `routineId` names the
-   * routine whose result, delivered to the Bot Chat, started the turn.
+   * routine whose result, delivered to the Bot Chat, started the turn. `rowId` is the stored row the
+   * note opens the chat at: the reply's last message, else the message it answered.
    */
-  | { kind: "reply"; botId: string; botName: string; text: string; routineId?: string }
+  | {
+      kind: "reply";
+      botId: string;
+      botName: string;
+      text: string;
+      routineId?: string;
+      rowId?: number;
+    }
   /** The Bot waits on the person in its Bot Chat. */
   | { kind: "ask"; botId: string; botName: string; ask: Ask }
   /** A routine whose results stay on the server found something. */

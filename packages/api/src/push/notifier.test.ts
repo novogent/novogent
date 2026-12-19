@@ -417,6 +417,24 @@ test("a question answered is never sent on", async () => {
   assert.deepEqual(s.to(), []);
 });
 
+test("a note opens its own place: a reply at its stored row, a takeover at its request", async () => {
+  const s = setup();
+  const me = await s.person("Me");
+  await s.device(me);
+  await s.hear({
+    kind: "note",
+    fact: { kind: "reply", botId: "ada", botName: "ADA", text: "Done", rowId: 42 },
+  });
+  await s.hear({
+    kind: "ask",
+    key: "takeover-d1",
+    fact: { kind: "takeover", botId: "ada", botName: "ADA", decisionId: "d1", step: "Sign in" },
+  });
+  const [reply, takeover] = s.sent;
+  assert.equal(reply?.payload.href, "/bots/ada?row=42");
+  assert.equal(takeover?.payload.href, "/company/decisions/d1");
+});
+
 test("every push wakes a phone; a question keeps for an hour, a reply for a day", async () => {
   const s = setup();
   const me = await s.person("Me");

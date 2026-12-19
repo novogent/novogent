@@ -129,12 +129,18 @@ export function ChatScreen({
   initialText,
   pane,
   onOpenBeside,
+  openAt,
+  onOpened,
 }: {
   botId: string;
   /** The open topic; the Bot Chat when null. */
   topic?: string | null;
   /** Text a link brought, put in the composer in place of the saved draft. */
   initialText?: string;
+  /** A stored row to open the chat at (a notification's reply), shown once the history is read. */
+  openAt?: number;
+  /** Called once the chat went to `openAt`, so the address can drop it. */
+  onOpened?: () => void;
   /**
    * Set while two chats sit side by side: only the active one answers the page's keys, and the
    * one beside has a close button.
@@ -461,6 +467,11 @@ export function ChatScreen({
     },
     [showInChat],
   );
+  useEffect(() => {
+    if (openAt === undefined || !chat.loaded) return;
+    showInChat(openAt);
+    onOpened?.();
+  }, [openAt, chat.loaded, showInChat, onOpened]);
 
   // Stick to the end while the reader is there; otherwise offer "Latest".
   const { atEnd, scrolled, onScroll, toEnd, stick } = useFollowEnd(scroller);

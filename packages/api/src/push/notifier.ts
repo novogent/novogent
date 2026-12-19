@@ -168,14 +168,19 @@ const tagOf = (fact: NoteFact) => {
 const shownIn = (fact: NoteFact) =>
   fact.kind === "budget" || fact.kind === "card" ? "" : fact.botId;
 
-/** Where opening the note goes. */
+/** Where opening the note goes: the page of what it is about, a reply's own place in its chat. */
 const hrefOf = (fact: NoteFact) => {
   switch (fact.kind) {
+    case "reply":
+      return fact.rowId === undefined
+        ? `/bots/${encodeURIComponent(fact.botId)}`
+        : `/bots/${encodeURIComponent(fact.botId)}?row=${fact.rowId}`;
     case "routine":
     case "routineFailed":
       return `/bots/${encodeURIComponent(fact.botId)}/routines/${encodeURIComponent(fact.routineId)}`;
     case "decision":
     case "review":
+    case "takeover":
       return `/company/decisions/${encodeURIComponent(fact.decisionId)}`;
     case "budget":
       return "/company/budget";

@@ -47,12 +47,15 @@ export function startPresence(): PresenceTracker {
   return presence;
 }
 
-/** A clicked notification, as the service worker passes it on (public/push-worker.js). */
-export function isOpenMessage(data: unknown): data is { type: "novogent:open"; href: string } {
+/** A clicked notification, as the service worker passes it on (public/push-worker.js), by its tap's id. */
+export function isOpenMessage(
+  data: unknown,
+): data is { type: "novogent:open"; href: string; id?: string } {
+  if (typeof data !== "object" || data === null) return false;
+  const id = Reflect.get(data, "id");
   return (
-    typeof data === "object" &&
-    data !== null &&
     Reflect.get(data, "type") === "novogent:open" &&
-    typeof Reflect.get(data, "href") === "string"
+    typeof Reflect.get(data, "href") === "string" &&
+    (id === undefined || typeof id === "string")
   );
 }

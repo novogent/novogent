@@ -166,7 +166,7 @@ export class BotWatch {
         // A turn that stopped or failed is the person's to see, not news; one never seen running
         // (an ending replayed to a late listener) is not either.
         if (!wasRunning || event.status !== "complete") return;
-        void this.reply(botId, bot.name, event.text, event.userRowId);
+        void this.reply(botId, bot.name, event.text, event.userRowId, event.assistantRowId);
         return;
       }
       case "ask.open":
@@ -203,13 +203,15 @@ export class BotWatch {
 
   /**
    * A finished reply, named after the routine that started it when the Bot has routines that
-   * deliver to its chat, so a person who muted that routine does not hear its result.
+   * deliver to its chat, so a person who muted that routine does not hear its result. Its note
+   * opens the chat at the reply's stored row, or at the message it answered.
    */
   private async reply(
     botId: string,
     botName: string,
     text: string,
     userRowId: number | undefined,
+    assistantRowId: number | undefined,
   ): Promise<void> {
     const candidates = this.routineList.filter(
       (routine) => routine.botId === botId && routine.delivery.chat,
@@ -222,9 +224,17 @@ export class BotWatch {
       );
       if (matches.length === 1) routineId = matches[0]?.id;
     }
+    const rowId = assistantRowId ?? userRowId;
     this.tell({
       kind: "note",
-      fact: { kind: "reply", botId, botName, text, ...(routineId ? { routineId } : {}) },
+      fact: {
+        kind: "reply",
+        botId,
+        botName,
+        text,
+        ...(routineId ? { routineId } : {}),
+        ...(rowId !== undefined ? { rowId } : {}),
+      },
     });
   }
 
