@@ -31,6 +31,9 @@ import { bySomeoneElse, type Reader } from "../chat/timeline";
 import { sendStopOf } from "../company/budget";
 import { isNotFound, keepLive } from "../live";
 
+/** How long live events gather before the chat takes them together. */
+const LIVE_BATCH_MS = 80;
+
 export interface UseBotChatOptions {
   client: AppRouterClient;
   botId: string;
@@ -207,20 +210,38 @@ export function useBotChat({
           // Load after subscribing so nothing falls between history and the first live event; the
           // stream opens with `sync`, which drops what the chat showed live and no longer runs.
           await loadLatest(signal).catch(() => undefined);
+          // A reply streams a piece every few milliseconds. Each one applied on its own is a render,
+          // and renders that close together never leave the thread's deferred redraw time to
+          // finish, so the chat would stand still until the turn ends: they go in batches.
+          const heard: { event: ChatEvent; at: number }[] = [];
+          let timer: ReturnType<typeof setTimeout> | null = null;
+          const apply = () => {
+            if (timer) clearTimeout(timer);
+            timer = null;
+            if (signal.aborted) return;
+            for (const { event, at } of heard.splice(0)) {
+              dispatch({ type: "event", event, at });
+              if (event.type === "turn.end" || event.type === "refresh") {
+                void loadLatest(signal).catch(() => undefined);
+              }
+              onEventRef.current?.(event);
+            }
+          };
           let first = true;
-          for await (const event of stream) {
-            // The response opens before the server reaches the Bot, so only an event proves the
-            // stream works; a refusal that follows keeps the growing pause.
-            if (first) {
-              first = false;
-              setConnected(true);
-              opened();
+          try {
+            for await (const event of stream) {
+              // The response opens before the server reaches the Bot, so only an event proves the
+              // stream works; a refusal that follows keeps the growing pause.
+              if (first) {
+                first = false;
+                setConnected(true);
+                opened();
+              }
+              heard.push({ event, at: Date.now() });
+              timer ??= setTimeout(apply, LIVE_BATCH_MS);
             }
-            dispatch({ type: "event", event, at: Date.now() });
-            if (event.type === "turn.end" || event.type === "refresh") {
-              void loadLatest(signal).catch(() => undefined);
-            }
-            onEventRef.current?.(event);
+          } finally {
+            apply();
           }
         } catch (error) {
           if (!signal.aborted && isNotFound(error)) markGone();

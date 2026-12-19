@@ -31,7 +31,7 @@ Facts measured with `pnpm perf` on the phone profile (562.5 ms per request, 1474
 - A warm open is served by the service worker's precache, so whatever the first paint needs must be in it. The Inter latin and latin-ext fonts are; without them the roster's warm LCP waited on a font request.
 - A list painted from two streams shifts when the second arrives. The roster holds its rows (bones) until the groups' first answer, at most 1 s after the Bots are known, because group rows sit among Bot rows by activity.
 - A picture keeps one box from placeholder to loaded picture or failure. A chat keeps to its newest line, so a picture that took its own size on load moved everything above it (CLS 0.27 on `/bots/ada`).
-- A long list's first draw is a long task. The chat draws 40 entries at first and draws its thread from `useDeferredValue` copies, which React renders in slices; drawing 102 entries at once was one 526 ms task, and every change to the thread's context redrew all of them again.
+- A long list's first draw is a long task. The chat draws 40 entries at first and draws its thread from `useDeferredValue` copies, which React renders in slices; drawing 102 entries at once was one 526 ms task, and every change to the thread's context redrew all of them again. A deferred redraw starts over whenever another render comes first, so the chat takes a streaming reply's events in batches (`LIVE_BATCH_MS` in `use-bot-chat.ts`): applied one by one, every few milliseconds, they left the thread on its first frame until the turn ended.
 - `pnpm perf` waits for the network to go quiet watching from before the navigation; a watch started at `load` missed the catalog request and reported no first paint.
 
 ## Measure each layer
