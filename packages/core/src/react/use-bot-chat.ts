@@ -156,7 +156,14 @@ export function useBotChat({
   onEvent,
   reader = null,
 }: UseBotChatOptions): BotChat {
-  const [state, dispatch] = useReducer(chatReducer, initialChatState);
+  const [state, take] = useReducer(chatReducer, initialChatState);
+  // The live events heard and not yet taken. What happens here (an answer, a history read) goes
+  // after them, as it would have had each event been taken the moment it came.
+  const takeHeard = useRef(() => {});
+  const dispatch = useCallback((action: ChatAction) => {
+    takeHeard.current();
+    take(action);
+  }, []);
   const [connected, setConnected] = useState(false);
   const [historyFailed, setHistoryFailed] = useState(false);
   const [gone, setGone] = useState(false);
@@ -220,13 +227,14 @@ export function useBotChat({
             timer = null;
             if (signal.aborted) return;
             for (const { event, at } of heard.splice(0)) {
-              dispatch({ type: "event", event, at });
+              take({ type: "event", event, at });
               if (event.type === "turn.end" || event.type === "refresh") {
                 void loadLatest(signal).catch(() => undefined);
               }
               onEventRef.current?.(event);
             }
           };
+          takeHeard.current = apply;
           let first = true;
           try {
             for await (const event of stream) {
@@ -242,6 +250,7 @@ export function useBotChat({
             }
           } finally {
             apply();
+            if (takeHeard.current === apply) takeHeard.current = () => {};
           }
         } catch (error) {
           if (!signal.aborted && isNotFound(error)) markGone();
