@@ -1,0 +1,51 @@
+<!--
+Use: up to three targets people close every day or week.
+Data: {"title": "This week", "rings": [{"label": "Calls", "value": 34, "target": 40}, {"label": "Demos", "value": 9, "target": 12}, {"label": "Deals", "value": 4, "target": 4}]}
+-->
+<main data-surface="card" data-width="380" class="bg-neutral-950 text-white"></main>
+<script>
+  const { data, html, format } = window.novogent;
+  const hues = ["#fb4b7b", "#a3e635", "#38bdf8"];
+  const ring = (goal, i) => {
+    const r = 58 - i * 17;
+    const round = 2 * Math.PI * r;
+    const share = Math.min(1, goal.value / goal.target);
+    return html`<circle cx="66" cy="66" r="${r}" stroke="${hues[i]}" stroke-opacity=".22" />
+      <circle
+        cx="66"
+        cy="66"
+        r="${r}"
+        stroke="${hues[i]}"
+        stroke-linecap="round"
+        stroke-dasharray="${round * share} ${round}"
+        transform="rotate(-90 66 66)"
+      />`;
+  };
+  document.querySelector("main").innerHTML = html`
+    <p class="text-sm font-medium text-neutral-400">${data.title}</p>
+    <div class="mt-4 flex items-center gap-6">
+      <svg
+        viewBox="0 0 132 132"
+        class="w-36 flex-none"
+        fill="none"
+        stroke-width="14"
+        aria-hidden="true"
+      >
+        ${data.rings.map(ring)}
+      </svg>
+      <dl class="min-w-0 flex-1 space-y-3">
+        ${data.rings.map(
+          (goal, i) =>
+            html`<div>
+              <dt class="text-sm font-medium" style="color:${hues[i]}">${goal.label}</dt>
+              <dd class="font-display text-2xl leading-7 font-semibold tabular-nums">
+                ${format.number(goal.value)}<span class="text-base font-medium text-neutral-400"
+                  >/${format.number(goal.target)}</span
+                >
+              </dd>
+            </div>`,
+        )}
+      </dl>
+    </div>
+  `;
+</script>

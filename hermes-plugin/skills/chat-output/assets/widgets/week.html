@@ -1,0 +1,45 @@
+<!--
+Use: one figure that adds up over the days of a week, with what stands behind it.
+Data: {"title": "Focus time", "value": 26.5, "unit": "hours", "note": "3.5 hours more than last week", "days": [{"at": "M", "value": 4.5}, {"at": "T", "value": 5}, {"at": "W", "value": 2.5}, {"at": "T", "value": 6}, {"at": "F", "value": 5.5}, {"at": "S", "value": 3}, {"at": "S", "value": 0}], "facts": [{"icon": "timer", "label": "Longest", "value": "2 h 10 m"}, {"icon": "sunrise", "label": "Best time", "value": "09 - 11"}]}
+-->
+<main data-surface="card" data-width="360" class="bg-orange-500 text-neutral-950"></main>
+<script>
+  const { data, html, format } = window.novogent;
+  const most = Math.max(...data.days.map((day) => day.value), 1);
+  document.querySelector("main").innerHTML = html`
+    <p class="text-sm font-semibold">${data.title}</p>
+    <p class="mt-2 flex items-baseline gap-2">
+      <span class="font-condensed text-7xl leading-none font-semibold tabular-nums">
+        ${format.number(data.value, 1)}
+      </span>
+      <span class="text-lg font-semibold">${data.unit}</span>
+    </p>
+    <p class="mt-2 text-sm font-medium">${data.note}</p>
+    <ol class="mt-5 flex h-28 gap-2">
+      ${data.days.map(
+        (day) =>
+          html`<li class="flex flex-1 flex-col items-center gap-1.5">
+            <span class="flex w-full flex-1 items-end">
+              <span
+                class="min-h-1.5 w-full rounded-lg ${day.value === most ? "bg-neutral-950" : "bg-neutral-950/25"}"
+                style="height:${(day.value / most) * 100}%"
+              ></span>
+            </span>
+            <span class="text-xs font-semibold">${day.at}</span>
+          </li>`,
+      )}
+    </ol>
+    <dl class="mt-5 grid grid-cols-2 gap-2">
+      ${data.facts.map(
+        (fact) =>
+          html`<div class="flex items-center gap-2.5 rounded-2xl bg-orange-300 p-3">
+            <i data-icon="${fact.icon}" class="size-5"></i>
+            <div class="min-w-0">
+              <dt class="text-xs">${fact.label}</dt>
+              <dd class="truncate text-sm font-semibold tabular-nums">${fact.value}</dd>
+            </div>
+          </div>`,
+      )}
+    </dl>
+  `;
+</script>

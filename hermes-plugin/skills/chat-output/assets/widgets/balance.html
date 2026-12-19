@@ -1,0 +1,54 @@
+<!--
+Use: an amount of money with what moved it and what the person can do next. A button sends its prompt to you.
+Data: {"label": "Cash on hand", "amount": 48250.4, "currency": "USD", "change": 6.2, "period": "since November", "actions": [{"label": "Move", "icon": "arrow-left-right", "prompt": "Help me move money between our accounts"}, {"label": "Forecast", "icon": "chart-line", "prompt": "Forecast our cash for the next 90 days"}], "items": [{"name": "Wholesale order", "detail": "Today", "icon": "arrow-down-left", "amount": 3200}, {"name": "Ad spend", "detail": "Yesterday", "icon": "arrow-up-right", "amount": -840.5}]}
+-->
+<main
+  data-surface="card"
+  data-width="380"
+  class="bg-linear-to-br from-indigo-600 to-violet-700 text-white"
+></main>
+<script>
+  const { data, html, format } = window.novogent;
+  document.querySelector("main").innerHTML = html`
+    <p class="text-sm font-medium text-indigo-100">${data.label}</p>
+    <p class="mt-1 font-display text-[2.75rem] leading-none font-semibold tabular-nums">
+      ${format.money(data.amount, data.currency)}
+    </p>
+    <p class="mt-3 flex items-center gap-1.5 text-sm text-indigo-100">
+      <i data-icon="${data.change < 0 ? "trending-down" : "trending-up"}" class="size-4"></i>
+      <span class="font-semibold text-white tabular-nums">${format.percent(data.change)}</span>
+      ${data.period}
+    </p>
+    <div class="mt-5 flex flex-wrap gap-2">
+      ${data.actions.map(
+        (action, i) =>
+          html`<button
+            type="button"
+            data-hermes-send="${action.prompt}"
+            class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition active:scale-97 ${
+              i ? "bg-white/15 text-white" : "bg-white text-indigo-700"
+            }"
+          >
+            <i data-icon="${action.icon}" class="size-4"></i>${action.label}
+          </button>`,
+      )}
+    </div>
+    <ul class="mt-5 space-y-3 rounded-2xl bg-black/20 p-4">
+      ${data.items.map(
+        (item) =>
+          html`<li class="flex items-center gap-3">
+            <span class="grid size-9 flex-none place-items-center rounded-full bg-white/15">
+              <i data-icon="${item.icon}" class="size-4"></i>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium">${item.name}</span>
+              <span class="block text-xs text-indigo-100">${item.detail}</span>
+            </span>
+            <span class="text-sm font-semibold tabular-nums">
+              ${format.money(item.amount, data.currency)}
+            </span>
+          </li>`,
+      )}
+    </ul>
+  `;
+</script>

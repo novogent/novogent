@@ -1,0 +1,65 @@
+<!--
+Use: one price or figure over a short time, such as a share, a rate or a product's price.
+Data: {"symbol": "NVGT", "name": "Northwind Grid", "price": 184.32, "currency": "USD", "change": 2.4, "points": [176, 178, 175, 179, 181, 178, 180, 183, 181, 182, 184.3], "facts": [{"label": "Open", "value": 178.9}, {"label": "High", "value": 185.1}, {"label": "Low", "value": 174.6}]}
+-->
+<main data-surface="card" data-width="360" class="bg-neutral-950 text-white"></main>
+<script>
+  const { data, html, format } = window.novogent;
+  const rising = data.change >= 0;
+  const hue = rising ? "#4ade80" : "#fb7185";
+  const low = Math.min(...data.points);
+  const span = Math.max(...data.points) - low || 1;
+  const dots = data.points.map((value, i) => [
+    (i / (data.points.length - 1)) * 312 + 4,
+    84 - ((value - low) / span) * 72,
+  ]);
+  const line = "M" + dots.map((dot) => dot.map((n) => n.toFixed(1)).join(" ")).join("L");
+  const [endX, endY] = dots.at(-1);
+  document.querySelector("main").innerHTML = html`
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-lg leading-6 font-semibold">${data.symbol}</p>
+        <p class="truncate text-sm text-neutral-400">${data.name}</p>
+      </div>
+      <span
+        class="flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold tabular-nums"
+        style="color:${hue};background:${hue}24"
+      >
+        <i data-icon="${rising ? "trending-up" : "trending-down"}" class="size-4"></i>
+        ${format.percent(Math.abs(data.change))}
+      </span>
+    </div>
+    <svg viewBox="0 0 320 96" class="mt-5 w-full overflow-visible" aria-hidden="true">
+      <defs>
+        <linearGradient id="fade" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="${hue}" stop-opacity=".35" />
+          <stop offset="1" stop-color="${hue}" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="${line}L${endX} 96L4 96Z" fill="url(#fade)" />
+      <path
+        d="${line}"
+        fill="none"
+        stroke="${hue}"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        style="filter:drop-shadow(0 0 6px ${hue}99)"
+      />
+      <circle cx="${endX}" cy="${endY}" r="9" fill="${hue}" opacity=".25" />
+      <circle cx="${endX}" cy="${endY}" r="4" fill="${hue}" />
+    </svg>
+    <p class="mt-4 font-display text-5xl leading-none font-semibold tabular-nums">
+      ${format.money(data.price, data.currency)}
+    </p>
+    <dl class="mt-5 grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
+      ${data.facts.map(
+        (fact) =>
+          html`<div>
+            <dt class="text-xs text-neutral-400">${fact.label}</dt>
+            <dd class="mt-0.5 text-sm font-medium tabular-nums">${format.number(fact.value)}</dd>
+          </div>`,
+      )}
+    </dl>
+  `;
+</script>

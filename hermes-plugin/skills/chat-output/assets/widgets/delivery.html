@@ -1,0 +1,43 @@
+<!--
+Use: something on its way through known steps: a parcel, an application, a repair. `at` is the index of the step it stands on.
+Data: {"title": "Order 10482", "detail": "3 boxes to Leeds", "headline": "Arrives tomorrow", "window": "10:00 - 13:00", "at": 2, "steps": [{"label": "Packed", "icon": "package-check"}, {"label": "Shipped", "icon": "warehouse"}, {"label": "On the way", "icon": "truck"}, {"label": "Delivered", "icon": "house"}]}
+-->
+<main data-surface="card" data-width="400" class="bg-lime-300 text-lime-950"></main>
+<script>
+  const { data, html } = window.novogent;
+  const share = (data.at / (data.steps.length - 1)) * 100;
+  document.querySelector("main").innerHTML = html`
+    <div class="flex items-center justify-between gap-3 text-sm">
+      <p class="font-semibold">${data.title}</p>
+      <p class="truncate text-lime-900">${data.detail}</p>
+    </div>
+    <p class="mt-6 font-display text-4xl leading-[1.05] font-semibold text-balance">
+      ${data.headline}
+    </p>
+    <p class="mt-2 flex items-center gap-1.5 text-sm font-medium">
+      <i data-icon="clock" class="size-4"></i>${data.window}
+    </p>
+    <div class="relative mt-7">
+      <span class="absolute inset-x-5 top-5 h-1 -translate-y-1/2 rounded-full bg-lime-950/15">
+        <span class="block h-full rounded-full bg-lime-950" style="width:${share}%"></span>
+      </span>
+      <ol class="relative flex justify-between">
+        ${data.steps.map(
+          (step, i) =>
+            html`<li class="flex w-10 flex-col items-center gap-2 first:items-start last:items-end">
+              <span
+                class="grid size-10 place-items-center rounded-full ${
+                  i <= data.at ? "bg-lime-950 text-lime-300" : "bg-lime-200 text-lime-900"
+                }"
+              >
+                <i data-icon="${step.icon}" class="size-4.5"></i>
+              </span>
+              <span class="text-xs whitespace-nowrap ${i === data.at ? "font-semibold" : ""}">
+                ${step.label}
+              </span>
+            </li>`,
+        )}
+      </ol>
+    </div>
+  `;
+</script>

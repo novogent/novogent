@@ -1,0 +1,44 @@
+<!--
+Use: the weather at one place, or any reading with the hours after it. Icons are Lucide names such as sun, cloud-sun, cloud, cloud-rain, snowflake, wind and moon.
+Data: {"place": "Lisbon", "now": 18, "condition": "Partly cloudy", "icon": "cloud-sun", "high": 21, "low": 12, "hours": [{"at": "13", "icon": "sun", "value": 19}, {"at": "15", "icon": "cloud-sun", "value": 21}, {"at": "17", "icon": "cloud", "value": 18}, {"at": "19", "icon": "cloud-rain", "value": 15}, {"at": "21", "icon": "moon", "value": 13}]}
+-->
+<main
+  data-surface="card"
+  data-width="360"
+  class="bg-linear-to-b from-sky-700 to-blue-800 text-white"
+></main>
+<script>
+  const { data, html } = window.novogent;
+  document.querySelector("main").innerHTML = html`
+    <div class="flex items-start justify-between">
+      <div>
+        <p class="flex items-center gap-1.5 text-base font-semibold">
+          ${data.place} <i data-icon="navigation" class="size-3.5"></i>
+        </p>
+        <p class="mt-1 font-display text-7xl leading-none font-light tabular-nums">${data.now}°</p>
+      </div>
+      <i data-icon="${data.icon}" class="size-14 text-amber-300"></i>
+    </div>
+    <p class="mt-3 flex items-center justify-between text-sm font-medium">
+      <span>${data.condition}</span>
+      <span class="flex gap-3 tabular-nums">
+        <span class="flex items-center gap-1">
+          <i data-icon="arrow-up" class="size-3.5"></i>${data.high}°
+        </span>
+        <span class="flex items-center gap-1">
+          <i data-icon="arrow-down" class="size-3.5"></i>${data.low}°
+        </span>
+      </span>
+    </p>
+    <ol class="mt-5 flex justify-between rounded-2xl bg-black/20 px-4 py-3">
+      ${data.hours.map(
+        (hour) =>
+          html`<li class="flex flex-col items-center gap-2 text-sm tabular-nums">
+            <span class="text-sky-100">${hour.at}</span>
+            <i data-icon="${hour.icon}" class="size-5"></i>
+            <span class="font-semibold">${hour.value}°</span>
+          </li>`,
+      )}
+    </ol>
+  `;
+</script>

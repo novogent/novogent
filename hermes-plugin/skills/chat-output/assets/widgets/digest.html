@@ -1,0 +1,53 @@
+<!--
+Use: news, changes or findings worth reading, each with why it matters. Three to seven items; the first one leads.
+Data: {"title": "Morning digest", "edition": "Friday 18 December", "items": [{"topic": "Shipping", "at": "08:15", "title": "Port strike ends after nine days", "summary": "Containers held since the 9th start moving on Monday.", "why": "Two of our orders are in the queue.", "links": [{"name": "Port authority", "url": "https://example.com/port"}]}, {"topic": "Tax", "at": "07:40", "title": "New VAT form from January", "summary": "The return gains a section for marketplace sales.", "why": "", "links": [{"name": "Tax office", "url": "https://example.com/vat"}]}, {"topic": "Market", "at": "06:55", "title": "Cotton falls for a third week", "summary": "Spot prices are 11% under November's.", "why": "A good week to fix spring prices.", "links": []}]}
+-->
+<main data-surface="card" data-width="560"></main>
+<script>
+  const { data, html } = window.novogent;
+  const item = (entry, i) =>
+    html`<article class="${i ? "border-t border-border pt-5" : ""}">
+      <p class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        <span
+          class="rounded-full px-2 py-0.5 font-semibold text-foreground"
+          style="background:color-mix(in oklab, var(--chart-${(i % 8) + 1}) 22%, transparent)"
+          >${entry.topic}</span
+        >
+        <time class="tabular-nums">${entry.at}</time>
+      </p>
+      <h2
+        class="mt-2 font-semibold text-balance ${i ? "text-base leading-6" : "font-display text-2xl leading-7"}"
+      >
+        ${entry.title}
+      </h2>
+      <p class="mt-1.5 text-sm leading-6 text-pretty">${entry.summary}</p>
+      ${
+        entry.why
+          ? html`<p class="mt-3 flex gap-2.5 rounded-2xl bg-card p-3 text-sm leading-5">
+              <i data-icon="lightbulb" class="mt-0.5 size-4 text-chart-2"></i>${entry.why}
+            </p>`
+          : ""
+      }
+      <p class="mt-2 flex flex-wrap gap-x-4">
+        ${entry.links.map(
+          (link) =>
+            html`<a
+              href="${link.url}"
+              target="_blank"
+              rel="noreferrer"
+              class="inline-flex min-h-8 items-center gap-1 text-sm font-medium text-accent"
+              >${link.name}<i data-icon="arrow-up-right" class="size-3.5"></i
+            ></a>`,
+        )}
+      </p>
+    </article>`;
+  document.querySelector("main").innerHTML = html`
+    <header class="mb-5 flex items-center justify-between gap-3">
+      <h1 class="flex items-center gap-2 text-base font-semibold">
+        <i data-icon="newspaper" class="size-5"></i>${data.title}
+      </h1>
+      <p class="text-sm text-muted-foreground">${data.edition}</p>
+    </header>
+    <div class="space-y-5">${data.items.map(item)}</div>
+  `;
+</script>

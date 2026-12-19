@@ -1,0 +1,47 @@
+<!--
+Use: two or three choices side by side with the one you recommend. A button sends the choice to you. Several cards stand on no card of their own, so the surface is "canvas".
+Data: {"options": [{"name": "Sea freight", "price": 1240, "currency": "USD", "per": "per pallet", "points": [{"text": "28 days", "good": false}, {"text": "Room for the full order", "good": true}, {"text": "Insured", "good": true}], "button": "Choose sea"}, {"name": "Rail", "price": 1980, "currency": "USD", "per": "per pallet", "best": "Best fit", "points": [{"text": "14 days", "good": true}, {"text": "Room for the full order", "good": true}, {"text": "Insured", "good": true}], "button": "Choose rail"}]}
+-->
+<main data-surface="canvas" class="grid gap-3 sm:grid-flow-col sm:auto-cols-fr"></main>
+<script>
+  const { data, html, format } = window.novogent;
+  document.querySelector("main").innerHTML = html`${data.options.map(
+    (option) =>
+      html`<section
+        class="flex flex-col rounded-3xl p-5 ${option.best ? "bg-foreground text-background" : "bg-background"}"
+      >
+        <div class="flex min-h-7 items-center justify-between gap-2">
+          <h1 class="text-base font-semibold">${option.name}</h1>
+          ${
+            option.best
+              ? html`<span
+                  class="rounded-full bg-highlight px-2.5 py-1 text-xs font-semibold text-highlight-foreground"
+                  >${option.best}</span
+                >`
+              : ""
+          }
+        </div>
+        <p class="mt-4 font-display text-4xl leading-none font-semibold tabular-nums">
+          ${format.money(option.price, option.currency)}
+        </p>
+        <p class="mt-1.5 text-sm ${option.best ? "" : "text-muted-foreground"}">${option.per}</p>
+        <ul class="mt-5 mb-6 space-y-2.5 text-sm">
+          ${option.points.map(
+            (point) =>
+              html`<li class="flex items-center gap-2.5">
+                <i data-icon="${point.good ? "check" : "minus"}" class="size-4"></i>${point.text}
+              </li>`,
+          )}
+        </ul>
+        <button
+          type="button"
+          data-hermes-send="I choose ${option.name}"
+          class="mt-auto min-h-11 rounded-full px-4 text-sm font-semibold transition active:scale-97 ${
+            option.best ? "bg-background text-foreground" : "bg-foreground text-background"
+          }"
+        >
+          ${option.button}
+        </button>
+      </section>`,
+  )}`;
+</script>

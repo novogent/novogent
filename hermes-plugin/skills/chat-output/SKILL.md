@@ -1,7 +1,7 @@
 ---
 name: chat-output
 description: Widgets, charts, live pages, views, files and links.
-version: 0.5.0
+version: 0.6.0
 author: Novogent
 license: PolyForm-Noncommercial-1.0.0
 platforms: [linux, macos, windows]
@@ -16,7 +16,7 @@ People read your replies in Novogent's chat on the web, the desktop and phones.
 
 ## When to use
 
-Load it before you write a widget card, a chart, a callout, a fold, footnotes, a live page or a view in a reply, before you register a view, or when you need the list of Novogent's pages to link.
+Load it before you write a widget card, a chart, a callout, a fold, footnotes, a live page or a view in a reply, before you design a page or register a view, or when you need the list of Novogent's pages to link.
 
 ## What renders
 
@@ -93,11 +93,69 @@ When only the person can decide between options, ask with the clarify tool: the 
 2. Put `::preview{file="path.html"}` alone on its own line of the reply. The path is relative to your working directory, or absolute. Add `height="480"` to ask for a starting height in pixels.
 3. Stop there. The chat shows the page to the person as you wrote it, so the file and the `::preview` line are the finished result. Do not open the page in a browser, take a screenshot of it or have a picture of it described to see how it looks. Check it only when the person asks you to or says something in it is wrong.
 
-The frame runs the page's scripts and can load libraries from the web. It hands the page the chat's colours as `var(--foreground)`, `var(--muted-foreground)`, `var(--accent)`, `var(--border)` and `var(--card)`, with zero margins and a transparent background: use them for text and edges, and set no page background, font or margins of your own, so the page sits on the chat; only a standalone page overrides them. Inside it, colour the content as it needs, with as many hues as the data has. `var(--chart-1)` to `var(--chart-8)` are eight hues that read in light and dark, for series, shares and status. The frame spans the chat column and its height follows the content up to 1200px, so lay content out fluidly.
+The page is drawn as one card in the reply, the width of the chat column and as tall as its content up to 1200px. Its scripts run and it can load libraries from the web; put a library's `<script>` at the end of the body. Design it as "Designing a page" says: that is what decides whether people like it.
 
 Your own pictures show in the page when it names them by a path in `src`, `srcset`, `poster` or CSS `url()`, relative to the page or absolute, such as `<img src="img/01.png">`: the chat puts them into the page. Each must be a PNG, JPEG, GIF or WebP file in the working folder, and a page's pictures together at most 10 MB. A path a script puts together while the page runs does not load. Pictures from the web load as they are.
 
 Pages talk back. `data-hermes-send="prompt"` on a clickable element, or `window.hermes.send("prompt")`, sends that prompt to you as a hidden turn. Answer it by updating the page's file, not with prose.
+
+## Designing a page
+
+A live page and a view are widgets: they should look like the best card on a phone's home screen, not like a document. Start from a finished one, never from an empty file. Read the closest with skill_view (name `novogent:chat-output`, file_path the path below); its first lines say what it is for and the data it draws. Keep its structure, then change the content, the colours and the parts the subject needs.
+
+| Shows                                             | Start from                        |
+| ------------------------------------------------- | --------------------------------- |
+| One price or figure over time                     | `assets/widgets/price.html`       |
+| Money with what moved it, and buttons             | `assets/widgets/balance.html`     |
+| The state of an area: figures, a chart, shares    | `assets/widgets/dashboard.html`   |
+| One figure added up over a week                   | `assets/widgets/week.html`        |
+| How much happened on each day of a month          | `assets/widgets/calendar.html`    |
+| What a day holds                                  | `assets/widgets/agenda.html`      |
+| The parts of a limit: storage, a budget, a quota  | `assets/widgets/storage.html`     |
+| Up to three targets                               | `assets/widgets/rings.html`       |
+| Who or what did the most                          | `assets/widgets/leaderboard.html` |
+| Something on its way through steps                | `assets/widgets/delivery.html`    |
+| A project stage by stage                          | `assets/widgets/project.html`     |
+| Choices side by side with a recommendation        | `assets/widgets/options.html`     |
+| News or findings to read                          | `assets/widgets/digest.html`      |
+| One customer, supplier or person                  | `assets/widgets/profile.html`     |
+| The weather, or a reading with the hours after it | `assets/widgets/weather.html`     |
+
+What makes one good:
+
+- One thing leads. Give the figure or the sentence the person came for `font-display text-5xl` or more, and keep everything else at `text-sm` or `text-xs`. Two things the same size compete.
+- Few things. A card holds one hero, one drawing (a line, bars, rings, a strip) and at most four facts. Leave the rest to a sentence in the reply.
+- Room. The card keeps 20px on every side for you; put 16 to 24px between groups and 4 to 8px inside one. Never let text touch an edge.
+- Round and filled. Group with a filled `rounded-2xl` block (`bg-card` on the page's ground), not with borders. Buttons are `rounded-full` and at least `min-h-11`.
+- One strong colour. Either a calm card in the chat's own colours with one hue, or a whole card in one bold ground (black, indigo, lime, orange, a gradient) with text that reads on it. Colour text only when it carries meaning.
+- Draw the figures: a sparkline, bars, a ring or a filled strip in inline SVG or blocks says more than a table of the same numbers.
+- Words are short labels in the person's language. No sentence that explains the card, no title that repeats the caption, no "click here".
+
+### Classes
+
+Style with Tailwind CSS 4 classes; every one works, arbitrary values such as `text-[2.75rem]` included, and nothing has to be loaded. Never load Tailwind or an icon font from the web. A class a script adds must stand whole in the page (`up ? "bg-success" : "bg-danger"`, never `"bg-" + tone`).
+
+- Colours that follow the chat's light and dark theme, with any prefix (`bg-`, `text-`, `border-`, `fill-`): `background` (the card's ground), `foreground`, `card` (a block on the ground), `fill` (a track or a quiet block), `muted-foreground`, `subtle`, `border`, `accent` and `accent-foreground`, `highlight` and `highlight-foreground`, `success`, `warning`, `danger` with `success-soft`, `warning-soft`, `danger-soft` behind them, and `chart-1` to `chart-8`, eight hues for data that read in both. In CSS and SVG each is a variable: `var(--chart-1)`.
+- Tailwind's own palette (`bg-indigo-600`, `text-lime-950`) stays the same in both themes: use it for a card with a bold ground of its own, and set both the ground and the text. `dark:` follows the chat's theme.
+- Fonts, built in: `font-sans` (Inter, the default), `font-display` (Roundo, for big figures and headlines), `font-mono` (Geist Mono), `font-grotesk` (Space Grotesk), `font-serif` (Fraunces), `font-elegant` (Playfair Display), `font-condensed` (Oswald) and `font-hand` (Caveat). Two in one card at most. Add `tabular-nums` to figures.
+- Icons: `<i data-icon="truck" class="size-5"></i>` draws the Lucide icon of that name in the text's colour. A name that comes from a view's data must be one its schema (as an `enum`) or its sample holds. Never use an emoji as an icon.
+
+### The card
+
+`data-surface` on the page's one outer element says how it sits in the reply:
+
+- `card`, also when you leave it out: a card with rounded corners and 20px of padding. Colour the whole card by giving the element a ground.
+- `bleed`: the same card without padding, for a map, a photo or a cover that runs to the edges. Give the rest its own `p-5`.
+- `canvas`: no card at all, for several cards side by side. Give each its own `rounded-3xl p-5` and ground.
+
+`data-width="360"` (240 to 960) on the same element stops a card about one thing from stretching over a wide chat; a dashboard or a table leaves it out. Design for 343px first, the width on a phone, and add columns with `sm:`.
+
+`window.novogent` helps a script draw it:
+
+- `html`, a template tag that escapes every value: ``document.querySelector("main").innerHTML = html`<p>${name}</p>` ``. Lists and other `html` pieces go in as they are: ``html`<ul>${rows.map((row) => html`<li>${row.name}</li>`)}</ul>` ``.
+- `format`: `number(v, digits)`, `money(v, "USD")`, `percent(v)` (v in percent, so 12.5 shows 12.5%), `compact(v)` and `date(v)`, each in the person's language, and `locale`, that language.
+
+When a page you drew runs off its card, crowds its edge, is hard to read or names an icon that is not there, you are told before your next turn. Correct the file or the view then.
 
 ## Views
 
@@ -117,11 +175,11 @@ When the person wants a result shown a set way and no view fits, register one wi
 
 - `name`: lowercase words joined by hyphens, such as `ad-results`; saving an existing name changes that view for new replies.
 - `title` (up to 60 characters) and `use` (up to 200): what the view shows and when to use it, read by every Bot that looks for a view.
-- `template`: one HTML page, at most 256 KB, built like a live page above. Its data is `window.novogent.data`, already parsed.
+- `template`: one HTML page, at most 256 KB, designed as "Designing a page" says. Its data is `window.novogent.data`, already parsed, as in every widget there.
 - `schema`: the JSON Schema the data meets (at most 16 KB). Name every field the page reads, and mark the ones it needs as required.
 - `sample`: data that meets the schema, which the Views page shows; the save is refused when it does not.
 
-The page gets the frame's colours as a live page does, and `window.novogent` also holds `locale` (the person's language) and `format`: `number(v, digits)`, `money(v, "USD")`, `percent(v)` (v in percent, so 12.5 shows 12.5%), `compact(v)` and `date(v)`, each in the person's language. Classes keep a view in the chat's style without CSS of its own: `ng-stack` and `ng-row` lay items out, `ng-grid` puts cards side by side, `ng-card` is a card with `ng-label`, `ng-figure` and `ng-note` in it, `ng-up`, `ng-down` and `ng-flat` mark a change, `ng-table` in an `ng-scroll` box is a table with `ng-num` cells for figures, and `ng-thumb` is a small picture. Pictures from the web load; pictures from the working folder do not show in a view. `window.hermes.send` works as on a live page.
+Pictures from the web load; pictures from the working folder do not show in a view. `window.hermes.send` and `data-hermes-send` work as on a live page.
 
 `views.remove` takes a view away from new replies; replies already drawn with it keep it. Every save and removal is in the change log, where people undo it.
 

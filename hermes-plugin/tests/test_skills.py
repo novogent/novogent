@@ -30,15 +30,19 @@ class PluginSkillsTest(unittest.TestCase):
                 self.assertTrue(description.endswith("."))
 
     def test_every_reference_a_skill_names_is_there(self):
-        # A Bot reads a reference with skill_view by the path the text gives; a renamed file would
-        # leave it nothing to read.
+        # A Bot reads a reference or a widget with skill_view by the path the text gives; a renamed
+        # file would leave it nothing to read.
         skills = PLUGIN_DIR / "skills"
         named = {
             (path, match.group(1))
             for path in skills.rglob("*.md")
-            for match in re.finditer(r"`(references/[\w-]+\.md)`", path.read_text(encoding="utf-8"))
+            for match in re.finditer(
+                r"`(references/[\w-]+\.md|assets/widgets/[\w-]+\.html)`",
+                path.read_text(encoding="utf-8"),
+            )
         }
-        self.assertTrue(named, "the setup skill names its references")
+        kinds = {reference.split("/")[0] for _, reference in named}
+        self.assertEqual(kinds, {"references", "assets"}, "setup names files, chat-output widgets")
         for path, reference in sorted(named):
             with self.subTest(text=str(path.relative_to(skills)), reference=reference):
                 self.assertTrue(any((skill / reference).is_file() for skill in skills.iterdir()))

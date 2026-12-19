@@ -1,0 +1,47 @@
+<!--
+Use: the parts of a whole with a limit, such as storage, a budget or a quota.
+Data: {"title": "Workspace storage", "icon": "hard-drive", "used": 71.4, "total": 100, "unit": "GB", "parts": [{"name": "Videos", "value": 38.2}, {"name": "Photos", "value": 17.9}, {"name": "Documents", "value": 9.1}, {"name": "Backups", "value": 6.2}]}
+-->
+<main data-surface="card" data-width="400"></main>
+<script>
+  const { data, html, format } = window.novogent;
+  const hue = (i) => `var(--chart-${(i % 8) + 1})`;
+  document.querySelector("main").innerHTML = html`
+    <div class="flex items-center gap-3">
+      <span
+        class="grid size-11 flex-none place-items-center rounded-2xl bg-foreground text-background"
+      >
+        <i data-icon="${data.icon}" class="size-5"></i>
+      </span>
+      <p class="min-w-0 flex-1 text-base font-semibold">${data.title}</p>
+      <p class="text-sm font-semibold tabular-nums">
+        ${format.percent((data.used / data.total) * 100, 0)}
+      </p>
+    </div>
+    <p class="mt-5 flex items-baseline gap-2">
+      <span class="font-display text-5xl leading-none font-semibold tabular-nums">
+        ${format.number(data.used, 1)}
+      </span>
+      <span class="text-sm text-muted-foreground">/ ${format.number(data.total)} ${data.unit}</span>
+    </p>
+    <div class="mt-4 flex h-4 gap-1 overflow-hidden rounded-full bg-fill">
+      ${data.parts.map(
+        (part, i) =>
+          html`<span
+            class="h-full rounded-[3px]"
+            style="width:${(part.value / data.total) * 100}%;background:${hue(i)}"
+          ></span>`,
+      )}
+    </div>
+    <ul class="mt-5 grid grid-cols-2 gap-x-6 gap-y-3">
+      ${data.parts.map(
+        (part, i) =>
+          html`<li class="flex items-center gap-2 text-sm">
+            <span class="size-2.5 flex-none rounded-full" style="background:${hue(i)}"></span>
+            <span class="min-w-0 flex-1 truncate">${part.name}</span>
+            <span class="text-muted-foreground tabular-nums">${format.number(part.value, 1)}</span>
+          </li>`,
+      )}
+    </ul>
+  `;
+</script>

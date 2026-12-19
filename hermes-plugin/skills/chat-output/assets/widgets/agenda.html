@@ -1,0 +1,48 @@
+<!--
+Use: what a day holds, in order: meetings, shifts, deadlines. `state` is "done", "now" or "next".
+Data: {"date": "2026-12-18", "summary": "4 things, 1 left to prepare", "items": [{"start": "09:30", "end": "10:00", "title": "Stand-up", "detail": "Video call", "state": "done"}, {"start": "11:00", "end": "12:00", "title": "Supplier review", "detail": "Prices for spring", "state": "now"}, {"start": "14:00", "end": "14:45", "title": "Photo shoot", "detail": "Studio B", "state": "next"}, {"start": "17:00", "end": "17:30", "title": "Send the weekly report", "detail": "Draft is ready", "state": "next"}]}
+-->
+<main data-surface="card" data-width="400"></main>
+<script>
+  const { data, html, locale } = window.novogent;
+  const date = new Date(`${data.date}T12:00`);
+  const part = (options) => new Intl.DateTimeFormat(locale, options).format(date);
+  const hues = ["var(--chart-1)", "var(--chart-2)", "var(--chart-5)", "var(--chart-6)"];
+  document.querySelector("main").innerHTML = html`
+    <header class="flex items-center gap-4">
+      <span class="font-display text-6xl leading-none font-semibold tabular-nums">
+        ${part({ day: "numeric" })}
+      </span>
+      <div class="min-w-0">
+        <p class="text-base font-semibold">${part({ weekday: "long" })}</p>
+        <p class="text-sm text-muted-foreground">${data.summary}</p>
+      </div>
+    </header>
+    <ol class="mt-5 space-y-2">
+      ${data.items.map((item, i) => {
+        const now = item.state === "now";
+        return html`<li
+          class="flex items-center gap-3 rounded-2xl p-3 ${now ? "bg-foreground text-background" : "bg-card"}"
+        >
+          <span
+            class="h-9 w-1 flex-none rounded-full"
+            style="background:${hues[i % hues.length]}"
+          ></span>
+          <div class="min-w-0 flex-1 ${item.state === "done" ? "text-muted-foreground" : ""}">
+            <p
+              class="truncate text-sm font-semibold ${item.state === "done" ? "line-through" : ""}"
+            >
+              ${item.title}
+            </p>
+            <p class="truncate text-xs ${now ? "" : "text-muted-foreground"}">${item.detail}</p>
+          </div>
+          <p class="flex-none text-end text-xs font-medium tabular-nums">
+            ${item.start}<br /><span class="${now ? "" : "text-muted-foreground"}"
+              >${item.end}</span
+            >
+          </p>
+        </li>`;
+      })}
+    </ol>
+  `;
+</script>

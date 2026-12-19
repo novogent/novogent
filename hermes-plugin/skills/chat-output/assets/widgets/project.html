@@ -1,0 +1,57 @@
+<!--
+Use: where a piece of work stands, stage by stage. `state` is "done", "doing", "blocked" or "todo".
+Data: {"title": "Spring catalogue", "due": "2027-01-15", "stages": [{"name": "Photo shoot", "note": "42 products", "state": "done"}, {"name": "Product texts", "note": "31 of 42 written", "state": "doing"}, {"name": "Print proof", "note": "Waiting for the printer's price", "state": "blocked"}, {"name": "Send to customers", "note": "", "state": "todo"}]}
+-->
+<main data-surface="card" data-width="440"></main>
+<script>
+  const { data, html, format } = window.novogent;
+  const done = data.stages.filter((stage) => stage.state === "done").length;
+  const looks = {
+    done: ["check", "bg-success text-background"],
+    doing: ["loader", "bg-foreground text-background"],
+    blocked: ["octagon-alert", "bg-danger text-background"],
+    todo: ["circle-dashed", "bg-fill text-muted-foreground"],
+  };
+  document.querySelector("main").innerHTML = html`
+    <header class="flex items-start justify-between gap-4">
+      <div class="min-w-0">
+        <h1 class="font-display text-2xl leading-7 font-semibold text-balance">${data.title}</h1>
+        <p class="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+          <i data-icon="calendar" class="size-4"></i>${format.date(data.due)}
+        </p>
+      </div>
+      <p class="flex-none text-end font-display text-2xl leading-7 font-semibold tabular-nums">
+        ${done}<span class="text-muted-foreground">/${data.stages.length}</span>
+      </p>
+    </header>
+    <div class="mt-4 flex gap-1.5">
+      ${data.stages.map(
+        (stage) =>
+          html`<span
+            class="h-1.5 flex-1 rounded-full ${
+              { done: "bg-success", doing: "bg-foreground", blocked: "bg-danger" }[stage.state] ??
+              "bg-fill"
+            }"
+          ></span>`,
+      )}
+    </div>
+    <ul class="mt-5 divide-y divide-border/60 rounded-2xl bg-card px-4">
+      ${data.stages.map((stage) => {
+        const [icon, look] = looks[stage.state];
+        return html`<li class="flex items-center gap-3 py-3">
+          <span class="grid size-8 flex-none place-items-center rounded-full ${look}">
+            <i data-icon="${icon}" class="size-4"></i>
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-semibold">${stage.name}</span>
+            ${
+              stage.note
+                ? html`<span class="block text-xs text-muted-foreground">${stage.note}</span>`
+                : ""
+            }
+          </span>
+        </li>`;
+      })}
+    </ul>
+  `;
+</script>
