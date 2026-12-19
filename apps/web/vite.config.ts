@@ -303,8 +303,9 @@ export default defineConfig({
           "**/inter-latin-ext-wght-normal-*.woff2",
           "**/roundo-variable-*.woff2",
         ],
-        // Push and notification clicks (public/push-worker.js), inside the generated worker.
-        importScripts: ["push-worker.js"],
+        // Inside the generated worker: how an update reaches the app (public/update-worker.js), and
+        // push and notification clicks (public/push-worker.js).
+        importScripts: ["update-worker.js", "push-worker.js"],
         manifestTransforms: [
           (entries) => ({
             manifest: entries.filter((entry) => !renderers.lazy.has(entry.url.replace(/^\//, ""))),

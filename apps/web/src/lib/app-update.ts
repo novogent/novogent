@@ -5,7 +5,7 @@ import { registerSW } from "virtual:pwa-register";
 const CHECK_EVERY_MS = 60 * 60 * 1000;
 /** Coming back into view asks again, at most this often. */
 const CHECK_AGAIN_MS = 60 * 1000;
-/** Away from view at least this long, a page loads the new version as it comes back. */
+/** Away from view at least this long, a page counts as untouched when it comes back. */
 const LONG_AWAY_MS = 10 * 60 * 1000;
 
 /** A load for new code waits this long before another, so a file still missing shows its error. */
@@ -26,6 +26,32 @@ export function isStaleCode(error: unknown): boolean {
   );
 }
 
+/** The build's files a page names; a build that changed anywhere names others. */
+const codeOf = (page: Document) =>
+  [
+    ...page.querySelectorAll('script[src^="/assets/"], link[rel="stylesheet"][href^="/assets/"]'),
+  ].map((file) => file.getAttribute("src") ?? file.getAttribute("href"));
+
+/** Whether the page the worker keeps, which the next load opens, is another version than this one. */
+async function keepsNewPage(): Promise<boolean> {
+  try {
+    const kept = await caches.match("/index.html", { ignoreSearch: true });
+    if (!kept) return false;
+    const running = codeOf(document);
+    const next = codeOf(new DOMParser().parseFromString(await kept.text(), "text/html"));
+    return next.some((file) => !running.includes(file));
+  } catch {
+    // No cache storage: no worker keeps a page, and every load asks the server.
+    return false;
+  }
+}
+
+/** Calls `heard` when a new worker has put the server's page in place (public/update-worker.js). */
+const onNewPage = (heard: () => void) =>
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    if (event.data?.type === "novogent:new-page") heard();
+  });
+
 /**
  * Loads the page again so it runs the version the server has; false, loading nothing, when it
  * did so within the last minute, so a file that stays missing shows its error instead of a loop.
@@ -41,27 +67,25 @@ export function loadNewCode(): boolean {
     // Without session storage the page loads again once per error, as the browser allows.
   }
   loadingNewCode = true;
-  window.location.reload();
+  void loadAgain();
   return true;
 }
 
-/** A newer worker that is installing is waited for this long before the page loads anyway. */
-const NEW_WORKER_WAIT_MS = 3000;
+/** The page of a new worker is waited for this long before the page loads anyway. */
+const NEW_PAGE_WAIT_MS = 3000;
 
 /**
  * Loads the page again with the newest version the server has, as a person's pull asks: the worker
- * first asks the server for a new one, and a new one that is installing takes over before the load.
+ * first asks the server for a new one, and a new one puts its page in place before the load.
  */
 export async function loadAgain(): Promise<void> {
   try {
     const registration = await navigator.serviceWorker?.getRegistration();
     await registration?.update();
-    if (registration?.installing || registration?.waiting) {
+    if (registration?.installing && !(await keepsNewPage())) {
       await new Promise<void>((resolve) => {
-        navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), {
-          once: true,
-        });
-        setTimeout(resolve, NEW_WORKER_WAIT_MS);
+        onNewPage(resolve);
+        setTimeout(resolve, NEW_PAGE_WAIT_MS);
       });
     }
   } catch {
@@ -73,12 +97,13 @@ export async function loadAgain(): Promise<void> {
 /**
  * Registers the service worker and keeps an open page on the version the server runs. The worker
  * serves the app from its cache, so without this a page shows the old version until it is loaded
- * twice after an update. The page asks for a new worker hourly and as it comes back into view; once
- * the new worker takes over, the page loads again at once if the person has not touched it yet, and
- * otherwise at their next move to another page or as it comes back after ten minutes away, so the
- * load does not land in the middle of what they are doing. The composer keeps its draft across it.
- * A page that meets a code file the update removed, before it loads again, loads the new version
- * at once (`vite:preloadError`; the router's error page covers a load Vite does not wrap).
+ * twice after an update. The page asks for a new worker as it starts, hourly and as it comes back
+ * into view; once a new worker has put the server's page in place, this page loads it at once if the
+ * person has not touched it since it started or came back after ten minutes away, and otherwise at
+ * their next move to another page, so the load does not land in the middle of what they are doing.
+ * The composer keeps its draft across it. A page that meets a code file the update removed, before
+ * it loads again, loads the new version at once (`vite:preloadError`; the router's error page covers
+ * a load Vite does not wrap).
  */
 export function startAppUpdates(router: AnyRouter): void {
   if (started) return;
@@ -91,14 +116,19 @@ export function startAppUpdates(router: AnyRouter): void {
   const touch = () => {
     touched = true;
   };
-  window.addEventListener("pointerdown", touch, { capture: true, once: true, passive: true });
-  window.addEventListener("keydown", touch, { capture: true, once: true });
+  window.addEventListener("pointerdown", touch, { capture: true, passive: true });
+  window.addEventListener("keydown", touch, { capture: true });
 
   let pending = false;
   let checkedAt = Date.now();
   let hiddenAt = document.visibilityState === "hidden" ? Date.now() : null;
   let check = () => {};
+  const loadNewPage = async () => {
+    pending = await keepsNewPage();
+    if (pending && !touched) loadNewCode();
+  };
 
+  onNewPage(() => void loadNewPage());
   registerSW({
     immediate: true,
     onRegisteredSW(_url, registration) {
@@ -111,10 +141,7 @@ export function startAppUpdates(router: AnyRouter): void {
       };
       setInterval(check, CHECK_EVERY_MS);
     },
-    onNeedReload() {
-      if (touched) pending = true;
-      else window.location.reload();
-    },
+    onNeedReload: () => void loadNewPage(),
   });
 
   document.addEventListener("visibilitychange", () => {
@@ -122,9 +149,9 @@ export function startAppUpdates(router: AnyRouter): void {
       hiddenAt = Date.now();
       return;
     }
-    const away = hiddenAt === null ? 0 : Date.now() - hiddenAt;
+    if (hiddenAt !== null && Date.now() - hiddenAt >= LONG_AWAY_MS) touched = false;
     hiddenAt = null;
-    if (pending && away >= LONG_AWAY_MS) window.location.reload();
+    if (pending && !touched) loadNewCode();
     else if (Date.now() - checkedAt >= CHECK_AGAIN_MS) check();
   });
   router.subscribe("onBeforeNavigate", (event) => {

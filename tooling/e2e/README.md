@@ -84,6 +84,10 @@ test("the roster lists the development Bots", async ({ page, capture }, info) =>
 
 Runs use one worker, no retries and `forbidOnly`: the specs share one stack and one development Hermes, and a capture that passes only on a retry is not evidence.
 
+## Installed app
+
+`pnpm smoke --config installed.config.ts` runs [specs/installed/](specs/installed/) on the same isolated stack with a production build of the web app (`vite preview`), for what the app's service worker does with the pages it keeps: the dev server's worker keeps none. [app-update.spec.ts](specs/installed/app-update.spec.ts) puts a proxy in front of the stack that plays an update whose download never ends.
+
 ## Desktop
 
 `pnpm smoke --config desktop.config.ts` runs [specs/desktop/](specs/desktop/) on the same isolated stack: Playwright's Electron support starts the desktop app (`apps/desktop`, built first with `pnpm --filter desktop build`) on a throwaway data folder and drives it against the stack's web app. It needs Electron's binary in `apps/desktop/node_modules/electron/dist`; `pnpm --filter desktop exec install-electron` downloads it once.

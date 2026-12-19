@@ -29,10 +29,11 @@
     // files, so their `Route` exports have no importer knip can see. A fresh
     // clone has no routeTree.gen.ts until the web build runs, after this check.
     // Tailwind is imported from CSS (`@import "tailwindcss"`), which knip does not read.
-    // public/push-worker.js runs inside the generated service worker (vite.config.ts importScripts).
+    // public/update-worker.js and public/push-worker.js run inside the generated service worker
+    // (vite.config.ts importScripts).
     // vite.config.ts reads emojibase-data's JSON files by path and serves them (`emojibaseData`).
     "apps/web": {
-      "entry": ["src/routes/**/*.tsx", "public/push-worker.js"],
+      "entry": ["src/routes/**/*.tsx", "public/update-worker.js", "public/push-worker.js"],
       "ignoreUnresolved": ["./routeTree.gen"],
       "ignoreDependencies": ["tailwindcss", "emojibase-data"],
     },
@@ -66,8 +67,8 @@
       "entry": ["src/{cli,mcp}.ts", "src/index/schema-worker.ts"],
     },
     // perf:check and perf pass these Playwright configs with --config, and the desktop specs
-    // run with `pnpm smoke --config desktop.config.ts`. The smoke script runs src/smoke.ts
-    // behind heavy-lock, whose arguments knip does not read as a command.
+    // and the installed app's run with `pnpm smoke --config desktop.config.ts` and
+    // `--config installed.config.ts`. The smoke script runs src/smoke.ts behind heavy-lock, whose arguments knip does not read as a command.
     "tooling/e2e": {
       "entry": [
         "src/smoke.ts",
@@ -75,6 +76,8 @@
         "perf-check.config.ts",
         "desktop.config.ts",
         "specs/desktop/*.spec.ts",
+        "installed.config.ts",
+        "specs/installed/*.spec.ts",
         "eval.config.ts",
         "specs/eval/*.spec.ts",
       ],
