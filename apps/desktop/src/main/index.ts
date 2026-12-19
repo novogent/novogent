@@ -218,7 +218,8 @@ const originsOf = (slot: Slot | null): Origins => ({
 function image(draw: (size: number) => Bitmap, size: number): NativeImage {
   const one = draw(size);
   const two = draw(size * 2);
-  const result = nativeImage.createFromBitmap(one.data, {
+  const bytes = ({ data }: Bitmap) => Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  const result = nativeImage.createFromBitmap(bytes(one), {
     width: size,
     height: size,
     scaleFactor: 1,
@@ -227,7 +228,7 @@ function image(draw: (size: number) => Bitmap, size: number): NativeImage {
     scaleFactor: 2,
     width: two.width,
     height: two.height,
-    buffer: two.data,
+    buffer: bytes(two),
   });
   return result;
 }

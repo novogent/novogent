@@ -1,6 +1,13 @@
 export { drawAvatar } from "./draw.ts";
 export type { AvatarDrawing, Expression, Layer, Shape } from "./drawing.ts";
-export { cubicPoints } from "./outline.ts";
+export {
+  markShapes,
+  rasterize,
+  type Bitmap,
+  type RasterLayer,
+  type RasterShape,
+  type Rgb,
+} from "./raster.ts";
 export {
   AVATAR_BODIES,
   AVATAR_EYES,

@@ -18,7 +18,14 @@ the states are in section 6 of the
   100 by 100 box, with the paints named (`body`, `eye`, `ink`, `gold`, …). `avatarPaints` in
   `packages/tokens` colours them; a renderer only draws paths, which web and native both can.
 
-The package imports no platform code. `pnpm --filter @novogent/avatar test` checks that every part
+- `src/raster.ts`: `rasterize` draws shapes and paths into a premultiplied BGRA bitmap, for the
+  places that need pixels rather than an SVG; `markShapes` places Novogent's mark (`NOVOGENT_MARK`
+  in `packages/tokens`) in it. The desktop shell draws its icons with it at runtime, and the desktop
+  and phone apps' icon scripts write their icon files with it through `@novogent/avatar/png`
+  (`src/png.ts`), which encodes a bitmap as a PNG on Node.
+
+The main entry imports no platform code; only `@novogent/avatar/png` uses Node.
+`pnpm --filter @novogent/avatar test` checks that every part
 draws on every body in plain numbers and that each body's anchors lie inside it.
 
 To add a part, add its id to the list in `src/parts.ts`, its drawing in `src/eyes.ts` or
