@@ -515,17 +515,26 @@ export const entryEnd = (entry: TimelineEntry): number | null =>
 /** Group kinds whose id is only a drawing key; an ask's or a connection's id names it. */
 const KEYED = new Set<TurnGroup["kind"]>(["work", "text", "event"]);
 
+/** A live turn the history took over, with the stored reply that holds it. */
+interface HandedTurn {
+  holder: TurnGroup;
+  live: TurnEntry;
+}
+
 /**
- * A stored turn under the keys its live turn was drawn with, so the steps a person opened stay
- * open and focus stays where it was when the history takes the reply over. Groups take the live
- * keys only when both list the same kinds in the same order. A step keeps the files its live step
- * changed, which Hermes's stored rows do not hold.
+ * A stored turn under the keys its live turns were drawn with, so the steps a person opened stay
+ * open, a page a Bot drew keeps running and focus stays where it was when the history takes a reply
+ * over. One stored turn holds several live ones when a page's button or another unseen prompt began
+ * the later ones. A live turn's groups give their keys only to stored groups of the same kinds in
+ * the same order, around the reply that holds it. A step keeps the files its live step changed,
+ * which Hermes's stored rows do not hold.
  */
-function keptKeys(stored: TurnEntry, live: TurnEntry): TurnEntry {
+function keptKeys(stored: TurnEntry, turns: readonly HandedTurn[]): TurnEntry {
   const changed = new Map<string, NonNullable<Step["changes"]>>();
-  for (const group of live.groups)
-    if (group.kind === "work")
-      for (const step of group.steps) if (step.changes) changed.set(step.id, step.changes);
+  for (const { live } of turns)
+    for (const group of live.groups)
+      if (group.kind === "work")
+        for (const step of group.steps) if (step.changes) changed.set(step.id, step.changes);
   const withChanges = (group: TurnGroup): TurnGroup =>
     group.kind === "work" && changed.size
       ? {
@@ -537,14 +546,27 @@ function keptKeys(stored: TurnEntry, live: TurnEntry): TurnEntry {
         }
       : group;
   const mine = stored.groups.filter((group) => KEYED.has(group.kind));
-  const theirs = live.groups.filter((group) => KEYED.has(group.kind));
-  const same =
-    mine.length === theirs.length &&
-    mine.every((group, index) => group.kind === theirs[index]?.kind);
-  const keys = new Map(same ? mine.map((group, index) => [group, theirs[index]?.id]) : []);
+  const keys = new Map<TurnGroup, string>();
+  for (const { holder, live } of turns) {
+    const theirs = live.groups.filter((group) => KEYED.has(group.kind));
+    const at = mine.indexOf(holder);
+    // The holder is one of the live turn's texts, the last one where the turn named its row.
+    const start = theirs
+      .flatMap((group, index) => (group.kind === "text" ? [at - index] : []))
+      .findLast((from) => theirs.every((group, index) => group.kind === mine[from + index]?.kind));
+    if (start !== undefined)
+      theirs.forEach((group, index) => {
+        const taken = mine[start + index];
+        if (taken) keys.set(taken, group.id);
+      });
+  }
+  const first = turns[0]?.live;
+  // A turn that only continues the stored one leaves it the key it already had.
+  const begins =
+    (stored.startedAt ?? Number.POSITIVE_INFINITY) >= (first?.startedAt ?? 0) - TURN_START_SLACK_MS;
   return {
     ...stored,
-    id: live.id,
+    id: first && begins ? first.id : stored.id,
     groups: stored.groups.map((group) => {
       const id = keys.get(group);
       return withChanges(id ? { ...group, id } : group);
@@ -556,21 +578,30 @@ function keptKeys(stored: TurnEntry, live: TurnEntry): TurnEntry {
 // a streaming reply leaves every earlier entry the same object and memoized rows do not draw again.
 const historyCache = new WeakMap<
   HistoryItem[],
-  { handedOver: ChatState["handedOver"]; entries: TimelineEntry[] }
+  { handedOver: ChatState["handedOver"]; entries: TimelineEntry[]; held: Set<TimelineEntry> }
 >();
-function storedEntries(items: HistoryItem[], handedOver: ChatState["handedOver"]): TimelineEntry[] {
+/** The history as entries, and which of them hold a turn that was drawn live here. */
+function storedEntries(items: HistoryItem[], handedOver: ChatState["handedOver"]) {
   const cached = historyCache.get(items);
-  if (cached?.handedOver === handedOver) return cached.entries;
+  if (cached?.handedOver === handedOver) return cached;
+  const held = new Set<TimelineEntry>();
   const entries = fromHistory(items).map((entry) => {
     if (entry.kind !== "turn") return entry;
-    const holder = entry.groups.find(
-      (group) => group.kind === "text" && Object.hasOwn(handedOver, group.id),
-    );
-    const turn = holder ? handedOver[holder.id] : undefined;
-    return turn ? keptKeys(entry, fromLive(turn, [], false, {})) : entry;
+    const turns = entry.groups.flatMap((holder): HandedTurn[] => {
+      const turn =
+        holder.kind === "text" && Object.hasOwn(handedOver, holder.id)
+          ? handedOver[holder.id]
+          : undefined;
+      return turn ? [{ holder, live: fromLive(turn, [], false, {}) }] : [];
+    });
+    if (turns.length === 0) return entry;
+    const kept = keptKeys(entry, turns);
+    held.add(kept);
+    return kept;
   });
-  historyCache.set(items, { handedOver, entries });
-  return entries;
+  const stored = { handedOver, entries, held };
+  historyCache.set(items, stored);
+  return stored;
 }
 
 /** A run lands in the chat this close to a stored result of its routine, which is then the same. */
@@ -646,15 +677,19 @@ export function timeline(
   restores: readonly FileRestore[] = [],
 ): TimelineEntry[] {
   // Hermes stores a turn's steps as they end, so a turn drawn live can be in the history in part
-  // (a chat opened mid-turn); that stored copy stays out until the history holds the reply.
+  // (a chat opened mid-turn); that stored copy stays out until the history holds the reply. A reply
+  // that holds an ended turn is no such copy, however soon after it the next turn began.
   const liveSince = Math.min(
-    state.settled?.startedAt ?? Number.POSITIVE_INFINITY,
-    state.turn?.startedAt ?? Number.POSITIVE_INFINITY,
+    ...[...state.earlier, state.settled, state.turn].map(
+      (turn) => turn?.startedAt ?? Number.POSITIVE_INFINITY,
+    ),
   );
-  const entries = storedEntries(state.items, state.handedOver).filter(
+  const stored = storedEntries(state.items, state.handedOver);
+  const entries = stored.entries.filter(
     (entry) =>
       entry.kind !== "turn" ||
       entry.startedAt === null ||
+      stored.held.has(entry) ||
       entry.startedAt < liveSince - TURN_START_SLACK_MS,
   );
   let waiting = state.pending;
@@ -670,6 +705,7 @@ export function timeline(
       });
     entries.push(fromLive(turn, live ? state.asks : [], live, state.connections));
   };
+  for (const turn of state.earlier) draw(turn, false);
   if (state.settled) draw(state.settled, false);
   if (state.turn) draw(state.turn, true);
   entries.push(...waiting.map(pendingEntry));
@@ -751,7 +787,7 @@ export function looseAsks(state: ChatState): Ask[] {
  */
 export function looseConnections(state: ChatState): ConnectionOperation[] {
   const held = new Set(
-    [state.turn, state.settled].flatMap((turn) =>
+    [state.turn, state.settled, ...state.earlier].flatMap((turn) =>
       (turn?.parts ?? []).flatMap((part) => (part.kind === "connection" ? [part.id] : [])),
     ),
   );

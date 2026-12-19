@@ -481,13 +481,13 @@ test("a reply the stored history takes over keeps the keys it was drawn with", (
   });
   assert.deepEqual(keys(reloaded).slice(0, 3), drawn, "a later reload keeps them");
 
-  // A stored turn whose groups differ from what was drawn keeps only the turn's key.
+  // A step only the history holds takes its stored key; the reply keeps the one it was drawn with.
   const plain = events(chatReducer(withItems([]), { type: "sent", id: "q", text: "hi", at }), [
     { type: "turn.start", at },
     { type: "text", text: "Done" },
     { type: "turn.end", status: "complete", text: "", assistantRowId: 9 },
   ]);
-  const before = turnOf(plain)?.id;
+  const before = turnOf(plain);
   const after = turnOf(
     chatReducer(plain, {
       type: "history",
@@ -495,11 +495,79 @@ test("a reply the stored history takes over keeps the keys it was drawn with", (
       cursor: null,
     }),
   );
-  assert.equal(after?.id, before);
+  assert.equal(after?.id, before?.id);
   assert.deepEqual(
     after?.groups.map((group) => group.id),
-    ["work-s9", "9"],
+    ["work-s9", before?.groups[0]?.id],
   );
+});
+
+test("a reply keeps its keys when a page's button starts the next turn, which the history joins to it", () => {
+  const events = (state: ChatState, list: ChatEvent[], at: number) =>
+    list.reduce((s, event) => chatReducer(s, { type: "event", event, at }), state);
+  const turn = (at: number, text: string, assistantRowId?: number): ChatEvent[] => [
+    { type: "turn.start", at },
+    { type: "text", text },
+    { type: "turn.end", status: "complete", text: "", assistantRowId },
+  ];
+  const history = (state: ChatState, items: HistoryItem[]) =>
+    chatReducer(state, { type: "history", items, cursor: null });
+  const turns = (state: ChatState) =>
+    timeline(state).flatMap((entry) =>
+      entry.kind === "turn" ? [[entry.id, ...entry.groups.map((group) => group.id)]] : [],
+    );
+
+  const asked = user("1", 1000);
+  const page = reply("2", 1001, '::preview{file="card.html"}');
+  const first = history(events(withItems([asked]), turn(1_000_500, "The page", 2), 1_001_000), [
+    asked,
+    page,
+  ]);
+  const [drawn = []] = turns(first);
+  assert.equal(drawn.length, 2);
+
+  // The button's prompt is stored unseen, so the history reads both replies as one turn.
+  const answer = reply("4", 2001, "Updated");
+  const live = events(first, turn(2_000_000, "Updated", 4), 2_001_000);
+  const [, second = []] = turns(live);
+  assert.deepEqual(turns(history(live, [asked, page, answer])), [[...drawn, second[1]]]);
+
+  // Pressed within a second of the page: it stays while the next turn runs, and with no row named
+  // the new turn still takes its own.
+  const running = events(first, [{ type: "turn.start", at: 1_001_500 }], 1_001_500);
+  assert.deepEqual(turns(running)[0], drawn, "the page stays while the next turn runs");
+  const quick = history(events(first, turn(1_001_500, "Updated"), 1_001_900), [
+    asked,
+    page,
+    reply("4", 1002, "Updated"),
+  ]);
+  assert.deepEqual(turns(quick)[0]?.slice(0, 2), drawn);
+  assert.equal(turns(quick)[0]?.length, 3);
+
+  // The next turn ends before any history came: both replies stay, and then keep their keys.
+  const unread = events(
+    events(withItems([asked]), turn(1_000_500, "The page", 2), 1_001_000),
+    turn(2_000_000, "Updated", 4),
+    2_001_000,
+  );
+  assert.deepEqual(turns(unread), [drawn, second]);
+  assert.deepEqual(turns(history(unread, [asked, page])), [drawn, second]);
+  const read = history(unread, [asked, page, answer]);
+  assert.deepEqual(turns(read), [[...drawn, second[1]]]);
+  assert.deepEqual([read.settled, read.earlier], [null, []]);
+  // A turn the history passed over, such as one that failed, was never stored and goes.
+  const passed = history(unread, [asked, answer]);
+  assert.deepEqual([passed.settled, passed.earlier], [null, []]);
+
+  // A chat opened after the page was drawn knows it by its stored keys, which it keeps too.
+  const opened = withItems([asked, page]);
+  const [stored = []] = turns(opened);
+  const later = history(events(opened, turn(2_000_000, "Updated", 4), 2_001_000), [
+    asked,
+    page,
+    answer,
+  ]);
+  assert.deepEqual(turns(later)[0]?.slice(0, 2), stored);
 });
 
 test("a chat opened mid-turn draws the steps Hermes already stored once, in the live turn", () => {

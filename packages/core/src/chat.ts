@@ -204,6 +204,8 @@ export interface ChatState {
   turn: LiveTurn | null;
   /** The turn that just ended, shown as it was until the history holds its reply. */
   settled: LiveTurn | null;
+  /** Turns that ended before the settled one and that the history does not hold yet either. */
+  earlier: LiveTurn[];
   /**
    * Turns the stored history took over, by the id of the stored reply that holds each, so the
    * reply keeps the keys it was drawn with and a client does not draw it again from scratch.
@@ -314,6 +316,7 @@ export const initialChatState: ChatState = {
   pending: [],
   turn: null,
   settled: null,
+  earlier: [],
   handedOver: {},
   ended: null,
   asks: [],
@@ -378,29 +381,53 @@ function settlePending(pending: PendingMessage[], items: HistoryItem[]): Pending
 export const TURN_START_SLACK_MS = 1000;
 
 /** The stored reply that holds a turn that ended here, once the history has it. */
-function heldBy(turn: LiveTurn, items: HistoryItem[]): HistoryItem | undefined {
+function heldBy(
+  turn: LiveTurn,
+  items: HistoryItem[],
+  handedOver: ChatState["handedOver"],
+  next: LiveTurn | null,
+): HistoryItem | undefined {
   if (turn.assistantRowId !== undefined) {
     return items.find((item) => item.kind === "message" && item.rowId === turn.assistantRowId);
   }
-  // Without a row id, any stored reply at or after the turn's start stands for it.
+  // Without a row id, any stored reply from the turn's start until the next turn's stands for it, but
+  // for one that holds an earlier turn, which ended a moment before this one began.
   return items.find(
     (item) =>
       item.kind === "message" &&
       item.role === "assistant" &&
       item.at !== null &&
-      item.at * 1000 >= turn.startedAt - TURN_START_SLACK_MS,
+      item.at * 1000 >= turn.startedAt - TURN_START_SLACK_MS &&
+      (!next || item.at * 1000 < next.startedAt) &&
+      !Object.hasOwn(handedOver, item.id),
   );
 }
 
-/** The settled turn, or none once `items` hold it, which then joins the turns handed over. */
+/** The turn that just ended, with the one before it kept until the history holds that one. */
+const settle = (state: ChatState, turn: LiveTurn): Pick<ChatState, "settled" | "earlier"> => ({
+  settled: turn,
+  earlier: state.settled ? [...state.earlier, state.settled] : state.earlier,
+});
+
+/**
+ * The ended turns `items` do not hold yet; the ones they do join the turns handed over. A history
+ * that holds a turn has every reply before it, so an earlier turn it lacks was never stored.
+ */
 function handOver(
-  state: Pick<ChatState, "settled" | "handedOver">,
+  state: ChatState,
   items: HistoryItem[],
-): Pick<ChatState, "settled" | "handedOver"> {
-  const { settled, handedOver } = state;
-  const holder = settled && heldBy(settled, items);
-  if (!settled || !holder) return { settled, handedOver };
-  return { settled: null, handedOver: { ...handedOver, [holder.id]: settled } };
+): Pick<ChatState, "settled" | "earlier" | "handedOver"> {
+  const ended = state.settled ? [...state.earlier, state.settled] : state.earlier;
+  let { handedOver } = state;
+  let waiting: LiveTurn[] = [];
+  for (const [index, turn] of ended.entries()) {
+    const holder = heldBy(turn, items, handedOver, ended[index + 1] ?? state.turn);
+    if (holder) {
+      handedOver = { ...handedOver, [holder.id]: turn };
+      waiting = [];
+    } else waiting.push(turn);
+  }
+  return { settled: waiting.at(-1) ?? null, earlier: waiting.slice(0, -1), handedOver };
 }
 
 const helperOut = (helper: Helper) => helper.status === "running" || helper.status === "queued";
@@ -614,6 +641,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           ...state,
           items: from === -1 ? state.items : state.items.slice(0, from),
           settled: null,
+          earlier: [],
           error: null,
           ended: null,
           pending: [
@@ -683,7 +711,9 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return { ...state, kept: { ...state.kept, [action.askId]: action.answer } };
     case "answerFailed": {
       const { [action.askId]: _gone, ...receipts } = state.receipts;
-      const ask = state.turn?.asks[action.askId] ?? state.settled?.asks[action.askId];
+      const ask = [state.turn, state.settled, ...state.earlier]
+        .map((turn) => turn?.asks[action.askId])
+        .find(Boolean);
       return withState(
         {
           ...state,
@@ -913,11 +943,17 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
           },
         };
       }
-      const drop = (each: LiveTurn | null) =>
-        each
-          ? { ...each, parts: each.parts.filter((p) => !(p.kind === "ask" && p.id === event.id)) }
-          : each;
-      return { ...state, asks, turn: drop(state.turn), settled: drop(state.settled) };
+      const drop = (each: LiveTurn): LiveTurn => ({
+        ...each,
+        parts: each.parts.filter((p) => !(p.kind === "ask" && p.id === event.id)),
+      });
+      return {
+        ...state,
+        asks,
+        turn: state.turn && drop(state.turn),
+        settled: state.settled && drop(state.settled),
+        earlier: state.earlier.map(drop),
+      };
     }
     case "turn.end": {
       // Until the stored history arrives, the reply stays on screen as it was written.
@@ -927,15 +963,15 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
         : text
           ? [...turn.parts, { kind: "text" as const, text }]
           : turn.parts;
-      const settled: LiveTurn | null = state.turn
-        ? {
+      const settled = state.turn
+        ? settle(state, {
             ...turn,
             parts,
             status: null,
             endedAt: at,
             ...(event.assistantRowId != null ? { assistantRowId: event.assistantRowId } : {}),
-          }
-        : state.settled;
+          })
+        : {};
       const interrupted = event.status === "interrupted";
       // Helpers still out when a turn is stopped stop with it.
       const helpers = interrupted
@@ -949,7 +985,7 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
       return {
         ...state,
         turn: null,
-        settled,
+        ...settled,
         helpers,
         ended: {
           status: event.status,
@@ -1063,12 +1099,14 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
     case "sync": {
       // A turn that ended out of sight settles; the stored history, read as the stream opened,
       // holds its reply.
-      const settled: LiveTurn | null =
-        !event.running && state.turn ? { ...state.turn, status: null, endedAt: at } : state.settled;
+      const ended =
+        !event.running && state.turn
+          ? { ...state, turn: null, ...settle(state, { ...state.turn, status: null, endedAt: at }) }
+          : state;
       return {
         ...state,
         turn: event.running ? state.turn : null,
-        ...handOver({ settled, handedOver: state.handedOver }, state.items),
+        ...handOver(ended, state.items),
         asks: [],
         helpers: Object.fromEntries(
           Object.entries(state.helpers).filter(([, helper]) => !helperOut(helper)),

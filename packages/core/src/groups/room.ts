@@ -98,7 +98,7 @@ const spoke = (turn: LiveTurn) =>
   turn.parts.some((part) => part.kind === "text" && visibleText(part.text));
 
 function dropSettled(chat: ChatState): ChatState {
-  return chat.settled ? { ...chat, settled: null } : chat;
+  return chat.settled ? { ...chat, settled: null, earlier: [] } : chat;
 }
 
 /** Items landed: replies take over their members' finished turns, and the person's sends are shown. */
@@ -118,7 +118,7 @@ function land(state: RoomState, incoming: GroupItem[]): RoomState {
       const steps = stepsOf(turn);
       if (steps.length > 0) carried = { ...carried, [item.id]: steps };
     }
-    live = { ...live, [botId]: { ...chat, settled: null, ...(running ? { turn: null } : {}) } };
+    live = { ...live, [botId]: { ...dropSettled(chat), ...(running ? { turn: null } : {}) } };
   }
   const shown = new Set(
     items.flatMap((item) => (item.kind === "said" && item.from.kind === "you" ? [item.seq] : [])),
