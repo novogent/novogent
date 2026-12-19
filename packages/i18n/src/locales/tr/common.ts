@@ -4,6 +4,7 @@ export const common: Catalog["common"] = {
   retry: "Tekrar dene",
   loadFailed: "Sayfanın bir kısmı yüklenemedi.",
   loading: "Yükleniyor…",
+  refreshing: "Sayfa yeniden yükleniyor…",
   back: "Geri",
   close: "Kapat",
   fullScreen: "Tam ekran",

@@ -45,6 +45,31 @@ export function loadNewCode(): boolean {
   return true;
 }
 
+/** A newer worker that is installing is waited for this long before the page loads anyway. */
+const NEW_WORKER_WAIT_MS = 3000;
+
+/**
+ * Loads the page again with the newest version the server has, as a person's pull asks: the worker
+ * first asks the server for a new one, and a new one that is installing takes over before the load.
+ */
+export async function loadAgain(): Promise<void> {
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    await registration?.update();
+    if (registration?.installing || registration?.waiting) {
+      await new Promise<void>((resolve) => {
+        navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), {
+          once: true,
+        });
+        setTimeout(resolve, NEW_WORKER_WAIT_MS);
+      });
+    }
+  } catch {
+    // A server out of reach right now: the page loads what the worker holds.
+  }
+  window.location.reload();
+}
+
 /**
  * Registers the service worker and keeps an open page on the version the server runs. The worker
  * serves the app from its cache, so without this a page shows the old version until it is loaded

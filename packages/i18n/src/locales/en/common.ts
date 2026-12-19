@@ -2,6 +2,7 @@ export const common = {
   retry: "Try again",
   loadFailed: "Part of this page didn’t load.",
   loading: "Loading…",
+  refreshing: "Loading the page again…",
   back: "Back",
   close: "Close",
   fullScreen: "Full screen",

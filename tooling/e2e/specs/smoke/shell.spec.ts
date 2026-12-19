@@ -790,3 +790,42 @@ test("a page whose code an update removed loads the new version and opens; code 
   await page.keyboard.press("Enter");
   await expect(budget).toBeAttached({ timeout: 30_000 });
 });
+
+test.describe("installed on a phone's home screen", () => {
+  test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
+
+  test("a pull from the top loads the page again; a short pull lets go without a load", async ({
+    page,
+  }) => {
+    // iOS marks an app opened from the home screen with navigator.standalone.
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, "standalone", { value: true, configurable: true }),
+    );
+    await page.goto("/company/budget");
+    await expect(page.getByRole("heading", { level: 1, name: /^(Bütçe|Budget)$/ })).toBeAttached();
+    const disc = page.locator("[data-pull]");
+    const cdp = await page.context().newCDPSession(page);
+    const pull = async (to: number, beforeLift?: () => Promise<void>) => {
+      const at = (y: number) => [{ x: 195, y }];
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(200) });
+      for (let step = 1; step <= 12; step += 1)
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: at(200 + ((to - 200) * step) / 12),
+        });
+      await beforeLift?.();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    await page.evaluate(() => Reflect.set(window, "pullMark", true));
+
+    await pull(260, () => expect(disc).not.toHaveAttribute("data-armed"));
+    await expect(disc).toHaveAttribute("data-pull", "idle");
+    expect(await page.evaluate(() => Reflect.get(window, "pullMark"))).toBe(true);
+
+    const loaded = page.waitForEvent("load");
+    await pull(420, () => expect(disc).toHaveAttribute("data-armed"));
+    await loaded;
+    expect(await page.evaluate(() => Reflect.get(window, "pullMark"))).toBeUndefined();
+    await expect(page).toHaveURL(/\/company\/budget$/);
+  });
+});

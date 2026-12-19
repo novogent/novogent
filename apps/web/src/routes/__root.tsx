@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 
 import { QueryErrors } from "@/components/query-errors";
+import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { TitleStrip } from "@/components/shell/title-bar";
 import { ThemeProvider } from "@/components/theme-provider";
 import { UiWordsProvider } from "@/components/ui-words";
@@ -58,6 +59,7 @@ function RootComponent() {
           <DesktopLook />
           <TitleStrip />
           <Outlet />
+          <PullToRefresh />
           <Toaster />
           <QueryErrors />
         </UiWordsProvider>
