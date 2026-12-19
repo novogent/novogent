@@ -140,6 +140,13 @@ test("steps fold into one past-tense line that opens the list of steps, and the 
   );
   await expect(summary, "the steps stay open").toHaveAttribute("aria-expanded", "true");
   await expect(summary, "focus stays on them").toBeFocused();
+  // What a step did is the person's to copy: a command, a file, an error.
+  await reply.locator("ol li").first().click({ clickCount: 3 });
+  expect(
+    await page.evaluate(() => window.getSelection()?.toString().trim() ?? ""),
+    "a step's words can be selected",
+  ).not.toBe("");
+  await page.evaluate(() => window.getSelection()?.removeAllRanges());
 
   await capture("chat-steps-done", async (each) => {
     await openChat(each);

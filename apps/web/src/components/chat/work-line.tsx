@@ -232,7 +232,8 @@ function StepList({
                   <Check className="size-4 text-success" />
                 )}
               </span>
-              <span className="min-w-0 flex-1">
+              {/* What a step ran, read or met (a command, a file, an error) is copied elsewhere. */}
+              <span className="min-w-0 flex-1 select-text">
                 <span className={step.status === "error" ? "text-danger" : "text-ink-2"}>
                   {words}
                 </span>
@@ -248,7 +249,7 @@ function StepList({
               </span>
             </span>
             {step.asked ? (
-              <ul className="mt-1 ml-6.5 flex flex-col gap-0.5 text-footnote text-ink-2">
+              <ul className="mt-1 ml-6.5 flex flex-col gap-0.5 text-footnote text-ink-2 select-text">
                 {step.asked.answers.map((answer) => (
                   <li key={answer.question}>
                     {answer.question} ·{" "}
