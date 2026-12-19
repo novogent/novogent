@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { serveStatic } from "@hono/node-server/serve-static";
+import { FOLDER_FILE_ROUTE } from "@novogent/api/files/raw";
 import type { Context, Hono } from "hono";
 
 // An installed server serves the built web app itself, so one address (a tunnel host, a LAN
@@ -13,7 +14,7 @@ const SERVER_PATHS = [
   "/api",
   "/api-reference",
   "/hooks/",
-  "/files/",
+  FOLDER_FILE_ROUTE,
   "/bot-images/",
   "/screen/",
   "/voice/",
