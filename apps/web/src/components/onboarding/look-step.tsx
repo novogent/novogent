@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from "react";
 
 import { ListGroup, Row } from "@/components/settings/list";
 import { LanguageChoice, TextSizeChoice, ThemeChoice } from "@/components/settings/look";
-import { storedLanguage, useLanguage } from "@/components/settings/preferences";
+import { storedLanguage } from "@/components/settings/preferences";
 
 import { StepFrame } from "./step";
 
@@ -13,11 +13,11 @@ const rise = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
 /**
  * This device's language and look, the Settings controls in the welcome's frame. The language
  * starts as the device's own when Novogent speaks it, else English, and the line under it says
- * which. Continue keeps the language on screen as the person's choice, so their account takes it.
+ * which. Only a change is a choice the account keeps; kept as shown, the language goes on
+ * following the device, as it does for anyone who never picks one.
  */
 export function LookStep({ onContinue }: { onContinue: () => void }) {
   const { t } = useTranslation();
-  const [language, setLanguage] = useLanguage();
   const [found] = useState(() => matchLanguage(navigator.languages) !== null);
   const picked = storedLanguage() !== null;
 
@@ -40,15 +40,7 @@ export function LookStep({ onContinue }: { onContinue: () => void }) {
         </ListGroup>
       </div>
       <div className="ng-onboarding-rise mt-auto pt-8 md:pt-10" style={rise(150)}>
-        <Button
-          variant="primary"
-          size="lg"
-          name="continue"
-          onClick={() => {
-            setLanguage(language);
-            onContinue();
-          }}
-        >
+        <Button variant="primary" size="lg" name="continue" onClick={onContinue}>
           {t("onboarding.look.continue")}
         </Button>
       </div>

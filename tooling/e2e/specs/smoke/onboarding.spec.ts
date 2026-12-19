@@ -1,6 +1,11 @@
 import type { Page, Route } from "@playwright/test";
 
-import { createInvitationToken, newCredentials, signUp } from "../../src/account.ts";
+import {
+  createInvitationToken,
+  newCredentials,
+  resetAppearance,
+  signUp,
+} from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -149,6 +154,11 @@ async function openDone(page: Page): Promise<void> {
 }
 
 test.describe("a new installation", () => {
+  // The look step's choices are the owner's on every device; later specs follow their own browser.
+  test.afterAll(async ({ stack, owner }) => {
+    await resetAppearance(stack, (await owner.session()).cookies);
+  });
+
   test("the owner is welcomed, connects a model and meets the main Bot, which starts setting up the company", async ({
     page,
     capture,
