@@ -622,6 +622,14 @@ export const settings = {
     done: "Got it",
     open: "Open",
     notes: {
+      makingBot: {
+        title: "Watch a new Bot get ready",
+        body: "While Hermes sets a new Bot up, its page shows each step as it finishes. You can leave; the Bot is still made.",
+      },
+      languageLook: {
+        title: "Your language and look from the start",
+        body: "A new person picks the language and look of their device first. The language starts as the device’s own, else English.",
+      },
       pauseAll: {
         title: "Pause all",
         body: "One switch holds every Bot: routines and new turns wait until anyone resumes, and work already running finishes.",

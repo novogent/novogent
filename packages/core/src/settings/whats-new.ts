@@ -20,6 +20,23 @@ export interface Release {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.0.4",
+    notes: [
+      {
+        id: "making-bot",
+        title: "settings.whatsNew.notes.makingBot.title",
+        body: "settings.whatsNew.notes.makingBot.body",
+        page: "/bots/new",
+      },
+      {
+        id: "language-look",
+        title: "settings.whatsNew.notes.languageLook.title",
+        body: "settings.whatsNew.notes.languageLook.body",
+        page: "/settings/profile",
+      },
+    ],
+  },
+  {
     version: "0.0.3",
     notes: [
       {

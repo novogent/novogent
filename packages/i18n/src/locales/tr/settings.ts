@@ -621,6 +621,14 @@ export const settings: Catalog["settings"] = {
     done: "Tamam",
     open: "Aç",
     notes: {
+      makingBot: {
+        title: "Yeni Bot'un hazırlanışını izle",
+        body: "Hermes yeni bir Bot'u kurarken sayfası her adımı bittikçe gösterir. Sayfadan çıkabilirsin; Bot yine de hazırlanır.",
+      },
+      languageLook: {
+        title: "Baştan kendi dilin ve görünümün",
+        body: "Yeni gelen kişi önce cihazının dilini ve görünümünü seçer. Dil, cihazın kendi dili olarak başlar; o yoksa İngilizce.",
+      },
       pauseAll: {
         title: "Tümünü duraklat",
         body: "Tek düğme bütün Bot'ları bekletir: rutinler ve yeni turlar biri devam ettirene kadar bekler, sürmekte olan iş biter.",
