@@ -630,6 +630,18 @@ export const settings = {
         title: "Your language and look from the start",
         body: "A new person picks the language and look of their device first. The language starts as the device’s own, else English.",
       },
+      designedCards: {
+        title: "Better-looking cards from your Bots",
+        body: "What a Bot draws in a reply now sits on a card with room at its edges, with its own fonts and icons. Bots start from fifteen finished designs, and hear of it when text was hard to read or ran off the card.",
+      },
+      cardsEverywhere: {
+        title: "Drawn cards wait for nothing outside",
+        body: "A card a Bot draws no longer waits for fonts or styles from another site, and it also shows when you open Novogent at an address without https.",
+      },
+      repliesStay: {
+        title: "Replies stay where they are",
+        body: "A reply, or a page you opened from it in full screen, no longer closes or disappears for a moment when the Bot’s next reply starts right after it.",
+      },
       pullToRefresh: {
         title: "Pull to refresh on a phone",
         body: "In the app added to a phone’s home screen, pull down from the top of a page to load it again with the newest version.",

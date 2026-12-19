@@ -629,6 +629,18 @@ export const settings: Catalog["settings"] = {
         title: "Baştan kendi dilin ve görünümün",
         body: "Yeni gelen kişi önce cihazının dilini ve görünümünü seçer. Dil, cihazın kendi dili olarak başlar; o yoksa İngilizce.",
       },
+      designedCards: {
+        title: "Botlarından daha güzel kartlar",
+        body: "Bir Botun yanıtında çizdiği şey artık kenarlarında boşluk olan bir kartta, kendi yazı tipleri ve simgeleriyle durur. Botlar on beş hazır tasarımdan başlar; yazı zor okunduğunda ya da karttan taştığında bunu öğrenir.",
+      },
+      cardsEverywhere: {
+        title: "Çizilen kartlar dışarıyı beklemez",
+        body: "Bir Botun çizdiği kart artık başka bir siteden gelecek yazı tipini ya da stili beklemez. Novogent’i https olmayan bir adresten açtığında da görünür.",
+      },
+      repliesStay: {
+        title: "Yanıtlar yerinde kalır",
+        body: "Botun sonraki yanıtı hemen ardından başladığında bir yanıt ya da ondan tam ekran açtığın sayfa artık kapanmaz ve bir anlığına kaybolmaz.",
+      },
       pullToRefresh: {
         title: "Telefonda çekip yenile",
         body: "Telefonun ana ekranına eklenen uygulamada bir sayfayı en üstten aşağı çekince sayfa en yeni sürümle yeniden yüklenir.",

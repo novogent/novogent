@@ -20,6 +20,29 @@ export interface Release {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.0.7",
+    notes: [
+      {
+        id: "designed-cards",
+        title: "settings.whatsNew.notes.designedCards.title",
+        body: "settings.whatsNew.notes.designedCards.body",
+        page: "/company/views",
+      },
+      {
+        id: "cards-everywhere",
+        title: "settings.whatsNew.notes.cardsEverywhere.title",
+        body: "settings.whatsNew.notes.cardsEverywhere.body",
+        page: null,
+      },
+      {
+        id: "replies-stay",
+        title: "settings.whatsNew.notes.repliesStay.title",
+        body: "settings.whatsNew.notes.repliesStay.body",
+        page: null,
+      },
+    ],
+  },
+  {
     version: "0.0.6",
     notes: [
       {
