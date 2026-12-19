@@ -142,15 +142,28 @@ def _short(value: Any) -> Optional[str]:
     return value[:80] if isinstance(value, str) else None
 
 
-def _failed(provider: str, error: Exception) -> HTTPException:
+def _failed(provider: str, error: Exception, sent: dict) -> HTTPException:
     status = getattr(error, "status_code", None)
-    # The provider's message may quote the request, so only its identifiers and what it refused are logged.
-    logger.warning("memory model: %s refused a call: %s (status %s, refused %s, code %s, param %s)",
+    named = sorted(key for key in sent if re.search(rf"\b{re.escape(key)}\b", str(error)))
+    # The provider's message may quote the request, so only its identifiers, what it refused and the
+    # names of the call's own fields it mentions are logged.
+    logger.warning("memory model: %s refused a call: %s (status %s, refused %s, code %s, param %s, names %s)",
                    provider, type(error).__name__, status, _refused_part(error),
-                   _short(getattr(error, "code", None)), _short(getattr(error, "param", None)))
+                   _short(getattr(error, "code", None)), _short(getattr(error, "param", None)),
+                   ",".join(named) or "none")
     # The provider's own status tells Honcho whether to retry.
     return HTTPException(status if isinstance(status, int) and 400 <= status < 600 else 502,
                          f"{provider} did not answer the call ({type(error).__name__}).")
+
+
+def _capped(kwargs: dict, model: str) -> dict:
+    """The call with its output cap under the field Hermes sends to this model. Honcho names its
+    model gpt-5.x and so asks with `max_completion_tokens`, which other services refuse."""
+    from agent.auxiliary_client import auxiliary_max_tokens_param
+
+    cap = kwargs.get("max_completion_tokens") or kwargs.get("max_tokens")
+    rest = {k: v for k, v in kwargs.items() if k not in ("max_tokens", "max_completion_tokens")}
+    return {**rest, **auxiliary_max_tokens_param(cap, model=model)} if isinstance(cap, int) else rest
 
 
 def _format_kept(kwargs: dict, provider: str, model: str, base_url: Optional[str]) -> dict:
@@ -200,13 +213,13 @@ def chat(call: ChatCall) -> dict:
     if instruction:
         kwargs["messages"] = _instructed(kwargs["messages"], instruction)
     base_url = str(getattr(client, "base_url", "") or "") or None
-    kwargs = _format_kept(kwargs, call.provider, model, base_url)
+    kwargs = _format_kept(_capped(kwargs, model), call.provider, model, base_url)
     try:
         answer = _create(client, call.provider, model, kwargs, base_url)
     except HTTPException:
         raise
     except Exception as error:
-        raise _failed(call.provider, error) from error
+        raise _failed(call.provider, error, kwargs) from error
     body = _plain(answer)
     served = str(body.get("model") or model)
     usage = _accounting(getattr(answer, "usage", None), served, call.provider, base_url)
@@ -247,7 +260,7 @@ def embeddings(call: EmbeddingCall) -> dict:
     try:
         answer = create(**kwargs)
     except Exception as error:
-        raise _failed(call.provider, error) from error
+        raise _failed(call.provider, error, kwargs) from error
     body = _plain(answer)
     usage = _accounting(getattr(answer, "usage", None), str(body.get("model") or model), call.provider,
                         str(getattr(client, "base_url", "") or "") or None)

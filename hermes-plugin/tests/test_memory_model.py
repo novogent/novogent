@@ -178,6 +178,38 @@ class MemoryModelTest(unittest.TestCase):
         self.assertEqual(["response_format" in call for call in completions.calls], [True, False, False])
         self.assertIn('{"type": "object"}', completions.calls[1]["messages"][0]["content"])
 
+    def test_the_output_cap_goes_under_the_field_hermes_sends_to_the_model(self):
+        completions = Refusing(
+            lambda kwargs: "max_completion_tokens" in kwargs,
+            "Unsupported parameter: max_completion_tokens",
+        )
+        client = SimpleNamespace(chat=SimpleNamespace(completions=completions), base_url="https://x")
+        resolving = mock.patch(
+            "agent.auxiliary_client.resolve_provider_client",
+            side_effect=lambda provider, model=None: (client, model),
+        )
+
+        def capped(model):
+            return {
+                "provider": "opencode-go",
+                "model": model,
+                "request": {
+                    "messages": [{"role": "user", "content": "hi"}],
+                    "max_completion_tokens": 500,
+                },
+            }
+
+        with resolving, self.assertLogs(level="WARNING") as logs:
+            deepseek = self.client.post(f"{PREFIX}/memory-model/chat", json=capped("deepseek-test"))
+            gpt = self.client.post(f"{PREFIX}/memory-model/chat", json=capped("gpt-5.4"))
+        self.assertEqual(deepseek.status_code, 200)
+        self.assertEqual(completions.calls[0].get("max_tokens"), 500)
+        self.assertNotIn("max_completion_tokens", completions.calls[0])
+        # A model that takes only max_completion_tokens keeps it; a refusal names the field.
+        self.assertEqual(gpt.status_code, 400)
+        self.assertEqual(completions.calls[1].get("max_completion_tokens"), 500)
+        self.assertIn("names max_completion_tokens", "\n".join(logs.output))
+
     def test_a_refusal_about_anything_else_is_not_asked_again_and_logged_without_its_words(self):
         completions = Refusing(lambda kwargs: True, "You have exceeded your usage limit for the period")
         client = SimpleNamespace(chat=SimpleNamespace(completions=completions), base_url="https://x")
