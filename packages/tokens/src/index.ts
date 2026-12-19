@@ -349,8 +349,8 @@ export const radius = {
 
 /**
  * Novogent's mark, a Bot with an antenna, in a 64 by 64 box: the body and stem in the ink of the
- * ground it stands on, the ball in the mark's own violet. Paths use absolute M, L, C and Z only,
- * so the desktop shell rasterizes the same drawing; the icons in apps/web/public draw it too.
+ * ground it stands on, the ball in the highlight's lime. Paths use absolute M, L, C and Z only, so
+ * the desktop shell and the icon scripts rasterize the same drawing; apps/web/public draws it too.
  */
 export const NOVOGENT_MARK = {
   /** The body with its two eyes cut out; fill it even-odd. */
@@ -359,8 +359,16 @@ export const NOVOGENT_MARK = {
   stem: "M30.25 12L33.75 12L33.75 21L30.25 21Z",
   /** The antenna's ball. */
   ball: "M32 4C34.761 4 37 6.239 37 9C37 11.761 34.761 14 32 14C29.239 14 27 11.761 27 9C27 6.239 29.239 4 32 4Z",
-  /** The ball's violet on every ground: `--ng-mark` in tokens.css. */
-  accent: { l: 0.59, c: 0.22, h: 287 },
-  /** The app icon's tile, the mark's own ink in every theme; the mark stands on it in white. */
-  tile: { l: 0.19, c: 0.01, h: 275 },
+  /** The highlight's lime (`--ng-highlight`): the ball on a dark ground, and the app icon's tile. */
+  lime: { l: 0.913, c: 0.185, h: 118 },
+  /** The lime darkened to 3:1 on white, so the ball reads on a light ground: `--ng-mark` there. */
+  limeOnLight: { l: 0.64, c: 0.17, h: 126 },
+  /** The highlight's ink (`--ng-highlight-ink`): the whole mark, ball included, on the lime tile. */
+  tileInk: { l: 0.179, c: 0.006, h: 286 },
 } as const satisfies Record<string, string | Oklch>;
+
+/**
+ * The app icon: the mark in `tileInk` on a rounded tile of `lime`, as fractions of the tile's side:
+ * the corner radius, and the inset of the mark's 64 box from each edge.
+ */
+export const APP_ICON = { radius: 0.225, inset: 0.18 } as const;

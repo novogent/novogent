@@ -5,7 +5,7 @@
  * layout `nativeImage.createFromBitmap` takes.
  */
 import { cubicPoints } from "@novogent/avatar";
-import { NOVOGENT_MARK } from "@novogent/tokens";
+import { APP_ICON, NOVOGENT_MARK } from "@novogent/tokens";
 
 export type Rgb = readonly [number, number, number];
 
@@ -39,8 +39,12 @@ export function toHex([r, g, b]: Rgb): string {
   return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
-const TILE = oklchToRgb(NOVOGENT_MARK.tile.l, NOVOGENT_MARK.tile.c, NOVOGENT_MARK.tile.h);
-const ACCENT = oklchToRgb(NOVOGENT_MARK.accent.l, NOVOGENT_MARK.accent.c, NOVOGENT_MARK.accent.h);
+const TILE = oklchToRgb(NOVOGENT_MARK.lime.l, NOVOGENT_MARK.lime.c, NOVOGENT_MARK.lime.h);
+const TILE_INK = oklchToRgb(
+  NOVOGENT_MARK.tileInk.l,
+  NOVOGENT_MARK.tileInk.c,
+  NOVOGENT_MARK.tileInk.h,
+);
 const WHITE: Rgb = [255, 255, 255];
 const BLACK: Rgb = [0, 0, 0];
 /** `--ng-danger` in light mode: badges read the same on light and dark bars. */
@@ -257,19 +261,18 @@ function badge(label: string, cx: number, cy: number, r: number): Layer[] {
   ];
 }
 
-/** The mark on its ink tile, white with the violet ball, as apps/web/public/app-icon.svg draws it. */
+/** The mark in the tile's ink on its lime tile, as apps/web/public/app-icon.svg draws it. */
 function onTile(from: number, to: number): Layer[] {
   const { ink, ball } = mark(from, to);
   return [
-    { color: TILE, shapes: [{ kind: "tile", r: 0.225 }] },
-    { color: WHITE, shapes: ink },
-    { color: ACCENT, shapes: ball },
+    { color: TILE, shapes: [{ kind: "tile", r: APP_ICON.radius }] },
+    { color: TILE_INK, shapes: [...ink, ...ball] },
   ];
 }
 
 /** The app icon. */
 export function appIcon(size: number): Bitmap {
-  return rasterize(size, onTile(0.18, 0.82));
+  return rasterize(size, onTile(APP_ICON.inset, 1 - APP_ICON.inset));
 }
 
 /** The tray icon on Windows and Linux: the app icon, with a count badge when anything waits. */

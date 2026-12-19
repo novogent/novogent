@@ -63,8 +63,11 @@
    */
   --ng-highlight: oklch(0.913 0.185 118);
   --ng-highlight-ink: oklch(0.179 0.006 286);
-  /* The antenna ball of Novogent's mark (NOVOGENT_MARK in index.ts), the same in both themes. */
-  --ng-mark: oklch(0.59 0.22 287);
+  /*
+   * The antenna ball of Novogent's mark (NOVOGENT_MARK in index.ts): the highlight's lime on a dark
+   * ground; on a light one the lime fades, so the ball takes it darkened to 3:1 on white.
+   */
+  --ng-mark: oklch(0.64 0.17 126);
 
   /* A card is told apart by its white on the grey ground; a 4 % edge keeps it on a white sheet. */
   --ng-shadow-card: 0 0 0 1px oklch(0.179 0.006 286 / 0.04);
@@ -140,6 +143,7 @@
     --ng-field-hover: oklch(0.215 0.007 286);
     --ng-field-line: oklch(0.5 0.006 286);
     --ng-accent-ink: oklch(0.179 0.006 286);
+    --ng-mark: var(--ng-highlight);
     --ng-focus: oklch(0.7 0.158 259);
     --ng-selection: oklch(0.35 0.07 255);
     --ng-danger: oklch(0.68 0.18 25);
@@ -196,6 +200,7 @@
   --ng-field-hover: oklch(0.215 0.007 286);
   --ng-field-line: oklch(0.5 0.006 286);
   --ng-accent-ink: oklch(0.179 0.006 286);
+  --ng-mark: var(--ng-highlight);
   --ng-focus: oklch(0.7 0.158 259);
   --ng-selection: oklch(0.35 0.07 255);
   --ng-danger: oklch(0.68 0.18 25);
