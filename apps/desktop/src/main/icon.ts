@@ -132,9 +132,17 @@ function onTile(from: number, to: number, inset: number): RasterLayer[] {
   ];
 }
 
-/** The app icon. */
+/** The app icon on Windows and Linux, and in a window: the tile fills the square. */
 export function appIcon(size: number): Bitmap {
   return rasterize(size, onTile(0, 1, APP_ICON.inset));
+}
+
+/**
+ * The macOS app icon on Apple's grid: the tile 824 of 1024 wide with 100 clear around it, the size
+ * every other app's icon has in the Dock and Finder. A tile filling the square looks a size larger.
+ */
+export function macIcon(size: number): Bitmap {
+  return rasterize(size, onTile(100 / 1024, 924 / 1024, APP_ICON.inset));
 }
 
 /** The tray icon on Windows and Linux: the app icon, with a count badge when anything waits. */
