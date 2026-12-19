@@ -629,6 +629,18 @@ export const settings: Catalog["settings"] = {
         title: "Baştan kendi dilin ve görünümün",
         body: "Yeni gelen kişi önce cihazının dilini ve görünümünü seçer. Dil, cihazın kendi dili olarak başlar; o yoksa İngilizce.",
       },
+      pullToRefresh: {
+        title: "Telefonda çekip yenile",
+        body: "Telefonun ana ekranına eklenen uygulamada bir sayfayı en üstten aşağı çekince sayfa en yeni sürümle yeniden yüklenir.",
+      },
+      pagesAfterUpdate: {
+        title: "Güncellemeden sonra sayfalar açılır",
+        body: "Güncellemeden önce açık kalan bir sayfa hataya düşmek yerine yeni sürümü kendiliğinden yükler.",
+      },
+      memoryCap: {
+        title: "Bellek daha çok modelle çalışır",
+        body: "Bellek artık her modelden cevabını o modelin beklediği biçimde ister. Böylece DeepSeek gibi modeller de konuşmalardan öğrenileni çıkarabilir.",
+      },
       notePlaces: {
         title: "Bildirimler kendi yerini açar",
         body: "Bot’un cevabı, telefonun ana ekranına eklenen uygulamada da sohbeti o cevapta açar. Bilgisayarı devralma isteği de kendi sayfasını açar.",

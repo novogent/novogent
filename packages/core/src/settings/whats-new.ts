@@ -20,6 +20,29 @@ export interface Release {
  */
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.0.6",
+    notes: [
+      {
+        id: "pull-to-refresh",
+        title: "settings.whatsNew.notes.pullToRefresh.title",
+        body: "settings.whatsNew.notes.pullToRefresh.body",
+        page: null,
+      },
+      {
+        id: "pages-after-update",
+        title: "settings.whatsNew.notes.pagesAfterUpdate.title",
+        body: "settings.whatsNew.notes.pagesAfterUpdate.body",
+        page: null,
+      },
+      {
+        id: "memory-cap",
+        title: "settings.whatsNew.notes.memoryCap.title",
+        body: "settings.whatsNew.notes.memoryCap.body",
+        page: "/settings/memory",
+      },
+    ],
+  },
+  {
     version: "0.0.5",
     notes: [
       {

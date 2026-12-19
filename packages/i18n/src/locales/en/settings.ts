@@ -630,6 +630,18 @@ export const settings = {
         title: "Your language and look from the start",
         body: "A new person picks the language and look of their device first. The language starts as the device’s own, else English.",
       },
+      pullToRefresh: {
+        title: "Pull to refresh on a phone",
+        body: "In the app added to a phone’s home screen, pull down from the top of a page to load it again with the newest version.",
+      },
+      pagesAfterUpdate: {
+        title: "Pages open after an update",
+        body: "A page left open from before an update loads the new version by itself, instead of stopping on an error.",
+      },
+      memoryCap: {
+        title: "Memory works with more models",
+        body: "Memory now asks every model for its answer the way that model expects, so models such as DeepSeek can extract what conversations teach.",
+      },
       notePlaces: {
         title: "Notifications open their own place",
         body: "A Bot’s reply opens its chat at that reply, in an app added to a phone’s home screen too, and a request to take over a computer opens that request.",

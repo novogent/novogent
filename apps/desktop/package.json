@@ -1,6 +1,6 @@
 {
   "name": "desktop",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "private": true,
   "description": "Novogent for macOS, Windows and Linux: the company's Novogent in its own window.",
   "homepage": "https://github.com/novogent/novogent",
