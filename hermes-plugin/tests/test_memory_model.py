@@ -49,6 +49,40 @@ class Failing:
         raise error
 
 
+class Refusing:
+    """A provider that refuses one kind of call with a 400 naming why, and answers the rest."""
+
+    def __init__(self, refuses, message):
+        self.refuses, self.message, self.calls = refuses, message, []
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        if self.refuses(kwargs):
+            error = RuntimeError(f"Error code: 400 - {self.message}")
+            error.status_code = 400
+            raise error
+        message = SimpleNamespace(content='{"facts": []}', tool_calls=None)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(index=0, message=message, finish_reason="stop")],
+            model="m",
+            usage=SimpleNamespace(input_tokens=10, output_tokens=2),
+        )
+
+
+def structured_call(provider):
+    return {
+        "provider": provider,
+        "model": "m",
+        "request": {
+            "messages": [{"role": "user", "content": "hi"}],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "Facts", "schema": {"type": "object"}},
+            },
+        },
+    }
+
+
 class MemoryModelTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -121,6 +155,39 @@ class MemoryModelTest(unittest.TestCase):
             )
         self.assertEqual(failed.status_code, 429)
         self.assertNotIn("upstream said no", failed.text)
+
+    def test_a_provider_that_refuses_the_output_format_answers_without_it_from_then_on(self):
+        from agent import auxiliary_structured_output
+
+        completions = Refusing(
+            lambda kwargs: "response_format" in kwargs, "This response_format type is unavailable now"
+        )
+        client = SimpleNamespace(
+            chat=SimpleNamespace(completions=completions), base_url="https://format-test/v1"
+        )
+        try:
+            with self.resolving(client):
+                first = self.client.post(f"{PREFIX}/memory-model/chat", json=structured_call("deepseek-test"))
+                second = self.client.post(f"{PREFIX}/memory-model/chat", json=structured_call("deepseek-test"))
+        finally:
+            auxiliary_structured_output._REJECTED_ROUTES.clear()
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(first.json()["completion"]["choices"][0]["message"]["content"], '{"facts": []}')
+        # Refused once, asked again without the format; the next call leaves it out from the start.
+        self.assertEqual(["response_format" in call for call in completions.calls], [True, False, False])
+        self.assertIn('{"type": "object"}', completions.calls[1]["messages"][0]["content"])
+
+    def test_a_refusal_about_anything_else_is_not_asked_again_and_logged_without_its_words(self):
+        completions = Refusing(lambda kwargs: True, "You have exceeded your usage limit for the period")
+        client = SimpleNamespace(chat=SimpleNamespace(completions=completions), base_url="https://x")
+        with self.resolving(client), self.assertLogs(level="WARNING") as logs:
+            refused = self.client.post(f"{PREFIX}/memory-model/chat", json=structured_call("limited"))
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(len(completions.calls), 1)
+        logged = "\n".join(logs.output)
+        self.assertIn("refused usage limit", logged)
+        self.assertNotIn("exceeded", logged)
 
 
 if __name__ == "__main__":

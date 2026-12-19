@@ -124,13 +124,67 @@ def _instructed(messages: list, instruction: str) -> list:
 
 FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
 
+FORMAT_WORDS = ("response_format", "json_schema", "structured output")
+LIMIT_WORDS = ("quota", "balance", "credit", "billing", "usage limit", "rate limit", "subscription")
+
+
+def _refused_part(error: Exception) -> str:
+    """What a provider's refusal is about, read from its message, which is never logged itself."""
+    text = str(error).lower()
+    if any(word in text for word in FORMAT_WORDS):
+        return "output format"
+    if any(word in text for word in LIMIT_WORDS):
+        return "usage limit"
+    return "request"
+
+
+def _short(value: Any) -> Optional[str]:
+    return value[:80] if isinstance(value, str) else None
+
 
 def _failed(provider: str, error: Exception) -> HTTPException:
     status = getattr(error, "status_code", None)
-    logger.warning("memory model: %s refused a call: %s", provider, type(error).__name__)
-    # The provider's own status tells Honcho whether to retry; its message may quote the request.
+    # The provider's message may quote the request, so only its identifiers and what it refused are logged.
+    logger.warning("memory model: %s refused a call: %s (status %s, refused %s, code %s, param %s)",
+                   provider, type(error).__name__, status, _refused_part(error),
+                   _short(getattr(error, "code", None)), _short(getattr(error, "param", None)))
+    # The provider's own status tells Honcho whether to retry.
     return HTTPException(status if isinstance(status, int) and 400 <= status < 600 else 502,
                          f"{provider} did not answer the call ({type(error).__name__}).")
+
+
+def _format_kept(kwargs: dict, provider: str, model: str, base_url: Optional[str]) -> dict:
+    """The call without an output format Hermes knows this provider and model refuse (a provider
+    profile's own list, or a refusal Hermes or this route met before)."""
+    from agent.auxiliary_structured_output import without_unsupported_response_format
+
+    if "response_format" not in kwargs:
+        return kwargs
+    kept = without_unsupported_response_format(
+        {"response_format": kwargs["response_format"]}, provider, base_url, model, task="memory")
+    return kwargs if "response_format" in kept else {k: v for k, v in kwargs.items() if k != "response_format"}
+
+
+def _create(client: Any, provider: str, model: str, kwargs: dict, base_url: Optional[str]) -> Any:
+    """One chat call. A provider that refuses the output format (DeepSeek takes no `json_schema`)
+    answers it again without one, the schema still in the prompt, as Hermes's own calls do; Hermes
+    remembers the refusal, so the next call goes without it from the start."""
+    from agent.auxiliary_structured_output import remember_structured_output_rejection
+
+    try:
+        return client.chat.completions.create(model=model, timeout=CALL_TIMEOUT_S, **kwargs)
+    except Exception as error:
+        status = getattr(error, "status_code", None)
+        if ("response_format" not in kwargs or status not in (400, 422)
+                or _refused_part(error) != "output format"):
+            raise
+        logger.info("memory model: %s refused the output format of %s; asking again without it",
+                    provider, model)
+        rejected = {**kwargs, "model": model}
+        kwargs = {k: v for k, v in kwargs.items() if k != "response_format"}
+        answer = client.chat.completions.create(model=model, timeout=CALL_TIMEOUT_S, **kwargs)
+        remember_structured_output_rejection(provider, base_url, rejected, error)
+        return answer
 
 
 @router.post("/chat")
@@ -145,16 +199,17 @@ def chat(call: ChatCall) -> dict:
     instruction = _schema_instruction(kwargs.get("response_format"), bool(kwargs.get("tools")))
     if instruction:
         kwargs["messages"] = _instructed(kwargs["messages"], instruction)
+    base_url = str(getattr(client, "base_url", "") or "") or None
+    kwargs = _format_kept(kwargs, call.provider, model, base_url)
     try:
-        answer = client.chat.completions.create(model=model, timeout=CALL_TIMEOUT_S, **kwargs)
+        answer = _create(client, call.provider, model, kwargs, base_url)
     except HTTPException:
         raise
     except Exception as error:
         raise _failed(call.provider, error) from error
     body = _plain(answer)
     served = str(body.get("model") or model)
-    usage = _accounting(getattr(answer, "usage", None), served, call.provider,
-                        str(getattr(client, "base_url", "") or "") or None)
+    usage = _accounting(getattr(answer, "usage", None), served, call.provider, base_url)
     body.setdefault("id", f"chatcmpl-{uuid.uuid4().hex}")
     body.setdefault("object", "chat.completion")
     body.setdefault("created", int(time.time()))
