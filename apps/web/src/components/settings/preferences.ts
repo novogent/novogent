@@ -6,7 +6,13 @@ import {
   rootFontPercent,
   type TextSize,
 } from "@novogent/core";
-import { changeLanguage, languages, useTranslation, type Language } from "@novogent/i18n";
+import {
+  changeLanguage,
+  fallbackLanguage,
+  languages,
+  useTranslation,
+  type Language,
+} from "@novogent/i18n";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import "./preferences.css";
@@ -100,7 +106,7 @@ export function useTextSize(): [TextSize, (size: TextSize) => void] {
 /** The interface language on this device; a choice is kept here and followed by other tabs. */
 export function useLanguage(): [Language, (language: Language) => void] {
   const { i18n } = useTranslation();
-  const current = parseLanguage(i18n.language, languages) ?? languages[0];
+  const current = parseLanguage(i18n.language, languages) ?? fallbackLanguage;
 
   const apply = useCallback(
     (language: Language) => {
