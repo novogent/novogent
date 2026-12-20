@@ -128,8 +128,8 @@ export function PageFrame({
       {...marker}
       title={title}
       sandbox={PAGE_SANDBOX}
-      allow="fullscreen; clipboard-write"
-      allowFullScreen
+      // `*`, because Safari's engine never matches a sandboxed frame against the default `src`.
+      allow="fullscreen *; clipboard-write"
       srcDoc={srcDoc}
       style={style}
       className={className}
