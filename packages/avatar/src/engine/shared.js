@@ -30,6 +30,9 @@ export const RESTING_EYES = Object.freeze({
 export const emitFaceState = (face, state) =>
   face.dispatchEvent(new CustomEvent("face-state", { detail: { state } }));
 
+// Asked every frame by every face: the query is made once and its `matches` follows the setting.
+let reduceQuery;
+
 /** Whether the face must keep still: its own `motion` attribute first, then the system's setting. */
 export function reducedMotion(face) {
   const asked = String(face.getAttribute("motion") || "auto")
@@ -37,8 +40,9 @@ export function reducedMotion(face) {
     .toLowerCase();
   if (asked === "reduce") return true;
   if (asked === "full") return false;
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
-  );
+  reduceQuery ??=
+    typeof window !== "undefined"
+      ? (window.matchMedia?.("(prefers-reduced-motion: reduce)") ?? null)
+      : null;
+  return reduceQuery?.matches === true;
 }

@@ -1733,22 +1733,31 @@ ${pairStyles}
       } else sq.a = sq.v = 0;
       sq.Y = Y;
       sq.P = P;
+      // A frame is drawn only when something moves by a quarter of a CSS pixel at this size, each
+      // value counted by how far it moves the outline or an eye (a degree of turn moves the rim
+      // about 2.1 units). A resting head sways by less than that most frames, and each drawing
+      // builds the side wall and places the eyes again.
+      const grain = 0.25 / u,
+        at = (v, units) => Math.round((v * units) / grain);
       const key =
         [
-          yaw,
-          pitch,
-          gazeX,
-          gazeY,
-          touch,
-          center,
-          ax,
-          ay,
-          sq.a,
-          ...eyes.flatMap((e) => [...e.off, ...e.lin]),
-        ]
-          .map((v) => v.toFixed(3))
-          .join() +
-        headAnim +
+          at(yaw, 2.1),
+          at(pitch, 2.1),
+          at(gazeX, 36),
+          at(gazeY, 36),
+          at(touch, 46),
+          at(center, 46),
+          at(ax, 1),
+          at(ay, 1),
+          at(sq.a, 120),
+          ...eyes.flatMap((e) => [
+            at(e.off[0], 1),
+            at(e.off[1], 1),
+            ...e.lin.map((v) => at(v, 27)),
+          ]),
+          ...hm.map((v, i) => at(v, i < 4 ? 120 : 1)),
+        ].join() +
+        (headAnim.startsWith("matrix(") ? "" : headAnim) +
         dragT +
         shape.length +
         shape.slice(-40);
