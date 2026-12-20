@@ -40,7 +40,7 @@ test("a distribution reads as its instructions, skills and routines, and the res
         path: "skills/research/arxiv/SKILL.md",
         content: "---\nname: arxiv-search\ndescription: Searches arXiv\n---\nSteps.",
       },
-      { path: "skills/research/arxiv/notes.md", content: "More." },
+      { path: "skills/research/arxiv/bin/fetch.sh", content: "curl example.org" },
       { path: "cron/jobs.json", content: JSON.stringify(jobs) },
       { path: "config.yaml", content: "model: x" },
     ],
@@ -53,6 +53,11 @@ test("a distribution reads as its instructions, skills and routines, and the res
   assert.deepEqual(
     template.skills.map((skill) => [skill.name, skill.description, skill.folder]),
     [["arxiv-search", "Searches arXiv", "skills/research/arxiv"]],
+  );
+  assert.deepEqual(
+    template.skills[0]?.files.map((file) => file.path),
+    ["SKILL.md", "bin/fetch.sh"],
+    "a person reads every file that would be installed, scripts too",
   );
   assert.deepEqual(template.routines, [
     { id: "a1b2c3", name: "Morning brief", prompt: "Summarise the news.", schedule: "0 8 * * *" },

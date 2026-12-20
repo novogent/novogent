@@ -8,7 +8,6 @@ import { Switch } from "@novogent/ui/components/switch";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -17,6 +16,7 @@ import { PageBar } from "@/components/bot-page/page-bar";
 import { usePageScroll } from "@/components/bot-page/use-page-scroll";
 import { ListGroup, Row } from "@/components/settings/list";
 import { EmptyState, Notice } from "@/components/states";
+import { TextFiles } from "@/components/text-files";
 import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/bots/from-link")({
@@ -47,7 +47,7 @@ const nameOf = (raw: string) => {
 
 /**
  * A Bot made from a template link: the person pastes the link, reads every part the template
- * carries (instructions, each skill's SKILL.md, each routine's prompt and schedule), keeps what
+ * carries (instructions, each file of each skill, each routine's prompt and schedule), keeps what
  * they want and names the Bot; Hermes's installer brings the parts in, the routines paused.
  */
 function FromLinkScreen() {
@@ -237,18 +237,9 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
                   label={t("botEditor.fromLink.keep", { name: skill.name })}
                 />
               </div>
-              <details className="group px-4 pb-3">
-                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-footnote font-medium text-accent">
-                  {t("botEditor.fromLink.readSkill")}
-                  <ChevronDown
-                    aria-hidden
-                    className="size-3.5 transition-transform group-open:rotate-180"
-                  />
-                </summary>
-                <p className="max-h-64 overflow-y-auto rounded-lg bg-fill-2 px-3 py-2 font-mono text-caption whitespace-pre-wrap break-words select-text">
-                  {skill.content}
-                </p>
-              </details>
+              <div className="px-4 pb-2">
+                <TextFiles files={skill.files} />
+              </div>
             </li>
           ))}
         </ListGroup>

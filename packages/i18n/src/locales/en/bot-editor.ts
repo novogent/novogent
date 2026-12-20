@@ -242,7 +242,6 @@ export const botEditor = {
     skills: "Know-how",
     keep: "Bring in {{name}}",
     keepRoutine: "Bring in the routine {{name}}",
-    readSkill: "Read it",
     routines: "Routines",
     routinesNote: "Routines arrive paused. Turn each one on in Routines once you have read it.",
     leftOut:

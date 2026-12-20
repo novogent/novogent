@@ -245,7 +245,6 @@ export const botEditor: Catalog["botEditor"] = {
     skills: "Beceriler",
     keep: "{{name}} becerisini al",
     keepRoutine: "{{name}} rutinini al",
-    readSkill: "Oku",
     routines: "Rutinler",
     routinesNote: "Rutinler duraklatılmış gelir. Her birini okuduktan sonra Rutinler'de aç.",
     leftOut:

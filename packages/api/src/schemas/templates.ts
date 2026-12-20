@@ -54,6 +54,10 @@ export const shareTemplateInputSchema = templateChoiceSchema
 
 export const templateLinkSchema = z.string().trim().min(1).max(TEMPLATE_LINK_MAX);
 
+/** A text file of a template, so a person reads all of it before it comes in. */
+export const templateTextSchema = z.object({ path: z.string(), content: z.string() });
+export type TemplateText = z.infer<typeof templateTextSchema>;
+
 /** A template read from its link, every part shown whole for the person to review. */
 export const templatePreviewSchema = z.object({
   /** `novogent` for another Novogent's link, `hermes` for a distribution's git repository. */
@@ -63,7 +67,14 @@ export const templatePreviewSchema = z.object({
   instructions: z.string().nullable(),
   /** How its Bot answers; it comes with the instructions. */
   answerStyle: answerStyleSchema,
-  skills: z.array(z.object({ name: z.string(), description: z.string(), content: z.string() })),
+  skills: z.array(
+    z.object({
+      name: z.string(),
+      description: z.string(),
+      /** Every file installed with it, SKILL.md first. */
+      files: z.array(templateTextSchema),
+    }),
+  ),
   routines: z.array(
     z.object({
       id: z.string(),

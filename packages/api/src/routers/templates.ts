@@ -111,10 +111,10 @@ export const templatesRouter = {
           description: template.description,
           instructions: template.instructions,
           answerStyle: answerStyleOf(template.answerStyle),
-          skills: template.skills.map(({ name, description, content }) => ({
+          skills: template.skills.map(({ name, description, files: own }) => ({
             name,
             description,
-            content,
+            files: own,
           })),
           routines: template.routines,
           leftOut: template.leftOut,

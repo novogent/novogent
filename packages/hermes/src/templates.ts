@@ -47,8 +47,11 @@ export interface TemplateSkill {
   description: string;
   /** The skill's folder inside the distribution, under `skills/`. */
   folder: string;
-  /** Its SKILL.md, for the person to read before installing. */
-  content: string;
+  /**
+   * Every file that comes with it, by its path in the folder, SKILL.md first: a script it runs is
+   * read before installing too.
+   */
+  files: TemplateFile[];
 }
 
 export interface TemplateRoutine {
@@ -181,8 +184,8 @@ function parseJson(content: string): unknown {
 }
 
 /**
- * A template's parts from its files: the manifest, instructions, each skill with its SKILL.md and
- * each routine. `others` names further top-level entries the source holds, reported as left out.
+ * A template's parts from its files: the manifest, instructions, each skill with its files and each
+ * routine. `others` names further top-level entries the source holds, reported as left out.
  */
 export function readTemplate(
   files: readonly TemplateFile[],
@@ -204,7 +207,12 @@ export function readTemplate(
       name: facts.name ?? posix.basename(folder),
       description: facts.description,
       folder,
-      content,
+      files: [...byPath]
+        .filter(([each]) => each.startsWith(`${folder}/`))
+        .map(([each, text]) => ({ path: each.slice(folder.length + 1), content: text }))
+        .sort((a, b) =>
+          a.path === "SKILL.md" ? -1 : b.path === "SKILL.md" ? 1 : a.path.localeCompare(b.path),
+        ),
     });
   }
   const store = byPath.get(CRON_STORE);
