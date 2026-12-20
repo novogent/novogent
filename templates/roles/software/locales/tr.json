@@ -1,0 +1,19 @@
+{
+  "title": "Yazılım",
+  "promise": "Yazılımını geliştirir, test eder, düzeltir",
+  "purpose": "Kod, testler ve sürümler",
+  "keeps": {
+    "projects": "Yazılım projeleri ve aşamaları, records/projects ve records/milestones içinde",
+    "code": "projects/ altındaki kod ve testleri"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Kod deposu",
+      "use": "Kodu okur, dallarda çalışır"
+    }
+  },
+  "routines": {
+    "milestones-due": "Riskli aşamalar"
+  },
+  "firstTask": "Her projeyi çalıştır ve durumunu yaz"
+}

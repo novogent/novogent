@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "kind": "view",
+  "publisher": "novogent",
+  "id": "sales-funnel",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "use": "t:use",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "period": {
+        "type": "string",
+        "description": "The time it covers, in the person's language: 1-7 December"
+      },
+      "currency": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 3,
+        "description": "ISO code: USD"
+      },
+      "stages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "count": {
+              "type": "number"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": ["name", "count"]
+        },
+        "minItems": 1,
+        "maxItems": 6
+      },
+      "next": {
+        "type": "array",
+        "maxItems": 4,
+        "description": "The leads to act on first",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "step": {
+              "type": "string"
+            },
+            "day": {
+              "type": "string"
+            }
+          },
+          "required": ["name", "step"]
+        }
+      }
+    },
+    "required": ["period", "stages"]
+  },
+  "sample": {
+    "period": "t:sample.period",
+    "currency": "USD",
+    "stages": [
+      {
+        "name": "t:sample.new",
+        "count": 14
+      },
+      {
+        "name": "t:sample.talk",
+        "count": 8,
+        "value": 9200
+      },
+      {
+        "name": "t:sample.offer",
+        "count": 5,
+        "value": 6400
+      },
+      {
+        "name": "t:sample.won",
+        "count": 2,
+        "value": 2600
+      }
+    ],
+    "next": [
+      {
+        "name": "t:sample.a",
+        "step": "t:sample.astep",
+        "day": "t:sample.today"
+      },
+      {
+        "name": "t:sample.b",
+        "step": "t:sample.bstep",
+        "day": "t:sample.friday"
+      }
+    ]
+  }
+}

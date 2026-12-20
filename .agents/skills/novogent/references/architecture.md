@@ -46,3 +46,4 @@ The result names each behavior's owner, real consumer path, Hermes rung, support
 - [ADR-005: One self-hosted installation per company](../decisions/005-self-hosted-installation-per-company.md), Accepted.
 - [ADR-024: The company layer on Hermes](../decisions/024-company-layer-on-hermes.md), Accepted.
 - [ADR-026: Memory on Honcho](../decisions/026-memory-on-honcho.md), Accepted.
+- [ADR-027: Templates are files the main Bot adapts and one engine brings in](../decisions/027-templates-as-files-adapted-by-the-main-bot.md), Accepted.

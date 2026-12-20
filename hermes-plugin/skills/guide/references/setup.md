@@ -1,6 +1,6 @@
 # Setting up
 
-A company works well when each area has one Bot that keeps it, each Bot knows what it keeps and whom it hands work to, each goal has a number someone reports, and the work that repeats runs as routines that wake a Bot only when there is something to do. `references/company.md` sets up the whole company or a team, `references/bot.md` one new Bot, and this file yourself, when you were just made. The rules below hold for all three.
+A company works well when each area has one Bot that keeps it, each Bot knows what it keeps and whom it hands work to, each goal has a number someone reports, and the work that repeats runs as routines that wake a Bot only when there is something to do. `references/company.md` sets up the whole company or a team from a plan (`references/plan.md`), `references/bot.md` one new Bot, and this file yourself, when you were just made. The rules below hold for all three.
 
 ## Rules for every setup
 

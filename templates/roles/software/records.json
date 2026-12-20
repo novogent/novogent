@@ -1,0 +1,49 @@
+{
+  "datasets": {
+    "projects": {
+      "about": "Software projects and their stage",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "client": "text",
+        "name": "text!",
+        "stage": ["discovery", "design", "build", "qa", "release", "care"],
+        "lead": "text",
+        "note": "text"
+      }
+    },
+    "milestones": {
+      "about": "What each project delivers and when",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "project": "text!",
+        "name": "text!",
+        "due": "day!",
+        "done": "day",
+        "note": "text"
+      }
+    }
+  },
+  "reports": {
+    "milestones-due": {
+      "kind": "due",
+      "about": "Milestones at risk",
+      "of": "milestones",
+      "day": "due",
+      "within": 3,
+      "open": {
+        "done": null
+      },
+      "line": "{project}: \"{name}\" due {due}"
+    }
+  },
+  "goals": {
+    "milestones-on-time": {
+      "kind": "on-time",
+      "of": "milestones",
+      "day": "due",
+      "done": "done"
+    }
+  }
+}

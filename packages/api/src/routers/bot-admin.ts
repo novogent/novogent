@@ -121,24 +121,27 @@ async function wearImage(
 }
 
 /** The steps of {@link makeBot}, in its order. */
-const MAKE_STEPS: readonly BotMakeStep[] = ["profile", "look", "model", "company", "finish"];
+export const MAKE_STEPS: readonly BotMakeStep[] = ["profile", "look", "model", "company", "finish"];
 
 /**
  * Makes a Bot, telling `at` each step as it starts. It shares the main Bot's model accounts and
  * starts on its model; without a look it wears the one its id picks, saved so a longer part list
- * later does not change it.
+ * later does not change it. `begun` finishes a Bot whose making a stopped server cut short: its
+ * profile is there, and every step after it is safe to repeat.
  */
 export async function makeBot(
   context: Pick<Context, "db" | "hermes">,
   input: BotDraftInput & { id: string },
   at: MakeStepper = unseen,
+  { begun = false }: { begun?: boolean } = {},
 ): Promise<BotSaved> {
   const hub = await context.hermes();
   const { image: picture, answerStyle, ...fields } = input;
   at("profile");
-  await profiles
-    .createProfile(hub, { name: input.id, description: input.role, soul: input.soul })
-    .catch(refused);
+  if (!begun)
+    await profiles
+      .createProfile(hub, { name: input.id, description: input.role, soul: input.soul })
+      .catch(refused);
   // Before anything opens its chat, so its first words already sound like it.
   const styled =
     !answerStyle ||
@@ -244,12 +247,19 @@ export const botAdminRouter = {
       };
     }),
 
-  /** Makes a Bot ({@link makeBot}) step by step; it is made to the end when the person leaves. */
+  /**
+   * Makes a Bot ({@link makeBot}) step by step; it is made to the end when the person leaves. One
+   * from a ready-made template comes from `templates.addBot`, which brings what its job needs.
+   */
   create: protectedProcedure
-    .input(botDraftSchema.extend({ id: newBotIdSchema }))
+    .input(botDraftSchema.omit({ template: true }).extend({ id: newBotIdSchema }))
     .output(eventIterator(botMakeEventSchema))
     .handler(async function* ({ context, input, signal }) {
-      yield* followMaking(MAKE_STEPS, (at) => makeBot(context, input, at), signal);
+      yield* followMaking(
+        MAKE_STEPS,
+        (at) => makeBot(context, { ...input, template: null }, at),
+        signal,
+      );
     }),
 
   /**

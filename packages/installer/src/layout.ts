@@ -84,6 +84,7 @@ export function packageParts(root: string) {
     web: join(root, "web"),
     plugin: join(root, "hermes-plugin"),
     migrations: join(root, "migrations"),
+    templates: join(root, "templates"),
     manifest: join(root, "package.json"),
   };
 }

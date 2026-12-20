@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { ANSWER_RULES_MAX, BOT_SOUL_MAX, type BotDetails } from "@novogent/api/schemas/bots";
+import { AS_INSTRUCTED } from "@novogent/api/schemas/instructions";
 
 import {
   answerRulesTooLong,
@@ -13,15 +14,21 @@ import {
   editBotDraft,
   editedBotInput,
   instructionsIssue,
-  mainBotDraft,
   newBotInput,
 } from "./draft.ts";
-import { AS_INSTRUCTED } from "./instructions.ts";
-import { BOT_TEMPLATE_IDS, knownTemplateId } from "./template-ids.ts";
-import { BOT_TEMPLATES, offeredTemplateById } from "./templates.ts";
 
 const OPENING = "# Mira\n\nYou are Mira. You help with: Plans and schedules.";
 const OWN = "Never book before ten.";
+
+const SALES: Parameters<typeof botDraftFromTemplate>[0] = {
+  id: "sales",
+  names: ["Max", "Ruby"],
+  purpose: "Leads and follow-ups",
+  hue: 65,
+  look: { body: "bean", eyes: "smile", head: null, face: null, neck: "tie" },
+  answers: { tone: "warm" },
+  instructions: "## How you work\n\n- Never promise a price the company has not confirmed.",
+};
 
 const details = (soul: string): BotDetails => ({
   bot: {
@@ -124,54 +131,30 @@ test("an edit sends a picture chosen in it, or that it was taken off, and nothin
 });
 
 test("a template fills the editor, its habits in the instructions and its way of answering beside them", () => {
-  const sales = BOT_TEMPLATES.find((t) => t.id === "sales");
-  assert.ok(sales);
-  const draft = botDraftFromTemplate(sales, "Leads and follow-ups", ["Max"]);
+  const draft = botDraftFromTemplate(SALES, ["Max"]);
   assert.equal(draft.name, "Ruby");
-  assert.equal(draft.hue, sales.hue);
-  assert.ok(draft.soul.includes(sales.habits), "the person sees the habits before the Bot is made");
+  assert.equal(draft.hue, SALES.hue);
+  assert.ok(draft.soul.includes(SALES.instructions), "the person reads them before it is made");
   const input = newBotInput(draft);
   assert.equal(input.template, "sales");
-  assert.equal(input.avatar?.neck, sales.look.neck, "the Bot wears the template's look");
+  assert.equal(input.avatar?.neck, "tie", "the Bot wears the template's look");
   assert.ok(
     input.soul.startsWith("# Ruby\n\nYou are Ruby. You help with: Leads and follow-ups.\n\n"),
   );
   assert.deepEqual(input.answerStyle, { tone: "warm", length: null, rules: "" });
 });
 
-test("every template has its own palette hue and at least one name", () => {
-  assert.deepEqual(
-    BOT_TEMPLATES.map((t) => t.id),
-    [...BOT_TEMPLATE_IDS],
-    "the frame's template ids are the templates', in order",
-  );
-  assert.equal(knownTemplateId("chef"), "chef");
-  assert.equal(knownTemplateId("pirate"), undefined);
-  const hues = new Set(BOT_TEMPLATES.map((t) => t.hue));
-  assert.equal(hues.size, BOT_TEMPLATES.length);
-  for (const template of BOT_TEMPLATES) assert.ok(template.names.length > 0);
-});
-
-test("a new company's main Bot takes its own template, which the new Bot screen never offers", () => {
-  const draft = mainBotDraft("Takes the work nobody keeps");
-  assert.equal(draft.template, "main");
-  assert.equal(draft.name, "Nova");
-  assert.equal(knownTemplateId("main"), "main", "its row names its template");
-  assert.equal(offeredTemplateById("main"), undefined);
-  assert.equal(offeredTemplateById("chef")?.id, "chef");
-});
-
 test("an edit counts as a change only when something the person sees or the Bot is told differs", () => {
-  const original = mainBotDraft("Takes the work nobody keeps");
+  const original = botDraftFromTemplate(SALES, []);
   assert.equal(botDraftChanged({ ...original }, original), false);
-  assert.equal(botDraftChanged(editBotDraft(original, { name: "Nova " }), original), false);
+  assert.equal(botDraftChanged(editBotDraft(original, { name: "Max " }), original), false);
   assert.equal(botDraftChanged({ ...original, soul: `${original.soul}\n\n` }, original), false);
   assert.equal(botDraftChanged(editBotDraft(original, { name: "Mira" }), original), true);
   assert.equal(botDraftChanged({ ...original, soul: `${original.soul}\nMore.` }, original), true);
   const answerStyle = { ...original.answerStyle, tone: "direct" as const };
   assert.equal(botDraftChanged({ ...original, answerStyle }, original), true);
   const worn = original.avatar;
-  assert.ok(worn, "the main Bot has a look");
-  const bare = { ...worn, head: null };
-  assert.equal(botDraftChanged({ ...original, avatar: bare }, original), true, "its hat came off");
+  assert.ok(worn);
+  const bare = { ...worn, neck: null };
+  assert.equal(botDraftChanged({ ...original, avatar: bare }, original), true, "its tie came off");
 });

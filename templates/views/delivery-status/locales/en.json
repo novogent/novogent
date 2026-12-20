@@ -1,0 +1,26 @@
+{
+  "title": "Project status",
+  "promise": "Which projects are on time and which are not",
+  "use": "Running projects with their next milestone, its day and whether it is on time",
+  "page": {
+    "ontime": "projects on time",
+    "on-track": "On time",
+    "at-risk": "At risk",
+    "late": "Late"
+  },
+  "sample": {
+    "at": "Monday, 14 December",
+    "a": "Customer portal",
+    "aclient": "Atlas Logistics",
+    "amile": "Beta to the client",
+    "adue": "Friday",
+    "anote": "Waits for test accounts",
+    "b": "Ordering app",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Store release",
+    "bdue": "18 December",
+    "c": "Own website",
+    "cmile": "First draft",
+    "cdue": "8 January"
+  }
+}

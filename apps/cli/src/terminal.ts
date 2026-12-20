@@ -6,7 +6,7 @@ import { toQR } from "toqr";
 
 /**
  * The `novogent` package this command runs from: `bin/novogent.mjs` sits one folder below it, beside
- * `server/`, `web/`, `hermes-plugin/` and `migrations/`.
+ * `server/`, `web/`, `hermes-plugin/`, `migrations/` and `templates/`.
  */
 export function packageRoot(): string {
   return resolve(dirname(fileURLToPath(import.meta.url)), "..");

@@ -17,10 +17,12 @@ import {
 import { readLink } from "../templates/link";
 import { listShares, shareTemplate, stopShare } from "../templates/shares";
 import { makeBot } from "./bot-admin";
+import { readyMadeRouter } from "./ready-made";
 
-// Bot templates by link (Hermes rung 1: a profile distribution, installed by `hermes profile
-// install`). Every signed-in person may share and install, as they may shape every Bot; a shared
-// link is a record anyone here sees on the Bot and stops.
+// The ready-made templates (./ready-made), and Bot templates by link (Hermes rung 1: a profile
+// distribution, installed by `hermes profile install`). Every signed-in person may share and
+// install, as they may shape every Bot; a shared link is a record anyone here sees on the Bot and
+// stops.
 
 const TEMPLATE_ERRORS = {
   NOT_A_TEMPLATE: { status: 422 },
@@ -60,6 +62,8 @@ async function knownBot(hub: HermesHub, botId: string): Promise<void> {
 const botInput = z.object({ botId: botIdSchema });
 
 export const templatesRouter = {
+  ...readyMadeRouter,
+
   /** What the Bot can share: its instructions, the skills it wrote or installed, its routines. */
   sources: protectedProcedure
     .input(botInput)

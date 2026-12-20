@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "kind": "role",
+  "publisher": "novogent",
+  "id": "finance",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "purpose": "t:purpose",
+  "names": ["Vera", "Hugo", "Elif"],
+  "hue": 140,
+  "look": {
+    "body": "hex",
+    "eyes": "square",
+    "head": null,
+    "face": "square-glasses",
+    "neck": "badge"
+  },
+  "answers": {
+    "tone": "plain",
+    "length": "short"
+  },
+  "keeps": ["t:keeps.invoices", "t:keeps.bills", "t:keeps.rates"],
+  "tools": {
+    "on": [],
+    "off": ["image_gen"]
+  },
+  "skills": ["billing"],
+  "views": ["cash-flow"],
+  "accounts": [
+    {
+      "id": "books",
+      "name": "t:accounts.books.name",
+      "use": "t:accounts.books.use"
+    }
+  ],
+  "routines": [
+    {
+      "id": "money-due",
+      "name": "t:routines.money-due",
+      "when": {
+        "kind": "time",
+        "hour": 8,
+        "minute": 30,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "For each late invoice the check listed, draft the reminder the `billing` skill asks for. For each bill due, tell the person who pays it the amount, the day and where to pay.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "invoices-late", "bills-due", "--check"]
+      },
+      "why": "Money that is late and unnoticed is the most common way a small company runs short."
+    },
+    {
+      "id": "unbilled",
+      "name": "t:routines.unbilled",
+      "when": {
+        "kind": "time",
+        "hour": 8,
+        "minute": 45,
+        "days": [1]
+      },
+      "result": "review",
+      "instruction": "Draft an invoice for each client and month the check listed with the `billing` skill, then say what each draft comes to and what looks unusual. Never send one to a client yourself.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "unbilled", "--check"]
+      },
+      "why": "Hours worked and not billed are lost money; a weekly look keeps them from being forgotten."
+    }
+  ],
+  "firstTask": {
+    "title": "t:firstTask",
+    "body": "Find the open invoices and the bills still to pay in the files and tools the company named, and record them with `node company/bin/records.mjs add invoices` and `node company/bin/records.mjs add bills`.\n\nFinish with two totals, owed to us and owed by us, the three items that need action first, and what you could not read."
+  }
+}

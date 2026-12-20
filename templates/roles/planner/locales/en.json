@@ -1,0 +1,18 @@
+{
+  "title": "Planner",
+  "promise": "Turns a busy week into a plan",
+  "purpose": "Plans, schedules and to-dos",
+  "keeps": {
+    "week": "The week's plan, in plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "The calendar",
+      "use": "Reads meetings and free time"
+    }
+  },
+  "routines": {
+    "week-plan": "The week's plan"
+  },
+  "firstTask": "Plan this week"
+}

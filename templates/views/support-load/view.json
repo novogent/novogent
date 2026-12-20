@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "kind": "view",
+  "publisher": "novogent",
+  "id": "support-load",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "use": "t:use",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "period": {
+        "type": "string",
+        "description": "The time it covers, in the person's language: 1-7 December"
+      },
+      "solved": {
+        "type": "number",
+        "minimum": 0
+      },
+      "open": {
+        "type": "number",
+        "minimum": 0
+      },
+      "late": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Open ones past their promised day"
+      },
+      "answer": {
+        "type": "string",
+        "description": "How long an answer took, in words: 3 hours"
+      },
+      "topics": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cause": {
+              "type": "string",
+              "description": "What causes it, or who removes it"
+            }
+          },
+          "required": ["name", "count"]
+        },
+        "minItems": 1,
+        "maxItems": 6
+      }
+    },
+    "required": ["period", "solved", "open", "topics"]
+  },
+  "sample": {
+    "period": "t:sample.period",
+    "solved": 46,
+    "open": 5,
+    "late": 1,
+    "answer": "t:sample.answer",
+    "topics": [
+      {
+        "name": "t:sample.a",
+        "count": 18,
+        "cause": "t:sample.acause"
+      },
+      {
+        "name": "t:sample.b",
+        "count": 11
+      },
+      {
+        "name": "t:sample.c",
+        "count": 7
+      }
+    ]
+  }
+}

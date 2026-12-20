@@ -1,0 +1,19 @@
+{
+  "title": "Ad results",
+  "promise": "What each campaign spent and brought in",
+  "use": "Results of ad campaigns over a period: spend, sales and return by campaign",
+  "page": {
+    "return": "back for each 1 spent",
+    "spent": "Spent",
+    "sales": "Sales",
+    "orders": "Conversions"
+  },
+  "sample": {
+    "period": "1-7 December",
+    "a": "Winter sale",
+    "b": "New arrivals",
+    "c": "Gift guide",
+    "search": "Search",
+    "social": "Social"
+  }
+}

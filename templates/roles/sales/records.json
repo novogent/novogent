@@ -1,0 +1,52 @@
+{
+  "datasets": {
+    "leads": {
+      "about": "Who might buy, what they need and the next step",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "company": "text!",
+        "source": "text",
+        "need": "text",
+        "stage": ["new", "discovery", "offer", "won", "lost"],
+        "value": "number",
+        "owner": "text",
+        "next": "text",
+        "nextOn": "day",
+        "note": "text"
+      }
+    }
+  },
+  "reports": {
+    "leads-due": {
+      "kind": "due",
+      "about": "Leads with a next step due",
+      "of": "leads",
+      "day": "nextOn",
+      "within": 1,
+      "open": {
+        "stage": ["new", "discovery", "offer"]
+      },
+      "line": "{id} {company} ({stage}): {next} by {nextOn}"
+    }
+  },
+  "goals": {
+    "qualified-leads": {
+      "kind": "count",
+      "of": "leads",
+      "where": {
+        "stage": ["discovery", "offer", "won"]
+      },
+      "period": "month"
+    },
+    "won-value": {
+      "kind": "sum",
+      "of": "leads",
+      "number": "value",
+      "where": {
+        "stage": "won"
+      },
+      "period": "month"
+    }
+  }
+}

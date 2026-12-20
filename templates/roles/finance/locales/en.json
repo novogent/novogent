@@ -1,0 +1,21 @@
+{
+  "title": "Finance",
+  "promise": "Knows what is owed and when",
+  "purpose": "Invoices, bills and cash",
+  "keeps": {
+    "invoices": "Invoices and what customers still owe, in records/invoices",
+    "bills": "Bills and the days they are due, in records/bills",
+    "rates": "Prices and hourly rates, in records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "The accounting tool or bank export",
+      "use": "Reads payments in and out; never moves money"
+    }
+  },
+  "routines": {
+    "money-due": "Money due",
+    "unbilled": "Work not billed yet"
+  },
+  "firstTask": "List what is owed to us and by us"
+}

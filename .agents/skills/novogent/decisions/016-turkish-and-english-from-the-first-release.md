@@ -14,6 +14,7 @@ Novogent's first companies work in Turkish and English, and the same strings app
 - Novogent ships Turkish and English from its first release. A new language arrives only by adding a catalog.
 - `packages/i18n` is the one catalog for every client: i18next with react-i18next, one instance per client created with `createI18n`, the language picked from the device or browser preference with English as the fallback.
 - The English catalog defines the keys; the Turkish catalog is typed against it, so a missing or extra key fails the typecheck, and `t()` keys are typed from the English catalog.
+- A template brings its own texts ([ADR-027](027-templates-as-files-adapted-by-the-main-bot.md)): each folder under `templates/` has a file per language, and `packages/api`'s catalog test refuses a text one language lacks or nothing uses.
 - No literal user-facing text in code. The `hardcoded-user-text`, `translation-key-resolution` and `locale-parity` validators enforce it.
 - Dates, numbers, money and plurals are formatted per language.
 - Text sent to Bots (system prompts, tool descriptions) stays English; a Bot answers the person in the person's language.

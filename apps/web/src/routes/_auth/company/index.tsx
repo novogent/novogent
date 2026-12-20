@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Brain,
+  ClipboardList,
   FileText,
   LayoutTemplate,
   Network,
@@ -16,6 +17,7 @@ import {
 import { useCompanyName } from "@/components/company/appearance";
 import { useMoney } from "@/components/company/budget";
 import { HubCards } from "@/components/company/cards";
+import { usePlanRow } from "@/components/company/company-plan";
 import { useDecisionWords } from "@/components/company/decisions";
 import { useCounts } from "@/components/company/headcount";
 import {
@@ -127,6 +129,7 @@ function CompanyPages() {
   const policy = useQuery({ ...orpc.company.policy.queryOptions(), meta: { ownErrorState: true } });
   const views = useQuery({ ...orpc.views.list.queryOptions(), meta: { ownErrorState: true } });
   const topics = policy.data?.policy.closedList.filter((item) => item.on).length;
+  const plan = usePlanRow();
 
   return (
     <ListGroup title={t("company.hub.manage")} size="lg">
@@ -279,6 +282,17 @@ function CompanyPages() {
             ? t("views.count", { count: views.data.length })
             : t("views.rowDetail")
         }
+      />
+      <LinkRow
+        to={plan.to}
+        id="company-plan"
+        icon={
+          <Tile>
+            <ClipboardList />
+          </Tile>
+        }
+        title={plan.title}
+        subtitle={plan.line}
       />
     </ListGroup>
   );

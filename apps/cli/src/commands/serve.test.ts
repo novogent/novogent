@@ -21,6 +21,7 @@ test("an installation's settings fill the server's environment, loopback trusted
   assert.equal(env.DATABASE_URL, `file:${layout.database}`);
   assert.equal(env.NOVOGENT_WEB_DIR, pkg.web);
   assert.equal(env.NOVOGENT_MIGRATIONS_DIR, pkg.migrations);
+  assert.equal(env.NOVOGENT_TEMPLATES_DIR, pkg.templates);
 });
 
 test("the process's own variables win over the file (a container's settings)", () => {

@@ -14,7 +14,8 @@
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
-      "entry": ["scripts/**/*.mjs"],
+      // The records command is copied into each company's working folder and run there by path.
+      "entry": ["scripts/**/*.mjs", "templates/commands/*.mjs"],
     },
     // Package tests run under `node --test`, which has no knip plugin.
     "{apps,packages,tooling}/*": {

@@ -15,6 +15,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Brain,
+  ClipboardList,
   ChevronRight,
   FileText,
   KanbanSquare,
@@ -33,6 +34,7 @@ import { toast } from "sonner";
 import { RequestCard } from "@/components/access/request-card";
 import { BotFace } from "@/components/bot-face";
 import { useMoney } from "@/components/company/budget";
+import { usePlanRow } from "@/components/company/company-plan";
 import { EscalationCard, useDecisionWords } from "@/components/company/decisions";
 import { useCounts } from "@/components/company/headcount";
 import { MemberMark } from "@/components/company/organization";
@@ -531,7 +533,9 @@ type AreaTo =
   | "/company/budget"
   | "/company/policy"
   | "/company/memory"
-  | "/company/views";
+  | "/company/views"
+  | "/company/plan"
+  | "/company/templates";
 
 /** One of the company's areas as a card that opens its page, named by its head line. */
 function Area({
@@ -540,8 +544,10 @@ function Area({
   icon,
   title,
   subtitle,
+  className,
   children,
 }: {
+  className?: string;
   id: string;
   to: AreaTo;
   icon: ReactNode;
@@ -554,7 +560,7 @@ function Area({
       id={id}
       to={to}
       aria-label={subtitle ? `${title}: ${subtitle}` : title}
-      className={cn(AREA, "pressable hover:bg-elevated-hover")}
+      className={cn(AREA, "pressable hover:bg-elevated-hover", className)}
     >
       <AreaHead icon={icon} title={title} subtitle={subtitle} />
       {children}
@@ -1124,7 +1130,23 @@ export function HubAreas() {
         subtitle={t("memory.company.rowDetail")}
       />
       <ViewsArea />
+      <PlanArea />
     </div>
+  );
+}
+
+/** The company's plan and where it stands, or the ready-made companies it starts from. */
+function PlanArea() {
+  const { to, title, line } = usePlanRow();
+  return (
+    <Area
+      id="company-plan"
+      to={to}
+      icon={<ClipboardList />}
+      title={title}
+      subtitle={line}
+      className="col-span-2"
+    />
   );
 }
 

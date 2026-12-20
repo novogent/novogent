@@ -1,8 +1,6 @@
 import { BOT_ID_PATTERN } from "@novogent/api/schemas/bot-id";
 import { BOT_NAME_MAX, RESERVED_BOT_IDS } from "@novogent/api/schemas/bots";
 
-import type { BotTemplate } from "./templates.ts";
-
 /** Names the empty name field suggests, in turn, leaving out names a Bot here already has. */
 export const NAME_SUGGESTIONS = [
   "Atlas",
@@ -26,10 +24,10 @@ export function freeNames(taken: Iterable<string>): readonly string[] {
   return left.length ? left : NAME_SUGGESTIONS;
 }
 
-/** A template's first suggested name that no Bot here has. */
-export function suggestName(template: BotTemplate, taken: Iterable<string>): string {
+/** The first of a template's names that no Bot here has. */
+export function suggestName(names: readonly string[], taken: Iterable<string>): string {
   const used = new Set([...taken].map(key));
-  return template.names.find((name) => !used.has(key(name))) ?? template.names[0] ?? "";
+  return names.find((name) => !used.has(key(name))) ?? names[0] ?? "";
 }
 
 /** Letters NFKD leaves whole: the dotless i, and a few that are not accented forms. */

@@ -1,0 +1,439 @@
+{
+  "format": 1,
+  "kind": "company",
+  "publisher": "novogent",
+  "id": "online-store",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "fits": "t:fits",
+  "questions": [
+    {
+      "id": "products",
+      "ask": "What do you sell, how many products, and do you make, buy or have them shipped by a supplier?",
+      "changes": "The `stock` Bot and the records of products. Products made to order or shipped by a supplier have no stock: remove `stock-low`, its goal and the count, and keep the orders."
+    },
+    {
+      "id": "channels",
+      "ask": "Where do you sell: your own shop, marketplaces, social media? And where do customers write to you?",
+      "changes": "Where orders and questions are read from, and the accounts each Bot needs."
+    },
+    {
+      "id": "rules",
+      "ask": "What are your rules on returns, refunds and delivery times?",
+      "changes": "The `returns-and-refunds` skill, the closed list and what `support` may promise."
+    },
+    {
+      "id": "marketing",
+      "ask": "Do you advertise or post regularly, and what do you spend on it a month?",
+      "changes": "Whether `marketing` starts now, and the budget it stays in."
+    },
+    {
+      "id": "goals",
+      "ask": "Which one or two numbers say the shop is doing well, with a target for each?",
+      "changes": "The goals. Keep at most three."
+    }
+  ],
+  "main": {
+    "keeps": ["t:main.keeps.whole", "t:main.keeps.suppliers"]
+  },
+  "bots": [
+    {
+      "id": "support",
+      "role": "support@1.0.0",
+      "start": "now",
+      "mark": "adapt",
+      "why": "Customers of a shop write every day, and a late answer becomes a bad review.",
+      "by": ["channels", "rules"],
+      "name": "Lina",
+      "hue": 215,
+      "look": {
+        "body": "squircle",
+        "eyes": "pill",
+        "head": "headset",
+        "face": null,
+        "neck": null
+      },
+      "answers": {
+        "tone": "warm"
+      }
+    },
+    {
+      "id": "stock",
+      "role": "operations@1.0.0",
+      "start": "now",
+      "mark": "adapt",
+      "why": "An order that does not leave and a product that runs out are what a shop loses customers on.",
+      "by": ["products", "channels"],
+      "name": "Kaan",
+      "purpose": "t:bots.stock.purpose",
+      "hue": 40,
+      "look": {
+        "body": "mound",
+        "eyes": "dot",
+        "head": "hard-hat",
+        "face": null,
+        "neck": null
+      },
+      "answers": {
+        "tone": "plain",
+        "length": "short"
+      },
+      "keeps": ["t:bots.stock.keeps.stock", "t:bots.stock.keeps.orders"]
+    },
+    {
+      "id": "marketing",
+      "role": "marketing@1.0.0",
+      "start": "later",
+      "when": "t:bots.marketing.when",
+      "mark": "optional",
+      "why": "Brings people in. Before questions and orders run well, more customers only make more complaints.",
+      "by": ["marketing"],
+      "name": "Maya",
+      "hue": 345,
+      "look": {
+        "body": "bell",
+        "eyes": "smile",
+        "head": "cap",
+        "face": null,
+        "neck": null
+      },
+      "answers": {
+        "tone": "playful"
+      }
+    },
+    {
+      "id": "finance",
+      "role": "finance@1.0.0",
+      "start": "later",
+      "when": "t:bots.finance.when",
+      "mark": "optional",
+      "why": "The shop settles most payments itself; supplier bills and ad invoices are what piles up.",
+      "by": ["goals"],
+      "name": "Vera",
+      "hue": 140,
+      "look": {
+        "body": "hex",
+        "eyes": "square",
+        "head": null,
+        "face": "square-glasses",
+        "neck": "badge"
+      },
+      "answers": {
+        "tone": "plain",
+        "length": "short"
+      },
+      "keeps": ["t:bots.finance.keeps.money"],
+      "skills": [],
+      "firstTask": {
+        "title": "t:bots.finance.firstTask",
+        "body": "Find last month's bills (suppliers, shipping, ads, rent) and the payouts of the shop in the files and tools the company named. Record each bill with `node company/bin/records.mjs add bills`.\n\nFinish with what came in, what went out and what is left, the three largest costs, and what you could not read."
+      }
+    },
+    {
+      "id": "catalog",
+      "role": "writer@1.0.0",
+      "start": "later",
+      "when": "t:bots.catalog.when",
+      "mark": "optional",
+      "why": "Product pages answer questions before they are asked. It pays off when many pages are thin or products change often.",
+      "by": ["products"],
+      "name": "Ela",
+      "purpose": "t:bots.catalog.purpose",
+      "hue": 300,
+      "look": {
+        "body": "egg",
+        "eyes": "bean",
+        "head": "beret",
+        "face": null,
+        "neck": null
+      },
+      "answers": {
+        "tone": "warm"
+      },
+      "keeps": ["t:bots.catalog.keeps.pages"],
+      "firstTask": {
+        "title": "t:bots.catalog.firstTask",
+        "body": "Read every product page. Score each from 1 to 5 on whether it says what it is, what it is made of, its size, how it is used and when it arrives. Write the list to `catalog/pages.md`, the weakest of the best-selling products first.\n\nFinish with the weakest page rewritten, beside the original."
+      }
+    }
+  ],
+  "goals": [
+    {
+      "id": "sales",
+      "title": "t:goals.sales",
+      "target": 20000,
+      "unit": "USD",
+      "sourceFile": "reports/goals/sales-this-month.md",
+      "reportedBy": "goal-numbers",
+      "mark": "adapt",
+      "why": "The number every shop owner looks at first.",
+      "by": ["goals"]
+    },
+    {
+      "id": "shipped-on-time",
+      "title": "t:goals.shipped",
+      "target": 95,
+      "unit": "%",
+      "sourceFile": "reports/goals/shipped-on-time.md",
+      "reportedBy": "goal-numbers",
+      "mark": "keep",
+      "why": "Late parcels cause most questions, returns and bad reviews."
+    },
+    {
+      "id": "answered-on-time",
+      "title": "t:goals.answered",
+      "target": 95,
+      "unit": "%",
+      "sourceFile": "reports/goals/answered-on-time.md",
+      "reportedBy": "goal-numbers",
+      "mark": "optional",
+      "why": "Shows whether support keeps up before customers say so.",
+      "by": ["goals"]
+    }
+  ],
+  "policy": {
+    "act": "t:policy.act",
+    "record": "t:policy.record",
+    "spendLimitCents": 10000,
+    "holdSends": false,
+    "advice": "matters",
+    "closedList": ["t:policy.refunds", "t:policy.prices", "t:policy.claims", "t:policy.suppliers"],
+    "mark": "adapt",
+    "why": "Customers expect an answer within hours, so answers go out alone and the limits are on money and promises.",
+    "by": ["rules"]
+  },
+  "budgets": [
+    {
+      "of": "company",
+      "limitCents": 30000,
+      "warnPercent": 80
+    }
+  ],
+  "routines": [
+    {
+      "id": "morning-brief",
+      "bot": "main",
+      "name": "t:routines.brief",
+      "when": {
+        "kind": "time",
+        "hour": 8,
+        "minute": 30,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "Write the shop's morning brief in eight lines or fewer: yesterday's orders and sales, what is late, what runs out and what customers complain about. Read it from `node company/bin/records.mjs report stock-low orders-late tickets-due`, `node company/bin/records.mjs list orders` and the board. Lead with the one thing that matters most today; leave out anything that is fine.",
+      "mark": "keep",
+      "why": "The owner starts the day with one message instead of three tools."
+    },
+    {
+      "id": "goal-numbers",
+      "bot": "main",
+      "name": "t:routines.goals",
+      "when": {
+        "kind": "time",
+        "hour": 7,
+        "minute": 15,
+        "days": [0, 1, 2, 3, 4, 5, 6]
+      },
+      "result": "list",
+      "instruction": "The check wrote the goal numbers that changed to `reports/goals/`. Report each of them with `report_metric`, reading the number from its file.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["goals", "--check"]
+      },
+      "mark": "keep",
+      "why": "A goal without a fresh number is a wish. The check wakes you only when a number changed or a new week began."
+    },
+    {
+      "id": "team-review",
+      "bot": "main",
+      "name": "t:routines.review",
+      "when": {
+        "kind": "time",
+        "hour": 9,
+        "minute": 0,
+        "days": [1]
+      },
+      "result": "card",
+      "instruction": "A new month began. Read `references/review.md` of your guide (`novogent:guide`) and review how the company is set up as it says. Compare each Bot of `company/plan/template.json` that is still added later with what is true now: when its `when` line came true, propose adding it and name the numbers that show it.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["month", "--check"]
+      },
+      "mark": "keep",
+      "why": "The team grows when the work shows it, not on the first day. It runs on Mondays and works only in the first week of a month."
+    },
+    {
+      "id": "shop-sync",
+      "bot": "stock",
+      "name": "t:routines.sync",
+      "when": {
+        "kind": "time",
+        "hour": 6,
+        "minute": 30,
+        "days": [0, 1, 2, 3, 4, 5, 6]
+      },
+      "result": "list",
+      "instruction": "Copy what changed in the shop since the last run into the records: new orders with the day they must leave, orders that were shipped, and the stock count of each product. The shop is the truth: where a count differs, correct the record. Say how many orders and counts changed, and name anything you could not read.",
+      "mark": "adapt",
+      "why": "Every report and goal reads the records, so they must follow the shop. Replace it with a script once the shop's export is known.",
+      "by": ["channels"]
+    },
+    {
+      "id": "stock-orders",
+      "bot": "stock",
+      "name": "t:routines.stock",
+      "when": {
+        "kind": "time",
+        "hour": 8,
+        "minute": 0,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "Work through what the check listed with the `stock-and-orders` skill: reorder or propose the purchase for each low product, and get each late order moving with a new day.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "stock-low", "orders-late", "--check"]
+      },
+      "mark": "adapt",
+      "why": "Both are found by the customer first unless someone looks every morning.",
+      "by": ["products"]
+    },
+    {
+      "id": "tickets-due",
+      "bot": "support",
+      "name": "t:routines.tickets",
+      "when": {
+        "kind": "every",
+        "minutes": 120
+      },
+      "result": "card",
+      "instruction": "Answer each question the check listed with the `customer-answers` skill, the one waiting longest first, and record its new status.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "tickets-due", "--check"]
+      },
+      "mark": "keep",
+      "why": "A customer who waits past the promised day writes again."
+    },
+    {
+      "id": "top-questions",
+      "bot": "support",
+      "name": "t:routines.questions",
+      "when": {
+        "kind": "time",
+        "hour": 15,
+        "minute": 0,
+        "days": [5]
+      },
+      "result": "card",
+      "instruction": "Read this week's questions with `node company/bin/records.mjs list tickets`. Name the three topics that came most and what causes each, and hand the cause to whoever can remove it with `assign_work`: a product page, a product or a delivery promise. Show them with the support-load view.",
+      "mark": "keep",
+      "why": "Answering a question ten times is work; removing its cause is the point."
+    },
+    {
+      "id": "ads-pace",
+      "bot": "marketing",
+      "name": "t:routines.pace",
+      "when": {
+        "kind": "every",
+        "minutes": 240
+      },
+      "result": "card",
+      "instruction": "For each campaign the check listed, find why its spend is off and bring it back with the `paid-media-pacing` skill, inside the approved total. Stop advertising a product that is out of stock.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "ads-pace", "--check"]
+      },
+      "mark": "optional",
+      "why": "A campaign that overspends is noticed the same day.",
+      "by": ["marketing"]
+    },
+    {
+      "id": "content-due",
+      "bot": "marketing",
+      "name": "t:routines.content",
+      "when": {
+        "kind": "time",
+        "hour": 10,
+        "minute": 0,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "Move each piece and post the check listed one stage on with the `content-pipeline` skill, or name what blocks it and whom you asked.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "content-due", "posts-waiting", "--check"]
+      },
+      "mark": "optional",
+      "why": "Content stops at approval more often than at writing.",
+      "by": ["marketing"]
+    },
+    {
+      "id": "money-due",
+      "bot": "finance",
+      "name": "t:routines.money",
+      "when": {
+        "kind": "time",
+        "hour": 9,
+        "minute": 0,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "For each bill the check listed, tell the owner the amount, the day and where to pay. For a supplier whose goods run low, say what a late payment would stop.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "bills-due", "--check"]
+      },
+      "mark": "keep",
+      "why": "A supplier paid late ships late."
+    }
+  ],
+  "skills": [
+    {
+      "name": "shop-records",
+      "bots": ["main", "support", "stock", "marketing", "finance", "catalog"],
+      "mark": "keep",
+      "why": "Every Bot reads and writes the same records, so all of them need to know where a fact lives."
+    },
+    {
+      "name": "returns-and-refunds",
+      "bots": ["support", "stock"],
+      "mark": "adapt",
+      "why": "The shop's promises to its customers. Write the owner's rules in; never keep the example numbers unasked.",
+      "by": ["rules"]
+    }
+  ],
+  "views": [
+    {
+      "id": "stock",
+      "mark": "optional",
+      "why": "What runs out first. Remove it without stock.",
+      "by": ["products"]
+    },
+    {
+      "id": "support-load",
+      "mark": "keep",
+      "why": "What customers ask and who waits."
+    },
+    {
+      "id": "ad-results",
+      "mark": "optional",
+      "why": "For shops that advertise.",
+      "by": ["marketing"]
+    },
+    {
+      "id": "cash-flow",
+      "mark": "keep",
+      "why": "What came in and what went out."
+    }
+  ],
+  "groups": [
+    {
+      "name": "t:groups.shop",
+      "bots": ["main", "support", "stock", "marketing", "finance", "catalog"]
+    }
+  ]
+}

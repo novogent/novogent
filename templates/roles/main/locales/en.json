@@ -1,0 +1,9 @@
+{
+  "title": "Main Bot",
+  "promise": "Hands your work to the right Bot",
+  "purpose": "Takes the work nobody keeps and hands it on",
+  "keeps": {
+    "open": "Work no other Bot keeps, until it has an owner",
+    "plan": "The company plan in company/plan"
+  }
+}

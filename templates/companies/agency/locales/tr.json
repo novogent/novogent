@@ -1,0 +1,148 @@
+{
+  "title": "Ajans",
+  "promise": "Müşteriler için pazarlama ve yazılım, ilk görüşmeden ödenen faturaya",
+  "fits": "Müşterilere iş yapan bir ajans ya da stüdyo: pazarlama, içerik, tasarım, web sitesi veya yazılım; aylık, saatlik ya da proje bazında ücretle.",
+  "units": {
+    "clients": "müşteri",
+    "leads": "aday"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Ajansın tamamı: hedefler, plan ve sahibine giden konular",
+      "priorities": "Ekipler arasındaki öncelikler"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Operasyon ve finans",
+      "keeps": {
+        "books": "Faturalar, çalışma saatleri, ücretler ve sözleşmeler",
+        "review": "Riskli işin dışarı çıkmadan önceki kontrolü"
+      }
+    },
+    "sales": {
+      "purpose": "Yeni müşteriler"
+    },
+    "growth": {
+      "purpose": "Pazarlama müşterileri",
+      "keeps": {
+        "clients": "Pazarlama müşterileri: strateji ve haftalık raporlar",
+        "rest": "Ekipte henüz kimsenin üstlenmediği pazarlama işleri"
+      },
+      "firstTask": "Her pazarlama müşterisi için bir sayfalık özet yaz"
+    },
+    "delivery": {
+      "purpose": "Yazılım projeleri",
+      "when": "İlk yazılım projesi imzalandığında ya da iki proje aynı anda sürdüğünde",
+      "keeps": {
+        "projects": "Yazılım projeleri: aşamalar, riskler ve müşteri onayları",
+        "queue": "Teslimat ekibinin iş sırası"
+      },
+      "firstTask": "Süren her projeyi ve aşamalarını kaydet"
+    },
+    "seo": {
+      "purpose": "Arama",
+      "when": "Üç müşteri arama çalışması için ödeme yaptığında",
+      "keeps": {
+        "rankings": "Her müşterinin arama sıraları, teknik arama işleri ve yönlendirmeleri"
+      },
+      "firstTask": "Her müşterinin aramadaki yerini kaydet"
+    },
+    "content": {
+      "purpose": "Yazılar, sayfalar ve e-postalar",
+      "when": "Müşterilere ayda ondan fazla içerik sözü verildiğinde",
+      "keeps": {
+        "calendar": "Brifler, taslaklar ve içerik takvimi"
+      },
+      "firstTask": "Her müşterinin gelecek dört haftalık içeriğini yaz"
+    },
+    "ads": {
+      "purpose": "Reklam kampanyaları",
+      "when": "Üçten fazla reklam hesabı sürdüğünde ya da reklam harcaması ayda 10.000 USD'yi geçtiğinde",
+      "keeps": {
+        "campaigns": "Reklam kampanyaları: bütçe, harcama ve getiri"
+      },
+      "firstTask": "Süren her kampanyayı ve bütçesini kaydet"
+    },
+    "social": {
+      "purpose": "Sosyal medya",
+      "when": "İki veya daha çok müşteri için her gün gönderi çıktığında",
+      "keeps": {
+        "posts": "Sosyal medya gönderileri, onayları ve topluluğa verilen cevaplar"
+      },
+      "firstTask": "Planlanan her gönderiyi ve onayını kaydet"
+    },
+    "design": {
+      "purpose": "Ekranlar ve tasarım sistemleri",
+      "when": "Her yeni proje başlamak için bir tasarım beklediğinde",
+      "keeps": {
+        "screens": "Ekranlar, tasarım sistemleri ve tasarım onayları"
+      },
+      "firstTask": "Her müşterinin tasarımını tek yerde topla"
+    },
+    "dev": {
+      "purpose": "Müşteri kodu",
+      "when": "`delivery` her hafta yazılacak kod çıkardığında",
+      "keeps": {
+        "code": "Müşteri kodu: her değişiklik, bitti denmeden önce kontrol edilir"
+      }
+    },
+    "qa": {
+      "purpose": "Test",
+      "when": "Her hafta bir sürüm çıktığında ya da müşteri bir ayda iki kez bizim kaçırdığımız bir hatayı bulduğunda",
+      "keeps": {
+        "tests": "Testler, sürüm kontrolleri ve hata kayıtları"
+      },
+      "firstTask": "Her projenin testlerini çalıştır ve sürüm kontrol listesini yaz"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Müşterilerin arama konsolu hesapları",
+      "use": "Sıraları ve tarama hatalarını okur"
+    },
+    "ads": {
+      "name": "Müşterilerin reklam hesapları",
+      "use": "Sonuçları okur, bütçeyi onaylı toplam içinde değiştirir"
+    },
+    "social": {
+      "name": "Müşterilerin sosyal medya hesapları",
+      "use": "Onaylı gönderileri yayınlar, yorumları okur"
+    }
+  },
+  "goals": {
+    "revenue": "Aylık düzenli gelir",
+    "clients": "Aylık ücretli müşteriler",
+    "onTime": "Zamanında teslim edilen aşamalar",
+    "leads": "Bu ayki nitelikli adaylar",
+    "adReturn": "Bu ay müşteri reklamlarının getirisi"
+  },
+  "policy": {
+    "act": "İmzalı kapsam, fiyat listesi ve onaylı bütçe içindeki müşteri işleri: yazmak, geliştirmek, test sitesine koymak, bütçeyi toplamı içinde kaydırmak.",
+    "record": "%10'un üzerindeki bütçe değişiklikleri, canlıya alınan sürümler, müşteriye ajans adına giden her şey.",
+    "contracts": "Müşteri sözleşmesi imzalamak, değiştirmek ya da bitirmek.",
+    "prices": "Fiyat listesinin dışında bir fiyat, indirim ya da aylık ücret.",
+    "release": "Müşterinin yazılı onayı olmadan müşteri yazılımını canlıya almak.",
+    "claims": "Müşteri metinlerindeki sağlık, finans ya da hukuk iddiaları, uzmanı onaylamadan önce."
+  },
+  "routines": {
+    "brief": "Sabah özeti",
+    "goals": "Hedef sayıları",
+    "leads": "Sırası gelen adaylar",
+    "money": "Vadesi gelenler",
+    "unbilled": "Faturalanmamış işler",
+    "reports": "Haftalık müşteri raporları",
+    "pace": "Bütçesinden sapan kampanyalar",
+    "content": "Sırası gelen içerikler",
+    "posts": "Onay bekleyen gönderiler",
+    "ranks": "Aramada düşen terimler",
+    "milestones": "Riskli aşamalar",
+    "tests": "Gece testleri",
+    "review": "Aylık ekip değerlendirmesi"
+  },
+  "groups": {
+    "leads": "Ekip liderleri",
+    "growth": "Pazarlama ekibi",
+    "delivery": "Teslimat ekibi"
+  }
+}

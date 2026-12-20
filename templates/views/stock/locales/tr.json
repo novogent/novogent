@@ -1,0 +1,17 @@
+{
+  "title": "Stok",
+  "promise": "Önce ne tükeniyor",
+  "use": "Ürünlerin stok sayıları ve yeniden sipariş sınırları, en azı başta",
+  "page": {
+    "low": "ürün sipariş bekliyor",
+    "of": "sınır"
+  },
+  "sample": {
+    "at": "Bugün 08.00",
+    "a": "Keten önlük",
+    "b": "Meşe tepsi",
+    "c": "Seramik fincan",
+    "d": "Pamuklu peçete",
+    "anote": "Cuma günü 40 adet geliyor"
+  }
+}

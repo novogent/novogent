@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "kind": "view",
+  "publisher": "novogent",
+  "id": "ad-results",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "use": "t:use",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "period": {
+        "type": "string",
+        "description": "The time it covers, in the person's language: 1-7 December"
+      },
+      "currency": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 3,
+        "description": "ISO code: USD"
+      },
+      "campaigns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "channel": {
+              "type": "string"
+            },
+            "spend": {
+              "type": "number"
+            },
+            "revenue": {
+              "type": "number"
+            },
+            "conversions": {
+              "type": "number"
+            }
+          },
+          "required": ["name", "spend", "revenue", "conversions"]
+        },
+        "minItems": 1,
+        "maxItems": 8
+      }
+    },
+    "required": ["period", "currency", "campaigns"]
+  },
+  "sample": {
+    "period": "t:sample.period",
+    "currency": "USD",
+    "campaigns": [
+      {
+        "name": "t:sample.a",
+        "channel": "t:sample.search",
+        "spend": 420,
+        "revenue": 2310,
+        "conversions": 38
+      },
+      {
+        "name": "t:sample.b",
+        "channel": "t:sample.social",
+        "spend": 310,
+        "revenue": 1178,
+        "conversions": 21
+      },
+      {
+        "name": "t:sample.c",
+        "channel": "t:sample.social",
+        "spend": 180,
+        "revenue": 162,
+        "conversions": 3
+      }
+    ]
+  }
+}

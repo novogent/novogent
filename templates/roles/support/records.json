@@ -1,0 +1,40 @@
+{
+  "datasets": {
+    "tickets": {
+      "about": "Customer questions that take more than one reply",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "customer": "text!",
+        "channel": "text",
+        "topic": "text!",
+        "status": ["open", "waiting", "solved"],
+        "answerBy": "day!",
+        "solvedOn": "day",
+        "owner": "text",
+        "note": "text"
+      }
+    }
+  },
+  "reports": {
+    "tickets-due": {
+      "kind": "due",
+      "about": "Questions to answer",
+      "of": "tickets",
+      "day": "answerBy",
+      "within": 0,
+      "open": {
+        "status": "open"
+      },
+      "line": "{id} {customer} on {channel} about {topic}: answer by {answerBy}"
+    }
+  },
+  "goals": {
+    "answered-on-time": {
+      "kind": "on-time",
+      "of": "tickets",
+      "day": "answerBy",
+      "done": "solvedOn"
+    }
+  }
+}

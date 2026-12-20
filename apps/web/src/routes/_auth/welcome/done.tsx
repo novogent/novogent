@@ -1,7 +1,7 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { SetupState } from "@novogent/api/schemas/setup";
-import { isFresh, mainBotDraft, newBotInput } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { botDraftFromTemplate, isFresh, newBotInput } from "@novogent/core";
+import { useLanguage, useTranslation, type Language } from "@novogent/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -20,7 +20,8 @@ export const Route = createFileRoute("/_auth/welcome/done")({ component: DoneScr
  * owner even if they leave this screen.
  */
 function DoneScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const language = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [shaped, setShaped] = useState<Bot | null>(null);
@@ -32,8 +33,7 @@ function DoneScreen() {
     if (!state?.canSetUp || !isFresh(state) || began.current) return;
     began.current = true;
     setShaping(true);
-    const language = (i18n.resolvedLanguage ?? i18n.language).split("-")[0] ?? "";
-    void shapeMainBot(state, t("templates.main.role"))
+    void shapeMainBot(state, language)
       .then(
         (bot) => {
           setShaped(bot);
@@ -57,7 +57,7 @@ function DoneScreen() {
           .begin({ language })
           .catch(() => toast.error(t("onboarding.done.setupFailed", { name: bot.name })));
       });
-  }, [state, t, i18n, queryClient]);
+  }, [state, t, language, queryClient]);
 
   const bot = shaped ?? state?.main;
   if (!bot || shaping) return <SetupWait setup={setup} />;
@@ -71,10 +71,12 @@ function DoneScreen() {
   );
 }
 
-async function shapeMainBot(state: SetupState, role: string): Promise<Bot> {
+/** Gives the main Bot its own name, look and habits, from its ready-made role. */
+async function shapeMainBot(state: SetupState, language: Language): Promise<Bot> {
+  const role = await client.templates.role({ id: "main", language });
   const saved = await client.botAdmin.update({
     botId: state.main.id,
-    ...newBotInput(mainBotDraft(role)),
+    ...newBotInput(botDraftFromTemplate(role, [])),
   });
   return saved.bot;
 }

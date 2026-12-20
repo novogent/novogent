@@ -353,14 +353,40 @@ export const ACTION_LINES: {
     },
   },
   templates: {
-    about: "Bot templates: share a Bot as a template, read and install one.",
+    about:
+      "Ready-made templates: companies, Bots (roles) and views to start from. Also a Bot shared as a template by link.",
     actions: {
+      catalog:
+        "List the ready-made company templates and Bot templates (roles): what each one is for and whom it fits.",
+      role: "Read a ready-made Bot: its instructions, know-how, routines, views, accounts and when it fits.",
+      company: "Read a company template: its team, goals, rules, routines and what they cost.",
+      text: "Read the long texts of a template's part: a Bot's instructions, a skill's files, the guide to it.",
+      addBot:
+        "Make a Bot from a ready-made template with its know-how, routines, views and first task.",
+      views: "List the ready views: pages to draw ad results, sales, stock, cash flow and more.",
+      drawnView: "Read a ready view as a screen draws it.",
+      addView: "Add a ready view, so every Bot can draw with it.",
       sources: "Read what of a Bot can go into a template.",
       shares: "List a Bot's template links.",
       share: "Share a Bot as a template: make its link.",
       stop: "Close a template link.",
       read: "Read the template behind a link.",
       install: "Make a Bot from a template link.",
+    },
+  },
+  plans: {
+    about:
+      "The company's plan in company/plan: a company template adapted to this company, checked, then brought in with one yes (Bots, goals, rules, routines, skills, views).",
+    actions: {
+      start:
+        "Start the company's plan: write a company template, or an empty plan, into company/plan to adapt.",
+      check:
+        "Check the company's plan after editing it: what is wrong, what changed from the template, what it costs.",
+      read: "Read the company's plan as its page shows it, and how far it is brought in.",
+      text: "Read the long texts of one part of the plan.",
+      setBot: "Put a Bot of the plan on the starting team, or leave it for later.",
+      apply:
+        "Set the company up from its plan once the owner said yes: make its Bots, goals, rules, routines and first tasks.",
     },
   },
   transfer: {
@@ -689,5 +715,8 @@ export const READ_FIRST: Readonly<Record<string, string>> = {
   "company.setPolicy": "references/extend.md",
   "hermesSettings.set": "references/extend.md",
   "setup.readiness": "references/company.md",
+  "plans.start": "references/plan.md",
+  "plans.apply": "references/plan.md",
+  "templates.addBot": "references/bot.md",
   "views.save": "references/views.md",
 };

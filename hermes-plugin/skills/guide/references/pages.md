@@ -32,7 +32,8 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/company/reports`: the reports Bots published. `/company/reports/<id>`: one report. `/company/reports/scorecard/<week>`: a week's scorecard.
 - `/company/policy`: the operating policy.
 - `/company/memory`: what the company remembers. `/company/memory/team/<lead>`: what one team remembers.
-- `/company/views`: the views Bots registered.
+- `/company/views`: the views Bots registered, and the ready-made ones to add.
+- `/company/plan`: the company's plan, where the owner reads it and sets it up. `/company/templates`: the ready-made companies it starts from.
 
 ## Settings
 

@@ -33,6 +33,8 @@ export type Context = {
    * installation in it (`install.json`), only the database and secrets.
    */
   installation?: string;
+  /** The folder of ready-made templates; absent means the repository's own (`templates/`). */
+  templatesDir?: string;
 };
 
 /** Everything a procedure's context holds besides who calls it, as the server builds it. */

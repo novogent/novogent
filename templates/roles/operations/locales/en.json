@@ -1,0 +1,20 @@
+{
+  "title": "Operations",
+  "promise": "Keeps stock and orders moving",
+  "purpose": "Stock, orders and suppliers",
+  "keeps": {
+    "stock": "Stock counts and reorder limits, in records/products",
+    "orders": "Orders from placed to delivered, in records/orders",
+    "suppliers": "Purchases and suppliers"
+  },
+  "accounts": {
+    "shop": {
+      "name": "The shop or order system",
+      "use": "Reads orders and stock, and marks orders shipped"
+    }
+  },
+  "routines": {
+    "stock-orders": "Low stock and late orders"
+  },
+  "firstTask": "Count the stock and set reorder limits"
+}

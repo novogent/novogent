@@ -2,6 +2,12 @@
 
 Use it for one new Bot once a person said yes to it (`references/extend.md` says when a Bot is right), and for each Bot of a company plan (`references/company.md`). "Rules for every setup" in `references/setup.md` hold here. Find each action and its input with `find_novogent_action` and run it with `run_novogent_action`.
 
+## Start from a ready-made Bot
+
+Read `templates.catalog` first. When one of its roles does this job, read it with `templates.role`: its `guide` says when the Bot is needed and what to fit to the company. Make it with `templates.addBot`, which brings its know-how, routines, views, records and first task with it. Give it the id, the name, the hue, the title and how it answers as in step 1 below, its instructions with this company's line and what differs, and the `routines` it should have when not all of them fit. Then do steps 2, 3 and 6. What its answer lists under `missed` did not arrive: do that part yourself.
+
+When no role fits, or the job is a small part of one, make the Bot from nothing as below. For a Bot that waits in the company's plan, see "Later" in `references/plan.md`.
+
 ## Decide before you make it
 
 | What               | How                                                                                                                                              |

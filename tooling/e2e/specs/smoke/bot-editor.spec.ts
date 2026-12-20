@@ -89,7 +89,7 @@ test("the new Bot screen offers the templates, a blank start and an import, by k
   capture,
 }) => {
   await openPicker(page);
-  await expect(page.locator("main ul li")).toHaveCount(8);
+  await expect(page.locator("main ul li")).toHaveCount(9);
   await capture("new-bot-pick", openPicker);
 
   await page.locator("main ul li button").first().focus();
@@ -133,7 +133,13 @@ test("a Bot made from a template answers its first message with the template's h
   try {
     await openTemplate(page);
     await nameField(page).fill(`Iris ${tag}`, ACT);
+    // Its first task is a card on the board every run shares, so this Bot starts without it.
+    await page.locator("#comes-first-task").getByRole("switch").click(ACT);
     await submit(page).click(ACT);
+    await expect(
+      page.locator("main [data-making] li[data-step]"),
+      "what comes with the template is a step of its own",
+    ).toHaveCount(6, { timeout: 60_000 });
     await expect(page, "the new Bot's chat opens").toHaveURL(new RegExp(`/bots/${id}$`), {
       timeout: 300_000,
     });

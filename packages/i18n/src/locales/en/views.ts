@@ -19,4 +19,11 @@ export const views = {
   removed: "{{view}} removed. Replies already drawn with it keep it.",
   removeFailed: "The view could not be removed.",
   recentChanges: "Recent changes to views",
+  ready: {
+    title: "Ready-made views",
+    note: "Add one and every Bot can draw its results with it.",
+    add: "Add",
+    added: "{{view}} added. Every Bot can use it now.",
+    addFailed: "{{view}} could not be added. Try again.",
+  },
 };

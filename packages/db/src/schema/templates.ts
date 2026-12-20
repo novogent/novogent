@@ -2,8 +2,44 @@ import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { user } from "./auth";
+import { ACTOR_KINDS } from "./company";
 
 const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
+
+/** What of a template did not arrive, in the words the main Bot reads and can act on. */
+export interface StoredInstallProblem {
+  /** The part it is about, as the plan names it: `bots.sales`, `routines.leads-due`. */
+  part: string;
+  message: string;
+}
+
+/**
+ * A ready-made template brought into this company: a company's plan, a Bot made from a role or a
+ * ready view, with the version it came from. `done` names each part already in place, so applying a
+ * plan again adds only what is missing and never brings back what a person took away since.
+ */
+export const templateInstall = sqliteTable(
+  "template_install",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind", { enum: ["company", "role", "view"] }).notNull(),
+    template: text("template").notNull(),
+    version: text("version").notNull(),
+    /** The Bot or the view it made; null for a company's plan. */
+    subject: text("subject"),
+    done: text("done", { mode: "json" }).$type<string[]>().default([]).notNull(),
+    problems: text("problems", { mode: "json" })
+      .$type<StoredInstallProblem[]>()
+      .default([])
+      .notNull(),
+    actorKind: text("actor_kind", { enum: ACTOR_KINDS }).notNull(),
+    actorId: text("actor_id"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+    /** When it was last brought in to the end; null for a plan nobody applied yet. */
+    appliedAt: integer("applied_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [index("template_install_kind_idx").on(table.kind, table.createdAt)],
+);
 
 /** One file of a shared template, by its path inside a Hermes profile distribution. */
 export interface StoredTemplateFile {

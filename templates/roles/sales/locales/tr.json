@@ -1,0 +1,19 @@
+{
+  "title": "Satış",
+  "promise": "Hiçbir müşteri adayını unutmaz",
+  "purpose": "Müşteri adayları, teklifler ve takip",
+  "keeps": {
+    "leads": "Müşteri adayları ve her birinin sıradaki adımı, records/leads içinde",
+    "offers": "Teklifler ve takip, aday müşteri olana ya da vazgeçene kadar"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Taleplerin geldiği e-posta kutusu",
+      "use": "Yeni talepleri okur, cevapları taslak olarak yazar"
+    }
+  },
+  "routines": {
+    "leads-due": "Sırası gelen adaylar"
+  },
+  "firstTask": "Açık müşteri adaylarını listele"
+}

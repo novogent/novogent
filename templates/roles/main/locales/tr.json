@@ -1,0 +1,9 @@
+{
+  "title": "Ana Bot",
+  "promise": "İşini doğru Bot'a verir",
+  "purpose": "Kimsenin üstlenmediği işi alır ve sahibine verir",
+  "keeps": {
+    "open": "Başka bir Bot'un üstlenmediği işler, sahibi belli olana kadar",
+    "plan": "company/plan içindeki şirket planı"
+  }
+}

@@ -38,6 +38,8 @@ const PAGES = {
   "/company/reports": "company-reports",
   "/company/memory": "company-memory",
   "/company/views": "company-views",
+  "/company/plan": "company-plan",
+  "/company/templates": "company-templates",
   "/board": "board",
   "/files": "files",
   "/files/handed-over": "files-handed-over",

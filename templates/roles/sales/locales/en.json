@@ -1,0 +1,19 @@
+{
+  "title": "Sales",
+  "promise": "Follows up on every lead",
+  "purpose": "Leads, offers and follow-ups",
+  "keeps": {
+    "leads": "Leads and the next step of each, in records/leads",
+    "offers": "Offers and follow-ups, until a lead is won or lost"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "The inbox leads write to",
+      "use": "Reads new requests and drafts the replies"
+    }
+  },
+  "routines": {
+    "leads-due": "Leads due"
+  },
+  "firstTask": "List every open lead"
+}

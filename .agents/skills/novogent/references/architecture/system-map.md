@@ -60,6 +60,7 @@ This is a logical map. One server is one company and one Hermes home ([ADR-005](
 | `packages/avatar` | Current | [web-ui](../web-ui.md) |
 | `packages/ui-native` | Planned | [mobile](../mobile.md) |
 | `hermes-plugin/` | Current (Python); skeleton | [hermes](../hermes.md) |
+| `templates/` (ready-made companies, Bots and views) | Current | [its README](../../../../../templates/README.md), [ADR-027](../../decisions/027-templates-as-files-adapted-by-the-main-bot.md) |
 | `packages/config` | Current | [architecture](../architecture.md) |
 | installer (`npx novogent onboard`) | Planned, phase 4 and 7 | [operations](../operations.md) |
 

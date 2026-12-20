@@ -13,6 +13,7 @@ import { invitationsRouter } from "./invitations";
 import { memoryRouter } from "./memory";
 import { passwordsRouter } from "./passwords";
 import { pinsRouter } from "./pins";
+import { plansRouter } from "./plans";
 import { rosterRouter } from "./roster";
 import { routinesRouter } from "./routines";
 import { accountsRouter } from "./accounts";
@@ -69,6 +70,7 @@ export const appRouter = {
   cards: cardsRouter,
   lookout: lookoutRouter,
   templates: templatesRouter,
+  plans: plansRouter,
   transfer: transferRouter,
   files: filesRouter,
   botAdmin: botAdminRouter,

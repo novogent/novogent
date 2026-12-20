@@ -1,0 +1,20 @@
+{
+  "title": "Customer questions",
+  "promise": "What customers asked and who still waits",
+  "use": "Customer questions over a period: solved, still open, late and the topics that come most",
+  "page": {
+    "solved": "solved",
+    "open": "Open",
+    "late": "Late",
+    "answer": "Answer time",
+    "topics": "Asked most"
+  },
+  "sample": {
+    "period": "This week",
+    "answer": "2 hours",
+    "a": "Where is my order?",
+    "acause": "The tracking email goes out a day late",
+    "b": "Returns",
+    "c": "Sizes"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "kind": "role",
+  "publisher": "novogent",
+  "id": "sales",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "purpose": "t:purpose",
+  "names": ["Max", "Ruby", "Leo"],
+  "hue": 65,
+  "look": {
+    "body": "bean",
+    "eyes": "smile",
+    "head": null,
+    "face": null,
+    "neck": "tie"
+  },
+  "answers": {
+    "tone": "warm"
+  },
+  "keeps": ["t:keeps.leads", "t:keeps.offers"],
+  "tools": {
+    "on": [],
+    "off": ["code_execution"]
+  },
+  "skills": ["lead-to-client"],
+  "views": ["sales-funnel"],
+  "accounts": [
+    {
+      "id": "inbox",
+      "name": "t:accounts.inbox.name",
+      "use": "t:accounts.inbox.use"
+    }
+  ],
+  "routines": [
+    {
+      "id": "leads-due",
+      "name": "t:routines.leads-due",
+      "when": {
+        "kind": "time",
+        "hour": 9,
+        "minute": 0,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "Work through the leads the check listed with the `lead-to-client` skill: do each next step or draft its follow-up, then record the new stage, next step and date.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "leads-due", "--check"]
+      },
+      "why": "A lead is lost to silence more often than to price; this run makes sure no promised step passes its day."
+    }
+  ],
+  "firstTask": {
+    "title": "t:firstTask",
+    "body": "List every open lead you can find: in the inbox or tool the company named, in files under the working folder, and from what people told you in your instructions.\n\nAdd each one with `node company/bin/records.mjs add leads`, with a stage and the next step with its date. Finish with the list, the two leads worth acting on first and why, and the accounts you still cannot read."
+  }
+}

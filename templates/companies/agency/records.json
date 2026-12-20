@@ -1,0 +1,26 @@
+{
+  "from": ["sales", "finance", "marketing", "software"],
+  "datasets": {
+    "rankings": {
+      "about": "Where clients stand in search, one snapshot a week",
+      "shape": "log",
+      "fields": {
+        "client": "text!",
+        "keyword": "text!",
+        "position": "number!",
+        "url": "text"
+      }
+    }
+  },
+  "reports": {
+    "rank-drops": {
+      "kind": "moved",
+      "about": "Search terms that fell three places or more",
+      "of": "rankings",
+      "number": "position",
+      "by": ["client", "keyword"],
+      "up": 3,
+      "line": "{client} \"{keyword}\" ({url})"
+    }
+  }
+}

@@ -14,9 +14,13 @@ Check `views.list` (run_novogent_action) for a view whose use fits, write a sent
 
 The body is one JSON value, at most 64 KB, that meets the view's schema from `views.list`. When the name is wrong or the data misses the schema, the person sees an empty card.
 
+## Add a ready-made one
+
+Novogent has views ready for common results, such as ad results, a sales funnel, stock or cash flow. When no view of the company fits, read `templates.views` and add one whose use fits with `templates.addView`, in the people's language. Then draw it like any other.
+
 ## Register one
 
-When the person wants a result shown a set way and no view fits, register one with `views.save`:
+When the person wants a result shown a set way and neither fits, register one with `views.save`:
 
 - `name`: lowercase words joined by hyphens, such as `ad-results`; saving an existing name changes that view for new replies.
 - `title` (up to 60 characters) and `use` (up to 200): what the view shows and when to use it, read by every Bot that looks for a view.

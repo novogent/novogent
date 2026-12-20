@@ -55,6 +55,7 @@ export function serverEnvironment(
   env.TRUSTED_ORIGINS = trustedOrigins(env.TRUSTED_ORIGINS, env.CORS_ORIGIN, port);
   env.NOVOGENT_WEB_DIR ||= pkg.web;
   env.NOVOGENT_MIGRATIONS_DIR ||= pkg.migrations;
+  env.NOVOGENT_TEMPLATES_DIR ||= pkg.templates;
   env.NOVOGENT_WORKSPACE ||= join(layout.home, "workspace");
   env.NOVOGENT_HOME = layout.home;
   return env;

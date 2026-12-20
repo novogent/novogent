@@ -4,6 +4,4 @@ export * from "./hues.ts";
 export * from "./instructions.ts";
 export * from "./models.ts";
 export * from "./names.ts";
-export * from "./template-ids.ts";
-export * from "./templates.ts";
 export * from "./week.ts";

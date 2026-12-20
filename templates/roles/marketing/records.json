@@ -1,0 +1,111 @@
+{
+  "datasets": {
+    "campaigns": {
+      "about": "Ad campaigns with their monthly budget",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "client": "text",
+        "channel": "text!",
+        "budget": "number!",
+        "open": "yes-no!",
+        "note": "text"
+      }
+    },
+    "ads": {
+      "about": "Each day of each campaign",
+      "shape": "log",
+      "fields": {
+        "campaign": "text!",
+        "spend": "number!",
+        "conversions": "number!",
+        "revenue": "number!",
+        "clicks": "number"
+      }
+    },
+    "content": {
+      "about": "Articles, pages and emails by stage",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "client": "text",
+        "title": "text!",
+        "channel": "text!",
+        "stage": ["brief", "draft", "review", "approved", "published"],
+        "due": "day!",
+        "owner": "text",
+        "note": "text"
+      }
+    },
+    "posts": {
+      "about": "Social posts and their approval",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "client": "text",
+        "network": "text!",
+        "at": "moment!",
+        "approved": "yes-no!",
+        "owner": "text",
+        "text": "text"
+      }
+    }
+  },
+  "reports": {
+    "ads-pace": {
+      "kind": "pace",
+      "about": "Campaigns off their budget",
+      "of": "ads",
+      "number": "spend",
+      "by": "campaign",
+      "days": 3,
+      "drift": 15,
+      "against": {
+        "of": "campaigns",
+        "number": "budget",
+        "open": {
+          "open": true
+        }
+      }
+    },
+    "content-due": {
+      "kind": "due",
+      "about": "Content due and not approved",
+      "of": "content",
+      "day": "due",
+      "within": 2,
+      "open": {
+        "stage": ["brief", "draft", "review"]
+      },
+      "line": "{id} \"{title}\" ({channel}): {stage}, due {due}"
+    },
+    "posts-waiting": {
+      "kind": "due",
+      "about": "Posts going out without approval",
+      "of": "posts",
+      "day": "at",
+      "within": 2,
+      "open": {
+        "approved": false
+      },
+      "line": "{id} on {network} at {at}"
+    }
+  },
+  "goals": {
+    "ad-return": {
+      "kind": "ratio",
+      "of": "ads",
+      "number": "revenue",
+      "over": "spend",
+      "period": "month"
+    },
+    "published": {
+      "kind": "count",
+      "of": "content",
+      "where": {
+        "stage": "published"
+      },
+      "period": "month"
+    }
+  }
+}

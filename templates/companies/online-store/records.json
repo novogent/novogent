@@ -1,0 +1,30 @@
+{
+  "from": ["support", "operations", "marketing"],
+  "datasets": {
+    "bills": {
+      "about": "Bills we pay: suppliers, shipping, ads, rent",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "supplier": "text!",
+        "amount": "number!",
+        "dueOn": "day!",
+        "paidOn": "day",
+        "note": "text"
+      }
+    }
+  },
+  "reports": {
+    "bills-due": {
+      "kind": "due",
+      "about": "Bills to pay",
+      "of": "bills",
+      "day": "dueOn",
+      "within": 3,
+      "open": {
+        "paidOn": null
+      },
+      "line": "{id} {supplier}: {amount} by {dueOn}"
+    }
+  }
+}

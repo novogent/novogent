@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "kind": "role",
+  "publisher": "novogent",
+  "id": "marketing",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "purpose": "t:purpose",
+  "names": ["Maya", "Theo", "Derin"],
+  "hue": 345,
+  "look": {
+    "body": "bell",
+    "eyes": "smile",
+    "head": "cap",
+    "face": null,
+    "neck": null
+  },
+  "answers": {
+    "tone": "direct"
+  },
+  "keeps": ["t:keeps.campaigns", "t:keeps.content", "t:keeps.posts"],
+  "tools": {
+    "on": [],
+    "off": ["code_execution"]
+  },
+  "skills": ["paid-media-pacing", "content-pipeline"],
+  "views": ["ad-results"],
+  "accounts": [
+    {
+      "id": "ads",
+      "name": "t:accounts.ads.name",
+      "use": "t:accounts.ads.use"
+    },
+    {
+      "id": "social",
+      "name": "t:accounts.social.name",
+      "use": "t:accounts.social.use"
+    }
+  ],
+  "routines": [
+    {
+      "id": "ads-pace",
+      "name": "t:routines.ads-pace",
+      "when": {
+        "kind": "every",
+        "minutes": 240
+      },
+      "result": "card",
+      "instruction": "For each campaign the check listed, find why its spend is off and bring it back with the `paid-media-pacing` skill, inside the approved total.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "ads-pace", "--check"]
+      },
+      "why": "A campaign that overspends is noticed the same day instead of on the invoice."
+    },
+    {
+      "id": "content-due",
+      "name": "t:routines.content-due",
+      "when": {
+        "kind": "time",
+        "hour": 10,
+        "minute": 0,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "Move each piece and post the check listed one stage on with the `content-pipeline` skill, or name what blocks it and whom you asked.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "content-due", "posts-waiting", "--check"]
+      },
+      "why": "Content stops at approval more often than at writing; this run asks before the day comes."
+    }
+  ],
+  "firstTask": {
+    "title": "t:firstTask",
+    "body": "Write the content calendar for the next four weeks: for each week, what is published where, for whom, and the one number it should move. Base it on what the company sells and what it published before.\n\nRecord each piece with `node company/bin/records.mjs add content`. Finish with the calendar as a table, and the accounts and approvals you still need."
+  }
+}

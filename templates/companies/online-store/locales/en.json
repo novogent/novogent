@@ -1,0 +1,66 @@
+{
+  "title": "Online store",
+  "promise": "Orders, stock and customers of a shop, looked after every day",
+  "fits": "A shop that sells goods online, on its own site or marketplaces: its own products, bought goods or goods a supplier ships.",
+  "main": {
+    "keeps": {
+      "whole": "The whole shop: goals, the plan and what goes to the owner",
+      "suppliers": "Talks with suppliers and partners"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Stock, orders and shipping",
+      "keeps": {
+        "stock": "Stock counts, reorder limits and purchases",
+        "orders": "Orders from placed to delivered, and returned goods"
+      }
+    },
+    "marketing": {
+      "when": "The shop spends on ads every month, or posts more than twice a week"
+    },
+    "finance": {
+      "when": "More than ten supplier bills a month, or the owner does not know the month's profit by its fifth day",
+      "keeps": {
+        "money": "Supplier bills, payouts and the month's result"
+      },
+      "firstTask": "Write last month's income and costs"
+    },
+    "catalog": {
+      "purpose": "Product pages",
+      "when": "More than thirty product pages, or the same question about products comes five times a week",
+      "keeps": {
+        "pages": "Product pages and the shop's voice"
+      },
+      "firstTask": "Score every product page and rewrite the weakest"
+    }
+  },
+  "goals": {
+    "sales": "Sales this month",
+    "shipped": "Orders shipped on time",
+    "answered": "Questions answered on time"
+  },
+  "policy": {
+    "act": "Everyday shop work inside the rules: answer customers, correct counts, reorder within the limit, replace a faulty product, write pages and posts.",
+    "record": "Refunds, purchases, a new delivery promise, changes to a live product page.",
+    "refunds": "A refund above the amount the shop's rules allow, or outside its return period.",
+    "prices": "Changing a price, a discount or a shipping fee.",
+    "claims": "Claims about health, safety or ingredients that the supplier did not confirm in writing.",
+    "suppliers": "A new supplier, or an agreement with one."
+  },
+  "routines": {
+    "brief": "Morning brief",
+    "goals": "Goal numbers",
+    "sync": "Copy the shop's orders and stock",
+    "stock": "Low stock and late orders",
+    "tickets": "Waiting customers",
+    "questions": "What customers ask about",
+    "pace": "Campaigns off their budget",
+    "content": "Content and posts due",
+    "money": "Bills due",
+    "review": "Monthly team review"
+  },
+  "groups": {
+    "shop": "Shop team"
+  }
+}

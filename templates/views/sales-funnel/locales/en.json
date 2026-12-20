@@ -1,0 +1,22 @@
+{
+  "title": "Sales funnel",
+  "promise": "How many leads stand at each step",
+  "use": "Where leads stand by stage, how many become customers and which to act on first",
+  "page": {
+    "won": "of leads became customers",
+    "next": "Next"
+  },
+  "sample": {
+    "period": "December",
+    "new": "New",
+    "talk": "In talks",
+    "offer": "Offer sent",
+    "won": "Won",
+    "a": "Bayview Hotel",
+    "astep": "Call about the offer",
+    "b": "Oak Street Dental",
+    "bstep": "Send the price list",
+    "today": "Today",
+    "friday": "Friday"
+  }
+}

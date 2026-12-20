@@ -1,23 +1,26 @@
-import {
-  BOT_TEMPLATES,
-  botIdFor,
-  suggestName,
-  templateAvatar,
-  type BotTemplate,
-} from "@novogent/core";
+import type { RoleSummary } from "@novogent/api/schemas/plans";
+import { botIdFor, suggestName } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
+import { Skeleton, SkeletonGroup } from "@novogent/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
 import { Import, Link2, MessageCircle, Plus } from "lucide-react";
 
 import { BotFace } from "@/components/bot-face";
+import { LoadError } from "@/components/states";
+
+/** The grid's shape while the server's ready-made Bots load. */
+const CARDS = Array.from({ length: 6 }, (_, index) => index);
 
 /**
- * Where a new Bot starts: telling it what to do in its chat, a ready-made Bot from the templates, a
- * blank one, a Bot file, or a template shared by link. Each card's face is the Bot it will make: dressed for the template's
- * trade, in its colour.
+ * Where a new Bot starts: telling it what to do in its chat, a ready-made Bot, a blank one, a Bot
+ * file, or a template shared by link. Each card's face is the Bot it will make: dressed for its
+ * trade, in its colour. The other ways stay usable while the ready-made Bots cannot be read.
  */
 export function TemplateGrid({
+  roles,
+  failed,
+  onRetry,
   takenNames,
   takenIds,
   onChat,
@@ -26,11 +29,15 @@ export function TemplateGrid({
   onImport,
   importing,
 }: {
+  /** The ready-made Bots; undefined while they load. */
+  roles: readonly RoleSummary[] | undefined;
+  failed: boolean;
+  onRetry: () => void;
   takenNames: readonly string[];
   takenIds: readonly string[];
   /** Makes a Bot that sets itself up in its chat; onboarding's main Bot has no such way. */
   onChat?: () => void;
-  onPick: (template: BotTemplate) => void;
+  onPick: (role: RoleSummary) => void;
   onScratch: () => void;
   onImport: () => void;
   importing: boolean;
@@ -60,35 +67,49 @@ export function TemplateGrid({
         </button>
       ) : null}
 
-      <h2 className="sr-only">{t("templates.heading")}</h2>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {BOT_TEMPLATES.map((template, index) => (
-          <li
-            key={template.id}
-            className="animate-rise"
-            style={{ animationDelay: `${index * 35}ms` }}
-          >
-            <button
-              type="button"
-              onClick={() => onPick(template)}
-              className="pressable relative flex h-full w-full flex-col items-start overflow-hidden card p-4 text-left hover:bg-elevated-hover"
+      <h2 className="sr-only">{t("botEditor.ready")}</h2>
+      {failed ? (
+        <LoadError message={t("botEditor.readyFailed")} onRetry={onRetry} />
+      ) : roles === undefined ? (
+        <SkeletonGroup
+          label={t("common.loading")}
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+        >
+          {CARDS.map((card) => (
+            <div key={card} className="flex h-35 flex-col card p-4">
+              <Skeleton className="size-14 rounded-full" />
+              <Skeleton className="mt-4 h-3 w-1/2" />
+              <Skeleton className="mt-2.5 h-2.5 w-4/5 opacity-60" />
+            </div>
+          ))}
+        </SkeletonGroup>
+      ) : (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {roles.map((role, index) => (
+            <li
+              key={role.id}
+              data-role={role.id}
+              className="animate-rise"
+              style={{ animationDelay: `${index * 35}ms` }}
             >
-              <BotFace
-                botId={botIdFor(suggestName(template, takenNames), takenIds)}
-                hue={template.hue}
-                size={56}
-                look={templateAvatar(template)}
-              />
-              <span className="mt-3 text-subhead font-semibold">
-                {t(`templates.${template.id}.title`)}
-              </span>
-              <span className="mt-0.5 text-footnote text-ink-2">
-                {t(`templates.${template.id}.promise`)}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+              <button
+                type="button"
+                onClick={() => onPick(role)}
+                className="pressable relative flex h-full w-full flex-col items-start overflow-hidden card p-4 text-left hover:bg-elevated-hover"
+              >
+                <BotFace
+                  botId={botIdFor(suggestName(role.names, takenNames), takenIds)}
+                  hue={role.hue}
+                  size={56}
+                  look={{ ...role.look, color: null }}
+                />
+                <span className="mt-3 text-subhead font-semibold">{role.title}</span>
+                <span className="mt-0.5 text-footnote text-ink-2">{role.promise}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <button
         type="button"

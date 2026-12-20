@@ -65,6 +65,7 @@ This guide is with you in every session. Its references hold the details: read t
 | Set yourself up, or get ready for a new job                                           | `references/setup.md`       |
 | Make a new Bot                                                                        | `references/bot.md`         |
 | Set up the company or a team, or finish the installation                              | `references/company.md`     |
+| Start the company from a ready-made one, or change or apply its plan                  | `references/plan.md`        |
 | Review how the company is set up                                                      | `references/review.md`      |
 
 Read a reference with skill_view: name `novogent:guide`, file_path the path in the table. Its text stays with you until this conversation is summarized; then read it again before you go on with work it describes.

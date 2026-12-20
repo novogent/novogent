@@ -1,0 +1,22 @@
+{
+  "title": "Nakit akışı",
+  "promise": "Ne girdi, ne çıktı, sırada ne var",
+  "use": "Şirketin bir dönemdeki nakdi: bakiye, giren ve çıkan para, sıradaki ödemeler",
+  "page": {
+    "balance": "Bakiye",
+    "in": "Giren",
+    "out": "Çıkan",
+    "due": "Vadesi gelecek"
+  },
+  "sample": {
+    "period": "Aralık",
+    "w1": "1. hafta",
+    "w2": "2. hafta",
+    "w3": "3. hafta",
+    "w4": "4. hafta",
+    "a": "Fatura, Bayview Otel",
+    "aday": "Cuma",
+    "b": "Kira",
+    "bday": "1 Ocak"
+  }
+}

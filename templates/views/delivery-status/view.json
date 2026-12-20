@@ -1,0 +1,87 @@
+{
+  "format": 1,
+  "kind": "view",
+  "publisher": "novogent",
+  "id": "delivery-status",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "use": "t:use",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string",
+        "description": "The day it shows"
+      },
+      "projects": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "client": {
+              "type": "string"
+            },
+            "milestone": {
+              "type": "string"
+            },
+            "due": {
+              "type": "string",
+              "description": "The day, in words: Friday"
+            },
+            "state": {
+              "type": "string",
+              "enum": ["on-track", "at-risk", "late"]
+            },
+            "done": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Percent done"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": ["name", "milestone", "due", "state"]
+        },
+        "minItems": 1,
+        "maxItems": 8
+      }
+    },
+    "required": ["at", "projects"]
+  },
+  "sample": {
+    "at": "t:sample.at",
+    "projects": [
+      {
+        "name": "t:sample.a",
+        "client": "t:sample.aclient",
+        "milestone": "t:sample.amile",
+        "due": "t:sample.adue",
+        "state": "late",
+        "done": 80,
+        "note": "t:sample.anote"
+      },
+      {
+        "name": "t:sample.b",
+        "client": "t:sample.bclient",
+        "milestone": "t:sample.bmile",
+        "due": "t:sample.bdue",
+        "state": "at-risk",
+        "done": 55
+      },
+      {
+        "name": "t:sample.c",
+        "milestone": "t:sample.cmile",
+        "due": "t:sample.cdue",
+        "state": "on-track",
+        "done": 30
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "title": "Marketing",
+  "promise": "Brings people in and shows what worked",
+  "purpose": "Campaigns, content and social posts",
+  "keeps": {
+    "campaigns": "Ad campaigns, their budgets and results, in records/campaigns and records/ads",
+    "content": "The content calendar, from idea to published, in records/content",
+    "posts": "Social posts and their approval, in records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "The ad account",
+      "use": "Reads results and changes budgets within the plan"
+    },
+    "social": {
+      "name": "The social accounts",
+      "use": "Publishes approved posts and reads replies"
+    }
+  },
+  "routines": {
+    "ads-pace": "Campaigns off their budget",
+    "content-due": "Content and posts due"
+  },
+  "firstTask": "Write next month's content calendar"
+}

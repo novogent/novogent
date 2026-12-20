@@ -226,7 +226,7 @@ A Bot's reply can carry more than text:
 | Change log, undo and handover                                                                 | Done        |                                                                                                                                                                     |
 | The `novogent` command                                                                        | In progress | Built from this repository, not on npm yet. Verified on Linux with systemd and on macOS with launchd; the Windows service is not.                                   |
 | Docker Compose and Coolify                                                                    | In progress | The image is verified on Linux; a deploy on a real Coolify server is not.                                                                                           |
-| Company templates: a ready company in one step                                                | Planned     |                                                                                                                                                                     |
+| Company templates: a ready-made company the main Bot adapts                                   | In progress | An agency and an online store, with nine ready-made Bots and six views. Verified with the fake model; not with a paid one.                                          |
 
 ## Install
 

@@ -1,0 +1,9 @@
+{
+  "title": "Writer",
+  "promise": "Turns rough ideas into clear words",
+  "purpose": "Writing and editing",
+  "keeps": {
+    "voice": "The company's voice and its texts, in writing/"
+  },
+  "firstTask": "Describe our voice from what we already wrote"
+}

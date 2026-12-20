@@ -17,7 +17,7 @@ import { memory } from "./memory";
 import { abilities } from "./abilities";
 import { botPage } from "./bot-page";
 import { botEditor } from "./bot-editor";
-import { templates } from "./templates";
+import { plan } from "./plan";
 import { models } from "./models";
 import { settings } from "./settings";
 import { accounts } from "./accounts";
@@ -66,7 +66,7 @@ export const tr: Catalog = {
   abilities,
   botPage,
   botEditor,
-  templates,
+  plan,
   models,
   settings,
   accounts,

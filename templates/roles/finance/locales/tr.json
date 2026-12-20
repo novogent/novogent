@@ -1,0 +1,21 @@
+{
+  "title": "Finans",
+  "promise": "Kimin ne kadar borcu var, bilir",
+  "purpose": "Faturalar, ödemeler ve nakit",
+  "keeps": {
+    "invoices": "Kestiğimiz faturalar ve müşterilerin kalan borcu, records/invoices içinde",
+    "bills": "Ödeyeceğimiz faturalar ve son günleri, records/bills içinde",
+    "rates": "Fiyatlar ve saatlik ücretler, records/rates içinde"
+  },
+  "accounts": {
+    "books": {
+      "name": "Muhasebe programı ya da banka dökümü",
+      "use": "Gelen ve giden ödemeleri okur, para göndermez"
+    }
+  },
+  "routines": {
+    "money-due": "Vadesi gelenler",
+    "unbilled": "Faturalanmamış işler"
+  },
+  "firstTask": "Alacakları ve borçları listele"
+}

@@ -20,4 +20,11 @@ export const views: Catalog["views"] = {
   removed: "{{view}} kaldırıldı. Onunla çizilmiş yanıtlar onu korur.",
   removeFailed: "Görünüm kaldırılamadı.",
   recentChanges: "Görünümlerdeki son değişiklikler",
+  ready: {
+    title: "Hazır görünümler",
+    note: "Birini eklersen her Bot sonuçlarını onunla gösterebilir.",
+    add: "Ekle",
+    added: "{{view}} eklendi. Artık her Bot kullanabilir.",
+    addFailed: "{{view}} eklenemedi. Tekrar dene.",
+  },
 };

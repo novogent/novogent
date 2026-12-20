@@ -6,19 +6,16 @@ import {
   type BotDetails,
   type BotDraftInput,
 } from "@novogent/api/schemas/bots";
-
-import { sameAvatar } from "./avatar.ts";
 import {
   AS_INSTRUCTED,
   instructionsOpening,
-  opensWith,
-  reopened,
-  sameAnswerStyle,
-  sameText,
   startingInstructions,
-} from "./instructions.ts";
+} from "@novogent/api/schemas/instructions";
+import type { RoleView } from "@novogent/api/schemas/plans";
+
+import { sameAvatar } from "./avatar.ts";
+import { opensWith, reopened, sameAnswerStyle, sameText } from "./instructions.ts";
 import { botNameIssue, suggestName } from "./names.ts";
-import { MAIN_BOT_TEMPLATE, templateAvatar, type BotTemplate } from "./templates.ts";
 
 /** The editor's fields: everything a person shapes about a Bot. */
 export interface BotDraft {
@@ -58,30 +55,27 @@ export function blankBotDraft(hue: number): BotDraft {
   };
 }
 
-/** A template as the editor's starting point; `role` is the template's translated purpose. */
+/** A ready-made Bot as the editor's starting point: the person sees and can change every field. */
 export function botDraftFromTemplate(
-  template: BotTemplate,
-  role: string,
+  template: Pick<
+    RoleView,
+    "id" | "names" | "purpose" | "hue" | "look" | "answers" | "instructions"
+  >,
   takenNames: Iterable<string>,
 ): BotDraft {
-  const name = suggestName(template, takenNames);
-  const opening = instructionsOpening(name, role);
+  const name = suggestName(template.names, takenNames);
+  const opening = instructionsOpening(name, template.purpose);
   return {
     name,
     hue: template.hue,
-    role,
-    soul: startingInstructions(opening, template.habits),
+    role: template.purpose,
+    soul: startingInstructions(opening, template.instructions),
     opening,
     answerStyle: { ...AS_INSTRUCTED, ...template.answers },
     template: template.id,
-    avatar: templateAvatar(template),
+    avatar: { ...template.look, color: null },
     image: null,
   };
-}
-
-/** The main Bot of a new company in its own look and habits; `role` is the template's translated purpose. */
-export function mainBotDraft(role: string): BotDraft {
-  return botDraftFromTemplate(MAIN_BOT_TEMPLATE, role, []);
 }
 
 /** An existing Bot as the editor shows it. */

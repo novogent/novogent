@@ -81,7 +81,7 @@ export const answerStyleSchema = z.strictObject({
 export type AnswerStyle = z.infer<typeof answerStyleSchema>;
 export type AnswerTone = (typeof ANSWER_TONES)[number];
 export type AnswerLength = (typeof ANSWER_LENGTHS)[number];
-/** Template ids are Novogent's own (packages/core/src/bots/templates.ts). */
+/** The role a Bot was made from (`templates/roles/<id>`). */
 export const botTemplateIdSchema = z
   .string()
   .regex(/^[a-z][a-z0-9-]{0,31}$/)
@@ -174,14 +174,20 @@ export type BotDetails = z.infer<typeof botDetailsSchema>;
 export const botLookSchema = z.enum(["saved", "unavailable"]);
 export type BotLook = z.infer<typeof botLookSchema>;
 
-export const botSavedSchema = z.object({ bot: botSchema, look: botLookSchema });
+export const botSavedSchema = z.object({
+  bot: botSchema,
+  look: botLookSchema,
+  /** The parts of its template that did not arrive, by their names; left out when all did. */
+  missed: z.array(z.string()).optional(),
+});
 export type BotSaved = z.infer<typeof botSavedSchema>;
 
 /**
  * What making a Bot takes, each a part of its Hermes setup: its profile, the company's plugin,
- * policy and know-how, its name and look, the main Bot's model accounts, and the last checks.
+ * policy and know-how, its name and look, the main Bot's model accounts, the last checks, and what
+ * comes with the template it is made from.
  */
-export const botMakeStepSchema = z.enum(["profile", "company", "look", "model", "finish"]);
+export const botMakeStepSchema = z.enum(["profile", "company", "look", "model", "finish", "parts"]);
 export type BotMakeStep = z.infer<typeof botMakeStepSchema>;
 
 /**

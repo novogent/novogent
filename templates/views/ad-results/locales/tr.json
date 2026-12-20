@@ -1,0 +1,19 @@
+{
+  "title": "Reklam sonuçları",
+  "promise": "Her kampanya ne harcadı, ne getirdi",
+  "use": "Reklam kampanyalarının bir dönemdeki sonuçları: kampanya başına harcama, satış ve getiri",
+  "page": {
+    "return": "harcanan her 1 birimin getirisi",
+    "spent": "Harcama",
+    "sales": "Satış",
+    "orders": "Dönüşüm"
+  },
+  "sample": {
+    "period": "1-7 Aralık",
+    "a": "Kış indirimi",
+    "b": "Yeni gelenler",
+    "c": "Hediye rehberi",
+    "search": "Arama",
+    "social": "Sosyal medya"
+  }
+}

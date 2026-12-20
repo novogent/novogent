@@ -21,6 +21,7 @@ export const serverContext: ServerContext = {
   hookPort: ENV.NOVOGENT_HOOK_PORT,
   serverPort: ENV.PORT,
   ...(ENV.NOVOGENT_HOME ? { installation: ENV.NOVOGENT_HOME } : {}),
+  ...(ENV.NOVOGENT_TEMPLATES_DIR ? { templatesDir: ENV.NOVOGENT_TEMPLATES_DIR } : {}),
 };
 
 export async function createContext({ context }: CreateContextOptions): Promise<ApiContext> {

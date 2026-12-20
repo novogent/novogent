@@ -1,0 +1,22 @@
+{
+  "title": "Satış hunisi",
+  "promise": "Her adımda kaç aday var",
+  "use": "Müşteri adaylarının hangi adımda olduğu, kaçının müşteriye döndüğü ve önce kimin aranacağı",
+  "page": {
+    "won": "aday müşteri oldu",
+    "next": "Sırada"
+  },
+  "sample": {
+    "period": "Aralık",
+    "new": "Yeni",
+    "talk": "Görüşülüyor",
+    "offer": "Teklif gönderildi",
+    "won": "Kazanıldı",
+    "a": "Bayview Otel",
+    "astep": "Teklif için ara",
+    "b": "Oak Street Diş",
+    "bstep": "Fiyat listesini gönder",
+    "today": "Bugün",
+    "friday": "Cuma"
+  }
+}

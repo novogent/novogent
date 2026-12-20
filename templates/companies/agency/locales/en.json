@@ -1,0 +1,148 @@
+{
+  "title": "Agency",
+  "promise": "Marketing and software for clients, from first lead to paid invoice",
+  "fits": "An agency or studio that does work for clients: marketing, content, design, websites or software, paid by month, hour or project.",
+  "units": {
+    "clients": "clients",
+    "leads": "leads"
+  },
+  "main": {
+    "keeps": {
+      "whole": "The whole agency: goals, the plan and what goes to the owner",
+      "priorities": "Priorities between teams"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Operations and finance",
+      "keeps": {
+        "books": "Invoices, time records, rates and contracts",
+        "review": "The check of risky work before it goes out"
+      }
+    },
+    "sales": {
+      "purpose": "New business"
+    },
+    "growth": {
+      "purpose": "Marketing clients",
+      "keeps": {
+        "clients": "Marketing clients: strategy and weekly reports",
+        "rest": "Marketing work no Bot of the team keeps yet"
+      },
+      "firstTask": "Write a one-page picture of every marketing client"
+    },
+    "delivery": {
+      "purpose": "Software projects",
+      "when": "The first software project is signed, or two run at once",
+      "keeps": {
+        "projects": "Software projects: milestones, risks and client sign-offs",
+        "queue": "The delivery team's queue"
+      },
+      "firstTask": "Record every running project and its milestones"
+    },
+    "seo": {
+      "purpose": "Search",
+      "when": "Three clients pay for search work",
+      "keeps": {
+        "rankings": "Search positions, technical search work and redirects of every client"
+      },
+      "firstTask": "Record where every client stands in search"
+    },
+    "content": {
+      "purpose": "Articles, pages and emails",
+      "when": "More than ten pieces a month are promised to clients",
+      "keeps": {
+        "calendar": "Briefs, drafts and the content calendar"
+      },
+      "firstTask": "Write the next four weeks of content for every client"
+    },
+    "ads": {
+      "purpose": "Ad campaigns",
+      "when": "More than three ad accounts run, or ad spend passes 10,000 USD a month",
+      "keeps": {
+        "campaigns": "Ad campaigns: budgets, spend and return"
+      },
+      "firstTask": "Record every running campaign and its budget"
+    },
+    "social": {
+      "purpose": "Social media",
+      "when": "Posts go out every day for two clients or more",
+      "keeps": {
+        "posts": "Social posts, their approval and replies to the community"
+      },
+      "firstTask": "Record every planned post and its approval"
+    },
+    "design": {
+      "purpose": "Screens and design systems",
+      "when": "Every new project waits for a design before it can start",
+      "keeps": {
+        "screens": "Screens, design systems and design sign-offs"
+      },
+      "firstTask": "Collect every client's design in one place"
+    },
+    "dev": {
+      "purpose": "Client code",
+      "when": "`delivery` has code to write every week",
+      "keeps": {
+        "code": "Client code: each change is checked before it is reported done"
+      }
+    },
+    "qa": {
+      "purpose": "Testing",
+      "when": "Something is released every week, or a client found a fault we missed twice in a month",
+      "keeps": {
+        "tests": "Test runs, release checks and fault reports"
+      },
+      "firstTask": "Run every project's tests and write its release checklist"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "The search consoles of clients",
+      "use": "Reads positions and crawl errors"
+    },
+    "ads": {
+      "name": "The ad accounts of clients",
+      "use": "Reads results and changes budgets within the approved total"
+    },
+    "social": {
+      "name": "The social accounts of clients",
+      "use": "Publishes approved posts and reads replies"
+    }
+  },
+  "goals": {
+    "revenue": "Monthly recurring revenue",
+    "clients": "Clients with a monthly fee",
+    "onTime": "Milestones delivered on time",
+    "leads": "Qualified leads this month",
+    "adReturn": "Return on client ad spend this month"
+  },
+  "policy": {
+    "act": "Client work inside the signed scope, the price list and the approved budget: write, build, publish to a test site, move a budget within its total.",
+    "record": "Budget moves above 10%, production releases, anything sent to a client in the agency's name.",
+    "contracts": "Signing, changing or ending a client contract.",
+    "prices": "A price, discount or monthly fee outside the price list.",
+    "release": "A production release of client software without the client's written yes.",
+    "claims": "Health, finance or legal claims in a client's texts before an expert signs them off."
+  },
+  "routines": {
+    "brief": "Morning brief",
+    "goals": "Goal numbers",
+    "leads": "Leads due",
+    "money": "Money due",
+    "unbilled": "Work not billed yet",
+    "reports": "Weekly client reports",
+    "pace": "Campaigns off their budget",
+    "content": "Content due",
+    "posts": "Posts waiting for approval",
+    "ranks": "Search terms that fell",
+    "milestones": "Milestones at risk",
+    "tests": "Nightly tests",
+    "review": "Monthly team review"
+  },
+  "groups": {
+    "leads": "Leads",
+    "growth": "Growth team",
+    "delivery": "Delivery team"
+  }
+}

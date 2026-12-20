@@ -1,0 +1,20 @@
+{
+  "title": "Support",
+  "promise": "Answers customers kindly and fast",
+  "purpose": "Customer questions and problems",
+  "keeps": {
+    "questions": "Customer questions, from arrival to solved, in records/tickets",
+    "answers": "The answers customers get, in company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Where customers write: email, chat or a shop inbox",
+      "use": "Reads questions and answers them"
+    }
+  },
+  "routines": {
+    "tickets-due": "Waiting customers",
+    "top-questions": "What customers ask about"
+  },
+  "firstTask": "Write answers to the ten most common questions"
+}

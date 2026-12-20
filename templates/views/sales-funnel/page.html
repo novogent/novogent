@@ -1,0 +1,59 @@
+<main data-surface="card" data-width="460"></main>
+<script>
+  const { data, html, format } = window.novogent;
+  const first = data.stages[0].count;
+  const last = data.stages[data.stages.length - 1].count;
+  const widest = Math.max(...data.stages.map((stage) => stage.count), 1);
+  document.querySelector("main").innerHTML = html`
+    <p class="text-sm text-muted-foreground">${data.period}</p>
+    <p class="mt-1 flex flex-wrap items-baseline gap-x-2">
+      <span class="font-display text-5xl font-semibold tabular-nums">
+        ${format.percent(first > 0 ? (last / first) * 100 : 0, 0)}
+      </span>
+      <span class="text-sm text-muted-foreground">{{page.won}}</span>
+    </p>
+    <ol class="mt-5 space-y-1.5">
+      ${data.stages.map(
+        (stage, i) =>
+          html`<li class="relative flex min-h-11 items-center justify-between gap-3 px-4">
+            <span
+              class="absolute inset-y-0 left-0 rounded-2xl"
+              style="width:${Math.max((stage.count / widest) * 100, 6)}%;background:color-mix(in oklab, var(--chart-1) ${
+                18 + (i / data.stages.length) * 32
+              }%, transparent)"
+            ></span>
+            <span class="relative truncate text-sm font-medium">${stage.name}</span>
+            <span class="relative flex flex-none items-baseline gap-2 text-sm tabular-nums">
+              ${
+                stage.value === undefined || !data.currency
+                  ? ""
+                  : html`<span class="text-xs text-muted-foreground"
+                      >${format.money(stage.value, data.currency)}</span
+                    >`
+              }
+              <span class="font-semibold">${format.number(stage.count)}</span>
+            </span>
+          </li>`,
+      )}
+    </ol>
+    ${
+      data.next?.length
+        ? html`<section class="mt-5 rounded-2xl bg-card p-4">
+            <h2 class="text-xs font-medium text-muted-foreground">{{page.next}}</h2>
+            <ul class="mt-2 space-y-2.5">
+              ${data.next.map(
+                (each) =>
+                  html`<li class="flex items-baseline justify-between gap-3 text-sm">
+                    <span class="min-w-0">
+                      <span class="block truncate font-semibold">${each.name}</span>
+                      <span class="block text-muted-foreground">${each.step}</span>
+                    </span>
+                    <span class="flex-none text-xs text-muted-foreground">${each.day ?? ""}</span>
+                  </li>`,
+              )}
+            </ul>
+          </section>`
+        : ""
+    }
+  `;
+</script>

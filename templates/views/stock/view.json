@@ -1,0 +1,73 @@
+{
+  "format": 1,
+  "kind": "view",
+  "publisher": "novogent",
+  "id": "stock",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "use": "t:use",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string",
+        "description": "When it was counted"
+      },
+      "products": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "stock": {
+              "type": "number",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "number",
+              "minimum": 0
+            },
+            "note": {
+              "type": "string",
+              "description": "What happens next: ordered, 40 arrive Friday"
+            }
+          },
+          "required": ["name", "stock", "limit"]
+        },
+        "minItems": 1,
+        "maxItems": 10
+      }
+    },
+    "required": ["at", "products"]
+  },
+  "sample": {
+    "at": "t:sample.at",
+    "products": [
+      {
+        "name": "t:sample.a",
+        "stock": 6,
+        "limit": 20,
+        "note": "t:sample.anote"
+      },
+      {
+        "name": "t:sample.b",
+        "stock": 18,
+        "limit": 20
+      },
+      {
+        "name": "t:sample.c",
+        "stock": 74,
+        "limit": 30
+      },
+      {
+        "name": "t:sample.d",
+        "stock": 120,
+        "limit": 40
+      }
+    ]
+  }
+}

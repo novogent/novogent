@@ -10,8 +10,8 @@ import { expect, test } from "../../src/test.ts";
 // was sent: a view registered through the API draws a reply's data in a closed frame with its
 // Tailwind classes, icons, fonts and padding, the server hears of an icon that does not exist, data
 // that misses the view's schema shows an empty card, the Views page draws the view on its sample,
-// and removing it there leaves the reply already drawn as it was. Elements are found by id and data
-// attributes, never by translated text.
+// and removing it there leaves the reply already drawn as it was. A ready-made view is drawn and
+// added on the same page. Elements are found by id and data attributes, never by translated text.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
@@ -103,6 +103,21 @@ test("a reply draws its data with a registered view, which the Views page shows 
   await expect(row).toHaveCount(0, { timeout: 30_000 });
   const listed = (await rpc(stack, "views/list", undefined, cookies)) as { name: string }[];
   expect(listed.map((each) => each.name)).not.toContain(NAME);
+
+  // A ready-made view is drawn before the company has it, and adding it moves it to the company's.
+  const ready = page.locator("[data-ready-views] [data-ready-row]").first();
+  const readyName = (await ready.getAttribute("data-ready-row")) ?? "";
+  await ready.click();
+  await expect(page.locator(`[data-view="${readyName}"] iframe`)).toBeVisible({ timeout: 60_000 });
+  await capture("views-ready", async (each) => {
+    await each.goto(`/company/views?ready=${readyName}`);
+    await expect(each.locator(`[data-view="${readyName}"] iframe`)).toBeVisible({
+      timeout: 60_000,
+    });
+  });
+  await page.locator('[data-action="add-view"]').first().click();
+  await expect(page.locator(`[data-view-row="${readyName}"]`)).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(`[data-ready-row="${readyName}"]`)).toHaveCount(0);
 
   // The reply was written while the view stood, so it keeps drawing it.
   await settleChat(page, BOT);

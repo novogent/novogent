@@ -1,0 +1,281 @@
+import type { Database } from "@novogent/db";
+import { toolsets } from "@novogent/hermes";
+import { ORPCError } from "@orpc/server";
+import { z } from "zod";
+
+import type { Context } from "../context";
+import { protectedProcedure, superadminProcedure } from "../index";
+import { sendToBotChat } from "../live/submit";
+import { botIdSchema } from "../schemas/bots";
+import {
+  planCheckSchema,
+  planPartSchema,
+  planStateSchema,
+  type ApplyStep,
+  type PlanState,
+} from "../schemas/plans";
+import { templateLanguageSchema, templateSlugSchema } from "../schemas/template-format";
+import { templateTextSchema } from "../schemas/templates";
+import type { ApplyContext, ApplyProblem } from "../templates/apply";
+import { templateCatalog } from "../templates/catalog";
+import { planCost } from "../templates/check";
+import {
+  isReady,
+  PLAN_FOLDER,
+  readDraft,
+  setBotStart,
+  startDraft,
+  UnknownTemplate,
+  type Draft,
+} from "../templates/draft";
+import { applyInstall, currentPlan, recordInstall, type Install } from "../templates/installs";
+import { startingPlan, type Plan } from "../templates/plan";
+import { partName, planTexts, planView } from "../templates/view";
+
+// The company's plan (templates/README.md): the main Bot writes it from a template in the working
+// folder, the owner agrees to it once, and the server brings it in. Hermes has no notion of a
+// company, so this is Novogent's own (rung 4); every part goes through the owner of its kind.
+
+const PLAN_ERRORS = {
+  NO_PLAN: { status: 404 },
+  NO_FOLDER: { status: 409 },
+  NOT_READY: { status: 422 },
+  APPLYING: { status: 409 },
+} as const;
+
+type Reads = Pick<Context, "db" | "hermes" | "templatesDir">;
+
+/** The run that brings the plan in, one a company; it goes on when the person leaves. */
+const runs = new WeakMap<Database, { steps: ApplyStep[] }>();
+
+/** The company's Hermes and working folder (null without one), with this Novogent's templates. */
+async function placeOf(context: Pick<Reads, "hermes" | "templatesDir">) {
+  const hub = await context.hermes();
+  return { hub, workspace: hub.workspace ?? null, catalog: templateCatalog(context.templatesDir) };
+}
+
+/** The tool families this Hermes has, read from its main Bot; undefined when it could not say. */
+async function toolsOf({ hermes }: Pick<Reads, "hermes">): Promise<Set<string> | undefined> {
+  try {
+    const hub = await hermes();
+    const bots = await hub.listBots();
+    const main = bots.find((bot) => bot.is_default) ?? bots[0];
+    if (!main) return undefined;
+    return new Set((await toolsets.listToolsets(hub.api, main.name)).map((tool) => tool.name));
+  } catch {
+    return undefined;
+  }
+}
+
+async function draftOf(context: Reads): Promise<{ draft: Draft; install: Install | null } | null> {
+  const { workspace, catalog } = await placeOf(context);
+  if (!workspace) return null;
+  const install = await currentPlan(context.db);
+  const tools = await toolsOf(context);
+  const draft = await readDraft(workspace, catalog, {
+    ...(tools ? { tools } : {}),
+    applied: install?.appliedAt != null,
+  });
+  return draft && { draft, install };
+}
+
+async function stateOf(context: Reads): Promise<PlanState | null> {
+  const found = await draftOf(context);
+  if (!found) return null;
+  const { draft, install } = found;
+  const here = new Set((await (await context.hermes()).listBots()).map((row) => row.name));
+  return {
+    plan: draft.plan && planView(draft.plan, here),
+    ready: isReady(draft),
+    issues: draft.issues,
+    changes: draft.changes,
+    appliedAt: install?.appliedAt?.getTime() ?? null,
+    problems: (install?.problems ?? []).map(({ part, message }) => ({
+      part,
+      name: draft.plan && partName(draft.plan, part),
+      message,
+    })),
+    steps: runs.get(context.db)?.steps ?? null,
+  };
+}
+
+/** What the main Bot is told once the plan is in, in English; it writes to the owner in its language. */
+export function appliedPrompt(
+  plan: Pick<Plan, "bots" | "language">,
+  made: readonly string[],
+  problems: readonly ApplyProblem[],
+): string {
+  const language = new Intl.DisplayNames(["en"], { type: "language" }).of(plan.language);
+  const accounts = plan.bots.flatMap((bot) =>
+    made.includes(bot.id) ? bot.accounts.map((account) => `${bot.id}: ${account.name}`) : [],
+  );
+  const list = (lines: readonly string[]) => lines.map((line) => `- ${line}`).join("\n");
+  return [
+    `Novogent finished bringing in the company's plan (${PLAN_FOLDER}). New on the team: ${made.length > 0 ? made.join(", ") : "nobody"}.`,
+    problems.length > 0
+      ? `These parts did not arrive:\n${list(problems.map(({ part, message }) => `${part}: ${message}`))}\nFix what you can with your own tools. The rest is tried again when the owner asks you to apply the plan once more, or does it on the plan's page.`
+      : "Every part is in place.",
+    accounts.length > 0
+      ? `These accounts are still needed, and only a person can give them:\n${list(accounts)}\nAsk for them one at a time, starting with the one whose Bot has work waiting.`
+      : "",
+    `Write one short message to the owner in ${language}: who is on the team now, what each one does first, what you need from them next, and when they hear from the team again. Leave out what they already agreed to.`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** Brings the plan in behind the answer, keeping its steps for {@link stateOf}. */
+async function bringIn(
+  context: ApplyContext,
+  whole: Plan,
+  run: { steps: ApplyStep[] },
+): Promise<void> {
+  const { db, actor } = context;
+  const { hub, catalog } = await placeOf(context);
+  const plan = startingPlan(whole);
+  const install =
+    (await currentPlan(db)) ??
+    (await recordInstall(db, actor, {
+      kind: "company",
+      template: whole.id,
+      version: whole.version,
+    }));
+  const made: string[] = [];
+  let now: ApplyStep | undefined;
+  const settle = () => {
+    if (now?.state === "working") now.state = "done";
+  };
+  const { problems } = await applyInstall(
+    { context, catalog },
+    install,
+    { plan, whole },
+    {
+      steps: (steps) => {
+        run.steps = steps.map((step) => ({ ...step, state: "waiting" }));
+      },
+      stage: (stage, bot) => {
+        settle();
+        now = run.steps.find((step) => step.stage === stage && step.bot === bot);
+        if (now) now.state = "working";
+      },
+      problem: () => {
+        if (now) now.state = "failed";
+      },
+      made: (bot) => made.push(bot),
+    },
+  );
+  settle();
+  const main = (await hub.listBots()).find((row) => row.is_default);
+  if (main)
+    await sendToBotChat(hub, main.name, appliedPrompt(plan, made, problems), { hidden: true });
+}
+
+export const plansRouter = {
+  /** The company's plan with what is wrong, what changed and how far it is in; null without one. */
+  read: protectedProcedure
+    .output(planStateSchema.nullable())
+    .handler(({ context }) => stateOf(context)),
+
+  /** What is wrong with the plan and how it differs from its template, after an edit. */
+  check: protectedProcedure
+    .output(planCheckSchema)
+    .errors(PLAN_ERRORS)
+    .handler(async ({ context, errors }) => {
+      const found = await draftOf(context);
+      if (!found) throw errors.NO_PLAN();
+      const { plan, issues, changes } = found.draft;
+      return {
+        ready: isReady(found.draft),
+        issues,
+        changes,
+        cost: plan && { start: planCost(startingPlan(plan)), all: planCost(plan) },
+      };
+    }),
+
+  /** The long texts behind one part of the plan, such as a Bot's instructions or a skill's files. */
+  text: protectedProcedure
+    .input(z.object({ part: planPartSchema }))
+    .output(z.array(templateTextSchema))
+    .errors(PLAN_ERRORS)
+    .handler(async ({ context, input, errors }) => {
+      const plan = (await draftOf(context))?.draft.plan;
+      if (!plan) throw errors.NO_PLAN();
+      const texts = planTexts(plan, input.part);
+      if (!texts) throw new ORPCError("NOT_FOUND", { message: "The plan has no such part." });
+      return texts;
+    }),
+
+  /**
+   * Writes a company template into the working folder as the plan, or an empty plan for null, for
+   * the main Bot to adapt. The plan that was there is kept under `company/plans`.
+   */
+  start: superadminProcedure
+    .input(z.object({ template: templateSlugSchema.nullable(), language: templateLanguageSchema }))
+    .output(z.object({ folder: z.string() }))
+    .errors(PLAN_ERRORS)
+    .handler(async ({ context, input, errors }) => {
+      if (runs.has(context.db)) throw errors.APPLYING();
+      const { workspace, catalog } = await placeOf(context);
+      if (!workspace) throw errors.NO_FOLDER();
+      const plan = await startDraft(workspace, catalog, input).catch((error: unknown) => {
+        if (error instanceof UnknownTemplate)
+          throw new ORPCError("NOT_FOUND", { message: "No such template." });
+        throw error;
+      });
+      await recordInstall(context.db, context.actor, {
+        kind: "company",
+        template: plan.id,
+        version: plan.version,
+      });
+      return { folder: PLAN_FOLDER };
+    }),
+
+  /** Puts a Bot of the plan on the starting team, or leaves it for later. */
+  setBot: superadminProcedure
+    .input(z.object({ id: botIdSchema, start: z.enum(["now", "later"]) }))
+    .output(z.object({ start: z.enum(["now", "later"]) }))
+    .errors(PLAN_ERRORS)
+    .handler(async ({ context, input, errors }) => {
+      if (runs.has(context.db)) throw errors.APPLYING();
+      const { workspace } = await placeOf(context);
+      if (!workspace || !(await draftOf(context))?.draft.plan) throw errors.NO_PLAN();
+      if (!(await setBotStart(workspace, input.id, input.start)))
+        throw new ORPCError("NOT_FOUND", { message: "The plan has no such Bot." });
+      return { start: input.start };
+    }),
+
+  /**
+   * Brings the plan in: its Bots, rules, goals, skills, routines and first tasks. It adds what is
+   * missing and changes nothing that is there. The answer comes at once; `read` shows the steps,
+   * and the main Bot hears when it is done.
+   */
+  apply: superadminProcedure
+    .output(z.object({ started: z.literal(true) }))
+    .errors(PLAN_ERRORS)
+    .handler(async ({ context, errors }) => {
+      const { db } = context;
+      if (runs.has(db)) throw errors.APPLYING();
+      const run: { steps: ApplyStep[] } = { steps: [] };
+      runs.set(db, run);
+      try {
+        const found = await draftOf(context);
+        if (!found) throw errors.NO_PLAN();
+        const { plan } = found.draft;
+        if (!plan || !isReady(found.draft)) throw errors.NOT_READY();
+        void bringIn(context, plan, run)
+          .catch((error: unknown) => {
+            // The plan's page shows it as not applied; the server's log keeps why.
+            // @allow-console
+            console.error(
+              "Bringing in the company's plan failed:",
+              error instanceof Error ? error.message : "unknown error",
+            );
+          })
+          .finally(() => runs.delete(db));
+      } catch (error) {
+        runs.delete(db);
+        throw error;
+      }
+      return { started: true as const };
+    }),
+};

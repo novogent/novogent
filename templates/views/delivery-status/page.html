@@ -1,0 +1,64 @@
+<main data-surface="card" data-width="480"></main>
+<script>
+  const { data, html, format } = window.novogent;
+  const states = {
+    late: { label: html`{{page.late}}`, chip: "bg-danger-soft text-danger", bar: "bg-danger" },
+    "at-risk": {
+      label: html`{{page.at-risk}}`,
+      chip: "bg-warning-soft text-warning",
+      bar: "bg-warning",
+    },
+    "on-track": {
+      label: html`{{page.on-track}}`,
+      chip: "bg-success-soft text-success",
+      bar: "bg-success",
+    },
+  };
+  const order = Object.keys(states);
+  const rows = [...data.projects].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state));
+  const good = rows.filter((row) => row.state === "on-track").length;
+  document.querySelector("main").innerHTML = html`
+    <p class="text-sm text-muted-foreground">${data.at}</p>
+    <p class="mt-1 flex items-baseline gap-2">
+      <span class="font-display text-5xl font-semibold tabular-nums">
+        ${format.number(good)}/${format.number(rows.length)}
+      </span>
+      <span class="text-sm text-muted-foreground">{{page.ontime}}</span>
+    </p>
+    <ul class="mt-5 space-y-2">
+      ${rows.map(
+        (row) =>
+          html`<li class="rounded-2xl bg-card p-4">
+            <div class="flex items-start justify-between gap-3">
+              <p class="min-w-0">
+                <span class="block truncate text-sm font-semibold">${row.name}</span>
+                <span class="block truncate text-xs text-muted-foreground"
+                  >${row.client ?? ""}</span
+                >
+              </p>
+              <span
+                class="flex-none rounded-full px-2.5 py-1 text-xs font-semibold ${states[row.state].chip}"
+              >
+                ${states[row.state].label}
+              </span>
+            </div>
+            <p class="mt-3 flex items-baseline justify-between gap-3 text-sm">
+              <span class="min-w-0 truncate">${row.milestone}</span>
+              <span class="flex-none text-xs text-muted-foreground">${row.due}</span>
+            </p>
+            ${
+              row.done === undefined
+                ? ""
+                : html`<span class="mt-2 block h-2 rounded-full bg-fill">
+                    <span
+                      class="block h-full rounded-full ${states[row.state].bar}"
+                      style="width:${row.done}%"
+                    ></span>
+                  </span>`
+            }
+            ${row.note ? html`<p class="mt-2 text-xs text-muted-foreground">${row.note}</p>` : ""}
+          </li>`,
+      )}
+    </ul>
+  `;
+</script>

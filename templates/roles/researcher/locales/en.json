@@ -1,0 +1,12 @@
+{
+  "title": "Researcher",
+  "promise": "Finds and checks things for you",
+  "purpose": "Research and fact-checking",
+  "keeps": {
+    "findings": "Research findings and their sources, in research/"
+  },
+  "routines": {
+    "watch": "What changed this week"
+  },
+  "firstTask": "Describe our three closest competitors"
+}

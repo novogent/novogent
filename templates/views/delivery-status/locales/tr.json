@@ -1,0 +1,26 @@
+{
+  "title": "Proje durumu",
+  "promise": "Hangi proje zamanında, hangisi değil",
+  "use": "Süren projeler, sıradaki aşamaları, günü ve zamanında olup olmadığı",
+  "page": {
+    "ontime": "proje zamanında",
+    "on-track": "Zamanında",
+    "at-risk": "Riskli",
+    "late": "Gecikti"
+  },
+  "sample": {
+    "at": "14 Aralık Pazartesi",
+    "a": "Müşteri portalı",
+    "aclient": "Atlas Lojistik",
+    "amile": "Müşteriye beta",
+    "adue": "Cuma",
+    "anote": "Test hesaplarını bekliyor",
+    "b": "Sipariş uygulaması",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Mağaza yayını",
+    "bdue": "18 Aralık",
+    "c": "Kendi sitemiz",
+    "cmile": "İlk taslak",
+    "cdue": "8 Ocak"
+  }
+}

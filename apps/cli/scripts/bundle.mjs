@@ -1,8 +1,8 @@
 // Builds the `novogent` package: the `novogent` command, the server, the web app, Novogent's Hermes
-// plugin and the database migrations, laid out as `src/layout.ts` reads them, then packs it with
-// npm. The package's dependencies are exactly the bare imports the server bundle kept, at the
-// versions the workspace resolved, so `npm install` brings the database's native binding for
-// whichever machine installs it.
+// plugin, the database migrations and the ready-made templates, laid out as `src/layout.ts` reads
+// them, then packs it with npm. The package's dependencies are exactly the bare imports the server
+// bundle kept, at the versions the workspace resolved, so `npm install` brings the database's
+// native binding for whichever machine installs it.
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
@@ -61,6 +61,7 @@ copy(join(root, "hermes-plugin"), "hermes-plugin", (path) => {
   return name !== "tests" && name !== "__pycache__" && !name.endsWith(".pyc");
 });
 copy(join(root, "packages", "db", "src", "migrations"), "migrations");
+copy(join(root, "templates"), "templates");
 copy(join(root, "LICENSE.md"), "LICENSE.md");
 copy(join(root, "THIRD_PARTY_NOTICES.md"), "THIRD_PARTY_NOTICES.md");
 
@@ -140,6 +141,7 @@ writeFileSync(
         "web",
         "hermes-plugin",
         "migrations",
+        "templates",
         "LICENSE.md",
         "THIRD_PARTY_NOTICES.md",
       ],

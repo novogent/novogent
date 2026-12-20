@@ -1,0 +1,66 @@
+{
+  "title": "Online mağaza",
+  "promise": "Bir mağazanın siparişleri, stoku ve müşterileri her gün takip edilir",
+  "fits": "İnternetten ürün satan bir mağaza, kendi sitesinde ya da pazar yerlerinde: kendi ürünleri, satın aldığı ürünler veya tedarikçinin gönderdiği ürünler.",
+  "main": {
+    "keeps": {
+      "whole": "Mağazanın tamamı: hedefler, plan ve sahibine giden konular",
+      "suppliers": "Tedarikçiler ve iş ortaklarıyla görüşmeler"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Stok, siparişler ve kargo",
+      "keeps": {
+        "stock": "Stok sayıları, yeniden sipariş sınırları ve satın almalar",
+        "orders": "Siparişler, alındığı andan teslime kadar, ve iade edilen ürünler"
+      }
+    },
+    "marketing": {
+      "when": "Mağaza her ay reklam verdiğinde ya da haftada ikiden fazla paylaşım yaptığında"
+    },
+    "finance": {
+      "when": "Ayda ondan fazla tedarikçi faturası geldiğinde ya da ayın beşinde geçen ayın kârı hâlâ bilinmediğinde",
+      "keeps": {
+        "money": "Tedarikçi faturaları, mağaza ödemeleri ve ayın sonucu"
+      },
+      "firstTask": "Geçen ayın gelir ve giderlerini yaz"
+    },
+    "catalog": {
+      "purpose": "Ürün sayfaları",
+      "when": "Otuzdan fazla ürün sayfası olduğunda ya da ürünlerle ilgili aynı soru haftada beş kez geldiğinde",
+      "keeps": {
+        "pages": "Ürün sayfaları ve mağazanın dili"
+      },
+      "firstTask": "Her ürün sayfasını puanla, en zayıfını yeniden yaz"
+    }
+  },
+  "goals": {
+    "sales": "Bu ayki satış",
+    "shipped": "Zamanında kargolanan siparişler",
+    "answered": "Zamanında cevaplanan sorular"
+  },
+  "policy": {
+    "act": "Kurallar içindeki günlük mağaza işleri: müşteriye cevap vermek, sayıları düzeltmek, sınır içinde yeniden sipariş vermek, kusurlu ürünü değiştirmek, sayfa ve gönderi yazmak.",
+    "record": "İadeler, satın almalar, yeni bir teslimat sözü, yayındaki ürün sayfası değişiklikleri.",
+    "refunds": "Mağaza kurallarının izin verdiği tutarın üzerinde ya da iade süresi dışında para iadesi.",
+    "prices": "Fiyat, indirim ya da kargo ücreti değiştirmek.",
+    "claims": "Tedarikçinin yazılı olarak doğrulamadığı sağlık, güvenlik ya da içerik iddiaları.",
+    "suppliers": "Yeni bir tedarikçi ya da tedarikçiyle anlaşma."
+  },
+  "routines": {
+    "brief": "Sabah özeti",
+    "goals": "Hedef sayıları",
+    "sync": "Mağazanın sipariş ve stokunu aktar",
+    "stock": "Azalan stok ve geciken siparişler",
+    "tickets": "Bekleyen müşteriler",
+    "questions": "Müşteriler ne soruyor",
+    "pace": "Bütçesinden sapan kampanyalar",
+    "content": "Sırası gelen içerikler",
+    "money": "Ödenecek faturalar",
+    "review": "Aylık ekip değerlendirmesi"
+  },
+  "groups": {
+    "shop": "Mağaza ekibi"
+  }
+}

@@ -1,0 +1,83 @@
+<main data-surface="card" data-width="460"></main>
+<script>
+  const { data, html, format } = window.novogent;
+  const money = (value) => format.money(value, data.currency);
+  const points = data.points ?? [];
+  const values = points.map((point) => point.value);
+  const [low, high] = [Math.min(...values), Math.max(...values)];
+  const x = (i) => (i / (points.length - 1)) * 100;
+  const y = (value) => 36 - ((value - low) / (high - low || 1)) * 32;
+  const line = points.map((point, i) => `${x(i)},${y(point.value)}`).join(" ");
+  const widest = Math.max(data.in, data.out, 1);
+  const bar = (label, value, tone) =>
+    html`<li>
+      <p class="flex justify-between text-sm">
+        <span>${label}</span>
+        <span class="font-semibold tabular-nums">${money(value)}</span>
+      </p>
+      <span class="mt-1.5 block h-2 rounded-full bg-fill">
+        <span
+          class="block h-full rounded-full ${tone}"
+          style="width:${(value / widest) * 100}%"
+        ></span>
+      </span>
+    </li>`;
+  document.querySelector("main").innerHTML = html`
+    <p class="text-sm text-muted-foreground">{{page.balance}}, ${data.period}</p>
+    <p
+      class="mt-1 font-display text-5xl font-semibold tabular-nums ${data.balance < 0 ? "text-danger" : ""}"
+    >
+      ${money(data.balance)}
+    </p>
+    ${
+      points.length > 1
+        ? html`<svg
+              viewBox="0 0 100 40"
+              preserveAspectRatio="none"
+              class="mt-4 h-16 w-full overflow-visible"
+              aria-hidden="true"
+            >
+              <polyline
+                points="${line}"
+                fill="none"
+                stroke="var(--chart-1)"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                vector-effect="non-scaling-stroke"
+              ></polyline>
+            </svg>
+            <p class="mt-1 flex justify-between text-xs text-muted-foreground">
+              <span>${points[0].at}</span><span>${points[points.length - 1].at}</span>
+            </p>`
+        : ""
+    }
+    <ul class="mt-5 space-y-3.5">
+      ${bar(html`{{page.in}}`, data.in, "bg-success")}
+      ${bar(html`{{page.out}}`, data.out, "bg-foreground/35")}
+    </ul>
+    ${
+      data.due?.length
+        ? html`<section class="mt-5 rounded-2xl bg-card p-4">
+            <h2 class="text-xs font-medium text-muted-foreground">{{page.due}}</h2>
+            <ul class="mt-2 space-y-2.5">
+              ${data.due.map(
+                (each) =>
+                  html`<li class="flex items-baseline justify-between gap-3 text-sm">
+                    <span class="min-w-0 truncate">
+                      <span class="font-medium">${each.name}</span>
+                      <span class="text-xs text-muted-foreground">${each.day ?? ""}</span>
+                    </span>
+                    <span
+                      class="flex-none font-semibold tabular-nums ${each.amount > 0 ? "text-success" : ""}"
+                    >
+                      ${each.amount > 0 ? "+" : ""}${money(each.amount)}
+                    </span>
+                  </li>`,
+              )}
+            </ul>
+          </section>`
+        : ""
+    }
+  `;
+</script>

@@ -6,10 +6,9 @@ import {
   draftAvatar,
   newBotInput,
   botDraftFromTemplate,
-  offeredTemplateById,
   type BotDraft,
 } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { useLanguage, useTranslation } from "@novogent/i18n";
 import { BOT_HUES, DEFAULT_BOT_HUE } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,13 +21,14 @@ import { toast } from "sonner";
 import { BackButton, useHistoryBack } from "@/components/back-button";
 import { PageBar } from "@/components/bot-page/page-bar";
 import { usePageScroll } from "@/components/bot-page/use-page-scroll";
+import { ComesWith, EVERY_PART, type KeptParts } from "@/components/bot-editor/comes-with";
 import { CreateButton } from "@/components/bot-editor/create-button";
 import { startSearch } from "@/components/bot-editor/start-search";
 import { EditorFields } from "@/components/bot-editor/editor-fields";
 import { MakingBot, useBotMaking } from "@/components/bot-editor/making-bot";
 import { TemplateGrid } from "@/components/bot-editor/template-grid";
 import { useImportBot } from "@/components/bot-editor/use-import-bot";
-import { Notice } from "@/components/states";
+import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/bots/new")({
@@ -41,6 +41,7 @@ const CEREMONY_MS = 1000;
 
 function NewBotScreen() {
   const { t } = useTranslation();
+  const language = useLanguage();
   const { start } = Route.useSearch();
   const navigate = useNavigate();
   const back = useHistoryBack();
@@ -52,8 +53,24 @@ function NewBotScreen() {
   const { title, scrolled, under } = usePageScroll<HTMLHeadingElement>();
   const formId = useId();
 
-  const template = offeredTemplateById(start);
-  const editing = start === "scratch" || template !== undefined;
+  const catalog = useQuery({
+    ...orpc.templates.catalog.queryOptions({ input: { language } }),
+    staleTime: Number.POSITIVE_INFINITY,
+    meta: { ownErrorState: true },
+  });
+  const roles = catalog.data?.roles;
+  const scratch = start === "scratch";
+  // A `start` no ready-made Bot has (an old link) shows the grid once the list is in.
+  const picked = scratch ? undefined : start;
+  const offered = roles?.some((role) => role.id === picked) === true;
+  const opened = useQuery({
+    ...orpc.templates.role.queryOptions({ input: { id: picked ?? "", language } }),
+    enabled: offered,
+    staleTime: Number.POSITIVE_INFINITY,
+    meta: { ownErrorState: true },
+  });
+  const role = offered ? opened.data : undefined;
+  const editing = scratch || (picked !== undefined && (offered || !roles));
   // A colour no Bot here wears yet, for a Bot started from scratch.
   const freeHue = useMemo(() => {
     const worn = new Set((bots.data ?? []).map((bot) => bot.hue));
@@ -61,21 +78,21 @@ function NewBotScreen() {
   }, [bots.data]);
 
   const [draft, setDraft] = useState<BotDraft>(() => blankBotDraft(freeHue));
+  const [kept, setKept] = useState<KeptParts>(EVERY_PART);
   const [failure, setFailure] = useState<"taken" | "failed" | null>(null);
   const { making, make } = useBotMaking();
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  // Each way into the editor starts from its own draft.
+  // Each way into the editor starts from its own draft. A ready-made Bot's name is the first one
+  // free here, so its draft waits for the Bots as well as for the role.
   const [openedFrom, setOpenedFrom] = useState<string | undefined>(undefined);
-  if (editing && openedFrom !== start) {
+  const filled = scratch || (role !== undefined && !bots.isPending);
+  if (filled && openedFrom !== start) {
     setOpenedFrom(start);
     setFailure(null);
-    setDraft(
-      template
-        ? botDraftFromTemplate(template, t(`templates.${template.id}.role`), takenNames)
-        : blankBotDraft(freeHue),
-    );
+    setKept(EVERY_PART);
+    setDraft(role ? botDraftFromTemplate(role, takenNames) : blankBotDraft(freeHue));
   }
 
   const futureId = botIdFor(draft.name.trim() || "new", takenIds);
@@ -121,9 +138,21 @@ function NewBotScreen() {
           look: draftAvatar(draft.avatar, futureId),
           image: draft.image,
         },
-        (signal) => client.botAdmin.create({ ...newBotInput(draft), id: futureId }, { signal }),
+        (signal) => {
+          const input = { ...newBotInput(draft), id: futureId };
+          if (!role) return client.botAdmin.create(input, { signal });
+          const routines = role.routines.map(({ id }) => id).filter((id) => !kept.off.has(id));
+          return client.templates.addBot(
+            { ...input, template: role.id, language, routines, firstTask: kept.firstTask },
+            { signal },
+          );
+        },
       );
       if (!saved) return;
+      if (saved.missed) {
+        const parts = saved.missed.join(", ");
+        toast.error(t("botEditor.missed", { name: saved.bot.name, parts }));
+      }
       if (saved.look === "unavailable") {
         toast(t("botEditor.lookUnavailable", { name: saved.bot.name }));
       }
@@ -167,6 +196,17 @@ function NewBotScreen() {
 
         {making ? (
           <MakingBot making={making} />
+        ) : editing && !filled ? (
+          <div className="pt-6">
+            {catalog.isError || opened.isError ? (
+              <LoadError
+                message={t("botEditor.openFailed")}
+                onRetry={() => void (catalog.isError ? catalog.refetch() : opened.refetch())}
+              />
+            ) : (
+              <ListSkeleton rows={4} />
+            )}
+          </div>
         ) : editing ? (
           <>
             <EditorFields
@@ -178,7 +218,9 @@ function NewBotScreen() {
               faceId={futureId}
               takenNames={takenNames}
               entering
-            />
+            >
+              {role ? <ComesWith role={role} kept={kept} onKept={setKept} /> : null}
+            </EditorFields>
             <div className="sticky bottom-0 z-10 mt-6 bg-[linear-gradient(to_top,var(--ng-bg)_calc(100%-24px),transparent)] pt-6 pb-4">
               {failure ? (
                 <Notice tone="danger" className="mb-3">
@@ -194,6 +236,9 @@ function NewBotScreen() {
           <>
             <p className="mt-1 mb-6 text-subhead text-ink-2 text-pretty">{t("botEditor.intro")}</p>
             <TemplateGrid
+              roles={roles}
+              failed={catalog.isError}
+              onRetry={() => void catalog.refetch()}
               takenNames={takenNames}
               takenIds={takenIds}
               onChat={() => void createByChat()}

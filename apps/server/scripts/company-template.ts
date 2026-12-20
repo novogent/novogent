@@ -1,60 +1,43 @@
-// Applies a development company template from scripts/dev/templates/<name> to the company whose
-// Hermes home, lock directory, working folder and database the environment names, as
-// `pnpm dev:company <name> --template <template>` runs it before the company's server starts.
-// Everything goes through Novogent's own owners: the procedures a Bot calls (Bots, routines,
-// cards, groups) and the settings import (policy, goals, organization, budgets), so a template
-// company is set up exactly as one the apps set up. What already exists is kept, so a second run
-// only adds what is missing.
-// Usage: tsx scripts/company-template.ts <template directory>
+// Sets a development company up from a company template (`templates/companies/<id>`), as `pnpm
+// dev:company <name> --template <id>` runs it before the company's server starts, against the Hermes
+// home, lock directory, working folder and database the environment names. It takes the way a real
+// company takes: the template becomes the draft plan in the working folder, the same check reads it
+// and the same engine brings it in. `scripts/dev/demo/<id>` adds what a company has after some
+// months of work, when that template has a demo. A second run only adds what is missing.
+// Usage: tsx scripts/company-template.ts <template id>
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
-import { importSettings } from "@novogent/api/company/transfer";
 import type { Context } from "@novogent/api/context";
 import { appRouter } from "@novogent/api/routers/index";
-import {
-  answerStyleSchema,
-  botAvatarSchema,
-  botIdSchema,
-  newBotIdSchema,
-} from "@novogent/api/schemas/bots";
-import { newGroupSchema } from "@novogent/api/schemas/groups";
-import {
-  routineCheckSchema,
-  routineResultSchema,
-  whenSchema,
-} from "@novogent/api/schemas/routines";
-import { settingsFileSchema } from "@novogent/api/schemas/transfer";
+import { botIdSchema, newBotIdSchema } from "@novogent/api/schemas/bots";
+import { companyManifestSchema, PLAN_MAIN } from "@novogent/api/schemas/template-format";
+import { botFields, type ApplyContext } from "@novogent/api/templates/apply";
+import { RECORDS_COMMAND, templateCatalog } from "@novogent/api/templates/catalog";
+import { isReady, PLAN_FOLDER, readDraft, startDraft } from "@novogent/api/templates/draft";
+import { applyInstall, currentPlan, recordInstall } from "@novogent/api/templates/installs";
+import { planOfRole, startingPlan, type Plan } from "@novogent/api/templates/plan";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
-import { AS_INSTRUCTED, instructionsOpening, startingInstructions } from "@novogent/core";
 import { createDb } from "@novogent/db";
-import { groups, HermesHub } from "@novogent/hermes";
+import { HermesHub } from "@novogent/hermes";
 import { createRouterClient } from "@orpc/server";
 import { z } from "zod";
 
-const botSpec = z.object({
-  name: z.string(),
-  role: z.string(),
-  hue: z.number(),
-  answers: answerStyleSchema.partial(),
-  habits: z.string(),
-  avatar: botAvatarSchema,
-});
-
-const templateSchema = z.object({
-  main: botSpec,
-  bots: z.array(botSpec.extend({ id: newBotIdSchema })),
-  routines: z.array(
-    z.object({
-      botId: botIdSchema,
-      name: z.string(),
-      when: whenSchema,
-      result: routineResultSchema.optional(),
-      instruction: z.string(),
-      check: routineCheckSchema.optional(),
-    }),
-  ),
+/** What `scripts/dev/demo/<id>/demo.json` says beside its `workspace/` folder. */
+const demoSchema = z.strictObject({
+  /** The main Bot's name. */
+  main: z.string(),
+  /** The company in one line, as a plan carries it. */
+  company: z.string(),
+  /** Bots the template leaves for later that are on this team already. */
+  start: z.array(newBotIdSchema),
+  /** Why each part of the plan is as it is, as the owner reads it. */
+  reasons: z.record(z.string(), z.string()),
+  /** The projects of each goal, by the goal's id in the template. */
+  projects: z.record(z.string(), z.array(z.string())),
+  /** Folders in the working folder that start as git repositories of their own. */
+  repos: z.array(z.string()),
   cards: z.array(
     z.object({
       title: z.string(),
@@ -64,11 +47,6 @@ const templateSchema = z.object({
       reason: z.string().optional(),
     }),
   ),
-  groups: z.array(newGroupSchema),
-  /** Folders in the working folder that start as git repositories of their own. */
-  repos: z.array(z.string()),
-  /** Commands run in the working folder once its files are in, such as one writing goal numbers. */
-  setup: z.array(routineCheckSchema),
 });
 
 const env = z
@@ -82,26 +60,23 @@ const env = z
   })
   .parse(process.env);
 
-const templateDir = resolve(process.argv[2] ?? "");
-if (!existsSync(join(templateDir, "template.json"))) {
-  console.error("Usage: tsx scripts/company-template.ts <template directory>");
+const MAIN_PROFILE = "default";
+const LANGUAGE = "en";
+const id = process.argv[2] ?? "";
+const catalog = templateCatalog();
+const template = catalog.company(id, LANGUAGE)?.plan;
+if (!template) {
+  console.error("Usage: tsx scripts/company-template.ts <a folder of templates/companies>");
   process.exit(2);
 }
-const label = `template ${relative(resolve(templateDir, ".."), templateDir)}`;
-const log = (line: string) => console.log(`${label}: ${line}`);
+const log = (line: string) => console.log(`template ${id}: ${line}`);
 const today = new Date();
-
-const template = templateSchema.parse(JSON.parse(dated(read("template.json"))));
-const settings = settingsFileSchema.parse(JSON.parse(read("settings.json")));
 const workspace = env.NOVOGENT_WORKSPACE;
-
-copyWorkspace(join(templateDir, "workspace"), workspace);
-for (const command of template.setup)
-  execFileSync(process.execPath, [command.file, ...command.args], {
-    cwd: workspace,
-    stdio: "inherit",
-  });
-for (const repo of template.repos) startRepository(join(workspace, repo));
+const demoDir = resolve(import.meta.dirname, "../../../scripts/dev/demo", id);
+const demo = existsSync(demoDir)
+  ? demoSchema.parse(JSON.parse(dated(readFileSync(join(demoDir, "demo.json"), "utf8"))))
+  : null;
+if (demo) copyWorkspace(join(demoDir, "workspace"), workspace);
 
 const db = createDb({ DATABASE_URL: env.DATABASE_URL });
 const hub = await HermesHub.fromEnv(env, {
@@ -109,105 +84,103 @@ const hub = await HermesHub.fromEnv(env, {
   cwd: workspace,
   log,
 });
-const hermes = () => Promise.resolve(hub);
 // The main Bot sets the company up, as it would through Novogent's plugin; no person started it.
 const context: Context = {
   db,
-  hermes,
+  hermes: () => Promise.resolve(hub),
   trustedOrigins: [],
   session: null,
-  bot: { profile: "default", person: null },
+  bot: { profile: MAIN_PROFILE, person: null },
 };
+const actor: ApplyContext["actor"] = { kind: "bot", id: MAIN_PROFILE };
 const api = createRouterClient(appRouter, { context });
 
 try {
-  await api.botAdmin.update({
-    botId: "default",
-    ...look(template.main),
-    template: null,
-  });
-  await api.company.joinBot({ botId: "default" });
-  const present = new Set((await hub.listBots()).map((profile) => profile.name));
-  // A run stopped while it made a Bot leaves the profile half set up; both calls are safe to repeat.
-  for (const bot of template.bots.filter((each) => present.has(each.id))) {
-    await api.botAdmin.update({ botId: bot.id, ...look(bot), template: null });
-    await api.company.joinBot({ botId: bot.id });
-  }
-  // One at a time: Hermes provisions each new profile for about a minute, and three at once pushed
-  // `profiles.create` past the gateway's 120-second limit.
-  for (const bot of template.bots.filter((each) => !present.has(each.id))) {
-    const making = await api.botAdmin.create({ id: bot.id, ...look(bot), template: null });
-    for await (const event of making)
-      if (event.type === "step") log(`Bot ${bot.id}: ${event.step}`);
-    log(`Bot ${bot.id} (${bot.name}) made`);
-  }
-
-  const imported = await importSettings(db, hermes, { kind: "system", id: null }, settings, log);
-  log(
-    `settings: policy ${imported.policy ? "set" : "unchanged"}, ${imported.goals} goals, ${imported.projects} projects, ${imported.bots} Bot lines, ${imported.budgets} budgets`,
+  const install = (await currentPlan(db)) ?? (await startPlan(template));
+  const draft = await readDraft(workspace, catalog, { applied: install.appliedAt !== null });
+  if (!draft?.plan || !isReady(draft))
+    throw new Error(
+      [
+        "The plan is not ready.",
+        ...(draft?.issues ?? []).map((i) => `${i.part} ${i.message}`),
+      ].join("\n"),
+    );
+  const whole = draft.plan;
+  const plan = startingPlan(whole);
+  const { problems } = await applyInstall(
+    { context: { ...context, actor }, catalog },
+    install,
+    {
+      whole,
+      // A company with months of records is past its Bots' first tasks.
+      plan: demo ? { ...plan, bots: plan.bots.map((bot) => ({ ...bot, firstTask: null })) } : plan,
+      log,
+    },
+    {
+      stage: (stage, bot) => log(bot ? `Bot ${bot}` : stage),
+      making: (bot, step) => log(`Bot ${bot}: ${step}`),
+      problem: ({ part, message }) => log(`${part} did not arrive: ${message}`),
+    },
   );
-
-  const routineNames = new Map<string, Set<string>>();
-  for (const routine of template.routines) {
-    let names = routineNames.get(routine.botId);
-    if (!names) {
-      const listed = await api.routines.list({ botId: routine.botId });
-      names = new Set(listed.routines.map((each) => each.name));
-      routineNames.set(routine.botId, names);
-    }
-    if (names.has(routine.name)) continue;
-    const { instruction, ...rest } = routine;
-    await api.routines.create({ ...rest, from: { kind: "own", instruction } });
-    names.add(routine.name);
-    log(`routine "${routine.name}" for ${routine.botId} made`);
-  }
-
-  const board = await api.board.list();
-  const titles = new Set(board.columns.flatMap((column) => column.cards.map((card) => card.title)));
-  for (const card of template.cards) {
-    if (titles.has(card.title)) continue;
-    // A card starts on nobody in `todo`, takes its Bot there and only then moves, so a card meant
-    // to wait never reaches Hermes's dispatcher as ready.
-    const { id } = await api.board.create({
-      title: card.title,
-      body: card.body,
-      botId: null,
-      goalMode: false,
-    });
-    if (card.botId) await api.board.assign({ id, botId: card.botId });
-    if (card.state !== "todo") await api.board.move({ id, to: card.state, reason: card.reason });
-    log(`card "${card.title}" made, ${card.state}`);
-  }
-
-  const rooms = new Set(
-    (await groups.listRooms(hub))
-      .filter((room) => room.disbanded_at == null)
-      .map((room) => room.name),
-  );
-  for (const group of template.groups) {
-    if (rooms.has(group.name)) continue;
-    await api.groups.create(group);
-    log(`group "${group.name}" made`);
-  }
+  if (problems.length > 0) throw new Error(`${problems.length} parts did not arrive.`);
+  if (demo) await liveIn(demo);
+  log("applied");
 } finally {
   await hub.close();
 }
-log("applied");
 
-function read(file: string): string {
-  return readFileSync(join(templateDir, file), "utf8");
+/** Writes the template as the company's draft, adapted as the demo says, and names its main Bot. */
+async function startPlan(from: Plan) {
+  await startDraft(workspace, catalog, { template: id, language: LANGUAGE });
+  const file = join(workspace, PLAN_FOLDER, "template.json");
+  const manifest = companyManifestSchema.parse(JSON.parse(readFileSync(file, "utf8")));
+  // Nobody adapts a development company, so each example it keeps needs its reason from here.
+  const kept = (await readDraft(workspace, catalog))?.changes.map(({ part }) => [
+    part,
+    "A development company keeps the template's example.",
+  ]);
+  const adapted = {
+    ...manifest,
+    company: demo?.company ?? `${from.title}, a development company`,
+    bots: manifest.bots.map((bot) =>
+      demo?.start.includes(bot.id) ? { ...bot, start: "now" } : bot,
+    ),
+    goals: manifest.goals.map((goal) => ({
+      ...goal,
+      projects: demo?.projects[goal.id] ?? goal.projects,
+    })),
+    reasons: { ...Object.fromEntries(kept ?? []), ...demo?.reasons },
+  };
+  writeFileSync(file, `${JSON.stringify(adapted, null, 2)}\n`);
+
+  const role = catalog.role(PLAN_MAIN, LANGUAGE);
+  const name = demo?.main ?? role?.manifest.names[0];
+  const main =
+    role && name ? planOfRole(catalog, role, { id: MAIN_PROFILE, name }, LANGUAGE) : null;
+  const [bot] = main?.bots ?? [];
+  if (!main || !bot) throw new Error("There is no ready-made main Bot.");
+  const { id: botId, ...fields } = botFields(main, bot);
+  await api.botAdmin.update({ ...fields, botId });
+  await api.company.joinBot({ botId });
+  return recordInstall(db, actor, { kind: "company", template: id, version: from.version });
 }
 
-/** The editor's fields for a Bot of the template, its instructions written as Hermes reads them. */
-function look(bot: z.infer<typeof botSpec>) {
-  return {
-    name: bot.name,
-    role: bot.role,
-    hue: bot.hue,
-    avatar: bot.avatar,
-    soul: `${startingInstructions(instructionsOpening(bot.name, bot.role), bot.habits)}\n`,
-    answerStyle: { ...AS_INSTRUCTED, ...bot.answers },
-  };
+/** What some months of work left behind: the numbers of the goals, the repositories and the board. */
+async function liveIn({ repos, cards }: z.infer<typeof demoSchema>): Promise<void> {
+  execFileSync(process.execPath, [RECORDS_COMMAND, "goals"], { cwd: workspace, stdio: "inherit" });
+  for (const repo of repos) startRepository(join(workspace, repo));
+  const board = await api.board.list();
+  const titles = new Set(board.columns.flatMap((column) => column.cards.map((card) => card.title)));
+  for (const card of cards) {
+    if (titles.has(card.title)) continue;
+    // A card starts on nobody in `todo`, takes its Bot there and only then moves, so a card meant
+    // to wait never reaches Hermes's dispatcher as ready.
+    const { title, body, botId, state, reason } = card;
+    const made = await api.board.create({ title, body, botId: null, goalMode: false });
+    if (botId) await api.board.assign({ id: made.id, botId });
+    if (state !== "todo") await api.board.move({ id: made.id, to: state, reason });
+    log(`card "${title}" made, ${state}`);
+  }
 }
 
 /**
@@ -229,7 +202,7 @@ function dated(text: string): string {
   );
 }
 
-/** Copies the template's working folder in, dated; a file the company already has is kept. */
+/** Copies the demo's working folder in, dated; a file the company already has is kept. */
 function copyWorkspace(from: string, to: string): void {
   for (const entry of readdirSync(from, { withFileTypes: true, recursive: true })) {
     if (!entry.isFile()) continue;

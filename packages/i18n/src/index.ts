@@ -1,9 +1,9 @@
 import i18next, { type i18n } from "i18next";
-import { initReactI18next } from "react-i18next";
+import { initReactI18next, useTranslation } from "react-i18next";
 
 import type { Catalog } from "./locales/en";
 
-import { loadCatalog, type Language } from "./catalog";
+import { loadCatalog, pickLanguage, type Language } from "./catalog";
 
 export {
   fallbackLanguage,
@@ -39,6 +39,13 @@ export async function changeLanguage(instance: i18n, language: Language): Promis
   await instance.changeLanguage(language);
 }
 
+/** The language the screen is in, for what the server writes in a person's language. */
+export function useLanguage(): Language {
+  const { i18n } = useTranslation();
+  return pickLanguage([i18n.resolvedLanguage ?? i18n.language]);
+}
+
 export type { en } from "./locales/en";
 export type { Catalog };
-export { I18nextProvider, useTranslation } from "react-i18next";
+export { useTranslation };
+export { I18nextProvider } from "react-i18next";

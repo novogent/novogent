@@ -29,6 +29,7 @@ The pnpm workspace globs are `apps/*`, `packages/*` and `tooling/*` ([pnpm-works
 | [packages/ui](../../packages/ui)               | `@novogent/ui`        | Web components on the tokens.                                                                                                                                                      |
 | [packages/config](../../packages/config)       | `@novogent/config`    | Shared TypeScript configuration.                                                                                                                                                   |
 | [hermes-plugin](../../hermes-plugin)           | none (Python)         | Novogent's Hermes plugin: routes under `/api/plugins/novogent/` on the Hermes API host and their tests; `pnpm hermes:plugin`.                                                      |
+| [templates](../../templates)                   | none (JSON, Markdown) | The ready-made companies, Bots and views, read by `packages/api` and packaged with the server ([how to write one](../../templates/README.md)).                                     |
 
 ## Tooling
 
@@ -38,7 +39,7 @@ The pnpm workspace globs are `apps/*`, `packages/*` and `tooling/*` ([pnpm-works
 | [tooling/validate](../../tooling/validate) | `@novogent/validate` | The architecture validator behind `pnpm validate`.                                                     |
 | [tooling/context](../../tooling/context)   | `@novogent/context`  | The knowledge index behind `pnpm ctx` and its MCP server.                                              |
 | [tooling/e2e](../../tooling/e2e)           | `@novogent/e2e`      | Browser smoke specs and performance budgets behind `pnpm smoke` and `pnpm perf`.                       |
-| [scripts/](../../scripts)                  | none                 | The development helpers in `scripts/dev/`.                                                             |
+| [scripts/](../../scripts)                  | none                 | The development helpers in `scripts/dev/`.       |
 | [turbo/generators](../../turbo/generators) | none                 | `pnpm gen` templates for new workspace packages.                                                       |
 
 ## Planned

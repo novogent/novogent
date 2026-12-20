@@ -7,10 +7,11 @@
 // port, so the two companies' sign-ins would otherwise replace each other there. Its Bots answer
 // through the fake model, which the script starts unless one already answers.
 // Its Hermes webhook listener takes its own port too, since every Hermes home pins one.
-// `--template <template>` sets the company up from scripts/dev/templates/<template> before its server
-// starts (apps/server/scripts/company-template.ts): its Bots instead of ada and bora, its working
-// folder, routines, cards, groups and settings. A second run adds only what is missing, and the
-// company remembers its template, so a later start without the flag still leaves ada and bora out.
+// `--template <template>` sets the company up from the product's own templates/companies/<template>
+// before its server starts (apps/server/scripts/company-template.ts), with the template's Bots
+// instead of ada and bora, and with the demo work of scripts/dev/demo/<template> when there is one.
+// A second run adds only what is missing, and the company remembers its template, so a later start
+// without the flag still leaves ada and bora out.
 // With no name the company is `agency`, set up from the agency template until it has applied once,
 // so the second company has real work to show while the first keeps the test Bots the tests use.
 // Usage: node scripts/dev/company.mjs [name, default agency] [--template <template>]
@@ -114,11 +115,11 @@ if (!(await modelAnswers())) {
 
 if (template !== null) {
   try {
-    execFileSync(
-      bin("apps/server", "tsx"),
-      ["scripts/company-template.ts", join(root, "scripts/dev/templates", template)],
-      { cwd: join(root, "apps/server"), env: { ...base, ...companyEnv }, stdio: "inherit" },
-    );
+    execFileSync(bin("apps/server", "tsx"), ["scripts/company-template.ts", template], {
+      cwd: join(root, "apps/server"),
+      env: { ...base, ...companyEnv },
+      stdio: "inherit",
+    });
   } catch {
     console.error(`${name}: the template ${template} did not apply; stopping the company.`);
     stop(1);
@@ -208,16 +209,16 @@ function stop(code) {
   for (const child of children) if (child.exitCode === null) child.kill("SIGTERM");
 }
 
-/** The template `--template` names, or null; it must be a folder under scripts/dev/templates. */
+/** The template `--template` names, or null; it must be a folder of templates/companies. */
 function templateArgument() {
   const at = process.argv.indexOf("--template");
   if (at === -1) return null;
   const given = process.argv[at + 1] ?? "";
   if (
     !/^[a-z][a-z0-9-]{0,30}$/.test(given) ||
-    !existsSync(join(root, "scripts/dev/templates", given, "template.json"))
+    !existsSync(join(root, "templates/companies", given, "template.json"))
   ) {
-    console.error(`--template takes a folder of scripts/dev/templates, not "${given}".`);
+    console.error(`--template takes a folder of templates/companies, not "${given}".`);
     process.exit(2);
   }
   return given;

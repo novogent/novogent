@@ -1,0 +1,25 @@
+{
+  "title": "Pazarlama",
+  "promise": "Müşteri getirir, neyin işe yaradığını gösterir",
+  "purpose": "Kampanyalar, içerik ve sosyal medya",
+  "keeps": {
+    "campaigns": "Reklam kampanyaları, bütçeleri ve sonuçları, records/campaigns ve records/ads içinde",
+    "content": "İçerik takvimi, fikirden yayına kadar, records/content içinde",
+    "posts": "Sosyal medya gönderileri ve onayları, records/posts içinde"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Reklam hesabı",
+      "use": "Sonuçları okur, bütçeyi plan içinde değiştirir"
+    },
+    "social": {
+      "name": "Sosyal medya hesapları",
+      "use": "Onaylı gönderileri yayınlar, yorumları okur"
+    }
+  },
+  "routines": {
+    "ads-pace": "Bütçesinden sapan kampanyalar",
+    "content-due": "Sırası gelen içerikler"
+  },
+  "firstTask": "Gelecek ayın içerik takvimini yaz"
+}

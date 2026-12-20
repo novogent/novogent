@@ -1,0 +1,54 @@
+<main data-surface="card" data-width="520"></main>
+<script>
+  const { data, html, format } = window.novogent;
+  const { currency } = data;
+  const sum = (field) => data.campaigns.reduce((total, each) => total + each[field], 0);
+  const back = (each) => (each.spend > 0 ? each.revenue / each.spend : 0);
+  const rows = [...data.campaigns].sort((a, b) => back(b) - back(a));
+  const most = Math.max(...rows.map(back), 1);
+  const facts = [
+    [html`{{page.spent}}`, format.money(sum("spend"), currency)],
+    [html`{{page.sales}}`, format.money(sum("revenue"), currency)],
+    [html`{{page.orders}}`, format.number(sum("conversions"))],
+  ];
+  document.querySelector("main").innerHTML = html`
+    <p class="text-sm text-muted-foreground">${data.period}</p>
+    <p class="mt-1 flex flex-wrap items-baseline gap-x-2">
+      <span class="font-display text-5xl font-semibold tabular-nums">
+        ${format.number(back({ spend: sum("spend"), revenue: sum("revenue") }), 1)}x
+      </span>
+      <span class="text-sm text-muted-foreground">{{page.return}}</span>
+    </p>
+    <dl class="mt-5 grid grid-cols-3 gap-2">
+      ${facts.map(
+        ([label, value]) =>
+          html`<div class="min-w-0 rounded-2xl bg-card p-3">
+            <dt class="truncate text-xs text-muted-foreground">${label}</dt>
+            <dd class="mt-1 truncate text-sm font-semibold tabular-nums">${value}</dd>
+          </div>`,
+      )}
+    </dl>
+    <ul class="mt-5 space-y-4">
+      ${rows.map((row) => {
+        const pays = back(row) >= 1;
+        return html`<li>
+          <p class="flex items-baseline justify-between gap-3 text-sm">
+            <span class="min-w-0 truncate">
+              <span class="font-semibold">${row.name}</span>
+              <span class="text-muted-foreground">${row.channel ?? ""}</span>
+            </span>
+            <span class="flex-none font-semibold tabular-nums ${pays ? "" : "text-danger"}">
+              ${format.number(back(row), 1)}x
+            </span>
+          </p>
+          <span class="mt-1.5 block h-2 rounded-full bg-fill">
+            <span
+              class="block h-full rounded-full ${pays ? "bg-chart-1" : "bg-danger"}"
+              style="width:${Math.max((back(row) / most) * 100, 2)}%"
+            ></span>
+          </span>
+        </li>`;
+      })}
+    </ul>
+  `;
+</script>

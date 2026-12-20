@@ -9,7 +9,6 @@ import {
   NAME_SUGGESTIONS,
   suggestName,
 } from "./names.ts";
-import { BOT_TEMPLATES } from "./templates.ts";
 
 test("a display name becomes a Hermes profile name Hermes accepts", () => {
   assert.equal(botIdFor("Zoë's Helper", []), "zoes-helper");
@@ -37,9 +36,8 @@ test("suggestions leave out names a Bot here already has, ignoring case", () => 
   assert.ok(!freeNames(["atlas", " NOVA "]).includes("Atlas"));
   assert.ok(!freeNames(["atlas", " NOVA "]).includes("Nova"));
   assert.deepEqual(freeNames(NAME_SUGGESTIONS), NAME_SUGGESTIONS, "all taken: suggest them all");
-  const researcher = BOT_TEMPLATES.find((t) => t.id === "researcher");
-  assert.ok(researcher);
-  assert.equal(suggestName(researcher, ["Atlas"]), researcher.names[1]);
+  assert.equal(suggestName(["Atlas", "Iris"], ["atlas"]), "Iris");
+  assert.equal(suggestName(["Atlas"], ["Atlas"]), "Atlas", "all taken: the first again");
 });
 
 test("a name is required and kept within its limit", () => {

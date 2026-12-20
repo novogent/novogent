@@ -1,0 +1,113 @@
+{
+  "format": 1,
+  "kind": "view",
+  "publisher": "novogent",
+  "id": "cash-flow",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "use": "t:use",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "period": {
+        "type": "string",
+        "description": "The time it covers, in the person's language: 1-7 December"
+      },
+      "currency": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 3,
+        "description": "ISO code: USD"
+      },
+      "balance": {
+        "type": "number",
+        "description": "Cash at the end of the period"
+      },
+      "in": {
+        "type": "number",
+        "minimum": 0
+      },
+      "out": {
+        "type": "number",
+        "minimum": 0
+      },
+      "points": {
+        "type": "array",
+        "maxItems": 12,
+        "description": "The balance over time, oldest first",
+        "items": {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": ["at", "value"]
+        }
+      },
+      "due": {
+        "type": "array",
+        "maxItems": 5,
+        "description": "What is still to come in (positive) or go out (negative)",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            },
+            "day": {
+              "type": "string"
+            }
+          },
+          "required": ["name", "amount"]
+        }
+      }
+    },
+    "required": ["period", "currency", "balance", "in", "out"]
+  },
+  "sample": {
+    "period": "t:sample.period",
+    "currency": "USD",
+    "balance": 18420,
+    "in": 12650,
+    "out": 9180,
+    "points": [
+      {
+        "at": "t:sample.w1",
+        "value": 14100
+      },
+      {
+        "at": "t:sample.w2",
+        "value": 15900
+      },
+      {
+        "at": "t:sample.w3",
+        "value": 15200
+      },
+      {
+        "at": "t:sample.w4",
+        "value": 18420
+      }
+    ],
+    "due": [
+      {
+        "name": "t:sample.a",
+        "amount": 2400,
+        "day": "t:sample.aday"
+      },
+      {
+        "name": "t:sample.b",
+        "amount": -1350,
+        "day": "t:sample.bday"
+      }
+    ]
+  }
+}

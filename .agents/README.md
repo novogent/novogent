@@ -75,6 +75,7 @@ Each record appears once, with the area whose reference owns it. `pnpm ctx adr <
 | [ADR-024](skills/novogent/decisions/024-company-layer-on-hermes.md) | The company layer on Hermes | Accepted | [architecture](skills/novogent/references/architecture.md) |
 | [ADR-025](skills/novogent/decisions/025-rich-bot-output-in-isolated-renderers.md) | Rich Bot output in isolated renderers | Accepted | [security](skills/novogent/references/security.md) |
 | [ADR-026](skills/novogent/decisions/026-memory-on-honcho.md) | Memory on Honcho | Accepted | [architecture](skills/novogent/references/architecture.md) |
+| [ADR-027](skills/novogent/decisions/027-templates-as-files-adapted-by-the-main-bot.md) | Templates are files the main Bot adapts and one engine brings in | Accepted | [architecture](skills/novogent/references/architecture.md) |
 | [ADR-040](skills/novogent/decisions/040-agent-operated-repository.md) | One agent contract and one Novogent skill | Accepted | [work](skills/novogent/references/work.md) |
 | [ADR-041](skills/novogent/decisions/041-reachability-over-structure.md) | Consumer-level verification and evidence boundaries | Accepted | [verification](skills/novogent/references/verification.md) |
 | [ADR-042](skills/novogent/decisions/042-orchestrated-delegation.md) | Orchestrated delegation | Accepted | [delegation](skills/novogent/references/delegation.md) |
@@ -92,6 +93,7 @@ A domain decision adds to the shared Hermes, client and verification constraints
 | A new capability or feature | ADR-001; ADR-004; ADR-006 |
 | Company layer: goals, decisions, budgets, Hub, reports, mail | ADR-004; ADR-005; ADR-006; ADR-024 |
 | Memory: Honcho, recall, the memory Bot and memory screens | ADR-005; ADR-006; ADR-026 |
+| Templates: ready-made companies, Bots and views, the company's plan | ADR-004; ADR-005; ADR-016; ADR-027 |
 | `packages/hermes`, a gateway method or a Hermes update | ADR-007; ADR-008; ADR-009 |
 | Bots, Bot Chat and profiles | ADR-006; ADR-008 |
 | An oRPC procedure, schema, stream or `packages/core` | ADR-003; ADR-010 |

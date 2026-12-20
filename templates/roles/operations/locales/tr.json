@@ -1,0 +1,20 @@
+{
+  "title": "Operasyon",
+  "promise": "Stok ve siparişleri yürütür",
+  "purpose": "Stok, siparişler ve tedarikçiler",
+  "keeps": {
+    "stock": "Stok sayıları ve yeniden sipariş sınırları, records/products içinde",
+    "orders": "Siparişler, alındığı andan teslime kadar, records/orders içinde",
+    "suppliers": "Satın almalar ve tedarikçiler"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Mağaza ya da sipariş sistemi",
+      "use": "Siparişleri ve stoku okur, gönderilenleri işaretler"
+    }
+  },
+  "routines": {
+    "stock-orders": "Azalan stok ve geciken siparişler"
+  },
+  "firstTask": "Stoku say ve yeniden sipariş sınırlarını belirle"
+}

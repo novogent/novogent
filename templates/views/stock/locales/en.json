@@ -1,0 +1,17 @@
+{
+  "title": "Stock",
+  "promise": "What runs out first",
+  "use": "Stock counts of products against their reorder limits, the lowest first",
+  "page": {
+    "low": "to reorder",
+    "of": "limit"
+  },
+  "sample": {
+    "at": "Today, 08:00",
+    "a": "Linen apron",
+    "b": "Oak tray",
+    "c": "Ceramic cup",
+    "d": "Cotton napkin",
+    "anote": "40 arrive Friday"
+  }
+}

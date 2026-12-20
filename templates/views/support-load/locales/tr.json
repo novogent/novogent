@@ -1,0 +1,20 @@
+{
+  "title": "Müşteri soruları",
+  "promise": "Müşteriler ne sordu, kim hâlâ bekliyor",
+  "use": "Bir dönemdeki müşteri soruları: çözülen, açık kalan, geciken ve en çok sorulan konular",
+  "page": {
+    "solved": "çözüldü",
+    "open": "Açık",
+    "late": "Geciken",
+    "answer": "Cevap süresi",
+    "topics": "En çok sorulan"
+  },
+  "sample": {
+    "period": "Bu hafta",
+    "answer": "2 saat",
+    "a": "Siparişim nerede?",
+    "acause": "Kargo takip e-postası bir gün geç gidiyor",
+    "b": "İadeler",
+    "c": "Bedenler"
+  }
+}

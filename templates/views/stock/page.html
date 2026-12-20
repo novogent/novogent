@@ -1,0 +1,44 @@
+<main data-surface="card" data-width="460"></main>
+<script>
+  const { data, html, format } = window.novogent;
+  const share = (each) => (each.limit > 0 ? each.stock / each.limit : 9);
+  const rows = [...data.products].sort((a, b) => share(a) - share(b));
+  const low = rows.filter((each) => each.stock <= each.limit).length;
+  // The limit stands in the middle of the bar, so under it and over it read at a glance.
+  const width = (each) => Math.min(Math.max(share(each) * 50, 2), 100);
+  document.querySelector("main").innerHTML = html`
+    <p class="text-sm text-muted-foreground">${data.at}</p>
+    <p class="mt-1 flex flex-wrap items-baseline gap-x-2">
+      <span class="font-display text-5xl font-semibold tabular-nums ${low ? "text-danger" : ""}">
+        ${format.number(low)}
+      </span>
+      <span class="text-sm text-muted-foreground">{{page.low}}</span>
+    </p>
+    <ul class="mt-5 space-y-4">
+      ${rows.map((each) => {
+        const short = each.stock <= each.limit;
+        return html`<li>
+          <p class="flex items-baseline justify-between gap-3 text-sm">
+            <span class="min-w-0 truncate font-semibold">${each.name}</span>
+            <span class="flex-none tabular-nums">
+              <span class="font-semibold ${short ? "text-danger" : ""}">
+                ${format.number(each.stock)}
+              </span>
+              <span class="text-xs text-muted-foreground">
+                {{page.of}} ${format.number(each.limit)}
+              </span>
+            </span>
+          </p>
+          <span class="relative mt-1.5 block h-2 rounded-full bg-fill">
+            <span
+              class="block h-full rounded-full ${short ? "bg-danger" : "bg-chart-1"}"
+              style="width:${width(each)}%"
+            ></span>
+            <span class="absolute inset-y-0 left-1/2 w-0.5 bg-background"></span>
+          </span>
+          ${each.note ? html`<p class="mt-1.5 text-xs text-muted-foreground">${each.note}</p>` : ""}
+        </li>`;
+      })}
+    </ul>
+  `;
+</script>

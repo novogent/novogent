@@ -1,0 +1,18 @@
+{
+  "title": "Planlayıcı",
+  "promise": "Yoğun bir haftayı plana çevirir",
+  "purpose": "Planlar, takvim ve yapılacaklar",
+  "keeps": {
+    "week": "Haftanın planı, plans/ içinde"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Takvim",
+      "use": "Toplantıları ve boş zamanı okur"
+    }
+  },
+  "routines": {
+    "week-plan": "Haftanın planı"
+  },
+  "firstTask": "Bu haftayı planla"
+}

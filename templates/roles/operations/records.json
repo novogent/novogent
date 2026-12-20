@@ -1,0 +1,70 @@
+{
+  "datasets": {
+    "products": {
+      "about": "What we sell, how many there are and when to reorder",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "name": "text!",
+        "stock": "number!",
+        "limit": "number!",
+        "price": "number",
+        "supplier": "text",
+        "note": "text"
+      }
+    },
+    "orders": {
+      "about": "Orders from placed to delivered",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "channel": "text",
+        "status": ["new", "packed", "shipped", "delivered", "returned"],
+        "placedOn": "day!",
+        "shipBy": "day!",
+        "shippedOn": "day",
+        "total": "number",
+        "note": "text"
+      }
+    }
+  },
+  "reports": {
+    "stock-low": {
+      "kind": "low",
+      "about": "Products to reorder",
+      "of": "products",
+      "number": "stock",
+      "limit": "limit",
+      "line": "{id} {name}: {stock} left, limit {limit}, from {supplier}"
+    },
+    "orders-late": {
+      "kind": "due",
+      "about": "Orders that should have left",
+      "of": "orders",
+      "day": "shipBy",
+      "within": 0,
+      "open": {
+        "status": ["new", "packed"]
+      },
+      "line": "{id} ({status}): ship by {shipBy}"
+    }
+  },
+  "goals": {
+    "shipped-on-time": {
+      "kind": "on-time",
+      "of": "orders",
+      "day": "shipBy",
+      "done": "shippedOn"
+    },
+    "sales-this-month": {
+      "kind": "sum",
+      "of": "orders",
+      "number": "total",
+      "where": {
+        "status": ["new", "packed", "shipped", "delivered"]
+      },
+      "period": "month",
+      "by": "placedOn"
+    }
+  }
+}

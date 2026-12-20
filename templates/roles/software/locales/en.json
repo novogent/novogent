@@ -1,0 +1,19 @@
+{
+  "title": "Software",
+  "promise": "Builds, tests and fixes your software",
+  "purpose": "Code, tests and releases",
+  "keeps": {
+    "projects": "Software projects and their milestones, in records/projects and records/milestones",
+    "code": "The code under projects/ and its tests"
+  },
+  "accounts": {
+    "repository": {
+      "name": "The code repository",
+      "use": "Reads the code and works on branches"
+    }
+  },
+  "routines": {
+    "milestones-due": "Milestones at risk"
+  },
+  "firstTask": "Get each project running and note its state"
+}

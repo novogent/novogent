@@ -1,0 +1,132 @@
+{
+  "datasets": {
+    "clients": {
+      "about": "Customers with a contract, their services and monthly fee",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "name": "text!",
+        "status": ["prospect", "onboarding", "active", "ended"],
+        "services": "list",
+        "retainer": "number",
+        "lead": "text",
+        "contact": "text",
+        "note": "text"
+      }
+    },
+    "invoices": {
+      "about": "Invoices we send, from draft to paid",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "client": "text!",
+        "month": "text!",
+        "status": ["draft", "sent", "paid"],
+        "retainer": "number",
+        "items": "list",
+        "total": "number!",
+        "sentOn": "day",
+        "dueOn": "day",
+        "paidOn": "day",
+        "note": "text"
+      }
+    },
+    "bills": {
+      "about": "Bills we pay",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "supplier": "text!",
+        "amount": "number!",
+        "dueOn": "day!",
+        "paidOn": "day",
+        "note": "text"
+      }
+    },
+    "time": {
+      "about": "Hours worked, one line per task",
+      "shape": "log",
+      "fields": {
+        "who": "text!",
+        "client": "text!",
+        "project": "text",
+        "role": "text!",
+        "hours": "number!",
+        "billable": "yes-no!",
+        "note": "text"
+      }
+    },
+    "rates": {
+      "about": "The price of an hour, by role",
+      "shape": "state",
+      "fields": {
+        "id": "text!",
+        "hourly": "number!"
+      }
+    }
+  },
+  "reports": {
+    "invoices-late": {
+      "kind": "due",
+      "about": "Invoices past their day",
+      "of": "invoices",
+      "day": "dueOn",
+      "within": -1,
+      "open": {
+        "status": "sent"
+      },
+      "line": "{id} {client}: {total}, due {dueOn}"
+    },
+    "bills-due": {
+      "kind": "due",
+      "about": "Bills to pay",
+      "of": "bills",
+      "day": "dueOn",
+      "within": 3,
+      "open": {
+        "paidOn": null
+      },
+      "line": "{id} {supplier}: {amount} by {dueOn}"
+    },
+    "unbilled": {
+      "kind": "unbilled",
+      "about": "Billable time without an invoice"
+    }
+  },
+  "goals": {
+    "recurring-revenue": {
+      "kind": "sum",
+      "of": "clients",
+      "number": "retainer",
+      "where": {
+        "status": ["onboarding", "active"]
+      }
+    },
+    "retainer-clients": {
+      "kind": "count",
+      "of": "clients",
+      "where": {
+        "status": ["onboarding", "active"],
+        "retainer": {
+          "above": 0
+        }
+      }
+    },
+    "paid-this-month": {
+      "kind": "sum",
+      "of": "invoices",
+      "number": "total",
+      "where": {
+        "status": "paid"
+      },
+      "period": "month",
+      "by": "paidOn"
+    }
+  },
+  "billing": {
+    "time": "time",
+    "clients": "clients",
+    "invoices": "invoices",
+    "rates": "rates"
+  }
+}

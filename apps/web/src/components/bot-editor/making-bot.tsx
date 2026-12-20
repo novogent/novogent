@@ -1,12 +1,10 @@
 import type { BotAvatar, BotMakeEvent, BotMakeStep, BotSaved } from "@novogent/api/schemas/bots";
 import { useTranslation } from "@novogent/i18n";
-import { Spinner } from "@novogent/ui/components/spinner";
-import { cn } from "@novogent/ui/lib/utils";
-import { Check, Circle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Bloom } from "@/components/onboarding/step";
+import { StepList, type StepState } from "@/components/step-list";
 
 /** When the screen adds that the wait is normal; Hermes takes up to a minute for a new Bot. */
 const SLOW_MS = 20_000;
@@ -71,8 +69,6 @@ export function useBotMaking() {
   return { making, make };
 }
 
-type StepState = "done" | "now" | "next";
-
 function stepState(making: Making, index: number): StepState {
   if (making.made) return "done";
   const at = making.step === null ? -1 : making.steps.indexOf(making.step);
@@ -127,42 +123,15 @@ export function MakingBot({ making }: { making: Making }) {
         {t("botEditor.making.body", { name: making.name })}
       </p>
       {making.steps.length ? (
-        <ol
-          className="mt-6 w-full max-w-96 animate-rise card px-4 py-1 text-left"
-          style={rise(100)}
-        >
-          {making.steps.map((step, index) => {
-            const state = stepState(making, index);
-            return (
-              <li
-                key={step}
-                data-step={step}
-                data-state={state}
-                aria-current={state === "now" ? "step" : undefined}
-                className="flex min-h-11 items-center gap-3 py-2.5 not-first:separator-t"
-              >
-                <span aria-hidden className="grid size-5 shrink-0 place-items-center">
-                  {state === "done" ? (
-                    <Check className="size-4.5 text-success" strokeWidth={2.5} />
-                  ) : state === "now" ? (
-                    <Spinner className="text-ink" />
-                  ) : (
-                    <Circle className="size-3.5 text-ink-3" strokeWidth={2.25} />
-                  )}
-                </span>
-                <span
-                  className={cn(
-                    "min-w-0 text-subhead",
-                    state === "now" ? "text-shimmer font-medium" : null,
-                    state === "next" ? "text-ink-2" : null,
-                  )}
-                >
-                  {t(`botEditor.making.steps.${step}`)}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        <div className="mt-6 w-full max-w-96 animate-rise card px-4 py-1" style={rise(100)}>
+          <StepList
+            steps={making.steps.map((step, index) => ({
+              id: step,
+              label: t(`botEditor.making.steps.${step}`),
+              state: stepState(making, index),
+            }))}
+          />
+        </div>
       ) : null}
       <p role="status" className="sr-only">
         {making.made

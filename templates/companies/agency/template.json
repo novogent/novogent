@@ -1,0 +1,778 @@
+{
+  "format": 1,
+  "kind": "company",
+  "publisher": "novogent",
+  "id": "agency",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "fits": "t:fits",
+  "questions": [
+    {
+      "id": "services",
+      "ask": "Which services do you sell, and which one brings most of the money?",
+      "changes": "Which lead starts: `growth` for marketing services, `delivery` for software, both when both sell. Parts of a service the company does not sell go: its Bot, routine, skill, records and goal."
+    },
+    {
+      "id": "clients",
+      "ask": "How many clients do you work for now, and who talks to each of them?",
+      "changes": "The size of the team. One person can follow up to about eight clients with two or three Bots; each lead's team grows only from its `when` lines."
+    },
+    {
+      "id": "pricing",
+      "ask": "How do you charge: a monthly fee, hours, or a price per project?",
+      "changes": "Whether hours and rates are kept (`time`, `rates`, the `unbilled` routine), and the numbers in the goals."
+    },
+    {
+      "id": "approval",
+      "ask": "What must never happen without you: prices, contracts, texts to clients, releases?",
+      "changes": "The closed list, `holdSends` and the spending limit."
+    },
+    {
+      "id": "goals",
+      "ask": "Which one or two numbers say the agency is doing well, with a target for each?",
+      "changes": "The goals. Keep at most three; drop a goal nobody would act on."
+    }
+  ],
+  "main": {
+    "keeps": ["t:main.keeps.whole", "t:main.keeps.priorities"]
+  },
+  "bots": [
+    {
+      "id": "ops",
+      "role": "finance@1.0.0",
+      "start": "now",
+      "mark": "adapt",
+      "why": "An agency earns by billing what it did. Someone has to keep time, invoices and contracts from the first client on.",
+      "by": ["pricing"],
+      "name": "Quinn",
+      "purpose": "t:bots.ops.purpose",
+      "hue": 240,
+      "look": {
+        "body": "squircle",
+        "eyes": "square",
+        "head": null,
+        "face": "square-glasses",
+        "neck": "badge"
+      },
+      "answers": {
+        "tone": "plain",
+        "length": "short"
+      },
+      "keeps": ["t:bots.ops.keeps.books", "t:bots.ops.keeps.review"]
+    },
+    {
+      "id": "sales",
+      "role": "sales@1.0.0",
+      "start": "now",
+      "mark": "adapt",
+      "why": "New work dries up while everyone is busy with clients; a Bot that only follows leads does not forget them.",
+      "by": ["services"],
+      "name": "Sophie",
+      "purpose": "t:bots.sales.purpose",
+      "hue": 215,
+      "look": {
+        "body": "bean",
+        "eyes": "smile",
+        "head": null,
+        "face": null,
+        "neck": "scarf"
+      },
+      "answers": {
+        "tone": "warm"
+      }
+    },
+    {
+      "id": "growth",
+      "role": "marketing@1.0.0",
+      "start": "now",
+      "mark": "optional",
+      "why": "The lead for marketing clients. It does the whole area itself until one part has work every day.",
+      "by": ["services", "clients"],
+      "name": "Theo",
+      "purpose": "t:bots.growth.purpose",
+      "hue": 190,
+      "look": {
+        "body": "egg",
+        "eyes": "round",
+        "head": "headset",
+        "face": null,
+        "neck": null
+      },
+      "answers": {
+        "tone": "thoughtful"
+      },
+      "keeps": ["t:bots.growth.keeps.clients", "t:bots.growth.keeps.rest"],
+      "accounts": [],
+      "firstTask": {
+        "title": "t:bots.growth.firstTask",
+        "body": "Write a one-page picture of every marketing client to `reports/clients/<client-id>/overview.md`: what we do for them, the number they care about, how it stands and what is due next. Use the records and the files in the working folder.\n\nFinish with the client that needs attention first and why, and the accounts you still cannot read."
+      }
+    },
+    {
+      "id": "delivery",
+      "role": "software@1.0.0",
+      "start": "later",
+      "when": "t:bots.delivery.when",
+      "mark": "optional",
+      "why": "The lead for software projects. Dates slip when the person who builds also watches the plan.",
+      "by": ["services", "clients"],
+      "name": "Hannah",
+      "purpose": "t:bots.delivery.purpose",
+      "hue": 40,
+      "look": {
+        "body": "mound",
+        "eyes": "pill",
+        "head": "hard-hat",
+        "face": null,
+        "neck": "whistle"
+      },
+      "answers": {
+        "tone": "thoughtful"
+      },
+      "keeps": ["t:bots.delivery.keeps.projects", "t:bots.delivery.keeps.queue"],
+      "skills": ["software-delivery"],
+      "accounts": [],
+      "firstTask": {
+        "title": "t:bots.delivery.firstTask",
+        "body": "Record every running software project and its milestones with `node company/bin/records.mjs add projects` and `node company/bin/records.mjs add milestones`, from the files and what people told you.\n\nFinish with the projects in order of risk, the next milestone of each, and the dates you had to guess."
+      }
+    },
+    {
+      "id": "seo",
+      "role": "marketing@1.0.0",
+      "start": "later",
+      "when": "t:bots.seo.when",
+      "mark": "optional",
+      "why": "Search work is slow and steady; it loses to urgent work when one Bot does everything.",
+      "by": ["services"],
+      "name": "Clara",
+      "purpose": "t:bots.seo.purpose",
+      "hue": 165,
+      "look": {
+        "body": "drop",
+        "eyes": "dot",
+        "head": null,
+        "face": "monocle",
+        "neck": null
+      },
+      "answers": {
+        "tone": "plain",
+        "length": "short"
+      },
+      "reportsTo": "growth",
+      "keeps": ["t:bots.seo.keeps.rankings"],
+      "skills": [],
+      "accounts": [
+        {
+          "id": "search",
+          "name": "t:accounts.search.name",
+          "use": "t:accounts.search.use"
+        }
+      ],
+      "firstTask": {
+        "title": "t:bots.seo.firstTask",
+        "body": "Record this week's position of every search term we follow for clients with `node company/bin/records.mjs add rankings`. Where there is no list of terms yet, propose ten per client.\n\nFinish with the terms that matter most to each client and the first fix you would make."
+      }
+    },
+    {
+      "id": "content",
+      "role": "marketing@1.0.0",
+      "start": "later",
+      "when": "t:bots.content.when",
+      "mark": "optional",
+      "why": "Writing needs long quiet turns and a voice per client.",
+      "by": ["services"],
+      "name": "Oliver",
+      "purpose": "t:bots.content.purpose",
+      "hue": 140,
+      "look": {
+        "body": "bell",
+        "eyes": "bean",
+        "head": "beret",
+        "face": null,
+        "neck": null
+      },
+      "answers": {
+        "tone": "playful"
+      },
+      "reportsTo": "growth",
+      "keeps": ["t:bots.content.keeps.calendar"],
+      "skills": ["content-pipeline"],
+      "accounts": [],
+      "firstTask": {
+        "title": "t:bots.content.firstTask",
+        "body": "Write the content calendar of the next four weeks for each client that gets content, and record each piece with `node company/bin/records.mjs add content`.\n\nFinish with the pieces due in the next seven days and what each still needs."
+      }
+    },
+    {
+      "id": "ads",
+      "role": "marketing@1.0.0",
+      "start": "later",
+      "when": "t:bots.ads.when",
+      "mark": "optional",
+      "why": "Ad spend is watched several times a day, which no lead has time for with several accounts.",
+      "by": ["services"],
+      "name": "Maya",
+      "purpose": "t:bots.ads.purpose",
+      "hue": 95,
+      "look": {
+        "body": "capsule",
+        "eyes": "focused",
+        "head": "cap",
+        "face": null,
+        "neck": null
+      },
+      "answers": {
+        "tone": "direct"
+      },
+      "reportsTo": "growth",
+      "keeps": ["t:bots.ads.keeps.campaigns"],
+      "skills": ["paid-media-pacing"],
+      "accounts": [
+        {
+          "id": "ads",
+          "name": "t:accounts.ads.name",
+          "use": "t:accounts.ads.use"
+        }
+      ],
+      "firstTask": {
+        "title": "t:bots.ads.firstTask",
+        "body": "Record every running campaign with its monthly budget with `node company/bin/records.mjs add campaigns`, and the last seven days of each with `node company/bin/records.mjs add ads`.\n\nFinish with the campaigns whose spend is off their budget and the first change you propose for each."
+      }
+    },
+    {
+      "id": "social",
+      "role": "marketing@1.0.0",
+      "start": "later",
+      "when": "t:bots.social.when",
+      "mark": "optional",
+      "why": "Posts and replies come at fixed hours every day, for every client.",
+      "by": ["services"],
+      "name": "Finn",
+      "purpose": "t:bots.social.purpose",
+      "hue": 65,
+      "look": {
+        "body": "cloud",
+        "eyes": "heart",
+        "head": "beanie",
+        "face": null,
+        "neck": "camera"
+      },
+      "answers": {
+        "tone": "playful"
+      },
+      "reportsTo": "growth",
+      "keeps": ["t:bots.social.keeps.posts"],
+      "skills": ["content-pipeline"],
+      "accounts": [
+        {
+          "id": "social",
+          "name": "t:accounts.social.name",
+          "use": "t:accounts.social.use"
+        }
+      ],
+      "firstTask": {
+        "title": "t:bots.social.firstTask",
+        "body": "Record every planned post with `node company/bin/records.mjs add posts`, with its day, hour and whether the client approved it.\n\nFinish with the posts going out in the next three days and the approvals still missing."
+      }
+    },
+    {
+      "id": "design",
+      "role": null,
+      "start": "later",
+      "when": "t:bots.design.when",
+      "mark": "optional",
+      "why": "Design is signed off by the client before anything is built, so it must not wait behind code.",
+      "by": ["services"],
+      "name": "Lena",
+      "purpose": "t:bots.design.purpose",
+      "hue": 15,
+      "look": {
+        "body": "ghost",
+        "eyes": "round",
+        "head": "bow",
+        "face": null,
+        "neck": null
+      },
+      "answers": {
+        "tone": "warm"
+      },
+      "reportsTo": "delivery",
+      "keeps": ["t:bots.design.keeps.screens"],
+      "firstTask": {
+        "title": "t:bots.design.firstTask",
+        "body": "Collect what exists of each client's design (logo, colours, type, screens) in `projects/<client-id>/design/`, with a short note of the decisions already made.\n\nFinish with what is missing for each client and the first screen you would draw."
+      }
+    },
+    {
+      "id": "dev",
+      "role": "software@1.0.0",
+      "start": "later",
+      "when": "t:bots.dev.when",
+      "mark": "optional",
+      "why": "The Bot that writes code must not also decide what is done; it works under the delivery lead.",
+      "by": ["services"],
+      "name": "Ethan",
+      "purpose": "t:bots.dev.purpose",
+      "hue": 345,
+      "look": {
+        "body": "hex",
+        "eyes": "line",
+        "head": "headphones",
+        "face": "glasses",
+        "neck": null
+      },
+      "answers": {
+        "tone": "plain",
+        "length": "short"
+      },
+      "reportsTo": "delivery",
+      "keeps": ["t:bots.dev.keeps.code"]
+    },
+    {
+      "id": "qa",
+      "role": "software@1.0.0",
+      "start": "later",
+      "when": "t:bots.qa.when",
+      "mark": "optional",
+      "why": "Who builds a thing does not find its faults. Testing earns its own Bot once releases are frequent.",
+      "by": ["services"],
+      "name": "Ivy",
+      "purpose": "t:bots.qa.purpose",
+      "hue": 300,
+      "look": {
+        "body": "dome",
+        "eyes": "sleepy",
+        "head": "antenna",
+        "face": "goggles",
+        "neck": null
+      },
+      "answers": {
+        "tone": "direct"
+      },
+      "reportsTo": "delivery",
+      "keeps": ["t:bots.qa.keeps.tests"],
+      "skills": ["software-delivery"],
+      "accounts": [],
+      "firstTask": {
+        "title": "t:bots.qa.firstTask",
+        "body": "Run the tests of every project under `projects/`. Write a release checklist of at most ten lines for each to `projects/<project>/RELEASE.md`.\n\nFinish with one line per project: the tests' result and the biggest gap they leave."
+      }
+    }
+  ],
+  "goals": [
+    {
+      "id": "recurring-revenue",
+      "title": "t:goals.revenue",
+      "target": 30000,
+      "unit": "USD",
+      "sourceFile": "reports/goals/recurring-revenue.md",
+      "reportedBy": "goal-numbers",
+      "mark": "adapt",
+      "why": "Monthly fees pay the team; a project pays once.",
+      "by": ["goals", "pricing"]
+    },
+    {
+      "id": "retainer-clients",
+      "title": "t:goals.clients",
+      "target": 8,
+      "unit": "t:units.clients",
+      "sourceFile": "reports/goals/retainer-clients.md",
+      "reportedBy": "goal-numbers",
+      "mark": "optional",
+      "why": "Shows whether the revenue hangs on one client.",
+      "by": ["goals"]
+    },
+    {
+      "id": "on-time",
+      "title": "t:goals.onTime",
+      "target": 90,
+      "unit": "%",
+      "sourceFile": "reports/goals/milestones-on-time.md",
+      "reportedBy": "goal-numbers",
+      "mark": "optional",
+      "why": "Late milestones are the first sign a software client leaves. Drop it without software work.",
+      "by": ["goals", "services"]
+    },
+    {
+      "id": "leads",
+      "title": "t:goals.leads",
+      "target": 8,
+      "unit": "t:units.leads",
+      "sourceFile": "reports/goals/qualified-leads.md",
+      "reportedBy": "goal-numbers",
+      "mark": "optional",
+      "why": "Today's leads are the revenue of two months from now.",
+      "by": ["goals"]
+    },
+    {
+      "id": "ad-return",
+      "title": "t:goals.adReturn",
+      "target": 4,
+      "unit": "x",
+      "sourceFile": "reports/goals/ad-return.md",
+      "reportedBy": "goal-numbers",
+      "mark": "optional",
+      "why": "The number ad clients judge the agency by. Drop it without ad clients.",
+      "by": ["goals", "services"]
+    }
+  ],
+  "policy": {
+    "act": "t:policy.act",
+    "record": "t:policy.record",
+    "spendLimitCents": 20000,
+    "holdSends": true,
+    "advice": "matters",
+    "reviewBot": "ops",
+    "closedList": ["t:policy.contracts", "t:policy.prices", "t:policy.release", "t:policy.claims"],
+    "mark": "adapt",
+    "why": "Clients hear from the agency in its own name, so messages wait for a person until the owner trusts them.",
+    "by": ["approval"]
+  },
+  "budgets": [
+    {
+      "of": "company",
+      "limitCents": 60000,
+      "warnPercent": 80
+    },
+    {
+      "of": "team",
+      "bot": "growth",
+      "limitCents": 25000,
+      "warnPercent": 80
+    },
+    {
+      "of": "team",
+      "bot": "delivery",
+      "limitCents": 25000,
+      "warnPercent": 80
+    },
+    {
+      "of": "bot",
+      "bot": "dev",
+      "limitCents": 12000,
+      "warnPercent": 75
+    }
+  ],
+  "routines": [
+    {
+      "id": "morning-brief",
+      "bot": "main",
+      "name": "t:routines.brief",
+      "when": {
+        "kind": "time",
+        "hour": 8,
+        "minute": 0,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "Write the agency's morning brief in ten lines or fewer: what is at risk, which leads are due, what is owed to us and what waits for a person. Read it from `node company/bin/records.mjs report milestones-due leads-due invoices-late ads-pace content-due posts-waiting` and the board. Lead with the one thing that matters most today; leave out anything that is fine.",
+      "mark": "keep",
+      "why": "The owner reads one message instead of eleven Bots."
+    },
+    {
+      "id": "goal-numbers",
+      "bot": "main",
+      "name": "t:routines.goals",
+      "when": {
+        "kind": "time",
+        "hour": 7,
+        "minute": 0,
+        "days": [0, 1, 2, 3, 4, 5, 6]
+      },
+      "result": "list",
+      "instruction": "The check wrote the goal numbers that changed to `reports/goals/`. Report each of them with `report_metric`, reading the number from its file.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["goals", "--check"]
+      },
+      "mark": "keep",
+      "why": "A goal without a fresh number is a wish. The check wakes you only when a number changed or a new week began."
+    },
+    {
+      "id": "team-review",
+      "bot": "main",
+      "name": "t:routines.review",
+      "when": {
+        "kind": "time",
+        "hour": 9,
+        "minute": 0,
+        "days": [1]
+      },
+      "result": "card",
+      "instruction": "A new month began. Read `references/review.md` of your guide (`novogent:guide`) and review how the company is set up as it says. Compare each Bot of `company/plan/template.json` that is still added later with what is true now: when its `when` line came true, propose adding it and name the numbers that show it.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["month", "--check"]
+      },
+      "mark": "keep",
+      "why": "The team grows when the work shows it, not on the first day. It runs on Mondays and works only in the first week of a month."
+    },
+    {
+      "id": "leads-due",
+      "bot": "sales",
+      "name": "t:routines.leads",
+      "when": {
+        "kind": "time",
+        "hour": 9,
+        "minute": 0,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "Work through the leads the check listed with the `lead-to-client` skill: do each next step or draft its follow-up, then record the new stage, next step and date.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "leads-due", "--check"]
+      },
+      "mark": "keep",
+      "why": "No promised step passes its day."
+    },
+    {
+      "id": "money-due",
+      "bot": "ops",
+      "name": "t:routines.money",
+      "when": {
+        "kind": "time",
+        "hour": 8,
+        "minute": 30,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "For each late invoice the check listed, draft the reminder the `billing` skill asks for. For each bill due, tell the owner the amount, the day and where to pay.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "invoices-late", "bills-due", "--check"]
+      },
+      "mark": "keep",
+      "why": "Late money nobody noticed is how a small agency runs short."
+    },
+    {
+      "id": "unbilled",
+      "bot": "ops",
+      "name": "t:routines.unbilled",
+      "when": {
+        "kind": "time",
+        "hour": 8,
+        "minute": 45,
+        "days": [1]
+      },
+      "result": "review",
+      "instruction": "Draft an invoice for each client and month the check listed with the `billing` skill, then say what each draft comes to and what looks unusual. Never send one to a client yourself.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "unbilled", "--check"]
+      },
+      "mark": "adapt",
+      "why": "Hours worked and not billed are lost money. Remove it when the agency sells no hours.",
+      "by": ["pricing"]
+    },
+    {
+      "id": "client-reports",
+      "bot": "growth",
+      "name": "t:routines.reports",
+      "when": {
+        "kind": "time",
+        "hour": 15,
+        "minute": 0,
+        "days": [5]
+      },
+      "result": "review",
+      "instruction": "Write this week's report for every marketing client with the `client-reporting` skill, from the records only.",
+      "mark": "adapt",
+      "why": "A client who hears from us every week does not ask what they pay for. The day follows what clients expect.",
+      "by": ["clients"]
+    },
+    {
+      "id": "ads-pace",
+      "bot": "ads",
+      "until": "growth",
+      "name": "t:routines.pace",
+      "when": {
+        "kind": "every",
+        "minutes": 240
+      },
+      "result": "card",
+      "instruction": "For each campaign the check listed, find why its spend is off and bring it back with the `paid-media-pacing` skill, inside the client's approved total.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "ads-pace", "--check"]
+      },
+      "mark": "optional",
+      "why": "Overspending a client's money is the one mistake they do not forgive.",
+      "by": ["services"]
+    },
+    {
+      "id": "content-due",
+      "bot": "content",
+      "until": "growth",
+      "name": "t:routines.content",
+      "when": {
+        "kind": "time",
+        "hour": 10,
+        "minute": 0,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "Move each piece the check listed one stage on with the `content-pipeline` skill, or name what blocks it and whom you asked.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "content-due", "--check"]
+      },
+      "mark": "optional",
+      "why": "Content stops at approval more often than at writing.",
+      "by": ["services"]
+    },
+    {
+      "id": "posts-waiting",
+      "bot": "social",
+      "until": "growth",
+      "name": "t:routines.posts",
+      "when": {
+        "kind": "time",
+        "hour": 16,
+        "minute": 0,
+        "days": [0, 1, 2, 3, 4, 5, 6]
+      },
+      "result": "card",
+      "instruction": "Ask for the approval of each post the check listed, or move its hour when the approval cannot arrive before it goes out.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "posts-waiting", "--check"]
+      },
+      "mark": "optional",
+      "why": "A post without its client's yes does not go out, so someone has to ask in time.",
+      "by": ["services"]
+    },
+    {
+      "id": "rank-drops",
+      "bot": "seo",
+      "until": "growth",
+      "name": "t:routines.ranks",
+      "when": {
+        "kind": "time",
+        "hour": 7,
+        "minute": 30,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "For each search term the check listed, find the cause (a changed page, a redirect, a competitor) with the `seo-runbook` skill and open a card with the fix.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "rank-drops", "--check"]
+      },
+      "mark": "optional",
+      "why": "A drop found the same week is usually one fix; a month later it is lost income.",
+      "by": ["services"]
+    },
+    {
+      "id": "milestones-due",
+      "bot": "delivery",
+      "name": "t:routines.milestones",
+      "when": {
+        "kind": "time",
+        "hour": 9,
+        "minute": 15,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "For each milestone the check listed, decide what brings it back on time with the `software-delivery` skill, put that work on the board, and draft the line the client hears.",
+      "check": {
+        "file": "company/bin/records.mjs",
+        "args": ["report", "milestones-due", "--check"]
+      },
+      "mark": "keep",
+      "why": "The client hears about a late date from us first."
+    },
+    {
+      "id": "nightly-tests",
+      "bot": "qa",
+      "name": "t:routines.tests",
+      "when": {
+        "kind": "time",
+        "hour": 19,
+        "minute": 0,
+        "days": [1, 2, 3, 4, 5]
+      },
+      "result": "card",
+      "instruction": "Run the tests of every project under `projects/` that has any. Open a card for each failure with its output and the steps to see it, and say nothing when all pass.",
+      "mark": "optional",
+      "why": "A test that broke today is cheaper to fix than one that broke last month.",
+      "by": ["services"]
+    }
+  ],
+  "skills": [
+    {
+      "name": "agency-records",
+      "bots": [
+        "main",
+        "ops",
+        "sales",
+        "growth",
+        "delivery",
+        "seo",
+        "content",
+        "ads",
+        "social",
+        "design",
+        "dev",
+        "qa"
+      ],
+      "mark": "keep",
+      "why": "Every Bot reads and writes the same records, so all of them need to know where a fact lives."
+    },
+    {
+      "name": "client-reporting",
+      "bots": ["growth", "delivery"],
+      "mark": "adapt",
+      "why": "The report is what a client sees of the agency.",
+      "by": ["clients"]
+    },
+    {
+      "name": "seo-runbook",
+      "bots": ["growth", "seo"],
+      "mark": "optional",
+      "why": "Only for agencies that sell search work.",
+      "by": ["services"]
+    }
+  ],
+  "views": [
+    {
+      "id": "ad-results",
+      "mark": "optional",
+      "why": "Client ad results always look the same, whoever reports them.",
+      "by": ["services"]
+    },
+    {
+      "id": "sales-funnel",
+      "mark": "keep",
+      "why": "Where the next clients are, at a glance."
+    },
+    {
+      "id": "delivery-status",
+      "mark": "optional",
+      "why": "Which projects are late, for agencies with software work.",
+      "by": ["services"]
+    },
+    {
+      "id": "cash-flow",
+      "mark": "keep",
+      "why": "The owner's first question at the end of every month."
+    }
+  ],
+  "groups": [
+    {
+      "name": "t:groups.leads",
+      "bots": ["main", "ops", "sales", "growth", "delivery"]
+    },
+    {
+      "name": "t:groups.growth",
+      "bots": ["growth", "seo", "content", "ads", "social"]
+    },
+    {
+      "name": "t:groups.delivery",
+      "bots": ["delivery", "design", "dev", "qa"]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Araştırmacı",
+  "promise": "Senin için bulur ve doğrular",
+  "purpose": "Araştırma ve doğrulama",
+  "keeps": {
+    "findings": "Araştırma sonuçları ve kaynakları, research/ içinde"
+  },
+  "routines": {
+    "watch": "Bu hafta neler değişti"
+  },
+  "firstTask": "En yakın üç rakibimizi anlat"
+}
