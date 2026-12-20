@@ -224,6 +224,7 @@ export function ChatHeader({
             size={wide ? 44 : 40}
             state={faceState}
             playing={playing}
+            featured
           />
           <span className="min-w-0">
             <span

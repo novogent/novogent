@@ -37,8 +37,11 @@ const pictureSrc = (image: string) => (image.startsWith("/") ? `${SERVER_URL}${i
 const MOVES_FROM = 24;
 /** From this size a face is live at rest too; a smaller one only while there is something to show. */
 const LIVE_FROM = 64;
-/** A 3D head costs about three times a flat one, and smaller than this nobody sees the depth. */
-const DEPTH_FROM = 48;
+/**
+ * Smaller than this nobody sees the depth. One 3D head costs at most 1.3 times a flat one and twenty
+ * working at once at most 2.3 times, so lists show it only while their Bots work.
+ */
+const DEPTH_FROM = 40;
 /** From this size the face follows the pointer and can be touched: the ones a person sits across from. */
 const NEAR_FROM = 96;
 /** How long a small face stays live after its moment, so the expression ends instead of stopping. */
@@ -72,6 +75,11 @@ export interface BotFaceProps {
   image?: string | null;
   /** Holds one pose at any size, for pickers that show many faces at once. */
   still?: boolean;
+  /**
+   * The one face its screen is about (a chat's header): live at rest too, whatever its size. One
+   * face costs little; the faces of a list come alive only while there is something to show.
+   */
+  featured?: boolean;
   playing?: FacePlay | null;
   /** How loud the voice is, 0 to 1, in a call; the face moves with it in its voice colours. */
   level?: () => number;
@@ -93,6 +101,7 @@ export function BotFace({
   look,
   image,
   still = false,
+  featured = false,
   playing = null,
   level,
 }: BotFaceProps) {
@@ -107,7 +116,7 @@ export function BotFace({
   const moves = !still && size >= MOVES_FROM;
   const resting = state === "idle" || state === "offline";
   const live =
-    useLinger(!resting || playing !== null, LINGER_MS) || size >= LIVE_FROM
+    useLinger(!resting || playing !== null, LINGER_MS) || size >= LIVE_FROM || featured
       ? moves && !wearsPicture
       : false;
   const [shown, setShown] = useState(false);

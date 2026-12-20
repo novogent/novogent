@@ -51,9 +51,9 @@ State is never only motion. With reduced motion the engine holds one pose per ex
 | --- | --- | --- |
 | Inline SVG from `stillFace` | first paint, and at rest under 64 px | nothing to load |
 | One painted picture | a skin at rest under 64 px | the engine paints each look once, and every face of that look shares it |
-| The live engine (`<ng-avatar>`) | from 64 px, and from 24 px while there is a state or an expression to show, then 4 s more | the engine, and main-thread time for as long as it moves |
+| The live engine (`<ng-avatar>`) | from 64 px and on the one face a screen is about (`featured`: a chat's header), and from 24 px while there is a state or an expression to show, then 4 s more | the engine, and main-thread time for as long as it moves |
 
-3D shows from 48 px. From 96 px the face follows the pointer and can be touched. The engine is a chunk of its own that no page waits for: without it the drawing stays, in the Bot's plain colour. Forty live faces at 40 px took 10 % of the main thread plain and flat, 34 % in a skin and 3D, so a list never keeps its resting rows live.
+3D shows from 40 px, and a 3D head is drawn again only when something on it moves by a quarter of a CSS pixel. From 96 px the face follows the pointer and can be touched. The engine is a chunk of its own that no page waits for: without it the drawing stays, in the Bot's plain colour. Forty live faces at 40 px took 10 % of the main thread plain and flat, 34 % in a skin and 3D, so a list never keeps its resting rows live. On an M4 Pro one working face at 44 px costs at most 1.3 times as much main-thread time in 3D as flat, and twenty at once at most 2.3 times.
 
 **Sizes:** 18 (live work line), 24 (speaker names in a chat and a group), 28 (cards), 40 (sidebar rows), 48 (phone roster rows), 44 and 40 (chat header, wide and phone), 96 (empty chat), 104 (Bot page), 128 (call), 132 (editor). Never under 18. Under 24 px the face holds one pose. Pickers that show many faces at once hold one pose at any size (`still`).
 

@@ -59,6 +59,16 @@ test("a message to ada streams the fake model's reply, and the history shows it 
     "the composer's microphone turns speech into text",
   ).toBeVisible();
   await expect(page.locator("#chat-call"), "the header offers a call").toBeVisible();
+  const headerFace = page.locator('a[href$="/bots/ada/about"] .ng-face');
+  await expect(headerFace, "the header's face moves at rest too").toHaveAttribute(
+    "data-live",
+    "true",
+    { timeout: 15_000 },
+  );
+  await expect(headerFace.locator("ng-avatar"), "a new Bot's face is drawn in 3D").toHaveAttribute(
+    "data-view",
+    "3d",
+  );
 
   await composer(page).fill(message);
   await expect(sendButton(page)).toBeEnabled();
