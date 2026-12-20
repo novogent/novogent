@@ -61,9 +61,9 @@ export const steps: Catalog["steps"] = {
     failed: "Bilgisayar yanıt vermedi",
   },
   connect: {
-    running: "Bir uygulamaya bakıyor",
-    done: "Bir uygulamaya baktı",
-    failed: "Uygulamaya bakamadı",
+    running: "Bir bağlantıya bakıyor",
+    done: "Bir bağlantıya baktı",
+    failed: "Bağlantıya bakamadı",
   },
   takeover: {
     running: "Devralmanı istiyor",

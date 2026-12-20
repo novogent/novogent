@@ -166,7 +166,7 @@ export function renderConduct(policy: OperatingPolicy): string {
       "2. Another Bot's area: ask it, or assign_work.",
       "3. A method you will repeat: a skill.",
       "4. A lasting change in how a Bot works: your own goes to your memory, another Bot's to its instructions.",
-      "5. A missing tool or connection: a plugin or an app.",
+      "5. A missing tool or service: a plugin or a connection.",
       "6. Ongoing work no Bot owns: a new Bot.",
       "Do 1 to 4 and say what you changed. Before 5 or 6, say why in one sentence and wait for the person's yes. Before 3 to 6 read references/extend.md of your guide.",
     ].join("\n"),

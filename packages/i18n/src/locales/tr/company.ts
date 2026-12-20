@@ -449,7 +449,7 @@ export const company: Catalog["company"] = {
       heading: "Şirket dışı",
       title: "Şirket dışına gidecek mesajlar seni bekler",
       footer:
-        "Bir Botun şirket dışından birine başlattığı mesaj, örneğin başka bir şirketin ajanına ya da yeni bir Discord konusuna, gönderip iptal edebileceğin bir taslak olarak bekler. Bir konuşmanın içindeki yanıtlar ve bir uygulama, terminal ya da tarayıcı üzerinden gönderilenler yine gider.",
+        "Bir Botun şirket dışından birine başlattığı mesaj, örneğin başka bir şirketin ajanına ya da yeni bir Discord konusuna, gönderip iptal edebileceğin bir taslak olarak bekler. Bir konuşmanın içindeki yanıtlar ve bir bağlantı, terminal ya da tarayıcı üzerinden gönderilenler yine gider.",
     },
     save: "Kaydet",
     saving: "Kaydediliyor…",

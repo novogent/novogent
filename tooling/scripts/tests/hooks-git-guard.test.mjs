@@ -20,7 +20,7 @@ const exists = (candidate) => ["src/foo.ts", ".", "packages"].includes(candidate
 /** Only these files are tracked for the shell-rewrite tests. */
 const TRACKED = new Set([
   "README.md",
-  "packages/api/src/routers/apps.ts",
+  "packages/api/src/routers/connections.ts",
   ".agents/skills/novogent/references/hermes/gateway-methods.md",
 ]);
 const tracked = (paths) => paths.filter((path) => TRACKED.has(path));
@@ -289,13 +289,13 @@ describe("classifyCommand refuses a tracked file rewritten from the shell", () =
   // Two edits an agent made this way, which no file tool recorded.
   const inlinePython = `python3 - <<'EOF'
 import re,io
-p='packages/api/src/routers/apps.ts'
+p='packages/api/src/routers/connections.ts'
 s=open(p).read()
-s=s.replace('''  type CatalogApp,
+s=s.replace('''  type CatalogConnection,
 ''','')
 open(p,'w').write(s)
 EOF
-grep -n CatalogApp packages/api/src/routers/apps.ts`;
+grep -n CatalogConnection packages/api/src/routers/connections.ts`;
   const inlinePathlib = `cd ${root} && python3 - <<'EOF'
 import re,pathlib
 p=pathlib.Path('.agents/skills/novogent/references/hermes/gateway-methods.md')
@@ -319,7 +319,7 @@ EOF`;
 
   it("refuses an in-place stream edit, a redirect and tee into a tracked file", () => {
     for (const command of [
-      `sed -i '' "s/a/b/" packages/api/src/routers/apps.ts`,
+      `sed -i '' "s/a/b/" packages/api/src/routers/connections.ts`,
       `perl -pi -e 's/a/b/' README.md`,
       "echo hi >> README.md",
       "printf x >README.md",
@@ -331,7 +331,7 @@ EOF`;
   it("allows reading a tracked file, and writing one git does not track", () => {
     for (const command of [
       `python3 - <<'EOF'\nprint(open('README.md').read())\nEOF`,
-      "sed -n 1,5p packages/api/src/routers/apps.ts",
+      "sed -n 1,5p packages/api/src/routers/connections.ts",
       `S=/tmp/scratch; sed -i '' 's#a#b#' $S/remove-keys.ts`,
       "pnpm smoke connections > /tmp/smoke.log 2>&1",
       "cat > notes.md <<'EOF'\nhello\nEOF",

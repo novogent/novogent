@@ -83,7 +83,7 @@ export const templatePreviewSchema = z.object({
       schedule: z.string().nullable(),
     }),
   ),
-  /** What the template ships that is never brought in: model settings, apps, plugins. */
+  /** What the template ships that is never brought in: model settings, connections, plugins. */
   leftOut: z.array(z.string()),
 });
 export type TemplatePreview = z.infer<typeof templatePreviewSchema>;

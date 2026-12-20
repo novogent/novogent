@@ -74,7 +74,7 @@
 //              ("[[scenario: send partner|Our quote is $1,200.]]": a peer the Bot's config names)
 //              and repeats what the tool answered, a held draft's notice included; the turn that
 //              says a person sent the draft makes the same call again
-//   connect    installs this server's notes app under the name after the scenario with
+//   connect    installs this server's notes connection under the name after the scenario with
 //              manage_connections ("[[scenario: connect novogent-notes]]"): its loopback address,
 //              and a bearer header that names the key MCP_<NAME>_API_KEY; the card Hermes shows asks
 //              the person for that key, and the turn repeats what the tool answered
@@ -130,7 +130,7 @@
 // plainly and longer when asked for more detail.
 // No scenario reaches the network: every tool it calls works on the development workspace, and
 // send reaches only the peer a spec configures, a stand-in on loopback.
-// The server also answers as a small app on loopback, "Novogent notes", the one the connect
+// The server also answers as a small MCP server on loopback, "Novogent notes", the one the connect
 // scenario installs: MCP over HTTP at /mcp, which refuses a call without a bearer key and lists the
 // SHA-256 of each key it was sent at GET /mcp/seen, never a key.
 // Usage: node scripts/dev/fake-model.mjs [port] [--idle-exit <seconds>]   (default 5734)
@@ -1299,7 +1299,7 @@ function json(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-// The notes app: what its tools keep lives in memory, and the keys it was sent only as hashes.
+// The notes server: what its tools keep lives in memory, and the keys it was sent only as hashes.
 const notes = [];
 const seenKeys = new Set();
 const NOTES_TOOLS = [
@@ -1349,7 +1349,7 @@ function notesAnswer(message) {
   }
 }
 
-async function notesApp(req, res, url) {
+async function notesServer(req, res, url) {
   if (url.pathname === "/mcp/seen") return json(res, 200, { keys: [...seenKeys] });
   const key = /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1]?.trim();
   if (!key) {
@@ -1404,7 +1404,7 @@ const server = createServer(async (req, res) => {
     res.once("finish", () => process.exit(0));
     return json(res, 200, { ok: true });
   }
-  if (url.pathname === "/mcp" || url.pathname === "/mcp/seen") return notesApp(req, res, url);
+  if (url.pathname === "/mcp" || url.pathname === "/mcp/seen") return notesServer(req, res, url);
   // Only the OpenAI paths: Hermes probes `/api/v1/models` to detect another local server type,
   // and an answer there makes it read that server's model list, which carries no prices.
   if (req.method === "GET" && (url.pathname === "/v1/models" || url.pathname === "/models")) {

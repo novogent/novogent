@@ -1,32 +1,32 @@
-import { apps, connections, HermesApiError, vault, type HermesHub } from "@novogent/hermes";
+import { connections, HermesApiError, mcp, vault, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { APP_DIRECTORY, directoryApp } from "../app-directory";
+import { CONNECTION_DIRECTORY, directoryConnection } from "../connection-directory";
 import { personProcedure, protectedProcedure } from "../index";
 import {
   addByAddressResultSchema,
-  appHealthSchema,
-  appNameSchema,
-  appsOverviewSchema,
   connectionAnswerSchema,
+  connectionHealthSchema,
+  connectionNameSchema,
   connectionOperationSchema,
+  connectionsOverviewSchema,
   connectResultSchema,
   returnOriginSchema,
   signInIdSchema,
   signInReturnSchema,
   signInStateSchema,
-  type BotApp,
+  type BotConnection,
   type ConnectResult,
-} from "../schemas/apps";
+} from "../schemas/connections";
 import { botIdSchema } from "../schemas/bots";
 import { secret } from "../schemas/secret";
 
-// Apps are per Bot: Hermes keeps each profile's MCP servers and their sign-ins in that profile, so
-// every signed-in person may change them for any Bot, as with the Bot's chat.
+// Connections are per Bot: Hermes keeps each profile's MCP servers and their sign-ins in that
+// profile, so every signed-in person may change them for any Bot, as with the Bot's chat.
 
 const botInput = z.object({ botId: botIdSchema });
-const appInput = botInput.extend({ app: appNameSchema });
+const connectionInput = botInput.extend({ connection: connectionNameSchema });
 
 /**
  * The values of a connection card's answer a Bot may not fill, as `row: KEY`: those Hermes declares
@@ -52,9 +52,9 @@ async function cardSecrets(
   });
 }
 
-/** The page the app sends the browser back to; it hands the return to `finishSignIn`. */
-const returnUrl = (origin: string, app: string) =>
-  `${origin.replace(/\/$/, "")}/app-return/${encodeURIComponent(app)}`;
+/** The page the service sends the browser back to; it hands the return to `finishSignIn`. */
+const returnUrl = (origin: string, connection: string) =>
+  `${origin.replace(/\/$/, "")}/connection-return/${encodeURIComponent(connection)}`;
 
 /**
  * The sign-in comes back with its code to the return page, so it may only point at an origin this
@@ -73,12 +73,12 @@ function trustedReturn(origin: string | undefined, trusted: readonly string[]): 
 
 /**
  * A call with no return origin, as a Bot's is, cannot start a browser sign-in: the person signs in
- * on the Bot's Apps page, from the device the sign-in comes back to.
+ * on the Bot's Connections page, from the device the sign-in comes back to.
  */
 function originForSignIn(origin: string | null, botId: string): string {
   if (origin) return origin;
   throw new ORPCError("BAD_REQUEST", {
-    message: `This app signs in in a browser, which returns to the person's own device: they connect it on the Bot's Apps page, /bots/${botId}/apps.`,
+    message: `This connection signs in in a browser, which returns to the person's own device: they connect it on the Bot's Connections page, /bots/${botId}/connections.`,
   });
 }
 
@@ -91,19 +91,19 @@ const hostOf = (url: string | null) => {
   }
 };
 
-const toBotApp = (app: apps.BotApp): BotApp => ({
-  name: app.name,
-  host: hostOf(app.url),
-  signIn: app.auth === "oauth" ? "browser" : app.auth === "header" ? "key" : "none",
-  enabled: app.enabled,
-  managed: app.plugin !== null,
+const toBotConnection = (server: mcp.BotServer): BotConnection => ({
+  name: server.name,
+  host: hostOf(server.url),
+  signIn: server.auth === "oauth" ? "browser" : server.auth === "header" ? "key" : "none",
+  enabled: server.enabled,
+  managed: server.plugin !== null,
 });
 
-/** Running chats pick up an app change now; a Hermes that cannot reload keeps it for the next chat. */
+/** Running chats pick up a connection change now; a Hermes that cannot reload keeps it for the next chat. */
 const reload = (hub: HermesHub, profile: string) =>
-  apps.reloadApps(hub.bot(profile)).catch(() => undefined);
+  mcp.reloadServers(hub.bot(profile)).catch(() => undefined);
 
-// Hermes's test connects to the app for real, and parallel tests stumble: one at a time per server.
+// Hermes's test connects to the server for real, and parallel tests stumble: one at a time per server.
 let testLine: Promise<unknown> = Promise.resolve();
 function inLine<T>(run: () => Promise<T>): Promise<T> {
   const next = testLine.then(run, run);
@@ -113,14 +113,14 @@ function inLine<T>(run: () => Promise<T>): Promise<T> {
 
 async function signIn(
   hub: HermesHub,
-  input: { profile: string; app: string; owner: string; origin: string; added: boolean },
+  input: { profile: string; connection: string; owner: string; origin: string; added: boolean },
 ): Promise<ConnectResult> {
   try {
-    const started = await apps.appSignIns(hub.api).start({
+    const started = await mcp.serverSignIns(hub.api).start({
       profile: input.profile,
-      app: input.app,
+      server: input.connection,
       owner: input.owner,
-      returnUrl: returnUrl(input.origin, input.app),
+      returnUrl: returnUrl(input.origin, input.connection),
       added: input.added,
     });
     if (started.id === null) {
@@ -129,28 +129,30 @@ async function signIn(
     }
     return { state: "signing-in", signInId: started.id, url: started.url };
   } catch (error) {
-    if (input.added) await apps.removeApp(hub.api, input.profile, input.app).catch(() => undefined);
-    if (error instanceof apps.AppSignInError) return { state: "failed", reason: error.reason };
+    if (input.added) {
+      await mcp.removeServer(hub.api, input.profile, input.connection).catch(() => undefined);
+    }
+    if (error instanceof mcp.ServerSignInError) return { state: "failed", reason: error.reason };
     if (error instanceof HermesApiError) {
-      return { state: "failed", reason: apps.signInFailure(String(error.detail ?? "")) };
+      return { state: "failed", reason: mcp.signInFailure(String(error.detail ?? "")) };
     }
     throw error;
   }
 }
 
-export const appsRouter = {
-  /** The apps Novogent offers by name and the apps this Bot has. */
+export const connectionsRouter = {
+  /** The connections Novogent offers by name and the connections this Bot has. */
   overview: protectedProcedure
     .input(botInput)
-    .output(appsOverviewSchema)
+    .output(connectionsOverviewSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       try {
-        const own = await apps.botApps(hub.api, input.botId);
+        const own = await mcp.botServers(hub.api, input.botId);
         return {
           available: true as const,
-          catalog: APP_DIRECTORY.map(({ name, signIn }) => ({ name, signIn })),
-          apps: own.map(toBotApp),
+          catalog: CONNECTION_DIRECTORY.map(({ name, signIn }) => ({ name, signIn })),
+          connections: own.map(toBotConnection),
         };
       } catch (error) {
         if (error instanceof HermesApiError && error.status === 404) {
@@ -160,7 +162,7 @@ export const appsRouter = {
       }
     }),
 
-  /** What the Bot page tile says: how many apps are on, sign-ins still open, and their names. */
+  /** What the Bot page tile says: how many connections are on, sign-ins still open, and their names. */
   summary: protectedProcedure
     .input(botInput)
     .output(
@@ -169,8 +171,8 @@ export const appsRouter = {
           available: z.literal(true),
           on: z.number().int(),
           connecting: z.number().int(),
-          /** The apps the Bot has, for "Also for" on another Bot's app. */
-          names: z.array(appNameSchema),
+          /** The connections the Bot has, for "Also for" on another Bot's connection. */
+          names: z.array(connectionNameSchema),
         }),
         z.object({ available: z.literal(false) }),
       ]),
@@ -178,12 +180,12 @@ export const appsRouter = {
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       try {
-        const own = await apps.botApps(hub.api, input.botId);
+        const own = await mcp.botServers(hub.api, input.botId);
         return {
           available: true as const,
-          on: own.filter((app) => app.enabled).length,
-          connecting: apps.appSignIns(hub.api).waiting(input.botId),
-          names: own.map((app) => app.name),
+          on: own.filter((server) => server.enabled).length,
+          connecting: mcp.serverSignIns(hub.api).waiting(input.botId),
+          names: own.map((server) => server.name),
         };
       } catch (error) {
         if (error instanceof HermesApiError && error.status === 404) {
@@ -193,39 +195,39 @@ export const appsRouter = {
       }
     }),
 
-  /** Connects to the app once and lists its tools; a failure says whether to sign in again. */
+  /** Connects to the server once and lists its tools; a failure says whether to sign in again. */
   health: protectedProcedure
-    .input(appInput)
-    .output(z.object({ health: appHealthSchema, tools: z.number().int() }))
+    .input(connectionInput)
+    .output(z.object({ health: connectionHealthSchema, tools: z.number().int() }))
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      const own = await apps.botApps(hub.api, input.botId);
-      const app = own.find((candidate) => candidate.name === input.app);
-      if (!app) return { health: "down" as const, tools: 0 };
-      const result = await inLine(() => apps.testApp(hub.api, input.botId, app));
+      const own = await mcp.botServers(hub.api, input.botId);
+      const server = own.find((candidate) => candidate.name === input.connection);
+      if (!server) return { health: "down" as const, tools: 0 };
+      const result = await inLine(() => mcp.testServer(hub.api, input.botId, server));
       return { health: result.health, tools: result.tools.length };
     }),
 
   /**
-   * Adds an app Novogent offers by name to the Bot and starts its sign-in, or signs an app the Bot
-   * already has in again. The sign-in returns to `returnOrigin`'s return page.
+   * Adds a connection Novogent offers by name to the Bot and starts its sign-in, or signs a
+   * connection the Bot already has in again. The sign-in returns to `returnOrigin`'s return page.
    */
   connect: personProcedure
-    .input(appInput.extend({ returnOrigin: returnOriginSchema }))
+    .input(connectionInput.extend({ returnOrigin: returnOriginSchema }))
     .output(connectResultSchema)
     .handler(async ({ context, input }) => {
       // Checked before anything changes, so a refused sign-in leaves the Bot as it was.
       const origin = trustedReturn(input.returnOrigin, context.trustedOrigins);
       const hub = await context.hermes();
-      const own = await apps.botApps(hub.api, input.botId);
-      const existing = own.find((app) => app.name === input.app);
+      const own = await mcp.botServers(hub.api, input.botId);
+      const existing = own.find((server) => server.name === input.connection);
       if (existing?.plugin) return { state: "failed" as const, reason: "not_allowed" as const };
-      const entry = existing ? null : directoryApp(input.app);
+      const entry = existing ? null : directoryConnection(input.connection);
       if (!existing && !entry) return { state: "failed" as const, reason: "not_allowed" as const };
       const auth = existing?.auth ?? (entry?.signIn === "browser" ? "oauth" : "none");
       const returnTo = auth === "oauth" ? originForSignIn(origin, input.botId) : null;
       if (entry) {
-        await apps.addAppByAddress(hub.api, input.botId, {
+        await mcp.addServerByAddress(hub.api, input.botId, {
           name: entry.name,
           url: entry.url,
           auth,
@@ -237,18 +239,18 @@ export const appsRouter = {
       }
       return signIn(hub, {
         profile: input.botId,
-        app: input.app,
+        connection: input.connection,
         owner: context.person.id,
         origin: returnTo,
         added: Boolean(entry),
       });
     }),
 
-  /** Adds an app by its address: open, with the person's key, or with a sign-in on its page. */
+  /** Adds a connection by its address: open, with the person's key, or with a sign-in on its page. */
   addByAddress: personProcedure
     .input(
       botInput.extend({
-        name: appNameSchema,
+        name: connectionNameSchema,
         url: z.url({ protocol: /^https?$/ }).max(2048),
         signIn: z.enum(["none", "key", "browser"]),
         key: secret(z.string().trim().min(1).max(8192)).optional(),
@@ -260,12 +262,12 @@ export const appsRouter = {
       // Checked before anything changes, so a refused sign-in leaves the Bot as it was.
       const origin = trustedReturn(input.returnOrigin, context.trustedOrigins);
       const hub = await context.hermes();
-      const own = await apps.botApps(hub.api, input.botId);
-      if (own.some((app) => app.name === input.name)) return { state: "taken" as const };
+      const own = await mcp.botServers(hub.api, input.botId);
+      if (own.some((server) => server.name === input.name)) return { state: "taken" as const };
       const auth =
         input.signIn === "key" ? "header" : input.signIn === "browser" ? "oauth" : "none";
       const returnTo = auth === "oauth" ? originForSignIn(origin, input.botId) : null;
-      await apps.addAppByAddress(hub.api, input.botId, {
+      await mcp.addServerByAddress(hub.api, input.botId, {
         name: input.name,
         url: input.url,
         auth,
@@ -277,50 +279,50 @@ export const appsRouter = {
       }
       return signIn(hub, {
         profile: input.botId,
-        app: input.name,
+        connection: input.name,
         owner: context.person.id,
         origin: returnTo,
         added: true,
       });
     }),
 
-  /** How a sign-in this person started is going; settles the app when it is done. */
+  /** How a sign-in this person started is going; settles the connection when it is done. */
   signIn: personProcedure
     .input(botInput.extend({ signInId: signInIdSchema }))
     .output(signInStateSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      const status = await apps.appSignIns(hub.api).status(input.signInId, context.person.id);
+      const status = await mcp.serverSignIns(hub.api).status(input.signInId, context.person.id);
       if (status.status === "waiting") return { state: "waiting" as const };
       if (status.status === "done") {
         await reload(hub, status.profile);
         return { state: "connected" as const };
       }
-      if (status.added && status.profile && status.app) {
-        await apps.removeApp(hub.api, status.profile, status.app).catch(() => undefined);
+      if (status.added && status.profile && status.server) {
+        await mcp.removeServer(hub.api, status.profile, status.server).catch(() => undefined);
       }
       return { state: "failed" as const, reason: status.reason };
     }),
 
-  /** Stops a sign-in, and takes away an app that was added only for it. */
+  /** Stops a sign-in, and takes away a connection that was added only for it. */
   cancelSignIn: personProcedure
     .input(botInput.extend({ signInId: signInIdSchema }))
     .output(z.object({ cancelled: z.boolean() }))
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      const target = await apps.appSignIns(hub.api).cancel(input.signInId, context.person.id);
-      if (target?.added) await apps.removeApp(hub.api, target.profile, target.app);
+      const target = await mcp.serverSignIns(hub.api).cancel(input.signInId, context.person.id);
+      if (target?.added) await mcp.removeServer(hub.api, target.profile, target.server);
       return { cancelled: target !== null };
     }),
 
   /**
-   * The return page's hand-off: forwards the app's answer to Hermes, but only for a sign-in the
-   * signed-in caller started for that app and still open.
+   * The return page's hand-off: forwards the service's answer to Hermes, but only for a sign-in the
+   * signed-in caller started for that connection and still open.
    */
   finishSignIn: personProcedure
     .input(
       z.object({
-        app: appNameSchema,
+        connection: connectionNameSchema,
         state: z.string().min(1).max(2048),
         code: z.string().min(1).max(4096).optional(),
         error: z.string().min(1).max(512).optional(),
@@ -330,8 +332,8 @@ export const appsRouter = {
     .output(z.object({ result: signInReturnSchema }))
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      const result = await apps.appSignIns(hub.api).deliver({
-        app: input.app,
+      const result = await mcp.serverSignIns(hub.api).deliver({
+        server: input.connection,
         owner: context.person.id,
         state: input.state,
         ...(input.code ? { code: input.code } : {}),
@@ -342,28 +344,28 @@ export const appsRouter = {
     }),
 
   setEnabled: protectedProcedure
-    .input(appInput.extend({ enabled: z.boolean() }))
+    .input(connectionInput.extend({ enabled: z.boolean() }))
     .output(z.object({ enabled: z.boolean() }))
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      await apps.setAppEnabled(hub.api, input.botId, input.app, input.enabled);
+      await mcp.setServerEnabled(hub.api, input.botId, input.connection, input.enabled);
       await reload(hub, input.botId);
       return { enabled: input.enabled };
     }),
 
-  /** Takes an app away from the Bot. Its sign-in stays on the server, so adding it back is quick. */
+  /** Takes a connection away from the Bot. Its sign-in stays on the server, so adding it back is quick. */
   remove: protectedProcedure
-    .input(appInput)
+    .input(connectionInput)
     .output(z.object({ removed: z.boolean() }))
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      await apps.removeApp(hub.api, input.botId, input.app);
+      await mcp.removeServer(hub.api, input.botId, input.connection);
       await reload(hub, input.botId);
       return { removed: true };
     }),
 
   /** The current state of a connection the Bot asked for in its chat, or null once Hermes let it go. */
-  connection: protectedProcedure
+  operation: protectedProcedure
     .input(botInput.extend({ operationId: z.string().min(1).max(200) }))
     .output(connectionOperationSchema.nullable())
     .handler(async ({ context, input }) => {

@@ -13,7 +13,7 @@
 
 - [Sign-in, the app frame and settings](built-frame.md): Sign-in and sign-up; Invitations; Welcome; App frame; Home and roster; All Bots; Search and commands; Connection card; Settings.
 - [Bots and chats](built-bots.md): New Bot; Bot page; Routines; What a Bot remembers; What a Bot can do; Chat; Group chats; Voice and calls.
-- [Company work and tools](built-company.md): Board; Files; Computer; Messaging; Apps; Sign-in return; Passwords.
+- [Company work and tools](built-company.md): Board; Files; Computer; Messaging; Connections; Sign-in return; Passwords.
 
 ## Tokens and styles
 

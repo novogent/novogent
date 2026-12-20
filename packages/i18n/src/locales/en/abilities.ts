@@ -290,7 +290,10 @@ export const abilities = {
     delegation: { name: "Helpers", description: "Hands parts of the work to helpers" },
     kanban: { name: "Board", description: "Takes and updates tasks on the board" },
     cronjob: { name: "Routines", description: "Sets up and runs routines" },
-    connections: { name: "Apps", description: "Uses the apps and accounts you connect" },
+    connections: {
+      name: "Connections",
+      description: "Uses the services and accounts you connect",
+    },
     x_search: { name: "X search", description: "Searches posts on X" },
     discord: { name: "Discord", description: "Reads and joins Discord channels" },
     discord_admin: { name: "Discord admin", description: "Manages a Discord server" },

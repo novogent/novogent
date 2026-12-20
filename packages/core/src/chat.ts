@@ -1,4 +1,3 @@
-import type { ConnectionOperation } from "@novogent/api/schemas/apps";
 import type {
   Ask,
   Asked,
@@ -11,10 +10,11 @@ import type {
   Loop,
   PlanItem,
 } from "@novogent/api/schemas/chat";
+import type { ConnectionOperation } from "@novogent/api/schemas/connections";
 import type { LookoutNote } from "@novogent/api/schemas/lookout";
 
-import { newerOperation } from "./apps/connection.ts";
 import type { SendStop } from "./company/budget.ts";
+import { newerOperation } from "./connections/connection.ts";
 
 /** What a Bot's face shows. "waiting" means the Bot needs the person. */
 export type BotState = "idle" | "thinking" | "working" | "waiting" | "done";
@@ -67,7 +67,7 @@ export type TurnPart =
   | { kind: "reasoning"; text: string }
   | { kind: "step"; id: string }
   | { kind: "ask"; id: string }
-  /** An app connection card the Bot opened during the turn. */
+  /** A connection card the Bot opened during the turn. */
   | { kind: "connection"; id: string };
 
 export interface TurnStatus {
@@ -225,7 +225,7 @@ export interface ChatState {
   /** The record of each answer given here, by ask id: what takes the answer back. */
   kept: Record<string, string>;
   helpers: Record<string, Helper>;
-  /** App connection cards by operation id, each its newest frame. */
+  /** Connection cards by operation id, each its newest frame. */
   connections: Record<string, ConnectionOperation>;
   asides: Aside[];
   notices: Notice[];

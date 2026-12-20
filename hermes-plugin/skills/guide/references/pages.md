@@ -11,7 +11,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/bots/<id>/about`: who it is, its instructions and how it answers.
 - `/bots/<id>/abilities`: its tools and know-how.
 - `/bots/<id>/actions`: what it did lately.
-- `/bots/<id>/apps`: the apps it is connected to.
+- `/bots/<id>/connections`: its connections to services.
 - `/bots/<id>/computer`: its computer.
 - `/bots/<id>/memory`: what it remembers.
 - `/bots/<id>/messaging`: Telegram, WhatsApp and its other messaging apps.

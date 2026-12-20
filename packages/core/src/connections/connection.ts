@@ -1,12 +1,15 @@
-import type { ConnectionOperation, ConnectionTarget } from "@novogent/api/schemas/apps";
+import type { ConnectionOperation, ConnectionTarget } from "@novogent/api/schemas/connections";
 
 /** What one row of a Bot's connection card asks of the person. */
 export type ConnectionRowNeed =
   /** Open the sign-in Hermes made for it. */
   | "sign-in"
-  /** Hermes's in-chat sign-in returns only to the server itself, so it is finished on the Apps page. */
-  | "apps-page"
-  /** Type the values the app asks for, then approve. */
+  /**
+   * Hermes's in-chat sign-in returns only to the server itself, so it is finished on the
+   * Connections page.
+   */
+  | "connections-page"
+  /** Type the values the connection asks for, then approve. */
   | "values"
   /** Approve adding or turning it on. */
   | "approve"
@@ -18,15 +21,15 @@ export type ConnectionRowNeed =
 
 /**
  * `local`: the page runs on the server's own machine, where Hermes's loopback sign-in return
- * works, so an app's in-chat sign-in can be opened from the card.
+ * works, so a connection's in-chat sign-in can be opened from the card.
  */
 export function rowNeed(target: ConnectionTarget, local: boolean): ConnectionRowNeed {
   if (target.state === "connected") return "done";
   if (target.state === "skipped") return "skipped";
   if (target.state === "failed" || target.state === "expired") return "failed";
   if (target.resolved) return "waiting";
-  if (target.kind === "app" && target.action !== "add" && target.action !== "turn-on") {
-    return local && target.signInUrl ? "sign-in" : "apps-page";
+  if (target.kind === "connection" && target.action !== "add" && target.action !== "turn-on") {
+    return local && target.signInUrl ? "sign-in" : "connections-page";
   }
   if (target.signInUrl) return "sign-in";
   if (target.state === "started") return "waiting";
@@ -43,7 +46,7 @@ export function isOperationDone(operation: ConnectionOperation): boolean {
 
 /**
  * Whether Hermes is still connecting a row the person answered (its install or turn-on started).
- * Finishing the card then makes Hermes end that row unconnected while the app connects a moment
+ * Finishing the card then makes Hermes end that row unconnected while the server connects a moment
  * later, so the card waits for it. A sign-in waiting on the person's browser is not counted.
  */
 export function isConnecting(operation: ConnectionOperation): boolean {

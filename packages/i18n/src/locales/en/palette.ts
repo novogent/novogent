@@ -48,7 +48,7 @@ export const palette = {
     newRoutine: "New routine for {{name}}",
     memory: "What {{name}} remembers",
     abilities: "What {{name}} can do",
-    apps: "{{name}}’s apps",
+    connections: "{{name}}’s connections",
     passwords: "{{name}}’s passwords",
   },
   botScreenWords: {
@@ -57,7 +57,7 @@ export const palette = {
     newRoutine: "schedule add create",
     memory: "memory remember forget",
     abilities: "skills tools know-how",
-    apps: "connections connect",
+    connections: "services integrations connect sign in",
     passwords: "logins cards addresses",
   },
   commands: {

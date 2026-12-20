@@ -75,7 +75,7 @@ const FAMILIES: [RegExp, StepFamily][] = [
   [/^check_reply$/, "checkReply"],
 ];
 
-/** The family a tool belongs to; an unknown tool (an app's, a plugin's) is `other`. */
+/** The family a tool belongs to; an unknown tool (a connection's, a plugin's) is `other`. */
 export function stepFamily(tool: string): StepFamily {
   for (const [pattern, family] of FAMILIES) if (pattern.test(tool)) return family;
   return "other";

@@ -1,11 +1,15 @@
-import type { AppHealth, BotApp, CatalogApp } from "@novogent/api/schemas/apps";
+import type {
+  BotConnection,
+  CatalogConnection,
+  ConnectionHealth,
+} from "@novogent/api/schemas/connections";
 import {
-  APP_ROW_STATUS_KEYS,
-  appName,
-  appRowStatus,
-  arrangeApps,
-  type AppConnection,
-  type DescribedApp,
+  CONNECTION_ROW_STATUS_KEYS,
+  arrangeConnections,
+  connectionName,
+  connectionRowStatus,
+  type ConnectionAttempt,
+  type DescribedConnection,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
@@ -17,31 +21,31 @@ import { useState, type ReactNode } from "react";
 
 import { ListGroup } from "@/components/settings/list";
 
-import { AppMark } from "./app-mark";
+import { ConnectionMark } from "./connection-mark";
 
-/** The Apps page's list: the Bot's apps with their switches, then the catalog, searchable. */
-export function AppsList({
+/** The Connections page's list: the Bot's connections with their switches, then the catalog. */
+export function ConnectionsList({
   botId,
   name,
   catalog,
   own,
   health,
-  connections,
+  attempts,
   onToggle,
   onConnect,
 }: {
   botId: string;
   name: string;
-  catalog: DescribedApp[];
-  own: BotApp[];
-  health: Record<string, AppHealth | "checking" | undefined>;
-  connections: Record<string, AppConnection>;
-  onToggle: (app: string, enabled: boolean) => void;
-  onConnect: (app: CatalogApp) => void;
+  catalog: DescribedConnection[];
+  own: BotConnection[];
+  health: Record<string, ConnectionHealth | "checking" | undefined>;
+  attempts: Record<string, ConnectionAttempt>;
+  onToggle: (connection: string, enabled: boolean) => void;
+  onConnect: (entry: CatalogConnection) => void;
 }) {
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState("");
-  const arranged = arrangeApps(catalog, own, query, i18n.language);
+  const arranged = arrangeConnections(catalog, own, query, i18n.language);
   const nothing =
     query.trim() !== "" &&
     arranged.connected.length + arranged.everyday.length + arranged.developer.length === 0;
@@ -57,32 +61,34 @@ export function AppsList({
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          aria-label={t("apps.search")}
-          placeholder={t("apps.search")}
+          aria-label={t("connections.search")}
+          placeholder={t("connections.search")}
           className="ps-11"
         />
       </div>
 
       {nothing ? (
         <p className="py-10 text-center text-subhead text-ink-2" role="status">
-          {t("apps.noMatch", { query: query.trim() })}
+          {t("connections.noMatch", { query: query.trim() })}
         </p>
       ) : null}
 
       {query.trim() === "" || arranged.connected.length > 0 ? (
-        <ListGroup title={t("apps.onBot", { name })}>
+        <ListGroup title={t("connections.onBot", { name })}>
           {arranged.connected.length === 0 ? (
-            <li className="px-4 py-5 text-subhead text-ink-2">{t("apps.noneOnBot", { name })}</li>
+            <li className="px-4 py-5 text-subhead text-ink-2">
+              {t("connections.noneOnBot", { name })}
+            </li>
           ) : (
-            arranged.connected.map((app) => (
+            arranged.connected.map((connection) => (
               <ConnectedRow
-                key={app.name}
+                key={connection.name}
                 botId={botId}
                 name={name}
-                app={app}
-                health={health[app.name]}
-                signingIn={isSigningIn(connections[app.name])}
-                onToggle={(enabled) => onToggle(app.name, enabled)}
+                connection={connection}
+                health={health[connection.name]}
+                signingIn={isSigningIn(attempts[connection.name])}
+                onToggle={(enabled) => onToggle(connection.name, enabled)}
               />
             ))
           )}
@@ -90,23 +96,23 @@ export function AppsList({
       ) : null}
 
       <CatalogSection
-        title={t("apps.everyday")}
+        title={t("connections.everyday")}
         botId={botId}
-        apps={arranged.everyday}
-        connections={connections}
+        entries={arranged.everyday}
+        attempts={attempts}
         onConnect={onConnect}
       />
       <CatalogSection
-        title={t("apps.developer")}
+        title={t("connections.developer")}
         botId={botId}
-        apps={arranged.developer}
-        connections={connections}
+        entries={arranged.developer}
+        attempts={attempts}
         onConnect={onConnect}
         footer={
           query.trim() === "" ? (
             <li className="not-first:separator-t">
               <Link
-                to="/bots/$botId/apps"
+                to="/bots/$botId/connections"
                 params={{ botId }}
                 search={{ add: "address" }}
                 className="pressable flex min-h-13 items-center gap-3 px-4 py-3"
@@ -117,7 +123,9 @@ export function AppsList({
                 >
                   <Plus className="size-5" />
                 </span>
-                <span className="flex-1 text-body font-medium">{t("apps.address.open")}</span>
+                <span className="flex-1 text-body font-medium">
+                  {t("connections.address.open")}
+                </span>
               </Link>
             </li>
           ) : null
@@ -127,52 +135,52 @@ export function AppsList({
   );
 }
 
-const isSigningIn = (connection: AppConnection | undefined) =>
-  connection?.phase === "adding" ||
-  connection?.phase === "signing-in" ||
-  connection?.phase === "blocked";
+const isSigningIn = (attempt: ConnectionAttempt | undefined) =>
+  attempt?.phase === "adding" || attempt?.phase === "signing-in" || attempt?.phase === "blocked";
 
 function ConnectedRow({
   botId,
   name,
-  app,
+  connection,
   health,
   signingIn,
   onToggle,
 }: {
   botId: string;
   name: string;
-  app: BotApp;
-  health: AppHealth | "checking" | undefined;
+  connection: BotConnection;
+  health: ConnectionHealth | "checking" | undefined;
   signingIn: boolean;
   onToggle: (enabled: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const status = appRowStatus(app, health, signingIn);
+  const status = connectionRowStatus(connection, health, signingIn);
   const attention = status === "signin" || status === "down" || status === "signing-in";
   return (
     <li className="flex min-h-15 items-center gap-1 pe-2 not-first:separator-t">
       <Link
-        to="/bots/$botId/apps"
+        to="/bots/$botId/connections"
         params={{ botId }}
-        search={{ app: app.name }}
+        search={{ connection: connection.name }}
         className="pressable flex min-w-0 flex-1 items-center gap-3 py-3 ps-4"
       >
-        <AppMark name={app.name} />
+        <ConnectionMark name={connection.name} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-body font-medium">{appName(app.name)}</span>
+          <span className="block truncate text-body font-medium">
+            {connectionName(connection.name)}
+          </span>
           <span
             className={`block truncate text-footnote ${attention ? "text-warning" : "text-ink-2"}`}
           >
-            {t(APP_ROW_STATUS_KEYS[status])}
+            {t(CONNECTION_ROW_STATUS_KEYS[status])}
           </span>
         </span>
       </Link>
-      {app.managed ? null : (
+      {connection.managed ? null : (
         <Switch
-          checked={app.enabled}
+          checked={connection.enabled}
           onCheckedChange={onToggle}
-          label={t("apps.switchLabel", { app: appName(app.name), name })}
+          label={t("connections.switchLabel", { service: connectionName(connection.name), name })}
         />
       )}
     </li>
@@ -182,48 +190,50 @@ function ConnectedRow({
 function CatalogSection({
   title,
   botId,
-  apps,
-  connections,
+  entries,
+  attempts,
   onConnect,
   footer,
 }: {
   title: string;
   botId: string;
-  apps: DescribedApp[];
-  connections: Record<string, AppConnection>;
-  onConnect: (app: CatalogApp) => void;
+  entries: DescribedConnection[];
+  attempts: Record<string, ConnectionAttempt>;
+  onConnect: (entry: CatalogConnection) => void;
   footer?: ReactNode;
 }) {
   const { t } = useTranslation();
-  if (apps.length === 0 && !footer) return null;
+  if (entries.length === 0 && !footer) return null;
   return (
     <ListGroup title={title}>
-      {apps.map((app) => {
-        const busy = isSigningIn(connections[app.name]);
+      {entries.map((entry) => {
+        const busy = isSigningIn(attempts[entry.name]);
         return (
           <li
-            key={app.name}
+            key={entry.name}
             className="flex min-h-15 items-center gap-2 pe-3 not-first:separator-t"
           >
             <Link
-              to="/bots/$botId/apps"
+              to="/bots/$botId/connections"
               params={{ botId }}
-              search={{ app: app.name }}
+              search={{ connection: entry.name }}
               className="pressable flex min-w-0 flex-1 items-center gap-3 py-3 ps-4"
             >
-              <AppMark name={app.name} />
+              <ConnectionMark name={entry.name} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-body font-medium">{appName(app.name)}</span>
-                <span className="line-clamp-2 text-footnote text-ink-2">{app.description}</span>
+                <span className="block truncate text-body font-medium">
+                  {connectionName(entry.name)}
+                </span>
+                <span className="line-clamp-2 text-footnote text-ink-2">{entry.description}</span>
               </span>
             </Link>
             <Button
               size="sm"
               disabled={busy}
-              onClick={() => onConnect(app)}
-              aria-label={t("apps.connectApp", { app: appName(app.name) })}
+              onClick={() => onConnect(entry)}
+              aria-label={t("connections.connectService", { service: connectionName(entry.name) })}
             >
-              {busy ? t("apps.connecting") : t("apps.connect")}
+              {busy ? t("connections.connecting") : t("connections.connect")}
             </Button>
           </li>
         );

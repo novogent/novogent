@@ -8,9 +8,9 @@ import type { BotConnection } from "./connection";
 // Shapes: `tui_gateway/contracts/connectors_operation.py` at the installed version. For a call about
 // a session the client holds, `connectors.operation.status` and `connection.respond` are served.
 
-// Hermes's words for a row, read into Novogent's own: an MCP server is an "app", an app Hermes
-// reaches through its partner is a "partner", and a row that did not connect reads as "failed".
-const KIND = { connector: "partner", mcp: "app", plugin: "plugin", skill: "skill" } as const;
+// Hermes's words for a row, read into Novogent's own: an MCP server is a "connection", a service
+// Hermes reaches through its partner is a "partner", and a row that did not connect is "failed".
+const KIND = { connector: "partner", mcp: "connection", plugin: "plugin", skill: "skill" } as const;
 const ACTION = {
   authorize: "sign-in",
   connect: "connect",
@@ -68,7 +68,7 @@ const respondSchema = z.object({ status: z.literal("ok"), settled: z.boolean() }
 /** One thing a Bot asked to connect, as the card shows it. */
 export interface ConnectionTarget {
   name: string;
-  /** `app` is from Hermes's catalog; `partner` an app Hermes reaches through its partner. */
+  /** `connection` is an MCP server; `partner` a service Hermes reaches through its partner. */
   kind: (typeof KIND)[keyof typeof KIND];
   action: (typeof ACTION)[keyof typeof ACTION];
   state: (typeof STATE)[keyof typeof STATE];
@@ -91,7 +91,7 @@ export interface ConnectionOperation {
   deadlineAt: number;
   settled: boolean;
   targets: ConnectionTarget[];
-  /** A directory card: apps the Bot suggests, with no rows of its own. */
+  /** A directory card: connections the Bot suggests, with no rows of its own. */
   suggested: string[];
 }
 

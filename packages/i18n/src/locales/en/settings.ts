@@ -506,7 +506,7 @@ export const settings = {
     auditFailed: "The check didn’t finish. Hermes said:",
     auditStartFailed: "Couldn’t start the check. Try again.",
     auditPrivacy:
-      "The check sends the names and versions of the packages Hermes, its plugins and the main Bot’s apps run on to OSV.dev, a public vulnerability database. Nothing else leaves this server.",
+      "The check sends the names and versions of the packages Hermes, its plugins and the main Bot’s connections run on to OSV.dev, a public vulnerability database. Nothing else leaves this server.",
     fixedIn: "Fixed in {{versions}}",
     noFix: "No fixed version yet",
     severity: {
@@ -531,7 +531,7 @@ export const settings = {
       errors: "Errors",
       agent: "Bot work",
       gateway: "Gateway",
-      mcp: "Apps",
+      mcp: "Connections",
       update: "Hermes updates",
       server: "Novogent server",
     },

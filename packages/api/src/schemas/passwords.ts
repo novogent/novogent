@@ -110,8 +110,8 @@ export const keyNameSchema = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,127}$/);
 /** A key a Bot holds, as the Passwords page lists it: what it opens, never its value. */
 export const botKeySchema = z.object({
   name: keyNameSchema,
-  /** The Bot's app this key opens, when one does. */
-  app: z.string().nullable(),
+  /** The Bot's connection this key opens, when one does. */
+  connection: z.string().nullable(),
   /** The service Hermes names for it, such as a model provider. */
   provider: z.string().nullable(),
   description: z.string(),

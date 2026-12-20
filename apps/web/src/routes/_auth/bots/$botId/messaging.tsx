@@ -7,7 +7,7 @@ import { useId } from "react";
 
 import { RequestCard } from "@/components/access/request-card";
 import { useWaitingRequests } from "@/components/access/use-waiting-requests";
-import { BotSubpage, useBotOf } from "@/components/apps/bot-subpage";
+import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { ChannelList, PlatformList } from "@/components/messaging/channel-list";
 import { Connected } from "@/components/messaging/connected";
 import { GatewayNotice, RestartNotice } from "@/components/messaging/notices";

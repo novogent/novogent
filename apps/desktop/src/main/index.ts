@@ -835,7 +835,7 @@ function quickChat(): void {
   openPath(slot, path, true);
 }
 
-/** An app's sign-in, in a window of its own that shows whose page it is and follows only web pages. */
+/** A connection's sign-in, in a window of its own that shows whose page it is and follows web pages. */
 function guardSignInWindow(window: BrowserWindow): void {
   const contents = window.webContents;
   signInWindows.add(contents);

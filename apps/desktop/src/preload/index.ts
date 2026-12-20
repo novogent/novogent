@@ -5,7 +5,7 @@
  *   window.novogentDesktop  on the company's Novogent in the main window (apps/web/src/lib/desktop.ts)
  *   window.novogentSetup    on the shell's own address page and installer (src/setup/setup.ts)
  *
- * Any other page, such as an app's sign-in in a sign-in window, gets nothing.
+ * Any other page, such as a connection's sign-in in a sign-in window, gets nothing.
  */
 import { contextBridge, ipcRenderer } from "electron";
 

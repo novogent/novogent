@@ -7,7 +7,7 @@ import { Check, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { useBotOf } from "@/components/apps/bot-subpage";
+import { useBotOf } from "@/components/connections/bot-subpage";
 import { BotFace } from "@/components/bot-face";
 import { ASK_BUTTON, AskFrame, AskDone } from "@/components/for-you/ask-card";
 import { PlatformBadge } from "@/components/messaging/glyph";

@@ -67,7 +67,11 @@ export const steps = {
     done: "Used the computer",
     failed: "The computer didn’t respond",
   },
-  connect: { running: "Checking an app", done: "Checked an app", failed: "Couldn’t check the app" },
+  connect: {
+    running: "Checking a connection",
+    done: "Checked a connection",
+    failed: "Couldn’t check the connection",
+  },
   takeover: {
     running: "Asking you to take over",
     done: "Asked you to take over",

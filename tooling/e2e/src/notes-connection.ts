@@ -5,13 +5,13 @@ import { join } from "node:path";
 import { devHermesHome } from "./paths.ts";
 import { requireDevHermes } from "./stack/stack.ts";
 
-// "Novogent notes", the app the fake model serves on loopback behind a key at /mcp of its own port;
-// its connect scenario has a Bot install it (scripts/dev/fake-model.mjs). It keeps only the SHA-256
-// of each key it was sent, so a spec proves where a key went without ever reading one back.
+// "Novogent notes", the MCP server the fake model serves on loopback behind a key at /mcp of its own
+// port; its connect scenario has a Bot install it (scripts/dev/fake-model.mjs). It keeps only the
+// SHA-256 of each key it was sent, so a spec proves where a key went without ever reading one back.
 
-/** The app's name on a Bot. */
-export const NOTES_APP = "novogent-notes";
-/** The variable Hermes keeps the app's key under in a Bot's credential store. */
+/** The connection's name on a Bot. */
+export const NOTES_CONNECTION = "novogent-notes";
+/** The variable Hermes keeps the connection's key under in a Bot's credential store. */
 export const NOTES_KEY = "MCP_NOVOGENT_NOTES_API_KEY";
 
 export const sha256Text = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -19,15 +19,15 @@ export const sha256Text = (text: string) => createHash("sha256").update(text).di
 /** A made-up key, new for each use. */
 export const newNotesKey = () => `nk-${randomBytes(12).toString("hex")}`;
 
-/** The hashes of every key the app was called with since the fake model started. */
-export async function notesAppSeen(): Promise<string[]> {
+/** The hashes of every key the connection was called with since the fake model started. */
+export async function notesConnectionSeen(): Promise<string[]> {
   const response = await fetch(`http://127.0.0.1:${requireDevHermes()}/mcp/seen`, {
     signal: AbortSignal.timeout(5_000),
   });
   return ((await response.json()) as { keys: string[] }).keys;
 }
 
-/** The hash of the value a Bot's credential store holds for the app's key, or null; never the value. */
+/** The hash of the value a Bot's credential store holds for the connection's key, or null. */
 export function storedNotesKeyHash(bot: string): string | null {
   return storedKeyHash(bot, NOTES_KEY);
 }

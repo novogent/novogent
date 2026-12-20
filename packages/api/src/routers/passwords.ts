@@ -1,4 +1,4 @@
-import { apps, keys, vault, type HermesHub } from "@novogent/hermes";
+import { keys, mcp, vault, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -214,7 +214,10 @@ export const passwordsRouter = {
       return change(() => vault.lockVaultSource(hub.bot(input.botId), input.source));
     }),
 
-  /** The keys apps and services gave the Bot, from Hermes's credential store, never with a value. */
+  /**
+   * The keys connections and services gave the Bot, from Hermes's credential store, never with a
+   * value.
+   */
   keys: protectedProcedure
     .input(botInput)
     .output(z.array(botKeySchema))
@@ -292,8 +295,10 @@ async function keyChange<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-/** An app reads its key only when it connects, so the app the key opens connects again. */
+/** A connection reads its key only when it connects, so the one the key opens connects again. */
 async function reconnect(hub: HermesHub, botId: string, key: keys.BotKey): Promise<void> {
-  if (key.app)
-    await apps.reconnectApp(hub.api, hub.bot(botId), botId, key.app).catch(() => undefined);
+  if (key.connection)
+    await mcp
+      .reconnectServer(hub.api, hub.bot(botId), botId, key.connection)
+      .catch(() => undefined);
 }

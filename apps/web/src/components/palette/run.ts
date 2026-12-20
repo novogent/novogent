@@ -82,8 +82,8 @@ export function useRunTarget(): (target: Exclude<PaletteTarget, { kind: "retry" 
               return void navigate({ to: "/bots/$botId/memory", params });
             case "abilities":
               return void navigate({ to: "/bots/$botId/abilities", params });
-            case "apps":
-              return void navigate({ to: "/bots/$botId/apps", params });
+            case "connections":
+              return void navigate({ to: "/bots/$botId/connections", params });
             case "passwords":
               return void navigate({ to: "/bots/$botId/passwords", params });
           }

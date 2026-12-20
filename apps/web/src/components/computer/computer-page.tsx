@@ -8,7 +8,7 @@ import { Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { BotSubpage, useBotOf } from "@/components/apps/bot-subpage";
+import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { ListGroup, Row } from "@/components/settings/list";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { changeCached } from "@/lib/change-cached";

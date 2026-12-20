@@ -314,7 +314,7 @@ export const chat: Catalog["chat"] = {
       go: "Sormadan yapsın",
       thisChat: "Yalnız bu sohbet için. Bot’un kendi ayarı olduğu gibi kalır.",
     },
-    apps: "Uygulamalar: {{state}}",
+    connections: "Bağlantılar: {{state}}",
   },
   busyInput: {
     title: "Cevap yazarken gelen mesaj",

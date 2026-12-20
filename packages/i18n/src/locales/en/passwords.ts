@@ -79,9 +79,9 @@ export const passwords = {
   },
   keys: {
     title: "Keys",
-    note: "Apps and services keep the keys they gave {{name}} here, next to the keys you add for its commands. Novogent never shows a key’s value.",
+    note: "Connections and services keep the keys they gave {{name}} here, next to the keys you add for its commands. Novogent never shows a key’s value.",
     empty:
-      "No keys yet. When {{name}} adds an app that needs one, its key shows here. Add a key yourself for a script or a command.",
+      "No keys yet. When {{name}} adds a connection that needs one, its key shows here. Add a key yourself for a script or a command.",
     add: "Add a key",
     name: "Name",
     nameHint:
@@ -96,7 +96,7 @@ export const passwords = {
     nameRefused: "This name can’t hold a key. Choose another, such as SHOP_ADMIN_TOKEN.",
     nameTaken: "A key or a setting already uses this name. Choose another.",
     loadError: "Couldn’t read the keys.",
-    forApp: "{{app}} key",
+    forConnection: "{{connection}} key",
     forService: "{{service}} key",
     saved: "Saved",
     replace: "Replace {{what}}",

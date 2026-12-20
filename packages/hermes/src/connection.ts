@@ -102,7 +102,7 @@ export interface BotChat {
   messages: StoredRow[];
   /** The plan the running turn keeps, when Hermes reported one. */
   todo: { items: TodoItem[]; revision: number } | null;
-  /** The app connection card open on the chat, when there is one. */
+  /** The connection card open on the chat, when there is one. */
   connection: ConnectionOperation | null;
   /** Hermes's queue when the chat was opened, the admissions already running and any lost turn. */
   pending: PendingAdmissions;

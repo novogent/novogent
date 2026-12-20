@@ -60,9 +60,9 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | `messaging.requests` | superadmin | none | every Bot's waiting requests, newest first (live on `live.watch`) | `PairingWatch` |
 | `messaging.people` | superadmin | `botId` | `{ pending, allowed }` | `pairing.readPairing` |
 | `messaging.allow`, `.dismiss`, `.revoke` | superadmin | `botId`, `platform`, `requestId` or `userId` | `{ ok }`; `ok: false` when the request ran out | `pairing.approve`, `PairingWatch.dismiss` |
-| `apps.overview` / `.summary` | protected | `botId` | the apps Novogent offers and the Bot's apps / counts, open sign-ins and names | `APP_DIRECTORY`, `apps.botApps` |
-| `apps.connect` / `.addByAddress` | protected | `botId`, `app` or address, `returnOrigin` | `{ state: signing-in, signInId, url }`, `connected` or `failed` | `apps.addAppByAddress`, `AppSignIns.start` |
-| `apps.signIn` / `.cancelSignIn` | protected | `botId`, `signInId` | `waiting`, `connected` or `failed` with a reason | `AppSignIns.status`, `.cancel` |
-| `apps.finishSignIn` | protected | `app`, `state`, `code`, `error`, `iss` | `{ result }`; forwarded only for the caller's own sign-in | `AppSignIns.deliver` |
-| `apps.health`, `.setEnabled`, `.remove` | protected | `botId`, `app` (and `enabled`) | `{ health, tools }` / `{ enabled }` / `{ removed }` | `apps.testApp`, `setAppEnabled`, `removeApp` |
-| `apps.connection` / `.respond` | protected | `botId`, `operationId` (and the answer) | the card's `ConnectionOperation` or null / `{ settled }` | `connections.*` |
+| `connections.overview` / `.summary` | protected | `botId` | the connections Novogent offers and the Bot's connections / counts, open sign-ins and names | `CONNECTION_DIRECTORY`, `mcp.botServers` |
+| `connections.connect` / `.addByAddress` | person | `botId`, `connection` or address, `returnOrigin` | `{ state: signing-in, signInId, url }`, `connected` or `failed` | `mcp.addServerByAddress`, `ServerSignIns.start` |
+| `connections.signIn` / `.cancelSignIn` | person | `botId`, `signInId` | `waiting`, `connected` or `failed` with a reason | `ServerSignIns.status`, `.cancel` |
+| `connections.finishSignIn` | person | `connection`, `state`, `code`, `error`, `iss` | `{ result }`; forwarded only for the caller's own sign-in | `ServerSignIns.deliver` |
+| `connections.health`, `.setEnabled`, `.remove` | protected | `botId`, `connection` (and `enabled`) | `{ health, tools }` / `{ enabled }` / `{ removed }` | `mcp.testServer`, `setServerEnabled`, `removeServer` |
+| `connections.operation` / `.respond` | protected | `botId`, `operationId` (and the answer) | the card's `ConnectionOperation` or null / `{ settled }` | `connections.*` |

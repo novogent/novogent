@@ -47,12 +47,12 @@ export const asks = {
         probeServer: "Checks a model server at its address",
         saveServer: "Saves a model server for every Bot",
       },
-      apps: { addByAddress: "Adds an app to a Bot by its address" },
       backups: {
         restore: "Replaces everything in this Novogent with a backup and restarts it",
         setS3: "Sets the storage backups are uploaded to",
       },
       computer: { answerSetup: "Gives the server’s password to the computer setup" },
+      connections: { addByAddress: "Adds a connection to a Bot by its address" },
       memory: {
         addLinkedSpace: "Links a memory workspace from another computer",
         connect: "Connects memory to a service",

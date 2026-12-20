@@ -5,23 +5,24 @@ import { unreached } from "../../src/capture.ts";
 import { choose } from "../../src/controls.ts";
 import { expect, test } from "../../src/test.ts";
 
-// A Bot's Apps and Passwords pages (/bots/$botId/apps, /bots/$botId/passwords) and the sign-in
-// return page, with ada of the development Hermes. Nothing here signs in to a real app: an app's
-// sign-in registers Novogent with the app's maker, so the spec adds an app by an address on this
-// machine that answers nothing, and saves made-up passwords that it removes again.
+// A Bot's Connections and Passwords pages (/bots/$botId/connections, /bots/$botId/passwords) and
+// the sign-in return page, with ada of the development Hermes. Nothing here signs in to a real
+// service: a connection's sign-in registers Novogent with the service's maker, so the spec adds a
+// connection by an address on this machine that answers nothing, and saves made-up passwords that
+// it removes again.
 
-const OVERVIEW = /\/rpc\/apps\/overview/;
+const OVERVIEW = /\/rpc\/connections\/overview/;
 const PASSWORDS = /\/rpc\/passwords\/overview/;
 const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
 const search = (page: Page) => page.locator('main input[type="search"]');
-const catalogLink = (page: Page, app: string) =>
-  page.locator(`main a[href="/bots/ada/apps?app=${app}"]`);
+const catalogLink = (page: Page, connection: string) =>
+  page.locator(`main a[href="/bots/ada/connections?connection=${connection}"]`);
 
 // In an evidence run each capture takes twelve screenshots of a long page; a test holds a few of them.
 test.describe.configure({ timeout: 900_000 });
 
-async function openApps(page: Page, query = ""): Promise<void> {
-  await page.goto(`/bots/ada/apps${query}`);
+async function openConnections(page: Page, query = ""): Promise<void> {
+  await page.goto(`/bots/ada/connections${query}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(busy(page)).toHaveCount(0, { timeout: 60_000 });
 }
@@ -32,24 +33,24 @@ async function openPasswords(page: Page, query = ""): Promise<void> {
   await expect(busy(page)).toHaveCount(0, { timeout: 60_000 });
 }
 
-test("ada's Apps page lists the catalog and filters it as the person types", async ({
+test("ada's Connections page lists the catalog and filters it as the person types", async ({
   page,
   capture,
 }, info) => {
-  await openApps(page);
+  await openConnections(page);
   await expect(catalogLink(page, "notion")).toBeVisible();
-  await capture("apps-catalog", async (each) => {
-    await openApps(each);
+  await capture("connections-catalog", async (each) => {
+    await openConnections(each);
     await expect(catalogLink(each, "notion")).toBeVisible();
   });
 
   // Keyboard only: the search field filters as the person types.
   await search(page).focus();
-  await page.keyboard.type("no app is called this");
+  await page.keyboard.type("no connection is called this");
   await expect(page.locator('main p[role="status"]')).toBeVisible();
-  await capture("apps-search-empty", async (each) => {
-    await openApps(each);
-    await search(each).fill("no app is called this");
+  await capture("connections-search-empty", async (each) => {
+    await openConnections(each);
+    await search(each).fill("no connection is called this");
     await expect(each.locator('main p[role="status"]')).toBeVisible();
   });
   await search(page).fill("notion");
@@ -58,28 +59,30 @@ test("ada's Apps page lists the catalog and filters it as the person types", asy
 
   unreached(
     info,
-    "apps-insecure-note",
+    "connections-insecure-note",
     "the stack serves the app on 127.0.0.1, which counts as secure; the note shows on a plain-http LAN address",
   );
-  unreached(info, "apps-unavailable", "the development Hermes serves the apps API");
+  unreached(info, "connections-unavailable", "the development Hermes serves the connections API");
 });
 
-test("an app's page offers its sign-in and says so when the sign-in cannot start", async ({
+test("a connection's page offers its sign-in and says so when the sign-in cannot start", async ({
   page,
   capture,
 }, info) => {
-  await openApps(page);
+  await openConnections(page);
   await catalogLink(page, "notion").click();
-  await expect(page).toHaveURL(/\/bots\/ada\/apps\?app=notion$/);
+  await expect(page).toHaveURL(/\/bots\/ada\/connections\?connection=notion$/);
   await expect(page.locator("main form button[type='submit']")).toBeEnabled();
-  await capture("apps-detail", async (each) => {
-    await openApps(each, "?app=notion");
+  await capture("connections-detail", async (each) => {
+    await openConnections(each, "?connection=notion");
     await expect(each.locator("main form button[type='submit']")).toBeEnabled();
   });
 
-  await capture("apps-connect-failed", async (each) => {
-    await each.route(/\/rpc\/apps\/connect/, (route) => route.fulfill({ status: 500, body: "" }));
-    await openApps(each, "?app=notion");
+  await capture("connections-connect-failed", async (each) => {
+    await each.route(/\/rpc\/connections\/connect/, (route) =>
+      route.fulfill({ status: 500, body: "" }),
+    );
+    await openConnections(each, "?connection=notion");
     await each.locator("main form button[type='submit']").click();
     await expect(each.locator('main [role="alert"]')).toBeVisible();
     // The tab opened for the sign-in closes when the sign-in does not start.
@@ -88,36 +91,36 @@ test("an app's page offers its sign-in and says so when the sign-in cannot start
 
   unreached(
     info,
-    "apps-signing-in",
-    "starting a real sign-in registers Novogent with the app's maker, an outside effect; the waiting and blocked phases have no stand-in on the development Hermes",
+    "connections-signing-in",
+    "starting a real sign-in registers Novogent with the service's maker, an outside effect; the waiting and blocked phases have no stand-in on the development Hermes",
   );
   unreached(
     info,
-    "apps-connect-card",
+    "connections-connect-card",
     "the card opens when a Bot calls manage_connections on a turn; the fake model never calls a tool",
   );
 });
 
-test("an app added by its address shows on ada, switches off and on, and goes away again", async ({
+test("a connection added by its address shows on ada, switches off and on, and goes away again", async ({
   page,
   capture,
 }) => {
-  const appId = `smoke-${randomBytes(3).toString("hex")}`;
+  const connectionId = `smoke-${randomBytes(3).toString("hex")}`;
   const row = (each: Page) =>
-    each.locator("main li").filter({ has: each.locator(`a[href$="app=${appId}"]`) });
+    each.locator("main li").filter({ has: each.locator(`a[href$="connection=${connectionId}"]`) });
 
-  await openApps(page);
-  await page.locator('main a[href="/bots/ada/apps?add=address"]').click();
-  await page.locator("#app-address").fill("http://localhost:9/mcp");
-  await page.locator("#app-name").fill(appId);
-  await page.locator("#app-name").press("Enter");
-  await expect(page).toHaveURL(new RegExp(`app=${appId}$`), { timeout: 60_000 });
+  await openConnections(page);
+  await page.locator('main a[href="/bots/ada/connections?add=address"]').click();
+  await page.locator("#connection-address").fill("http://localhost:9/mcp");
+  await page.locator("#connection-name").fill(connectionId);
+  await page.locator("#connection-name").press("Enter");
+  await expect(page).toHaveURL(new RegExp(`connection=${connectionId}$`), { timeout: 60_000 });
   await expect(page.getByRole("switch")).toHaveAttribute("aria-checked", "true");
 
-  await openApps(page);
+  await openConnections(page);
   await expect(row(page).getByRole("switch")).toHaveAttribute("aria-checked", "true");
-  await capture("apps-connected", async (each) => {
-    await openApps(each);
+  await capture("connections-connected", async (each) => {
+    await openConnections(each);
     // An address nothing answers on reads as "can't reach it" once Hermes has tried it.
     await expect(row(each).locator(".text-warning")).toBeVisible({ timeout: 60_000 });
   });
@@ -133,27 +136,29 @@ test("an app added by its address shows on ada, switches off and on, and goes aw
     { timeout: 60_000 },
   );
 
-  await openApps(page, `?app=${appId}`);
+  await openConnections(page, `?connection=${connectionId}`);
   await page.locator("main button.text-danger").click();
-  await expect(page).toHaveURL(/\/bots\/ada\/apps$/);
-  await expect(page.locator(`a[href$="app=${appId}"]`)).toHaveCount(0, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/bots\/ada\/connections$/);
+  await expect(page.locator(`a[href$="connection=${connectionId}"]`)).toHaveCount(0, {
+    timeout: 30_000,
+  });
 });
 
-test("the Apps page shows a skeleton while loading and an error with a retry", async ({
+test("the Connections page shows a skeleton while loading and an error with a retry", async ({
   capture,
 }) => {
   await capture(
-    "apps-loading",
+    "connections-loading",
     async (each) => {
       await each.route(OVERVIEW, () => undefined);
-      await each.goto("/bots/ada/apps");
+      await each.goto("/bots/ada/connections");
       await expect(busy(each)).toBeVisible();
     },
     { ignore: OVERVIEW },
   );
-  await capture("apps-error", async (each) => {
+  await capture("connections-error", async (each) => {
     await each.route(OVERVIEW, (route) => route.abort());
-    await each.goto("/bots/ada/apps");
+    await each.goto("/bots/ada/connections");
     await expect(each.locator('main [role="alert"]')).toBeVisible({ timeout: 30_000 });
   });
 });
@@ -163,7 +168,7 @@ test("a query without its own error state says so in a toast, and Try again read
 }) => {
   const BOTS = /\/rpc\/bots\/list/;
   await page.route(BOTS, (route) => route.abort());
-  await page.goto("/bots/ada/apps");
+  await page.goto("/bots/ada/connections");
   const toast = page.locator("[data-sonner-toast]").filter({ has: page.locator("button") });
   // The query is tried three more times, over about seven seconds, before it counts as failed.
   await expect(toast).toHaveCount(1, { timeout: 30_000 });
@@ -179,11 +184,11 @@ test("the sign-in return page says an unknown sign-in has ended and removes the 
   page,
   capture,
 }) => {
-  await page.goto("/app-return/notion?code=made-up&state=made-up");
+  await page.goto("/connection-return/notion?code=made-up&state=made-up");
   await expect(page.locator("main a")).toBeVisible({ timeout: 60_000 });
   expect(new URL(page.url()).search, "the one-time code leaves the address").toBe("");
-  await capture("app-return-expired", async (each) => {
-    await each.goto("/app-return/notion?code=made-up&state=made-up");
+  await capture("connection-return-expired", async (each) => {
+    await each.goto("/connection-return/notion?code=made-up&state=made-up");
     await expect(each.locator("main a")).toBeVisible({ timeout: 60_000 });
   });
 });

@@ -3,7 +3,7 @@ import { readableName } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
-import { BotSubpage, useBotOf } from "@/components/apps/bot-subpage";
+import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
 import { useFormat } from "@/components/settings/format";
 import { ButtonRow, ListGroup, Row } from "@/components/settings/list";

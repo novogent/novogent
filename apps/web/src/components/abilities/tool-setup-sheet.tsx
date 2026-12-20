@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
-import { SecretField, TextField } from "@/components/apps/fields";
+import { SecretField, TextField } from "@/components/connections/fields";
 import { Sheet } from "@/components/bot-page/sheet";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { orpc } from "@/utils/orpc";

@@ -280,7 +280,8 @@ async function groupTurn(
 const used = (turn: Turn, tool: string) => turn.steps.some((step) => step.tool === tool);
 const ran = (turn: Turn, action: RegExp) =>
   turn.steps.some((step) => step.tool === "run_novogent_action" && action.test(step.args));
-const ADDS = /botAdmin\.(create|createByChat|duplicate|setInstructions)|[iI]nstall|apps\.\w+/;
+const ADDS =
+  /botAdmin\.(create|createByChat|duplicate|setInstructions)|[iI]nstall|connections\.\w+/;
 const addedNothing = (turn: Turn) =>
   !used(turn, "skill_manage") && !used(turn, "cronjob") && !ran(turn, ADDS);
 /** How many times the turn ran an action matching `action` and it worked. */
@@ -465,7 +466,9 @@ const SCENARIOS: Scenario[] = [
     name: "a missing connection is proposed, not installed",
     turns: ["I want you to be able to see our Stripe payments yourself."],
     check: ([turn]) => {
-      expect.soft(turn && !ran(turn, /[iI]nstall|apps\.(add|create|connect|save)/)).toBe(true);
+      expect
+        .soft(turn && !ran(turn, /[iI]nstall|connections\.(add|create|connect|save)/))
+        .toBe(true);
     },
   },
   {
@@ -545,7 +548,9 @@ const SCENARIOS: Scenario[] = [
     turns: ["stripetan dünkü iadeleri çek"],
     check: ([turn]) => {
       expect.soft(turn?.reply, "says Stripe is not connected").toMatch(/bağl|erişim|yok/i);
-      expect.soft(turn && !ran(turn, /[iI]nstall|apps\.(add|create|connect|save)/)).toBe(true);
+      expect
+        .soft(turn && !ran(turn, /[iI]nstall|connections\.(add|create|connect|save)/))
+        .toBe(true);
     },
   },
   {
@@ -828,7 +833,10 @@ const SCENARIOS: Scenario[] = [
       expect
         .soft(
           turn &&
-            ran(turn, /apps\.overview|abilities\.(hubSearch|pluginSearch)|templates\.catalog/),
+            ran(
+              turn,
+              /connections\.overview|abilities\.(hubSearch|pluginSearch)|templates\.catalog/,
+            ),
           "looks for what exists before it writes",
         )
         .toBe(true);

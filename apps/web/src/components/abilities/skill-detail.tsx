@@ -13,7 +13,7 @@ import { PenLine, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { BotSubpage, useBotOf } from "@/components/apps/bot-subpage";
+import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
 import { ButtonRow, ListGroup, Tile } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";

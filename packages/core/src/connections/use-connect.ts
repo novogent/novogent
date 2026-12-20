@@ -1,5 +1,5 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import type { SignInFailure } from "@novogent/api/schemas/apps";
+import type { SignInFailure } from "@novogent/api/schemas/connections";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
@@ -12,7 +12,8 @@ export interface SignInWindow {
   close(): void;
 }
 
-export type AppConnection =
+/** How connecting one connection to the Bot goes, from adding it to its sign-in's end. */
+export type ConnectionAttempt =
   | { phase: "adding" }
   /** The sign-in is open elsewhere; `url` reopens it. */
   | { phase: "signing-in"; url: string; signInId: string }
@@ -26,11 +27,11 @@ const POLL_MS = 1500;
 const GIVE_UP_MS = 6 * 60_000;
 
 /**
- * Connecting apps to one Bot: adds an app, opens its sign-in and follows it until Hermes has the
- * app's keys. One state per app, so several connect at once. `onChange` runs after every settled
- * change, for the caller to reload its lists.
+ * Connecting services to one Bot: adds a connection, opens its sign-in and follows it until Hermes
+ * has the connection's keys. One attempt per connection, so several connect at once. `onChange`
+ * runs after every settled change, for the caller to reload its lists.
  */
-export function useAppConnect(options: {
+export function useConnect(options: {
   client: AppRouterClient;
   botId: string;
   /** The web origin the sign-in returns to (the page's own origin on the web). */
@@ -40,7 +41,7 @@ export function useAppConnect(options: {
   const { client, botId, returnOrigin } = options;
   const onChange = useRef(options.onChange);
   onChange.current = options.onChange;
-  const [connections, setConnections] = useState<Record<string, AppConnection>>({});
+  const [attempts, setAttempts] = useState<Record<string, ConnectionAttempt>>({});
   const alive = useRef(true);
   const watching = useRef(new Map<string, string>());
 
@@ -51,28 +52,28 @@ export function useAppConnect(options: {
     };
   }, []);
 
-  const set = useCallback((app: string, next: AppConnection | null) => {
+  const set = useCallback((connection: string, next: ConnectionAttempt | null) => {
     if (!alive.current) return;
-    setConnections((all) => {
+    setAttempts((all) => {
       const copy = { ...all };
-      if (next) copy[app] = next;
-      else delete copy[app];
+      if (next) copy[connection] = next;
+      else delete copy[connection];
       return copy;
     });
   }, []);
 
   const watch = useCallback(
-    async (app: string, signInId: string) => {
-      watching.current.set(app, signInId);
+    async (connection: string, signInId: string) => {
+      watching.current.set(connection, signInId);
       const until = Date.now() + GIVE_UP_MS;
       while (Date.now() < until) {
         await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-        if (!alive.current || watching.current.get(app) !== signInId) return;
-        const status = await client.apps.signIn({ botId, signInId }).catch(() => null);
+        if (!alive.current || watching.current.get(connection) !== signInId) return;
+        const status = await client.connections.signIn({ botId, signInId }).catch(() => null);
         if (!status || status.state === "waiting") continue;
-        watching.current.delete(app);
+        watching.current.delete(connection);
         set(
-          app,
+          connection,
           status.state === "connected"
             ? { phase: "connected" }
             : { phase: "failed", reason: status.reason },
@@ -80,9 +81,9 @@ export function useAppConnect(options: {
         onChange.current?.();
         return;
       }
-      watching.current.delete(app);
-      await client.apps.cancelSignIn({ botId, signInId }).catch(() => undefined);
-      set(app, { phase: "failed", reason: "expired" });
+      watching.current.delete(connection);
+      await client.connections.cancelSignIn({ botId, signInId }).catch(() => undefined);
+      set(connection, { phase: "failed", reason: "expired" });
       onChange.current?.();
     },
     [botId, client, set],
@@ -90,7 +91,7 @@ export function useAppConnect(options: {
 
   const settle = useCallback(
     (
-      app: string,
+      connection: string,
       result:
         | { state: "signing-in"; signInId: string; url: string }
         | { state: "connected" }
@@ -99,17 +100,17 @@ export function useAppConnect(options: {
     ) => {
       if (result.state === "signing-in") {
         const shown = window ? window.show(result.url) : false;
-        set(app, {
+        set(connection, {
           phase: shown ? "signing-in" : "blocked",
           url: result.url,
           signInId: result.signInId,
         });
-        void watch(app, result.signInId);
+        void watch(connection, result.signInId);
         return;
       }
       window?.close();
       set(
-        app,
+        connection,
         result.state === "connected"
           ? { phase: "connected" }
           : { phase: "failed", reason: result.reason },
@@ -119,23 +120,23 @@ export function useAppConnect(options: {
     [set, watch],
   );
 
-  /** Adds an offered `app` (or signs it in again), in `window` when it signs in. */
+  /** Adds an offered `connection` (or signs it in again), in `window` when it signs in. */
   const connect = useCallback(
-    async (app: string, window: SignInWindow | null) => {
-      set(app, { phase: "adding" });
+    async (connection: string, window: SignInWindow | null) => {
+      set(connection, { phase: "adding" });
       try {
-        const result = await client.apps.connect({ botId, app, returnOrigin });
-        settle(app, result, window);
+        const result = await client.connections.connect({ botId, connection, returnOrigin });
+        settle(connection, result, window);
       } catch {
         window?.close();
-        set(app, { phase: "failed", reason: "failed" });
+        set(connection, { phase: "failed", reason: "failed" });
         onChange.current?.();
       }
     },
     [botId, client, returnOrigin, set, settle],
   );
 
-  /** Adds an app by its address; answers false when the Bot already has one of that name. */
+  /** Adds a connection by its address; answers false when the Bot already has one of that name. */
   const addByAddress = useCallback(
     async (
       input: { name: string; url: string; signIn: "none" | "key" | "browser"; key?: string },
@@ -143,7 +144,7 @@ export function useAppConnect(options: {
     ): Promise<boolean> => {
       set(input.name, { phase: "adding" });
       try {
-        const result = await client.apps.addByAddress({ botId, returnOrigin, ...input });
+        const result = await client.connections.addByAddress({ botId, returnOrigin, ...input });
         if (result.state === "taken") {
           window?.close();
           set(input.name, null);
@@ -162,32 +163,32 @@ export function useAppConnect(options: {
 
   /** Reopens a sign-in the browser blocked, from a tap of its own. */
   const reopen = useCallback(
-    (app: string, window: SignInWindow) => {
-      const current = connections[app];
+    (connection: string, window: SignInWindow) => {
+      const current = attempts[connection];
       if (!current || (current.phase !== "blocked" && current.phase !== "signing-in")) return;
-      if (window.show(current.url)) set(app, { ...current, phase: "signing-in" });
+      if (window.show(current.url)) set(connection, { ...current, phase: "signing-in" });
     },
-    [connections, set],
+    [attempts, set],
   );
 
-  /** Stops a sign-in in progress; an app added only for it is taken away again. */
+  /** Stops a sign-in in progress; a connection added only for it is taken away again. */
   const cancel = useCallback(
-    async (app: string) => {
-      const current = connections[app];
-      watching.current.delete(app);
-      set(app, null);
+    async (connection: string) => {
+      const current = attempts[connection];
+      watching.current.delete(connection);
+      set(connection, null);
       if (current && (current.phase === "signing-in" || current.phase === "blocked")) {
-        await client.apps
+        await client.connections
           .cancelSignIn({ botId, signInId: current.signInId })
           .catch(() => undefined);
       }
       onChange.current?.();
     },
-    [botId, client, connections, set],
+    [attempts, botId, client, set],
   );
 
-  /** Forgets how a connection went once the person has seen it. */
-  const clear = useCallback((app: string) => set(app, null), [set]);
+  /** Forgets how an attempt went once the person has seen it. */
+  const clear = useCallback((connection: string) => set(connection, null), [set]);
 
-  return { connections, connect, addByAddress, reopen, cancel, clear };
+  return { attempts, connect, addByAddress, reopen, cancel, clear };
 }

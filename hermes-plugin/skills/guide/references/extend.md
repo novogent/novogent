@@ -16,7 +16,7 @@ Go down this list and stop at the first line that fits. Each line costs the comp
 | Another Bot keeps doing its job in a way that is wrong, or a Bot's job changes     | A change to that Bot's instructions |
 | Something that must happen at a time, or when an outside service calls             | A routine                           |
 | Something every Bot must always or never do                                        | A line in the operating policy      |
-| A tool or a connection no Bot has                                                  | An app or a plugin                  |
+| A tool or a connection no Bot has                                                  | A connection or a plugin            |
 | Ongoing work no Bot owns, which needs its own memory, accounts, schedule or people | A new Bot                           |
 
 Signs you are reaching too far: a new Bot for a job that happens once, a skill for something you did one time, an instructions change for a fact (facts belong in memory), a plugin when a tool you already have does it.
@@ -53,9 +53,9 @@ Do it without asking, then say what you changed in one sentence. The change log 
 
 Do not write code that runs inside Hermes to enforce a rule. Nobody at the company can read it or switch it off.
 
-## An app or a plugin
+## A connection or a plugin
 
-Look among apps first, then plugins (`find_novogent_action` with "apps" or "plugins"). Both bring code or a connection from outside the company, so say first, in one sentence, what it adds and why the work needs it, and wait for the person's yes. Installing a plugin is the owner's action. When it needs a key or a token, never ask for it in a message: call `request_secret` with the action that saves it, and the person types it on a card. When a person's phone has to scan a code, as linking WhatsApp or Telegram to a Bot does, call `request_scan` with the action that shows it, and the person scans it on a card.
+Look among connections first, then plugins (`find_novogent_action` with "connections" or "plugins"). Both bring code or a connection from outside the company, so say first, in one sentence, what it adds and why the work needs it, and wait for the person's yes. Installing a plugin is the owner's action. When it needs a key or a token, never ask for it in a message: call `request_secret` with the action that saves it, and the person types it on a card. When a person's phone has to scan a code, as linking WhatsApp or Telegram to a Bot does, call `request_scan` with the action that shows it, and the person scans it on a card.
 
 ## A new Bot
 

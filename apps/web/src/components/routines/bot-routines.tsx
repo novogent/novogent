@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 
-import { useBotOf } from "@/components/apps/bot-subpage";
+import { useBotOf } from "@/components/connections/bot-subpage";
 import { BackButton } from "@/components/back-button";
 import { BotFace } from "@/components/bot-face";
 import { Page } from "@/components/page";

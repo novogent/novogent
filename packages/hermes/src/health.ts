@@ -10,8 +10,9 @@ import { assertProfileName } from "./profile-name";
 // (`hermes security audit`, run by `POST /api/ops/security-audit`).
 
 /**
- * The logs Hermes keeps about a server's work: each turn, the errors alone, the gateway, the apps'
- * output and Hermes's updates. The update log is the whole server's whichever Bot is asked.
+ * The logs Hermes keeps about a server's work: each turn, the errors alone, the gateway, the
+ * connections' output and Hermes's updates. The update log is the whole server's whichever Bot is
+ * asked.
  */
 export const HERMES_LOGS = ["agent", "errors", "gateway", "mcp", "update"] as const;
 export type HermesLog = (typeof HERMES_LOGS)[number];
@@ -125,7 +126,7 @@ export interface AuditFinding {
   version: string;
   /** The vulnerability's id in the database, such as `GHSA-…` or `PYSEC-…`. */
   id: string;
-  /** Where the package comes from: Hermes's own environment, a plugin or an app. */
+  /** Where the package comes from: Hermes's own environment, a plugin or a connection. */
   source: string;
   summary: string | null;
   fixedIn: string[];
@@ -141,8 +142,9 @@ export type SecurityAudit =
 const AUDIT_ACTION = "security-audit";
 
 /**
- * Starts Hermes's audit of the packages it runs on, its plugins and the main Bot's apps: their
- * names and versions go to OSV.dev, the public vulnerability database, and nothing else leaves.
+ * Starts Hermes's audit of the packages it runs on, its plugins and the main Bot's connections:
+ * their names and versions go to OSV.dev, the public vulnerability database, and nothing else
+ * leaves.
  */
 export async function startSecurityAudit(hub: HermesHub): Promise<void> {
   await hub.api.request("POST", `/api/ops/${AUDIT_ACTION}`, { schema: z.unknown() });

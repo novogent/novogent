@@ -192,7 +192,7 @@ export const botEditor: Catalog["botEditor"] = {
     routines: "Rutinler",
     routinesNote: "Rutinler duraklatılmış gelir. Her birini okuduktan sonra Rutinler'de aç.",
     leftOut:
-      "Alınmayanlar: {{items}}. Model ayarları, uygulamalar ve geri kalanı bu şirkette nasılsa öyle kalır.",
+      "Alınmayanlar: {{items}}. Model ayarları, bağlantılar ve geri kalanı bu şirkette nasılsa öyle kalır.",
     nothing: "Bu şablonda alınacak bir şey yok.",
     add: "{{name}} adlı Bot'u ekle",
     addBot: "Bot'u ekle",

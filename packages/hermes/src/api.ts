@@ -76,9 +76,9 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 const STOP_TIMEOUT_MS = 10_000;
 
 /**
- * The company Hermes's HTTP API (sessions, routines, apps, audio, models, messaging), served by a
- * `hermes serve` process this server starts on 127.0.0.1 and owns. The process gets a session token
- * minted for this server run, so only this server can call it; nothing of it reaches a client.
+ * The company Hermes's HTTP API (sessions, routines, connections, audio, models, messaging), served
+ * by a `hermes serve` process this server starts on 127.0.0.1 and owns. The process gets a session
+ * token minted for this server run, so only this server can call it; nothing of it reaches a client.
  */
 export class HermesApi {
   private readonly options: HermesApiOptions;

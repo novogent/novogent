@@ -253,8 +253,8 @@ const web: SurfaceBudget = {
     {
       id: "links",
       description:
-        "Pages opened from a link outside the app: a desktop sign-in and an app's sign-in return",
-      routes: ["/device", "/app-return/$app"],
+        "Pages opened from a link outside the app: a desktop sign-in and a connection's sign-in return",
+      routes: ["/device", "/connection-return/$connection"],
       session: "signed-in",
       samples: [],
     },

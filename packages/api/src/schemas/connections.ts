@@ -2,49 +2,52 @@ import { z } from "zod";
 
 import { secretValues } from "./secret";
 
-/** An app's name in Hermes (one Novogent offers by name or one added by its address). */
-export const appNameSchema = z.string().regex(/^[a-z0-9][a-z0-9_.-]{0,63}$/);
+/** A connection's name in Hermes (one Novogent offers by name or one added by its address). */
+export const connectionNameSchema = z.string().regex(/^[a-z0-9][a-z0-9_.-]{0,63}$/);
 
-/** One value the person types when adding an app; the key is the name Hermes declares. */
-export const appFieldSchema = z.object({
+/** One value the person types when adding a connection; the key is the name Hermes declares. */
+export const connectionFieldSchema = z.object({
   key: z.string().max(128),
   prompt: z.string(),
   required: z.boolean(),
 });
 
-/** An app Novogent offers a Bot by name; its description is the `apps.about.<name>` translation. */
-export const catalogAppSchema = z.object({
-  name: appNameSchema,
-  /** `browser`: the person signs in on the app's own page; `none`: it works once added. */
+/**
+ * A connection Novogent offers a Bot by name; its description is the
+ * `connections.about.<name>` translation.
+ */
+export const catalogConnectionSchema = z.object({
+  name: connectionNameSchema,
+  /** `browser`: the person signs in on the service's own page; `none`: it works once added. */
   signIn: z.enum(["browser", "none"]),
 });
-export type CatalogApp = z.infer<typeof catalogAppSchema>;
+export type CatalogConnection = z.infer<typeof catalogConnectionSchema>;
 
-/** An app one Bot has. */
-export const botAppSchema = z.object({
-  name: appNameSchema,
-  /** The host it connects to, for an app added by its address. */
+/** A connection one Bot has. */
+export const botConnectionSchema = z.object({
+  name: connectionNameSchema,
+  /** The host it connects to, for a connection added by its address. */
   host: z.string().nullable(),
   signIn: z.enum(["browser", "key", "none"]),
   enabled: z.boolean(),
-  /** Set when a plugin brought the app: the person cannot change or remove it. */
+  /** Set when a plugin brought the connection: the person cannot change or remove it. */
   managed: z.boolean(),
 });
-export type BotApp = z.infer<typeof botAppSchema>;
+export type BotConnection = z.infer<typeof botConnectionSchema>;
 
-export const appsOverviewSchema = z.discriminatedUnion("available", [
+export const connectionsOverviewSchema = z.discriminatedUnion("available", [
   z.object({
     available: z.literal(true),
-    catalog: z.array(catalogAppSchema),
-    apps: z.array(botAppSchema),
+    catalog: z.array(catalogConnectionSchema),
+    connections: z.array(botConnectionSchema),
   }),
-  /** This Hermes serves no apps API. */
+  /** This Hermes serves no MCP servers API. */
   z.object({ available: z.literal(false) }),
 ]);
-export type AppsOverview = z.infer<typeof appsOverviewSchema>;
+export type ConnectionsOverview = z.infer<typeof connectionsOverviewSchema>;
 
-export const appHealthSchema = z.enum(["ok", "signin", "down"]);
-export type AppHealth = z.infer<typeof appHealthSchema>;
+export const connectionHealthSchema = z.enum(["ok", "signin", "down"]);
+export type ConnectionHealth = z.infer<typeof connectionHealthSchema>;
 
 /** Why a sign-in did not finish. */
 export const signInFailureSchema = z.enum([
@@ -73,7 +76,7 @@ export const connectResultSchema = z.discriminatedUnion("state", [
 ]);
 export type ConnectResult = z.infer<typeof connectResultSchema>;
 
-/** Adding by address also answers that the Bot already has an app of that name. */
+/** Adding by address also answers that the Bot already has a connection of that name. */
 export const addByAddressResultSchema = z.discriminatedUnion("state", [
   signingIn.signingIn,
   signingIn.connected,
@@ -93,39 +96,42 @@ export const signInReturnSchema = z.enum(["received", "expired", "used", "refuse
 export type SignInReturn = z.infer<typeof signInReturnSchema>;
 
 /**
- * The values typed for an app; each one is kept in the Bot's settings and never shown again. Which
- * are secrets Hermes says per value where it says so at all, so the record carries the mark and the
- * procedure that takes it tells a Bot's values apart.
+ * The values typed for a connection; each one is kept in the Bot's settings and never shown again.
+ * Which are secrets Hermes says per value where it says so at all, so the record carries the mark
+ * and the procedure that takes it tells a Bot's values apart.
  */
-export const appValuesSchema = secretValues(
+export const connectionValuesSchema = secretValues(
   z
     .record(z.string().regex(/^[A-Z][A-Z0-9_]{0,127}$/), z.string().trim().min(1).max(8192))
     .refine((values) => Object.keys(values).length <= 16),
 );
 
 /**
- * The web origin the person uses Novogent on; an app's browser sign-in returns to it. Only that
- * person's own device knows it, so a Bot's call leaves it out and cannot start such a sign-in.
+ * The web origin the person uses Novogent on; a connection's browser sign-in returns to it. Only
+ * that person's own device knows it, so a Bot's call leaves it out and cannot start such a sign-in.
  */
 export const returnOriginSchema = z
   .url({ protocol: /^https?$/ })
   .refine((value) => new URL(value).origin === value.replace(/\/$/, ""), "An origin only")
   .meta({
     description:
-      "Sent only by a person's own device: where an app's browser sign-in returns. Leave it out.",
+      "Sent only by a person's own device: where a connection's browser sign-in returns. Leave it out.",
   })
   .optional();
 
 /** One row of a connection card a Bot opened in its chat. */
 export const connectionTargetSchema = z.object({
   name: z.string(),
-  /** `app`: an MCP server added by its address; `partner`: reached through Hermes's partner service. */
-  kind: z.enum(["app", "partner", "plugin", "skill"]),
+  /**
+   * `connection`: an MCP server added by its address; `partner`: reached through Hermes's partner
+   * service.
+   */
+  kind: z.enum(["connection", "partner", "plugin", "skill"]),
   action: z.enum(["sign-in", "sign-in-again", "connect", "add", "turn-on"]),
   state: z.enum(["waiting", "started", "connected", "skipped", "failed", "expired"]),
   resolved: z.boolean(),
   signInUrl: z.url().nullable(),
-  fields: z.array(appFieldSchema.extend({ secret: z.boolean() })),
+  fields: z.array(connectionFieldSchema.extend({ secret: z.boolean() })),
   title: z.string(),
   description: z.string(),
 });
@@ -148,7 +154,7 @@ export const connectionAnswerSchema = z.object({
       z.object({
         name: z.string().min(1).max(200),
         approved: z.boolean(),
-        values: appValuesSchema.optional(),
+        values: connectionValuesSchema.optional(),
       }),
     )
     .max(50),

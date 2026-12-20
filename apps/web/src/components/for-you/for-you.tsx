@@ -18,7 +18,7 @@ import { ChevronRight, CircleAlert } from "lucide-react";
 import { useId, useState } from "react";
 
 import { RequestCard, useRequestAnswer } from "@/components/access/request-card";
-import { useBotOf } from "@/components/apps/bot-subpage";
+import { useBotOf } from "@/components/connections/bot-subpage";
 import { BotFace } from "@/components/bot-face";
 import { AskBody, askHeading, askLabel, Buttons, useTakeBack } from "@/components/chat/ask-card";
 import { useMoney } from "@/components/company/budget";

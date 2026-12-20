@@ -189,7 +189,7 @@ export const botEditor = {
     routines: "Routines",
     routinesNote: "Routines arrive paused. Turn each one on in Routines once you have read it.",
     leftOut:
-      "Not brought in: {{items}}. Model settings, apps and the rest stay as this company has them.",
+      "Not brought in: {{items}}. Model settings, connections and the rest stay as this company has them.",
     nothing: "This template has nothing to bring in.",
     add: "Add {{name}}",
     addBot: "Add the Bot",

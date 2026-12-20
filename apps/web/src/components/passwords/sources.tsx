@@ -4,7 +4,7 @@ import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
 import { useState } from "react";
 
-import { SecretField } from "@/components/apps/fields";
+import { SecretField } from "@/components/connections/fields";
 
 /** Password managers on the server the Bot may read logins from: on or off, and lock or unlock. */
 export function PasswordSources({

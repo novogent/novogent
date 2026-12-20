@@ -15,7 +15,7 @@ import {
 } from "./keys";
 
 // The API host's answers as Hermes 1.0.7 gives them for `/api/env?profile=` (names and flags, never
-// a value) and `/api/config?profile=` (an app's settings name its key, as Hermes writes them).
+// a value) and `/api/config?profile=` (a server's settings name its key, as Hermes writes them).
 
 const env = {
   MCP_NOVOGENT_NOTES_API_KEY: {
@@ -44,7 +44,7 @@ const config = {
       headers: { Authorization: "Bearer ${MCP_NOVOGENT_NOTES_API_KEY}" },
     },
     linear: { url: "https://mcp.linear.app/mcp", auth: "oauth" },
-    // A key under a name of its own, which no rule for the app's name finds.
+    // A key under a name of its own, which no rule for the server's name finds.
     notion: {
       command: "npx",
       args: ["-y", "notion-mcp"],
@@ -90,20 +90,26 @@ function host(refuseDelete?: number) {
   };
 }
 
-test("a Bot's keys are its set secrets, each with the app or service it opens", async () => {
+test("a Bot's keys are its set secrets, each with the connection or service it opens", async () => {
   const { api, calls } = host();
   assert.deepEqual(await botKeys(api, "bora"), [
     {
       name: "MCP_NOVOGENT_NOTES_API_KEY",
-      app: "novogent-notes",
+      connection: "novogent-notes",
       provider: null,
       description: "",
       commands: false,
     },
-    { name: "NOTION_TOKEN", app: "notion", provider: null, description: "", commands: false },
+    {
+      name: "NOTION_TOKEN",
+      connection: "notion",
+      provider: null,
+      description: "",
+      commands: false,
+    },
     {
       name: "OPENROUTER_API_KEY",
-      app: null,
+      connection: null,
       provider: "OpenRouter",
       description: "OpenRouter API key",
       commands: false,
@@ -121,7 +127,11 @@ test("only a key the Bot holds is replaced or removed; any other name reaches no
   assert.ok(calls.every((call) => call.method === "GET"));
 
   const replaced = await replaceBotKey(api, "bora", "MCP_NOVOGENT_NOTES_API_KEY", "nk-new");
-  assert.equal(replaced.app, "novogent-notes", "the key names the app to connect again");
+  assert.equal(
+    replaced.connection,
+    "novogent-notes",
+    "the key names the connection to connect again",
+  );
   const put = calls.find((call) => call.method === "PUT");
   assert.deepEqual(put, {
     method: "PUT",

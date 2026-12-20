@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { CSSProperties } from "react";
 
-import { useAppsTile } from "@/components/apps/tile";
+import { useConnectionsTile } from "@/components/connections/tile";
 import { usePasswordsTile } from "@/components/passwords/tile";
 import { useAbilitiesTile } from "@/components/abilities/tile";
 import { useMemoryTile } from "@/components/memory/tile";
@@ -51,10 +51,10 @@ export interface BotTile {
  */
 export const BOT_TILES: readonly BotTile[] = [
   {
-    id: "apps",
+    id: "connections",
     icon: LayoutGrid,
-    link: (botId) => ({ to: "/bots/$botId/apps", params: { botId } }),
-    useView: useAppsTile,
+    link: (botId) => ({ to: "/bots/$botId/connections", params: { botId } }),
+    useView: useConnectionsTile,
   },
   {
     id: "passwords",
@@ -105,7 +105,7 @@ const SHORT = BOT_TILES.length % PER_ROW;
 /**
  * The quick-action grid; nothing at all while no feature has added a tile. Each tile spans two
  * half-tile tracks, so every tile has the same width and a short last row can sit centred. All
- * seven fit one row from a 37rem column, where the longest label (Turkish "Uygulamalar") still fits.
+ * seven fit one row from a 37rem column, where the longest label (Turkish "Bağlantılar") still fits.
  */
 export function BotTiles({ bot }: { bot: Bot }) {
   const { t } = useTranslation();

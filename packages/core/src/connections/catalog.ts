@@ -1,9 +1,9 @@
-import type { BotApp, CatalogApp } from "@novogent/api/schemas/apps";
+import type { BotConnection, CatalogConnection } from "@novogent/api/schemas/connections";
 
 /**
- * How each app writes its own name: the apps the server offers (`APP_DIRECTORY` in
- * `@novogent/api`) and ones a Bot may already have. An app missing here is shown from its name, so
- * nothing breaks; adding it here only fixes the capitals.
+ * How each service writes its own name: the connections the server offers (`CONNECTION_DIRECTORY`
+ * in `@novogent/api`) and ones a Bot may already have. A connection missing here is shown from its
+ * name, so nothing breaks; adding it here only fixes the capitals.
  */
 const NAMES: Record<string, string> = {
   airtable: "Airtable",
@@ -74,7 +74,7 @@ const NAMES: Record<string, string> = {
   "wordpress-com": "WordPress.com",
 };
 
-/** Everyday apps lead, roughly by how many people use them; developer tools follow by name. */
+/** Everyday services lead, roughly by how many people use them; developer tools follow by name. */
 const EVERYDAY = [
   "notion",
   "todoist",
@@ -112,29 +112,29 @@ const EVERYDAY = [
   "indeed",
 ];
 
-/** The name a person reads for an app. */
-export function appName(name: string): string {
+/** The name a person reads for a connection. */
+export function connectionName(name: string): string {
   const known = NAMES[name];
   if (known) return known;
   const words = name.replace(/[-_]+/g, " ").trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : name;
 }
 
-/** The letter on an app's neutral mark; Novogent bundles no third-party logo. */
-export function appInitial(name: string): string {
-  const letter = appName(name).match(/[\p{L}\p{N}]/u)?.[0];
+/** The letter on a connection's neutral mark; Novogent bundles no third-party logo. */
+export function connectionInitial(name: string): string {
+  const letter = connectionName(name).match(/[\p{L}\p{N}]/u)?.[0];
   return letter ? letter.toUpperCase() : "?";
 }
 
-/** An app Novogent offers, with its description in the person's language. */
-export type DescribedApp = CatalogApp & { description: string };
+/** A connection Novogent offers, with its description in the person's language. */
+export type DescribedConnection = CatalogConnection & { description: string };
 
-export interface ArrangedApps {
-  /** The apps the Bot has, by name. */
-  connected: BotApp[];
-  /** Offered apps the Bot does not have yet, everyday ones in their order. */
-  everyday: DescribedApp[];
-  developer: DescribedApp[];
+export interface ArrangedConnections {
+  /** The connections the Bot has, by name. */
+  connected: BotConnection[];
+  /** Offered connections the Bot does not have yet, everyday ones in their order. */
+  everyday: DescribedConnection[];
+  developer: DescribedConnection[];
 }
 
 const fold = (text: string) =>
@@ -143,32 +143,36 @@ const fold = (text: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLocaleLowerCase("en");
 
-/** Splits the catalog for the Apps page and filters it by what the person typed. */
-export function arrangeApps(
-  catalog: DescribedApp[],
-  own: BotApp[],
+/** Splits the catalog for the Connections page and filters it by what the person typed. */
+export function arrangeConnections(
+  catalog: DescribedConnection[],
+  own: BotConnection[],
   query = "",
   locale = "en",
-): ArrangedApps {
+): ArrangedConnections {
   const words = fold(query).split(/\s+/).filter(Boolean);
   const matches = (name: string, description = "") => {
-    const text = fold(`${appName(name)} ${name} ${description}`);
+    const text = fold(`${connectionName(name)} ${name} ${description}`);
     return words.every((word) => text.includes(word));
   };
-  const has = new Set(own.map((app) => app.name));
+  const has = new Set(own.map((connection) => connection.name));
   const collator = new Intl.Collator(locale, { sensitivity: "base" });
   const byName = (a: { name: string }, b: { name: string }) =>
-    collator.compare(appName(a.name), appName(b.name));
+    collator.compare(connectionName(a.name), connectionName(b.name));
   const rank = (name: string) => EVERYDAY.indexOf(name);
-  const open = catalog.filter((app) => !has.has(app.name) && matches(app.name, app.description));
+  const open = catalog.filter(
+    (entry) => !has.has(entry.name) && matches(entry.name, entry.description),
+  );
   return {
-    connected: own.filter((app) => matches(app.name)).sort(byName),
-    everyday: open.filter((app) => rank(app.name) >= 0).sort((a, b) => rank(a.name) - rank(b.name)),
-    developer: open.filter((app) => rank(app.name) < 0).sort(byName),
+    connected: own.filter((connection) => matches(connection.name)).sort(byName),
+    everyday: open
+      .filter((entry) => rank(entry.name) >= 0)
+      .sort((a, b) => rank(a.name) - rank(b.name)),
+    developer: open.filter((entry) => rank(entry.name) < 0).sort(byName),
   };
 }
 
-/** A name for an app added by its address: lowercase letters, digits and dashes, from its host. */
+/** A name for a connection added by its address: lowercase letters, digits and dashes, its host's. */
 export function nameFromAddress(url: string): string {
   try {
     const host = new URL(url).hostname.replace(/^(www|mcp|api)\./, "");
@@ -178,7 +182,7 @@ export function nameFromAddress(url: string): string {
         .toLowerCase()
         .replace(/[^a-z0-9-]+/g, "-")
         .replace(/^-+|-+$/g, "")
-        .slice(0, 48) || "app"
+        .slice(0, 48) || "connection"
     );
   } catch {
     return "";

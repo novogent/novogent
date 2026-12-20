@@ -10,7 +10,7 @@ type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "valu
 /**
  * A labelled field with its hint and its error under it, tied to the input for screen readers. It
  * keeps the shared field's look and takes a fixed `id`, because forms and their checks address
- * these inputs by it (`#app-address`, `#password-site`).
+ * these inputs by it (`#connection-address`, `#password-site`).
  */
 export function TextField({
   id,
@@ -84,7 +84,7 @@ export function SecretField(props: Parameters<typeof TextField>[0]) {
       trailing={
         <IconButton
           size="md"
-          label={shown ? t("apps.field.hide") : t("apps.field.show")}
+          label={shown ? t("connections.field.hide") : t("connections.field.show")}
           aria-pressed={shown}
           onClick={() => setShown((value) => !value)}
         >

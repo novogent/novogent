@@ -208,7 +208,7 @@ export type HermesEvent =
       /** For groups: the rooms that moved; absent when every room should re-read. */
       roomIds?: string[];
     }
-  /** An app connection the Bot opened in its chat (its card), as its newest frame. */
+  /** A connection the Bot opened in its chat (its card), as its newest frame. */
   | { type: "connection"; sessionId: string; operation: ConnectionOperation }
   | { type: "error"; sessionId?: string; message: string };
 
@@ -897,7 +897,7 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
     }
     case "connection.request":
     case "connection.update": {
-      // An account-wide update belongs to the Apps page, not to a chat.
+      // An account-wide update belongs to the Connections page, not to a chat.
       const owner = connectionOwner.safeParse(payload);
       if (owner.success && owner.data.owner?.type === "account") return null;
       const operation = readConnectionOperation(payload);

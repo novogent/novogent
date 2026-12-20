@@ -4,7 +4,7 @@ import { Button, IconButton } from "@novogent/ui/components/button";
 import { Check, Copy, Monitor, TriangleAlert } from "lucide-react";
 import { Fragment, useState, type FormEvent } from "react";
 
-import { SecretField } from "@/components/apps/fields";
+import { SecretField } from "@/components/connections/fields";
 import { Sheet } from "@/components/bot-page/sheet";
 
 type SetupView = Extract<ComputerView, { kind: "needs-setup" | "setting-up" | "setup-failed" }>;

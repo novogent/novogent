@@ -896,7 +896,7 @@ test("the chat exports as a file named after it with secrets hidden unless turne
   await expect(panel).toHaveCount(0);
 });
 
-test("the header's thinking menu opens the model sheet, and the composer's \"+\" the Bot's apps", async ({
+test("the header's thinking menu opens the model sheet, and the composer's \"+\" the Bot's connections", async ({
   page,
 }) => {
   await settleChat(page, BOT);
@@ -908,8 +908,8 @@ test("the header's thinking menu opens the model sheet, and the composer's \"+\"
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await page.locator('[data-composer="add"]').click();
-  await page.locator('[data-composer="apps"]').click();
-  await expect(page).toHaveURL(new RegExp(`/bots/${BOT}/apps$`), { timeout: 30_000 });
+  await page.locator('[data-composer="connections"]').click();
+  await expect(page).toHaveURL(new RegExp(`/bots/${BOT}/connections$`), { timeout: 30_000 });
 });
 
 test("the chat's focus ring follows the keyboard: a press inside the chat hides it and a key brings it back", async ({

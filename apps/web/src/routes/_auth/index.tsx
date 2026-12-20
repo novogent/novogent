@@ -11,7 +11,7 @@ import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { Composer, type ComposerHandle, type SendWay } from "@/components/chat/composer";
-import { AppsItem, useAppsNote } from "@/components/chat/composer-tools";
+import { ConnectionsItem, useConnectionsNote } from "@/components/chat/composer-tools";
 import { welcomeFirst } from "@/components/onboarding/gate";
 import { RosterBody } from "@/components/roster/body";
 import { ListFilter } from "@/components/roster/list-filter";
@@ -134,7 +134,7 @@ function HomeComposer({ bot }: { bot: Bot }) {
   const [draft, setDraft] = useState("");
   const draftRef = useRef(draft);
   draftRef.current = draft;
-  const apps = useAppsNote(bot.id);
+  const connections = useConnectionsNote(bot.id);
   const at = { botId: bot.id, topic: null };
 
   const submit = (text: string, files: StagedFile[], how?: SendWay) => {
@@ -169,10 +169,10 @@ function HomeComposer({ bot }: { bot: Bot }) {
         upload={(file) => client.bots.upload({ ...at, file })}
         onSubmit={submit}
         onStop={() => undefined}
-        {...(apps
+        {...(connections
           ? {
-              addItems: <AppsItem botId={bot.id} label={apps.label} />,
-              addDot: apps.waiting,
+              addItems: <ConnectionsItem botId={bot.id} label={connections.label} />,
+              addDot: connections.waiting,
             }
           : {})}
         accessory={

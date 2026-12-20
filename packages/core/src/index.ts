@@ -6,7 +6,7 @@ export * from "./live-socket.ts";
 export * from "./bots";
 export * from "./roster";
 export * from "./react/use-roster";
-export * from "./apps";
+export * from "./connections";
 export * from "./knowledge";
 export * from "./settings";
 export * from "./routines";

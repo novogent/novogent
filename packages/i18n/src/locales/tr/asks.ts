@@ -48,12 +48,12 @@ export const asks: Catalog["asks"] = {
         probeServer: "Adresindeki model sunucusunu denetler",
         saveServer: "Her Bot için bir model sunucusu kaydeder",
       },
-      apps: { addByAddress: "Bir Bot’a adresiyle uygulama ekler" },
       backups: {
         restore: "Bu Novogent’teki her şeyi bir yedekle değiştirir ve yeniden başlatır",
         setS3: "Yedeklerin yükleneceği depolamayı ayarlar",
       },
       computer: { answerSetup: "Sunucunun parolasını bilgisayar kurulumuna verir" },
+      connections: { addByAddress: "Bir Bot’a adresiyle bağlantı ekler" },
       memory: {
         addLinkedSpace: "Başka bir bilgisayardan bir bellek alanı bağlar",
         connect: "Belleği bir hizmete bağlar",

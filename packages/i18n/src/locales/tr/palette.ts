@@ -50,7 +50,7 @@ export const palette: Catalog["palette"] = {
     newRoutine: "{{name}} için yeni rutin",
     memory: "{{name}} neleri hatırlıyor",
     abilities: "{{name}} neler yapabiliyor",
-    apps: "{{name}} Bot’unun uygulamaları",
+    connections: "{{name}} Bot’unun bağlantıları",
     passwords: "{{name}} Bot’unun şifreleri",
   },
   botScreenWords: {
@@ -59,7 +59,7 @@ export const palette: Catalog["palette"] = {
     newRoutine: "zamanlama ekle oluştur",
     memory: "bellek hatırla unut",
     abilities: "beceriler araçlar bilgi",
-    apps: "bağlantılar bağla",
+    connections: "hizmetler entegrasyonlar bağla giriş",
     passwords: "girişler kartlar adresler",
   },
   commands: {

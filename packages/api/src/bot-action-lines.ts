@@ -58,10 +58,11 @@ export const ACTION_LINES: {
       "A Bot's skills, tools and Hermes plugins: list, turn on or off, always use a skill, write, change or remove one, turn it on for other Bots, install from the hub, set up the service a tool needs (web search, browser, video) with its keys.",
     actions: {
       skills: "List a Bot's skills (know-how), each on or off.",
-      skill: "Read one skill's text and its version.",
+      skill: "Read one skill's text, the files beside it and its version.",
+      skillFile: "Read one file of a skill: a script, a reference or a template.",
       setSkill: "Turn a skill on or off for a Bot, or have the Bot always use it.",
-      createSkill: "Write a new skill for a Bot.",
-      saveSkill: "Change a skill's description or text.",
+      createSkill: "Write a new skill for a Bot, with its scripts and references.",
+      saveSkill: "Change a skill's description or text, or write and remove its files.",
       removeSkill: "Remove a skill from a Bot, or a company skill from every Bot.",
       skillReaders: "Read which other Bots use a Bot's skill.",
       shareSkill: "Share a Bot's skill: turn it on for other Bots too.",
@@ -83,25 +84,6 @@ export const ACTION_LINES: {
       pluginSearch: "Search the plugin catalog.",
       pluginInstall: "Install a plugin from the catalog into a Bot.",
       pluginInstallState: "Read how a plugin's installation is going.",
-    },
-  },
-  apps: {
-    about: "Apps (MCP connections) a Bot uses: add, sign in, turn on or off, remove.",
-    actions: {
-      overview:
-        "List the apps a Bot has and the ones Novogent can connect, such as Gmail, Notion or Slack.",
-      summary: "Read how many of a Bot's apps are on and which still need a sign-in.",
-      health: "Check that a Bot's app works and list its tools.",
-      connect:
-        "Connect an app to a Bot, such as Gmail or Notion, or sign in to it again. An app that signs in in a browser is connected by the person on the Bot's Apps page.",
-      addByAddress: "Add an app to a Bot by its address (an MCP server's URL).",
-      signIn: "Read how an app's sign-in is going.",
-      cancelSignIn: "Stop an app's sign-in.",
-      finishSignIn: "Hand an app's sign-in answer over from its return page.",
-      setEnabled: "Turn one of a Bot's apps on or off.",
-      remove: "Remove an app from a Bot.",
-      connection: "Read a connection the Bot asked for in its chat.",
-      respond: "Answer a connection card in a Bot's chat.",
     },
   },
   bots: {
@@ -163,6 +145,26 @@ export const ACTION_LINES: {
       restores: "List the times files were put back in a chat.",
       diff: "Read what changed in the files since a snapshot.",
       restore: "Put files back as a snapshot holds them: undo a Bot's file changes.",
+    },
+  },
+  connections: {
+    about:
+      "Connections (MCP servers) a Bot uses, such as Gmail or Notion: add, sign in, turn on or off, remove.",
+    actions: {
+      overview:
+        "List the connections a Bot has and the ones Novogent can connect, such as Gmail, Notion or Slack.",
+      summary: "Read how many of a Bot's connections are on and which still need a sign-in.",
+      health: "Check that a Bot's connection works and list its tools.",
+      connect:
+        "Connect a service to a Bot, such as Gmail or Notion, or sign in to it again. A connection that signs in in a browser is connected by the person on the Bot's Connections page.",
+      addByAddress: "Add a connection to a Bot by its address (an MCP server's URL).",
+      signIn: "Read how a connection's sign-in is going.",
+      cancelSignIn: "Stop a connection's sign-in.",
+      finishSignIn: "Hand a connection's sign-in answer over from its return page.",
+      setEnabled: "Turn one of a Bot's connections on or off.",
+      remove: "Remove a connection from a Bot.",
+      operation: "Read a connection the Bot asked for in its chat.",
+      respond: "Answer a connection card in a Bot's chat.",
     },
   },
   invitations: {
@@ -706,8 +708,8 @@ export const READ_FIRST: Readonly<Record<string, string>> = {
   "abilities.shareSkill": "references/skills.md",
   "abilities.hubInstall": "references/skills.md",
   "abilities.pluginInstall": "references/extend.md",
-  "apps.connect": "references/extend.md",
-  "apps.addByAddress": "references/extend.md",
+  "connections.connect": "references/extend.md",
+  "connections.addByAddress": "references/extend.md",
   "botAdmin.create": "references/bot.md",
   "botAdmin.createByChat": "references/extend.md",
   "botAdmin.setInstructions": "references/extend.md",

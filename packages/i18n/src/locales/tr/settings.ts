@@ -504,7 +504,7 @@ export const settings: Catalog["settings"] = {
     auditFailed: "Denetim bitmedi. Hermes şunu söyledi:",
     auditStartFailed: "Denetim başlatılamadı. Yeniden dene.",
     auditPrivacy:
-      "Denetim, Hermes’in, eklentilerinin ve ana Bot’un uygulamalarının çalıştığı paketlerin adlarını ve sürümlerini herkese açık bir güvenlik açığı veritabanı olan OSV.dev’e gönderir. Bu sunucudan başka hiçbir şey çıkmaz.",
+      "Denetim, Hermes’in, eklentilerinin ve ana Bot’un bağlantılarının çalıştığı paketlerin adlarını ve sürümlerini herkese açık bir güvenlik açığı veritabanı olan OSV.dev’e gönderir. Bu sunucudan başka hiçbir şey çıkmaz.",
     fixedIn: "Düzeltildiği sürüm: {{versions}}",
     noFix: "Henüz düzeltilmiş sürüm yok",
     severity: {
@@ -529,7 +529,7 @@ export const settings: Catalog["settings"] = {
       errors: "Hatalar",
       agent: "Bot çalışması",
       gateway: "Ağ geçidi",
-      mcp: "Uygulamalar",
+      mcp: "Bağlantılar",
       update: "Hermes güncellemeleri",
       server: "Novogent sunucusu",
     },

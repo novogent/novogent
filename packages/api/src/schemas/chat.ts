@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { connectionOperationSchema } from "./apps";
 import { botIdSchema, busyInputSchema } from "./bots";
+import { connectionOperationSchema } from "./connections";
 import { cardIdSchema } from "./hub";
 import { lookoutNoteSchema } from "./lookout";
 import { thinkingSchema } from "./models";
@@ -214,7 +214,7 @@ export type QueuedMessage = z.infer<typeof queuedMessageSchema>;
 export const chatEventSchema = z.discriminatedUnion("type", [
   /**
    * Opens every stream, before the state as it stands. A client that reconnects drops what it showed
-   * live (open asks, helpers out, app connections in progress, and the turn unless `running`): the
+   * live (open asks, helpers out, connections in progress, and the turn unless `running`): the
    * events after this one bring back what still holds, and the stored history holds what ended.
    */
   z.object({ type: z.literal("sync"), running: z.boolean() }),
@@ -346,7 +346,10 @@ export const chatEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("link"), url: z.string(), label: z.string().optional() }),
   /** Hermes's background review saved a memory or changed a skill, in Hermes's words. */
   z.object({ type: z.literal("learned"), text: z.string().max(2000) }),
-  /** An app connection the Bot opened (its card), as the newest frame; answered through `apps.respond`. */
+  /**
+   * A connection the Bot opened (its card), as the newest frame; answered through
+   * `connections.respond`.
+   */
   z.object({ type: z.literal("connection"), operation: connectionOperationSchema }),
   z.object({
     type: z.literal("notice"),

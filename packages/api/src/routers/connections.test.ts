@@ -10,9 +10,10 @@ import { call, ORPCError } from "@orpc/server";
 import type { Context } from "../context";
 import { appRouter } from "./index";
 
-// An app's sign-in returns its code to a page of this installation; a return origin the server
-// does not serve is refused before anything reaches Hermes or changes the Bot. An app Novogent
-// offers by name is added at its address the way Hermes 1.0.7 adds one (`POST /api/mcp/servers`).
+// A connection's sign-in returns its code to a page of this installation; a return origin the
+// server does not serve is refused before anything reaches Hermes or changes the Bot. A connection
+// Novogent offers by name is added at its address the way Hermes 1.0.7 adds one
+// (`POST /api/mcp/servers`).
 
 const env = {
   NODE_ENV: "test",
@@ -64,8 +65,8 @@ test("a sign-in that would return to another site is refused before Hermes is re
   for (const returnOrigin of ["https://elsewhere.example", "http://localhost:5799"]) {
     await assert.rejects(
       call(
-        appRouter.apps.connect,
-        { botId: "ada", app: "linear", returnOrigin },
+        appRouter.connections.connect,
+        { botId: "ada", connection: "linear", returnOrigin },
         { context: context(session) },
       ),
       (error: unknown) => error instanceof ORPCError && error.code === "BAD_REQUEST",
@@ -77,16 +78,16 @@ test("the installation's own origin passes the check and goes on to Hermes", asy
   const session = await owner();
   await assert.rejects(
     call(
-      appRouter.apps.connect,
-      { botId: "ada", app: "linear", returnOrigin: env.CORS_ORIGIN },
+      appRouter.connections.connect,
+      { botId: "ada", connection: "linear", returnOrigin: env.CORS_ORIGIN },
       { context: context(session) },
     ),
     /Hermes must not be reached/,
   );
 });
 
-/** A Hermes API host with no apps on the Bot yet; `posted` records every app added. */
-function appsHub() {
+/** A Hermes API host with no connections on the Bot yet; `posted` records every server added. */
+function connectionsHub() {
   const posted: unknown[] = [];
   const api = {
     request: async <T>(
@@ -107,12 +108,12 @@ function appsHub() {
   return { hub: { api, bot: () => bot } as unknown as HermesHub, posted };
 }
 
-test("an app Novogent offers is added to the Bot at its maker's address", async () => {
+test("a connection Novogent offers is added to the Bot at its maker's address", async () => {
   const session = await owner();
-  const { hub, posted } = appsHub();
+  const { hub, posted } = connectionsHub();
   const result = await call(
-    appRouter.apps.connect,
-    { botId: "ada", app: "context7", returnOrigin: env.CORS_ORIGIN },
+    appRouter.connections.connect,
+    { botId: "ada", connection: "context7", returnOrigin: env.CORS_ORIGIN },
     { context: { ...context(session), hermes: () => Promise.resolve(hub) } },
   );
   assert.deepEqual(result, { state: "connected" });
@@ -121,35 +122,35 @@ test("an app Novogent offers is added to the Bot at its maker's address", async 
   ]);
 });
 
-test("a call with no return origin, as a Bot's, adds an open app but starts no browser sign-in", async () => {
+test("a call with no return origin, as a Bot's, adds an open connection but starts no browser sign-in", async () => {
   const session = await owner();
-  const { hub, posted } = appsHub();
+  const { hub, posted } = connectionsHub();
   const bots = { ...context(session), hermes: () => Promise.resolve(hub) };
   const open = await call(
-    appRouter.apps.connect,
-    { botId: "ada", app: "context7" },
+    appRouter.connections.connect,
+    { botId: "ada", connection: "context7" },
     { context: bots },
   );
   assert.deepEqual(open, { state: "connected" });
   await assert.rejects(
-    call(appRouter.apps.connect, { botId: "ada", app: "linear" }, { context: bots }),
+    call(appRouter.connections.connect, { botId: "ada", connection: "linear" }, { context: bots }),
     (error: unknown) =>
       error instanceof ORPCError &&
       error.code === "BAD_REQUEST" &&
-      error.message.includes("/bots/ada/apps"),
+      error.message.includes("/bots/ada/connections"),
   );
   assert.deepEqual(
-    posted.map((app) => (app as { name: string }).name),
+    posted.map((server) => (server as { name: string }).name),
     ["context7"],
   );
 });
 
-test("an app Novogent does not offer is refused and nothing is added", async () => {
+test("a connection Novogent does not offer is refused and nothing is added", async () => {
   const session = await owner();
-  const { hub, posted } = appsHub();
+  const { hub, posted } = connectionsHub();
   const result = await call(
-    appRouter.apps.connect,
-    { botId: "ada", app: "unlisted-app", returnOrigin: env.CORS_ORIGIN },
+    appRouter.connections.connect,
+    { botId: "ada", connection: "unlisted-server", returnOrigin: env.CORS_ORIGIN },
     { context: { ...context(session), hermes: () => Promise.resolve(hub) } },
   );
   assert.deepEqual(result, { state: "failed", reason: "not_allowed" });

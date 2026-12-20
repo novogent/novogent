@@ -34,12 +34,12 @@ import { sha256Of, uploadThroughDrops, workingFolder, writeRandomFile } from "..
 import { giveFakeVoice } from "../../src/fake-voice.ts";
 import {
   newNotesKey,
-  NOTES_APP,
+  NOTES_CONNECTION,
   NOTES_KEY,
-  notesAppSeen,
+  notesConnectionSeen,
   sha256Text,
   storedNotesKeyHash,
-} from "../../src/notes-app.ts";
+} from "../../src/notes-connection.ts";
 import { cacheDir, devHermesHome, devWorkspace, repository } from "../../src/paths.ts";
 import { evidenceStamp, stampPng } from "../../src/stamp.ts";
 import { expect, test } from "../../src/test.ts";
@@ -684,7 +684,7 @@ test("the window keeps to the company's Novogent and sends other links to the br
     `${new URL(stack.web).origin}/device`,
   ]);
 
-  // An app's sign-in tab: an empty window the page moves to the sign-in, without the bridge.
+  // A connection's sign-in tab: an empty window the page moves to the sign-in, without the bridge.
   const signIn = shell.waitForEvent("window");
   expect(await page.evaluate(() => window.open("", "_blank") !== null)).toBe(true);
   const child = await signIn;
@@ -1197,7 +1197,7 @@ test("a routine set up in the window's chat runs on time, and its result arrives
   }
 });
 
-test("a Bot's page in the window changes its name, title, look, model, abilities and apps, and the Bot list shows them", async ({
+test("a Bot's page in the window changes its name, title, look, model, abilities and connections, and the Bot list shows them", async ({
   stack,
   owner,
 }) => {
@@ -1244,7 +1244,7 @@ test("a Bot's page in the window changes its name, title, look, model, abilities
     expect(yaml, "Hermes keeps the name and the look").toContain(`Desk renamed ${tag}`);
     expect(yaml).toContain("retro-bot");
 
-    // The model, a tool family, a skill and an app (an MCP server) change in the window too.
+    // The model, a tool family, a skill and a connection (an MCP server) change in the window too.
     const config = () => readFileSync(join(devHermesHome, "profiles", id, "config.yaml"), "utf8");
     const pill = page.locator("main section button").first();
     await expect(pill).toContainText(/\S/, { timeout: 60_000 });
@@ -1272,13 +1272,13 @@ test("a Bot's page in the window changes its name, title, look, model, abilities
         timeout: 60_000,
       });
 
-    const app = `desk-app-${tag}`;
-    await page.goto(new URL(`/bots/${id}/apps?add=address`, stack.web).href);
-    await page.locator("#app-address").fill("http://localhost:9/mcp");
-    await page.locator("#app-name").fill(app);
-    await page.locator("#app-name").press("Enter");
-    await expect(page).toHaveURL(new RegExp(`app=${app}$`), { timeout: 60_000 });
-    await expect.poll(config, { message: "Hermes keeps the app" }).toContain(app);
+    const connection = `desk-connection-${tag}`;
+    await page.goto(new URL(`/bots/${id}/connections?add=address`, stack.web).href);
+    await page.locator("#connection-address").fill("http://localhost:9/mcp");
+    await page.locator("#connection-name").fill(connection);
+    await page.locator("#connection-name").press("Enter");
+    await expect(page).toHaveURL(new RegExp(`connection=${connection}$`), { timeout: 60_000 });
+    await expect.poll(config, { message: "Hermes keeps the connection" }).toContain(connection);
     await page.getByRole("switch").click();
     await expect(page.getByRole("switch")).toHaveAttribute("aria-checked", "false", {
       timeout: 30_000,
@@ -1957,15 +1957,18 @@ test("a card opened for a Bot moves on the Board in the window as the Bot works 
   }
 });
 
-test("an app a Bot adds in the window's chat takes the key typed into its card, and the Passwords page shows the key without it", async ({
+test("a connection a Bot adds in the window's chat takes the key typed into its card, and the Passwords page shows the key without it", async ({
   stack,
   owner,
 }, info) => {
   const cookies = (await owner.session()).cookies;
   const clean = async () => {
-    await rpc(stack, "apps/remove", { botId: "bora", app: NOTES_APP }, cookies).catch(
-      () => undefined,
-    );
+    await rpc(
+      stack,
+      "connections/remove",
+      { botId: "bora", connection: NOTES_CONNECTION },
+      cookies,
+    ).catch(() => undefined);
     await rpc(stack, "passwords/removeKey", { botId: "bora", name: NOTES_KEY }, cookies).catch(
       () => undefined,
     );
@@ -1982,13 +1985,15 @@ test("an app a Bot adds in the window's chat takes the key typed into its card, 
     const log = page.getByRole("log");
     await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
     await expect(log).not.toHaveAttribute("aria-busy", "true", { timeout: 60_000 });
-    await page.locator("#composer").fill(`Add my notes app [[scenario: connect ${NOTES_APP}]]`);
+    await page
+      .locator("#composer")
+      .fill(`Connect my notes [[scenario: connect ${NOTES_CONNECTION}]]`);
     await page.locator("#composer").press("Enter");
-    const field = log.locator(`#connect-${NOTES_APP}-${NOTES_KEY}`);
+    const field = log.locator(`#connect-${NOTES_CONNECTION}-${NOTES_KEY}`);
     await expect(field).toBeVisible({ timeout: 90_000 });
     await shoot(shell, page, info, "chat-connect-card", "en", { widths: [1280] });
     await field.fill(key);
-    // Enter answers the app's row; Hermes connects it and closes the card on its own.
+    // Enter answers the connection's row; Hermes connects it and closes the card on its own.
     await field.press("Enter");
     await expect(
       log.locator("p[role='status']").filter({ hasText: "1 of 1 connected" }).last(),
@@ -1997,7 +2002,10 @@ test("an app a Bot adds in the window's chat takes the key typed into its card, 
       log.locator("article").filter({ hasText: "The connection says:" }).last(),
     ).toBeVisible({ timeout: 90_000 });
     await expect
-      .poll(notesAppSeen, { message: "the app was called with the key typed", timeout: 60_000 })
+      .poll(notesConnectionSeen, {
+        message: "the connection was called with the key typed",
+        timeout: 60_000,
+      })
       .toContain(sha256Text(key));
     expect(storedNotesKeyHash("bora"), "bora's credential store holds the key").toBe(
       sha256Text(key),
@@ -2005,13 +2013,15 @@ test("an app a Bot adds in the window's chat takes the key typed into its card, 
     const history = JSON.stringify(await rpc(stack, "bots/history", { botId: "bora" }, cookies));
     expect(history.includes(key), "the chat history holds the key").toBe(false);
 
-    await page.goto(`${stack.web}/bots/bora/apps`);
-    await expect(page.locator(`main a[href$="app=${NOTES_APP}"]`).first()).toBeVisible({
+    await page.goto(`${stack.web}/bots/bora/connections`);
+    await expect(
+      page.locator(`main a[href$="connection=${NOTES_CONNECTION}"]`).first(),
+    ).toBeVisible({
       timeout: 60_000,
     });
     await page.goto(`${stack.web}/bots/bora/passwords`);
     const row = page.locator(`#bot-keys-list li[data-key="${NOTES_KEY}"]`);
-    await expect(row).toContainText(NOTES_APP, { timeout: 60_000 });
+    await expect(row).toContainText(NOTES_CONNECTION, { timeout: 60_000 });
     expect((await page.content()).includes(key), "the Passwords page shows the key").toBe(false);
     await shoot(shell, page, info, "passwords-keys", "en", { widths: [1280] });
   } finally {

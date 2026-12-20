@@ -20,7 +20,7 @@ const rowSchema = z.object({
   provider_label: z.string().nullish(),
   channel_managed: z.boolean().nullish(),
 });
-/** What the keys read of a Bot's settings: the keys its commands may read, and its apps'. */
+/** What the keys read of a Bot's settings: the keys its commands may read, and its connections'. */
 const settingsSchema = z.object({
   terminal: z.object({ env_passthrough: z.array(z.string()).nullish() }).nullish(),
   mcp_servers: z.record(z.string(), z.unknown()).nullish(),
@@ -33,8 +33,8 @@ type Api = Pick<HermesApi, "request">;
 export interface BotKey {
   /** The variable Hermes keeps it under, such as `MCP_NOTES_API_KEY`. */
   name: string;
-  /** The Bot's app this key opens, when one does. */
-  app: string | null;
+  /** The Bot's connection (its MCP server) this key opens, when one does. */
+  connection: string | null;
   /** The provider Hermes names for it, such as a model service. */
   provider: string | null;
   description: string;
@@ -51,7 +51,7 @@ const RESERVED_NAME =
 
 /**
  * The Bot's settings as its config file holds them. Hermes's merged view fills every `${NAME}`
- * with the key's value, so it would hand Novogent the secrets and hide which key an app names.
+ * with the key's value, so it would hand Novogent the secrets and hide which key a connection names.
  */
 const settings = (api: Api, profile: string) =>
   api.request("GET", "/api/config", {
@@ -73,10 +73,10 @@ async function writePassthrough(api: Api, profile: string, names: string[]): Pro
   });
 }
 
-/** Hermes fills `${NAME}` and `${env:NAME}` in an app's settings from the Bot's keys (tools/mcp). */
+/** Hermes fills `${NAME}` and `${env:NAME}` in a server's settings from the Bot's keys (tools/mcp). */
 const KEY_REFERENCE = /\$\{\s*(?:env:\s*)?([A-Za-z_][A-Za-z0-9_]*)\s*\}/g;
 
-/** The keys an app's settings name, wherever they sit: its address, headers, command or env. */
+/** The keys a server's settings name, wherever they sit: its address, headers, command or env. */
 function keysNamedIn(value: unknown, into = new Set<string>()): Set<string> {
   if (typeof value === "string")
     for (const [, name] of value.matchAll(KEY_REFERENCE)) if (name) into.add(name);
@@ -86,16 +86,16 @@ function keysNamedIn(value: unknown, into = new Set<string>()): Set<string> {
   return into;
 }
 
-/** The keys saved for a Bot, with the app each one opens. */
+/** The keys saved for a Bot, with the connection each one opens. */
 export async function botKeys(api: Api, profile: string): Promise<BotKey[]> {
   const [env, saved] = await Promise.all([
     api.request("GET", "/api/env", { profile, schema: envSchema }),
     settings(api, profile),
   ]);
   const readable = saved.terminal?.env_passthrough ?? [];
-  const appOf = new Map<string, string>();
-  for (const [app, config] of Object.entries(saved.mcp_servers ?? {}))
-    for (const name of keysNamedIn(config)) if (!appOf.has(name)) appOf.set(name, app);
+  const serverOf = new Map<string, string>();
+  for (const [server, config] of Object.entries(saved.mcp_servers ?? {}))
+    for (const name of keysNamedIn(config)) if (!serverOf.has(name)) serverOf.set(name, server);
   return Object.entries(env)
     .filter(
       ([name, row]) =>
@@ -103,7 +103,7 @@ export async function botKeys(api: Api, profile: string): Promise<BotKey[]> {
     )
     .map(([name, row]) => ({
       name,
-      app: appOf.get(name) ?? null,
+      connection: serverOf.get(name) ?? null,
       provider: row.provider_label?.trim() || null,
       description: row.description?.trim() ?? "",
       commands: readable.includes(name),
@@ -148,7 +148,7 @@ export async function addBotKey(
   });
   const readable = await passthrough(api, profile);
   if (!readable.includes(name)) await writePassthrough(api, profile, [...readable, name]);
-  return { name, app: null, provider: null, description: "", commands: true };
+  return { name, connection: null, provider: null, description: "", commands: true };
 }
 
 /** The Bot's list does not show this key, so changing it would write some other setting. */

@@ -5,7 +5,7 @@ import { cn } from "@novogent/ui/lib/utils";
 import { ExternalLink, Moon } from "lucide-react";
 import { memo, useMemo, type ReactNode } from "react";
 
-import { ConnectCard } from "@/components/apps/connect-card";
+import { ConnectCard } from "@/components/connections/connect-card";
 
 import { AnsweredAsk, answeredHere, AskCard, AskReceipt } from "./ask-card";
 import { botBubble } from "./bubbles";

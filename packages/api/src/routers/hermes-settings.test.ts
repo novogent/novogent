@@ -357,7 +357,7 @@ test("each owned setting names the action that changes it, and each guard says w
     ],
     "voice.setUp": ["tts", "stt"],
     "voice.choose": ["voice.voice_chat_mode"],
-    "apps.connect": ["mcp_servers"],
+    "connections.connect": ["mcp_servers"],
     "routines.update": ["cron"],
     "bots.setBusyInput": ["display.busy_input_mode"],
     "groups.setup": ["hosted_rooms"],

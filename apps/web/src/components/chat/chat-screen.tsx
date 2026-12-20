@@ -45,7 +45,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 
-import { ConnectCard } from "@/components/apps/connect-card";
+import { ConnectCard } from "@/components/connections/connect-card";
 import type { FacePlay } from "@/components/bot-face";
 import { useChatVoice } from "@/components/call/chat-voice";
 import { PausedNotice } from "@/components/company/pause";
@@ -60,7 +60,7 @@ import "./chat.css";
 import { AskCard } from "./ask-card";
 import { BranchContext } from "./branch";
 import { Composer, type ComposerHandle, type SendWay } from "./composer";
-import { AppsItem, AskFirstChip, AskFirstItems, useAppsNote } from "./composer-tools";
+import { AskFirstChip, AskFirstItems, ConnectionsItem, useConnectionsNote } from "./composer-tools";
 import { ContextMeter } from "./context-meter";
 import { FindBar } from "./find-bar";
 import { ChatHeader } from "./header";
@@ -394,7 +394,7 @@ export function ChatScreen({
     retry: false,
     meta: { ownErrorState: true },
   });
-  const apps = useAppsNote(botId);
+  const connections = useConnectionsNote(botId);
   const commands = useQuery({
     ...orpc.bots.commands.queryOptions({ input: at }),
     enabled: chat.loaded,
@@ -1090,13 +1090,13 @@ export function ChatScreen({
               onStop={() => void chat.stop()}
               addItems={
                 <>
-                  {apps ? <AppsItem botId={botId} label={apps.label} /> : null}
+                  {connections ? <ConnectionsItem botId={botId} label={connections.label} /> : null}
                   <AskFirstItems state={askFirst.data ?? null} name={name} onChange={setAskFirst} />
                 </>
               }
               // On a phone the "+" carries the dot for asking off too, as it has no room for the chip.
               addDot={
-                (apps?.waiting ?? false) ||
+                (connections?.waiting ?? false) ||
                 (!wide && askFirst.data !== undefined && askFirst.data !== "on")
               }
               chips={

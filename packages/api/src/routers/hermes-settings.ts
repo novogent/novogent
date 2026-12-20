@@ -105,7 +105,7 @@ export const SETTING_RULES: readonly SettingRule[] = [
   },
   { owner: "voice.setUp", keys: ["tts", "stt"] },
   { owner: "voice.choose", keys: ["voice.voice_chat_mode"] },
-  { owner: "apps.connect", keys: ["mcp_servers"] },
+  { owner: "connections.connect", keys: ["mcp_servers"] },
   { owner: "routines.update", keys: ["cron"] },
   { owner: "bots.setBusyInput", keys: ["display.busy_input_mode"] },
   { owner: "groups.setup", keys: ["hosted_rooms"] },

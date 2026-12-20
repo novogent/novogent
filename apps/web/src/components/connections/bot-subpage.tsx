@@ -22,7 +22,7 @@ export function useBotOf(botId: string) {
 }
 
 /**
- * A page of one Bot (its apps, its passwords): the shared page frame under the Bot's hue, with Back
+ * A page of one Bot (its connections, its passwords): the shared page frame under the Bot's hue, with Back
  * to the Bot's page unless `back` names another, or the Bot's offline face when it does not exist.
  */
 export function BotSubpage({

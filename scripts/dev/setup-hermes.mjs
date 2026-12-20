@@ -123,10 +123,10 @@ if (!linked) {
 }
 hermes("plugins", "enable", "novogent");
 
-// Hermes 1.0 has no app catalog: a Bot installs an app from the address and key names its
-// manage_connections call carries. A home set up earlier still holds the catalog this script wrote
-// and the HERMES_OPTIONAL_MCPS line naming it, in the home's .env and in every profile cloned from
-// it; nothing reads either, so both go.
+// Hermes 1.0 has no connection catalog: a Bot installs a connection from the address and key
+// names its manage_connections call carries. A home set up earlier still holds the catalog this
+// script wrote and the HERMES_OPTIONAL_MCPS line naming it, in the home's .env and in every profile
+// cloned from it; nothing reads either, so both go.
 rmSync(join(home, "optional-mcps"), { recursive: true, force: true });
 const envFiles = [
   join(home, ".env"),

@@ -1,4 +1,4 @@
-import type { ConnectionOperation, ConnectionTarget } from "@novogent/api/schemas/apps";
+import type { ConnectionOperation, ConnectionTarget } from "@novogent/api/schemas/connections";
 import {
   isConnecting,
   isOperationDone,
@@ -17,7 +17,7 @@ import { useState } from "react";
 import { BotFace } from "@/components/bot-face";
 import { orpc } from "@/utils/orpc";
 
-import { AppMark } from "./app-mark";
+import { ConnectionMark } from "./connection-mark";
 import { SecretField, TextField } from "./fields";
 
 export interface ConnectCardProps {
@@ -34,21 +34,21 @@ export interface ConnectCardProps {
 }
 
 /**
- * The card a Bot's chat shows when the Bot asks to connect apps on a turn: one row per app, each
- * with what it needs (a sign-in, values typed here, an OK), and Not now / Done. Values typed here
- * go to the Bot's settings through Hermes, never into the chat.
+ * The card a Bot's chat shows when the Bot asks to add connections on a turn: one row per
+ * connection, each with what it needs (a sign-in, values typed here, an OK), and Not now / Done.
+ * Values typed here go to the Bot's settings through Hermes, never into the chat.
  */
 export function ConnectCard({ botId, name, hue, operation: frame }: ConnectCardProps) {
   const { t } = useTranslation();
   const live = useQuery({
-    ...orpc.apps.connection.queryOptions({ input: { botId, operationId: frame.id } }),
+    ...orpc.connections.operation.queryOptions({ input: { botId, operationId: frame.id } }),
     enabled: false,
     meta: { ownErrorState: true },
   });
   const operation = live.data ? newerOperation(frame, live.data) : frame;
   const closed = live.isSuccess && live.data === null;
   const respond = useMutation(
-    orpc.apps.respond.mutationOptions({ onSettled: () => void live.refetch() }),
+    orpc.connections.respond.mutationOptions({ onSettled: () => void live.refetch() }),
   );
   const local = isLocalPage();
   const done = closed || isOperationDone(operation);
@@ -65,15 +65,17 @@ export function ConnectCard({ botId, name, hue, operation: frame }: ConnectCardP
   if (done) {
     return (
       <p className="animate-fade card px-4 py-3 text-subhead text-ink-2" role="status">
-        {closed && counts.connected === 0 ? t("apps.card.closed") : t("apps.card.receipt", counts)}
+        {closed && counts.connected === 0
+          ? t("connections.card.closed")
+          : t("connections.card.receipt", counts)}
       </p>
     );
   }
 
   const title =
     operation.targets.length === 0
-      ? t("apps.card.suggest", { name })
-      : t("apps.card.title", { name, count: operation.targets.length });
+      ? t("connections.card.suggest", { name })
+      : t("connections.card.title", { name, count: operation.targets.length });
 
   return (
     <section aria-label={title} className="card animate-rise p-4">
@@ -96,28 +98,31 @@ export function ConnectCard({ botId, name, hue, operation: frame }: ConnectCardP
             }
           />
         ))}
-        {operation.suggested.map((app) => (
-          <li key={app} className="flex min-h-13 items-center gap-3 rounded-lg bg-fill-1 px-3 py-2">
-            <AppMark name={app} />
-            <span className="min-w-0 flex-1 truncate text-body font-medium">{app}</span>
+        {operation.suggested.map((connection) => (
+          <li
+            key={connection}
+            className="flex min-h-13 items-center gap-3 rounded-lg bg-fill-1 px-3 py-2"
+          >
+            <ConnectionMark name={connection} />
+            <span className="min-w-0 flex-1 truncate text-body font-medium">{connection}</span>
             <Link
-              to="/bots/$botId/apps"
+              to="/bots/$botId/connections"
               params={{ botId }}
-              search={{ app }}
+              search={{ connection }}
               className={buttonVariants({ size: "sm" })}
             >
-              {t("apps.connect")}
+              {t("connections.connect")}
             </Link>
           </li>
         ))}
       </ul>
 
       {operation.targets.some((target) => target.kind === "partner") ? (
-        <p className="mt-3 text-footnote text-ink-2">{t("apps.card.partner")}</p>
+        <p className="mt-3 text-footnote text-ink-2">{t("connections.card.partner")}</p>
       ) : null}
       {respond.isError ? (
         <p role="alert" className="mt-3 text-footnote text-danger">
-          {t("apps.card.sendFailed")}
+          {t("connections.card.sendFailed")}
         </p>
       ) : null}
 
@@ -133,14 +138,14 @@ export function ConnectCard({ botId, name, hue, operation: frame }: ConnectCardP
             )
           }
         >
-          {t("apps.card.notNow")}
+          {t("connections.card.notNow")}
         </Button>
         <Button variant="primary" disabled={holding} onClick={() => answer([], true)}>
           {respond.isPending
-            ? t("apps.card.sending")
+            ? t("connections.card.sending")
             : connecting
-              ? t("apps.card.connecting")
-              : t("apps.card.finish")}
+              ? t("connections.card.connecting")
+              : t("connections.card.finish")}
         </Button>
       </div>
     </section>
@@ -171,17 +176,17 @@ function Row({
   const [values, setValues] = useState<Record<string, string>>({});
   const missing = target.fields.some((field) => field.required && !values[field.key]?.trim());
   const state: Partial<Record<ConnectionRowNeed, string>> = {
-    done: t("apps.card.done"),
-    skipped: t("apps.card.skipped"),
-    failed: t("apps.card.failed"),
-    waiting: t("apps.card.waiting"),
+    done: t("connections.card.done"),
+    skipped: t("connections.card.skipped"),
+    failed: t("connections.card.failed"),
+    waiting: t("connections.card.waiting"),
   };
   const secure = isSecureReturn(window.location);
 
   return (
     <li className="rounded-lg bg-fill-1 px-3 py-2">
       <div className="flex min-h-11 items-center gap-3">
-        <AppMark name={target.name} />
+        <ConnectionMark name={target.name} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body font-medium">{target.title}</span>
           {state[need] ? (
@@ -201,16 +206,16 @@ function Row({
             rel="noopener noreferrer"
             className={buttonVariants({ variant: "primary", size: "sm" })}
           >
-            {t("apps.card.signIn")}
+            {t("connections.card.signIn")}
           </a>
-        ) : need === "apps-page" ? (
+        ) : need === "connections-page" ? (
           <Link
-            to="/bots/$botId/apps"
+            to="/bots/$botId/connections"
             params={{ botId }}
-            search={{ app: target.name }}
+            search={{ connection: target.name }}
             className={buttonVariants({ size: "sm" })}
           >
-            {t("apps.card.appsPage")}
+            {t("connections.card.connectionsPage")}
           </Link>
         ) : need === "approve" ? (
           <RowButtons sending={sending} onAnswer={onAnswer} />
@@ -257,19 +262,21 @@ function Row({
               />
             ),
           )}
-          <p className="px-4 text-footnote text-ink-2">{t("apps.card.valuesNote", { name })}</p>
+          <p className="px-4 text-footnote text-ink-2">
+            {t("connections.card.valuesNote", { name })}
+          </p>
           <div className="flex justify-end gap-2">
             <Button disabled={sending} onClick={() => onAnswer(false)}>
-              {t("apps.card.skip")}
+              {t("connections.card.skip")}
             </Button>
             <Button type="submit" variant="primary" disabled={missing || sending}>
-              {t("apps.card.approve")}
+              {t("connections.card.approve")}
             </Button>
           </div>
         </form>
       ) : null}
-      {need === "apps-page" && !secure ? (
-        <p className="pt-1 pb-1 text-footnote text-ink-2">{t("apps.insecure")}</p>
+      {need === "connections-page" && !secure ? (
+        <p className="pt-1 pb-1 text-footnote text-ink-2">{t("connections.insecure")}</p>
       ) : null}
     </li>
   );
@@ -286,10 +293,10 @@ function RowButtons({
   return (
     <div className="flex shrink-0 gap-2">
       <Button size="sm" disabled={sending} onClick={() => onAnswer(false)}>
-        {t("apps.card.skip")}
+        {t("connections.card.skip")}
       </Button>
       <Button size="sm" variant="primary" disabled={sending} onClick={() => onAnswer(true)}>
-        {t("apps.card.approve")}
+        {t("connections.card.approve")}
       </Button>
     </div>
   );

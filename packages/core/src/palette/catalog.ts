@@ -43,7 +43,7 @@ export const BOT_SCREENS = [
   "newRoutine",
   "memory",
   "abilities",
-  "apps",
+  "connections",
   "passwords",
 ] as const;
 export type BotScreen = (typeof BOT_SCREENS)[number];

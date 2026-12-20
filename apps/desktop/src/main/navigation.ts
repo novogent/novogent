@@ -70,7 +70,7 @@ export function frameNavigation(url: string, origins: Origins): boolean {
 
 /**
  * What a page's `window.open` or `target="_blank"` link becomes. An empty window opened by the
- * company's Novogent is the tab an app's sign-in moves into (the web opens it first, inside the
+ * company's Novogent is the tab a connection's sign-in moves into (the web opens it first, inside the
  * click, and then sends it to the sign-in), so it opens as a sign-in window of the shell.
  */
 export type WindowOpenVerdict = "sign-in" | "in-app" | "external" | "block";

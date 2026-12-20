@@ -1,6 +1,6 @@
 import { useTranslation } from "@novogent/i18n";
 
-import { BotSubpage, useBotOf } from "@/components/apps/bot-subpage";
+import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 
 import { PluginList } from "./plugin-list";
 import { SkillDetail } from "./skill-detail";

@@ -1,5 +1,3 @@
-import type { ConnectionOperation } from "@novogent/api/schemas/apps";
-import type { FileRestore } from "@novogent/api/schemas/checkpoints";
 import type {
   Ask,
   Attachment,
@@ -10,6 +8,8 @@ import type {
   PlanItem,
   SecretAnswer,
 } from "@novogent/api/schemas/chat";
+import type { FileRestore } from "@novogent/api/schemas/checkpoints";
+import type { ConnectionOperation } from "@novogent/api/schemas/connections";
 import { personId } from "@novogent/api/schemas/person";
 import type { ListedRun } from "@novogent/api/schemas/routines";
 import type { ScanEnd } from "@novogent/api/schemas/scan-requests";
@@ -58,7 +58,7 @@ export interface AskGroup {
   open: boolean;
 }
 
-/** An app connection card, drawn where the Bot opened it. */
+/** A connection card, drawn where the Bot opened it. */
 export interface ConnectionGroup {
   kind: "connection";
   id: string;

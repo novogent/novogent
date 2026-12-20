@@ -102,7 +102,7 @@ const SCREEN_ICONS: Record<BotScreen, LucideIcon> = {
   newRoutine: AlarmClockPlus,
   memory: BookMarked,
   abilities: Sparkles,
-  apps: LayoutGrid,
+  connections: LayoutGrid,
   passwords: KeyRound,
 };
 

@@ -7,7 +7,7 @@ import { chat } from "./chat";
 import { auth } from "./auth";
 import { invitations } from "./invitations";
 import { errors } from "./errors";
-import { apps } from "./apps";
+import { connections } from "./connections";
 import { passwords } from "./passwords";
 import { roster } from "./roster";
 import { shell } from "./shell";
@@ -56,7 +56,7 @@ export const tr: Catalog = {
   auth,
   invitations,
   errors,
-  apps,
+  connections,
   passwords,
   roster,
   shell,

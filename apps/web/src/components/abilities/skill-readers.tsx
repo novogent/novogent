@@ -7,7 +7,7 @@ import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { useBotOf } from "@/components/apps/bot-subpage";
+import { useBotOf } from "@/components/connections/bot-subpage";
 import { BotFace } from "@/components/bot-face";
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
 import { ListGroup, Row } from "@/components/settings/list";

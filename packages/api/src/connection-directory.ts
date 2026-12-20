@@ -1,22 +1,27 @@
-/** An app Novogent offers by name: a server its maker hosts, added to a Bot by its address. */
-export interface DirectoryApp {
+/** A connection Novogent offers by name: a server its maker hosts, added to a Bot by its address. */
+export interface DirectoryConnection {
   name: string;
   url: string;
-  /** `browser`: the person signs in on the app's own page; `none`: it works once added. */
+  /** `browser`: the person signs in on the service's own page; `none`: it works once added. */
   signIn: "browser" | "none";
 }
 
-const browser = (name: string, url: string): DirectoryApp => ({ name, url, signIn: "browser" });
-const open = (name: string, url: string): DirectoryApp => ({ name, url, signIn: "none" });
+const browser = (name: string, url: string): DirectoryConnection => ({
+  name,
+  url,
+  signIn: "browser",
+});
+const open = (name: string, url: string): DirectoryConnection => ({ name, url, signIn: "none" });
 
 /**
- * The apps the Apps page offers. Hermes keeps no list of apps since 1.0.0 (it adds one by its
- * address, `POST /api/mcp/servers`), so Novogent keeps its own: servers their makers host, each
- * reached with a sign-in on the maker's page or with nothing. The names match what earlier Hermes
- * releases called them, so an app a Bot already has is recognized. Their display names and
- * descriptions live in `@novogent/core`'s `appName` and the `apps.about` translations.
+ * The connections the Connections page offers. Hermes keeps no list of servers since 1.0.0 (it
+ * adds one by its address, `POST /api/mcp/servers`), so Novogent keeps its own: servers their
+ * makers host, each reached with a sign-in on the maker's page or with nothing. The names match
+ * what earlier Hermes releases called them, so a connection a Bot already has is recognized. Their
+ * display names and descriptions live in `@novogent/core`'s `connectionName` and the
+ * `connections.about` translations.
  */
-export const APP_DIRECTORY: readonly DirectoryApp[] = [
+export const CONNECTION_DIRECTORY: readonly DirectoryConnection[] = [
   browser("airtable", "https://mcp.airtable.com/mcp"),
   browser("algolia", "https://mcp.algolia.com/mcp"),
   open("alltrails", "https://www.alltrails.com/mcp"),
@@ -85,6 +90,6 @@ export const APP_DIRECTORY: readonly DirectoryApp[] = [
   browser("wordpress-com", "https://public-api.wordpress.com/wpcom/v2/mcp/v1"),
 ];
 
-/** The directory's entry for an app name, if Novogent offers it. */
-export const directoryApp = (name: string): DirectoryApp | undefined =>
-  APP_DIRECTORY.find((app) => app.name === name);
+/** The directory's entry for a connection name, if Novogent offers it. */
+export const directoryConnection = (name: string): DirectoryConnection | undefined =>
+  CONNECTION_DIRECTORY.find((entry) => entry.name === name);

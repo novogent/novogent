@@ -277,7 +277,7 @@ test("a search in a person's words finds the action they mean, with what it does
     "disable skill": "abilities.setSkill",
     "link whatsapp": "messaging.whatsAppStart",
     "slack integration": "messaging.savePlatform",
-    "connect notion": "apps.connect",
+    "connect notion": "connections.connect",
     "invite new team member": "invitations.create",
     "enable backups": "backups.turnOn",
     "backup now": "backups.run",

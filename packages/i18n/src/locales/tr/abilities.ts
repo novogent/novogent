@@ -293,7 +293,7 @@ export const abilities: Catalog["abilities"] = {
     delegation: { name: "Yardımcılar", description: "İşin bir kısmını yardımcılara verir" },
     kanban: { name: "Pano", description: "Panodan görev alır, günceller" },
     cronjob: { name: "Rutinler", description: "Rutin kurar ve çalıştırır" },
-    connections: { name: "Uygulamalar", description: "Bağladığın uygulama ve hesapları kullanır" },
+    connections: { name: "Bağlantılar", description: "Bağladığın hizmet ve hesapları kullanır" },
     x_search: { name: "X araması", description: "X’teki gönderilerde arar" },
     discord: { name: "Discord", description: "Discord kanallarını okur, katılır" },
     discord_admin: { name: "Discord yönetimi", description: "Bir Discord sunucusunu yönetir" },

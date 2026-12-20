@@ -7,7 +7,7 @@ import { Plus, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { BotSubpage, useBotOf } from "@/components/apps/bot-subpage";
+import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { AddPasswordForm } from "@/components/passwords/add-form";
 import { BotKeys } from "@/components/passwords/keys";
 import { PasswordList } from "@/components/passwords/password-list";

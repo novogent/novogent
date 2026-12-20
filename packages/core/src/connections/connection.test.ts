@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ConnectionOperation, ConnectionTarget } from "@novogent/api/schemas/apps";
+import type { ConnectionOperation, ConnectionTarget } from "@novogent/api/schemas/connections";
 
 import { isConnecting, isOperationDone, newerOperation, rowNeed } from "./connection.ts";
 
 const target = (overrides: Partial<ConnectionTarget>): ConnectionTarget => ({
   name: "notion",
-  kind: "app",
+  kind: "connection",
   action: "sign-in",
   state: "waiting",
   resolved: false,
@@ -26,13 +26,13 @@ const operation = (targets: ConnectionTarget[], seq = 1): ConnectionOperation =>
   suggested: [],
 });
 
-test("an app's in-chat sign-in goes to the Apps page unless the page runs on the server itself", () => {
+test("a connection's in-chat sign-in goes to the Connections page unless the page runs on the server itself", () => {
   const signIn = target({ state: "started", signInUrl: "http://example.com/authorize" });
-  assert.equal(rowNeed(signIn, false), "apps-page");
+  assert.equal(rowNeed(signIn, false), "connections-page");
   assert.equal(rowNeed(signIn, true), "sign-in");
 });
 
-test("a partner app opens its own sign-in, and an install that asks for values asks for them", () => {
+test("a partner service opens its own sign-in, and an install that asks for values asks for them", () => {
   assert.equal(
     rowNeed(target({ kind: "partner", action: "connect", signInUrl: "https://x.example" }), false),
     "sign-in",

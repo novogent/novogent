@@ -57,8 +57,8 @@ test("a section the guide sends a Bot to is in the file it names", () => {
 });
 
 test("the guide's page list holds every page of the app, and no other", () => {
-  // Signing in, the first welcome and an app's return page are never linked from a chat.
-  const unlinked = /^\/(?:login|device|welcome|app-return)(?:\/|$)/;
+  // Signing in, the first welcome and a connection's return page are never linked from a chat.
+  const unlinked = /^\/(?:login|device|welcome|connection-return)(?:\/|$)/;
   const tree = readFileSync(ROUTES, "utf8");
   const start = tree.indexOf("export interface FileRoutesByTo {");
   const pages = [...tree.slice(start, tree.indexOf("\n}", start)).matchAll(/^ {2}'([^']+)'/gm)]

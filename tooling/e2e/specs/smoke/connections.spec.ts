@@ -8,32 +8,32 @@ import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
 import {
   newNotesKey as newKey,
-  NOTES_APP as APP,
+  NOTES_CONNECTION as CONNECTION,
   NOTES_KEY as KEY,
-  notesAppSeen as seenByApp,
+  notesConnectionSeen as seenByConnection,
   sha256Text as sha256,
   storedKeyHash as storedHashOf,
   storedNotesKeyHash,
-} from "../../src/notes-app.ts";
+} from "../../src/notes-connection.ts";
 import { devHermesHome } from "../../src/paths.ts";
 import { expect, test } from "../../src/test.ts";
 
-// An app a Bot adds from its chat (/bots/bora), then its key on the Passwords page, with bora of the
-// development Hermes. The fake model's connect scenario has bora install "novogent-notes", an app
-// the fake model serves on loopback behind a key, with Hermes's manage_connections. The key typed
-// into the card must reach the app and bora's credential store and nothing else: not the chat, not
-// Hermes's session files or logs.
+// A connection a Bot adds from its chat (/bots/bora), then its key on the Passwords page, with bora
+// of the development Hermes. The fake model's connect scenario has bora install "novogent-notes", an
+// MCP server the fake model serves on loopback behind a key, with Hermes's manage_connections. The
+// key typed into the card must reach the server and bora's credential store and nothing else: not
+// the chat, not Hermes's session files or logs.
 
 const BOT = "bora";
 const profile = join(devHermesHome, "profiles", BOT);
 const composer = (page: Page) => page.locator("#composer");
 const log = (page: Page) => page.getByRole("log");
-const keyField = (page: Page) => log(page).locator(`#connect-${APP}-${KEY}`);
+const keyField = (page: Page) => log(page).locator(`#connect-${CONNECTION}-${KEY}`);
 const keyRow = (page: Page) => page.locator(`#bot-keys-list li[data-key="${KEY}"]`);
 const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
 const storedKeyHash = () => storedNotesKeyHash(BOT);
-/** The card's receipt for one app connected, in either language. */
-const CONNECTED = /^(1 of 1 connected|1 uygulamadan 1 tanesi bağlandı)$/;
+/** The card's receipt for one connection connected, in either language. */
+const CONNECTED = /^(1 of 1 connected|1 bağlantıdan 1 tanesi bağlandı)$/;
 
 test.describe.configure({ timeout: 900_000 });
 
@@ -76,15 +76,17 @@ async function openPasswords(page: Page): Promise<void> {
   await expect(busy(page)).toHaveCount(0, { timeout: 60_000 });
 }
 
-test("a key typed into the card a Bot shows in its chat reaches the app and the Bot's credential store, never the chat", async ({
+test("a key typed into the card a Bot shows in its chat reaches the connection and the Bot's credential store, never the chat", async ({
   page,
   capture,
   owner,
   stack,
 }, info) => {
   const cookies = await cookiesOf(owner);
-  // A run that ended early may have left the app or its key on bora.
-  await rpc(stack, "apps/remove", { botId: BOT, app: APP }, cookies).catch(() => undefined);
+  // A run that ended early may have left the connection or its key on bora.
+  await rpc(stack, "connections/remove", { botId: BOT, connection: CONNECTION }, cookies).catch(
+    () => undefined,
+  );
   await rpc(stack, "passwords/removeKey", { botId: BOT, name: KEY }, cookies).catch(
     () => undefined,
   );
@@ -92,7 +94,7 @@ test("a key typed into the card a Bot shows in its chat reaches the app and the 
   await settleChat(page, BOT);
   const key = newKey();
   const since = Date.now() - 1_000;
-  await composer(page).fill(`Add my notes app [[scenario: connect ${APP}]]`);
+  await composer(page).fill(`Connect my notes [[scenario: connect ${CONNECTION}]]`);
   await composer(page).press("Enter");
   await expect(keyField(page)).toBeVisible({ timeout: 90_000 });
   await expect(keyField(page)).toHaveAttribute("type", "password");
@@ -102,8 +104,8 @@ test("a key typed into the card a Bot shows in its chat reaches the app and the 
     await expect(keyField(each)).toBeVisible({ timeout: 60_000 });
   });
 
-  // Keyboard only: the key, then Enter answers the app's row. Hermes connects the app and closes the
-  // card itself once every row is answered; Done would end it before the app connects.
+  // Keyboard only: the key, then Enter answers the connection's row. Hermes connects it and closes
+  // the card itself once every row is answered; Done would end it before the connection connects.
   await keyField(page).focus();
   await page.keyboard.type(key);
   await page.keyboard.press("Enter");
@@ -117,7 +119,10 @@ test("a key typed into the card a Bot shows in its chat reaches the app and the 
   ).toBeVisible({ timeout: 90_000 });
 
   await expect
-    .poll(seenByApp, { message: "the app was called with the key typed", timeout: 60_000 })
+    .poll(seenByConnection, {
+      message: "the connection was called with the key typed",
+      timeout: 60_000,
+    })
     .toContain(sha256(key));
   expect(storedKeyHash(), "bora's credential store holds the key").toBe(sha256(key));
 
@@ -131,16 +136,16 @@ test("a key typed into the card a Bot shows in its chat reaches the app and the 
     [],
   );
 
-  // The Apps page lists the app the chat added.
-  await page.goto(`/bots/${BOT}/apps`);
-  await expect(page.locator(`main a[href$="app=${APP}"]`).first()).toBeVisible({
+  // The Connections page lists the connection the chat added.
+  await page.goto(`/bots/${BOT}/connections`);
+  await expect(page.locator(`main a[href$="connection=${CONNECTION}"]`).first()).toBeVisible({
     timeout: 60_000,
   });
 
-  // The Passwords page shows the key by the app it opens, never its value.
+  // The Passwords page shows the key by the connection it opens, never its value.
   await openPasswords(page);
   await expect(keyRow(page)).toBeVisible();
-  await expect(keyRow(page)).toContainText(APP);
+  await expect(keyRow(page)).toContainText(CONNECTION);
   await expect(keyRow(page)).toContainText(KEY);
   expect((await page.content()).includes(key), "the Passwords page shows the key").toBe(false);
   await capture("passwords-keys", async (each) => {
@@ -148,7 +153,7 @@ test("a key typed into the card a Bot shows in its chat reaches the app and the 
     await expect(keyRow(each)).toBeVisible();
   });
 
-  // Replace: the new key reaches the store and the app once the Bot's apps reconnect.
+  // Replace: the new key reaches the store and the server once the Bot's connections reconnect.
   const replaced = newKey();
   await keyRow(page).locator('[data-action="replace"]').click();
   const field = keyRow(page).locator(`#key-${KEY}`);
@@ -164,7 +169,10 @@ test("a key typed into the card a Bot shows in its chat reaches the app and the 
   await expect(field).toHaveCount(0);
   expect(storedKeyHash(), "bora's credential store holds the new key").toBe(sha256(replaced));
   await expect
-    .poll(seenByApp, { message: "the app was called with the new key", timeout: 60_000 })
+    .poll(seenByConnection, {
+      message: "the connection was called with the new key",
+      timeout: 60_000,
+    })
     .toContain(sha256(replaced));
   expect(filesHolding(replaced, since), "Hermes's files after the replace").toEqual([]);
 
@@ -225,10 +233,10 @@ test("a key typed into the card a Bot shows in its chat reaches the app and the 
   expect(storedHashOf(BOT, OWN), "the removed key left the store").toBeNull();
   expect(passesThrough(), "the removed key left the commands' list").toBe(false);
 
-  await rpc(stack, "apps/remove", { botId: BOT, app: APP }, cookies);
+  await rpc(stack, "connections/remove", { botId: BOT, connection: CONNECTION }, cookies);
   unreached(
     info,
     "chat-connect-card-sign-in",
-    "an app that signs in through its maker registers Novogent there, an outside effect; the fake model's notes app asks for a key",
+    "a connection that signs in through its maker registers Novogent there, an outside effect; the fake model's notes server asks for a key",
   );
 });

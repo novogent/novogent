@@ -71,7 +71,7 @@ export interface BotTemplate {
   answerStyle: StoredAnswerStyle;
   skills: TemplateSkill[];
   routines: TemplateRoutine[];
-  /** What else the distribution ships (model settings, apps, plugins), which a template leaves out. */
+  /** What else the distribution ships (model settings, connections, plugins), left out of a template. */
   leftOut: string[];
 }
 

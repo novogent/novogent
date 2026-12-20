@@ -183,7 +183,7 @@ A Bot's reply can carry more than text:
 ### Give Bots their tools
 
 - **Models.** Connect a service by sign-in, key or a model server on your network, set the default and backup models for each Bot, or run models on this computer.
-- **Abilities and apps.** Turn know-how, plugins and tools on for each Bot, and let it sign in to the apps it works in.
+- **Abilities and connections.** Turn know-how, plugins and tools on for each Bot, and let it sign in to the services it works in.
 - **Passwords.** The logins, cards, addresses and keys a Bot needs, kept in a vault on the server.
 - **Messaging.** Reach a Bot on Telegram, WhatsApp and the other platforms Hermes supports.
 - **A computer of its own.** A desktop on the server that you can watch and take over.
@@ -217,7 +217,7 @@ A Bot's reply can carry more than text:
 | Views                                                                                         | Done        | Bots register views; people see, review and remove them.                                                                                                            |
 | Board, routines and files                                                                     | Done        |                                                                                                                                                                     |
 | Models, including models on this computer                                                     | Done        | Models on this computer need a Hermes version that supports them.                                                                                                   |
-| Abilities, apps and passwords                                                                 | Done        |                                                                                                                                                                     |
+| Abilities, connections and passwords                                                          | Done        |                                                                                                                                                                     |
 | Messaging platforms                                                                           | In progress | Set up from a Bot's page; not yet run against a real platform.                                                                                                      |
 | A Bot's own computer                                                                          | Done        | On a Linux server, or in the Docker container a Bot runs its commands in, which also works on macOS.                                                                |
 | Invitations, passkeys and notifications                                                       | Done        | Desktop notifications do not follow the notification settings yet.                                                                                                  |

@@ -107,9 +107,9 @@ export interface ComposerProps {
   /** Sends the field's text and files; `how` is a way the person picked while a reply is written. */
   onSubmit: (text: string, files: StagedFile[], how?: SendWay) => void;
   onStop: () => void;
-  /** More items for the "+" menu (the Bot's apps, whether it asks first). */
+  /** More items for the "+" menu (the Bot's connections, whether it asks first). */
   addItems?: ReactNode;
-  /** A dot on "+": something in its menu waits (an app's sign-in). */
+  /** A dot on "+": something in its menu waits (a connection's sign-in). */
   addDot?: boolean;
   /** Drawn after the tools of a wide box: a state worth seeing at once (asking first is off). */
   chips?: ReactNode;

@@ -8,13 +8,13 @@ import { KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { SecretField, TextField } from "@/components/apps/fields";
+import { SecretField, TextField } from "@/components/connections/fields";
 import { EmptyState, ListSkeleton, Notice } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
 /**
  * The keys a Bot holds, from Hermes's credential store: what each one opens and never its value.
- * Apps and services save theirs; a person adds one by name for the Bot's commands. A key is
+ * Connections and services save theirs; a person adds one by name for the Bot's commands. A key is
  * replaced or removed here; a removed key cannot come back, so its row asks once before it goes.
  */
 export function BotKeys({ botId, name }: { botId: string; name: string }) {
@@ -48,8 +48,8 @@ export function BotKeys({ botId, name }: { botId: string; name: string }) {
     return found ? titleOf(found) : key;
   };
   const titleOf = (key: BotKey) =>
-    key.app
-      ? t("passwords.keys.forApp", { app: key.app })
+    key.connection
+      ? t("passwords.keys.forConnection", { connection: key.connection })
       : key.provider
         ? t("passwords.keys.forService", { service: key.provider })
         : key.name;

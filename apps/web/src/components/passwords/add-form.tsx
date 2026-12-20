@@ -5,7 +5,7 @@ import { Button } from "@novogent/ui/components/button";
 import { Select } from "@novogent/ui/components/select";
 import { useState } from "react";
 
-import { SecretField, Segmented, TextField } from "@/components/apps/fields";
+import { SecretField, Segmented, TextField } from "@/components/connections/fields";
 
 type Kind = NewPassword["kind"];
 type IdentifierType = "email" | "phone" | "username";

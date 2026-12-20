@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { SecretField, TextField } from "@/components/apps/fields";
+import { SecretField, TextField } from "@/components/connections/fields";
 import { ListGroup, Row } from "@/components/settings/list";
 import { Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";

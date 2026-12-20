@@ -1,5 +1,5 @@
 import type { AskFirstState } from "@novogent/api/schemas/chat";
-import { appsTileNote } from "@novogent/core";
+import { connectionsTileNote } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -91,33 +91,34 @@ export function AskFirstChip({
   );
 }
 
-/** The Bot's apps: whether a sign-in it started still waits, and how many are on, from one query. */
-export function useAppsNote(botId: string): { label: string; waiting: boolean } | null {
+/** The Bot's connections: whether a sign-in it started still waits, and how many are on. */
+export function useConnectionsNote(botId: string): { label: string; waiting: boolean } | null {
   const { t } = useTranslation();
   const summary = useQuery({
-    ...orpc.apps.summary.queryOptions({ input: { botId } }),
+    ...orpc.connections.summary.queryOptions({ input: { botId } }),
     meta: { ownErrorState: true },
   });
   if (summary.isError || summary.data?.available === false) return null;
-  const note = summary.data ? appsTileNote(summary.data) : null;
+  const note = summary.data ? connectionsTileNote(summary.data) : null;
   return {
     label: note
-      ? t("chat.composer.apps", {
-          state: note.key === "apps.tile.on" ? t(note.key, { count: note.count }) : t(note.key),
+      ? t("chat.composer.connections", {
+          state:
+            note.key === "connections.tile.on" ? t(note.key, { count: note.count }) : t(note.key),
         })
-      : t("apps.tile.label"),
-    waiting: note?.key === "apps.tile.connecting",
+      : t("connections.tile.label"),
+    waiting: note?.key === "connections.tile.connecting",
   };
 }
 
-/** The "+" menu's way to the Bot's apps, saying how many are on or that a sign-in waits. */
-export function AppsItem({ botId, label }: { botId: string; label: string }) {
+/** The "+" menu's way to the Bot's connections, saying how many are on or that a sign-in waits. */
+export function ConnectionsItem({ botId, label }: { botId: string; label: string }) {
   const navigate = useNavigate();
   return (
     <MenuItem
-      data-composer="apps"
+      data-composer="connections"
       icon={<LayoutGrid aria-hidden />}
-      onClick={() => void navigate({ to: "/bots/$botId/apps", params: { botId } })}
+      onClick={() => void navigate({ to: "/bots/$botId/connections", params: { botId } })}
     >
       {label}
     </MenuItem>

@@ -446,7 +446,7 @@ export const company = {
       heading: "Outside the company",
       title: "Messages to people outside the company wait for you",
       footer:
-        "A message a Bot starts to someone outside the company, such as another company’s agent or a new Discord thread, waits as a draft you send or cancel. Replies inside a conversation, and anything sent through an app, the terminal or the browser, still go out.",
+        "A message a Bot starts to someone outside the company, such as another company’s agent or a new Discord thread, waits as a draft you send or cancel. Replies inside a conversation, and anything sent through a connection, the terminal or the browser, still go out.",
     },
     save: "Save",
     saving: "Saving…",

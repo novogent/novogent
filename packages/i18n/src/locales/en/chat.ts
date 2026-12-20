@@ -313,7 +313,7 @@ export const chat = {
       go: "Go ahead without asking",
       thisChat: "For this chat only. The Bot’s own setting stays as it is.",
     },
-    apps: "Apps: {{state}}",
+    connections: "Connections: {{state}}",
   },
   busyInput: {
     title: "Messages sent during a reply",

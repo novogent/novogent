@@ -67,7 +67,7 @@ export class BotLive {
   private turn: ChatEvent[] = [];
   private readonly asks = new Map<string, Ask>();
   private readonly helpers = new Map<string, HelperEvent>();
-  /** The newest frame of each app connection card, open or just settled. */
+  /** The newest frame of each connection card, open or just settled. */
   private readonly connections = new Map<string, ConnectionEvent>();
   /** Background requests asked in this chat, running or finished, until a person dismisses one. */
   private readonly backgrounds = new Map<string, BackgroundEvent>();

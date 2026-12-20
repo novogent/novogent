@@ -5,8 +5,8 @@ import { z } from "zod";
 import { HermesApiError, type HermesApi } from "./api";
 import type { BotConnection } from "./connection";
 
-// A Bot's apps are Hermes MCP servers, kept per profile in its config.yaml. Hermes keeps no list of
-// apps to offer since 1.0.0; every app is added by its address. Paths and shapes:
+// A Bot's connections are Hermes MCP servers, kept per profile in its config.yaml. Hermes keeps no
+// list of servers to offer since 1.0.0; every server is added by its address. Paths and shapes:
 // `hermes_cli/web_routers/mcp.py` at the installed version.
 
 const serverSchema = z.object({
@@ -34,8 +34,8 @@ const flowSchema = z.object({
 
 const okSchema = z.object({ ok: z.boolean() }).loose();
 
-/** An app one Bot has. */
-export interface BotApp {
+/** An MCP server one Bot has: one of its connections. */
+export interface BotServer {
   name: string;
   url: string | null;
   auth: "oauth" | "header" | "none";
@@ -45,12 +45,15 @@ export interface BotApp {
 }
 
 /** How a test connection went; Hermes's own error text stays on the server. */
-export type AppHealth = "ok" | "signin" | "down";
+export type ServerHealth = "ok" | "signin" | "down";
 
 /** Why a sign-in did not finish, in categories the interface can say in the person's language. */
 export type SignInFailure = "not_allowed" | "insecure_return" | "expired" | "rejected" | "failed";
 
-export async function botApps(api: Pick<HermesApi, "request">, profile: string): Promise<BotApp[]> {
+export async function botServers(
+  api: Pick<HermesApi, "request">,
+  profile: string,
+): Promise<BotServer[]> {
   const { servers } = await api.request("GET", "/api/mcp/servers", {
     profile,
     schema: serversSchema,
@@ -64,26 +67,26 @@ export async function botApps(api: Pick<HermesApi, "request">, profile: string):
   }));
 }
 
-/** Adds an app by its address; a key, when given, is kept in the profile's `.env` only. */
-export async function addAppByAddress(
+/** Adds a server by its address; a key, when given, is kept in the profile's `.env` only. */
+export async function addServerByAddress(
   api: HermesApi,
   profile: string,
-  app: { name: string; url: string; auth: "none" | "header" | "oauth"; key?: string },
+  server: { name: string; url: string; auth: "none" | "header" | "oauth"; key?: string },
 ): Promise<void> {
   await api.request("POST", "/api/mcp/servers", {
     profile,
     body: {
-      name: app.name,
-      url: app.url,
-      auth: app.auth,
-      ...(app.auth === "header" && app.key ? { bearer_token: app.key } : {}),
+      name: server.name,
+      url: server.url,
+      auth: server.auth,
+      ...(server.auth === "header" && server.key ? { bearer_token: server.key } : {}),
       profile,
     },
     schema: z.unknown(),
   });
 }
 
-export async function setAppEnabled(
+export async function setServerEnabled(
   api: Pick<HermesApi, "request">,
   profile: string,
   name: string,
@@ -96,8 +99,8 @@ export async function setAppEnabled(
   });
 }
 
-/** Removes an app from a Bot. Hermes keeps its sign-in on disk, so adding it back is quick. */
-export async function removeApp(api: HermesApi, profile: string, name: string): Promise<void> {
+/** Removes a server from a Bot. Hermes keeps its sign-in on disk, so adding it back is quick. */
+export async function removeServer(api: HermesApi, profile: string, name: string): Promise<void> {
   try {
     await api.request("DELETE", `/api/mcp/servers/${encodeURIComponent(name)}`, {
       profile,
@@ -108,15 +111,15 @@ export async function removeApp(api: HermesApi, profile: string, name: string): 
   }
 }
 
-/** Hermes connects to the app for real; several at once stumble, so callers test one at a time. */
-export async function testApp(
+/** Hermes connects to the server for real; several at once stumble, so callers test one at a time. */
+export async function testServer(
   api: HermesApi,
   profile: string,
-  app: Pick<BotApp, "name" | "auth">,
-): Promise<{ health: AppHealth; tools: string[] }> {
+  server: Pick<BotServer, "name" | "auth">,
+): Promise<{ health: ServerHealth; tools: string[] }> {
   const result = await api.request(
     "POST",
-    `/api/mcp/servers/${encodeURIComponent(app.name)}/test`,
+    `/api/mcp/servers/${encodeURIComponent(server.name)}/test`,
     {
       profile,
       schema: testSchema,
@@ -125,34 +128,34 @@ export async function testApp(
   );
   if (result.ok) return { health: "ok", tools: (result.tools ?? []).map((tool) => tool.name) };
   const signIn = /oauth|token|authori[sz]|regist|redirect|401|403/i.test(result.error ?? "");
-  return { health: app.auth === "oauth" && signIn ? "signin" : "down", tools: [] };
+  return { health: server.auth === "oauth" && signIn ? "signin" : "down", tools: [] };
 }
 
-/** Lets running chats of this Bot pick up an app change now instead of on their next start. */
-export async function reloadApps(bot: BotConnection): Promise<void> {
+/** Lets running chats of this Bot pick up a server change now instead of on their next start. */
+export async function reloadServers(bot: BotConnection): Promise<void> {
   await bot.call("reload.mcp", { confirm: true }, z.unknown());
 }
 
 /**
- * Connects one of the Bot's apps again so it reads its key anew. Hermes keeps a live app's
- * connection when only a key changes, through a reload and a new turn alike; an app turned off and
- * on again connects afresh. An app the person turned off stays off.
+ * Connects one of the Bot's servers again so it reads its key anew. Hermes keeps a live server's
+ * connection when only a key changes, through a reload and a new turn alike; a server turned off
+ * and on again connects afresh. A server the person turned off stays off.
  */
-export async function reconnectApp(
+export async function reconnectServer(
   api: Pick<HermesApi, "request">,
   bot: BotConnection,
   profile: string,
   name: string,
 ): Promise<void> {
-  const app = (await botApps(api, profile)).find((each) => each.name === name);
-  if (!app?.enabled) return;
-  await setAppEnabled(api, profile, name, false);
+  const server = (await botServers(api, profile)).find((each) => each.name === name);
+  if (!server?.enabled) return;
+  await setServerEnabled(api, profile, name, false);
   try {
-    await reloadApps(bot);
+    await reloadServers(bot);
   } finally {
-    await setAppEnabled(api, profile, name, true);
+    await setServerEnabled(api, profile, name, true);
   }
-  await reloadApps(bot);
+  await reloadServers(bot);
 }
 
 /** Reads Hermes's reason for a failed sign-in into a category; the text itself is never returned. */
@@ -173,10 +176,10 @@ interface PendingSignIn {
   /** The OAuth `state` in the authorization URL; the return must carry it back. */
   state: string;
   profile: string;
-  app: string;
+  server: string;
   /** Who started it: only that person's return is forwarded to Hermes. */
   owner: string;
-  /** The app was added for this sign-in, so a sign-in that does not finish takes it away again. */
+  /** The server was added for this sign-in, so a sign-in that does not finish takes it away again. */
   added: boolean;
   createdAt: number;
 }
@@ -184,7 +187,7 @@ interface PendingSignIn {
 /** Where a sign-in belongs, for the caller's clean-up and reload. */
 export interface SignInTarget {
   profile: string;
-  app: string;
+  server: string;
   added: boolean;
 }
 
@@ -200,31 +203,31 @@ const SIGN_IN_TTL_MS = 15 * 60_000;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * App sign-ins through Hermes's dashboard OAuth flow, with the browser's return routed through
- * Novogent: Hermes's own callback address is a loopback port no browser can reach, so the app's
+ * Server sign-ins through Hermes's dashboard OAuth flow, with the browser's return routed through
+ * Novogent: Hermes's own callback address is a loopback port no browser can reach, so the server's
  * `oauth.redirect_uri` (Hermes's proxy callback) points at Novogent's return page, and the signed-in
  * person who started the sign-in forwards it. A return whose `state` and person do not match a
  * pending sign-in reaches nothing, so the return path is never an open proxy to Hermes.
  */
-export class AppSignIns {
+export class ServerSignIns {
   private readonly pending = new Map<string, PendingSignIn>();
 
   constructor(private readonly api: HermesApi) {}
 
   /**
-   * Points the app's sign-in back at `returnUrl` and starts it. Returns the address the person
+   * Points the server's sign-in back at `returnUrl` and starts it. Returns the address the person
    * opens, or the sign-in that already holds (an earlier authorization still works).
    */
   async start(input: {
     profile: string;
-    app: string;
+    server: string;
     owner: string;
     returnUrl: string;
     added: boolean;
   }): Promise<{ id: string; url: string } | { id: null; done: true }> {
     this.prune();
     for (const [id, entry] of this.pending) {
-      if (entry.profile === input.profile && entry.app === input.app) {
+      if (entry.profile === input.profile && entry.server === input.server) {
         this.pending.delete(id);
         await this.cancelFlow(entry.flowId);
       }
@@ -232,25 +235,25 @@ export class AppSignIns {
     await this.api.request("PUT", "/api/config", {
       profile: input.profile,
       body: {
-        config: { mcp_servers: { [input.app]: { oauth: { redirect_uri: input.returnUrl } } } },
+        config: { mcp_servers: { [input.server]: { oauth: { redirect_uri: input.returnUrl } } } },
         profile: input.profile,
       },
       schema: okSchema,
     });
-    const flow = await this.startFlow(input.profile, input.app);
+    const flow = await this.startFlow(input.profile, input.server);
     if (flow.status === "approved") return { id: null, done: true };
     if (flow.status === "error" || !flow.authorization_url) {
-      throw new AppSignInError(signInFailure(flow.error ?? ""));
+      throw new ServerSignInError(signInFailure(flow.error ?? ""));
     }
     const state = new URL(flow.authorization_url).searchParams.get("state");
-    if (!state) throw new AppSignInError("failed");
+    if (!state) throw new ServerSignInError("failed");
     const id = randomBytes(18).toString("base64url");
     this.pending.set(id, {
       id,
       flowId: flow.flow_id,
       state,
       profile: input.profile,
-      app: input.app,
+      server: input.server,
       owner: input.owner,
       added: input.added,
       createdAt: Date.now(),
@@ -303,11 +306,11 @@ export class AppSignIns {
   }
 
   /**
-   * Hands the browser's return to Hermes when it belongs to a sign-in `owner` started for `app`.
+   * Hands the browser's return to Hermes when it belongs to a sign-in `owner` started for `server`.
    * Only `code`, `state`, `error` and `iss` travel; anything else on the address is dropped.
    */
   async deliver(input: {
-    app: string;
+    server: string;
     owner: string;
     state: string;
     code?: string;
@@ -316,12 +319,12 @@ export class AppSignIns {
   }): Promise<SignInReturn> {
     this.prune();
     const entry = [...this.pending.values()].find(
-      (candidate) => candidate.state === input.state && candidate.app === input.app,
+      (candidate) => candidate.state === input.state && candidate.server === input.server,
     );
     if (!entry) return "expired";
     if (entry.owner !== input.owner) return "refused";
     try {
-      await this.api.fetch("GET", `/api/mcp/oauth/callback/${encodeURIComponent(input.app)}`, {
+      await this.api.fetch("GET", `/api/mcp/oauth/callback/${encodeURIComponent(input.server)}`, {
         query: { code: input.code, state: input.state, error: input.error, iss: input.iss },
       });
       return "received";
@@ -333,15 +336,19 @@ export class AppSignIns {
     }
   }
 
-  private async startFlow(profile: string, app: string): Promise<z.infer<typeof flowSchema>> {
-    // A sign-in just cancelled holds Hermes's place for this app for a moment.
+  private async startFlow(profile: string, server: string): Promise<z.infer<typeof flowSchema>> {
+    // A sign-in just cancelled holds Hermes's place for this server for a moment.
     for (let attempt = 0; ; attempt += 1) {
       try {
-        return await this.api.request("POST", `/api/mcp/servers/${encodeURIComponent(app)}/auth`, {
-          profile,
-          schema: flowSchema,
-          timeoutMs: 45_000,
-        });
+        return await this.api.request(
+          "POST",
+          `/api/mcp/servers/${encodeURIComponent(server)}/auth`,
+          {
+            profile,
+            schema: flowSchema,
+            timeoutMs: 45_000,
+          },
+        );
       } catch (error) {
         const busy = error instanceof HermesApiError && error.status === 409 && !error.managed;
         if (!busy || attempt >= 4) throw error;
@@ -368,25 +375,25 @@ export class AppSignIns {
 
 const target = (entry: PendingSignIn): SignInTarget => ({
   profile: entry.profile,
-  app: entry.app,
+  server: entry.server,
   added: entry.added,
 });
 
 /** A sign-in Hermes could not start, with the reason in the interface's categories. */
-export class AppSignInError extends Error {
-  override name = "AppSignInError";
+export class ServerSignInError extends Error {
+  override name = "ServerSignInError";
   constructor(readonly reason: SignInFailure) {
-    super(`App sign-in failed: ${reason}`);
+    super(`MCP server sign-in failed: ${reason}`);
   }
 }
 
-const signIns = new WeakMap<HermesApi, AppSignIns>();
+const signIns = new WeakMap<HermesApi, ServerSignIns>();
 
 /** The sign-ins in flight on this server's Hermes API host. */
-export function appSignIns(api: HermesApi): AppSignIns {
+export function serverSignIns(api: HermesApi): ServerSignIns {
   let registry = signIns.get(api);
   if (!registry) {
-    registry = new AppSignIns(api);
+    registry = new ServerSignIns(api);
     signIns.set(api, registry);
   }
   return registry;

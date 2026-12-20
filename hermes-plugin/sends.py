@@ -14,8 +14,8 @@ HOLD_FILE = "held-sends.json"
 
 # The tools a Bot reaches someone outside the company with at Hermes 0.23.6, with the actions that
 # send where a tool also does other things. Hermes registers no agent-callable send_message
-# (gateway/outbound/send.py), and an app's (MCP) tool tells a plugin nothing about whether it sends,
-# so the policy screen names those as not held.
+# (gateway/outbound/send.py), and a connection's (MCP) tool tells a plugin nothing about whether it
+# sends, so the policy screen names those as not held.
 SENDERS: dict[str, frozenset[str] | None] = {
     "a2a_call": None,
     "a2a_orchestrate": None,

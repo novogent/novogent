@@ -82,9 +82,9 @@ export const passwords: Catalog["passwords"] = {
   },
   keys: {
     title: "Anahtarlar",
-    note: "Uygulama ve hizmetlerin {{name}} için verdiği anahtarlar, komutları için senin eklediklerinle birlikte burada durur. Novogent bir anahtarın değerini hiçbir zaman göstermez.",
+    note: "Bağlantı ve hizmetlerin {{name}} için verdiği anahtarlar, komutları için senin eklediklerinle birlikte burada durur. Novogent bir anahtarın değerini hiçbir zaman göstermez.",
     empty:
-      "Henüz anahtar yok. {{name}} anahtar isteyen bir uygulama eklediğinde anahtarı burada görünür. Bir betik ya da komut için anahtarı kendin ekleyebilirsin.",
+      "Henüz anahtar yok. {{name}} anahtar isteyen bir bağlantı eklediğinde anahtarı burada görünür. Bir betik ya da komut için anahtarı kendin ekleyebilirsin.",
     add: "Anahtar ekle",
     name: "Ad",
     nameHint:
@@ -99,7 +99,7 @@ export const passwords: Catalog["passwords"] = {
     nameRefused: "Bu ad bir anahtar tutamaz. Başka bir ad seç; örneğin SHOP_ADMIN_TOKEN.",
     nameTaken: "Bu adı bir anahtar ya da ayar zaten kullanıyor. Başka bir ad seç.",
     loadError: "Anahtarlar okunamadı.",
-    forApp: "{{app}} anahtarı",
+    forConnection: "{{connection}} anahtarı",
     forService: "{{service}} anahtarı",
     saved: "Kayıtlı",
     replace: "Değiştir: {{what}}",
