@@ -177,7 +177,7 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
       .toBe(true);
     expect(note).toMatchObject({
       title: NAME,
-      href: `/bots/${BOT}`,
+      href: `/company/decisions/${id}`,
       ask: true,
     });
     expect(String(note.body)).toMatch(/Sign in to the notes site/);
