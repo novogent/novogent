@@ -81,6 +81,11 @@ describe("locale-parity", () => {
     expect(messages(violations)).toEqual([
       `Group "chat" (${EN_CHAT}) is not joined in ${EN_INDEX}, so the app never sees it.`,
     ]);
+    const loaded = {
+      ...tree,
+      "packages/i18n/src/catalog.ts": `export const chat = () => import("./locales/en/chat");\n`,
+    };
+    expect(withTree(loaded, (root) => runCheckInTree(localeParity, root, EN_CHAT))).toEqual([]);
   });
 
   it("judges a staged run by the index, not by unfinished files beside it", () => {

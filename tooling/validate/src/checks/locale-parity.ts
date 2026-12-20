@@ -23,8 +23,9 @@ import type { CheckDefinition, Violation } from "../types";
  * every language directory under `packages/i18n/src/locales/` holds the same keys. A key present in
  * one language only renders its key path, or falls back to English, for everyone using the other.
  * The `{{name}}` variables of a key must match too: a translation that drops one loses the value.
- * Each language's `index.ts` must join every group file of its directory, because a group file
- * it leaves out passes the static checks but never reaches the app.
+ * Each language's `index.ts` must join every group file of its directory, or `catalog.ts` load the
+ * file on its own (`import("./locales/en/avatar")`), because a group file neither of them names
+ * passes the static checks but never reaches the app.
  *
  * Any locale file in the run triggers the whole comparison, so an edit to either side is caught
  * in a one-file or staged run; with several locale files in the run only the first reports, so a
@@ -34,6 +35,8 @@ import type { CheckDefinition, Violation } from "../types";
 const CHECK_ID = "locale-parity";
 
 const LOCALE_FILE = /^packages\/i18n\/src\/locales\/[^/]+\/[^/]+\.ts$/;
+/** Loads each language's catalog, and the groups only some screens read. */
+const LOADER = "packages/i18n/src/catalog.ts";
 
 const locales = (source: CatalogSource): string[] =>
   [...new Set([...REQUIRED_LOCALES, ...source.dirs(LOCALES_DIR)])].sort();
@@ -64,6 +67,9 @@ export const localeParity: CheckDefinition = {
     // A staged run judges the commit: other contributors' unfinished catalog files stay out of it.
     const source = sourceFor(ctx.repoRoot, ctx.mode);
     const catalogs: Catalog[] = [];
+    const loader = source.read(LOADER) ?? "";
+    const loadedAlone = (file: string) =>
+      loader.includes(`import("./${file.slice("packages/i18n/src/".length, -".ts".length)}")`);
     for (const locale of locales(source)) {
       const dir = localeDir(locale);
       const catalog = readLocale(ctx.repoRoot, locale, current, source);
@@ -101,7 +107,7 @@ export const localeParity: CheckDefinition = {
       }
       const groups = [...catalog.groups.entries()].filter(([key]) => !key.includes("."));
       for (const [group, where] of groups) {
-        if (joined.includes(group)) continue;
+        if (joined.includes(group) || loadedAlone(where.file)) continue;
         report(
           where.file,
           where.line,
