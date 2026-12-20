@@ -92,7 +92,8 @@ export const ACTION_LINES: {
         "List the apps a Bot has and the ones Novogent can connect, such as Gmail, Notion or Slack.",
       summary: "Read how many of a Bot's apps are on and which still need a sign-in.",
       health: "Check that a Bot's app works and list its tools.",
-      connect: "Connect an app to a Bot, such as Gmail or Notion, or sign in to it again.",
+      connect:
+        "Connect an app to a Bot, such as Gmail or Notion, or sign in to it again. An app that signs in in a browser is connected by the person on the Bot's Apps page.",
       addByAddress: "Add an app to a Bot by its address (an MCP server's URL).",
       signIn: "Read how an app's sign-in is going.",
       cancelSignIn: "Stop an app's sign-in.",

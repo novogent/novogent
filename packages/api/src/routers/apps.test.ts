@@ -121,6 +121,29 @@ test("an app Novogent offers is added to the Bot at its maker's address", async 
   ]);
 });
 
+test("a call with no return origin, as a Bot's, adds an open app but starts no browser sign-in", async () => {
+  const session = await owner();
+  const { hub, posted } = appsHub();
+  const bots = { ...context(session), hermes: () => Promise.resolve(hub) };
+  const open = await call(
+    appRouter.apps.connect,
+    { botId: "ada", app: "context7" },
+    { context: bots },
+  );
+  assert.deepEqual(open, { state: "connected" });
+  await assert.rejects(
+    call(appRouter.apps.connect, { botId: "ada", app: "linear" }, { context: bots }),
+    (error: unknown) =>
+      error instanceof ORPCError &&
+      error.code === "BAD_REQUEST" &&
+      error.message.includes("/bots/ada/apps"),
+  );
+  assert.deepEqual(
+    posted.map((app) => (app as { name: string }).name),
+    ["context7"],
+  );
+});
+
 test("an app Novogent does not offer is refused and nothing is added", async () => {
   const session = await owner();
   const { hub, posted } = appsHub();

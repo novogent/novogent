@@ -103,10 +103,18 @@ export const appValuesSchema = secretValues(
     .refine((values) => Object.keys(values).length <= 16),
 );
 
-/** The web origin the person uses Novogent on; the sign-in returns to it. */
+/**
+ * The web origin the person uses Novogent on; an app's browser sign-in returns to it. Only that
+ * person's own device knows it, so a Bot's call leaves it out and cannot start such a sign-in.
+ */
 export const returnOriginSchema = z
   .url({ protocol: /^https?$/ })
-  .refine((value) => new URL(value).origin === value.replace(/\/$/, ""), "An origin only");
+  .refine((value) => new URL(value).origin === value.replace(/\/$/, ""), "An origin only")
+  .meta({
+    description:
+      "Sent only by a person's own device: where an app's browser sign-in returns. Leave it out.",
+  })
+  .optional();
 
 /** One row of a connection card a Bot opened in its chat. */
 export const connectionTargetSchema = z.object({

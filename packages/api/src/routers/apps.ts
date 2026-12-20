@@ -60,7 +60,8 @@ const returnUrl = (origin: string, app: string) =>
  * The sign-in comes back with its code to the return page, so it may only point at an origin this
  * installation serves; any other address would hand the code to a site Novogent does not control.
  */
-function trustedReturn(origin: string, trusted: readonly string[]): string {
+function trustedReturn(origin: string | undefined, trusted: readonly string[]): string | null {
+  if (origin === undefined) return null;
   const wanted = new URL(origin).origin;
   if (!trusted.some((each) => new URL(each).origin === wanted)) {
     throw new ORPCError("BAD_REQUEST", {
@@ -68,6 +69,17 @@ function trustedReturn(origin: string, trusted: readonly string[]): string {
     });
   }
   return wanted;
+}
+
+/**
+ * A call with no return origin, as a Bot's is, cannot start a browser sign-in: the person signs in
+ * on the Bot's Apps page, from the device the sign-in comes back to.
+ */
+function originForSignIn(origin: string | null, botId: string): string {
+  if (origin) return origin;
+  throw new ORPCError("BAD_REQUEST", {
+    message: `This app signs in in a browser, which returns to the person's own device: they connect it on the Bot's Apps page, /bots/${botId}/apps.`,
+  });
 }
 
 const hostOf = (url: string | null) => {
@@ -208,20 +220,18 @@ export const appsRouter = {
       const own = await apps.botApps(hub.api, input.botId);
       const existing = own.find((app) => app.name === input.app);
       if (existing?.plugin) return { state: "failed" as const, reason: "not_allowed" as const };
-      let added = false;
-      let auth: "oauth" | "header" | "none" = existing?.auth ?? "none";
-      if (!existing) {
-        const entry = directoryApp(input.app);
-        if (!entry) return { state: "failed" as const, reason: "not_allowed" as const };
-        auth = entry.signIn === "browser" ? "oauth" : "none";
+      const entry = existing ? null : directoryApp(input.app);
+      if (!existing && !entry) return { state: "failed" as const, reason: "not_allowed" as const };
+      const auth = existing?.auth ?? (entry?.signIn === "browser" ? "oauth" : "none");
+      const returnTo = auth === "oauth" ? originForSignIn(origin, input.botId) : null;
+      if (entry) {
         await apps.addAppByAddress(hub.api, input.botId, {
           name: entry.name,
           url: entry.url,
           auth,
         });
-        added = true;
       }
-      if (auth !== "oauth") {
+      if (!returnTo) {
         await reload(hub, input.botId);
         return { state: "connected" as const };
       }
@@ -229,8 +239,8 @@ export const appsRouter = {
         profile: input.botId,
         app: input.app,
         owner: context.person.id,
-        origin,
-        added,
+        origin: returnTo,
+        added: Boolean(entry),
       });
     }),
 
@@ -254,13 +264,14 @@ export const appsRouter = {
       if (own.some((app) => app.name === input.name)) return { state: "taken" as const };
       const auth =
         input.signIn === "key" ? "header" : input.signIn === "browser" ? "oauth" : "none";
+      const returnTo = auth === "oauth" ? originForSignIn(origin, input.botId) : null;
       await apps.addAppByAddress(hub.api, input.botId, {
         name: input.name,
         url: input.url,
         auth,
         ...(input.key ? { key: input.key } : {}),
       });
-      if (auth !== "oauth") {
+      if (!returnTo) {
         await reload(hub, input.botId);
         return { state: "connected" as const };
       }
@@ -268,7 +279,7 @@ export const appsRouter = {
         profile: input.botId,
         app: input.name,
         owner: context.person.id,
-        origin,
+        origin: returnTo,
         added: true,
       });
     }),
