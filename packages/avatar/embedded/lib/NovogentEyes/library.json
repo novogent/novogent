@@ -1,0 +1,9 @@
+{
+  "name": "NovogentEyes",
+  "version": "0.1.0",
+  "description": "A Bot's eyes on a small screen: 41 expressions that blink and look around on their own. C++11, no heap allocation, one bit per pixel, any display driver.",
+  "keywords": ["eyes", "face", "animation", "display"],
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "frameworks": "*",
+  "platforms": "*"
+}

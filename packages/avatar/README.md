@@ -44,6 +44,12 @@ joins the parts and registers the element. A caller needs five methods:
 
 The skins' painters, 3D and the voice colours are chunks of their own that load on first use.
 
+## Eyes on a device
+
+[embedded/](embedded/README.md) is a C++ library that plays the same expressions, eyes only, on a
+microcontroller's display. No product screen uses it. Its movements are sampled from the engine
+above by `pnpm --filter @novogent/avatar motion:embedded`.
+
 ## Adding to it
 
 - A shape: its id and settings in `src/shapes.ts`, and its words under `shapes` and `settings`.

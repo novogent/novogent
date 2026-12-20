@@ -15,13 +15,16 @@
   "scripts": {
     "build": "tsc -b",
     "check-types": "heavy-lock tsc -b",
-    "test": "heavy-lock node --test src/*.test.ts"
+    "motion:embedded": "node embedded/tools/sample-motion.mjs",
+    "test": "heavy-lock node --test src/*.test.ts",
+    "test:embedded": "heavy-lock bash embedded/tools/test-native.sh"
   },
   "dependencies": {
     "@novogent/tokens": "workspace:*"
   },
   "devDependencies": {
     "@novogent/config": "workspace:*",
+    "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }

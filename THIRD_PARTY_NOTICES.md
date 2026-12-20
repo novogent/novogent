@@ -225,7 +225,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 ## Bot avatar engine
 
 - Source: BoopFace 0.10.3 by CX ART Lab, https://github.com/CX-ArtLab/BoopFace
-- Copied into: `packages/avatar/src/engine/` from commit `704a574`, and, rewritten in TypeScript, `packages/avatar/src/geometry.ts`, `packages/avatar/src/shapes.ts`, `packages/avatar/src/skins.ts` and `packages/avatar/src/voice-colors.ts`. Changed for Novogent: the element, its files and its actions carry Novogent's names, the five head-shape files are one module, page-wide settings are each face's own, a look and a Bot's moment are set in one call, and the readers of model providers' event streams, the older action names and the build without skins are removed.
+- Copied into: `packages/avatar/src/engine/` from commit `704a574`, and, rewritten in TypeScript, `packages/avatar/src/geometry.ts`, `packages/avatar/src/shapes.ts`, `packages/avatar/src/skins.ts` and `packages/avatar/src/voice-colors.ts`, and its C++ library for small screens 0.2.3 into `packages/avatar/embedded/`. Changed for Novogent: the element, its files and its actions carry Novogent's names, the five head-shape files are one module, page-wide settings are each face's own, a look and a Bot's moment are set in one call, and the readers of model providers' event streams, the older action names and the build without skins are removed; the C++ library keeps its sampled movements in one table that Novogent's own script writes, and the settings of one board are left out.
 - License: MIT
 
 ```text
