@@ -41,6 +41,7 @@ import { MemberMark } from "@/components/company/organization";
 import { ReviewCard } from "@/components/company/review-card";
 import { GoalNumbers, useGoalNumber } from "@/components/company/goals";
 import { TakeoverCard } from "@/components/company/takeover-card";
+import { FaceRow } from "@/components/group/faces";
 import { Section } from "@/components/page";
 import { useWaitingEntries, WaitingBotLink } from "@/components/roster/waiting";
 import { useRosterWords } from "@/components/roster/words";
@@ -914,24 +915,14 @@ function OrganizationArea() {
   );
 }
 
-/** Bots' faces, overlapping, each ringed in the card's white, up to `max` of them. */
+/** Bots' faces side by side, up to `max` of them. */
 export function StackedFaces({ ids, max }: { ids: readonly string[]; max: number }) {
   const { roster } = useShell();
-  return (
-    <span aria-hidden className="flex flex-none ps-1.5">
-      {ids.slice(0, max).map((id) => {
-        const bot = roster.rows.find((row) => row.id === id)?.bot;
-        return (
-          <span
-            key={id}
-            className="-ms-1.5 size-6 overflow-hidden rounded-full bg-elevated ring-2 ring-elevated"
-          >
-            <BotFace botId={id} hue={bot ? hueForBot(bot) : undefined} size={24} />
-          </span>
-        );
-      })}
-    </span>
-  );
+  const faces = ids.slice(0, max).map((id) => {
+    const bot = roster.rows.find((row) => row.id === id)?.bot;
+    return { id, hue: bot ? hueForBot(bot) : undefined };
+  });
+  return <FaceRow faces={faces} size={24} />;
 }
 
 function useLatestReports() {

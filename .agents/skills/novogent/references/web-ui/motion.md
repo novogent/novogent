@@ -51,4 +51,4 @@ Motion says what is happening; it never decorates. Tokens live in `packages/toke
 
 ## Reduced motion
 
-Every animation runs once in 1 ms, except: `rise`, `drawer`, `panel`, `pop` and `fade` become a 150 ms fade; spinners keep turning; shimmer stops on plain `ink-2`; skeleton sweeps are hidden; page transitions crossfade over 150 ms. A Bot's face holds still and its ring stops on the rest frame, but its eyes, colour and ring still change, so the state is still visible.
+Every animation runs once in 1 ms, except: `rise`, `drawer`, `panel`, `pop` and `fade` become a 150 ms fade; spinners keep turning; shimmer stops on plain `ink-2`; skeleton sweeps are hidden; page transitions crossfade over 150 ms. A Bot's face holds still, but its eyes and colour still change, so the state is still visible.

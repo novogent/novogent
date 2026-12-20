@@ -13,7 +13,7 @@ How the criteria apply to the parts of Novogent that have no counterpart in an o
 ## The Bot face
 
 - Next to a printed name the face is `aria-hidden`. When it is the only name on screen it is `role="img"` named "{name}, {state}" with both parts from translation keys.
-- State is carried by the character's mark and eyes, its colour and the ring, and by the state word where one is printed, so reduced motion (which holds the character in a calm pose and stops the ring) never hides it (1.4.1, 2.3.3). The `waiting` ring is `warning`: pair it with the words, since amber alone fails 1.4.1.
+- State is carried by the face's eyes and its colour, and by the state word where one is printed, so reduced motion (which holds the face in a calm pose) never hides it (1.4.1, 2.3.3). The presence dot of a waiting Bot is `warning`: pair it with the words, since amber alone fails 1.4.1.
 - Screens are a grey ground with white cards, one lime `highlight` marks the current place and the counts, and the focus ring is one blue (`--ng-focus`). Measure the ring against the grey ground, a white card and the frame's black in both themes, `highlight-ink` on the lime, and the send button's `accent-ink` on the accent (1.4.11, 1.4.3); verify rather than trust them after a change to the tokens.
 
 ## Native (iOS and Android)

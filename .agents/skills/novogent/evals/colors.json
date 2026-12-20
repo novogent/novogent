@@ -12,7 +12,7 @@
   },
   {
     "id": "colors-requirement-negative",
-    "prompt": "Decide which WCAG contrast requirement applies to the disabled Send button and the state ring around the Bot face.",
+    "prompt": "Decide which WCAG contrast requirement applies to the disabled Send button and the presence dot on the Bot face.",
     "select": ["accessibility"],
     "reject": ["colors"],
     "expected": [

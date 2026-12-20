@@ -58,7 +58,7 @@ Icon-only buttons need a descriptive `aria-label`. Visible label text must appea
 
 ## Pair color with a second cue
 
-Status needs a redundant cue: an icon, text or an underline alongside the color (1.4.1). In Novogent a Bot state is never only motion or colour: the face's eyes and ring, and the state word beside it, keep it readable, and `danger`, `success` and `warning` always travel with an icon or text. A number states its unit in text.
+Status needs a redundant cue: an icon, text or an underline alongside the color (1.4.1). In Novogent a Bot state is never only motion or colour: the face's eyes and the state word beside it keep it readable, and `danger`, `success` and `warning` always travel with an icon or text. A number states its unit in text.
 
 This reference decides which contrast requirement applies:
 

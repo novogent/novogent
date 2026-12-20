@@ -175,7 +175,7 @@ Crossing 900 px never remounts anything: open sheets and half-typed text survive
 
 ## 6. The Bot face
 
-[The Bot face](design-bot-face.md) holds the figure, its ring, its sizes and its states.
+[The Bot face](design-bot-face.md) holds the figure, its sizes and its states.
 
 ## 7. Screens
 

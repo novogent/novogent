@@ -1,4 +1,4 @@
-/* Bot face (.agents/skills/novogent/references/web-ui/design-bot-face.md, .agents/skills/novogent/references/web-ui/motion.md). A still face breathes and blinks here; a live one moves by its engine. The ring rotates and fades; only transform and opacity move. */
+/* Bot face (.agents/skills/novogent/references/web-ui/design-bot-face.md, .agents/skills/novogent/references/web-ui/motion.md). A still face breathes and blinks here; a live one moves by its engine. Only transform and opacity move, and nothing is drawn around a face. */
 
 .ng-face {
   position: relative;
@@ -8,21 +8,15 @@
 }
 
 .ng-face-art,
-.ng-face-figure,
-.ng-face-ring-layer {
+.ng-face-figure {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.ng-face-art,
-.ng-face-ring-layer {
+.ng-face-art {
   overflow: visible;
-}
-
-.ng-face-ring-layer {
-  pointer-events: none;
 }
 
 /* what the state and the page's colour do to the whole face, one filter for every way it is drawn */
@@ -83,22 +77,20 @@
   pointer-events: none;
 }
 
-/* a picture the Bot wears: a circle inside the state ring, with a hairline so a white photo keeps its edge */
+/* a picture the Bot wears: a circle as large as the face */
 .ng-face-picture {
   position: absolute;
-  inset: 6%;
-  width: 88%;
-  height: 88%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   object-fit: cover;
   background: var(--ng-fill-2);
-  outline: 1px solid var(--ng-line);
-  outline-offset: -1px;
   user-select: none;
   transition: filter 280ms var(--ease-out);
 }
 
-/* a picture has no eyes to pose: the ring, a muted colour and grey carry its state */
+/* a picture has no eyes to pose: a muted colour and grey show trouble, the words beside it the rest */
 .ng-face[data-state="error"] .ng-face-picture {
   filter: saturate(0.5);
 }
@@ -132,29 +124,6 @@ span.ng-face-figure {
 .ng-face-blink-over {
   opacity: 0;
   animation: ng-face-blink-over 5.2s step-end infinite;
-}
-
-.ng-face-ring {
-  stroke: var(--ng-accent);
-  opacity: 0;
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  transition: opacity 280ms var(--ease-out);
-}
-
-/* working, on a picture, which has no eyes to show it: an accent ring sweeps around the face */
-.ng-face[data-picture][data-state="working"] .ng-face-ring {
-  opacity: 1;
-  stroke-dasharray: 28 72;
-  stroke-linecap: round;
-  animation: ng-face-spin 1.2s linear infinite;
-}
-
-/* waiting: an amber ring that pulses */
-.ng-face[data-state="waiting"] .ng-face-ring {
-  stroke: var(--ng-warning);
-  opacity: 1;
-  animation: ng-face-pulse 2.4s ease-in-out infinite;
 }
 
 @keyframes ng-face-in {
@@ -194,32 +163,12 @@ span.ng-face-figure {
   }
 }
 
-@keyframes ng-face-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes ng-face-pulse {
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-/* a live face keeps still by itself; its eyes, its colour and the ring still show the state */
+/* a live face keeps still by itself; its eyes and its colour still show the state */
 @media (prefers-reduced-motion: reduce) {
   .ng-face-figure,
   .ng-face-eye,
-  .ng-face-blink-over,
-  .ng-face-ring {
+  .ng-face-blink-over {
     animation: none !important;
-  }
-  .ng-face-ring {
-    transition-duration: 150ms !important;
   }
   .ng-face-picture {
     transition: none;

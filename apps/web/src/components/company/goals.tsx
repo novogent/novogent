@@ -32,6 +32,7 @@ import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
+import { FaceRow } from "@/components/group/faces";
 import { IconDisc } from "@/components/icon-disc";
 import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
@@ -161,25 +162,20 @@ const ownersOf = (goal: GoalView): string[] => [
   ),
 ];
 
-/** Up to four of a goal's Bots as overlapping faces, named for a screen reader. */
+/** Up to four of a goal's Bots side by side, named for a screen reader. */
 function Owners({ ids, bots }: { ids: string[]; bots: Bot[] }) {
   const { t } = useTranslation();
   if (ids.length === 0) return null;
   const names = ids.map((id) => botOf(bots, id)?.name ?? id).join(", ");
   return (
-    <span
-      role="img"
-      aria-label={t("company.goals.owners", { names })}
-      className="flex shrink-0 ps-1.5"
-    >
-      {ids.slice(0, 4).map((id) => {
-        const bot = botOf(bots, id);
-        return (
-          <span key={id} className="-ms-1.5 rounded-full bg-elevated ring-2 ring-elevated">
-            <BotFace botId={id} size={24} hue={bot ? hueForBot(bot) : undefined} />
-          </span>
-        );
-      })}
+    <span role="img" aria-label={t("company.goals.owners", { names })} className="flex shrink-0">
+      <FaceRow
+        size={24}
+        faces={ids.slice(0, 4).map((id) => {
+          const bot = botOf(bots, id);
+          return { id, hue: bot ? hueForBot(bot) : undefined };
+        })}
+      />
     </span>
   );
 }

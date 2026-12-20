@@ -196,15 +196,15 @@ export function UnreadDot({ className }: { className?: string }) {
 }
 
 /**
- * The colour of a face's state dot: green at work, amber pulsing in step with the face's waiting
- * ring while it waits for a person, grey at rest.
+ * The colour of a face's state dot: green at work, amber and pulsing while it waits for a person,
+ * grey at rest.
  */
 export const STATE_DOT: Record<RosterFace, string> = {
   idle: "bg-ink-3",
   done: "bg-ink-3",
   thinking: "bg-success",
   working: "bg-success",
-  waiting: "animate-[ng-face-pulse_2.4s_ease-in-out_infinite] bg-warning",
+  waiting: "animate-pulse bg-warning",
   offline: "bg-ink-3",
 };
 

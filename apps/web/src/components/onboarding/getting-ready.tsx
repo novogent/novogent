@@ -9,7 +9,7 @@ import { BotFace } from "@/components/bot-face";
 
 import { useWelcomeGo } from "./setup";
 
-/** When the wait gets a word of reassurance; the face's ring is the only progress shown. */
+/** When the wait gets a word of reassurance; the working face is the only progress shown. */
 const SLOW_MS = 20_000;
 
 /**

@@ -5,7 +5,7 @@ import { BotFace } from "@/components/bot-face";
 
 interface Face {
   id: string;
-  hue: number;
+  hue?: number;
   state?: BotFaceState;
 }
 
@@ -88,7 +88,7 @@ export function FaceRow({
           key={member.id}
           className="relative transition-transform duration-[280ms] ease-spring"
           style={{
-            marginLeft: index === 0 ? 0 : -size * 0.28,
+            marginInlineStart: index === 0 ? 0 : -size * 0.28,
             zIndex: member.id === speaking ? faces.length : faces.length - index,
             transform:
               speaking === null

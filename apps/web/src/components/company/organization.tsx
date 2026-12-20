@@ -419,10 +419,7 @@ function PhoneTeam({
             {open ? null : (
               <span aria-hidden className="flex">
                 {reports.slice(0, 2).map((report) => (
-                  <span
-                    key={report.member.key}
-                    className="rounded-full ring-2 ring-elevated not-first:-ms-2"
-                  >
+                  <span key={report.member.key} className="not-first:-ms-2">
                     <MemberFace view={view} member={report.member} size={26} dot={false} />
                   </span>
                 ))}

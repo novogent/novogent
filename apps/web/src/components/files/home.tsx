@@ -8,7 +8,7 @@ import { Link } from "@tanstack/react-router";
 import { Folder, FolderPlus } from "lucide-react";
 import { useMemo } from "react";
 
-import { BotFace } from "@/components/bot-face";
+import { FaceRow } from "@/components/group/faces";
 import { Section } from "@/components/page";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { orpc } from "@/utils/orpc";
@@ -68,20 +68,12 @@ function BotsTile({ bots }: { bots: readonly Bot[] }) {
       >
         <span className="flex items-center">
           {shown.length ? (
-            shown.map((bot) => (
-              <BotFace
-                key={bot.id}
-                botId={bot.id}
-                hue={hueForBot(bot)}
-                size={28}
-                className="rounded-full ring-2 ring-elevated not-first:-ms-2"
-              />
-            ))
+            <FaceRow size={28} faces={shown.map((bot) => ({ id: bot.id, hue: hueForBot(bot) }))} />
           ) : (
             <Folder aria-hidden className="size-6.5" strokeWidth={1.6} />
           )}
           {rest > 0 ? (
-            <span className="-ms-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-highlight px-1.5 text-caption font-semibold text-highlight-ink tabular-nums ring-2 ring-elevated">
+            <span className="ms-1 flex h-7 min-w-7 items-center justify-center rounded-full bg-highlight px-1.5 text-caption font-semibold text-highlight-ink tabular-nums">
               +{rest}
             </span>
           ) : null}

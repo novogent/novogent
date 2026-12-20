@@ -22,26 +22,28 @@ Each Bot has a face: one head with two eyes that moves as it works. [packages/av
 
 **A Bot nobody dressed** gets a shape from its id, in its hue, and Novogent saves that look with it. A template brings a look of its own. The same Bot looks the same everywhere.
 
-**Picture:** a picture is the Hermes profile's own avatar, so every Hermes app shows the same one. The editor cuts it square from the middle and sends it 256 px on a side (`BOT_PICTURE`), which also drops whatever the file carried besides its pixels. The face shows it as a circle inside the state ring (88% of the face, a `--ng-line` hairline, `--ng-fill-2` while it loads). A picture has no eyes to pose: the ring carries `working` and `waiting`, `error` halves its saturation and `offline` turns it grey, and the other states leave it still. While a Bot wears a picture its drawn look is kept, can still be edited and comes back when the picture is removed. A picture that does not load falls back to the drawing.
+**Picture:** a picture is the Hermes profile's own avatar, so every Hermes app shows the same one. The editor cuts it square from the middle and sends it 256 px on a side (`BOT_PICTURE`), which also drops whatever the file carried besides its pixels. The face shows it as a circle as large as the face (`--ng-fill-2` while it loads). A picture has no eyes to pose: `error` halves its saturation, `offline` turns it grey, and the words or the presence dot beside it say the other states. While a Bot wears a picture its drawn look is kept, can still be edited and comes back when the picture is removed. A picture that does not load falls back to the drawing.
+
+**Nothing around it:** a face has no ring, border, disc or shadow of its own, and no screen adds one, so a Bot looks the same everywhere. The hairline above is the one exception, for a head the page's ground would swallow. Faces in a row overlap without a cut-out between them (`FaceRow`), and a mark about the Bot (the presence dot, the unread mark, a platform's badge) sits on a corner of the face.
 
 **States**
 
-| State | Usual expression | Ring | Words (tr / en) |
-| --- | --- | --- | --- |
-| `idle` | rests: breathes, blinks, looks around | none | Boşta / Idle |
-| `typing` | reads along while the person writes (`input`) | none | Yazdığını okuyor / Reading along |
-| `listening` | one eye that moves with the voice, in a call | none | Dinliyor / Listening |
-| `thinking` | the eyes turn around each other (`waiting`) | none | Düşünüyor / Thinking |
-| `working` | the eyes run as a wave (`waiting-wave`) | none (a picture: accent ring sweeps, 1.2 s) | Çalışıyor / Working |
-| `waiting` | wary, a look from side to side | amber (`warning`) ring pulses (2.4 s) | Seni bekliyor / Waiting |
-| `speaking` | moves with its own voice, in a call | none | Konuşuyor / Speaking |
-| `done` | success, once, to its end | none | Bitti / Done |
-| `error` | failure, once, to its end; colour muted | none | Bir sorun var / Something's wrong |
-| `offline` | asleep, grey | none | Çevrimdışı / Offline |
+| State       | Usual expression                              | Words (tr / en)                   |
+| ----------- | --------------------------------------------- | --------------------------------- |
+| `idle`      | rests: breathes, blinks, looks around         | Boşta / Idle                      |
+| `typing`    | reads along while the person writes (`input`) | Yazdığını okuyor / Reading along  |
+| `listening` | one eye that moves with the voice, in a call  | Dinliyor / Listening              |
+| `thinking`  | the eyes turn around each other (`waiting`)   | Düşünüyor / Thinking              |
+| `working`   | the eyes run as a wave (`waiting-wave`)       | Çalışıyor / Working               |
+| `waiting`   | wary, a look from side to side                | Seni bekliyor / Waiting           |
+| `speaking`  | moves with its own voice, in a call           | Konuşuyor / Speaking              |
+| `done`      | success, once, to its end                     | Bitti / Done                      |
+| `error`     | failure, once, to its end; colour muted       | Bir sorun var / Something's wrong |
+| `offline`   | asleep, grey                                  | Çevrimdışı / Offline              |
 
 A loop is left only where its motion is back at its start, an expression that ends while its state goes on comes back after six seconds, and thinking between listening and speaking grows out of the listening eye. In the chat header the face also answers a reaction the person gives a message: each of the quick ones has an expression, any other gets a wink (`reactionExpression` in `packages/core`).
 
-State is never only motion. With reduced motion the engine holds one pose per expression, and the eyes, the colour, the ring and the printed words keep the state readable.
+State is never only motion. With reduced motion the engine holds one pose per expression, and the eyes, the colour and the printed words keep the state readable.
 
 **How it is drawn:** [bot-face.tsx](../../../../../apps/web/src/components/bot-face.tsx) draws a face three ways and changes between them without a jump.
 
@@ -53,7 +55,7 @@ State is never only motion. With reduced motion the engine holds one pose per ex
 
 3D shows from 48 px. From 96 px the face follows the pointer and can be touched. The engine is a chunk of its own that no page waits for: without it the drawing stays, in the Bot's plain colour. Forty live faces at 40 px took 10 % of the main thread plain and flat, 34 % in a skin and 3D, so a list never keeps its resting rows live.
 
-**Sizes:** 18 (live work line), 24 (speaker names in a chat and a group), 28 (cards), 40 (sidebar rows), 48 (phone roster rows), 44 and 40 (chat header, wide and phone), 96 (empty chat), 104 (Bot page), 128 (call), 132 (editor). Never under 18. Under 24 px the face holds one pose and the ring drops. Pickers that show many faces at once hold one pose at any size (`still`).
+**Sizes:** 18 (live work line), 24 (speaker names in a chat and a group), 28 (cards), 40 (sidebar rows), 48 (phone roster rows), 44 and 40 (chat header, wide and phone), 96 (empty chat), 104 (Bot page), 128 (call), 132 (editor). Never under 18. Under 24 px the face holds one pose. Pickers that show many faces at once hold one pose at any size (`still`).
 
 **Editing:** the editor's face and its "Edit the look" button open one drawer ([avatar-editor](../../../../../apps/web/src/components/avatar-editor/drawer.tsx)): a sheet from the bottom on a phone, a panel 448 px wide at the end edge from 900 px. The live face stays at the top and shows every change. Under it five tabs, one open at a time: Shape, Skin, Face, Expressions and Behaviour, each a few white cards. Undo goes back to the look the drawer opened with and Shuffle draws another one that keeps the Bot's colour, expressions and habits. On a Bot that exists the button at the foot saves; on a new one it only closes, because the form makes the Bot. The drawer, its words (a catalogue of their own, `packages/i18n/src/locales/<language>/avatar.ts`) and the engine load when it first opens.
 

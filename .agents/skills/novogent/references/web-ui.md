@@ -19,7 +19,7 @@ Inputs are the requested interaction, its actor, the route, the observable state
 
 ## References
 
-- Always for a screen: the [design system](web-ui/design-system.md), then the drawing it belongs to: [home, Bot chat and Bot pages](web-ui/design-screens-bots.md) (7.1 to 7.4) or [Company and Work pages, search](web-ui/design-screens-company.md) (7.5, 7.6). For a Bot's figure, ring and states: [the Bot face](web-ui/design-bot-face.md) (section 6). For anything that moves: [motion](web-ui/motion.md). For token utilities: [design foundations](web-ui/design-foundations.md).
+- Always for a screen: the [design system](web-ui/design-system.md), then the drawing it belongs to: [home, Bot chat and Bot pages](web-ui/design-screens-bots.md) (7.1 to 7.4) or [Company and Work pages, search](web-ui/design-screens-company.md) (7.5, 7.6). For a Bot's figure and states: [the Bot face](web-ui/design-bot-face.md) (section 6). For anything that moves: [motion](web-ui/motion.md). For token utilities: [design foundations](web-ui/design-foundations.md).
 - Read the [web architecture](web-ui/architecture.md) for routes, providers, transport, tokens, the Bot face, translations, the PWA and known limits.
 - What each existing screen does and which files own it: [sign-in, the app frame and settings](web-ui/built-frame.md), [Bots and chats](web-ui/built-bots.md), [company work and tools](web-ui/built-company.md). Read the one that holds the screen you change, and update its entry in the same commit.
 - Accessibility conformance is [ADR-050](../decisions/050-accessibility-conformance-target.md), owned by [accessibility](accessibility.md).

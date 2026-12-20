@@ -33,7 +33,7 @@ export const BotLooks = createContext<ReadonlyMap<string, FaceLook>>(new Map());
 /** A picture address as an <img> loads it: the server's paths at the server, a local preview as is. */
 const pictureSrc = (image: string) => (image.startsWith("/") ? `${SERVER_URL}${image}` : image);
 
-/** Below this size a face holds one pose and has no ring; many of them sit side by side in lists. */
+/** Below this size a face holds one pose; many of them sit side by side in lists. */
 const MOVES_FROM = 24;
 /** From this size a face is live at rest too; a smaller one only while there is something to show. */
 const LIVE_FROM = 64;
@@ -79,8 +79,9 @@ export interface BotFaceProps {
 
 /**
  * A Bot's face (.agents/skills/novogent/references/web-ui/design-bot-face.md): its look in its state,
- * or the picture it wears, with a state ring. A face is drawn still in the first paint, as one
- * painted image when it wears a skin, and a live one takes its place where there is something to see.
+ * or the picture it wears, and nothing around it, so it looks the same on every screen. A face is
+ * drawn still in the first paint, as one painted image when it wears a skin, and a live one takes
+ * its place where there is something to see.
  */
 export function BotFace({
   botId,
@@ -150,19 +151,6 @@ export function BotFace({
             />
           ) : null}
         </>
-      )}
-      {size < MOVES_FROM ? null : (
-        <svg viewBox="0 0 100 100" className="ng-face-ring-layer">
-          <circle
-            className="ng-face-ring"
-            cx="50"
-            cy="50"
-            r="48"
-            fill="none"
-            strokeWidth="2.5"
-            pathLength={100}
-          />
-        </svg>
       )}
     </span>
   );

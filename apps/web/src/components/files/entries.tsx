@@ -100,7 +100,7 @@ function CornerFace({ bot, size }: { bot: Bot; size: number }) {
       botId={bot.id}
       hue={hueForBot(bot)}
       size={size}
-      className="absolute -right-1.25 -bottom-1.25 rounded-full ring-2 ring-elevated"
+      className="absolute -right-1.25 -bottom-1.25"
     />
   );
 }
