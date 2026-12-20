@@ -8,7 +8,7 @@ import type { HermesHub } from "@novogent/hermes";
 import { forwardHook } from "./hook-route";
 
 /** Stands in for Hermes's webhook listener: records each call and accepts it as Hermes does. */
-async function listener() {
+async function listener(dropFirstReply = false) {
   const calls: { url: string; headers: IncomingHttpHeaders; body: string }[] = [];
   const server = createServer((request, response) => {
     let body = "";
@@ -16,6 +16,10 @@ async function listener() {
     request.on("data", (chunk: string) => (body += chunk));
     request.on("end", () => {
       calls.push({ url: request.url ?? "", headers: request.headers, body });
+      if (dropFirstReply && calls.length === 1) {
+        response.destroy();
+        return;
+      }
       response.writeHead(202, { "content-type": "application/json" });
       response.end(JSON.stringify({ status: "accepted" }));
     });
@@ -72,6 +76,26 @@ test("a call reaches the Bot's route on Hermes's listener with the sender's head
     assert.equal(seen?.body, '{"event_type":"push"}');
   } finally {
     hermes.close();
+  }
+});
+
+test("a lost response never replays a webhook and the next delivery checks the address", async () => {
+  const target = await listener(true);
+  try {
+    const { hermes, asked } = hubWith(target.port);
+    const deliver = (body: string) =>
+      forwardHook(call("/hooks/ada/ada-1", { body }), { bot: "ada", hook: "ada-1", hermes });
+    const first = await deliver("one");
+    assert.equal(first.status, 503);
+    assert.deepEqual(await first.json(), { error: "Delivery unknown" });
+    assert.equal((await deliver("two")).status, 202);
+    assert.deepEqual(
+      target.calls.map((entry) => entry.body),
+      ["one", "two"],
+    );
+    assert.equal(asked(), 2);
+  } finally {
+    target.close();
   }
 });
 

@@ -30,13 +30,13 @@ const KEPT_BACK = new Set([
 const json = (status: number, body: Record<string, string>) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
-let known: { hub: HermesHub; listener: routineHooks.Listener; at: number } | null = null;
+const listeners = new WeakMap<HermesHub, { listener: routineHooks.Listener; at: number }>();
 
-async function listenerOf(hub: HermesHub, fresh: boolean): Promise<routineHooks.Listener> {
-  if (!fresh && known?.hub === hub && Date.now() - known.at < LISTENER_KEEP_MS)
-    return known.listener;
+async function listenerOf(hub: HermesHub): Promise<routineHooks.Listener> {
+  const known = listeners.get(hub);
+  if (known && Date.now() - known.at < LISTENER_KEEP_MS) return known.listener;
   const listener = await routineHooks.readListener(hub);
-  known = { hub, listener, at: Date.now() };
+  listeners.set(hub, { listener, at: Date.now() });
   return listener;
 }
 
@@ -87,27 +87,26 @@ export async function forwardHook(
     if (!KEPT_BACK.has(name.toLowerCase())) headers.set(name, value);
   });
   const hub = await hermes();
-  for (const fresh of [false, true]) {
-    const listener = await listenerOf(hub, fresh);
-    const target = `http://${routineHooks.hostPart(listener.host)}:${listener.port}/p/${bot}/webhooks/${hook}`;
-    try {
-      const answer = await fetch(target, {
-        method: "POST",
-        headers,
-        body,
-        redirect: "manual",
-        signal: AbortSignal.timeout(FORWARD_MS),
-      });
-      return new Response(await answer.arrayBuffer(), {
-        status: answer.status,
-        headers: {
-          "content-type": answer.headers.get("content-type") ?? "application/json",
-          "cache-control": "no-store",
-        },
-      });
-    } catch {
-      // Not listening at the address read last time; read it again once.
-    }
+  const listener = await listenerOf(hub);
+  const target = `http://${routineHooks.hostPart(listener.host)}:${listener.port}/p/${bot}/webhooks/${hook}`;
+  try {
+    const answer = await fetch(target, {
+      method: "POST",
+      headers,
+      body,
+      redirect: "manual",
+      signal: AbortSignal.timeout(FORWARD_MS),
+    });
+    return new Response(answer.body ? await answer.arrayBuffer() : null, {
+      status: answer.status,
+      headers: {
+        "content-type": answer.headers.get("content-type") ?? "application/json",
+        "cache-control": "no-store",
+      },
+    });
+  } catch {
+    // Hermes may have started the job before the reply was lost. Refresh on the next call only.
+    listeners.delete(hub);
+    return json(503, { error: "Delivery unknown" });
   }
-  return json(503, { error: "Not listening" });
 }
