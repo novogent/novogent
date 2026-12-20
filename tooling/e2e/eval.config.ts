@@ -5,7 +5,8 @@ import { harnessConfig } from "./src/config.ts";
 export default harnessConfig({
   testDir: "specs/eval",
   globalSetup: "./src/stack/global-setup.ts",
-  metadata: { webMode: "dev" },
+  // A run takes hours; the dev server would carry every edit of the checkout into its pages.
+  metadata: { webMode: "preview" },
   projects: [
     { name: "first-visit", testDir: "specs/smoke", grep: /@first-visit/ },
     { name: "eval", dependencies: ["first-visit"] },
