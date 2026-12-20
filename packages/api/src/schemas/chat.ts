@@ -583,6 +583,8 @@ export const UNAVAILABLE_COMMANDS: ReadonlySet<string> = new Set([
   "reset",
   "clear",
   "branch",
+  // Hermes's other name for it.
+  "fork",
   "resume",
   "sessions",
   "title",
