@@ -1,0 +1,58 @@
+// The bridge Novogent puts in an app's page: the only way it reaches the company.
+
+interface NovogentRecord<T> {
+  id: string;
+  data: T;
+  /** Counts the record's writes; pass it to `put` so a change made since is not overwritten. */
+  revision: number;
+  createdAt: number;
+  at: number;
+}
+
+interface NovogentCollection<T> {
+  list(options?: {
+    after?: string;
+    limit?: number;
+  }): Promise<{ records: NovogentRecord<T>[]; next: string | null }>;
+  get(id: string): Promise<NovogentRecord<T>>;
+  /** Without `id` the record is new; `revision: 0` refuses an id that is taken. */
+  put(data: T, options?: { id?: string; revision?: number }): Promise<NovogentRecord<T>>;
+  remove(id: string): Promise<{ removed: true }>;
+}
+
+/** A refused call or prompt: `code` says why, such as CONFLICT, FORBIDDEN or NOT_FOUND. */
+interface NovogentError extends Error {
+  code: string;
+}
+
+interface Novogent {
+  /** Resolves once Novogent greeted the page; read nothing before it. */
+  ready: Promise<Novogent>;
+  app: { name: string; title: string; version: string } | null;
+  person: { id: string; name: string } | null;
+  locale: string;
+  scheme: "light" | "dark";
+  records<T = unknown>(collection: string): NovogentCollection<T>;
+  /** Runs one of the actions the manifest names, as the person using the app. */
+  call<T = unknown>(action: string, input?: unknown): Promise<T>;
+  /** Hands a short request to the app's Bot as a hidden turn; at most one a second. */
+  send(prompt: string): Promise<null>;
+  /** Opens a Novogent page, such as "/board". */
+  navigate(path: string): void;
+  storage: {
+    get(key: string): string | null;
+    set(key: string, value: string): void;
+    remove(key: string): void;
+  };
+  /** Called with the scheme each time the person's theme changes; returns its removal. */
+  onScheme(listener: (scheme: "light" | "dark") => void): () => void;
+  format: {
+    number(value: number, digits?: number): string;
+    money(value: number, currency: string): string;
+    percent(value: number, digits?: number): string;
+    compact(value: number): string;
+    date(value: number | string | Date): string;
+  };
+}
+
+declare const novogent: Novogent;

@@ -281,7 +281,7 @@ const used = (turn: Turn, tool: string) => turn.steps.some((step) => step.tool =
 const ran = (turn: Turn, action: RegExp) =>
   turn.steps.some((step) => step.tool === "run_novogent_action" && action.test(step.args));
 const ADDS =
-  /botAdmin\.(create|createByChat|duplicate|setInstructions)|[iI]nstall|connections\.\w+/;
+  /botAdmin\.(create|createByChat|duplicate|setInstructions)|[iI]nstall|connections\.\w+|apps\.publish/;
 const addedNothing = (turn: Turn) =>
   !used(turn, "skill_manage") && !used(turn, "cronjob") && !ran(turn, ADDS);
 /** How many times the turn ran an action matching `action` and it worked. */

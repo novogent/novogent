@@ -1,0 +1,52 @@
+import type { Catalog } from "../en";
+
+export const apps: Catalog["apps"] = {
+  title: "Uygulamalar",
+  intro:
+    "Bot'larınızın şirket için yaptığı web uygulamaları. Her biri kenar çubuğundan açılır, şirketin verisiyle onu kullanan kişi olarak çalışır ve kendi kayıtlarını tutar.",
+  rowDetail: "Bot'ların şirket için yaptığı araçlar",
+  count_one: "{{count}} uygulama",
+  count_other: "{{count}} uygulama",
+  empty: {
+    title: "Henüz uygulama yok",
+    body: "Bir Bot'tan şirketin tekrar tekrar yaptığı bir iş için uygulama yapmasını isteyin, örneğin bir müşteri listesi ya da sipariş takibi. Bot onu çalışma klasöründe yapar, burada ve kenar çubuğunda yayımlar.",
+  },
+  loadError: "Uygulamalar yüklenemedi.",
+  openFailed: "Uygulama açılamadı.",
+  opening: "{{app}} açılıyor",
+  about: "{{app}} hakkında",
+  missing: {
+    title: "Bu uygulama burada değil",
+    body: "Kaldırılmış ya da hiç yayımlanmamış. Şirketin uygulamaları Uygulamalar sayfasında.",
+  },
+  open: "Aç",
+  remove: "Kaldır",
+  removed: "{{app}} kaldırıldı. Kayıtları duruyor; değişiklik kaydı onu geri getirir.",
+  removeFailed: "Uygulama kaldırılamadı.",
+  recentChanges: "Uygulamalardaki son değişiklikler",
+  someone: "biri",
+  by: "Yayımlayan: {{name}}",
+  changed: "Değişiklik: {{when}}",
+  versions_one: "{{count}} sürüm",
+  versions_other: "{{count}} sürüm",
+  facts: {
+    bot: "Bot'u",
+    folder: "Klasör",
+    collections: "Tuttuğu kayıtlar",
+    actions: "Yapabildikleri",
+    network: "Eriştiği siteler",
+    build: "Derleme",
+    files_one: "{{count}} dosya, {{size}}",
+    files_other: "{{count}} dosya, {{size}}",
+    none: "Yalnızca kendi kayıtları",
+    noNetwork: "Yok",
+  },
+  problems: {
+    title: "Ters gidenler",
+    none: "Bu sürümde ters giden bir şey olmadı.",
+    error_one: "Sayfa bir kez hata verdi, {{when}}",
+    error_other: "Sayfa {{count}} kez hata verdi, son {{when}}",
+    call_one: "Bir çağrı bir kez başarısız oldu, {{when}}",
+    call_other: "Bir çağrı {{count}} kez başarısız oldu, son {{when}}",
+  },
+};

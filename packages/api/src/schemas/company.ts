@@ -215,6 +215,14 @@ export type OwnerValues = z.infer<typeof ownerValuesSchema>;
 export const viewValuesSchema = z.object({ version: z.string(), title: z.string() });
 export type ViewValues = z.infer<typeof viewValuesSchema>;
 
+/** A company app as the change log records it: the version that was current and its title. */
+export const appValuesSchema = z.object({ version: z.string(), title: z.string() });
+export type AppValues = z.infer<typeof appValuesSchema>;
+
+/** A record an app keeps, as the change log records it: its data, which an undo writes back. */
+export const appRecordValuesSchema = z.object({ data: z.unknown() });
+export type AppRecordValues = z.infer<typeof appRecordValuesSchema>;
+
 /** What every audit entry carries, whatever it changed. */
 const auditEntryBase = {
   id: z.string(),
@@ -343,6 +351,23 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     name: z.string(),
     before: viewValuesSchema.nullable(),
     after: viewValuesSchema.nullable(),
+  }),
+  /** A company app published, removed or put back; null before its first publish or after removal. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("app"),
+    name: z.string(),
+    before: appValuesSchema.nullable(),
+    after: appValuesSchema.nullable(),
+  }),
+  /** A record of an app written or removed; its data stays in the log and is not listed. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("appRecord"),
+    app: z.string(),
+    collection: z.string(),
+    recordId: z.string(),
+    kind: z.enum(["created", "changed", "removed"]),
   }),
 ]);
 export type AuditEntry = z.infer<typeof auditEntrySchema>;
@@ -517,6 +542,7 @@ export const companyChangeSchema = z.object({
     "board",
     "cards",
     "views",
+    "apps",
   ]),
 });
 export type CompanyChange = z.infer<typeof companyChangeSchema>;

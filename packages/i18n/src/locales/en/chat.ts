@@ -523,6 +523,7 @@ export const chat = {
     file: "File",
     decision: "Decision",
     device: "Notifications on one device",
+    app: "App",
   },
   tasks: {
     count_one: "{{count}} task",

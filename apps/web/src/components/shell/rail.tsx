@@ -20,6 +20,7 @@ import {
   type RefObject,
 } from "react";
 
+import { AppIcon } from "@/components/apps/app-icon";
 import { useCompanyLook } from "@/components/company/appearance";
 import { useMemberTitle } from "@/components/company/headcount";
 import { deferPopup } from "@/components/deferred-popup";
@@ -45,7 +46,7 @@ import {
   railName,
   type RailPlace,
 } from "./rail-item";
-import { RAIL_PAGES, railPageAt } from "./rail-pages";
+import { railAppAt, railEntries, railEntryPath, railPageAt } from "./rail-pages";
 import { useShell } from "./shell-context";
 
 const RAIL_ID = "page-rail";
@@ -91,13 +92,16 @@ export function Rail({
   const drawer = place === "drawer";
   const at: RailPlace = drawer ? "drawer" : folded ? "folded" : "frame";
   const iconOnly = at === "folded";
-  const here = railPageAt(path);
+  const app = railAppAt(path);
+  const here = app ? `/apps/${app}` : railPageAt(path);
   const settings = /^\/settings(\/|$)/.test(path) || path === "/invitations";
   const pages = useRef<HTMLDivElement>(null);
+  const apps = useQuery({ ...orpc.apps.list.queryOptions(), meta: { ownErrorState: true } }).data;
+  const entries = useMemo(() => railEntries(apps ?? []), [apps]);
   // Chats takes the column's first row, so the pages have one fewer.
-  const fit = Math.max(0, useRowsThatFit(pages, RAIL_PAGES.length + 1) - 1);
-  const shown = drawer ? RAIL_PAGES : RAIL_PAGES.slice(0, fit);
-  const more = drawer ? [] : RAIL_PAGES.slice(fit);
+  const fit = Math.max(0, useRowsThatFit(pages, entries.length + 1) - 1);
+  const shown = drawer ? entries : entries.slice(0, fit);
+  const more = drawer ? [] : entries.slice(fit);
   const company = useCompanyLook();
   const { count: waiting } = useForYou();
   const tip = (name: string) => (iconOnly ? name : undefined);
@@ -150,12 +154,29 @@ export function Rail({
             <span className={railName(at)}>{t("shell.rail.chats")}</span>
             <ChatsBadgeWords waiting={false} />
           </Link>
-          {shown.map((page) => {
+          {shown.map((entry) => {
+            const to = railEntryPath(entry);
+            if (entry.kind === "app")
+              return (
+                <Link
+                  key={to}
+                  to="/apps/$app"
+                  params={{ app: entry.app.name }}
+                  data-rail-link={to}
+                  aria-current={here === to ? "page" : undefined}
+                  title={tip(entry.app.title)}
+                  className={cn(railItem(at), here === to && railCurrent)}
+                >
+                  <AppIcon mask={entry.app.iconMask} className={RAIL_ICON} />
+                  <span className={railName(at, "min-w-0 flex-1 truncate")}>{entry.app.title}</span>
+                </Link>
+              );
+            const page = entry.page;
             const Icon = page.icon;
             const count = page.to === "/waiting" ? waiting : 0;
             return (
               <Link
-                key={page.to}
+                key={to}
                 to={page.to}
                 data-rail-link={page.to}
                 aria-label={
@@ -192,12 +213,15 @@ export function Rail({
           })}
           {more.length > 0 ? (
             <MoreMenu
-              pages={more}
+              entries={more}
               current={here}
               trigger={{
                 "data-menu": "rail-more",
                 title: tip(t("shell.rail.more")),
-                className: cn(railItem(at), more.some((page) => page.to === here) && railCurrent),
+                className: cn(
+                  railItem(at),
+                  more.some((entry) => railEntryPath(entry) === here) && railCurrent,
+                ),
                 children: (
                   <>
                     <Ellipsis className={RAIL_ICON} strokeWidth={1.8} aria-hidden />

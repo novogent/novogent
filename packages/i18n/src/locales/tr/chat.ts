@@ -524,6 +524,7 @@ export const chat: Catalog["chat"] = {
     file: "Dosya",
     decision: "Karar",
     device: "Tek cihazın bildirimleri",
+    app: "Uygulama",
   },
   tasks: {
     count_one: "{{count}} görev",

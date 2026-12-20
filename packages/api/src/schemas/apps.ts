@@ -1,0 +1,278 @@
+import { z } from "zod";
+
+import { ACTOR_KINDS } from "@novogent/api/schemas/company";
+
+import { BOT_ID_PATTERN } from "./bot-id.ts";
+import { isFolderPath } from "./folder-path.ts";
+import { viewDataProblem } from "./views.ts";
+
+// Company apps (ADR-028): a web project a Bot builds in the working folder and publishes, opened from
+// the rail in an isolated frame that reaches company data only through its host, as the person
+// looking at it. Every client imports these, so they hold zod only.
+
+/** An app's name, as its address and its records name it: lower case words joined by dashes. */
+export const APP_NAME_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+export const APP_NAME_MAX = 40;
+export const APP_TITLE_MAX = 40;
+export const APP_DESCRIPTION_MAX = 280;
+/** The file in an app's folder that describes it. */
+export const APP_MANIFEST = "novogent-app.json";
+export const APP_MANIFEST_MAX = 64 * 1024;
+/** The most a published build holds, so a stray folder (node_modules) cannot fill the database. */
+export const APP_BUILD_LIMITS = {
+  files: 1_000,
+  fileBytes: 10 * 1024 * 1024,
+  totalBytes: 25 * 1024 * 1024,
+} as const;
+/** The largest record, in characters of JSON, and the most records one page of a list returns. */
+export const APP_RECORD_MAX = 64 * 1024;
+export const APP_RECORDS_PAGE_MAX = 500;
+/** The most collections and declared actions an app has, and outside origins it reaches. */
+export const APP_COLLECTIONS_MAX = 40;
+export const APP_ACTIONS_MAX = 100;
+export const APP_NETWORK_MAX = 20;
+/** The longest problem a page reports, and the most it reports at once. */
+export const APP_PROBLEM_MAX = 500;
+export const APP_PROBLEMS_PER_REPORT = 10;
+/**
+ * The longest prompt an app's page sends its Bot, and how soon after the last one. The host sends it
+ * as a hidden message (500 characters) behind the app's name, which takes the rest.
+ */
+export const APP_PROMPT_MAX = 440;
+export const APP_PROMPT_GAP_MS = 1_000;
+
+export const appNameSchema = z
+  .string()
+  .min(2)
+  .max(APP_NAME_MAX)
+  .regex(APP_NAME_PATTERN, "Lower case words joined by dashes, such as customer-list");
+
+/** A collection's name inside an app, `leads` or `open_orders`. */
+export const appCollectionSchema = z
+  .string()
+  .min(1)
+  .max(40)
+  .regex(/^[a-z][a-z0-9_]*$/, "Lower case letters, digits and underscores, such as open_orders");
+
+/** A record's id inside its collection; one the app does not give is made for it. */
+export const appRecordIdSchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/, "Letters, digits and _ . : -");
+
+/** An action an app may call: a procedure's dotted name, or every procedure of an area (`board.*`). */
+export const appActionPatternSchema = z
+  .string()
+  .max(80)
+  .regex(
+    /^[a-zA-Z]+(?:\.[a-zA-Z]+)*(?:\.\*)?$/,
+    "A procedure's name, such as board.list, or board.*",
+  );
+
+/** An origin outside the company an app's page reaches: https or wss, a host and maybe a port. */
+export const appOriginSchema = z
+  .string()
+  .max(200)
+  .regex(
+    /^(?:https|wss):\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d{1,5})?$/,
+    "An origin such as https://api.example.com (https or wss, no path)",
+  );
+
+const jsonLength = (value: unknown) => JSON.stringify(value)?.length ?? 0;
+
+/** A folder of the working folder, "/"-separated and relative, which holds an app's manifest. */
+export const appFolderSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(512)
+  .transform((path) => path.replace(/\/+$/, ""))
+  .refine((path) => path !== "" && isFolderPath(path), "A folder inside the working folder");
+
+/**
+ * `novogent-app.json`: what an app is, where its build is and what it may reach. Unknown keys are
+ * refused, so a misspelt one is told rather than ignored.
+ */
+export const appManifestSchema = z
+  .object({
+    name: appNameSchema,
+    title: z.string().trim().min(1).max(APP_TITLE_MAX),
+    description: z.string().trim().max(APP_DESCRIPTION_MAX).default(""),
+    /** A Lucide icon's name, such as `users`; the rail draws it. */
+    icon: z
+      .string()
+      .max(64)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+      .default("app-window"),
+    /** The Bot the app's prompts reach; the Bot that publishes it when absent. */
+    bot: z.string().regex(BOT_ID_PATTERN).optional(),
+    /** The build's folder inside the app's folder, holding `index.html`. */
+    build: z
+      .string()
+      .max(200)
+      .transform((path) => path.replace(/\/+$/, ""))
+      .refine((path) => path !== "" && isFolderPath(path), "A folder inside the app's folder")
+      .default("dist"),
+    actions: z.array(appActionPatternSchema).max(APP_ACTIONS_MAX).default([]),
+    network: z.array(appOriginSchema).max(APP_NETWORK_MAX).default([]),
+    collections: z
+      .record(
+        appCollectionSchema,
+        z
+          .object({ schema: z.record(z.string(), z.unknown()).optional() })
+          .strict()
+          .refine(
+            (value) => jsonLength(value.schema ?? {}) <= 16 * 1024,
+            "At most 16 KB of JSON Schema",
+          ),
+      )
+      .refine(
+        (value) => Object.keys(value).length <= APP_COLLECTIONS_MAX,
+        `At most ${APP_COLLECTIONS_MAX} collections`,
+      )
+      .default({}),
+  })
+  .strict();
+export type AppManifest = z.infer<typeof appManifestSchema>;
+
+/**
+ * What keeps `data` from being a record of a collection with `schema`, in a line a Bot or a page
+ * acts on, or null when it is one: too large, or not meeting the schema.
+ */
+export function appRecordProblem(
+  schema: Record<string, unknown> | null,
+  data: unknown,
+): string | null {
+  if (jsonLength(data) > APP_RECORD_MAX)
+    return `A record holds at most ${APP_RECORD_MAX} characters of JSON`;
+  return schema ? viewDataProblem(schema, data) : null;
+}
+
+const actorSchema = z.object({
+  kind: z.enum(ACTOR_KINDS),
+  id: z.string().nullable(),
+  /** The person's name, or the Bot's id; null for the server. */
+  name: z.string().nullable(),
+});
+
+/** Something a publish found wrong in the build without refusing it. */
+export const appBuildProblemSchema = z.object({
+  file: z.string().nullable(),
+  message: z.string(),
+});
+export type AppBuildProblem = z.infer<typeof appBuildProblemSchema>;
+
+/** An app as it stands: what the rail and the Apps page show. */
+export const appSummarySchema = z.object({
+  name: appNameSchema,
+  title: z.string(),
+  description: z.string(),
+  icon: z.string(),
+  /** The icon as an SVG `data:` address, which a screen uses as a mask so it takes the ink colour. */
+  iconMask: z.string(),
+  bot: z.string(),
+  folder: z.string(),
+  version: z.string(),
+  at: z.number(),
+  by: actorSchema,
+  actions: z.array(z.string()),
+  network: z.array(z.string()),
+  collections: z.array(z.object({ name: z.string(), schema: z.boolean() })),
+  files: z.number().int().min(0),
+  bytes: z.number().int().min(0),
+  problems: z.array(appBuildProblemSchema),
+});
+export type AppSummary = z.infer<typeof appSummarySchema>;
+
+/** When each version of an app took over, oldest first; a removal is a version too. */
+export const appHistorySchema = z.array(
+  z.object({ id: z.string(), at: z.number(), removed: z.boolean(), by: actorSchema }),
+);
+export type AppHistory = z.infer<typeof appHistorySchema>;
+
+export const publishAppInputSchema = z.object({
+  /** The app's folder inside the working folder, holding `novogent-app.json`. */
+  folder: appFolderSchema,
+});
+
+export const publishedAppSchema = z.object({
+  app: appSummarySchema,
+  /** False when the build and manifest were the same as the current version's. */
+  changed: z.boolean(),
+});
+
+/** What a screen needs to open an app: the address of its page and what it shows. */
+export const openAppSchema = z.object({
+  version: z.string(),
+  /** The frame's address on the server, relative to its origin; it holds for at least 12 hours. */
+  url: z.string(),
+  title: z.string(),
+  bot: z.string(),
+});
+export type OpenApp = z.infer<typeof openAppSchema>;
+
+/** An action an app's page asks the host to run, as the person looking at it. */
+export const appCallInputSchema = z.object({
+  app: appNameSchema,
+  action: z.string().min(1).max(80),
+  input: z.unknown().optional(),
+});
+
+export const appRecordSchema = z.object({
+  id: z.string(),
+  data: z.unknown(),
+  revision: z.number().int().min(1),
+  createdAt: z.number(),
+  at: z.number(),
+  by: z.object({ kind: z.enum(ACTOR_KINDS), id: z.string().nullable() }),
+});
+export type AppRecord = z.infer<typeof appRecordSchema>;
+
+const recordPlace = { app: appNameSchema, collection: appCollectionSchema };
+
+export const appRecordsInputSchema = z.object({
+  ...recordPlace,
+  /** The id after which the page starts, from the last page's `next`. */
+  after: appRecordIdSchema.optional(),
+  limit: z.number().int().min(1).max(APP_RECORDS_PAGE_MAX).default(100),
+});
+export const appRecordsPageSchema = z.object({
+  records: z.array(appRecordSchema),
+  /** Where the next page starts; null after the last. */
+  next: z.string().nullable(),
+});
+
+export const appRecordInputSchema = z.object({ ...recordPlace, id: appRecordIdSchema });
+
+export const putAppRecordInputSchema = z.object({
+  ...recordPlace,
+  /** Absent for a new record, whose id is made for it. */
+  id: appRecordIdSchema.optional(),
+  data: z.unknown(),
+  /**
+   * The revision the write was made against: the write is refused when the record has moved on
+   * since, and 0 refuses one that already exists. Absent writes over whatever stands.
+   */
+  revision: z.number().int().min(0).optional(),
+});
+
+/** What went wrong while a person used an app: an error its page threw, or a call that failed. */
+export const appProblemInputSchema = z.object({
+  kind: z.enum(["error", "call"]),
+  message: z.string().trim().min(1).max(APP_PROBLEM_MAX),
+});
+export const reportAppProblemsInputSchema = z.object({
+  version: z.string().min(1).max(64),
+  problems: z.array(appProblemInputSchema).min(1).max(APP_PROBLEMS_PER_REPORT),
+});
+
+export const appProblemSchema = z.object({
+  version: z.string(),
+  kind: z.enum(["error", "call"]),
+  message: z.string(),
+  count: z.number().int().min(1),
+  firstAt: z.number(),
+  lastAt: z.number(),
+});
+export type AppProblem = z.infer<typeof appProblemSchema>;

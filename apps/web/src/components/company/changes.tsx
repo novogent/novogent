@@ -96,6 +96,22 @@ export function useChangeLines() {
         ? t("company.changes.view", { name, view })
         : t("company.changes.viewRemoved", { name, view });
     }
+    if (entry.subject === "app") {
+      const app = (entry.after ?? entry.before)?.title ?? entry.name;
+      if (entry.undoes) return t("company.changes.appUndo", { name, app });
+      if (!entry.before) return t("company.changes.appCreated", { name, app });
+      return entry.after
+        ? t("company.changes.app", { name, app })
+        : t("company.changes.appRemoved", { name, app });
+    }
+    if (entry.subject === "appRecord") {
+      return t(`company.changes.appRecord.${entry.undoes ? "undo" : entry.kind}`, {
+        name,
+        record: entry.recordId,
+        collection: entry.collection,
+        app: entry.app,
+      });
+    }
     if (entry.subject === "instructions") {
       const bot = botName(entry.botId);
       const what =
@@ -160,7 +176,9 @@ export function useChangeLines() {
       entry.subject === "owner" ||
       entry.subject === "instructions" ||
       entry.subject === "skill" ||
-      entry.subject === "view"
+      entry.subject === "view" ||
+      entry.subject === "app" ||
+      entry.subject === "appRecord"
     )
       return "";
     if (entry.subject === "hermesSetting")
@@ -243,6 +261,9 @@ export function useUndoChange() {
       } else if (result.subject === "view") {
         void queryClient.invalidateQueries({ queryKey: orpc.views.key() });
         toast(t("company.changes.undoneViewToast"));
+      } else if (result.subject === "app" || result.subject === "appRecord") {
+        void queryClient.invalidateQueries({ queryKey: orpc.apps.key() });
+        toast(t("company.changes.undoneAppToast"));
       } else if (result.subject === "owner") {
         // Whoever the undo made a member again may be the person looking; every screen rereads.
         void queryClient.invalidateQueries();

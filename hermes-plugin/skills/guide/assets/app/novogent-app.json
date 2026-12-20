@@ -1,0 +1,19 @@
+{
+  "name": "customer-list",
+  "title": "Customers",
+  "description": "Every customer with what they owe.",
+  "icon": "users",
+  "actions": [],
+  "collections": {
+    "customers": {
+      "schema": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "owes": { "type": "number" }
+        }
+      }
+    }
+  }
+}

@@ -14,6 +14,7 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   ArrowUpRight,
+  Blocks,
   Brain,
   ClipboardList,
   ChevronRight,
@@ -32,6 +33,7 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { RequestCard } from "@/components/access/request-card";
+import { AppIcon } from "@/components/apps/app-icon";
 import { BotFace } from "@/components/bot-face";
 import { useMoney } from "@/components/company/budget";
 import { usePlanRow } from "@/components/company/company-plan";
@@ -535,6 +537,7 @@ type AreaTo =
   | "/company/policy"
   | "/company/memory"
   | "/company/views"
+  | "/company/apps"
   | "/company/plan"
   | "/company/templates";
 
@@ -1121,8 +1124,43 @@ export function HubAreas() {
         subtitle={t("memory.company.rowDetail")}
       />
       <ViewsArea />
+      <AppsArea />
       <PlanArea />
     </div>
+  );
+}
+
+/** How many apps the Apps card names; the rail and the Apps page list every one. */
+const APPS_SHOWN = 6;
+
+/** Apps: the web apps Bots published for the company, each named with its icon (ADR-028). */
+function AppsArea() {
+  const { t } = useTranslation();
+  const apps = useQuery({ ...orpc.apps.list.queryOptions(), meta: { ownErrorState: true } });
+  const list = apps.data ?? [];
+  return (
+    <Area
+      id="company-apps"
+      to="/company/apps"
+      icon={<Blocks />}
+      title={t("apps.title")}
+      subtitle={list.length > 0 ? t("apps.count", { count: list.length }) : t("apps.rowDetail")}
+      className="col-span-2"
+    >
+      {list.length > 0 ? (
+        <span className="flex flex-wrap gap-1.5">
+          {list.slice(0, APPS_SHOWN).map((app) => (
+            <span
+              key={app.name}
+              className="inline-flex h-7 max-w-48 items-center gap-1.5 rounded-full bg-fill-1 px-2.5 text-caption"
+            >
+              <AppIcon mask={app.iconMask} className="size-3.5" />
+              <span className="truncate">{app.title}</span>
+            </span>
+          ))}
+        </span>
+      ) : null}
+    </Area>
   );
 }
 

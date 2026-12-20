@@ -97,6 +97,14 @@ function iconBody(name: string): string | null {
   return parent ? iconBody(parent) : null;
 }
 
+/** A Lucide icon as an SVG `data:` address a screen masks with its ink; null for a name Lucide lacks. */
+export function iconMask(name: string): string | null {
+  const body = iconBody(name);
+  if (!body) return null;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${body}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}`;
+}
+
 const ICON =
   "[data-icon]{display:inline-block;flex:none;width:1.25em;height:1.25em;vertical-align:-0.2em;" +
   "background-color:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;" +
@@ -114,12 +122,8 @@ function iconRules(page: string, words: string): string {
     ),
   );
   const rules = [...names].flatMap((name) => {
-    const body = name ? iconBody(name) : null;
-    if (!body) return [];
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${body}</svg>`;
-    return [
-      `[data-icon="${name}"]{--icon:url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}");}`,
-    ];
+    const mask = name ? iconMask(name) : null;
+    return mask ? [`[data-icon="${name}"]{--icon:url("${mask}");}`] : [];
   });
   return ICON + rules.join("");
 }

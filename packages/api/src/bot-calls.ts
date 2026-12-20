@@ -496,6 +496,47 @@ export async function runAction(
   };
 }
 
+// An app's page (ADR-028) runs the actions a Bot runs, as the person looking at it, except what only
+// the owner does, a code a phone scans, and the apps' own publishing: those stay in Novogent itself.
+const pageMay = (name: string, access: ActionAccess) =>
+  access !== "owner" &&
+  !isScanAction(name) &&
+  (!name.startsWith("apps.") || name.startsWith("apps.records."));
+
+/** The names of every action an app's page may run, which an app's manifest picks from. */
+export function pageActionNames(): string[] {
+  return [...catalog()].flatMap(([name, entry]) =>
+    "action" in entry && pageMay(name, entry.action.access) ? [name] : [],
+  );
+}
+
+/**
+ * Runs action `name` for an app's page with `context`, the person's own: refused with `FORBIDDEN`
+ * when a page may not run it or `input` fills a secret, and with the output's secrets hidden.
+ */
+export async function runPageAction(
+  context: Context,
+  name: string,
+  input: unknown,
+): Promise<unknown> {
+  const entry = catalog().get(name);
+  const refuse = (message: string) => new ORPCError("FORBIDDEN", { message });
+  if (!entry) throw refuse(`No action named ${name}.`);
+  if (!("action" in entry)) throw refuse(`${name}: ${entry.refusal}`);
+  if (!pageMay(name, entry.action.access))
+    throw refuse(`${name}: an app does not do this; a person does it in Novogent itself.`);
+  const secrets = filledSecrets(entry.action.input, input);
+  if (secrets.length > 0) throw refuse(`${name}: ${secretRefusal(secrets)}`);
+  const signal = AbortSignal.timeout(RUN_MS);
+  let result = await call(entry.procedure, input ?? (entry.action.input ? {} : undefined), {
+    context,
+    signal,
+    path: name.split("."),
+  });
+  if (isAsyncIterable(result)) result = await drain(result, signal);
+  return readable(entry.hides.reduce((at, path) => hiddenAt(at, path.split(".")), result));
+}
+
 /** The result with each file in it as its text when it is short text, else as what it is. */
 async function readable(value: unknown): Promise<unknown> {
   if (value instanceof Blob) {

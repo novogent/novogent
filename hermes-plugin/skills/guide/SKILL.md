@@ -60,6 +60,7 @@ This guide is with you in every session. Its references hold the details: read t
 | Put a widget card, a chart, a callout, a fold or a footnote in a reply                | `references/chat-output.md` |
 | Make a page people open and use in the chat, such as a calculator or a dashboard      | `references/live-pages.md`  |
 | Show one kind of result the same way every time                                       | `references/views.md`       |
+| Build an app people open from the menu, such as a customer list or an order tracker   | `references/apps.md`        |
 | Link a page of Novogent or say where something is                                     | `references/pages.md`       |
 | Hand work over, work on a card, or say what happens to a decision, a card or a report | `references/work.md`        |
 | Add a rule, a routine, a connection, a plugin or a Bot's instructions                 | `references/extend.md`      |

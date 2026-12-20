@@ -5,9 +5,13 @@ import { hermesSettings, type HermesHub } from "@novogent/hermes";
 import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { AppNotFound, restoreAppIn } from "../apps/desk";
+import { recordPlace, writeRecordIn } from "../apps/records";
 import { budgetValuesSchema, type BudgetScope } from "../schemas/budget";
 import {
   AUDIT_SUBJECTS,
+  appRecordValuesSchema,
+  appValuesSchema,
   goalValuesSchema,
   memberValuesSchema,
   ownerValuesSchema,
@@ -73,6 +77,8 @@ const projectValues = (value: unknown) => projectValuesSchema.nullable().catch(n
 const memberValues = (value: unknown) => memberValuesSchema.nullable().catch(null).parse(value);
 const ownerValues = (value: unknown) => ownerValuesSchema.nullable().catch(null).parse(value);
 const viewValues = (value: unknown) => viewValuesSchema.nullable().catch(null).parse(value);
+const appValues = (value: unknown) => appValuesSchema.nullable().catch(null).parse(value);
+const recordValues = (value: unknown) => appRecordValuesSchema.nullable().catch(null).parse(value);
 const handOverValues = z.object({ from: z.string(), to: z.string() });
 const settingValue = (value: unknown) => settingRecordSchema.safeParse(value).data?.value ?? null;
 
@@ -263,6 +269,25 @@ export async function listAudit(
           before: viewValues(entry.before),
           after: viewValues(entry.after),
         };
+      case "app":
+        return {
+          ...base,
+          subject: "app",
+          name: entry.subjectId,
+          before: appValues(entry.before),
+          after: appValues(entry.after),
+        };
+      case "appRecord": {
+        const place = recordPlace(entry.subjectId);
+        return {
+          ...base,
+          subject: "appRecord",
+          app: place.app,
+          collection: place.collection,
+          recordId: place.id,
+          kind: entry.before === null ? "created" : entry.after === null ? "removed" : "changed",
+        };
+      }
       case "handover": {
         const moved = handOverValues.safeParse(entry.after ?? entry.before);
         const from = moved.success ? moved.data.from : entry.subjectId;
@@ -331,7 +356,10 @@ export async function latestOf(
   return latest;
 }
 
-/** What an undo changed: the operating policy, a budget, a goal, a project, the organization or a view. */
+/**
+ * What an undo changed: the operating policy, a budget, a goal, a project, the organization, a view,
+ * an app or an app's record.
+ */
 export type UndoneChange =
   | { subject: "policy"; change: PolicyChange }
   | ({ subject: "budget" } & BudgetScope)
@@ -339,7 +367,9 @@ export type UndoneChange =
   | { subject: "project" }
   | { subject: "member" }
   | { subject: "owner" }
-  | { subject: "view" };
+  | { subject: "view" }
+  | { subject: "app" }
+  | { subject: "appRecord" };
 
 /**
  * Restores the value a change replaced, as a change of its own that names the one it undoes. Only
@@ -399,6 +429,22 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           },
         );
         return { subject: "view" };
+      }
+      if (entry.subject === "app") {
+        await restoreAppIn(tx, actor, entry.subjectId, appValues(entry.before), entry.id).catch(
+          (error: unknown) => {
+            if (error instanceof AppNotFound) throw new NotUndoable(id);
+            throw error;
+          },
+        );
+        return { subject: "app" };
+      }
+      if (entry.subject === "appRecord") {
+        const before = recordValues(entry.before);
+        await writeRecordIn(tx, actor, recordPlace(entry.subjectId), before?.data, {
+          undoes: entry.id,
+        });
+        return { subject: "appRecord" };
       }
       if (entry.subject === "member") {
         const back = memberValues(entry.before) ?? { title: null, reportsTo: null, keeps: null };

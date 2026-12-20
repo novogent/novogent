@@ -35,6 +35,8 @@ export type Context = {
   installation?: string;
   /** The folder of ready-made templates; absent means the repository's own (`templates/`). */
   templatesDir?: string;
+  /** The key an app's frame address is signed with (ADR-028); absent, one is made for the process. */
+  frameKey?: Buffer;
 };
 
 /** Everything a procedure's context holds besides who calls it, as the server builds it. */

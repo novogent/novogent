@@ -1,0 +1,234 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { createAuth, type Session } from "@novogent/auth";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import type { HermesHub } from "@novogent/hermes";
+import { call, ORPCError } from "@orpc/server";
+
+import { listAudit, undoChange } from "../company/audit";
+import type { Actor } from "../company/policy";
+import type { Context } from "../context";
+import { appRouter } from "../routers/index";
+import { appDesk, AppRefused } from "./desk";
+import { appFrameUrl, frameKeyOf, serveAppFrame } from "./frame";
+import { RecordDesk, RecordMoved, RecordRefused } from "./records";
+
+const env = {
+  NODE_ENV: "test",
+  BETTER_AUTH_URL: "http://localhost:5731",
+  BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+  CORS_ORIGIN: "http://localhost:5732",
+} as const;
+
+let store: TestDatabase;
+let root: string;
+let hub: HermesHub;
+beforeEach(() => {
+  store = createTestDatabase();
+  root = mkdtempSync(join(tmpdir(), "novogent-apps-"));
+  // Publishing reads only the working folder from the server's own disk.
+  hub = { api: { filesRoot: root } } as unknown as HermesHub;
+});
+afterEach(() => {
+  store.close();
+  rmSync(root, { recursive: true, force: true });
+});
+
+const ada: Actor = { kind: "bot", id: "ada" };
+
+function write(path: string, text: string) {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), text);
+}
+
+const PAGE = `<!doctype html><html><head><script type="module" src="./app.js"></script></head><body></body></html>`;
+
+/** An app folder with its manifest and a build, ready to publish. */
+function notesApp(manifest: Record<string, unknown> = {}, page = PAGE) {
+  write(
+    "apps/notes/novogent-app.json",
+    JSON.stringify({
+      name: "notes",
+      title: "Notes",
+      icon: "notebook",
+      collections: {
+        notes: {
+          schema: {
+            type: "object",
+            required: ["text"],
+            properties: { text: { type: "string" } },
+          },
+        },
+      },
+      ...manifest,
+    }),
+  );
+  write("apps/notes/dist/index.html", page);
+  write("apps/notes/dist/app.js", "window.started = true;");
+  write("apps/notes/dist/app.js.map", "{}");
+}
+
+async function owner(): Promise<Session> {
+  const auth = createAuth(env, store.db);
+  const response = await auth.handler(
+    new Request(`${env.BETTER_AUTH_URL}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: env.CORS_ORIGIN },
+      body: JSON.stringify({
+        name: "Test owner",
+        email: `owner-${randomBytes(6).toString("hex")}@example.test`,
+        password: randomBytes(18).toString("base64url"),
+      }),
+    }),
+  );
+  assert.equal(response.status, 200);
+  const cookie = response.headers
+    .getSetCookie()
+    .map((header) => header.split(";")[0])
+    .join("; ");
+  const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+  assert.ok(session);
+  return session;
+}
+
+test("a publish keeps the build as a version, the same build adds nothing, and an undo brings a removed app back", async () => {
+  notesApp({ actions: ["board.list", "nothing.*"] }, PAGE.replace("./app.js", "/app.js"));
+  const desk = appDesk(store.db);
+  const first = await desk.publish(hub, ada, "apps/notes", ["board.list"]);
+  assert.equal(first.changed, true);
+  assert.equal(first.app.bot, "ada");
+  // The source map stays out; the root address and the unknown area are told, not refused.
+  assert.equal(first.app.files, 2);
+  assert.deepEqual(
+    first.app.problems.map((problem) => problem.file),
+    ["index.html", "novogent-app.json"],
+  );
+  assert.equal((await desk.publish(hub, ada, "apps/notes", ["board.list"])).changed, false);
+
+  await desk.remove({ kind: "person", id: "u1" }, "notes");
+  assert.deepEqual(await desk.list(), []);
+  const [removal] = (await listAudit(store.db, { limit: 5, subjects: ["app"] })).entries;
+  assert.ok(removal?.subject === "app" && removal.after === null);
+  await undoChange(store.db, ada, removal.id);
+  // The undo appends a version with the earlier build, so the history keeps every step.
+  const [back] = await desk.list();
+  assert.equal(back?.title, "Notes");
+  assert.equal(back?.files, first.app.files);
+  assert.deepEqual(
+    (await desk.history("notes")).map((version) => version.removed),
+    [false, true, false],
+  );
+});
+
+test("a folder without a manifest, a build or a manifest it can read is refused in words a Bot acts on", async () => {
+  const desk = appDesk(store.db);
+  await assert.rejects(desk.publish(hub, ada, "apps/notes", []), (error: unknown) => {
+    assert.ok(error instanceof AppRefused);
+    assert.match(error.message, /has no novogent-app\.json/);
+    return true;
+  });
+  write("apps/notes/novogent-app.json", JSON.stringify({ name: "notes", title: "Notes" }));
+  await assert.rejects(desk.publish(hub, ada, "apps/notes", []), /does not exist/);
+  write(
+    "apps/notes/novogent-app.json",
+    JSON.stringify({ name: "notes", title: "Notes", colour: 1 }),
+  );
+  await assert.rejects(desk.publish(hub, ada, "apps/notes", []), /novogent-app\.json: /);
+});
+
+test("a record written against an old revision is refused, and an undo puts the record back", async () => {
+  notesApp();
+  await appDesk(store.db).publish(hub, ada, "apps/notes", []);
+  const records = new RecordDesk(store.db);
+  const place = { app: "notes", collection: "notes" };
+  const made = await records.put(ada, { ...place, id: "n1", data: { text: "first" } });
+  assert.equal(made.revision, 1);
+  const changed = await records.put(ada, {
+    ...place,
+    id: "n1",
+    data: { text: "second" },
+    revision: 1,
+  });
+  assert.equal(changed.revision, 2);
+  await assert.rejects(
+    records.put(ada, { ...place, id: "n1", data: { text: "late" }, revision: 1 }),
+    RecordMoved,
+  );
+  await assert.rejects(records.put(ada, { ...place, data: { text: 3 } }), RecordRefused);
+
+  const [latest] = (await listAudit(store.db, { limit: 5, subjects: ["appRecord"] })).entries;
+  assert.ok(latest?.subject === "appRecord" && latest.kind === "changed");
+  await undoChange(store.db, ada, latest.id);
+  assert.deepEqual((await records.get({ ...place, id: "n1" })).data, { text: "first" });
+});
+
+test("the frame serves its version with the bridge first in the page, and refuses an address it did not sign", async () => {
+  notesApp();
+  const { app } = await appDesk(store.db).publish(hub, ada, "apps/notes", []);
+  const key = frameKeyOf("a server secret");
+  const url = appFrameUrl(key, app.version);
+  const deps = { db: store.db, key, bridge: "window.bridged = 1;", ancestors: [env.CORS_ORIGIN] };
+  const serve = (path: string) => serveAppFrame(new Request(`http://localhost${path}`), deps);
+
+  const page = await serve(`${url}orders/12?scheme=dark`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get("content-security-policy") ?? "", /^sandbox allow-scripts /);
+  assert.match(
+    page.headers.get("content-security-policy") ?? "",
+    /frame-ancestors http:\/\/localhost:5732/,
+  );
+  const html = await page.text();
+  assert.ok(html.indexOf("window.bridged") < html.indexOf("./app.js"));
+  assert.match(html, /<meta name="color-scheme" content="dark">/);
+  assert.match((await serve(`${url}app.js`)).headers.get("content-type") ?? "", /javascript/);
+
+  const forged = url.replace(/\.[\w-]+\/$/, ".AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/");
+  assert.equal((await serve(forged)).status, 403);
+});
+
+test("an app's page runs only the actions its manifest names, and never one only an owner runs", async () => {
+  notesApp({ actions: ["company.*"] });
+  await appDesk(store.db).publish(hub, ada, "apps/notes", []);
+  const session = await owner();
+  const context: Context = {
+    session,
+    db: store.db,
+    trustedOrigins: [env.CORS_ORIGIN],
+    hermes: () => Promise.resolve(hub),
+  };
+  const refused = (error: unknown) => error instanceof ORPCError && error.code === "FORBIDDEN";
+
+  await assert.rejects(
+    call(appRouter.apps.call, { app: "notes", action: "board.list" }, { context }),
+    refused,
+  );
+  // Declared by its area, yet only an owner undoes a change, and the page acts as nobody's owner.
+  await assert.rejects(
+    call(
+      appRouter.apps.call,
+      { app: "notes", action: "company.undo", input: { id: "x" } },
+      { context },
+    ),
+    refused,
+  );
+  // Its own records need no line in the manifest, and the app it writes to is always its own.
+  const { result } = await call(
+    appRouter.apps.call,
+    {
+      app: "notes",
+      action: "apps.records.put",
+      input: { app: "other", collection: "notes", data: { text: "hello" } },
+    },
+    { context },
+  );
+  assert.ok(result && typeof result === "object" && "id" in result);
+  const [kept] = (
+    await new RecordDesk(store.db).list({ app: "notes", collection: "notes", limit: 5 })
+  ).records;
+  assert.deepEqual(kept?.data, { text: "hello" });
+});

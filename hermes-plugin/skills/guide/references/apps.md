@@ -1,0 +1,73 @@
+# Apps
+
+An app is a web project you build for the company, such as a customer list, an order tracker or a stock counter, that people open from Novogent's menu and use every day. It works with the company's data as the person using it and keeps records of its own. For something one person looks at once, a live page in a reply is enough (`references/live-pages.md`).
+
+## When to build one
+
+Build an app when people come back to the same tool again and again and its data has to stay between visits. Say in one sentence what it will do and wait for the person's yes; then build it, publish it and tell them where it is. Every publish is in the change log, where an owner undoes it, so nobody approves it first.
+
+## Start from the template
+
+Read each file of `assets/app/` with skill_view (name `novogent:guide`, file_path such as `assets/app/package.json`) and write it into a folder of the working folder, such as `apps/customer-list`. The files are `novogent-app.json`, `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `src/main.tsx`, `src/novogent.d.ts` and `src/styles.css`: a Vite, React and TypeScript project with the bridge typed and the company's look wired in. Then:
+
+1. Write `novogent-app.json` (below).
+2. Build the screens in `src/`. Keep the project's `base: "./"` in `vite.config.ts`: the app is served under its own address, and a file it names from `/` is not found.
+3. In the app's folder, run `npm install` once, then `npm run build`. The build goes to `dist/`.
+4. Publish with `apps.publish` (run_novogent_action) and the folder's path, such as `{"folder": "apps/customer-list"}`.
+5. Read the answer's `problems` and fix each, then build and publish again until there are none.
+
+A publish copies the manifest and the build into Novogent, so changing the folder afterwards changes nothing people see until the next publish. Publishing the same build again adds nothing.
+
+## The manifest
+
+`novogent-app.json` in the app's folder:
+
+```json
+{
+  "name": "customer-list",
+  "title": "Customers",
+  "description": "Every customer with their last order and what they owe.",
+  "icon": "users",
+  "actions": ["board.list"],
+  "collections": {
+    "customers": {
+      "schema": {
+        "type": "object",
+        "required": ["name"],
+        "properties": { "name": { "type": "string" }, "owes": { "type": "number" } }
+      }
+    }
+  }
+}
+```
+
+- `name`: lowercase words joined by hyphens; it is the app's address and the key of its records. Publishing an existing name replaces that app.
+- `title` (up to 40 characters) is what the menu shows, in the people's language; `description` (up to 280) says what it is for.
+- `icon`: a Lucide icon's name.
+- `bot`: the Bot the app's prompts reach. Leave it out and they reach you, the Bot that publishes it.
+- `build`: the folder holding `index.html`, `dist` unless you name another.
+- `actions`: the Novogent actions the app calls besides its own records, by name or a whole area (`board.*`). Find them with `find_novogent_action`. An app runs an action with the rights of the person using it; actions only an owner may run are never open to an app.
+- `collections`: the kinds of records the app keeps, each with an optional JSON Schema every record must meet.
+- `network`: the outside origins its page reaches, such as `https://api.example.com`. Every other address is blocked. Leave it empty when the app needs nothing outside.
+
+## The bridge
+
+The app's page runs in a closed frame and reaches the company only through `window.novogent`, which `src/novogent.d.ts` types:
+
+- `await novogent.ready` before anything else; it gives `app`, `person` (who is using it), `locale` and `scheme` (`light` or `dark`).
+- `novogent.records("customers")` keeps the app's records: `list({ after, limit })` returns a page of `records` and `next`, `get(id)`, `put(data, { id, revision })` and `remove(id)`. Each record has an `id`, its `data` and a `revision`. Pass the `revision` you read to `put` so a change made since is not overwritten: the write is refused with `CONFLICT`, and you read it again.
+- `novogent.call(action, input)` runs one of the manifest's `actions` and returns its result. A refused call rejects with an error whose `code` says why.
+- `novogent.send(prompt)` hands a short request (up to 440 characters) to the app's Bot as a hidden turn of the person's chat, at most one a second.
+- `novogent.navigate("/board")` takes the person to a Novogent page (`references/pages.md`).
+- `novogent.storage` keeps small settings of this person on this device; `localStorage` works too.
+- `novogent.format.number`, `money`, `percent`, `compact` and `date` write figures in the person's language.
+
+There is no cookie and no address of Novogent the page can call itself: only the bridge. Use hash routing (`#/orders/12`) for the app's own pages.
+
+## Its look
+
+The app sits on Novogent's grey ground: draw white cards on it, as Novogent's own screens do, and follow "Designing a page" in `references/live-pages.md`. The bridge sets the colours of the person's light or dark theme as CSS variables on the page (`--background`, `--foreground`, `--card`, `--fill`, `--muted-foreground`, `--border`, `--accent`, `--accent-foreground`, `--success`, `--warning`, `--danger` and the rest named there, `--chart-1` to `--chart-8` for data), adds the `dark` class and `data-scheme="dark"` in the dark theme, and loads Inter and Geist Mono. The template's `src/styles.css` already uses them. Write every word in the people's language, and make each screen work at 375 pixels wide with targets at least 44 pixels high.
+
+## Keep it working
+
+`apps.problems` lists what went wrong while people used the current version: errors its page threw and calls that failed, with how often. Read it when someone says the app misbehaves, fix the cause and publish again. `apps.list` shows every app with what it may reach; `apps.records.list`, `get`, `put` and `remove` read and change an app's records directly, as the app does. `apps.remove` takes an app off the menu; its records stay, and undoing the change brings it back.

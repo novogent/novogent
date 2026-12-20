@@ -11,6 +11,7 @@ import {
   REPLY_ROUTE,
   TOOL_ROUTE,
 } from "@novogent/api/company/channel";
+import { APP_FRAME_ROUTE, frameKeyOf, serveAppFrame } from "@novogent/api/apps/frame";
 import { BACKUP_FILE_ROUTE, serveBackup } from "@novogent/api/backups/files";
 import { scheduleBackups } from "@novogent/api/backups/job";
 import { type CompanyLayer, startCompany } from "@novogent/api/company/start";
@@ -30,6 +31,7 @@ import { TEMPLATE_ROUTE } from "@novogent/api/templates/link";
 import { sharedFiles } from "@novogent/api/templates/shares";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { trustedOriginsFor } from "@novogent/auth";
+import { APP_BRIDGE } from "@novogent/core/app-bridge";
 import { markdownReport } from "@novogent/core/markdown";
 import { applyMigrations } from "@novogent/db/migrate";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
@@ -177,6 +179,17 @@ app.get(BACKUP_FILE_ROUTE, async (c) => {
     installation: ENV.NOVOGENT_HOME,
   });
 });
+
+// A company app's built pages (ADR-028), loaded by its sandboxed frame with no cookie: the signed
+// grant in the address is the key, and the page reaches the company only through its host.
+app.on(["GET", "HEAD"], APP_FRAME_ROUTE, (c) =>
+  serveAppFrame(c.req.raw, {
+    db,
+    key: serverContext.frameKey ?? frameKeyOf(undefined),
+    bridge: APP_BRIDGE,
+    ancestors: serverContext.trustedOrigins,
+  }),
+);
 
 // The picture a Bot wears instead of its drawn look, for an <img>; the session cookie signs it.
 app.get(BOT_IMAGE_ROUTE, async (c) => {

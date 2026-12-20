@@ -1,0 +1,52 @@
+/**
+ * The bridge the server puts first in an app's page (ADR-028), apart from its host so the server
+ * imports no client code. Storage a sandboxed frame lacks is kept in memory and mirrored to the
+ * host, `window.novogent` carries the calls, the prompts and the theme, and an uncaught error is
+ * reported once per message.
+ */
+export const APP_BRIDGE = `(function(){
+var D=document,R=D.documentElement,seq=0,waiting={},themed=[],seen={},helloed,hello=null;
+function post(m){var w=window.ReactNativeWebView;if(w&&w.postMessage){w.postMessage(JSON.stringify(m));return true;}
+if(parent!==window){parent.postMessage(m,"*");return true;}return false;}
+function memory(mirror){var d={};var s={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null;},
+setItem:function(k,v){k=String(k);v=String(v);d[k]=v;if(mirror)post({type:"novogent:storage",key:k,value:v});},
+removeItem:function(k){k=String(k);delete d[k];if(mirror)post({type:"novogent:storage",key:k,value:null});},
+clear:function(){Object.keys(d).forEach(function(k){s.removeItem(k);});},key:function(i){return Object.keys(d)[i]||null;}};
+Object.defineProperty(s,"length",{get:function(){return Object.keys(d).length;}});s._seed=function(v){Object.keys(v).forEach(function(k){if(!(k in d))d[k]=v[k];});};return s;}
+var local=memory(true),session=memory(false);
+try{window.localStorage.getItem("novogent");}catch(x){try{Object.defineProperty(window,"localStorage",{value:local,configurable:true});}catch(y){}}
+try{window.sessionStorage.getItem("novogent");}catch(x){try{Object.defineProperty(window,"sessionStorage",{value:session,configurable:true});}catch(y){}}
+function paint(t){R.setAttribute("data-scheme",t.scheme);R.classList.toggle("dark",t.scheme==="dark");R.style.colorScheme=t.scheme;
+Object.keys(t.colors).forEach(function(n){R.style.setProperty(n,t.colors[n]);});themed.forEach(function(f){try{f(t.scheme);}catch(x){}});}
+var ready=new Promise(function(r){helloed=r;});
+function receive(e){var d=e.data;if(typeof d==="string"){try{d=JSON.parse(d);}catch(x){return;}}if(!d||typeof d.type!=="string")return;
+if(d.type==="novogent:hello"){hello=d;local._seed(d.storage||{});paint(d.theme);
+(d.fonts||[]).forEach(function(f){try{D.fonts.add(new FontFace(f.family,f.bytes,{weight:f.weight,unicodeRange:f.unicodeRange}));}catch(x){}});
+var n=window.novogent;n.app=d.app;n.person=d.person;n.locale=d.locale;n.scheme=d.theme.scheme;helloed(n);return;}
+if(d.type==="novogent:theme"){window.novogent.scheme=d.theme.scheme;paint(d.theme);return;}
+if(d.type==="novogent:result"){var w=waiting[d.id];if(!w)return;delete waiting[d.id];
+if(d.ok)w[0](d.value);else{var er=new Error(d.error.message);er.code=d.error.code;w[1](er);}}}
+addEventListener("message",receive);D.addEventListener("message",receive);
+function ask(m){return ready.then(function(){return new Promise(function(ok,no){var id=++seq;waiting[id]=[ok,no];m.id=id;
+if(!post(m)){delete waiting[id];var er=new Error("This page is not open in Novogent.");er.code="UNDELIVERED";no(er);}});});}
+function call(a,i){return ask({type:"novogent:call",action:String(a),input:i===undefined?null:i});}
+function problem(m){m=String(m||"").slice(0,500);if(!m||seen[m])return;seen[m]=1;post({type:"novogent:problem",kind:"error",message:m});}
+addEventListener("error",function(e){problem((e.error&&e.error.stack)||e.message||(e.target&&e.target.src?"Could not load "+e.target.src:""));},true);
+addEventListener("unhandledrejection",function(e){var r=e.reason;problem((r&&r.stack)||(r&&r.message)||String(r));});
+function nf(o){try{return new Intl.NumberFormat(window.novogent.locale,o);}catch(x){return new Intl.NumberFormat(undefined,o);}}
+function rec(c){return {list:function(o){o=o||{};return call("apps.records.list",{collection:c,after:o.after,limit:o.limit});},
+get:function(id){return call("apps.records.get",{collection:c,id:id});},
+put:function(data,o){o=o||{};return call("apps.records.put",{collection:c,id:o.id,data:data,revision:o.revision});},
+remove:function(id){return call("apps.records.remove",{collection:c,id:id});}};}
+window.novogent={ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",call:call,records:rec,
+send:function(p){return ask({type:"novogent:send",prompt:String(p==null?"":p)});},
+navigate:function(to){post({type:"novogent:navigate",to:String(to)});},
+storage:{get:function(k){return local.getItem(k);},set:function(k,v){local.setItem(k,v);},remove:function(k){local.removeItem(k);}},
+onScheme:function(f){themed.push(f);return function(){themed=themed.filter(function(g){return g!==f;});};},
+format:{number:function(v,d){return nf({maximumFractionDigits:d==null?2:d}).format(v);},
+money:function(v,c){return nf({style:"currency",currency:c,trailingZeroDisplay:"stripIfInteger"}).format(v);},
+percent:function(v,d){return nf({style:"percent",maximumFractionDigits:d==null?1:d}).format(v/100);},
+compact:function(v){return nf({notation:"compact",maximumFractionDigits:1}).format(v);},
+date:function(v){return new Intl.DateTimeFormat(window.novogent.locale,{dateStyle:"medium"}).format(new Date(v));}}};
+post({type:"novogent:ready"});
+})();`;

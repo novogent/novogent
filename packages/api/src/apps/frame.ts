@@ -1,0 +1,145 @@
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+
+import type { Database } from "@novogent/db";
+
+import { appDesk } from "./desk";
+
+// The address an app's page loads from (ADR-028): a version and a grant the server signed, so the
+// frame needs no cookie, and a content policy that sandboxes the page wherever it opens. The page
+// never gets this server's origin: it cannot read a session or call the API as the person, and its
+// only way to the company is the bridge its host answers.
+
+/** Where the server serves an app's built files. */
+export const APP_FRAME_ROUTE = "/app-frame/*";
+const PREFIX = "/app-frame/";
+
+/** How long a grant holds at least, and the step its end is rounded up to, so a day's loads share a cache. */
+const GRANT_STEP_S = 12 * 60 * 60;
+
+/** The key grants are signed with: from the server's secret, or fresh for a server without one. */
+export function frameKeyOf(secret: string | undefined): Buffer {
+  return secret
+    ? createHmac("sha256", secret).update("novogent app frames").digest()
+    : randomBytes(32);
+}
+
+const macOf = (key: Buffer, version: string, end: number) =>
+  createHmac("sha256", key).update(`${version}.${end}`).digest("base64url").slice(0, 32);
+
+/** The frame's address for `version`, relative to the server, held until at least 12 hours on. */
+export function appFrameUrl(key: Buffer, version: string, now = Date.now()): string {
+  const end = (Math.floor(now / 1000 / GRANT_STEP_S) + 2) * GRANT_STEP_S;
+  return `${PREFIX}${encodeURIComponent(version)}/${end}.${macOf(key, version, end)}/`;
+}
+
+function grantHolds(key: Buffer, version: string, grant: string, now: number): boolean {
+  const [end = "", mac = ""] = grant.split(".");
+  const until = Number(end);
+  if (!Number.isSafeInteger(until) || until * 1000 < now) return false;
+  const expected = Buffer.from(macOf(key, version, until));
+  const given = Buffer.from(mac);
+  return expected.length === given.length && timingSafeEqual(expected, given);
+}
+
+const SANDBOX =
+  "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals";
+
+/**
+ * The page's content policy: sandboxed even when its address is opened on its own, its own files
+ * and the origins its manifest names, and drawn only inside Novogent's own pages.
+ */
+export function framePolicy(network: readonly string[], ancestors: readonly string[]): string {
+  const outside = network.join(" ");
+  const own = (...more: string[]) => ["'self'", ...more, outside].filter(Boolean).join(" ");
+  return [
+    SANDBOX,
+    "default-src 'none'",
+    `script-src ${own("'unsafe-inline'", "'unsafe-eval'", "'wasm-unsafe-eval'", "blob:")}`,
+    `style-src ${own("'unsafe-inline'")}`,
+    `img-src ${own("data:", "blob:")}`,
+    `font-src ${own("data:")}`,
+    `media-src ${own("data:", "blob:")}`,
+    `connect-src ${own()}`,
+    `worker-src ${own("blob:")}`,
+    `frame-src ${outside || "'none'"}`,
+    `form-action ${outside || "'none'"}`,
+    "base-uri 'self'",
+    `frame-ancestors ${ancestors.join(" ") || "'none'"}`,
+  ].join("; ");
+}
+
+/** `page` with `head` first in its head, so the bridge runs before the app's own scripts. */
+export function withHead(page: string, head: string): string {
+  const after = (pattern: RegExp) => {
+    const match = pattern.exec(page);
+    return match ? match.index + match[0].length : -1;
+  };
+  const inHead = after(/<head(?:\s[^>]*)?>/i);
+  if (inHead >= 0) return page.slice(0, inHead) + head + page.slice(inHead);
+  const inHtml = after(/<html(?:\s[^>]*)?>/i);
+  if (inHtml >= 0) return `${page.slice(0, inHtml)}<head>${head}</head>${page.slice(inHtml)}`;
+  return `<!doctype html><html><head>${head}</head><body>${page}</body></html>`;
+}
+
+const plain = (status: number, text: string) =>
+  new Response(text, {
+    status,
+    headers: { "content-type": "text/plain; charset=utf-8", "access-control-allow-origin": "*" },
+  });
+
+/**
+ * Serves a file of an app's version to its frame: the grant in the address signs it. A path with no
+ * file and no extension is the app's own address, answered with its `index.html`.
+ */
+export async function serveAppFrame(
+  request: Request,
+  deps: {
+    db: Database;
+    key: Buffer;
+    /** The bridge script the page's head starts with. */
+    bridge: string;
+    /** The web origins that may draw the page. */
+    ancestors: readonly string[];
+    now?: number;
+  },
+): Promise<Response> {
+  const url = new URL(request.url);
+  const [rawVersion = "", grant = "", ...rest] = url.pathname.slice(PREFIX.length).split("/");
+  let version: string;
+  let path: string;
+  try {
+    version = decodeURIComponent(rawVersion);
+    path = rest.map(decodeURIComponent).join("/");
+  } catch {
+    return plain(400, "Bad address.");
+  }
+  if (!grantHolds(deps.key, version, grant, deps.now ?? Date.now()))
+    return plain(403, "This address has expired. Open the app again.");
+  const desk = appDesk(deps.db);
+  const row = await desk.version(version);
+  if (!row || row.removed) return plain(404, "This version of the app is gone.");
+  const named = path === "" ? "index.html" : path;
+  const file =
+    row.files[named] ?? (/\.[a-z0-9]+$/i.test(named) ? undefined : row.files["index.html"]);
+  if (!file) return plain(404, "Not found.");
+  const bytes = await desk.file(file.hash);
+  if (!bytes) return plain(404, "Not found.");
+  const entry = file === row.files["index.html"];
+  const headers = new Headers({
+    "content-type": file.type,
+    "cache-control": entry ? "private, max-age=300" : "private, max-age=43200, immutable",
+    "access-control-allow-origin": "*",
+    "cross-origin-resource-policy": "cross-origin",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "content-security-policy": framePolicy(row.network, deps.ancestors),
+  });
+  if (!entry) return new Response(new Uint8Array(bytes), { status: 200, headers });
+  const scheme = url.searchParams.get("scheme") === "dark" ? "dark" : "light";
+  const head =
+    `<meta name="color-scheme" content="${scheme}">` +
+    `<style>html{background:var(--background,Canvas);color:var(--foreground,CanvasText);` +
+    `font-family:"Inter",system-ui,sans-serif;}</style>` +
+    `<script>${deps.bridge.replace(/<\/(?=script)/gi, "<\\/")}</script>`;
+  return new Response(withHead(bytes.toString("utf8"), head), { status: 200, headers });
+}

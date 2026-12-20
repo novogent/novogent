@@ -1,3 +1,4 @@
+import { frameKeyOf } from "@novogent/api/apps/frame";
 import type { Context as ApiContext, ServerContext } from "@novogent/api/context";
 import { trustedOriginsFor } from "@novogent/auth";
 import type { Context as HonoContext } from "hono";
@@ -22,6 +23,7 @@ export const serverContext: ServerContext = {
   serverPort: ENV.PORT,
   ...(ENV.NOVOGENT_HOME ? { installation: ENV.NOVOGENT_HOME } : {}),
   ...(ENV.NOVOGENT_TEMPLATES_DIR ? { templatesDir: ENV.NOVOGENT_TEMPLATES_DIR } : {}),
+  frameKey: frameKeyOf(ENV.BETTER_AUTH_SECRET),
 };
 
 export async function createContext({ context }: CreateContextOptions): Promise<ApiContext> {

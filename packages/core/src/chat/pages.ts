@@ -38,6 +38,7 @@ const PAGES = {
   "/company/reports": "company-reports",
   "/company/memory": "company-memory",
   "/company/views": "company-views",
+  "/company/apps": "company-apps",
   "/company/plan": "company-plan",
   "/company/templates": "company-templates",
   "/board": "board",
@@ -51,6 +52,7 @@ const PAGES = {
 /** The pages of one thing, by the pattern of their path; a part is whatever the page itself checks. */
 const THING_PAGES = [
   [/^\/board\/[^/?#\s]+$/, "board-card"],
+  [/^\/apps\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/, "app"],
   [/^\/files\/view\?path=[^&#\s]+$/, "file"],
   [/^\/company\/decisions\/[^/?#\s]+$/, "company-decision"],
   [/^\/company\/reports\/[^/?#\s]+$/, "company-report"],

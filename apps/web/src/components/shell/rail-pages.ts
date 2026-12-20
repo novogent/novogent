@@ -1,3 +1,4 @@
+import type { AppSummary } from "@novogent/api/schemas/apps";
 import {
   Building2,
   CalendarClock,
@@ -52,12 +53,38 @@ export const RAIL_PAGES: readonly RailPage[] = [
 ];
 
 /**
- * Whether a path is a page the rail opens itself (one of its pages, or Settings at its foot) rather
- * than one under them: where the rail lights its place, a wide page needs no Back.
+ * Whether a path is a page the rail opens itself (one of its pages, a company app, or Settings at
+ * its foot) rather than one under them: where the rail lights its place, a wide page needs no Back.
  */
 export function isRailTop(path: string): boolean {
   const at = path.replace(/\/+$/, "") || "/";
-  return at === "/settings" || RAIL_PAGES.some((page) => page.to === at);
+  return at === "/settings" || railAppAt(at) !== null || RAIL_PAGES.some((page) => page.to === at);
+}
+
+/** The company app a path opens (ADR-028), by its name; the rail lists the apps after Files. */
+export function railAppAt(path: string): string | null {
+  return /^\/apps\/([^/]+)\/?$/.exec(path)?.[1] ?? null;
+}
+
+/** A company app as the rail shows it. */
+export type RailApp = Pick<AppSummary, "name" | "title" | "iconMask">;
+
+/** A row of the rail or of its More: one of its pages, or a company app. */
+export type RailEntry = { kind: "page"; page: RailPage } | { kind: "app"; app: RailApp };
+
+/** The path a rail entry opens, which also names it. */
+export const railEntryPath = (entry: RailEntry) =>
+  entry.kind === "page" ? entry.page.to : `/apps/${entry.app.name}`;
+
+/** The rail's rows: its pages in their order, with the company's apps after Files. */
+export function railEntries(apps: readonly RailApp[]): RailEntry[] {
+  const after = RAIL_PAGES.findIndex((page) => page.to === "/files") + 1;
+  const page = (entry: RailPage): RailEntry => ({ kind: "page", page: entry });
+  return [
+    ...RAIL_PAGES.slice(0, after).map(page),
+    ...apps.map((app): RailEntry => ({ kind: "app", app })),
+    ...RAIL_PAGES.slice(after).map(page),
+  ];
 }
 
 /**

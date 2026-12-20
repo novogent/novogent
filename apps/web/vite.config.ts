@@ -71,7 +71,7 @@ function noCacheInDevelopment(): Plugin {
  * opened at and works at every address the server trusts. `/plugin/tools` stays off the list: the
  * server trusts a tool call by its loopback address, which every call through this proxy has.
  */
-const SERVER_PATHS = ["/rpc", "/api", "/hooks/", "/files/raw", "/bot-images/"];
+const SERVER_PATHS = ["/rpc", "/api", "/hooks/", "/files/raw", "/bot-images/", "/app-frame/"];
 
 /**
  * Addresses the service worker never answers with the app's page: the server's own, so a file

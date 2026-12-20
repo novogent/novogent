@@ -43,6 +43,12 @@ function validatorOf(schema: Record<string, unknown>): z.ZodType | string {
   }
 }
 
+/** Why `schema` is not a JSON Schema data can be checked against, or null when it is one. */
+export function jsonSchemaProblem(schema: Record<string, unknown>): string | null {
+  const validator = validatorOf(schema);
+  return typeof validator === "string" ? validator : null;
+}
+
 /**
  * What keeps `data` from meeting a view's `schema`, in a line a Bot can act on, or null when it
  * meets it: the first few places that do not, by their path in the data.

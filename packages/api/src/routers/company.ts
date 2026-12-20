@@ -47,6 +47,7 @@ import {
   type PolicyChange,
 } from "../company/policy";
 import { viewDesk } from "../company/views";
+import { appDesk } from "../apps/desk";
 import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import {
@@ -213,6 +214,8 @@ export const companyRouter = {
             "skill",
             "hermesSetting",
             "view",
+            "app",
+            "appRecord",
           ]),
         }),
         /** `left`: parts of the hand-over changed since, or memory facts it could not reach. */
@@ -309,6 +312,10 @@ export const companyRouter = {
       if (undone.subject === "view") {
         viewDesk(context.db).settled();
         return { subject: "view" as const };
+      }
+      if (undone.subject === "app" || undone.subject === "appRecord") {
+        appDesk(context.db).settled();
+        return { subject: undone.subject };
       }
       if (undone.subject === "goal" || undone.subject === "project") {
         goalDesk(context.db, context.hermes).settled();

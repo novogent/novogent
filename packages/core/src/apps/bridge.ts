@@ -1,0 +1,247 @@
+import { APP_PROMPT_GAP_MS, APP_PROMPT_MAX, type OpenApp } from "@novogent/api/schemas/apps";
+import type { AppRouterClient } from "@novogent/api/routers/index";
+
+import type { FrameTheme, PageFontFace } from "../chat/frame.ts";
+
+// A company app's page (ADR-028) runs in a frame of its own origin-less kind: it reaches the company
+// only through this bridge, which its host (a web frame, a phone's web view) answers as the person
+// looking at it. The server puts `APP_BRIDGE` (./bridge-script) first in the page's head;
+// `createAppHost` is the host's half, the same on every client.
+
+/** A message the app's page posts to its host, read from the frame's object or a web view's string. */
+export type AppMessage =
+  | { type: "novogent:ready" }
+  | { type: "novogent:call"; id: number; action: string; input: unknown }
+  | { type: "novogent:send"; id: number; prompt: string }
+  | { type: "novogent:navigate"; to: string }
+  | { type: "novogent:storage"; key: string; value: string | null }
+  | { type: "novogent:problem"; kind: "error" | "call"; message: string };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The bridge's message in `data`, or null for anything else a page could post. */
+export function readAppMessage(data: unknown): AppMessage | null {
+  let value = data;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!isRecord(value)) return null;
+  const { id } = value;
+  const counted = typeof id === "number" && Number.isSafeInteger(id);
+  switch (value.type) {
+    case "novogent:ready":
+      return { type: value.type };
+    case "novogent:call":
+      return counted && typeof value.action === "string"
+        ? { type: value.type, id: id as number, action: value.action, input: value.input }
+        : null;
+    case "novogent:send":
+      return counted && typeof value.prompt === "string"
+        ? { type: value.type, id: id as number, prompt: value.prompt }
+        : null;
+    case "novogent:navigate":
+      return typeof value.to === "string" ? { type: value.type, to: value.to } : null;
+    case "novogent:storage":
+      return typeof value.key === "string" &&
+        (typeof value.value === "string" || value.value === null)
+        ? { type: value.type, key: value.key, value: value.value }
+        : null;
+    case "novogent:problem":
+      return (value.kind === "error" || value.kind === "call") && typeof value.message === "string"
+        ? { type: value.type, kind: value.kind, message: value.message }
+        : null;
+    default:
+      return null;
+  }
+}
+
+/** Why a call or a prompt did not reach its end, as the page's `error.code` reads it. */
+export interface AppCallError {
+  code: string;
+  message: string;
+}
+
+/** A message the host posts to the app's page. */
+export type AppHostMessage =
+  | {
+      type: "novogent:hello";
+      app: { name: string; title: string; version: string };
+      person: { id: string; name: string };
+      locale: string;
+      theme: FrameTheme;
+      storage: Record<string, string>;
+      fonts: PageFontFace[];
+    }
+  | { type: "novogent:theme"; theme: FrameTheme }
+  | { type: "novogent:result"; id: number; ok: true; value: unknown }
+  | { type: "novogent:result"; id: number; ok: false; error: AppCallError };
+
+/** The paths inside Novogent a page may lead the person to: an address of this app, never another site. */
+export const appNavigable = (to: string) => /^\/(?![/\\])[^\s]*$/.test(to) && to.length <= 512;
+
+/** Where a host keeps one app's storage for this person on this device. */
+export interface AppStorage {
+  read(): Record<string, string>;
+  write(values: Record<string, string>): void;
+}
+
+/** The most an app keeps in its storage on one device, in characters. */
+export const APP_STORAGE_MAX = 256 * 1024;
+
+/** The most problems one opening of an app reports, so a page that throws in a loop is heard once. */
+const PROBLEMS_PER_OPEN = 20;
+/** How long problems gather before they are reported together. */
+const PROBLEM_BATCH_MS = 2_000;
+
+type AppClient = Pick<AppRouterClient, "apps" | "bots">;
+
+/**
+ * The host's half of the bridge for one opened app: it greets the page, runs its calls through
+ * `apps.call`, hands its prompts to the app's Bot, keeps its storage and reports its problems.
+ */
+export function createAppHost({
+  client,
+  app,
+  person,
+  locale,
+  post,
+  navigate,
+  storage,
+  fonts,
+}: {
+  client: AppClient;
+  app: OpenApp & { name: string };
+  person: { id: string; name: string };
+  locale: string;
+  /** Posts a message into the frame. */
+  post: (message: AppHostMessage) => void;
+  navigate: (to: string) => void;
+  storage: AppStorage;
+  fonts: () => Promise<PageFontFace[]>;
+}) {
+  let theme: FrameTheme | null = null;
+  let greeted = false;
+  let lastPrompt = 0;
+  let reported = 0;
+  let batch: { kind: "error" | "call"; message: string }[] = [];
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const values = storage.read();
+
+  const flush = () => {
+    timer = null;
+    const problems = batch;
+    batch = [];
+    if (problems.length > 0)
+      void client.apps.report({ version: app.version, problems }).catch(() => undefined);
+  };
+  const problem = (kind: "error" | "call", message: string) => {
+    if (reported >= PROBLEMS_PER_OPEN) return;
+    reported += 1;
+    batch.push({ kind, message: message.trim().slice(0, 500) || "Unknown error" });
+    if (batch.length >= 10) flush();
+    else timer ??= setTimeout(flush, PROBLEM_BATCH_MS);
+  };
+
+  const fail = (id: number, code: string, message: string) =>
+    post({ type: "novogent:result", id, ok: false, error: { code, message } });
+
+  const greet = async () => {
+    if (!theme) return;
+    greeted = true;
+    post({
+      type: "novogent:hello",
+      app: { name: app.name, title: app.title, version: app.version },
+      person,
+      locale,
+      theme,
+      storage: values,
+      fonts: await fonts().catch(() => []),
+    });
+  };
+
+  const run = async (id: number, action: string, input: unknown) => {
+    try {
+      const value = await client.apps.call({ app: app.name, action, input });
+      post({ type: "novogent:result", id, ok: true, value: value.result });
+    } catch (error) {
+      const code =
+        isRecord(error) && typeof error.code === "string" ? error.code : "INTERNAL_SERVER_ERROR";
+      const message = error instanceof Error ? error.message : String(error);
+      problem("call", `${action}: ${code} ${message}`);
+      fail(id, code, message);
+    }
+  };
+
+  const send = async (id: number, prompt: string) => {
+    const text = prompt.trim();
+    if (!text) return fail(id, "BAD_REQUEST", "The prompt is empty.");
+    if (text.length > APP_PROMPT_MAX)
+      return fail(id, "BAD_REQUEST", `A prompt holds at most ${APP_PROMPT_MAX} characters.`);
+    const wait = lastPrompt + APP_PROMPT_GAP_MS - Date.now();
+    if (wait > 0) return fail(id, "TOO_MANY_REQUESTS", `Wait ${wait} ms before the next prompt.`);
+    lastPrompt = Date.now();
+    try {
+      await client.bots.send({
+        botId: app.bot,
+        text: `[app ${app.name}] ${text}`,
+        hidden: true,
+      });
+      post({ type: "novogent:result", id, ok: true, value: null });
+    } catch (error) {
+      fail(id, "UNDELIVERED", error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const keep = (key: string, value: string | null) => {
+    if (value === null) delete values[key];
+    else values[key] = value;
+    if (JSON.stringify(values).length > APP_STORAGE_MAX) {
+      delete values[key];
+      problem("error", `The app's storage holds at most ${APP_STORAGE_MAX} characters.`);
+      return;
+    }
+    storage.write(values);
+  };
+
+  return {
+    /** Takes a message the frame posted; anything the bridge does not send is dropped. */
+    receive(data: unknown): void {
+      const message = readAppMessage(data);
+      if (!message) return;
+      switch (message.type) {
+        case "novogent:ready":
+          void greet();
+          return;
+        case "novogent:call":
+          void run(message.id, message.action, message.input);
+          return;
+        case "novogent:send":
+          void send(message.id, message.prompt);
+          return;
+        case "novogent:navigate":
+          if (appNavigable(message.to)) navigate(message.to);
+          return;
+        case "novogent:storage":
+          if (message.key.length <= 256) keep(message.key, message.value);
+          return;
+        case "novogent:problem":
+          problem(message.kind, message.message);
+      }
+    },
+    /** Hands the page the theme of the place it sits in, now and each time it changes. */
+    setTheme(next: FrameTheme): void {
+      theme = next;
+      if (greeted) post({ type: "novogent:theme", theme: next });
+    },
+    /** Reports what gathered before the app closes. */
+    close(): void {
+      if (timer) clearTimeout(timer);
+      flush();
+    },
+  };
+}

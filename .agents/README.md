@@ -76,6 +76,7 @@ Each record appears once, with the area whose reference owns it. `pnpm ctx adr <
 | [ADR-025](skills/novogent/decisions/025-rich-bot-output-in-isolated-renderers.md) | Rich Bot output in isolated renderers | Accepted | [security](skills/novogent/references/security.md) |
 | [ADR-026](skills/novogent/decisions/026-memory-on-honcho.md) | Memory on Honcho | Accepted | [architecture](skills/novogent/references/architecture.md) |
 | [ADR-027](skills/novogent/decisions/027-templates-as-files-adapted-by-the-main-bot.md) | Templates are files the main Bot adapts and one engine brings in | Accepted | [architecture](skills/novogent/references/architecture.md) |
+| [ADR-028](skills/novogent/decisions/028-company-apps-in-isolated-frames.md) | Company apps in isolated frames | Accepted | [security](skills/novogent/references/security.md) |
 | [ADR-040](skills/novogent/decisions/040-agent-operated-repository.md) | One agent contract and one Novogent skill | Accepted | [work](skills/novogent/references/work.md) |
 | [ADR-041](skills/novogent/decisions/041-reachability-over-structure.md) | Consumer-level verification and evidence boundaries | Accepted | [verification](skills/novogent/references/verification.md) |
 | [ADR-042](skills/novogent/decisions/042-orchestrated-delegation.md) | Orchestrated delegation | Accepted | [delegation](skills/novogent/references/delegation.md) |
@@ -103,6 +104,7 @@ A domain decision adds to the shared Hermes, client and verification constraints
 | Remote access, the tunnel and exposed ports | ADR-005; ADR-013 |
 | Web routes, tokens, the Bot face and copy | ADR-014; ADR-015; ADR-016; ADR-050 |
 | Bot output: Markdown, maths, diagrams, previews, views | ADR-025 |
+| Company apps: publishing, the app frame and its bridge, app records | ADR-004; ADR-025; ADR-028 |
 | Accessibility of web, native and desktop surfaces | ADR-050 |
 | Native screens, push and on-device storage | ADR-017; ADR-018; ADR-019 |
 | Desktop shell | ADR-005; ADR-014; ADR-020 |

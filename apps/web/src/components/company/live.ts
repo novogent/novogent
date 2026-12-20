@@ -1,4 +1,5 @@
 import {
+  useAppTicks,
   useBudgetTicks,
   useCardTicks,
   useDecisionTicks,
@@ -15,8 +16,8 @@ import { client, orpc } from "@/utils/orpc";
 // would bring that screen's code with it.
 
 /**
- * Reads the company's decisions, budgets, goals, organization chart, cards and views again whenever
- * the server says one changed, so every open screen shows them current.
+ * Reads the company's decisions, budgets, goals, organization chart, cards, views and apps again
+ * whenever the server says one changed, so every open screen shows them current.
  */
 export function useCompanyLive(): void {
   const queryClient = useQueryClient();
@@ -45,4 +46,8 @@ export function useCompanyLive(): void {
     void queryClient.invalidateQueries({ queryKey: orpc.views.key() });
   }, [queryClient]);
   useViewTicks({ client, onChange: views });
+  const apps = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.apps.key() });
+  }, [queryClient]);
+  useAppTicks({ client, onChange: apps });
 }

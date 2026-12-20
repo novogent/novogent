@@ -17,6 +17,7 @@ Go down this list and stop at the first line that fits. Each line costs the comp
 | Something that must happen at a time, or when an outside service calls             | A routine                           |
 | Something every Bot must always or never do                                        | A line in the operating policy      |
 | A tool or a connection no Bot has                                                  | A connection or a plugin            |
+| A screen people open again and again, whose data stays between visits              | An app of the company's own         |
 | Ongoing work no Bot owns, which needs its own memory, accounts, schedule or people | A new Bot                           |
 
 Signs you are reaching too far: a new Bot for a job that happens once, a skill for something you did one time, an instructions change for a fact (facts belong in memory), a plugin when a tool you already have does it.
@@ -56,6 +57,10 @@ Do not write code that runs inside Hermes to enforce a rule. Nobody at the compa
 ## A connection or a plugin
 
 Look among connections first, then plugins (`find_novogent_action` with "connections" or "plugins"). Both bring code or a connection from outside the company, so say first, in one sentence, what it adds and why the work needs it, and wait for the person's yes. Installing a plugin is the owner's action. When it needs a key or a token, never ask for it in a message: call `request_secret` with the action that saves it, and the person types it on a card. When a person's phone has to scan a code, as linking WhatsApp or Telegram to a Bot does, call `request_scan` with the action that shows it, and the person scans it on a card.
+
+## An app of the company's own
+
+A web app you build and publish, which people open from Novogent's menu, such as a customer list or an order tracker. `references/apps.md` says how.
 
 ## A new Bot
 

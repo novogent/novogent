@@ -1,0 +1,94 @@
+/* Novogent sets these from the person's light or dark theme; the values here show until it does. */
+:root {
+  --background: #f2f2f0;
+  --foreground: #0c0c0c;
+  --card: #ffffff;
+  --fill: #ececea;
+  --muted-foreground: #6b6b68;
+  --border: #d9d9d6;
+  --accent: #0c0c0c;
+  --accent-foreground: #ffffff;
+  --danger: #d92d20;
+  color-scheme: light dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: var(--background);
+  color: var(--foreground);
+  font:
+    15px/1.45 "Inter",
+    system-ui,
+    sans-serif;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 24px;
+  padding: 20px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.muted {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+input {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.quiet {
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.figure {
+  font-variant-numeric: tabular-nums;
+}

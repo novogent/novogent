@@ -3,6 +3,7 @@ import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  Blocks,
   Brain,
   ClipboardList,
   FileText,
@@ -128,6 +129,7 @@ function CompanyPages() {
   );
   const policy = useQuery({ ...orpc.company.policy.queryOptions(), meta: { ownErrorState: true } });
   const views = useQuery({ ...orpc.views.list.queryOptions(), meta: { ownErrorState: true } });
+  const apps = useQuery({ ...orpc.apps.list.queryOptions(), meta: { ownErrorState: true } });
   const topics = policy.data?.policy.closedList.filter((item) => item.on).length;
   const plan = usePlanRow();
 
@@ -281,6 +283,21 @@ function CompanyPages() {
           views.data && views.data.length > 0
             ? t("views.count", { count: views.data.length })
             : t("views.rowDetail")
+        }
+      />
+      <LinkRow
+        to="/company/apps"
+        id="company-apps"
+        icon={
+          <Tile>
+            <Blocks />
+          </Tile>
+        }
+        title={t("apps.title")}
+        subtitle={
+          apps.data && apps.data.length > 0
+            ? t("apps.count", { count: apps.data.length })
+            : t("apps.rowDetail")
         }
       />
       <LinkRow

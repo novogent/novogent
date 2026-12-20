@@ -3,6 +3,8 @@
   "ignore": [
     // The Novogent skill's tools are run by path from its procedures.
     ".agents/skills/novogent/tools/**",
+    // The app template Bots copy into the working folder and build there with its own packages.
+    "hermes-plugin/skills/guide/assets/app/**",
   ],
   // hermes: Hermes Agent is installed outside the repository; ctx: the root script
   // the session-start hook runs through pnpm.

@@ -691,6 +691,27 @@ export const ACTION_LINES: {
       remove: "Remove a view.",
     },
   },
+  apps: {
+    about:
+      "The company's own web apps, built in the working folder and opened from the rail: list them, publish a build as a new version, read what went wrong in one, remove one, and read or change the records an app keeps.",
+    actions: {
+      list: "List the company's apps with their versions, icons and record collections.",
+      get: "Read one app: who published it, its actions, outside addresses, files and problems.",
+      history: "List an app's versions.",
+      publish: "Publish an app from its folder in the working folder, or a new version of one.",
+      remove: "Remove an app from the rail.",
+      problems: "Read the errors people's screens met in an app's current version.",
+      open: "Open an app on a person's screen.",
+      call: "Run an action for an app's page on a person's screen.",
+      report: "Report errors an app's page met on a person's screen.",
+      records: {
+        list: "List the records an app keeps in one collection, such as its customers or orders.",
+        get: "Read one record of an app.",
+        put: "Add a record to an app's collection, or change one.",
+        remove: "Remove a record from an app's collection.",
+      },
+    },
+  },
   healthCheck: {
     about: "Whether the server answers.",
     actions: "Read whether the server answers.",
@@ -722,4 +743,5 @@ export const READ_FIRST: Readonly<Record<string, string>> = {
   "plans.apply": "references/plan.md",
   "templates.addBot": "references/bot.md",
   "views.save": "references/views.md",
+  "apps.publish": "references/apps.md",
 };

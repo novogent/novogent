@@ -5,6 +5,7 @@ import { accessRouter } from "./access";
 import { backupsRouter } from "./backups";
 import { actionsRouter } from "./actions";
 import { abilitiesRouter } from "./abilities";
+import { appsRouter } from "./apps";
 import { botsRouter } from "./bots";
 import { capabilitiesRouter } from "./capabilities";
 import { checkpointsRouter } from "./checkpoints";
@@ -53,6 +54,7 @@ export const appRouter = {
   backups: backupsRouter,
   actions: actionsRouter,
   abilities: abilitiesRouter,
+  apps: appsRouter,
   bots: botsRouter,
   topics: topicsRouter,
   capabilities: capabilitiesRouter,

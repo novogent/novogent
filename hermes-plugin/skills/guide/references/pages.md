@@ -21,6 +21,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/board`: the Kanban board. `/board/<card>`: one card.
 - `/routines`: every Bot's routines.
 - `/files`: the working folder. `/files/view?path=<path>`: one file. `/files/handed-over`: files Bots handed over.
+- `/apps/<name>`: one of the company's own apps, open as people use it.
 
 ## Company
 
@@ -33,6 +34,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/company/policy`: the operating policy.
 - `/company/memory`: what the company remembers. `/company/memory/team/<lead>`: what one team remembers.
 - `/company/views`: the views Bots registered, and the ready-made ones to add.
+- `/company/apps`: the company's apps, with their versions, record collections and problems.
 - `/company/plan`: the company's plan, where the owner reads it and sets it up. `/company/templates`: the ready-made companies it starts from.
 
 ## Settings
