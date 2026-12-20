@@ -10,7 +10,7 @@ Each Bot has a face: one head with two eyes that moves as it works. [packages/av
 
 | Part | Choices |
 | --- | --- |
-| Head | 17 shapes, each with its own settings (petals, sides, roundness, ears, horns and so on), flat or in 3D |
+| Head | 17 shapes, each with its own settings (petals, sides, roundness, ears, horns and so on), in 3D or flat; a new Bot's is in 3D unless someone chooses flat |
 | Cover | one colour (the Bot's hue, or any `#rrggbb` of its own), or one of 268 skins in 22 series |
 | Eyes | their colour (automatic, see-through or its own), round or sharp lids, height and size; some skins are drawn with their own eyes and take no eye colour |
 | Antenna | on the three shapes that wear one: shown or not, its size and its bounce |
@@ -57,7 +57,7 @@ State is never only motion. With reduced motion the engine holds one pose per ex
 
 **Sizes:** 18 (live work line), 24 (speaker names in a chat and a group), 28 (cards), 40 (sidebar rows), 48 (phone roster rows), 44 and 40 (chat header, wide and phone), 96 (empty chat), 104 (Bot page), 128 (call), 132 (editor). Never under 18. Under 24 px the face holds one pose. Pickers that show many faces at once hold one pose at any size (`still`).
 
-**Editing:** the editor's face and its "Edit the look" button open one drawer ([avatar-editor](../../../../../apps/web/src/components/avatar-editor/drawer.tsx)): a sheet from the bottom on a phone, a panel 448 px wide at the end edge from 900 px. The live face stays at the top and shows every change. Under it five tabs, one open at a time: Shape, Skin, Face, Expressions and Behaviour, each a few white cards. Undo goes back to the look the drawer opened with and Shuffle draws another one that keeps the Bot's colour, expressions and habits. On a Bot that exists the button at the foot saves; on a new one it only closes, because the form makes the Bot. The drawer, its words (a catalogue of their own, `packages/i18n/src/locales/<language>/avatar.ts`) and the engine load when it first opens.
+**Editing:** the editor's face and its "Edit the look" button open one drawer ([avatar-editor](../../../../../apps/web/src/components/avatar-editor/drawer.tsx)): a sheet from the bottom on a phone, a panel 448 px wide at the end edge from 900 px. The live face stays at the top and shows every change. Under it five tabs, one open at a time: Shape, Skin, Face, Expressions and Behaviour, each a few white cards. Undo goes back to the look the drawer opened with and Shuffle draws another one that keeps the Bot's colour, its depth (3D or flat), expressions and habits. On a Bot that exists the button at the foot saves; on a new one it only closes, because the form makes the Bot. The drawer, its words (a catalogue of their own, `packages/i18n/src/locales/<language>/avatar.ts`) and the engine load when it first opens.
 
 **Accessibility:** `aria-hidden` next to a printed name; `role="img"` with "{name}, {state}" when it is the only name on screen.
 

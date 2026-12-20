@@ -57,6 +57,7 @@ test("a look keeps only the settings that differ from its shape's own, inside th
 
 test("a Bot nobody dressed gets a shape from its id, the same on every device", () => {
   assert.deepEqual(defaultAvatar("ada"), defaultAvatar("ada"));
+  assert.equal(defaultAvatar("ada").view, "3d");
   const looks = ["ada", "bora", "nova", "kai", "mira", "leo", "remy", "juno"].map(defaultAvatar);
   assert.ok(new Set(looks.map((look) => look.shape)).size > 3, "different Bots, different shapes");
 });
@@ -70,10 +71,12 @@ test("looks compare by everything they hold, and a shuffle keeps what the Bot do
   let seed = 0;
   const shuffled = randomLook(() => (seed = (seed + 0.37) % 1), {
     ...look,
+    view: "2d",
     color: "#123456",
     moments: { done: "wink" },
   });
   assert.equal(shuffled.color, "#123456");
+  assert.equal(shuffled.view, "2d", "a flat head stays flat");
   assert.deepEqual(shuffled.moments, { done: "wink" });
   assert.ok(shuffled.skin === null || AVATAR_SKINS.includes(shuffled.skin));
 });

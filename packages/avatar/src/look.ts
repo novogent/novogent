@@ -78,7 +78,7 @@ export const plainLook = (shape: AvatarShape = "original"): AvatarLook => ({
   color: null,
   eyeColor: null,
   eyeStyle: "round",
-  view: "2d",
+  view: "3d",
   antenna: PLAIN_ANTENNA,
   voiceLook: "colorful",
   moments: {},
@@ -116,8 +116,8 @@ export const withSetting = (look: AvatarLook, change: ShapeTune): AvatarLook => 
 });
 
 /**
- * Another drawing for the same Bot: shape, skin and view at random. What it does, the colour chosen
- * for it and its voice colours stay. `random` returns numbers in [0, 1).
+ * Another drawing for the same Bot: shape and skin at random. What it does, whether it is in 3D, the
+ * colour chosen for it and its voice colours stay. `random` returns numbers in [0, 1).
  */
 export function randomLook(random: () => number, look: AvatarLook): AvatarLook {
   const one = <T>(options: readonly [T, ...T[]] | readonly T[], fallback: T): T =>
@@ -135,7 +135,6 @@ export function randomLook(random: () => number, look: AvatarLook): AvatarLook {
     tune: fittingTune(shape, tune),
     skin: random() < 0.75 ? one<string | null>(AVATAR_SKINS, null) : null,
     eyeColor: null,
-    view: random() < 0.5 ? "3d" : "2d",
   };
 }
 
