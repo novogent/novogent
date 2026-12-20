@@ -4,6 +4,20 @@ The [API architecture](architecture.md) holds the builders these procedures name
 
 | Procedure | Builder | Input | Output | Owner it calls |
 | --- | --- | --- | --- | --- |
+| `setup.state` / `.readiness` | protected | none | company setup state or readiness | [setup](../../../../../packages/api/src/routers/setup.ts) |
+| `setup.begin` | superadmin | setup choices | setup result | [setup](../../../../../packages/api/src/routers/setup.ts) |
+| `settings.setPicture` | person | picture or null | the person's picture | [settings](../../../../../packages/api/src/routers/settings.ts) |
+| `settings.hermesReach` / `.repairHermes` / `.updateHermes` | superadmin | maintenance options or update request | affected work, repair or update stream | [settings](../../../../../packages/api/src/routers/settings.ts) |
+| `settings.stopWorkForHermesUpdate` / `.cancelHermesUpdate` | superadmin | update control | stop or cancellation result | [settings](../../../../../packages/api/src/routers/settings.ts) |
+| `hermesSettings.list` | protected | settings selection | available settings | [hermesSettings](../../../../../packages/api/src/routers/hermes-settings.ts) |
+| `hermesSettings.set` | superadmin | setting and value | updated setting | [hermesSettings](../../../../../packages/api/src/routers/hermes-settings.ts) |
+| `secrets.request` / `.submit` | signed-in | request reference or values from a person | request details or action result | [secrets](../../../../../packages/api/src/routers/secrets.ts) |
+| `scans.request` / `.start` | signed-in | request reference or link selection | request details or scan progress | [scans](../../../../../packages/api/src/routers/scans.ts) |
+| `backups.status` / `.restorable` / `.previewSchedule` | superadmin | schedule or restore selection where needed | configuration, restore points or next runs | [backups](../../../../../packages/api/src/routers/backups.ts) |
+| `backups.setFolder` / `.setKeep` / `.setSchedule` / `.setS3` | superadmin | folder, retention, schedule or destination | updated backup settings | [backups](../../../../../packages/api/src/routers/backups.ts) |
+| `backups.newKey` / `.turnOn` / `.turnOff` | superadmin | key or setup options where needed | recovery key or enabled state | [backups](../../../../../packages/api/src/routers/backups.ts) |
+| `backups.run` / `.restore` / `.followRestore` | superadmin | backup or restore selection | progress stream | [backups](../../../../../packages/api/src/routers/backups.ts) |
+| `backups.upload.start` / `.chunk` / `.finish` / `.cancel` | superadmin | upload metadata, id or file chunk | upload state or receipt | [backups](../../../../../packages/api/src/routers/backups.ts) |
 | `healthCheck` | public | none | `"OK"` | none |
 | `privateData` | protected | none | message and session user | none (scaffold) |
 | `access.status` | public | none | `{ signUp: "owner" \| "invitation", superadmin }` | `hasAccount`; the caller's session |

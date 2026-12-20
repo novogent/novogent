@@ -4,6 +4,28 @@ The [API architecture](architecture.md) holds the builders these procedures name
 
 | Procedure | Builder | Input | Output | Owner it calls |
 | --- | --- | --- | --- | --- |
+| `company.appearance` | protected | none | company appearance | [company](../../../../../packages/api/src/routers/company.ts) |
+| `company.setAppearance` / `.setLogo` / `.setName` | superadmin | appearance, logo or name | updated company presentation | [company](../../../../../packages/api/src/routers/company.ts) |
+| `organization.handOver` | superadmin | handover request | transfer result | [organization](../../../../../packages/api/src/routers/organization.ts) |
+| `actions.list` | protected | activity filters | activity feed | [actions](../../../../../packages/api/src/routers/actions.ts) |
+| `budget.pauseAll` / `.resumeAll` | protected | none | whether work paused or resumed | [budget](../../../../../packages/api/src/routers/budget.ts) |
+| `files.attachment` / `.page` / `.readText` / `.writeText` | protected | file reference or path and text for a write | attachment, page, text or write result | [files](../../../../../packages/api/src/routers/files.ts) |
+| `views.list` / `.history` / `.version` | protected | view or revision when needed | views, revisions or saved content | [views](../../../../../packages/api/src/routers/views.ts) |
+| `views.save` / `.remove` | protected | view definition or id | save or removal result | [views](../../../../../packages/api/src/routers/views.ts) |
+| `views.drawn` | signed-in | render report | receipt | [views](../../../../../packages/api/src/routers/views.ts) |
+| `pages.drawn` / `.proof` / `.proved` | signed-in | render report, proof id or result | receipt or pending proof | [pages](../../../../../packages/api/src/routers/pages.ts) |
+| `apps.list` / `.get` / `.history` / `.problems` | protected | app selection when needed | summaries, details, versions or problems | [apps](../../../../../packages/api/src/routers/apps.ts) |
+| `apps.publish` / `.remove` | protected | publish request or app name | publication or removal result | [apps](../../../../../packages/api/src/routers/apps.ts) |
+| `apps.open` / `.call` / `.report` | signed-in | app name, action arguments or error report | frame grant, result or receipt | [apps](../../../../../packages/api/src/routers/apps.ts) |
+| `apps.backend` | protected | app, method, path, query and body | the server part's status and answer | [apps](../../../../../packages/api/src/routers/apps.ts) |
+| `apps.records.list` / `.get` / `.put` / `.remove` | protected | app, collection, record key or value as needed | records, one record or write result | [apps](../../../../../packages/api/src/routers/apps.ts) |
+| `memory.learning` / `.setLearning` / `.answerWrite` | protected | learning selection or pending write decision | learning settings or answer result | [memory](../../../../../packages/api/src/routers/memory.ts) |
+| `memory.service` / `.summary` | protected | service or scope selection | service state or memory summary | [memory](../../../../../packages/api/src/routers/memory-service.ts) |
+| `memory.facts` / `.searchFacts` / `.linkedFacts` / `.linkedSearch` | protected | scope, query or linked workspace | facts or search results | [memory](../../../../../packages/api/src/routers/memory-service.ts) |
+| `memory.saveFact` / `.editFact` / `.forgetFact` / `.changes` / `.undoChange` | protected | fact, scope or change | mutation result or change history | [memory](../../../../../packages/api/src/routers/memory-service.ts) |
+| `memory.host` / `.setUpHere` / `.connect` / `.disconnect` | superadmin | host or service setup where needed | host details, setup stream or service state | [memory](../../../../../packages/api/src/routers/memory-service.ts) |
+| `memory.model` / `.embeddingModels` / `.setModel` / `.setRecall` / `.setTeamLearning` | superadmin | model, recall or learning options where needed | model settings, choices or saved state | [memory](../../../../../packages/api/src/routers/memory-service.ts) |
+| `memory.addLinkedSpace` / `.removeLinkedSpace` | superadmin | workspace link or id | link result | [memory](../../../../../packages/api/src/routers/memory-service.ts) |
 | `company.policy` | protected | none | the operating policy, who changed it last and when, and how much of its 4000-character prompt section it fills | `company/policy.ts` |
 | `company.setPolicy` | superadmin | `OperatingPolicy` | the change applied: the policy file, rebuilt Bot Chat prompts and the approval mode, with any Bot it could not reach | `company/policy.ts` |
 | `company.audit` | protected | `limit`, `cursor` | a page of the audit log, newest first, each entry a policy, budget, goal, project or member change with its undo state | `company/audit.ts` |

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type Session } from "@novogent/auth";
@@ -234,6 +235,33 @@ test("a secret an action returns reaches the Bot hidden, and a recovery key is n
     runAction(server(), { profile: "ada", person: owner }, { action: "backups.newKey" }),
     refusedWith(/^backups\.newKey: It shows a recovery key only the owner/),
   );
+});
+
+test("the API reference covers every mounted action, including those a Bot cannot run", () => {
+  const documented: string[] = [];
+  for (const area of ["bots", "company", "installation"]) {
+    const file = new URL(
+      `../../../.agents/skills/novogent/references/api/procedures-${area}.md`,
+      import.meta.url,
+    );
+    for (const row of readFileSync(file, "utf8").split("\n")) {
+      if (!row.startsWith("| `")) continue;
+      const cell = row.split("|")[1] ?? "";
+      const [first, ...others] = [...cell.matchAll(/`([\w.]+)`/g)].map(([, name]) => name);
+      assert.ok(first, cell);
+      const prefix = first.slice(0, first.lastIndexOf(".") + 1);
+      documented.push(first);
+      for (const name of others) {
+        assert.ok(name, cell);
+        documented.push(prefix + name.replace(/^\./, ""));
+      }
+    }
+  }
+  const entries = actionsOf(appRouter);
+  assert.deepEqual(documented.sort(), [...entries.keys()].sort());
+  for (const [name, entry] of entries) {
+    assert.ok(("action" in entry ? entry.action.does : entry.does).trim(), name);
+  }
 });
 
 test("every action a chat shows as a change names a procedure a Bot can run", () => {
