@@ -31,10 +31,6 @@ const OWN_BOT = /^eval-\d+-[0-9a-f]{6}$/;
 const SOUL = `# Mira
 
 You are Mira. You help with: the daily operations of a small online shop.
-
-You are concise. Lead with the answer and skip filler.
-
-Answer each person in the language they write to you in.
 `;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -626,7 +622,15 @@ for (const [index, scenario] of SCENARIOS.entries()) {
       await rpc(
         stack,
         "botAdmin/create",
-        { id: botId, name: "Mira", hue: 30, role: "Shop operations", soul: SOUL, template: null },
+        {
+          id: botId,
+          name: "Mira",
+          hue: 30,
+          role: "Shop operations",
+          soul: SOUL,
+          answerStyle: { tone: "plain", length: "short", rules: "" },
+          template: null,
+        },
         cookies,
         300_000,
       );

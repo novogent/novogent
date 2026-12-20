@@ -8,8 +8,7 @@ and holds its own skills to the front matter its authoring standard lists
 import re
 import unittest
 
-from registrations import PLUGIN_DIR, registrations
-from test_chat import chat
+from registrations import PLUGIN_DIR, module, registrations
 
 INDEX_LINE_MAX = 60
 FIELDS = ("name", "description", "version", "author", "license", "platforms")
@@ -47,8 +46,8 @@ class PluginSkillsTest(unittest.TestCase):
             with self.subTest(text=str(path.relative_to(skills)), reference=reference):
                 self.assertTrue(any((skill / reference).is_file() for skill in skills.iterdir()))
 
-    def test_the_chat_section_points_to_the_skills(self):
-        text = chat.section({"platform": "local"})
+    def test_the_chat_note_points_to_the_skills(self):
+        text = module("chat").TEXT
         self.assertIn("novogent:chat-output", text)
         self.assertIn("novogent:handbook", text)
 

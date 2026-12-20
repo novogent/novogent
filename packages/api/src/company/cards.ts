@@ -235,7 +235,7 @@ export class CardDesk extends CompanyDesk {
       message:
         showAt > now
           ? "Raised; it shows on the company's Hub at show_at."
-          : "Raised; it shows on the company's Hub now. How people rate it reaches your instructions.",
+          : "Raised; it shows on the company's Hub now. How people rate it reaches your company facts.",
     };
   }
 

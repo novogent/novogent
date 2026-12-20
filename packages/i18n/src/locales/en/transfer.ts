@@ -35,7 +35,7 @@ export const transfer = {
   bots: {
     title: "Bots",
     explain:
-      "Each Bot moves as its own file, with its personality, memory, skills and routines. Keys and sign-ins stay here.",
+      "Each Bot moves as its own file, with its instructions, memory, skills and routines. Keys and sign-ins stay here.",
     export: "Export",
     exportFailed: "Couldn’t export {{name}}. Try again.",
     import: "Bring in a Bot file",

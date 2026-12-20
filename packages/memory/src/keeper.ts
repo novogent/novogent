@@ -1,7 +1,7 @@
 /**
  * How the memory Bot keeps the company's memory (ADR-026): the memory keys, its review and its
  * rules. The server sends it at the start of each of the memory Bot's sessions, so the steps always
- * match the tools this version serves; the Bot's personality keeps only what the company adds.
+ * match the tools this version serves; the Bot's instructions keep only what the company adds.
  * Bot-facing text, so English.
  */
 export const KEEPER_STEPS = `How you keep the company's memory (from Novogent, for the version installed here):

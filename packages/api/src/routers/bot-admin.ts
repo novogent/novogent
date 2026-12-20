@@ -1,6 +1,7 @@
 import { defaultAvatar } from "@novogent/avatar";
 import {
   accounts,
+  answerStyles,
   botModels,
   display,
   novogentPlugin,
@@ -11,16 +12,18 @@ import { eventIterator, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { followMaking, unseen, type MakeStepper } from "../bot-making";
+import { answerStyleOf, storedAnswerStyle } from "../answer-style";
 import { lookRecords, setupRecords, toBot } from "../bot-record";
 import type { Context } from "../context";
 import { SETUP_SOUL } from "../bot-setup";
 import { followPolicy, joinCompany } from "../company/bots";
-import { changeInstructions, recordInstructions } from "../company/instructions";
+import { changeInstructions, readTold, recordInstructions } from "../company/instructions";
 import { organizationDesk } from "../company/organization";
 import { protectedProcedure } from "../index";
 import { rosterWatch } from "../live/roster";
 import {
   BOT_FILE_MAX_BYTES,
+  answerStyleSchema,
   BOT_SOUL_MAX,
   botDetailsSchema,
   botDraftSchema,
@@ -30,6 +33,7 @@ import {
   botWeekSchema,
   newBotIdSchema,
   type BotAvatar,
+  type AnswerStyle,
   type BotDraftInput,
   type BotLook,
   type BotMakeStep,
@@ -49,7 +53,10 @@ async function botOf(hub: HermesHub, id: string) {
   return toBot(listed);
 }
 
-/** Writes the name and colour; a Hermes that cannot keep them still leaves a working Bot. */
+/**
+ * Writes the name and colour, and the fields asked for: what the Bot is told (its instructions and
+ * how it answers) and its purpose. A Hermes that cannot keep the look still leaves a working Bot.
+ */
 async function saveLook(
   hub: HermesHub,
   id: string,
@@ -60,14 +67,18 @@ async function saveLook(
     template: string | null;
     soul?: string;
     avatar?: BotAvatar;
+    answerStyle?: AnswerStyle;
     /** When its picture was set, or null once taken off; left out, the record stays as it is. */
     image?: number | null;
   },
-  fields: { soul: boolean; description: boolean },
+  fields: { told: boolean; description: boolean },
 ): Promise<BotLook> {
   const { look } = await profiles.configureProfile(hub, id, {
     uiMeta: (row) => lookRecords(row, draft),
-    ...(fields.soul && draft.soul !== undefined ? { soul: draft.soul } : {}),
+    ...(fields.told && draft.soul !== undefined ? { soul: draft.soul } : {}),
+    ...(fields.told && draft.answerStyle
+      ? { answerStyle: storedAnswerStyle(draft.answerStyle) }
+      : {}),
     ...(fields.description ? { description: draft.role } : {}),
   });
   return look;
@@ -122,12 +133,19 @@ export async function makeBot(
   at: MakeStepper = unseen,
 ): Promise<BotSaved> {
   const hub = await context.hermes();
-  const { image: picture, ...fields } = input;
+  const { image: picture, answerStyle, ...fields } = input;
   at("profile");
   await profiles
     .createProfile(hub, { name: input.id, description: input.role, soul: input.soul })
     .catch(refused);
   // The profile exists from here on; a look Hermes cannot keep must not undo it, nor can the
+  // Before anything opens its chat, so its first words already sound like it.
+  const styled =
+    !answerStyle ||
+    (await answerStyles
+      .saveAnswerStyle(hub.api, input.id, storedAnswerStyle(answerStyle))
+      .then(() => true)
+      .catch(() => false));
   // picture choice (a drawing service this Bot cannot reach leaves it without pictures). A Bot
   // picture Hermes refuses leaves the drawn look on.
   at("look");
@@ -140,10 +158,10 @@ export async function makeBot(
       avatar: input.avatar ?? defaultAvatar(input.id),
       ...(image ? { image } : {}),
     },
-    { soul: false, description: false },
+    { told: false, description: false },
   )
     .catch((): BotLook => "unavailable")
-    .then((saved): BotLook => (picture && !image ? "unavailable" : saved));
+    .then((saved): BotLook => ((picture && !image) || !styled ? "unavailable" : saved));
   at("model");
   await accounts.followMain(hub, input.id).catch(() => undefined);
   at("company");
@@ -202,21 +220,23 @@ const PAGE_ROWS = 500;
 const epochMs = (value: number) => (value < 1e12 ? value * 1000 : value);
 
 export const botAdminRouter = {
-  /** One Bot with its personality and the technical facts its page lists under Details. */
+  /** One Bot with what it is told and the technical facts its page lists under Details. */
   get: protectedProcedure
     .input(botInput)
     .output(botDetailsSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       const bot = await botOf(hub, input.botId);
-      const [described, busyInput] = await Promise.all([
+      const [described, answerStyle, busyInput] = await Promise.all([
         profiles.describeProfile(hub, input.botId),
         profiles.readBusyInput(hub, input.botId).catch(() => null),
+        answerStyles.readAnswerStyle(hub.api, input.botId),
       ]);
       return {
         bot: { ...bot, model: described.model ?? bot.model },
         soul: described.soul,
         profile: input.botId,
+        answerStyle: answerStyleOf(answerStyle),
         provider: described.provider,
         skills: described.skills,
         busyInput,
@@ -233,7 +253,7 @@ export const botAdminRouter = {
 
   /**
    * Makes a Bot that sets itself up in its own chat, step by step: it asks what it should do,
-   * proposes a name, title, personality and routines, and sets them up once the person agrees.
+   * proposes a name, title, instructions and routines, and sets them up once the person agrees.
    * `name` and `hue` are what it shows until then.
    */
   createByChat: protectedProcedure
@@ -244,8 +264,8 @@ export const botAdminRouter = {
     }),
 
   /**
-   * Makes a copy of a Bot under a new name and colour: its personality, look and picture, settings
-   * and know-how, not its memory, chat or messaging channels.
+   * Makes a copy of a Bot under a new name and colour: its instructions and how it answers, its look
+   * and picture, settings and know-how, not its memory, chat or messaging channels.
    */
   duplicate: protectedProcedure
     .input(
@@ -281,7 +301,7 @@ export const botAdminRouter = {
           avatar: { ...source.avatar, color: null },
           ...(image ? { image } : {}),
         },
-        { soul: false, description: false },
+        { told: false, description: false },
       ).catch((): BotLook => "unavailable");
       await joinCompany(context.db, hub, input.id);
       void rosterWatch(hub).created(input.id);
@@ -289,8 +309,9 @@ export const botAdminRouter = {
     }),
 
   /**
-   * Saves the editor's fields. Without `soul`, the personality stays as Hermes holds it; without
-   * `image`, so does its picture. The picture is saved first, so a refused one saves nothing.
+   * Saves the editor's fields. What is left out of `soul` (the instructions), `answerStyle` (how it
+   * answers) and `image` stays as Hermes holds it. The picture is saved first, so a refused one
+   * saves nothing.
    */
   update: protectedProcedure
     .input(
@@ -305,20 +326,21 @@ export const botAdminRouter = {
       await botOf(hub, input.botId);
       const { image: picture, ...fields } = input;
       const before =
-        input.soul === undefined ? null : (await profiles.describeProfile(hub, input.botId)).soul;
+        soul === undefined && answerStyle === undefined ? null : await readTold(hub, input.botId);
       const image = picture === undefined ? undefined : await wearImage(hub, input.botId, picture);
+      const { soul, answerStyle } = input;
       const look = await saveLook(
         hub,
         input.botId,
         { ...fields, ...(image !== undefined ? { image } : {}) },
-        { soul: true, description: true },
+        { told: true, description: true },
       ).then((saved): BotLook =>
         picture !== undefined && image === undefined ? "unavailable" : saved,
       );
-      if (before !== null && input.soul !== undefined)
+      if (before !== null)
         await recordInstructions(context.db, context.actor, input.botId, {
           before,
-          after: input.soul,
+          after: { soul, answerStyle },
         });
       // Every open roster shows the new name and colour now, not at its next profile read.
       void rosterWatch(hub).refresh();
@@ -327,9 +349,10 @@ export const botAdminRouter = {
     }),
 
   /**
-   * Replaces a Bot's instructions (its SOUL.md): who it is, how it talks and how it works. Read
-   * them with `get` first and send the whole text back with the change made. The change is in the
-   * change log, where a person puts the earlier instructions back.
+   * Replaces a Bot's instructions (its SOUL.md): who it is, what it keeps and how it works. Read
+   * them with `get` first and send the whole text back with the change made. How it talks is
+   * `setAnswerStyle`. The change is in the change log, where a person puts the earlier
+   * instructions back.
    */
   setInstructions: protectedProcedure
     .input(z.object({ botId: botIdSchema, soul: z.string().trim().min(1).max(BOT_SOUL_MAX) }))
@@ -337,13 +360,27 @@ export const botAdminRouter = {
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       await botOf(hub, input.botId);
-      const changed = await changeInstructions(
-        context.db,
-        hub,
-        context.actor,
-        input.botId,
-        `${input.soul}\n`,
-      );
+      const changed = await changeInstructions(context.db, hub, context.actor, input.botId, {
+        soul: `${input.soul}\n`,
+      });
+      return { changed };
+    }),
+
+  /**
+   * Sets how a Bot answers people: its tone, how long its answers are and rules of the person's own
+   * on format, language and what to avoid. Read it with `get` first (`answerStyle`) and send all
+   * three back, null for a tone or a length nobody chose. Every chat follows it from its next
+   * message; the change is in the change log, where a person puts the earlier way back.
+   */
+  setAnswerStyle: protectedProcedure
+    .input(z.object({ botId: botIdSchema, answerStyle: answerStyleSchema }))
+    .output(z.object({ changed: z.boolean() }))
+    .handler(async ({ context, input: { botId, answerStyle } }) => {
+      const hub = await context.hermes();
+      await botOf(hub, botId);
+      const changed = await changeInstructions(context.db, hub, context.actor, botId, {
+        answerStyle,
+      });
       return { changed };
     }),
 

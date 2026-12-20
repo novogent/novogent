@@ -21,23 +21,20 @@ import { client } from "@/utils/orpc";
 export type BotEdit = ReturnType<typeof useBotEdit>;
 
 /**
- * The Bot's look and personality as the page edits them: the draft over the Bot as it is saved,
+ * The Bot's look and what it is told as the page edits them: the draft over the Bot as it is saved,
  * whether anything changed, and the save, which reads every list again so the Bot shows its new
  * self everywhere.
  */
 export function useBotEdit(details: BotDetails) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const original = useMemo(
-    () => ({ draft: botDraftFromDetails(details, hueForBot(details.bot)), soul: details.soul }),
-    [details],
-  );
+  const original = useMemo(() => botDraftFromDetails(details, hueForBot(details.bot)), [details]);
   const [edited, setEdited] = useState<BotDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const draft = edited ?? original.draft;
-  const changed = edited !== null && botDraftChanged(edited, original.draft);
-  const ready = botDraftReady(draft);
+  const draft = edited ?? original;
+  const changed = edited !== null && botDraftChanged(edited, original);
+  const ready = botDraftReady(draft, original);
 
   const save = async () => {
     if (!changed || !ready || saving) return;
@@ -67,7 +64,7 @@ export function useBotEdit(details: BotDetails) {
     setFailed(false);
   };
 
-  return { draft, change: setEdited, changed, ready, saving, failed, save, discard };
+  return { draft, original, change: setEdited, changed, ready, saving, failed, save, discard };
 }
 
 /** The editor's fields on the page itself, in a card, with their own face showing the look chosen. */
@@ -90,6 +87,7 @@ export function LookSection({
         <EditorFields
           id={formId}
           draft={edit.draft}
+          original={edit.original}
           onChange={edit.change}
           onSubmit={() => void edit.save()}
           faceId={botId}
@@ -102,8 +100,8 @@ export function LookSection({
 }
 
 /**
- * Save and Discard at the foot of the screen, there only while the look or personality differs
- * from what is saved, so the page never asks to save nothing.
+ * Save and Discard at the foot of the screen, there only while the look or what the Bot is told
+ * differs from what is saved, so the page never asks to save nothing.
  */
 export function SaveBar({ edit, formId }: { edit: BotEdit; formId: string }) {
   const { t } = useTranslation();

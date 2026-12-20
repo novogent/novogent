@@ -89,7 +89,7 @@ When only the person can decide between options, ask with the clarify tool: the 
 
 ## Live pages
 
-1. Write one HTML file in your own folder (Your files in your instructions).
+1. Write one HTML file in your own folder (Your files in your company facts).
 2. Put `::preview{file="path.html"}` alone on its own line of the reply. The path is relative to your working directory, or absolute. Add `height="480"` to ask for a starting height in pixels.
 3. Stop there. The chat shows the page to the person as you wrote it, so the file and the `::preview` line are the finished result. Do not open the page in a browser, take a screenshot of it or have a picture of it described to see how it looks. Check it only when the person asks you to or says something in it is wrong.
 

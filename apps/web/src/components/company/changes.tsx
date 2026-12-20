@@ -98,9 +98,13 @@ export function useChangeLines() {
     }
     if (entry.subject === "instructions") {
       const bot = botName(entry.botId);
-      return entry.undoes
-        ? t("company.changes.instructionsUndo", { name, bot })
-        : t("company.changes.instructions", { name, bot });
+      const what =
+        entry.parts.length > 1
+          ? "told"
+          : entry.parts[0] === "answerStyle"
+            ? "answerStyle"
+            : "instructions";
+      return t(`company.changes.${what}${entry.undoes ? "Undo" : ""}`, { name, bot });
     }
     if (entry.subject === "hermesSetting") {
       const bot = botName(entry.botId);

@@ -12,13 +12,14 @@ Use it for one new Bot once a person said yes to it (novogent:extend says when a
 | What it keeps      | The records, files, folders, accounts and areas it looks after, one per line. Nothing another Bot keeps.                                         |
 | Whom it reports to | The lead of its team, a Bot or a person, or the main Bot when no team fits.                                                                      |
 | Tools              | Only what the job uses. Read `abilities.tools` for the names; a Bot that never browses or runs commands has no use for those tools.              |
+| How it answers     | A tone, a length and rules for its answers, when the job or the people ask for one. See "How it answers".                                        |
 | Routines           | What it does on its own, at a time. See "Routines".                                                                                              |
 | Hermes settings    | Only those the job needs changed, with `hermesSettings.set`. It refuses guarded ones and secrets, and names the action that owns the rest.       |
 | First task         | A small, real piece of its job, done in its first hour, that proves it can do the job: a first draft, a first list, a first check of an account. |
 
 ## Steps
 
-1. `botAdmin.create`: the id, the name, a `hue` (0 to 359) far from the hues the roster shows, the title as its `role`, `template` null, and its instructions as `soul`, in the shape below.
+1. `botAdmin.create`: the id, the name, a `hue` (0 to 359) far from the hues the roster shows, the title as its `role`, `template` null, its instructions as `soul`, in the shape below, and how it answers as `answerStyle`.
 2. Tools: `abilities.setTool` for each tool to turn on or off. A tool that reads not ready needs its service: `abilities.toolSetup` lists the services and what each needs, and `abilities.setUpTool` picks one, sets the values that are not secrets and turns the tool on; ask for its secrets with `request_secret` on that action. Pictures, voice and the model that reads images are set up for every Bot on the Models page instead.
 3. Place: `organization.set` with the key `bot:<id>`, whom it reports to (`bot:<id>` or `person:<id>` from `organization.chart`) and what it keeps. This is the owner's action.
 4. Routines: `routines.create` for the Bot, one per routine.
@@ -27,7 +28,7 @@ Use it for one new Bot once a person said yes to it (novogent:extend says when a
 
 ## Its instructions
 
-They are read on every turn, so every line costs something each time. Write them in English, a page at most, and keep the last line as it is:
+They are read on every turn, so every line costs something each time. Write them in English, a page at most:
 
 ```
 # <Name>
@@ -36,17 +37,21 @@ You are <Name>. You help with: <the job in one line>.
 
 You work at <the company in one line: what it sells, to whom>.
 
-<How it talks, in two or three sentences.>
-
 How you work:
 - <a habit specific to this job, with when it applies>
 - <what it checks before it calls something done>
 - <what it hands to which Bot, and what it never does>
-
-Answer each person in the language they write to you in.
 ```
 
 Write concrete habits: "Check the stock count before you quote a delivery date" works; "be careful and thorough" does nothing. Leave out the operating policy, the company's goals, the list of Bots and what it keeps: every Bot receives those already. A fact goes to memory and a method to a skill, not to its instructions.
+
+## How it answers
+
+This is a setting of its own (`answerStyle`, in `set_up_bot` `answer_style`), so a person changes it on the Bot's page without touching the instructions. Every Bot already answers each person in the language they write in.
+
+- `tone`: `warm`, `plain`, `playful`, `thoughtful`, `direct`, or null for the tone its instructions give. Someone who writes to customers is warm; someone who reports figures is plain.
+- `length`: `short`, `detailed`, or null for as long as the question needs.
+- `rules`: up to 1200 characters on format, language and what to avoid, such as "Start with the result. No tables." Leave it empty unless people asked for something; these rules hold over everything else it is told about its answers.
 
 ## Routines
 

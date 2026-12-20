@@ -1,7 +1,6 @@
-import type { BotAvatar } from "@novogent/api/schemas/bots";
+import type { AnswerStyle, BotAvatar } from "@novogent/api/schemas/bots";
 import type { AvatarParts } from "@novogent/avatar";
 
-import type { PersonalityPreset } from "./personality.ts";
 import { MAIN_BOT_TEMPLATE_ID, type BotTemplateId } from "./template-ids.ts";
 
 /**
@@ -16,10 +15,11 @@ export interface BotTemplate {
   hue: number;
   /** What a Bot made from it wears until someone changes it: the trade it is dressed for. */
   look: AvatarParts;
-  personality: PersonalityPreset;
+  /** How a Bot made from it answers; a person changes it apart from the instructions. */
+  answers: Pick<AnswerStyle, "tone"> & Partial<Pick<AnswerStyle, "length">>;
   /** Suggested names; the first one no Bot here uses wins. */
   names: readonly string[];
-  /** Work habits written into SOUL.md after the personality. */
+  /** Work habits its instructions start with, after who it is. */
   habits: string;
 }
 
@@ -28,7 +28,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
     id: "researcher",
     hue: 240,
     look: { body: "drop", eyes: "round", head: null, face: "glasses", neck: null },
-    personality: "thoughtful",
+    answers: { tone: "thoughtful" },
     names: ["Atlas", "Iris", "Nora"],
     habits: `How you work:
 - Check important facts against more than one good source, and say where they come from.
@@ -39,7 +39,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
     id: "writer",
     hue: 300,
     look: { body: "egg", eyes: "bean", head: "beret", face: null, neck: null },
-    personality: "warm",
+    answers: { tone: "warm" },
     names: ["Ela", "Penny", "Defne"],
     habits: `How you work:
 - Ask who the text is for and what it should achieve when that is not clear.
@@ -50,7 +50,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
     id: "planner",
     hue: 165,
     look: { body: "squircle", eyes: "pill", head: "pencil", face: null, neck: null },
-    personality: "concise",
+    answers: { tone: "plain", length: "short" },
     names: ["Mira", "Juno", "Hazel"],
     habits: `How you work:
 - Break big goals into small next steps, each with a rough time.
@@ -61,7 +61,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
     id: "coder",
     hue: 190,
     look: { body: "capsule", eyes: "focused", head: "headphones", face: null, neck: null },
-    personality: "direct",
+    answers: { tone: "direct" },
     names: ["Linus", "Grace", "Kai"],
     habits: `How you work:
 - Prefer simple, readable code. Run and test it in your workspace before you call it done.
@@ -73,7 +73,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
     id: "sales",
     hue: 65,
     look: { body: "bean", eyes: "smile", head: null, face: null, neck: "tie" },
-    personality: "warm",
+    answers: { tone: "warm" },
     names: ["Max", "Ruby", "Leo"],
     habits: `How you work:
 - Learn what the customer needs before you suggest anything, and match the offer to that need.
@@ -85,7 +85,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
     id: "support",
     hue: 215,
     look: { body: "squircle", eyes: "pill", head: "headset", face: null, neck: null },
-    personality: "warm",
+    answers: { tone: "warm" },
     names: ["Remy", "Lina", "Sam"],
     habits: `How you work:
 - Answer customers clearly and kindly, starting with what solves their problem.
@@ -97,7 +97,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
     id: "coach",
     hue: 140,
     look: { body: "round", eyes: "dot", head: "cap", face: null, neck: "whistle" },
-    personality: "warm",
+    answers: { tone: "warm" },
     names: ["Sunny", "Deniz", "Bo"],
     habits: `How you work:
 - Ask good questions before giving advice, and mark small wins.
@@ -108,7 +108,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
     id: "chef",
     hue: 40,
     look: { body: "round", eyes: "pill", head: "chef-hat", face: null, neck: null },
-    personality: "playful",
+    answers: { tone: "playful" },
     names: ["Basil", "Olive", "Saffron"],
     habits: `How you work:
 - Ask about allergies, diets and what is already in the kitchen before suggesting recipes.
@@ -126,7 +126,7 @@ export const MAIN_BOT_TEMPLATE: BotTemplate = {
   id: MAIN_BOT_TEMPLATE_ID,
   hue: 265,
   look: { body: "round", eyes: "smile", head: "captain-hat", face: null, neck: null },
-  personality: "warm",
+  answers: { tone: "warm" },
   names: ["Nova"],
   habits: `How you work:
 - Find out what the person needs before you hand anything on.
@@ -137,11 +137,6 @@ export const MAIN_BOT_TEMPLATE: BotTemplate = {
 /** A template the new Bot screen offers; the main Bot's own is never one of them. */
 export function offeredTemplateById(id: string | null | undefined): BotTemplate | undefined {
   return id ? BOT_TEMPLATES.find((template) => template.id === id) : undefined;
-}
-
-/** Any Bot's template by its id, the main Bot's own included, so its habits read back. */
-export function botTemplateById(id: string | null | undefined): BotTemplate | undefined {
-  return id === MAIN_BOT_TEMPLATE_ID ? MAIN_BOT_TEMPLATE : offeredTemplateById(id);
 }
 
 /** The look a Bot made from `template` starts with: dressed for its trade, in its hue. */

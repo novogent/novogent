@@ -104,7 +104,7 @@ const AREAS: Record<keyof typeof appRouter, string> = {
   files: "The company's working folder: list, read and write text, move, remove, restore, search.",
   pages: "How the pages Bots draw in replies come out on a person's screen. People only.",
   botAdmin:
-    "One Bot's identity and setup: create, name, title, colour, avatar, instructions (personality), duplicate, delete, export.",
+    "One Bot's identity and setup: create, name, title, colour, avatar, instructions, how it answers, duplicate, delete, export.",
   models: "Which model each Bot uses and how hard it thinks.",
   setup:
     "Whether the installation's first setup is done, and how ready the whole installation is (setup.readiness): each capability's state (model, Bots' models, tools, memory, remote access, backups, the owner's phone, company, Hermes update, messaging apps, voice, a Bot's computer), what is missing, the action that fixes it and whose input it needs.",

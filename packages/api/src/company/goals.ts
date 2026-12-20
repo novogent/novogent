@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { goal, goalMeasurement, project, workLink } from "@novogent/db/schema/goals";
-import { company, kanban, type HermesHub } from "@novogent/hermes";
+import { kanban, type HermesHub } from "@novogent/hermes";
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
@@ -76,7 +76,7 @@ export interface GoalHermes {
     assignee: string;
     goalMode: boolean;
   }): Promise<kanban.KanbanCard>;
-  /** Writes the goals every Bot's new sessions read, and asks running Bot Chats to rebuild. */
+  /** Writes the goals the plugin tells every Bot of, from its next turn on. */
   publish(content: string): Promise<void>;
   botName(botId: string): Promise<string | null>;
 }
@@ -87,10 +87,7 @@ export function goalHermes(hub: HermesHub): GoalHermes {
     bots: async () => (await hub.listBots()).map((row) => row.name),
     cards: () => kanban.listCards(hub.api),
     createCard: (card) => kanban.createCard(hub.api, card),
-    publish: async (content) => {
-      await writePromptFile(hub, "goals.md", content);
-      await company.refreshEveryPrompt(hub);
-    },
+    publish: (content) => writePromptFile(hub, "goals.md", content),
     botName: async (botId) =>
       rosterWatch(hub).nameOf(botId) ?? (await botNames(hub, [botId])).get(botId) ?? null,
   };

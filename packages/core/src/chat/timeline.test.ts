@@ -347,7 +347,7 @@ test("a reply's files ride on its paragraph; a routine, task or setup made shows
       user("1", 1000),
       step("1b", 1000, {
         tool: "set_up_bot",
-        args: { name: "Scout", title: "Watches the news", personality: "You are Scout." },
+        args: { name: "Scout", title: "Watches the news", instructions: "You are Scout." },
       }),
       step("2", 1001, {
         tool: "cronjob_manage",

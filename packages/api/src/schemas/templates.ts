@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { botDraftSchema, botIdSchema, newBotIdSchema } from "./bots";
+import { answerStyleSchema, botDraftSchema, botIdSchema, newBotIdSchema } from "./bots";
 
 // Bot templates shared by link: a Bot's instructions, skills and routines as a Hermes profile
 // distribution, never its files, memory, chats or keys. A link is another Novogent's
@@ -61,6 +61,8 @@ export const templatePreviewSchema = z.object({
   name: z.string(),
   description: z.string(),
   instructions: z.string().nullable(),
+  /** How its Bot answers; it comes with the instructions. */
+  answerStyle: answerStyleSchema,
   skills: z.array(z.object({ name: z.string(), description: z.string(), content: z.string() })),
   routines: z.array(
     z.object({

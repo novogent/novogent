@@ -27,7 +27,7 @@ export const cardsRouter = {
     .output(cardListSchema)
     .handler(({ context }) => cardDesk(context.db, context.hermes).list()),
 
-  /** Rates a card helpful or not, or takes the rating back; the Bot reads it in its next session. */
+  /** Rates a card helpful or not, or takes the rating back; the Bot reads it from its next turn on. */
   rate: personProcedure
     .input(rateCardInputSchema)
     .output(botCardSchema)

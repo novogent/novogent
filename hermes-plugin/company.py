@@ -1,11 +1,12 @@
-"""The company layer in every Bot's sessions: the operating policy, the goals and the company tools.
+"""The company layer in every Bot's sessions: the operating policy and the company tools.
 
 The Novogent server writes files to `novogent/` in the Hermes root that every profile shares:
-`operating-policy.md`, `goals.md` and `directory.md` (what each Bot keeps), which this plugin adds to
-each new session's system prompt, `roles.json`, each Bot's own place in the organization,
-`card-ratings.json`, each Bot's own section on how people took its cards, and `server.json`, the
-server's loopback address and token, which the tools call it with (channel.py). A Bot
-names itself by the profile its turn runs for, as Hermes reports it under a shared gateway too.
+`operating-policy.md` and `conduct.md`, which this plugin adds to each session's system prompt; the
+company facts, which facts.py tells in the conversation: `goals.md`, `directory.md` (what each Bot
+keeps), `roles.json` (each Bot's place in the organization) and `card-ratings.json` (how people took
+each Bot's cards); and `server.json`, the server's loopback address and token, which the tools call it
+with (channel.py). A Bot names itself by the profile its turn runs for, as Hermes reports it under a
+shared gateway too.
 """
 
 import json
@@ -14,28 +15,24 @@ from pathlib import Path
 # computer.py, sends.py and teammates.py reach the channel through this module, UNREACHABLE included.
 from .channel import UNREACHABLE, call_server
 
+# Hermes renders the sections of every plugin within 8000 characters in all and leaves out the one that
+# does not fit, so the caps here and in style.py add up to less (tests/test_prompt_budget.py).
+POLICY_SECTION = "novogent.operating-policy"
 POLICY_FILE = "operating-policy.md"
-CONDUCT_FILE = "conduct.md"
-# Sorts before the policy, so Hermes's limit for all plugin sections never drops it.
+POLICY_MAX_CHARS = 4000
 CONDUCT_SECTION = "novogent.conduct"
-CONDUCT_MAX_CHARS = 2000
-GOALS_FILE = "goals.md"
-RATINGS_FILE = "card-ratings.json"
+CONDUCT_FILE = "conduct.md"
+CONDUCT_MAX_CHARS = 1500
+
+# The company facts (facts.py), each with the length the server renders it within.
 ROLES_FILE = "roles.json"
-# A Bot's place: whom it reports to and who reports to it, sorted before the goals.
-ROLE_SECTION = "novogent.role"
 ROLE_MAX_CHARS = 1000
 DIRECTORY_FILE = "directory.md"
-# Between the goals and the cards: Hermes leaves the cards out before the directory.
-DIRECTORY_SECTION = "novogent.work-owners"
 DIRECTORY_MAX_CHARS = 2000
-# Sorts after the goals, so it is the first section Hermes leaves out when the budget runs short.
-CARDS_SECTION = "novogent.work-rated-cards"
-CARDS_MAX_CHARS = 1500
-# Hermes renders plugin sections sorted by id within 8000 characters in all; the goals section sorts
-# after the policy (4000 at most), so it is the one Hermes leaves out when both are full.
-GOALS_SECTION = "novogent.work-goals"
+GOALS_FILE = "goals.md"
 GOALS_MAX_CHARS = 3500
+RATINGS_FILE = "card-ratings.json"
+CARDS_MAX_CHARS = 1500
 
 # The money a decision spends or commits; people see it as the decision's figure.
 AMOUNT = {
@@ -233,8 +230,8 @@ UPDATE_DIRECTORY = {
     "description": (
         "Say what you keep for the company, so teammates know to ask you about it. List the "
         "records, files, accounts, contacts and areas you look after, one per line, such as "
-        "\"the customer list (sales/customers.md)\". Every Bot's next session lists it under Who "
-        "keeps what. Send the whole entry each time, as it should read now; an empty text clears it."
+        "\"the customer list (sales/customers.md)\". Every Bot reads it under Who keeps what from its "
+        "next turn on. Send the whole entry each time, as it should read now; an empty text clears it."
     ),
     "parameters": {
         "type": "object",
@@ -258,7 +255,7 @@ RAISE_CARD = {
         "answer); a deadline is a date coming up. Raise one only when a person needs to know or "
         "act, one card per thing; a card "
         "you raised before that is still open stays as it is. People rate each card, postpone it "
-        "or mark it done, and how they took your cards is in your instructions. It returns at once."
+        "or mark it done, and how they took your cards is in your company facts. It returns at once."
     ),
     "parameters": {
         "type": "object",
@@ -325,7 +322,7 @@ REPORT_METRIC = {
     "description": (
         "Record a company goal's current value, read from a file in the working folder. The "
         "company's people see this week's value beside last week's and the target. Name the goal by "
-        "its id from the company goals in your instructions, and the file you read it from."
+        "its id in your company facts, and the file you read it from."
     ),
     "parameters": {
         "type": "object",
@@ -359,7 +356,7 @@ ASSIGN_WORK = {
     "description": (
         "Hand part of the work to another Bot of the company as a Kanban card. The card wakes "
         "that Bot to do it. Naming a Bot in a message hands it nothing; this tool does. Name "
-        "the goal or project the work serves by its id from the company goals in your instructions: "
+        "the goal or project the work serves by its id in your company facts: "
         "the card then says why the work matters. The card runs in goal mode, so its Bot keeps at it "
         "until the work is done, unless you turn goal mode off for a quick task. The Bot writes its "
         "result in the card, and the board tells this chat when the card is done or blocked: do not "
@@ -450,53 +447,22 @@ def _profile() -> str:
     return current_profile_name("default") or "default"
 
 
-def read_policy(root: Path) -> str:
-    """The policy the server rendered; empty, so no section, before a server has written one."""
+def read_text(root: Path, name: str) -> str:
+    """A file the server rendered for every Bot; empty before it wrote one or while it says nothing."""
     try:
-        return (root / "novogent" / POLICY_FILE).read_text(encoding="utf-8")
+        return (root / "novogent" / name).read_text(encoding="utf-8")
     except OSError:
         return ""
 
 
 def policy_section(_session_info) -> str:
-    """Hermes's system prompt section: read at each new session, so a change reaches the next one."""
-    return read_policy(_root())
-
-
-def read_conduct(root: Path) -> str:
-    """How every Bot works with people, as the server rendered it; empty before a server wrote it."""
-    try:
-        return (root / "novogent" / CONDUCT_FILE).read_text(encoding="utf-8")
-    except OSError:
-        return ""
+    """Hermes reads a section when a session builds its prompt; standing.py tells a running chat the rest."""
+    return read_text(_root(), POLICY_FILE)
 
 
 def conduct_section(_session_info) -> str:
-    return read_conduct(_root())
-
-
-def read_goals(root: Path) -> str:
-    """The goals the server rendered; empty, so no section, while the company has none."""
-    try:
-        return (root / "novogent" / GOALS_FILE).read_text(encoding="utf-8")
-    except OSError:
-        return ""
-
-
-def goals_section(_session_info) -> str:
-    return read_goals(_root())
-
-
-def read_directory(root: Path) -> str:
-    """What each Bot keeps, as the server rendered it; empty while no Bot keeps anything."""
-    try:
-        return (root / "novogent" / DIRECTORY_FILE).read_text(encoding="utf-8")
-    except OSError:
-        return ""
-
-
-def directory_section(_session_info) -> str:
-    return read_directory(_root())
+    """How every Bot works with people."""
+    return read_text(_root(), CONDUCT_FILE)
 
 
 def read_own_section(root: Path, name: str, profile: str) -> str:
@@ -507,20 +473,6 @@ def read_own_section(root: Path, name: str, profile: str) -> str:
         return ""
     section = sections.get(profile) if isinstance(sections, dict) else None
     return section if isinstance(section, str) else ""
-
-
-def read_card_ratings(root: Path, profile: str) -> str:
-    """The calling Bot's own section on its rated cards; empty while it has none."""
-    return read_own_section(root, RATINGS_FILE, profile)
-
-
-def cards_section(_session_info) -> str:
-    return read_card_ratings(_root(), _profile())
-
-
-def role_section(_session_info) -> str:
-    """The calling Bot's place in the organization; empty while it has no line either way."""
-    return read_own_section(_root(), ROLES_FILE, _profile())
 
 
 def record_decision(args: dict, **_kwargs) -> str:

@@ -49,6 +49,7 @@ test("a distribution reads as its instructions, skills and routines, and the res
   assert.equal(template.name, "research-bot");
   assert.equal(template.version, "2.1.0");
   assert.equal(template.instructions, "You find papers.");
+  assert.deepEqual(template.answerStyle, { tone: "", length: "", rules: "" });
   assert.deepEqual(
     template.skills.map((skill) => [skill.name, skill.description, skill.folder]),
     [["arxiv-search", "Searches arXiv", "skills/research/arxiv"]],
@@ -72,6 +73,22 @@ test("a distribution reads as its instructions, skills and routines, and the res
     "the author's model, endpoint, script, delivery, folder and run state stay behind",
   );
   assert.throws(() => readTemplate([{ path: "SOUL.md", content: "x" }]), /distribution\.yaml/);
+});
+
+test("a template names how its Bot answers, and a style that is not text reads as none", () => {
+  const read = (style: string) =>
+    readTemplate([{ path: "distribution.yaml", content: `name: ada\n${style}` }]).answerStyle;
+  assert.deepEqual(read("answer_style: {tone: plain, length: short, rules: No tables.}"), {
+    tone: "plain",
+    length: "short",
+    rules: "No tables.",
+  });
+  assert.deepEqual(read("answer_style: {tone: [a], rules: 3}"), {
+    tone: "",
+    length: "",
+    rules: "",
+  });
+  assert.deepEqual(read("answer_style: loud"), { tone: "", length: "", rules: "" });
 });
 
 test("a received template keeps only plain relative paths, and only https git addresses are cloned", () => {

@@ -1,33 +1,43 @@
-"""The chat section reaches the sessions read in Novogent and stays out of messaging and cron runs."""
+"""The chat note reaches the conversations people have in Novogent, once, and stays out of the rest."""
 
-import importlib.util
+import os
 import unittest
-from pathlib import Path
 
-PLUGIN_DIR = Path(__file__).resolve().parent.parent
-spec = importlib.util.spec_from_file_location("novogent_plugin_chat", PLUGIN_DIR / "chat.py")
-chat = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(chat)
+from registrations import module
+
+chat = module("chat")
 
 
-class ChatSection(unittest.TestCase):
-    def test_a_bot_chat_learns_how_to_hand_over_a_file(self):
-        text = chat.section({"platform": "local", "session_id": "s1"})
-        self.assertIn("MEDIA:/absolute/path", text)
-        self.assertIn("Raw HTML in the reply shows as plain text", text)
+class ChatNote(unittest.TestCase):
+    def test_a_bot_chat_learns_what_the_chat_shows(self):
+        text = chat.tell(platform="desktop", conversation_history=[])["context"]
+        for part in (
+            "MEDIA:/absolute/path",
+            "Raw HTML in the reply shows as plain text",
+            "$$...$$",
+            "```mermaid",
+            '::preview{file="path.html"}',
+            "```view <name>",
+            "data-hermes-send",
+            "[Model settings](/settings/models)",
+        ):
+            self.assertIn(part, text)
 
-    def test_a_bot_chat_learns_maths_diagrams_and_live_previews(self):
-        text = chat.section({"platform": "local"})
-        self.assertIn("$$...$$", text)
-        self.assertIn("```mermaid", text)
-        self.assertIn('::preview{file="path.html"}', text)
-        self.assertIn("```view <name>", text)
-        self.assertIn("data-hermes-send", text)
-        self.assertIn("[Model settings](/settings/models)", text)
+    def test_a_conversation_that_holds_the_note_is_not_told_again(self):
+        told = chat.tell(platform="desktop", conversation_history=[])["context"]
+        history = [{"role": "user", "content": "Hi", "api_content": f"Hi\n\n{told}"}]
+        self.assertIsNone(chat.tell(platform="desktop", conversation_history=history))
 
-    def test_a_telegram_chat_or_a_cron_run_gets_no_section(self):
-        self.assertEqual(chat.section({"platform": "telegram"}), "")
-        self.assertEqual(chat.section({"platform": "cron"}), "")
+    def test_every_conversation_read_in_novogent_is_told_and_no_other(self):
+        for platform in ("desktop", "tui", "local", "cli", "bot_room", ""):
+            self.assertTrue(chat.read_in_novogent(platform), platform)
+        for platform in ("telegram", "cron", "api_server"):
+            self.assertIsNone(chat.tell(platform=platform, conversation_history=[]), platform)
+
+    def test_a_board_task_is_not_a_conversation(self):
+        os.environ["HERMES_KANBAN_TASK"] = "t1"
+        self.addCleanup(os.environ.pop, "HERMES_KANBAN_TASK", None)
+        self.assertFalse(chat.read_in_novogent("cli"))
 
 
 if __name__ == "__main__":

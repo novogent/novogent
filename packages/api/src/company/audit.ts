@@ -23,6 +23,7 @@ import { scopeOfRule, writeRuleIn } from "./budget";
 import { writeGoalIn, writeProjectIn } from "./goals";
 import { writeMemberIn } from "./organization";
 import { LastOwner, OwnerNotFound, writeOwnerIn } from "./owner";
+import { toldParts } from "./told";
 import { restoreViewIn, ViewNotFound } from "./views";
 import {
   checkLength,
@@ -239,7 +240,12 @@ export async function listAudit(
           after: ownerValues(entry.after),
         };
       case "instructions":
-        return { ...base, subject: "instructions", botId: entry.subjectId };
+        return {
+          ...base,
+          subject: "instructions",
+          botId: entry.subjectId,
+          parts: toldParts(entry.after),
+        };
       case "view":
         return {
           ...base,

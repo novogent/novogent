@@ -11,20 +11,18 @@ import {
   draftAvatar,
   freeNames,
   hueName,
+  editBotDraft,
   nextHue,
-  PERSONALITY_PRESETS,
-  botTemplateById,
   type BotDraft,
-  type Personality,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { avatarPaints, BOT_HUES, hexHue, type BotFaceState } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
-import { Field, Input, Textarea } from "@novogent/ui/components/field";
+import { Field, Input } from "@novogent/ui/components/field";
 // Only icons no screen outside the editor uses: a shared icon can merge the editor's chunk into that
 // screen's first load (ADR-043, "Grouping").
 import { ImageUp, Shuffle } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { ColourEntry } from "@/components/colour-entry";
@@ -32,18 +30,18 @@ import { RadioGrid } from "@/components/radio-grid";
 import { PictureChoice } from "@/components/settings/picture-choice";
 
 import { useMedia, useRotating } from "./hooks";
-
-const PERSONALITIES: readonly Personality[] = [...PERSONALITY_PRESETS, "custom"];
+import { AnswerStyleFields, InstructionsField } from "./told-fields";
 
 /**
  * The Bot editor's fields: a live preview face that changes colour on tap, the name with a
  * rotating suggestion, the colour grid with a colour of its own, a picture of its own or the look
- * (body, eyes and what it wears), what the Bot is for and its personality. The new Bot screen and
- * the Bot page bring their own chrome and submit button (`form={id}`).
+ * (body, eyes and what it wears), what the Bot is for, its instructions and how it answers. The new
+ * Bot screen and the Bot page bring their own chrome and submit button (`form={id}`).
  */
 export function EditorFields({
   id,
   draft,
+  original,
   onChange,
   onSubmit,
   faceId,
@@ -54,6 +52,8 @@ export function EditorFields({
 }: {
   id: string;
   draft: BotDraft;
+  /** The Bot as it is saved; left out for a new one. */
+  original?: BotDraft;
   onChange: (draft: BotDraft) => void;
   onSubmit: () => void;
   /** The id whose face the preview shows: the Bot's, or the one a new Bot will get. */
@@ -69,8 +69,7 @@ export function EditorFields({
   const [hop, setHop] = useState(false);
   const hopTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(hopTimer.current), []);
-  const [focusCustom, setFocusCustom] = useState(false);
-  const set = (patch: Partial<BotDraft>) => onChange({ ...draft, ...patch });
+  const set = (patch: Partial<BotDraft>) => onChange(editBotDraft(draft, patch));
 
   const playDone = () => {
     setHop(true);
@@ -100,7 +99,6 @@ export function EditorFields({
   const free = useMemo(() => freeNames(takenNames), [takenNames]);
   const placeholder = useRotating(free, 2400, !draft.name);
   const faceState: BotFaceState = busy ? "working" : hop ? "done" : "idle";
-  const template = botTemplateById(draft.template);
   const rise = (ms: number) =>
     entering ? { className: "animate-rise", style: { animationDelay: `${ms}ms` } } : {};
 
@@ -109,7 +107,6 @@ export function EditorFields({
     if (!busy) onSubmit();
   };
 
-  const customId = useId();
   const look = draftAvatar(draft.avatar, settledFace);
   const pickColour = (color: string) =>
     set({ hue: hexHue(color) ?? draft.hue, avatar: { ...look, color } });
@@ -270,71 +267,24 @@ export function EditorFields({
         </div>
 
         <div {...rise(180)}>
-          <p id={`${id}-personality`} className="mb-2 px-4 text-footnote font-semibold text-ink-2">
-            {t("botEditor.personality")}
-          </p>
-          <RadioGrid
-            labelledBy={`${id}-personality`}
-            className="flex flex-wrap gap-2"
-            options={PERSONALITIES}
-            value={draft.personality}
-            onChange={(personality) => {
-              set({ personality });
-              setFocusCustom(personality === "custom");
-            }}
-            render={(personality, selected) => (
-              <span
-                className={`flex h-11 items-center rounded-full px-4 text-subhead font-medium ${selected ? "bg-accent text-accent-ink" : "bg-fill-2 text-ink-2 hover:text-ink"}`}
-              >
-                {t(`botEditor.personalities.${personality}`)}
-              </span>
-            )}
-          />
-          <div className="mt-3">
-            {draft.personality === "custom" ? (
-              <div className="animate-fade">
-                <label htmlFor={customId} className="sr-only">
-                  {t("botEditor.customLabel")}
-                </label>
-                <Textarea
-                  id={customId}
-                  value={draft.custom}
-                  onChange={(event) => set({ custom: event.target.value })}
-                  placeholder={t("botEditor.customHint")}
-                  // Only a tap on Custom raises the keyboard, not an editor that opens on it.
-                  autoFocus={focusCustom}
-                  rows={5}
-                  className="block max-h-[60dvh]"
-                />
-                {!draft.custom.trim() ? (
-                  <p className="mt-2 px-4 text-footnote text-ink-2">{t("botEditor.customEmpty")}</p>
-                ) : null}
-              </div>
-            ) : (
-              <div className="flex items-end gap-2">
-                <BotFace
-                  botId={settledFace}
-                  hue={draft.hue}
-                  size={24}
-                  className="mb-0.5"
-                  look={look}
-                  image={draft.image}
-                />
-                <p
-                  key={draft.personality}
-                  className="animate-pop origin-bottom-left rounded-xl rounded-bl-md bg-fill-2 px-3.5 py-2 text-subhead"
-                >
-                  {t(`botEditor.samples.${draft.personality}`)}
-                </p>
-              </div>
-            )}
-            {template ? (
-              <p className="mt-3 px-4 text-footnote text-ink-2">
-                {t("botEditor.habits", { title: t(`templates.${template.id}.title`) })}
-              </p>
-            ) : null}
-          </div>
+          <InstructionsField draft={draft} original={original} onSoul={(soul) => set({ soul })} />
         </div>
+
+        <AnswerStyleFields
+          id={id}
+          draft={draft}
+          onStyle={(answerStyle) => set({ answerStyle })}
+          face={
+            <BotFace
+              botId={settledFace}
+              hue={draft.hue}
+              size={24}
+              className="mb-0.5"
+              look={look}
+              image={draft.image}
+            />
+          }
+        />
 
         {children}
       </fieldset>

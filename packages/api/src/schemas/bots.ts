@@ -60,8 +60,27 @@ export const newBotIdSchema = botIdSchema.refine((id) => !RESERVED_BOT_IDS.has(i
 
 export const BOT_NAME_MAX = 40;
 export const BOT_ROLE_MAX = 80;
-/** A personality is a few paragraphs; Hermes reads the whole SOUL into every turn. */
+/** Instructions are a page or two; Hermes reads the whole SOUL into every turn. */
 export const BOT_SOUL_MAX = 20_000;
+
+/**
+ * How a Bot answers, kept apart from its instructions: a tone and a length to pick, and the
+ * person's own rules on format, language and what to avoid. What each tells the Bot is written once,
+ * in Novogent's Hermes plugin (`hermes-plugin/style.py`), whose test compares these names with its own.
+ */
+export const ANSWER_TONES = ["warm", "plain", "playful", "thoughtful", "direct"] as const;
+export const ANSWER_LENGTHS = ["short", "detailed"] as const;
+export const ANSWER_RULES_MAX = 1200;
+export const answerStyleSchema = z.strictObject({
+  /** Null: the tone the instructions give. */
+  tone: z.enum(ANSWER_TONES).nullable(),
+  /** Null: as long as the question needs. */
+  length: z.enum(ANSWER_LENGTHS).nullable(),
+  rules: z.string().trim().max(ANSWER_RULES_MAX),
+});
+export type AnswerStyle = z.infer<typeof answerStyleSchema>;
+export type AnswerTone = (typeof ANSWER_TONES)[number];
+export type AnswerLength = (typeof ANSWER_LENGTHS)[number];
 /** Template ids are Novogent's own (packages/core/src/bots/templates.ts). */
 export const botTemplateIdSchema = z
   .string()
@@ -114,8 +133,10 @@ export const botDraftSchema = z.object({
   name: z.string().trim().min(1).max(BOT_NAME_MAX),
   hue: z.number().int().min(0).max(359),
   role: z.string().trim().max(BOT_ROLE_MAX),
-  /** The personality as Hermes reads it (SOUL.md), composed in English by the client. */
+  /** Its instructions, whole, as Hermes reads them (SOUL.md). */
   soul: z.string().max(BOT_SOUL_MAX),
+  /** How it answers; left out, it stays as it is (a new Bot: as its instructions say). */
+  answerStyle: answerStyleSchema.optional(),
   template: botTemplateIdSchema,
   /** Its look; left out, it keeps the one it has (a new Bot: the one its id picks). */
   avatar: botAvatarSchema.optional(),
@@ -137,8 +158,9 @@ export type BusyInput = z.infer<typeof busyInputSchema>;
 /** A Bot with what its page and editor show beyond the roster row. */
 export const botDetailsSchema = z.object({
   bot: botSchema,
-  /** SOUL.md as stored; the editor reads the personality back from it. */
+  /** Its instructions: SOUL.md as stored. */
   soul: z.string(),
+  answerStyle: answerStyleSchema,
   /** Technical facts for the details section of the Bot page. */
   profile: z.string(),
   provider: z.string().nullable(),

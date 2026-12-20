@@ -2,15 +2,14 @@
 
 Every Bot writes to `bots/<profile>/` inside the working folder, so the Files page can show and
 filter the work by the Bot that made it. The Novogent server writes the working folder's absolute
-path to `novogent/workspace.json` in the Hermes root; the section names it absolutely, because a
-routine or a board task runs in another working directory than a Bot Chat.
+path to `novogent/workspace.json` in the Hermes root; the company facts (facts.py) name it absolutely,
+because a routine or a board task runs in another working directory than a Bot Chat.
 """
 
 import json
 import re
 from pathlib import Path
 
-SECTION = "novogent.files"
 WORKSPACE_FILE = "workspace.json"
 # The same folder name as BOTS_FOLDER in packages/api/src/schemas/files.ts, which the Files page reads.
 BOTS_FOLDER = "bots"
@@ -35,21 +34,9 @@ def read_root(hermes_root: Path) -> str:
     return root if isinstance(root, str) and Path(root).is_absolute() else ""
 
 
-def _hermes_root() -> Path:
-    from hermes_constants import get_default_hermes_root
-
-    return get_default_hermes_root()
-
-
 def render(root: str, profile: str) -> str:
-    """The section for `profile`'s sessions; empty without a working folder or a valid profile."""
+    """Where `profile` saves its files; empty without a working folder or a valid profile."""
     if not root or not _PROFILE.match(profile):
         return ""
     folder = str(Path(root) / BOTS_FOLDER / profile)
     return TEXT.format(folder=folder, bots=BOTS_FOLDER, root=root)
-
-
-def section(session_info) -> str:
-    """Hermes calls this once for each new session of any platform."""
-    profile = str(session_info.get("profile_name") or "default").strip()
-    return render(read_root(_hermes_root()), profile)

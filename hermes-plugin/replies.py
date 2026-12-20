@@ -11,7 +11,7 @@ draw one.
 
 import re
 
-from .chat import LOCAL_PLATFORMS
+from .chat import read_in_novogent
 
 # The check runs before every turn whose last reply could hold one of these; a slow or stopped
 # server costs the Bot the note, never the turn.
@@ -51,7 +51,7 @@ def notes(text: str, root, profile: str, call) -> str | None:
 
 def check(platform="", conversation_history=None, **_kwargs):
     """`pre_llm_call`: how the Bot's last reply in a Novogent chat came out, as context."""
-    if str(platform or "").strip().lower() not in LOCAL_PLATFORMS:
+    if not read_in_novogent(platform):
         return None
     from . import company
 

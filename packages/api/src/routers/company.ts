@@ -245,7 +245,7 @@ export const companyRouter = {
           hub,
           context.actor,
           replaced.botId,
-          replaced.soul,
+          replaced.told,
           input.id,
         );
         return { subject: "instructions" as const };

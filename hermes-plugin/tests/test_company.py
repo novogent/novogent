@@ -1,28 +1,15 @@
-"""The policy section and the company tools' channel, against a real HTTP server on 127.0.0.1."""
+"""The company files and the company tools' channel, against a real HTTP server on 127.0.0.1."""
 
-import importlib
 import json
-import sys
 import tempfile
 import threading
-import types
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-PLUGIN_DIR = Path(__file__).resolve().parent.parent
+from registrations import module
 
-
-def load_company():
-    # company.py imports channel.py relatively, so it loads inside a package as Hermes loads it,
-    # without running the plugin's __init__.py.
-    package = types.ModuleType("novogent_plugin")
-    package.__path__ = [str(PLUGIN_DIR)]
-    sys.modules.setdefault("novogent_plugin", package)
-    return importlib.import_module("novogent_plugin.company")
-
-
-company = load_company()
+company = module("company")
 TOKEN = "t0k3n"
 
 
@@ -70,56 +57,22 @@ class CompanyTest(unittest.TestCase):
     def channel(self, url, token=TOKEN):
         (self.root / "novogent" / "server.json").write_text(json.dumps({"url": url, "token": token}))
 
-    def test_the_section_is_the_policy_the_server_wrote_and_empty_before_it_wrote_one(self):
-        self.assertEqual(company.read_policy(self.root), "")
+    def test_a_file_for_every_bot_is_empty_before_the_server_wrote_it(self):
+        self.assertEqual(company.read_text(self.root, company.POLICY_FILE), "")
         (self.root / "novogent" / "operating-policy.md").write_text("# Operating policy\n", encoding="utf-8")
-        self.assertEqual(company.read_policy(self.root), "# Operating policy\n")
+        self.assertEqual(company.read_text(self.root, company.POLICY_FILE), "# Operating policy\n")
 
-    def test_the_conduct_section_is_the_file_the_server_wrote_and_is_never_the_one_dropped(self):
-        self.assertEqual(company.read_conduct(self.root), "")
-        (self.root / "novogent" / "conduct.md").write_text("# Working with people\n", encoding="utf-8")
-        self.assertEqual(company.read_conduct(self.root), "# Working with people\n")
-        self.assertLess(company.CONDUCT_SECTION, "novogent.operating-policy")
-
-    def test_the_goals_section_is_the_file_the_server_wrote_and_sorts_after_the_policy(self):
-        self.assertEqual(company.read_goals(self.root), "")
-        (self.root / "novogent" / "goals.md").write_text("# Company goals\n", encoding="utf-8")
-        self.assertEqual(company.read_goals(self.root), "# Company goals\n")
-        # Hermes renders sections sorted by id and drops what passes its total; the policy goes first.
-        self.assertLess("novogent.operating-policy", company.GOALS_SECTION)
-        self.assertLessEqual(4000 + company.GOALS_MAX_CHARS, 8000 - 400)
-
-    def test_the_role_section_is_the_calling_bots_own_place(self):
-        roles = self.root / "novogent" / "roles.json"
-        roles.write_text(json.dumps({"ada": "## Your place in the company\nYou report to Deniz."}))
-        self.assertEqual(
-            company.read_own_section(self.root, company.ROLES_FILE, "ada"),
-            "## Your place in the company\nYou report to Deniz.",
-        )
-        self.assertEqual(company.read_own_section(self.root, company.ROLES_FILE, "bora"), "")
-        # A Bot's own place is short, and Hermes keeps it before the goals give way.
-        self.assertLess("novogent.operating-policy", company.ROLE_SECTION)
-        self.assertLess(company.ROLE_SECTION, company.GOALS_SECTION)
-
-    def test_the_card_section_is_the_calling_bots_own_and_sorts_after_the_goals(self):
-        self.assertEqual(company.read_card_ratings(self.root, "ada"), "")
-        ratings = self.root / "novogent" / "card-ratings.json"
+    def test_a_file_with_a_part_for_each_bot_gives_the_calling_bot_its_own(self):
+        ratings = self.root / "novogent" / company.RATINGS_FILE
+        self.assertEqual(company.read_own_section(self.root, company.RATINGS_FILE, "ada"), "")
         ratings.write_text(json.dumps({"ada": "## How people took your cards\n", "bora": "x"}))
-        self.assertEqual(company.read_card_ratings(self.root, "ada"), "## How people took your cards\n")
-        self.assertEqual(company.read_card_ratings(self.root, "basil"), "")
+        self.assertEqual(
+            company.read_own_section(self.root, company.RATINGS_FILE, "ada"),
+            "## How people took your cards\n",
+        )
+        self.assertEqual(company.read_own_section(self.root, company.RATINGS_FILE, "basil"), "")
         ratings.write_text("not json")
-        self.assertEqual(company.read_card_ratings(self.root, "ada"), "")
-        # The section Hermes leaves out first when the prompt budget runs short.
-        self.assertLess(company.GOALS_SECTION, company.CARDS_SECTION)
-
-    def test_the_directory_section_is_the_file_the_server_wrote_between_the_goals_and_the_cards(self):
-        self.assertEqual(company.read_directory(self.root), "")
-        (self.root / "novogent" / "directory.md").write_text("## Who keeps what\n", encoding="utf-8")
-        self.assertEqual(company.read_directory(self.root), "## Who keeps what\n")
-        self.assertLess(company.GOALS_SECTION, company.DIRECTORY_SECTION)
-        self.assertLess(company.DIRECTORY_SECTION, company.CARDS_SECTION)
-        # The server renders the directory within the same limit (DIRECTORY_MAX_CHARS in organization.ts).
-        self.assertEqual(company.DIRECTORY_MAX_CHARS, 2000)
+        self.assertEqual(company.read_own_section(self.root, company.RATINGS_FILE, "ada"), "")
 
     def test_a_directory_entry_is_one_text_the_bot_writes_whole(self):
         parameters = company.UPDATE_DIRECTORY["parameters"]

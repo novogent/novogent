@@ -36,7 +36,7 @@ export const botPage: Catalog["botPage"] = {
     board: "Pano",
   },
   look: {
-    title: "Görünüş ve kişilik",
+    title: "Görünüş ve davranış",
     save: "Değişiklikleri kaydet",
     discard: "Vazgeç",
   },

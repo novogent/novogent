@@ -34,11 +34,12 @@
 //   routine-soon  sets up a routine named after the scenario that runs every minute, delivering to
 //              where it was asked for, as a Bot does when the person names no place
 //   set-up     as a Bot made by chat, becomes the Bot after the scenario ("[[scenario: set-up
-//              Scout|Watches the news|quill]]": name, title, a word its personality holds) with
+//              Scout|Watches the news|quill]]": name, title, a word its instructions hold) with
 //              set_up_bot, sets up a paused routine "<name> digest", then says it is ready
-//   recall     answers with the line of its instructions (persona, memory, skills) or of the memory
-//              recalled for the turn that holds the word after the scenario ("[[scenario: recall
-//              colour]]"), proving what Hermes gave it
+//   recall     answers with the line of its instructions (SOUL, memory, skills), of the notes
+//              Novogent's plugin keeps in the conversation or of the memory recalled for the turn
+//              that holds the word after the scenario ("[[scenario: recall colour]]"), proving what
+//              Hermes gave it
 //   tools      says whether the tool named after the scenario is offered to the turn directly, or
 //              listed behind Hermes's tool search with its catalog line ("[[scenario: tools
 //              terminal]]"), proving which tool families Hermes gave it and how
@@ -909,7 +910,7 @@ function scenario(
           args: {
             name,
             title,
-            personality: `You are ${name}. You sign every note with ${word}.\nKeep answers short.`,
+            instructions: `You are ${name}. You sign every note with ${word}.\nKeep answers short.`,
           },
         },
         {
@@ -987,6 +988,30 @@ function helperMoves(hold) {
   ];
 }
 
+/** A note of Novogent's plugin in a person's message (hermes-plugin/notes.py). */
+const NOTE = /\s*<(novogent-[a-z]+) version="[0-9a-f]{12}">\n([\s\S]*?)\n<\/\1>/g;
+
+/** The messages without those notes, and the newest note of each kind, as the Bot holds them. */
+function apartFromNotes(messages) {
+  const held = new Map();
+  const without = (text) =>
+    text.replace(NOTE, (_whole, tag, note) => {
+      held.set(tag, note);
+      return "";
+    });
+  const said = messages.map((message) => {
+    if (message?.role !== "user") return message;
+    const { content } = message;
+    if (typeof content === "string") return { ...message, content: without(content) };
+    if (!Array.isArray(content)) return message;
+    const parts = content.map((part) =>
+      typeof part?.text === "string" ? { ...part, text: without(part.text) } : part,
+    );
+    return { ...message, content: parts.filter((part) => part?.text !== "") };
+  });
+  return { said, held: [...held.values()].join("\n") };
+}
+
 /** What a memory provider recalled for the turn: Hermes fences it inside the person's message. */
 function recalledOf(message) {
   return /<memory-context>([\s\S]*?)<\/memory-context>/.exec(textOf(message?.content))?.[1] ?? "";
@@ -994,7 +1019,7 @@ function recalledOf(message) {
 
 /** What to answer next, from the request Hermes sent. */
 function decide(body) {
-  const messages = body.messages ?? [];
+  const { said: messages, held } = apartFromNotes(body.messages ?? []);
   const asked = textOf(messages.at(-1)?.content);
   if (asked.includes(LOOKOUT_CHECK)) return { text: LOOKOUT_NOTE };
   if (asked.includes(LOOKOUT_EXPLAIN)) {
@@ -1118,7 +1143,7 @@ function decide(body) {
           answersFrom(results),
           hold,
           steered,
-          [system, at >= 0 ? recalledOf(messages[at]) : ""].join("\n"),
+          [system, held, at >= 0 ? recalledOf(messages[at]) : ""].join("\n"),
           lastUser,
           results,
           offeredTools(body),

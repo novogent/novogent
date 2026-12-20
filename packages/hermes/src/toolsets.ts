@@ -241,14 +241,6 @@ export class ServiceValueRefused extends Error {
   }
 }
 
-const detailOf = (error: HermesApiError): string => {
-  const detail = error.detail;
-  if (typeof detail === "string") return detail;
-  if (detail && typeof detail === "object" && "detail" in detail)
-    return typeof detail.detail === "string" ? detail.detail : "";
-  return "";
-};
-
 /**
  * Sets a toolset's service up for one profile, from a `setup` just read: writes its values to the
  * profile's own store (never logged or returned), picks it, starts its install when it needs one
@@ -277,7 +269,7 @@ export async function setUpToolset(
       });
     } catch (error) {
       if (error instanceof HermesApiError && error.status === 400)
-        throw new ServiceValueRefused(detailOf(error));
+        throw new ServiceValueRefused(error.reason);
       throw error;
     }
   }

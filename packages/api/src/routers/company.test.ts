@@ -825,22 +825,40 @@ test("every Bot is told to say what is true, and how often it gives its view fol
 test("a change to a Bot's instructions is in the log, and only the Bot's latest one gives its earlier text back", async () => {
   const { owner } = await people();
   const actor = { kind: "bot", id: "ada" } as const;
-  await recordInstructions(store.db, actor, "bora", { before: "First.\n", after: "Second.\n" });
-  await recordInstructions(store.db, actor, "bora", { before: "Second.\n", after: "Second.\n" });
+  const style = { tone: "warm", length: null, rules: "" } as const;
+  const changed = (before: string, after: string) =>
+    recordInstructions(store.db, actor, "bora", {
+      before: { soul: before, answerStyle: style },
+      after: { soul: after },
+    });
+  await changed("First.\n", "Second.\n");
+  await changed("Second.\n", "Second.\n");
 
   const first = await call(companyRouter.audit, {}, { context: context(owner) });
   assert.equal(first.entries.length, 1, "an unchanged text records nothing");
   const [entry] = first.entries;
   assert.ok(entry?.subject === "instructions");
   assert.equal(entry.botId, "bora");
+  assert.deepEqual(entry.parts, ["soul"], "what the change left alone is not part of it");
   assert.deepEqual(entry.actor, { kind: "bot", id: "ada", name: "ada" });
   assert.equal(entry.undoable, true);
   assert.deepEqual(await replacedInstructions(store.db, entry.id), {
     botId: "bora",
-    soul: "First.\n",
+    told: { soul: "First.\n" },
   });
 
-  await recordInstructions(store.db, actor, "bora", { before: "Second.\n", after: "Third.\n" });
+  await recordInstructions(store.db, actor, "bora", {
+    before: { soul: "Second.\n", answerStyle: style },
+    after: { soul: "Second.\n", answerStyle: { ...style, length: "short" } },
+  });
+  const next = await call(companyRouter.audit, {}, { context: context(owner) });
+  const answered = next.entries.find((each) => each.id !== entry.id);
+  assert.ok(answered?.subject === "instructions");
+  assert.deepEqual(answered.parts, ["answerStyle"]);
+  assert.deepEqual(await replacedInstructions(store.db, answered.id), {
+    botId: "bora",
+    told: { answerStyle: style },
+  });
   await assert.rejects(replacedInstructions(store.db, entry.id), NotUndoable);
   await assert.rejects(
     call(companyRouter.undo, { id: entry.id }, { context: context(owner) }),

@@ -246,8 +246,16 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     /** How many of the Bots the change reached once applied; null when Hermes did not answer. */
     reach: z.object({ reached: z.number().int().min(0), of: z.number().int().min(0) }).nullable(),
   }),
-  /** A Bot's instructions (its SOUL) changed; the texts stay in the log and are not listed. */
-  z.object({ ...auditEntryBase, subject: z.literal("instructions"), botId: z.string() }),
+  /**
+   * A Bot's instructions (its SOUL) or how it answers changed, or both; the texts stay in the log
+   * and are not listed.
+   */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("instructions"),
+    botId: z.string(),
+    parts: z.array(z.enum(["soul", "answerStyle"])),
+  }),
   /** One setting of a Bot's Hermes config, by its dotted key, with its values before and after. */
   z.object({
     ...auditEntryBase,

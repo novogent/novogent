@@ -21,8 +21,8 @@ const submit = (page: Page) => page.locator('main button[type="submit"]');
 const sheet = (page: Page) => page.locator("dialog[open]").last();
 // Fields by their name, not their place: the form gains fields (the look came before the role).
 const roleField = (scope: Locator) => scope.locator('input[name="role"]');
-const personalities = (scope: Locator) =>
-  scope.locator('[role="radiogroup"][aria-labelledby$="-personality"]');
+const tones = (scope: Locator) => scope.locator('[role="radiogroup"][aria-labelledby$="-tone"]');
+const instructions = (scope: Locator) => scope.locator('textarea[name="instructions"]');
 /** A picture a person picks for a Bot: a PNG the browser draws and the editor makes square. */
 const PICTURE = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -39,10 +39,10 @@ async function openTemplate(page: Page): Promise<void> {
   await expect(nameField(page)).not.toHaveValue("", { timeout: 60_000 });
 }
 
-/** The look and personality the Bot's page edits in place. */
+/** The look and behaviour the Bot's page edits in place. */
 const look = (page: Page) => page.locator("main #look");
 
-/** Opens a Bot's page at its look and personality. */
+/** Opens a Bot's page at its look and behaviour. */
 async function openEditor(page: Page, bot: string): Promise<void> {
   await page.goto(`/bots/${bot}/about`);
   await expect(page.locator(`main a[href="/bots/${bot}"]`)).toBeVisible({ timeout: 60_000 });
@@ -174,7 +174,15 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
       await form(page).getByRole("radio", { checked: true }).first().focus(ACT);
       await page.keyboard.press("ArrowRight");
       await roleField(form(page)).fill("Checks the smoke stack", ACT);
-      await personalities(form(page)).getByRole("radio").nth(1).click(ACT);
+      const written = await instructions(form(page)).inputValue(ACT);
+      expect(written, "the instructions open on its name and purpose").toContain(name);
+      for (const tone of ["direct", "plain"]) {
+        await tones(form(page)).locator(`[data-tone="${tone}"]`).click(ACT);
+        await expect(
+          instructions(form(page)),
+          "a tone leaves them open and as written",
+        ).toHaveValue(written);
+      }
       await expect(submit(page)).toBeEnabled();
       await submit(page).click(ACT);
       const making = page.locator("main [data-making]");

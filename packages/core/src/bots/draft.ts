@@ -1,21 +1,24 @@
-import type { BotAvatar, BotDetails, BotDraftInput } from "@novogent/api/schemas/bots";
+import {
+  ANSWER_RULES_MAX,
+  BOT_SOUL_MAX,
+  type AnswerStyle,
+  type BotAvatar,
+  type BotDetails,
+  type BotDraftInput,
+} from "@novogent/api/schemas/bots";
 
 import { sameAvatar } from "./avatar.ts";
-
+import {
+  AS_INSTRUCTED,
+  instructionsOpening,
+  opensWith,
+  reopened,
+  sameAnswerStyle,
+  sameText,
+  startingInstructions,
+} from "./instructions.ts";
 import { botNameIssue, suggestName } from "./names.ts";
-import {
-  composeSoul,
-  isComposedSoul,
-  readSoul,
-  type Personality,
-  type PersonalityPreset,
-} from "./personality.ts";
-import {
-  botTemplateById,
-  MAIN_BOT_TEMPLATE,
-  templateAvatar,
-  type BotTemplate,
-} from "./templates.ts";
+import { MAIN_BOT_TEMPLATE, templateAvatar, type BotTemplate } from "./templates.ts";
 
 /** The editor's fields: everything a person shapes about a Bot. */
 export interface BotDraft {
@@ -23,8 +26,14 @@ export interface BotDraft {
   hue: number;
   /** What it is for. */
   role: string;
-  personality: Personality;
-  custom: string;
+  /** Its instructions, whole (its SOUL.md). */
+  soul: string;
+  /**
+   * The opening Novogent wrote at the start of `soul`, which follows the name and the role; null
+   * once the person rewrote it, and from then on Novogent leaves the text alone.
+   */
+  opening: string | null;
+  answerStyle: AnswerStyle;
   template: string | null;
   /** Its parts and own colour; null for a new Bot whose look follows its id. */
   avatar: BotAvatar | null;
@@ -35,13 +44,14 @@ export interface BotDraft {
   image: string | null;
 }
 
-export function blankBotDraft(hue: number, personality: PersonalityPreset = "warm"): BotDraft {
+export function blankBotDraft(hue: number): BotDraft {
   return {
     name: "",
     hue,
     role: "",
-    personality,
-    custom: "",
+    soul: "",
+    opening: "",
+    answerStyle: { ...AS_INSTRUCTED, tone: "warm" },
     template: null,
     avatar: null,
     image: null,
@@ -54,12 +64,15 @@ export function botDraftFromTemplate(
   role: string,
   takenNames: Iterable<string>,
 ): BotDraft {
+  const name = suggestName(template, takenNames);
+  const opening = instructionsOpening(name, role);
   return {
-    name: suggestName(template, takenNames),
+    name,
     hue: template.hue,
     role,
-    personality: template.personality,
-    custom: "",
+    soul: startingInstructions(opening, template.habits),
+    opening,
+    answerStyle: { ...AS_INSTRUCTED, ...template.answers },
     template: template.id,
     avatar: templateAvatar(template),
     image: null,
@@ -71,36 +84,62 @@ export function mainBotDraft(role: string): BotDraft {
   return botDraftFromTemplate(MAIN_BOT_TEMPLATE, role, []);
 }
 
-/** An existing Bot as the editor shows it, with its personality read back from its SOUL. */
+/** An existing Bot as the editor shows it. */
 export function botDraftFromDetails(details: BotDetails, fallbackHue: number): BotDraft {
-  const { personality, custom } = readSoul(
-    details.soul,
-    botTemplateById(details.bot.template)?.habits,
-  );
+  const { name, description, hue, template, avatar, image } = details.bot;
+  const opening = instructionsOpening(name, description);
   return {
-    name: details.bot.name,
-    hue: details.bot.hue ?? fallbackHue,
-    role: details.bot.description,
-    personality,
-    custom,
-    template: details.bot.template,
-    avatar: details.bot.avatar,
-    image: details.bot.image,
+    name,
+    hue: hue ?? fallbackHue,
+    role: description,
+    soul: details.soul,
+    opening: opensWith(details.soul, opening) ? opening : null,
+    answerStyle: details.answerStyle,
+    template,
+    avatar,
+    image,
   };
 }
 
-export const botDraftReady = (draft: BotDraft) =>
-  botNameIssue(draft.name) === null &&
-  (draft.personality !== "custom" || draft.custom.trim().length > 0);
+/**
+ * The draft with the person's change. A new name or purpose rewrites the opening of the
+ * instructions while it is still Novogent's; editing the opening itself makes it the person's.
+ */
+export function editBotDraft(draft: BotDraft, change: Partial<BotDraft>): BotDraft {
+  const next = { ...draft, ...change };
+  if (change.soul !== undefined) {
+    const kept = draft.opening !== null && change.soul.startsWith(draft.opening);
+    return { ...next, opening: kept ? draft.opening : null };
+  }
+  if (draft.opening === null || (change.name === undefined && change.role === undefined)) {
+    return next;
+  }
+  const opening = instructionsOpening(next.name, next.role);
+  return { ...next, opening, soul: reopened(draft.soul, draft.opening, opening) };
+}
 
-const soulOf = (draft: BotDraft) =>
-  composeSoul({
-    name: draft.name.trim(),
-    role: draft.role.trim(),
-    personality: draft.personality,
-    custom: draft.custom,
-    habits: botTemplateById(draft.template)?.habits,
-  });
+/** Why the instructions cannot be saved, or null when they can; unchanged ones always can. */
+export function instructionsIssue(draft: BotDraft, original?: BotDraft): "empty" | "long" | null {
+  if (original && sameText(draft.soul, original.soul)) return null;
+  if (!draft.soul.trim()) return "empty";
+  return savedSoul(draft).length > BOT_SOUL_MAX ? "long" : null;
+}
+
+/** Whether the person's rules for its answers are too long to save. */
+export const answerRulesTooLong = (draft: BotDraft) =>
+  draft.answerStyle.rules.trim().length > ANSWER_RULES_MAX;
+
+/** Whether the draft can be saved; `original` is the Bot as it was. */
+export const botDraftReady = (draft: BotDraft, original?: BotDraft) =>
+  botNameIssue(draft.name) === null &&
+  instructionsIssue(draft, original) === null &&
+  !answerRulesTooLong(draft);
+
+const savedSoul = (draft: BotDraft) => `${draft.soul.trim()}\n`;
+const savedStyle = ({ answerStyle }: BotDraft): AnswerStyle => ({
+  ...answerStyle,
+  rules: answerStyle.rules.trim(),
+});
 
 const fieldsOf = (draft: BotDraft, original?: BotDraft) => ({
   name: draft.name.trim(),
@@ -116,23 +155,25 @@ const fieldsOf = (draft: BotDraft, original?: BotDraft) => ({
 
 /** A new Bot as the API takes it. */
 export function newBotInput(draft: BotDraft): BotDraftInput {
-  return { ...fieldsOf(draft), soul: soulOf(draft) };
+  return { ...fieldsOf(draft), soul: savedSoul(draft), answerStyle: savedStyle(draft) };
 }
 
 /**
- * An edited Bot as the API takes it; `original` is the Bot as it was. A SOUL Novogent did not write
- * stays untouched unless the personality itself changed, and the look and picture are sent only
- * changed.
+ * An edited Bot as the API takes it; `original` is the Bot as it was. The instructions, the way it
+ * answers, its look and its picture are sent only changed, so a save never writes back a text that
+ * changed elsewhere meanwhile.
  */
 export function editedBotInput(
   draft: BotDraft,
-  original: { draft: BotDraft; soul: string },
+  original: BotDraft,
 ): Omit<BotDraftInput, "soul"> & { soul?: string } {
-  const voiceChanged =
-    original.draft.personality !== draft.personality ||
-    original.draft.custom.trim() !== draft.custom.trim();
-  if (!voiceChanged && !isComposedSoul(original.soul)) return fieldsOf(draft, original.draft);
-  return { ...fieldsOf(draft, original.draft), soul: soulOf(draft) };
+  return {
+    ...fieldsOf(draft, original),
+    ...(sameText(draft.soul, original.soul) ? {} : { soul: savedSoul(draft) }),
+    ...(sameAnswerStyle(draft.answerStyle, original.answerStyle)
+      ? {}
+      : { answerStyle: savedStyle(draft) }),
+  };
 }
 
 /** Whether an edit changed anything the person sees or the Bot is told; spaces at the ends do not count. */
@@ -141,8 +182,8 @@ export function botDraftChanged(draft: BotDraft, original: BotDraft): boolean {
     draft.name.trim() !== original.name.trim() ||
     draft.hue !== original.hue ||
     draft.role.trim() !== original.role.trim() ||
-    draft.personality !== original.personality ||
-    draft.custom.trim() !== original.custom.trim() ||
+    !sameText(draft.soul, original.soul) ||
+    !sameAnswerStyle(draft.answerStyle, original.answerStyle) ||
     draft.image !== original.image ||
     !sameAvatar(draft.avatar, original.avatar)
   );

@@ -168,6 +168,12 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
   const empty =
     template.instructions === null && template.skills.length + template.routines.length === 0;
   const ready = name.trim() !== "" && bots.isSuccess && !empty;
+  const { tone, length, rules } = template.answerStyle;
+  const answers = [
+    tone && `${t("botEditor.tone")}: ${t(`botEditor.tones.${tone}`)}`,
+    length && `${t("botEditor.length")}: ${t(`botEditor.lengths.${length}`)}`,
+    rules,
+  ].filter(Boolean);
 
   return (
     <div data-template-review={template.source} className="mt-2 flex flex-col gap-6">
@@ -203,6 +209,14 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
               {template.instructions}
             </p>
           </li>
+          {answers.length > 0 ? (
+            <li data-template-answers className="px-4 py-3 text-footnote hairline-t">
+              <p className="font-medium">{t("botEditor.fromLink.answers")}</p>
+              <p className="whitespace-pre-wrap text-pretty break-words text-ink-2 select-text">
+                {answers.join("\n")}
+              </p>
+            </li>
+          ) : null}
         </ListGroup>
       ) : null}
 

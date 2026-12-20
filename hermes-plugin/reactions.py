@@ -9,7 +9,7 @@ session. Both run on Hermes's own code; this module only decides where.
 
 import json
 
-from .chat import LOCAL_PLATFORMS
+from .chat import read_in_novogent
 
 REACT_WITH_EMOJI = {
     "name": "react_with_emoji",
@@ -88,7 +88,7 @@ def note(entry) -> str:
 
 def announce(session_id="", platform="", **_kwargs):
     """`pre_llm_call`: the reactions the person gave since the Bot's last turn, as context."""
-    if not session_id or str(platform or "").strip().lower() not in LOCAL_PLATFORMS:
+    if not session_id or not read_in_novogent(platform):
         return None
     try:
         pending = _take_unseen(str(session_id))

@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { z } from "zod";
 
+import { readAnswerStyle, storedAnswerStyleSchema, type StoredAnswerStyle } from "./answer-style";
 import type { HermesHub } from "./hub";
 import { hermesProcessEnv, profileFolder } from "./install";
 import { assertProfileName } from "./profile-name";
@@ -14,8 +15,9 @@ import { routineName, taggedName } from "./routines";
 import { listSkills, type SkillProvenance } from "./skills";
 
 // A Bot template is a Hermes profile distribution (`hermes profile install`) cut down to what a
-// template may carry: instructions (SOUL.md), skills and routines (cron/jobs.json). Hermes's own
-// installer copies it into a Bot, keeps memory, sessions and keys out and installs routines paused.
+// template may carry: instructions (SOUL.md, with how the Bot answers in the manifest), skills and
+// routines (cron/jobs.json). Hermes's own installer copies it into a Bot, keeps memory, sessions and
+// keys out and installs routines paused.
 
 const run = promisify(execFile);
 
@@ -55,6 +57,8 @@ export interface BotTemplate {
 
 /** What a person keeps of a template, or shares of a Bot: skills by name, routines by id. */
 export interface TemplateChoice {
+  /** How its Bot answers, which goes with the instructions. */
+  answerStyle: StoredAnswerStyle;
   instructions: boolean;
   skills: readonly string[];
   routines: readonly string[];
@@ -157,6 +161,8 @@ const manifestSchema = z.object({
 
 const frontmatterSchema = z.object({ name: text, description: text });
 
+  // Novogent's own key; Hermes's installer reads past a key it does not know.
+  answer_style: z.unknown().optional(),
 /** A SKILL.md's own name and description, from its front matter when it has one. */
 function skillFacts(content: string): { name: string | null; description: string } {
   const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(content);
@@ -207,6 +213,7 @@ export function readTemplate(
     });
   }
   const store = byPath.get(CRON_STORE);
+    answerStyle: storedAnswerStyleSchema.parse(manifest.answer_style),
   const routines = authoredJobs(store === undefined ? null : parseJson(store)).map((job) => ({
     id: job.id,
     name: routineName({ name: job.name ?? null, prompt: job.prompt ?? null }),
@@ -330,11 +337,13 @@ export async function templateSources(hub: HermesHub, profile: string) {
       schedule: scheduleOf(job),
     })),
   };
+        ...(answerStyle ? { answer_style: answerStyle } : {}),
 }
 
 /**
- * The Bot's chosen parts as template files: a manifest, its SOUL, each chosen skill's folder (text
- * files only) and the chosen routines without their author's model, delivery or scripts.
+ * The Bot's chosen parts as template files: a manifest, its SOUL with how it answers, each chosen
+ * skill's folder (text files only) and the chosen routines without their author's model, delivery or
+ * scripts.
  */
 export async function snapshotTemplate(
   hub: HermesHub,
@@ -342,7 +351,10 @@ export async function snapshotTemplate(
   choice: TemplateChoice,
 ): Promise<TemplateFile[]> {
   assertProfileName(profile);
-  const described = await describeProfile(hub, profile);
+  const [described, answerStyle] = await Promise.all([
+    describeProfile(hub, profile),
+    choice.instructions ? readAnswerStyle(hub.api, profile) : null,
+  ]);
   const files: TemplateFile[] = [
     {
       path: MANIFEST,

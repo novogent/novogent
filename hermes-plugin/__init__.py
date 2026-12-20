@@ -4,8 +4,8 @@ from pathlib import Path
 
 import hermes_yaml
 
-from . import actions, api, approvals, bots, budget, chat, company, computer, files, reactions, replies, sends, snapshots, teammates, voice
-from . import scan_requests, secret_requests
+from . import actions, api, approvals, bots, budget, chat, company, computer, facts, reactions, replies, sends, snapshots, style, teammates, voice
+from . import scan_requests, secret_requests, standing
 
 # Read-only skills a Bot loads as `novogent:<name>`; the prompt sections name them, the details stay here.
 SKILLS = Path(__file__).resolve().parent / "skills"
@@ -22,7 +22,10 @@ def skill_frontmatter(skill_md: Path) -> dict:
 def register(ctx):
     """Hermes calls this when the plugin loads."""
     ctx.register_tool(
-        name="set_up_bot", toolset="novogent", schema=bots.SET_UP_BOT, handler=bots.set_up_bot
+        name="set_up_bot",
+        toolset="novogent",
+        schema=bots.SET_UP_BOT,
+        handler=bots.setting_up(lambda chosen: ctx.set_config(style.KEY, chosen)),
     )
     ctx.register_tool(
         name="ask_to_take_over",
@@ -53,31 +56,31 @@ def register(ctx):
         (company.UPDATE_DIRECTORY, company.update_directory),
     ):
         ctx.register_tool(name=schema["name"], toolset="novogent", schema=schema, handler=handler)
-    # The policy is read at each new session, so a saved change reaches the next one.
-    ctx.register_system_prompt_section("novogent.operating-policy", company.policy_section)
+    # The system prompt holds what stays: how the Bot answers, how it works with people and the policy.
+    # What changes, or belongs to one surface only, is told in the conversation by the hooks below.
+    ctx.register_system_prompt_section(
+        style.SECTION, lambda _session: style.render(ctx.get_config(style.KEY)), max_chars=style.MAX_CHARS
+    )
     ctx.register_system_prompt_section(
         company.CONDUCT_SECTION, company.conduct_section, max_chars=company.CONDUCT_MAX_CHARS
     )
     ctx.register_system_prompt_section(
-        company.ROLE_SECTION, company.role_section, max_chars=company.ROLE_MAX_CHARS
+        company.POLICY_SECTION, company.policy_section, max_chars=company.POLICY_MAX_CHARS
     )
-    ctx.register_system_prompt_section(
-        company.GOALS_SECTION, company.goals_section, max_chars=company.GOALS_MAX_CHARS
-    )
-    ctx.register_system_prompt_section(
-        company.DIRECTORY_SECTION, company.directory_section, max_chars=company.DIRECTORY_MAX_CHARS
-    )
-    ctx.register_system_prompt_section(
-        company.CARDS_SECTION, company.cards_section, max_chars=company.CARDS_MAX_CHARS
-    )
-    ctx.register_system_prompt_section(chat.SECTION, chat.section)
     for name in SKILL_NAMES:
         skill_md = SKILLS / name / "SKILL.md"
         front = skill_frontmatter(skill_md)
         ctx.register_skill(name, skill_md, front.get("description", ""), front)
-    ctx.register_system_prompt_section(files.SECTION, files.section)
     # A Bot its budget stopped takes no turn, whatever started it.
     ctx.register_hook("pre_llm_call", budget.gate)
+    # A change to the sections above reaches a chat whose prompt Hermes kept as it was.
+    ctx.register_hook(
+        "pre_llm_call", standing.telling(lambda: ctx.get_config(style.KEY), ctx.in_delegated_child)
+    )
+    # The company as it stands reaches every session, a routine's and a board task's included.
+    ctx.register_hook("pre_llm_call", facts.tell)
+    # How Novogent's chat reads reaches the conversations people have there.
+    ctx.register_hook("pre_llm_call", chat.tell)
     # The person's reactions since the Bot's last turn reach it with the next message.
     ctx.register_hook("pre_llm_call", reactions.announce)
     # What the Bot's last reply could not show in the chat reaches it before its next turn.

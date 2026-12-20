@@ -57,12 +57,17 @@ export class HermesApiError extends Error {
     super(message);
   }
 
+  /** Hermes's own words for the refusal, "" when it gave none. */
+  get reason(): string {
+    return reasonOf(this.detail);
+  }
+
   /**
    * Hermes refused a write because a package manager manages its installation or an administrator
    * pinned the setting. Nothing was written, and asking again gets the same answer.
    */
   get managed(): boolean {
-    return this.status === 409 && MANAGED_REFUSAL.test(reasonOf(this.detail));
+    return this.status === 409 && MANAGED_REFUSAL.test(this.reason);
   }
 }
 

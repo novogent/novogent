@@ -349,7 +349,7 @@ test("a Bot's name, colour, title, look and model change on its page, stay after
   }
 });
 
-test("a personality changed on the Bot page reaches the Bot's chat that is already going", async ({
+test("instructions and a way of answering changed on the Bot page reach the Bot's chat that is already going", async ({
   page,
   owner,
   stack,
@@ -359,13 +359,14 @@ test("a personality changed on the Bot page reaches the Bot's chat that is alrea
   const tag = randomBytes(3).toString("hex");
   const id = `soul-${tag}`;
   const word = `quill${tag}`;
+  const rule = `ledger${tag}`;
   const composer = page.locator("#composer");
   const replies = page.getByRole("log").locator("article");
   // The fake model quotes the line of its instructions that holds the word, or says none does.
-  const ask = async () => {
+  const ask = async (about: string) => {
     await page.goto(`/bots/${id}`);
     await expect(composer).toBeVisible({ timeout: 60_000 });
-    await composer.fill(`What do you sign with? [[scenario: recall ${word}]]`);
+    await composer.fill(`What do you sign with? [[scenario: recall ${about}]]`);
     await composer.press("Enter");
   };
   await rpc(
@@ -376,27 +377,42 @@ test("a personality changed on the Bot page reaches the Bot's chat that is alrea
     300_000,
   );
   try {
-    await ask();
+    await ask(word);
     await expect(
       replies.filter({ hasText: `Nothing I was given mentions ${word}` }),
-      "the chat starts before the new personality",
+      "the chat starts before the change",
     ).toBeVisible({ timeout: 120_000 });
 
     await openPage(page, id);
     const editor = page.locator("main #look");
-    await editor.getByRole("radiogroup").last().getByRole("radio").last().click();
-    await editor.locator("textarea").fill(`Signs every note with ${word}.`);
+    const instructions = editor.locator('textarea[name="instructions"]');
+    await editor.locator('[data-tone="direct"]').click();
+    await expect(instructions, "a tone leaves the instructions open").toBeVisible();
+    await instructions.fill("");
+    await expect(page.locator('main button[name="save"]'), "a Bot needs them").toBeDisabled();
+    await instructions.fill(`You sign every note with ${word}.`);
+    await editor.locator('textarea[name="answer-rules"]').fill(`Close with ${rule}.`);
     await page.locator('main button[name="save"]').click();
     await expect(page.locator('main button[name="save"]')).toHaveCount(0, { timeout: 60_000 });
+    const profile = join(devHermesHome, "profiles", id);
     expect(
-      readFileSync(join(devHermesHome, "profiles", id, "SOUL.md"), "utf8"),
-      "Hermes keeps the new personality",
-    ).toContain(word);
+      readFileSync(join(profile, "SOUL.md"), "utf8"),
+      "the instructions are the person's words alone",
+    ).toBe(`You sign every note with ${word}.\n`);
+    expect(
+      readFileSync(join(profile, "config.yaml"), "utf8"),
+      "the way of answering is the plugin's setting",
+    ).toContain(rule);
 
-    await ask();
+    await ask(word);
     await expect(
-      replies.filter({ hasText: new RegExp(`I remember: .*Signs every note with ${word}`) }),
-      "the same chat answers with the new personality",
+      replies.filter({ hasText: `I remember: You sign every note with ${word}.` }),
+      "the same chat answers with the new instructions",
+    ).toBeVisible({ timeout: 120_000 });
+    await ask(rule);
+    await expect(
+      replies.filter({ hasText: `I remember: Close with ${rule}.` }),
+      "and with the new way of answering",
     ).toBeVisible({ timeout: 120_000 });
   } finally {
     await rpc(stack, "botAdmin/delete", { botId: id }, cookies, 300_000).catch(() => undefined);

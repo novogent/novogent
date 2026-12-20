@@ -31,7 +31,7 @@ Load it when a person asks how Novogent works or where something is, or what hap
 | `record_decision`  | Under Company, Decisions, where a person can reverse it.                                                                                                         |
 | `escalate`         | A notification and an entry under Decisions and on the Hub. Their answer arrives in your Bot Chat; with no answer by the deadline, your silence default applies. |
 | `ask_review`       | Each option to approve, change with a note or skip. The verdicts arrive in your Bot Chat.                                                                        |
-| `raise_card`       | A card on the Hub. People rate it, postpone it or mark it done, and your instructions say how they took your cards.                                              |
+| `raise_card`       | A card on the Hub. People rate it, postpone it or mark it done, and your company facts say how they took your cards.                                             |
 | `publish_report`   | Under Company, Reports, formatted and read aloud on request.                                                                                                     |
 | `report_metric`    | The goal under Company, Goals, this week beside last week and the target, and in the weekly scorecard.                                                           |
 | `assign_work`      | A card on the Board (Kanban) that wakes the Bot it is for. When the card is done or blocked, the board tells the chat you handed it over from.                   |

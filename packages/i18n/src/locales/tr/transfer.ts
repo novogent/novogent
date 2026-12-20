@@ -38,7 +38,7 @@ export const transfer: Catalog["transfer"] = {
   bots: {
     title: "Bot’lar",
     explain:
-      "Her Bot kendi dosyasıyla taşınır: kişiliği, hafızası, becerileri ve rutinleriyle. Anahtarlar ve oturumlar burada kalır.",
+      "Her Bot kendi dosyasıyla taşınır: talimatları, hafızası, becerileri ve rutinleriyle. Anahtarlar ve oturumlar burada kalır.",
     export: "Dışa aktar",
     exportFailed: "{{name}} adlı Bot dışa aktarılamadı. Tekrar dene.",
     import: "Bot dosyası al",

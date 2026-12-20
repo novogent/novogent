@@ -13,7 +13,12 @@ import { dirname, join, relative, resolve } from "node:path";
 import { importSettings } from "@novogent/api/company/transfer";
 import type { Context } from "@novogent/api/context";
 import { appRouter } from "@novogent/api/routers/index";
-import { botAvatarSchema, botIdSchema, newBotIdSchema } from "@novogent/api/schemas/bots";
+import {
+  answerStyleSchema,
+  botAvatarSchema,
+  botIdSchema,
+  newBotIdSchema,
+} from "@novogent/api/schemas/bots";
 import { newGroupSchema } from "@novogent/api/schemas/groups";
 import {
   routineCheckSchema,
@@ -22,7 +27,7 @@ import {
 } from "@novogent/api/schemas/routines";
 import { settingsFileSchema } from "@novogent/api/schemas/transfer";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
-import { composeSoul, PERSONALITY_PRESETS } from "@novogent/core";
+import { AS_INSTRUCTED, instructionsOpening, startingInstructions } from "@novogent/core";
 import { createDb } from "@novogent/db";
 import { groups, HermesHub } from "@novogent/hermes";
 import { createRouterClient } from "@orpc/server";
@@ -32,7 +37,7 @@ const botSpec = z.object({
   name: z.string(),
   role: z.string(),
   hue: z.number(),
-  personality: z.enum(PERSONALITY_PRESETS),
+  answers: answerStyleSchema.partial(),
   habits: z.string(),
   avatar: botAvatarSchema,
 });
@@ -193,20 +198,15 @@ function read(file: string): string {
   return readFileSync(join(templateDir, file), "utf8");
 }
 
-/** The editor's fields for a Bot of the template, its personality written as Hermes reads it. */
+/** The editor's fields for a Bot of the template, its instructions written as Hermes reads them. */
 function look(bot: z.infer<typeof botSpec>) {
   return {
     name: bot.name,
     role: bot.role,
     hue: bot.hue,
     avatar: bot.avatar,
-    soul: composeSoul({
-      name: bot.name,
-      role: bot.role,
-      personality: bot.personality,
-      custom: "",
-      habits: bot.habits,
-    }),
+    soul: `${startingInstructions(instructionsOpening(bot.name, bot.role), bot.habits)}\n`,
+    answerStyle: { ...AS_INSTRUCTED, ...bot.answers },
   };
 }
 

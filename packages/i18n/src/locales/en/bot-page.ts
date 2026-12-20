@@ -33,7 +33,7 @@ export const botPage = {
     board: "Board",
   },
   look: {
-    title: "Look and personality",
+    title: "Look and behaviour",
     save: "Save changes",
     discard: "Discard",
   },

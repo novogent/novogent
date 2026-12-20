@@ -1,14 +1,24 @@
-"""What Novogent's chat shows, told to a Bot in the sessions a person reads there."""
+"""What Novogent's chat shows, told to a Bot in the conversations a person reads there.
 
-SECTION = "novogent.chat"
+Hermes describes the surface it thinks a session is read on: its own desktop app for a Bot Chat, a
+terminal for a topic. Its setting for that text (`platform_hints`) is read when an agent starts, so it
+never reaches a Bot Chat that is already going; a note in the conversation (notes.py) reaches both.
+"""
 
-# Messaging platforms carry their own Hermes hint, and a cron run is read where it is delivered.
-# Local sessions (a Bot Chat, a group chat) are read in Novogent, whichever surface created them.
-LOCAL_PLATFORMS = {"", "local", "tui", "cli"}
+import os
+
+from . import notes
+
+TAG = "novogent-chat"
+
+# Where Novogent's conversations run: the Bot Chat (desktop), topics (tui, local, cli) and group chats
+# (bot_room). Messaging platforms carry a Hermes hint of their own, and a routine's run (cron) is read
+# where it is delivered.
+NOVOGENT_PLATFORMS = frozenset({"", "local", "tui", "cli", "desktop", "bot_room"})
 
 TEXT = """## Novogent chat
 
-People read this conversation in Novogent's chat on the web, the desktop and phones. Where a platform note above says otherwise, this note is the one that holds.
+People read this conversation in Novogent's chat on the web, the desktop and phones. Your instructions may describe another app or a terminal: this note holds over that.
 
 Pick the form from what the person will do with the answer, and use one only when it helps: one or two figures belong in a sentence, and a short answer needs no heading.
 - Items compared on several points: a table. Change over time or shares of a whole: a chart in a ```mermaid fence (`xychart` with `bar` or `line`, `pie` for shares). A flow, a sequence or who reports to whom: a Mermaid diagram. A formula: TeX (`$...$` inline, `$$...$$` on lines of their own).
@@ -22,10 +32,18 @@ Pick the form from what the person will do with the answer, and use one only whe
 - Link a page of Novogent by its path, such as [Model settings](/settings/models), instead of describing where a setting is. novogent:chat-output lists the pages; novogent:handbook says how Novogent works and where people see your work.
 - Several people of the company may write in this chat. A message that starts with a name in brackets, such as `[Ayse Demir] ...`, is that person's: answer the one who wrote it, and never start your own reply with such a label.
 - You can react to a person's message with one emoji (react_with_emoji). A note such as `[The user reacted ... to your message: "..."]` after their words says they reacted to one of yours.
-- The person may be reading on a phone: lead with the answer and keep it short."""
+- The person may be reading on a phone: put the answer first, then what supports it."""
 
 
-def section(session_info) -> str:
-    """The section for a session read in Novogent; empty, so no section, for any other."""
-    platform = str(session_info.get("platform") or "").strip().lower()
-    return TEXT if platform in LOCAL_PLATFORMS else ""
+def read_in_novogent(platform) -> bool:
+    """Whether a person reads this session in Novogent's chat."""
+    name = str(platform or "").strip().lower()
+    # Hermes runs a board task on the same surface as a terminal chat; its result is the card's.
+    if name == "cli" and os.environ.get("HERMES_KANBAN_TASK"):
+        return False
+    return name in NOVOGENT_PLATFORMS
+
+
+def tell(platform="", conversation_history=None, **_kwargs):
+    """`pre_llm_call`: how the chat reads, once in each conversation a person has in Novogent."""
+    return notes.due(TAG, TEXT, conversation_history) if read_in_novogent(platform) else None

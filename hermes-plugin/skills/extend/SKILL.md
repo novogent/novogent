@@ -41,7 +41,7 @@ Use `delegate_task`. The subagent knows nothing of your chat, so give it the goa
 
 ## Another Bot
 
-Your instructions list what each Bot keeps. A question goes with `message_agent` in your Bot Chat or `ask_teammate` elsewhere; a job goes with `assign_work`. If the Bot lacks something for the job, improve that Bot (its skills or instructions) before you think of making another.
+Your company facts list what each Bot keeps. A question goes with `message_agent` in your Bot Chat or `ask_teammate` elsewhere; a job goes with `assign_work`. If the Bot lacks something for the job, improve that Bot (its skills or instructions) before you think of making another.
 
 ## A skill
 
@@ -54,11 +54,12 @@ Do it without asking, then say in one line what the skill is for. People see it 
 
 ## A Bot's instructions
 
-Instructions say who a Bot is, how it talks and how it works. They are read on every turn, so every line costs something each time.
+Instructions say who a Bot is and how it works. They are read on every turn, so every line costs something each time.
 
 - They hold what a Bot is for and how it does its job: its habits, its checks, what it hands to whom. A rule you learn for your own work goes to your memory, which you already read on every turn and people correct on your page; so do what one person likes and any fact. A method goes to a skill.
 - Read the current text with `botAdmin.get`, change the smallest part that settles the matter, and send the whole text back with `botAdmin.setInstructions`. How to write them is "Its instructions" in the skill novogent:setup (`references/bot.md`).
 - Change another Bot's instructions when a person says it works the wrong way and that should hold from now on, and your own when your job itself changes. One correction inside one piece of work is not a reason.
+- How a Bot answers is apart from its instructions: a tone, a length and a few rules, such as "no tables". When people want a Bot's answers shorter, warmer or in another form from now on, change that with `botAdmin.setAnswerStyle`, sending the whole style as `botAdmin.get` gave it with the one change made. What only one person likes in your own answers goes to your memory.
 
 Do it without asking, then say what you changed in one sentence. The change log (Settings, Changes) keeps the earlier text and a person puts it back from there.
 
@@ -80,7 +81,7 @@ Look among apps first, then plugins (`find_novogent_action` with "apps" or "plug
 A new Bot is a new employee: it costs money every time it works, people have to learn what it is for, and it keeps its own memory apart from yours. Make one only when all of these hold:
 
 - the work keeps coming, it is not one job;
-- no Bot in your instructions' list keeps this area, and giving it to one would mix two unrelated jobs;
+- no Bot in your company facts keeps this area, and giving it to one would mix two unrelated jobs;
 - it needs something of its own: its memory, its accounts, its schedule, or its own people to talk to.
 
 Propose it in one short message: its name, its job in one line, why no current Bot should take the work, what it will keep and what it will do on its own (its routines). Wait for the person's yes. Then make it as the skill novogent:setup says in `references/bot.md`: its instructions, tools, place in the organization, routines and a first task that proves it works. Setting up a whole company or team at once is `references/company.md` there.

@@ -8,6 +8,12 @@ import { create as packTar, extract as unpackTar } from "tar";
 import { z } from "zod";
 
 import { ProfileWriteConflict } from "./activity";
+import {
+  readAnswerStyle,
+  sameStoredStyle,
+  saveAnswerStyle,
+  type StoredAnswerStyle,
+} from "./answer-style";
 import { HermesApiError, type HermesApi } from "./api";
 import { unseatMember } from "./groups";
 import type { HermesHub } from "./hub";
@@ -103,6 +109,7 @@ export interface ProfileChanges {
   uiMeta?: (row: ProfileRow | null) => Record<string, unknown>;
   soul?: string;
   description?: string;
+  answerStyle?: StoredAnswerStyle;
 }
 
 const configuredSchema = z.object({
@@ -118,10 +125,10 @@ const okSchema = z.object({ ok: z.boolean().nullish() });
 const WRITE_TRIES = 3;
 
 /**
- * Saves a profile's ui_meta records, SOUL and description. The ui_meta write is a compare-and-swap
- * on each record's revision; on a conflict the profile is read again and `uiMeta` builds on the
- * newer value. A SOUL that changed reaches the Bot's continuing chats on their next turn. Returns
- * whether the name and colour (ui_meta) were kept.
+ * Saves a profile's ui_meta records, SOUL, description and way of answering. The ui_meta write is a
+ * compare-and-swap on each record's revision; on a conflict the profile is read again and `uiMeta`
+ * builds on the newer value. A SOUL or a way of answering that changed reaches the Bot's continuing
+ * chats on their next turn. Returns whether the name and colour (ui_meta) were kept.
  */
 export async function configureProfile(
   hub: HermesHub,
@@ -129,11 +136,16 @@ export async function configureProfile(
   changes: ProfileChanges,
 ): Promise<{ look: "saved" | "unavailable" }> {
   assertProfileName(name);
-  // Each refresh costs every continuing session one prompt-cache miss, so an unchanged SOUL skips it.
-  const soulChanged =
-    changes.soul !== undefined && (await describeProfile(hub, name)).soul !== changes.soul;
+  // Each refresh costs every continuing session one prompt-cache miss, so unchanged texts skip it.
+  const { soul, answerStyle } = changes;
+  const [soulChanged, styleChanged] = await Promise.all([
+    soul !== undefined && describeProfile(hub, name).then((held) => held.soul !== soul),
+    answerStyle !== undefined &&
+      readAnswerStyle(hub.api, name).then((held) => !sameStoredStyle(held, answerStyle)),
+  ]);
+  if (styleChanged && answerStyle) await saveAnswerStyle(hub.api, name, answerStyle);
   const saved = await writeProfile(hub, name, changes);
-  if (soulChanged) await refreshPrompts(hub, name);
+  if (soulChanged || styleChanged) await refreshPrompts(hub, name);
   return saved;
 }
 
@@ -196,7 +208,7 @@ async function writeProfile(
       return { look: records ? "unavailable" : "saved" };
     }
     if (first && (result.applied.soul === false || result.applied.description === false)) {
-      throw new Error(`Hermes did not save the personality or purpose of ${name}`);
+      throw new Error(`Hermes did not save the instructions or purpose of ${name}`);
     }
     if (!records || result.applied.ui_meta !== false) return { look: "saved" };
     if (!result.applied.ui_meta_conflicts || attempt >= WRITE_TRIES) {

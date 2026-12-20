@@ -1,7 +1,7 @@
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { orgMember } from "@novogent/db/schema/organization";
-import { company, type HermesHub } from "@novogent/hermes";
+import type { HermesHub } from "@novogent/hermes";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -275,7 +275,7 @@ export async function writeMemberIn(
 
 /**
  * The organization chart while the server runs; open screens hear of every change, and every
- * Bot's next session reads the directory as it stands.
+ * Bot's next turn reads the directory as it stands.
  */
 /** The prompt files the organization writes: the directory and each Bot's place. */
 export type OrganizationFile = "directory.md" | "roles.json";
@@ -303,7 +303,6 @@ export class OrganizationDesk extends CompanyDesk {
         const hub = await this.hermes();
         for (const [name, content] of Object.entries(files))
           await writePromptFile(hub, name as OrganizationFile, content);
-        await company.refreshEveryPrompt(hub);
       });
   }
 
@@ -447,7 +446,7 @@ export class OrganizationDesk extends CompanyDesk {
       saved: true,
       keeps,
       message: keeps
-        ? "Saved. Every Bot's next session lists what you keep, so they ask you about it."
+        ? "Saved. Every Bot sees what you keep from its next turn on, so they ask you about it."
         : "Cleared. Your teammates no longer see an entry for you.",
     };
   }

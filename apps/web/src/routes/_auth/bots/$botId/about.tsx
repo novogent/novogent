@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_auth/bots/$botId/about")({
 
 /**
  * A Bot's page, the one place for everything about it: who it is, the way back to its one chat,
- * what else it can do (each feature's tile), its week, its look and personality edited in place,
+ * what else it can do (each feature's tile), its week, its look and behaviour edited in place,
  * its technical details and what is done with the Bot as a whole.
  */
 function BotPageScreen() {
@@ -88,7 +88,7 @@ function BotPageScreen() {
   return <LoadedBotPage key={botId} details={details.data} takenNames={takenNames} />;
 }
 
-/** The page once the Bot is read; its look and personality are edited here and saved from the foot. */
+/** The page once the Bot is read; its look and behaviour are edited here and saved from the foot. */
 function LoadedBotPage({
   details,
   takenNames,

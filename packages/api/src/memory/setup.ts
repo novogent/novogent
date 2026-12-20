@@ -35,7 +35,7 @@ const REVIEW_NAME = "Memory review";
 const AT_ONCE = 4;
 
 /**
- * The memory Bot's personality: who it is, and room for what the company adds on its Bot page. Its
+ * The memory Bot's instructions: who it is, and room for what the company adds on its Bot page. Its
  * steps come from the server at each session's start (`KEEPER_STEPS`), so they follow the version.
  * Bot-facing text, so English (AGENTS.md "No literal UI text").
  */
@@ -109,7 +109,7 @@ const KEEPER_MARK = KEEPER_SOUL.slice(0, KEEPER_SOUL.indexOf("."));
 
 /**
  * A memory Bot an earlier connection made, when Novogent's database no longer names it (a new
- * database on the same Hermes): a `memory-keeper` profile whose personality is the keeper's.
+ * database on the same Hermes): a `memory-keeper` profile whose instructions are the keeper's.
  */
 async function findKeeper(hub: HermesHub, bots: string[]): Promise<string | null> {
   for (const name of bots.filter((bot) => bot === MEMORY_BOT || bot.startsWith(`${MEMORY_BOT}-`))) {

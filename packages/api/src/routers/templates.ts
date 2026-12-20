@@ -2,6 +2,7 @@ import { templates, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { answerStyleOf } from "../answer-style";
 import { personProcedure, protectedProcedure } from "../index";
 import { BOT_SOUL_MAX, botIdSchema, botSavedSchema } from "../schemas/bots";
 import {
@@ -109,6 +110,7 @@ export const templatesRouter = {
           name: template.name,
           description: template.description,
           instructions: template.instructions,
+          answerStyle: answerStyleOf(template.answerStyle),
           skills: template.skills.map(({ name, description, content }) => ({
             name,
             description,
@@ -159,6 +161,7 @@ export const templatesRouter = {
         hue: input.hue,
         role: input.role,
         soul: input.instructions ? (template.instructions ?? "") : "",
+        ...(input.instructions ? { answerStyle: answerStyleOf(template.answerStyle) } : {}),
         template: null,
       });
       const hub = await context.hermes();
