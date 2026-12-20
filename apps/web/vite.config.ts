@@ -74,6 +74,14 @@ function noCacheInDevelopment(): Plugin {
 const SERVER_PATHS = ["/rpc", "/api", "/hooks/", "/files/raw", "/bot-images/"];
 
 /**
+ * Addresses the service worker never answers with the app's page: the server's own, so a file
+ * opened in a new tab arrives as the file. `/api` covers `/api-reference` too.
+ */
+const OWN_NAVIGATIONS = [...SERVER_PATHS, "/screen/", "/voice/"].map(
+  (path) => new RegExp(`^${path.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}`),
+);
+
+/**
  * Forwards the server's paths and its sockets to the server while Vite serves. The address is
  * read in the hook, so a tool that only loads this file (the unused-code check, run from the
  * repository root without the web app's environment) never reads it.
@@ -306,6 +314,7 @@ export default defineConfig({
         // Inside the generated worker: how an update reaches the app (public/update-worker.js), and
         // push and notification clicks (public/push-worker.js).
         importScripts: ["update-worker.js", "push-worker.js"],
+        navigateFallbackDenylist: OWN_NAVIGATIONS,
         manifestTransforms: [
           (entries) => ({
             manifest: entries.filter((entry) => !renderers.lazy.has(entry.url.replace(/^\//, ""))),
