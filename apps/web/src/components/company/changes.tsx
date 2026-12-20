@@ -37,6 +37,9 @@ export function useChangeLines() {
   const botName = useBotNames();
   const money = useMoney();
   const number = useGoalNumber();
+  // The rail keeps this list warm; a removed app keeps its name.
+  const apps = useQuery(orpc.apps.list.queryOptions());
+  const appTitle = (name: string) => apps.data?.find((app) => app.name === name)?.title ?? name;
 
   /** A member a change names: a person by the name the entry carries, a Bot by the roster's. */
   const memberName = (entry: Extract<AuditEntry, { names: unknown }>, key: string) => {
@@ -107,9 +110,8 @@ export function useChangeLines() {
     if (entry.subject === "appRecord") {
       return t(`company.changes.appRecord.${entry.undoes ? "undo" : entry.kind}`, {
         name,
-        record: entry.recordId,
         collection: entry.collection,
-        app: entry.app,
+        app: appTitle(entry.app),
       });
     }
     if (entry.subject === "instructions") {

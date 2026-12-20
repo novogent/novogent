@@ -74,7 +74,7 @@ test("an app published from the working folder opens in its frame, keeps records
   expect(published.app.problems).toEqual([]);
 
   await page.goto(`/apps/${NAME}`);
-  const frame = page.locator(`[data-app-frame="${NAME}"]`).contentFrame();
+  const frame = page.locator(`[data-app-frame="${NAME}"] iframe`).contentFrame();
   await expect(frame.locator("#notes")).toHaveAttribute("data-count", "0", { timeout: 60_000 });
   await expect(frame.locator("#cookie"), "the page never reads the session").toHaveText("refused");
   await frame.locator("#add").click();
@@ -89,7 +89,7 @@ test("an app published from the working folder opens in its frame, keeps records
   await capture("apps-open", async (each) => {
     await each.goto(`/apps/${NAME}`);
     await expect(
-      each.locator(`[data-app-frame="${NAME}"]`).contentFrame().locator("#notes"),
+      each.locator(`[data-app-frame="${NAME}"] iframe`).contentFrame().locator("#notes"),
     ).toHaveAttribute("data-count", "1", { timeout: 60_000 });
   });
 
