@@ -5,8 +5,8 @@ import {
   BOT_NAME_MAX,
   BOT_ROLE_MAX,
   BOT_SOUL_MAX,
-  botAvatarSchema,
   newBotIdSchema,
+  templateLookSchema,
 } from "./bots";
 import {
   adviceSchema,
@@ -102,7 +102,6 @@ export type TemplateAccount = z.infer<typeof templateAccountSchema>;
 
 const firstTaskSchema = z.strictObject({ title: line(120), body: line(4000) });
 
-const lookSchema = botAvatarSchema.omit({ color: true });
 const answersSchema = answerStyleSchema.partial();
 const hueSchema = z.number().int().min(0).max(359);
 
@@ -125,7 +124,7 @@ export const roleManifestSchema = z.strictObject({
   purpose: line(BOT_ROLE_MAX),
   names: z.array(line(BOT_NAME_MAX)).min(1).max(6),
   hue: hueSchema,
-  look: lookSchema,
+  look: templateLookSchema,
   answers: answersSchema,
   keeps: keepsSchema,
   tools: toolsSchema.default({ on: [], off: [] }),
@@ -167,7 +166,7 @@ export const companyBotSchema = z.strictObject({
   name: line(BOT_NAME_MAX).optional(),
   purpose: line(BOT_ROLE_MAX).optional(),
   hue: hueSchema.optional(),
-  look: lookSchema.optional(),
+  look: templateLookSchema.optional(),
   answers: answersSchema.optional(),
   reportsTo: planMember.default(PLAN_MAIN),
   keeps: keepsSchema.optional(),

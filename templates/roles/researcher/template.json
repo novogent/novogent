@@ -10,13 +10,7 @@
   "purpose": "t:purpose",
   "names": ["Atlas", "Iris", "Nora"],
   "hue": 240,
-  "look": {
-    "body": "drop",
-    "eyes": "round",
-    "head": null,
-    "face": "glasses",
-    "neck": null
-  },
+  "look": { "shape": "water", "skin": "102" },
   "answers": {
     "tone": "thoughtful"
   },

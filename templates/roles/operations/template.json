@@ -10,13 +10,7 @@
   "purpose": "t:purpose",
   "names": ["Quinn", "Hannah", "Kaan"],
   "hue": 40,
-  "look": {
-    "body": "mound",
-    "eyes": "dot",
-    "head": "hard-hat",
-    "face": null,
-    "neck": "whistle"
-  },
+  "look": { "shape": "helmet", "skin": "906" },
   "answers": {
     "tone": "plain",
     "length": "short"

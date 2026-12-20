@@ -460,6 +460,7 @@
   --animate-rise: ng-rise 400ms var(--ease-out) both;
   --animate-drawer: ng-drawer 300ms var(--ease-sheet) both;
   --animate-menu: ng-menu 300ms var(--ease-sheet) both;
+  --animate-panel: ng-panel 300ms var(--ease-sheet) both;
   --animate-pop: ng-pop 340ms var(--ease-out) both;
   --animate-fade: ng-fade 220ms var(--ease-out) both;
   --animate-shimmer: ng-shimmer 2.2s linear infinite;
@@ -480,6 +481,12 @@
 @keyframes ng-menu {
   from {
     transform: translateX(-100%);
+  }
+}
+/* A wide window's drawer, from the end edge. */
+@keyframes ng-panel {
+  from {
+    transform: translateX(calc(100% + 8px));
   }
 }
 @keyframes ng-pop {
@@ -740,6 +747,7 @@
   .animate-rise,
   .animate-drawer,
   .animate-menu,
+  .animate-panel,
   .animate-pop,
   .animate-fade {
     animation: ng-fade 150ms linear both !important;

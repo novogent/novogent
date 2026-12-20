@@ -4,34 +4,58 @@ How a Bot is drawn and what each state looks like. Section numbers are those of 
 
 ## 6. The Bot face
 
-Each Bot has a face: a soft body with two eyes, dressed for its trade (a chef's hat, a headset, round glasses, a bow tie). [packages/avatar](../../../../../packages/avatar/README.md) draws it from parts: one of 12 bodies, one of 10 eye styles, and up to three worn parts, one on the head (18), one on the face (5) and one at the neck (7). Each body measures where its eyes, hat band, sides and collar line sit, and every part places and scales itself on those anchors, so any part fits any body. The drawing is path data in a 100 by 100 box that web and native draw alike.
+Each Bot has a face: one head with two eyes that moves as it works. [packages/avatar](../../../../../packages/avatar/README.md) owns the whole of it: the look, the words for its parts and the engine that animates it.
 
-**Colour:** a Bot wears a colour of its own, any `#rrggbb`, or else its hue: `oklch(0.68 0.16 hue)`, yellows lifted toward 0.78 so they read gold. `avatarPaints` in `packages/tokens` colours every part from it. The eyes turn light on a body darker than L 0.52; a worn part that would vanish into the body takes its second colour (a gold hard hat turns copper on a yellow body); the accent (`pop`) is the body's opposite hue. A light part gets a hairline in the light theme and a dark part in the dark theme (`--ng-face-edge-light`, `--ng-face-edge-dark`). `error` halves the chroma; `offline` is grey. A colour of its own also moves the Bot's hue to the nearest one, so a swatch shows it checked; a grey keeps the hue it had.
+**A look** is what a person chooses for a Bot, and everything in it is saved with the Bot (`botAvatarSchema`):
 
-**What a person chooses** (Bot editor): the body, the eyes, what it wears on its head, face and neck, and its colour, or a picture of its own instead of the drawing. A Bot made without a look gets a body and one of the six calm eye styles from its id, with nothing worn, and Novogent saves that look with it; a template starts dressed for its trade. The same Bot looks the same everywhere.
+| Part | Choices |
+| --- | --- |
+| Head | 13 shapes, each with its own settings (petals, sides, roundness, ears and so on), flat or in 3D |
+| Cover | one colour (the Bot's hue, or any `#rrggbb` of its own), or one of 268 skins in 22 series |
+| Eyes | their colour (automatic, see-through or its own), round or sharp lids, height and size; some skins are drawn with their own eyes and take no eye colour |
+| Antenna | on the three shapes that wear one: shown or not, its size and its bounce |
+| Expressions | 42 expressions; each of the ten states can play another one than its usual |
+| Habits | looking around, following the pointer, how it takes a touch (petting, a squeeze, a tug on the antenna), when it falls asleep and what wakes it |
+| Voice | the colours that flow around it in a call: one of 8, or none |
 
-**Picture:** a picture is the Hermes profile's own avatar, so every Hermes app shows the same one. The editor cuts it square from the middle and sends it 256 px on a side (`BOT_PICTURE`), which also drops whatever the file carried besides its pixels. The face shows it as a circle inside the state ring (88% of the face, a `--ng-line` hairline, `--ng-fill-2` while it loads). A picture has no eyes to pose: the ring carries `working` and `waiting`, `error` halves its saturation and `offline` turns it grey, and the other states leave it still. While a Bot wears a picture the editor hides the parts; removing the picture brings the drawn look back unchanged. A picture that does not load falls back to the drawing.
+**Colour:** a plain head is the Bot's own colour or its hue: `oklch(0.68 0.16 hue)`, yellows lifted toward 0.78 so they read gold. `headPaint` picks white eyes on a head darker than L 0.75 and near-black ones on a lighter head. A light head gets a hairline in the light theme and a dark one in the dark theme (`--ng-face-edge-light`, `--ng-face-edge-dark`). `error` halves the saturation and `offline` is grey. A colour of its own or a skin also moves the Bot's hue to the nearest one, for the places that show only the hue; a grey keeps the hue it had.
+
+**A Bot nobody dressed** gets a shape from its id, in its hue, and Novogent saves that look with it. A template brings a look of its own. The same Bot looks the same everywhere.
+
+**Picture:** a picture is the Hermes profile's own avatar, so every Hermes app shows the same one. The editor cuts it square from the middle and sends it 256 px on a side (`BOT_PICTURE`), which also drops whatever the file carried besides its pixels. The face shows it as a circle inside the state ring (88% of the face, a `--ng-line` hairline, `--ng-fill-2` while it loads). A picture has no eyes to pose: the ring carries `working` and `waiting`, `error` halves its saturation and `offline` turns it grey, and the other states leave it still. While a Bot wears a picture its drawn look is kept, can still be edited and comes back when the picture is removed. A picture that does not load falls back to the drawing.
 
 **States**
 
-| State | Face | Ring | Words (tr / en) |
+| State | Usual expression | Ring | Words (tr / en) |
 | --- | --- | --- | --- |
-| `idle` | breathes and blinks | none | Boşta / Idle |
-| `listening` | eyes look down toward the composer | none | Dinliyor / Listening |
-| `thinking` | eyes look up and aside, the body sways | none | Düşünüyor / Thinking |
-| `working` | intent brows; see below | none (a picture: accent ring sweeps, 1.2 s) | Çalışıyor / Working |
-| `waiting` | eyes glance from side to side | amber (`warning`) ring pulses (2.4 s) | Seni bekliyor / Waiting |
-| `done` | happy eyes, a hop | none | Bitti / Done |
-| `error` | worried brows, one shake, colour muted | none | Bir sorun var / Something's wrong |
-| `offline` | eyes closed, still, grey | none | Çevrimdışı / Offline |
+| `idle` | rests: breathes, blinks, looks around | none | Boşta / Idle |
+| `typing` | reads along while the person writes (`input`) | none | Yazdığını okuyor / Reading along |
+| `listening` | one eye that moves with the voice, in a call | none | Dinliyor / Listening |
+| `thinking` | the eyes turn around each other (`waiting`) | none | Düşünüyor / Thinking |
+| `working` | the eyes run as a wave (`waiting-wave`) | none (a picture: accent ring sweeps, 1.2 s) | Çalışıyor / Working |
+| `waiting` | wary, a look from side to side | amber (`warning`) ring pulses (2.4 s) | Seni bekliyor / Waiting |
+| `speaking` | moves with its own voice, in a call | none | Konuşuyor / Speaking |
+| `done` | success, once, to its end | none | Bitti / Done |
+| `error` | failure, once, to its end; colour muted | none | Bir sorun var / Something's wrong |
+| `offline` | asleep, grey | none | Çevrimdışı / Offline |
 
-**Working** has no ring on a drawn face: the face shows the work itself, on one 7.2 s loop. Its brows sit low, their inner ends dipped a little (`intent`), and its eyes rest down and aside on the work while the body nods. Then it glances right and leans that way, looks up and aside with its brows raised, blinks on the way back, narrows its eyes on the work with its brows lowered, and glances left. The eyes travel at most 3.4 units of the 100 box, which keeps them inside the narrowest body. A picture has no eyes, so it keeps the accent ring.
+A loop is left only where its motion is back at its start, an expression that ends while its state goes on comes back after six seconds, and thinking between listening and speaking grows out of the listening eye. In the chat header the face also answers a reaction the person gives a message: each of the quick ones has an expression, any other gets a wink (`reactionExpression` in `packages/core`).
 
-State is never only motion: the eyes, the brows, the colour and the ring keep it readable with reduced motion, where the face holds still and its eyes stop following the pointer. A working face then rests with its eyes on the work under its intent brows.
+State is never only motion. With reduced motion the engine holds one pose per expression, and the eyes, the colour, the ring and the printed words keep the state readable.
 
-**Sizes:** 18 (live work line), 24 (speaker names in a chat and a group), 28 (cards), 40 (sidebar rows), 48 (phone roster rows), 34 (chat header), 96 (empty chat), 104 (Bot page). Never under 18. Under 24 px the face holds one pose and the ring drops; from 96 px its eyes follow the pointer. Pickers that show many faces at once hold one pose at any size.
+**How it is drawn:** [bot-face.tsx](../../../../../apps/web/src/components/bot-face.tsx) draws a face three ways and changes between them without a jump.
 
-**Drawing:** a drawn face is inline SVG in the first paint; only a picture loads later. Worn parts that wrap the body (a headband, a scarf, a strap) are clipped to its silhouette.
+| Way | When | What it needs |
+| --- | --- | --- |
+| Inline SVG from `stillFace` | first paint, and at rest under 64 px | nothing to load |
+| One painted picture | a skin at rest under 64 px | the engine paints each look once, and every face of that look shares it |
+| The live engine (`<ng-avatar>`) | from 64 px, and from 24 px while there is a state or an expression to show, then 4 s more | the engine, and main-thread time for as long as it moves |
+
+3D shows from 48 px. From 96 px the face follows the pointer and can be touched. The engine is a chunk of its own that no page waits for: without it the drawing stays, in the Bot's plain colour. Forty live faces at 40 px took 10 % of the main thread plain and flat, 34 % in a skin and 3D, so a list never keeps its resting rows live.
+
+**Sizes:** 18 (live work line), 24 (speaker names in a chat and a group), 28 (cards), 40 (sidebar rows), 48 (phone roster rows), 44 and 40 (chat header, wide and phone), 96 (empty chat), 104 (Bot page), 128 (call), 132 (editor). Never under 18. Under 24 px the face holds one pose and the ring drops. Pickers that show many faces at once hold one pose at any size (`still`).
+
+**Editing:** the editor's face and its "Edit the look" button open one drawer ([avatar-editor](../../../../../apps/web/src/components/avatar-editor/drawer.tsx)): a sheet from the bottom on a phone, a panel 448 px wide at the end edge from 900 px. The live face stays at the top and shows every change. Under it five tabs, one open at a time: Shape, Skin, Face, Expressions and Behaviour, each a few white cards. Undo goes back to the look the drawer opened with and Shuffle draws another one that keeps the Bot's colour, expressions and habits. On a Bot that exists the button at the foot saves; on a new one it only closes, because the form makes the Bot. The drawer, its words (a catalogue of their own, `packages/i18n/src/locales/<language>/avatar.ts`) and the engine load when it first opens.
 
 **Accessibility:** `aria-hidden` next to a printed name; `role="img"` with "{name}, {state}" when it is the only name on screen.
 
@@ -48,4 +72,4 @@ State is never only motion: the eyes, the brows, the colour and the ring keep it
 | turn fails, session error | `error` |
 | the server cannot reach Hermes | `offline` |
 
-While the user types, the chat header face shows `listening` (only when otherwise idle).
+Two states belong to one screen: the chat header shows `typing` while the person writes (only when otherwise idle), and a call shows `listening` and `speaking` with the voice's loudness.

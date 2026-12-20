@@ -77,7 +77,7 @@ test("a plan comes in with one press once nothing in it is open", async ({
       name: `Plan ${tag}`,
       purpose,
       hue: 200,
-      look: { body: "round", eyes: "dots", head: null, face: null, neck: null },
+      look: { shape: "cloud" },
       keeps: [`The ${tag} questions`],
     };
     writePlan({ bots: [bot] });

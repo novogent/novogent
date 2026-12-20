@@ -21,7 +21,7 @@ const FACE: Record<CallPhase, BotFaceState> = {
   hearing: "listening",
   transcribing: "thinking",
   thinking: "thinking",
-  speaking: "idle",
+  speaking: "speaking",
   waiting: "waiting",
   ended: "idle",
 };
@@ -150,6 +150,7 @@ export function CallSurface({
               hue={hue}
               size={FACE_SIZE}
               state={problem && isMicProblem(problem) ? "error" : FACE[state.phase]}
+              level={state.phase === "speaking" ? botLevel : call.level}
             />
           </CallHalo>
           <p

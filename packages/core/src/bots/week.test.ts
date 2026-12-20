@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { hueName, nextHue } from "./hues.ts";
+import { hueName } from "./hues.ts";
 import { arrangeModels, canThink, prettyModel } from "./models.ts";
 import { busiestDay, weekDayKey, summarizeWeek, toolKind } from "./week.ts";
 
@@ -167,10 +167,8 @@ test("a shortlist folds the rest of a service's models until it is opened or sea
   );
 });
 
-test("every palette hue has its own colour name, and tapping cycles through them", () => {
+test("every palette hue has its own colour name", () => {
   const palette = [265, 240, 215, 190, 165, 140, 95, 65, 40, 15, 345, 300];
   assert.equal(new Set(palette.map(hueName)).size, palette.length);
   assert.equal(hueName(268), "indigo");
-  assert.equal(nextHue(palette, 300), 265);
-  assert.equal(nextHue(palette, 7), 265);
 });

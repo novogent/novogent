@@ -3,7 +3,7 @@ import { initReactI18next, useTranslation } from "react-i18next";
 
 import type { Catalog } from "./locales/en";
 
-import { loadCatalog, pickLanguage, type Language } from "./catalog";
+import { avatarWords, loadCatalog, pickLanguage, type Language } from "./catalog";
 
 export {
   fallbackLanguage,
@@ -37,6 +37,17 @@ export async function changeLanguage(instance: i18n, language: Language): Promis
     instance.addResourceBundle(language, "translation", await loadCatalog(language));
   }
   await instance.changeLanguage(language);
+}
+
+/** Adds the avatar editor's words (`avatar.*`) in `language` to an instance, once. */
+export async function addAvatarWords(instance: i18n, language: Language): Promise<void> {
+  if (instance.getResource(language, "translation", "avatar") !== undefined) return;
+  instance.addResourceBundle(
+    language,
+    "translation",
+    { avatar: await avatarWords[language]() },
+    true,
+  );
 }
 
 /** The language the screen is in, for what the server writes in a person's language. */

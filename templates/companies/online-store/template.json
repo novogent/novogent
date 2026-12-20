@@ -48,13 +48,7 @@
       "by": ["channels", "rules"],
       "name": "Lina",
       "hue": 215,
-      "look": {
-        "body": "squircle",
-        "eyes": "pill",
-        "head": "headset",
-        "face": null,
-        "neck": null
-      },
+      "look": { "shape": "ghost", "skin": "307" },
       "answers": {
         "tone": "warm"
       }
@@ -69,13 +63,7 @@
       "name": "Kaan",
       "purpose": "t:bots.stock.purpose",
       "hue": 40,
-      "look": {
-        "body": "mound",
-        "eyes": "dot",
-        "head": "hard-hat",
-        "face": null,
-        "neck": null
-      },
+      "look": { "shape": "pillow", "skin": "1102" },
       "answers": {
         "tone": "plain",
         "length": "short"
@@ -92,13 +80,7 @@
       "by": ["marketing"],
       "name": "Maya",
       "hue": 345,
-      "look": {
-        "body": "bell",
-        "eyes": "smile",
-        "head": "cap",
-        "face": null,
-        "neck": null
-      },
+      "look": { "shape": "flower", "skin": "2302" },
       "answers": {
         "tone": "playful"
       }
@@ -113,13 +95,7 @@
       "by": ["goals"],
       "name": "Vera",
       "hue": 140,
-      "look": {
-        "body": "hex",
-        "eyes": "square",
-        "head": null,
-        "face": "square-glasses",
-        "neck": "badge"
-      },
+      "look": { "shape": "polygon", "skin": "2204" },
       "answers": {
         "tone": "plain",
         "length": "short"
@@ -142,13 +118,7 @@
       "name": "Ela",
       "purpose": "t:bots.catalog.purpose",
       "hue": 300,
-      "look": {
-        "body": "egg",
-        "eyes": "bean",
-        "head": "beret",
-        "face": null,
-        "neck": null
-      },
+      "look": { "shape": "cat", "skin": "505" },
       "answers": {
         "tone": "warm"
       },

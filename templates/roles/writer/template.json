@@ -10,13 +10,7 @@
   "purpose": "t:purpose",
   "names": ["Ela", "Penny", "Defne"],
   "hue": 300,
-  "look": {
-    "body": "egg",
-    "eyes": "bean",
-    "head": "beret",
-    "face": null,
-    "neck": null
-  },
+  "look": { "shape": "ghost", "skin": "106" },
   "answers": {
     "tone": "warm"
   },

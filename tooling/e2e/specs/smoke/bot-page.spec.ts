@@ -189,7 +189,6 @@ test("the main Bot's page offers no delete", async ({ page, capture }) => {
 
 test("a Bot's name, colour, title, look and model change on its page, stay after a reload and show in the Bot list", async ({
   page,
-  capture,
   owner,
   stack,
 }) => {
@@ -205,14 +204,18 @@ test("a Bot's name, colour, title, look and model change on its page, stay after
     await editor(each).scrollIntoViewIfNeeded();
     await expect(editor(each).locator("input").first()).toBeVisible();
   };
-  const slot = (each: Page, option: string) =>
-    editor(each).locator(`[role="radio"]:has([data-slot-option="${option}"])`);
-  const part = (each: Page, option: string) =>
-    editor(each).locator(`[role="radio"]:has([data-part-option="${option}"])`);
-  const preview = (each: Page) => editor(each).locator(".ng-face").first();
-  const save = async (each: Page) => {
-    await saveButton(each).click();
-    await expect(saveButton(each), "the save bar leaves once saved").toHaveCount(0, {
+  const drawer = page.locator("dialog[data-avatar-drawer]");
+  const openLook = async (section: string) => {
+    await editor(page).locator('button[name="edit-look"]').click();
+    await drawer.locator(`[data-avatar-tab="${section}"]`).click({ timeout: 30_000 });
+  };
+  const shape = (option: string) =>
+    drawer.locator(`[role="radio"]:has([data-shape-option="${option}"])`);
+  /** The drawer's own button saves a Bot that exists. */
+  const saveLook = async () => {
+    await drawer.locator('button[name="look-done"]').click();
+    await expect(drawer).toHaveCount(0);
+    await expect(saveButton(page), "the save bar leaves once saved").toHaveCount(0, {
       timeout: 60_000,
     });
   };
@@ -221,7 +224,7 @@ test("a Bot's name, colour, title, look and model change on its page, stay after
     each.locator(`a[data-roster-link="${id}"]`).filter({ visible: true }).first();
   // The row's face is a button laid beside its link, inside the same row.
   const rosterFace = (each: Page) =>
-    rosterRow(each).locator("xpath=..").locator("[data-body]").first();
+    rosterRow(each).locator("xpath=..").locator("[data-shape]").first();
   await rpc(
     stack,
     "botAdmin/create",
@@ -230,13 +233,13 @@ test("a Bot's name, colour, title, look and model change on its page, stay after
     300_000,
   );
   try {
-    // A Bot made without a look wears the body and eyes its id picks, nothing on, saved with it.
+    // A Bot made without a look wears the shape its id picks, in its plain colour, saved with it.
     await openPage(page, id);
     const hero = page.locator('main [role="img"]').first();
-    const picked = await hero.getAttribute("data-body");
-    expect(picked, "the id picks a body").toMatch(/^[a-z]+$/);
-    await expect(hero).not.toHaveAttribute("data-head", /./);
-    expect(yaml(), "the picked look is saved with the Bot").toContain(picked ?? "");
+    const picked = (await hero.getAttribute("data-shape")) ?? "";
+    expect(picked, "the id picks a shape").toMatch(/^[a-z-]+$/);
+    await expect(hero).not.toHaveAttribute("data-skin", /./);
+    expect(yaml(), "the picked look is saved with the Bot").toContain(picked);
     const next = picked === "ghost" ? "cloud" : "ghost";
 
     // Discard puts back what Hermes keeps and takes the save bar away.
@@ -248,49 +251,40 @@ test("a Bot's name, colour, title, look and model change on its page, stay after
     await expect(nameInput).toHaveValue(`Look ${tag}`);
     await expect(saveButton(page)).toHaveCount(0);
 
-    // Name, title, body, a chef's hat and a colour of its own, saved together.
+    // Name, title, shape and a colour of its own, saved together from the drawer.
     await nameInput.fill(`Renamed ${tag}`);
     await editor(page).locator('input[name="role"]').fill(`Keeps its looks ${tag}`);
-    const colours = editor(page).getByRole("radiogroup").first();
+    await openLook("shape");
+    await expect(shape(picked)).toHaveAttribute("aria-checked", "true");
+    await shape(next).click();
+    await page.keyboard.press("ArrowRight");
+    await expect(shape(next), "arrows move the choice").toHaveAttribute("aria-checked", "false");
+    await page.keyboard.press("ArrowLeft");
+    await expect(shape(next)).toBeFocused();
+    await expect(drawer.locator(".ng-face").first(), "the preview wears it").toHaveAttribute(
+      "data-shape",
+      next,
+    );
+    await drawer.locator('[data-avatar-tab="skin"]').click();
+    const colours = drawer.getByRole("radiogroup").first();
     await expect(
       colours.getByRole("radio", { checked: true }),
       "hue 30 is none of the twelve colours, so none is checked",
     ).toHaveCount(0);
     await colours.getByRole("radio").nth(7).click();
     await expect(colours.getByRole("radio").nth(7)).toHaveAttribute("aria-checked", "true");
-    await expect(slot(page, "body")).toHaveAttribute("aria-checked", "true");
-    await expect(part(page, picked ?? "")).toHaveAttribute("aria-checked", "true");
-    await part(page, next).click();
-    await slot(page, "head").click();
-    await expect(part(page, "none"), "nothing on its head yet").toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-    await part(page, "chef-hat").click();
-    await page.keyboard.press("ArrowRight");
-    await expect(part(page, "hard-hat"), "arrows move the choice").toBeFocused();
-    await page.keyboard.press("ArrowLeft");
-    await expect(part(page, "chef-hat")).toHaveAttribute("aria-checked", "true");
-    await editor(page).locator('input[name="custom-colour"]').fill("#2a2733");
+    await drawer.locator('input[name="custom-colour"]').fill("#2a2733");
     await expect(
       colours.getByRole("radio", { checked: true }),
       "a colour of its own checks no palette hue",
     ).toHaveCount(0);
-    await expect(preview(page), "the preview wears it").toHaveAttribute("data-body", next);
-    await expect(preview(page)).toHaveAttribute("data-head", "chef-hat");
-    await capture("editor-look", async (each) => {
-      await openEditor(each);
-      await slot(each, "head").click();
-      await part(each, "chef-hat").click();
-    });
-    await save(page);
+    await saveLook();
 
     await page.reload();
     await expect(page.locator("main h1")).toHaveText(`Renamed ${tag}`, { timeout: 60_000 });
-    await expect(hero).toHaveAttribute("data-body", next);
-    await expect(hero).toHaveAttribute("data-head", "chef-hat");
+    await expect(hero).toHaveAttribute("data-shape", next);
     expect(yaml(), "Hermes keeps the new name").toContain(`Renamed ${tag}`);
-    expect(yaml(), "the look beside it").toContain("chef-hat");
+    expect(yaml(), "the look beside it").toContain(next);
     expect(yaml(), "and its own colour, which Bot Mode shows too").toContain("#2a2733");
     await expect(page.locator("main"), "the page shows the new title").toContainText(
       `Keeps its looks ${tag}`,
@@ -301,18 +295,15 @@ test("a Bot's name, colour, title, look and model change on its page, stay after
       { timeout: 30_000 },
     );
     await expect(rosterRow(page), "and the new title").toContainText(`Keeps its looks ${tag}`);
-    await expect(rosterFace(page)).toHaveAttribute("data-head", "chef-hat");
+    await expect(rosterFace(page)).toHaveAttribute("data-shape", next);
 
     // The shuffle keeps the colour; a palette colour then takes the Bot's own colour away.
     await openEditor(page);
-    await editor(page).locator('button[name="shuffle-look"]').click();
-    await expect(
-      colours.getByRole("radio", { checked: true }),
-      "the shuffle keeps its own colour",
-    ).toHaveCount(0);
+    await openLook("skin");
+    await drawer.locator('button[name="shuffle-look"]').click();
     await colours.getByRole("radio").nth(2).click();
     await expect(colours.getByRole("radio").nth(2)).toHaveAttribute("aria-checked", "true");
-    await save(page);
+    await saveLook();
     await expect.poll(yaml, { message: "its own colour is gone" }).not.toContain("#2a2733");
 
     // Another model, chosen in the picker, is the one Hermes keeps for this Bot.

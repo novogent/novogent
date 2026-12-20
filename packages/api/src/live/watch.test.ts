@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { plainLook } from "@novogent/avatar";
 
 import type { Ask, ChatEvent } from "../schemas/chat";
 import type { Roster } from "../schemas/roster";
@@ -24,7 +25,7 @@ function rosterOf(bots: { id: string; name: string }[]): Roster {
         section: null,
         model: null,
         isDefault: false,
-        avatar: { body: "round", eyes: "pill", head: null, face: null, neck: null, color: null },
+        avatar: plainLook(),
         image: null,
       },
       live: { running: false, activity: null, asks: [], ended: null },

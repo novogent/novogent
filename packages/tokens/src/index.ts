@@ -168,132 +168,26 @@ export const HUE_WHEEL = `conic-gradient(${[0, 60, 120, 180, 240, 300, 360]
   .map((hue) => oklchHex(0.72, 0.15, hue))
   .join(", ")})`;
 
-/** The paints an avatar's parts are filled with; the drawing names them, these values colour them. */
-export const AVATAR_PAINTS = [
-  "body",
-  "eye",
-  "glint",
-  "ink",
-  "paper",
-  "gold",
-  "pop",
-  "leaf",
-  "metal",
-  "blush",
-] as const;
-export type AvatarPaint = (typeof AVATAR_PAINTS)[number];
-
-/** A light part needs an edge on a light page and a dark part on a dark one; mid tones need none. */
-export type PaintTone = "light" | "mid" | "dark";
-
-export interface AvatarPaints {
-  fill: Record<AvatarPaint, string>;
-  tone: Record<AvatarPaint, PaintTone>;
-}
-
 /** How yellow a hue is (0-1); yellows are lifted so they read gold instead of olive. */
 const yellowness = (hue: number) => Math.max(0, Math.cos(((hue - 95) * Math.PI) / 180)) ** 4;
-
-const toLab = ({ l, c, h }: Oklch) => {
-  const rad = (h * Math.PI) / 180;
-  return [l, c * Math.cos(rad), c * Math.sin(rad)] as const;
-};
-const apart = (x: Oklch, y: Oklch) => {
-  const [l1, a1, b1] = toLab(x);
-  const [l2, a2, b2] = toLab(y);
-  return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
-};
-
-function eachPaint<T>(value: (paint: AvatarPaint) => T): Record<AvatarPaint, T> {
-  return {
-    body: value("body"),
-    eye: value("eye"),
-    glint: value("glint"),
-    ink: value("ink"),
-    paper: value("paper"),
-    gold: value("gold"),
-    pop: value("pop"),
-    leaf: value("leaf"),
-    metal: value("metal"),
-    blush: value("blush"),
-  };
-}
-
-/** A Bot's body colour: the one chosen for it, else the middle tone of its hue. */
-export function avatarBody(color: string | null, hue: number): Oklch {
-  const chosen = color ? hexOklch(color) : null;
-  return chosen ?? { l: 0.68 + 0.1 * yellowness(hue), c: 0.16, h: hue };
-}
 
 /**
  * A palette hue as the solid colour that stands for it: a Bot's face drawn without a colour of its
  * own, a swatch in a colour picker, a company's tile. The interface itself never takes it.
  */
 export function hueHex(hue: number): string {
-  const { l, c, h } = avatarBody(null, hue);
-  return oklchHex(l, c, h);
+  return oklchHex(0.68 + 0.1 * yellowness(hue), 0.16, hue);
 }
 
-/**
- * The paints of a Bot's avatar as hex, from its colour (or its hue when it has none) and its state.
- * Eyes turn light on a dark body, a part that would vanish into the body takes its second colour,
- * `error` mutes every paint and `offline` greys them.
- */
-export function avatarPaints(
-  color: string | null,
-  hue: number,
-  state: BotFaceState = "idle",
-): AvatarPaints {
-  const chosen = avatarBody(color, hue);
-  const body =
-    state === "offline"
-      ? { l: 0.76, c: 0.02, h: chosen.h }
-      : state === "error"
-        ? { ...chosen, c: chosen.c * 0.5 }
-        : chosen;
-  // A grey body has no hue of its own; its parts take the Bot's.
-  const h = chosen.c < 0.03 ? hue : chosen.h;
-  const dark = body.l < 0.52;
-  const unlike = (first: Oklch, second: Oklch) => (apart(body, first) < 0.12 ? second : first);
-  const opposite = (h + 180) % 360;
-  const paints: Record<AvatarPaint, Oklch> = {
-    body,
-    eye: dark ? { l: 0.97, c: 0.012, h } : { l: 0.23, c: Math.min(0.05, body.c * 0.35), h },
-    glint: dark ? body : { l: 1, c: 0, h },
-    ink: body.l < 0.4 ? { l: 0.93, c: 0.012, h } : { l: 0.25, c: 0.025, h },
-    paper: body.l > 0.9 ? { l: 0.86, c: 0.012, h } : { l: 0.985, c: 0.005, h },
-    gold: unlike({ l: 0.84, c: 0.15, h: 85 }, { l: 0.66, c: 0.17, h: 45 }),
-    pop:
-      chosen.c < 0.04
-        ? { l: 0.63, c: 0.19, h: 25 }
-        : { l: 0.63 + 0.14 * yellowness(opposite), c: 0.16, h: opposite },
-    leaf: unlike({ l: 0.7, c: 0.17, h: 145 }, { l: 0.5, c: 0.13, h: 150 }),
-    metal: unlike({ l: 0.8, c: 0.012, h: 260 }, { l: 0.55, c: 0.012, h: 260 }),
-    blush: unlike({ l: 0.74, c: 0.12, h: 12 }, { l: 0.56, c: 0.17, h: 12 }),
-  };
-  const shown = (paint: AvatarPaint): Oklch => {
-    const value = paints[paint];
-    if (paint === "body" || state === "idle") return value;
-    if (state === "offline") return { ...value, c: Math.min(value.c, 0.015) };
-    return state === "error" ? { ...value, c: value.c * 0.5 } : value;
-  };
-  const fill = eachPaint((paint) => {
-    const { l, c, h: angle } = shown(paint);
-    return oklchHex(l, c, angle);
-  });
-  const tone = eachPaint((paint): PaintTone => {
-    const { l } = paints[paint];
-    return l >= 0.88 ? "light" : l <= 0.36 ? "dark" : "mid";
-  });
-  return { fill, tone };
-}
-
+/** The moments of a Bot's day its face can show. */
 export const BOT_STATES = [
   "idle",
+  "typing",
   "listening",
   "thinking",
   "working",
   "waiting",
+  "speaking",
   "done",
   "error",
   "offline",

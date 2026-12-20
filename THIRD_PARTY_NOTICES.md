@@ -222,6 +222,36 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
+## Bot avatar engine
+
+- Source: BoopFace 0.10.3 by CX ART Lab, https://github.com/CX-ArtLab/BoopFace
+- Copied into: `packages/avatar/src/engine/` from commit `704a574`, and, rewritten in TypeScript, `packages/avatar/src/geometry.ts`, `packages/avatar/src/shapes.ts`, `packages/avatar/src/skins.ts` and `packages/avatar/src/voice-colors.ts`. Changed for Novogent: the element, its files and its actions carry Novogent's names, the five head-shape files are one module, page-wide settings are each face's own, a look and a Bot's moment are set in one call, and the readers of model providers' event streams, the older action names and the build without skins are removed.
+- License: MIT
+
+```text
+MIT License
+
+Copyright (c) 2026 CX ART Lab
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Live voice engines
 
 - Source: Hermes Agent by Nous Research, https://github.com/NousResearch/hermes-agent (`apps/desktop/src/lib/`)

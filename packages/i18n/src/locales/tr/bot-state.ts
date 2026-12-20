@@ -6,7 +6,9 @@ export const botState: Catalog["botState"] = {
   working: "Çalışıyor",
   waiting: "Seni bekliyor",
   done: "Bitti",
+  typing: "Yazdığını okuyor",
   listening: "Dinliyor",
+  speaking: "Konuşuyor",
   error: "Bir sorun var",
   offline: "Çevrimdışı",
 };

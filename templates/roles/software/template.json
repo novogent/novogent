@@ -10,13 +10,7 @@
   "purpose": "t:purpose",
   "names": ["Linus", "Grace", "Kai"],
   "hue": 190,
-  "look": {
-    "body": "capsule",
-    "eyes": "focused",
-    "head": "headphones",
-    "face": null,
-    "neck": null
-  },
+  "look": { "shape": "retro-bot", "skin": "1921" },
   "answers": {
     "tone": "direct"
   },

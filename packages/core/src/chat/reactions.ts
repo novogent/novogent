@@ -1,3 +1,5 @@
+import type { AvatarExpression } from "@novogent/avatar";
+
 import { fromCodepointToUnicode, fromHexcodeToCodepoint } from "emojibase";
 
 /** How many reactions sit one tap away under a reply, before the full emoji list. */
@@ -11,6 +13,36 @@ export const QUICK_REACTION_COUNT = 6;
 const DEFAULT_REACTIONS = ["1F44D", "2764-FE0F", "1F602", "1F389", "1F914", "1F44E"].map((hex) =>
   fromCodepointToUnicode(fromHexcodeToCodepoint(hex)),
 );
+
+/** How a Bot's face takes the reactions people give most, by their first code point. */
+const FELT: Readonly<Record<string, AvatarExpression>> = {
+  "1F44D": "affirm",
+  "1F44C": "affirm",
+  "2705": "affirm",
+  "2764": "love",
+  "1F60D": "love",
+  "1F970": "love",
+  "1F602": "bounce",
+  "1F923": "bounce",
+  "1F604": "bounce",
+  "1F389": "success",
+  "1F44F": "smug",
+  "1F525": "smug-bounce",
+  "1F680": "fly-up",
+  "1F914": "ponder",
+  "1F440": "observe",
+  "1F62E": "surprise",
+  "1F64F": "bow",
+  "1F44E": "failure",
+  "1F622": "puppy-eyes",
+  "1F62D": "puppy-eyes",
+  "1F620": "wary",
+  "1F621": "wary",
+};
+
+/** What a Bot's face plays when a person gives its message `emoji`; a wink for any other. */
+export const reactionExpression = (emoji: string): AvatarExpression =>
+  FELT[emoji.codePointAt(0)?.toString(16).toUpperCase() ?? ""] ?? "wink";
 
 /** The quick reactions: the ones this device used last, newest first, then the defaults. */
 export function quickReactions(recent: readonly string[]): string[] {

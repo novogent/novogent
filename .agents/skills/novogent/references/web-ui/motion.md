@@ -32,7 +32,8 @@ Motion says what is happening; it never decorates. Tokens live in `packages/toke
 | Animation | Keyframes | Duration | Use |
 | --- | --- | --- | --- |
 | `rise` | opacity 0 → 1, y 8 → 0 | 400 ms ease-out | a new reply, empty-state lines |
-| `drawer` | y 100 % → 0 | 300 ms ease-sheet | the chat's panel drawer on a phone |
+| `drawer` | y 100 % → 0 | 300 ms ease-sheet | the chat's panel drawer and the avatar drawer on a phone |
+| `panel` | x 100 % → 0 | 300 ms ease-sheet | the avatar drawer from 900 px, from the end edge |
 | `pop` | opacity 0 → 1, y 10 → 0, scale .95 | 340 ms ease-out | the user's own message (bottom right origin) |
 | `fade` | opacity 0 → 1 | 220 ms ease-out | swaps, notices |
 | `shimmer` | ink-3 / ink / ink-3 sweep | 2.2 s linear | live activity words |
@@ -50,4 +51,4 @@ Motion says what is happening; it never decorates. Tokens live in `packages/toke
 
 ## Reduced motion
 
-Every animation runs once in 1 ms, except: `rise`, `drawer`, `pop` and `fade` become a 150 ms fade; spinners keep turning; shimmer stops on plain `ink-2`; skeleton sweeps are hidden; page transitions crossfade over 150 ms. A Bot's face holds still and its ring stops on the rest frame, but its eyes, brows, colour and ring still change, so the state is still visible.
+Every animation runs once in 1 ms, except: `rise`, `drawer`, `panel`, `pop` and `fade` become a 150 ms fade; spinners keep turning; shimmer stops on plain `ink-2`; skeleton sweeps are hidden; page transitions crossfade over 150 ms. A Bot's face holds still and its ring stops on the rest frame, but its eyes, colour and ring still change, so the state is still visible.

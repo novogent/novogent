@@ -5,6 +5,7 @@ import {
   QUICK_REACTION_COUNT,
   groupReactions,
   quickReactions,
+  reactionExpression,
   reactionRecents,
   type ReactionStorage,
 } from "./reactions.ts";
@@ -28,6 +29,17 @@ test("a reaction used on this device leads the quick row, which the defaults fil
     chosen,
     ...defaults.filter((each) => each !== chosen),
   ]);
+});
+
+test("each quick reaction has an expression of its own, with or without its variation selector", () => {
+  const defaults = quickReactions([]);
+  const felt = defaults.map(reactionExpression);
+  assert.equal(new Set(felt).size, defaults.length);
+  assert.deepEqual(
+    defaults.map((emoji) => reactionExpression(emoji.replace("\uFE0F", ""))),
+    felt,
+  );
+  assert.equal(reactionExpression("x"), "wink");
 });
 
 test("storage that refuses or holds something else reads as no recent reactions", () => {

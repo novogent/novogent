@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { Ask } from "@novogent/api/schemas/chat";
 import type { RosterBot, RosterWork } from "@novogent/api/schemas/roster";
+import { plainLook } from "@novogent/avatar";
 
 import {
   blockRows,
@@ -46,7 +47,7 @@ function bot(
       section: null,
       model: null,
       isDefault: id === "default",
-      avatar: { body: "round", eyes: "pill", head: null, face: null, neck: null, color: null },
+      avatar: plainLook(),
       image: null,
       ...extra,
     },

@@ -138,6 +138,7 @@ Every screen draws these from one owner, so a button or a page header looks the 
 | A message's bubble | `PersonBubble` and `botBubble` (`apps/web/src/components/chat/bubbles.tsx`) |
 | On or off | `Switch` (`@novogent/ui/components/switch`) |
 | One of two to four choices | `Segmented` (`@novogent/ui/components/segmented`), the ink pill; `look="view"` raised |
+| A number set by eye | `Slider` (`@novogent/ui/components/slider`), its name and value over the track |
 | Filters over a list | `FilterPills` (`@novogent/ui/components/filter-pills`), ink when chosen; `surface="card"` |
 | A labelled field | `Field`, `Input`, `Textarea` (`@novogent/ui/components/field`) |
 | A search over a list | `SearchField` (`@novogent/ui/components/search-field`), the white pill; Escape clears it |

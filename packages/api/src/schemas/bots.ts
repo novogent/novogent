@@ -1,10 +1,21 @@
 import {
-  AVATAR_BODIES,
-  AVATAR_EYES,
-  AVATAR_FACEWEAR,
-  AVATAR_HEADWEAR,
-  AVATAR_NECKWEAR,
+  ANTENNA_BOUNCE,
+  ANTENNA_SIZE,
+  AVATAR_EXPRESSIONS,
+  AVATAR_NAPS,
+  AVATAR_SHAPES,
+  AVATAR_SKIN_SERIES,
+  AVATAR_SKINS,
+  AVATAR_VOICE_LOOKS,
+  AVATAR_WAKES,
+  PLAIN_ANTENNA,
+  PLAIN_HABITS,
+  plainLook,
+  SHAPE_SETTING_IDS,
+  SHAPE_SETTINGS,
+  type AvatarLook,
 } from "@novogent/avatar";
+import { BOT_STATES } from "@novogent/tokens";
 import { z } from "zod";
 
 import { BOT_ID_PATTERN } from "./bot-id.ts";
@@ -90,19 +101,79 @@ export const botTemplateIdSchema = z
 /** A colour as lowercase `#rrggbb`, the form Bot Mode keeps too. */
 export const botColorSchema = z.string().regex(/^#[0-9a-f]{6}$/);
 
-/**
- * How a Bot looks: its soft body, its eyes, what it wears on its head, face and neck, and its own
- * colour, or null to wear its hue. Novogent keeps it in the profile's ui_meta.
- */
-export const botAvatarSchema = z.strictObject({
-  body: z.enum(AVATAR_BODIES),
-  eyes: z.enum(AVATAR_EYES),
-  head: z.enum(AVATAR_HEADWEAR).nullable(),
-  face: z.enum(AVATAR_FACEWEAR).nullable(),
-  neck: z.enum(AVATAR_NECKWEAR).nullable(),
-  color: botColorSchema.nullable(),
+const skinSchema = z
+  .string()
+  .refine((id) => AVATAR_SKINS.includes(id), "No skin has this id")
+  .meta({
+    description: `What the head is made of, as a four or three digit id: ${AVATAR_SKIN_SERIES.map(
+      ({ id, skins }) => `${[...skins].sort()[0]} to ${[...skins].sort().at(-1)} ${id}`,
+    ).join(", ")}. Null is a head in one colour.`,
+  });
+
+const plain = plainLook();
+const lookFields = z.strictObject({
+  shape: z.enum(AVATAR_SHAPES),
+  /** The shape's settings that differ from its own; which it has and their ranges depend on it. */
+  tune: z.partialRecord(z.enum(SHAPE_SETTING_IDS), z.number()).default({}),
+  skin: skinSchema.nullable().default(plain.skin),
+  color: botColorSchema.nullable().default(plain.color),
+  eyeColor: z
+    .union([botColorSchema, z.literal("transparent")])
+    .nullable()
+    .default(plain.eyeColor),
+  eyeStyle: z.enum(["round", "sharp"]).default(plain.eyeStyle),
+  view: z.enum(["2d", "3d"]).default(plain.view),
+  antenna: z
+    .strictObject({
+      shown: z.boolean().default(PLAIN_ANTENNA.shown),
+      size: z.number().min(ANTENNA_SIZE.min).max(ANTENNA_SIZE.max).default(PLAIN_ANTENNA.size),
+      bounce: z
+        .number()
+        .min(ANTENNA_BOUNCE.min)
+        .max(ANTENNA_BOUNCE.max)
+        .default(PLAIN_ANTENNA.bounce),
+    })
+    .prefault({}),
+  voiceLook: z.enum(AVATAR_VOICE_LOOKS).nullable().default(plain.voiceLook),
+  /** What it plays at a moment of its work instead of that moment's usual expression. */
+  moments: z.partialRecord(z.enum(BOT_STATES), z.enum(AVATAR_EXPRESSIONS)).default({}),
+  habits: z
+    .strictObject({
+      lookAround: z.boolean().default(PLAIN_HABITS.lookAround),
+      followPointer: z.boolean().default(PLAIN_HABITS.followPointer),
+      petting: z.boolean().default(PLAIN_HABITS.petting),
+      squeeze: z.boolean().default(PLAIN_HABITS.squeeze),
+      tug: z.boolean().default(PLAIN_HABITS.tug),
+      sleepAfter: z.literal(AVATAR_NAPS).default(PLAIN_HABITS.sleepAfter),
+      wakeOn: z.enum(AVATAR_WAKES).default(PLAIN_HABITS.wakeOn),
+    })
+    .prefault({}),
 });
+
+function tuneFits(look: Pick<AvatarLook, "shape" | "tune">, ctx: z.RefinementCtx): void {
+  for (const [id, value] of Object.entries(look.tune)) {
+    const range = SHAPE_SETTINGS[look.shape].find((setting) => setting.id === id);
+    if (range && value !== undefined && value >= range.min && value <= range.max) continue;
+    ctx.addIssue({
+      code: "custom",
+      path: ["tune", id],
+      message: range
+        ? `Between ${range.min} and ${range.max} for the shape ${look.shape}`
+        : `The shape ${look.shape} has no such setting`,
+    });
+  }
+}
+
+/**
+ * How a Bot looks and moves: its shape, what it is made of, its eyes, its antenna, what it plays at
+ * each moment of its work and its habits (`AvatarLook`). Only the shape is needed; the rest starts
+ * plain. Novogent keeps it in the profile's ui_meta.
+ */
+export const botAvatarSchema = lookFields.superRefine(tuneFits);
 export type BotAvatar = z.infer<typeof botAvatarSchema>;
+
+/** The look a ready-made Bot comes with; its colour is the hue it is given. */
+export const templateLookSchema = lookFields.omit({ color: true }).superRefine(tuneFits);
 
 export const botSchema = z.object({
   id: botIdSchema,

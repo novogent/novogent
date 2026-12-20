@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import { plainLook } from "@novogent/avatar";
 
 import {
   createInvitationToken,
@@ -127,7 +128,7 @@ async function fakeUpdate(page: Page): Promise<Json[]> {
         section: null,
         model: "novogent-fake-1",
         isDefault: true,
-        avatar: { body: "round", eyes: "pill", head: null, face: null, neck: null, color: null },
+        avatar: plainLook(),
         image: null,
       },
       look: "saved",
@@ -404,14 +405,7 @@ test.describe("an installation in use", () => {
             section: null,
             model: "novogent-fake-1",
             isDefault: index === 0,
-            avatar: {
-              body: "round",
-              eyes: "pill",
-              head: null,
-              face: null,
-              neck: null,
-              color: null,
-            },
+            avatar: plainLook(),
             image: null,
           })),
         ),

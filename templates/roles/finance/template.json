@@ -10,13 +10,7 @@
   "purpose": "t:purpose",
   "names": ["Vera", "Hugo", "Elif"],
   "hue": 140,
-  "look": {
-    "body": "hex",
-    "eyes": "square",
-    "head": null,
-    "face": "square-glasses",
-    "neck": "badge"
-  },
+  "look": { "shape": "polygon", "skin": "1003" },
   "answers": {
     "tone": "plain",
     "length": "short"

@@ -27,7 +27,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { BackButton } from "@/components/back-button";
-import { BotFace } from "@/components/bot-face";
+import { BotFace, type FacePlay } from "@/components/bot-face";
 import { ComputerChip } from "@/components/computer/status-chip";
 import { useRoutineWords } from "@/components/routines/use-words";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/shell/menu";
@@ -41,9 +41,11 @@ import { ThinkingSub } from "./thinking-sub";
 /** The dot before the Bot's status line: green while it works, amber while it waits for someone. */
 const STATUS_DOT: Record<BotFaceState, string> = {
   idle: "bg-ink-3",
+  typing: "bg-ink-3",
   listening: "bg-success",
   thinking: "bg-success",
   working: "bg-success",
+  speaking: "bg-success",
   waiting: "bg-warning",
   done: "bg-success",
   error: "bg-danger",
@@ -60,6 +62,7 @@ export function ChatHeader({
   hue,
   name,
   faceState,
+  playing,
   status,
   wide,
   showBack,
@@ -88,6 +91,8 @@ export function ChatHeader({
   hue: number;
   name: string;
   faceState: BotFaceState;
+  /** An expression its face plays over its state. */
+  playing: FacePlay | null;
   status: string;
   /** The wide frame's panel, rather than a phone's screen. */
   wide: boolean;
@@ -213,7 +218,13 @@ export function ChatHeader({
           params={{ botId }}
           className="pressable flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-2xl pe-2"
         >
-          <BotFace botId={botId} hue={hue} size={wide ? 44 : 40} state={faceState} />
+          <BotFace
+            botId={botId}
+            hue={hue}
+            size={wide ? 44 : 40}
+            state={faceState}
+            playing={playing}
+          />
           <span className="min-w-0">
             <span
               className={cn(

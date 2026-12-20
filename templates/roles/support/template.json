@@ -10,13 +10,7 @@
   "purpose": "t:purpose",
   "names": ["Remy", "Lina", "Sam"],
   "hue": 215,
-  "look": {
-    "body": "squircle",
-    "eyes": "pill",
-    "head": "headset",
-    "face": null,
-    "neck": null
-  },
+  "look": { "shape": "cloud", "skin": "2303" },
   "answers": {
     "tone": "warm"
   },

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Bot } from "@novogent/api/schemas/bots";
+import { plainLook } from "@novogent/avatar";
 
 import type { WaitingCard } from "../roster.ts";
 import { deviceLabel, startedWaiting } from "./needs.ts";
@@ -15,7 +16,7 @@ const bot = (id: string): Bot => ({
   section: null,
   model: null,
   isDefault: false,
-  avatar: { body: "round", eyes: "pill", head: null, face: null, neck: null, color: null },
+  avatar: plainLook(),
   image: null,
 });
 

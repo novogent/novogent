@@ -11,13 +11,7 @@
   "purpose": "t:purpose",
   "names": ["Nova"],
   "hue": 265,
-  "look": {
-    "body": "round",
-    "eyes": "smile",
-    "head": "captain-hat",
-    "face": null,
-    "neck": null
-  },
+  "look": { "shape": "original", "skin": "501" },
   "answers": {
     "tone": "warm"
   },

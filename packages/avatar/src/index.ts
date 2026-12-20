@@ -1,5 +1,35 @@
-export { drawAvatar } from "./draw.ts";
-export type { AvatarDrawing, Expression, Layer, Shape } from "./drawing.ts";
+export {
+  AVATAR_EXPRESSIONS,
+  AVATAR_VOICE_LOOKS,
+  EXPRESSION_GROUPS,
+  MOMENT_EXPRESSIONS,
+  type AvatarExpression,
+  type AvatarVoiceLook,
+  type ExpressionGroup,
+} from "./expressions.ts";
+export {
+  ANTENNA_BOUNCE,
+  ANTENNA_SIZE,
+  AVATAR_NAPS,
+  AVATAR_WAKES,
+  defaultAvatar,
+  headPaint,
+  PLAIN_ANTENNA,
+  PLAIN_HABITS,
+  plainLook,
+  randomLook,
+  sameLook,
+  toneOf,
+  withSetting,
+  withShape,
+  wornLook,
+  type AvatarHabits,
+  type AvatarLook,
+  type AvatarNap,
+  type AvatarWake,
+  type HeadPaint,
+  type HeadTone,
+} from "./look.ts";
 export {
   markShapes,
   rasterize,
@@ -9,23 +39,17 @@ export {
   type Rgb,
 } from "./raster.ts";
 export {
-  AVATAR_BODIES,
-  AVATAR_EYES,
-  AVATAR_FACEWEAR,
-  AVATAR_HEADWEAR,
-  AVATAR_NECKWEAR,
-  AVATAR_OPTIONS,
-  AVATAR_SLOTS,
-  defaultAvatar,
-  randomLook,
-  sameLook,
-  withPart,
-  type AvatarBody,
-  type AvatarEyes,
-  type AvatarFacewear,
-  type AvatarHeadwear,
-  type AvatarLook,
-  type AvatarNeckwear,
-  type AvatarParts,
-  type AvatarSlot,
-} from "./parts.ts";
+  AVATAR_SHAPES,
+  fittingTune,
+  SHAPE_SETTING_IDS,
+  SHAPE_SETTINGS,
+  shapeDefaults,
+  wearsAntenna,
+  type AvatarShape,
+  type ShapeSetting,
+  type ShapeSettingId,
+  type ShapeTune,
+} from "./shapes.ts";
+export { AVATAR_SKIN_SERIES, AVATAR_SKINS, seriesOf, type AvatarSkinSeriesId } from "./skins.ts";
+export { AVATAR_BOX, stillFace, type StillEyes, type StillFace } from "./still.ts";
+export { VOICE_COLORS } from "./voice-colors.ts";

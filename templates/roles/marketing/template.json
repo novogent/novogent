@@ -10,13 +10,7 @@
   "purpose": "t:purpose",
   "names": ["Maya", "Theo", "Derin"],
   "hue": 345,
-  "look": {
-    "body": "bell",
-    "eyes": "smile",
-    "head": "cap",
-    "face": null,
-    "neck": null
-  },
+  "look": { "shape": "flower", "skin": "511" },
   "answers": {
     "tone": "direct"
   },

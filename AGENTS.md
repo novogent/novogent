@@ -202,7 +202,7 @@ Use this map to find the owner, then inspect its manifest and current implementa
 | Database | [packages/db/](packages/db/). |
 | The ready-made companies, Bots and views, and the engine that brings a company's plan in | [templates/](templates/README.md), [packages/api/src/templates/](packages/api/src/templates/), [scripts/dev/demo/](scripts/dev/demo/) for demo companies; ADR-027 in [architecture](.agents/skills/novogent/references/architecture.md). |
 | Shared client logic, translations and design tokens | [packages/core/](packages/core/), [packages/i18n/](packages/i18n/), [packages/tokens/](packages/tokens/). |
-| The Bot avatars: their parts, where each sits and the default look | [packages/avatar/](packages/avatar/README.md). |
+| The Bot avatars: the looks, the default look, the still drawing and the engine that animates them | [packages/avatar/](packages/avatar/README.md). |
 | Web, native and desktop surfaces and UI primitives | [apps/web/](apps/web/), [apps/native/](apps/native/), [packages/ui/](packages/ui/). |
 | Checks, guards, hooks and test harnesses | [tooling/validate/](tooling/validate/), [tooling/scripts/](tooling/scripts/), [tooling/e2e/](tooling/e2e/), [.husky/](.husky/); Claude Code hooks in `.claude/settings.json` backed by [tooling/scripts/src/hooks/](tooling/scripts/src/hooks/). |
 | Knowledge index, curated exemplars and shared memory | [tooling/context/](tooling/context/) (`pnpm ctx`, [README](tooling/context/README.md)), [tooling/context/patterns.yaml](tooling/context/patterns.yaml), [docs/memory/](docs/memory/README.md). |

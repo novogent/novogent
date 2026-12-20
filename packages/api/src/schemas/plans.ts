@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { answerStyleSchema, botAvatarSchema, botDraftSchema, newBotIdSchema } from "./bots";
+import { answerStyleSchema, botDraftSchema, newBotIdSchema, templateLookSchema } from "./bots";
 import { adviceSchema, budgetLimitSchema, warnPercentSchema } from "./company";
 import { routineResultSchema, whenSchema } from "./routines";
 import {
@@ -12,7 +12,6 @@ import {
 // Ready-made templates and a company's plan as people and Bots read them. The folder they come from
 // is described in ./template-format.
 
-const lookSchema = botAvatarSchema.omit({ color: true });
 const nameAndAbout = z.object({ name: z.string(), about: z.string() });
 
 const routineViewSchema = z.object({
@@ -35,7 +34,7 @@ export const roleSummarySchema = z.object({
   purpose: z.string(),
   names: z.array(z.string()),
   hue: z.number(),
-  look: lookSchema,
+  look: templateLookSchema,
   answers: answerStyleSchema.partial(),
 });
 export type RoleSummary = z.infer<typeof roleSummarySchema>;
@@ -90,7 +89,7 @@ export const companySummarySchema = z.object({
       name: z.string(),
       purpose: z.string(),
       hue: z.number(),
-      look: lookSchema,
+      look: templateLookSchema,
       start: z.enum(["now", "later"]),
     }),
   ),
@@ -130,7 +129,7 @@ export const planViewSchema = z.object({
       name: z.string(),
       purpose: z.string(),
       hue: z.number(),
-      look: lookSchema,
+      look: templateLookSchema,
       start: z.enum(["now", "later"]),
       when: z.string().nullable(),
       why: z.string(),

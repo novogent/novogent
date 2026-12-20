@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { SetupState } from "@novogent/api/schemas/setup";
+import { plainLook } from "@novogent/avatar";
 
 import {
   canShow,
@@ -30,7 +31,7 @@ const main = (over: Partial<Bot> = {}): Bot => ({
   section: null,
   model: null,
   isDefault: true,
-  avatar: { body: "round", eyes: "pill", head: null, face: null, neck: null, color: null },
+  avatar: plainLook(),
   image: null,
   ...over,
 });

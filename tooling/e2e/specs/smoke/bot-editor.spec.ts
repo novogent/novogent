@@ -233,9 +233,9 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
         .setInputFiles({ name: "face.png", mimeType: "image/png", buffer: PICTURE }, ACT);
       await expect(choice.locator("img.ng-face-picture"), "the editor shows it").toBeVisible();
       await expect(
-        look(page).locator("[data-slot-option]"),
-        "the drawn look's parts wait while it wears a picture",
-      ).toHaveCount(0);
+        look(page).locator(".ng-face[data-picture]").first(),
+        "and so does the editor's own face",
+      ).toBeVisible();
       await capture("editor-picture", async (each) => {
         await openEditor(each, id);
         await look(each)
@@ -263,7 +263,7 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
 
       await openEditor(page, id);
       await look(page).locator('[data-action="bot-picture-remove"]').click(ACT);
-      await expect(look(page).locator("[data-slot-option]").first()).toBeVisible();
+      await expect(look(page).locator(".ng-face[data-shape]").first()).toBeVisible();
       await saveLook(page);
       await expect(page.locator(".ng-face[data-picture]"), "the drawing is back").toHaveCount(0, {
         timeout: 60_000,

@@ -11,6 +11,7 @@ import {
   looseConnections,
   parseSlash,
   quoteInDraft,
+  reactionExpression,
   readerOf,
   mayChangeFiles,
   replyCheckpoints,
@@ -45,6 +46,7 @@ import {
 import { toast } from "sonner";
 
 import { ConnectCard } from "@/components/apps/connect-card";
+import type { FacePlay } from "@/components/bot-face";
 import { useChatVoice } from "@/components/call/chat-voice";
 import { PausedNotice } from "@/components/company/pause";
 import { useWarmPickerOptions } from "@/components/model/use-picker-options";
@@ -414,6 +416,8 @@ export function ChatScreen({
     }),
     [botId, topic, snapshotList.data, entries, busy],
   );
+  // How its face takes a reaction the person gives it.
+  const [playing, setPlaying] = useState<FacePlay | null>(null);
   const faceState = useFaceState(chat.state, draft.length > 0, chat.connected || !chat.loaded);
   const liveStep = useMemo(() => {
     const steps = chat.turn ? Object.values(chat.turn.steps) : [];
@@ -425,7 +429,7 @@ export function ChatScreen({
           const { key, detail } = stepLabel(liveStep, "running");
           return [t(key), detail].filter(Boolean).join(" · ");
         })()
-      : faceState === "idle" || faceState === "listening"
+      : faceState === "idle" || faceState === "typing"
         ? (bot?.description ?? "")
         : t(`botState.${faceState}`);
   const voice = useChatVoice({
@@ -557,7 +561,10 @@ export function ChatScreen({
       kept: chat.kept,
       onRespond: respond,
       ...(askFirst.data === "on" ? { onStopAsking: () => setAskFirst(false) } : {}),
-      onReact: (reaction: string | null, rowId: number) => react(reaction, rowId),
+      onReact: (reaction: string | null, rowId: number) => {
+        if (reaction) setPlaying({ expression: reactionExpression(reaction) });
+        return react(reaction, rowId);
+      },
       onQuote: (text: string) => composer.current?.setText(quoteInDraft(text, draftRef.current)),
       replyActions: voice.readAloud,
     }),
@@ -852,6 +859,7 @@ export function ChatScreen({
             hue={hue}
             name={name}
             faceState={faceState}
+            playing={playing}
             status={status}
             wide={wide}
             showBack={!wide}
@@ -1184,7 +1192,7 @@ export function ChatScreen({
   );
 }
 
-/** The header face: the chat's state, "done" for 1.6 s after a turn, "listening" while typing. */
+/** The header face: the chat's state, "done" for 1.6 s after a turn, "typing" while the person writes. */
 function useFaceState(state: BotState, typing: boolean, reachable: boolean): BotFaceState {
   const [settled, setSettled] = useState(true);
   useEffect(() => {
@@ -1194,8 +1202,8 @@ function useFaceState(state: BotState, typing: boolean, reachable: boolean): Bot
     return () => clearTimeout(timer);
   }, [state]);
   if (!reachable) return "offline";
-  if (state === "done") return settled ? (typing ? "listening" : "idle") : "done";
-  if (state === "idle" && typing) return "listening";
+  if (state === "done") return settled ? (typing ? "typing" : "idle") : "done";
+  if (state === "idle" && typing) return "typing";
   return state;
 }
 

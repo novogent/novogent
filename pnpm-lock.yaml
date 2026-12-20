@@ -1163,6 +1163,9 @@ importers:
       '@axe-core/playwright':
         specifier: 'catalog:'
         version: 4.14.0(playwright-core@1.65.0)
+      '@novogent/avatar':
+        specifier: workspace:*
+        version: link:../../packages/avatar
       '@novogent/config':
         specifier: workspace:*
         version: link:../../packages/config

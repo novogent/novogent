@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { ANSWER_RULES_MAX, BOT_SOUL_MAX, type BotDetails } from "@novogent/api/schemas/bots";
 import { AS_INSTRUCTED } from "@novogent/api/schemas/instructions";
+import { plainLook } from "@novogent/avatar";
 
 import {
   answerRulesTooLong,
@@ -25,7 +26,7 @@ const SALES: Parameters<typeof botDraftFromTemplate>[0] = {
   names: ["Max", "Ruby"],
   purpose: "Leads and follow-ups",
   hue: 65,
-  look: { body: "bean", eyes: "smile", head: null, face: null, neck: "tie" },
+  look: { ...plainLook("cat"), skin: "105" },
   answers: { tone: "warm" },
   instructions: "## How you work\n\n- Never promise a price the company has not confirmed.",
 };
@@ -40,7 +41,7 @@ const details = (soul: string): BotDetails => ({
     section: null,
     model: null,
     isDefault: false,
-    avatar: { body: "round", eyes: "pill", head: null, face: null, neck: null, color: null },
+    avatar: plainLook(),
     image: null,
   },
   soul,
@@ -115,8 +116,8 @@ test("an edit sends the look only when it changed", () => {
   const original = botDraftFromDetails(details(OPENING), 265);
   assert.equal(editedBotInput({ ...original, hue: 40 }, original).avatar, undefined);
   assert.ok(original.avatar);
-  const crowned = { ...original.avatar, head: "crown" as const };
-  assert.deepEqual(editedBotInput({ ...original, avatar: crowned }, original).avatar, crowned);
+  const striped = { ...original.avatar, skin: "2101" };
+  assert.deepEqual(editedBotInput({ ...original, avatar: striped }, original).avatar, striped);
 });
 
 test("an edit sends a picture chosen in it, or that it was taken off, and nothing otherwise", () => {
@@ -137,7 +138,7 @@ test("a template fills the editor, its habits in the instructions and its way of
   assert.ok(draft.soul.includes(SALES.instructions), "the person reads them before it is made");
   const input = newBotInput(draft);
   assert.equal(input.template, "sales");
-  assert.equal(input.avatar?.neck, "tie", "the Bot wears the template's look");
+  assert.equal(input.avatar?.skin, "105", "the Bot wears the template's look");
   assert.ok(
     input.soul.startsWith("# Ruby\n\nYou are Ruby. You help with: Leads and follow-ups.\n\n"),
   );

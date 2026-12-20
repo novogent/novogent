@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { plainLook } from "@novogent/avatar";
 
 import { followMaking, type MakeStepper } from "./bot-making.ts";
 import type { BotMakeEvent, BotSaved } from "./schemas/bots.ts";
@@ -14,7 +15,7 @@ const saved: BotSaved = {
     section: null,
     model: null,
     isDefault: false,
-    avatar: { body: "round", eyes: "pill", head: null, face: null, neck: null, color: null },
+    avatar: plainLook(),
     image: null,
   },
   look: "saved",

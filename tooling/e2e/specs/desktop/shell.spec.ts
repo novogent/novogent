@@ -1218,28 +1218,31 @@ test("a Bot's page in the window changes its name, title, look, model, abilities
     const row = page.locator(`a[data-roster-link="${id}"]`).filter({ visible: true }).first();
     await expect(row).toBeVisible({ timeout: 60_000 });
     await page.goto(new URL(`/bots/${id}/about`, stack.web).href);
-    await page.locator('button[name="edit"]').click();
-    const editor = page.locator("dialog[open]");
+    const editor = page.locator("main #look");
     await expect(editor.locator("input").first()).toBeVisible({ timeout: 60_000 });
     await editor.locator("input").first().fill(`Desk renamed ${tag}`);
     await editor.locator('input[name="role"]').fill(`Works at the desk ${tag}`);
-    await editor.locator('[role="radio"]:has([data-slot-option="head"])').click();
-    await editor.locator('[role="radio"]:has([data-part-option="crown"])').click();
-    await editor.locator('button[type="submit"]').click();
-    await expect(editor).toHaveCount(0, { timeout: 60_000 });
+    await editor.locator('button[name="edit-look"]').click();
+    const drawer = page.locator("dialog[data-avatar-drawer]");
+    await drawer.locator('[role="radio"]:has([data-shape-option="retro-bot"])').click();
+    await drawer.locator('button[name="look-done"]').click();
+    await expect(drawer).toHaveCount(0, { timeout: 60_000 });
 
     await expect(page.locator("main h1")).toHaveText(`Desk renamed ${tag}`, { timeout: 60_000 });
-    await expect(page.locator('main [role="img"]').first()).toHaveAttribute("data-head", "crown");
+    await expect(page.locator('main [role="img"]').first()).toHaveAttribute(
+      "data-shape",
+      "retro-bot",
+    );
     await expect(row, "the Bot list in the window shows the new name").toContainText(
       `Desk renamed ${tag}`,
       { timeout: 30_000 },
     );
     await expect(row, "and the new title").toContainText(`Works at the desk ${tag}`);
-    const face = row.locator("xpath=..").locator("[data-body]").first();
-    await expect(face).toHaveAttribute("data-head", "crown");
+    const face = row.locator("xpath=..").locator("[data-shape]").first();
+    await expect(face).toHaveAttribute("data-shape", "retro-bot");
     const yaml = readFileSync(join(devHermesHome, "profiles", id, "profile.yaml"), "utf8");
     expect(yaml, "Hermes keeps the name and the look").toContain(`Desk renamed ${tag}`);
-    expect(yaml).toContain("crown");
+    expect(yaml).toContain("retro-bot");
 
     // The model, a tool family, a skill and an app (an MCP server) change in the window too.
     const config = () => readFileSync(join(devHermesHome, "profiles", id, "config.yaml"), "utf8");

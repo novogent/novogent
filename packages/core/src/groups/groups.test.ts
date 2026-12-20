@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { ChatEvent } from "@novogent/api/schemas/chat";
 import type { GroupItem, GroupStatus } from "@novogent/api/schemas/groups";
+import { plainLook } from "@novogent/avatar";
 
 import { groupRosterRow, LOOSE_PLACE, rosterBlocks, type RosterRow } from "../roster.ts";
 import {
@@ -255,7 +256,7 @@ const botRow = (id: string, at: number | null, sectionId: string | null = null):
     section: null,
     model: null,
     isDefault: false,
-    avatar: { body: "round", eyes: "pill", head: null, face: null, neck: null, color: null },
+    avatar: plainLook(),
     image: null,
   },
   face: "idle",

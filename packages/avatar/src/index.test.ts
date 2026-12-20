@@ -1,88 +1,94 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { bodyOf } from "./bodies.ts";
-import type { Layer, Shape } from "./drawing.ts";
 import {
-  AVATAR_BODIES,
-  AVATAR_EYES,
-  AVATAR_FACEWEAR,
-  AVATAR_HEADWEAR,
-  AVATAR_NECKWEAR,
+  AVATAR_SHAPES,
+  AVATAR_SKIN_SERIES,
+  AVATAR_SKINS,
   defaultAvatar,
-  drawAvatar,
+  fittingTune,
+  headPaint,
+  plainLook,
   randomLook,
   sameLook,
-  type AvatarParts,
+  seriesOf,
+  SHAPE_SETTINGS,
+  stillFace,
+  toneOf,
+  withSetting,
+  withShape,
+  type AvatarLook,
 } from "./index.ts";
-import { outline } from "./outline.ts";
+import { HEAD_INSET, shapeOutline } from "./shapes.ts";
 
-test("every body holds its eyes, hat band and collar line inside its outline", () => {
-  for (const body of AVATAR_BODIES) {
-    const { top, bottom, hat, eyes, ear, neck } = bodyOf(body).anchors;
-    assert.ok(top < hat.y && hat.y < eyes.y && eyes.y < neck.y && neck.y < bottom, body);
-    assert.ok(eyes.gap + 5 * eyes.k < eyes.side, `${body}: the eyes sit inside the body`);
-    assert.ok(hat.w > 10 && ear.x > 15 && neck.w > 12, `${body}: anchors on the body`);
-    assert.ok(top >= 18 && bottom <= 90, `${body}: room for wear inside the ring`);
+const inBox = (look: AvatarLook, what: string) => {
+  for (const { x, y } of shapeOutline(look.shape, look.tune)) {
+    const at = [x, y].map((value) => HEAD_INSET.offset + HEAD_INSET.scale * value);
+    assert.ok(
+      at.every((value) => value > -2 && value < 242),
+      `${what}: ${at.join(" ")} is inside the 240 box`,
+    );
   }
-});
+};
 
-test("every part draws on every body, with every expression, in plain numbers", () => {
-  const base: AvatarParts = { body: "round", eyes: "pill", head: null, face: null, neck: null };
-  const text = (layers: Layer[]) =>
-    layers.map((layer) => `${layer.transform ?? ""} ${layer.shapes.map((s) => s.d).join(" ")}`);
-  const paths = (shapes: Shape[]) => shapes.map((shape) => shape.d);
-  for (const body of AVATAR_BODIES) {
-    const looks: AvatarParts[] = [
-      ...AVATAR_EYES.map((eyes) => ({ ...base, body, eyes })),
-      ...AVATAR_HEADWEAR.map((head) => ({ ...base, body, head })),
-      ...AVATAR_FACEWEAR.map((face) => ({ ...base, body, face })),
-      ...AVATAR_NECKWEAR.map((neck) => ({ ...base, body, neck })),
-    ];
-    for (const parts of looks) {
-      for (const expression of ["open", "happy", "closed", "worried", "intent"] as const) {
-        const drawing = drawAvatar(parts, expression);
-        const all = [
-          drawing.body,
-          ...text(drawing.back),
-          ...paths(drawing.eyes[0]),
-          ...paths(drawing.eyes[1]),
-          ...paths(drawing.brows),
-          ...text(drawing.front),
-        ].join(" ");
-        assert.doesNotMatch(all, /NaN|Infinity|undefined/, JSON.stringify(parts));
+test("every shape stays in its box at both ends of each of its settings", () => {
+  for (const shape of AVATAR_SHAPES) {
+    inBox(plainLook(shape), shape);
+    for (const { id, min, max } of SHAPE_SETTINGS[shape]) {
+      for (const value of [min, max]) {
+        const look = withSetting(plainLook(shape), { [id]: value });
+        inBox(look, `${shape} ${id} ${value}`);
+        for (const eyes of ["open", "happy", "worried", "closed"] as const) {
+          assert.doesNotMatch(JSON.stringify(stillFace(look, eyes)), /null,|NaN|Infinity/);
+        }
       }
     }
   }
-  const worn = drawAvatar({ ...base, head: "chef-hat", face: "glasses", neck: "tie" });
-  assert.equal(worn.front.length, 3, "neckwear, facewear and headwear each add a layer");
-  assert.equal(drawAvatar(base, "worried").brows.length, 2);
-  assert.equal(drawAvatar(base, "intent").brows.length, 2);
-  assert.equal(drawAvatar(base).brows.length, 0);
 });
 
-test("a Bot nobody dressed gets a body and calm eyes from its id, the same on every device", () => {
+test("a look keeps only the settings that differ from its shape's own, inside their ranges", () => {
+  assert.deepEqual(fittingTune("flower", { petals: 5, petalSize: 9, hem: 1 }), { petalSize: 0.6 });
+  // Six petals bring their own petal size, so that size is not a change.
+  assert.deepEqual(fittingTune("flower", { petals: 6, petalSize: 0.38 }), { petals: 6 });
+  const tall = withSetting(plainLook("ghost"), { length: 1.2 });
+  assert.deepEqual(withShape(tall, "ghost").tune, { length: 1.2 });
+  assert.deepEqual(withShape(tall, "cloud").tune, {});
+});
+
+test("a Bot nobody dressed gets a shape from its id, the same on every device", () => {
   assert.deepEqual(defaultAvatar("ada"), defaultAvatar("ada"));
   const looks = ["ada", "bora", "nova", "kai", "mira", "leo", "remy", "juno"].map(defaultAvatar);
-  assert.ok(new Set(looks.map((look) => look.body)).size > 2, "different Bots, different bodies");
-  for (const look of looks) {
-    assert.ok(AVATAR_EYES.indexOf(look.eyes) < 6, "calm eyes");
-    assert.deepEqual([look.head, look.face, look.neck, look.color], [null, null, null, null]);
-  }
+  assert.ok(new Set(looks.map((look) => look.shape)).size > 3, "different Bots, different shapes");
 });
 
-test("looks compare by every part and colour, and a shuffle draws from the catalogue", () => {
-  const look = defaultAvatar("ada");
-  assert.equal(sameLook(look, { ...look }), true);
-  assert.equal(sameLook(look, { ...look, head: "crown" }), false);
-  assert.equal(sameLook(look, { ...look, color: "#123456" }), false);
+test("looks compare by everything they hold, and a shuffle keeps what the Bot does", () => {
+  const look = withSetting(plainLook("cat"), { earSize: 0.9, waist: 0.3 });
+  const turned = { ...look, tune: { waist: 0.3, earSize: 0.9 } };
+  assert.equal(sameLook(look, turned), true, "the order of settings does not count");
+  assert.equal(sameLook(look, { ...look, moments: { done: "wink" } }), false);
   assert.equal(sameLook(look, null), false);
   let seed = 0;
-  const shuffled = randomLook(() => (seed = (seed + 0.37) % 1), "#123456");
-  assert.ok(AVATAR_BODIES.includes(shuffled.body) && AVATAR_EYES.includes(shuffled.eyes));
+  const shuffled = randomLook(() => (seed = (seed + 0.37) % 1), {
+    ...look,
+    color: "#123456",
+    moments: { done: "wink" },
+  });
   assert.equal(shuffled.color, "#123456");
+  assert.deepEqual(shuffled.moments, { done: "wink" });
+  assert.ok(shuffled.skin === null || AVATAR_SKINS.includes(shuffled.skin));
 });
 
-test("a body path with commands the outline cannot measure is refused", () => {
-  assert.throws(() => outline("M10 10A5 5 0 0 1 20 20Z"), /M, L, C, Q and Z only/);
+test("a skin id names its series, and each is listed once", () => {
+  assert.equal(new Set(AVATAR_SKINS).size, 268);
+  for (const { id, skins } of AVATAR_SKIN_SERIES) {
+    assert.equal(new Set(skins.map((skin) => skin.slice(0, -2))).size, 1, id);
+  }
+  assert.equal(seriesOf("1504"), "food");
+  assert.equal(seriesOf("1410"), null);
+});
+
+test("eyes stay readable: light on a mid or dark head, dark on a light one", () => {
+  assert.equal(headPaint("#1b1b1b", 265).eyes, "#ffffff");
+  assert.notEqual(headPaint("#fff3c4", 95).eyes, "#ffffff");
+  assert.deepEqual(["#1b1b1b", "#fff3c4", "#e5536b"].map(toneOf), ["dark", "light", "mid"]);
 });

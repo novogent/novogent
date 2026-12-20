@@ -49,13 +49,7 @@
       "name": "Quinn",
       "purpose": "t:bots.ops.purpose",
       "hue": 240,
-      "look": {
-        "body": "squircle",
-        "eyes": "square",
-        "head": null,
-        "face": "square-glasses",
-        "neck": "badge"
-      },
+      "look": { "shape": "bot", "skin": "1002" },
       "answers": {
         "tone": "plain",
         "length": "short"
@@ -72,13 +66,7 @@
       "name": "Sophie",
       "purpose": "t:bots.sales.purpose",
       "hue": 215,
-      "look": {
-        "body": "bean",
-        "eyes": "smile",
-        "head": null,
-        "face": null,
-        "neck": "scarf"
-      },
+      "look": { "shape": "cat", "skin": "911" },
       "answers": {
         "tone": "warm"
       }
@@ -93,13 +81,7 @@
       "name": "Theo",
       "purpose": "t:bots.growth.purpose",
       "hue": 190,
-      "look": {
-        "body": "egg",
-        "eyes": "round",
-        "head": "headset",
-        "face": null,
-        "neck": null
-      },
+      "look": { "shape": "flower", "skin": "915" },
       "answers": {
         "tone": "thoughtful"
       },
@@ -121,13 +103,7 @@
       "name": "Hannah",
       "purpose": "t:bots.delivery.purpose",
       "hue": 40,
-      "look": {
-        "body": "mound",
-        "eyes": "pill",
-        "head": "hard-hat",
-        "face": null,
-        "neck": "whistle"
-      },
+      "look": { "shape": "helmet", "skin": "906" },
       "answers": {
         "tone": "thoughtful"
       },
@@ -150,13 +126,7 @@
       "name": "Clara",
       "purpose": "t:bots.seo.purpose",
       "hue": 165,
-      "look": {
-        "body": "drop",
-        "eyes": "dot",
-        "head": null,
-        "face": "monocle",
-        "neck": null
-      },
+      "look": { "shape": "water", "skin": "1007" },
       "answers": {
         "tone": "plain",
         "length": "short"
@@ -187,13 +157,7 @@
       "name": "Oliver",
       "purpose": "t:bots.content.purpose",
       "hue": 140,
-      "look": {
-        "body": "bell",
-        "eyes": "bean",
-        "head": "beret",
-        "face": null,
-        "neck": null
-      },
+      "look": { "shape": "ghost", "skin": "603" },
       "answers": {
         "tone": "playful"
       },
@@ -217,13 +181,7 @@
       "name": "Maya",
       "purpose": "t:bots.ads.purpose",
       "hue": 95,
-      "look": {
-        "body": "capsule",
-        "eyes": "focused",
-        "head": "cap",
-        "face": null,
-        "neck": null
-      },
+      "look": { "shape": "fire", "skin": "504" },
       "answers": {
         "tone": "direct"
       },
@@ -253,13 +211,7 @@
       "name": "Finn",
       "purpose": "t:bots.social.purpose",
       "hue": 65,
-      "look": {
-        "body": "cloud",
-        "eyes": "heart",
-        "head": "beanie",
-        "face": null,
-        "neck": "camera"
-      },
+      "look": { "shape": "cloud", "skin": "406" },
       "answers": {
         "tone": "playful"
       },
@@ -289,13 +241,7 @@
       "name": "Lena",
       "purpose": "t:bots.design.purpose",
       "hue": 15,
-      "look": {
-        "body": "ghost",
-        "eyes": "round",
-        "head": "bow",
-        "face": null,
-        "neck": null
-      },
+      "look": { "shape": "pillow", "skin": "302" },
       "answers": {
         "tone": "warm"
       },
@@ -317,13 +263,7 @@
       "name": "Ethan",
       "purpose": "t:bots.dev.purpose",
       "hue": 345,
-      "look": {
-        "body": "hex",
-        "eyes": "line",
-        "head": "headphones",
-        "face": "glasses",
-        "neck": null
-      },
+      "look": { "shape": "retro-bot", "skin": "2302" },
       "answers": {
         "tone": "plain",
         "length": "short"
@@ -342,13 +282,7 @@
       "name": "Ivy",
       "purpose": "t:bots.qa.purpose",
       "hue": 300,
-      "look": {
-        "body": "dome",
-        "eyes": "sleepy",
-        "head": "antenna",
-        "face": "goggles",
-        "neck": null
-      },
+      "look": { "shape": "alien", "skin": "2206" },
       "answers": {
         "tone": "direct"
       },

@@ -14,6 +14,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
+    "@novogent/avatar": "workspace:*",
     "@novogent/config": "workspace:*",
     "@novogent/scripts": "workspace:*",
     "@playwright/test": "catalog:",

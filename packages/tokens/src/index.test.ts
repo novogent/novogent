@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
-  avatarPaints,
   BOT_HUES,
   botHue,
   fnv1a,
@@ -51,33 +50,6 @@ test("a typed colour reads as hex or rgb, and anything else as null", () => {
 test("a light colour takes the dark ink and a dark one the light ink", () => {
   assert.equal(inkOn("#fef3c7"), "dark");
   assert.equal(inkOn("#1e3a8a"), "light");
-});
-
-const spread = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
-  return Math.max(r ?? 0, g ?? 0, b ?? 0) - Math.min(r ?? 0, g ?? 0, b ?? 0);
-};
-
-test("an avatar wears its own colour, and its eyes turn light on a dark body", () => {
-  assert.equal(avatarPaints("#e5536b", 0).fill.body, "#e5536b");
-  const light = hexOklch(avatarPaints("#f3e6d3", 0).fill.eye);
-  const dark = hexOklch(avatarPaints("#1c1b22", 0).fill.eye);
-  assert.ok(light && light.l < 0.4, "dark eyes on a light body");
-  assert.ok(dark && dark.l > 0.9, "light eyes on a dark body");
-  assert.equal(avatarPaints("#ffffff", 0).tone.body, "light");
-  assert.equal(avatarPaints(null, 265).tone.body, "mid");
-});
-
-test("a part that would vanish into the body takes its second colour", () => {
-  const onBlue = avatarPaints(null, 240).fill.gold;
-  const onGold = avatarPaints(oklchHex(0.84, 0.15, 85), 85).fill.gold;
-  assert.notEqual(onGold, onBlue);
-});
-
-test("an offline avatar is grey and an erring one muted", () => {
-  assert.ok(spread(avatarPaints(null, 265, "offline").fill.body) < 24);
-  assert.ok(spread(avatarPaints(null, 265, "offline").fill.pop) < 24);
-  assert.notEqual(avatarPaints(null, 265, "error").fill.body, avatarPaints(null, 265).fill.body);
 });
 
 test("the scale steps class merging knows are every step tokens.css names", () => {

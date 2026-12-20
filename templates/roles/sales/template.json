@@ -10,13 +10,7 @@
   "purpose": "t:purpose",
   "names": ["Max", "Ruby", "Leo"],
   "hue": 65,
-  "look": {
-    "body": "bean",
-    "eyes": "smile",
-    "head": null,
-    "face": null,
-    "neck": "tie"
-  },
+  "look": { "shape": "cat", "skin": "105" },
   "answers": {
     "tone": "warm"
   },

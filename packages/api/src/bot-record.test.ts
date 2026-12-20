@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { defaultAvatar } from "@novogent/avatar";
+import { defaultAvatar, plainLook } from "@novogent/avatar";
 import type { HermesProfile } from "@novogent/hermes";
 import { hexHue } from "@novogent/tokens";
 
@@ -29,21 +29,22 @@ test("a profile without Novogent's records is a Bot named after its profile, wit
 
 test("a Bot wears the look it was given, else the one its id picks", () => {
   assert.deepEqual(toBot(profile()).avatar, defaultAvatar("mira"));
-  const chef: BotAvatar = {
-    body: "round",
-    eyes: "pill",
-    head: "chef-hat",
-    face: null,
-    neck: "bow-tie",
-    color: "#e5536b",
-  };
-  const given = profile({ ui_meta: { novogent: { hue: 40, avatar: chef } } });
-  assert.deepEqual(toBot(given).avatar, chef);
+  const cat: BotAvatar = { ...plainLook("cat"), tune: { earSize: 0.9 }, color: "#e5536b" };
+  const given = profile({ ui_meta: { novogent: { hue: 40, avatar: cat } } });
+  assert.deepEqual(toBot(given).avatar, cat);
+  const sparse = profile({ ui_meta: { novogent: { avatar: { shape: "cat", skin: "2101" } } } });
+  assert.deepEqual(
+    toBot(sparse).avatar,
+    { ...plainLook("cat"), skin: "2101" },
+    "the rest is plain",
+  );
   const edited = lookRecords(given, { name: "Mira", hue: 50, template: null });
-  assert.deepEqual(edited.novogent?.avatar, chef, "an edit without a look keeps it");
+  assert.deepEqual(edited.novogent?.avatar, cat, "an edit without a look keeps it");
   assert.equal(edited["hermes-bots"]?.color, "#e5536b", "Bot Mode's colour is the look's own");
-  const broken = { novogent: { avatar: { ...chef, head: "helmet" } } };
-  assert.deepEqual(toBot(profile({ ui_meta: broken })).avatar, defaultAvatar("mira"));
+  for (const wrong of [{ skin: "1410" }, { tune: { petals: 5 } }, { tune: { earSize: 9 } }]) {
+    const broken = { novogent: { avatar: { ...cat, ...wrong } } };
+    assert.deepEqual(toBot(profile({ ui_meta: broken })).avatar, defaultAvatar("mira"));
+  }
 });
 
 test("a Bot with a picture is served at an address that changes with each new picture", () => {

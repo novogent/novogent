@@ -1,6 +1,7 @@
 import i18next, { type TFunction } from "i18next";
 
-import type { Catalog } from "./locales/en";
+import type { Catalog, Widen } from "./locales/en";
+import type { avatar } from "./locales/en/avatar";
 
 // The catalogs without React, for a Node process that speaks to a person and loads no renderer,
 // such as the installer (apps/cli).
@@ -19,6 +20,15 @@ const catalogs: Record<Language, () => Promise<Catalog>> = {
 export function loadCatalog(language: Language): Promise<Catalog> {
   return catalogs[language]();
 }
+
+/** The avatar editor's words, the `avatar.*` keys; `addAvatarWords` adds them to the screen's. */
+export type AvatarWords = Widen<typeof avatar>;
+
+// Apart from the rest, because the names of every skin are only read while a look is edited.
+export const avatarWords: Record<Language, () => Promise<AvatarWords>> = {
+  en: () => import("./locales/en/avatar").then((module) => module.avatar),
+  tr: () => import("./locales/tr/avatar").then((module) => module.avatar),
+};
 
 /** One language's catalog and an i18next `t` fixed to it, for a process that renders no React. */
 export async function loadFixedT(language: Language): Promise<{ catalog: Catalog; t: TFunction }> {

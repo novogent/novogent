@@ -95,6 +95,7 @@ export const en = {
   views,
 } as const;
 
-type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
+/** A catalog's keys with any words in them. */
+export type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
 /** The shape every catalog must have. */
 export type Catalog = Widen<typeof en>;

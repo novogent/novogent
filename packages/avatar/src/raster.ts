@@ -5,8 +5,6 @@
  */
 import { NOVOGENT_MARK } from "@novogent/tokens";
 
-import { cubicPoints } from "./outline.ts";
-
 export type Rgb = readonly [number, number, number];
 
 /** Premultiplied BGRA, row by row: the layout Electron's `nativeImage.createFromBitmap` takes. */
@@ -36,6 +34,18 @@ export type RasterShape =
 export interface RasterLayer {
   color: Rgb;
   shapes: RasterShape[];
+}
+
+/** Points on the cubic Bezier from `from` via `a` and `b` to `end`, at `steps` even steps of t. */
+function cubicPoints(from: Point, a: Point, b: Point, end: Point, steps: number): Point[] {
+  return Array.from({ length: steps }, (_, index) => {
+    const t = (index + 1) / steps;
+    const u = 1 - t;
+    return [
+      u * u * u * from[0] + 3 * u * u * t * a[0] + 3 * u * t * t * b[0] + t * t * t * end[0],
+      u * u * u * from[1] + 3 * u * u * t * a[1] + 3 * u * t * t * b[1] + t * t * t * end[1],
+    ];
+  });
 }
 
 /** A path of absolute M, L, C and Z only, the commands `NOVOGENT_MARK` is written in. */

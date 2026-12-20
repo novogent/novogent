@@ -1,9 +1,15 @@
 {
   "name": "@novogent/avatar",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/engine/**"
+  ],
   "exports": {
     ".": "./src/index.ts",
+    "./element": {
+      "types": "./src/engine/index.d.ts",
+      "default": "./src/engine/index.js"
+    },
     "./png": "./src/png.ts"
   },
   "scripts": {

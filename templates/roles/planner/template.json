@@ -10,13 +10,7 @@
   "purpose": "t:purpose",
   "names": ["Mira", "Juno", "Hazel"],
   "hue": 165,
-  "look": {
-    "body": "squircle",
-    "eyes": "pill",
-    "head": "pencil",
-    "face": null,
-    "neck": null
-  },
+  "look": { "shape": "pillow", "skin": "103" },
   "answers": {
     "tone": "plain",
     "length": "short"

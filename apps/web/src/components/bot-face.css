@@ -1,4 +1,4 @@
-/* Bot face (.agents/skills/novogent/references/web-ui/design-bot-face.md, .agents/skills/novogent/references/web-ui/motion.md). The figure breathes, the eyes blink and look, the ring rotates and fades; only transform and opacity move. */
+/* Bot face (.agents/skills/novogent/references/web-ui/design-bot-face.md, .agents/skills/novogent/references/web-ui/motion.md). A still face breathes and blinks here; a live one moves by its engine. The ring rotates and fades; only transform and opacity move. */
 
 .ng-face {
   position: relative;
@@ -8,6 +8,7 @@
 }
 
 .ng-face-art,
+.ng-face-figure,
 .ng-face-ring-layer {
   position: absolute;
   inset: 0;
@@ -15,8 +16,70 @@
   height: 100%;
 }
 
+.ng-face-art,
 .ng-face-ring-layer {
   overflow: visible;
+}
+
+.ng-face-ring-layer {
+  pointer-events: none;
+}
+
+/* what the state and the page's colour do to the whole face, one filter for every way it is drawn */
+.ng-face-art {
+  --edge: opacity(1);
+  --mute: opacity(1);
+  filter: var(--edge) var(--mute);
+}
+
+.ng-face-art:not([data-tone="light"], [data-tone="dark"]) {
+  filter: var(--mute);
+}
+
+.ng-face[data-state="error"] .ng-face-art {
+  --mute: saturate(0.5);
+}
+
+.ng-face[data-state="offline"] .ng-face-art {
+  --mute: grayscale(1) opacity(0.75);
+}
+
+.ng-face:not([data-state="error"], [data-state="offline"])
+  .ng-face-art:not([data-tone="light"], [data-tone="dark"]) {
+  filter: none;
+}
+
+/* a head the page's colour would swallow gets a hairline */
+.ng-face-art[data-tone="light"] {
+  --edge: drop-shadow(0 0 0.75px var(--ng-face-edge-light));
+}
+
+.ng-face-art[data-tone="dark"] {
+  --edge: drop-shadow(0 0 0.75px var(--ng-face-edge-dark));
+}
+
+/* the painted image reaches 20 of 240 units past the face on every side, for the antenna */
+.ng-face-painted {
+  position: absolute;
+  inset: -8.3333%;
+  width: 116.6667%;
+  max-width: none;
+  height: 116.6667%;
+  user-select: none;
+}
+
+/* stands in for a skin that takes longer than a quarter of a second to load */
+.ng-face-late {
+  animation: ng-face-in 220ms var(--ease-out) 250ms both;
+}
+
+.ng-face-host > ng-avatar {
+  --face-size: 100%;
+  display: block;
+  cursor: inherit;
+}
+
+.ng-face-host:not([data-near]) {
   pointer-events: none;
 }
 
@@ -49,100 +112,26 @@
   transform-origin: 50% 88%;
 }
 
+span.ng-face-figure {
+  transform-box: border-box;
+}
+
 .ng-face-eye {
   transform-box: fill-box;
   transform-origin: center;
 }
 
-/* the pointer, from 96 px: bot-face.tsx sets --look-x and --look-y in viewBox units */
-.ng-face-look {
-  transform: translate(calc(var(--look-x, 0) * 1px), calc(var(--look-y, 0) * 1px));
-  transition: transform 300ms var(--ease-out);
-}
-
-.ng-face-gaze {
-  transition: transform 400ms var(--ease-out);
-}
-
-/* a part the page's colour would swallow gets an outline drawn under its fill */
-.ng-face-edge-light,
-.ng-face-edge-dark {
-  stroke-width: 2.4px;
-  stroke-linejoin: round;
-  paint-order: stroke;
-}
-
-.ng-face-edge-light {
-  stroke: var(--ng-face-edge-light);
-}
-
-.ng-face-edge-dark {
-  stroke: var(--ng-face-edge-dark);
-}
-
-/* where the eyes rest: listening looks down toward the composer, thinking up and aside, working at its work */
-.ng-face[data-state="listening"] .ng-face-gaze {
-  transform: translate(0, 2px);
-}
-
-.ng-face[data-state="thinking"] .ng-face-gaze {
-  transform: translate(2px, -2.5px);
-}
-
-.ng-face[data-state="working"] .ng-face-gaze {
-  transform: translate(-1.2px, 1.8px);
-}
-
-.ng-face[data-live] .ng-face-figure {
+.ng-face[data-moves]:not([data-state="offline"]) .ng-face-figure {
   animation: ng-face-breathe 4.2s ease-in-out infinite;
 }
 
-.ng-face[data-live] .ng-face-eye {
+.ng-face[data-moves]:not([data-state="offline"]) .ng-face-eye {
   animation: ng-face-blink 5.2s ease-in-out infinite;
 }
 
-.ng-face[data-live][data-state="thinking"] .ng-face-figure {
-  animation: ng-face-sway 3.6s ease-in-out infinite;
-}
-
-.ng-face[data-live][data-state="working"] .ng-face-figure {
-  animation: ng-face-work 7.2s ease-in-out infinite;
-}
-
-/* working, on one 7.2 s loop: the eyes leave the work to glance aside and up, then narrow back on it */
-.ng-face[data-live][data-state="working"] .ng-face-gaze {
-  animation: ng-face-scan 7.2s ease-in-out infinite;
-}
-
-.ng-face[data-live][data-state="working"] .ng-face-eye {
-  animation: ng-face-focus 7.2s ease-in-out infinite;
-}
-
-.ng-face[data-live][data-state="working"] .ng-face-brows {
-  animation: ng-face-brow-lift 7.2s ease-in-out infinite;
-}
-
-.ng-face-brows path {
-  animation: ng-face-brow-in 280ms var(--ease-out);
-}
-
-.ng-face[data-live][data-state="waiting"] .ng-face-gaze {
-  animation: ng-face-glance 3.4s ease-in-out infinite;
-}
-
-.ng-face[data-live][data-state="done"] .ng-face-figure {
-  animation:
-    ng-face-hop 700ms var(--ease-spring),
-    ng-face-breathe 4.2s ease-in-out 700ms infinite;
-}
-
-.ng-face[data-live][data-state="error"] .ng-face-figure {
-  animation: ng-face-shake 480ms ease-in-out;
-}
-
-.ng-face[data-state="offline"] .ng-face-figure,
-.ng-face[data-state="offline"] .ng-face-eye {
-  animation: none;
+.ng-face-blink-over {
+  opacity: 0;
+  animation: ng-face-blink-over 5.2s step-end infinite;
 }
 
 .ng-face-ring {
@@ -168,13 +157,19 @@
   animation: ng-face-pulse 2.4s ease-in-out infinite;
 }
 
+@keyframes ng-face-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes ng-face-breathe {
   0%,
   100% {
     transform: translateY(0) scale(1, 1);
   }
   50% {
-    transform: translateY(-1.5px) scale(1.012, 0.988);
+    transform: translateY(-1.5%) scale(1.012, 0.988);
   }
 }
 
@@ -189,164 +184,13 @@
   }
 }
 
-@keyframes ng-face-sway {
+@keyframes ng-face-blink-over {
   0%,
-  100% {
-    transform: rotate(-2deg);
-  }
-  50% {
-    transform: rotate(2deg);
-  }
-}
-
-/* nods at the work, leans toward each glance */
-@keyframes ng-face-work {
-  0%,
-  8%,
-  16%,
-  56%,
-  64%,
-  72%,
-  76%,
-  94%,
-  100% {
-    transform: translateY(0) rotate(0);
-  }
-  4%,
-  12%,
-  60%,
-  68% {
-    transform: translateY(-2.2px) rotate(0);
-  }
-  22%,
-  32% {
-    transform: translateY(0) rotate(3deg);
-  }
-  40%,
-  50% {
-    transform: translateY(-1px) rotate(-2deg);
-  }
-  82%,
-  88% {
-    transform: translateY(0) rotate(-3deg);
-  }
-}
-
-/* at the work (down and aside), right, up and left, back; the narrowest body leaves 5 units at the side */
-@keyframes ng-face-scan {
-  0%,
-  16%,
-  56%,
-  76%,
-  94%,
-  100% {
-    transform: translate(-1.2px, 1.8px);
-  }
-  22%,
-  32% {
-    transform: translate(3.4px, 0.4px);
-  }
-  40%,
-  50% {
-    transform: translate(-2.6px, -3px);
-  }
-  82%,
-  88% {
-    transform: translate(-3.4px, 0.8px);
-  }
-}
-
-/* a blink on the way back from looking up, a squint while it bears down, another blink */
-@keyframes ng-face-focus {
-  0%,
-  51.5%,
-  54.5%,
-  60%,
-  74%,
-  90%,
-  93%,
-  100% {
-    transform: scaleY(1);
-  }
-  53%,
-  91.5% {
-    transform: scaleY(0.12);
-  }
-  64%,
-  70% {
-    transform: scaleY(0.62);
-  }
-}
-
-/* raised while it looks up, lowered while it squints */
-@keyframes ng-face-brow-lift {
-  0%,
-  36%,
-  54%,
-  60%,
-  74%,
-  100% {
-    transform: translateY(0);
-  }
-  40%,
-  50% {
-    transform: translateY(-1.8px);
-  }
-  64%,
-  70% {
-    transform: translateY(0.8px);
-  }
-}
-
-@keyframes ng-face-brow-in {
-  from {
+  98% {
     opacity: 0;
   }
-}
-
-@keyframes ng-face-glance {
-  0%,
-  30%,
-  100% {
-    transform: translate(-2px, 0);
-  }
-  50%,
-  80% {
-    transform: translate(2px, 0);
-  }
-}
-
-@keyframes ng-face-hop {
-  0% {
-    transform: translateY(0) scale(1, 1);
-  }
-  35% {
-    transform: translateY(-6px) scale(0.96, 1.04);
-  }
-  70% {
-    transform: translateY(0) scale(1.04, 0.96);
-  }
-  100% {
-    transform: translateY(0) scale(1, 1);
-  }
-}
-
-@keyframes ng-face-shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  20% {
-    transform: translateX(-2px);
-  }
-  40% {
-    transform: translateX(2px);
-  }
-  60% {
-    transform: translateX(-1.5px);
-  }
-  80% {
-    transform: translateX(1px);
+  95% {
+    opacity: 1;
   }
 }
 
@@ -366,21 +210,13 @@
   }
 }
 
+/* a live face keeps still by itself; its eyes, its colour and the ring still show the state */
 @media (prefers-reduced-motion: reduce) {
   .ng-face-figure,
   .ng-face-eye,
-  .ng-face-gaze,
-  .ng-face-brows,
-  .ng-face-brows path,
+  .ng-face-blink-over,
   .ng-face-ring {
     animation: none !important;
-  }
-  .ng-face-look {
-    transform: none;
-  }
-  .ng-face-gaze,
-  .ng-face-look {
-    transition: none;
   }
   .ng-face-ring {
     transition-duration: 150ms !important;

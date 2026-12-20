@@ -30,9 +30,3 @@ export function hueName(hue: number): HueName {
   for (const entry of HUE_NAMES) if (distance(entry[0], hue) < distance(best[0], hue)) best = entry;
   return best[1];
 }
-
-/** The hue after `hue` in `palette`, wrapping; a hue outside the palette starts from its first. */
-export function nextHue(palette: readonly number[], hue: number): number {
-  const index = palette.indexOf(hue);
-  return palette[(index + 1) % palette.length] ?? hue;
-}
