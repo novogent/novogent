@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { botNames } from "../bot-record";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
-import { protectedProcedure } from "../index";
+import { personProcedure, protectedProcedure } from "../index";
 import {
   groupLive,
   groupsWatch,
@@ -313,7 +313,7 @@ export const groupsRouter = {
     }),
 
   /** Deletes the group for good. Its Bots, their own chats and memory stay. */
-  remove: protectedProcedure
+  remove: personProcedure
     .input(groupInput)
     .output(okSchema)
     .handler(async ({ context, input }) => {

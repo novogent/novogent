@@ -2,7 +2,7 @@ import { apps, keys, vault, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { protectedProcedure } from "../index";
+import { personProcedure, protectedProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import { secret } from "../schemas/secret";
 import {
@@ -175,7 +175,7 @@ export const passwordsRouter = {
     }),
 
   /** Removes an item from this Bot's own vault; other Bots' copies stay. */
-  remove: protectedProcedure
+  remove: personProcedure
     .input(botInput.extend({ id: z.string().min(1).max(200) }))
     .output(changeOutput)
     .handler(async ({ context, input }) => {
@@ -271,7 +271,7 @@ export const passwordsRouter = {
     }),
 
   /** Removes a key the Bot holds; what used it stops working until a new key is added. */
-  removeKey: protectedProcedure
+  removeKey: personProcedure
     .input(botInput.extend({ name: keyNameSchema }))
     .output(z.object({ removed: z.boolean() }))
     .handler(async ({ context, input }) => {

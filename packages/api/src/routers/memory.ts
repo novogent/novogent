@@ -2,7 +2,7 @@ import { HermesApiError, learning, memory, type HermesHub } from "@novogent/herm
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { protectedProcedure } from "../index";
+import { personProcedure, protectedProcedure } from "../index";
 import { memoryServiceProcedures } from "./memory-service";
 import { botIdSchema } from "../schemas/bots";
 import {
@@ -115,7 +115,7 @@ export const memoryRouter = {
     ),
 
   /** Forgets everything the Bot remembers; Hermes keeps no copy, so this cannot be undone. */
-  forgetAll: protectedProcedure
+  forgetAll: personProcedure
     .input(botInput)
     .output(z.object({ forgotten: z.literal(true) }))
     .handler(({ context, input }) =>

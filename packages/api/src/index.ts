@@ -6,9 +6,9 @@ import type { Context, Person } from "./context";
 
 export const o = os.$context<Context>();
 
-/** A Bot's refusal for what only a person may change, worded for the Bot that reads it. */
+/** A Bot's refusal for what only a person may ask for, worded for the Bot that reads it. */
 const NEEDS_A_PERSON =
-  "This belongs to a person: it changes only while that person's own message asks you to.";
+  "This belongs to a person, or removes what nobody can bring back: it is done only while a person's own message asks you to.";
 
 /**
  * A call naming a Bot whose Hermes profile is gone, or a topic that is not one of the Bot's,
@@ -60,8 +60,9 @@ const requirePerson = o.middleware(async ({ context, next }) => {
 });
 
 /**
- * For what belongs to a person or is done in their name: the signed-in person, or the person a Bot
- * acts for. A Bot's turn that no person started is refused.
+ * For what belongs to a person, is done in their name or removes what nobody can bring back (a Bot
+ * with its chat and memory): the signed-in person, or the person a Bot acts for. A Bot's turn that
+ * no person started is refused.
  */
 export const personProcedure = protectedProcedure.use(requirePerson);
 

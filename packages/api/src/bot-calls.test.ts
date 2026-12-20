@@ -161,6 +161,22 @@ test("a person's own setting changes only on that person's request, and reading 
   assert.ok(read.result);
 });
 
+test("what nobody can bring back is removed only in a turn a person started", async () => {
+  const losses: Record<string, unknown> = {
+    "botAdmin.delete": { botId: "bora" },
+    "memory.forgetAll": { botId: "ada" },
+    "groups.remove": { groupId: "g-0123456789abcdef" },
+    "passwords.remove": { botId: "ada", id: "login-1" },
+    "passwords.removeKey": { botId: "ada", name: "SHOP_KEY" },
+  };
+  for (const [action, input] of Object.entries(losses))
+    await assert.rejects(
+      runAction(server(), { profile: "ada", person: null }, { action, input }),
+      refusedWith(/removes what nobody can bring back/),
+      action,
+    );
+});
+
 test("a change a Bot makes on its own is recorded under the Bot, and a bad input names its field", async () => {
   await people();
   const saved = await runAction(

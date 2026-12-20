@@ -360,7 +360,7 @@ export function findActions(args: z.infer<typeof findActionArgs>): Record<string
       ...(some((action) => action.access !== "anyone")
         ? [
             "`access` says whose message must have started this turn: `owner` an owner's, `person` " +
-              "the person's whose own setting it is. In any other turn, bring an owner's action to the " +
+              "a person's, for their own setting or a loss nobody can undo. In any other turn, bring an owner's action to the " +
               "owners with escalate and for_owner true.",
           ]
         : []),

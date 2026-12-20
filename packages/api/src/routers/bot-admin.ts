@@ -20,7 +20,7 @@ import { SETUP_SOUL } from "../bot-setup";
 import { followPolicy, joinCompany } from "../company/bots";
 import { changeInstructions, readTold, recordInstructions } from "../company/instructions";
 import { organizationDesk } from "../company/organization";
-import { protectedProcedure } from "../index";
+import { personProcedure, protectedProcedure } from "../index";
 import { rosterWatch } from "../live/roster";
 import {
   answerStyleSchema,
@@ -388,7 +388,7 @@ export const botAdminRouter = {
     }),
 
   /** Deletes a Bot with its chat, memory, skills and routines. This cannot be undone. */
-  delete: protectedProcedure
+  delete: personProcedure
     .input(botInput)
     .output(z.object({ deleted: z.boolean() }))
     .handler(async ({ context, input }) => {
