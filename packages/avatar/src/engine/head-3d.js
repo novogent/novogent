@@ -265,6 +265,36 @@ ${pairStyles}
       { length: sectionCount },
       (_, i) => front - ((front + depth * 0.92) * i) / (sectionCount - 1),
     );
+  // A section is the outline made smaller about the middle of the head. That stays behind the head
+  // only while a ray from the middle leaves the outline once; a horn that curves up would show
+  // beside itself. Such an outline moves in along its edges instead, up to the middle of a thin part.
+  const insetOf = (points) => {
+    const n = points.length,
+      turn = (A, B) => A[0] * B[1] - A[1] * B[0];
+    const way = Math.sign(points.reduce((sum, A, i) => sum + turn(A, points[(i + 1) % n]), 0));
+    if (points.filter((A, i) => way * turn(A, points[(i + 1) % n]) < -1e-3).length <= 2)
+      return null;
+    return points.map((p, i) => {
+      const A = points[(i + n - 2) % n],
+        B = points[(i + 2) % n],
+        length = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1,
+        x = (-way * (B[1] - A[1])) / length,
+        y = (way * (B[0] - A[0])) / length;
+      let across = Infinity;
+      for (let j = 0; j < n; j++) {
+        const C = points[j],
+          E = points[(j + 1) % n],
+          ex = E[0] - C[0],
+          ey = E[1] - C[1],
+          slope = x * ey - y * ex;
+        if (Math.abs(slope) < 1e-9) continue;
+        const far = ((C[0] - p[0]) * ey - (C[1] - p[1]) * ex) / slope,
+          along = ((C[0] - p[0]) * y - (C[1] - p[1]) * x) / slope;
+        if (far > 1 && along >= 0 && along <= 1) across = Math.min(across, far);
+      }
+      return { x, y, most: across * 0.45 };
+    });
+  };
   let wallOutline = outline,
     wallCache = null;
   // Section points are scaled once per outline (drags change it); each frame
@@ -296,11 +326,22 @@ ${pairStyles}
       P = Math.round(P * 2) / 2;
     }
     if (!wallCache || wallCache.src !== wallOutline) {
-      const pts = [];
+      const pts = [],
+        inset = insetOf(wallOutline),
+        face = scaleAt(front);
       for (const z of sections) {
         const sc = scaleAt(z);
-        for (let i = 0; i < wallOutline.length; i += 2)
-          pts.push(wallOutline[i][0] * sc, wallOutline[i][1] * sc, z);
+        for (let i = 0; i < wallOutline.length; i += 2) {
+          const [x, y] = wallOutline[i],
+            edge = inset?.[i];
+          if (edge) {
+            // The camera draws a farther section smaller, about the middle too; that part is undone
+            // and moves in along the edge with the rest.
+            const near = (D - z) / (D - front),
+              by = Math.min((face - sc / near) * 100, edge.most);
+            pts.push((x * face + edge.x * by) * near, (y * face + edge.y * by) * near, z);
+          } else pts.push(x * sc, y * sc, z);
+        }
       }
       // a concave outline (flower) cannot be wrapped in
       // a convex hull: the notches would be filled. Remember whether it is.

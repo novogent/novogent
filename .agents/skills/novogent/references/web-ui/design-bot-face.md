@@ -10,7 +10,7 @@ Each Bot has a face: one head with two eyes that moves as it works. [packages/av
 
 | Part | Choices |
 | --- | --- |
-| Head | 13 shapes, each with its own settings (petals, sides, roundness, ears and so on), flat or in 3D |
+| Head | 17 shapes, each with its own settings (petals, sides, roundness, ears, horns and so on), flat or in 3D |
 | Cover | one colour (the Bot's hue, or any `#rrggbb` of its own), or one of 268 skins in 22 series |
 | Eyes | their colour (automatic, see-through or its own), round or sharp lids, height and size; some skins are drawn with their own eyes and take no eye colour |
 | Antenna | on the three shapes that wear one: shown or not, its size and its bounce |

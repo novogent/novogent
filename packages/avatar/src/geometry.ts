@@ -522,6 +522,133 @@ export function dome(wall: number, belly: number, softness: number): Point[] {
   return smoothPoints(sampled(around), softness, 3);
 }
 
+/** A cubic curve as points, without its last one. */
+const curve = (a: Point, b: Point, c: Point, d: Point, count = 24): Point[] =>
+  Array.from({ length: count }, (_, index) => {
+    const t = index / count;
+    const s = 1 - t;
+    const mix = (p: number, q: number, r: number, e: number) =>
+      s * s * s * p + 3 * s * s * t * q + 3 * s * t * t * r + t * t * t * e;
+    return { x: mix(a.x, b.x, c.x, d.x), y: mix(a.y, b.y, c.y, d.y) };
+  });
+
+/** The right half of an outline, from its top to its bottom, closed with its mirror image. */
+function mirrored(half: readonly Point[], softness: number): Point[] {
+  const right = half.map((p) => ({ x: CENTER + p.x, y: CENTER + p.y }));
+  const left = half
+    .filter((p) => p.x > 0.01)
+    .map((p) => ({ x: CENTER - p.x, y: CENTER + p.y }))
+    .reverse();
+  const points = [...right, ...left];
+  return smoothPoints(
+    sampled(points.map((p, index) => line(p, points[(index + 1) % points.length] ?? p))),
+    softness,
+    3,
+  );
+}
+
+/** A crest: a low peak on top, full sides and a round tip. */
+export function shield(p: {
+  topWidth: number;
+  bottomWidth: number;
+  length: number;
+  softness: number;
+}): Point[] {
+  const w = 90 * p.topWidth;
+  const belly = 90 * p.bottomWidth;
+  const tip = 108 * p.length;
+  return mirrored(
+    [
+      ...curve({ x: 0, y: -104 }, { x: w * 0.3, y: -92 }, { x: w * 0.6, y: -86 }, { x: w, y: -84 }),
+      { x: w, y: -84 },
+      ...curve({ x: w, y: -10 }, { x: belly, y: 44 }, { x: belly * 0.62, y: 82 }, { x: 0, y: tip }),
+      { x: 0, y: tip },
+    ],
+    p.softness,
+  );
+}
+
+/** A cut gem: flat on top, widest above the middle and a round point below. */
+export function gem(p: { topWidth: number; height: number; rounding: number }): Point[] {
+  const table = 100 * p.topWidth;
+  const top = -100 * p.height;
+  const vertices = [
+    { x: -table, y: top },
+    { x: table, y: top },
+    { x: 100, y: -18 },
+    { x: 0, y: 100 },
+    { x: -100, y: -18 },
+  ].map((v) => ({ x: CENTER + v.x, y: CENTER + v.y }));
+  return smoothPoints(roundedPolygon(vertices, p.rounding), 3, 3);
+}
+
+/** A broad forehead with a horn curving up at each side, over a narrower muzzle. */
+export function bull(p: {
+  hornLength: number;
+  hornWidth: number;
+  bottomWidth: number;
+  softness: number;
+}): Point[] {
+  const out = 78 + 42 * p.hornLength;
+  const tip = -56 - 46 * p.hornLength;
+  const thick = 30 * p.hornWidth;
+  const jaw = 70 * p.bottomWidth;
+  return mirrored(
+    [
+      ...curve({ x: 0, y: -70 }, { x: 22, y: -71 }, { x: 40, y: -69 }, { x: 54, y: -62 }),
+      ...curve(
+        { x: 54, y: -62 },
+        { x: out - thick * 1.1, y: -58 },
+        { x: out - thick * 0.9, y: -72 },
+        { x: out - thick * 0.75, y: tip },
+      ),
+      ...curve(
+        { x: out - thick * 0.75, y: tip },
+        { x: out - thick * 0.5, y: tip - 12 },
+        { x: out - thick * 0.1, y: tip - 8 },
+        { x: out, y: tip + 8 },
+        12,
+      ),
+      ...curve(
+        { x: out, y: tip + 8 },
+        { x: out + 10, y: -52 },
+        { x: out - 8, y: -24 },
+        { x: 84, y: -18 },
+      ),
+      ...curve({ x: 84, y: -18 }, { x: 88, y: 14 }, { x: 74, y: 26 }, { x: jaw, y: 44 }),
+      ...curve({ x: jaw, y: 44 }, { x: jaw + 10, y: 84 }, { x: 40, y: 100 }, { x: 0, y: 100 }),
+      { x: 0, y: 100 },
+    ],
+    p.softness,
+  );
+}
+
+/** A big round head over arms that fan out below it. */
+export function octopus(p: {
+  arms: number;
+  armLength: number;
+  topSize: number;
+  spread: number;
+  softness: number;
+}): Point[] {
+  const r = 84 * p.topSize;
+  const arms = Array.from({ length: p.arms }, (_, index) => {
+    const turn = (index / (p.arms - 1)) * 2 - 1;
+    const angle = turn * 70 * p.spread * (Math.PI / 180);
+    const reach = (88 + 18 * Math.abs(turn)) * p.armLength;
+    const x = Math.sin(angle) * reach;
+    const y = Math.cos(angle) * reach;
+    const thick = 100 / (p.arms + 0.4);
+    return polygon(
+      convexHull([
+        ...ring(x * 0.2, y * 0.2, thick, thick, 40),
+        ...ring(x, y, thick * 0.92, thick * 0.92, 40),
+      ]),
+    );
+  });
+  return trace({ x: 120, y: 140 }, [circle(0, -44, r), ...arms], p.softness);
+}
+
 /** The plain head: a superellipse, 160 points around. */
 export const PLAIN_HEAD: readonly Point[] = Array.from({ length: 160 }, (_, index) => {
   const t = (index * 2 * Math.PI) / 160;

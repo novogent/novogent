@@ -85,7 +85,7 @@ export function ToggleRow({
   );
 }
 
-const WHOLE: ReadonlySet<ShapeSettingId> = new Set(["petals", "sides"]);
+const WHOLE: ReadonlySet<ShapeSettingId> = new Set(["petals", "sides", "arms"]);
 
 /** The sliders for some of the shape's settings, in the shape's own order. */
 export function ShapeSliders({

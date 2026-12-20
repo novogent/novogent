@@ -1,6 +1,7 @@
 // Adapted code; its license notice is in THIRD_PARTY_NOTICES.md under "Bot avatar engine".
 import {
   box,
+  bull,
   catHead,
   cloud,
   dome,
@@ -9,14 +10,17 @@ import {
   flame,
   flattened,
   flower,
+  gem,
   ghost,
   helmet,
   mixed,
+  octopus,
   pear,
   PLAIN_HEAD,
   regular,
   roundedPolygon,
   scaled,
+  shield,
   superellipse,
   topOf,
   upsideDown,
@@ -38,6 +42,10 @@ export const AVATAR_SHAPES = [
   "alien",
   "helmet",
   "retro-bot",
+  "shield",
+  "gem",
+  "bull",
+  "octopus",
 ] as const;
 export type AvatarShape = (typeof AVATAR_SHAPES)[number];
 
@@ -61,9 +69,13 @@ export const SHAPE_SETTING_IDS = [
   "gap",
   "spread",
   "hem",
+  "arms",
+  "armLength",
   "earSize",
   "earGap",
   "earHeight",
+  "hornLength",
+  "hornWidth",
   "flameHeight",
   "middleTip",
   "sideTips",
@@ -205,6 +217,38 @@ export const SHAPE_SETTINGS: Record<AvatarShape, readonly ShapeSetting[]> = {
     SIZE,
     ...FACE,
   ],
+  shield: [
+    setting("topWidth", 0.9, 1.15, 0.01),
+    setting("bottomWidth", 0.75, 1.1, 0.01),
+    setting("length", 0.8, 1.2, 0.01),
+    setting("softness", 3, 10, 1),
+    SIZE,
+    ...FACE,
+  ],
+  gem: [
+    setting("topWidth", 0.4, 0.8, 0.01),
+    setting("height", 0.5, 0.9, 0.01),
+    setting("rounding", 10, 60, 1),
+    SIZE,
+    ...FACE,
+  ],
+  bull: [
+    setting("hornLength", 0.75, 1.3, 0.01),
+    setting("hornWidth", 0.7, 1.4, 0.01),
+    setting("bottomWidth", 0.8, 1.1, 0.01),
+    setting("softness", 1, 5, 1),
+    SIZE,
+    ...FACE,
+  ],
+  octopus: [
+    setting("arms", 4, 7, 1),
+    setting("armLength", 0.85, 1.2, 0.01),
+    setting("topSize", 0.92, 1.2, 0.01),
+    setting("spread", 0.85, 1.15, 0.01),
+    setting("softness", 1, 5, 1),
+    SIZE,
+    ...FACE,
+  ],
 };
 
 const PRESETS = {
@@ -286,6 +330,38 @@ const PRESETS = {
     depth: 3,
   },
   "retro-bot": { wall: 0.53, belly: 0.17, softness: 5, size: 202, eyeHeight: -1, depth: 3 },
+  shield: {
+    topWidth: 1,
+    bottomWidth: 1,
+    length: 1,
+    softness: 5,
+    size: 216,
+    eyeHeight: -10,
+    eyeSize: 0.9,
+    depth: 4,
+  },
+  gem: { topWidth: 0.58, height: 0.8, rounding: 24, size: 224, eyeHeight: -16, depth: 5 },
+  bull: {
+    hornLength: 1,
+    hornWidth: 1,
+    bottomWidth: 1,
+    softness: 3,
+    size: 228,
+    eyeHeight: 2,
+    eyeSize: 0.84,
+    depth: 3,
+  },
+  octopus: {
+    arms: 5,
+    armLength: 1,
+    topSize: 1,
+    spread: 1,
+    softness: 2,
+    size: 218,
+    eyeHeight: -20,
+    eyeSize: 0.9,
+    depth: 4,
+  },
 } satisfies Record<AvatarShape, ShapeTune>;
 
 /** A flower keeps its look at every petal count, and a polygon at every side count. */
@@ -433,6 +509,42 @@ export function shapeOutline(
       );
     case "retro-bot":
       return fit(dome(p("wall"), p("belly"), p("softness")), size);
+    case "shield":
+      return fit(
+        shield({
+          topWidth: p("topWidth"),
+          bottomWidth: p("bottomWidth"),
+          length: p("length"),
+          softness: p("softness"),
+        }),
+        size,
+      );
+    case "gem":
+      return fit(
+        gem({ topWidth: p("topWidth"), height: p("height"), rounding: p("rounding") }),
+        size,
+      );
+    case "bull":
+      return fit(
+        bull({
+          hornLength: p("hornLength"),
+          hornWidth: p("hornWidth"),
+          bottomWidth: p("bottomWidth"),
+          softness: p("softness"),
+        }),
+        size,
+      );
+    case "octopus":
+      return fit(
+        octopus({
+          arms: p("arms"),
+          armLength: p("armLength"),
+          topSize: p("topSize"),
+          spread: p("spread"),
+          softness: p("softness"),
+        }),
+        size,
+      );
   }
 }
 

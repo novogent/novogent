@@ -20,7 +20,7 @@ adapted file points there. The design, the states and where each way of drawing 
   (`plainLook`, `defaultAvatar` from a Bot's id) and the editor's helpers (`withShape`,
   `withSetting`, `randomLook`, `sameLook`). `wornLook` fills in the colours the Bot's hue decides.
   The API's `botAvatarSchema` takes its enums and defaults from this package.
-- `src/shapes.ts`, `src/geometry.ts`: the 13 head shapes and the settings each one takes, with
+- `src/shapes.ts`, `src/geometry.ts`: the 17 head shapes and the settings each one takes, with
   their ranges. The engine and the still drawing compute a head from the same functions.
 - `src/skins.ts`: the 268 skin ids in their 22 series.
 - `src/expressions.ts`: the 42 expressions in the editor's groups, what each of a Bot's states
