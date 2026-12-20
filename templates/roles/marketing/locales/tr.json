@@ -21,5 +21,11 @@
     "ads-pace": "Bütçesinden sapan kampanyalar",
     "content-due": "Sırası gelen içerikler"
   },
-  "firstTask": "Gelecek ayın içerik takvimini yaz"
+  "firstTask": "Gelecek ayın içerik takvimini yaz",
+  "records": {
+    "campaigns": "Reklam kampanyaları",
+    "ads": "Günlük reklam sonuçları",
+    "content": "Yazılar ve sayfalar",
+    "posts": "Sosyal medya gönderileri"
+  }
 }

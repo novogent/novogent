@@ -160,6 +160,9 @@ export function planIssues(plan: Plan, tools?: ReadonlySet<string>): PlanIssue[]
       warn(part, "has no first task to prove it can do its job");
   }
 
+  for (const [name, { title }] of Object.entries(plan.records?.datasets ?? {}))
+    if (!title) warn("records", `the dataset ${name} has no title, the name the owner reads`);
+
   const keeps = [
     ...plan.main.keeps.map((text) => ({ key: plain(text), of: PLAN_MAIN })),
     ...plan.bots.flatMap((bot) => bot.keeps.map((text) => ({ key: plain(text), of: bot.id }))),

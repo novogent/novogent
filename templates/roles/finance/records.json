@@ -1,6 +1,7 @@
 {
   "datasets": {
     "clients": {
+      "title": "t:records.clients",
       "about": "Customers with a contract, their services and monthly fee",
       "shape": "state",
       "fields": {
@@ -15,6 +16,7 @@
       }
     },
     "invoices": {
+      "title": "t:records.invoices",
       "about": "Invoices we send, from draft to paid",
       "shape": "state",
       "fields": {
@@ -32,6 +34,7 @@
       }
     },
     "bills": {
+      "title": "t:records.bills",
       "about": "Bills we pay",
       "shape": "state",
       "fields": {
@@ -44,6 +47,7 @@
       }
     },
     "time": {
+      "title": "t:records.time",
       "about": "Hours worked, one line per task",
       "shape": "log",
       "fields": {
@@ -57,6 +61,7 @@
       }
     },
     "rates": {
+      "title": "t:records.rates",
       "about": "The price of an hour, by role",
       "shape": "state",
       "fields": {

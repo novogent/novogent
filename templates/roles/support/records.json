@@ -1,6 +1,7 @@
 {
   "datasets": {
     "tickets": {
+      "title": "t:records.tickets",
       "about": "Customer questions that take more than one reply",
       "shape": "state",
       "fields": {

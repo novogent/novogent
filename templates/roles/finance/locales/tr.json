@@ -17,5 +17,12 @@
     "money-due": "Vadesi gelenler",
     "unbilled": "Faturalanmamış işler"
   },
-  "firstTask": "Alacakları ve borçları listele"
+  "firstTask": "Alacakları ve borçları listele",
+  "records": {
+    "clients": "Müşteriler",
+    "invoices": "Faturalar",
+    "bills": "Ödenecek faturalar",
+    "time": "Çalışılan saatler",
+    "rates": "Saatlik ücretler"
+  }
 }

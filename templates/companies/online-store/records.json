@@ -2,6 +2,7 @@
   "from": ["support", "operations", "marketing"],
   "datasets": {
     "bills": {
+      "title": "t:records.bills",
       "about": "Bills we pay: suppliers, shipping, ads, rent",
       "shape": "state",
       "fields": {

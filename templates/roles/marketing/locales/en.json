@@ -21,5 +21,11 @@
     "ads-pace": "Campaigns off their budget",
     "content-due": "Content and posts due"
   },
-  "firstTask": "Write next month's content calendar"
+  "firstTask": "Write next month's content calendar",
+  "records": {
+    "campaigns": "Ad campaigns",
+    "ads": "Daily ad results",
+    "content": "Articles and pages",
+    "posts": "Social posts"
+  }
 }

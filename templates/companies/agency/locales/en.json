@@ -144,5 +144,8 @@
     "leads": "Leads",
     "growth": "Growth team",
     "delivery": "Delivery team"
+  },
+  "records": {
+    "rankings": "Search rankings"
   }
 }

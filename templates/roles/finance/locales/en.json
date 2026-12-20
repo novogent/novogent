@@ -17,5 +17,12 @@
     "money-due": "Money due",
     "unbilled": "Work not billed yet"
   },
-  "firstTask": "List what is owed to us and by us"
+  "firstTask": "List what is owed to us and by us",
+  "records": {
+    "clients": "Clients",
+    "invoices": "Invoices",
+    "bills": "Bills to pay",
+    "time": "Hours worked",
+    "rates": "Hourly rates"
+  }
 }

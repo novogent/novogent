@@ -16,5 +16,8 @@
     "tickets-due": "Bekleyen müşteriler",
     "top-questions": "Müşteriler ne soruyor"
   },
-  "firstTask": "En sık sorulan on sorunun cevabını yaz"
+  "firstTask": "En sık sorulan on sorunun cevabını yaz",
+  "records": {
+    "tickets": "Müşteri soruları"
+  }
 }

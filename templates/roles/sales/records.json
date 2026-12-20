@@ -1,6 +1,7 @@
 {
   "datasets": {
     "leads": {
+      "title": "t:records.leads",
       "about": "Who might buy, what they need and the next step",
       "shape": "state",
       "fields": {

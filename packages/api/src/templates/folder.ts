@@ -149,7 +149,7 @@ export function parsed<Schema extends z.ZodType>(
   );
 }
 
-/** The folder's `template.json` as `schema` reads it, with its texts in `language`. */
+/** A JSON file of the folder as `schema` reads it, with each `t:key` in it as its text. */
 export function manifestOf<Schema extends z.ZodType>(
   folder: string,
   file: string,

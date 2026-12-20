@@ -94,7 +94,7 @@ test("the new Bot screen offers the templates, a blank start and an import, by k
 
   await page.locator("main ul li button").first().focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/start=researcher/);
+  await expect(page, "the cards stand in the order of their titles").toHaveURL(/start=finance/);
   await expect(nameField(page)).not.toHaveValue("");
   await capture("new-bot-template", openTemplate);
 });

@@ -16,5 +16,9 @@
   "routines": {
     "stock-orders": "Low stock and late orders"
   },
-  "firstTask": "Count the stock and set reorder limits"
+  "firstTask": "Count the stock and set reorder limits",
+  "records": {
+    "products": "Products",
+    "orders": "Orders"
+  }
 }

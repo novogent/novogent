@@ -15,5 +15,8 @@
   "routines": {
     "leads-due": "Sırası gelen adaylar"
   },
-  "firstTask": "Açık müşteri adaylarını listele"
+  "firstTask": "Açık müşteri adaylarını listele",
+  "records": {
+    "leads": "Müşteri adayları"
+  }
 }

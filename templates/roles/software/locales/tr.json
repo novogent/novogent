@@ -15,5 +15,9 @@
   "routines": {
     "milestones-due": "Riskli aşamalar"
   },
-  "firstTask": "Her projeyi çalıştır ve durumunu yaz"
+  "firstTask": "Her projeyi çalıştır ve durumunu yaz",
+  "records": {
+    "projects": "Yazılım projeleri",
+    "milestones": "Proje aşamaları"
+  }
 }

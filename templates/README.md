@@ -17,17 +17,17 @@ A folder's name is its `id`. The server reads the folder the context names (`tem
 
 `template.json` (`view.json` for a view) is the manifest. Beside it:
 
-| File                         | In            | What it is                                                                                                 |
-| ---------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------- |
-| `locales/en.json`, `tr.json` | all           | Every text a person reads, in both languages. The manifest names one as `t:goals.revenue`.                 |
-| `instructions.md`            | role          | How the Bot works, after the opening Novogent writes ("You are Sophie, …"). English.                       |
-| `guide.md`                   | role, company | What the main Bot reads before it uses the template: when it fits, what to change, mistakes seen. English. |
-| `bots/<id>.md`               | company       | One Bot's instructions, where the role's own are not enough. `bots/main.md` adds to the main Bot's.        |
-| `skills/<name>/SKILL.md`     | role, company | Know-how in Hermes's skill format, with any files beside it.                                               |
-| `records.json`               | role, company | Datasets, reports and goal numbers of the records command. A company's `from` takes over its roles' parts. |
-| `examples/<name>.md`         | company       | One adaptation from start to end: what the owner said, what changed and the reason given.                  |
-| `files/`                     | company       | Files copied into the working folder by the same path.                                                     |
-| `page.html`                  | view          | The page, with `{{key}}` where one of the folder's words goes.                                             |
+| File                         | In            | What it is                                                                                                                                        |
+| ---------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `locales/en.json`, `tr.json` | all           | Every text a person reads, in both languages. The manifest names one as `t:goals.revenue`.                                                        |
+| `instructions.md`            | role          | How the Bot works, after the opening Novogent writes ("You are Sophie, …"). English.                                                              |
+| `guide.md`                   | role, company | What the main Bot reads before it uses the template: when it fits, what to change, mistakes seen. English.                                        |
+| `bots/<id>.md`               | company       | One Bot's instructions, where the role's own are not enough. `bots/main.md` adds to the main Bot's.                                               |
+| `skills/<name>/SKILL.md`     | role, company | Know-how in Hermes's skill format, with any files beside it.                                                                                      |
+| `records.json`               | role, company | Datasets (each with the `title` a person reads), reports and goal numbers of the records command. A company's `from` takes over its roles' parts. |
+| `examples/<name>.md`         | company       | One adaptation from start to end: what the owner said, what changed and the reason given.                                                         |
+| `files/`                     | company       | Files copied into the working folder by the same path.                                                                                            |
+| `page.html`                  | view          | The page, with `{{key}}` where one of the folder's words goes.                                                                                    |
 
 No other file belongs in a template; `catalog.test.ts` refuses one.
 

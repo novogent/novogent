@@ -13,9 +13,14 @@ import { templateSlugSchema } from "../schemas/template-format";
 // the parts of its roles with its own on top. The command itself says what is wrong with them.
 
 const entries = z.record(templateSlugSchema, z.record(z.string(), z.unknown()));
+/** `title` is the dataset's name for a person, in the company's language. */
+const datasets = z.record(
+  templateSlugSchema,
+  z.looseObject({ title: z.string().trim().min(1).max(60).optional() }),
+);
 
 export const recordsPartSchema = z.strictObject({
-  datasets: entries.default({}),
+  datasets: datasets.default({}),
   reports: entries.default({}),
   goals: entries.default({}),
   billing: z.record(z.string(), z.string()).optional(),

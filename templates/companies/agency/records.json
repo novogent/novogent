@@ -2,6 +2,7 @@
   "from": ["sales", "finance", "marketing", "software"],
   "datasets": {
     "rankings": {
+      "title": "t:records.rankings",
       "about": "Where clients stand in search, one snapshot a week",
       "shape": "log",
       "fields": {

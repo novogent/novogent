@@ -62,5 +62,8 @@
   },
   "groups": {
     "shop": "Shop team"
+  },
+  "records": {
+    "bills": "Bills to pay"
   }
 }

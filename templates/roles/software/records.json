@@ -1,6 +1,7 @@
 {
   "datasets": {
     "projects": {
+      "title": "t:records.projects",
       "about": "Software projects and their stage",
       "shape": "state",
       "fields": {
@@ -13,6 +14,7 @@
       }
     },
     "milestones": {
+      "title": "t:records.milestones",
       "about": "What each project delivers and when",
       "shape": "state",
       "fields": {

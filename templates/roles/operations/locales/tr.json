@@ -16,5 +16,9 @@
   "routines": {
     "stock-orders": "Azalan stok ve geciken siparişler"
   },
-  "firstTask": "Stoku say ve yeniden sipariş sınırlarını belirle"
+  "firstTask": "Stoku say ve yeniden sipariş sınırlarını belirle",
+  "records": {
+    "products": "Ürünler",
+    "orders": "Siparişler"
+  }
 }

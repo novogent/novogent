@@ -1,6 +1,7 @@
 {
   "datasets": {
     "campaigns": {
+      "title": "t:records.campaigns",
       "about": "Ad campaigns with their monthly budget",
       "shape": "state",
       "fields": {
@@ -13,6 +14,7 @@
       }
     },
     "ads": {
+      "title": "t:records.ads",
       "about": "Each day of each campaign",
       "shape": "log",
       "fields": {
@@ -24,6 +26,7 @@
       }
     },
     "content": {
+      "title": "t:records.content",
       "about": "Articles, pages and emails by stage",
       "shape": "state",
       "fields": {
@@ -38,6 +41,7 @@
       }
     },
     "posts": {
+      "title": "t:records.posts",
       "about": "Social posts and their approval",
       "shape": "state",
       "fields": {

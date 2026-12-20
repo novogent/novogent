@@ -15,5 +15,9 @@
   "routines": {
     "milestones-due": "Milestones at risk"
   },
-  "firstTask": "Get each project running and note its state"
+  "firstTask": "Get each project running and note its state",
+  "records": {
+    "projects": "Software projects",
+    "milestones": "Milestones"
+  }
 }

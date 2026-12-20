@@ -93,11 +93,14 @@ export function fallbackToolDescription(family: Pick<ToolFamily, "description">)
   return family.description.split("\n")[0]?.trim() ?? "";
 }
 
-/** "claude-code" reads "Claude code"; a duplicate's path reads as its last part. */
+/**
+ * "claude-code" reads "Claude code"; a duplicate's path reads as its last part. The capital follows
+ * no language: these are technical names, and Turkish would write "invoices" as "İnvoices".
+ */
 export function readableName(name: string): string {
   const last = name.split("/").filter(Boolean).at(-1) ?? name;
   const words = last.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
-  return words ? words.charAt(0).toLocaleUpperCase() + words.slice(1) : name;
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : name;
 }
 
 /**

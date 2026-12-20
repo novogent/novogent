@@ -12,16 +12,16 @@ Run `plans.start` with the template's id, or null for an empty plan, and the own
 
 ## What is in the folder
 
-| File                | What it holds                                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `guide.md`          | How this kind of company works, which team to start with and what to change. Read it first.                        |
-| `examples/`         | The same template fitted to two companies, with the reasons. Read the one nearer to this company.                  |
-| `roles/`            | For each ready-made Bot: when it is needed, when it is not and the mistakes made with it. Read those you consider. |
-| `template.json`     | The plan: the company in a line, questions, team, goals, rules, budgets, routines and groups.                      |
-| `bots/<id>.md`      | Each Bot's instructions after the opening Novogent writes; `bots/main.md` is what your own instructions gain.      |
-| `skills/`, `views/` | The know-how and the views the plan brings.                                                                        |
-| `records.json`      | What the records command keeps: the datasets, the reports and the goal numbers.                                    |
-| `files/`            | What goes into the working folder as it is.                                                                        |
+| File                | What it holds                                                                                                          |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `guide.md`          | How this kind of company works, which team to start with and what to change. Read it first.                            |
+| `examples/`         | The same template fitted to two companies, with the reasons. Read the one nearer to this company.                      |
+| `roles/`            | For each ready-made Bot: when it is needed, when it is not and the mistakes made with it. Read those you consider.     |
+| `template.json`     | The plan: the company in a line, questions, team, goals, rules, budgets, routines and groups.                          |
+| `bots/<id>.md`      | Each Bot's instructions after the opening Novogent writes; `bots/main.md` is what your own instructions gain.          |
+| `skills/`, `views/` | The know-how and the views the plan brings.                                                                            |
+| `records.json`      | What the records command keeps: the datasets, each with the `title` the owner reads, the reports and the goal numbers. |
+| `files/`            | What goes into the working folder as it is.                                                                            |
 
 A Bot with a `role`, such as `sales@1.0.0`, takes every field you leave out of it from that ready-made Bot: its look, tools, know-how, accounts and first task.
 

@@ -62,6 +62,13 @@ export function atLeast(version: string, least: string): boolean {
   return true;
 }
 
+/** `list` in the order a person looks a name up in, in the language its titles are in. */
+const byTitle = <Each>(
+  list: readonly Each[],
+  language: TemplateLanguage,
+  title: (each: Each) => string,
+): Each[] => list.toSorted((a, b) => title(a).localeCompare(title(b), language));
+
 /** Whether this Novogent reads the template in `folder`: its format, and the version it needs. */
 function readable(folder: string, file: string): boolean {
   const head = jsonAt(folder, file);
@@ -107,7 +114,8 @@ export class TemplateCatalog {
   }
 
   roles(language: TemplateLanguage): Role[] {
-    return this.ids("roles").map((id) => this.mustRole(id, language));
+    const roles = this.ids("roles").map((id) => this.mustRole(id, language));
+    return byTitle(roles, language, (role) => role.manifest.title);
   }
 
   role(id: string, language: TemplateLanguage): Role | null {
@@ -117,12 +125,8 @@ export class TemplateCatalog {
   private mustRole(id: string, language: TemplateLanguage): Role {
     return this.once(`role ${id} ${language}`, () => {
       const folder = join(this.root, "roles", id);
-      const manifest = manifestOf(
-        folder,
-        "template.json",
-        roleManifestSchema,
-        textsOf(folder, language),
-      );
+      const texts = textsOf(folder, language);
+      const manifest = manifestOf(folder, "template.json", roleManifestSchema, texts);
       if (manifest.id !== id) throw new TemplateBroken([`roles/${id} calls itself ${manifest.id}`]);
       return {
         manifest,
@@ -134,7 +138,7 @@ export class TemplateCatalog {
         guide: textAt(folder, "guide.md") ?? "",
         skills: skillFiles(filesUnder(join(folder, "skills"))),
         records: existsSync(join(folder, "records.json"))
-          ? parsed(recordsPartSchema, jsonAt(folder, "records.json"), "records.json")
+          ? manifestOf(folder, "records.json", recordsPartSchema, texts)
           : null,
       };
     });
@@ -150,7 +154,8 @@ export class TemplateCatalog {
   }
 
   views(language: TemplateLanguage): ReadyView[] {
-    return this.ids("views").map((id) => this.mustView(id, language));
+    const views = this.ids("views").map((id) => this.mustView(id, language));
+    return byTitle(views, language, (view) => view.manifest.title);
   }
 
   view(id: string, language: TemplateLanguage): ReadyView | null {
@@ -164,7 +169,8 @@ export class TemplateCatalog {
   }
 
   companies(language: TemplateLanguage): CompanyTemplate[] {
-    return this.ids("companies").map((id) => this.mustCompany(id, language));
+    const companies = this.ids("companies").map((id) => this.mustCompany(id, language));
+    return byTitle(companies, language, (company) => company.plan.title);
   }
 
   company(id: string, language: TemplateLanguage): CompanyTemplate | null {

@@ -11,7 +11,6 @@ import {
 import type { Role, TemplateCatalog } from "./catalog";
 import {
   filesUnder,
-  jsonAt,
   manifestOf,
   parsed,
   readView,
@@ -195,12 +194,8 @@ export function readPlan(
   catalog: TemplateCatalog,
   language: TemplateLanguage | null,
 ): Plan {
-  const manifest = manifestOf(
-    folder,
-    "template.json",
-    companyManifestSchema,
-    language ? textsOf(folder, language) : new Map(),
-  );
+  const texts = language ? textsOf(folder, language) : new Map<string, string>();
+  const manifest = manifestOf(folder, "template.json", companyManifestSchema, texts);
   const spoken = language ?? manifest.language;
   if (!spoken) throw new TemplateBroken(["template.json: language is missing"]);
   const problems: string[] = [];
@@ -222,11 +217,7 @@ export function readPlan(
 
   let records: RecordsPart | null = null;
   if (existsSync(join(folder, "records.json"))) {
-    const { from, ...own } = parsed(
-      companyRecordsSchema,
-      jsonAt(folder, "records.json"),
-      "records.json",
-    );
+    const { from, ...own } = manifestOf(folder, "records.json", companyRecordsSchema, texts);
     const brought = from.flatMap((id) => {
       const part = catalog.role(id, spoken)?.records;
       if (!part) problems.push(`records.json: the role ${id} brings no records`);

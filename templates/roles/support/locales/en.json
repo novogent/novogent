@@ -16,5 +16,8 @@
     "tickets-due": "Waiting customers",
     "top-questions": "What customers ask about"
   },
-  "firstTask": "Write answers to the ten most common questions"
+  "firstTask": "Write answers to the ten most common questions",
+  "records": {
+    "tickets": "Customer questions"
+  }
 }

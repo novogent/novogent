@@ -24,13 +24,12 @@ test("every template says each of its texts in both languages and leaves none un
   for (const folder of folders) {
     const [en, tr] = [textsOf(folder, "en"), textsOf(folder, "tr")];
     assert.deepEqual([...en.keys()].sort(), [...tr.keys()].sort(), folder);
-    const file = existsSync(join(folder, "view.json")) ? "view.json" : "template.json";
-    const page = join(folder, "page.html");
     const used = new Set(
-      words(
-        readFileSync(join(folder, file), "utf8") +
-          (existsSync(page) ? readFileSync(page, "utf8") : ""),
-      ).map((word) => word.replace(/^t:|[{}]/g, "")),
+      ["template.json", "view.json", "page.html", "records.json"]
+        .map((file) => join(folder, file))
+        .filter((file) => existsSync(file))
+        .flatMap((file) => words(readFileSync(file, "utf8")))
+        .map((word) => word.replace(/^t:|[{}]/g, "")),
     );
     assert.deepEqual(
       [...en.keys()].filter((key) => !used.has(key)),
@@ -73,6 +72,17 @@ test("every role is a Bot ready to make on its own", async () => {
       assert.ok(role.guide.length > 100, `${manifest.id} says when it is needed`);
       if (role.records) assert.deepEqual(await recordsProblems(command, role.records), []);
     }
+});
+
+test("a person reads the catalog and what a plan keeps in their own language", () => {
+  const titles = catalog.roles("tr").map((role) => role.manifest.title);
+  assert.deepEqual(
+    titles,
+    titles.toSorted((a, b) => a.localeCompare(b, "tr")),
+  );
+  const plan = catalog.company("agency", "tr")?.plan;
+  assert.equal(plan?.records?.datasets.invoices?.title, "Faturalar", "from the role");
+  assert.equal(plan?.records?.datasets.rankings?.title, "Arama sıralamaları", "from the company");
 });
 
 test("the roles look and sound different from each other", () => {

@@ -21,8 +21,8 @@ const aboutOf = (files: readonly TemplateFile[]): string =>
   skillFacts(files.find((file) => file.path === "SKILL.md")?.content ?? "").description;
 
 const keptRecords = (records: RecordsPart | null) =>
-  Object.entries(records?.datasets ?? {}).map(([name, { about }]) => ({
-    name,
+  Object.entries(records?.datasets ?? {}).map(([name, { title, about }]) => ({
+    name: title ?? name,
     about: typeof about === "string" ? about : "",
   }));
 

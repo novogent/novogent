@@ -15,5 +15,8 @@
   "routines": {
     "leads-due": "Leads due"
   },
-  "firstTask": "List every open lead"
+  "firstTask": "List every open lead",
+  "records": {
+    "leads": "Leads"
+  }
 }

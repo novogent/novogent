@@ -1,6 +1,7 @@
 {
   "datasets": {
     "products": {
+      "title": "t:records.products",
       "about": "What we sell, how many there are and when to reorder",
       "shape": "state",
       "fields": {
@@ -14,6 +15,7 @@
       }
     },
     "orders": {
+      "title": "t:records.orders",
       "about": "Orders from placed to delivered",
       "shape": "state",
       "fields": {

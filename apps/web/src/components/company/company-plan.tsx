@@ -365,7 +365,7 @@ function Brings({ view }: { view: PlanView }) {
   const rows = [
     { title: t("botEditor.comes.views"), names: view.views.map(({ name }) => name) },
     { title: t("plan.brings.groups"), names: view.groups.map(({ name }) => name) },
-    { title: t("plan.brings.records"), names: view.records.map(({ name }) => readableName(name)) },
+    { title: t("plan.brings.records"), names: view.records.map(({ name }) => name) },
   ].filter(({ names }) => names.length > 0);
   if (rows.length === 0) return null;
   return (
