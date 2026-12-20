@@ -486,6 +486,12 @@ export const settings = {
     issuesCount_one: "{{count}} problem",
     issuesCount_other: "{{count}} problems",
     issuesFailed: "Couldn’t read the settings problems.",
+    codex:
+      "On OpenAI models, Codex answers for this Bot instead of Hermes. Novogent doesn’t support that: the Bot can’t use its memory or Novogent’s tools there.",
+    codexLeave: "Use Hermes",
+    codexLeaveFor: "Use Hermes for {{name}}",
+    codexLeft: "Hermes answers for {{name}} from its next reply",
+    codexFailed: "Couldn’t change it. Try again.",
     error: "Error",
     warning: "Warning",
     audit: "Security check",

@@ -14,8 +14,9 @@ import { client, orpc } from "@/utils/orpc";
 const AUDIT_POLL_MS = 2_000;
 
 /**
- * Why the server misbehaves, for the owner: the logs, the problems Hermes finds in each Bot's
- * settings, and Hermes's security check of the packages it runs on, with what it found.
+ * Why the server misbehaves, for the owner: the logs, the problems in each Bot's settings, with a way
+ * back for a Bot that runs in Codex instead of Hermes, and Hermes's security check of the packages it
+ * runs on, with what it found.
  */
 export function ServerHealth() {
   const { t } = useTranslation();
@@ -62,32 +63,68 @@ function ConfigIssues() {
   });
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const nameOf = (botId: string) => bots.data?.find((bot) => bot.id === botId)?.name ?? botId;
+  const queryClient = useQueryClient();
+  const leave = useMutation({
+    mutationFn: (botId: string) => client.settings.leaveCodex({ botId }),
+    onSuccess: (next, botId) => {
+      queryClient.setQueryData(orpc.settings.configIssues.queryKey(), next);
+      toast.success(t("settings.health.codexLeft", { name: nameOf(botId) }));
+    },
+    onError: () => void toast.error(t("settings.health.codexFailed")),
+  });
   const found = issues.data?.issues ?? [];
+  const inCodex = issues.data?.inCodex ?? [];
+  const count = found.length + inCodex.length;
   return (
     <ListGroup
       title={t("settings.health.issues")}
-      aside={found.length > 0 ? t("settings.health.issuesCount", { count: found.length }) : null}
+      aside={count > 0 ? t("settings.health.issuesCount", { count }) : null}
     >
       {issues.isPending ? (
         <Row title={t("settings.server.checking")} />
       ) : issues.isError ? (
         <Row title={t("settings.health.issuesFailed")} wrap />
-      ) : found.length === 0 ? (
+      ) : count === 0 ? (
         <Row title={t("settings.health.issuesNone")} wrap />
       ) : (
-        found.map((issue, index) => (
-          <NoteRow
-            key={`${issue.botId}:${index}`}
-            title={
-              <Graded tone={issue.severity === "error" ? "bad" : "warn"}>
-                {`${t(`settings.health.${issue.severity}`)} · ${nameOf(issue.botId)}`}
-              </Graded>
-            }
-          >
-            <p className="text-ink">{issue.message}</p>
-            {issue.hint ? <p>{issue.hint}</p> : null}
-          </NoteRow>
-        ))
+        <>
+          {inCodex.map((botId) => (
+            <Row
+              key={`codex:${botId}`}
+              id={`in-codex-${botId}`}
+              title={
+                <Graded tone="bad">{`${t("settings.health.error")} · ${nameOf(botId)}`}</Graded>
+              }
+              subtitle={t("settings.health.codex")}
+              wrap
+              trailing={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={t("settings.health.codexLeaveFor", { name: nameOf(botId) })}
+                  busy={leave.isPending && leave.variables === botId}
+                  disabled={leave.isPending}
+                  onClick={() => leave.mutate(botId)}
+                >
+                  {t("settings.health.codexLeave")}
+                </Button>
+              }
+            />
+          ))}
+          {found.map((issue, index) => (
+            <NoteRow
+              key={`${issue.botId}:${index}`}
+              title={
+                <Graded tone={issue.severity === "error" ? "bad" : "warn"}>
+                  {`${t(`settings.health.${issue.severity}`)} · ${nameOf(issue.botId)}`}
+                </Graded>
+              }
+            >
+              <p className="text-ink">{issue.message}</p>
+              {issue.hint ? <p>{issue.hint}</p> : null}
+            </NoteRow>
+          ))}
+        </>
       )}
     </ListGroup>
   );

@@ -484,6 +484,12 @@ export const settings: Catalog["settings"] = {
     issuesCount_one: "{{count}} sorun",
     issuesCount_other: "{{count}} sorun",
     issuesFailed: "Ayar sorunları okunamadı.",
+    codex:
+      "OpenAI modellerinde bu Bot adına Hermes değil Codex yanıt veriyor. Novogent bunu desteklemiyor: Bot orada hafızasını ve Novogent’in araçlarını kullanamıyor.",
+    codexLeave: "Hermes’i kullan",
+    codexLeaveFor: "{{name}} için Hermes’i kullan",
+    codexLeft: "{{name}} bir sonraki yanıtından itibaren Hermes ile çalışacak",
+    codexFailed: "Değiştirilemedi. Tekrar dene.",
     error: "Hata",
     warning: "Uyarı",
     audit: "Güvenlik denetimi",

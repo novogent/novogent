@@ -721,6 +721,25 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
     const kept = await answerStyles.readAnswerStyle(hub.api, probe);
     if (!answerStyles.sameStoredStyle(kept, style))
       return `the way of answering read back ${JSON.stringify(kept)}`;
+    // A Bot whose settings run OpenAI models in Codex is found, and given back with its model kept.
+    const modelOf = async () =>
+      (
+        await hub.api.request("GET", "/api/config", {
+          profile: probe,
+          schema: z.object({ model: z.string() }),
+        })
+      ).model;
+    const modelBefore = await modelOf();
+    await hub.api.request("PUT", "/api/config", {
+      profile: probe,
+      body: { config: { model: { openai_runtime: "codex_app_server" } } },
+      schema: z.unknown(),
+    });
+    if (!(await hermesHealth.runsInCodex(hub, probe)))
+      return "a Bot that runs in Codex reads as one Hermes answers for";
+    await hermesHealth.leaveCodex(hub, probe);
+    if ((await hermesHealth.runsInCodex(hub, probe)) || (await modelOf()) !== modelBefore)
+      return `a Bot taken out of Codex is on the model ${await modelOf()}, not ${modelBefore}`;
     // A Bot's picture is the profile's avatar asset: kept, listed with `has_avatar`, read back
     // byte for byte, and gone once taken off.
     const pixel =
@@ -870,7 +889,7 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
 if (typeof fresh === "string") fail(fresh);
 else
   console.log(
-    `new bot chat: ${probe} opened twice at once, one Bot Chat ${fresh.id} by title, a new one after Hermes deleted it; approval mode smart and the way of answering read back, and copied; a skill written, changed, undone, removed, brought back, read by a copy of the Bot from the company's one folder and turned on there by a template; a picture kept, listed, read back and taken off`,
+    `new bot chat: ${probe} opened twice at once, one Bot Chat ${fresh.id} by title, a new one after Hermes deleted it; approval mode smart and the way of answering read back, and copied; Codex's runtime found and taken off; a skill written, changed, undone, removed, brought back, read by a copy of the Bot from the company's one folder and turned on there by a template; a picture kept, listed, read back and taken off`,
   );
 // The gateway stops serving a deleted profile on its next rescan (30 s at most); a seat left in the
 // owner's config would list it for good.

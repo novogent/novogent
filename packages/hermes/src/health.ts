@@ -1,6 +1,9 @@
+import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
+import { HermesApiError } from "./api";
 import type { HermesHub } from "./hub";
+import { assertProfileName } from "./profile-name";
 
 // What tells the owner why the server misbehaves, all read from Hermes: its logs (`/api/logs`), the
 // problems it finds in a Bot's settings (`/api/config/issues`) and its supply-chain audit
@@ -70,6 +73,46 @@ export async function readConfigIssues(hub: HermesHub, profile: string): Promise
     message: issue.message,
     hint: issue.hint?.trim() || null,
   }));
+}
+
+const rawConfigSchema = z.object({ yaml: z.string() });
+const modelRuntimeSchema = z.object({ model: z.object({ openai_runtime: z.string() }) });
+const CODEX_RUNTIME = "codex_app_server";
+
+/**
+ * Whether the Bot's settings hand its turns on OpenAI models to Codex's app server
+ * (`model.openai_runtime`), where the model gets none of a plugin's tools and no text a plugin adds
+ * to a turn. Read from the file itself: `GET /api/config` keeps only the model of that section.
+ */
+export async function runsInCodex(hub: HermesHub, profile: string): Promise<boolean> {
+  assertProfileName(profile);
+  const file = await hub.api
+    .request("GET", "/api/config/raw", { query: { profile }, schema: rawConfigSchema })
+    .catch((error: unknown) => {
+      // Hermes keeps these settings somewhere else than in a file.
+      if (error instanceof HermesApiError && error.status === 409) return { yaml: "" };
+      throw error;
+    });
+  let config: unknown;
+  try {
+    config = parseYaml(file.yaml);
+  } catch {
+    // A file that does not read is a problem Hermes names itself.
+    return false;
+  }
+  const found = modelRuntimeSchema.safeParse(config);
+  return found.success && found.data.model.openai_runtime.trim().toLowerCase() === CODEX_RUNTIME;
+}
+
+/** Gives the Bot's turns on OpenAI models back to Hermes, from its next reply on. */
+export async function leaveCodex(hub: HermesHub, profile: string): Promise<void> {
+  // A model section that is a bare name holds no runtime, and this write would replace it.
+  if (!(await runsInCodex(hub, profile))) return;
+  await hub.api.request("PUT", "/api/config", {
+    profile,
+    body: { config: { model: { openai_runtime: "auto" } } },
+    schema: z.object({ ok: z.literal(true) }),
+  });
 }
 
 /** How serious a known vulnerability is, as the vulnerability database grades it. */

@@ -676,6 +676,8 @@ test("the server and about screens read Hermes's status, and members see models 
 const AUDIT = /\/rpc\/settings\/securityAudit$/;
 const AUDIT_RUN = /\/rpc\/settings\/runSecurityAudit/;
 const AUDIT_AT = Date.parse("2026-12-17T09:30:00Z");
+const ISSUES = /\/rpc\/settings\/configIssues$/;
+const LEAVE_CODEX = /\/rpc\/settings\/leaveCodex$/;
 
 test("the server's health: logs narrowed by log, level and words, settings problems and the security check", async ({
   page,
@@ -720,6 +722,22 @@ test("the server's health: logs narrowed by log, level and words, settings probl
     await each.goto("/settings/server");
     await expect(each.getByText("GHSA-smok-e000-0001")).toBeVisible({ timeout: 60_000 });
   });
+
+  // No Bot of the development home runs in Codex, so the spec answers for one that does.
+  const inCodex = { inCodex: ["ada"], issues: [] };
+  await page.route(ISSUES, (route) => answer(route, inCodex));
+  await page.route(LEAVE_CODEX, (route) => answer(route, { inCodex: [], issues: [] }));
+  await page.goto("/settings/server");
+  const codex = page.locator("#in-codex-ada");
+  await expect(codex).toContainText("Codex", { timeout: 60_000 });
+  await capture("server-health-in-codex", async (each) => {
+    await each.route(AUDIT, (route) => answer(route, found));
+    await each.route(ISSUES, (route) => answer(route, inCodex));
+    await each.goto("/settings/server");
+    await expect(each.locator("#in-codex-ada")).toBeVisible({ timeout: 60_000 });
+  });
+  await codex.getByRole("button", { name: /Use Hermes|Hermes’i kullan/ }).click();
+  await expect(codex, "the Bot is off the list once Hermes answers for it").toHaveCount(0);
 
   await page.locator("#server-logs").click();
   await expect(page).toHaveURL(/\/settings\/logs$/);

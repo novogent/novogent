@@ -4,7 +4,7 @@ import type { Database } from "@novogent/db";
 import { userAppearance } from "@novogent/db/schema/appearance";
 import { user } from "@novogent/db/schema/auth";
 import { whatsNewSeen } from "@novogent/db/schema/whats-new";
-import { hermesHealth, hermesStatus } from "@novogent/hermes";
+import { hermesHealth, hermesStatus, type HermesHub } from "@novogent/hermes";
 import { serverLog } from "@novogent/installer/server-log";
 import { eventIterator } from "@orpc/server";
 import { eq } from "drizzle-orm";
@@ -20,8 +20,10 @@ import {
   DEFAULT_APPEARANCE,
   type Appearance,
 } from "../schemas/appearance";
+import { botIdSchema } from "../schemas/bots";
 import {
   configIssuesSchema,
+  type ConfigIssues,
   keepAwakeModeSchema,
   keepAwakeSchema,
   securityAuditSchema,
@@ -42,6 +44,20 @@ import {
   type WhatsNew,
 } from "../schemas/settings";
 import { NOVOGENT_VERSION } from "../version";
+
+/** Every Bot's settings problems, as they stand now. */
+async function settingsProblems(hub: HermesHub): Promise<ConfigIssues> {
+  const bots = (await hub.listBots()).map((bot) => bot.name);
+  const [issues, codex] = await Promise.all([
+    Promise.all(
+      bots.map(async (botId) =>
+        (await hermesHealth.readConfigIssues(hub, botId)).map((issue) => ({ botId, ...issue })),
+      ),
+    ),
+    Promise.all(bots.map((botId) => hermesHealth.runsInCodex(hub, botId))),
+  ]);
+  return { inCodex: bots.filter((_, index) => codex[index]), issues: issues.flat() };
+}
 
 const health = (status: string | null | undefined): ServerStatus["storage"] =>
   status === "ok" ? "ok" : status ? "degraded" : "unknown";
@@ -192,20 +208,23 @@ export const settingsRouter = {
       return { lines };
     }),
 
-  /** What Hermes finds wrong in each Bot's settings file. */
-  configIssues: superadminProcedure.output(configIssuesSchema).handler(async ({ context }) => {
-    const hub = await context.hermes();
-    const bots = await hub.listBots();
-    const found = await Promise.all(
-      bots.map(async (bot) =>
-        (await hermesHealth.readConfigIssues(hub, bot.name)).map((issue) => ({
-          botId: bot.name,
-          ...issue,
-        })),
-      ),
-    );
-    return { issues: found.flat() };
-  }),
+  /** What is wrong in each Bot's settings file, and the Bots that run in Codex instead of Hermes. */
+  configIssues: superadminProcedure
+    .output(configIssuesSchema)
+    .handler(async ({ context }) => settingsProblems(await context.hermes())),
+
+  /**
+   * Has Hermes answer for the Bot on OpenAI models again instead of Codex, where it has none of
+   * Novogent's tools; its next reply is the first. Returns the problems that are left.
+   */
+  leaveCodex: superadminProcedure
+    .input(z.object({ botId: botIdSchema }))
+    .output(configIssuesSchema)
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes();
+      await hermesHealth.leaveCodex(hub, input.botId);
+      return settingsProblems(hub);
+    }),
 
   /** Hermes's last audit of the packages it runs on. */
   securityAudit: superadminProcedure

@@ -55,15 +55,25 @@ async function signUp(name: string, invitation?: string): Promise<Session> {
 
 type Request = { method: string; path: string; query: Record<string, unknown> | undefined };
 
-/** A hub whose dashboard answers `answers` by path; `requests` records each request. */
+/** A hub whose dashboard answers `answers` by path; `requests` records each read, `written` each write. */
 function fakeHub(answers: Record<string, (query: Record<string, unknown>) => unknown>) {
   const requests: Request[] = [];
+  const written: { profile?: string; body?: unknown }[] = [];
   const api = {
     request: async (
       method: string,
       path: string,
-      options: { query?: Record<string, unknown>; schema: { parse: (value: unknown) => unknown } },
+      options: {
+        query?: Record<string, unknown>;
+        profile?: string;
+        body?: unknown;
+        schema: { parse: (value: unknown) => unknown };
+      },
     ) => {
+      if (method === "PUT") {
+        written.push({ profile: options.profile, body: options.body });
+        return options.schema.parse({ ok: true });
+      }
       requests.push({ method, path, query: options.query });
       const answer = answers[path];
       if (!answer) throw new Error(`no answer for ${path}`);
@@ -71,7 +81,7 @@ function fakeHub(answers: Record<string, (query: Record<string, unknown>) => unk
     },
   };
   const listBots = async () => [{ name: "default" }, { name: "ada" }];
-  return { hub: { api, listBots } as unknown as HermesHub, requests };
+  return { hub: { api, listBots } as unknown as HermesHub, requests, written };
 }
 
 const context = (session: Session, hermes: () => Promise<HermesHub>): Context => ({
@@ -100,6 +110,7 @@ test("the owner reads a Bot's log, every Bot's settings problems and the last au
             ]
           : [],
     }),
+    "/api/config/raw": () => ({ yaml: "model:\n  default: gpt-5\n" }),
     "/api/actions/security-audit/status": () => ({
       running: false,
       exit_code: 0,
@@ -133,6 +144,7 @@ test("the owner reads a Bot's log, every Bot's settings problems and the last au
   );
 
   assert.deepEqual(await call(appRouter.settings.configIssues, undefined, asOwner), {
+    inCodex: [],
     issues: [
       {
         botId: "ada",
@@ -148,6 +160,30 @@ test("the owner reads a Bot's log, every Bot's settings problems and the last au
     components: 105,
     findings: [],
   });
+});
+
+test("a Bot whose turns run in Codex is a problem until the owner gives them back to Hermes", async () => {
+  const owner = await signUp("Owner");
+  const runtime: Record<string, string> = { default: "auto", ada: "Codex_App_Server" };
+  const { hub, written } = fakeHub({
+    "/api/config/issues": () => ({ issues: [] }),
+    "/api/config/raw": ({ profile }) => ({
+      yaml: `model:\n  default: gpt-5\n  openai_runtime: ${runtime[String(profile)]}\n`,
+    }),
+  });
+  const asOwner = { context: context(owner, () => Promise.resolve(hub)) };
+  const read = () => call(appRouter.settings.configIssues, undefined, asOwner);
+  assert.deepEqual(await read(), { inCodex: ["ada"], issues: [] });
+
+  await call(appRouter.settings.leaveCodex, { botId: "ada" }, asOwner);
+  await call(appRouter.settings.leaveCodex, { botId: "default" }, asOwner);
+  assert.deepEqual(
+    written,
+    [{ profile: "ada", body: { config: { model: { openai_runtime: "auto" } } } }],
+    "a Bot that Hermes answers for is not written",
+  );
+  runtime.ada = "auto";
+  assert.deepEqual(await read(), { inCodex: [], issues: [] });
 });
 
 test("a person who is not the owner is refused before Hermes, and an unreachable Hermes fails", async () => {

@@ -22,8 +22,12 @@ export const serverLogInputSchema = z.object({
 export const serverLogSchema = z.object({ lines: z.array(z.string()).nullable() });
 export type ServerLog = z.infer<typeof serverLogSchema>;
 
-/** The problems Hermes finds in each Bot's settings, in Hermes's own words (technical, English). */
+/**
+ * The problems in each Bot's settings: those Hermes finds, in its own words (technical, English), and
+ * the Bots whose turns run in Codex instead of Hermes (`inCodex`), which Novogent does not support.
+ */
 export const configIssuesSchema = z.object({
+  inCodex: z.array(botIdSchema),
   issues: z.array(
     z.object({
       botId: botIdSchema,
