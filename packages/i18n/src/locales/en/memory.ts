@@ -79,6 +79,7 @@ export const memory = {
     skip: "Skip",
     saved: "Saved. {{name}} uses it from its next reply.",
     refused: "What this would change has moved on since. Skip it.",
+    busy: "{{name}} is in the middle of a reply. Try again once it’s done.",
     answerFailed: "That didn't go through. Try again.",
     changeFailed: "Couldn't change that. Try again.",
   },

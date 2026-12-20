@@ -79,6 +79,7 @@ export const memory: Catalog["memory"] = {
     skip: "Atla",
     saved: "Kaydedildi. {{name}} bunu bir sonraki yanıtından itibaren kullanır.",
     refused: "Bunun değiştireceği şey o zamandan beri değişti. Atla.",
+    busy: "{{name}} şu an yanıt veriyor. Bitirince tekrar dene.",
     answerFailed: "Olmadı. Yeniden dene.",
     changeFailed: "Bu değiştirilemedi. Yeniden dene.",
   },

@@ -160,13 +160,14 @@ export const memoryRouter = {
       }),
     )
     .output(z.object({ answered: z.literal(true) }))
-    .errors({ WRITE_REFUSED: { status: 409 } })
+    .errors({ WRITE_REFUSED: { status: 409 }, BOT_BUSY: { status: 409 } })
     .handler(({ context, input, errors }) =>
       fromHermes(context, async (hub) => {
         await learning
           .answerPendingWrite(hub.install, hub.bot(input.botId), input.kind, input.id, input.apply)
           .catch((error) => {
             if (error instanceof learning.PendingWriteRefused) throw errors.WRITE_REFUSED();
+            if (error instanceof learning.PendingWriteBusy) throw errors.BOT_BUSY();
             throw error;
           });
         return { answered: true as const };

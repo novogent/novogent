@@ -162,22 +162,44 @@ export class PendingWriteRefused extends Error {
   override name = "PendingWriteRefused";
 }
 
+/** The Bot is in the middle of a turn, when Hermes takes no such command; the write still waits. */
+export class PendingWriteBusy extends Error {
+  override name = "PendingWriteBusy";
+}
+
+// A reply's last words are on the screen a moment before its turn ends.
+const BUSY_TRIES = 10;
+const BUSY_WAIT_MS = 500;
+
 /**
  * Applies or drops one waiting write through Hermes's own `/memory` or `/skills` command, which
- * checks the write against the entry it targets. A write still waiting afterwards was refused.
+ * checks the write against the entry it targets. A write still waiting afterwards was refused, or
+ * Hermes put the command off because a turn runs; it says which only in words of its own language.
  */
 export async function answerPendingWrite(
   install: Pick<HermesInstall, "home">,
-  bot: BotConnection,
+  bot: Pick<BotConnection, "profile" | "dispatchCommand"> & {
+    queueState: () => Promise<{ running: boolean }>;
+  },
   kind: LearningKind,
   id: string,
   apply: boolean,
+  waitMs = BUSY_WAIT_MS,
 ): Promise<void> {
   if (!PENDING_ID.test(id)) throw new PendingWriteRefused("No such write.");
-  const result = await bot.dispatchCommand(kind, `${apply ? "approve" : "reject"} ${id}`);
-  const still = (await readKind(install, bot.profile, kind)).some((write) => write.id === id);
-  if (still)
-    throw new PendingWriteRefused(
-      result.output || result.message || result.notice || "Hermes kept the write waiting.",
-    );
+  let triedIdle = false;
+  for (let attempt = 1; ; attempt += 1) {
+    const result = await bot.dispatchCommand(kind, `${apply ? "approve" : "reject"} ${id}`);
+    const still = (await readKind(install, bot.profile, kind)).some((write) => write.id === id);
+    if (!still) return;
+    const { running } = await bot.queueState();
+    // The turn may have ended between the two questions, so only a second refusal counts.
+    if (!running && triedIdle)
+      throw new PendingWriteRefused(
+        result.output || result.message || result.notice || "Hermes kept the write waiting.",
+      );
+    if (attempt >= BUSY_TRIES) throw new PendingWriteBusy(`${bot.profile} is in a turn`);
+    triedIdle = !running;
+    if (running) await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
 }

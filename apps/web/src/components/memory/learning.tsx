@@ -32,10 +32,13 @@ function WriteCard({ botId, name, write }: { botId: string; name: string; write:
         void queryClient.invalidateQueries({ queryKey: orpc.memory.key() });
       },
       onError: (error) => {
+        const code = isDefinedError(error) ? error.code : null;
         toast.error(
-          isDefinedError(error) && error.code === "WRITE_REFUSED"
+          code === "WRITE_REFUSED"
             ? t("memory.learning.refused")
-            : t("memory.learning.answerFailed"),
+            : code === "BOT_BUSY"
+              ? t("memory.learning.busy", { name })
+              : t("memory.learning.answerFailed"),
         );
         void queryClient.invalidateQueries({ queryKey: orpc.memory.learning.key() });
       },
