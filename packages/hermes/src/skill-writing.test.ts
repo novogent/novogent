@@ -17,6 +17,7 @@ import { HermesApiError } from "./api";
 import type { HermesHub } from "./hub";
 import { CHOSEN_BOTS, skillFolders } from "./skill-files";
 import {
+  addCompanySkill,
   rewriteSkill,
   saveSkill,
   shareSkill,
@@ -76,6 +77,7 @@ const api = {
   ) {
     const route = `${method} ${path}`;
     if (route === "GET /api/config") return { skills: { disabled: disabled[profile] } };
+    if (route === "PUT /api/config") return { ok: true };
     if (route === "PUT /api/skills/toggle") {
       const { name = "", enabled } = body ?? {};
       const rest = (disabled[profile] ?? []).filter((each) => each !== name);
@@ -172,6 +174,32 @@ test("a Bot's own skill of the same name, and a built-in one, are left as they a
   await write(join(own("ada"), "arxiv"), "arxiv");
   await assert.rejects(shareSkill(hub, "ada", "arxiv", ["cem"]), SkillFixed);
   assert.equal(await skillReaders(hub, "ada", "arxiv"), null);
+});
+
+test("a ready-made skill arrives once, on only for its Bots, and one that is there keeps its text", async () => {
+  const files = [
+    { path: "SKILL.md", content: skillDocument("billing", "When money is due", "Step one.") },
+    { path: "references/terms.md", content: "Thirty days." },
+  ];
+  await addCompanySkill(hub, "billing", files, ["ada"]);
+  assert.deepEqual(disabled, { ada: [], bora: ["billing"], cem: ["billing"] });
+  assert.equal(
+    await readFile(join(company, "billing", "references", "terms.md"), "utf8"),
+    "Thirty days.",
+  );
+
+  await writeFile(join(company, "billing", "references", "terms.md"), "Ten days.");
+  await addCompanySkill(hub, "billing", files, ["bora"]);
+  assert.deepEqual(disabled, { ada: [], bora: [], cem: ["billing"] });
+  assert.equal(
+    await readFile(join(company, "billing", "references", "terms.md"), "utf8"),
+    "Ten days.",
+    "the company's own wording stays",
+  );
+  await assert.rejects(
+    addCompanySkill(hub, "notes", [{ path: "../notes.md", content: "" }], ["ada"]),
+    /not a file of a skill/,
+  );
 });
 
 test("a template's skill the company already has is turned on for the new Bot, never copied", async () => {

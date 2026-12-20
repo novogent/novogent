@@ -104,6 +104,7 @@ export { changesFromMetadata, readInlineDiff, type FileChange, type FileChanges 
 export * as memory from "./memory";
 export * as memoryModel from "./memory-model";
 export * as skillWriting from "./skill-writing";
+export { skillFacts } from "./skill-files";
 export * as skills from "./skills";
 export * as toolsets from "./toolsets";
 export * as terminalBackends from "./terminal-backends";

@@ -14,7 +14,13 @@ import type { HermesHub } from "./hub";
 import { hermesProcessEnv, profileFolder } from "./install";
 import { assertProfileName } from "./profile-name";
 import { refreshPromptsAfterSave } from "./profiles";
-import { CHOSEN_BOTS, companySkillsFolder, isForChosenBots, skillFolders } from "./skill-files";
+import {
+  CHOSEN_BOTS,
+  companySkillsFolder,
+  isForChosenBots,
+  PLAIN_SEGMENT,
+  skillFolders,
+} from "./skill-files";
 import {
   findSkill,
   inTurn,
@@ -483,6 +489,53 @@ export function shareSkill(
       if ((await readsUnder(hub, bot, name)) === "other") throw new SkillTaken(name);
     if (at.place !== "company") await moveToCompany(hub, profile, name, to, at);
     for (const bot of to) {
+      if ((await readSkillUse(hub.api, bot, name)) === "off")
+        await switchUse(hub, bot, name, "needed");
+      await refreshPromptsAfterSave(hub, bot);
+    }
+  });
+}
+
+/**
+ * Puts a whole skill folder among the company's skills, on for `bots` and off for every other Bot
+ * and for Bots made later. A company skill of this name is left as it is and only turned on for them.
+ * {@link SkillTaken} when one of them reads another skill under the name.
+ */
+export function addCompanySkill(
+  hub: HermesHub,
+  name: string,
+  files: readonly { path: string; content: string }[],
+  bots: readonly string[],
+): Promise<void> {
+  return inTurn(SKILLS, async () => {
+    if (!hub.workspace) throw new SkillFixed("There is no working folder");
+    if (!PLAIN_SEGMENT.test(name)) throw new SkillRefused(`${name} is not a folder's name`);
+    const odd = files.find(
+      ({ path }) => !path.split("/").every((segment) => PLAIN_SEGMENT.test(segment)),
+    );
+    if (odd) throw new SkillRefused(`${odd.path} is not a file of a skill`);
+    for (const bot of bots)
+      if ((await readsUnder(hub, bot, name)) === "other") throw new SkillTaken(name);
+    if (!(await companySkillNames(hub)).has(name)) {
+      const root = companySkillsFolder(hub.workspace);
+      await mkdir(root, { recursive: true });
+      // Off before the folder arrives, so no Bot outside the choice sees the skill even for a moment.
+      await everyBot(hub, async (bot) => {
+        if (!bots.includes(bot) && (await readsUnder(hub, bot, name)) === "none")
+          await switchUse(hub, bot, name, "off");
+      });
+      // Written beside its place and moved in whole, so no Bot reads half a skill.
+      const staged = join(root, `.${name}-${process.pid}`);
+      await rm(staged, { recursive: true, force: true });
+      for (const { path, content } of files) {
+        await mkdir(dirname(join(staged, path)), { recursive: true });
+        await writeFile(join(staged, path), content);
+      }
+      await writeFile(join(staged, CHOSEN_BOTS), "");
+      await rename(staged, join(root, name));
+    }
+    for (const bot of bots) {
+      await widenSkillIndex(hub, bot);
       if ((await readSkillUse(hub.api, bot, name)) === "off")
         await switchUse(hub, bot, name, "needed");
       await refreshPromptsAfterSave(hub, bot);
