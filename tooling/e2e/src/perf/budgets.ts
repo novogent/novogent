@@ -201,6 +201,13 @@ const web: SurfaceBudget = {
       samples: [],
     },
     {
+      id: "waiting",
+      description: "What waits for a person, as a list with one item open beside it",
+      routes: ["/waiting"],
+      session: "signed-in",
+      samples: [],
+    },
+    {
       id: "routines",
       description: "Every Bot's routines in one list",
       routes: ["/routines"],
