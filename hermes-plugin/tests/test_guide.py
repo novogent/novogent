@@ -1,5 +1,6 @@
 """Novogent's guide stands in every session: in its prompt as Hermes loads it, or told as a note."""
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -59,15 +60,16 @@ class GuideTest(unittest.TestCase):
 
     def test_every_tool_the_guide_names_is_one_a_bot_has(self):
         tools = set(registrations().tools)
-        hermes = {"skill_view", "message_agent", "kanban_complete"}
-        _front, text = guide.read()
-        named = {
-            word
-            for word in text.replace("`", " ").split()
-            if "_" in word and word.replace("_", "").isalpha() and word.islower()
-        }
-        self.assertIn("check_reply", named)
-        self.assertEqual(sorted(named - tools - hermes - {"for_owner", "file_path"}), [])
+        hermes = {"skill_view", "skill_manage", "message_agent", "kanban_complete", "delegate_task"}
+        # The memory provider's, which a Bot has while the company's memory is on.
+        memory = {"memory_save"}
+        inputs = {"for_owner", "file_path", "answer_style"}
+        folder = guide.SKILL_MD.parent
+        for path in (guide.SKILL_MD, *sorted((folder / "references").glob("*.md"))):
+            with self.subTest(path.name):
+                text = path.read_text(encoding="utf-8")
+                named = set(re.findall(r"`([a-z]+(?:_[a-z]+)+)`", text))
+                self.assertEqual(sorted(named - tools - hermes - memory - inputs), [])
 
 
 if __name__ == "__main__":

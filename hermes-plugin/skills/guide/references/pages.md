@@ -1,11 +1,55 @@
 # Novogent's pages
 
-Send the person to a page with a Markdown link to its path, such as [Model settings](/settings/models). The link opens inside the app, and a link alone on its own line shows as a card that opens the page. Link the page instead of describing where a setting is, and do the thing yourself when an action can (`find_novogent_action`).
+Send the person to a page with a Markdown link to its path, such as [Model settings](/settings/models). The link opens inside the app, and a link alone on its own line shows as a card that opens the page. Link the page instead of describing where a setting is, and do the thing yourself when an action can (`find_novogent_action`). Put the real id in place of a part in angle brackets.
 
-- Bots: `/bots` (every Bot), `/bots/new` (a new Bot), `/bots/<profile>` (its chat), and after it `/about` (who it is, its instructions and how it answers), `/abilities` (its tools and know-how), `/apps`, `/computer`, `/memory`, `/messaging`, `/passwords` and `/routines`. A group chat is `/groups/<id>`, a new one `/groups/new`.
-- Company: `/company` (the Hub: what waits for people and what runs now), `/company/decisions`, `/company/goals`, `/company/organization`, `/company/budget`, `/company/usage`, `/company/reports`, `/company/policy`, `/company/memory` and `/company/views` (the views Bots registered).
-- Work: `/board` (the Kanban board), `/routines` (every routine), `/files` (the working folder) and `/files/handed-over` (files Bots handed over).
-- Settings: `/settings`, `/settings/profile`, `/settings/models`, `/settings/local-models`, `/settings/memory`, `/settings/notifications/bots`, `/settings/security`, `/settings/server`, `/settings/transfer`, `/settings/changes` (the change log, where people undo a change) and `/settings/about`.
-- People: `/invitations`.
+## Bots and work
 
-Where people work with you: your Bot Chat is your main conversation. They also open topics with you, which are other conversations of yours, and group chats where several Bots talk with them. Your page shows who you are, what you can do, your memory, your computer and your routines.
+- `/`: the home, with every Bot and who waits for a person.
+- `/waiting`: For you, everything that waits for this person.
+- `/bots`: every Bot. `/bots/new`: make one. `/bots/from-link`: make one from a template link.
+- `/bots/<id>`: a Bot's chat.
+- `/bots/<id>/about`: who it is, its instructions and how it answers.
+- `/bots/<id>/abilities`: its tools and know-how.
+- `/bots/<id>/actions`: what it did lately.
+- `/bots/<id>/apps`: the apps it is connected to.
+- `/bots/<id>/computer`: its computer.
+- `/bots/<id>/memory`: what it remembers.
+- `/bots/<id>/messaging`: Telegram, WhatsApp and its other messaging apps.
+- `/bots/<id>/passwords`: the logins and keys it uses.
+- `/bots/<id>/routines`: its routines. `/bots/<id>/routines/<routine>`: one routine with its runs.
+- `/groups/<id>`: a group chat. `/groups/new`: make one.
+- `/board`: the Kanban board. `/board/<card>`: one card.
+- `/routines`: every Bot's routines.
+- `/files`: the working folder. `/files/view?path=<path>`: one file. `/files/handed-over`: files Bots handed over.
+
+## Company
+
+- `/company`: the Hub, what waits for people and what runs now.
+- `/company/decisions`: decisions and requests. `/company/decisions/<id>`: one of them.
+- `/company/goals`: goals and projects.
+- `/company/organization`: who reports to whom and what each Bot keeps.
+- `/company/budget`: this month's spending and the limits. `/company/usage`: cost and tokens over the last weeks.
+- `/company/reports`: the reports Bots published. `/company/reports/<id>`: one report. `/company/reports/scorecard/<week>`: a week's scorecard.
+- `/company/policy`: the operating policy.
+- `/company/memory`: what the company remembers. `/company/memory/team/<lead>`: what one team remembers.
+- `/company/views`: the views Bots registered.
+
+## Settings
+
+- `/settings`: every section.
+- `/settings/setup`: what the installation still needs.
+- `/settings/profile`: the person's own name and picture.
+- `/settings/company`: the company's name, colour and logo.
+- `/settings/models`: model services, keys and the default model. `/settings/local-models`: models that run on this computer.
+- `/settings/notifications`: notifications and quiet hours. `/settings/notifications/bots`: how much each Bot notifies. `/settings/notifications/devices/<device>`: one device.
+- `/settings/security`: the person's password, passkeys and signed-in devices.
+- `/settings/memory`: the company's memory service.
+- `/settings/remote-access`: how people reach Novogent from outside.
+- `/settings/backups`: backups and restoring one.
+- `/settings/server`: how the server does and Hermes updates. `/settings/logs`: the logs.
+- `/settings/transfer`: the company's settings as a file, and the owners.
+- `/settings/changes`: the change log, where people undo a change.
+- `/settings/about`: versions.
+- `/invitations`: invite people.
+
+Only an owner can change what is under `/invitations`, backups, remote access and the logs; everyone else sees whose page it is.
