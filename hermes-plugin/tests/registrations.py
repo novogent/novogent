@@ -17,6 +17,7 @@ class Recorder:
         # Each system prompt section's provider and the most characters Hermes takes from it.
         self.sections: dict[str, tuple] = {}
         self.hooks: dict[str, list] = {}
+        self.middleware: dict[str, list] = {}
 
     def register_tool(self, name, toolset, schema, handler, **_kwargs):
         self.tools[name] = schema
@@ -29,6 +30,9 @@ class Recorder:
 
     def register_hook(self, name, callback):
         self.hooks.setdefault(name, []).append(callback)
+
+    def register_middleware(self, kind, callback):
+        self.middleware.setdefault(kind, []).append(callback)
 
     def __getattr__(self, _name):
         return lambda *_args, **_kwargs: None

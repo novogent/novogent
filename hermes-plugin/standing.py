@@ -80,7 +80,7 @@ def skills_note(prompt: str) -> str:
     )
 
 
-def due(prompt: str, sections, skills: str, history) -> str:
+def due(prompt: str, sections, skills: str, history, turn_id="") -> str:
     """The notes the conversation needs: each section and the skills, unless it holds them already."""
     told = []
     for tag, text in sections:
@@ -89,16 +89,17 @@ def due(prompt: str, sections, skills: str, history) -> str:
         # A later note outdates the prompt, so once there is one it alone says what the Bot holds.
         if not text or (held is None and text in prompt):
             continue
-        told.append(notes.due(tag, f"{HEAD}\n\n{text}", history))
+        told.append(notes.due(tag, f"{HEAD}\n\n{text}", history, turn_id))
     if skills or notes.held_version(SKILLS_TAG, history) is not None:
-        told.append(notes.due(SKILLS_TAG, skills or "Your skills stand as your instructions say.", history))
+        stands = skills or "Your skills stand as your instructions say."
+        told.append(notes.due(SKILLS_TAG, stands, history, turn_id))
     return "\n\n".join(note["context"] for note in told if note)
 
 
 def telling(read_style, in_child=lambda: False):
     """The `pre_llm_call` hook; `read_style` reads the stored way of answering."""
 
-    def tell(session_id="", conversation_history=None, **_kwargs):
+    def tell(session_id="", conversation_history=None, turn_id="", **_kwargs):
         # A helper a Bot hands a step to works from its own brief, without the Bot's skills.
         if not session_id or in_child():
             return None
@@ -111,7 +112,7 @@ def telling(read_style, in_child=lambda: False):
                 (CONDUCT_TAG, company.conduct_section({})),
                 (POLICY_TAG, company.policy_section({})),
             )
-            context = due(prompt, sections, skills_note(prompt), conversation_history)
+            context = due(prompt, sections, skills_note(prompt), conversation_history, turn_id)
         except Exception:
             # A store that cannot be read costs the Bot the note, never the turn.
             return None

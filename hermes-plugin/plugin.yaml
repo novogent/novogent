@@ -31,3 +31,5 @@ provides_hooks:
   - post_tool_call
   - post_approval_response
   - pre_transcription
+provides_middleware:
+  - llm_request

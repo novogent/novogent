@@ -44,6 +44,6 @@ def read_in_novogent(platform) -> bool:
     return name in NOVOGENT_PLATFORMS
 
 
-def tell(platform="", conversation_history=None, **_kwargs):
+def tell(platform="", conversation_history=None, turn_id="", **_kwargs):
     """`pre_llm_call`: how the chat reads, once in each conversation a person has in Novogent."""
-    return notes.due(TAG, TEXT, conversation_history) if read_in_novogent(platform) else None
+    return notes.due(TAG, TEXT, conversation_history, turn_id) if read_in_novogent(platform) else None

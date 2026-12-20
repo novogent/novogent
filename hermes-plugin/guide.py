@@ -34,7 +34,7 @@ def read() -> tuple[dict, str]:
 def telling(in_child=lambda: False):
     """The `pre_llm_call` hook, for the sessions whose system prompt does not hold the guide."""
 
-    def tell(session_id="", conversation_history=None, **_kwargs):
+    def tell(session_id="", conversation_history=None, turn_id="", **_kwargs):
         # A helper a Bot hands a step to works from its own brief.
         if not session_id or in_child():
             return None
@@ -49,6 +49,6 @@ def telling(in_child=lambda: False):
         held = notes.held_version(TAG, conversation_history)
         if not prompt or (held is None and text in prompt):
             return None
-        return notes.due(TAG, f"{HEAD}\n\n{text}", conversation_history)
+        return notes.due(TAG, f"{HEAD}\n\n{text}", conversation_history, turn_id)
 
     return tell

@@ -46,12 +46,12 @@ def render(root, profile: str) -> str:
     return "\n\n".join([HEAD, *parts]) if parts else ""
 
 
-def tell(conversation_history=None, **_kwargs):
+def tell(conversation_history=None, turn_id="", **_kwargs):
     """`pre_llm_call`: the company facts, when this conversation does not hold them as they stand."""
     text = render(company._root(), company._profile())
     if text:
-        return notes.due(TAG, text, conversation_history)
+        return notes.due(TAG, text, conversation_history, turn_id)
     # Facts that were told and are gone now would otherwise stand for as long as the chat does.
     if notes.held_version(TAG, conversation_history) is None:
         return None
-    return notes.due(TAG, NOTHING, conversation_history)
+    return notes.due(TAG, NOTHING, conversation_history, turn_id)
