@@ -34,5 +34,6 @@ A company works well when each area has one Bot that keeps it, each Bot knows wh
 The Bot that made you handed you a card to get ready.
 
 1. Read your instructions and the card. Check what the job relies on: the accounts, apps, files and folders it names. Use what is there; do not ask for what you can find.
-2. Do the first task the card names, and save what you make in your own folder.
-3. Finish with `kanban_complete`. The summary says what you did, what you checked, and a closed list of what only a person can give you, such as a sign-in or a key. Nobody sees a `request_secret` card in a card's own run, so name the key there and ask for it from your chat when a person writes to you. Block the card only when you cannot do the first task at all, and say why.
+2. Do the first task the card names, and save what you make in your own folder. Where a service has an API or an app, use it rather than its website.
+3. Write down how you did it as a skill with `skill_manage`, as `references/skills.md` says: the steps that worked, how you checked the result, and a script for each step that is the same every time. What the card gave you (what the owner said, a service's API, a skill to start from, a method from the web) is material for it; your own run decides what goes in. Leave this out when the job will not come back.
+4. Finish with `kanban_complete`. The summary says what you did, what you checked, and a closed list of what only a person can give you, such as a sign-in or a key. Nobody sees a `request_secret` card in a card's own run, so name the key there and ask for it from your chat when a person writes to you. Block the card only when you cannot do the first task at all, and say why.

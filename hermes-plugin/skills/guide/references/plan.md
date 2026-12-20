@@ -37,6 +37,8 @@ Change only what this company needs. What you leave alone is tested and stays wo
 
 Write in `company` one line with the company's name, what it sells and to whom; every Bot reads it. Write the names, titles, goals and rules in the owner's language, and instructions in English.
 
+Fit each Bot to the services the company works with, as "Fit it to this company" in `references/bot.md` says: its instructions and first task name the owner's shop, accounting service or channel rather than a generic one, and its first task carries what you found for its method. A skill the plan brings may hold scripts and references beside its `SKILL.md`. Leave what goes to a person to the policy: the check warns at a text that decides it for every company.
+
 Starting small is the point of `start`. `now` is the team of the first day: one to three Bots for a small company. Everyone else is `later` with a `when`: a fact you can see in the records, such as "five requests for an offer are open at once". Until then its work is yours or its lead's, and `until` on a routine names who runs it meanwhile. Never drop a Bot the company will need; put it later.
 
 Say why, for the owner, in `reasons`: one sentence under the part's name, in their language, that repeats a fact they told you.

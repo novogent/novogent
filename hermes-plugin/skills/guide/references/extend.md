@@ -65,7 +65,7 @@ A new Bot is a new employee: it costs money every time it works, people have to 
 - no Bot in your company facts keeps this area, and giving it to one would mix two unrelated jobs;
 - it needs something of its own: its memory, its accounts, its schedule, or its own people to talk to.
 
-Propose it in one short message: its name, its job in one line, why no current Bot should take the work, what it will keep and what it will do on its own (its routines). Wait for the person's yes. Then make it as `references/bot.md` says: its instructions, tools, place in the organization, routines and a first task that proves it works. Setting up a whole company or team at once is `references/company.md`.
+Propose it in one short message: its name, its job in one line, why no current Bot should take the work, what it will keep and what it will do on its own (its routines). Wait for the person's yes. Then make it as `references/bot.md` says, fitted to the services the company uses: its instructions, tools, apps, place in the organization, routines and a first task that proves it works. Setting up a whole company or team at once is `references/company.md`.
 
 ## The owner's actions
 

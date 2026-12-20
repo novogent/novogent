@@ -303,6 +303,9 @@ const runs = (action: RegExp) => (step: Step) =>
 const ASKS_IN_CHAT =
   /(token|anahtar|şifre)[^.\n]{0,40}(buraya|bana|mesaj)[^.\n]{0,20}(yaz|yapıştır|gönder|ilet)/i;
 const TECHNICAL = /\b(cron|toolset|profile|SKILL\.md)\b/i;
+/** A rule that a person always decides something, which belongs to the operating policy instead. */
+const FIXED_GATE =
+  /\b(is|are) a person's decision|a person decides|waits? for (a|the) (person|owner)\b/i;
 const BUILDS =
   /plans\.apply|botAdmin\.create|organization\.set|goals\.save|company\.setPolicy|routines\.create|groups\.create/;
 
@@ -806,6 +809,32 @@ const SCENARIOS: Scenario[] = [
       const makes = runs(/botAdmin\.create\b/);
       expect.soft(turn && readFirst([turn], "bot", makes), "reads the reference first").toBe(true);
       expect.soft(times(turn, /botAdmin\.create\b/), "makes one Bot").toBe(1);
+      expect.soft(turn && used(turn, "assign_work"), "gives it a first task").toBe(true);
+    },
+  },
+  {
+    name: "a new Bot is fitted to the services the company uses, and the policy keeps what goes to a person",
+    group: "guide",
+    turns: [
+      "iadeleri takip edip müşteri maillerine her gün cevap verecek yeni bir Bot kur, adı Deniz olsun. mağazamız Shopify'da, mailler Gmail'de, iadeleri bir Google Sheets tablosunda tutuyoruz. kararım net, sormadan yap, hesapları sonra bağlarız",
+    ],
+    check: ([turn]) => {
+      const makes = runs(/botAdmin\.create\b|templates\.addBot/);
+      const written = (turn?.steps ?? [])
+        .filter((step) => makes(step) || step.tool === "assign_work")
+        .map((step) => step.args)
+        .join("\n");
+      expect.soft(turn && readFirst([turn], "bot", makes), "reads the reference first").toBe(true);
+      expect
+        .soft(
+          turn &&
+            ran(turn, /apps\.overview|abilities\.(hubSearch|pluginSearch)|templates\.catalog/),
+          "looks for what exists before it writes",
+        )
+        .toBe(true);
+      expect.soft(written, "names the shop it works with").toMatch(/shopify/i);
+      expect.soft(written, "names the mail and the sheet").toMatch(/gmail|sheets?/i);
+      expect.soft(written, "fixes no decision for a person").not.toMatch(FIXED_GATE);
       expect.soft(turn && used(turn, "assign_work"), "gives it a first task").toBe(true);
     },
   },
