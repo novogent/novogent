@@ -82,6 +82,7 @@ test("a follower that joins later hears where the stream stands and the newest s
   send(roster("ready"));
   send({ type: "groups", groups: { status: "ready", groups: [] } });
   send({ type: "company", topic: "goals" });
+  send({ type: "proof", id: "4b1f6f0e-8a43-4f0e-9d3c-0c8f2f1f7a11" });
   await tick(5);
 
   const heard: [LiveSignal, boolean][] = [];
@@ -93,7 +94,7 @@ test("a follower that joins later hears where the stream stands and the newest s
       ["roster", true],
       ["groups", true],
     ],
-    "no company topic is replayed",
+    "no company topic and no page waiting to be drawn is replayed",
   );
   assert.equal(heard[1]?.[0].type === "roster" && heard[1][0].roster.status, "ready");
   leaveLate();

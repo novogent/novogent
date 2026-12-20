@@ -1,9 +1,9 @@
 /**
  * The frame's look at its own page, as the source of a function that takes what to do with the
  * findings (`pageFindingsSchema`, without its scheme). It runs once, when the page has loaded and
- * settled, and answers in figures only: the page's script shares the frame and could write words
- * meant for the Bot. Text over a picture or a gradient is not judged, since its ground has no one
- * colour.
+ * settled, answers also when it found nothing, and in figures only: the page's script shares the
+ * frame and could write words meant for the Bot. Text over a picture or a gradient is not judged,
+ * since its ground has no one colour.
  */
 export const CHECK_SCRIPT = `function(done){
 var D=document,R=D.documentElement,SETTLED=1500,TIGHT=8,MOST=800;
@@ -48,4 +48,4 @@ if(tight)out.push({kind:"edge",gap:Math.round(gap),count:tight});
 if(worst)out.push({kind:"contrast",ratio:worst.ratio,ink:worst.ink,ground:worst.ground,count:poor});
 var lost=[].filter.call(D.querySelectorAll("[data-icon]"),function(i){return !getComputedStyle(i).getPropertyValue("--icon").trim();}).length;
 if(lost)out.push({kind:"icon",count:Math.min(lost,1000)});
-if(out.length)done({width:Math.round(W),problems:out});}}`;
+done({width:Math.round(W),problems:out});}}`;

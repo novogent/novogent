@@ -107,8 +107,10 @@ reasons, a skill, a template, a memory) and the values a person pastes elsewhere
 folder, a profile's facts, a commit). A new block of such words is marked the same way.
 
 **Schemes.** `.scheme-dark` gives a subtree the dark palette in either theme; the wide frame wears
-it, because it is black in both. `.scheme-page` gives a subtree inside the frame the page's own
-palette back, for the open tab that joins the page. `.scheme-panel` turns a subtree into a white
+it, because it is black in both. `.scheme-light` gives it the light one, for the drawing of a Bot's
+page that is measured in both themes whichever the person uses. `.scheme-page` gives a subtree
+inside the frame the page's own palette back, for the open tab that joins the page.
+`.scheme-panel` turns a subtree into a white
 panel inside the grey ground: its `bg` becomes `panel` and its cards `panel-card`, so a Bot chat
 beside the list reads as white with grey bubbles while a phone's chat stays grey with white ones. `.on-light` and `.on-dark` set the ink for a
 surface of a colour of its own (the company tile).

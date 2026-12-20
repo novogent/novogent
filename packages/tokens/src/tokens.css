@@ -3,11 +3,16 @@
  * Raw tokens are --ng-*; Tailwind utilities are mapped in @theme below (bg-bg, text-ink, bg-accent, …).
  * Dark: the system setting, unless html has class "light"/"dark" or data-theme="light"/"dark".
  * `.scheme-dark` gives a subtree the dark palette in either theme: the navigation frame is black in
- * both, so every control drawn on it reads the dark values.
+ * both, so every control drawn on it reads the dark values. `.scheme-light` does the same with the
+ * light palette.
  */
 
 :root {
   color-scheme: light dark;
+}
+
+:root,
+.scheme-light {
   --ng-dark: 0;
 
   /* A cool grey ground under white cards; the neutrals lean a hair toward violet (hue 286). */
@@ -80,7 +85,9 @@
     0 8px 12px -4px oklch(0 0 0 / 0.06), 0 16px 24px -6px oklch(0 0 0 / 0.06),
     0 32px 48px -8px oklch(0 0 0 / 0.08);
   --ng-shadow-field: 0 1px 2px 0 oklch(0 0 0 / 0.04);
+}
 
+:root {
   /*
    * Two densities. A finger gets the comfortable sizes: 44 px targets and text at the phone's
    * sizes. A mouse on a wide window gets the admin's: 32 px controls and 13 px rows. Everything is
@@ -180,7 +187,8 @@
 
 /* A theme chosen in the app sets the scheme too: frames and form controls follow it, not the system. */
 :root.light,
-:root[data-theme="light"] {
+:root[data-theme="light"],
+.scheme-light {
   color-scheme: light;
 }
 
@@ -267,12 +275,13 @@
 
 /*
  * The tokens derived from the ink. A custom property resolves where it is declared, so these are
- * declared again wherever the ink changes (a `.scheme-dark` or `.scheme-page` subtree); otherwise a
- * subtree would inherit the page's ink. The accent is the ink: Novogent's controls are monochrome,
- * and the only colours on screen are the Bots' faces, the lime highlight, the status colours, the
- * focus blue and the mark.
+ * declared again wherever the ink changes (a `.scheme-dark` or `.scheme-page` subtree, say);
+ * otherwise a subtree would inherit the page's ink. The accent is the ink: Novogent's controls are
+ * monochrome, and the only colours on screen are the Bots' faces, the lime highlight, the status
+ * colours, the focus blue and the mark.
  */
 :root,
+.scheme-light,
 .scheme-dark,
 .scheme-page,
 .scheme-panel {

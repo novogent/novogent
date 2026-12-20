@@ -436,6 +436,17 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     await openAbout(page);
     await capture("bot-outside-company", openAbout);
     await notice(page).locator("button").click();
+    // A page the Bot checks before it sends it is drawn by this open app, out of sight, and the
+    // figures of both themes reach the Bot in the same turn.
+    await say(`Draw the board [[scenario: check-page novogent-scratch/wide-${tag}.html]]`);
+    const checked = log(page).locator("article").last();
+    await expect(checked).toContainText(/at 343 px wide in the light theme it is \d+ px wider/);
+    await expect(checked).toContainText(/at 343 px wide in the dark theme it is \d+ px wider/);
+    await expect(checked).toContainText("Drawn at a phone's width in light and dark");
+    await expect(page.locator("[data-page-drawing]"), "nothing is left on the page").toHaveCount(0);
+    // The answer reads before its turn ends, and a message sent then would go to that turn.
+    await settled(page);
+
     await expect(notice(page)).toHaveCount(0, { timeout: 120_000 });
     await expect(toast(page).last()).toBeVisible();
     expect(await rpc(stack, "company/botTools", { botId: BOT }, cookies)).toEqual({ on: true });

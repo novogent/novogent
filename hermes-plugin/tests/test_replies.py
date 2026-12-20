@@ -63,6 +63,21 @@ class RepliesTest(unittest.TestCase):
         )
         self.assertEqual(found.splitlines(), [replies.HEADING, f"- {note}"])
 
+    def test_a_reply_is_checked_before_it_is_sent_with_its_pages_drawn(self):
+        note = '::preview{file="board.html"} shows, but at 343 px wide in the dark theme it is 80 px wider than its card.'
+        drawn = "Drawn at a phone's width in light and dark, and measured: board.html."
+        found = replies.checked(
+            "/hermes",
+            "ada",
+            '::preview{file="board.html"}',
+            self.call({"ok": True, "notes": [note], "pages": drawn}),
+        )
+        self.assertEqual(found, {"ok": True, "correct": [note], "pages": drawn})
+        sent = {"text": '::preview{file="board.html"}', "draw": True}
+        self.assertEqual(self.calls, [("check", "ada", sent, "replies")])
+        refused = {"ok": False, "error": "unreachable"}
+        self.assertEqual(replies.checked("/hermes", "ada", "Hi", self.call(refused)), refused)
+
     def test_a_plain_reply_a_messaging_platform_or_a_stopped_server_adds_nothing(self):
         self.assertIsNone(replies.notes("All done.", "/hermes", "ada", self.call({"ok": True})))
         self.assertEqual(self.calls, [])

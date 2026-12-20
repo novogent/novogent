@@ -1,15 +1,22 @@
 import { deliverables, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
-import { viewDataProblem } from "../schemas/views";
+import type { DrawnPage, PageFindings, PageProof } from "../schemas/pages";
+import { viewDataProblem, type ViewVersion } from "../schemas/views";
 import { pageChecks } from "./page-checks";
+import type { PageProofs } from "./page-proofs";
+import { pageStyles, pageVersion, viewStyles } from "./page-styles";
 
-// A Bot never sees how its reply showed in the chat, so a reply whose file, widget, HTML or picture
-// did not show, or whose page came out hard to read, would repeat that mistake. The plugin's
-// `pre_llm_call` hook sends the Bot's last reply here before its next turn, and the notes this
-// answers go into that turn.
+// A Bot never sees how its reply shows in the chat, so a reply whose file, widget, HTML or picture
+// does not show, or whose page is hard to read, would repeat that mistake. The plugin sends a reply
+// here twice: the Bot itself, before it sends one (`check_reply`, with `draw`), and its
+// `pre_llm_call` hook, the last one before the next turn. The notes go to the Bot.
 
-export const replyArgs = z.object({ text: z.string().max(200_000) });
+export const replyArgs = z.object({
+  text: z.string().max(200_000),
+  /** Has an open app draw the reply's pages, as the reply is not sent yet. */
+  draw: z.boolean().default(false),
+});
 
 /**
  * What the chat's Markdown made of a reply, as core's parser reads it (`markdownReport`); the
@@ -27,22 +34,75 @@ export interface ReplyMarkdown {
 /** The view a reply names, as it stands now; null when none has that name. */
 export type ViewNamed = (
   name: string,
-) => Promise<{ id: string; schema: Record<string, unknown> } | null>;
+) => Promise<Pick<ViewVersion, "id" | "schema" | "template" | "sample"> | null>;
+
+/** How a reply comes out: a line for each part to correct, and what came of drawing its pages. */
+export interface ReplyCheck {
+  notes: string[];
+  pages?: string;
+}
 
 const NOT_SERVED =
   "the file is missing, or outside your own folder in the working folder and Hermes's caches";
 
 /**
- * One English line for each part of `text` the chat could not show, in the order a reader meets
- * them, then one for each page that showed with a fault people's screens measured.
+ * No page starts being drawn this long after the check began, so the answer reaches the Bot before
+ * its tool gives up (`DRAW_TIMEOUT_S` in hermes-plugin/replies.py).
  */
-export async function replyNotes(
+const START_DRAWING_MS = 15_000;
+
+/** What drawing a reply's pages came to, for the Bot that asked. */
+function drawingLine(drawn: string[], undrawn: string[]): string | undefined {
+  const lines = [
+    ...(drawn.length > 0
+      ? [`Drawn at a phone's width in light and dark, and measured: ${drawn.join(", ")}.`]
+      : []),
+    ...(undrawn.length > 0
+      ? [
+          `Not drawn, because no open Novogent app did it in time: ${undrawn.join(", ")}. How it looks is unchecked; send the reply, and you hear of a fault once a person sees it.`,
+        ]
+      : []),
+  ];
+  return lines.length > 0 ? lines.join(" ") : undefined;
+}
+
+/**
+ * One English line for each part of `text` the chat cannot show, in the order a reader meets them,
+ * then one for each page that shows with a fault. A fault is what people's screens measured of a
+ * reply they saw, or with `proofs` what an open app measures of one that is not sent yet.
+ */
+export async function checkReply(
   hub: HermesHub,
   profile: string,
   text: string,
-  markdown: (text: string) => ReplyMarkdown,
-  viewNamed: ViewNamed,
-): Promise<string[]> {
+  {
+    markdown,
+    viewNamed,
+    proofs,
+  }: {
+    markdown: (text: string) => ReplyMarkdown;
+    viewNamed: ViewNamed;
+    proofs: PageProofs | null;
+  },
+): Promise<ReplyCheck> {
+  const drawn: string[] = [];
+  const undrawn: string[] = [];
+  const began = Date.now();
+  /** The page's fault as a clause: from a drawing made now, or from the screens that showed it. */
+  const faultOf = async (
+    label: string,
+    page: { kind: DrawnPage["kind"]; id: string },
+    proofOf: () => Promise<{ page: DrawnPage; proof: PageProof } | null>,
+  ): Promise<string | null> => {
+    if (!proofs) return pageChecks.take(profile, page);
+    const asked = await proofOf();
+    // A file that is no page is handed over, so there is nothing to draw.
+    if (!asked) return null;
+    const inTime = Date.now() - began < START_DRAWING_MS;
+    const findings: PageFindings[] | null = inTime ? await proofs.draw(asked.proof) : null;
+    (findings ? drawn : undrawn).push(label);
+    return findings ? pageChecks.proved(profile, asked.page, findings) : null;
+  };
   const { workspace } = hub.bot(profile);
   const shown = await deliverables.findDeliverables(hub.install, workspace, text);
   const read = markdown(shown.text);
@@ -53,8 +113,16 @@ export async function replyNotes(
       previews.push(file);
       continue;
     }
-    const fault = pageChecks.take(profile, { kind: "file", id: file });
-    if (fault) faults.push(`::preview{file="${file}"} showed, but ${fault}. Correct the file.`);
+    const fault = await faultOf(file, { kind: "file", id: file }, async () => {
+      const preview = await deliverables.readPreview(hub.install, workspace, file);
+      if (preview.kind !== "page") return null;
+      const version = pageVersion(preview.text);
+      return {
+        page: { kind: "file", path: file, version },
+        proof: { page: preview.text, css: await pageStyles(preview.text), data: null },
+      };
+    });
+    if (fault) faults.push(`::preview{file="${file}"} shows, but ${fault}. Correct the file.`);
   }
   const views: string[] = [];
   for (const { name, data, problem: unread } of read.views) {
@@ -68,29 +136,36 @@ export async function replyNotes(
       : "names no registered view (views.list lists them)";
     if (problem)
       views.push(`\`\`\`view ${name} ${view ? "data does not meet its schema: " : ""}${problem}`);
-    const fault = view && !problem ? pageChecks.take(profile, { kind: "view", id: view.id }) : null;
+    const fault =
+      view && !problem
+        ? await faultOf(`view ${name}`, { kind: "view", id: view.id }, async () => ({
+            page: { kind: "view", version: view.id },
+            proof: { page: view.template, css: await viewStyles(view), data },
+          }))
+        : null;
     if (fault)
       faults.push(
-        `\`\`\`view ${name} showed, but ${fault}. Correct its template with views.save, so every later reply is right.`,
+        `\`\`\`view ${name} shows, but ${fault}. Correct its template with views.save, so every later reply is right.`,
       );
   }
-  return [
-    ...previews.map((file) => `::preview{file="${file}"} showed nothing: ${NOT_SERVED}.`),
+  const notes = [
+    ...previews.map((file) => `::preview{file="${file}"} shows nothing: ${NOT_SERVED}.`),
     ...shown.unserved.map(
-      (path) => `MEDIA:${path} handed nothing over and showed as text: ${NOT_SERVED}.`,
+      (path) => `MEDIA:${path} hands nothing over and shows as text: ${NOT_SERVED}.`,
     ),
     ...(read.html.length > 0
       ? [
-          `${read.html.join(", ")} showed as plain text: the chat draws no HTML apart from the <details> fold. Use Markdown, a widget card, a mermaid chart or a ::preview page.`,
+          `${read.html.join(", ")} shows as plain text: the chat draws no HTML apart from the <details> fold. Use Markdown, a widget card, a mermaid chart or a ::preview page.`,
         ]
       : []),
     ...[...read.widgets, ...views].map(
-      (problem) => `${problem}, so the person saw an empty card in its place.`,
+      (problem) => `${problem}, so the person sees an empty card in its place.`,
     ),
     ...read.pictures.map(
       (url) =>
-        `The picture ${url} showed only as a link: the chat loads no picture by its address. Save it in your own folder and hand it over with MEDIA:.`,
+        `The picture ${url} shows only as a link: the chat loads no picture by its address. Save it in your own folder and hand it over with MEDIA:.`,
     ),
     ...faults,
   ];
+  return { notes, pages: drawingLine(drawn, undrawn) };
 }

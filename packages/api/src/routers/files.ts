@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 import {
   ImageRefused,
   deliverables,
@@ -11,7 +9,7 @@ import {
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { pageStyles } from "../company/page-styles";
+import { pageStyles, pageVersion } from "../company/page-styles";
 import { protectedProcedure } from "../index";
 import { toHistoryItem } from "../live/mapping";
 import { categoryExtensions } from "../schemas/file-kinds";
@@ -363,8 +361,11 @@ export const filesRouter = {
         deliverables.readPreview(hub.install, hub.bot(input.botId).workspace, input.path),
       );
       if (preview.kind === "file") return preview;
-      const version = createHash("sha256").update(preview.text).digest("hex").slice(0, 16);
-      return { ...preview, version, css: await pageStyles(preview.text) };
+      return {
+        ...preview,
+        version: pageVersion(preview.text),
+        css: await pageStyles(preview.text),
+      };
     }),
 
   /**

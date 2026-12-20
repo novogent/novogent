@@ -38,6 +38,7 @@ export type StepFamily =
   | "review"
   | "secret"
   | "scan"
+  | "checkReply"
   | "other";
 
 export type StepPhase = "running" | "done" | "failed";
@@ -71,6 +72,7 @@ const FAMILIES: [RegExp, StepFamily][] = [
   [/^ask_review$/, "review"],
   [/^request_secret$/, "secret"],
   [/^request_scan$/, "scan"],
+  [/^check_reply$/, "checkReply"],
 ];
 
 /** The family a tool belongs to; an unknown tool (an app's, a plugin's) is `other`. */

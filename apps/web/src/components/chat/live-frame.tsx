@@ -55,7 +55,8 @@ export function LiveFramePage({
   );
   const onFindings = (findings: PageFindings) => {
     // The person loses nothing when a note to the Bot is lost.
-    if (drawn) client.pages.drawn({ ...drawn, findings }).catch(() => {});
+    if (drawn && findings.problems.length > 0)
+      client.pages.drawn({ ...drawn, findings }).catch(() => {});
   };
   const shared = { page, css, title, data, onSend, surface: "card" } as const;
   const width = useMemo(() => pageWidth(page), [page]);

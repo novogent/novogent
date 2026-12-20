@@ -29,6 +29,7 @@ import { useCompanyFavicon } from "@/components/company/appearance";
 import { useCompanyLive } from "@/components/company/live";
 import { GiveTaskSheet } from "@/components/give-task/give-task-sheet";
 import { NotificationsLayer } from "@/components/notifications/layer";
+import { PageProofsLayer } from "@/components/page-proofs/layer";
 import { PaletteLayer } from "@/components/palette/layer";
 import { applePlatform } from "@/components/palette/state";
 import { useAccountAppearance } from "@/components/settings/account-appearance";
@@ -288,6 +289,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {wide ? null : <MenuDrawer />}
         <PaletteLayer />
         <NotificationsLayer roster={roster} />
+        <PageProofsLayer />
       </BotLooks.Provider>
     </ShellContext.Provider>
   );

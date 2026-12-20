@@ -124,6 +124,10 @@ function iconRules(page: string, words: string): string {
   return ICON + rules.join("");
 }
 
+/** The version of a page a file holds: the same text is the same version. */
+export const pageVersion = (text: string): string =>
+  createHash("sha256").update(text).digest("hex").slice(0, 16);
+
 /** The stylesheets of the pages drawn last, by what they were compiled from. */
 const compiled = new Map<string, Promise<string>>();
 const KEPT = 100;
@@ -156,3 +160,10 @@ export function pageStyles(page: string, words = ""): Promise<string> {
   if (oldest !== undefined) compiled.delete(oldest);
   return css;
 }
+
+/**
+ * The stylesheet a version of a view draws with. An icon may come from the data, so the schema, which
+ * names its choices, and the sample, which holds one of each, name icons too.
+ */
+export const viewStyles = (view: { template: string; schema: unknown; sample: unknown }) =>
+  pageStyles(view.template, JSON.stringify([view.schema, view.sample]));

@@ -7,6 +7,7 @@ import { cardDesk } from "../company/cards";
 import { decisionDesk } from "../company/decisions";
 import { goalDesk } from "../company/goals";
 import { organizationDesk } from "../company/organization";
+import { pageProofs } from "../company/page-proofs";
 import { reportDesk } from "../company/reports";
 import { viewDesk } from "../company/views";
 import type { Context } from "../context";
@@ -123,9 +124,10 @@ function followHermes(context: Context, emit: Emit, requests: boolean): () => vo
 export const liveRouter = {
   /**
    * Everything an open app follows, until the client disconnects: the whole roster and the whole
-   * list of groups on every change, each company record that changes, and for the superadmin the
-   * people waiting to message a Bot. It is one stream because a browser keeps at most six HTTP/1.1
-   * connections to a server and every open stream holds one, across all of its tabs.
+   * list of groups on every change, each company record that changes, each page a Bot wants drawn
+   * before it sends it, and for the superadmin the people waiting to message a Bot. It is one stream
+   * because a browser keeps at most six HTTP/1.1 connections to a server and every open stream holds
+   * one, across all of its tabs.
    */
   watch: signedInProcedure.output(eventIterator(liveEventSchema)).handler(async function* ({
     context,
@@ -135,9 +137,11 @@ export const liveRouter = {
     yield* streamFrom<LiveEvent>((emit) => {
       const company = followCompany(context, emit);
       const hermes = followHermes(context, emit, superadmin);
+      const proofs = pageProofs.subscribe((id) => emit({ type: "proof", id }));
       return () => {
         company();
         hermes();
+        proofs();
       };
     }, signal);
   }),

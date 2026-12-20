@@ -29,7 +29,7 @@ export const pageProblemSchema = z.discriminatedUnion("kind", [
 ]);
 export type PageProblem = z.infer<typeof pageProblemSchema>;
 
-/** What one drawing of a page found, at the width and in the theme it was drawn. */
+/** What one drawing of a page found, at the width and in the theme it was drawn; often nothing. */
 export const pageFindingsSchema = z.object({
   width: px,
   scheme: z.enum(["light", "dark"]),
@@ -50,4 +50,20 @@ export const pageDrawnInputSchema = z.object({
   botId: botIdSchema,
   page: drawnPageSchema,
   findings: pageFindingsSchema,
+});
+
+/** A page a Bot asks to have drawn before it sends the reply that shows it. */
+export const pageProofSchema = z.object({
+  page: z.string(),
+  /** The page's Tailwind classes and icons, as the server compiled them. */
+  css: z.string(),
+  data: z.unknown(),
+});
+export type PageProof = z.infer<typeof pageProofSchema>;
+
+export const pageProofIdSchema = z.uuid();
+export const pageProvedInputSchema = z.object({
+  id: pageProofIdSchema,
+  /** One for each theme that was drawn to its end; none when the page never came to rest. */
+  findings: z.array(pageFindingsSchema).max(2),
 });

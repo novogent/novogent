@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { pageStyles } from "../company/page-styles";
+import { viewStyles } from "../company/page-styles";
 import { ViewNotFound, viewDesk } from "../company/views";
 import { protectedProcedure, signedInProcedure } from "../index";
 import {
@@ -50,9 +50,7 @@ export const viewsRouter = {
     .handler(async ({ context, input, errors }) => {
       const version = await viewDesk(context.db).version(input.id);
       if (!version) throw errors.NOT_FOUND();
-      // An icon may come from the data: the schema names its choices, the sample one of each.
-      const words = JSON.stringify([version.schema, version.sample]);
-      return { ...version, css: await pageStyles(version.template, words) };
+      return { ...version, css: await viewStyles(version) };
     }),
 
   /**

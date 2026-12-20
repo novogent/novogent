@@ -88,5 +88,10 @@ export const steps = {
     done: "Asked for a code to be scanned",
     failed: "Couldn’t ask for the code to be scanned",
   },
+  checkReply: {
+    running: "Checking how the reply looks",
+    done: "Checked how the reply looks",
+    failed: "Couldn’t check how the reply looks",
+  },
   other: { running: "Working", done: "Worked on it", failed: "Didn’t finish" },
 } as const;

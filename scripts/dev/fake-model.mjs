@@ -107,6 +107,9 @@
 //   react      reacts to the person's message with the emoji whose Emojibase hexcode follows the
 //              scenario ("[[scenario: react 1F44D]]") through the plugin's react_with_emoji, and
 //              repeats what the tool answered; "hold" after the hexcode holds before the answer
+//   check-page writes a page wider than a phone's card to the file after the scenario
+//              ("[[scenario: check-page novogent-scratch/wide.html]]"), checks the reply that shows
+//              it with the plugin's check_reply and repeats what the tool answered
 //   reacted    repeats the notes of the person's reactions that came with the message, or says
 //              there were none
 //
@@ -555,6 +558,15 @@ function scenario(
         },
         { hold: true, text: `The reaction says: ${results.at(-1) ?? "nothing"}` },
       ];
+    case "check-page": {
+      const path = arg?.trim() || "novogent-scratch/wide.html";
+      const content = `<main data-surface="card"><p style="width:600px">Wide</p></main>\n`;
+      return [
+        { tool: "write_file", args: { path, content } },
+        { tool: "check_reply", args: { reply: `Here it is.\n\n::preview{file="${path}"}` } },
+        { text: `The check says: ${results.at(-1) ?? "nothing"}` },
+      ];
+    }
     case "reacted": {
       const notes = lastUser.split("\n").filter((line) => line.startsWith("[The user reacted "));
       return [

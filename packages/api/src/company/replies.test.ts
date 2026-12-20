@@ -9,11 +9,12 @@ import { z } from "zod";
 
 import { handleReplyCheck, type ToolChannel } from "./channel";
 import { pageChecks } from "./page-checks";
+import { PageProofs } from "./page-proofs";
 import type { ReplyMarkdown } from "./replies";
 
-// What the plugin's hook hears about a Bot's last reply, through the channel route: the files the
-// server would not serve, and what the chat's Markdown (core's parser, stood in for here) showed
-// only as text.
+// What a Bot hears about a reply through the channel route, after it was sent and before: the files
+// the server would not serve, what the chat's Markdown (core's parser, stood in for here) shows only
+// as text, and what an open app measured of its pages.
 
 let base = "";
 let workspace = "";
@@ -49,15 +50,21 @@ const viewNamed = async (name: string) =>
           properties: { clicks: { type: "number" } },
           required: ["clicks"],
         },
+        template: `<main class="p-4"></main>`,
+        sample: { clicks: 1 },
       }
     : null;
 
-function check(text: string, markdown: ReplyMarkdown, token = channel.token) {
+function check(
+  text: string,
+  markdown: ReplyMarkdown,
+  { token = channel.token, proofs }: { token?: string; proofs?: PageProofs } = {},
+) {
   return handleReplyCheck(
     new Request("http://127.0.0.1:5731/plugin/replies/check", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify({ profile: "ada", args: { text } }),
+      body: JSON.stringify({ profile: "ada", args: proofs ? { text, draw: true } : { text } }),
     }),
     {
       remote: "127.0.0.1",
@@ -65,6 +72,7 @@ function check(text: string, markdown: ReplyMarkdown, token = channel.token) {
       hermes: () => Promise.resolve(hub()),
       markdown: () => markdown,
       viewNamed,
+      proofs,
     },
   );
 }
@@ -84,14 +92,14 @@ test("a reply's missing widget, unserved file, HTML and web picture each come ba
   assert.equal(response.status, 200);
   const found = await notes(response);
   assert.equal(found.length, 5);
-  assert.match(found[0] ?? "", /^::preview\{file="gone\.html"\} showed nothing/);
-  assert.ok(found[1]?.startsWith(`MEDIA:${missing} handed nothing over`));
-  assert.match(found[2] ?? "", /^<div> showed as plain text/);
+  assert.match(found[0] ?? "", /^::preview\{file="gone\.html"\} shows nothing/);
+  assert.ok(found[1]?.startsWith(`MEDIA:${missing} hands nothing over`));
+  assert.match(found[2] ?? "", /^<div> shows as plain text/);
   assert.match(
     found[3] ?? "",
-    /^::metric needs value=.*, so the person saw an empty card in its place\.$/,
+    /^::metric needs value=.*, so the person sees an empty card in its place\.$/,
   );
-  assert.match(found[4] ?? "", /https:\/\/example\.com\/a\.png showed only as a link/);
+  assert.match(found[4] ?? "", /https:\/\/example\.com\/a\.png shows only as a link/);
 });
 
 test("a view that names no registered view, or whose data misses its schema, comes back as a note", async () => {
@@ -137,17 +145,60 @@ test("a page that showed with a fault comes back once, and again only when its f
   assert.equal(found.length, 2);
   assert.match(
     found[0] ?? "",
-    /^::preview\{file="board\.html"\} showed, but at 343 px wide in the dark theme 4 pieces of text are only 0 px from the card's edge/,
+    /^::preview\{file="board\.html"\} shows, but at 343 px wide in the dark theme 4 pieces of text are only 0 px from the card's edge/,
   );
-  assert.match(found[1] ?? "", /^```view ad-results showed, but .* 80 px wider .*views\.save/);
+  assert.match(found[1] ?? "", /^```view ad-results shows, but .* 80 px wider .*views\.save/);
   drawn("one");
   assert.deepEqual(await notes(await check("…", reply)), []);
   drawn("two");
   assert.equal((await notes(await check("…", reply))).length, 1);
 });
 
+test("a reply's pages are drawn by an open app before it is sent, and told only once", async () => {
+  const reply: ReplyMarkdown = {
+    previews: ["board.html"],
+    html: [],
+    pictures: [],
+    widgets: [],
+    views: [{ name: "ad-results", data: { clicks: 12 }, problem: null }],
+  };
+  const answered = async (proofs: PageProofs) =>
+    z
+      .object({ notes: z.array(z.string()), pages: z.string() })
+      .parse(await (await check("…", reply, { proofs })).json());
+
+  const nobody = await answered(new PageProofs());
+  assert.deepEqual(nobody.notes, []);
+  assert.match(nobody.pages, /^Not drawn, because no open Novogent app .*: board\.html, view ad-/);
+
+  const proofs = new PageProofs();
+  proofs.subscribe((id) => {
+    const proof = proofs.take(id);
+    assert.equal(proofs.take(id), null, "another app draws nothing");
+    const wide = proof?.page === "<p>Board</p>";
+    proofs.drawn(id, [
+      { width: 343, scheme: "light", problems: [] },
+      { width: 343, scheme: "dark", problems: wide ? [{ kind: "overflow", by: 80 }] : [] },
+    ]);
+  });
+  const found = await answered(proofs);
+  assert.equal(found.notes.length, 1);
+  assert.match(found.notes[0] ?? "", /^::preview\{file="board\.html"\} shows, but .*dark.* 80 px/);
+  assert.match(found.pages, /^Drawn at a phone's width .*: board\.html, view ad-results\.$/);
+  assert.deepEqual(await notes(await check("…", reply)), [], "the next turn does not repeat it");
+});
+
+test("a page no app takes, or one that never comes to rest, leaves the check without a drawing", async () => {
+  const proof = { page: "<p>Hi</p>", css: "", data: null };
+  const proofs = new PageProofs(10, 10);
+  proofs.subscribe(() => {});
+  assert.equal(await proofs.draw(proof), null);
+  proofs.subscribe((id) => proofs.take(id));
+  assert.equal(await proofs.draw(proof), null);
+});
+
 test("a reply that showed in full has no note, and a call without the token is refused", async () => {
   const shown = { previews: ["board.html"], html: [], pictures: [], widgets: [], views: [] };
   assert.deepEqual(await notes(await check('::preview{file="board.html"}', shown)), []);
-  assert.equal((await check("All done.", shown, "another-token")).status, 401);
+  assert.equal((await check("All done.", shown, { token: "another-token" })).status, 401);
 });

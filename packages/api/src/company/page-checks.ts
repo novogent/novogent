@@ -39,6 +39,9 @@ function words(problem: PageProblem): string {
   }
 }
 
+const clause = ({ width, scheme, problems }: PageFindings): string =>
+  `at ${width} px wide in the ${scheme} theme ${problems.map(words).join("; ")}`;
+
 export class PageChecks {
   private readonly pages = new Map<string, Checked>();
 
@@ -57,14 +60,34 @@ export class PageChecks {
     if (oldest !== undefined) this.pages.delete(oldest);
   }
 
+  /**
+   * What a drawing the Bot asked for found, as a clause, or null for nothing. The same fault of the
+   * same content, measured again once a person sees the page, is then not told a second time.
+   */
+  proved(botId: string, page: DrawnPage, drawings: PageFindings[]): string | null {
+    for (const findings of drawings) this.note(botId, page, findings);
+    const key = keyOf(botId, {
+      kind: page.kind,
+      id: page.kind === "view" ? page.version : page.path,
+    });
+    const known = this.pages.get(key);
+    if (known?.waiting) {
+      known.waiting = null;
+      for (const { problems } of drawings)
+        for (const problem of problems) known.told.add(problem.kind);
+    }
+    const found = drawings.filter(({ problems }) => problems.length > 0).map(clause);
+    return found.length > 0 ? found.join("; ") : null;
+  }
+
   /** What `botId` should hear about a page its reply drew, as a clause, once; null for nothing. */
   take(botId: string, page: NamedPage): string | null {
     const known = this.pages.get(keyOf(botId, page));
     if (!known?.waiting) return null;
-    const { width, scheme, problems } = known.waiting;
+    const found = known.waiting;
     known.waiting = null;
-    for (const problem of problems) known.told.add(problem.kind);
-    return `at ${width} px wide in the ${scheme} theme ${problems.map(words).join("; ")}`;
+    for (const problem of found.problems) known.told.add(problem.kind);
+    return clause(found);
   }
 }
 

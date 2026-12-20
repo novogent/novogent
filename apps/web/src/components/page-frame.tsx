@@ -17,6 +17,8 @@ import { useFrameLocale } from "@/lib/page-frame";
 /** Everything a Bot's page may do: run scripts, load from the web, submit, open links, save files. */
 const PAGE_SANDBOX =
   "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals";
+/** A page drawn only to be measured opens nothing and asks nothing. */
+const UNSEEN_SANDBOX = "allow-scripts";
 /** Hermes lets a widget send one prompt a second. */
 const SEND_GAP_MS = 1000;
 
@@ -44,6 +46,7 @@ export function PageFrame({
   onSend = null,
   onHeight,
   onFindings,
+  unseen = false,
   className,
   style,
   marker,
@@ -59,6 +62,8 @@ export function PageFrame({
   onSend?: FrameSend | null;
   onHeight?: (height: number) => void;
   onFindings?: (findings: PageFindings) => void;
+  /** Drawn out of the person's sight, to be measured for its Bot. */
+  unseen?: boolean;
   className: string;
   style?: CSSProperties;
   marker?: { "data-html": boolean };
@@ -127,9 +132,10 @@ export function PageFrame({
       ref={frame}
       {...marker}
       title={title}
-      sandbox={PAGE_SANDBOX}
+      sandbox={unseen ? UNSEEN_SANDBOX : PAGE_SANDBOX}
       // `*`, because Safari's engine never matches a sandboxed frame against the default `src`.
-      allow="fullscreen *; clipboard-write"
+      allow={unseen ? undefined : "fullscreen *; clipboard-write"}
+      tabIndex={unseen ? -1 : undefined}
       srcDoc={srcDoc}
       style={style}
       className={className}

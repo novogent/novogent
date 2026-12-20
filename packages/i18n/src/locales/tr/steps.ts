@@ -85,5 +85,10 @@ export const steps: Catalog["steps"] = {
     done: "Bir kodun taranmasını istedi",
     failed: "Kodun taranmasını isteyemedi",
   },
+  checkReply: {
+    running: "Yanıtın nasıl göründüğüne bakıyor",
+    done: "Yanıtın nasıl göründüğüne baktı",
+    failed: "Yanıtın nasıl göründüğüne bakamadı",
+  },
   other: { running: "Çalışıyor", done: "Üzerinde çalıştı", failed: "Tamamlanmadı" },
 };

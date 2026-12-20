@@ -39,6 +39,7 @@ def register(ctx):
         schema=teammates.ASK_TEAMMATE,
         handler=teammates.ask_teammate,
     )
+        (replies.CHECK_REPLY, replies.check_reply),
     for schema, handler in (
         (reactions.REACT_WITH_EMOJI, reactions.react_with_emoji),
         (api.FIND_NOVOGENT_ACTION, api.find_novogent_action),

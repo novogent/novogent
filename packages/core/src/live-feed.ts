@@ -43,7 +43,7 @@ function open(client: AppRouterClient): Feed {
       feed.link = "open";
       tell({ type: "open" });
       for await (const event of stream) {
-        if (event.type !== "company") feed.latest.set(event.type, event);
+        if (event.type !== "company" && event.type !== "proof") feed.latest.set(event.type, event);
         tell(event);
       }
     },

@@ -24,6 +24,7 @@ provides_tools:
   - request_secret
   - request_scan
   - react_with_emoji
+  - check_reply
 provides_hooks:
   - pre_llm_call
   - pre_tool_call

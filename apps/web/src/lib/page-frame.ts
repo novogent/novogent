@@ -21,6 +21,16 @@ function colorsAt(element: HTMLElement): Record<FrameColor, string> {
   return colors;
 }
 
+/** The app's own light or dark theme, whichever of them the person has chosen. */
+export function schemeTheme(scheme: FrameTheme["scheme"]): FrameTheme {
+  const place = document.createElement("div");
+  place.className = scheme === "dark" ? "scheme-dark" : "scheme-light";
+  document.body.append(place);
+  const colors = colorsAt(place);
+  place.remove();
+  return { scheme, colors };
+}
+
 /** The theme the element under `box` shows, the same object until it changes; null until it is read. */
 export function useFrameTheme(box: RefObject<HTMLElement | null>): FrameTheme | null {
   const { resolvedTheme } = useTheme();

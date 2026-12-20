@@ -36,7 +36,8 @@ import { ToolRefusal } from "./desk";
 import { tiePromptFiles } from "./files";
 import { assignArgs, goalDesk, reportArgs } from "./goals";
 import { directoryArgs, organizationDesk } from "./organization";
-import { replyArgs, replyNotes, type ReplyMarkdown, type ViewNamed } from "./replies";
+import { pageProofs, type PageProofs } from "./page-proofs";
+import { checkReply, replyArgs, type ReplyMarkdown, type ViewNamed } from "./replies";
 import { publishArgs, reportDesk } from "./reports";
 import { askTeammate, teammateArgs } from "./teammates";
 import {
@@ -305,7 +306,10 @@ export async function handleApprovalRecord(
   return answer(200, { ok: true, kept });
 }
 
-/** Answers how a Bot's last reply came out in the chat, with the tool route's checks. */
+/**
+ * Answers how a Bot's reply comes out in the chat, with the tool route's checks: its last one before
+ * a turn, or with `draw` one it has not sent, whose pages an open app draws first.
+ */
 export async function handleReplyCheck(
   request: Request,
   options: {
@@ -314,19 +318,17 @@ export async function handleReplyCheck(
     hermes: () => Promise<HermesHub>;
     markdown: (text: string) => ReplyMarkdown;
     viewNamed: ViewNamed;
+    proofs?: PageProofs;
   },
 ): Promise<Response> {
   const read = await readCall(request, options, { schema: replyArgs });
   if (read instanceof Response) return read;
-  const hub = await options.hermes();
-  const notes = await replyNotes(
-    hub,
-    read.call.profile,
-    read.args.text,
-    options.markdown,
-    options.viewNamed,
-  );
-  return answer(200, { ok: true, notes });
+  const checked = await checkReply(await options.hermes(), read.call.profile, read.args.text, {
+    markdown: options.markdown,
+    viewNamed: options.viewNamed,
+    proofs: read.args.draw ? (options.proofs ?? pageProofs) : null,
+  });
+  return answer(200, { ok: true, ...checked });
 }
 
 /**
