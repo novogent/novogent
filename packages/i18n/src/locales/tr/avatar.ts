@@ -398,7 +398,7 @@ export const avatar: AvatarWords = {
     try: "Bir ifadeyi dene",
     moments: "Hangi anda ne yapsın",
     momentsNote: "Seçtiğin ifade, bu Bot'un hareket ettiği her yerde oynar.",
-    usual: "Kendi ifadesi: {{expression}}",
+    usual: "Kendi ifadesi",
     resetMoments: "Sıfırla",
   },
   groups: {

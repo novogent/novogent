@@ -60,7 +60,7 @@ export function Slider({
           <SliderPrimitive.Indicator className="rounded-full bg-accent" />
           <SliderPrimitive.Thumb
             getAriaValueText={(_, current) => format(current)}
-            className="size-6.75 rounded-full bg-elevated shadow-float ring-1 ring-line outline-none has-focus-visible:ring-2 has-focus-visible:ring-focus-ring compact:size-4"
+            className="size-6.75 rounded-full bg-elevated shadow-float ring-1 ring-line dark:bg-accent outline-none has-focus-visible:ring-2 has-focus-visible:ring-focus-ring compact:size-4"
           />
         </SliderPrimitive.Track>
       </SliderPrimitive.Control>

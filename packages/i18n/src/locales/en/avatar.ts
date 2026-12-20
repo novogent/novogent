@@ -397,7 +397,7 @@ export const avatar = {
     try: "Try an expression",
     moments: "What it does at each moment",
     momentsNote: "The face plays your choice wherever this Bot moves.",
-    usual: "Usual: {{expression}}",
+    usual: "Its usual one",
     resetMoments: "Reset",
   },
   groups: {

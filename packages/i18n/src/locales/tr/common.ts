@@ -13,7 +13,7 @@ export const common: Catalog["common"] = {
   colour: {
     system: "Renk seçiciyi aç",
     label: "Özel renk, hex ya da rgb olarak",
-    placeholder: "Özel: #0ea5e9 ya da rgb(14, 165, 233)",
+    placeholder: "Özel, #0ea5e9 gibi",
     invalid: "Rengi #0ea5e9 ya da rgb(14, 165, 233) gibi yaz.",
   },
   time: {

@@ -11,7 +11,7 @@ export const common = {
   colour: {
     system: "Open the colour picker",
     label: "Custom colour, as hex or rgb",
-    placeholder: "Custom: #0ea5e9 or rgb(14, 165, 233)",
+    placeholder: "Custom, like #0ea5e9",
     invalid: "Write a colour like #0ea5e9 or rgb(14, 165, 233).",
   },
   time: {

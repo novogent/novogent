@@ -85,30 +85,33 @@ export function ExpressionsSection({
       >
         {() => (
           <ul className="space-y-2">
-            {BOT_STATES.map((moment) => (
-              <li key={moment} className="flex items-center gap-3">
-                <span id={`${id}-at-${moment}`} className="min-w-0 flex-1 text-subhead">
-                  {t(`avatar.moments.${moment}`)}
-                </span>
-                <div className="w-[55%] flex-none">
-                  <Select<AvatarExpression | "usual">
-                    name={`moment-${moment}`}
-                    aria-labelledby={`${id}-at-${moment}`}
-                    value={look.moments[moment] ?? "usual"}
-                    options={[
-                      {
-                        value: "usual",
-                        label: t("avatar.expressions.usual", {
-                          expression: t(`avatar.plays.${MOMENT_EXPRESSIONS[moment]}`),
-                        }),
-                      },
-                      ...choices,
-                    ]}
-                    onValueChange={(expression) => choose(moment, expression)}
-                  />
-                </div>
-              </li>
-            ))}
+            {BOT_STATES.map((moment) => {
+              const usual = MOMENT_EXPRESSIONS[moment];
+              const chosen = look.moments[moment];
+              return (
+                <li key={moment} className="flex items-center gap-3">
+                  <span id={`${id}-at-${moment}`} className="min-w-0 flex-1 text-subhead">
+                    {t(`avatar.moments.${moment}`)}
+                  </span>
+                  <div className="w-[55%] flex-none">
+                    <Select<AvatarExpression | "usual">
+                      name={`moment-${moment}`}
+                      aria-labelledby={`${id}-at-${moment}`}
+                      value={chosen && chosen !== usual ? chosen : "usual"}
+                      options={[
+                        {
+                          value: "usual",
+                          label: t(`avatar.plays.${usual}`),
+                          detail: t("avatar.expressions.usual"),
+                        },
+                        ...choices.filter(({ value }) => value !== usual),
+                      ]}
+                      onValueChange={(expression) => choose(moment, expression)}
+                    />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>
