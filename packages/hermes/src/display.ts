@@ -214,9 +214,19 @@ export async function screenStill(
   return { picture, hidden: Boolean(result.suppressed) };
 }
 
+const starting = new WeakSet<BotConnection>();
+
+/** Whether this server is waiting for Hermes to bring the Bot's screen up. */
+export const screenStarting = (bot: BotConnection): boolean => starting.has(bot);
+
 /** Starts the screen; Hermes answers once the desktop is up. */
 export async function startScreen(bot: BotConnection): Promise<ScreenStatus> {
-  return toStatus(await screenCall(bot, "display.start", {}, statusSchema));
+  starting.add(bot);
+  try {
+    return toStatus(await screenCall(bot, "display.start", {}, statusSchema));
+  } finally {
+    starting.delete(bot);
+  }
 }
 
 /** Stops the screen. Refused (`not_yours`) while a person holds it, unless `force`. */
@@ -224,6 +234,23 @@ export async function stopScreen(bot: BotConnection, force = false): Promise<Scr
   return toStatus(
     await screenCall(bot, "display.stop", force ? { force: true } : {}, statusSchema),
   );
+}
+
+/**
+ * Stops a screen that runs where the Bot's commands do (a container, another computer) before they
+ * move. Hermes keeps that place on record and, once the commands run elsewhere, refuses every
+ * `display.*` call, the stop included, until they are back there. A screen it already refuses that
+ * way does not hold the move up, because moving back repairs it; a Hermes with no answer does.
+ */
+export async function stopScreenForMove(bot: BotConnection): Promise<void> {
+  let status: ScreenStatus;
+  try {
+    status = await screenStatus(bot);
+  } catch (error) {
+    if (error instanceof ScreenError && gatewayErrorCode(error.cause) !== null) return;
+    throw error;
+  }
+  if (status.running && status.placement !== "gateway") await stopScreen(bot, true);
 }
 
 /**

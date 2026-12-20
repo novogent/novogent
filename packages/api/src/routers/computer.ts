@@ -353,20 +353,27 @@ export const computerRouter = {
 
   /**
    * Runs the Bot's commands in another ready place from its next command on, in this Bot's own
-   * settings only. A chat busy with a turn moves once that turn ends.
+   * settings only. A chat busy with a turn moves once that turn ends. A computer that runs in the
+   * place the commands leave is turned off first.
    */
   setCommandPlace: superadminProcedure
     .input(botInput.extend({ place: commandPlaceNameSchema }))
     .output(commandPlacesSchema)
     .errors({
       PLACE_NOT_READY: { status: 409 },
+      COMPUTER_STARTING: { status: 409 },
       PLACE_REFUSED: { status: 422, data: z.object({ reason: z.string() }) },
     })
     .handler(({ context, input, errors }) =>
       fromHermes(context, async (hub) => {
         const { backends } = await terminalBackends.listBackends(hub.api, input.botId);
         const target = backends.find((backend) => backend.name === input.place);
-        if (target && !target.active && target.status !== "ready") throw errors.PLACE_NOT_READY();
+        if (target && !target.active) {
+          if (target.status !== "ready") throw errors.PLACE_NOT_READY();
+          const bot = hub.bot(input.botId);
+          if (display.screenStarting(bot)) throw errors.COMPUTER_STARTING();
+          await display.stopScreenForMove(bot);
+        }
         let written: string;
         try {
           written = await terminalBackends.selectBackend(hub.api, input.botId, input.place);

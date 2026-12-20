@@ -56,7 +56,11 @@ export function CommandPlaces({ botId, name }: { botId: string; name: string }) 
           void places.refetch();
           return;
         }
-        toast.error(t("computer.commands.failed", { name }));
+        toast.error(
+          error instanceof ORPCError && error.code === "COMPUTER_STARTING"
+            ? t("computer.commands.starting", { name })
+            : t("computer.commands.failed", { name }),
+        );
       },
     }),
   );

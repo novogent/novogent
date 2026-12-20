@@ -149,7 +149,7 @@ export const computer: Catalog["computer"] = {
     title: "{{name}} komutları nerede çalıştırır",
     loadError: "{{name}} Bot’unun komutları nerede çalıştırdığına bakılamadı.",
     footer:
-      "Yalnızca bu Bot; öteki Bot’lar kendi yerinde kalır. İş yapan bir sohbet, o iş bitince taşınır.",
+      "Yalnızca bu Bot; öteki Bot’lar kendi yerinde kalır. İş yapan bir sohbet, o iş bitince taşınır. Bilgisayarı ayrıldığı yerde çalışıyorsa kapanır.",
     ownerOnly: "Bir Bot’un komutları nerede çalıştırdığını yalnızca sahip değiştirir.",
     places: {
       local: {
@@ -186,6 +186,7 @@ export const computer: Catalog["computer"] = {
     stuck: "Bu ayarlanana kadar {{name}} Bot’unun komutları burada çalışmaz.",
     moved: "{{name}} Bot’unun komutları artık şurada çalışıyor: {{place}}.",
     notReady: "O yer henüz hazır değil.",
+    starting: "{{name}} Bot’unun bilgisayarı hâlâ açılıyor. Açıldıktan sonra yeri değiştir.",
     refused: "Hermes kabul etmedi: {{reason}}",
     failed: "{{name}} Bot’unun komutları nerede çalıştırdığı değiştirilemedi. Tekrar dene.",
   },

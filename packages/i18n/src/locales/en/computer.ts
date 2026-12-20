@@ -144,7 +144,7 @@ export const computer = {
     title: "Where {{name}} runs commands",
     loadError: "Couldn’t check where {{name}} runs commands.",
     footer:
-      "This Bot only; the other Bots keep their own place. A chat busy with work moves once that work ends.",
+      "This Bot only; the other Bots keep their own place. A chat busy with work moves once that work ends. If its computer runs in the place it leaves, the computer turns off.",
     ownerOnly: "Only the owner changes where a Bot runs commands.",
     places: {
       local: {
@@ -181,6 +181,7 @@ export const computer = {
     stuck: "{{name}}’s commands fail here until this is set up.",
     moved: "{{place}} now runs {{name}}’s commands.",
     notReady: "That place isn’t ready yet.",
+    starting: "{{name}}’s computer is still starting. Change the place once it’s on.",
     refused: "Hermes refused it: {{reason}}",
     failed: "Couldn’t change where {{name}} runs commands. Try again.",
   },

@@ -68,6 +68,9 @@ function placesHub(docker: "ready" | "needs_setup") {
     ["bora", "local"],
   ]);
   const reattached: string[] = [];
+  // As Hermes 1.0.7: a screen is tied to the backend it started in, and every `display.*` call is
+  // refused while the commands run in another one.
+  const screen = { startedIn: null as string | null, started: null as Promise<void> | null };
   const api = {
     request: async (
       method: string,
@@ -114,12 +117,35 @@ function placesHub(docker: "ready" | "needs_setup") {
       throw new Error(`no answer for ${method} ${path}`);
     },
   };
-  const bot = (profile: string) => ({
+  const connect = (profile: string) => ({
+    profile,
     reattach: async () => {
       reattached.push(profile);
     },
+    call: async (method: string, _params: unknown, schema: { parse: (v: unknown) => unknown }) => {
+      const backend = chosen.get(profile) ?? "local";
+      if (screen.startedIn && screen.startedIn !== backend)
+        throw Object.assign(new Error("LocalEnvironment cannot exec argv"), { code: 5300 });
+      if (method === "display.start") {
+        await screen.started;
+        screen.startedIn = backend;
+      }
+      if (method === "display.stop") screen.startedIn = null;
+      return schema.parse({
+        supported: backend !== "local",
+        installed: backend !== "local",
+        missing: [],
+        running: screen.startedIn !== null,
+        geometry: "1440x900",
+        placement: backend === "local" ? "gateway" : `terminal:${backend}`,
+        lease: { holder: "agent", since: 0, epoch: 0 },
+        profile_key: profile,
+      });
+    },
   });
-  return { hub: { api, bot } as unknown as HermesHub, chosen, reattached };
+  const bots = new Map(["ada", "bora"].map((profile) => [profile, connect(profile)]));
+  const bot = (profile: string) => bots.get(profile);
+  return { hub: { api, bot } as unknown as HermesHub, chosen, reattached, screen };
 }
 
 const code = (error: unknown) => (error instanceof ORPCError ? error.code : String(error));
@@ -219,6 +245,44 @@ test("the owner moves one Bot's commands to a ready place, and that Bot's chats 
   );
   assert.equal(chosen.get("ada"), "docker", "a refused move keeps the earlier place");
   assert.deepEqual(reattached, ["ada"]);
+});
+
+test("a computer in the place the commands leave is turned off before they move", async () => {
+  const { hub, chosen, screen } = placesHub("ready");
+  const asOwner = { context: context(person(true), hub) };
+  const move = (place: string) =>
+    call(appRouter.computer.setCommandPlace, { botId: "ada", place }, asOwner);
+  const running = async () => {
+    const status = await call(appRouter.computer.status, { botId: "ada" }, asOwner);
+    return status.availability === "available" && status.running;
+  };
+  await move("docker");
+
+  let up = () => {};
+  screen.started = new Promise((resolve) => (up = resolve));
+  const start = call(appRouter.computer.start, { botId: "ada" }, asOwner);
+  await new Promise((resolve) => setImmediate(resolve));
+  await assert.rejects(move("local"), (error) => code(error) === "COMPUTER_STARTING");
+  assert.equal(chosen.get("ada"), "docker");
+  up();
+  await start;
+  assert.equal(await running(), true);
+
+  await move("local");
+  assert.equal(await running(), false, "the computer still answers after the move");
+});
+
+test("a Bot whose computer was left in another place is repaired by moving back there", async () => {
+  const { hub, chosen, screen } = placesHub("ready");
+  const asOwner = { context: context(person(true), hub) };
+  screen.startedIn = "docker";
+  await assert.rejects(call(appRouter.computer.status, { botId: "ada" }, asOwner));
+
+  for (const place of ["docker", "local"])
+    await call(appRouter.computer.setCommandPlace, { botId: "ada", place }, asOwner);
+  const status = await call(appRouter.computer.status, { botId: "ada" }, asOwner);
+  assert.equal(status.availability === "available" && status.running, false);
+  assert.equal(chosen.get("ada"), "local");
 });
 
 test("a member reads where a Bot runs commands but cannot move it", async () => {

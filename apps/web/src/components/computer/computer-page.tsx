@@ -38,11 +38,14 @@ export function ComputerPage({ botId, watch = false }: { botId: string; watch?: 
     // A poll that fails keeps the last status on screen, so an open live view stays open.
     if (!status.data) {
       return (
-        <LoadError
-          botId={botId}
-          message={t("computer.loadError", { name })}
-          onRetry={() => void status.refetch()}
-        />
+        <>
+          <LoadError
+            botId={botId}
+            message={t("computer.loadError", { name })}
+            onRetry={() => void status.refetch()}
+          />
+          {places}
+        </>
       );
     }
     const data = status.data;
