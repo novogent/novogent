@@ -75,14 +75,19 @@ export function CompanyHead({ drawer }: { drawer: boolean }) {
 const ROW = "flex w-full flex-none items-center rounded-xl px-2 text-start";
 const TILE = { frame: "size-9 rounded-lg", drawer: "size-10 rounded-lg" } as const;
 
-/** The company's name over who works there, as the rail's head writes them. */
+/**
+ * The company's name over who works there, as the rail's head writes them. `spoken` is read in the
+ * name's place, so a button around the words is named by all it shows.
+ */
 function RowWords({
   name,
+  spoken,
   headcount,
   drawer,
   children,
 }: {
   name: string;
+  spoken?: string;
   headcount: string | null;
   drawer: boolean;
   children?: ReactNode;
@@ -90,7 +95,9 @@ function RowWords({
   return (
     <>
       <span className="flex min-w-0 flex-1 flex-col">
+        {spoken ? <span className="sr-only">{spoken}</span> : null}
         <span
+          aria-hidden={spoken ? true : undefined}
           className={cn(
             "truncate font-heading font-medium leading-5",
             drawer ? "text-body" : "text-subhead compact:text-title",
@@ -145,7 +152,7 @@ function CompanySwitcher({
     <Menu>
       <MenuTrigger
         data-menu="company-switcher"
-        aria-label={label}
+        aria-label={folded ? label : undefined}
         title={folded ? label : undefined}
         className={cn(
           ROW,
@@ -165,7 +172,7 @@ function CompanySwitcher({
           ) : null}
         </span>
         {folded ? null : (
-          <RowWords name={current.label} headcount={headcount} drawer={drawer}>
+          <RowWords name={current.label} spoken={label} headcount={headcount} drawer={drawer}>
             <ChevronsUpDown
               aria-hidden
               strokeWidth={1.8}

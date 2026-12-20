@@ -2484,9 +2484,8 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     // The first company's switcher names it and counts what waits in the other; picking the other
     // shows it in the first one's place.
     const switcher = page.locator('[data-menu="company-switcher"]');
-    await expect(switcher).toHaveAttribute(
-      "aria-label",
-      `Company: ${firstHost}. 1 Bot needs you in another company`,
+    await expect(switcher).toHaveAccessibleName(
+      new RegExp(`^Company: ${firstHost}\\. 1 Bot needs you in another company\\b`),
     );
     const [row, chats] = await Promise.all([
       switcher.boundingBox(),
