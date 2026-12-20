@@ -1,0 +1,2 @@
+{"id":"lumos-skincare-{{month-1}}","client":"lumos-skincare","month":"{{month-1}}","status":"sent","retainer":6800,"items":[],"total":6800,"sentOn":"{{day-11}}","dueOn":"{{day+3}}"}
+{"id":"atlas-logistics-{{month-1}}","client":"atlas-logistics","month":"{{month-1}}","status":"sent","retainer":4200,"items":[{"role":"development","hours":6,"rate":130,"amount":780}],"total":4980,"sentOn":"{{day-11}}","dueOn":"{{day-1}}"}

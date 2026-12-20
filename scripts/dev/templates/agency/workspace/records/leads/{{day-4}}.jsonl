@@ -1,3 +1,0 @@
-{"id":"L-0408","company":"Snowdrop Hotels","source":"referral","service":"paid-media","budgetUsd":4000,"stage":"discovery","next":"Call about the summer season budget","nextOn":"{{day}}","owner":"sales"}
-{"id":"L-0409","company":"Orbit Pay","source":"website","service":"paid-search","budgetUsd":5400,"stage":"proposal","next":"Follow up on the proposal","nextOn":"{{day+2}}","owner":"sales"}
-{"id":"L-0411","company":"Greenvale Organics","source":"webinar","service":"seo","budgetUsd":1800,"stage":"discovery","next":"Send the SEO audit sample","nextOn":"{{day-1}}","owner":"sales"}

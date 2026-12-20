@@ -1,3 +1,0 @@
-{"id":"C-118","client":"lumos-skincare","title":"Winter skin barrier guide","channel":"blog","stage":"draft","due":"{{day+2}}","owner":"content"}
-{"id":"C-120","client":"vela-clinic","title":"Implant treatment page","channel":"website","stage":"review","due":"{{day+1}}","owner":"content","waitingFor":"A person's sign-off on the health claims"}
-{"id":"C-117","client":"blue-cup-cafe","title":"Winter menu launch post","channel":"instagram","stage":"published","due":"{{day-1}}","owner":"social"}

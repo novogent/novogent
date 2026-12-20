@@ -1,0 +1,2 @@
+{"id":"B-031","supplier":"Cloud hosting","amount":210,"dueOn":"{{day+2}}","note":"Staging servers of both software projects"}
+{"id":"B-032","supplier":"Accountant","amount":350,"dueOn":"{{day+12}}"}

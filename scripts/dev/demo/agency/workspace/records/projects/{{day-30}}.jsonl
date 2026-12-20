@@ -1,0 +1,3 @@
+{"id":"ordering-app","client":"blue-cup-cafe","name":"Ordering and loyalty app","stage":"qa","lead":"delivery","note":"Code in projects/blue-cup-cafe/ordering-app. Store submission waits for the client's developer account."}
+{"id":"customer-portal","client":"atlas-logistics","name":"Customer portal v1","stage":"build","lead":"delivery","note":"Code in projects/atlas-logistics/customer-portal. Their SSO provider limits sign-in requests on staging."}
+{"id":"launch-landing","client":"lumos-skincare","name":"Night serum launch landing page","stage":"design","lead":"design"}

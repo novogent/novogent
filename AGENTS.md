@@ -200,7 +200,7 @@ Use this map to find the owner, then inspect its manifest and current implementa
 | API every client uses | [packages/api/](packages/api/) (routers and zod schemas), hosted by [apps/server/](apps/server/). |
 | Identity and sessions | [packages/auth/](packages/auth/). |
 | Database | [packages/db/](packages/db/). |
-| The ready-made companies, Bots and views, and the engine that brings a company's plan in | [templates/](templates/README.md), [packages/api/src/templates/](packages/api/src/templates/); ADR-027 in [architecture](.agents/skills/novogent/references/architecture.md). |
+| The ready-made companies, Bots and views, and the engine that brings a company's plan in | [templates/](templates/README.md), [packages/api/src/templates/](packages/api/src/templates/), [scripts/dev/demo/](scripts/dev/demo/) for demo companies; ADR-027 in [architecture](.agents/skills/novogent/references/architecture.md). |
 | Shared client logic, translations and design tokens | [packages/core/](packages/core/), [packages/i18n/](packages/i18n/), [packages/tokens/](packages/tokens/). |
 | The Bot avatars: their parts, where each sits and the default look | [packages/avatar/](packages/avatar/README.md). |
 | Web, native and desktop surfaces and UI primitives | [apps/web/](apps/web/), [apps/native/](apps/native/), [packages/ui/](packages/ui/). |

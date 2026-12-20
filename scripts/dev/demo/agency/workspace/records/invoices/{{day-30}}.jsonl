@@ -1,0 +1,1 @@
+{"id":"blue-cup-cafe-{{month-2}}","client":"blue-cup-cafe","month":"{{month-2}}","status":"paid","retainer":3600,"items":[{"role":"design","hours":9,"rate":120,"amount":1080}],"total":4680,"sentOn":"{{day-41}}","dueOn":"{{day-27}}","paidOn":"{{day-30}}"}

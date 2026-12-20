@@ -39,7 +39,7 @@ The pnpm workspace globs are `apps/*`, `packages/*` and `tooling/*` ([pnpm-works
 | [tooling/validate](../../tooling/validate) | `@novogent/validate` | The architecture validator behind `pnpm validate`.                                                     |
 | [tooling/context](../../tooling/context)   | `@novogent/context`  | The knowledge index behind `pnpm ctx` and its MCP server.                                              |
 | [tooling/e2e](../../tooling/e2e)           | `@novogent/e2e`      | Browser smoke specs and performance budgets behind `pnpm smoke` and `pnpm perf`.                       |
-| [scripts/](../../scripts)                  | none                 | The development helpers in `scripts/dev/`.       |
+| [scripts/](../../scripts)                  | none                 | The development helpers in `scripts/dev/` and the data of demo companies in `scripts/dev/demo/`.       |
 | [turbo/generators](../../turbo/generators) | none                 | `pnpm gen` templates for new workspace packages.                                                       |
 
 ## Planned

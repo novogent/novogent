@@ -1,0 +1,16 @@
+{"id":"ordering-app-discovery","project":"ordering-app","name":"Discovery sign-off","due":"{{day-70}}","done":"{{day-70}}"}
+{"id":"ordering-app-design","project":"ordering-app","name":"Design sign-off","due":"{{day-45}}","done":"{{day-46}}"}
+{"id":"ordering-app-features","project":"ordering-app","name":"Feature complete","due":"{{day-12}}","done":"{{day-10}}"}
+{"id":"ordering-app-store","project":"ordering-app","name":"Store review submitted","due":"{{day-2}}"}
+{"id":"ordering-app-launch","project":"ordering-app","name":"Launch in all branches","due":"{{day+14}}"}
+{"id":"customer-portal-discovery","project":"customer-portal","name":"Discovery sign-off","due":"{{day-48}}","done":"{{day-49}}"}
+{"id":"customer-portal-design","project":"customer-portal","name":"Design sign-off","due":"{{day-27}}","done":"{{day-24}}"}
+{"id":"customer-portal-beta","project":"customer-portal","name":"Beta to the client","due":"{{day+6}}"}
+{"id":"customer-portal-launch","project":"customer-portal","name":"Launch","due":"{{day+27}}"}
+{"id":"launch-landing-wireframe","project":"launch-landing","name":"Wireframe sign-off","due":"{{day-4}}","done":"{{day-4}}"}
+{"id":"launch-landing-visual","project":"launch-landing","name":"Visual design sign-off","due":"{{day+2}}"}
+{"id":"launch-landing-live","project":"launch-landing","name":"Live with the campaign","due":"{{day+12}}"}
+{"id":"clinic-website-workshop","project":"clinic-website","name":"Discovery workshop","due":"{{day-2}}","done":"{{day-2}}"}
+{"id":"clinic-website-sitemap","project":"clinic-website","name":"Sitemap and content plan sign-off","due":"{{day+8}}"}
+{"id":"clinic-website-design","project":"clinic-website","name":"Design sign-off","due":"{{day+22}}"}
+{"id":"clinic-website-launch","project":"clinic-website","name":"Launch","due":"{{day+50}}"}
