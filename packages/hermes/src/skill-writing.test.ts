@@ -28,6 +28,7 @@ import {
   SkillTaken,
   skillVersion,
 } from "./skill-writing";
+import { installTemplate } from "./templates";
 
 // Sharing moves real folders, so these run on a Hermes home in a temporary folder. `pnpm
 // hermes:contract` runs the whole life of a skill against Hermes itself.
@@ -171,6 +172,33 @@ test("a Bot's own skill of the same name, and a built-in one, are left as they a
   await write(join(own("ada"), "arxiv"), "arxiv");
   await assert.rejects(shareSkill(hub, "ada", "arxiv", ["cem"]), SkillFixed);
   assert.equal(await skillReaders(hub, "ada", "arxiv"), null);
+});
+
+test("a template's skill the company already has is turned on for the new Bot, never copied", async () => {
+  await write(join(own("ada"), "sales", "pricing"), "pricing");
+  await write(join(own("ada"), "refunds"), "refunds");
+  await write(join(company, "tone"), "tone");
+  disabled.cem = ["tone"];
+  const file = (folder: string, name: string, body = "Step one.") => ({
+    path: `skills/${folder}/SKILL.md`,
+    content: skillDocument(name, "When to use it", body),
+  });
+  await installTemplate(
+    hub,
+    "cem",
+    [
+      { path: "distribution.yaml", content: "name: ada\n" },
+      file("sales/pricing", "pricing"),
+      file("refunds", "refunds", "Another way."),
+      file("tone", "tone"),
+    ],
+    { skills: ["pricing", "refunds", "tone"], routines: [] },
+  );
+
+  assert.equal((await find("cem", "pricing"))?.path, (await find("ada", "pricing"))?.path);
+  assert.deepEqual(disabled, { ada: [], bora: ["pricing"], cem: [] });
+  assert.equal((await find("ada", "refunds"))?.ours, true, "a skill with other words was taken");
+  assert.equal(await find("cem", "refunds"), null);
 });
 
 test("a skill that cannot be moved is off for nobody", async () => {

@@ -54,6 +54,7 @@ import {
   searchChats,
   skills,
   skillWriting,
+  templates,
   teammates,
   terminalBackends,
   TopicTitleTaken,
@@ -794,6 +795,33 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
       if (other.path !== shared.path)
         return `a copied Bot reads its skill from ${other.path}, not ${shared.path}`;
       await skills.setSkillUse(hub, copy, skill, "off");
+      // A template with that skill and one the company lacks: the first is turned on, the second
+      // goes in through Hermes's installer.
+      const extra = `${skill}-extra`;
+      const kept = await templates.snapshotTemplate(hub, probe, {
+        instructions: false,
+        skills: [skill],
+        routines: [],
+      });
+      await templates.installTemplate(
+        hub,
+        copy,
+        [
+          ...kept,
+          {
+            path: `skills/${extra}/SKILL.md`,
+            content: skillWriting.skillDocument(extra, "Contract check.", "Step one."),
+          },
+        ],
+        { skills: [skill, extra], routines: [] },
+      );
+      const turnedOn = await text(copy);
+      if (turnedOn.path !== shared.path || turnedOn.skill.use !== "needed")
+        return `a template's skill the company has is read from ${turnedOn.path}, used ${turnedOn.skill.use}`;
+      const brought = await skillWriting.readSkill(hub, copy, extra);
+      if (brought.place === "company" || brought.skill.use !== "needed")
+        return `a template's new skill is ${brought.place}, used ${brought.skill.use}`;
+      await skills.setSkillUse(hub, copy, skill, "off");
       const readers = await skillWriting.skillReaders(hub, probe, skill);
       const on = readers?.bots.filter((each) => each.use !== "off").map((each) => each.id) ?? [];
       if (!readers || readers.newBots || on.length > 0)
@@ -842,7 +870,7 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
 if (typeof fresh === "string") fail(fresh);
 else
   console.log(
-    `new bot chat: ${probe} opened twice at once, one Bot Chat ${fresh.id} by title, a new one after Hermes deleted it; approval mode smart and the way of answering read back, and copied; a skill written, changed, undone, removed, brought back and read by a copy of the Bot from the company's one folder; a picture kept, listed, read back and taken off`,
+    `new bot chat: ${probe} opened twice at once, one Bot Chat ${fresh.id} by title, a new one after Hermes deleted it; approval mode smart and the way of answering read back, and copied; a skill written, changed, undone, removed, brought back, read by a copy of the Bot from the company's one folder and turned on there by a template; a picture kept, listed, read back and taken off`,
   );
 // The gateway stops serving a deleted profile on its next rescan (30 s at most); a seat left in the
 // owner's config would list it for good.

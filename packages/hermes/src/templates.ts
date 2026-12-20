@@ -20,7 +20,14 @@ import {
   skillFolders,
   WALK_DEPTH,
 } from "./skill-files";
-import { listSkills, type SkillProvenance } from "./skills";
+import { readSkill, shareSkill, SkillFixed, SkillTaken } from "./skill-writing";
+import {
+  listSkills,
+  readSkillUse,
+  setSkillUse,
+  SkillUnknown,
+  type SkillProvenance,
+} from "./skills";
 
 // A Bot template is a Hermes profile distribution (`hermes profile install`) cut down to what a
 // template may carry: instructions (SOUL.md, with how the Bot answers in the manifest), skills and
@@ -476,8 +483,59 @@ export function routineRecords(
     );
 }
 
+/** Whether a skill's folder on the server's disk holds the files `files` names under `prefix`. */
+async function holdsSame(
+  folder: string,
+  prefix: string,
+  files: readonly TemplateFile[],
+): Promise<boolean> {
+  const read = await readTree(folder, "", prefix, []).catch((error: unknown) => {
+    // More files than any template carries.
+    if (error instanceof TemplateError) return [];
+    throw error;
+  });
+  const here = new Map(read.map(({ path, content }) => [path, content]));
+  const theirs = files.filter((file) => file.path.startsWith(`${prefix}/`));
+  return (
+    here.size === theirs.length && theirs.every(({ path, content }) => here.get(path) === content)
+  );
+}
+
 /**
- * Brings a template's chosen skills and routines into the Bot `profile` with Hermes's installer
+ * Whether the Bot now reads this skill of a template from a folder the company has already: its own
+ * list holds it, or another Bot's skill is the same and becomes the company's. A skill of the same
+ * name with other files is a different skill, which stays as it is.
+ */
+async function readsHeldSkill(
+  hub: HermesHub,
+  profile: string,
+  skill: TemplateSkill,
+  files: readonly TemplateFile[],
+): Promise<boolean> {
+  const read = await readSkill(hub, profile, skill.name).catch((error: unknown) => {
+    if (error instanceof SkillUnknown) return null;
+    throw error;
+  });
+  if (read && (await holdsSame(read.path, skill.folder, files))) return true;
+  for (const { name: bot } of await hub.listBots()) {
+    if (bot === profile) continue;
+    const own = join(profileFolder(hub.install, bot), "skills");
+    const folder = (await skillFolders(own)).get(skill.name);
+    if (folder === undefined || !(await holdsSame(join(own, folder), skill.folder, files)))
+      continue;
+    try {
+      await shareSkill(hub, bot, skill.name, [profile]);
+      return true;
+    } catch (error) {
+      if (!(error instanceof SkillTaken || error instanceof SkillFixed)) throw error;
+    }
+  }
+  return false;
+}
+
+/**
+ * Brings a template's chosen skills and routines into the Bot `profile`. A skill the company already
+ * has is turned on for the Bot instead of copied; the rest go in with Hermes's installer
  * (`hermes profile install <folder> --name <profile> --force`): skills merge per folder and the
  * routines arrive paused under the Bot's own name tag. Instructions go in when the Bot is made.
  */
@@ -490,11 +548,28 @@ export async function installTemplate(
   assertProfileName(profile);
   const kept = templateFiles(files);
   const template = readTemplate(kept);
-  const folders = template.skills
-    .filter((skill) => choice.skills.includes(skill.name))
-    .map((skill) => `${skill.folder}/`);
+  const skills = template.skills.filter((skill) => choice.skills.includes(skill.name));
+  const folders: string[] = [];
+  for (const skill of skills)
+    if (!(await readsHeldSkill(hub, profile, skill, kept))) folders.push(`${skill.folder}/`);
   const jobs = routineRecords(kept, profile, choice.routines);
-  if (folders.length === 0 && jobs.length === 0) return;
+  if (folders.length > 0 || jobs.length > 0)
+    await bringParts(hub, profile, template, kept, folders, jobs);
+  // A company skill for chosen Bots keeps its name off for a new Bot, whichever folder it reads.
+  for (const { name } of skills)
+    if ((await readSkillUse(hub.api, profile, name)) === "off")
+      await setSkillUse(hub, profile, name, "needed");
+}
+
+/** Runs Hermes's installer on the template's skill `folders` and the routines `jobs`. */
+async function bringParts(
+  hub: HermesHub,
+  profile: string,
+  template: BotTemplate,
+  files: readonly TemplateFile[],
+  folders: readonly string[],
+  jobs: readonly Record<string, unknown>[],
+): Promise<void> {
   await withScratch(async (dir) => {
     const payload = join(dir, "template");
     const write = async (path: string, content: string) => {
@@ -509,7 +584,7 @@ export async function installTemplate(
         description: template.description,
       }),
     );
-    for (const file of kept) {
+    for (const file of files) {
       if (folders.some((folder) => file.path.startsWith(folder)))
         await write(file.path, file.content);
     }
