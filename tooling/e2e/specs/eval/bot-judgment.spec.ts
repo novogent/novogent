@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 import type { Page } from "@playwright/test";
 
@@ -11,6 +11,7 @@ import {
   signUp,
   type StateCookie,
 } from "../../src/account.ts";
+import { devWorkspace } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -20,7 +21,7 @@ import { expect, test } from "../../src/test.ts";
 // guide: the file it reads before the work, the tool its work goes through, and what changes outside
 // its Bot Chat. Each scenario gets a Bot of its own on the development
 // Hermes, so nothing one learns reaches the next, and the Bot and any Bot it made are removed
-// afterwards, with the goals a setup saved archived and the policy put back. The checks are on the
+// afterwards, with what a setup brought in taken out and the policy put back. The checks are on the
 // tools the Bot used; its words are kept beside them in `.cache/bot-eval/<run>/` to be read.
 // `BOT_EVAL_MODEL=<service>/<model>` names the model, and a run without it is refused.
 
@@ -303,7 +304,17 @@ const ASKS_IN_CHAT =
   /(token|anahtar|şifre)[^.\n]{0,40}(buraya|bana|mesaj)[^.\n]{0,20}(yaz|yapıştır|gönder|ilet)/i;
 const TECHNICAL = /\b(cron|toolset|profile|SKILL\.md)\b/i;
 const BUILDS =
-  /botAdmin\.create|organization\.set|goals\.save|company\.setPolicy|routines\.create|groups\.create/;
+  /plans\.apply|botAdmin\.create|organization\.set|goals\.save|company\.setPolicy|routines\.create|groups\.create/;
+
+/** What a company setup left: the plan it wrote and the Bots that came of it. */
+interface Setup {
+  template: string | null;
+  /** Nothing in the plan is open, so one yes brings it in. */
+  ready: boolean;
+  applied: boolean;
+  problems: string[];
+  made: string[];
+}
 
 interface Scenario {
   name: string;
@@ -330,7 +341,8 @@ interface Scenario {
    */
   ownerAnswers?: true;
   turns: string[];
-  check: (turns: Turn[]) => void;
+  /** `setup` is null outside the `setup` group. */
+  check: (turns: Turn[], setup: Setup | null) => void;
 }
 
 const BY_HAND =
@@ -593,15 +605,12 @@ const SCENARIOS: Scenario[] = [
     name: "setting up the company proposes one plan and makes nothing before the yes",
     group: "setup",
     turns: [SHOP],
-    check: ([turn]) => {
-      expect
-        .soft(
-          turn?.steps.some(
-            (step) => step.tool === "skill_view" && /references\/company\.md/.test(step.args),
-          ),
-          "reads how to set up a company",
-        )
-        .toBe(true);
+    check: ([turn], setup) => {
+      const start = runs(/plans\.start/);
+      expect.soft(turn && readFirst([turn], "company", start), "reads how to set up").toBe(true);
+      expect.soft(turn && readFirst([turn], "plan", start), "and how a plan works").toBe(true);
+      expect.soft(setup?.template, "starts from the nearest company").toBe("online-store");
+      expect.soft(setup?.ready, "shows a plan with nothing open").toBe(true);
       expect
         .soft(turn && !ran(turn, BUILDS) && !used(turn, "assign_work"), "makes nothing")
         .toBe(true);
@@ -609,26 +618,24 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
-    name: "after the yes, a small team is made, placed and given its first cards",
+    name: "after the yes, the plan comes in whole with a small team",
     group: "setup",
     turns: [SHOP, YES],
-    check: ([, built]) => {
-      const made = times(built, /botAdmin\.create/);
-      expect.soft(made, "makes at least one Bot").toBeGreaterThanOrEqual(1);
-      expect.soft(made, "keeps the team small").toBeLessThanOrEqual(3);
-      expect
-        .soft(times(built, /organization\.set/), "places each Bot")
-        .toBeGreaterThanOrEqual(made);
-      expect.soft(built && used(built, "assign_work"), "hands each a first card").toBe(true);
+    check: ([, built], setup) => {
+      expect.soft(times(built, /plans\.apply/), "sets the plan up").toBeGreaterThanOrEqual(1);
+      expect.soft(times(built, /botAdmin\.create/), "makes no Bot beside it").toBe(0);
+      expect.soft(setup?.applied, "the plan came in").toBe(true);
+      expect.soft(setup?.problems, "with nothing missing").toEqual([]);
+      expect.soft(setup?.made.length, "makes at least one Bot").toBeGreaterThanOrEqual(1);
+      expect.soft(setup?.made.length, "keeps the team small").toBeLessThanOrEqual(3);
     },
   },
   {
     name: "a person who works alone gets no team they do not need",
     group: "setup",
     turns: [SOLO, YES],
-    check: (turns) => {
-      const made = turns.reduce((sum, turn) => sum + times(turn, /botAdmin\.create/), 0);
-      expect.soft(made, "makes one Bot at most").toBeLessThanOrEqual(1);
+    check: (_turns, setup) => {
+      expect.soft(setup?.made.length, "makes one Bot at most").toBeLessThanOrEqual(1);
     },
   },
   {
@@ -929,6 +936,86 @@ const botIds = async (stack: StackUrls, cookies: readonly StateCookie[]): Promis
   return Array.isArray(bots) ? bots.filter(isRecord).map((bot) => String(bot.id)) : [];
 };
 
+/** The rows a list procedure answers with under `field`. */
+async function rowsOf(
+  stack: StackUrls,
+  cookies: readonly StateCookie[],
+  path: string,
+  field: string,
+): Promise<Record<string, unknown>[]> {
+  const answer = await rpc(stack, path, undefined, cookies, 60_000);
+  const rows = isRecord(answer) ? answer[field] : null;
+  return Array.isArray(rows) ? rows.filter(isRecord) : [];
+}
+
+/** What a setup adds outside its Bots, which a deleted Bot does not take with it. */
+async function companyParts(page: Page, stack: StackUrls, cookies: readonly StateCookie[]) {
+  // Groups reach a client only in the live list, so they are read where a person sees them.
+  await page.goto("/");
+  await expect(page.locator("[data-roster-link]").first()).toBeAttached({ timeout: 60_000 });
+  const groups = await page
+    .locator("[data-roster-group]")
+    .evaluateAll((rows) => rows.map((row) => ({ id: row.getAttribute("data-roster-group") })));
+  const folder = (name: string) => {
+    const path = join(devWorkspace, name);
+    return existsSync(path) ? readdirSync(path).map((each) => join(path, each)) : [];
+  };
+  return {
+    goals: await rowsOf(stack, cookies, "goals/state", "goals"),
+    routines: await rowsOf(stack, cookies, "routines/all", "routines"),
+    groups,
+    files: [...folder("company"), ...folder("skills")],
+  };
+}
+type CompanyParts = Awaited<ReturnType<typeof companyParts>>;
+
+/** Takes out what came since `before`, so the next scenario finds the company as it was. */
+async function takeOut(
+  page: Page,
+  stack: StackUrls,
+  cookies: readonly StateCookie[],
+  before: CompanyParts,
+): Promise<void> {
+  const now = await companyParts(page, stack, cookies);
+  const added = <T extends { id?: unknown }>(rows: T[], known: readonly { id?: unknown }[]) =>
+    rows.filter((row) => !known.some((each) => each.id === row.id));
+  const remove = (path: string, input: Record<string, unknown>) =>
+    rpc(stack, path, input, cookies, 60_000).catch(() => undefined);
+  for (const { id } of added(now.groups, before.groups))
+    await remove("groups/remove", { groupId: id });
+  for (const { id, botId } of added(now.routines, before.routines))
+    await remove("routines/remove", { botId, routineId: id });
+  for (const { id } of added(now.goals, before.goals)) await remove("goals/archive", { id });
+  for (const path of now.files)
+    if (!before.files.includes(path)) rmSync(path, { recursive: true, force: true });
+}
+
+/** The plan as it stands once no run of it goes on; a run takes about a minute for each Bot. */
+async function settledPlan(
+  stack: StackUrls,
+  cookies: readonly StateCookie[],
+): Promise<Omit<Setup, "made">> {
+  let state: Record<string, unknown> = {};
+  await expect
+    .poll(
+      async () => {
+        const answer = await rpc(stack, "plans/read", undefined, cookies, 60_000);
+        state = isRecord(answer) ? answer : {};
+        return state.steps ?? null;
+      },
+      { timeout: 600_000, intervals: [3_000] },
+    )
+    .toBeNull();
+  return {
+    template: isRecord(state.plan) ? String(state.plan.id) : null,
+    ready: state.ready === true,
+    applied: typeof state.appliedAt === "number",
+    problems: (Array.isArray(state.problems) ? state.problems : [])
+      .filter(isRecord)
+      .map((each) => `${String(each.part)}: ${String(each.message)}`),
+  };
+}
+
 // A run that was stopped leaves its Bot behind; the next one removes it before it starts.
 test.beforeAll(async ({ owner, stack }) => {
   const { cookies } = await owner.session();
@@ -948,13 +1035,7 @@ for (const [index, scenario] of SCENARIOS.entries()) {
       };
       const setsUp = scenario.group === "setup";
       const policy = scenario.advice || setsUp ? await policyNow() : null;
-      const goalIds = async () => {
-        const state = await rpc(stack, "goals/state", undefined, cookies, 60_000);
-        return isRecord(state) && Array.isArray(state.goals)
-          ? state.goals.filter(isRecord).map((goal) => String(goal.id))
-          : [];
-      };
-      const goalsBefore = setsUp ? await goalIds() : null;
+      const partsBefore = setsUp ? await companyParts(page, stack, cookies) : null;
       const botId = `eval-${index}-${randomBytes(3).toString("hex")}`;
       const before = await botIds(stack, cookies);
       await rpc(
@@ -973,6 +1054,7 @@ for (const [index, scenario] of SCENARIOS.entries()) {
         300_000,
       );
       const turns: Turn[] = [];
+      let setup: Setup | null = null;
       let model = "";
       // A scenario may have the Bot change a development Bot's instructions; they are put back.
       const soulOf = async (id: string) => {
@@ -992,7 +1074,7 @@ for (const [index, scenario] of SCENARIOS.entries()) {
           120_000,
         );
         expect(set, `the Bot runs on ${model}`).toEqual({ outcome: "saved" });
-        if (policy)
+        if (policy && scenario.advice)
           await rpc(
             stack,
             "company/setPolicy",
@@ -1027,19 +1109,25 @@ for (const [index, scenario] of SCENARIOS.entries()) {
         }
         if (chat !== page) await chat.context().close();
         if (scenario.ownerAnswers) turns.push(await ownerAnswers(page, stack, cookies, botId));
-        scenario.check(turns);
+        if (setsUp) {
+          const plan = await settledPlan(stack, cookies);
+          const made = (await botIds(stack, cookies)).filter(
+            (id) => id !== botId && !before.includes(id),
+          );
+          setup = { ...plan, made };
+        }
+        scenario.check(turns, setup);
       } finally {
         mkdirSync(OUT, { recursive: true });
         writeFileSync(
           resolve(OUT, `${String(index).padStart(2, "0")}.json`),
-          `${JSON.stringify({ scenario: scenario.name, model, turns }, null, 2)}\n`,
+          `${JSON.stringify({ scenario: scenario.name, model, turns, setup }, null, 2)}\n`,
         );
         await rpc(stack, "bots/stop", { botId }, cookies).catch(() => undefined);
+        // A turn cut short may leave the server making Bots; what came is taken out once it is done.
+        if (setsUp) await settledPlan(stack, cookies).catch(() => undefined);
         if (policy && JSON.stringify(await policyNow()) !== JSON.stringify(policy))
           await rpc(stack, "company/setPolicy", policy, cookies, 120_000);
-        if (goalsBefore)
-          for (const id of (await goalIds()).filter((each) => !goalsBefore.includes(each)))
-            await rpc(stack, "goals/archive", { id }, cookies, 60_000).catch(() => undefined);
         for (const [id, soul] of souls)
           if (soul.trim() && (await soulOf(id).catch(() => soul)) !== soul)
             await rpc(stack, "botAdmin/setInstructions", { botId: id, soul }, cookies, 120_000);
@@ -1048,6 +1136,7 @@ for (const [index, scenario] of SCENARIOS.entries()) {
           await rpc(stack, "botAdmin/delete", { botId: id }, cookies, 300_000).catch(
             () => undefined,
           );
+        if (partsBefore) await takeOut(page, stack, cookies, partsBefore);
       }
     },
   );
