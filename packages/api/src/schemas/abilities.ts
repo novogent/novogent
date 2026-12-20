@@ -90,12 +90,34 @@ export type HubScan = z.infer<typeof hubScanSchema>;
 export const skillPlaceSchema = z.enum(["own", "installed", "company", "fixed"]);
 export type SkillPlace = z.infer<typeof skillPlaceSchema>;
 
+/** The most text one file beside a skill's SKILL.md holds, as Hermes's skill writer allows. */
+const SKILL_FILE_MAX = 100_000;
+/** The most files one change writes or removes beside SKILL.md: Hermes applies 20 changes at once. */
+const SKILL_FILES_MAX = 19;
+
+/** A file's path in its skill: under `references/`, `templates/`, `scripts/` or `assets/`. */
+export const skillFilePathSchema = z
+  .string()
+  .max(512)
+  .regex(
+    /^(references|templates|scripts|assets)(\/\w[\w. -]{0,127}){1,6}$/,
+    "references/, templates/, scripts/ or assets/ and the file's name",
+  );
+
+/** A file beside a skill's SKILL.md: a script its steps run, a reference they read, a template. */
+const skillFileSchema = z.object({
+  path: skillFilePathSchema,
+  content: z.string().max(SKILL_FILE_MAX),
+});
+
 export const skillDetailSchema = z.object({
   name: skillNameSchema,
   /** The skill's document as written (front matter and text); shown as plain text. */
   content: z.string(),
   description: z.string(),
-  /** Names this text, which `saveSkill` sends back so it never overwrites a newer one. */
+  /** The files beside SKILL.md; `abilities.skillFile` reads one. */
+  files: z.array(z.object({ path: z.string(), bytes: z.number().int().nonnegative() })),
+  /** Names this text and its files, which `saveSkill` sends back so it never overwrites newer ones. */
   version: z.string(),
   place: skillPlaceSchema,
 });
@@ -116,15 +138,18 @@ export const newSkillNameSchema = z
 
 /**
  * A skill as a person writes it: the description says when to use it, which is all the Bot sees
- * until it opens the skill, and the body says how.
+ * until it opens the skill, the body says how, and `files` are what its steps run and read.
  */
 export const skillWrittenSchema = z.object({
   description: z.string().trim().min(1).max(SKILL_DESCRIPTION_MAX),
   body: z.string().trim().min(1).max(SKILL_BODY_MAX),
+  files: z.array(skillFileSchema).max(SKILL_FILES_MAX).optional(),
 });
+/** A change to a skill; `files` are written over or added, `remove` names files taken away. */
 export const skillSavedSchema = skillWrittenSchema.extend({
   description: z.string().trim().min(1).max(SKILL_DESCRIPTION_KEPT),
   version: z.string().min(1).max(64),
+  remove: z.array(skillFilePathSchema).max(SKILL_FILES_MAX).optional(),
 });
 
 /** How another Bot stands to a skill: when it uses it, or `other` with a different one of its name. */

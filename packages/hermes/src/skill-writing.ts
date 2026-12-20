@@ -12,6 +12,7 @@ import { forEveryBot, refreshEveryPrompt, widenSkillIndex } from "./company";
 import { restore, trash } from "./folder";
 import type { HermesHub } from "./hub";
 import { hermesProcessEnv, profileFolder } from "./install";
+import { PLUGIN } from "./plugin-links";
 import { assertProfileName } from "./profile-name";
 import { refreshPromptsAfterSave } from "./profiles";
 import {
@@ -19,10 +20,15 @@ import {
   companySkillsFolder,
   isForChosenBots,
   PLAIN_SEGMENT,
+  readText,
+  SKILL_FILE_FOLDERS,
+  skillFileEntries,
   skillFolders,
+  type SkillFileEntry,
 } from "./skill-files";
 import {
   findSkill,
+  SkillUnknown,
   inTurn,
   listSkills,
   readSkillFile,
@@ -37,8 +43,10 @@ import {
 // A person writes a skill, changes it, takes it away or turns it on for another Bot. A skill is one
 // folder and is never copied: it is a Bot's own, or it is in the company's skills folder, which every
 // Bot reads, each with the skill on or off. Turning a Bot's own skill on for another Bot moves its
-// folder there. Hermes's HTTP routes write SKILL.md in either place; its curator archives a Bot's own
-// skill and the working folder's trash keeps a company one, so a removal can be undone.
+// folder there. Hermes's HTTP routes write SKILL.md in either place; a change that also writes the
+// files beside it goes through Novogent's plugin, which runs Hermes's own skill writer, because those
+// routes take no files. Its curator archives a Bot's own skill and the working folder's trash keeps a
+// company one, so a removal can be undone.
 
 /** A skill that cannot be changed this way: built in, installed, or from a folder a person set. */
 export class SkillFixed extends Error {
@@ -66,9 +74,20 @@ export class SkillRefused extends Error {
  */
 export type SkillPlace = "own" | "installed" | "company" | "fixed";
 
+/** A file beside a skill's SKILL.md: its path in the skill (`scripts/fetch.py`) and its text. */
+export interface SkillFile {
+  path: string;
+  content: string;
+}
+
+/** The files beside SKILL.md a change touched, at one end of it: each one's text, null where none. */
+export type SkillFilesAt = Record<string, string | null>;
+
 /** A skill at one end of a change; a removed one carries what brings its files back. */
 export interface SkillText {
   content: string;
+  /** The files beside SKILL.md the change wrote or removed, when it touched any. */
+  files?: SkillFilesAt;
   back?: { ledger: string } | { trash: string };
   /** When each Bot used it as it was removed, for those that had it off or always on. */
   uses?: Record<string, SkillUse>;
@@ -89,9 +108,19 @@ const FRONT = /^(---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/;
 // Every change to a skill's files waits for the one before: a company skill's reaches every Bot.
 const SKILLS = "*";
 
-/** A mark of the text a person read, which a change names so it never overwrites a newer one. */
-export const skillVersion = (content: string): string =>
-  createHash("sha256").update(content).digest("hex").slice(0, 16);
+/**
+ * A mark of the skill a person read, its SKILL.md and the files beside it, which a change names so it
+ * never overwrites a newer one.
+ */
+export function skillVersion(
+  content: string,
+  files: readonly Pick<SkillFileEntry, "path" | "digest">[] = [],
+): string {
+  const hash = createHash("sha256").update(content);
+  for (const file of [...files].sort((a, b) => a.path.localeCompare(b.path)))
+    hash.update(`\0${file.path}\0${file.digest}`);
+  return hash.digest("hex").slice(0, 16);
+}
 
 /** A new skill's SKILL.md. */
 export const skillDocument = (name: string, description: string, body: string): string =>
@@ -151,21 +180,129 @@ async function rootOf(
 
 const PLACE = { agent: "own", hub: "installed", bundled: "fixed", external: "fixed" } as const;
 
-/** A Bot's skill with its text, the folder that holds it and whose it is. */
+/**
+ * A Bot's skill with its text, the files beside it, the folder that holds it, whose it is and the
+ * version a change to it names.
+ */
 export async function readSkill(
   hub: HermesHub,
   profile: string,
   name: string,
-): Promise<{ skill: HermesSkill; content: string; path: string; place: SkillPlace }> {
+): Promise<{
+  skill: HermesSkill;
+  content: string;
+  files: SkillFileEntry[];
+  version: string;
+  path: string;
+  place: SkillPlace;
+}> {
   const skill = await findSkill(hub.api, profile, name);
   const file = await readSkillFile(hub.api, profile, name);
   const root = await rootOf(hub, profile, file.path);
+  const path = await real(dirname(file.path));
+  const files = await skillFileEntries(path);
   return {
     skill,
     content: file.content,
-    path: await real(dirname(file.path)),
+    files,
+    version: skillVersion(file.content, files),
+    path,
     place: root === "company" ? "company" : root === "profile" ? PLACE[skill.provenance] : "fixed",
   };
+}
+
+/**
+ * A file's real path in a skill's folder (`folder`, itself real); refused outside the folders a skill
+ * keeps its files in, or where a link leads out of the skill.
+ */
+async function fileIn(folder: string, path: string): Promise<string> {
+  const segments = path.split("/");
+  const [top] = segments;
+  const file =
+    segments.length > 1 &&
+    SKILL_FILE_FOLDERS.some((each) => each === top) &&
+    segments.every((segment) => PLAIN_SEGMENT.test(segment))
+      ? await real(join(folder, path))
+      : null;
+  if (!file || !within(folder, file)) throw new SkillRefused(`${path} is not a file of a skill`);
+  return file;
+}
+
+/** The text of one file beside a skill's SKILL.md. */
+export async function readSkillText(
+  hub: HermesHub,
+  profile: string,
+  name: string,
+  path: string,
+): Promise<string> {
+  const { path: folder } = await readSkill(hub, profile, name);
+  const text = await readText(await fileIn(folder, path)).catch(() => {
+    throw new SkillUnknown(`${name} has no file ${path}`);
+  });
+  if (text === null) throw new SkillRefused(`${path} is not a text file`);
+  return text;
+}
+
+/** What the files `paths` of the skill in `folder` hold now: each one's text, null where none. */
+async function filesNow(folder: string, paths: readonly string[]): Promise<SkillFilesAt> {
+  const now: SkillFilesAt = {};
+  for (const path of paths) {
+    const text = await readText(await fileIn(folder, path)).catch((error: unknown) => {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
+      throw error;
+    });
+    // A change keeps both ends to undo it, so it does not write over a file it cannot keep as text.
+    if (text === null) throw new SkillRefused(`${path} is not a text file`);
+    now[path] = text ?? null;
+  }
+  return now;
+}
+
+/**
+ * Writes a skill's SKILL.md (`content`; a new skill with `create`) and the files beside it as one
+ * change, through Novogent's plugin, which runs Hermes's own skill writer: it scans each file and
+ * leaves the skill as it was when one is refused.
+ */
+async function writeWithFiles(
+  hub: HermesHub,
+  profile: string,
+  change: { name: string; content?: string; create?: boolean; files: SkillFilesAt },
+): Promise<void> {
+  const entries = Object.entries(change.files);
+  await refusable(() =>
+    // The profile goes in the body: as `?profile=` Hermes would hand the call to that profile's own
+    // plugin host, where the plugin may not be on.
+    hub.api.request("POST", `/api/plugins/${PLUGIN}/skills/write`, {
+      body: {
+        profile,
+        name: change.name,
+        content: change.content ?? null,
+        create: change.create ?? false,
+        write: entries.flatMap(([path, content]) => (content === null ? [] : [{ path, content }])),
+        remove: entries.flatMap(([path, content]) => (content === null ? [path] : [])),
+      },
+      schema: savedSchema,
+    }),
+  );
+}
+
+/**
+ * The files a change writes and removes, by path; {@link SkillRefused} for a path named twice.
+ * Hermes refuses a change of more than 20 parts, SKILL.md included, with its own words.
+ */
+function filesOf(
+  written: readonly SkillFile[] = [],
+  removed: readonly string[] = [],
+): SkillFilesAt {
+  const files: SkillFilesAt = {};
+  for (const [path, content] of [
+    ...written.map((file) => [file.path, file.content] as const),
+    ...removed.map((path) => [path, null] as const),
+  ]) {
+    if (path in files) throw new SkillRefused(`${path} is named twice`);
+    files[path] = content;
+  }
+  return files;
 }
 
 /** What a Bot reads under a skill's name: the company's skill, another one, or none. */
@@ -225,29 +362,38 @@ const tell = (hub: HermesHub, holder: string | null): Promise<unknown> =>
   holder ? refreshPromptsAfterSave(hub, holder) : refreshEveryPrompt(hub);
 
 /**
- * Writes a new skill, used when it fits the work, from the next turn. It is the Bot's own; the review
+ * Writes a new skill, used when it fits the work, from the next turn, with the files beside its
+ * SKILL.md (the scripts its steps run, the references they read). It is the Bot's own; the review
  * Bot writes into the company's skills folder, so a skill written there is every Bot's.
  */
 export function createSkill(
   hub: HermesHub,
   profile: string,
-  written: { name: string; description: string; body: string },
+  written: { name: string; description: string; body: string; files?: readonly SkillFile[] },
 ): Promise<SkillStep> {
   return inTurn(SKILLS, async () => {
     const { name, description, body } = written;
+    const files = filesOf(written.files);
     const held = (await listSkills(hub.api, profile)).some((each) => each.name === name);
     if (held || (await companySkillNames(hub)).has(name)) throw new SkillTaken(name);
     // Hermes refuses a description wider than the Bot's own list of skills shows.
     await widenSkillIndex(hub, profile);
     const content = skillDocument(name, description, body);
-    const { skill_md } = await refusable(() =>
-      hub.api.request("POST", "/api/skills", {
-        profile,
-        body: { name, content },
-        schema: writtenSchema,
-      }),
-    );
-    const holder = (await rootOf(hub, profile, skill_md)) === "company" ? null : profile;
+    let skillMd: string;
+    if (Object.keys(files).length > 0) {
+      await writeWithFiles(hub, profile, { name, content, create: true, files });
+      skillMd = (await readSkillFile(hub.api, profile, name)).path;
+    } else {
+      const made = await refusable(() =>
+        hub.api.request("POST", "/api/skills", {
+          profile,
+          body: { name, content },
+          schema: writtenSchema,
+        }),
+      );
+      skillMd = made.skill_md;
+    }
+    const holder = (await rootOf(hub, profile, skillMd)) === "company" ? null : profile;
     // An earlier skill of this name may have left it turned off.
     if (holder) await switchUse(hub, holder, name, "needed");
     else
@@ -256,43 +402,75 @@ export function createSkill(
           await switchUse(hub, bot, name, "needed");
       });
     await tell(hub, holder);
-    return { holder, before: null, after: { content } };
+    const touched = Object.keys(files).length > 0;
+    return { holder, before: null, after: touched ? { content, files } : { content } };
   });
 }
 
-/** Replaces a skill's whole text, for every Bot that reads it. */
+/** Replaces a skill's whole text and writes or removes `files`, for every Bot that reads it. */
 async function replaceText(
   hub: HermesHub,
   profile: string,
   name: string,
-  next: (content: string) => string,
+  next: (content: string, version: string) => string,
+  files: SkillFilesAt = {},
 ): Promise<SkillStep> {
-  const { content, place } = await readSkill(hub, profile, name);
+  const { content, version, path, place } = await readSkill(hub, profile, name);
   if (place !== "own" && place !== "company") throw new SkillFixed(`${name} is not written here`);
-  const after = next(content);
-  await refusable(() =>
-    hub.api.request("PUT", "/api/skills/content", {
-      profile,
-      body: { name, content: after },
-      schema: savedSchema,
-    }),
-  );
+  const after = next(content, version);
+  const paths = Object.keys(files);
+  const filesBefore = await filesNow(path, paths);
+  if (paths.length > 0)
+    await writeWithFiles(hub, profile, {
+      name,
+      ...(after === content ? {} : { content: after }),
+      files,
+    });
+  else
+    await refusable(() =>
+      hub.api.request("PUT", "/api/skills/content", {
+        profile,
+        body: { name, content: after },
+        schema: savedSchema,
+      }),
+    );
   const holder = place === "company" ? null : profile;
   await tell(hub, holder);
-  return { holder, before: { content }, after: { content: after } };
+  if (paths.length === 0) return { holder, before: { content }, after: { content: after } };
+  return {
+    holder,
+    before: { content, files: filesBefore },
+    after: { content: after, files },
+  };
 }
 
-/** Changes a Bot's own skill or a company one, when it still is the text `version` names. */
+/**
+ * Changes a Bot's own skill or a company one, and writes or removes files beside its SKILL.md, when
+ * the skill still is as `version` names it.
+ */
 export function saveSkill(
   hub: HermesHub,
   profile: string,
-  saved: { name: string; description: string; body: string; version: string },
+  saved: {
+    name: string;
+    description: string;
+    body: string;
+    version: string;
+    files?: readonly SkillFile[];
+    remove?: readonly string[];
+  },
 ): Promise<SkillStep> {
   return inTurn(SKILLS, () =>
-    replaceText(hub, profile, saved.name, (content) => {
-      if (skillVersion(content) !== saved.version) throw new SkillChanged(saved.name);
-      return rewriteSkill(content, saved.description, saved.body);
-    }),
+    replaceText(
+      hub,
+      profile,
+      saved.name,
+      (content, version) => {
+        if (version !== saved.version) throw new SkillChanged(saved.name);
+        return rewriteSkill(content, saved.description, saved.body);
+      },
+      filesOf(saved.files, saved.remove),
+    ),
   );
 }
 
@@ -387,8 +565,15 @@ export function undoSkillStep(hub: HermesHub, name: string, step: SkillStep): Pr
     const now = await readSkill(hub, profile, name);
     if (now.content !== after.content || now.place !== (holder ? "own" : "company"))
       throw new SkillChanged(name);
+    const touched = Object.entries(after.files ?? {});
+    const filesThen = await filesNow(
+      now.path,
+      touched.map(([path]) => path),
+    );
+    if (touched.some(([path, content]) => filesThen[path] !== content))
+      throw new SkillChanged(name);
     return before
-      ? replaceText(hub, profile, name, () => before.content)
+      ? replaceText(hub, profile, name, () => before.content, before.files)
       : takeAway(hub, profile, name);
   });
 }

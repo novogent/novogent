@@ -31,7 +31,7 @@ overdue-invoices/
     overdue.py     lists unpaid invoices from the accounting service's API
 ```
 
-- Write your own with `skill_manage`, its files included. Write one for another Bot with `abilities.createSkill`, and change it with `abilities.saveSkill` and the `version` that `abilities.skill` gave you. Those two hold only the text of `SKILL.md`: a skill that needs files is written by the Bot that uses it, so hand it the method with `assign_work`.
+- Write your own with `skill_manage`, its files included. Write one for another Bot with `abilities.createSkill`, its scripts and references in `files`, and change it with `abilities.saveSkill`, its `files` and `remove`, and the `version` that `abilities.skill` gave you; `abilities.skillFile` reads one of its files. Hermes scans each file and takes the whole change or none of it.
 
 This is how Novogent recommends writing a skill, not a rule: when the company works another way, follow it.
 

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { access, lstat, readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
@@ -77,6 +78,44 @@ export const COMPANY_SKILLS_FOLDER = "skills";
 /** The company's know-how folder for a working folder. */
 export const companySkillsFolder = (workspace: string): string =>
   join(resolve(workspace), COMPANY_SKILLS_FOLDER);
+
+/** The folders beside SKILL.md a skill keeps its files in, the ones Hermes's skill writer writes. */
+export const SKILL_FILE_FOLDERS = ["references", "templates", "scripts", "assets"] as const;
+const SKILL_FILES_LISTED = 200;
+
+/** A file beside a skill's SKILL.md: its path in the skill, its size and what names its content. */
+export interface SkillFileEntry {
+  path: string;
+  bytes: number;
+  digest: string;
+}
+
+/** The files beside a skill's SKILL.md, by their path in the skill (`scripts/fetch.py`); links skipped. */
+export async function skillFileEntries(folder: string): Promise<SkillFileEntry[]> {
+  const found: SkillFileEntry[] = [];
+  const walk = async (rel: string, depth: number): Promise<void> => {
+    if (depth > WALK_DEPTH) return;
+    const entries = await readdir(join(folder, rel), { withFileTypes: true }).catch(() => []);
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (found.length >= SKILL_FILES_LISTED || !PLAIN_SEGMENT.test(entry.name)) continue;
+      const path = `${rel}/${entry.name}`;
+      if (entry.isDirectory()) await walk(path, depth + 1);
+      else if (entry.isFile()) {
+        const info = await lstat(join(folder, path));
+        // A file past what a skill's file may hold is named by its size and time, not read.
+        const digest =
+          info.size > FILE_MAX_BYTES
+            ? `${info.size}:${info.mtimeMs}`
+            : createHash("sha256")
+                .update(await readFile(join(folder, path)))
+                .digest("hex");
+        found.push({ path, bytes: info.size, digest });
+      }
+    }
+  };
+  for (const top of SKILL_FILE_FOLDERS) await walk(top, 1);
+  return found;
+}
 
 /** The file in a company skill's folder that says it is for chosen Bots: a new Bot starts with it off. */
 export const CHOSEN_BOTS = ".novogent-chosen-bots";

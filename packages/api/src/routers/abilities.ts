@@ -24,6 +24,7 @@ import {
   pluginNameSchema,
   skillChangeSchema,
   skillDetailSchema,
+  skillFilePathSchema,
   skillNameSchema,
   skillReadersSchema,
   skillSavedSchema,
@@ -48,9 +49,11 @@ import { fromHermes } from "./memory";
 // `skills.auto_load`, `platform_toolsets.cli`), so every signed-in person may change them for any Bot.
 // The one exception: turning on a toolset Hermes installs a program for (computer use) changes the
 // whole machine, so only the superadmin may. A skill is a Bot's instructions, so anyone signed in
-// writes one, and the change log undoes it. Installing one from the hub downloads third-party code,
-// so it is the superadmin's, after Hermes's own scan, and never when the scan blocks it; turning an
-// installed one on for other Bots is the superadmin's too.
+// writes one, and the change log undoes it; its scripts run with the Bot's own access, which its
+// instructions already reach through the Bot's terminal, and Hermes scans each file it writes.
+// Installing one from the hub downloads third-party code, so it is the superadmin's, after Hermes's
+// own scan, and never when the scan blocks it; turning an installed one on for other Bots is the
+// superadmin's too.
 // Plugins run their own code on the machine with the Bot's access, so installing one and turning
 // one on or off are the superadmin's; anyone signed in may look.
 
@@ -182,15 +185,32 @@ export const abilitiesRouter = {
     .errors(skillErrors)
     .handler(({ context, input, errors }) =>
       onSkill(context, errors, async (hub) => {
-        const { content, place } = await skillWriting.readSkill(hub, input.botId, input.name);
+        const { content, files, version, place } = await skillWriting.readSkill(
+          hub,
+          input.botId,
+          input.name,
+        );
         return {
           name: input.name,
           content,
           description: skillWriting.skillDescription(content),
-          version: skillWriting.skillVersion(content),
+          files: files.map(({ path, bytes }) => ({ path, bytes })),
+          version,
           place,
         };
       }),
+    ),
+
+  /** The text of one file beside a skill's SKILL.md, by its path in the skill. */
+  skillFile: protectedProcedure
+    .input(botInput.extend({ name: skillNameSchema, path: skillFilePathSchema }))
+    .output(z.object({ path: z.string(), content: z.string() }))
+    .errors(skillErrors)
+    .handler(({ context, input, errors }) =>
+      onSkill(context, errors, async (hub) => ({
+        path: input.path,
+        content: await skillWriting.readSkillText(hub, input.botId, input.name, input.path),
+      })),
     ),
 
   /** Sets when this Bot uses one of its skills, from its next turn; other Bots keep theirs. */
@@ -206,8 +226,9 @@ export const abilitiesRouter = {
     ),
 
   /**
-   * Writes a new skill into this Bot. The description says when to use it and is all the Bot sees
-   * until it opens the skill. On the Bot that runs the company's reviews it becomes every Bot's.
+   * Writes a new skill into this Bot, with the files beside its SKILL.md. The description says when
+   * to use it and is all the Bot sees until it opens the skill. On the Bot that runs the company's
+   * reviews it becomes every Bot's.
    */
   createSkill: protectedProcedure
     .input(botInput.extend({ name: newSkillNameSchema, ...skillWrittenSchema.shape }))
@@ -225,8 +246,8 @@ export const abilitiesRouter = {
     ),
 
   /**
-   * Changes a skill's description and text. `version` is the one `abilities.skill` gave. A company
-   * skill changes for every Bot that uses it.
+   * Changes a skill's description and text, and writes or removes files beside its SKILL.md.
+   * `version` is the one `abilities.skill` gave. A company skill changes for every Bot that uses it.
    */
   saveSkill: protectedProcedure
     .input(botInput.extend({ name: skillNameSchema, ...skillSavedSchema.shape }))

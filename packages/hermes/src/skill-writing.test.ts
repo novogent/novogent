@@ -18,6 +18,7 @@ import type { HermesHub } from "./hub";
 import { CHOSEN_BOTS, skillFolders } from "./skill-files";
 import {
   addCompanySkill,
+  readSkill,
   rewriteSkill,
   saveSkill,
   shareSkill,
@@ -28,6 +29,7 @@ import {
   SkillFixed,
   SkillTaken,
   skillVersion,
+  undoSkillStep,
 } from "./skill-writing";
 import { installTemplate } from "./templates";
 
@@ -64,17 +66,26 @@ async function find(bot: string, name: string) {
 }
 
 interface Sent {
+  profile: string;
   name: string;
   enabled: boolean;
-  content: string;
+  content: string | null;
+  write: { path: string; content: string }[];
+  remove: string[];
 }
 
 const api = {
   async request(
     method: string,
     path: string,
-    { profile, query, body }: { profile: string; query?: { name: string }; body?: Partial<Sent> },
+    {
+      profile: given,
+      query,
+      body,
+    }: { profile?: string; query?: { name: string }; body?: Partial<Sent> },
   ) {
+    // Novogent's plugin takes the profile in the body, as Hermes's own skill routes do.
+    const profile = given ?? body?.profile ?? "";
     const route = `${method} ${path}`;
     if (route === "GET /api/config") return { skills: { disabled: disabled[profile] } };
     if (route === "PUT /api/config") return { ok: true };
@@ -110,6 +121,16 @@ const api = {
       await writeFile(found.path, body?.content ?? "");
       return { success: true };
     }
+    // Novogent's plugin, writing as Hermes's skill writer does.
+    if (route === "POST /api/plugins/novogent/skills/write") {
+      if (body?.content) await writeFile(found.path, body.content);
+      for (const file of body?.write ?? []) {
+        await mkdir(dirname(join(dirname(found.path), file.path)), { recursive: true });
+        await writeFile(join(dirname(found.path), file.path), file.content);
+      }
+      for (const path of body?.remove ?? []) await rm(join(dirname(found.path), path));
+      return { success: true };
+    }
     throw new HermesApiError("Not Found", 404);
   },
 };
@@ -120,6 +141,42 @@ const hub = {
   api,
   listBots: async () => BOTS.map((name) => ({ name })),
 } as unknown as HermesHub;
+
+test("a change to a skill's files is refused over a newer file, and its undo puts the files back", async () => {
+  const folder = join(own("ada"), "invoices");
+  await write(folder, "invoices");
+  await mkdir(join(folder, "scripts"), { recursive: true });
+  await writeFile(join(folder, "scripts", "overdue.py"), "print(1)\n");
+  const read = await readSkill(hub, "ada", "invoices");
+  assert.deepEqual(
+    read.files.map((file) => file.path),
+    ["scripts/overdue.py"],
+  );
+  await writeFile(join(folder, "scripts", "overdue.py"), "print(2)\n");
+  const save = (version: string) =>
+    saveSkill(hub, "ada", {
+      name: "invoices",
+      description: "When to use it",
+      body: "Run scripts/overdue.py.",
+      version,
+      files: [{ path: "references/tone.md", content: "Short.\n" }],
+      remove: ["scripts/overdue.py"],
+    });
+  await assert.rejects(save(read.version), SkillChanged);
+
+  const step = await save((await readSkill(hub, "ada", "invoices")).version);
+  assert.deepEqual(step.before?.files, {
+    "references/tone.md": null,
+    "scripts/overdue.py": "print(2)\n",
+  });
+  assert.equal(await readFile(join(folder, "references", "tone.md"), "utf8"), "Short.\n");
+  await assert.rejects(readFile(join(folder, "scripts", "overdue.py")));
+
+  await undoSkillStep(hub, "invoices", step);
+  assert.equal(await readFile(join(folder, "scripts", "overdue.py"), "utf8"), "print(2)\n");
+  await assert.rejects(readFile(join(folder, "references", "tone.md")));
+  assert.match(await readFile(join(folder, "SKILL.md"), "utf8"), /Step one\./);
+});
 
 test("a new description or text keeps the rest of the front matter", () => {
   const content = `---\nname: notes\ndescription: "Old: words"\nversion: 1.2.0\n---\n\nOld text\n`;

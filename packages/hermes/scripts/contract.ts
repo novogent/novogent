@@ -1,8 +1,8 @@
 // Contract check against the development Hermes (never a production one): lists the Bots, opens one
 // Bot's Bot Chat, sends a message and waits for the reply, steers a long reply, queues a message
 // behind it and takes it back, redirects another, opens a new profile's Bot Chat from two clients at
-// once, finds a new one after Hermes deletes it, and writes its approval mode, writes it a skill that
-// a copy of the Bot then reads from the company's folder, changed, removed and brought back, then reads the API
+// once, finds a new one after Hermes deletes it, and writes its approval mode, writes it a skill with
+// a script that a copy of the Bot then reads from the company's folder, changed, removed and brought back, then reads the API
 // host and Novogent's Hermes plugin on it, has the gateway load the plugin again, and parks, comments on and releases a Kanban card the way the decision desk does, works the working
 // folder the way the Files screen does, reads what the turns cost, and puts a budget stop on the
 // Bot and lifts it. A topic of the Bot is started, answered apart from the Bot Chat, renamed,
@@ -763,26 +763,39 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
         (error: unknown) => error instanceof skills.SkillUnknown,
       );
     await company.joinCompanySkills(hub, probe, null);
+    // With a script beside it: Hermes's HTTP routes take no files, so Novogent's plugin writes them.
+    const script = { path: "scripts/count.py", content: "print(1)\n" };
     const made = await skillWriting.createSkill(hub, probe, {
       name: skill,
       description,
       body: "Step one.",
+      files: [script],
     });
     const own = await text(probe);
     if (made.holder !== probe || own.place !== "own" || own.skill.use !== "needed")
       return `a skill written into a Bot is ${own.place}, used ${own.skill.use}`;
     if (own.skill.description !== description)
       return `Hermes lists the skill as "${own.skill.description}"`;
+    if ((await skillWriting.readSkillText(hub, probe, skill, script.path)) !== script.content)
+      return "a skill's script did not arrive beside it";
     const save = (bot: string, body: string, version: string) =>
       skillWriting.saveSkill(hub, bot, { name: skill, description, body, version });
-    const changed = await save(probe, "Step two.", skillWriting.skillVersion(own.content));
-    const late = await save(probe, "Step three.", skillWriting.skillVersion(own.content)).catch(
-      (error: unknown) => error,
-    );
+    const changed = await save(probe, "Step two.", own.version);
+    const late = await save(probe, "Step three.", own.version).catch((error: unknown) => error);
     if (!(late instanceof skillWriting.SkillChanged))
       return "a skill was saved over a text its writer never read";
     await skillWriting.undoSkillStep(hub, skill, changed);
     if ((await text(probe)).content !== own.content) return "an undone change is still there";
+    const unscripted = await skillWriting.saveSkill(hub, probe, {
+      name: skill,
+      description,
+      body: "Step one.",
+      version: (await text(probe)).version,
+      remove: [script.path],
+    });
+    if ((await text(probe)).files.length > 0) return "a removed script is still beside its skill";
+    await skillWriting.undoSkillStep(hub, skill, unscripted);
+    if ((await text(probe)).version !== own.version) return "an undone script removal left it out";
     const taken = await skillWriting.removeSkill(hub, probe, skill);
     if (!(await gone(probe)) || !taken.before?.back)
       return "a removed skill is still listed, or Hermes's ledger has no way back";
@@ -845,7 +858,7 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
       const on = readers?.bots.filter((each) => each.use !== "off").map((each) => each.id) ?? [];
       if (!readers || readers.newBots || on.length > 0)
         return `a skill for one Bot is on for ${on.join(", ") || "Bots made later"}`;
-      await save(copy, "Step four.", skillWriting.skillVersion(other.content));
+      await save(copy, "Step four.", other.version);
       if (!(await text(probe)).content.includes("Step four."))
         return "a change made through one Bot did not reach the other";
       const step = await skillWriting.removeSkill(hub, copy, skill);

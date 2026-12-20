@@ -8,6 +8,7 @@ export const SKILL = "skill";
 /** Both ends of a change as the log keeps them, and what brings a removed skill's files back. */
 export const skillTextSchema = z.object({
   content: z.string(),
+  files: z.record(z.string(), z.string().nullable()).optional(),
   back: z.union([z.object({ ledger: z.string() }), z.object({ trash: z.string() })]).optional(),
   uses: z.record(z.string(), z.enum(["off", "needed", "always"])).optional(),
 });

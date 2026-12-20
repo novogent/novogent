@@ -30,6 +30,7 @@ router = APIRouter()
 router.include_router(_load("files_routes").router)
 router.include_router(_load("memory_model").router)
 router.include_router(_load("audio_routes").router)
+router.include_router(_load("skills_routes").router)
 
 
 @router.get("/health")
