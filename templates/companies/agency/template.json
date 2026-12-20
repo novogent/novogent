@@ -3,7 +3,7 @@
   "kind": "company",
   "publisher": "novogent",
   "id": "agency",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "needs": "0.0.7",
   "title": "t:title",
   "promise": "t:promise",
@@ -41,7 +41,7 @@
   "bots": [
     {
       "id": "ops",
-      "role": "finance@1.0.0",
+      "role": "finance@1.1.0",
       "start": "now",
       "mark": "adapt",
       "why": "An agency earns by billing what it did. Someone has to keep time, invoices and contracts from the first client on.",
@@ -58,7 +58,7 @@
     },
     {
       "id": "sales",
-      "role": "sales@1.0.0",
+      "role": "sales@1.1.0",
       "start": "now",
       "mark": "adapt",
       "why": "New work dries up while everyone is busy with clients; a Bot that only follows leads does not forget them.",
@@ -73,7 +73,7 @@
     },
     {
       "id": "growth",
-      "role": "marketing@1.0.0",
+      "role": "marketing@1.1.0",
       "start": "now",
       "mark": "optional",
       "why": "The lead for marketing clients. It does the whole area itself until one part has work every day.",
@@ -117,7 +117,7 @@
     },
     {
       "id": "seo",
-      "role": "marketing@1.0.0",
+      "role": "marketing@1.1.0",
       "start": "later",
       "when": "t:bots.seo.when",
       "mark": "optional",
@@ -148,7 +148,7 @@
     },
     {
       "id": "content",
-      "role": "marketing@1.0.0",
+      "role": "marketing@1.1.0",
       "start": "later",
       "when": "t:bots.content.when",
       "mark": "optional",
@@ -172,7 +172,7 @@
     },
     {
       "id": "ads",
-      "role": "marketing@1.0.0",
+      "role": "marketing@1.1.0",
       "start": "later",
       "when": "t:bots.ads.when",
       "mark": "optional",
@@ -202,7 +202,7 @@
     },
     {
       "id": "social",
-      "role": "marketing@1.0.0",
+      "role": "marketing@1.1.0",
       "start": "later",
       "when": "t:bots.social.when",
       "mark": "optional",

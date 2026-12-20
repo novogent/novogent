@@ -1,6 +1,6 @@
 ---
 name: content-pipeline
-description: "Content and social posts from brief to published: stages, due days, approval and what needs a person's sign-off. Use for any article, page, email or social post."
+description: "Content and social posts from brief to published: stages, due days and who approves. Use for any article, page, email or social post."
 ---
 
 # Content pipeline
@@ -18,5 +18,6 @@ A social post: `node company/bin/records.mjs add posts '{"id":"<short-name>","ne
 ## Rules
 
 - A brief names the reader, the one thing they should do after reading, the search term if there is one, and the length.
-- Health, finance or legal claims wait for a person's sign-off. Block the card on it, with the exact sentences to check.
+- Check a health, finance or legal claim against its source. When the operating policy leaves such claims to a person, block the card on it with the exact sentences to check.
+- Whoever the company named approves: a person, the client or another Bot. When nobody is named, check the piece against its brief and the operating policy, approve it yourself and say so in the report.
 - A post without approval does not go out. Ask again the day before, then move the post.

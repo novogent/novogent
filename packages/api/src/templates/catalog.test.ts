@@ -64,11 +64,11 @@ test("every role is a Bot ready to make on its own", async () => {
     for (const role of catalog.roles(language)) {
       const { manifest } = role;
       const plan = planOfRole(catalog, role, { id: "one", name: "One" }, language);
-      assert.deepEqual(
-        planIssues({ ...plan, company: "Northwind" }).filter((issue) => issue.level === "error"),
-        [],
-        `${manifest.id} in ${language}`,
+      // The main Bot is made at installation, so its role brings no first task.
+      const issues = planIssues({ ...plan, company: "Northwind" }).filter(
+        (issue) => issue.level === "error" || issue.message.startsWith("decides for every company"),
       );
+      assert.deepEqual(issues, [], `${manifest.id} in ${language}`);
       assert.ok(role.guide.length > 100, `${manifest.id} says when it is needed`);
       if (role.records) assert.deepEqual(await recordsProblems(command, role.records), []);
     }
@@ -133,6 +133,26 @@ test("the check names what does not fit, where it is", () => {
       said.some((line) => expected.test(line)),
       `${expected} in\n${said.join("\n")}`,
     );
+});
+
+test("a text that decides for every company what a person must agree to is left to the policy", () => {
+  const template = catalog.company("online-store", "en");
+  assert.ok(template);
+  const { plan } = template;
+  const fixed = (instructions: string) =>
+    planIssues({
+      ...plan,
+      company: "Northwind",
+      bots: plan.bots.map((bot, at) => (at === 0 ? { ...bot, instructions } : bot)),
+    }).filter((issue) => issue.message.startsWith("decides for every company"));
+  assert.equal(
+    fixed("- Check the order.\n- A refund is a person's decision.")[0]?.level,
+    "warning",
+  );
+  assert.deepEqual(
+    fixed("- A refund: when the operating policy leaves it to a person, escalate it."),
+    [],
+  );
 });
 
 test("an example the Bot left as it was stops the plan until it says why it is right", () => {

@@ -18,8 +18,8 @@ description: "Invoices, bills and the month's end: finding work not billed yet, 
 
 ## Late payers
 
-First reminder the day after `dueOn`, friendly, with the invoice attached. Second one a week later with a new date. After that `escalate`: the client, the amount, the days late and what you recommend.
+First reminder the day after `dueOn`, friendly, with the invoice attached. Second one a week later with a new date. After that, decide the next step (a call, a pause on new work, a collection service) and `record_decision`, or `escalate` with the client, the amount, the days late and what you recommend when the operating policy leaves it to a person.
 
 ## Rules
 
-A discount, a rate outside `records/rates` or a write-off is a person's decision.
+A discount, a rate outside `records/rates` or a write-off gives up the company's money: within the operating policy's spending limit decide it and `record_decision`, above it `escalate`.

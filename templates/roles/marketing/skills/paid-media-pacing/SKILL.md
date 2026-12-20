@@ -1,6 +1,6 @@
 ---
 name: paid-media-pacing
-description: "Running ad campaigns: daily numbers, spend against the monthly budget, when to move budget and when a person decides. Use for any campaign, budget, creative or tracking task."
+description: "Running ad campaigns: daily numbers, spend against the monthly budget, when to move budget and what goes to a person. Use for any campaign, budget, creative or tracking task."
 ---
 
 # Paid media pacing
@@ -14,7 +14,7 @@ description: "Running ad campaigns: daily numbers, spend against the monthly bud
 ## Deciding
 
 - Moving budget between campaigns inside the approved monthly total is yours: do it and `record_decision` with the numbers before and after.
-- More than the approved total, a new channel, or a claim about health, money or prices is a person's decision: `escalate` with the options, your recommendation and what waiting costs.
+- More than the approved total, a new channel, or a claim about health, money or prices: decide it and `record_decision` when the operating policy leaves it to you (its spending limit and closed list); otherwise `escalate` with the options, your recommendation and what waiting costs.
 - Judge a campaign on at least a week and thirty conversions. Before that, change nothing but a broken setting.
 
 Never stop a campaign that brings in more than it spends without saying so in the next report.

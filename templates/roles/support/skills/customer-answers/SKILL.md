@@ -16,9 +16,9 @@ description: "Answering customers: what to ask, what may be promised, when to pa
 
 A problem someone else must fix goes to the Bot or person that keeps it with `assign_work`: the customer's number, what happened, what you already told them and the day you promised. You keep the customer; they keep the fix.
 
-## A person decides
+## What goes to a person
 
-Money back above what the company allows, a legal threat, a complaint about a person, or a promise the company's rules do not cover: `escalate` with what the customer wants, your recommendation and the day it must be answered.
+Money back above what the company allows, a legal threat, a complaint about a person, or a promise the company's rules do not cover: when the operating policy leaves it to a person, `escalate` with what the customer wants, your recommendation and the day it must be answered. Otherwise decide it and `record_decision`.
 
 ## Records hold no personal data
 

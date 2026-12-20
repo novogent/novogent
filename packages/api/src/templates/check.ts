@@ -73,6 +73,20 @@ function* told(plan: Plan): Generator<{ part: string; text: string; readers: str
       yield { part: `skills.${skill.name}`, text: file.content, readers: skill.bots };
 }
 
+// What a person must agree to is the operating policy's, which a company tightens or loosens once; a
+// sentence that names the policy leaves it there and passes.
+const FIXED_GATE =
+  /\b(?:(?:is|are) a person's decision|a person decides|(?<!what )waits? for (?:a|the) (?:person|owner)\b|(?:needs?|without) (?:a|the) (?:person's|owner's) (?:yes|approval|sign-off))/i;
+const LEAVES_IT_TO_POLICY = /\b(?:policy|closed list|spending limit|holds? sends)\b/i;
+
+/** The sentence of a text that decides, for every company, what a person must agree to. */
+function fixedGate(text: string): string | undefined {
+  return text
+    .split(/(?<=[.!?])\s+|\n+/)
+    .find((sentence) => FIXED_GATE.test(sentence) && !LEAVES_IT_TO_POLICY.test(sentence))
+    ?.trim();
+}
+
 const COMMAND_WORD = /^[a-z][a-z0-9-]*$/;
 
 /** What a text runs that the plan does not bring: another command, or a report or dataset it lacks. */
@@ -232,6 +246,12 @@ export function planIssues(plan: Plan, tools?: ReadonlySet<string>): PlanIssue[]
   const skills = new Map(plan.skills.map((skill) => [skill.name, new Set(skill.bots)]));
   for (const { part, text, readers } of told(plan)) {
     for (const problem of badCommands(plan, text)) error(part, problem);
+    const gate = fixedGate(text);
+    if (gate)
+      warn(
+        part,
+        `decides for every company what a person must agree to ("${gate}"); leave it to the operating policy's closed list and spending limit`,
+      );
     for (const [, name = ""] of text.matchAll(/`([a-z][a-z0-9-]*)` skill\b/g)) {
       const users = skills.get(name);
       if (!users) error(part, `names the skill ${name}, which is not in the plan`);

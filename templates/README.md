@@ -38,6 +38,8 @@ Two kinds of text stay apart. What a person reads (titles, promises, what a Bot 
 - A role is one job. `keeps` says which things it alone answers for; two roles never keep the same thing.
 - A routine runs a command first wherever the records can tell whether there is work (`check`), so the model is used only when there is.
 - `tools` names only what differs from a new Bot.
+- A step that is the same every time is a script beside its skill (`skills/<name>/scripts/`) or a records command, and the skill says when to run it and what it prints. The model is left for judgment.
+- What goes to a person stays with the operating policy. Write "when the operating policy leaves it to a person, escalate it", never a decision that always waits for one: `plans.check` warns at such a sentence, and the catalog test refuses a template that has one.
 - The guide says when a company needs this Bot and when the main Bot should do the work itself.
 
 ## Writing a company
