@@ -21,7 +21,8 @@ FIND_NOVOGENT_ACTION = {
         "budgets, the operating policy, goals, routines, notifications, backups, remote access, "
         "Bots and their tools, files and the rest. Give a few English words such as "
         "'backup schedule' or 'bot model'; with no words it lists every area and its actions. "
-        "Then run the action with run_novogent_action."
+        "Each action comes with what it does, its input, whose request it needs (`access`) and the "
+        "file of your guide to read before you run it (`read`). Then run it with run_novogent_action."
     ),
     "parameters": {
         "type": "object",

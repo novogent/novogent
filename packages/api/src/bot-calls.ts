@@ -19,6 +19,8 @@ import {
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { ACTION_LINES, READ_FIRST } from "./bot-action-lines";
+import { actionSearch } from "./bot-action-search";
 import { scanMark, secretMark, type ScanMark, type SecretMark } from "./company/decision-mark";
 import { ToolRefusal } from "./company/desk";
 import type { Context, Person, ServerContext } from "./context";
@@ -56,11 +58,13 @@ import {
 /** What a Bot needs to run an action: who must have asked for it. */
 export type ActionAccess = "anyone" | "person" | "owner";
 
-/** One action a Bot can find: the procedure's dotted name, what its area holds and its input. */
+/** One action a Bot can find: the procedure's dotted name, what it does and its input. */
 export interface BotAction {
   name: string;
-  area: string;
+  does: string;
   access: ActionAccess;
+  /** The guide's reference to read before running it; absent when its input says enough. */
+  read?: string;
   /** The input as JSON Schema; null for an action that takes none. */
   input: unknown;
   /**
@@ -69,73 +73,6 @@ export interface BotAction {
    */
   secrets?: string[];
 }
-
-/** One line per router, in English, for the Bot that searches them; a new router needs its line. */
-const AREAS: Record<keyof typeof appRouter, string> = {
-  access: "Whether this installation lets new accounts in and needs the owner code.",
-  backups:
-    "The installation's backups: turn on or off, schedule, how many to keep, folder, run now, list what can be restored, restore one (the owner's recovery key comes through request_secret).",
-  actions: "What each Bot did: its recent tool calls.",
-  abilities:
-    "A Bot's skills, toolsets and Hermes plugins: list, turn on or off, always use a skill, write, change or remove one, turn it on for other Bots, install from the hub, set up the service a toolset needs (web search, browser, video) with its keys.",
-  apps: "Apps (MCP connections) a Bot uses: add, sign in, turn on or off, remove.",
-  bots: "Bot chats: history, stop a reply, processes, slash commands, goal control, how a busy Bot takes new messages.",
-  topics: "A Bot's topics (side chats): list, create, rename, archive, pin.",
-  capabilities: "Which Novogent modules the company's Hermes plugin provides.",
-  checkpoints:
-    "File snapshots of a Bot's chat: list them, read how the files differ now, put files back.",
-  invitations: "Invitations for new people to join the installation.",
-  memory: "A Bot's built-in memory and how it learns: list, edit, forget, learning switches.",
-  passwords: "The password vault Bots sign in with: entries, sources, keys, lock and unlock.",
-  pins: "Pinned chat messages.",
-  roster: "The Bots of the company: search, create, rename, remove, restore.",
-  routines:
-    "Routines (scheduled jobs) of each Bot and webhooks that start them: create, change, run now, turn on or off.",
-  accounts:
-    "Model accounts and keys: default and helper models, sign-ins, keys, fallbacks, servers, pictures.",
-  localModels: "Models running on this machine: install the engine, download, use.",
-  settings:
-    "The server, Hermes updates, the person's own appearance and picture, release notes, diagnostics.",
-  cards: "Cards Bots raise on the Hub: rate, postpone, done, restore.",
-  lookout:
-    "Side notes a person sees beside a Bot's chat after its longer work: the note showing, its explanation, the person's answer. People only.",
-  templates: "Bot templates: share a Bot as a template, read and install one.",
-  transfer: "Export the company's settings as a file, hand the installation to another owner.",
-  files: "The company's working folder: list, read and write text, move, remove, restore, search.",
-  pages: "How the pages Bots draw in replies come out on a person's screen. People only.",
-  botAdmin:
-    "One Bot's identity and setup: create, name, title, colour, avatar, instructions, how it answers, duplicate, delete, export.",
-  models: "Which model each Bot uses and how hard it thinks.",
-  setup:
-    "Whether the installation's first setup is done, and how ready the whole installation is (setup.readiness): each capability's state (model, Bots' models, tools, memory, remote access, backups, the owner's phone, company, Hermes update, messaging apps, voice, a Bot's computer), what is missing, the action that fixes it and whose input it needs.",
-  messaging:
-    "Messaging apps (Telegram, WhatsApp, Slack, Discord and every other platform Hermes offers): connect, settings, people allowed to message Bots, the gateway.",
-  computer:
-    "A Bot's own computer and screen: status, start, stop, whether its browser opens there, set up.",
-  notifications:
-    "The person's notifications: devices, per-Bot and per-routine levels, quiet hours.",
-  voice: "Voices Bots speak with and how speech is heard.",
-  groups: "Group chats of several Bots: create, set up, rename, remove, approve, continue.",
-  hermesSettings:
-    "Any setting of a Bot's Hermes config no other action covers (compression, delegation, browser, web, checkpoints, display, time zone and the rest): list with Hermes's types and values, set one, undone from the change log.",
-  company:
-    "The company: look and logo, operating policy, change log and undo, decisions and escalations, Bot tools.",
-  budget: "Budgets: the company's and each Bot's monthly limit, usage, resume a stopped Bot.",
-  goals: "Company goals and projects: save, archive.",
-  organization: "The organization chart: who reports to whom.",
-  hub: "The Hub: cards blocked on a person and the work in progress.",
-  board: "The Kanban board: create, move, assign and edit cards.",
-  reports: "Reports Bots publish and the weekly scorecard.",
-  live: "The live stream an open app follows.",
-  remoteAccess: "How people reach this installation from outside (tunnel or private network).",
-  secrets: "The cards a person types a secret on when a Bot asks with request_secret.",
-  scans:
-    "The cards a person scans a code on with their phone (linking WhatsApp or Telegram) when a Bot asks with request_scan.",
-  views:
-    "Views for replies: HTML pages registered once that every Bot draws a reply's data with (a ```view <name> fence): list with their data's JSON Schema, read a version's page, save, remove.",
-  healthCheck: "Whether the server answers.",
-  privateData: "The caller as the server sees them.",
-};
 
 /** Actions a Bot cannot run, with the reason it reads; every other procedure is open to Bots. */
 const NOT_FOR_BOTS: Record<string, string> = {
@@ -158,7 +95,7 @@ const EVENTS_KEPT = 20;
 /** An action a Bot runs, with the output's secret fields its result shows hidden; or why it cannot. */
 type Entry =
   | { action: BotAction; procedure: AnyProcedure; hides: readonly string[] }
-  | { name: string; refusal: string };
+  | { name: string; does: string; refusal: string };
 
 /** Who must ask for a procedure, from the builder it starts with; a public one is anyone's. */
 const accessOf = (procedure: AnyProcedure): ActionAccess | "signed-in" => {
@@ -169,7 +106,16 @@ const accessOf = (procedure: AnyProcedure): ActionAccess | "signed-in" => {
   return has(personProcedure) ? "person" : "anyone";
 };
 
-const areas: Readonly<Record<string, string>> = AREAS;
+const areas: Readonly<Record<string, { about: string; actions: unknown }>> = ACTION_LINES;
+
+/** The line of the procedure at `path`; empty for a router that is not the app's. */
+function lineOf([area = "", ...rest]: readonly string[]): string {
+  const line = rest.reduce<unknown>(
+    (at, key) => (isJson(at) ? at[key] : undefined),
+    areas[area]?.actions,
+  );
+  return typeof line === "string" ? line : "";
+}
 
 /** The input as JSON Schema, null for none; throws for an input JSON cannot carry (a file). */
 function inputOf(procedure: AnyProcedure): unknown {
@@ -304,19 +250,27 @@ export function actionsOf(router: AnyRouter): Map<string, Entry> {
   const walk = (inner: AnyRouter, path: string[]) => {
     if (isProcedure(inner)) {
       const name = path.join(".");
-      const area = areas[path[0] ?? ""] ?? "";
+      const does = lineOf(path);
       const access = accessOf(inner);
-      if (NOT_FOR_BOTS[name]) found.set(name, { name, refusal: NOT_FOR_BOTS[name] });
-      else if (access === "signed-in") found.set(name, { name, refusal: SIGNED_IN_ONLY });
+      if (NOT_FOR_BOTS[name]) found.set(name, { name, does, refusal: NOT_FOR_BOTS[name] });
+      else if (access === "signed-in") found.set(name, { name, does, refusal: SIGNED_IN_ONLY });
       else {
         try {
           const input = inputOf(inner);
           const { fixed, open } = secretFields(input);
           const secrets = [...fixed, ...open.map((path) => `${path}.*`)];
-          const action = { name, area, access, input, ...(secrets.length ? { secrets } : {}) };
+          const read = READ_FIRST[name];
+          const action = {
+            name,
+            does,
+            access,
+            ...(read ? { read } : {}),
+            input,
+            ...(secrets.length ? { secrets } : {}),
+          };
           found.set(name, { action, procedure: inner, hides: outputSecretsOf(inner) });
         } catch {
-          found.set(name, { name, refusal: TAKES_A_FILE });
+          found.set(name, { name, does, refusal: TAKES_A_FILE });
         }
       }
       return;
@@ -338,24 +292,17 @@ function catalog(): Map<string, Entry> {
 /** The names a Bot cannot run, with why; a test keeps the list to procedures that exist. */
 export const notForBots = (): readonly string[] => Object.keys(NOT_FOR_BOTS);
 
-const wordsOf = (text: string): string[] =>
-  text
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((word) => word.length > 1);
+let search: ((words: string) => string[]) | null = null;
 
-/** The keys and descriptions of a JSON Schema, for matching words against an action's input. */
-function schemaText(schema: unknown): string {
-  if (!schema || typeof schema !== "object") return "";
-  const parts: string[] = [];
-  for (const [key, value] of Object.entries(schema)) {
-    if (key === "properties" && value && typeof value === "object")
-      parts.push(...Object.keys(value));
-    if (key === "description" && typeof value === "string") parts.push(value);
-    if (value && typeof value === "object") parts.push(schemaText(value));
-  }
-  return parts.join(" ");
+/** The names of the actions `words` ask for, the best match first. */
+function matching(words: string): string[] {
+  search ??= actionSearch(
+    [...catalog()].map(([name, entry]) => {
+      const { does, input } = "action" in entry ? entry.action : { does: entry.does, input: null };
+      return { name, does, area: areas[name.split(".")[0] ?? ""]?.about ?? "", input };
+    }),
+  );
+  return search(words);
 }
 
 export const findActionArgs = z.object({
@@ -363,54 +310,67 @@ export const findActionArgs = z.object({
 });
 
 /**
- * The actions that match the most of `words`, with their inputs; without words, every area with
- * the names of its actions. Actions a Bot cannot run are named with the reason.
+ * The actions that match `words` best, with their inputs; without words, every area with the names
+ * of its actions. Actions a Bot cannot run are named with the reason.
  */
 export function findActions(args: z.infer<typeof findActionArgs>): Record<string, unknown> {
-  const all = [...catalog().values()];
-  const query = [...new Set(wordsOf(args.words))];
-  if (query.length === 0) {
-    const areas: Record<string, { about: string; actions: string[] }> = {};
-    for (const entry of all) {
+  if (!args.words) {
+    const listed: Record<string, { about: string; actions: string[] }> = {};
+    for (const [name, entry] of catalog()) {
       if (!("action" in entry)) continue;
-      const area = entry.action.name.split(".")[0] ?? "";
-      areas[area] ??= { about: entry.action.area, actions: [] };
-      areas[area].actions.push(entry.action.name);
+      const area = name.split(".")[0] ?? "";
+      listed[area] ??= { about: areas[area]?.about ?? "", actions: [] };
+      listed[area].actions.push(name);
     }
     return {
-      areas,
+      areas: listed,
       message: "Call again with words from the area or action you need to see its input.",
     };
   }
-  const scored = all
-    .map((entry) => {
-      const text =
-        "action" in entry
-          ? `${entry.action.name} ${entry.action.area} ${schemaText(entry.action.input)}`
-          : entry.name;
-      const words = wordsOf(text);
-      const score = query.filter((q) =>
-        words.some((w) => w.startsWith(q) || q.startsWith(w)),
-      ).length;
-      // The name's own words count twice, so `backups schedule` finds backups.setSchedule first.
-      const named = query.filter((q) =>
-        wordsOf("action" in entry ? entry.action.name : entry.name).some((w) => w.startsWith(q)),
-      ).length;
-      return { entry, score: score + named };
-    })
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 8);
+  const found = matching(args.words).flatMap((name) => catalog().get(name) ?? []);
+  const actions = found.map((entry) =>
+    "action" in entry
+      ? entry.action
+      : { name: entry.name, does: entry.does, unavailable: entry.refusal },
+  );
+  if (actions.length === 0)
+    return { actions, message: "Nothing matches; call with no words to see every area." };
+  // A request that names only an area, such as "group chat", matches all of it alike.
+  const shown = new Set(found.map((entry) => ("action" in entry ? entry.action.name : entry.name)));
+  const area = [...shown][0]?.split(".")[0] ?? "";
+  const also = [...catalog()].flatMap(([name, entry]) =>
+    name.startsWith(`${area}.`) && "action" in entry && !shown.has(name) ? [name] : [],
+  );
+  const some = (has: (action: BotAction) => boolean) =>
+    found.some((entry) => "action" in entry && has(entry.action));
   return {
-    actions: scored.map(({ entry }) =>
-      "action" in entry ? entry.action : { name: entry.name, unavailable: entry.refusal },
-    ),
-    message:
-      scored.length === 0
-        ? "Nothing matches; call with no words to see every area."
-        : "Run one with run_novogent_action and an input that follows its schema. A field listed " +
-          "under `secrets` is never yours to fill and never asked for in chat: call request_secret " +
-          "and the person types it on a card.",
+    actions,
+    ...(also.length > 0 ? { also } : {}),
+    message: [
+      "Run one with run_novogent_action and an input that follows its schema.",
+      ...(also.length > 0
+        ? ["`also` names the area's other actions: search a name to see its input."]
+        : []),
+      ...(some((action) => action.read !== undefined)
+        ? [
+            "An action with `read` needs that file of your guide first: open it with skill_view " +
+              "(name novogent:guide, file_path the path), unless this conversation still holds its text.",
+          ]
+        : []),
+      ...(some((action) => action.access !== "anyone")
+        ? [
+            "`access` says whose message must have started this turn: `owner` an owner's, `person` " +
+              "the person's whose own setting it is. In any other turn, bring an owner's action to the " +
+              "owners with escalate and for_owner true.",
+          ]
+        : []),
+      ...(some((action) => action.secrets !== undefined)
+        ? [
+            "A field listed under `secrets` is never yours to fill and never asked for in chat: call " +
+              "request_secret and the person types it on a card.",
+          ]
+        : []),
+    ].join(" "),
   };
 }
 

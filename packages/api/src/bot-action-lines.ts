@@ -1,0 +1,693 @@
+import type { AnyProcedure } from "@orpc/server";
+
+import type { appRouter } from "./routers";
+
+type AppRouter = typeof appRouter;
+
+/** A line for each procedure of a router, in the router's own shape; a new procedure needs its line. */
+type Lines<Router> = Router extends AnyProcedure
+  ? string
+  : { [Key in keyof Router]: Lines<Router[Key]> };
+
+/**
+ * What each area of the API holds and what each action does, in English, for the Bot that finds one
+ * with `find_novogent_action`. The search reads these words, so a line says what a person would ask
+ * for, not how the action works.
+ */
+export const ACTION_LINES: {
+  [Area in keyof AppRouter]: { about: string; actions: Lines<AppRouter[Area]> };
+} = {
+  access: {
+    about: "Whether this installation lets new accounts in and needs the owner code.",
+    actions: {
+      status: "Read whether new people can sign up and whether the owner code is needed.",
+    },
+  },
+  backups: {
+    about:
+      "The installation's backups: turn on or off, schedule, how many to keep, folder, run now, list what can be restored, restore one (the owner's recovery key comes through request_secret).",
+    actions: {
+      status:
+        "Read whether backups are on, their schedule, the last backup and where they are kept.",
+      newKey: "Make the recovery key that opens the backups.",
+      turnOn: "Turn scheduled backups on and back up right away.",
+      turnOff: "Turn scheduled backups off.",
+      setSchedule: "Set when backups run: the backup schedule, by time and day.",
+      previewSchedule: "Read the next times a backup schedule would run.",
+      setKeep: "Set how many backups are kept.",
+      setFolder: "Set a folder each backup is also copied to.",
+      setS3: "Set the S3 storage each backup is also uploaded to.",
+      run: "Back up now.",
+      restorable: "List the backups that can be restored.",
+      restore: "Restore a backup over everything this installation holds.",
+      followRestore: "Read how a running restore is going, or how the last one ended.",
+      upload: {
+        start: "Begin sending a backup file to the server, to restore from it.",
+        chunk: "Send a part of a backup file.",
+        finish: "Finish sending a backup file.",
+        cancel: "Stop sending a backup file.",
+      },
+    },
+  },
+  actions: {
+    about: "What each Bot did: its recent tool calls.",
+    actions: { list: "List what a Bot did lately: its tool calls and how each one ended." },
+  },
+  abilities: {
+    about:
+      "A Bot's skills, tools and Hermes plugins: list, turn on or off, always use a skill, write, change or remove one, turn it on for other Bots, install from the hub, set up the service a tool needs (web search, browser, video) with its keys.",
+    actions: {
+      skills: "List a Bot's skills (know-how), each on or off.",
+      skill: "Read one skill's text and its version.",
+      setSkill: "Turn a skill on or off for a Bot, or have the Bot always use it.",
+      createSkill: "Write a new skill for a Bot.",
+      saveSkill: "Change a skill's description or text.",
+      removeSkill: "Remove a skill from a Bot, or a company skill from every Bot.",
+      skillReaders: "Read which other Bots use a Bot's skill.",
+      shareSkill: "Share a Bot's skill: turn it on for other Bots too.",
+      setSkillForNewBots: "Set whether Bots made later start with a company skill.",
+      skillChanges: "List the latest changes to a Bot's skills.",
+      undoSkillChange: "Undo a change to a skill.",
+      tools: "List a Bot's tools, each on or off, and whether each is ready.",
+      toolSetup:
+        "Read the services a tool can use (web search, browser, video), what each needs and which keys are secret.",
+      setUpTool:
+        "Set a tool's service up for a Bot: pick the service, save its settings and keys (a web search key), turn it on.",
+      setTool: "Turn one of a Bot's tools on or off.",
+      hubSearch: "Search the skills hub for skills to install.",
+      hubScan: "Read the security scan of a hub skill before installing it.",
+      hubInstall: "Install a skill from the hub into a Bot.",
+      hubInstallState: "Read how a skill's installation is going.",
+      plugins: "List the plugins installed into a Bot.",
+      setPlugin: "Turn an installed plugin on or off for a Bot.",
+      pluginSearch: "Search the plugin catalog.",
+      pluginInstall: "Install a plugin from the catalog into a Bot.",
+      pluginInstallState: "Read how a plugin's installation is going.",
+    },
+  },
+  apps: {
+    about: "Apps (MCP connections) a Bot uses: add, sign in, turn on or off, remove.",
+    actions: {
+      overview:
+        "List the apps a Bot has and the ones Novogent can connect, such as Gmail, Notion or Slack.",
+      summary: "Read how many of a Bot's apps are on and which still need a sign-in.",
+      health: "Check that a Bot's app works and list its tools.",
+      connect: "Connect an app to a Bot, such as Gmail or Notion, or sign in to it again.",
+      addByAddress: "Add an app to a Bot by its address (an MCP server's URL).",
+      signIn: "Read how an app's sign-in is going.",
+      cancelSignIn: "Stop an app's sign-in.",
+      finishSignIn: "Hand an app's sign-in answer over from its return page.",
+      setEnabled: "Turn one of a Bot's apps on or off.",
+      remove: "Remove an app from a Bot.",
+      connection: "Read a connection the Bot asked for in its chat.",
+      respond: "Answer a connection card in a Bot's chat.",
+    },
+  },
+  bots: {
+    about:
+      "Bot chats: history, stop a reply, processes, slash commands, goal control, how a busy Bot takes new messages.",
+    actions: {
+      list: "List the company's Bots with their names, titles and state.",
+      history: "Read the messages of a Bot's chat or topic.",
+      events: "Follow a Bot's chat live.",
+      send: "Send a message to a Bot in a person's name.",
+      sendVoice: "Send a voice message to a Bot in a person's name.",
+      unqueue: "Take back a message that waits in a Bot's queue.",
+      upload: "Attach a file to a person's next message.",
+      resend: "Edit a message a person sent and run the turn again.",
+      respond: "Answer an approval or a question a Bot waits on, in a person's name.",
+      answers: "List the answers a person gave to Bots.",
+      unanswer: "Take back an answer a person gave to a Bot.",
+      editQueued: "Edit a message that waits in a Bot's queue.",
+      sendQueuedNow: "Send a waiting message into the reply that runs now.",
+      background: "Ask a Bot to do something in the background, in a person's name.",
+      dismissBackground: "Take a background request's card away.",
+      aside: "Ask a Bot a quick side question while it works.",
+      react: "React to a message with an emoji, in a person's name.",
+      command: "Run a slash command in a Bot's chat, in a person's name.",
+      stop: "Stop the reply a Bot is writing.",
+      summarize: "Summarize a Bot's chat now to make room (compact the conversation).",
+      export: "Export a Bot's chat as a file: Markdown, HTML or JSON.",
+      stopHelper: "Stop one helper (subagent) a Bot sent off.",
+      processes: "List the commands a Bot left running in the background.",
+      stopProcess: "Stop a command a Bot left running.",
+      commands: "List the slash commands a Bot's chat offers.",
+      control: "Pause, resume or clear the goal a Bot works toward, or stop its loop.",
+      askFirst: "Read whether a Bot asks before risky steps in a chat.",
+      setAskFirst: "Set whether a Bot asks before risky steps in a chat.",
+      setBusyInput:
+        "Set what a message sent while a Bot writes does: wait in the queue, steer the reply or replace it.",
+    },
+  },
+  topics: {
+    about: "A Bot's topics (side chats): list, create, rename, archive, pin.",
+    actions: {
+      list: "List a Bot's topics (side chats).",
+      create: "Start a new topic with a Bot.",
+      branch: "Continue a chat in a new topic from one of its messages.",
+      rename: "Rename a topic.",
+      archive: "Archive a topic, or bring an archived one back.",
+      pin: "Pin a topic to the top of the list, or unpin it.",
+    },
+  },
+  capabilities: {
+    about: "Which Novogent modules the company's Hermes plugin provides.",
+    actions: { read: "Read which Novogent modules the Hermes plugin provides." },
+  },
+  checkpoints: {
+    about:
+      "File snapshots of a Bot's chat: list them, read how the files differ now, put files back.",
+    actions: {
+      list: "List the file snapshots of a Bot's chat.",
+      restores: "List the times files were put back in a chat.",
+      diff: "Read what changed in the files since a snapshot.",
+      restore: "Put files back as a snapshot holds them: undo a Bot's file changes.",
+    },
+  },
+  invitations: {
+    about: "Invitations for new people to join the installation.",
+    actions: {
+      list: "List the invitations.",
+      create: "Invite a person to Novogent: make an invitation link for a new account.",
+      revoke: "Revoke an invitation that was not used yet.",
+      check: "Read whether an invitation link still works.",
+    },
+  },
+  memory: {
+    about:
+      "Memory: what each Bot remembers and how it learns, and the company memory service with the facts of the company, teams, people and Bots.",
+    actions: {
+      service: "Read whether the company's memory service is on and which Bot keeps it.",
+      summary: "Read how much memory holds for the company, its teams, people and Bots.",
+      host: "Read whether the memory service can run on this machine.",
+      setUpHere: "Set the company memory service up on this machine and turn it on.",
+      connect: "Connect a memory service (Honcho) that runs at an address.",
+      addLinkedSpace: "Link another computer's memory, to read it here.",
+      removeLinkedSpace: "Stop reading a linked memory.",
+      disconnect: "Turn the company memory service off.",
+      setRecall: "Set how much memory each turn recalls.",
+      setTeamLearning: "Set which teams learn from their Bots' conversations.",
+      model: "Read the models the memory service works with, its address and its key.",
+      embeddingModels: "List the embedding models memory's search can use.",
+      setModel: "Set the memory service's chat model or embedding model.",
+      facts: "List the facts in the memory of the company, a team, a person or a Bot.",
+      searchFacts: "Search the facts in a memory.",
+      linkedFacts: "List the facts in a linked memory.",
+      linkedSearch: "Search the facts in a linked memory.",
+      saveFact: "Save a fact to the memory of the company, a team, a person or a Bot.",
+      editFact: "Correct a fact in a memory.",
+      forgetFact: "Forget a fact: remove it from a memory.",
+      changes: "List the latest changes to a memory.",
+      undoChange: "Undo a change to a memory.",
+      list: "List everything a Bot remembers in its own memory.",
+      edit: "Change an entry of a Bot's own memory.",
+      forget: "Forget one entry of a Bot's own memory.",
+      forgetAll: "Forget everything a Bot remembers: clear its memory.",
+      learning: "Read how a Bot learns on its own and which learned things wait for an answer.",
+      setLearning: "Set whether a Bot learns on its own and whether a person approves it first.",
+      answerWrite: "Save or skip something a Bot wants to remember.",
+    },
+  },
+  passwords: {
+    about: "The password vault Bots sign in with: entries, sources, keys, lock and unlock.",
+    actions: {
+      overview: "List a Bot's saved logins, cards, addresses and password managers.",
+      summary: "Read how many saved logins and keys a Bot has.",
+      add: "Save a password, login, card or address for a Bot to sign in or pay with.",
+      remove: "Remove a saved login, card or address from a Bot.",
+      setSource: "Let a Bot read logins from a password manager, such as 1Password or Bitwarden.",
+      unlock: "Unlock a password manager.",
+      lock: "Lock a password manager.",
+      keys: "List the API keys and tokens a Bot holds, without their values.",
+      addKey: "Save a new API key or token for a Bot or for every Bot's commands.",
+      replaceKey: "Replace the value of a key a Bot holds.",
+      removeKey: "Remove a key a Bot holds.",
+    },
+  },
+  pins: {
+    about: "Pinned chat messages.",
+    actions: {
+      list: "List the pinned messages of a chat.",
+      add: "Pin a message in a chat.",
+      remove: "Unpin a message.",
+    },
+  },
+  roster: {
+    about: "The list of Bots in the apps: search the chats, and sections that group the Bots.",
+    actions: {
+      refresh: "Read the list of Bots again.",
+      search: "Search every Bot's chats and topics for words.",
+      sections: {
+        create: "Make a section (folder) in the list of Bots.",
+        rename: "Rename a section of the list of Bots.",
+        remove: "Remove a section of the list of Bots; its Bots stay.",
+        restore: "Bring a removed section back.",
+        file: "Move Bots into a section of the list, or out of one.",
+      },
+    },
+  },
+  routines: {
+    about:
+      "Routines (scheduled jobs) of each Bot and webhooks that start them: create, change, run now, turn on or off.",
+    actions: {
+      list: "List one Bot's routines (scheduled jobs).",
+      all: "List every Bot's routines with their next runs.",
+      runs: "List a routine's runs and what each one found.",
+      recentRuns: "List the latest runs of all routines, or of one Bot's.",
+      choices: "List the ready-made routines and where a routine's results can go.",
+      create:
+        "Create a routine: work a Bot does on a schedule, such as every day, every morning or each week.",
+      update: "Change a routine: its instructions, schedule, time, model or where results go.",
+      setOn: "Turn a routine on, or pause it.",
+      runNow: "Run a routine now.",
+      remove: "Delete a routine.",
+      hook: "Read a routine's webhook address.",
+      saveHook: "Give a routine a webhook another service calls to start it.",
+      setHookOn: "Turn a routine's webhook on or off.",
+    },
+  },
+  accounts: {
+    about:
+      "Model accounts and keys: default and helper models, sign-ins, keys, fallbacks, servers, pictures.",
+    actions: {
+      overview: "List the connected AI model services and the default model.",
+      ways: "List the model services that can be connected and how.",
+      setDefault: "Set the default model: the main Bot's, which new Bots start with.",
+      helpers: "Read which model each helper job runs on (titles, summaries, reading pictures).",
+      setHelper: "Set the model of a helper job, such as titles, summaries or reading pictures.",
+      service: "Read one model service with its keys and accounts.",
+      setPlanOverage: "Set what Bots on a Claude plan do once the plan is used up.",
+      addKey: "Add an API key to a model service, such as OpenAI, Anthropic or OpenRouter.",
+      removeCredential: "Remove a key or an account from a model service.",
+      setKeyOrder: "Set how a service's keys and accounts take turns.",
+      setBackups: "Set the backup (fallback) models Bots use when their own model cannot answer.",
+      disconnect: "Disconnect a model service.",
+      signInStart: "Start signing in to a model service with an account or a plan.",
+      signInPoll: "Read how a model service's sign-in is going.",
+      signInSubmit: "Finish a model service's sign-in with the code its page showed.",
+      signInCancel: "Stop a model service's sign-in.",
+      probeServer: "Check which models a server at an address offers.",
+      saveServer:
+        "Add a model server of your own by its address, such as Ollama, vLLM or LM Studio.",
+      setPictures: "Turn making pictures (image generation) on or off for every Bot.",
+    },
+  },
+  localModels: {
+    about: "Models running on this machine: install the engine, download, use.",
+    actions: {
+      overview: "List the models that can run on this computer and the downloaded ones.",
+      installEngine: "Install or update the engine that runs models on this computer.",
+      download: "Download a local model to this computer.",
+      pause: "Pause a model's download.",
+      resume: "Resume a model's download.",
+      cancel: "Stop a model's download.",
+      use: "Use a downloaded local model as the main Bot's model.",
+    },
+  },
+  settings: {
+    about:
+      "The server, Hermes updates, the person's own appearance and picture, release notes, diagnostics.",
+    actions: {
+      server: "Read how the server and its Hermes are doing.",
+      hermesReach: "Read whether the server reaches its Hermes.",
+      repairHermes: "Repair the server's connection to Hermes.",
+      hermesUpdate: "Read whether a newer Hermes version exists and whether an update runs.",
+      updateHermes: "Update Hermes to its newest version.",
+      stopWorkForHermesUpdate: "Stop the Bots' work so a waiting Hermes update goes ahead.",
+      cancelHermesUpdate: "Cancel a Hermes update that waits.",
+      keepAwake: "Read whether the server keeps its computer awake.",
+      setKeepAwake: "Set when the server keeps its computer awake (sleep).",
+      serverLog: "Read the server's log or a Bot's Hermes log.",
+      configIssues: "List what is wrong in the Bots' settings files.",
+      leaveCodex: "Have Hermes answer for a Bot that runs in Codex.",
+      securityAudit: "Read the last security audit of Hermes's packages.",
+      runSecurityAudit: "Run a security audit of Hermes's packages.",
+      about: "Read which version of Novogent and Hermes runs.",
+      whatsNew: "Read which release notes the person has not read.",
+      appearance: "Read how Novogent looks for the person: theme, text size, language.",
+      setAppearance:
+        "Change how Novogent looks for the person: dark mode or light theme, text size, language, list.",
+      setPicture: "Change the person's own profile picture.",
+      markWhatsNew: "Mark the release notes as read.",
+      diagnostics: "Write a text file about this installation for support.",
+    },
+  },
+  cards: {
+    about: "Cards Bots raise on the Hub: rate, postpone, done, restore.",
+    actions: {
+      list: "List the cards Bots raised for people on the Hub.",
+      rate: "Rate a Hub card helpful or not.",
+      postpone: "Postpone a Hub card until later.",
+      done: "Mark a Hub card done.",
+      restore: "Bring a done or postponed Hub card back.",
+    },
+  },
+  lookout: {
+    about:
+      "Side notes a person sees beside a Bot's chat after its longer work: the note showing, its explanation, the person's answer. People only.",
+    actions: {
+      current: "Read the side note that shows beside a chat.",
+      open: "Open a side note's explanation.",
+      explain: "Rewrite a side note's explanation.",
+      answer: "Answer a side note.",
+    },
+  },
+  templates: {
+    about: "Bot templates: share a Bot as a template, read and install one.",
+    actions: {
+      sources: "Read what of a Bot can go into a template.",
+      shares: "List a Bot's template links.",
+      share: "Share a Bot as a template: make its link.",
+      stop: "Close a template link.",
+      read: "Read the template behind a link.",
+      install: "Make a Bot from a template link.",
+    },
+  },
+  transfer: {
+    about: "The company's settings as a file, and who owns the installation.",
+    actions: {
+      exportSettings: "Export the company's settings as a file.",
+      importSettings: "Bring a file of company settings in.",
+      setOwner: "Make a person an owner (admin) of the installation, or a member again.",
+    },
+  },
+  files: {
+    about:
+      "The company's working folder: list, read and write text, move, remove, restore, search.",
+    actions: {
+      list: "List what a folder of the working folder holds.",
+      makeFolder: "Make a folder in the working folder.",
+      move: "Move or rename a file or a folder.",
+      remove: "Delete a file or a folder.",
+      restore: "Bring a deleted file or folder back.",
+      search: "Search files by name, or text files by what they say.",
+      find: "Find files of a kind, the newest or the largest first.",
+      locate: "Read where a file is on the server's disk.",
+      readText: "Read a text file.",
+      page: "Read a web page file as the Files page draws it.",
+      writeText: "Save a text file's new content.",
+      history: "List the git commits that changed a file.",
+      handedOver: "List the files Bots handed over in their chats.",
+      upload: {
+        start: "Begin sending a file to the working folder.",
+        progress: "Read how a file's upload is going.",
+        chunk: "Send a part of a file.",
+        finish: "Finish sending a file.",
+        cancel: "Stop sending a file.",
+      },
+      image: "Read a picture from a chat.",
+      preview: "Read the page file a reply shows.",
+      deliverable: "Download a file a Bot's reply handed over.",
+      attachment: "Download a file a person sent in a chat.",
+      audio: "Read a voice message from a chat.",
+    },
+  },
+  pages: {
+    about: "How the pages Bots draw in replies come out on a person's screen. People only.",
+    actions: {
+      drawn: "Report how a reply's page came out on a screen.",
+      proof: "Take a page to draw for a Bot that checks its reply.",
+      proved: "Report how a checked page came out.",
+    },
+  },
+  botAdmin: {
+    about:
+      "One Bot's identity and setup: create, name, title, colour, avatar, instructions, how it answers, duplicate, delete, export.",
+    actions: {
+      get: "Read one Bot: its name, title, instructions and how it answers.",
+      create: "Make a new Bot with its name, title, instructions and how it answers.",
+      createByChat: "Make a new Bot that sets itself up by asking a person in its chat.",
+      duplicate: "Copy a Bot under a new name.",
+      update: "Change a Bot's name, title (role), colour, avatar or picture: rename a Bot.",
+      setInstructions: "Change a Bot's instructions: who it is and how it works.",
+      setAnswerStyle: "Set how a Bot answers: its tone, length and rules (answer style).",
+      delete: "Delete a Bot with its chat, memory, skills and routines.",
+      export: "Export a Bot as a file.",
+      import: "Bring a Bot in from a file.",
+      week: "Read what a Bot did this week and what it cost.",
+    },
+  },
+  models: {
+    about: "Which model each Bot uses and how hard it thinks.",
+    actions: {
+      options: "List the models a Bot can use, and read the one it uses.",
+      set: "Change the model a Bot uses.",
+      setThinking: "Set how hard a Bot thinks (reasoning effort).",
+      pin: "Pin a model to the top of the model lists, or unpin it.",
+    },
+  },
+  setup: {
+    about:
+      "Whether the installation's first setup is done, and how ready the whole installation is.",
+    actions: {
+      state: "Read whether the installation still needs its first model or Bot.",
+      readiness:
+        "Read the setup's status: how ready the whole installation is and what is missing: models, tools, memory, remote access, backups, phone, company, updates, messaging, voice, computer, each with the action that fixes it.",
+      begin: "Start the company's setup with the main Bot.",
+    },
+  },
+  messaging: {
+    about:
+      "Messaging apps (Telegram, WhatsApp, Slack, Discord and every other platform Hermes offers): connect, settings, people allowed to message Bots, the gateway.",
+    actions: {
+      overview: "Read which messaging apps a Bot is connected to and whether messaging runs.",
+      setups: "Read how linking a messaging app is going.",
+      telegramStart: "Connect Telegram to a Bot with a code the person scans.",
+      telegramCancel: "Stop connecting Telegram.",
+      telegramLink: "Connect a Telegram bot the person already has, with its token.",
+      whatsAppStart: "Link WhatsApp to a Bot with a code the person scans.",
+      whatsAppCancel: "Stop linking WhatsApp.",
+      check: "Check that a messaging app works for a Bot.",
+      turnOff: "Disconnect a messaging app from a Bot.",
+      savePlatform:
+        "Connect or change another messaging app for a Bot, such as Slack, Discord, Signal or email, with its settings.",
+      startGateway: "Start a Bot's messaging.",
+      restartGateway: "Restart a Bot's messaging.",
+      requests: "List the people waiting for leave to message a Bot.",
+      people: "List who may message a Bot and who asks to.",
+      allow: "Allow a person to message a Bot.",
+      dismiss: "Put a person's request to message a Bot aside.",
+      revoke: "Stop a person from messaging a Bot.",
+    },
+  },
+  computer: {
+    about:
+      "A Bot's own computer and screen: status, start, stop, whether its browser opens there, set up.",
+    actions: {
+      status: "Read whether a Bot's computer is set up and on, and who has it.",
+      still: "Read a picture of a Bot's screen (screenshot).",
+      start: "Start a Bot's computer.",
+      stop: "Stop a Bot's computer.",
+      settings: "Read whether a Bot's browser opens on its computer.",
+      setBrowserOnScreen: "Set whether a Bot's browser opens on its computer's screen.",
+      commandPlaces:
+        "List where a Bot's commands can run: this machine, a container, another server.",
+      setCommandPlace: "Set where a Bot's commands run: this machine, a container, another server.",
+      setUp: "Set up the computer Bots work on.",
+      answerSetup: "Answer the setup's question for the server's password.",
+      takeOver: "Take a Bot's computer over.",
+      giveBack: "Give a Bot its computer back.",
+    },
+  },
+  notifications: {
+    about: "The person's notifications: devices, per-Bot and per-routine levels, quiet hours.",
+    actions: {
+      overview: "Read the person's notification settings and devices.",
+      register: "Turn notifications on for the device the person uses.",
+      presence: "Say where the person is looking.",
+      remove: "Remove one of the person's devices from notifications.",
+      setDevice: "Turn notifications on or off for one of the person's devices.",
+      update: "Set the person's quiet hours, or hide what notifications say.",
+      setBot: "Set how much the person hears from one Bot: mute it or turn it up.",
+      setBotDefault: "Set how much the person hears from every other Bot.",
+      setRoutine: "Mute a routine's results for the person.",
+    },
+  },
+  voice: {
+    about: "Voices Bots speak with and how speech is heard.",
+    actions: {
+      status: "Read how Bots hear and speak, and which voices there are.",
+      choose: "Choose the voice every Bot speaks and hears with.",
+      setUp: "Install what Hermes's own voice needs.",
+      warm: "Keep a Bot's speech ready through a call.",
+      transcribe: "Turn a recording into text.",
+      live: {
+        status: "Read how live voice calls with a Bot work.",
+        choose: "Choose how live voice calls talk.",
+        grant: "Open a live voice call.",
+        release: "End a live voice call.",
+      },
+    },
+  },
+  groups: {
+    about: "Group chats of several Bots: create, set up, rename, remove, approve, continue.",
+    actions: {
+      get: "Read who is in a group chat.",
+      create: "Create a group chat of several Bots.",
+      history: "Read a group chat's messages.",
+      events: "Follow a group chat live.",
+      send: "Send a message to a group chat.",
+      stop: "Stop a group chat's round.",
+      continue: "Let a paused group chat go on.",
+      approve: "Answer an approval a Bot asks for in a group chat.",
+      retry: "Try a Bot's failed turn in a group chat again.",
+      rename: "Rename a group chat.",
+      setup: "Set who answers in a group chat, its lead and its purpose.",
+      remove: "Delete a group chat.",
+    },
+  },
+  hermesSettings: {
+    about:
+      "Any setting of a Bot's Hermes config no other action covers (compression, delegation, browser, web, checkpoints, display, time zone and the rest): list with Hermes's types and values, set one, undone from the change log.",
+    actions: {
+      list: "List the Hermes settings of a Bot with their types and values.",
+      set: "Set one Hermes setting of a Bot, such as its time zone (timezone), compression or browser.",
+    },
+  },
+  company: {
+    about:
+      "The company: look and logo, operating policy, change log and undo, decisions and escalations, Bot tools.",
+    actions: {
+      appearance: "Read the company's name, colour and logo.",
+      setAppearance: "Change the company's colour.",
+      setLogo: "Change the company's logo.",
+      setName: "Change the company's name.",
+      policy:
+        "Read the operating policy: what Bots decide alone, the spending limit, the closed list, held messages.",
+      setPolicy:
+        "Change the operating policy: the rules every Bot works under, the spending limit, the closed list of what always goes to a person, whether outside messages wait.",
+      audit: "Read the change log: who changed what and when.",
+      undo: "Undo a change from the change log.",
+      decisions: "List the decisions and the requests that wait for a person.",
+      decision: "Read one decision or request.",
+      answer: "Answer a request a Bot brought to people.",
+      answerReview: "Give verdicts on the options of a review.",
+      reverse: "Reverse a decision.",
+      botTools: "Read whether a Bot has the company's tools and policy.",
+      joinBot: "Give a Bot the company's tools and policy.",
+    },
+  },
+  budget: {
+    about: "Budgets: the company's and each Bot's monthly limit, usage, resume a stopped Bot.",
+    actions: {
+      state: "Read this month's spending per Bot and model, the budgets and who is stopped.",
+      usage: "Read the cost, tokens and usage over the last 7, 30 or 90 days.",
+      set: "Set or remove a monthly budget (spending limit) of the company, a team or a Bot.",
+      pauseAll: "Pause the whole company: stop every Bot's work.",
+      resumeAll: "End the company-wide pause.",
+      resume: "Let a Bot its budget stopped work again.",
+    },
+  },
+  goals: {
+    about: "Company goals and projects: create, change, archive.",
+    actions: {
+      state: "List the company's goals with their targets, progress, projects and work.",
+      save: "Create a goal, or change a goal's title, target or unit.",
+      archive: "Archive (remove) a goal.",
+      saveProject: "Create a project under a goal, or rename one.",
+      archiveProject: "Archive (remove) a project.",
+    },
+  },
+  organization: {
+    about: "The organization chart: who reports to whom, people's titles and what each Bot keeps.",
+    actions: {
+      chart: "Read the organization chart: who reports to whom and what each Bot keeps.",
+      set: "Set whom a person or a Bot reports to, a person's title, or what a Bot keeps.",
+      handOver: "Hand a team to another lead.",
+    },
+  },
+  hub: {
+    about: "The Hub: cards blocked on a person and the work in progress.",
+    actions: {
+      board: "Read what waits for a person and what Bots work on now.",
+      answerCard: "Answer a card that waits for a person, in their name.",
+    },
+  },
+  board: {
+    about: "The Kanban board: create, move, assign and edit cards (tasks).",
+    actions: {
+      list: "List the board's cards (tasks) by column.",
+      card: "Read one card (task) with its result, comments and history.",
+      create: "Create a card (task) on the board.",
+      move: "Move a card to another column, finish it or archive it.",
+      assign: "Assign or reassign a card (task) to another Bot, or to nobody.",
+      edit: "Change a card's title or what it asks for.",
+      comment: "Comment on a card in a person's name.",
+    },
+  },
+  reports: {
+    about: "Reports Bots publish and the weekly scorecard.",
+    actions: {
+      state: "List the published reports and the weekly scorecards.",
+      report: "Read one report.",
+      scorecard: "Read a week's scorecard of the goals.",
+    },
+  },
+  live: {
+    about: "The live stream an open app follows.",
+    actions: { watch: "Follow everything live in an open app." },
+  },
+  remoteAccess: {
+    about: "How people reach this installation from outside (tunnel or private network).",
+    actions: {
+      status: "Read how people reach Novogent from outside: its address and tunnel.",
+      change:
+        "Change how people reach Novogent from outside: a tunnel, a private network, a domain.",
+    },
+  },
+  secrets: {
+    about: "The cards a person types a secret on when a Bot asks with request_secret.",
+    actions: {
+      request: "Read what a secret card asks for.",
+      submit: "Send the secret a person typed on a card.",
+    },
+  },
+  scans: {
+    about:
+      "The cards a person scans a code on with their phone (linking WhatsApp or Telegram) when a Bot asks with request_scan.",
+    actions: {
+      request: "Read what a scan card asks for.",
+      start: "Show a scan card's code.",
+    },
+  },
+  views: {
+    about:
+      "Views for replies: HTML pages registered once that every Bot draws a reply's data with (a ```view <name> fence): list with their data's JSON Schema, read a version's page, save, remove.",
+    actions: {
+      list: "List the registered views and the data each one takes.",
+      history: "List a view's versions.",
+      version: "Read one version of a view with its page.",
+      drawn: "Read a view as a screen draws it.",
+      save: "Register a view, or change one: a page that draws a reply's data.",
+      remove: "Remove a view.",
+    },
+  },
+  healthCheck: {
+    about: "Whether the server answers.",
+    actions: "Read whether the server answers.",
+  },
+  privateData: {
+    about: "The caller as the server sees them.",
+    actions: "Read who the server takes you for.",
+  },
+};
+
+/** The guide's reference a Bot reads before it runs an action that needs more than its input. */
+export const READ_FIRST: Readonly<Record<string, string>> = {
+  "abilities.createSkill": "references/skills.md",
+  "abilities.saveSkill": "references/skills.md",
+  "abilities.shareSkill": "references/skills.md",
+  "abilities.hubInstall": "references/skills.md",
+  "abilities.pluginInstall": "references/extend.md",
+  "apps.connect": "references/extend.md",
+  "apps.addByAddress": "references/extend.md",
+  "botAdmin.create": "references/bot.md",
+  "botAdmin.createByChat": "references/extend.md",
+  "botAdmin.setInstructions": "references/extend.md",
+  "botAdmin.setAnswerStyle": "references/bot.md",
+  "routines.create": "references/bot.md",
+  "company.setPolicy": "references/extend.md",
+  "hermesSettings.set": "references/extend.md",
+  "setup.readiness": "references/company.md",
+  "views.save": "references/views.md",
+};

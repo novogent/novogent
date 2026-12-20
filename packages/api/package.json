@@ -23,6 +23,7 @@
     "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
     "drizzle-orm": "catalog:",
+    "minisearch": "catalog:",
     "tailwindcss": "catalog:",
     "zod": "catalog:"
   },

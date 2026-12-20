@@ -233,7 +233,8 @@ test("every action a chat shows as a change names a procedure a Bot can run", ()
 
 test("a search finds the action by its words with its input, and no words list every area", () => {
   const found = z
-    .object({ actions: z.array(z.object({ name: z.string(), input: z.unknown() })) })
+    // One a Bot cannot run comes with the reason in place of an input.
+    .object({ actions: z.array(z.object({ name: z.string(), input: z.unknown().optional() })) })
     .parse(findActions({ words: "backup schedule" }));
   assert.equal(found.actions[0]?.name, "backups.setSchedule");
   assert.ok(found.actions[0]?.input);
@@ -242,6 +243,51 @@ test("a search finds the action by its words with its input, and no words list e
     .parse(findActions({ words: "" }));
   assert.ok(areas.areas.budget?.actions.includes("budget.set"));
   assert.ok(!areas.areas.bots?.actions.includes("bots.send"));
+});
+
+test("a search in a person's words finds the action they mean, with what it does and who may ask", () => {
+  const asked: Record<string, string> = {
+    "create a goal": "goals.save",
+    "add a routine every morning": "routines.create",
+    "delete routine": "routines.remove",
+    "execute routine immediately": "routines.runNow",
+    "new bot": "botAdmin.create",
+    "rename bot": "botAdmin.update",
+    "clone a bot": "botAdmin.duplicate",
+    "edit system prompt of bot": "botAdmin.setInstructions",
+    "switch bot to a cheaper model": "models.set",
+    "web search key": "abilities.setUpTool",
+    "install skill": "abilities.hubInstall",
+    "disable skill": "abilities.setSkill",
+    "link whatsapp": "messaging.whatsAppStart",
+    "slack integration": "messaging.savePlatform",
+    "connect notion": "apps.connect",
+    "invite new team member": "invitations.create",
+    "enable backups": "backups.turnOn",
+    "backup now": "backups.run",
+    "spending this month": "budget.state",
+    "change log": "company.audit",
+    "change theme dark": "settings.setAppearance",
+    "reassign task": "board.assign",
+    "make someone admin": "transfer.setOwner",
+    "cloudflare tunnel": "remoteAccess.change",
+    setAnswerStyle: "botAdmin.setAnswerStyle",
+  };
+  const answer = z.object({
+    actions: z.array(z.object({ name: z.string(), does: z.string().min(1) })),
+    also: z.array(z.string()).optional(),
+  });
+  const missed = Object.entries(asked).filter(
+    ([words, name]) =>
+      !answer.parse(findActions({ words })).actions.some((action) => action.name === name),
+  );
+  assert.deepEqual(missed, []);
+  // Words that fit a whole area alike leave none of its actions out.
+  const group = answer.parse(findActions({ words: "group chat" }));
+  assert.ok(
+    [...group.actions.map(({ name }) => name), ...(group.also ?? [])].includes("groups.create"),
+  );
+  assert.deepEqual(answer.parse(findActions({ words: "zzyzx" })).actions, []);
 });
 
 /** A message row as Hermes stores the one `by` wrote, under the submission that carries their id. */

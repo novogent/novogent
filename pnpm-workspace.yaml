@@ -86,6 +86,8 @@ catalog:
   frimousse: 0.4.0
   emojibase: 18.0.0
   emojibase-data: 18.0.0
+  # Finds the action a Bot asks for by its words (packages/api bot-action-search.ts)
+  minisearch: 7.2.0
   # Registers the app's service worker and tells an open page a new version took over (apps/web lib/app-update.ts)
   workbox-window: 7.4.1
   # The desktop shell (apps/desktop): Electron, its packager, its own updates from the release channel,
