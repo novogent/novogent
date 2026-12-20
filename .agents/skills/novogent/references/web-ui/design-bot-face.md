@@ -33,9 +33,9 @@ Each Bot has a face: one head with two eyes that moves as it works. [packages/av
 | `idle`      | rests: breathes, blinks, looks around         | Boşta / Idle                      |
 | `typing`    | reads along while the person writes (`input`) | Yazdığını okuyor / Reading along  |
 | `listening` | one eye that moves with the voice, in a call  | Dinliyor / Listening              |
-| `thinking`  | the eyes turn around each other (`waiting`)   | Düşünüyor / Thinking              |
+| `thinking`  | looks up one way, then the other (`think`)    | Düşünüyor / Thinking              |
 | `working`   | the eyes run as a wave (`waiting-wave`)       | Çalışıyor / Working               |
-| `waiting`   | wary, a look from side to side                | Seni bekliyor / Waiting           |
+| `waiting`   | asks with pleading eyes (`puppy-eyes`)        | Seni bekliyor / Waiting           |
 | `speaking`  | moves with its own voice, in a call           | Konuşuyor / Speaking              |
 | `done`      | success, once, to its end                     | Bitti / Done                      |
 | `error`     | failure, once, to its end; colour muted       | Bir sorun var / Something's wrong |

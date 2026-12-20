@@ -47,9 +47,9 @@ To show a Bot's work, play the action its state has in the app:
 | idle                 | `idle`         |
 | typing               | `input`        |
 | listening            | `listening`    |
-| thinking             | `waiting-spin` |
+| thinking             | `think`        |
 | working              | `waiting-wave` |
-| waiting for a person | `wary`         |
+| waiting for a person | `puppy-eyes`   |
 | speaking             | `speaking`     |
 | done                 | `success`      |
 | error                | `failure`      |
