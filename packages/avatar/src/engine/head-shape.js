@@ -135,7 +135,7 @@ proto._applyHeadShape = function () {
       `translate(120 ${126 + eyeHeight}) scale(${eyeSize}) translate(-120 -126)`,
     );
   else frame.removeAttribute("transform");
-  this._antennaLift = antennaRest(name, points) - 12;
+  this._antennaLift = antennaRest(points) - 12;
   this._headDepth = depth;
   this._slant = name === "alien" && this._calmSince !== Infinity ? 1 : 0;
   drawSlant(this);

@@ -46,6 +46,24 @@ test("every shape stays in its box at both ends of each of its settings", () => 
   }
 });
 
+test("every head wears the antenna, its ball no higher than over the plain head, and can take it off", () => {
+  const plain = stillFace(plainLook("original")).antenna!.y;
+  for (const shape of AVATAR_SHAPES) {
+    const looks = [
+      plainLook(shape),
+      ...SHAPE_SETTINGS[shape].flatMap(({ id, min, max }) =>
+        [min, max].map((value) => withSetting(plainLook(shape), { [id]: value })),
+      ),
+    ];
+    for (const look of looks) {
+      const ball = stillFace(look).antenna;
+      assert.ok(ball && ball.y >= plain - 0.01, `${shape}: the ball rests at ${ball?.y}`);
+    }
+    const bare = plainLook(shape);
+    assert.equal(stillFace({ ...bare, antenna: { ...bare.antenna, shown: false } }).antenna, null);
+  }
+});
+
 test("a look keeps only the settings that differ from its shape's own, inside their ranges", () => {
   assert.deepEqual(fittingTune("flower", { petals: 5, petalSize: 9, hem: 1 }), { petalSize: 0.6 });
   // Six petals bring their own petal size, so that size is not a change.

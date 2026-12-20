@@ -44,7 +44,6 @@ export {
   SHAPE_SETTING_IDS,
   SHAPE_SETTINGS,
   shapeDefaults,
-  wearsAntenna,
   type AvatarShape,
   type ShapeSetting,
   type ShapeSettingId,

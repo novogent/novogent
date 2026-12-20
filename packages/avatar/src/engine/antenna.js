@@ -2,7 +2,6 @@
 import { registerAvatarExtension } from "./extension-host.js";
 import { defineSettings } from "./settings.js";
 import { setAttribute as setA } from "./shared.js";
-import { wearsAntenna } from "../shapes.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 // Where the ball rests, its size, and the spring that lets it trail behind the head.
@@ -14,9 +13,8 @@ const antennaSettings = defineSettings("antenna", {
   damping: [5.6, 0.5, 40],
 });
 
-/** Whether the ball shows: antenna="false" hides it, and most shapes never wear one. */
+/** Whether the ball shows: every head wears it unless antenna="false" hides it. */
 export const antennaShown = (instance) =>
-  wearsAntenna(instance._shape?.name ?? "original") &&
   String(instance.getAttribute("antenna") ?? "")
     .trim()
     .toLowerCase() !== "false";

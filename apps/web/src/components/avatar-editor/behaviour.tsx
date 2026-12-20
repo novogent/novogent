@@ -3,7 +3,6 @@ import {
   AVATAR_VOICE_LOOKS,
   AVATAR_WAKES,
   VOICE_COLORS,
-  wearsAntenna,
   type AvatarHabits,
   type AvatarVoiceLook,
 } from "@novogent/avatar";
@@ -85,7 +84,7 @@ export function BehaviourSection({
           <>
             {row("petting")}
             {row("squeeze")}
-            {wearsAntenna(look.shape) && look.antenna.shown ? row("tug") : null}
+            {look.antenna.shown ? row("tug") : null}
           </>
         )}
       </Card>

@@ -406,10 +406,6 @@ const resolved = (shape: AvatarShape, tune: ShapeTune) => {
   return (id: ShapeSettingId) => values[id] ?? 0;
 };
 
-/** The shapes that can wear the antenna; on the others it never shows. */
-export const wearsAntenna = (shape: AvatarShape) =>
-  shape === "original" || shape === "bot" || shape === "retro-bot";
-
 /** The plain head: squarer below 50, rounder above it, and smaller as it gets squarer. */
 function original(roundness: number, size: number, antenna: boolean): Point[] {
   const head = antenna ? flattened(PLAIN_HEAD) : [...PLAIN_HEAD];
@@ -419,13 +415,45 @@ function original(roundness: number, size: number, antenna: boolean): Point[] {
 }
 
 /**
- * The head's outline, in the 240 box. `antenna` leaves room for the ball on the plain head, and
+ * The head's outline, in the 240 box. `antenna` leaves room above the head for the ball, and
  * `gaze` (-1 to 1) bends the flame's tips as the eyes move.
  */
 export function shapeOutline(
   shape: AvatarShape,
   tune: ShapeTune = {},
   { antenna = false, gaze = 0 }: { antenna?: boolean; gaze?: number } = {},
+): Point[] {
+  const outline = drawnOutline(shape, tune, antenna, gaze);
+  return antenna ? underAntenna(outline) : outline;
+}
+
+// The plain head's top under the ball; every head that wears the antenna comes down at least to it.
+const ANTENNA_TOP = topOf(flattened(PLAIN_HEAD));
+
+// The top of a head where the ball hangs over it: between ears and horns, not on them.
+const middleTop = (outline: readonly Point[]) => {
+  const middle = outline.filter((point) => Math.abs(point.x - 120) < 8);
+  return topOf(middle.length ? middle : outline);
+};
+
+// A head that reaches higher brings its top down and keeps its bottom, squeezed most near the top
+// and hardly at the eyes, so the ball rests where it does on the plain head and stays in the box.
+function underAntenna(outline: Point[]): Point[] {
+  const top = middleTop(outline),
+    drop = ANTENNA_TOP - top;
+  if (drop <= 0) return outline;
+  const bottom = Math.max(...outline.map((point) => point.y));
+  return outline.map((point) => ({
+    x: point.x,
+    y: point.y + drop * ((bottom - point.y) / (bottom - top)) ** 2,
+  }));
+}
+
+function drawnOutline(
+  shape: AvatarShape,
+  tune: ShapeTune,
+  antenna: boolean,
+  gaze: number,
 ): Point[] {
   const p = resolved(shape, tune);
   const size = p("size");
@@ -558,11 +586,6 @@ export function shapeFace(shape: AvatarShape, tune: ShapeTune = {}) {
 export const HEAD_INSET = { offset: 7.2, scale: 0.94 } as const;
 
 /** The antenna ball's resting place over a head: just above its top, on the plain head at 12. */
-export function antennaRest(shape: AvatarShape, outline: readonly Point[]): number {
-  if (shape === "original") {
-    return 12 + HEAD_INSET.scale * (topOf(outline) - topOf(flattened(PLAIN_HEAD)));
-  }
-  const middle = outline.filter((point) => Math.abs(point.x - 120) < 8);
-  const top = topOf(middle.length ? middle : outline);
-  return HEAD_INSET.offset + HEAD_INSET.scale * top - 23.4;
+export function antennaRest(outline: readonly Point[]): number {
+  return HEAD_INSET.offset + HEAD_INSET.scale * middleTop(outline) - 23.4;
 }

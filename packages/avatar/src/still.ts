@@ -1,7 +1,7 @@
 import type { AvatarLook } from "./look.ts";
 
 import { pathOf } from "./geometry.ts";
-import { antennaRest, HEAD_INSET, shapeFace, shapeOutline, wearsAntenna } from "./shapes.ts";
+import { antennaRest, HEAD_INSET, shapeFace, shapeOutline } from "./shapes.ts";
 
 /** The side of the square box every face is drawn in. */
 export const AVATAR_BOX = 240;
@@ -33,7 +33,7 @@ const EYES: Record<StillEyes, (side: 1 | -1) => string> = {
 
 export function stillFace(look: AvatarLook, eyes: StillEyes = "open"): StillFace {
   const { shape, tune, antenna } = look;
-  const shown = antenna.shown && wearsAntenna(shape);
+  const shown = antenna.shown;
   const outline = shapeOutline(shape, tune, { antenna: shown });
   const { eyeHeight, eyeSize } = shapeFace(shape, tune);
   // The alien's eyes slant while nothing else shapes them.
@@ -47,6 +47,6 @@ export function stillFace(look: AvatarLook, eyes: StillEyes = "open"): StillFace
       transform: `translate(${120 - side * 34} 126)${slant(side)}`,
     })),
     eyesTransform: `translate(120 ${126 + eyeHeight}) scale(${eyeSize}) translate(-120 -126)`,
-    antenna: shown ? { x: 120, y: antennaRest(shape, outline), r: antenna.size } : null,
+    antenna: shown ? { x: 120, y: antennaRest(outline), r: antenna.size } : null,
   };
 }

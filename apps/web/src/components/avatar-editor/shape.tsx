@@ -2,7 +2,6 @@ import {
   ANTENNA_BOUNCE,
   ANTENNA_SIZE,
   AVATAR_SHAPES,
-  wearsAntenna,
   withShape,
   type AvatarShape,
   type ShapeSettingId,
@@ -84,38 +83,36 @@ export function ShapeSection({ botId, hue, look, onLook }: LookProps) {
         )}
       </Card>
 
-      {wearsAntenna(look.shape) ? (
-        <Card title={t("avatar.antenna.title")}>
-          {() => (
-            <div className="space-y-1">
-              <ToggleRow
-                name="antenna"
-                label={t("avatar.antenna.shown")}
-                checked={antenna.shown}
-                onChange={(shown) => onLook({ ...look, antenna: { ...antenna, shown } })}
-              />
-              {antenna.shown ? (
-                <>
-                  <Slider
-                    name="antennaSize"
-                    label={t("avatar.antenna.size")}
-                    {...ANTENNA_SIZE}
-                    value={antenna.size}
-                    onChange={(size) => onLook({ ...look, antenna: { ...antenna, size } })}
-                  />
-                  <Slider
-                    name="antennaBounce"
-                    label={t("avatar.antenna.bounce")}
-                    {...ANTENNA_BOUNCE}
-                    value={antenna.bounce}
-                    onChange={(bounce) => onLook({ ...look, antenna: { ...antenna, bounce } })}
-                  />
-                </>
-              ) : null}
-            </div>
-          )}
-        </Card>
-      ) : null}
+      <Card title={t("avatar.antenna.title")}>
+        {() => (
+          <div className="space-y-1">
+            <ToggleRow
+              name="antenna"
+              label={t("avatar.antenna.shown")}
+              checked={antenna.shown}
+              onChange={(shown) => onLook({ ...look, antenna: { ...antenna, shown } })}
+            />
+            {antenna.shown ? (
+              <>
+                <Slider
+                  name="antennaSize"
+                  label={t("avatar.antenna.size")}
+                  {...ANTENNA_SIZE}
+                  value={antenna.size}
+                  onChange={(size) => onLook({ ...look, antenna: { ...antenna, size } })}
+                />
+                <Slider
+                  name="antennaBounce"
+                  label={t("avatar.antenna.bounce")}
+                  {...ANTENNA_BOUNCE}
+                  value={antenna.bounce}
+                  onChange={(bounce) => onLook({ ...look, antenna: { ...antenna, bounce } })}
+                />
+              </>
+            ) : null}
+          </div>
+        )}
+      </Card>
     </>
   );
 }
