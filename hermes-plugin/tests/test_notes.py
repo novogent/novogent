@@ -72,7 +72,8 @@ class NotesTest(unittest.TestCase):
         }
 
     def test_a_note_a_summary_took_goes_back_into_every_providers_request(self):
-        [keep] = registrations().middleware["llm_request"]
+        # Last, so it carries what the middleware before it adds to the turn's notes.
+        keep = registrations().middleware["llm_request"][-1]
         once = summarized([self.start, *steps(60)])
         rows = summarized([*once, *steps(40)])
         self.assertIsNone(notes.held_version(TAG, rows), "the summary left the note: nothing to test")

@@ -76,6 +76,20 @@ def due(tag: str, text: str, history, turn_id="") -> dict | None:
     return {"context": fenced(tag, text)}
 
 
+def standing(turn_id, tag: str) -> str:
+    """The text of the `tag` note a running turn works by; empty when it has none."""
+    return _turns.get(str(turn_id), {}).get(tag, "")
+
+
+def rows_of(request) -> list | None:
+    """The conversation in a provider's request; None for one without it."""
+    if not isinstance(request, dict):
+        return None
+    # The Responses API calls the conversation `input`; the others, `messages`.
+    rows = request.get("messages") or request.get("input")
+    return rows if isinstance(rows, list) else None
+
+
 def _add(message: dict, text: str) -> bool:
     """Adds ``text`` to a person's message as a provider takes it; False when it holds no words."""
     content = message.get("content")
@@ -95,14 +109,10 @@ def keep(request=None, turn_id="", **_kwargs):
     Only this request changes, never the stored conversation; the next turn's `due` tells them again.
     That message seldom changes before the turn ends, so the provider's prompt cache holds past it.
     """
-    stand = _turns.get(str(turn_id))
-    if not stand or not isinstance(request, dict):
+    stand, rows = _turns.get(str(turn_id)), rows_of(request)
+    if not stand or rows is None:
         return None
     _turns.move_to_end(str(turn_id))
-    # The Responses API calls the conversation `input`; the others, `messages`.
-    rows = request.get("messages") or request.get("input")
-    if not isinstance(rows, list):
-        return None
     lost = [
         fenced(tag, text) for tag, text in stand.items() if held_version(tag, rows) != version_of(text)
     ]
