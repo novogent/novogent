@@ -1,7 +1,7 @@
 # ADR-022: Distribution through the installer, with the npm name reserved in phase 7
 
 > Status: Accepted
-> Date: 2026-11-28
+> Date: 2026-12-20
 > Basis: The name is `novogent` everywhere, and Novogent reaches each company's machine through its installer.
 > Evidence: Source review
 
@@ -10,6 +10,8 @@
 The people who install Novogent are often not technical. Installation must be one command on Linux, macOS or Windows, set up Hermes, the server, the plugin and remote access, and leave everything else to the app. The product's name must be the same everywhere a person meets it.
 
 ## Decision
+
+- Enrollment reuses the company server. Isolate root paths, locks, ports, service names, and plugin links per home. Before changing an executable, determine every affected installation and drain its active work. Verify each client and plugin before resuming. Keep the last consistent version and data available for rollback.
 
 - The name is `novogent` everywhere: the licensor, the npm package and the npm scope.
 - The server is distributed through the npm package `novogent`; the install command is `npx novogent onboard` and the update command `npx novogent update` (also one button in the app).
@@ -29,9 +31,13 @@ Reserving the name now would publish a placeholder before the product exists; ph
 
 ## Implementation and evidence
 
+The installer currently selects one home per company server. Maintenance across enrolled machines requires separate proof.
+
 The installer, its services and `novogent update` exist ([operations architecture](../references/operations/architecture.md)). The desktop app's release channel is the public GitHub repository `novogent/novogent`, published by `pnpm desktop:release` from a commit with a green `pnpm run ci`; nothing is published there without explicit authorization. The workspace packages are private `@novogent/*` names and are not published. How the installer installs and updates Hermes on each system is open (S21). The [operations architecture](../references/operations/architecture.md) lists the planned steps.
 
 ## Verification
+
+Exercise independent homes on shared and separate binaries. A failed trial must leave other installations usable and preserve every binding.
 
 On a clean Linux, macOS and Windows machine, `npx novogent onboard` installs everything and the first Bot works within 15 minutes, with no terminal after the command (phase 4). Publishing the package or reserving the scope is a publishing action that needs explicit authorization.
 

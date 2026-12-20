@@ -1,6 +1,6 @@
 # Data
 
-Novogent keeps its own records in one SQLite database on the company's machine. Hermes keeps its own data (sessions, memory, Kanban, cron, profiles) in the Hermes home, and the company's files live in the working folder. A fact has one owner among the three.
+Novogent keeps its own records in one SQLite database on the company's machine. Hermes keeps its own data (sessions, memory, Kanban, cron, profiles) in each owning home, and the company's files live in the working folder. A fact has one owner among the three. The tables below describe current storage. Profile-name keys must move together to company Bot IDs under [ADR-008](../../decisions/008-a-bot-is-a-profile-with-one-bot-chat.md).
 
 ## Connection
 

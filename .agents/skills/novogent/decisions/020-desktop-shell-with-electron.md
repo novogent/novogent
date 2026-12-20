@@ -1,7 +1,7 @@
 # ADR-020: Desktop shell with Electron
 
 > Status: Accepted
-> Date: 2026-11-28
+> Date: 2026-12-20
 > Basis: The desktop client is Electron. The desktop app supports everything, installing Novogent included, and that installation lives in a package the desktop app uses rather than only inside the app.
 > Evidence: Source review
 
@@ -10,6 +10,8 @@
 Owners and team members who work at a computer want Novogent as an app: visible in the tray, reachable with a shortcut, with system notifications, and updated automatically, on Linux, macOS and Windows. The web app already holds every page.
 
 ## Decision
+
+- A window, session partition, and sign-in belong to a company. Enrolled Hermes roots are resources inside that company. The shell selects a company first and resolves a notification target within it.
 
 - The desktop app is an Electron shell in `apps/desktop` that wraps the Novogent web app. Pages stay in `apps/web`; the shell adds the tray icon with the waiting count, a global shortcut for quick chat, native notifications and automatic updates.
 - Its windows are clients of the Novogent API like web and native; they never talk to Hermes, and the app never embeds a Hermes interface.
@@ -27,9 +29,13 @@ Owners and team members who work at a computer want Novogent as an app: visible 
 
 ## Implementation and evidence
 
+The company switcher exists. Cross-home navigation through it remains unverified.
+
 Implemented in `apps/desktop` (Electron 45, electron-builder for packaging): the shell opens each company's Novogent the person added, one window and one session partition per company ([ADR-005](005-self-hosted-installation-per-company.md)), with the tray, badge, notes, quick chat and `novogent://` links across them; its main process runs the installer for the Novogent on its own computer; it updates itself through electron-updater from the public GitHub repository `novogent/novogent` and, on the person's one click, restarts into the new version and updates the Novogent on its own computer with it. Evidence on Linux is unit tests and `pnpm smoke --config desktop.config.ts` on a headless compositor; on macOS (Apple silicon) the installed app has installed the Novogent on its own computer and opens it. Windows has no run. The window loads the web app's own origin, so `createAuth`'s `desktopOrigins` stays unused. The [desktop architecture](../references/desktop/architecture.md) records the Linux findings for plan S18 and what is open.
 
 ## Verification
+
+Open two companies with the same profile names and two homes in the first. Verify sign-in isolation and exact navigation after wake.
 
 On Linux, macOS and Windows the installed shell shows the signed-in web app, updates its tray count, opens quick chat from the shortcut, shows a notification that opens the right Bot and installs an update. Each system without evidence is a named gap.
 

@@ -29,7 +29,7 @@ Read from the manifests; `pnpm ctx unit <package>` prints the current record.
 - **Web.** `vite dev` on port 5732 ([vite config](../../../../../apps/web/vite.config.ts)). `check-types` also runs a production build.
 - **Native.** `expo start --clear`; `ios` and `android` scripts run native builds.
 - **Hermes gateway.** Not a Novogent process. The first gateway request runs `hermes -p <profile> gateway attach --json --start`, which starts a gateway if none serves the profile; an unmanaged gateway exits by itself when idle ([hermes architecture](../hermes/architecture.md)).
-- **Development only.** The fake model (`pnpm dev:fake-model`, 127.0.0.1:5734) and the development Hermes home `.dev/hermes`.
+- **Development only.** The fake model (`pnpm dev:fake-model`, 127.0.0.1:5734) and the development Hermes home `.dev/hermes`. The two-home contract reserves `.dev/multi-hermes/second` for a separate execution root under [ADR-009](../../decisions/009-development-against-the-development-hermes.md).
 
 ## Server startup
 

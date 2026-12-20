@@ -33,6 +33,8 @@ node apps/cli/dist/package/bin/novogent.mjs onboard
 
 `onboard` checks the machine, finds or installs Hermes, asks where the company's Bots live (a Hermes home of their own, or your existing Hermes, whose agents become Bots) and how people reach Novogent, installs a background service (systemd, launchd or Task Scheduler) and waits until the server answers. It ends with the owner link and its QR code. Run it again at any time to change an answer; the company's data stays.
 
+This selects the initial home. Running onboarding on another computer creates another company. The [multi-home architecture](../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md) requires pairing through the original company. The installer does not yet support that step.
+
 On a machine that already runs Hermes, the agent there can do this: `hermes skills install novogent/novogent/deploy/hermes-skill/install-novogent` adds the [install-novogent](hermes-skill/install-novogent/SKILL.md) skill, and asked to install Novogent, the agent builds the package, runs `onboard` onto that Hermes, whose agents become Bots, and sends the owner link and its QR code back in the chat.
 
 How people reach Novogent, chosen at install or later with `novogent connect`:

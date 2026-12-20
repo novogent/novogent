@@ -1,6 +1,6 @@
 ---
 schemaVersion: 1
-status: ready
+status: done
 priority: normal
 owner: null
 dependsOn: []
@@ -31,6 +31,24 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-20T23:42:00.294Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: ready
+    to: in_progress
+    reason: null
+  - at: 2026-12-20T23:47:56.321Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-20T23:47:56.649Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Amend the company and Hermes architecture decisions
@@ -53,10 +71,10 @@ Update affected rules in `AGENTS.md`, the decision catalog, skill references and
 
 ## Acceptance criteria
 
-- [ ] Each conflicting accepted clause has one replacement in its original record with consequences, alternatives, evidence, and revisit conditions.
-- [ ] A reader can trace two profiles named `default` to distinct Bots while finding one main Bot and one company authority.
-- [ ] An offline, replaced, or foreign installation has a defined rejection and recovery path.
-- [ ] No active instruction requires one home per company or allows a client to hold Hermes authority.
+- [x] Each conflicting accepted clause has one replacement in its original record with consequences, alternatives, evidence, and revisit conditions.
+- [x] A reader can trace two profiles named `default` to distinct Bots while finding one main Bot and one company authority.
+- [x] An offline, replaced, or foreign installation has a defined rejection and recovery path.
+- [x] No active instruction requires one home per company or allows a client to hold Hermes authority.
 
 ## Verification
 
@@ -64,6 +82,12 @@ Trace company creation, a remote Bot turn, and a revoked host through the update
 
 ## Evidence
 
+- Source review on 2026-12-20. ADR-005 and ADR-011 keep setup and the main binding central. ADR-008 resolves two local `default` profiles through separate company IDs. ADR-007 and ADR-010 authorize a remote turn before dispatch, retain its ticket on the host and reject late results on revocation. ADR-005 requires reconciliation or verified restore before resuming.
+- Checked the rules, catalog, references, glossary and deployment guidance for single-home, profile-name and loopback assumptions. Local attach, dashboard and plugin listeners stay on their execution host. Current singleton limits are marked.
+- `pnpm agents:check`, `pnpm skills:check` and formatting passed. Offline `skills:eval --replies` scored the three changed routing cases with supplied answers. No model or runtime was exercised.
+
 ## Notes
 
 Record the basis for each accepted change. A proposal does not authorize wider access, retention, or outbound data flows. Resolve any such decision before the dependent implementation. Keep the existing records active until their amendments are accepted.
+
+The shared policy and roster require one authority. Independent execution requires a binding per Bot, version checks per installation and isolated test homes. The accepted records define these boundaries. They grant no live pairing, data transfer, or external access.

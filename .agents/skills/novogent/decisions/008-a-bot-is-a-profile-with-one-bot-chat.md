@@ -1,7 +1,7 @@
 # ADR-008: A Bot is a Hermes profile with one Bot Chat
 
 > Status: Accepted
-> Date: 2026-11-28
+> Date: 2026-12-20
 > Basis: Bots run on Hermes Bot Mode, each with one main chat and the topics a person opens beside it.
 > Evidence: Source review; contract check against Hermes 0.23.4
 
@@ -11,7 +11,9 @@ Novogent's main object is the Bot, not the session. Hermes Bot Mode already make
 
 ## Decision
 
-- Each Bot is exactly one Hermes profile. The Bot id in Novogent's API is the profile name, validated against Hermes's profile-name rule before it reaches any command line.
+- Bind one opaque company Bot ID to one verified installation and one profile. Enforce uniqueness for the active pair. Resolve it before entering Hermes and validate the raw profile name before command execution. A home-qualified name addresses the profile, never a global company record.
+- Each home may expose `default`. Exactly one binding is the company main Bot. Enrollment cannot replace it. A display change preserves the ID. Accept a profile rename only with proof of continuity. Retire a deleted binding, preserve historical references, and issue a new ID on name reuse or import. Restore an ID only after verifying the original binding and excluding concurrent ownership.
+- Scope topics, events, requests, caches, links, and files by company and Bot. Scope rooms, jobs, and cards by their owning installation. Never resolve a missing or ambiguous target by selecting another machine.
 - A Bot's conversation is the profile's one session titled exactly `Bot Chat`. The title is the identity: it is found by exact title through `session.list` on every open, and created through `session.create` only when none exists.
 - A session id is never stored or returned as a Bot's identity. A runtime session id is used only for the current connection's submits, interrupts and events.
 - Beside the Bot Chat a person can open **topics**: other sessions of the same profile from a person's source (`local`, `cli`, `tui`, `desktop`, `gui`), never titled `Bot Chat`. A topic's id is its stored session id, which Hermes keeps through compression and resets; it names a conversation, not the Bot. Topics are listed from both of Hermes's listings (the live one and the stored one, which holds the topics closed by their last viewer or left unrestored by a restart), and their title, pin and archive state are Hermes's own session metadata (`session.mutate` `rename`, `sidebar`, `archive`). Novogent refuses to give a topic a title another topic or the Bot Chat has, because Hermes hands a taken title to its newest writer.
@@ -30,11 +32,13 @@ Novogent's main object is the Bot, not the session. Hermes Bot Mode already make
 
 ## Implementation and evidence
 
+The current API still exposes local names. The binding and every caller must change together before enabling a second root.
+
 [connection.ts](../../../../packages/hermes/src/connection.ts) defines `BOT_CHAT_TITLE`, validates the profile name, finds the chat with `session.list` (exact match, hidden chats included) and creates it with `session.create`. The [API schema](../../../../packages/api/src/schemas/bots.ts) validates `botId` with the same pattern. [hub.ts](../../../../packages/hermes/src/hub.ts) lists Bots through `profiles.list`. The shared gateway writes the title of a titled `session.create` in the same locked step that creates the session, so a new Bot Chat is found by title before its first message and concurrent creators from any client converge on it. The contract script checks that a reopen finds the same stored Bot Chat, and that two clients opening a new profile's Bot Chat at once get one Bot Chat, found by title before its first message. [chats.ts](../../../../packages/hermes/src/chats.ts) owns what a topic is (`isTopicRow`, `topicTitle`); `BotConnection` opens a chat with `open(topic)`, tells events apart with `belongsTo(event, topic)` and lists, creates, renames, pins and archives topics. The [topics router](../../../../packages/api/src/routers/topics.ts) exposes them, and every chat procedure of the bots router takes an optional `topic`.
 
 ## Verification
 
-The contract check opens a Bot Chat, sends a prompt, closes the connection and requires the same stored Bot Chat on reopen. It starts a topic, requires it to open under its own id, answer apart from the Bot Chat and keep its message out of the Bot Chat's history, refuses the title `Bot Chat` for it, and renames, pins, archives and brings it back. An invalid Bot id (`../x`, `-p`, uppercase) is refused by the API schema and by `BotConnection`. No table, response or log carries a session id as a Bot's identity.
+The contract check opens a Bot Chat, sends a prompt, closes the connection and requires the same stored Bot Chat on reopen. It starts a topic, requires it to open under its own id, answer apart from the Bot Chat and keep its message out of the Bot Chat's history, refuses the title `Bot Chat` for it, and renames, pins, archives and brings it back. Reject malformed or unknown company IDs at the API boundary and invalid local names before attach. Verify distinct chat history for two same-named profiles. Delete and recreate one in a disposable fixture and verify an old link cannot reach the replacement. No table, response or log carries a session id as a Bot's identity.
 
 ## Revisit conditions
 

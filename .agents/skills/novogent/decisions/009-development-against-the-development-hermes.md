@@ -1,7 +1,7 @@
 # ADR-009: Development against the development Hermes and the fake model
 
 > Status: Accepted
-> Date: 2026-11-28
+> Date: 2026-12-20
 > Basis: Development and Hermes updates are checked against a development Hermes; AGENTS.md "Never develop against a Hermes that runs a real company".
 > Evidence: Source review
 
@@ -11,10 +11,11 @@ The maintainer's machine also runs Hermes homes for real work, and the Hermes in
 
 ## Decision
 
-- Development, tests, contract checks and UI evidence use the development Hermes home `.dev/hermes` created by `pnpm dev:setup-hermes`, with the Bots `ada` and `bora`, and the fake OpenAI-compatible model from `pnpm dev:fake-model` on 127.0.0.1:5734.
-- Every command that reaches Hermes sets `HERMES_HOME` to the development home explicitly; a missing or different value stops the work before any turn, cron job, profile change or gateway start.
+- The primary test root is `.dev/hermes` with `.dev/locks` and the managed `.dev/workspace` link. The two-home contract also uses `.dev/multi-hermes/second/{hermes,locks,workspace}`. Each workspace links to its own development directory outside repositories. Keep these homes separate from the independent demo companies under `.dev/companies`.
+- Both test roots use `ada`, `bora`, and the fake model at `127.0.0.1:5734`. Keep API hosts, listener ports, plugin channels, and gateway registries separate. Never update their shared Hermes binary during tests.
+- Before any Hermes action, check the exact allowlisted root and lock paths, resolved workspace target, and fake provider. Refuse missing, aliased, escaped, or shared locations. The single-home contract still accepts only its original root. A second process on one machine cannot prove a remote transport.
 - A production Hermes home is never pointed at, started, stopped or restarted from this repository.
-- Bot Chats created during development start in `.dev/workspace` (`NOVOGENT_WORKSPACE`).
+- Bot Chats open with the working path of their own development root.
 - The isolated smoke stack uses the same home and model through its own processes.
 
 ## Alternatives and consequences
@@ -27,9 +28,11 @@ The maintainer's machine also runs Hermes homes for real work, and the Hermes in
 
 ## Implementation and evidence
 
-[setup-hermes.mjs](../../../../scripts/dev/setup-hermes.mjs) creates the home, model configuration and profiles; [fake-model.mjs](../../../../scripts/dev/fake-model.mjs) serves fixed replies; `.dev/` is gitignored. The [contract script](../../../../packages/hermes/scripts/contract.ts) and the [API smoke script](../../../../packages/api/scripts/smoke.ts) say they run against the development Hermes, but neither selects or checks it: the contract script reads `HERMES_HOME` from the environment, so `pnpm hermes:contract` without the variable uses Hermes's default home, and the smoke script uses whatever home the running server was configured with. A guard that refuses a non-development home in these scripts is missing.
+[setup-hermes.mjs](../../../../scripts/dev/setup-hermes.mjs) creates the home, model configuration and profiles; [fake-model.mjs](../../../../scripts/dev/fake-model.mjs) serves fixed replies; `.dev/` is gitignored. The [single-home contract](../../../../packages/hermes/scripts/contract.ts) checks its configured home. The second fixture and its independent contract need separate verification.
 
 ## Verification
+
+A mismatched root, a symlink outside the approved home, a shared lock directory, or a non-test model must fail before attach. Check two distinguishable responses and interrupt one connection while the other completes.
 
 `pnpm hermes:contract` prints the development Bots and a `Fake reply:` text. A run with `HERMES_HOME` unset or pointing anywhere but `.dev/hermes` is refused by the guard in `packages/hermes/scripts/contract.ts`.
 

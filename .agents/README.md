@@ -53,7 +53,7 @@ Each record appears once, with the area whose reference owns it. `pnpm ctx adr <
 | [ADR-002](skills/novogent/decisions/002-everything-in-novogents-own-name.md) | Everything in Novogent's own name | Accepted | [architecture](skills/novogent/references/architecture.md) |
 | [ADR-003](skills/novogent/decisions/003-workspace-and-runtime-composition.md) | One TypeScript workspace with explicit runtime composition | Accepted | [architecture](skills/novogent/references/architecture.md) |
 | [ADR-004](skills/novogent/decisions/004-minimum-verification-with-audit-and-undo.md) | Minimum verification with audit records and undo | Accepted | [architecture](skills/novogent/references/architecture.md) |
-| [ADR-005](skills/novogent/decisions/005-self-hosted-installation-per-company.md) | One self-hosted installation per company | Accepted | [architecture](skills/novogent/references/architecture.md) |
+| [ADR-005](skills/novogent/decisions/005-self-hosted-installation-per-company.md) | One company server with one or more Hermes homes | Accepted | [architecture](skills/novogent/references/architecture.md) |
 | [ADR-006](skills/novogent/decisions/006-hermes-first-for-capabilities.md) | Hermes first for capabilities | Accepted | [hermes](skills/novogent/references/hermes.md) |
 | [ADR-007](skills/novogent/decisions/007-server-only-connection-through-the-installed-gateway-client.md) | Only the server connects to Hermes, through the installed gateway client | Accepted | [hermes](skills/novogent/references/hermes.md) |
 | [ADR-008](skills/novogent/decisions/008-a-bot-is-a-profile-with-one-bot-chat.md) | A Bot is a Hermes profile with one Bot Chat | Accepted | [hermes](skills/novogent/references/hermes.md) |

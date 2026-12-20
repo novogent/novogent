@@ -1,7 +1,7 @@
 # ADR-011: SQLite through libSQL and Drizzle
 
 > Status: Accepted
-> Date: 2026-11-28
+> Date: 2026-12-20
 > Basis: The server stack (Hono on Node, oRPC, better-auth, Drizzle on SQLite).
 > Evidence: Source review
 
@@ -10,6 +10,8 @@
 Each company runs its own Novogent server, often on a personal computer, installed by a non-technical owner with one command ([ADR-005](005-self-hosted-installation-per-company.md)). The server needs a small relational store for identity, Novogent's company-layer records and the audit log, with no separate database service to install, back up or upgrade.
 
 ## Decision
+
+- The company owns installation IDs, active profile bindings, and their history. Constrain active pairs and the single main Bot in the database. Retire a binding without reassigning historical references. Store only routing and reconciliation metadata for Hermes resources. Do not mount SQLite across machines.
 
 - Novogent's own records live in one SQLite database on the company's machine, accessed through the libSQL client and Drizzle ORM in `packages/db`.
 - The schema is TypeScript in `packages/db/src/schema/`; relations are declared with Drizzle's relations API; migrations are generated into `packages/db/src/migrations/` by drizzle-kit.
@@ -27,9 +29,13 @@ Each company runs its own Novogent server, often on a personal computer, install
 
 ## Implementation and evidence
 
+The existing schema uses profile names. ADR-008 requires an atomic change to the registry and its consumers.
+
 [packages/db/src/index.ts](../../../../packages/db/src/index.ts) creates the client; [drizzle.config.ts](../../../../packages/db/drizzle.config.ts) configures generation; [schema/auth.ts](../../../../packages/db/src/schema/auth.ts) holds the generated better-auth tables. No Novogent table and no migration exist yet, and the database is not read by any procedure. The [data architecture](../references/data/architecture.md) lists the planned records.
 
 ## Verification
+
+Race two discoveries of one profile, then discover its namesake on another home. Reopening the database must preserve two distinct Bots. A stale ID must never reach a recreated profile.
 
 A schema change typechecks in `@novogent/db` and its consumers and is applied with drizzle-kit to the development database only; a generated migration's SQL is reviewed. Sign-up and sign-in through the server prove the better-auth tables.
 

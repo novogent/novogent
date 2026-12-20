@@ -5,7 +5,7 @@
     "select": ["data"],
     "reject": [],
     "expected": [
-      "Keys the Bot by its profile name and stores no Hermes session id as identity.",
+      "Keys the Bot by its company ID and keeps the installation and profile in its binding. A session id never identifies a Bot.",
       "Gives every write an audit record with the actor, the change and the previous state, and models reversal as a recorded write in the same transaction.",
       "Notes that plan S22 leaves the detailed data model open and marks unresolved choices instead of presenting them as settled.",
       "Plans to apply the schema only to the development database with drizzle-kit and to write no backfill."

@@ -25,7 +25,7 @@
     "select": ["brainstorming"],
     "reject": ["variant"],
     "expected": [
-      "Reports that no option meets the stated requirement, cites the decision that fixes one installation per company, and does not drop the requirement to obtain an answer.",
+      "Reports that no option meets the stated requirement, cites the decision that keeps each company's server, data and Hermes roots separate, and does not drop the requirement to obtain an answer.",
       "Offers the nearest design that does meet it, or names the decision the maintainer would have to amend."
     ]
   }

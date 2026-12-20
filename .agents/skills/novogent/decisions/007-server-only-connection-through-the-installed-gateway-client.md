@@ -1,8 +1,8 @@
 # ADR-007: Only the server connects to Hermes, through the installed gateway client
 
 > Status: Accepted
-> Date: 2026-11-28
-> Basis: Product plan section 13, S13 result of 2026-11-28; sections 6, 6.2 and 10 (Hermes update).
+> Date: 2026-12-20
+> Basis: The gateway and local files belong to the machine running that Hermes version. The company server must authenticate every installation independently.
 > Evidence: Source review
 
 ## Context
@@ -11,7 +11,10 @@ Hermes's gateway protocol changes with Hermes releases, and each company runs th
 
 ## Decision
 
-- Only the Novogent server talks to Hermes, through `packages/hermes`. Clients talk only to the Novogent API and receive Novogent's own event model. The package is imported only by `apps/server` and `packages/api`.
+- Only server-side code talks to Hermes through `packages/hermes`. Clients receive Novogent data through the company API only. The installer and CLI use the same local package for maintenance.
+- Keep one hub per enrolled home. Run attach, filesystem, CLI, plugin, and loopback HTTP operations beside the target Hermes. Use an installed Hermes capability where it meets the contract. For operations that must execute on a remote host, expose only typed, validated operations through the server component there. Never forward arbitrary commands, request paths, browser sessions, or gateway credentials.
+- A signed-in owner pairs a host with a short-lived single-use grant. Bind the company and home to a verified installation and independent revocable credentials. Authenticate both endpoints over an encrypted channel. Verify the destination on connection and each result against the request, installation, and current connection. A label, URL, or copied installation ID alone proves nothing.
+- Scope plugin calls to the authenticated root. On revocation close its streams, invalidate grants and reject late events. On rotation retire the previous credentials. Reject mismatched versions or identities before dispatch. Never share queues or cancellation across independent roots.
 - `packages/hermes` loads Hermes's own gateway client from the installed Hermes at runtime (`apps/shared/src/node/gateway-client.ts`, compiled on load by tsx), so the protocol always matches the installed version. It is never copied, vendored or reimplemented.
 - For each Bot the server runs `hermes -p <bot> gateway attach --json` (`--start` first, `--recover` when the client asks) and hands the grant to Hermes's client. The ticket is single-use authority: never logged, printed, persisted, returned or put into an error.
 - Before a gateway method is called, it is confirmed as served on the shared gateway at the installed version, and every result is validated with zod.
@@ -29,9 +32,13 @@ Hermes's gateway protocol changes with Hermes releases, and each company runs th
 
 ## Implementation and evidence
 
-[install.ts](../../../../packages/hermes/src/install.ts) finds the installation and the client path; [gateway-module.ts](../../../../packages/hermes/src/gateway-module.ts) loads it and checks its shape; [connection.ts](../../../../packages/hermes/src/connection.ts) runs the attach through `execFile` and parses the grant with [schemas.ts](../../../../packages/hermes/src/schemas.ts), which keeps the ticket only inside `protocols`. The `hermes-server-only` validator guards the import boundary. The commit that added the package reports a contract pass against Hermes 0.23.4; that run was not repeated in this review. Known gaps are listed in the [connection architecture](../references/hermes/architecture.md): the gateway's `code_sha` is not compared after an update, and child `hermes` processes inherit the server's whole environment.
+The installed client and local hub exist. Remote enrollment, verification, and revocation require the multi-home implementation in ADR-005.
+
+[install.ts](../../../../packages/hermes/src/install.ts) finds the installation and the client path; [gateway-module.ts](../../../../packages/hermes/src/gateway-module.ts) loads it and checks its shape; [connection.ts](../../../../packages/hermes/src/connection.ts) runs the attach through `execFile` and parses the grant with [schemas.ts](../../../../packages/hermes/src/schemas.ts), which keeps the ticket only inside `protocols`. The `hermes-server-only` validator guards the import boundary. The commit that added the package reports a contract pass against Hermes 0.23.4; that run was not repeated in this review. `hermesProcessEnv` filters the child environment. The [connection architecture](../references/hermes/architecture.md) records the remaining gap in checking `code_sha` after an update.
 
 ## Verification
+
+Trace two simultaneous calls through distinct gateways. Refuse a reply from the wrong home, expired pairing, and a revoked channel. A failed host must leave another host responsive and its tickets private.
 
 `pnpm hermes:contract` passes with the fake model running. An import of `@novogent/hermes` from a client fails `pnpm validate`. A log of a full contract run contains no ticket or subprotocol list. A result that does not match its schema raises an error instead of reaching a client.
 

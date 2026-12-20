@@ -24,7 +24,7 @@ Company owner, team members                                       Bots
             the company's working folder (NOVOGENT_WORKSPACE)
 ```
 
-This is a logical map. One server is one company and one Hermes home ([ADR-005](../../decisions/005-self-hosted-installation-per-company.md)); a person reaches it only through the apps ([ADR-013](../../decisions/013-remote-access-through-the-apps.md)). Every client shares `packages/core`, `packages/i18n` and `packages/tokens`; web primitives live in `packages/ui`, native primitives in the planned `packages/ui-native`.
+This is a logical map. The diagram shows the initial local home. One company server can enroll several homes with independent gateways. Only the server authenticates and routes to them ([ADR-005](../../decisions/005-self-hosted-installation-per-company.md)); a person reaches it only through the apps ([ADR-013](../../decisions/013-remote-access-through-the-apps.md)). Every client shares `packages/core`, `packages/i18n` and `packages/tokens`; web primitives live in `packages/ui`, native primitives in the planned `packages/ui-native`.
 
 ## Domain architecture references
 

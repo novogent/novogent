@@ -48,6 +48,8 @@ A code a person scans with their phone (linking WhatsApp or Telegram to a Bot) f
 
 ## Known limits
 
+The current context uses a single hub. [ADR-007](../../decisions/007-server-only-connection-through-the-installed-gateway-client.md) requires resolving the owning installation for every call, subscription and socket, including Bot-originated calls.
+
 - `privateData` and the native home screen that calls it are scaffold leftovers.
 - The only roles are superadmin and member, and both can list, read, message and stop every Bot; no procedure removes a member yet.
 - `bots.send` drops the Hermes admission id.

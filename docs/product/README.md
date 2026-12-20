@@ -10,6 +10,8 @@ The owner of a one-person or small company, including someone who is not technic
 
 ## Layers
 
+A company has one server, one workspace and one main Bot. Its Bots can belong to different Hermes installations under [ADR-005](../../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md). The current server connects only the first home.
+
 | Layer   | What a person sees                                                                                                                                          |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Bots    | A roster like a contact list, one chat and one page per Bot, an avatar whose motion shows the Bot's state, voice, content as cards, routines set up by chat |

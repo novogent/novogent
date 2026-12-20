@@ -1,8 +1,8 @@
-# ADR-005: One self-hosted installation per company
+# ADR-005: One company server with one or more Hermes homes
 
 > Status: Accepted
-> Date: 2026-11-28
-> Basis: A company's data stays on the machine Novogent is installed on; Novogent is a separate product any company installs, and a company's own setup comes from a template its main Bot adapts; one installation can run several companies; telemetry stays off the company's data.
+> Date: 2026-12-20
+> Basis: A team can work on several computers under one policy and one sign-in. Separate companies must retain independent accounts and data.
 > Evidence: Source review; Linux runtime for the desktop company list
 
 ## Context
@@ -11,30 +11,37 @@ Novogent is a product that anyone who wants to run a company with AI employees i
 
 ## Decision
 
-- One Novogent server is one company: one Hermes home (`HERMES_HOME`) and one working folder on the same machine. Several companies mean several servers.
+- One Novogent server owns one company. Its SQLite database holds accounts, permissions, the installation registry, Bot bindings, organization, policy, budget rules, and audit history. Its working folder is the authoritative company workspace. Each additional company needs a separate server, database, and workspace.
+- The company starts with one local Hermes root. The owner can enroll additional roots on that computer or elsewhere. Each root belongs to exactly one company. Two roots may share an executable. Each has a separate local gateway registry, working path, and plugin channel. Adding a root never repeats company setup. Only the company chooses the main Bot ([ADR-008](008-a-bot-is-a-profile-with-one-bot-chat.md)).
+- Classify each operation by its owner. Run company decisions once, local operations at their bound root, and combined reads independently per root. Return available results with explicit gaps. A missing reply cannot revoke membership, clear a budget, or authorize a retry. Preserve the operation ID and destination until its receipt or state resolves the outcome.
 - Every app connects to all of a person's companies at once, in every version: it keeps each company's address, gives each company a session of its own so a sign-in never reaches another company (two servers on one host and different ports included), and shows what waits in each, in its count and its notifications. The web app is each company's own address, so a browser holds one tab per company.
-- The company's data stays on that machine: Novogent's SQLite database, the working folder and Hermes's own data. Nothing leaves it except what a feature explicitly sends, and that leaves encrypted where a third party carries it (notifications, [ADR-018](018-push-through-expo-with-encrypted-payloads.md)).
+- Each enrolled host retains its profiles, sessions, local files, installed tools, and provider credentials. Exchange only authorized inputs, results, policy, and selected workspace content over the authenticated connection ([ADR-007](007-server-only-connection-through-the-installed-gateway-client.md)). Bind file grants to their recipient and revision. Reject conflicting writes. Keep private memory within [ADR-026](026-memory-on-honcho.md). A new external destination needs explicit authority.
+- On disconnect keep bindings and label stale reads. Block new governed actions without current authority. Never run a missing host's turn elsewhere. Before resuming, verify the host and reconcile outstanding work, policy, and stops. A replaced host needs fresh enrollment and a verified restore. Removing a binding never deletes the home.
 - Telemetry is off by default or requires explicit consent; crash reports are sent only with permission. A new outbound flow of user data needs the maintainer's authorization.
 - The core is general: nothing specific to one company is written into Novogent. What a company of one kind needs arrives as a template its main Bot adapts ([ADR-027](027-templates-as-files-adapted-by-the-main-bot.md)).
 - A cloud is not required. A hosted edition is an open product question in plan section 0; the license reserves that right to the licensor ([ADR-021](021-noncommercial-license.md)).
 
 ## Alternatives and consequences
 
-| Option                                         | Benefit                                                      | Cost or reason not selected                                                           |
-| ---------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| Self-hosted, one server per company (selected) | Data stays with the company; no Novogent-run infrastructure. | Installation, updates and remote access must be automatic for non-technical owners.   |
-| One multi-tenant cloud service                 | Easiest onboarding.                                          | Company data leaves its machine; Novogent operates infrastructure.                    |
-| Several companies per server                   | Fewer machines.                                              | One Hermes home per company is Hermes's own isolation unit; mixing breaks it.         |
-| Apps that hold one company at a time           | One window, one session.                                     | A person in two companies would sign out and in to switch and miss the other's notes. |
+| Option                                         | Benefit                              | Cost or reason not selected                                                           |
+| ---------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------- |
+| Self-hosted, one server per company (selected) | One sign-in and policy across hosts. | Partial results and pending actions need explicit states.                             |
+| One multi-tenant cloud service                 | Easiest onboarding.                  | Company data leaves its machine; Novogent operates infrastructure.                    |
+| Several companies per server                   | Fewer machines.                      | A shared authority would mix company sessions and records.                            |
+| Apps that hold one company at a time           | One window, one session.             | A person in two companies would sign out and in to switch and miss the other's notes. |
 
 ## Implementation and evidence
+
+The [multi-Hermes plan](../../../../docs/work/plans/2026-12-20-run-one-company-across-multiple-hermes-installations-d2ggkyjt.md) tracks delivery. The current server resolves only the initial local root. A second company window does not enroll a second root.
 
 [services.ts](../../../../apps/server/src/services.ts) builds one database client and one Hermes hub from one `HERMES_HOME` and one `NOVOGENT_WORKSPACE`. No telemetry or crash reporting exists in the code. The desktop app keeps its companies in `desktop.json`, one window and one `persist:company-<id>` session partition per company, all of them loaded so the tray and notes cover every company, and each company's page has a switcher that lists them with what waits in each and shows another company in the same window. Each company has a colour the owner picks (`company_appearance`), which every app shows behind its page rail and on its switcher tile ([companies.ts](../../../../apps/desktop/src/main/companies.ts), [desktop architecture](../references/desktop/architecture.md)). The native apps have no company list yet; it is owed when native work reopens (plan section 0, 2026-11-30). Ready-made templates are in [templates/](../../../../templates/README.md).
 
 ## Verification
 
-A change that adds an outbound request names its destination and data; a request carrying user data without authorization fails review. Two installations must not share a database file, Hermes home or working folder. The desktop spec's two-company test (`tooling/e2e/specs/desktop/shell.spec.ts`) adds a second company beside the first on the same host, checks that no request to it carries the first one's sign-in, that the tray, the Window menu and a note name both, that both come back after a restart and that removing one clears its session; an app change that loses the company list fails it. A native app without a company list is a named gap.
+Start with one company and one home. Enroll a second with the same profile names. Open both Bot Chats and verify the workspace and charge for each. Disconnect one during a write, then reconnect and check exactly one effect. Revoke its connection and verify neither the old host nor a second company can use it.
+
+A change that adds an outbound request names its destination and data; a request carrying user data without authorization fails review. Two companies must not share a database file, Hermes home or working folder. The desktop spec's two-company test (`tooling/e2e/specs/desktop/shell.spec.ts`) adds a second company beside the first on the same host, checks that no request to it carries the first one's sign-in, that the tray, the Window menu and a note name both, that both come back after a restart and that removing one clears its session; an app change that loses the company list fails it. A native app without a company list is a named gap.
 
 ## Revisit conditions
 
-Revisit when the maintainer decides on the hosted edition, or when Hermes changes its unit of isolation.
+Revisit if several servers must write one company's records, when the maintainer decides on the hosted edition, or when Hermes changes its unit of isolation.

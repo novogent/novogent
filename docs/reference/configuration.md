@@ -2,6 +2,8 @@
 
 One owner per setting. Change a setting at its owner and regenerate what is generated from it (AGENTS.md "Generate through the owning tool").
 
+`HERMES_HOME` selects the initial local root. `NOVOGENT_WORKSPACE` names the company's working folder. [ADR-005](../../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md) assigns additional homes to the company registry. The current server has no enrollment setting.
+
 | Concern                                  | Owner                                                                                                            | Generated from it                                                                                                   |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Workspace membership, dependency catalog | [pnpm-workspace.yaml](../../pnpm-workspace.yaml)                                                                 | [pnpm-lock.yaml](../../pnpm-lock.yaml) through `pnpm install`                                                       |

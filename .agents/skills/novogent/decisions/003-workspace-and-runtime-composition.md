@@ -1,7 +1,7 @@
 # ADR-003: One TypeScript workspace with explicit runtime composition
 
 > Status: Accepted
-> Date: 2026-11-28
+> Date: 2026-12-20
 > Basis: Novogent is its own application in a TypeScript monorepo, chosen for quality over cost.
 > Evidence: Source review
 
@@ -10,6 +10,8 @@
 Novogent has four clients (web, iOS and iPadOS, Android, desktop), a server and shared contracts, all written by agents. Contracts must change with every caller in one step, and a package that one process needs must not leak into another process or into a browser or phone bundle. The selection criterion is quality, not cost.
 
 ## Decision
+
+- One company server composes the client API and company services. A host running Hermes may need a local server component for typed operations under ADR-007. It never starts another company database, sign-in authority, or company scheduler.
 
 Keep one pnpm workspace in TypeScript with Turborepo task orchestration. Manifests and the workspace catalog are the authority for package names, dependencies, runtimes and versions.
 
@@ -29,9 +31,13 @@ Keep one pnpm workspace in TypeScript with Turborepo task orchestration. Manifes
 
 ## Implementation and evidence
 
+The current composition in `apps/server/src/services.ts` builds a single local hub.
+
 [package.json](../../../../package.json), [pnpm-workspace.yaml](../../../../pnpm-workspace.yaml) and [turbo.json](../../../../turbo.json) define the selection; [runtime composition](../references/architecture/runtime-composition.md) describes the current graph and processes. `apps/desktop`, `packages/ui-native` and `hermes-plugin/` do not exist yet. The `hermes-server-only`, `core-platform-free` and `client-bundle-purity` validators are the mechanical guards on the import boundaries.
 
 ## Verification
+
+Check that a second home starts no second company service and that each host loads its own client.
 
 Check changed exports against actual imports and every client's typecheck (`pnpm --filter <package> check-types`). A server-only import added to a client must fail `pnpm validate`. `pnpm run ci` is the full local gate.
 

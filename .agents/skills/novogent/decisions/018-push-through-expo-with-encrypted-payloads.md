@@ -1,7 +1,7 @@
 # ADR-018: Push through the Expo push service with encrypted payloads
 
 > Status: Accepted
-> Date: 2026-11-28
+> Date: 2026-12-20
 > Basis: Notifications go through Expo's free push service, and a company's data stays on the company's machine.
 > Evidence: Source review
 
@@ -10,6 +10,8 @@
 A notification to an app distributed through the stores can only be sent with the publisher's Apple and Google keys, and those keys cannot be given to every installation. Each company runs its own server ([ADR-005](005-self-hosted-installation-per-company.md)), and Novogent must not operate a relay that sees notification content.
 
 ## Decision
+
+- Device registration belongs to a company session. Resolve the company Bot and conversation before checking presence or grouping alerts. A second Hermes home shares the employer's device policy and never receives device credentials.
 
 - iPhone, iPad, Apple Watch and Android notifications go through Expo's free push service, which holds the publisher keys and forwards to APNs and FCM. Each installation sends directly to Expo with the device's push address; Novogent runs no intermediary.
 - Browsers and the PWA use Web Push (VAPID) directly from the Novogent server; the desktop shell uses Electron's native notifications.
@@ -31,9 +33,13 @@ A notification to an app distributed through the stores can only be sent with th
 
 ## Implementation and evidence
 
+The existing push path still needs distinct Bot bindings for same-named profiles.
+
 Nothing is implemented: no push dependency in [apps/native](../../../../apps/native/package.json), no device or notification records ([data architecture](../references/data/architecture.md)), no notification service extension and no Web Push. The key agreement (X25519 with AES-GCM, or P-256 ECDH, S9) and the payload design (S19) are open. Phase 0 lists the notification path and a test notification.
 
 ## Verification
+
+Verify that presence in one chat cannot suppress a namesake's alert. A stale notification must not open another Bot or company.
 
 An encrypted notification shows readable text on a locked iPhone and Android phone, and its action button works while the app is closed (plan section 7). The payload Expo receives carries no readable content. A removed device stops receiving. Sending a real notification needs explicit authorization.
 

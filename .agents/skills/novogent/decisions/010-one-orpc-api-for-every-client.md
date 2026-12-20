@@ -1,7 +1,7 @@
 # ADR-010: One oRPC API for every client
 
 > Status: Accepted
-> Date: 2026-11-28
+> Date: 2026-12-20
 > Basis: The server stack (Hono on Node, oRPC, better-auth, Drizzle on SQLite); Bots can change every setting; shared client logic lives in `packages/core`, and every endpoint is tested and schema-validated. A Bot acts with the rights of the person whose message started its turn.
 > Evidence: Source review
 
@@ -10,6 +10,8 @@
 Novogent has web, iOS, iPadOS, Android and desktop clients, and a feature is done only when it works on all of them. If clients called different endpoints or reimplemented chat state per platform, the platforms would drift apart. Hermes is reachable only from the server ([ADR-007](007-server-only-connection-through-the-installed-gateway-client.md)).
 
 ## Decision
+
+- Resolve every target from a verified company binding. A request to change machine trust requires both a signed-in person and owner status. A Bot acting for an owner cannot pair or revoke a host. Combined reads identify missing sources. Targeted requests refuse stale or incompatible bindings without redirecting work.
 
 - The Novogent server is Hono on Node. Every endpoint it offers to clients is an oRPC procedure defined in `packages/api`; web, native and desktop use the same router type through `AppRouterClient`.
 - Every input and output is validated with zod at the procedure boundary. Schemas live in `packages/api/src/schemas/` and import only zod, so clients can share them.
@@ -31,11 +33,15 @@ For Bots: one tool per setting would duplicate every procedure's contract in the
 
 ## Implementation and evidence
 
+The single-home context in `packages/api/src/context.ts` still needs the resolver and partial-result contract.
+
 [packages/api](../../../../packages/api/src/routers/index.ts) holds the router, [apps/server](../../../../apps/server/src/index.ts) mounts it at `/rpc` and `/api-reference`, and the [web](../../../../apps/web/src/utils/orpc.ts) and [native](../../../../apps/native/utils/orpc.ts) clients use `AppRouterClient`. [packages/core](../../../../packages/core/src/react/use-bot-chat.ts) holds `useBotChat` and the tested reducer; the web chat uses it, the native app does not yet. The desktop client does not exist. The `core-platform-free` and `client-bundle-purity` validators guard the import rules.
 
 Bots' calls: [bot-calls.ts](../../../../packages/api/src/bot-calls.ts) holds the catalog, the turn's person and the run; [bot-action-lines.ts](../../../../packages/api/src/bot-action-lines.ts) says what each action does and [bot-action-search.ts](../../../../packages/api/src/bot-action-search.ts) ranks them for a Bot's words; [channel.ts](../../../../packages/api/src/company/channel.ts) routes the two tools; [api.py](../../../../hermes-plugin/api.py) is the plugin's side. Evidence on the development Hermes 0.23.6 with the fake model: the bot-actions smoke spec (the owner's request in a Bot Chat changes the company's colour, a goal the Bot saves shows under the Bot in the change log, and a member's request for the colour is refused with the reason), [bot-calls.test.ts](../../../../packages/api/src/bot-calls.test.ts) for each builder's refusal, the change recorded under the Bot, a bad input named by its field and the turn's author, and `pnpm hermes:plugin`.
 
 ## Verification
+
+Try an owner's sign-in, a member, and an owner's Bot against enrollment. Verify a stale target cannot change a healthy machine.
 
 Each changed procedure typechecks in `@novogent/api` and in every consumer; `pnpm --filter @novogent/core test` passes; the smoke script proves list, history, send and the stream through a running server on the development Hermes. A client import of a server-only module fails `pnpm validate`.
 
