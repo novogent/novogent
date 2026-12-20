@@ -33,11 +33,14 @@ const channel: ToolChannel = {
   check: async () => {},
   close: async () => {},
 };
-/** The Hermes the check reads served folders from; the working folder is the Bot's. */
-const hub = () =>
+/** The Hermes the check reads served folders from, and the turn that runs in the session `s1`. */
+const hub = (running: string | null) =>
   ({
     install: { bin: "hermes", agentDir: "/opt/hermes", home: join(base, "hermes") },
-    bot: () => ({ workspace }),
+    bot: () => ({
+      workspace,
+      runningSubmission: async (session: string) => (session === "s1" ? running : null),
+    }),
   }) as unknown as HermesHub;
 
 /** The one registered view the checks know: `ad-results`, whose data holds a number of clicks. */
@@ -58,18 +61,26 @@ const viewNamed = async (name: string) =>
 function check(
   text: string,
   markdown: ReplyMarkdown,
-  { token = channel.token, proofs }: { token?: string; proofs?: PageProofs } = {},
+  {
+    token = channel.token,
+    proofs,
+    running = null,
+  }: { token?: string; proofs?: PageProofs; running?: string | null } = {},
 ) {
   return handleReplyCheck(
     new Request("http://127.0.0.1:5731/plugin/replies/check", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify({ profile: "ada", args: proofs ? { text, draw: true } : { text } }),
+      body: JSON.stringify({
+        profile: "ada",
+        session: "s1",
+        args: proofs ? { text, draw: true } : { text },
+      }),
     }),
     {
       remote: "127.0.0.1",
       channel,
-      hermes: () => Promise.resolve(hub()),
+      hermes: () => Promise.resolve(hub(running)),
       markdown: () => markdown,
       viewNamed,
       proofs,
@@ -154,7 +165,7 @@ test("a page that showed with a fault comes back once, and again only when its f
   assert.equal((await notes(await check("…", reply))).length, 1);
 });
 
-test("a reply's pages are drawn by an open app before it is sent, and told only once", async () => {
+test("a reply's pages are drawn by its person's open app before it is sent, and told only once", async () => {
   const reply: ReplyMarkdown = {
     previews: ["board.html"],
     html: [],
@@ -162,25 +173,32 @@ test("a reply's pages are drawn by an open app before it is sent, and told only 
     widgets: [],
     views: [{ name: "ad-results", data: { clicks: 12 }, problem: null }],
   };
-  const answered = async (proofs: PageProofs) =>
+  const answered = async (proofs: PageProofs, running: string | null = "person:u1/a") =>
     z
       .object({ notes: z.array(z.string()), pages: z.string() })
-      .parse(await (await check("…", reply, { proofs })).json());
-
-  const nobody = await answered(new PageProofs());
-  assert.deepEqual(nobody.notes, []);
-  assert.match(nobody.pages, /^Not drawn, because no open Novogent app .*: board\.html, view ad-/);
+      .parse(await (await check("…", reply, { proofs, running })).json());
 
   const proofs = new PageProofs();
-  proofs.subscribe((id) => {
-    const proof = proofs.take(id);
-    assert.equal(proofs.take(id), null, "another app draws nothing");
+  proofs.subscribe("u2", () =>
+    assert.fail("a page runs on the device of who started the turn only"),
+  );
+  const nobody = await answered(proofs);
+  assert.deepEqual(nobody.notes, []);
+  assert.match(nobody.pages, /^Not drawn: only an open Novogent app of .*: board\.html, view ad-/);
+
+  proofs.subscribe("u1", (id) => {
+    assert.equal(proofs.take("u2", id), null, "another person's app is not handed the page");
+    const proof = proofs.take("u1", id);
+    assert.equal(proofs.take("u1", id), null, "another app draws nothing");
     const wide = proof?.page === "<p>Board</p>";
-    proofs.drawn(id, [
+    proofs.drawn("u2", id, []);
+    proofs.drawn("u1", id, [
       { width: 343, scheme: "light", problems: [] },
       { width: 343, scheme: "dark", problems: wide ? [{ kind: "overflow", by: 80 }] : [] },
     ]);
   });
+  const routine = await answered(proofs, "7d71f61b-544a-48ad-8b98-27cb33a6dcf6");
+  assert.match(routine.pages, /^Not drawn: /, "a turn no person started has no app to draw it");
   const found = await answered(proofs);
   assert.equal(found.notes.length, 1);
   assert.match(found.notes[0] ?? "", /^::preview\{file="board\.html"\} shows, but .*dark.* 80 px/);
@@ -191,10 +209,10 @@ test("a reply's pages are drawn by an open app before it is sent, and told only 
 test("a page no app takes, or one that never comes to rest, leaves the check without a drawing", async () => {
   const proof = { page: "<p>Hi</p>", css: "", data: null };
   const proofs = new PageProofs(10, 10);
-  proofs.subscribe(() => {});
-  assert.equal(await proofs.draw(proof), null);
-  proofs.subscribe((id) => proofs.take(id));
-  assert.equal(await proofs.draw(proof), null);
+  proofs.subscribe("u1", () => {});
+  assert.equal(await proofs.draw("u1", proof), null);
+  proofs.subscribe("u1", (id) => proofs.take("u1", id));
+  assert.equal(await proofs.draw("u1", proof), null);
 });
 
 test("a reply that showed in full has no note, and a call without the token is refused", async () => {

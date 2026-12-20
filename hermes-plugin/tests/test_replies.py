@@ -24,6 +24,7 @@ class RepliesTest(unittest.TestCase):
     def call(self, notes):
         def server(root, name, profile, args, **options):
             self.calls.append((name, profile, args, options.get("route")))
+            self.session = options.get("session")
             return notes
 
         return server
@@ -70,13 +71,15 @@ class RepliesTest(unittest.TestCase):
             "/hermes",
             "ada",
             '::preview{file="board.html"}',
+            "s1",
             self.call({"ok": True, "notes": [note], "pages": drawn}),
         )
         self.assertEqual(found, {"ok": True, "correct": [note], "pages": drawn})
         sent = {"text": '::preview{file="board.html"}', "draw": True}
         self.assertEqual(self.calls, [("check", "ada", sent, "replies")])
+        self.assertEqual(self.session, "s1", "the server finds whose app draws by the session")
         refused = {"ok": False, "error": "unreachable"}
-        self.assertEqual(replies.checked("/hermes", "ada", "Hi", self.call(refused)), refused)
+        self.assertEqual(replies.checked("/hermes", "ada", "Hi", "s1", self.call(refused)), refused)
 
     def test_a_plain_reply_a_messaging_platform_or_a_stopped_server_adds_nothing(self):
         self.assertIsNone(replies.notes("All done.", "/hermes", "ada", self.call({"ok": True})))

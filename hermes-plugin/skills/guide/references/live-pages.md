@@ -6,7 +6,7 @@ A live page is one HTML file you write that people open and use in the reply, su
 
 1. Write one HTML file in your own folder (Your files in your company facts).
 2. Put `::preview{file="path.html"}` alone on its own line of the reply. The path is relative to your working directory, or absolute. Add `height="480"` to ask for a starting height in pixels.
-3. Call `check_reply` with the reply as you will send it. An open Novogent app draws the page as a phone does, in light and dark, and you get back what is wrong: content wider than the card, text at its edge, text too pale to read, an icon that does not exist. Correct the file and check again until nothing is left, then send the reply.
+3. Call `check_reply` with the reply as you will send it. The open Novogent app of the person you are answering draws the page as a phone does, in light and dark, and you get back what is wrong: content wider than the card, text at its edge, text too pale to read, an icon that does not exist. Correct the file and check again until nothing is left, then send the reply. When it answers that a page was not drawn, as in a routine or a group, send the reply without checking again.
 4. Stop there. The file and the `::preview` line are the finished result. Do not open the page in a browser, take a screenshot of it or have a picture of it described: none of them shows it as the chat does.
 
 The page is drawn as one card in the reply, the width of the chat column and as tall as its content up to 1200px. Its scripts run and it can load libraries from the web; put a library's `<script>` at the end of the body. Design it as "Designing a page" says: that is what decides whether people like it.

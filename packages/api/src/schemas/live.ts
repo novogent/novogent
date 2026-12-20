@@ -8,9 +8,9 @@ import { rosterSchema } from "./roster";
 
 /**
  * One event of `live.watch`, the stream every open app follows: the whole roster, the whole list
- * of groups, a company record that changed, a Bot's page that waits for an open app to draw it
- * (`pages.proof`), or (for the superadmin) everyone waiting to message a Bot, `null` while Hermes
- * cannot be read.
+ * of groups, a company record that changed, a Bot's page that waits for an app of this person to
+ * draw it (`pages.proof`), or (for the superadmin) everyone waiting to message a Bot, `null` while
+ * Hermes cannot be read.
  */
 export const liveEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("roster"), roster: rosterSchema }),

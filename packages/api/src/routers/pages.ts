@@ -25,19 +25,20 @@ export const pagesRouter = {
 
   /**
    * The page the live stream's `proof` event names, for this app to draw out of sight; null once
-   * another app took it. Only an app has the chat's frame, so no Bot calls it.
+   * another app took it, and for anyone but the person who started the Bot's turn. Only an app has
+   * the chat's frame, so no Bot calls it.
    */
   proof: signedInProcedure
     .input(z.object({ id: pageProofIdSchema }))
     .output(pageProofSchema.nullable())
-    .handler(({ input }) => pageProofs.take(input.id)),
+    .handler(({ context, input }) => pageProofs.take(context.session.user.id, input.id)),
 
   /** What this app measured of the page it took, one finding per theme, for the Bot that waits. */
   proved: signedInProcedure
     .input(pageProvedInputSchema)
     .output(z.object({ ok: z.literal(true) }))
-    .handler(({ input }) => {
-      pageProofs.drawn(input.id, input.findings);
+    .handler(({ context, input }) => {
+      pageProofs.drawn(context.session.user.id, input.id, input.findings);
       return { ok: true };
     }),
 };

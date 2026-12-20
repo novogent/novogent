@@ -4,7 +4,6 @@ import { z } from "zod";
 import type { DrawnPage, PageFindings, PageProof } from "../schemas/pages";
 import { viewDataProblem, type ViewVersion } from "../schemas/views";
 import { pageChecks } from "./page-checks";
-import type { PageProofs } from "./page-proofs";
 import { pageStyles, pageVersion, viewStyles } from "./page-styles";
 
 // A Bot never sees how its reply shows in the chat, so a reply whose file, widget, HTML or picture
@@ -14,7 +13,7 @@ import { pageStyles, pageVersion, viewStyles } from "./page-styles";
 
 export const replyArgs = z.object({
   text: z.string().max(200_000),
-  /** Has an open app draw the reply's pages, as the reply is not sent yet. */
+  /** Has an app of the person who started the turn draw the reply's pages: it is not sent yet. */
   draw: z.boolean().default(false),
 });
 
@@ -59,7 +58,7 @@ function drawingLine(drawn: string[], undrawn: string[]): string | undefined {
       : []),
     ...(undrawn.length > 0
       ? [
-          `Not drawn, because no open Novogent app did it in time: ${undrawn.join(", ")}. How it looks is unchecked; send the reply, and you hear of a fault once a person sees it.`,
+          `Not drawn: only an open Novogent app of the person whose message started this turn draws a page, and none did in time: ${undrawn.join(", ")}. How it looks is unchecked; send the reply, and you hear of a fault once a person sees it.`,
         ]
       : []),
   ];
@@ -69,7 +68,7 @@ function drawingLine(drawn: string[], undrawn: string[]): string | undefined {
 /**
  * One English line for each part of `text` the chat cannot show, in the order a reader meets them,
  * then one for each page that shows with a fault. A fault is what people's screens measured of a
- * reply they saw, or with `proofs` what an open app measures of one that is not sent yet.
+ * reply they saw, or with `draw` what an open app measures of one that is not sent yet.
  */
 export async function checkReply(
   hub: HermesHub,
@@ -78,11 +77,12 @@ export async function checkReply(
   {
     markdown,
     viewNamed,
-    proofs,
+    draw,
   }: {
     markdown: (text: string) => ReplyMarkdown;
     viewNamed: ViewNamed;
-    proofs: PageProofs | null;
+    /** Draws one page; null when no app did in time. */
+    draw: ((proof: PageProof) => Promise<PageFindings[] | null>) | null;
   },
 ): Promise<ReplyCheck> {
   const drawn: string[] = [];
@@ -94,12 +94,12 @@ export async function checkReply(
     page: { kind: DrawnPage["kind"]; id: string },
     proofOf: () => Promise<{ page: DrawnPage; proof: PageProof } | null>,
   ): Promise<string | null> => {
-    if (!proofs) return pageChecks.take(profile, page);
+    if (!draw) return pageChecks.take(profile, page);
     const asked = await proofOf();
     // A file that is no page is handed over, so there is nothing to draw.
     if (!asked) return null;
     const inTime = Date.now() - began < START_DRAWING_MS;
-    const findings: PageFindings[] | null = inTime ? await proofs.draw(asked.proof) : null;
+    const findings: PageFindings[] | null = inTime ? await draw(asked.proof) : null;
     (findings ? drawn : undrawn).push(label);
     return findings ? pageChecks.proved(profile, asked.page, findings) : null;
   };

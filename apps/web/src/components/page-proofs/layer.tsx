@@ -18,7 +18,8 @@ interface Taken {
 /**
  * Draws the pages Bots check before they send a reply (the plugin's `check_reply`), mounted once in
  * the app frame: only the chat's own frame shows how a page comes out, and the server has none. The
- * first open app to ask for a page draws it out of sight and answers with figures (ADR-025).
+ * server names a page only to the apps of the person who started the Bot's turn; the first of them to
+ * ask draws it out of sight and answers with figures (ADR-025).
  */
 export function PageProofsLayer() {
   const [taken, setTaken] = useState<Taken[]>([]);

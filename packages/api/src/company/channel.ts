@@ -2,7 +2,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile, stat, unlink, utimes } from "node:fs/promises";
 
 import type { Database } from "@novogent/db";
-import { company, type HermesHub } from "@novogent/hermes";
+import { company, submissionAuthor, type HermesHub } from "@novogent/hermes";
 import type { CallSession } from "@novogent/memory";
 import { z } from "zod";
 
@@ -19,6 +19,7 @@ import {
 } from "../bot-calls";
 import type { ServerContext } from "../context";
 import { botIdSchema } from "../schemas/bots";
+import type { PageProof } from "../schemas/pages";
 import {
   decisionDesk,
   escalationArgs,
@@ -308,7 +309,8 @@ export async function handleApprovalRecord(
 
 /**
  * Answers how a Bot's reply comes out in the chat, with the tool route's checks: its last one before
- * a turn, or with `draw` one it has not sent, whose pages an open app draws first.
+ * a turn, or with `draw` one it has not sent, whose pages are drawn first by an open app of the
+ * person who started the turn (`PageProofs`). A routine, a card or a group has no such person.
  */
 export async function handleReplyCheck(
   request: Request,
@@ -323,10 +325,22 @@ export async function handleReplyCheck(
 ): Promise<Response> {
   const read = await readCall(request, options, { schema: replyArgs });
   if (read instanceof Response) return read;
-  const checked = await checkReply(await options.hermes(), read.call.profile, read.args.text, {
+  const { profile, session } = read.call;
+  const hub = await options.hermes();
+  const draw = async (proof: PageProof) => {
+    const running = session
+      ? await hub
+          .bot(profile)
+          .runningSubmission(session)
+          .catch(() => null)
+      : null;
+    const person = submissionAuthor(running)?.slice("person:".length);
+    return person ? (options.proofs ?? pageProofs).draw(person, proof) : null;
+  };
+  const checked = await checkReply(hub, profile, read.args.text, {
     markdown: options.markdown,
     viewNamed: options.viewNamed,
-    proofs: read.args.draw ? (options.proofs ?? pageProofs) : null,
+    draw: read.args.draw ? draw : null,
   });
   return answer(200, { ok: true, ...checked });
 }

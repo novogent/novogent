@@ -4,9 +4,10 @@ A Bot never sees its reply drawn, so a widget line the chat cannot read, a page 
 cannot serve, a `MEDIA:` line naming a missing file, raw HTML, a picture from the web or a page
 with unreadable text fails silently and repeats. Hermes has no check for what a client draws
 (rung 3). The Novogent server reads a reply with the same parser and file rules the chat uses. For
-`check_reply`, which a Bot calls before it sends one, an open Novogent app also draws its pages at a
-phone's width in both themes; after it was sent, the `pre_llm_call` hook brings what people's screens
-measured into the next turn. A Mermaid diagram that does not parse is not reported.
+`check_reply`, which a Bot calls before it sends one, an open Novogent app of the person whose
+message started the turn also draws its pages at a phone's width in both themes; after it was sent,
+the `pre_llm_call` hook brings what people's screens measured into the next turn. A Mermaid diagram
+that does not parse is not reported.
 """
 
 import json
@@ -19,10 +20,11 @@ CHECK_REPLY = {
     "description": (
         "Check a reply's pages, views, widgets and files before you send it. Call it with the reply "
         "as you will send it whenever it holds a ::preview page or a view you made or changed, or a "
-        "widget card you have not written before. It names what would not show, and an open Novogent "
-        "app draws each page as a phone does, in light and dark, and measures it: content wider than "
-        "the card, text at its edge, text too pale to read, icons that do not exist. Correct what it "
-        "names, check again, then send the reply. A check sends nothing."
+        "widget card you have not written before. It names what would not show, and the open Novogent "
+        "app of the person you are answering draws each page as a phone does, in light and dark, and "
+        "measures it: content wider than the card, text at its edge, text too pale to read, icons "
+        "that do not exist. Correct what it names, check again, then send the reply. A check sends "
+        "nothing."
     ),
     "parameters": {
         "type": "object",
@@ -43,10 +45,17 @@ CHECK_REPLY = {
 DRAW_TIMEOUT_S = 40
 
 
-def checked(root, profile: str, reply: str, call) -> dict:
-    """The server's answer on ``reply`` before it is sent: what to correct, and which pages it drew."""
+def checked(root, profile: str, reply: str, session_id: str | None, call) -> dict:
+    """The server's answer on ``reply`` before it is sent: what to correct, and which pages it drew.
+    The session tells the server whose message started the turn, as only their app draws a page."""
     answer = call(
-        root, "check", profile, {"text": reply, "draw": True}, route="replies", timeout=DRAW_TIMEOUT_S
+        root,
+        "check",
+        profile,
+        {"text": reply, "draw": True},
+        route="replies",
+        session=session_id,
+        timeout=DRAW_TIMEOUT_S,
     )
     if not isinstance(answer, dict) or answer.get("ok") is not True:
         return answer if isinstance(answer, dict) else {"ok": False, "error": "No answer."}
@@ -57,12 +66,13 @@ def checked(root, profile: str, reply: str, call) -> dict:
     }
 
 
-def check_reply(args: dict, **_kwargs) -> str:
+def check_reply(args: dict, session_id: str | None = None, **_kwargs) -> str:
     from . import company
 
     reply = str(args.get("reply") or "")
     return json.dumps(
-        checked(company._root(), company._profile(), reply, company.call_server), ensure_ascii=False
+        checked(company._root(), company._profile(), reply, session_id, company.call_server),
+        ensure_ascii=False,
     )
 
 
