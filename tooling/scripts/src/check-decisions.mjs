@@ -63,8 +63,8 @@ export function inspectRecord(name, source) {
 }
 
 /**
- * Reads every record under `.agents/skills/ng-*\/decisions/` and checks it against the catalog in
- * `.agents/README.md`. The directory a record lives in names its owning skill.
+ * Reads every record under the Novogent skill's `decisions/` and checks it against the catalog in
+ * `.agents/README.md`. `area` is the reference the catalog names as the record's owner.
  */
 export function checkDecisions(root) {
   const errors = [];
@@ -79,8 +79,8 @@ export function checkDecisions(root) {
     } catch {
       continue;
     }
-    if (!skill.startsWith("ng-")) {
-      fail(directory, "Only ng-* skills own decisions");
+    if (skill !== "novogent") {
+      fail(directory, "Only the novogent skill holds decisions");
       continue;
     }
     for (const entry of entries) {
@@ -93,7 +93,7 @@ export function checkDecisions(root) {
           throw new Error(
             `duplicate ${record.id}; also ${relative(root, records.get(record.id).path)}`,
           );
-        records.set(record.id, { ...record, path, skill });
+        records.set(record.id, { ...record, path });
       } catch (error) {
         fail(path, error.message);
       }
@@ -111,18 +111,18 @@ export function checkDecisions(root) {
     ),
   ];
   const listed = [];
-  for (const [, id, target, title, status, skill, skillTarget] of rows) {
+  for (const [, id, target, title, status, area, areaTarget] of rows) {
     const record = records.get(id);
     if (
       !record ||
       listed.includes(id) ||
-      target !== `skills/${record.skill}/decisions/${record.name}` ||
+      target !== `skills/novogent/decisions/${record.name}` ||
       title !== record.title ||
       status !== record.status ||
-      skill !== record.skill ||
-      skillTarget !== `skills/${record.skill}/SKILL.md`
+      areaTarget !== `skills/novogent/references/${area}.md`
     )
       fail(indexPath, `Catalog row disagrees with record: ${id}`);
+    else record.area = area;
     listed.push(id);
   }
   if (listed.join() !== [...listed].sort().join())

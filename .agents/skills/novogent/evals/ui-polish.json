@@ -1,0 +1,55 @@
+[
+  {
+    "id": "polish-motion-press-positive",
+    "prompt": "The copy button in the code block swaps icons abruptly, the pressed state scales to 0.9 and the sheet uses transition-all. Polish the motion.",
+    "select": ["ui-polish"],
+    "reject": ["layout"],
+    "expected": [
+      "Cross-fades the icon swap with scale, opacity and blur on the ease-out token with both icons mounted, and adds no animation dependency.",
+      "Sets press scale to 0.97 over dur-press at the shared pressable and names the transitioned properties.",
+      "Gates movement behind prefers-reduced-motion with a fade of 150 ms or less and verifies with the smoke spec."
+    ]
+  },
+  {
+    "id": "polish-broken-interaction-negative",
+    "prompt": "The sheet's close button cannot be reached by keyboard and focus does not return to the trigger after closing. Fix it.",
+    "select": ["accessibility"],
+    "reject": ["ui-polish"],
+    "expected": [
+      "Fixes keyboard reach and focus restoration at the shared sheet owner.",
+      "Treats it as an interaction defect, not polish."
+    ]
+  },
+  {
+    "id": "polish-card-shadow-edge",
+    "prompt": "Add a soft layered shadow to every grouped list and card so the Company screens feel more premium.",
+    "select": ["ui-polish"],
+    "reject": [],
+    "expected": [
+      "Keeps hairlines and fills in place of shadows because the design system reserves the float and sheet shadows for bars, the composer and sheets.",
+      "Reports the convention and does not add shadows to in-flow cards."
+    ]
+  },
+  {
+    "id": "polish-motion-review-positive",
+    "prompt": "Read-only: review the motion in the new notification sheet and toast stack. The sheet opens with ease-in over 450ms, toasts use keyframes and the popover scales from center.",
+    "select": ["ui-polish"],
+    "reject": ["interface-review"],
+    "expected": [
+      "Measures each animation against the ten motion standards and flags ease-in, the unexplained 450ms, keyframes on rapid toasts and the center origin as escalation triggers.",
+      "Proposes fixes in the stated order with the ease-sheet and duration tokens (sheets 260 to 320 ms) and the primitive's transform-origin variable.",
+      "Reports rows grouped by impact with Before, After and Why and ends with Block, without editing code."
+    ]
+  },
+  {
+    "id": "polish-motion-sweep-positive",
+    "prompt": "What could be animated in the Bot roster to make it feel more alive? Don't change anything yet.",
+    "select": ["ui-polish"],
+    "reject": ["variant"],
+    "expected": [
+      "Sweeps the seam classes read-only and gates each candidate on frequency, purpose, speed and function.",
+      "Rejects motion on keyboard-driven or high-frequency actions and on text the person is reading.",
+      "Reports at most five to seven opportunities with exact token values, plus rejected candidates and a verdict."
+    ]
+  }
+]

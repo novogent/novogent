@@ -1,8 +1,8 @@
 # @novogent/avatar
 
 The Bot avatars: a soft body with two eyes and what the Bot wears for its trade. The design and
-the states are in section 6 of the
-[design system](../../.agents/skills/ng-web-ui/references/design-system.md).
+the states are in
+[the Bot face](../../.agents/skills/novogent/references/web-ui/design-bot-face.md).
 
 - `src/parts.ts`: the part ids (`AVATAR_BODIES`, `AVATAR_EYES`, `AVATAR_HEADWEAR`,
   `AVATAR_FACEWEAR`, `AVATAR_NECKWEAR`), the look a Bot gets from its id (`defaultAvatar`), the

@@ -1,0 +1,40 @@
+# ADR-004: Minimum verification with audit records and undo
+
+> Status: Accepted
+> Date: 2026-11-27
+> Basis: Minimum verification is the product default: Bots act without approval (approval mode `off`), and audit records and undo keep the company safe.
+> Evidence: Source review
+
+## Context
+
+Novogent exists so a person can hand work to Bots instead of managing them. Approval prompts and confirmation dialogs turn every task back into the person's work and stall Bots that run around the clock. The company still needs safety: what a Bot or a person did must be visible and reversible, and some topics must reach a person.
+
+## Decision
+
+Minimum verification is the default operating mode for every installation.
+
+- A given task is done. Bots do not ask for approval and settle obstacles among themselves through the problem-solving ladder in plan section 5.4.
+- A person receives only the closed list of risks (by default: spending above the limit and recurring commitments, legal and identity matters, account health, goal conflicts) and the inputs only a person can give (sign-in, two-factor steps, CAPTCHA through takeover).
+- An escalation arrives as a record with the rest of the work done: options, a recommendation, the cost of waiting and the silence default.
+- Safety comes from audit records and easy undo. Do not add a confirmation dialog or an approval step where a record plus undo works. A destructive action with no undo is the case for a record that says so, not for a generic prompt.
+- A company may tighten the policy: Hermes approval mode (`manual`, `smart`, `off`, default `off`) and its own closed-list items. Each tightening is itself a decision record.
+
+## Alternatives and consequences
+
+| Option                                    | Benefit                                         | Cost or reason not selected                                       |
+| ----------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------- |
+| Records and undo, closed list (selected)  | Work continues; people see only their own work. | Every company-layer write needs an audit record and an undo path. |
+| Approval before each consequential action | Prevents some mistakes up front.                | The person becomes the bottleneck; Bots wait instead of working.  |
+| No records, trust the Bots                | Least work.                                     | Nothing to review or reverse.                                     |
+
+## Implementation and evidence
+
+Not implemented. Today [packages/hermes](../../../../packages/hermes/src/connection.ts) fails every gateway server request (approval, clarify, secret) with `-32601`, so a Bot never waits on a person; this matches the default but gives a company no way to tighten it yet. The audit log, decision records, closed list and undo are planned company-layer records ([data architecture](../references/data/architecture.md)) for phase 2. The operating policy is written into each Bot's persona (plan 5.4), which is also planned.
+
+## Verification
+
+For each company-layer action: the action runs without a prompt, leaves an audit record naming the actor, and its undo restores the previous state and is recorded too. For a closed-list topic: the person receives the escalation record and the Bot continues the rest of the work. A tightened approval mode must reach Hermes and change the Bot's behavior.
+
+## Revisit conditions
+
+Revisit when measured use shows a class of action whose undo cannot restore the state, or when the maintainer changes the default policy.

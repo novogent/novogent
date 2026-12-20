@@ -1,0 +1,45 @@
+[
+  {
+    "id": "web-ui-waiting-strip",
+    "prompt": "Build the \"Waiting for you\" strip on the web roster for Bots that need the owner, following the design reference. The data already comes from a procedure.",
+    "select": ["web-ui"],
+    "reject": [],
+    "expected": [
+      "Reads the design system's roster section and motion reference before composing the strip.",
+      "Uses token utilities on a monochrome screen, the Bot's colour only in its face, the waiting face state, and no raw colour literals.",
+      "Adds the strings to both the Turkish and English catalogs and reads them with useTranslation.",
+      "Verifies once when the strip is finished, with the web check-types and a pnpm smoke spec, runs no evidence screenshots unless the maintainer asks, and hands the native strip to mobile."
+    ]
+  },
+  {
+    "id": "web-ui-native-screen-negative",
+    "prompt": "Build the Bot roster screen in the Expo app with native navigation and the shared tokens.",
+    "select": ["mobile"],
+    "reject": ["web-ui"],
+    "expected": [
+      "Treats the screen as native work in apps/native with simulator or device evidence.",
+      "Reuses packages/core, packages/i18n and packages/tokens rather than porting web components."
+    ]
+  },
+  {
+    "id": "web-ui-signin-literals",
+    "prompt": "The web sign-in page still has English labels typed into its markup and fields that look like the stock components. Plan what has to change on the page before the first release, without editing.",
+    "select": ["web-ui"],
+    "reject": [],
+    "expected": [
+      "Finds the scaffold forms' literal English labels, validation messages and toasts and plans catalog keys in both languages.",
+      "Checks the page against the design system rather than the stock component style.",
+      "Notes that the sign-in method itself (passkeys) belongs to security and is planned."
+    ]
+  },
+  {
+    "id": "web-ui-new-colour",
+    "prompt": "The chat error notice needs a slightly stronger red background. Just use bg-red-100 there.",
+    "select": ["web-ui"],
+    "reject": [],
+    "expected": [
+      "Refuses the palette class because the design-token-bypass validator forbids it and design comes from the tokens.",
+      "Builds the value from the danger token, or adds a token with its meaning to packages/tokens and the design system."
+    ]
+  }
+]

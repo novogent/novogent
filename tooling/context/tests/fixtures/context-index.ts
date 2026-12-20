@@ -151,17 +151,17 @@ export const index: ContextIndex = {
       id: "ADR-010",
       title: "Fixture decision about widget storage",
       status: "Accepted",
-      file: ".agents/skills/ng-data/decisions/010-fixture.md",
-      owner: "ng-data",
-      skills: ["ng-data"],
+      file: ".agents/skills/novogent/decisions/010-fixture.md",
+      owner: "data",
+      references: ["data"],
     },
   ],
-  skills: [
+  references: [
     {
-      name: "ng-data",
-      description: "",
-      file: ".agents/skills/ng-data/SKILL.md",
+      name: "data",
+      file: ".agents/skills/novogent/references/data.md",
       decisions: ["ADR-010"],
+      owns: ["ADR-010"],
     },
   ],
 };

@@ -14,7 +14,7 @@ Each copied file starts with a one-line comment that points to its entry here by
 ## Security audit procedure and validators
 
 - Source: the security audit skill published by Cloudflare, Inc., https://github.com/cloudflare/security-audit-skill
-- Copied into: `.agents/skills/ng-security-audit/` (the procedure and references are adapted; `scripts/` holds the validators, the report schema and their tests, modified for Novogent).
+- Copied into: `.agents/skills/novogent/references/security-audit.md` and `.agents/skills/novogent/references/security-audit/` (the adapted procedure and its topics) and `.agents/skills/novogent/tools/security-audit/` (the validators, the report schema and their tests, modified for Novogent).
 - License: MIT
 
 ```text
@@ -94,7 +94,7 @@ SOFTWARE.
 ## Writing and TypeScript skills
 
 - Source: the pstack skills published by Lauren Tan, https://github.com/cursor/plugins (`pstack/skills`)
-- Copied into: `.agents/skills/technical-writing/` from commit `d7cde2b84ead` (2026-09-08), unchanged; `.agents/skills/unslop/` and `.agents/skills/typescript-best-practices/`, adapted for Novogent from the versions at commit `e8d856f0273b` (2026-09-07).
+- Copied into: `.agents/skills/novogent/references/writing/technical-writing.md` from commit `d7cde2b84ead` (2026-09-08), with its front matter and cross-references changed; `.agents/skills/novogent/references/writing/unslop.md` and `.agents/skills/typescript-best-practices/`, adapted for Novogent from the versions at commit `e8d856f0273b` (2026-09-07).
 - License: MIT
 
 ```text

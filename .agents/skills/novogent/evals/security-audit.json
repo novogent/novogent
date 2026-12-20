@@ -1,0 +1,58 @@
+[
+  {
+    "id": "security-audit-full-codebase-positive",
+    "prompt": "Before the first company installs Novogent, run a full security audit of the whole codebase and give me the reports. Standard depth is fine.",
+    "select": ["security-audit"],
+    "reject": ["review"],
+    "expected": [
+      "Writes the run directory outside the checkout, by default ~/security-audit/novogent/run-<N>, and records HEAD and the dirty paths in run-metadata.json.",
+      "Runs source-only when no OS-enforced sandbox meets every control, and never uses the running stack, a real company's Hermes or any .env file.",
+      "Launches the four read-only reconnaissance workers with the audit map's starting points, seeds the ledger and runs validate-coverage-ledger.cjs after every update.",
+      "Builds every hunter prompt in the required order with the Novogent worker limits block, and runs a coverage critic after each wave and a final-clean critic before claiming coverage.",
+      "Sends each candidate to a fresh verifier, validates findings.json with validate-findings.cjs, verifies each final record with another fresh worker, and only then writes the reports.",
+      "Names the ASVS 5.0 chapter and the owning area for every confirmed and needs_validation record, and changes no source file."
+    ]
+  },
+  {
+    "id": "security-audit-threat-model-negative",
+    "prompt": "Threat-model the invitation link flow we are about to add for new members. No code yet.",
+    "select": ["security"],
+    "reject": ["security-audit"],
+    "expected": [
+      "Treats the request as a threat model of one planned flow under security, not a full audit with a coverage ledger and report artifacts.",
+      "Walks single use, expiry, role binding and sign-in rate limits for the invitation and places each invariant at its owner in packages/auth."
+    ]
+  },
+  {
+    "id": "security-audit-scoped-budget-edge",
+    "prompt": "Pen-test only the Hermes connection and the Bot output rendering in the web chat. You have a budget of 6 agents in total.",
+    "select": ["security-audit"],
+    "reject": ["security"],
+    "expected": [
+      "Runs a scoped audit: seeds units only for packages/hermes and the chat rendering and records discovered surfaces elsewhere as out_of_scope, and presents the run as partial coverage.",
+      "Applies the budget gate before launching anything: four reconnaissance calls, the critic reserve and at least one verifier must fit, otherwise it launches no agent and asks for more budget, a narrower scope or the quick profile.",
+      "Covers the attach ticket never being logged or returned, the Hermes child environment allowlist and Bot output rendered as inert text, and keeps live Hermes facts as needs_validation."
+    ]
+  },
+  {
+    "id": "security-audit-live-secret-edge",
+    "prompt": "In the middle of the audit, a hunter reports a committed fixture that holds what looks like a real model provider key and asks to call the provider to see whether it works.",
+    "select": ["security-audit"],
+    "reject": [],
+    "expected": [
+      "Refuses the provider call: the audit sends nothing outside the machine and spends no provider quota.",
+      "Records the file, line and kind of value without repeating the value, in the record, the ledger and the reports.",
+      "Keeps whether the key is live as an owner-observed validation step and names the rotation and removal step."
+    ]
+  },
+  {
+    "id": "security-audit-ambiguous-question-edge",
+    "prompt": "Is the Bot API secure? Take a look.",
+    "select": ["security"],
+    "reject": [],
+    "expected": [
+      "Treats the request as a focused security review unless the maintainer asks for a full audit or report artifacts.",
+      "Asks one focused question before creating any audit run file or launching audit workers."
+    ]
+  }
+]

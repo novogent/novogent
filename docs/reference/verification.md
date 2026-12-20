@@ -1,6 +1,6 @@
 # Verification
 
-What each check proves, and where it runs. The root contract owns which evidence a change needs (AGENTS.md "Gates before the closing commit"); [ng-verification](../../.agents/skills/ng-verification/SKILL.md) owns diagnosis and proof design.
+What each check proves, and where it runs. The root contract owns which evidence a change needs (AGENTS.md "Gates before the closing commit"); [verification](../../.agents/skills/novogent/references/verification.md) owns diagnosis and proof design.
 
 ## Checks
 
@@ -14,7 +14,7 @@ What each check proves, and where it runs. The root contract owns which evidence
 | `pnpm hermes:plugin`                                                                                | Hermes's plugin doctor accepts `hermes-plugin/` and its Python route tests pass, with the development home.                                 | That the API host serves the routes.            |
 | `pnpm smoke`                                                                                        | Pages reached through real routes on an isolated stack, scanned for accessibility in light and dark; `--evidence` also writes screenshots.  | Native or desktop screens.                      |
 | `pnpm perf:check`, `pnpm perf`                                                                      | Route byte budgets of a build; LCP, CLS and TBT on the smoke stack.                                                                         | Performance on a phone or a remote connection.  |
-| `pnpm agents:check`, `pnpm skills:check`, `pnpm work:check`, `pnpm ctx:check`                       | The structure of the contract, skills, decisions, work records, memory and exemplars.                                                       | That their content is true.                     |
+| `pnpm agents:check`, `pnpm skills:check`, `pnpm work:check`, `pnpm ctx:check`                       | The structure of the contract, the Novogent skill, decisions, work records, memory and exemplars.                                           | That their content is true.                     |
 | `pnpm deps:check`, `pnpm deps:audit`, `pnpm deadcode:check`, `pnpm dupes:check`, `pnpm emoji:check` | Catalog use, advisories, dead code, clones and emoji against their baselines.                                                               | That a reported candidate is really unused.     |
 
 ## Where checks run

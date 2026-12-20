@@ -218,7 +218,8 @@ export interface PatternRecord {
   exemplar: { file: string; symbol?: string };
   companions: string[];
   decisions: string[];
-  skill?: string;
+  /** The Novogent skill's reference that owns the construction. */
+  reference?: string;
   notes?: string;
 }
 
@@ -227,17 +228,20 @@ export interface AdrRecord {
   title: string;
   status: string;
   file: string;
-  /** Skill whose `decisions/` directory holds the record, when it is there. */
+  /** Reference whose Decisions section holds the record, or the area its catalog row names. */
   owner?: string;
-  /** Skills that link this decision from their SKILL.md. */
-  skills: string[];
+  /** References that link this decision, the owner first. */
+  references: string[];
 }
 
-export interface SkillRecord {
+/** One `references/<name>.md` of the Novogent skill. */
+export interface ReferenceRecord {
   name: string;
-  description: string;
   file: string;
+  /** Every decision the reference links. */
   decisions: string[];
+  /** The decisions its Decisions section lists. */
+  owns: string[];
 }
 
 export interface ContextIndex {
@@ -248,5 +252,5 @@ export interface ContextIndex {
   tables: TableRecord[];
   patterns: PatternRecord[];
   adrs: AdrRecord[];
-  skills: SkillRecord[];
+  references: ReferenceRecord[];
 }

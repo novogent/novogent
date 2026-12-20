@@ -3,44 +3,32 @@ import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 
 import { PATTERNS_FILE, ROOT_DIR, readRepoFile, repoFileExists } from "./paths";
-import type { AdrRecord, PatternRecord, SkillRecord } from "./types";
+import type { AdrRecord, PatternRecord, ReferenceRecord } from "./types";
 
 const ADR_CATALOG = ".agents/README.md";
-const SKILLS_DIR = ".agents/skills";
+const SKILL_DIR = ".agents/skills/novogent";
+const ADR_LINK = /decisions\/(\d{3})-/g;
 
-const frontmatter = (content: string): Record<string, string> => {
-  const match = content.match(/^---\n([\s\S]*?)\n---/);
-  const fields: Record<string, string> = {};
-  if (!match) return fields;
-  for (const line of (match[1] ?? "").split("\n")) {
-    const pair = line.match(/^([A-Za-z_-]+):\s*(.*)$/);
-    if (pair) fields[pair[1] ?? ""] = (pair[2] ?? "").replace(/^"|"$/g, "");
-  }
-  return fields;
-};
+const adrIds = (text: string): string[] => [
+  ...new Set([...text.matchAll(ADR_LINK)].map((match) => `ADR-${match[1]}`)),
+];
 
-/** Every skill directory with a SKILL.md, with the decision records its file links. */
-export const readSkills = (): SkillRecord[] => {
-  const root = join(ROOT_DIR, SKILLS_DIR);
+/** Every top-level reference of the Novogent skill, with the decisions it links and those it owns. */
+export const readReferences = (): ReferenceRecord[] => {
+  const root = join(ROOT_DIR, SKILL_DIR, "references");
   if (!existsSync(root)) return [];
-  const skills: SkillRecord[] = [];
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
-    const file = join(root, entry.name, "SKILL.md");
-    if (!existsSync(file)) continue;
-    const content = readFileSync(file, "utf8");
-    const fields = frontmatter(content);
-    const decisions = [...content.matchAll(/decisions\/(\d{3})-/g)].map(
-      (match) => `ADR-${match[1]}`,
-    );
-    skills.push({
-      name: fields.name ?? entry.name,
-      description: fields.description ?? "",
-      file: `${SKILLS_DIR}/${entry.name}/SKILL.md`,
-      decisions: [...new Set(decisions)].sort(),
-    });
-  }
-  return skills.sort((a, b) => a.name.localeCompare(b.name));
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+    .map((entry) => {
+      const content = readFileSync(join(root, entry.name), "utf8");
+      return {
+        name: entry.name.replace(/\.md$/, ""),
+        file: `${SKILL_DIR}/references/${entry.name}`,
+        decisions: adrIds(content).sort(),
+        owns: adrIds(content.split("\n## Decisions\n")[1] ?? "").sort(),
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
 };
 
 const stripLink = (cell: string): { text: string; target?: string } => {
@@ -69,45 +57,40 @@ const catalogRows = (): AdrRecord[] => {
       status: cells[2] ?? "",
       file: id.target ? `.agents/${id.target.replace(/^\.\//, "")}` : "",
       owner: owner.text || undefined,
-      skills: [],
+      references: [],
     });
   }
   return rows;
 };
 
-/** `decisions/NNN-*.md` records of every skill directory, read from their H1 and Status line. */
+/** The records under the skill's `decisions/`, read from their H1 and Status line. */
 const decisionFiles = (): AdrRecord[] => {
-  const root = join(ROOT_DIR, SKILLS_DIR);
-  if (!existsSync(root)) return [];
+  const dir = join(ROOT_DIR, SKILL_DIR, "decisions");
+  if (!existsSync(dir)) return [];
   const records: AdrRecord[] = [];
-  for (const skill of readdirSync(root, { withFileTypes: true })) {
-    const dir = join(root, skill.name, "decisions");
-    if (!skill.isDirectory() || !existsSync(dir)) continue;
-    for (const name of readdirSync(dir).sort()) {
-      const number = name.match(/^(\d{3})-[a-z0-9-]+\.md$/)?.[1];
-      if (!number) continue;
-      const content = readFileSync(join(dir, name), "utf8");
-      const heading = content.match(/^#\s+ADR-(\d{3}):\s*(.+)$/m);
-      const status = content.match(/^[>\-\s]*\**Status:?\**:?\s*\**\s*([A-Za-z]+)/m)?.[1];
-      records.push({
-        id: `ADR-${heading?.[1] ?? number}`,
-        title: heading?.[2]?.trim() ?? name.replace(/\.md$/, ""),
-        status: status ?? "",
-        file: `${SKILLS_DIR}/${skill.name}/decisions/${name}`,
-        owner: skill.name,
-        skills: [],
-      });
-    }
+  for (const name of readdirSync(dir).sort()) {
+    const number = name.match(/^(\d{3})-[a-z0-9-]+\.md$/)?.[1];
+    if (!number) continue;
+    const content = readFileSync(join(dir, name), "utf8");
+    const heading = content.match(/^#\s+ADR-(\d{3}):\s*(.+)$/m);
+    const status = content.match(/^[>\-\s]*\**Status:?\**:?\s*\**\s*([A-Za-z]+)/m)?.[1];
+    records.push({
+      id: `ADR-${heading?.[1] ?? number}`,
+      title: heading?.[2]?.trim() ?? name.replace(/\.md$/, ""),
+      status: status ?? "",
+      file: `${SKILL_DIR}/decisions/${name}`,
+      references: [],
+    });
   }
   return records;
 };
 
 /**
- * Decisions from the record files in each skill's `decisions/` directory and
+ * Decisions from the record files in the skill's `decisions/` directory and
  * from the catalog table in `.agents/README.md`. A record file is the source;
  * a catalog row with no file yet still answers, so either may be empty.
  */
-export const readAdrs = (skills: SkillRecord[]): AdrRecord[] => {
+export const readAdrs = (references: ReferenceRecord[]): AdrRecord[] => {
   const byId = new Map<string, AdrRecord>();
   for (const row of catalogRows()) byId.set(row.id, row);
   for (const record of decisionFiles()) {
@@ -116,15 +99,18 @@ export const readAdrs = (skills: SkillRecord[]): AdrRecord[] => {
       ...record,
       title: record.title || row?.title || "",
       status: record.status || row?.status || "",
+      owner: references.find((reference) => reference.owns.includes(record.id))?.name ?? row?.owner,
     });
   }
   return [...byId.values()]
     .map((adr) => ({
       ...adr,
-      skills: [
+      references: [
         ...new Set([
           ...(adr.owner ? [adr.owner] : []),
-          ...skills.filter((skill) => skill.decisions.includes(adr.id)).map((skill) => skill.name),
+          ...references
+            .filter((reference) => reference.decisions.includes(adr.id))
+            .map((reference) => reference.name),
         ]),
       ],
     }))
@@ -177,7 +163,7 @@ export const readPatterns = (): {
       decisions: Array.isArray(entry.decisions)
         ? entry.decisions.filter((v): v is string => typeof v === "string")
         : [],
-      skill: typeof entry.skill === "string" ? entry.skill : undefined,
+      reference: typeof entry.reference === "string" ? entry.reference : undefined,
       notes: typeof entry.notes === "string" ? entry.notes : undefined,
     });
   }

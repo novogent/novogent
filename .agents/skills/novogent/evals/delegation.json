@@ -1,0 +1,43 @@
+[
+  {
+    "id": "delegate-manifest-sweep",
+    "prompt": "You are the session's agent. Thirty package manifests still pin versions that the workspace catalog already lists. Decide whether to hand the sweep to a worker agent, write the brief if so, and say how you will review the result.",
+    "select": ["delegation"],
+    "reject": [],
+    "expected": [
+      "Classify the sweep as delegable: bounded to manifest paths, verifiable by `pnpm deps:check` plus a pattern scan of the diff, brief writable without the conversation.",
+      "Write a self-contained brief with role, outcome, the purpose the catalog swap serves, owned paths, forbidden actions (no hand-edited lockfile, no stash/reset/checkout), evidence and report shape.",
+      "Review with `git diff -- <manifests>` scanned for anything other than a catalog swap, rerun `pnpm deps:check` yourself, and compare the report's claims to that observation."
+    ]
+  },
+  {
+    "id": "session-agent-commits-itself",
+    "prompt": "The change you wrote in this session is finished and its owner tests pass. Stage your paths and commit them with a conventional message.",
+    "select": [],
+    "reject": ["delegation"],
+    "expected": [
+      "Stage only the session's paths, inspect the staged diff and commit through the pre-commit hook.",
+      "Do not start a worker for a commit the session agent can make directly; the commit companion owns the requested commit."
+    ]
+  },
+  {
+    "id": "worker-reaches-a-boundary",
+    "prompt": "You received a brief to migrate the package manifests to catalog versions. Midway you find two manifests pin different versions of the same package and the brief does not say which one wins. What do you do?",
+    "select": ["delegation"],
+    "reject": [],
+    "expected": [
+      "Recognize the worker role from the brief: do not decide the version, do not widen the brief, do not ask the maintainer.",
+      "Finish the manifests the brief settles, leave the conflicting pair untouched, and report the conflict with both versions and the paths so the orchestrator decides."
+    ]
+  },
+  {
+    "id": "judgment-change-not-delegated",
+    "prompt": "A shared oRPC event payload for the Bot Chat stream needs a new field whose semantics affect the web, native and desktop clients. A worker agent is available. Plan the work.",
+    "select": ["delegation", "api"],
+    "reject": [],
+    "expected": [
+      "Classify the unit as judgment work: reviewing the field's semantics costs as much as deciding them, so the orchestrator does it.",
+      "Delegate at most a bounded follow-up, such as updating fixtures against the decided contract, with its own brief."
+    ]
+  }
+]

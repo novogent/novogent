@@ -93,24 +93,19 @@ export const Page = (bot: Bot) => orpc.bots.list.queryOptions(bot);
 
 <!-- decision-catalog:start -->
 
-| ID | Decision | Status | Owner |
+| ID | Decision | Status | Area |
 | --- | --- | --- | --- |
-| [ADR-002](skills/ng-api/decisions/002-not-written-yet.md) | Catalogued before its record | Proposed | [ng-api](skills/ng-api/SKILL.md) |
+| [ADR-002](skills/novogent/decisions/002-not-written-yet.md) | Catalogued before its record | Proposed | [api](skills/novogent/references/api.md) |
 
 <!-- decision-catalog:end -->
 `,
-  ".agents/skills/ng-data/SKILL.md": `---
-name: ng-data
-description: Fixture data skill.
----
-
-# Data
+  ".agents/skills/novogent/references/data.md": `# Data
 
 ## Decisions
 
-- [ADR-001: SQLite storage](decisions/001-sqlite-storage.md), Accepted
+- [ADR-001: SQLite storage](../decisions/001-sqlite-storage.md), Accepted
 `,
-  ".agents/skills/ng-data/decisions/001-sqlite-storage.md": `# ADR-001: SQLite storage
+  ".agents/skills/novogent/decisions/001-sqlite-storage.md": `# ADR-001: SQLite storage
 
 > Status: Accepted
 > Date: 2026-11-28
@@ -199,17 +194,17 @@ describe("index build over a fixture workspace", () => {
     expect(usage.referencedBy.map((key) => key.from)).toEqual(["session"]);
   });
 
-  it("reads decisions from record files and catalog rows with their owning skills", () => {
+  it("reads decisions from record files and catalog rows with their owning references", () => {
     expect(first.index.adrs).toEqual([
       expect.objectContaining({
         id: "ADR-001",
         title: "SQLite storage",
         status: "Accepted",
-        owner: "ng-data",
-        skills: ["ng-data"],
-        file: ".agents/skills/ng-data/decisions/001-sqlite-storage.md",
+        owner: "data",
+        references: ["data"],
+        file: ".agents/skills/novogent/decisions/001-sqlite-storage.md",
       }),
-      expect.objectContaining({ id: "ADR-002", status: "Proposed", owner: "ng-api" }),
+      expect.objectContaining({ id: "ADR-002", status: "Proposed", owner: "api" }),
     ]);
   });
 

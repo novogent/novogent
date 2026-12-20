@@ -310,7 +310,7 @@ export const createServer = (provider: IndexProvider): McpServer => {
     {
       title: "Architecture decision",
       description:
-        "Call this to find the architecture decision governing a topic, with its status and owning skill, before proposing or implementing something a decision may already settle. Takes an id (40, ADR-040) or words.",
+        "Call this to find the architecture decision governing a topic, with its status and the references that link it, before proposing or implementing something a decision may already settle. Takes an id (40, ADR-040) or words.",
       inputSchema: {
         query: z.string().describe("Decision id or words to search for"),
         ...formatInput,
@@ -343,7 +343,7 @@ export const createServer = (provider: IndexProvider): McpServer => {
     {
       title: "Index summary",
       description:
-        "Call this to confirm the knowledge index is live and see its coverage: units, files, tables, procedures, patterns, decisions, skills and memory entries.",
+        "Call this to confirm the knowledge index is live and see its coverage: units, files, tables, procedures, patterns, decisions, references of the Novogent skill and memory entries.",
       inputSchema: { ...formatInput },
     },
     (args) => run("ctx_stats", args.format, statsCommand, false),
@@ -437,7 +437,7 @@ export const createServer = (provider: IndexProvider): McpServer => {
     {
       title: "Memory: promote",
       description:
-        "Call this after writing a memory entry's fact into its owner (a guard, code comment, test, skill, decision or AGENTS.md); it deletes the entry and refuses while another file still links it.",
+        "Call this after writing a memory entry's fact into its owner (a guard, code comment, test, reference, decision or AGENTS.md); it deletes the entry and refuses while another file still links it.",
       inputSchema: {
         id: z.string().describe("Memory entry id"),
         to: z.array(z.string()).min(1).describe("Repository paths that now hold the fact"),

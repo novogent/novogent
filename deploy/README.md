@@ -108,7 +108,7 @@ Coolify's proxy serves the address over HTTPS, so passkeys and notifications wor
 
 ## Memory (Honcho)
 
-Memory is optional. With it on, Bots remember the company, each group, each person and their own work, and recall only what each message needs ([ADR-026](../.agents/skills/ng-architecture/decisions/026-memory-on-honcho.md)). It needs a [Honcho](https://github.com/plastic-labs/honcho) on the machine Novogent runs on; [honcho/compose.yaml](honcho/compose.yaml) runs one with its database, on Docker Compose or as a Coolify Docker Compose resource.
+Memory is optional. With it on, Bots remember the company, each group, each person and their own work, and recall only what each message needs ([ADR-026](../.agents/skills/novogent/decisions/026-memory-on-honcho.md)). It needs a [Honcho](https://github.com/plastic-labs/honcho) on the machine Novogent runs on; [honcho/compose.yaml](honcho/compose.yaml) runs one with its database, on Docker Compose or as a Coolify Docker Compose resource.
 
 Honcho's own work (reading conversations, keeping memory short, answering questions about it, finding facts) runs on models the company picks in Novogent, through the model services Hermes already has, and shows as Memory on the Usage page.
 

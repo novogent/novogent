@@ -1,5 +1,5 @@
 /*
- * Novogent design tokens (.agents/skills/ng-web-ui/references/design-system.md, motion.md).
+ * Novogent design tokens (.agents/skills/novogent/references/web-ui/design-system.md, motion.md).
  * Raw tokens are --ng-*; Tailwind utilities are mapped in @theme below (bg-bg, text-ink, bg-accent, …).
  * Dark: the system setting, unless html has class "light"/"dark" or data-theme="light"/"dark".
  * `.scheme-dark` gives a subtree the dark palette in either theme: the navigation frame is black in

@@ -1,52 +1,26 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseDocument } from "yaml";
 import { checkSkills } from "./check-skills.mjs";
 import { callModel, defaultModel, maxTokens } from "./model-call.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const companions = ["brainstorming", "commit-work"];
 const caseLimit = 200;
 
-export const system = [
-  "You select which Novogent skills to load for a task.",
-  "A description is a selection trigger, not the procedure.",
-  "Select the minimum required set for that task phase; an empty selection is valid when the task falls outside the collection.",
-  "Do not select a skill merely because a keyword matches, and do not select the whole collection.",
-  "Answer with JSON only.",
+const instructions = [
+  "You have loaded the Novogent skill below and choose which of its references to read before starting a task.",
+  "Select the minimum set the first phase of the task needs; an empty selection is valid when no row covers the work.",
+  "Name a reference by its link label in the tables. Answer with JSON only.",
 ].join(" ");
 
-function description(root, name) {
-  const text = readFileSync(join(root, ".agents/skills", name, "SKILL.md"), "utf8");
-  const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-  if (!frontmatter) throw new Error(`Missing frontmatter: ${name}`);
-  const metadata = parseDocument(frontmatter[1], {
-    strict: true,
-    uniqueKeys: true,
-  }).toJS({ maxAliasCount: 0 });
-  if (typeof metadata?.description !== "string") throw new Error(`Missing description: ${name}`);
-  return { name, description: metadata.description };
+/** The router exactly as an agent reads it: the whole body of SKILL.md. */
+export function buildSystem(body) {
+  return `${instructions}\n\n<skill name="novogent">\n${body.trim()}\n</skill>`;
 }
 
-/** Selection context: every ng-* description plus the companion skills, which cases never name but a model may still choose. */
-export function buildCatalog(root, result) {
-  const present = new Set(readdirSync(join(root, ".agents/skills")));
+export function buildPrompt(item) {
   return [
-    ...result.descriptions,
-    ...companions.filter((name) => present.has(name)).map((name) => description(root, name)),
-  ];
-}
-
-export function buildPrompt(catalog, item) {
-  const listing = catalog
-    .map((entry, index) => `${index + 1}. ${entry.name} — ${entry.description}`)
-    .join("\n");
-  return [
-    "Available skills:",
-    listing,
-    "",
     "Task:",
     item.prompt,
     "",
@@ -71,7 +45,7 @@ export function parseSelection(text) {
     else if (character === "}" && --depth === 0) {
       const value = JSON.parse(text.slice(start, index + 1));
       if (!Array.isArray(value?.select) || value.select.some((name) => typeof name !== "string"))
-        throw new Error("Reply has no select array of skill names");
+        throw new Error("Reply has no select array of reference names");
       return {
         select: [...new Set(value.select)],
         why: typeof value.why === "string" ? value.why : "",
@@ -94,7 +68,7 @@ export function scoreCase(item, selection) {
   };
 }
 
-function cacheKey(model, prompt) {
+function cacheKey(model, system, prompt) {
   return createHash("sha1").update(`${model}\n${system}\n${prompt}`).digest("hex");
 }
 
@@ -114,7 +88,7 @@ export async function evaluateSkills(options) {
   const {
     root = repository,
     model = defaultModel,
-    skills = [],
+    references = [],
     ids = [],
     concurrency = 4,
     cache = true,
@@ -130,18 +104,18 @@ export async function evaluateSkills(options) {
       code: 2,
       errors: [
         ...structure.errors,
-        "Collection is structurally invalid; fix with `pnpm skills:check` or rerun with --allow-unchecked.",
+        "The skill is structurally invalid; fix with `pnpm skills:check` or rerun with --allow-unchecked.",
       ],
       cases: [],
     };
   if (!structure.ok)
     report(
-      `Warning: ${structure.errors.length} structural errors from pnpm skills:check are ignored; selection scores may name skills that do not validate.`,
+      `Warning: ${structure.errors.length} structural errors from pnpm skills:check are ignored; selection scores may name references that do not validate.`,
     );
-  const catalog = buildCatalog(root, structure);
+  const system = buildSystem(structure.body);
   const selected = structure.cases.filter(
     (item) =>
-      (skills.length === 0 || skills.includes(item.skill)) &&
+      (references.length === 0 || references.includes(item.reference)) &&
       (ids.length === 0 || ids.includes(item.id)),
   );
   if (selected.length === 0)
@@ -153,7 +127,7 @@ export async function evaluateSkills(options) {
     };
   const prepared = selected.map((item) => ({
     item,
-    prompt: buildPrompt(catalog, item),
+    prompt: buildPrompt(item),
   }));
   if (options.dryRun)
     return {
@@ -161,7 +135,8 @@ export async function evaluateSkills(options) {
       code: 0,
       errors: [],
       dryRun: true,
-      catalog,
+      system,
+      references: structure.references,
       model,
       cases: prepared,
     };
@@ -226,7 +201,7 @@ export async function evaluateSkills(options) {
   const directory = join(root, ".cache/skill-evals");
   if (cache) mkdirSync(directory, { recursive: true });
   const results = await pool(prepared, concurrency, async ({ item, prompt }) => {
-    const path = join(directory, `${cacheKey(model, prompt)}.json`);
+    const path = join(directory, `${cacheKey(model, system, prompt)}.json`);
     let reply;
     let cached = false;
     if (cache) {
@@ -283,13 +258,13 @@ export async function evaluateSkills(options) {
 }
 
 function summarize(results) {
-  const perSkill = new Map();
+  const perReference = new Map();
   for (const entry of results) {
-    const counts = perSkill.get(entry.skill) ?? { pass: 0, fail: 0 };
+    const counts = perReference.get(entry.reference) ?? { pass: 0, fail: 0 };
     counts[entry.pass ? "pass" : "fail"]++;
-    perSkill.set(entry.skill, counts);
+    perReference.set(entry.reference, counts);
   }
-  return perSkill;
+  return perReference;
 }
 
 function table(results) {
@@ -304,7 +279,7 @@ function table(results) {
 
 function parseArguments(args) {
   const options = {
-    skills: [],
+    references: [],
     ids: [],
     cache: true,
     concurrency: 4,
@@ -319,7 +294,7 @@ function parseArguments(args) {
   for (let index = 0; index < args.length; index++) {
     const argument = args[index];
     if (argument === "--model") options.model = value(index++, argument);
-    else if (argument === "--skill") options.skills.push(value(index++, argument));
+    else if (argument === "--reference") options.references.push(value(index++, argument));
     else if (argument === "--case") options.ids.push(value(index++, argument));
     else if (argument === "--root") options.root = resolve(value(index++, argument));
     else if (argument === "--concurrency") {
@@ -340,15 +315,15 @@ function parseArguments(args) {
   return options;
 }
 
-const usage = `Usage: pnpm skills:eval [--model ID] [--skill NAME]... [--case ID]... [--dry-run] [--json]
+const usage = `Usage: pnpm skills:eval [--model ID] [--reference NAME]... [--case ID]... [--dry-run] [--json]
                        [--concurrency N] [--no-cache] [--yes] [--allow-unchecked] [--root PATH]
-Replays each Novogent skill's evals/cases.json selection prompt against a model using only
-skill names and descriptions, then scores select/reject compliance.
-Selection requires a collection that passes pnpm skills:check; --allow-unchecked downgrades those
+Replays the selection prompts in the Novogent skill's evals/ against a model that reads only
+SKILL.md, then scores select/reject compliance of the references it picks.
+Selection requires a skill that passes pnpm skills:check; --allow-unchecked downgrades those
 errors to a warning so unrelated structural debt cannot block the measurement.
 --export FILE writes the prompts (no expected answers) for another executor; --replies FILE scores that executor's answers ({"<case id>": "<reply text>"}) without any API call.
 --dry-run prints the exact prompts without calling the API. Replies cache under .cache/skill-evals.
-This measures initial selection from descriptions only; it does not evaluate procedures,
+This measures initial routing only; it does not evaluate procedures,
 prove host activation, or run a real task. Live runs are paid spend against ANTHROPIC_API_KEY.
 `;
 
@@ -398,10 +373,10 @@ async function main(args) {
   if (result.dryRun && options.exportPath) {
     const payload = {
       model: result.model,
-      system,
+      system: result.system,
       cases: result.cases.map(({ item, prompt }) => ({
         id: item.id,
-        skill: item.skill,
+        reference: item.reference,
         prompt,
       })),
     };
@@ -417,10 +392,10 @@ async function main(args) {
         `${JSON.stringify(
           {
             model: result.model,
-            system,
+            system: result.system,
             cases: result.cases.map(({ item, prompt }) => ({
               id: item.id,
-              skill: item.skill,
+              reference: item.reference,
               prompt,
               select: item.select,
               reject: item.reject,
@@ -431,13 +406,13 @@ async function main(args) {
         )}\n`,
       );
     else {
-      process.stdout.write(`Model: ${result.model}\nSystem: ${system}\n`);
+      process.stdout.write(`Model: ${result.model}\nSystem: ${result.system}\n`);
       for (const { item, prompt } of result.cases)
         process.stdout.write(
-          `\n--- ${item.id} (${item.skill})\nexpect select: ${item.select.join(", ") || "(none)"}\nexpect reject: ${item.reject.join(", ") || "(none)"}\n${prompt}\n`,
+          `\n--- ${item.id} (${item.reference})\nexpect select: ${item.select.join(", ") || "(none)"}\nexpect reject: ${item.reject.join(", ") || "(none)"}\n${prompt}\n`,
         );
       process.stdout.write(
-        `\n${result.cases.length} cases prepared from ${result.catalog.length} descriptions. No request was sent.\n`,
+        `\n${result.cases.length} cases prepared against ${result.references.length} references. No request was sent.\n`,
       );
     }
     return;
@@ -453,7 +428,7 @@ async function main(args) {
           total: result.cases.length,
           cases: result.cases.map(
             ({
-              skill,
+              reference,
               id,
               pass,
               chosen,
@@ -465,7 +440,7 @@ async function main(args) {
               error,
               why,
             }) => ({
-              skill,
+              reference,
               id,
               pass,
               chosen,
@@ -485,8 +460,8 @@ async function main(args) {
     );
   else {
     process.stdout.write(`${table(result.cases)}\n\n`);
-    for (const [skill, counts] of [...summarize(result.cases)].sort())
-      process.stdout.write(`${skill}: ${counts.pass} pass, ${counts.fail} fail\n`);
+    for (const [reference, counts] of [...summarize(result.cases)].sort())
+      process.stdout.write(`${reference}: ${counts.pass} pass, ${counts.fail} fail\n`);
     process.stdout.write(
       `\n${passed}/${result.cases.length} cases pass (${Math.round((passed / result.cases.length) * 100)}%).\n`,
     );

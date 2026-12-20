@@ -8,7 +8,7 @@ const root = createWorkspace({
 
 <!-- decision-catalog:start -->
 
-| ID | Decision | Status | Owner |
+| ID | Decision | Status | Area |
 | --- | --- | --- | --- |
 
 <!-- decision-catalog:end -->
@@ -16,51 +16,48 @@ const root = createWorkspace({
 });
 process.env.NOVOGENT_CTX_ROOT = root;
 
-const { readAdrs, readPatterns, readSkills } = await import("../src/index/catalog");
+const { readAdrs, readPatterns, readReferences } = await import("../src/index/catalog");
 
 afterAll(() => removeWorkspace(root));
 
 describe("catalog readers", () => {
-  it("answer with nothing for an empty catalog, no skills and no patterns file", () => {
-    expect(readSkills()).toEqual([]);
+  it("answer with nothing for an empty catalog, no references and no patterns file", () => {
+    expect(readReferences()).toEqual([]);
     expect(readAdrs([])).toEqual([]);
     expect(readPatterns()).toEqual({ patterns: [], issues: [] });
   });
 
-  it("pick up a decision record and the skills that link it once they appear", () => {
+  it("pick up a decision record and the references that link it once they appear", () => {
     writeFiles(root, {
-      ".agents/skills/ng-hermes/SKILL.md": `---
-name: ng-hermes
-description: Hermes fixture.
----
+      ".agents/skills/novogent/references/hermes.md": `# Hermes
 
 ## Decisions
 
-- [ADR-001: Hermes first](decisions/001-hermes-first.md), Accepted
+- [ADR-001: Hermes first](../decisions/001-hermes-first.md), Accepted
 `,
-      ".agents/skills/ng-hermes/decisions/001-hermes-first.md": `# ADR-001: Hermes first
+      ".agents/skills/novogent/decisions/001-hermes-first.md": `# ADR-001: Hermes first
 
 > Status: Accepted
 > Date: 2026-11-28
 `,
-      ".agents/skills/ng-web-ui/SKILL.md": `---
-name: ng-web-ui
-description: Web fixture.
----
+      ".agents/skills/novogent/references/api.md": `# API
 
-Constrained by [ADR-001](../ng-hermes/decisions/001-hermes-first.md).
+Constrained by [ADR-001](../decisions/001-hermes-first.md).
 `,
     });
-    const skills = readSkills();
-    expect(skills.map((skill) => skill.name)).toEqual(["ng-hermes", "ng-web-ui"]);
-    expect(readAdrs(skills)).toEqual([
+    const references = readReferences();
+    expect(references.map((reference) => [reference.name, reference.owns])).toEqual([
+      ["api", []],
+      ["hermes", ["ADR-001"]],
+    ]);
+    expect(readAdrs(references)).toEqual([
       {
         id: "ADR-001",
         title: "Hermes first",
         status: "Accepted",
-        file: ".agents/skills/ng-hermes/decisions/001-hermes-first.md",
-        owner: "ng-hermes",
-        skills: ["ng-hermes", "ng-web-ui"],
+        file: ".agents/skills/novogent/decisions/001-hermes-first.md",
+        owner: "hermes",
+        references: ["hermes", "api"],
       },
     ]);
   });

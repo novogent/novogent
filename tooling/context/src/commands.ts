@@ -255,7 +255,7 @@ export const adrCommand = (ctx: CommandContext, query: string): CommandResult =>
     );
   const lines = adrs.map(
     (adr) =>
-      `${adr.id}  ${adr.status.padEnd(10)} ${adr.title}  ${adr.file || "(no record file)"}${adr.skills.length ? `  skills: ${adr.skills.join(", ")}` : ""}`,
+      `${adr.id}  ${adr.status.padEnd(10)} ${adr.title}  ${adr.file || "(no record file)"}${adr.references.length ? `  references: ${adr.references.join(", ")}` : ""}`,
   );
   return result(lines.join("\n"), adrs);
 };
@@ -282,11 +282,11 @@ export const statsCommand = (ctx: CommandContext): CommandResult => {
     mounted: procedures.filter((procedure) => procedure.path).length,
     patterns: ctx.index.patterns.length,
     adrs: ctx.index.adrs.length,
-    skills: ctx.index.skills.length,
+    references: ctx.index.references.length,
     memory: readMemories().entries.length,
   };
   return result(
-    `units ${data.units}, files ${data.files}, tables ${data.tables}, procedures ${data.procedures} (${data.mounted} mounted), patterns ${data.patterns}, adrs ${data.adrs}, skills ${data.skills}, memory ${data.memory}`,
+    `units ${data.units}, files ${data.files}, tables ${data.tables}, procedures ${data.procedures} (${data.mounted} mounted), patterns ${data.patterns}, adrs ${data.adrs}, references ${data.references}, memory ${data.memory}`,
     data,
   );
 };

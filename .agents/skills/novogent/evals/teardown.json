@@ -1,0 +1,30 @@
+[
+  {
+    "id": "teardown-exploded-positive",
+    "prompt": "Make an exploded technical illustration of a handheld barcode scanner from these product photos, with a preview page I can color and export.",
+    "select": ["teardown"],
+    "reject": ["explain-interface"],
+    "expected": [
+      "Records every feature group with its evidence kind in evidence.md and marks estimated or illustrative construction.",
+      "Builds one model in a drawing project outside the source tree and derives assembled and exploded views from it.",
+      "Renders and inspects the drawing, tests the preview controls and downloads, and reports the output size and any unverified behavior."
+    ]
+  },
+  {
+    "id": "teardown-site-negative",
+    "prompt": "Explain how the layered parallax effect on this website was built.",
+    "select": ["explain-interface"],
+    "reject": ["teardown"],
+    "expected": ["Finds the layer stack on the page and tags values by evidence tier."]
+  },
+  {
+    "id": "teardown-manufacturing-edge",
+    "prompt": "Produce a toleranced drawing of this bracket that our machinist can manufacture from.",
+    "select": ["teardown"],
+    "reject": [],
+    "expected": [
+      "States that the illustration is not a manufacturing drawing and points to a CAD drawing workflow.",
+      "Does not invent tolerances or dimensions."
+    ]
+  }
+]

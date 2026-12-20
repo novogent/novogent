@@ -75,7 +75,7 @@ export interface BotFaceProps {
 }
 
 /**
- * A Bot's face (.agents/skills/ng-web-ui/references/design-system.md §6): its avatar in its own
+ * A Bot's face (.agents/skills/novogent/references/web-ui/design-bot-face.md): its avatar in its own
  * colour or its hue, posed by its state, or the picture it wears, with a state ring from 24 px
  * (a drawn face shows its work with its eyes; a picture, which has none, with the ring).
  */

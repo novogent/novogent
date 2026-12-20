@@ -1,5 +1,5 @@
 /*
- * The welcome's moments (.agents/skills/ng-web-ui/references/motion.md, "Rare moments are rich").
+ * The welcome's moments (.agents/skills/novogent/references/web-ui/motion.md, "Rare moments are rich").
  * Only transform and opacity animate. Each moment plays once and then rests; a tap settles it
  * (`data-settled`), and under reduced motion everything is in place after a short fade.
  */

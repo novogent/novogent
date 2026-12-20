@@ -1,0 +1,58 @@
+[
+  {
+    "id": "ux-first-bot-onboarding-positive",
+    "prompt": "New owners struggle to get their first Bot working: they install Novogent, connect Hermes, create a Bot and wait for its first reply, but many stop halfway. Design the first-run journey across web and mobile before anyone builds screens.",
+    "select": ["ux"],
+    "reject": [],
+    "expected": [
+      "States the company owner, the trigger and the finishing result (the first Bot replying in its Bot Chat, not the Bot merely created).",
+      "Maps entry points to real routes through pnpm ctx find, labels planned screens as planned and names what appears when Hermes is unreachable.",
+      "Writes each step as a decision with its full state inventory, including thinking, working and waiting for the person.",
+      "Produces a flow brief with copy keys in both languages, dependencies per owning area and smoke acceptance, and hands web pages to web-ui and native screens to mobile."
+    ]
+  },
+  {
+    "id": "ux-single-page-layout-negative",
+    "prompt": "The Bot page shows role, model and routines in three identical cards with equal weight. Recompose the page so the primary action stands out and implement it.",
+    "select": ["web-ui"],
+    "reject": ["ux"],
+    "expected": [
+      "Uses the design system's one-thing-per-screen stance to rank content on the single page and implements it with the shared components.",
+      "Verifies the running page with a smoke spec at the required widths."
+    ]
+  },
+  {
+    "id": "ux-waiting-review-edge",
+    "prompt": "Review the existing approval journey: a Bot asks a question, the person gets a push, opens the app and finds only the chat with no sign of what was asked. Tell us what is wrong and what the flow should be; do not change code.",
+    "select": ["ux"],
+    "reject": [],
+    "expected": [
+      "Identifies the missing waiting-for-you entry point and the lost context as the primary finding, with the actor's consequence.",
+      "Specifies the waiting state in the roster card, the chat and the notification, with the Bot face state and the words, and the recovery when the person answers late.",
+      "Routes event-stream semantics to api without editing code."
+    ]
+  },
+  {
+    "id": "copy-review-bot-delete",
+    "prompt": "Read-only: review the copy of the delete-Bot flow. The dialog says 'Are you sure?' with OK and Cancel, the toast says 'Success!' and the empty roster says 'No data'.",
+    "select": ["ux"],
+    "reject": ["security", "data"],
+    "expected": [
+      "Applies the interface writing reference.",
+      "Prefers acting and offering undo where the deletion is reversible, and otherwise rewrites the confirmation to name the Bot, the consequence and that it cannot be undone, with a button that repeats the verb.",
+      "Replaces 'Success!' with a past-tense statement of what happened and 'No data' with a reason and one next action (Create Bot).",
+      "Keeps each message as one key in both en and tr with plural forms, and does not edit code."
+    ]
+  },
+  {
+    "id": "ux-copy-empty-states-positive",
+    "prompt": "Write the empty, offline and error copy for the Bot roster, and the undo toast for archiving a Bot, in Turkish and English.",
+    "select": ["ux"],
+    "reject": ["typography"],
+    "expected": [
+      "Inventories the existing strings and glossary terms first and reuses them.",
+      "Writes each string as one key in the en/ and tr/ group files with one and other forms where counts appear, using Bot, Chat and Routine and never profile or session.",
+      "Uses undo for the reversible archive and gives each empty state a reason and one next action."
+    ]
+  }
+]

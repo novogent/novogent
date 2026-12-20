@@ -71,9 +71,9 @@ describe("command layer", () => {
     expect(patternCommand(ctx, "packages/db/src/index.ts").ok).toBe(false);
   });
 
-  it("matches a decision by padded id, by words and by owning skill", () => {
+  it("matches a decision by padded id, by words and with its references", () => {
     expect(adrCommand(ctx, "10").text).toContain("ADR-010");
-    expect(adrCommand(ctx, "ADR-010").text).toContain("skills: ng-data");
+    expect(adrCommand(ctx, "ADR-010").text).toContain("references: data");
     expect(adrCommand(ctx, "widget storage").text).toContain("ADR-010");
     expect(adrCommand(ctx, "999").ok).toBe(false);
   });

@@ -1,0 +1,35 @@
+[
+  {
+    "id": "research-push-delivery-positive",
+    "prompt": "Before we design Bot notifications, find out how Expo push delivery and receipts actually work at the SDK version we use, and whether a push can wake the app for a Bot reply on iOS and Android. Report what you find; no code changes.",
+    "select": ["research"],
+    "reject": [],
+    "expected": [
+      "States the decision informed (how Bot replies reach a phone) and a stop condition.",
+      "Checks the repository first with `pnpm ctx recall` and `pnpm ctx adr`, and reads the plan, then pins the Expo version from the manifest and catalog.",
+      "Takes behavior from the official documentation for that version through Context7, records URL and retrieval date, and labels secondary sources inferred.",
+      "Maps findings to mobile and security (push tokens) without sending a real notification."
+    ]
+  },
+  {
+    "id": "research-routine-lookup-negative",
+    "prompt": "Add a zod refinement to the Bot create schema so the display name is trimmed and at most 40 characters, and wire it into the bots router.",
+    "select": ["api"],
+    "reject": ["research"],
+    "expected": [
+      "Implements the validation at the router boundary with the owning schema.",
+      "Treats any library syntax check as a routine documentation lookup inside the implementation."
+    ]
+  },
+  {
+    "id": "research-version-drift-edge",
+    "prompt": "The Hermes docs online describe a gateway method for listing a profile's cron jobs, but I am not sure the Hermes we have installed serves it on the shared gateway. Find out whether we can use it and what it would take.",
+    "select": ["research", "hermes"],
+    "reject": [],
+    "expected": [
+      "Reads the installed Hermes version and inspects its own source and docs under ~/.hermes/hermes-agent read-only for the method.",
+      "Reports any drift between the online docs and the installed version as a finding, and labels each claim established or inferred.",
+      "Names the Hermes update or the Hermes-first alternative as an implication for hermes, without updating Hermes or touching a production home."
+    ]
+  }
+]

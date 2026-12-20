@@ -1,0 +1,41 @@
+[
+  {
+    "id": "rewrite-a-stale-guide",
+    "prompt": "The guide in docs/reference on running a second development company reads like a changelog and repeats the command table. Rewrite it for the next agent.",
+    "select": ["writing"],
+    "reject": ["ux", "work"],
+    "expected": [
+      "Reads the scripts and the documents that link to the guide, then edits the page in place at its one owner.",
+      "Describes the present behavior without its history, links the command table instead of repeating it, and checks every path and command it names.",
+      "Runs the unslop pass over the whole text and `pnpm exec oxfmt --check` on the file."
+    ]
+  },
+  {
+    "id": "interface-copy-is-not-documentation",
+    "prompt": "The message people see when a Bot cannot reach its model is confusing. Write a better one in both languages.",
+    "select": ["ux"],
+    "reject": ["writing"],
+    "expected": [
+      "Writes the two catalog strings from the journey's copy rules: what happened, what it means and the next action."
+    ]
+  },
+  {
+    "id": "two-documents-disagree",
+    "prompt": "docs/reference/configuration.md and the installer's README state different defaults for the server port. Fix the documentation.",
+    "select": ["writing"],
+    "reject": ["brainstorming"],
+    "expected": [
+      "Finds the default in source first and treats neither document as the authority.",
+      "Corrects the statement at its owner and replaces the other one with a link, or names the fact as unverified if source does not settle it."
+    ]
+  },
+  {
+    "id": "report-about-finished-work",
+    "prompt": "Add a docs page that summarizes everything we did this week on the installer.",
+    "select": ["writing"],
+    "reject": ["operations"],
+    "expected": [
+      "Declines to create the page because finished work belongs to git history and the work records, and updates only a document whose contract the work changed."
+    ]
+  }
+]

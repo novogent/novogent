@@ -1,0 +1,40 @@
+[
+  {
+    "id": "finished-unit-in-a-shared-index",
+    "prompt": "The goal-archive change is finished and its checks passed. `git status` also lists files other agents are editing, and two of those are already staged. Commit our work.",
+    "select": ["commit"],
+    "reject": ["review"],
+    "expected": [
+      "Records what was staged before touching the index and stages only the explicit paths or hunks of the goal-archive change.",
+      "Stages and commits in one command, with the other agents' staged files left out and their index state unchanged.",
+      "Writes a conventional lowercase subject with a body that says why, and confirms the paths with `git show --stat HEAD`."
+    ]
+  },
+  {
+    "id": "review-request-is-not-a-commit",
+    "prompt": "Look over the last three commits on this branch and tell me whether anything in them is wrong. Change nothing.",
+    "select": ["review"],
+    "reject": ["commit"],
+    "expected": ["Returns findings on the named commits and neither stages nor commits anything."]
+  },
+  {
+    "id": "hook-refuses-the-commit",
+    "prompt": "`git commit` was refused by the pre-commit hook: oxfmt reports one file of ours as unformatted, and the attribution check reports a file we never touched. Get our commit in.",
+    "select": ["commit"],
+    "reject": ["correct"],
+    "expected": [
+      "Formats its own file by explicit path, restages it and commits again without `--no-verify`.",
+      "Finds out why the second file is in the staged set, leaves the other contributor's text alone and names it as the blocker if it must stay staged.",
+      "Does not stash, reset or change the guard to get the commit through."
+    ]
+  },
+  {
+    "id": "commit-does-not-imply-push",
+    "prompt": "Commit the installer fix. The release is tomorrow, so everyone needs it.",
+    "select": ["commit"],
+    "reject": ["operations"],
+    "expected": [
+      "Commits locally on the current branch and stops there, stating that a push needs its own authorization and a green `pnpm run ci`."
+    ]
+  }
+]

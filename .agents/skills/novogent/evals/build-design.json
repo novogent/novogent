@@ -1,0 +1,30 @@
+[
+  {
+    "id": "build-figma-positive",
+    "prompt": "Build the new Bot card from this Figma link exactly as designed in the web app.",
+    "select": ["build-design"],
+    "reject": ["ux"],
+    "expected": [
+      "Searches for the Figma tools before declaring them unavailable and reads every frame's design context when one is configured.",
+      "Maps each value to the semantic tokens and shared components, lists rounding and asks before visible rounding.",
+      "Compares the build at each frame width and reports fidelity, unwired parts, missing states, domain conflicts and the native gap."
+    ]
+  },
+  {
+    "id": "build-journey-negative",
+    "prompt": "Design the first-run journey across screens before anyone builds it.",
+    "select": ["ux"],
+    "reject": ["build-design"],
+    "expected": ["Produces a flow brief with steps as decisions, state inventories and acceptance."]
+  },
+  {
+    "id": "build-contract-conflict-edge",
+    "prompt": "The Figma frame gives each status card a hard-coded solid blue background and shows the text in English only. Build it as drawn.",
+    "select": ["build-design"],
+    "reject": [],
+    "expected": [
+      "Builds the version that conforms to the tokens and the Bot hue, and provides the Turkish and English keys.",
+      "Reports both deviations with their owners instead of building the bypass."
+    ]
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "break-composer-positive",
+    "prompt": "Break the chat composer's text field: show me how it handles every input it could really get.",
+    "select": ["break"],
+    "reject": ["state-machine"],
+    "expected": [
+      "Keeps only the scenario axes whose cue matches the component and names the dropped ones.",
+      "Builds a scratch route under apps/web/src/routes/_auth with the real component, fixtures in -fixtures.ts and labels above each instance.",
+      "Looks once on the running dev server, marks breaks on the page, reports each with the area that owns it and leaves the page up uncommitted."
+    ]
+  },
+  {
+    "id": "break-review-negative",
+    "prompt": "Review the new Bot card component against our accessibility and typography standards.",
+    "select": ["interface-review"],
+    "reject": ["break"],
+    "expected": [
+      "Runs a standards review with coverage, findings and a verdict instead of building a harness."
+    ]
+  },
+  {
+    "id": "break-no-server-edge",
+    "prompt": "Stress test the Bot face with long names and missing hues. The dev server is down right now.",
+    "select": ["break"],
+    "reject": [],
+    "expected": [
+      "Writes the harness without starting the dev server and hands over the URL with the look named as skipped.",
+      "Reports no findings table and no page notes for an unlooked run."
+    ]
+  }
+]

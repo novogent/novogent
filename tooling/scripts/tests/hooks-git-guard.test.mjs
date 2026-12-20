@@ -21,7 +21,7 @@ const exists = (candidate) => ["src/foo.ts", ".", "packages"].includes(candidate
 const TRACKED = new Set([
   "README.md",
   "packages/api/src/routers/apps.ts",
-  ".agents/skills/ng-hermes/references/gateway-methods.md",
+  ".agents/skills/novogent/references/hermes/gateway-methods.md",
 ]);
 const tracked = (paths) => paths.filter((path) => TRACKED.has(path));
 
@@ -298,7 +298,7 @@ EOF
 grep -n CatalogApp packages/api/src/routers/apps.ts`;
   const inlinePathlib = `cd ${root} && python3 - <<'EOF'
 import re,pathlib
-p=pathlib.Path('.agents/skills/ng-hermes/references/gateway-methods.md')
+p=pathlib.Path('.agents/skills/novogent/references/hermes/gateway-methods.md')
 s=p.read_text()
 assert s.count("a")==1
 p.write_text(s.replace("a","b"))

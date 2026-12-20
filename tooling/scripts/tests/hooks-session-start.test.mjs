@@ -6,7 +6,13 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
-import { REMINDER, markerPath } from "../src/hooks/session-start.mjs";
+import {
+  OUTPUT_LIMIT,
+  REMINDER,
+  UNSLOP,
+  markerPath,
+  proseRules,
+} from "../src/hooks/session-start.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const script = resolve(here, "../src/hooks/session-start.mjs");
@@ -36,6 +42,17 @@ test("the reminder names only knowledge-index commands that exist", () => {
   const commands = [...named];
   assert.ok(commands.length >= 8);
   for (const command of commands) assert.ok(ctxCommands.has(command), command);
+});
+
+test("the prose rules fit beside the reminder, or the session is told to read them", (t) => {
+  // 200 characters for the index summary, which only a live session prints.
+  const room = OUTPUT_LIMIT - REMINDER.join("\n").length - 200;
+  const rules = proseRules(resolve(here, "../../.."), room);
+  assert.match(rules, /^Prose rules for every reply .*\n\n# Unslop\n/);
+  assert.match(proseRules(resolve(here, "../../.."), 100), new RegExp(`^Read ${UNSLOP} before`));
+  const root = mkdtempSync(join(tmpdir(), "novogent-session-start-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.equal(proseRules(root, room), undefined);
 });
 
 test("writes this session's marker and prints the reminder without failing", (t) => {

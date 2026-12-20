@@ -1,6 +1,6 @@
 # Workspace
 
-The pnpm workspace globs are `apps/*`, `packages/*` and `tooling/*` ([pnpm-workspace.yaml](../../pnpm-workspace.yaml)); Turborepo runs the per-package tasks ([turbo.json](../../turbo.json)). `pnpm ctx unit <package>` prints a package's current exports, scripts, dependencies and dependents. The [system map](../../.agents/skills/ng-architecture/references/system-map.md) explains how they connect.
+The pnpm workspace globs are `apps/*`, `packages/*` and `tooling/*` ([pnpm-workspace.yaml](../../pnpm-workspace.yaml)); Turborepo runs the per-package tasks ([turbo.json](../../turbo.json)). `pnpm ctx unit <package>` prints a package's current exports, scripts, dependencies and dependents. The [system map](../../.agents/skills/novogent/references/architecture/system-map.md) explains how they connect.
 
 ## Apps
 

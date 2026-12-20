@@ -244,7 +244,7 @@ A Bot's reply can carry more than text:
 | `deploy/`                       | The Docker image, its Compose file and the Coolify setup                                      |
 | [`AGENTS.md`](AGENTS.md)        | The operating contract for the AI agents that write Novogent                                  |
 | [`docs/`](docs/README.md)       | Product, reference, standards, work records and shared memory                                 |
-| [`.agents/`](.agents/README.md) | Skills, architecture decisions and their catalog                                              |
+| [`.agents/`](.agents/README.md) | The Novogent skill, architecture decisions and their catalog                                  |
 
 The [workspace reference](docs/reference/workspace.md) describes every package.
 

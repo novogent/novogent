@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import {
-  buildCatalog,
   buildPrompt,
+  buildSystem,
   evaluateSkills,
   parseSelection,
   scoreCase,
@@ -15,171 +14,114 @@ import {
 import { checkSkills } from "../src/check-skills.mjs";
 import { maxTokens } from "../src/model-call.mjs";
 
-import { putDecisions } from "./helpers/decision-fixture.mjs";
+import { SKILL, skillFixture } from "./helpers/skill-fixture.mjs";
+
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const script = join(repository, "tooling/scripts/src/eval-skills.mjs");
 
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), "novogent-skill-evals-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  function put(path, content) {
-    const target = join(root, path);
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, content);
-  }
-  putDecisions(put);
-  for (const name of ["brainstorming", "commit-work"])
-    put(
-      `.agents/skills/${name}/SKILL.md`,
-      `---\nname: ${name}\ndescription: "A bounded companion procedure."\n---\n# Companion\n`,
-    );
-  function addSkill(name, decision, status) {
-    put(
-      `.agents/skills/${name}/SKILL.md`,
-      `---\nname: ${name}\ndescription: "Use when reviewing ${name} behavior."\n---\n\n# Review behavior\n\n## Scope\n\nRead the current caller.\n\n## Procedure\n\n1. Inspect the owner.\n\n## References\n\nFor a caller example, read [the example](references/example.md).\n\n## Failure handling\n\nKeep failed verification open.\n\n## Completion\n\nObserve the caller result.\n\n## Decisions\n\n- [ADR-${decision.slice(0, 3)}](decisions/${decision}.md). ${status}.\n`,
-    );
-    put(
-      `.agents/skills/${name}/references/example.md`,
-      "# Caller example\n\nInspect the source caller and its failed result.\n",
-    );
-    put(
-      `.agents/skills/${name}/evals/cases.json`,
-      JSON.stringify([
-        {
-          id: `${name}-positive`,
-          prompt: "Investigate the real scoped caller.",
-          select: [name],
-          reject: [],
-          expected: ["Identify the caller and the failed state."],
-        },
-        {
-          id: `${name}-negative`,
-          prompt: "Only fix a README typo.",
-          select: [],
-          reject: [name],
-          expected: ["Keep scope limited to the typo."],
-        },
-        {
-          id: `${name}-failure`,
-          prompt: "A retry lost its response. Plan recovery.",
-          select: [name],
-          reject: [],
-          expected: ["Read the outcome before replay."],
-        },
-      ]),
-    );
-  }
-  addSkill("ng-values", "001-values", "Accepted");
-  addSkill("ng-delivery", "002-delivery", "Proposed");
+  const { root, change } = skillFixture(t);
   const run = (args, env = {}) =>
     spawnSync(process.execPath, [script, "--root", root, ...args], {
       encoding: "utf8",
       timeout: 20000,
       env: { ...process.env, ANTHROPIC_API_KEY: "", ...env },
     });
-  return { root, run };
+  return { root, change, run };
 }
 
 const positive = {
-  skill: "ng-values",
-  id: "ng-values-positive",
+  reference: "values",
+  id: "values-positive",
   prompt: "Investigate the real scoped caller.",
-  select: ["ng-values"],
-  reject: ["ng-delivery"],
+  select: ["values"],
+  reject: ["delivery"],
 };
 
 test("parses a well-formed JSON reply", () => {
-  const selection = parseSelection('{"select": ["ng-values"], "why": "Owner skill."}');
-  assert.deepEqual(selection.select, ["ng-values"]);
-  assert.equal(selection.why, "Owner skill.");
+  const selection = parseSelection('{"select": ["values"], "why": "Owner."}');
+  assert.deepEqual(selection.select, ["values"]);
+  assert.equal(selection.why, "Owner.");
 });
 
 test("parses the first JSON object out of surrounding prose and nested braces", () => {
   const selection = parseSelection(
-    'Here is my answer:\n```json\n{"select": ["ng-values"], "why": "A brace { inside a string", "meta": {"n": 1}}\n```\nDone.',
+    'Here is my answer:\n```json\n{"select": ["values"], "why": "A brace { inside a string", "meta": {"n": 1}}\n```\nDone.',
   );
-  assert.deepEqual(selection.select, ["ng-values"]);
+  assert.deepEqual(selection.select, ["values"]);
   assert.match(selection.why, /brace \{ inside/);
 });
 
 test("treats a malformed reply as an error rather than an empty selection", () => {
-  assert.throws(() => parseSelection("I would load ng-values."), /No JSON object/);
+  assert.throws(() => parseSelection("I would load values."), /No JSON object/);
   assert.throws(() => parseSelection('{"why": "no list"}'), /select array/);
-  assert.throws(() => parseSelection('{"select": ["ng-values"'), /Unterminated/);
+  assert.throws(() => parseSelection('{"select": ["values"'), /Unterminated/);
 });
 
 test("scores selection compliance, missing picks, rejected picks and extras", () => {
-  assert.deepEqual(scoreCase(positive, { select: ["ng-values"] }), {
+  assert.deepEqual(scoreCase(positive, { select: ["values"] }), {
     pass: true,
     missing: [],
     rejected: [],
     extra: [],
   });
-  assert.deepEqual(scoreCase(positive, { select: [] }).missing, ["ng-values"]);
+  assert.deepEqual(scoreCase(positive, { select: [] }).missing, ["values"]);
   assert.equal(scoreCase(positive, { select: [] }).pass, false);
-  const hit = scoreCase(positive, { select: ["ng-values", "ng-delivery"] });
-  assert.deepEqual(hit.rejected, ["ng-delivery"]);
+  const hit = scoreCase(positive, { select: ["values", "delivery"] });
+  assert.deepEqual(hit.rejected, ["delivery"]);
   assert.equal(hit.pass, false);
-  const extra = scoreCase(positive, { select: ["ng-values", "commit-work"] });
+  const extra = scoreCase(positive, { select: ["values", "review"] });
   assert.equal(extra.pass, true);
-  assert.deepEqual(extra.extra, ["commit-work"]);
+  assert.deepEqual(extra.extra, ["review"]);
 });
 
-test("builds prompts from descriptions only, including the companion skills", (t) => {
+test("builds the system prompt from the router alone and the prompt from the task alone", (t) => {
   const { root } = fixture(t);
   const structure = checkSkills(root);
   assert.equal(structure.ok, true, structure.errors.join("\n"));
-  const catalog = buildCatalog(root, structure);
-  assert.deepEqual(catalog.map((entry) => entry.name).sort(), [
-    "brainstorming",
-    "commit-work",
-    "ng-delivery",
-    "ng-values",
-  ]);
-  const prompt = buildPrompt(catalog, structure.cases[0]);
-  assert.match(prompt, /1\. ng-delivery — Use when reviewing ng-delivery behavior\./);
+  const system = buildSystem(structure.body);
+  assert.match(system, /\| Reviewing delivery \| \[delivery\]\(references\/delivery\.md\) \|/);
+  assert.equal(system.includes("Fixture procedures."), false);
+  assert.equal(system.includes("## Procedure"), false);
+  const prompt = buildPrompt(structure.cases[0]);
+  assert.match(prompt, /Investigate the real scoped caller\./);
   assert.match(prompt, /Reply with JSON only/);
-  assert.equal(prompt.includes("## Procedure"), false);
   assert.equal(prompt.includes("Identify the caller"), false);
 });
 
 test("dry run prints prompts for the filtered cases without calling the API", (t) => {
   const { run } = fixture(t);
-  const result = run(["--dry-run", "--skill", "ng-values", "--json"]);
+  const result = run(["--dry-run", "--reference", "values", "--json"]);
   assert.equal(result.status, 0, result.stderr);
   const data = JSON.parse(result.stdout);
   assert.equal(data.cases.length, 3);
-  assert.ok(data.cases.every((item) => item.skill === "ng-values"));
-  assert.match(data.system, /minimum required set/);
-  const single = run(["--dry-run", "--case", "ng-delivery-negative"]);
+  assert.ok(data.cases.every((item) => item.reference === "values"));
+  assert.match(data.system, /minimum set the first phase/);
+  const single = run(["--dry-run", "--case", "delivery-negative"]);
   assert.equal(single.status, 0, single.stderr);
-  assert.match(single.stdout, /ng-delivery-negative \(ng-delivery\)/);
-  assert.match(single.stdout, /1 cases prepared from 4 descriptions\. No request was sent\./);
+  assert.match(single.stdout, /delivery-negative \(delivery\)/);
+  assert.match(single.stdout, /1 cases prepared against 2 references\. No request was sent\./);
 });
 
 test("exits 2 with an instruction when no API key is configured", (t) => {
   const { run } = fixture(t);
-  const result = run(["--skill", "ng-values"]);
+  const result = run(["--reference", "values"]);
   assert.equal(result.status, 2);
   assert.match(result.stderr, /ANTHROPIC_API_KEY is not set/);
   assert.match(result.stderr, /paid model call/);
   assert.equal(result.stdout, "");
 });
 
-test("blocks a structurally invalid collection unless --allow-unchecked is given", (t) => {
-  const { root, run } = fixture(t);
-  writeFileSync(
-    join(root, ".agents/skills/ng-values/SKILL.md"),
-    readFileSync(join(root, ".agents/skills/ng-values/SKILL.md"), "utf8").replace(
-      "references/example.md",
-      "references/missing.md",
-    ),
+test("blocks a structurally invalid skill unless --allow-unchecked is given", (t) => {
+  const { change, run } = fixture(t);
+  change(`${SKILL}/references/values.md`, (text) =>
+    text.replace("values/example.md", "values/missing.md"),
   );
-  const strict = run(["--dry-run", "--skill", "ng-delivery"]);
+  const strict = run(["--dry-run", "--reference", "delivery"]);
   assert.equal(strict.status, 2);
-  assert.match(strict.stderr, /references\/missing\.md/);
+  assert.match(strict.stderr, /values\/missing\.md/);
   assert.match(strict.stderr, /pnpm skills:check/);
-  const relaxed = run(["--dry-run", "--skill", "ng-delivery", "--allow-unchecked"]);
+  const relaxed = run(["--dry-run", "--reference", "delivery", "--allow-unchecked"]);
   assert.equal(relaxed.status, 0, relaxed.stderr);
   assert.match(relaxed.stdout, /structural errors from pnpm skills:check are ignored/);
 });
@@ -205,8 +147,8 @@ test("scores stubbed model replies and caches them without a second request", as
     assert.equal("temperature" in body, false);
     assert.equal(body.model, "claude-sonnet-5-5");
     assert.equal(body.max_tokens, maxTokens);
-    assert.match(body.system, /Novogent skills/);
-    const select = body.messages[0].content.includes("README typo") ? [] : ["ng-values"];
+    assert.match(body.system, /<skill name="novogent">/);
+    const select = body.messages[0].content.includes("README typo") ? [] : ["values"];
     return {
       ok: true,
       json: async () => ({
@@ -216,7 +158,7 @@ test("scores stubbed model replies and caches them without a second request", as
   };
   const options = {
     root,
-    skills: ["ng-values"],
+    references: ["values"],
     apiKey: "test-key",
     fetchImpl,
   };
@@ -237,24 +179,24 @@ test("reports a failing selection and a transport error as case failures", async
   const { root } = fixture(t);
   const wrong = await evaluateSkills({
     root,
-    skills: ["ng-values"],
-    ids: ["ng-values-negative"],
+    references: ["values"],
+    ids: ["values-negative"],
     cache: false,
     apiKey: "test-key",
     fetchImpl: async () => ({
       ok: true,
       json: async () => ({
-        content: [{ type: "text", text: '{"select": ["ng-values"], "why": "wrong"}' }],
+        content: [{ type: "text", text: '{"select": ["values"], "why": "wrong"}' }],
       }),
     }),
   });
   assert.equal(wrong.ok, false);
   assert.equal(wrong.code, 1);
-  assert.deepEqual(wrong.cases[0].rejected, ["ng-values"]);
+  assert.deepEqual(wrong.cases[0].rejected, ["values"]);
   const broken = await evaluateSkills({
     root,
-    skills: ["ng-values"],
-    ids: ["ng-values-positive"],
+    references: ["values"],
+    ids: ["values-positive"],
     cache: false,
     apiKey: "test-key",
     fetchImpl: async () => ({
@@ -268,25 +210,19 @@ test("reports a failing selection and a transport error as case failures", async
 });
 
 test("refuses an oversized run without --yes and keeps the cost estimate visible", async (t) => {
-  const { root } = fixture(t);
+  const { root, change } = fixture(t);
   const many = Array.from({ length: 201 }, (unused, index) => ({
     id: `bulk-${index}`,
     prompt: "Investigate the real scoped caller.",
-    select: ["ng-values"],
+    select: ["values"],
     reject: [],
     expected: ["Identify the caller and the failed state."],
   }));
-  writeFileSync(
-    join(root, ".agents/skills/ng-values/evals/cases.json"),
-    JSON.stringify([
-      ...many,
-      ...JSON.parse(readFileSync(join(root, ".agents/skills/ng-values/evals/cases.json"), "utf8")),
-    ]),
-  );
+  change(`${SKILL}/evals/values.json`, (text) => JSON.stringify([...many, ...JSON.parse(text)]));
   const lines = [];
   const result = await evaluateSkills({
     root,
-    skills: ["ng-values"],
+    references: ["values"],
     apiKey: "test-key",
     fetchImpl: async () => assert.fail("must not call the API over the case limit"),
     report: (line) => lines.push(line),
@@ -299,26 +235,26 @@ test("refuses an oversized run without --yes and keeps the cost estimate visible
 test("exports prompts without expected answers and scores supplied replies", (t) => {
   const { root, run } = fixture(t);
   const exported = join(root, "prompts.json");
-  const result = run(["--export", exported, "--skill", "ng-values"]);
+  const result = run(["--export", exported, "--reference", "values"]);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Exported 3 prompts without expected answers/);
   const data = JSON.parse(readFileSync(exported, "utf8"));
-  assert.deepEqual(Object.keys(data.cases[0]).sort(), ["id", "prompt", "skill"]);
-  assert.match(data.system, /minimum required set/);
+  assert.deepEqual(Object.keys(data.cases[0]).sort(), ["id", "prompt", "reference"]);
+  assert.match(data.system, /minimum set the first phase/);
 
   const replies = join(root, "replies.json");
   writeFileSync(
     replies,
     JSON.stringify({
-      "ng-values-positive": '{"select":["ng-values"],"why":"scoped caller"}',
-      "ng-values-negative": { select: ["ng-values"], why: "typo" },
+      "values-positive": '{"select":["values"],"why":"scoped caller"}',
+      "values-negative": { select: ["values"], why: "typo" },
     }),
   );
   const scored = run([
     "--replies",
     replies,
-    "--skill",
-    "ng-values",
+    "--reference",
+    "values",
     "--json",
     "--model",
     "sonnet-subagent",
@@ -329,9 +265,9 @@ test("exports prompts without expected answers and scores supplied replies", (t)
   assert.equal(report.passed, 1);
   assert.equal(report.total, 3);
   const byId = Object.fromEntries(report.cases.map((entry) => [entry.id, entry]));
-  assert.equal(byId["ng-values-positive"].pass, true);
-  assert.equal(byId["ng-values-negative"].pass, false);
-  assert.match(byId["ng-values-failure"].error, /no reply supplied/);
+  assert.equal(byId["values-positive"].pass, true);
+  assert.equal(byId["values-negative"].pass, false);
+  assert.match(byId["values-failure"].error, /no reply supplied/);
 
   const missing = run(["--replies", join(root, "nope.json")]);
   assert.equal(missing.status, 2);

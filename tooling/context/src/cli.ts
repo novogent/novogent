@@ -36,7 +36,7 @@ const USAGE = `ctx: Novogent repository knowledge
   ctx impact [paths… | --staged | --since <ref>] [--depth n]  changed declarations, callers, packages and tests to check
   ctx twins [--similarity 0.8]        exported names defined near-identically in several units
   ctx pattern [id|path]               curated exemplar for a construction, or patterns that apply to a path
-  ctx adr <id|words>                  decision lookup with its owning skill
+  ctx adr <id|words>                  decision lookup with its owning reference
   ctx recall <path|topic>             memory entries scoped to a path or topic
   ctx remember --id <slug> --type <${MEMORY_TYPES.join("|")}> --scope <glob,...> --title "…" --fact "…" --why "…" --apply "…" [--links a,b] [--tags a,b] [--force]
   ctx verify <id>                     stamp today's date on an entry confirmed against the checkout

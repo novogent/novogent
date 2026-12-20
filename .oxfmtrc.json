@@ -4,10 +4,20 @@
     "LICENSE.md",
     "packages/db/src/migrations/**",
     ".agents/skills/mcp-builder/**",
-    ".agents/skills/technical-writing/**",
+    ".agents/skills/novogent/references/writing/technical-writing.md",
+    ".agents/skills/novogent/references/writing/unslop.md",
     ".agents/skills/turborepo/**",
-    ".agents/skills/unslop/**",
     ".agents/skills/vercel-react-best-practices/**",
     ".claude/skills/**"
+  ],
+  "overrides": [
+    {
+      "files": [".agents/README.md", ".agents/skills/novogent/**/*.md"],
+      "excludeFiles": [
+        ".agents/skills/novogent/decisions/**",
+        ".agents/skills/novogent/references/architecture/decision-template.md"
+      ],
+      "options": { "proseWrap": "never" }
+    }
   ]
 }

@@ -17,7 +17,7 @@
     - "Mount the router under a key of appRouter in packages/api/src/routers/index.ts; ctx unit @novogent/api shows the resulting client paths"
     - "Every client call site of a renamed or reshaped procedure: ctx consumers <path> lists them (apps/web/src/utils/orpc.ts, packages/core/src/react/use-bot-chat.ts)"
   decisions: [ADR-010]
-  skill: ng-api
+  reference: api
   notes: >-
     protectedProcedure for anything that reads or changes the company; declare .output() as every
     botsRouter procedure does, so the response is validated and documented in /api-reference; a live
@@ -34,7 +34,7 @@
     - "pnpm hermes:contract (packages/hermes/scripts/contract.ts) exercises the method against the development Hermes"
     - "The router mapping in packages/api/src/routers/bots.ts when the field reaches a client"
   decisions: [ADR-007]
-  skill: ng-hermes
+  reference: hermes
   notes: >-
     Fields the caller can do without are .nullish(), as in hermesProfileSchema, so an absent
     optional field never fails the parse; a field is required only when the caller cannot work
@@ -50,7 +50,7 @@
     - "chatEventSchema in packages/api/src/schemas/chat.ts and toChatEvent in packages/api/src/live/mapping.ts when clients should see the event; BotLive.apply when a reconnecting client must see it again"
     - "applyEvent in packages/core/src/chat.ts and its cases in packages/core/src/chat.test.ts"
   decisions: [ADR-007, ADR-008]
-  skill: ng-hermes
+  reference: hermes
   notes: >-
     A payload that does not parse, or an unknown type, yields null and is dropped; the normalizer
     uses safeParse and never throws inside the gateway client's event listener.
@@ -64,7 +64,7 @@
     - "A node:test case per action and event in packages/core/src/chat.test.ts (pnpm --filter @novogent/core test)"
     - "The React binding in packages/core/src/react/use-bot-chat.ts dispatches the actions; platform code (web, native, desktop) only renders the state"
   decisions: [ADR-010]
-  skill: ng-api
+  reference: api
   notes: >-
     packages/core imports no platform module (validator core-platform-free); events arrive typed
     from @novogent/api/schemas/chat; the reducer returns a new state and never performs I/O.
@@ -80,7 +80,7 @@
     - "The same key in the same group file under packages/i18n/src/locales/tr/; the Catalog type makes a missing or extra key a type error, and each language's index.ts joins the group"
     - 'Call sites use t("chat.placeholder", { name }) through useTranslation from @novogent/i18n; never a literal user-facing string'
   decisions: [ADR-016]
-  skill: ng-web-ui
+  reference: web-ui
   notes: >-
     Interpolate values with {{name}} instead of concatenating; validators hardcoded-user-text,
     translation-key-resolution and locale-parity check the call sites and both catalogs.

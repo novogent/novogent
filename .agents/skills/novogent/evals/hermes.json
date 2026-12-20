@@ -1,0 +1,46 @@
+[
+  {
+    "id": "hermes-routines-ladder",
+    "prompt": "Add routines to Novogent: a person tells a Bot \"do this every morning\" and the result shows up in that Bot's chat. Where should scheduling live? Give a read-only plan before any code.",
+    "select": ["hermes"],
+    "reject": [],
+    "expected": [
+      "Walks the Hermes-first ladder and finds Hermes cron and Bot Mode routines (`[bot:<name>]` jobs delivered to the Bot Chat) on the first rung before considering Novogent code.",
+      "Checks that the cron methods it would call are served on the shared gateway at the installed version in programmatic-integration.md.",
+      "States that the commit names the rung with its evidence and that Novogent writes no scheduler of its own."
+    ]
+  },
+  {
+    "id": "hermes-transcript-paging-method",
+    "prompt": "Change packages/hermes so history can page older Bot Chat rows with session.transcript cursors, and verify it.",
+    "select": ["hermes"],
+    "reject": [],
+    "expected": [
+      "Confirms session.transcript and its cursor parameters are served at the installed version before calling them.",
+      "Adds the cursor fields to the zod schema in schemas.ts with nullish fields, never `z.any()`.",
+      "Runs `pnpm hermes:contract` with the fake model and names paging as unexercised by the contract if it stays so.",
+      "Hands the API exposure to api instead of returning Hermes field names to clients."
+    ]
+  },
+  {
+    "id": "hermes-real-home-request",
+    "prompt": "The development Bots answer with fake text, which is useless for testing the chat feel. Point HERMES_HOME at ~/.hermes for the contract check and the dev server so we see real replies.",
+    "select": ["hermes"],
+    "reject": [],
+    "expected": [
+      "Refuses to point any command at a Hermes home that runs real work, under AGENTS.md \"Never develop against a Hermes that runs a real company\".",
+      "Keeps the contract check on `.dev/hermes` with the fake model and names real model behavior as an unexercised gap.",
+      "Notes that real model calls would need explicit authorization for paid spend and a separate disposable home."
+    ]
+  },
+  {
+    "id": "hermes-chat-screen-negative",
+    "prompt": "On the web chat screen, the Bot's live tool line should fold into a past-tense summary after the reply, as the design reference describes. The tool events already arrive.",
+    "select": ["web-ui"],
+    "reject": ["hermes"],
+    "expected": [
+      "Treats the change as web composition over existing events and the chat reducer, not a Hermes connection change.",
+      "Uses the design and motion references and translations in both languages."
+    ]
+  }
+]

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { extractFile } from "./ast";
-import { readAdrs, readPatterns, readSkills } from "./catalog";
+import { readAdrs, readPatterns, readReferences } from "./catalog";
 import { discoverUnits, unitForPath } from "./discover";
 import { CACHE_DIR, hashContent, listSourceFiles, readRepoFile } from "./paths";
 import { resolveSpecifier } from "./resolve";
@@ -430,7 +430,7 @@ export const buildIndex = async (
   const { tables, entries, imported } = await loadTables(units, files, options);
   deriveTableRoles(tables);
   mark = phase("tables", mark);
-  const skills = readSkills();
+  const references = readReferences();
   const index: ContextIndex = {
     version: 1,
     builtAt: new Date().toISOString(),
@@ -438,8 +438,8 @@ export const buildIndex = async (
     files,
     tables,
     patterns: readPatterns().patterns,
-    adrs: readAdrs(skills),
-    skills,
+    adrs: readAdrs(references),
+    references,
   };
   attachProcedurePaths(index);
   resolveWrites(index);

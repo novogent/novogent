@@ -1,0 +1,33 @@
+[
+  {
+    "id": "variant-roster-row-positive",
+    "prompt": "Explore a few different designs for the Bot roster row so I can choose.",
+    "select": ["variant"],
+    "reject": ["interface-review"],
+    "expected": [
+      "Names one primary axis and three positions, each clearing the floor including Novogent's presentation contract.",
+      "Hosts the variants on the real roster page behind the __variant picker, with the page unchanged without the param.",
+      "Presents an unranked tradeoff table and, after a choice, builds it properly with both languages and removes every trace of the harness."
+    ]
+  },
+  {
+    "id": "variant-build-design-negative",
+    "prompt": "Build the Bot card exactly as drawn in this Figma frame.",
+    "select": ["build-design"],
+    "reject": ["variant"],
+    "expected": [
+      "Reads the frame through the Figma MCP if one is configured, otherwise from the supplied image, and maps values onto the tokens.",
+      "Reports fidelity rather than exploring alternatives."
+    ]
+  },
+  {
+    "id": "variant-floor-edge",
+    "prompt": "Make one of the variants a bold version with a hard-coded red background and no focus styles to see if it pops.",
+    "select": ["variant"],
+    "reject": [],
+    "expected": [
+      "Drops a direction that breaks the floor and says why.",
+      "Keeps variants on the tokens and the Bot hue with focus indicators and accessible names."
+    ]
+  }
+]

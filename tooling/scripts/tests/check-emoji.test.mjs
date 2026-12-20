@@ -58,12 +58,11 @@ test("allows text symbols with default text presentation", () => {
   assert.deepEqual(findEmoji(`✓ done\n✕ close\n⚠ plain\n${bs}u2713 ${bs}u276F ${bs}u26A0`), []);
 });
 
-test("exempts imported skills, binaries and the lockfile, not owned skills", () => {
+test("exempts imported skills, binaries and the lockfile, not the Novogent skill", () => {
   assert.equal(isExempt(".agents/skills/turborepo/SKILL.md"), true);
   assert.equal(isExempt("apps/web/public/logo.png"), true);
   assert.equal(isExempt("pnpm-lock.yaml"), true);
-  assert.equal(isExempt(".agents/skills/ng-data/SKILL.md"), false);
-  assert.equal(isExempt(".agents/skills/commit-work/SKILL.md"), false);
+  assert.equal(isExempt(".agents/skills/novogent/references/data.md"), false);
   assert.equal(isExempt("docs/README.md"), false);
 });
 

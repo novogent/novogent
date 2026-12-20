@@ -17,8 +17,8 @@ export interface CheckResult {
  * resolve, and memory entries must be well-formed with live links. Review
  * signals are warnings, never errors, so `pnpm run ci` does not fail on the calendar or
  * on a linked file changing, since neither falsifies a fact by itself.
- * Decisions and skills are read when the check runs, so a pattern may name
- * only records and skills that exist at that moment.
+ * Decisions and references are read when the check runs, so a pattern may name
+ * only records and references that exist at that moment.
  */
 export const runCheck = (index: ContextIndex, options: { stale?: boolean } = {}): CheckResult => {
   const errors: string[] = [];
@@ -37,8 +37,11 @@ export const runCheck = (index: ContextIndex, options: { stale?: boolean } = {})
       const adr = index.adrs.find((candidate) => candidate.id === decision);
       if (!adr) errors.push(`pattern ${pattern.id}: unknown decision ${decision}`);
     }
-    if (pattern.skill && !index.skills.some((skill) => skill.name === pattern.skill)) {
-      errors.push(`pattern ${pattern.id}: unknown skill ${pattern.skill}`);
+    if (
+      pattern.reference &&
+      !index.references.some((reference) => reference.name === pattern.reference)
+    ) {
+      errors.push(`pattern ${pattern.id}: unknown reference ${pattern.reference}`);
     }
     for (const companion of pattern.companions) {
       for (const [, path] of companion.matchAll(
@@ -90,7 +93,7 @@ export const runCheck = (index: ContextIndex, options: { stale?: boolean } = {})
   for (const [scope, ids] of byScope)
     if (ids.length > SCOPE_DENSITY)
       warnings.push(
-        `docs/memory: ${ids.length} entries share scope ${scope} (${ids.join(", ")}); consolidate them into that scope's owning skill or code`,
+        `docs/memory: ${ids.length} entries share scope ${scope} (${ids.join(", ")}); consolidate them into that scope's owning reference or code`,
       );
 
   return { errors, warnings };

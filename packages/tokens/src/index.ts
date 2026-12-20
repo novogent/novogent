@@ -300,7 +300,7 @@ export const BOT_STATES = [
 ] as const;
 export type BotFaceState = (typeof BOT_STATES)[number];
 
-/** Motion tokens in milliseconds and cubic-bezier control points (see .agents/skills/ng-web-ui/references/motion.md). */
+/** Motion tokens in milliseconds and cubic-bezier control points (see .agents/skills/novogent/references/web-ui/motion.md). */
 export const motion = {
   duration: { press: 90, fast: 160, base: 280, enter: 400, sheet: 300 },
   ease: {

@@ -335,7 +335,7 @@ export const removalIssues = (input: RemovalInput): string[] => {
   for (const target of input.to) {
     if (target.startsWith("docs/memory/"))
       issues.push(
-        `${target} is a memory entry; promote to the owning skill, decision, code or contract`,
+        `${target} is a memory entry; promote to the owning reference, decision, code or contract`,
       );
     else if (!input.pathExists(target)) issues.push(`promotion target does not exist: ${target}`);
   }

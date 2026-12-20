@@ -1,8 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": [
-    // A skill's scripts and viewer assets are run by path from its procedure.
-    ".agents/skills/*/{scripts,assets}/**",
+    // The Novogent skill's tools are run by path from its procedures.
+    ".agents/skills/novogent/tools/**",
   ],
   // hermes: Hermes Agent is installed outside the repository; ctx: the root script
   // the session-start hook runs through pnpm.

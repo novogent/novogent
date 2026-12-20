@@ -83,11 +83,11 @@ describe("memory entries", () => {
   });
 
   it("refuses a removal while a file links the entry or a target is missing", () => {
-    const pathExists = (path: string) => path === ".agents/skills/ng-data/SKILL.md";
+    const pathExists = (path: string) => path === ".agents/skills/novogent/references/data.md";
     expect(
       removalIssues({
         id: "x",
-        to: [".agents/skills/ng-data/SKILL.md"],
+        to: [".agents/skills/novogent/references/data.md"],
         references: [],
         pathExists,
       }),
@@ -96,7 +96,7 @@ describe("memory entries", () => {
       removalIssues({
         id: "x",
         to: ["docs/memory/y.md", "nowhere.md"],
-        references: [".agents/skills/ng-verification/references/diagnosis.md"],
+        references: [".agents/skills/novogent/references/verification/diagnosis.md"],
         pathExists,
       }),
     ).toEqual([

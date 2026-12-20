@@ -49,8 +49,8 @@ node tooling/scripts/src/check-attribution.mjs --staged
 pnpm work:check --staged
 
 # Skill and decision contracts, only when a path under .agents/ is staged. The
-# check reads the whole collection because the catalog and cross-links span
-# skills; --staged ignores errors in other contributors' unstaged .agents/ files.
+# check reads the whole Novogent skill because its routing table, catalog and
+# links span files; --staged ignores errors in other contributors' unstaged .agents/ files.
 if git diff --cached --name-only | grep -q '^\.agents/'; then
   node tooling/scripts/src/check-skills.mjs --staged
 fi

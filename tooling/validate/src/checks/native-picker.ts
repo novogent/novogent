@@ -8,7 +8,7 @@ import { isTestPath } from "../utils";
 /**
  * Check: Native picker
  *
- * ng-web-ui "Use Novogent's own controls": a choice, a date or a time is picked through Novogent's
+ * web-ui.md "Use Novogent's own controls": a choice, a date or a time is picked through Novogent's
  * components, never through a control whose list or calendar the browser and the system draw.
  * Those popups ignore the theme, the tokens and the type scale (a white list with near-white
  * options in dark mode) and look different in every browser. In web markup (`apps/web/src`,

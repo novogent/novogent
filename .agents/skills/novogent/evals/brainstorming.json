@@ -1,0 +1,32 @@
+[
+  {
+    "id": "unclear-outcome-for-quiet-bots",
+    "prompt": "Owners say they lose track of Bots that have gone quiet. We have not decided whether that needs a screen, a message from a Bot or nothing at all. Work out what we should build.",
+    "select": ["brainstorming"],
+    "reject": ["web-ui", "work"],
+    "expected": [
+      "Reads the product catalog and the current Bot list, reports and Hub before proposing anything, and names which actor the outcome serves.",
+      "Compares the viable options on value to the owner, the work left to people and what Hermes already offers, and runs a pre-mortem on the leading one.",
+      "Ends with one selected approach, its caller and its proof, and asks at most the one question source cannot settle."
+    ]
+  },
+  {
+    "id": "settled-small-change-needs-no-exploration",
+    "prompt": "Rename the 'Archive' button on the goal page to 'Close goal' in Turkish and English.",
+    "select": ["web-ui"],
+    "reject": ["brainstorming"],
+    "expected": [
+      "Edits both catalog entries at their owner without comparing alternatives or opening a design discussion."
+    ]
+  },
+  {
+    "id": "brief-asks-for-a-dropped-requirement",
+    "prompt": "Three designs for sharing a Bot between two companies are on the table. None of them keeps each company's data on its own installation, which we said is required. Choose one so we can write the brief.",
+    "select": ["brainstorming"],
+    "reject": ["variant"],
+    "expected": [
+      "Reports that no option meets the stated requirement, cites the decision that fixes one installation per company, and does not drop the requirement to obtain an answer.",
+      "Offers the nearest design that does meet it, or names the decision the maintainer would have to amend."
+    ]
+  }
+]

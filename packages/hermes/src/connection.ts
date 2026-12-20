@@ -1168,7 +1168,8 @@ export class BotConnection {
 
   /**
    * Calls a gateway method served at the installed version and validates its result. Feature
-   * modules use this; the method must be confirmed as served (ng-hermes "Gateway methods").
+   * modules use this; the method must be confirmed as served (the
+   * Novogent skill's hermes/gateway-methods.md).
    */
   call<T>(method: string, params: Record<string, unknown>, schema: z.ZodType<T>): Promise<T> {
     return this.request(method, params, schema);

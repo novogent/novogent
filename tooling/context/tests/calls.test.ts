@@ -61,7 +61,7 @@ const buildIndex = (): ContextIndex => {
     tables: [],
     patterns: [],
     adrs: [],
-    skills: [],
+    references: [],
   };
 };
 

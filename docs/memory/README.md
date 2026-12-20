@@ -2,9 +2,9 @@
 
 This directory holds knowledge that cannot be derived from source: decisions taken outside an ADR, traps that cost a session, environment facts, maintainer feedback and rejected alternatives. Anything a tool can read from code, manifests or schemas belongs to the knowledge index (`pnpm ctx`, [tooling/context](../../tooling/context/README.md)) and must not be written here.
 
-Entries are shared across agents and hosts. They inform work; they do not override [AGENTS.md](../../AGENTS.md), an accepted decision or a skill procedure.
+Entries are shared across agents and hosts. They inform work; they do not override [AGENTS.md](../../AGENTS.md), an accepted decision or a procedure of the Novogent skill.
 
-Memory is an inbox, not an archive. An entry reaches a reader only when that reader runs `ctx recall`, while a guard, a code comment or a skill reaches the reader at the moment of the mistake. Once a fact has proved durable, it moves to its owner and the entry is deleted. The repository keeps no retired or promoted entries, and git history keeps their text.
+Memory is an inbox, not an archive. An entry reaches a reader only when that reader runs `ctx recall`, while a guard, a code comment or a procedure reaches the reader at the moment of the mistake. Once a fact has proved durable, it moves to its owner and the entry is deleted. The repository keeps no retired or promoted entries, and git history keeps their text.
 
 ## Entry contract
 
@@ -53,7 +53,7 @@ Link the files a fact is grounded in, such as the module whose behaviour is the 
 
 An entry lives until one of these happens:
 
-1. **It is promoted.** Move the fact to the first owner that fits, in this order: a guard or validator that refuses the mistake, a comment or JSDoc at the code that invites it, a test, the owning skill's reference, an architecture decision, and last `AGENTS.md`, which every session loads, so only a repository-wide rule belongs there. Then run `pnpm ctx promote <id> --to <path>`, which deletes the entry.
+1. **It is promoted.** Move the fact to the first owner that fits, in this order: a guard or validator that refuses the mistake, a comment or JSDoc at the code that invites it, a test, the owning reference of the Novogent skill, an architecture decision, and last `AGENTS.md`, which every session loads, so only a repository-wide rule belongs there. Then run `pnpm ctx promote <id> --to <path>`, which deletes the entry.
 2. **It is retired.** When the fact no longer holds, `pnpm ctx retire <id>` deletes it.
 3. **It is confirmed.** An `env` fact or a `rejected` alternative that no owner can hold stays in memory; `pnpm ctx verify <id>` stamps the date.
 
@@ -64,7 +64,7 @@ Promotion and retirement refuse while another file still links the entry, so fol
 ## What does not belong here
 
 - Units, exports, consumers, callers, tables and procedures: `pnpm ctx unit|symbol|consumers|callers|table`.
-- Procedures and rules: the owning skill under `.agents/skills/`.
-- Architectural decisions: the `decisions/` directory of the owning skill, listed in the [decision catalog](../../.agents/README.md#decision-catalog).
+- Procedures and rules: the owning reference under `.agents/skills/novogent/references/`.
+- Architectural decisions: `.agents/skills/novogent/decisions/`, listed in the [decision catalog](../../.agents/README.md#decision-catalog).
 - Task state, acceptance and handoff: [docs/work/](../work/README.md).
 - Facts about the user or one machine: that host's own memory (AGENTS.md "Project knowledge lives in the repository").

@@ -13,8 +13,8 @@ Everything except [patterns.yaml](patterns.yaml) and [docs/memory/](../../docs/m
 | The `src/schema/index.ts` barrel of a unit ([packages/db](../../packages/db/src/schema/index.ts)), imported at runtime                     | SQLite tables declared with `sqliteTable`: columns with storage type, Drizzle mode, nullability, defaults and `$onUpdate`, indexes and unique constraints, foreign keys, column and table roles |
 | Router objects reached from `appRouter` in [packages/api/src/routers/index.ts](../../packages/api/src/routers/index.ts)                    | Procedure client paths such as `bots.list`, the base procedure, `.use()` middleware, the `.input()` and `.output()` schema source, and whether it streams                                       |
 | [patterns.yaml](patterns.yaml)                                                                                                             | Curated exemplars: one blessed construction per recurring shape                                                                                                                                 |
-| The `decisions/` directories of skills and [the decision catalog](../../.agents/README.md#decision-catalog)                                | Decision ids, titles, statuses, the owning skill and the skills that link each record                                                                                                           |
-| `.agents/skills/*/SKILL.md`                                                                                                                | Skill names, which `ctx check` validates pattern `skill` fields against                                                                                                                         |
+| The `decisions/` directory of the `novogent` skill and [the decision catalog](../../.agents/README.md#decision-catalog)                    | Decision ids, titles, statuses, the owning reference and the references that link each record                                                                                                   |
+| `.agents/skills/novogent/references/*.md`                                                                                                  | Reference names, which `ctx check` validates pattern `reference` fields against                                                                                                                 |
 
 Imports resolve the way the compiler and bundler read them: a relative specifier against the importing file, a bare specifier first through the importing unit's tsconfig `paths` (`@/utils/orpc` in `apps/web`), then through the owning workspace package's export map, `./*` patterns included (`@novogent/api/routers/index`). A subpath missing from a package's export map resolves to nothing rather than to a guessed source file.
 
@@ -30,7 +30,7 @@ Tables come from importing the schema barrel with the owning package's own Drizz
 
 `ctx find` ranks every indexed fact (exported symbols with their doc summaries, tables with their column names, procedures with their doc, units, patterns and decisions) against the query words with BM25. Identifiers are split at case and separator boundaries and common suffixes are folded, so `sending messages` meets `sendMessage`; a document matching every word outranks one repeating a single word, and test files are left out. The search is lexical, so a word the source never uses finds nothing. An exact lookup (`symbol`, `table`, `unit`, `consumers`, `callers`) that misses prints the nearest names from the same search.
 
-`ctx adr` reads each record file under `.agents/skills/*/decisions/` (its `# ADR-NNN: Title` heading and `Status:` line) and the rows of the decision catalog table; a record file wins over its row, and a row whose record is not written yet still answers. Both may be empty, and a record is picked up on the next query after it appears.
+`ctx adr` reads each record file under `.agents/skills/novogent/decisions/` (its `# ADR-NNN: Title` heading and `Status:` line) and the rows of the decision catalog table; a record file wins over its row, and a row whose record is not written yet still answers. Both may be empty, and a record is picked up on the next query after it appears.
 
 ## CLI
 
@@ -48,7 +48,7 @@ Run from the repository root. `--json` on a query prints the underlying records 
 | Changed declarations, their callers, packages and tests             | `pnpm ctx impact [paths… \| --staged \| --since <ref>] [--depth n]`                   |
 | Exported names defined near-identically in several units            | `pnpm ctx twins [--similarity 0.8]`                                                   |
 | Curated exemplar, or the patterns applying to a path                | `pnpm ctx pattern [id\|path]`                                                         |
-| Decision lookup with its owning skill                               | `pnpm ctx adr <id\|words>`                                                            |
+| Decision lookup with its owning reference                           | `pnpm ctx adr <id\|words>`                                                            |
 | Recorded traps scoped to a path or topic                            | `pnpm ctx recall <path\|package\|topic>`                                              |
 | Record a non-derivable fact                                         | `pnpm ctx remember --id … --type … --scope … --title … --fact … --why … --apply …`    |
 | Confirm, promote or retire an entry                                 | `pnpm ctx verify <id>` / `pnpm ctx promote <id> --to <path>` / `pnpm ctx retire <id>` |
@@ -90,7 +90,7 @@ cwd = "/absolute/path/to/novogent"
 - `applies` globs decide which paths the pattern is offered for.
 - `exemplar` points at a file and an exported symbol; the span is located by name, so the pointer survives edits above it.
 - `companions` name the things that must change together (the client schema, the router mount, the other catalog, the test) in concrete terms; every repository path a companion names must exist.
-- `decisions` and `skill` must name a decision record and a skill directory with a `SKILL.md` that exist when `pnpm ctx check` runs; it fails on either being unknown.
+- `decisions` and `reference` must name a decision record and a reference of the `novogent` skill that exist when `pnpm ctx check` runs; it fails on either being unknown.
 
 ## Memory
 

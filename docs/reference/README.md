@@ -1,6 +1,6 @@
 # Reference
 
-Technical names, commands, configuration and inventories. Each page links the authoritative manifest, schema or source; product meaning lives in [product](../product/README.md) and procedures in the [skills](../../.agents/README.md).
+Technical names, commands, configuration and inventories. Each page links the authoritative manifest, schema or source; product meaning lives in [product](../product/README.md) and procedures in the [Novogent skill](../../.agents/skills/novogent/SKILL.md).
 
 | Page                                                    | Contents                                                                      |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------- |

@@ -1,4 +1,4 @@
-/* Bot face (.agents/skills/ng-web-ui/references/design-system.md §6, .agents/skills/ng-web-ui/references/motion.md). The figure breathes, the eyes blink and look, the ring rotates and fades; only transform and opacity move. */
+/* Bot face (.agents/skills/novogent/references/web-ui/design-bot-face.md, .agents/skills/novogent/references/web-ui/motion.md). The figure breathes, the eyes blink and look, the ring rotates and fades; only transform and opacity move. */
 
 .ng-face {
   position: relative;

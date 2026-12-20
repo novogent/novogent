@@ -220,7 +220,7 @@ test("rejects a rule that names a validator the registry does not hold", (t) => 
         'const CHECK_ID = "hermes-server-only";\nexport const check = { id: CHECK_ID };\n',
       "tooling/validate/src/checks/i18n/locale-parity.ts":
         'export const check = { id: "locale-parity" };\n',
-      ".agents/skills/ng-data/SKILL.md":
+      ".agents/skills/novogent/references/data.md":
         "The `gateway-ticket-scope` validator refuses a logged ticket.\nThe `locale-parity` validator refuses a one-language key.\n",
       "docs/work/tasks/old.md": "Deleted the `gateway-ticket-scope` validator.\n",
     },
@@ -228,7 +228,7 @@ test("rejects a rule that names a validator the registry does not hold", (t) => 
   assert.equal(status, 1);
   assert.equal(report.summary.validators, 3);
   assert.deepEqual(report.errors, [
-    ".agents/skills/ng-data/SKILL.md:1: names the `gateway-ticket-scope` validator, which tooling/validate/src/checks does not register",
+    ".agents/skills/novogent/references/data.md:1: names the `gateway-ticket-scope` validator, which tooling/validate/src/checks does not register",
   ]);
 });
 

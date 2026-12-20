@@ -1,6 +1,6 @@
 # novogent-memory
 
-A Hermes memory provider that gives each Bot memory of itself, the people and Bots it talks to, its groups and the company ([ADR-026](../../.agents/skills/ng-architecture/decisions/026-memory-on-honcho.md)). The Novogent server keeps the memory in Honcho and records every write; this provider holds no Honcho client and no key and forwards everything to the server.
+A Hermes memory provider that gives each Bot memory of itself, the people and Bots it talks to, its groups and the company ([ADR-026](../../.agents/skills/novogent/decisions/026-memory-on-honcho.md)). The Novogent server keeps the memory in Honcho and records every write; this provider holds no Honcho client and no key and forwards everything to the server.
 
 ## Install and select
 

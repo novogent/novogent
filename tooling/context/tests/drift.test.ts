@@ -9,7 +9,7 @@ const EXEMPLAR = "packages/widgets/src/router.ts";
 
 const root = createWorkspace({
   [EXEMPLAR]: "export const widgetsRouter = {};\n",
-  ".agents/skills/ng-api/SKILL.md": "---\nname: ng-api\ndescription: x\n---\n",
+  ".agents/skills/novogent/references/api.md": "# API\n",
   "tooling/context/patterns.yaml": `- id: two-paths
   title: two paths
   applies: ["packages/*/src/**"]
@@ -17,19 +17,19 @@ const root = createWorkspace({
   companions:
     - "Bind packages/missing-one/src/a.ts and packages/missing-two/src/b.ts together"
   decisions: [ADR-010, ADR-099]
-  skill: ng-api
+  reference: api
 - id: gone-symbol
   title: symbol moved away
   applies: ["packages/*/src/**"]
   exemplar: { file: ${EXEMPLAR}, symbol: renamedRouter }
-  skill: ng-missing
+  reference: missing
 `,
 });
 process.env.NOVOGENT_CTX_ROOT = root;
 
 const { runCheck } = await import("../src/check");
 const { readMemories, today, writeMemory, writeMemoryForced } = await import("../src/memory/store");
-const { readSkills } = await import("../src/index/catalog");
+const { readReferences } = await import("../src/index/catalog");
 
 afterAll(() => removeWorkspace(root));
 
@@ -41,11 +41,11 @@ const index = {
       exports: [{ name: "widgetsRouter", kind: "const" as const, line: 1, endLine: 1 }],
     }),
   },
-  skills: readSkills(),
+  references: readReferences(),
 };
 
 describe("drift gate", () => {
-  it("reports every missing companion path, unknown decision, symbol and skill", () => {
+  it("reports every missing companion path, unknown decision, symbol and reference", () => {
     const { errors } = runCheck(index);
     expect(errors).toEqual(
       expect.arrayContaining([
@@ -55,12 +55,12 @@ describe("drift gate", () => {
         expect.stringContaining(
           "gone-symbol: exemplar packages/widgets/src/router.ts#renamedRouter",
         ),
-        "pattern gone-symbol: unknown skill ng-missing",
+        "pattern gone-symbol: unknown reference missing",
       ]),
     );
-    // ADR-010 is in the index and ng-api has a SKILL.md, so neither is reported.
+    // ADR-010 is in the index and references/api.md exists, so neither is reported.
     expect(errors.some((error) => error.includes("ADR-010"))).toBe(false);
-    expect(errors.some((error) => error.includes("unknown skill ng-api"))).toBe(false);
+    expect(errors.some((error) => error.includes("unknown reference api"))).toBe(false);
   });
 
   it("refuses memory scopes that name an unknown package or a missing path", () => {

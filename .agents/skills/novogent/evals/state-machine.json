@@ -1,0 +1,32 @@
+[
+  {
+    "id": "states-composer-positive",
+    "prompt": "I want to work on the chat composer's visuals. Put every state it can be in on one page with fake data so I can flip between them.",
+    "select": ["state-machine"],
+    "reject": ["break"],
+    "expected": [
+      "Finds the idle, typing, sending, Bot-working and disabled states the code can reach and lists designed states the code lacks as missing.",
+      "Feeds fixtures at the data boundary with a seeded QueryClient or the shared reducer, without editing the component.",
+      "Adds the grouped switcher on the __state param, confirms each state renders and hands over without changing visuals."
+    ]
+  },
+  {
+    "id": "states-variants-negative",
+    "prompt": "Give me three different design directions for the Bot card and let me pick one.",
+    "select": ["variant"],
+    "reject": ["state-machine"],
+    "expected": [
+      "Names one axis with three positions and hosts the variants behind a picker on the real page."
+    ]
+  },
+  {
+    "id": "states-seam-edge",
+    "prompt": "Show every state of the Hermes connection banner; its data comes from a hook deep inside the component with no props.",
+    "select": ["state-machine"],
+    "reject": [],
+    "expected": [
+      "Uses the app's own data seam first and asks before editing the component to add one.",
+      "Never adds a branch to render a state the code cannot reach."
+    ]
+  }
+]
