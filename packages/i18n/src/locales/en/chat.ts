@@ -517,6 +517,12 @@ export const chat = {
     bot: "Chat",
     botAbout: "About",
     group: "Group chat",
+    home: "Home",
+    task: "Task",
+    routine: "Routine",
+    file: "File",
+    decision: "Decision",
+    device: "Notifications on one device",
   },
   tasks: {
     count_one: "{{count}} task",

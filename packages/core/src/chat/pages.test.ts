@@ -11,17 +11,25 @@ const PAGES = new URL(
 
 test("every page the guide tells a Bot to link opens in the app", () => {
   const paths = [...readFileSync(PAGES, "utf8").matchAll(/`(\/[^`\s]*)`/g)].map((match) =>
-    (match[1] ?? "").replace("<profile>", "ada").replace("<id>", "g-team"),
+    (match[1] ?? "").replace("<week>", "2026-01-05").replace(/<[a-z]+>/, "g-team"),
   );
-  // A Bot's own pages are named after `/bots/<profile>`, as `/about`, `/memory` and the rest.
-  const named = paths.map((path) =>
-    /^\/[a-z]+$/.test(path) && !appPage(path) ? `/bots/ada${path}` : path,
-  );
-  assert.ok(named.length > 20, "the reference lists the pages");
+  assert.ok(paths.length > 20, "the reference lists the pages");
   assert.deepEqual(
-    named.filter((path) => appPage(path) === null),
+    paths.filter((path) => appPage(path) === null),
     [],
   );
+});
+
+test("a page of one thing keeps its id, and an address with more to it opens nothing", () => {
+  assert.deepEqual(appPage("/bots/ada/routines/r1"), {
+    path: "/bots/ada/routines/r1",
+    kind: "bot-routine",
+    botId: "ada",
+  });
+  assert.equal(appPage("/company/reports/scorecard/2026-01-05")?.kind, "company-scorecard");
+  assert.equal(appPage("/files/view?path=proposals%2Fa.md")?.kind, "file");
+  for (const path of ["/bots/ada/memory/x", "/company/reports/a/b", "/board/a?b=c", "/files/view"])
+    assert.equal(appPage(path), null, path);
 });
 
 test("a group chat opens as a group's page, and a malformed id opens nothing", () => {

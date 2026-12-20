@@ -518,6 +518,12 @@ export const chat: Catalog["chat"] = {
     bot: "Sohbet",
     botAbout: "Hakkında",
     group: "Grup sohbeti",
+    home: "Ana sayfa",
+    task: "Görev",
+    routine: "Rutin",
+    file: "Dosya",
+    decision: "Karar",
+    device: "Tek cihazın bildirimleri",
   },
   tasks: {
     count_one: "{{count}} görev",

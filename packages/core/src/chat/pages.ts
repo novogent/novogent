@@ -6,9 +6,18 @@ import { GROUP_ID_PATTERN } from "@novogent/api/schemas/group-id";
  * chat. Every path the plugin's guide lists must be one of them (`pages.test.ts`).
  */
 const PAGES = {
+  "/": "home",
+  "/waiting": "waiting",
   "/bots": "bots",
   "/bots/new": "bots-new",
+  "/bots/from-link": "bots-from-link",
   "/settings": "settings",
+  "/settings/setup": "settings-setup",
+  "/settings/company": "settings-company",
+  "/settings/notifications": "settings-notifications",
+  "/settings/remote-access": "settings-remote-access",
+  "/settings/backups": "settings-backups",
+  "/settings/logs": "settings-logs",
   "/settings/profile": "settings-profile",
   "/settings/models": "settings-models",
   "/settings/local-models": "settings-local-models",
@@ -37,10 +46,22 @@ const PAGES = {
   "/groups/new": "groups-new",
 } as const;
 
+/** The pages of one thing, by the pattern of their path; a part is whatever the page itself checks. */
+const THING_PAGES = [
+  [/^\/board\/[^/?#\s]+$/, "board-card"],
+  [/^\/files\/view\?path=[^&#\s]+$/, "file"],
+  [/^\/company\/decisions\/[^/?#\s]+$/, "company-decision"],
+  [/^\/company\/reports\/[^/?#\s]+$/, "company-report"],
+  [/^\/company\/reports\/scorecard\/\d{4}-\d{2}-\d{2}$/, "company-scorecard"],
+  [/^\/company\/memory\/team\/[^/?#\s]+$/, "company-memory-team"],
+  [/^\/settings\/notifications\/devices\/[^/?#\s]+$/, "settings-notifications-device"],
+] as const;
+
 const BOT_PAGES = {
   "": "bot",
   about: "bot-about",
   abilities: "bot-abilities",
+  actions: "bot-actions",
   apps: "bot-apps",
   computer: "bot-computer",
   memory: "bot-memory",
@@ -54,7 +75,9 @@ const NOT_BOTS = new Set(["new", "from-link"]);
 
 export type AppPageKind =
   | (typeof PAGES)[keyof typeof PAGES]
+  | (typeof THING_PAGES)[number][1]
   | (typeof BOT_PAGES)[keyof typeof BOT_PAGES]
+  | "bot-routine"
   | "group";
 
 /** A page of the app a reply links to: its path, which page it is, and the Bot it belongs to. */
@@ -69,17 +92,15 @@ export function appPage(href: string): AppPage | null {
   const path = href.trim().replace(/(?<=.)\/$/, "");
   if (Object.hasOwn(PAGES, path))
     return { path, kind: PAGES[path as keyof typeof PAGES], botId: null };
+  const thing = THING_PAGES.find(([pattern]) => pattern.test(path));
+  if (thing) return { path, kind: thing[1], botId: null };
   const group = /^\/groups\/([^/]+)$/.exec(path)?.[1];
   if (group) return GROUP_ID_PATTERN.test(group) ? { path, kind: "group", botId: null } : null;
-  const bot = /^\/bots\/([^/]+)(?:\/([a-z]+))?$/.exec(path);
+  const bot = /^\/bots\/([^/]+)(?:\/([a-z]+)(\/[^/?#\s]+)?)?$/.exec(path);
   const botId = bot?.[1];
   const sub = bot?.[2] ?? "";
-  if (
-    !botId ||
-    !BOT_ID_PATTERN.test(botId) ||
-    NOT_BOTS.has(botId) ||
-    !Object.hasOwn(BOT_PAGES, sub)
-  )
-    return null;
+  if (!botId || !BOT_ID_PATTERN.test(botId) || NOT_BOTS.has(botId)) return null;
+  if (bot?.[3]) return sub === "routines" ? { path, kind: "bot-routine", botId } : null;
+  if (!Object.hasOwn(BOT_PAGES, sub)) return null;
   return { path, kind: BOT_PAGES[sub as keyof typeof BOT_PAGES], botId };
 }
