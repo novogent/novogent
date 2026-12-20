@@ -1,24 +1,41 @@
-import { accounts, plugins, profiles, skills, toolsets, type HermesHub } from "@novogent/hermes";
+import {
+  accounts,
+  plugins,
+  profiles,
+  skills,
+  skillWriting,
+  toolsets,
+  type HermesHub,
+} from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { protectedProcedure, superadminProcedure } from "../index";
+import { EntryNotFound, NotUndoable } from "../company/audit";
+import { recentSkillChanges, recordSkill, undoSkill } from "../company/skills";
+import type { Context } from "../context";
+import { protectedProcedure, superadminProcedure, type CallerActor } from "../index";
 import {
   botPluginSchema,
   catalogPluginSchema,
   hubIdentifierSchema,
   hubScanSchema,
   hubSkillSchema,
+  newSkillNameSchema,
   pluginNameSchema,
   skillChangeSchema,
   skillDetailSchema,
   skillNameSchema,
+  skillReadersSchema,
+  skillSavedSchema,
   skillSchema,
+  skillUseSchema,
+  skillWrittenSchema,
   toolFamilySchema,
   toolNameSchema,
   toolSetUpInputSchema,
   toolSetUpResultSchema,
   toolSetupSchema,
+  SKILL_DESCRIPTION_MAX,
   type Skill,
   type SkillOrigin,
   type ToolSetup,
@@ -28,17 +45,51 @@ import { secretRefusal } from "../schemas/secret";
 import { fromHermes } from "./memory";
 
 // Skills and toolsets are switched in the Bot's own profile config (`skills.disabled`,
-// `platform_toolsets.cli`), so every signed-in person may change them for any Bot. The one
-// exception: turning on a toolset Hermes installs a program for (computer use) changes the whole
-// machine, so only the superadmin may. Installing a skill from the hub downloads third-party code,
-// so it is the superadmin's too, after Hermes's own scan, and never when the scan blocks it.
+// `skills.auto_load`, `platform_toolsets.cli`), so every signed-in person may change them for any Bot.
+// The one exception: turning on a toolset Hermes installs a program for (computer use) changes the
+// whole machine, so only the superadmin may. A skill is a Bot's instructions, so anyone signed in
+// writes one, and the change log undoes it. Installing one from the hub downloads third-party code,
+// so it is the superadmin's, after Hermes's own scan, and never when the scan blocks it; turning an
+// installed one on for other Bots is the superadmin's too.
 // Plugins run their own code on the machine with the Bot's access, so installing one and turning
 // one on or off are the superadmin's; anyone signed in may look.
 
 const botInput = z.object({ botId: botIdSchema });
 
 const SKILL_CHANGES_SHOWN = 8;
-const BY = { agent: "bot", curator: "review", user: "person" } as const;
+
+const skillErrors = {
+  /** There is a skill of this name already, here or with a Bot it was to be turned on for. */
+  SKILL_TAKEN: { status: 409 },
+  /** Built in, installed, locked or from a folder a person set. */
+  SKILL_FIXED: { status: 409 },
+  /** Someone changed it since the caller read it. */
+  SKILL_CHANGED: { status: 409 },
+  /** Hermes did not take it; the message is its reason. */
+  SKILL_REFUSED: { status: 422 },
+} as const;
+
+type SkillErrors = {
+  [Code in keyof typeof skillErrors]: (options?: { message?: string }) => Error;
+};
+
+/** Runs a change to a skill and words why Hermes or the skill's place did not allow it. */
+const onSkill = <T>(
+  context: Pick<Context, "hermes">,
+  errors: SkillErrors,
+  change: (hub: HermesHub) => Promise<T>,
+): Promise<T> =>
+  fromHermes(context, (hub) =>
+    change(hub).catch((error: unknown) => {
+      if (error instanceof skills.SkillUnknown) throw new ORPCError("NOT_FOUND");
+      if (error instanceof skillWriting.SkillTaken) throw errors.SKILL_TAKEN();
+      if (error instanceof skillWriting.SkillFixed) throw errors.SKILL_FIXED();
+      if (error instanceof skillWriting.SkillChanged) throw errors.SKILL_CHANGED();
+      if (error instanceof skillWriting.SkillRefused)
+        throw errors.SKILL_REFUSED({ message: error.message });
+      throw error;
+    }),
+  );
 
 function originOf(skill: skills.HermesSkill): SkillOrigin {
   switch (skill.provenance) {
@@ -59,11 +110,18 @@ const toSkill = (skill: skills.HermesSkill): Skill => ({
   name: skill.name,
   category: skill.category,
   description: skill.description,
-  on: skill.enabled,
+  use: skill.use,
   origin: originOf(skill),
   uses: Math.round(skill.uses),
   locked: skill.locked,
 });
+
+/** The skill, refused to a Bot when it is locked: the lock holds Bots back, not people. */
+async function notLocked(hub: HermesHub, actor: CallerActor, botId: string, name: string) {
+  const read = await skillWriting.readSkill(hub, botId, name);
+  if (read.skill.locked && actor.kind === "bot") throw new skillWriting.SkillFixed(name);
+  return read;
+}
 
 const mayTurnOn = (name: string, superadmin: boolean) =>
   superadmin || !toolsets.TOOLSETS_THAT_INSTALL.has(name);
@@ -117,25 +175,138 @@ export const abilitiesRouter = {
       ),
     ),
 
-  /** One skill's document, shown as plain text. */
+  /** One skill's document, where it lives and the version a change to it names. */
   skill: protectedProcedure
     .input(botInput.extend({ name: skillNameSchema }))
     .output(skillDetailSchema)
-    .handler(({ context, input }) =>
-      fromHermes(context, async (hub) => ({
-        name: input.name,
-        content: await skills.readSkillContent(hub.api, input.botId, input.name),
-      })),
+    .errors(skillErrors)
+    .handler(({ context, input, errors }) =>
+      onSkill(context, errors, async (hub) => {
+        const { content, place } = await skillWriting.readSkill(hub, input.botId, input.name);
+        return {
+          name: input.name,
+          content,
+          description: skillWriting.skillDescription(content),
+          version: skillWriting.skillVersion(content),
+          place,
+        };
+      }),
     ),
 
-  /** Turns one skill on or off for this Bot, from its next turn. */
+  /** Sets when this Bot uses one of its skills, from its next turn; other Bots keep theirs. */
   setSkill: protectedProcedure
+    .input(botInput.extend({ name: skillNameSchema, use: skillUseSchema }))
+    .output(z.object({ use: skillUseSchema }))
+    .errors(skillErrors)
+    .handler(({ context, input, errors }) =>
+      onSkill(context, errors, async (hub) => {
+        await skills.setSkillUse(hub, input.botId, input.name, input.use);
+        return { use: input.use };
+      }),
+    ),
+
+  /**
+   * Writes a new skill into this Bot. The description says when to use it and is all the Bot sees
+   * until it opens the skill. On the Bot that runs the company's reviews it becomes every Bot's.
+   */
+  createSkill: protectedProcedure
+    .input(botInput.extend({ name: newSkillNameSchema, ...skillWrittenSchema.shape }))
+    .output(z.object({ undo: z.string(), company: z.boolean() }))
+    .errors(skillErrors)
+    .handler(({ context, input, errors }) =>
+      onSkill(context, errors, async (hub) => {
+        const { botId, ...written } = input;
+        const step = await skillWriting.createSkill(hub, botId, written);
+        return {
+          undo: await recordSkill(context.db, context.actor, input.name, step),
+          company: step.holder === null,
+        };
+      }),
+    ),
+
+  /**
+   * Changes a skill's description and text. `version` is the one `abilities.skill` gave. A company
+   * skill changes for every Bot that uses it.
+   */
+  saveSkill: protectedProcedure
+    .input(botInput.extend({ name: skillNameSchema, ...skillSavedSchema.shape }))
+    .output(z.object({ undo: z.string() }))
+    .errors(skillErrors)
+    .handler(({ context, input, errors }) =>
+      onSkill(context, errors, async (hub) => {
+        const { botId, ...saved } = input;
+        const { content } = await notLocked(hub, context.actor, botId, input.name);
+        const description = skillWriting.skillDescription(content);
+        if (input.description !== description && input.description.length > SKILL_DESCRIPTION_MAX)
+          throw new ORPCError("BAD_REQUEST", {
+            message: `A description is at most ${SKILL_DESCRIPTION_MAX} characters.`,
+          });
+        const step = await skillWriting.saveSkill(hub, botId, saved);
+        return { undo: await recordSkill(context.db, context.actor, input.name, step) };
+      }),
+    ),
+
+  /** Removes a skill from this Bot, or a company one from every Bot; `undo` brings it back. */
+  removeSkill: protectedProcedure
+    .input(botInput.extend({ name: skillNameSchema }))
+    .output(z.object({ undo: z.string().nullable() }))
+    .errors(skillErrors)
+    .handler(({ context, input, errors }) =>
+      onSkill(context, errors, async (hub) => {
+        await notLocked(hub, context.actor, input.botId, input.name);
+        const step = await skillWriting.removeSkill(hub, input.botId, input.name);
+        const undo = await recordSkill(context.db, context.actor, input.name, step);
+        return { undo: step.before?.back ? undo : null };
+      }),
+    ),
+
+  /**
+   * When each other Bot uses this Bot's skill, and whether a Bot made later starts with it on; null
+   * for a skill that cannot be turned on for others.
+   */
+  skillReaders: protectedProcedure
+    .input(botInput.extend({ name: skillNameSchema }))
+    .output(skillReadersSchema.nullable())
+    .errors(skillErrors)
+    .handler(({ context, input, errors }) =>
+      onSkill(context, errors, (hub) => skillWriting.skillReaders(hub, input.botId, input.name)),
+    ),
+
+  /**
+   * Turns this Bot's skill on for other Bots too. It stays one skill: from then on it is the
+   * company's, a change to it reaches every Bot that uses it, and `setSkill` turns it off for one.
+   */
+  shareSkill: protectedProcedure
+    .input(botInput.extend({ name: skillNameSchema, with: z.array(botIdSchema).min(1).max(200) }))
+    .output(z.object({ shared: z.literal(true) }))
+    .errors(skillErrors)
+    .handler(({ context, input, errors }) =>
+      onSkill(context, errors, async (hub) => {
+        const { place } = await skillWriting.readSkill(hub, input.botId, input.name);
+        if (place === "installed" && context.person?.superadmin !== true)
+          throw new ORPCError("FORBIDDEN");
+        const bots = new Set((await hub.listBots()).map((bot) => bot.name));
+        if (!input.with.every((id) => bots.has(id))) throw new ORPCError("NOT_FOUND");
+        await skillWriting.shareSkill(
+          hub,
+          input.botId,
+          input.name,
+          input.with.filter((id) => id !== input.botId),
+        );
+        return { shared: true as const };
+      }),
+    ),
+
+  /** Whether a Bot made from now on starts with a company skill on. */
+  setSkillForNewBots: protectedProcedure
     .input(botInput.extend({ name: skillNameSchema, on: z.boolean() }))
     .output(z.object({ on: z.boolean() }))
-    .handler(({ context, input }) =>
-      fromHermes(context, async (hub) => ({
-        on: await skills.setSkillEnabled(hub, input.botId, input.name, input.on),
-      })),
+    .errors(skillErrors)
+    .handler(({ context, input, errors }) =>
+      onSkill(context, errors, async (hub) => {
+        await skillWriting.setSkillForNewBots(hub, input.botId, input.name, input.on);
+        return { on: input.on };
+      }),
     ),
 
   /** The newest changes to the Bot's skills, by the Bot, its background review or a person. */
@@ -143,25 +314,31 @@ export const abilitiesRouter = {
     .input(botInput)
     .output(z.array(skillChangeSchema))
     .handler(({ context, input }) =>
-      fromHermes(context, async (hub) =>
-        (await skills.skillChanges(hub, input.botId, SKILL_CHANGES_SHOWN)).map((change) => ({
-          id: change.id,
-          at: change.at,
-          by: BY[change.actor],
-          kind: change.kind,
-          skill: change.skill,
-          undoable: change.undoable,
-        })),
+      fromHermes(context, (hub) =>
+        recentSkillChanges(context.db, hub, input.botId, SKILL_CHANGES_SHOWN),
       ),
     ),
 
-  /** Puts the skill files one change touched back as they were before it. */
+  /** Puts a skill back as it was before one change. */
   undoSkillChange: protectedProcedure
     .input(botInput.extend({ id: skillChangeSchema.shape.id }))
     .output(z.object({ undone: z.literal(true) }))
-    .handler(({ context, input }) =>
+    .errors({ NOT_UNDOABLE: { status: 409 } })
+    .handler(({ context, input, errors }) =>
       fromHermes(context, async (hub) => {
-        await skills.undoSkillChange(hub, input.botId, input.id);
+        const written = await undoSkill(
+          context.db,
+          () => Promise.resolve(hub),
+          context.actor,
+          input.id,
+        ).catch((error: unknown) => {
+          // Hermes's ledger keeps what the Bot itself changed.
+          if (error instanceof EntryNotFound) return null;
+          if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
+          throw error;
+        });
+        if (written === false) throw new ORPCError("NOT_FOUND");
+        if (written === null) await skills.undoSkillChange(hub, input.botId, input.id);
         return { undone: true as const };
       }),
     ),
@@ -272,7 +449,16 @@ export const abilitiesRouter = {
     .input(botInput.extend({ query: z.string().trim().min(1).max(100) }))
     .output(z.array(hubSkillSchema))
     .handler(({ context, input }) =>
-      fromHermes(context, (hub) => skills.searchSkillHub(hub.api, input.botId, input.query)),
+      fromHermes(context, async (hub) => {
+        const [found, company] = await Promise.all([
+          skills.searchSkillHub(hub.api, input.botId, input.query),
+          skillWriting.companySkillNames(hub),
+        ]);
+        return found.map((skill) => ({
+          ...skill,
+          installed: skill.installed || company.has(skill.name),
+        }));
+      }),
     ),
 
   /** Hermes's security scan of a hub skill, before anything is installed. */

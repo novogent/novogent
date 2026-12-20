@@ -24,8 +24,8 @@ export async function joinCompany(db: Database, hub: HermesHub, id: string): Pro
 
 /**
  * Brings one Bot's Hermes settings in line with the company: the policy's approval mode and file
- * snapshots, the company's know-how among its skills, no prompt suggestions, and Novogent's memory
- * provider while memory is on.
+ * snapshots, the company's know-how among its skills, a list of skills wide enough to say when to use
+ * each, no prompt suggestions, and Novogent's memory provider while memory is on.
  */
 export async function followPolicy(db: Database, hub: HermesHub, id: string): Promise<void> {
   const { policy } = await readPolicy(db);
@@ -33,5 +33,6 @@ export async function followPolicy(db: Database, hub: HermesHub, id: string): Pr
   await checkpoints.setFileSnapshots(hub.api, id, policy.fileSnapshots).catch(() => undefined);
   await company.joinCompanySkills(hub, id, policy.reviewBot).catch(() => undefined);
   await company.noPromptSuggestions(hub.api, id).catch(() => undefined);
+  await company.widenSkillIndex(hub, id).catch(() => undefined);
   await joinMemory(db, hub, id);
 }

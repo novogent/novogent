@@ -115,6 +115,15 @@ export function startCompany(options: {
           },
           (error: unknown) => options.log(`company: prompt suggestions (${String(error)})`),
         );
+        // A Bot made outside Novogent reads 60 characters of each skill's description.
+        await company.keepWideSkillIndex(hub).then(
+          (unreached) => {
+            if (unreached.length > 0) {
+              options.log(`company: short list of skills for ${unreached.join(", ")}`);
+            }
+          },
+          (error: unknown) => options.log(`company: short list of skills (${String(error)})`),
+        );
         // Hermes ships English for hearing and an English-only voice; a company speaks more.
         await audio.keepManyLanguagesEverywhere(hub).then(
           (unreached) => {

@@ -1,5 +1,5 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { countOn } from "@novogent/core";
+import { countUsed } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
 
@@ -21,6 +21,6 @@ export function useAbilitiesTile(bot: Bot): BotTileView {
         ? undefined
         : list.length === 0
           ? t("abilities.tileNone")
-          : t("abilities.tileOn", { count: countOn(list) }),
+          : t("abilities.tileOn", { count: countUsed(list) }),
   };
 }

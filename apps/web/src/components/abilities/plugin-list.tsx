@@ -32,7 +32,7 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
   const owner = access.data?.superadmin === true;
   const switching = useSwitching<BotPlugin>({
     queryKey: orpc.abilities.plugins.queryKey({ input }),
-    send: (plugin, on) => client.abilities.setPlugin({ botId, name: plugin, on }),
+    send: ({ name: plugin, on }) => client.abilities.setPlugin({ botId, name: plugin, on }),
     failed: (plugin) => t("abilities.plugins.changeFailed", { plugin: readableName(plugin.name) }),
     retry: t("common.retry"),
   });
@@ -77,7 +77,7 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
                 plugin={plugin}
                 locked={!owner}
                 busy={switching.pending.has(plugin.name)}
-                onToggle={(on) => void switching.toggle(plugin, on)}
+                onToggle={(on) => void switching.change(plugin, { ...plugin, on })}
               />
             ))}
           </ListGroup>

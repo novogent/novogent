@@ -47,13 +47,10 @@ export function ToolList({ botId, name }: { botId: string; name: string }) {
   };
   const switching = useSwitching<ToolFamily>({
     queryKey: orpc.abilities.tools.queryKey({ input }),
-    send: async (tool, on) => {
+    send: async (family) => {
+      const { name: tool, on } = family;
       const result = await client.abilities.setTool({ botId, name: tool, on });
-      if (result.settingUp) {
-        const family = tools.data?.find((f) => f.name === tool);
-        const title = family ? titleOf(family) : tool;
-        toast(t("abilities.tools.settingUp", { name, tool: title }));
-      }
+      if (result.settingUp) toast(t("abilities.tools.settingUp", { name, tool: titleOf(family) }));
     },
     failed: (family) => t("abilities.tools.changeFailed", { tool: titleOf(family) }),
     retry: t("common.retry"),
@@ -94,7 +91,7 @@ export function ToolList({ botId, name }: { botId: string; name: string }) {
                     family={family}
                     title={titleOf(family)}
                     busy={switching.pending.has(family.name)}
-                    onToggle={(on) => void switching.toggle(family, on)}
+                    onToggle={(on) => void switching.change(family, { ...family, on })}
                     onSetUp={() => {
                       setSetupFor({ family: family.name, tool: titleOf(family) });
                       setSetupOpen(true);

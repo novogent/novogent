@@ -77,7 +77,7 @@ const AREAS: Record<keyof typeof appRouter, string> = {
     "The installation's backups: turn on or off, schedule, how many to keep, folder, run now, list what can be restored, restore one (the owner's recovery key comes through request_secret).",
   actions: "What each Bot did: its recent tool calls.",
   abilities:
-    "A Bot's skills, toolsets and Hermes plugins: list, turn on or off, install from the hub, set up the service a toolset needs (web search, browser, video) with its keys.",
+    "A Bot's skills, toolsets and Hermes plugins: list, turn on or off, always use a skill, write, change or remove one, turn it on for other Bots, install from the hub, set up the service a toolset needs (web search, browser, video) with its keys.",
   apps: "Apps (MCP connections) a Bot uses: add, sign in, turn on or off, remove.",
   bots: "Bot chats: history, stop a reply, processes, slash commands, goal control, how a busy Bot takes new messages.",
   topics: "A Bot's topics (side chats): list, create, rename, archive, pin.",

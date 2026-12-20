@@ -103,6 +103,7 @@ export * as plugins from "./plugins";
 export { changesFromMetadata, readInlineDiff, type FileChange, type FileChanges } from "./changes";
 export * as memory from "./memory";
 export * as memoryModel from "./memory-model";
+export * as skillWriting from "./skill-writing";
 export * as skills from "./skills";
 export * as toolsets from "./toolsets";
 export * as terminalBackends from "./terminal-backends";

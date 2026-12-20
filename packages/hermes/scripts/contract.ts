@@ -1,7 +1,8 @@
 // Contract check against the development Hermes (never a production one): lists the Bots, opens one
 // Bot's Bot Chat, sends a message and waits for the reply, steers a long reply, queues a message
 // behind it and takes it back, redirects another, opens a new profile's Bot Chat from two clients at
-// once, finds a new one after Hermes deletes it, and writes its approval mode, then reads the API
+// once, finds a new one after Hermes deletes it, and writes its approval mode, writes it a skill that
+// a copy of the Bot then reads from the company's folder, changed, removed and brought back, then reads the API
 // host and Novogent's Hermes plugin on it, has the gateway load the plugin again, and parks, comments on and releases a Kanban card the way the decision desk does, works the working
 // folder the way the Files screen does, reads what the turns cost, and puts a budget stop on the
 // Bot and lifts it. A topic of the Bot is started, answered apart from the Bot Chat, renamed,
@@ -29,6 +30,7 @@ import { z } from "zod";
 
 import {
   accounts,
+  answerStyles,
   audio,
   BOT_CHAT_TITLE,
   botModels,
@@ -50,6 +52,8 @@ import {
   profiles,
   routines,
   searchChats,
+  skills,
+  skillWriting,
   teammates,
   terminalBackends,
   TopicTitleTaken,
@@ -707,6 +711,15 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
     });
     if (config.approvals?.mode !== "smart")
       return `the approval mode read back ${config.approvals?.mode ?? "nothing"}, not smart`;
+    // How the Bot answers is the plugin's setting in its configuration: kept beside what is there,
+    // read back, and empty again once nothing is chosen.
+    const style = { tone: "direct", length: "", rules: "Contract: no tables." };
+    if ((await answerStyles.readAnswerStyle(hub.api, probe)).tone !== "")
+      return "a new Bot has a way of answering nobody chose";
+    await answerStyles.saveAnswerStyle(hub.api, probe, style);
+    const kept = await answerStyles.readAnswerStyle(hub.api, probe);
+    if (!answerStyles.sameStoredStyle(kept, style))
+      return `the way of answering read back ${JSON.stringify(kept)}`;
     // A Bot's picture is the profile's avatar asset: kept, listed with `has_avatar`, read back
     // byte for byte, and gone once taken off.
     const pixel =
@@ -719,21 +732,91 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
       return "profiles.list does not mark the profile's picture";
     await profiles.setProfileImage(hub, probe, null);
     if (await profiles.readProfileImage(hub, probe)) return "a picture taken off is still there";
-    // A copy of a Bot takes its settings (the approval mode just written) under its own name.
     const copy = `${probe}-copy`;
+    // A skill a person writes is the Bot's own, changed only from the text that was read.
+    const skill = `${probe}-notes`;
+    const description = `Contract check. Use it ${"when a note goes out, ".repeat(6)}and at no other time.`;
+    const text = (bot: string) => skillWriting.readSkill(hub, bot, skill);
+    const gone = (bot: string) =>
+      text(bot).then(
+        () => false,
+        (error: unknown) => error instanceof skills.SkillUnknown,
+      );
+    await company.joinCompanySkills(hub, probe, null);
+    const made = await skillWriting.createSkill(hub, probe, {
+      name: skill,
+      description,
+      body: "Step one.",
+    });
+    const own = await text(probe);
+    if (made.holder !== probe || own.place !== "own" || own.skill.use !== "needed")
+      return `a skill written into a Bot is ${own.place}, used ${own.skill.use}`;
+    if (own.skill.description !== description)
+      return `Hermes lists the skill as "${own.skill.description}"`;
+    const save = (bot: string, body: string, version: string) =>
+      skillWriting.saveSkill(hub, bot, { name: skill, description, body, version });
+    const changed = await save(probe, "Step two.", skillWriting.skillVersion(own.content));
+    const late = await save(probe, "Step three.", skillWriting.skillVersion(own.content)).catch(
+      (error: unknown) => error,
+    );
+    if (!(late instanceof skillWriting.SkillChanged))
+      return "a skill was saved over a text its writer never read";
+    await skillWriting.undoSkillStep(hub, skill, changed);
+    if ((await text(probe)).content !== own.content) return "an undone change is still there";
+    const taken = await skillWriting.removeSkill(hub, probe, skill);
+    if (!(await gone(probe)) || !taken.before?.back)
+      return "a removed skill is still listed, or Hermes's ledger has no way back";
+    await skillWriting.undoSkillStep(hub, skill, taken);
+    if ((await text(probe)).content !== own.content) return "a removed skill did not come back";
+    // Always in use, and then the company's: a copy of the Bot reads the same folder.
+    await skills.setSkillUse(hub, probe, skill, "always");
+    await skillWriting.shareForNewBot(hub, probe);
+    const shared = await text(probe);
+    if (shared.place !== "company" || shared.skill.use !== "always")
+      return `a shared skill is ${shared.place}, used ${shared.skill.use}`;
+    // A copy of a Bot takes its settings (the approval mode just written) under its own name.
     await profiles.createProfile(hub, {
       name: copy,
       description: "Contract copy",
       cloneFrom: probe,
     });
-    const copied = await hub.api
-      .request("GET", "/api/config", {
-        profile: copy,
-        schema: z.object({ approvals: z.object({ mode: z.string().nullish() }).nullish() }),
-      })
+    const readCopy = async () => ({
+      mode: (
+        await hub.api.request("GET", "/api/config", {
+          profile: copy,
+          schema: z.object({ approvals: z.object({ mode: z.string().nullish() }).nullish() }),
+        })
+      ).approvals?.mode,
+      style: await answerStyles.readAnswerStyle(hub.api, copy),
+    });
+    const readSkills = async () => {
+      const other = await text(copy);
+      if (other.path !== shared.path)
+        return `a copied Bot reads its skill from ${other.path}, not ${shared.path}`;
+      await skills.setSkillUse(hub, copy, skill, "off");
+      const readers = await skillWriting.skillReaders(hub, probe, skill);
+      const on = readers?.bots.filter((each) => each.use !== "off").map((each) => each.id) ?? [];
+      if (!readers || readers.newBots || on.length > 0)
+        return `a skill for one Bot is on for ${on.join(", ") || "Bots made later"}`;
+      await save(copy, "Step four.", skillWriting.skillVersion(other.content));
+      if (!(await text(probe)).content.includes("Step four."))
+        return "a change made through one Bot did not reach the other";
+      const step = await skillWriting.removeSkill(hub, copy, skill);
+      if (!(await gone(probe)) || !(await gone(copy))) return "a removed company skill is listed";
+      const back = await skillWriting.undoSkillStep(hub, skill, step);
+      const uses = [(await text(probe)).skill.use, (await text(copy)).skill.use];
+      if (uses.join() !== "always,off") return `a skill brought back is used ${uses.join(" and ")}`;
+      await skillWriting.undoSkillStep(hub, skill, back);
+      return (await gone(probe)) ? null : "an undone undo left the skill";
+    };
+    const copied = await readSkills()
+      .then(async (wrong) => wrong ?? (await readCopy()))
       .finally(() => profiles.deleteProfile(hub, copy));
-    if (copied.approvals?.mode !== "smart")
-      return `a copied Bot read back approval mode ${copied.approvals?.mode ?? "nothing"}, not smart`;
+    if (typeof copied === "string") return copied;
+    if (copied.mode !== "smart")
+      return `a copied Bot read back approval mode ${copied.mode ?? "nothing"}, not smart`;
+    if (!answerStyles.sameStoredStyle(copied.style, style))
+      return `a copied Bot answers as ${JSON.stringify(copied.style)}`;
     // A room seat in the owner's config, as `seatMembers` writes one for a Bot the gateway does not
     // serve yet. Hermes lists every seated profile, so deleting the Bot below must take it away.
     const { profiles: homes } = await hub.api.request("GET", "/api/profiles", {
@@ -759,7 +842,7 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
 if (typeof fresh === "string") fail(fresh);
 else
   console.log(
-    `new bot chat: ${probe} opened twice at once, one Bot Chat ${fresh.id} by title, a new one after Hermes deleted it; approval mode smart read back, and copied; a picture kept, listed, read back and taken off`,
+    `new bot chat: ${probe} opened twice at once, one Bot Chat ${fresh.id} by title, a new one after Hermes deleted it; approval mode smart and the way of answering read back, and copied; a skill written, changed, undone, removed, brought back and read by a copy of the Bot from the company's one folder; a picture kept, listed, read back and taken off`,
   );
 // The gateway stops serving a deleted profile on its next rescan (30 s at most); a seat left in the
 // owner's config would list it for good.

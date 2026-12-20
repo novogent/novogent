@@ -5,6 +5,7 @@ import type { Skill, ToolFamily, ToolService } from "@novogent/api/schemas/abili
 
 import {
   countOn,
+  countUsed,
   fallbackToolDescription,
   fallbackToolTitle,
   groupSkills,
@@ -12,6 +13,7 @@ import {
   readableName,
   serviceChoices,
   skillMatches,
+  skillNameFor,
   splitSkillDocument,
   toolFamilyKey,
 } from "./abilities.ts";
@@ -31,7 +33,7 @@ const skill = (name: string, origin: Skill["origin"], extra: Partial<Skill> = {}
   name,
   category: null,
   description: "",
-  on: true,
+  use: "needed",
   origin,
   uses: 0,
   locked: false,
@@ -105,6 +107,16 @@ test("know-how is listed by where it came from, each section by title, and searc
 test("the count of switches on", () => {
   assert.equal(countOn([{ on: true }, { on: false }, { on: true }]), 2);
   assert.equal(countOn([]), 0);
+});
+
+test("the count of know-how in use holds what is always used, and not what is off", () => {
+  assert.equal(countUsed([{ use: "needed" }, { use: "off" }, { use: "always" }]), 2);
+});
+
+test("new know-how is kept under a plain name", () => {
+  assert.equal(skillNameFor("Müşteri için fiyat teklifi"), "musteri-icin-fiyat-teklifi");
+  assert.equal(skillNameFor("Q&A: refunds!"), "q-a-refunds");
+  assert.equal(skillNameFor("報告"), "");
 });
 
 test("a family's setup offers the services a person can pick, first the one in use", () => {

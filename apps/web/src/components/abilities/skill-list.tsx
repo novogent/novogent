@@ -1,11 +1,11 @@
 import type { Skill } from "@novogent/api/schemas/abilities";
-import { countOn, groupSkills, readableName } from "@novogent/core";
+import { countUsed, groupSkills, readableName } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Input } from "@novogent/ui/components/field";
 import { Switch } from "@novogent/ui/components/switch";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Plus, Search } from "lucide-react";
+import { ChevronRight, PenLine, Plus, Search } from "lucide-react";
 import { useState } from "react";
 
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
@@ -14,17 +14,19 @@ import { ListSkeleton } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
 import { SkillChanges } from "./skill-changes";
+import { SkillFormSheet } from "./skill-form-sheet";
 import { SkillHubSheet } from "./skill-hub-sheet";
 import { useSwitching } from "./use-switching";
 
 /** From this many, the know-how list gets a search field. */
 const SEARCH_FROM = 8;
 
-/** The Bot's know-how by where it came from, each on or off. */
+/** The Bot's know-how by where it came from, each on or off, and the ways to get more. */
 export function SkillList({ botId, name }: { botId: string; name: string }) {
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState("");
   const [hubOpen, setHubOpen] = useState(false);
+  const [writing, setWriting] = useState(false);
   const input = { botId };
   const skills = useQuery({
     ...orpc.abilities.skills.queryOptions({ input }),
@@ -32,7 +34,7 @@ export function SkillList({ botId, name }: { botId: string; name: string }) {
   });
   const switching = useSwitching<Skill>({
     queryKey: orpc.abilities.skills.queryKey({ input }),
-    send: (target, on) => client.abilities.setSkill({ botId, name: target, on }),
+    send: ({ name: target, use }) => client.abilities.setSkill({ botId, name: target, use }),
     failed: (skill) => t("abilities.skills.changeFailed", { title: readableName(skill.name) }),
     retry: t("common.retry"),
   });
@@ -45,7 +47,7 @@ export function SkillList({ botId, name }: { botId: string; name: string }) {
         </h2>
         {skills.data && skills.data.length > 0 ? (
           <span className="shrink-0 text-footnote text-ink-2 tabular-nums">
-            {t("abilities.on", { count: countOn(skills.data) })}
+            {t("abilities.on", { count: countUsed(skills.data) })}
           </span>
         ) : null}
       </div>
@@ -91,7 +93,9 @@ export function SkillList({ botId, name }: { botId: string; name: string }) {
             query={query}
             locale={i18n.language}
             pending={switching.pending}
-            onToggle={(skill, on) => void switching.toggle(skill, on)}
+            onToggle={(skill, on) =>
+              void switching.change(skill, { ...skill, use: on ? "needed" : "off" })
+            }
           />
         </>
       )}
@@ -99,6 +103,16 @@ export function SkillList({ botId, name }: { botId: string; name: string }) {
       {skills.isError ? null : <SkillChanges botId={botId} name={name} />}
       {skills.isError ? null : (
         <ListGroup>
+          <ButtonRow
+            id="skill-write"
+            icon={
+              <Tile>
+                <PenLine />
+              </Tile>
+            }
+            title={t("abilities.form.new")}
+            onClick={() => setWriting(true)}
+          />
           <ButtonRow
             icon={
               <Tile>
@@ -110,6 +124,13 @@ export function SkillList({ botId, name }: { botId: string; name: string }) {
           />
         </ListGroup>
       )}
+      <SkillFormSheet
+        botId={botId}
+        name={name}
+        taken={skills.data?.map((skill) => skill.name)}
+        open={writing}
+        onOpenChange={setWriting}
+      />
       <SkillHubSheet botId={botId} name={name} open={hubOpen} onOpenChange={setHubOpen} />
     </section>
   );
@@ -165,10 +186,15 @@ function SkillSections({
                       </span>
                     ) : null}
                   </span>
+                  {skill.use === "always" ? (
+                    <span className="shrink-0 text-footnote text-ink-2">
+                      {t("abilities.use.always")}
+                    </span>
+                  ) : null}
                   <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
                 </Link>
                 <Switch
-                  checked={skill.on}
+                  checked={skill.use !== "off"}
                   label={title}
                   busy={pending.has(skill.name)}
                   onCheckedChange={(on) => onToggle(skill, on)}

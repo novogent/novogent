@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { secretValues } from "./secret";
+import { secretValues } from "./secret.ts";
 
 /**
  * What a Bot can do: its know-how (Hermes skills of its profile) and its tool families (Hermes
@@ -38,11 +38,18 @@ export const skillOriginSchema = z.enum([
 ]);
 export type SkillOrigin = z.infer<typeof skillOriginSchema>;
 
+/**
+ * When a Bot uses a skill: `off` never, `needed` when its description fits the work, `always` with
+ * its whole text in every conversation's instructions.
+ */
+export const skillUseSchema = z.enum(["off", "needed", "always"]);
+export type SkillUse = z.infer<typeof skillUseSchema>;
+
 export const skillSchema = z.object({
   name: skillNameSchema,
   category: z.string().nullable(),
   description: z.string(),
-  on: z.boolean(),
+  use: skillUseSchema,
   origin: skillOriginSchema,
   uses: z.number().int().nonnegative(),
   /** The Bot keeps it as written and does not change it. */
@@ -75,22 +82,75 @@ export const hubScanSchema = z.object({
 });
 export type HubScan = z.infer<typeof hubScanSchema>;
 
+/**
+ * Where a skill lives: `own` in the Bot, `installed` into it from the hub, `company` in the folder
+ * every Bot reads, `fixed` when it is built in or in a folder a person set. Only an own or a company
+ * one can be changed or removed, and every one but a fixed one can be turned on for other Bots.
+ */
+export const skillPlaceSchema = z.enum(["own", "installed", "company", "fixed"]);
+export type SkillPlace = z.infer<typeof skillPlaceSchema>;
+
 export const skillDetailSchema = z.object({
   name: skillNameSchema,
   /** The skill's document as written (front matter and text); shown as plain text. */
   content: z.string(),
+  description: z.string(),
+  /** Names this text, which `saveSkill` sends back so it never overwrites a newer one. */
+  version: z.string(),
+  place: skillPlaceSchema,
 });
 export type SkillDetail = z.infer<typeof skillDetailSchema>;
 
+/** The longest description a Bot reads whole in its list of skills, where it picks one. */
+export const SKILL_DESCRIPTION_MAX = 200;
+/** The longest description Hermes keeps; one over the shorter limit stays while it is not changed. */
+const SKILL_DESCRIPTION_KEPT = 1024;
+export const SKILL_BODY_MAX = 60_000;
+export const SKILL_NEW_NAME_MAX = 64;
+
+/** A new skill's name, which is its folder's too. */
+export const newSkillNameSchema = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]*$/, "Lower-case letters, digits and dashes")
+  .max(SKILL_NEW_NAME_MAX);
+
+/**
+ * A skill as a person writes it: the description says when to use it, which is all the Bot sees
+ * until it opens the skill, and the body says how.
+ */
+export const skillWrittenSchema = z.object({
+  description: z.string().trim().min(1).max(SKILL_DESCRIPTION_MAX),
+  body: z.string().trim().min(1).max(SKILL_BODY_MAX),
+});
+export const skillSavedSchema = skillWrittenSchema.extend({
+  description: z.string().trim().min(1).max(SKILL_DESCRIPTION_KEPT),
+  version: z.string().min(1).max(64),
+});
+
+/** How another Bot stands to a skill: when it uses it, or `other` with a different one of its name. */
+export const skillReaderSchema = z.object({
+  id: z.string(),
+  use: skillUseSchema,
+  other: z.boolean(),
+});
+export type SkillReader = z.infer<typeof skillReaderSchema>;
+
+/** Who else uses a skill, and whether a Bot made later starts with it on. */
+export const skillReadersSchema = z.object({
+  newBots: z.boolean(),
+  bots: z.array(skillReaderSchema),
+});
+export type SkillReaders = z.infer<typeof skillReadersSchema>;
+
 /** One change to the Bot's skills, newest first in a list; a person undoes it. */
 export const skillChangeSchema = z.object({
-  id: z.string().regex(/^[a-f0-9]{6,32}$/),
+  id: z.string().regex(/^[A-Za-z0-9_-]{6,32}$/),
   at: z.date(),
   /** `bot`: the Bot itself; `review`: its background review; `person`: someone on the team. */
   by: z.enum(["bot", "review", "person"]),
   kind: z.enum(["created", "changed", "removed", "restored"]),
   skill: z.string().min(1).max(200),
-  /** False for a change to the company's know-how, which a person edits on the Files page instead. */
+  /** False once the skill changed again, or when nothing kept what would bring it back. */
   undoable: z.boolean(),
 });
 export type SkillChange = z.infer<typeof skillChangeSchema>;

@@ -173,7 +173,8 @@ export const botEditor = {
   copyName: "{{name}} (copy)",
   copyNameN: "{{name}} (copy {{n}})",
   duplicated: "Made {{name}}",
-  duplicatedNote: "Same instructions, look and know-how, with its own memory and chat.",
+  duplicatedNote:
+    "Same instructions and look, with its own memory and chat. Their know-how is now the company’s: one text for both.",
   duplicateFailed: "Couldn’t copy {{name}}. Try again.",
   importing: "Bringing in {{file}}…",
   imported: "{{name}} is here",

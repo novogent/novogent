@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { lstat, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
 import { promisify } from "node:util";
 
@@ -12,6 +12,14 @@ import { hermesProcessEnv, profileFolder } from "./install";
 import { assertProfileName } from "./profile-name";
 import { describeProfile, withScratch } from "./profiles";
 import { routineName, taggedName } from "./routines";
+import {
+  companySkillsFolder,
+  PLAIN_SEGMENT,
+  readText,
+  skillFacts,
+  skillFolders,
+  WALK_DEPTH,
+} from "./skill-files";
 import { listSkills, type SkillProvenance } from "./skills";
 
 // A Bot template is a Hermes profile distribution (`hermes profile install`) cut down to what a
@@ -49,6 +57,8 @@ export interface BotTemplate {
   version: string;
   description: string;
   instructions: string | null;
+  /** How its Bot answers, which goes with the instructions. */
+  answerStyle: StoredAnswerStyle;
   skills: TemplateSkill[];
   routines: TemplateRoutine[];
   /** What else the distribution ships (model settings, apps, plugins), which a template leaves out. */
@@ -57,8 +67,6 @@ export interface BotTemplate {
 
 /** What a person keeps of a template, or shares of a Bot: skills by name, routines by id. */
 export interface TemplateChoice {
-  /** How its Bot answers, which goes with the instructions. */
-  answerStyle: StoredAnswerStyle;
   instructions: boolean;
   skills: readonly string[];
   routines: readonly string[];
@@ -79,26 +87,22 @@ export class TemplateError extends Error {
 }
 
 export const TEMPLATE_MAX_BYTES = 4 << 20;
-const FILE_MAX_BYTES = 1 << 20;
 const FILES_MAX = 400;
-const WALK_DEPTH = 6;
 const CLONE_TIMEOUT_MS = 60_000;
 const INSTALL_TIMEOUT_MS = 120_000;
 
-// A segment never starts with a dot, so neither `..` nor a hidden file or folder gets through.
-const SEGMENT = /^[\w][\w. -]{0,127}$/;
 const MANIFEST = "distribution.yaml";
 const SOUL = "SOUL.md";
 const CRON_STORE = "cron/jobs.json";
 const CARRIED_ROOTS = new Set([MANIFEST, SOUL, "skills", "cron"]);
-// Skills that come with Hermes or from a folder the Bot only mounts are not the Bot's to give.
+// Skills that come with Hermes are on every installation already.
 const SHAREABLE: ReadonlySet<SkillProvenance> = new Set(["agent", "hub"]);
 
 /** The path when it is a plain relative one a template may hold, else null. */
 export function templatePath(path: string): string | null {
   if (path.length > 512 || path.includes("\\")) return null;
   const parts = path.split("/");
-  return parts.every((part) => SEGMENT.test(part)) ? parts.join("/") : null;
+  return parts.every((part) => PLAIN_SEGMENT.test(part)) ? parts.join("/") : null;
 }
 
 const text = z.string().nullish();
@@ -157,25 +161,9 @@ const manifestSchema = z.object({
   name: z.string().trim().min(1).max(200),
   version: z.union([z.string(), z.number()]).nullish(),
   description: text,
-});
-
-const frontmatterSchema = z.object({ name: text, description: text });
-
   // Novogent's own key; Hermes's installer reads past a key it does not know.
   answer_style: z.unknown().optional(),
-/** A SKILL.md's own name and description, from its front matter when it has one. */
-function skillFacts(content: string): { name: string | null; description: string } {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(content);
-  if (!match?.[1]) return { name: null, description: "" };
-  try {
-    const facts = frontmatterSchema.safeParse(parseYaml(match[1]));
-    return facts.success
-      ? { name: facts.data.name?.trim() || null, description: facts.data.description?.trim() ?? "" }
-      : { name: null, description: "" };
-  } catch {
-    return { name: null, description: "" };
-  }
-}
+});
 
 function parseJson(content: string): unknown {
   try {
@@ -213,7 +201,6 @@ export function readTemplate(
     });
   }
   const store = byPath.get(CRON_STORE);
-    answerStyle: storedAnswerStyleSchema.parse(manifest.answer_style),
   const routines = authoredJobs(store === undefined ? null : parseJson(store)).map((job) => ({
     id: job.id,
     name: routineName({ name: job.name ?? null, prompt: job.prompt ?? null }),
@@ -226,6 +213,7 @@ export function readTemplate(
     version: manifest.version == null ? "1.0.0" : String(manifest.version),
     description: manifest.description?.trim() ?? "",
     instructions: byPath.get(SOUL)?.trim() || null,
+    answerStyle: storedAnswerStyleSchema.parse(manifest.answer_style),
     skills: skills.sort((a, b) => a.name.localeCompare(b.name)),
     routines,
     leftOut: [...tops].filter((top) => top && !CARRIED_ROOTS.has(top)).sort(),
@@ -237,19 +225,6 @@ function checkSize(files: readonly TemplateFile[]): void {
   const bytes = files.reduce((sum, file) => sum + Buffer.byteLength(file.content), 0);
   if (files.length > FILES_MAX || bytes > TEMPLATE_MAX_BYTES) {
     throw new TemplateError("too-big", `A template holds at most ${FILES_MAX} files and 4 MB`);
-  }
-}
-
-const UTF8 = new TextDecoder("utf-8", { fatal: true });
-
-/** A file's text, or null when it is larger than a template file may be or is not text. */
-async function readText(path: string): Promise<string | null> {
-  const info = await lstat(path);
-  if (!info.isFile() || info.size > FILE_MAX_BYTES) return null;
-  try {
-    return UTF8.decode(await readFile(path));
-  } catch {
-    return null;
   }
 }
 
@@ -267,7 +242,7 @@ async function readTree(
   if (depth > WALK_DEPTH) return [];
   const files: TemplateFile[] = [];
   for (const entry of await readdir(join(root, rel), { withFileTypes: true })) {
-    if (!SEGMENT.test(entry.name)) continue;
+    if (!PLAIN_SEGMENT.test(entry.name)) continue;
     const childRel = rel ? `${rel}/${entry.name}` : entry.name;
     const path = `${prefix}/${childRel}`;
     if (entry.isDirectory()) {
@@ -280,26 +255,6 @@ async function readTree(
     if (files.length > FILES_MAX) throw new TemplateError("too-big", "Too many files");
   }
   return files;
-}
-
-/** Each skill folder under `root` (one holding a SKILL.md), by the skill's own name. */
-async function skillFolders(root: string, rel = "", depth = 0): Promise<Map<string, string>> {
-  const found = new Map<string, string>();
-  if (depth > WALK_DEPTH) return found;
-  const entries = await readdir(join(root, rel), { withFileTypes: true }).catch(() => []);
-  for (const entry of entries) {
-    if (!entry.isDirectory() || !SEGMENT.test(entry.name)) continue;
-    const childRel = rel ? `${rel}/${entry.name}` : entry.name;
-    const skill = await readText(join(root, childRel, "SKILL.md")).catch(() => null);
-    if (skill === null) {
-      for (const [name, folder] of await skillFolders(root, childRel, depth + 1)) {
-        if (!found.has(name)) found.set(name, folder);
-      }
-    } else {
-      found.set(skillFacts(skill).name ?? entry.name, childRel);
-    }
-  }
-  return found;
 }
 
 const jobRowsSchema = z.array(z.unknown());
@@ -316,28 +271,48 @@ async function botJobs(hub: HermesHub, profile: string): Promise<AuthoredJob[]> 
   return authoredJobs(own);
 }
 
+/**
+ * The skills a Bot can share, each with its folder: its own, those installed into it and the
+ * company's it uses.
+ */
+async function shareableSkills(hub: HermesHub, profile: string) {
+  const own = join(profileFolder(hub.install, profile), "skills");
+  const company = hub.workspace ? companySkillsFolder(hub.workspace) : null;
+  const [skills, ownFolders, companyFolders] = await Promise.all([
+    listSkills(hub.api, profile),
+    skillFolders(own),
+    company ? skillFolders(company) : new Map<string, string>(),
+  ]);
+  return skills.flatMap(({ name, description, provenance, use }) => {
+    const mine = SHAREABLE.has(provenance) ? ownFolders.get(name) : undefined;
+    if (mine !== undefined) return [{ name, description, root: own, folder: mine }];
+    const shared =
+      provenance === "external" && use !== "off" ? companyFolders.get(name) : undefined;
+    return company && shared !== undefined
+      ? [{ name, description, root: company, folder: shared }]
+      : [];
+  });
+}
+
 /** What a Bot can share as a template: whether it has instructions, its own skills, its routines. */
 export async function templateSources(hub: HermesHub, profile: string) {
   assertProfileName(profile);
   const [described, skills, jobs] = await Promise.all([
     describeProfile(hub, profile),
-    listSkills(hub.api, profile),
+    shareableSkills(hub, profile),
     botJobs(hub, profile),
   ]);
   return {
     name: profile,
     description: described.description,
     instructions: described.soul.trim() !== "",
-    skills: skills
-      .filter((skill) => SHAREABLE.has(skill.provenance))
-      .map((skill) => ({ name: skill.name, description: skill.description })),
+    skills: skills.map(({ name, description }) => ({ name, description })),
     routines: jobs.map((job) => ({
       id: job.id,
       name: routineName({ name: job.name ?? null, prompt: job.prompt ?? null }),
       schedule: scheduleOf(job),
     })),
   };
-        ...(answerStyle ? { answer_style: answerStyle } : {}),
 }
 
 /**
@@ -362,23 +337,18 @@ export async function snapshotTemplate(
         name: profile,
         version: "1.0.0",
         description: described.description,
+        ...(answerStyle ? { answer_style: answerStyle } : {}),
       }),
     },
   ];
   if (choice.instructions && described.soul.trim())
     files.push({ path: SOUL, content: described.soul });
   if (choice.skills.length > 0) {
-    const shareable = new Set(
-      (await listSkills(hub.api, profile))
-        .filter((skill) => SHAREABLE.has(skill.provenance))
-        .map((skill) => skill.name),
-    );
-    const root = join(profileFolder(hub.install, profile), "skills");
-    const folders = await skillFolders(root);
+    const shareable = await shareableSkills(hub, profile);
     for (const name of choice.skills) {
-      const folder = shareable.has(name) ? folders.get(name) : undefined;
-      if (folder === undefined)
-        throw new TemplateError("unknown-part", `No skill ${name} to share`);
+      const skill = shareable.find((each) => each.name === name);
+      if (!skill) throw new TemplateError("unknown-part", `No skill ${name} to share`);
+      const { root, folder } = skill;
       files.push(...(await readTree(join(root, folder), "", `skills/${folder}`, [])));
     }
   }
@@ -481,7 +451,7 @@ export async function cloneDistribution(
     checkSize(files);
     return {
       files,
-      others: top.map((entry) => entry.name).filter((name) => SEGMENT.test(name)),
+      others: top.map((entry) => entry.name).filter((name) => PLAIN_SEGMENT.test(name)),
     };
   });
 }

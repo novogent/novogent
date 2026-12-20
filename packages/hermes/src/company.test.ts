@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 
 import { joinCompanySkills } from "./company";
 import type { HermesHub } from "./hub";
+import { CHOSEN_BOTS } from "./skill-files";
 
 const home = await mkdtemp(join(tmpdir(), "novogent-company-test-"));
 after(() => rm(home, { recursive: true, force: true }));
@@ -38,5 +39,37 @@ test("every Bot reads the company's know-how, and only the review Bot writes new
     ada: { config: { skills: { external_dirs: ["/srv/team-skills"], create_dir: folder } } },
     bora: { config: { skills: { external_dirs: [folder], create_dir: "" } } },
     dara: { config: { skills: { external_dirs: ["/srv/team-skills", folder], create_dir: "" } } },
+  });
+});
+
+test("a Bot that joins starts with the skills for chosen Bots off, and one already there keeps its own", async () => {
+  const workspace = join(home, "chosen");
+  for (const name of ["pricing", "handover"]) {
+    await mkdir(join(workspace, "skills", name), { recursive: true });
+    await writeFile(join(workspace, "skills", name, "SKILL.md"), `---\nname: ${name}\n---\n`);
+  }
+  await writeFile(join(workspace, "skills", "pricing", CHOSEN_BOTS), "");
+  const folder = await realpath(join(workspace, "skills"));
+  const configs: Record<string, object> = {
+    ada: { disabled: ["arxiv"] },
+    bora: { external_dirs: [folder], create_dir: folder },
+  };
+  const writes: Record<string, unknown> = {};
+  const api = {
+    async request(method: string, _path: string, options: { profile: string; body?: unknown }) {
+      if (method === "GET") return { skills: configs[options.profile] };
+      writes[options.profile] = options.body;
+      return { ok: true };
+    },
+  };
+  for (const profile of ["ada", "bora"])
+    await joinCompanySkills({ workspace, api } as unknown as HermesHub, profile, null);
+  assert.deepEqual(writes, {
+    ada: {
+      config: {
+        skills: { external_dirs: [folder], create_dir: "", disabled: ["arxiv", "pricing"] },
+      },
+    },
+    bora: { config: { skills: { external_dirs: [folder], create_dir: "" } } },
   });
 });

@@ -6,13 +6,14 @@ import {
   display,
   novogentPlugin,
   profiles,
+  skillWriting,
   type HermesHub,
 } from "@novogent/hermes";
 import { eventIterator, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { followMaking, unseen, type MakeStepper } from "../bot-making";
 import { answerStyleOf, storedAnswerStyle } from "../answer-style";
+import { followMaking, unseen, type MakeStepper } from "../bot-making";
 import { lookRecords, setupRecords, toBot } from "../bot-record";
 import type { Context } from "../context";
 import { SETUP_SOUL } from "../bot-setup";
@@ -22,8 +23,8 @@ import { organizationDesk } from "../company/organization";
 import { protectedProcedure } from "../index";
 import { rosterWatch } from "../live/roster";
 import {
-  BOT_FILE_MAX_BYTES,
   answerStyleSchema,
+  BOT_FILE_MAX_BYTES,
   BOT_SOUL_MAX,
   botDetailsSchema,
   botDraftSchema,
@@ -32,8 +33,8 @@ import {
   botSavedSchema,
   botWeekSchema,
   newBotIdSchema,
-  type BotAvatar,
   type AnswerStyle,
+  type BotAvatar,
   type BotDraftInput,
   type BotLook,
   type BotMakeStep,
@@ -66,8 +67,8 @@ async function saveLook(
     role: string;
     template: string | null;
     soul?: string;
-    avatar?: BotAvatar;
     answerStyle?: AnswerStyle;
+    avatar?: BotAvatar;
     /** When its picture was set, or null once taken off; left out, the record stays as it is. */
     image?: number | null;
   },
@@ -138,7 +139,6 @@ export async function makeBot(
   await profiles
     .createProfile(hub, { name: input.id, description: input.role, soul: input.soul })
     .catch(refused);
-  // The profile exists from here on; a look Hermes cannot keep must not undo it, nor can the
   // Before anything opens its chat, so its first words already sound like it.
   const styled =
     !answerStyle ||
@@ -146,6 +146,7 @@ export async function makeBot(
       .saveAnswerStyle(hub.api, input.id, storedAnswerStyle(answerStyle))
       .then(() => true)
       .catch(() => false));
+  // The profile exists from here on; a look Hermes cannot keep must not undo it, nor can the
   // picture choice (a drawing service this Bot cannot reach leaves it without pictures). A Bot
   // picture Hermes refuses leaves the drawn look on.
   at("look");
@@ -229,14 +230,14 @@ export const botAdminRouter = {
       const bot = await botOf(hub, input.botId);
       const [described, answerStyle, busyInput] = await Promise.all([
         profiles.describeProfile(hub, input.botId),
-        profiles.readBusyInput(hub, input.botId).catch(() => null),
         answerStyles.readAnswerStyle(hub.api, input.botId),
+        profiles.readBusyInput(hub, input.botId).catch(() => null),
       ]);
       return {
         bot: { ...bot, model: described.model ?? bot.model },
         soul: described.soul,
-        profile: input.botId,
         answerStyle: answerStyleOf(answerStyle),
+        profile: input.botId,
         provider: described.provider,
         skills: described.skills,
         busyInput,
@@ -277,6 +278,8 @@ export const botAdminRouter = {
     .handler(async ({ context, input }): Promise<BotSaved> => {
       const hub = await context.hermes();
       const source = await botOf(hub, input.botId);
+      // Hermes copies what is in the profile's skills folder; a skill stays one for both Bots.
+      await skillWriting.shareForNewBot(hub, input.botId);
       await profiles
         .createProfile(hub, {
           name: input.id,
@@ -325,10 +328,10 @@ export const botAdminRouter = {
       const hub = await context.hermes();
       await botOf(hub, input.botId);
       const { image: picture, ...fields } = input;
+      const { soul, answerStyle } = input;
       const before =
         soul === undefined && answerStyle === undefined ? null : await readTold(hub, input.botId);
       const image = picture === undefined ? undefined : await wearImage(hub, input.botId, picture);
-      const { soul, answerStyle } = input;
       const look = await saveLook(
         hub,
         input.botId,

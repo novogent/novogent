@@ -1,11 +1,13 @@
-import type {
-  Skill,
-  SkillOrigin,
-  ToolFamily,
-  ToolService,
-  ToolSetup,
+import {
+  SKILL_NEW_NAME_MAX,
+  type Skill,
+  type SkillOrigin,
+  type ToolFamily,
+  type ToolService,
+  type ToolSetup,
 } from "@novogent/api/schemas/abilities";
 
+import { plainName } from "../bots/names.ts";
 import { splitFrontMatter, unquoteYaml } from "../files/front-matter.ts";
 
 /**
@@ -178,10 +180,21 @@ export function serviceChoices(setup: Pick<ToolSetup, "services">): ServiceChoic
   };
 }
 
-/** How many of the switches are on: know-how or tool families. */
+/** How many of the switches are on: tool families or plugins. */
 export function countOn(items: readonly { on: boolean }[]): number {
   return items.filter((item) => item.on).length;
 }
+
+/** How many pieces of know-how the Bot uses. */
+export function countUsed(skills: readonly Pick<Skill, "use">[]): number {
+  return skills.filter((skill) => skill.use !== "off").length;
+}
+
+/**
+ * The name new know-how is kept under, for the one a person typed: "Fiyat teklifi yaz" is
+ * "fiyat-teklifi-yaz". Empty while the name has no letter or digit Hermes takes.
+ */
+export const skillNameFor = (name: string): string => plainName(name, SKILL_NEW_NAME_MAX);
 
 export interface SkillDocument {
   /** The document's text after its front matter. */

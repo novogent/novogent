@@ -89,6 +89,12 @@ export const SETTING_RULES: readonly SettingRule[] = [
     owner: "memory.setLearning",
     keys: ["memory.write_approval", "skills.write_approval", "auxiliary.background_review.enabled"],
   },
+  { owner: "abilities.setSkill", keys: ["skills.disabled", "skills.auto_load"] },
+  {
+    keys: ["skills.index_desc_limit"],
+    guarded:
+      "it is how much of each skill's description a Bot reads before it picks one, and Novogent keeps every Bot's list wide enough to say when to use each skill.",
+  },
   { owner: "company.joinBot", keys: ["skills.external_dirs"] },
   { owner: "company.setPolicy", keys: ["skills.create_dir", "checkpoints.enabled"] },
   { owner: "computer.setCommandPlace", keys: ["terminal.backend"] },

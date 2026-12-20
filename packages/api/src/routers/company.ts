@@ -26,6 +26,7 @@ import { goalDesk } from "../company/goals";
 import { isHandOver, undoHandOver } from "../company/handover";
 import { changeInstructions, replacedInstructions } from "../company/instructions";
 import { organizationDesk, ReportingCycle } from "../company/organization";
+import { undoSkill } from "../company/skills";
 import {
   AlreadySettled,
   BadChoice,
@@ -209,6 +210,7 @@ export const companyRouter = {
             "member",
             "owner",
             "instructions",
+            "skill",
             "hermesSetting",
             "view",
           ]),
@@ -250,6 +252,16 @@ export const companyRouter = {
         );
         return { subject: "instructions" as const };
       }
+      const skill = await undoSkill(
+        context.db,
+        () => context.hermes(),
+        context.actor,
+        input.id,
+      ).catch((error: unknown) => {
+        if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
+        throw error;
+      });
+      if (skill) return { subject: "skill" as const };
       const setting = await replacedHermesSetting(context.db, input.id).catch((error: unknown) => {
         if (error instanceof EntryNotFound) throw errors.NOT_FOUND();
         if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();

@@ -23,6 +23,7 @@ import { scopeOfRule, writeRuleIn } from "./budget";
 import { writeGoalIn, writeProjectIn } from "./goals";
 import { writeMemberIn } from "./organization";
 import { LastOwner, OwnerNotFound, writeOwnerIn } from "./owner";
+import { SKILL, skillKind, skillOf, skillReturns } from "./skill-records";
 import { toldParts } from "./told";
 import { restoreViewIn, ViewNotFound } from "./views";
 import {
@@ -246,6 +247,14 @@ export async function listAudit(
           botId: entry.subjectId,
           parts: toldParts(entry.after),
         };
+      case "skill":
+        return {
+          ...base,
+          undoable: base.undoable && skillReturns(entry),
+          subject: "skill",
+          ...skillOf(entry.subjectId),
+          kind: skillKind(entry),
+        };
       case "view":
         return {
           ...base,
@@ -344,10 +353,10 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
         throw new EntryNotFound(id);
       const latest = await latestOf(tx, [entry]);
       if (latest.get(recordKey(entry)) !== entry.id) throw new NotUndoable(id);
-      // Instructions and Hermes settings live in Hermes, so their undo writes there first
-      // (company/instructions.ts, `changeHermesSetting`); a hand-over moves memory in Honcho too
-      // (company/handover.ts).
-      if (["instructions", "handover", HERMES_SETTING].includes(entry.subject))
+      // Instructions, skills and Hermes settings live in Hermes, so their undo writes there first
+      // (company/instructions.ts, company/skills.ts, `changeHermesSetting`); a hand-over moves memory
+      // in Honcho too (company/handover.ts).
+      if (["instructions", SKILL, "handover", HERMES_SETTING].includes(entry.subject))
         throw new NotUndoable(id);
       if (entry.subject === "budget") {
         const scope = scopeOfRule(entry.subjectId);

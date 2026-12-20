@@ -1,7 +1,9 @@
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page, Route } from "@playwright/test";
 
+import { rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
 import { workingFolder } from "../../src/files.ts";
@@ -390,6 +392,90 @@ test("bora's learned skill and a tool family switch off and on, and Hermes keeps
     "abilities-empty",
     "every development Bot has toolsets, and an empty know-how list shows only on a Bot with no skills at all, which needs a new profile",
   );
+});
+
+test("know-how written for bora is always in use, then one text for ada too, changed, removed and brought back", async ({
+  page,
+  owner,
+  stack,
+  capture,
+}) => {
+  test.setTimeout(300_000);
+  const cookies = (await owner.session()).cookies;
+  const tag = randomBytes(3).toString("hex");
+  const name = `price-quotes-${tag}`;
+  const company = join(workingFolder(), "skills", name, "SKILL.md");
+  const own = join(skills, name, "SKILL.md");
+  const form = page.locator("dialog[open]");
+  const save = form.locator('button[name="save-skill"]');
+  const toast = (text: string) => page.locator("[data-sonner-toast]").filter({ hasText: text });
+  const openSkill = async (each: Page, bot = "bora") => {
+    await each.goto(`/bots/${bot}/abilities?skill=${name}`);
+    await expect(each.locator("#skill-content")).toBeVisible({ timeout: 60_000 });
+  };
+  const ada = page.locator('[data-reader="ada"] [role="switch"]');
+  const use = (value: string) => page.locator(`main input[type="radio"][value="${value}"]`);
+
+  try {
+    await openAbilities(page, "bora");
+    await page.locator("#skill-write").click();
+    await expect(save, "nothing to add yet").toBeDisabled();
+    await form.locator('[name="skill-name"]').fill(`Price quotes ${tag}`);
+    await form.locator('[name="skill-when"]').fill("x".repeat(201));
+    await form.locator('[name="skill-how"]').fill("Start from the price list.");
+    await expect(form.getByRole("alert"), "longer than a Bot reads").toBeVisible();
+    await expect(save).toBeDisabled();
+    await form.locator('[name="skill-when"]').fill("Use it for every price quote.");
+    await save.click();
+    await expect(form).toHaveCount(0, { timeout: 60_000 });
+    expect(readFileSync(own, "utf8")).toContain("Use it for every price quote.");
+
+    await openSkill(page);
+    await capture("skill-own", (each) => openSkill(each));
+    await expect(use("needed")).toBeChecked();
+    await use("needed").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(use("always")).toBeChecked();
+    await expect
+      .poll(() => readFileSync(join(profile, "config.yaml"), "utf8"), { timeout: 30_000 })
+      .toContain(`- ${name}`);
+
+    await expect(ada).toHaveAttribute("aria-checked", "false", { timeout: 60_000 });
+    await ada.click();
+    await expect(ada).toHaveAttribute("aria-checked", "true");
+    await expect.poll(() => existsSync(company), { timeout: 60_000 }).toBe(true);
+    expect(existsSync(own), "the one text moved; nothing was copied").toBe(false);
+    await expect(page.locator("[data-reader-new] [role='switch']")).toHaveAttribute(
+      "aria-checked",
+      "false",
+      { timeout: 60_000 },
+    );
+    await expect(use("always"), "bora still always uses it").toBeChecked();
+
+    await openSkill(page, "ada");
+    await page.locator("[data-edit-skill]").click();
+    await form.locator('[name="skill-how"]').fill("Ask for the quantity first.");
+    await save.click();
+    await expect(form).toHaveCount(0, { timeout: 60_000 });
+    await openSkill(page);
+    await expect(
+      page.locator("section[aria-labelledby='skill-content'] [tabindex='0']"),
+      "a change made through ada is what bora reads",
+    ).toHaveText("Ask for the quantity first.");
+    await capture("skill-company", (each) => openSkill(each));
+
+    await page.locator("#skill-remove").click();
+    await expect(page).toHaveURL(/\/abilities$/, { timeout: 60_000 });
+    expect(existsSync(company)).toBe(false);
+    await toast(tag).last().locator("button[data-action]").click();
+    await expect.poll(() => existsSync(company), { timeout: 60_000 }).toBe(true);
+    await openSkill(page);
+    await expect(use("always"), "back as it was used").toBeChecked();
+  } finally {
+    await rpc(stack, "abilities/removeSkill", { botId: "bora", name }, cookies).catch(
+      () => undefined,
+    );
+  }
 });
 
 test("bora's video tools get their service from the tools page: FAL with its key, saved and turned on", async ({

@@ -176,7 +176,8 @@ export const botEditor: Catalog["botEditor"] = {
   copyName: "{{name}} (kopya)",
   copyNameN: "{{name}} (kopya {{n}})",
   duplicated: "{{name}} oluşturuldu",
-  duplicatedNote: "Talimatları, görünümü ve becerileri aynı; hafızası ve sohbeti kendine ait.",
+  duplicatedNote:
+    "Talimatları ve görünümü aynı, hafızası ve sohbeti kendine ait. Becerileri artık şirketin: ikisi de aynı metni kullanır.",
   duplicateFailed: "{{name}} kopyalanamadı. Tekrar dene.",
   importing: "{{file}} içe aktarılıyor…",
   imported: "{{name}} geldi",

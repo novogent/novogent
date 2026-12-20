@@ -1,18 +1,35 @@
-import type { Skill } from "@novogent/api/schemas/abilities";
+import {
+  skillUseSchema,
+  type Skill,
+  type SkillDetail as SkillDocumentRead,
+} from "@novogent/api/schemas/abilities";
 import { readableName, splitSkillDocument } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
-import { Switch } from "@novogent/ui/components/switch";
-import { useQuery } from "@tanstack/react-query";
+import { Button } from "@novogent/ui/components/button";
+import { Segmented } from "@novogent/ui/components/segmented";
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { PenLine, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
 import { BotSubpage, useBotOf } from "@/components/apps/bot-subpage";
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
-import { ListGroup, Row } from "@/components/settings/list";
+import { ButtonRow, ListGroup, Tile } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
+import { SkillFormSheet } from "./skill-form-sheet";
+import { SkillReadersCard } from "./skill-readers";
+import { rereadSkills, useSkillUndo } from "./use-skill-undo";
 import { useSwitching } from "./use-switching";
 
-/** One piece of know-how: where it came from, on or off, and what it says, as plain text. */
+const USES = skillUseSchema.options;
+
+/**
+ * One piece of know-how: when the Bot uses it, what it says, the other Bots that use it and, for one
+ * written here, the way to change or remove it.
+ */
 export function SkillDetail({ botId, skillName }: { botId: string; skillName: string }) {
   const { t } = useTranslation();
   const { name } = useBotOf(botId);
@@ -22,18 +39,23 @@ export function SkillDetail({ botId, skillName }: { botId: string; skillName: st
     meta: { ownErrorState: true },
   });
   const skill = skills.data?.find((s) => s.name === skillName);
+  const text = useQuery({
+    ...orpc.abilities.skill.queryOptions({ input: { botId, name: skillName } }),
+    enabled: skill !== undefined,
+    meta: { ownErrorState: true },
+  });
   const switching = useSwitching<Skill>({
     queryKey: orpc.abilities.skills.queryKey({ input }),
-    send: (target, on) => client.abilities.setSkill({ botId, name: target, on }),
+    send: ({ name: target, use }) => client.abilities.setSkill({ botId, name: target, use }),
     failed: (s) => t("abilities.skills.changeFailed", { title: readableName(s.name) }),
     retry: t("common.retry"),
   });
-  const title = readableName(skillName);
+  const place = text.data?.place;
 
   return (
     <BotSubpage
       botId={botId}
-      title={title}
+      title={readableName(skillName)}
       intro={skill?.description ?? ""}
       back={{ to: "/bots/$botId/abilities", params: { botId }, search: {} }}
     >
@@ -50,48 +72,81 @@ export function SkillDetail({ botId, skillName }: { botId: string; skillName: st
         <Gone />
       ) : (
         <>
-          <ListGroup footer={t(`abilities.skills.origins.${skill.origin}`, { name })}>
-            <Row
-              title={t("abilities.skill.useIt", { name })}
-              wrap
-              trailing={
-                <Switch
-                  checked={skill.on}
-                  label={t("abilities.skill.useIt", { name })}
-                  busy={switching.pending.has(skill.name)}
-                  onCheckedChange={(on) => void switching.toggle(skill, on)}
-                />
-              }
-            />
-          </ListGroup>
-          <SkillText botId={botId} skill={skill} name={name} />
+          <section aria-labelledby="skill-use" className="space-y-1.5">
+            <h2 id="skill-use" className="px-1 text-footnote font-medium text-ink-2">
+              {t("abilities.use.title", { name })}
+            </h2>
+            <div className="space-y-3 card p-4">
+              <Segmented
+                legend={t("abilities.use.title", { name })}
+                value={skill.use}
+                options={USES.map((use) => ({
+                  value: use,
+                  label: t(`abilities.use.${use}`),
+                  name: t(`abilities.use.${use}`),
+                }))}
+                onChange={(use) => void switching.change(skill, { ...skill, use })}
+              />
+              <p aria-live="polite" className="text-footnote text-pretty text-ink-2">
+                {t(`abilities.use.${skill.use}Note`, { name })}
+              </p>
+            </div>
+            <p className="px-1 text-footnote text-pretty text-ink-2">
+              {t(`abilities.skills.origins.${skill.origin}`, { name })}
+            </p>
+          </section>
+          <SkillText botId={botId} skill={skill} name={name} text={text} />
+          {place ? <SkillReadersCard botId={botId} skillName={skill.name} place={place} /> : null}
+          {place === "own" || place === "company" ? (
+            <RemoveSkill botId={botId} name={name} skill={skill} company={place === "company"} />
+          ) : null}
         </>
       )}
     </BotSubpage>
   );
 }
 
-function SkillText({ botId, skill, name }: { botId: string; skill: Skill; name: string }) {
+function SkillText({
+  botId,
+  skill,
+  name,
+  text,
+}: {
+  botId: string;
+  skill: Skill;
+  name: string;
+  text: UseQueryResult<SkillDocumentRead>;
+}) {
   const { t } = useTranslation();
-  const content = useQuery({
-    ...orpc.abilities.skill.queryOptions({ input: { botId, name: skill.name } }),
-    meta: { ownErrorState: true },
-  });
-  const doc = content.data ? splitSkillDocument(content.data.content) : null;
+  const [editing, setEditing] = useState(false);
+  const doc = text.data ? splitSkillDocument(text.data.content) : null;
+  const written = text.data?.place === "own" || text.data?.place === "company";
 
   return (
     <section aria-labelledby="skill-content" className="space-y-2">
-      <h2 id="skill-content" className="px-4 text-footnote font-semibold text-ink-2">
-        {t("abilities.skill.content")}
-      </h2>
-      {content.isPending ? (
+      <div className="flex min-h-11 items-center justify-between gap-3 ps-1">
+        <h2 id="skill-content" className="text-footnote font-medium text-ink-2">
+          {t("abilities.skill.content")}
+        </h2>
+        {written ? (
+          <Button
+            size="sm"
+            icon={<PenLine aria-hidden />}
+            onClick={() => setEditing(true)}
+            data-edit-skill
+          >
+            {t("abilities.skill.edit")}
+          </Button>
+        ) : null}
+      </div>
+      {text.isPending ? (
         <ListSkeleton rows={4} />
-      ) : content.isError ? (
+      ) : text.isError ? (
         <LoadProblem
           botId={botId}
-          failure={failureOf(content.error)}
+          failure={failureOf(text.error)}
           message={t("abilities.skill.loadFailed")}
-          onRetry={() => void content.refetch()}
+          onRetry={() => void text.refetch()}
         />
       ) : (
         // The document is shown as text, never as markup: it may hold anything a Bot wrote.
@@ -102,7 +157,22 @@ function SkillText({ botId, skill, name }: { botId: string; skill: Skill; name: 
           {doc?.body}
         </div>
       )}
-      <details className="px-2 pt-4 text-footnote text-ink-2">
+      {text.data && doc && written ? (
+        <SkillFormSheet
+          botId={botId}
+          name={name}
+          saved={{
+            name: skill.name,
+            description: text.data.description,
+            body: doc.body,
+            version: text.data.version,
+            company: text.data.place === "company",
+          }}
+          open={editing}
+          onOpenChange={setEditing}
+        />
+      ) : null}
+      <details className="px-2 pt-2 text-footnote text-ink-2">
         <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 font-medium text-ink-2 select-none hover:text-ink">
           {t("knowledge.details")}
         </summary>
@@ -131,6 +201,62 @@ function SkillText({ botId, skill, name }: { botId: string; skill: Skill; name: 
         </ul>
       </details>
     </section>
+  );
+}
+
+/** Removes the know-how at one press: the notice after it, and the list of changes, bring it back. */
+function RemoveSkill({
+  botId,
+  name,
+  skill,
+  company,
+}: {
+  botId: string;
+  name: string;
+  skill: Skill;
+  company: boolean;
+}) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { offer } = useSkillUndo(botId);
+  const title = readableName(skill.name);
+  const remove = useMutation({
+    mutationFn: () => client.abilities.removeSkill({ botId, name: skill.name }),
+    onSuccess: async ({ undo }) => {
+      offer(
+        t(company ? "abilities.skill.removedForAll" : "abilities.skill.removed", { name, title }),
+        skill.name,
+        undo,
+      );
+      await navigate({
+        to: "/bots/$botId/abilities",
+        params: { botId },
+        search: {},
+        replace: true,
+      });
+    },
+    onError: () => toast.error(t("abilities.skill.removeFailed", { title })),
+    onSettled: () => rereadSkills(queryClient),
+  });
+  return (
+    <ListGroup footer={company ? t("abilities.skill.removeForAllNote") : undefined}>
+      <ButtonRow
+        id="skill-remove"
+        icon={
+          <Tile>
+            <Trash2 />
+          </Tile>
+        }
+        title={
+          <span className="text-danger">
+            {company ? t("abilities.skill.removeForAll") : t("abilities.skill.remove", { name })}
+          </span>
+        }
+        disabled={remove.isPending}
+        onClick={() => remove.mutate()}
+      />
+    </ListGroup>
   );
 }
 

@@ -13,10 +13,16 @@ import { assertProfileName } from "./profile-name";
 import { refreshPromptsAfterSave } from "./profiles";
 
 /**
- * A profile's skills over the Hermes HTTP API (`/api/skills*`): every skill it can load, with its
- * on/off state (`skills.disabled` in the profile's config), where it came from and its SKILL.md,
- * and the skills hub: search, Hermes's install-time security scan, and install into the profile.
+ * A profile's skills over the Hermes HTTP API (`/api/skills*`): every skill it can load, with when
+ * it uses it, where it came from and its SKILL.md, and the skills hub: search, Hermes's
+ * install-time security scan, and install into the profile.
  */
+
+/**
+ * When a Bot uses a skill: never (`skills.disabled`), when its description fits the work, or always:
+ * its whole text stands in every conversation's instructions (`skills.auto_load`).
+ */
+export type SkillUse = "off" | "needed" | "always";
 
 /** Hermes's own classification: hub install, bundled with Hermes, mounted folder, or local. */
 export type SkillProvenance = "hub" | "bundled" | "external" | "agent";
@@ -26,7 +32,7 @@ export interface HermesSkill {
   name: string;
   description: string;
   category: string | null;
-  enabled: boolean;
+  use: SkillUse;
   /** Locked against the Bot's own edits (`hermes curator lock`). */
   locked: boolean;
   /** Observed uses, views and patches. */
@@ -46,23 +52,51 @@ const skillRowSchema = z.object({
   provenance: z.enum(["hub", "bundled", "external", "agent"]),
 });
 
-const skillContentSchema = z.object({ name: z.string(), content: z.string() });
+const skillFileSchema = z.object({ content: z.string(), path: z.string().min(1) });
 const toggleSchema = z.object({ ok: z.literal(true), enabled: z.boolean() });
+const switchesSchema = z.object({
+  // Hermes reads a list it cannot use as none.
+  skills: z
+    .object({
+      auto_load: z.array(z.string()).nullish().catch(null),
+      disabled: z.array(z.string()).nullish().catch(null),
+    })
+    .nullish(),
+});
+
+const readSwitches = async (api: HermesApi, profile: string) =>
+  (await api.request("GET", "/api/config", { profile, schema: switchesSchema })).skills;
+
+/** The skills the profile reads into every conversation, as its config lists them. */
+const readAlways = async (api: HermesApi, profile: string): Promise<string[]> =>
+  (await readSwitches(api, profile))?.auto_load ?? [];
+
+/** When the profile would use a skill of this name, whether or not it can read one now. */
+export async function readSkillUse(
+  api: HermesApi,
+  profile: string,
+  name: string,
+): Promise<SkillUse> {
+  const switches = await readSwitches(api, profile);
+  if (switches?.disabled?.includes(name)) return "off";
+  return switches?.auto_load?.includes(name) ? "always" : "needed";
+}
 
 /**
  * Every skill of the profile. Who started a learned skill comes from the learning graph; when the
  * graph cannot be read the list still loads and those skills keep Hermes's plain classification.
  */
 export async function listSkills(api: HermesApi, profile: string): Promise<HermesSkill[]> {
-  const [rows, graph] = await Promise.all([
+  const [rows, always, graph] = await Promise.all([
     api.request("GET", "/api/skills", { profile, schema: z.array(skillRowSchema) }),
+    readAlways(api, profile),
     readLearningGraph(api, profile).catch(() => null),
   ]);
   return rows.map((row) => ({
     name: row.name,
     description: row.description?.trim() ?? "",
     category: row.category?.trim() || null,
-    enabled: row.enabled,
+    use: !row.enabled ? "off" : always.includes(row.name) ? "always" : "needed",
     locked: row.locked ?? false,
     uses: row.usage ?? 0,
     provenance: row.provenance,
@@ -70,37 +104,89 @@ export async function listSkills(api: HermesApi, profile: string): Promise<Herme
   }));
 }
 
-/** The skill's SKILL.md as written. */
-export async function readSkillContent(
+/** The skill's SKILL.md as written, and where it is on the server's disk. */
+export function readSkillFile(
   api: HermesApi,
   profile: string,
   name: string,
-): Promise<string> {
-  const skill = await api.request("GET", "/api/skills/content", {
+): Promise<{ content: string; path: string }> {
+  return api.request("GET", "/api/skills/content", {
     profile,
     query: { name },
-    schema: skillContentSchema,
+    schema: skillFileSchema,
   });
-  return skill.content;
+}
+
+/** The profile has no skill of this name. */
+export class SkillUnknown extends Error {
+  override name = "SkillUnknown";
+}
+
+/** The profile's skill of this name; {@link SkillUnknown} when it has none. */
+export async function findSkill(
+  api: HermesApi,
+  profile: string,
+  name: string,
+): Promise<HermesSkill> {
+  const skill = (await listSkills(api, profile)).find((each) => each.name === name);
+  if (!skill) throw new SkillUnknown(`${profile} has no skill ${name}`);
+  return skill;
+}
+
+const changing = new Map<string, Promise<unknown>>();
+
+/**
+ * Runs changes under one key one after another, such as those to one profile's skills: Hermes
+ * replaces a config list whole, so two at once would each write the list without the other's skill.
+ */
+export function inTurn<T>(key: string, work: () => Promise<T>): Promise<T> {
+  const before = changing.get(key) ?? Promise.resolve();
+  const next = before.then(work, work);
+  changing.set(key, next);
+  const done = () => {
+    if (changing.get(key) === next) changing.delete(key);
+  };
+  next.then(done, done);
+  return next;
+}
+
+/** Writes when the profile uses a skill, without asking its chats to read it. */
+export async function writeSkillUse(
+  api: HermesApi,
+  profile: string,
+  name: string,
+  use: SkillUse,
+): Promise<void> {
+  await api.request("PUT", "/api/skills/toggle", {
+    profile,
+    body: { name, enabled: use !== "off" },
+    schema: toggleSchema,
+  });
+  const always = await readAlways(api, profile);
+  if (always.includes(name) === (use === "always")) return;
+  const next = use === "always" ? [...always, name] : always.filter((each) => each !== name);
+  await api.request("PUT", "/api/config", {
+    profile,
+    body: { config: { skills: { auto_load: next } } },
+    schema: z.object({ ok: z.literal(true) }),
+  });
 }
 
 /**
- * Turns a skill on or off for this profile only, from its continuing sessions' next turn: under the
- * shared gateway a running Bot Chat kept a switched-off skill in its instructions (0.23.4, measured).
+ * Sets when this profile uses a skill, from its continuing sessions' next turn: under the shared
+ * gateway a running Bot Chat kept a switched-off skill in its instructions (0.23.4, measured).
  */
-export async function setSkillEnabled(
+export function setSkillUse(
   hub: HermesHub,
   profile: string,
   name: string,
-  enabled: boolean,
-): Promise<boolean> {
-  const result = await hub.api.request("PUT", "/api/skills/toggle", {
-    profile,
-    body: { name, enabled },
-    schema: toggleSchema,
+  use: SkillUse,
+): Promise<void> {
+  return inTurn(profile, async () => {
+    await findSkill(hub.api, profile, name);
+    await writeSkillUse(hub.api, profile, name, use);
+    await refreshPromptsAfterSave(hub, profile);
   });
-  await refreshPromptsAfterSave(hub, profile);
-  return result.enabled;
 }
 
 // ── The skills hub ─────────────────────────────────────────────────────────
@@ -236,6 +322,8 @@ export interface SkillChange {
   skill: string;
   /** False when it touched files outside the Bot's profile, such as the company's know-how. */
   undoable: boolean;
+  /** The change a restore took back. */
+  restores: string | null;
 }
 
 const ledgerEntrySchema = z.object({
@@ -244,6 +332,7 @@ const ledgerEntrySchema = z.object({
   actor: z.enum(["agent", "curator", "user"]),
   action: z.string().min(1),
   skill: z.string().min(1),
+  evidence: z.object({ rollback_target: z.string().nullish() }).nullish().catch(null),
   before: z.array(z.object({ path: z.string() })).nullish(),
   after: z.array(z.object({ path: z.string() })).nullish(),
 });
@@ -289,9 +378,10 @@ export async function skillChanges(
     if (!entry.success) continue;
     const kind = kindOf(entry.data.action);
     if (!kind) continue;
-    const { id, ts, actor, skill, before, after } = entry.data;
+    const { id, ts, actor, skill, before, after, evidence } = entry.data;
     const undoable = [...(before ?? []), ...(after ?? [])].every((file) => inside(file.path));
-    changes.push({ id, at: new Date(ts), actor, kind, skill, undoable });
+    const restores = evidence?.rollback_target ?? null;
+    changes.push({ id, at: new Date(ts), actor, kind, skill, undoable, restores });
   }
   return changes;
 }

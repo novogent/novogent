@@ -1,5 +1,5 @@
 import { chmod, mkdir, realpath, rename, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
 import { z } from "zod";
 
@@ -8,7 +8,8 @@ import { setFileSnapshots } from "./checkpoints";
 import type { HermesHub } from "./hub";
 import { hermesRoot } from "./install";
 import { assertProfileName } from "./profile-name";
-import { refreshPrompts } from "./profiles";
+import { refreshPrompts, refreshPromptsAfterSave } from "./profiles";
+import { companySkillsFolder, skillsForChosenBots } from "./skill-files";
 
 // What the company layer puts in the company's Hermes (ADR-024): files in `novogent/` under the
 // Hermes root that Novogent's Hermes plugin reads in every profile, and each Bot's approval mode.
@@ -77,7 +78,7 @@ export async function setApprovalMode(
 const AT_ONCE = 4;
 
 /** Runs `each` for every Bot, a few at a time; returns the Bots it failed for, by name. */
-async function forEveryBot(
+export async function forEveryBot(
   hub: HermesHub,
   each: (profile: string) => Promise<void>,
 ): Promise<string[]> {
@@ -125,6 +126,35 @@ export async function noPromptSuggestions(
   });
 }
 
+/**
+ * How many characters of a skill's description a Bot reads in its list of skills
+ * (`skills.index_desc_limit`), which is what it chooses a skill by. Hermes's default of 60 holds what
+ * a skill is and cuts off when to use it; Hermes also refuses a new description past this width.
+ */
+export const SKILL_INDEX_WIDTH = 200;
+
+const indexWidthSchema = z.object({
+  skills: z.object({ index_desc_limit: z.number().nullish() }).nullish(),
+});
+
+/** Gives one Bot's list of skills Novogent's width, from its continuing chats' next turn. */
+export async function widenSkillIndex(hub: HermesHub, profile: string): Promise<void> {
+  assertProfileName(profile);
+  const config = await hub.api.request("GET", "/api/config", { profile, schema: indexWidthSchema });
+  if (config.skills?.index_desc_limit === SKILL_INDEX_WIDTH) return;
+  await hub.api.request("PUT", "/api/config", {
+    profile,
+    body: { config: { skills: { index_desc_limit: SKILL_INDEX_WIDTH } } },
+    schema: z.object({ ok: z.literal(true) }),
+  });
+  await refreshPromptsAfterSave(hub, profile);
+}
+
+/** Keeps every Bot's list of skills at that width; returns the Bots it did not reach. */
+export function keepWideSkillIndex(hub: HermesHub): Promise<string[]> {
+  return forEveryBot(hub, (profile) => widenSkillIndex(hub, profile));
+}
+
 /** Keeps every Bot's prompt suggestions off; returns the Bots it did not reach. */
 export function keepNoPromptSuggestions(hub: HermesHub): Promise<string[]> {
   return forEveryBot(hub, (profile) => noPromptSuggestions(hub.api, profile));
@@ -140,30 +170,20 @@ export function setEveryFileSnapshots(hub: HermesHub, on: boolean): Promise<stri
   return forEveryBot(hub, (profile) => setFileSnapshots(hub.api, profile, on));
 }
 
-/**
- * The working folder's folder of the company's know-how. Every Bot reads its skills
- * (`skills.external_dirs`), and the review Bot writes its new ones there (`skills.create_dir`), so
- * what the nightly review learns reaches every Bot. Hermes's skill rollback restores only files in
- * the Bot's own profile, so a change there is undone by editing the file on the Files page.
- */
-export const COMPANY_SKILLS_FOLDER = "skills";
-
-/** The company's know-how folder for a working folder. */
-export const companySkillsFolder = (workspace: string): string =>
-  join(resolve(workspace), COMPANY_SKILLS_FOLDER);
-
 const skillsConfigSchema = z.object({
   skills: z
     .object({
       external_dirs: z.array(z.string()).nullish(),
       create_dir: z.string().nullish(),
+      disabled: z.array(z.string()).nullish().catch(null),
     })
     .nullish(),
 });
 
 /**
  * Puts one Bot on the company's know-how; folders and a skill folder a person set stay as they
- * are, and a Bot that stopped being the review Bot writes new skills into its own profile again.
+ * are, and a Bot that stopped being the review Bot writes new skills into its own profile again. A
+ * Bot that joins now starts with the skills meant for chosen Bots off.
  */
 export async function joinCompanySkills(
   hub: HermesHub,
@@ -201,9 +221,20 @@ export async function joinCompanySkills(
     nextDirs.every((d, i) => d === listed[i])
   )
     return;
+  const joins = create !== folder && dirs.length === listed.length && !dirs.includes(folder);
+  const chosen = joins ? await skillsForChosenBots(folder) : [];
+  const disabled = [...new Set([...(config.skills?.disabled ?? []), ...chosen])];
   await hub.api.request("PUT", "/api/config", {
     profile,
-    body: { config: { skills: { external_dirs: nextDirs, create_dir: nextCreate } } },
+    body: {
+      config: {
+        skills: {
+          external_dirs: nextDirs,
+          create_dir: nextCreate,
+          ...(chosen.length > 0 ? { disabled } : {}),
+        },
+      },
+    },
     schema: z.object({ ok: z.literal(true) }),
   });
 }

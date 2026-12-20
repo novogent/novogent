@@ -341,6 +341,7 @@ test("each owned setting names the action that changes it, and each guard says w
       "skills.write_approval",
       "auxiliary.background_review.enabled",
     ],
+    "abilities.setSkill": ["skills.disabled", "skills.auto_load"],
     "company.joinBot": ["skills.external_dirs"],
     "company.setPolicy": ["skills.create_dir", "checkpoints.enabled"],
     "computer.setCommandPlace": ["terminal.backend"],
@@ -373,6 +374,7 @@ test("each owned setting names the action that changes it, and each guard says w
     "dashboard",
     "webapp",
     "display.prompt_suggestions",
+    "skills.index_desc_limit",
   ])
     assert.ok(guarded.includes(key), `${key} is guarded`);
   // A Bot changes these through `hermes config set` anyway, so the action takes them, recorded.

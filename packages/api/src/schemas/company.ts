@@ -256,6 +256,15 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     botId: z.string(),
     parts: z.array(z.enum(["soul", "answerStyle"])),
   }),
+  /** A skill written, changed or removed; the texts stay in the log and are not listed. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("skill"),
+    /** The Bot whose skill it is; null for the company's. */
+    botId: z.string().nullable(),
+    skill: z.string(),
+    kind: z.enum(["created", "changed", "removed"]),
+  }),
   /** One setting of a Bot's Hermes config, by its dotted key, with its values before and after. */
   z.object({
     ...auditEntryBase,

@@ -4,48 +4,44 @@ import { toast } from "sonner";
 
 import { changeCached } from "@/lib/change-cached";
 
-interface Switchable {
-  name: string;
-  on: boolean;
-}
-
 /**
- * Flips an item of a cached list at once and sends the change; a refusal puts the old state back
+ * Changes an item of a cached list at once and sends the change; a refusal puts the old state back
  * and offers to try again. Returns the names whose change is on its way.
  */
-export function useSwitching<T extends Switchable>(options: {
+export function useSwitching<T extends { name: string }>(options: {
   queryKey: QueryKey;
-  send: (name: string, on: boolean) => Promise<unknown>;
+  /** Sends the item as the person wants it. */
+  send: (next: T) => Promise<unknown>;
   failed: (item: T) => string;
   retry: string;
 }) {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
 
-  const setOn = (name: string, on: boolean) =>
+  const put = (next: T) =>
     changeCached<T[]>(queryClient, options.queryKey, (list) =>
-      list.map((item) => (item.name === name ? { ...item, on } : item)),
+      list.map((item) => (item.name === next.name ? next : item)),
     );
 
-  const toggle = async (item: T, on: boolean): Promise<void> => {
+  const change = async (item: T, next: T): Promise<void> => {
     setPending((names) => new Set(names).add(item.name));
-    await setOn(item.name, on);
+    await put(next);
     try {
-      await options.send(item.name, on);
+      await options.send(next);
     } catch {
-      await setOn(item.name, !on);
+      await put(item);
       toast.error(options.failed(item), {
-        action: { label: options.retry, onClick: () => void toggle(item, on) },
+        action: { label: options.retry, onClick: () => void change(item, next) },
       });
     } finally {
       setPending((names) => {
-        const next = new Set(names);
-        next.delete(item.name);
-        return next;
+        const left = new Set(names);
+        left.delete(item.name);
+        return left;
       });
       void queryClient.invalidateQueries({ queryKey: options.queryKey });
     }
   };
 
-  return { pending, toggle };
+  return { pending, change };
 }

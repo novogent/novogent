@@ -38,12 +38,17 @@ if (args.includes("refresh-prompts")) {
   console.log(JSON.stringify({ epoch: 1, session_id: null, sessions: 1 }));
   process.exit(0);
 }
+if (args.includes("curator")) {
+  appendFileSync(process.env.HERMES_FAKE_LOG, JSON.stringify({ key: "CLI " + args.join(" "), query: {}, body: null, token: false }) + "\\n");
+  process.exit(0);
+}
 if (args.includes("plugins")) {
   appendFileSync(process.env.HERMES_FAKE_LOG, JSON.stringify({ key: "CLI " + args.join(" "), query: {}, body: null, token: false }) + "\\n");
   if (args.includes("list")) console.log(process.env.HERMES_FAKE_PLUGINS ?? "[]");
   process.exit(0);
 }
 const routes = JSON.parse(process.env.HERMES_FAKE_ROUTES ?? "{}");
+const asked = new Set();
 const server = createServer((request, response) => {
   let body = "";
   request.on("data", (chunk) => (body += chunk));
@@ -57,7 +62,8 @@ const server = createServer((request, response) => {
       token: Boolean(request.headers["x-hermes-session-token"]),
     }) + "\\n");
     const answers = [routes[key] ?? { status: 404, body: { detail: "Not Found" } }].flat();
-    const answer = answers.find((a) => Object.entries(a.when ?? {}).every(([k, v]) => url.searchParams.get(k) === v));
+    const answer = answers.find((a) => (!a.after || asked.has(a.after)) && Object.entries(a.when ?? {}).every(([k, v]) => url.searchParams.get(k) === v));
+    asked.add(key);
     response.writeHead(answer?.status ?? 200, { "content-type": "application/json" });
     response.end(JSON.stringify(answer?.body ?? null));
   });
@@ -70,6 +76,8 @@ interface Answer {
   status?: number;
   body: unknown;
   when?: Record<string, string>;
+  /** Only once this request came in. */
+  after?: string;
 }
 type Routes = Record<string, Answer | Answer[]>;
 const loggedSchema = z.object({
@@ -106,7 +114,7 @@ function fakeHermes(routes: Routes) {
   writeFileSync(log, "");
   process.env.HERMES_FAKE_ROUTES = JSON.stringify(routes);
   process.env.HERMES_FAKE_LOG = log;
-  const hub = new HermesHub({ install: { bin, agentDir: dir } });
+  const hub = new HermesHub({ install: { bin, agentDir: dir, home: dir } });
   hubs.push(hub);
   const requests = () =>
     readFileSync(log, "utf8")
@@ -407,6 +415,8 @@ test("know-how says where each skill came from; who started a learned one comes 
       ],
     },
     "GET /api/learning/graph": { body: graph },
+    "GET /api/config": { body: { skills: { auto_load: ["arxiv"], disabled: ["tone"] } } },
+    "PUT /api/config": { body: { ok: true } },
     "PUT /api/skills/toggle": { body: { ok: true, name: "tone", enabled: true } },
   });
   const owner = await signUp();
@@ -416,14 +426,14 @@ test("know-how says where each skill came from; who started a learned one comes 
     { context: context(owner, hub) },
   );
   assert.deepEqual(
-    skills.map((s) => [s.name, s.origin, s.on]),
+    skills.map((s) => [s.name, s.origin, s.use]),
     [
-      ["release-notes", "learned", true],
-      ["tone", "taught", false],
-      ["scratch", "made", true],
-      ["arxiv", "builtIn", true],
-      ["from-hub", "installed", true],
-      ["mounted", "company", true],
+      ["release-notes", "learned", "needed"],
+      ["tone", "taught", "off"],
+      ["scratch", "made", "needed"],
+      ["arxiv", "builtIn", "always"],
+      ["from-hub", "installed", "needed"],
+      ["mounted", "company", "needed"],
     ],
   );
   assert.equal(skills.find((s) => s.name === "arxiv")?.locked, true);
@@ -431,21 +441,149 @@ test("know-how says where each skill came from; who started a learned one comes 
   assert.deepEqual(
     await call(
       appRouter.abilities.setSkill,
-      { botId: "ada", name: "tone", on: true },
+      { botId: "ada", name: "tone", use: "always" },
       { context: context(owner, hub) },
     ),
-    { on: true },
+    { use: "always" },
   );
   assert.deepEqual(
     requests()
-      .slice(-2)
+      .filter((r) => !r.key.startsWith("GET"))
       .map((r) => [r.key, r.body]),
     [
       ["PUT /api/skills/toggle", { name: "tone", enabled: true }],
+      ["PUT /api/config", { config: { skills: { auto_load: ["arxiv", "tone"] } } }],
       ["CLI -p ada sessions refresh-prompts --json", null],
     ],
     "the switch is asked into the Bot's next turn",
   );
+});
+
+const writtenSkill = (name: string, description: string, body: string) =>
+  `---\nname: ${name}\ndescription: ${description}\n---\n\n${body}\n`;
+const skillRow = (name: string, provenance: string, locked = false) => ({
+  name,
+  enabled: true,
+  provenance,
+  locked,
+});
+const skillPath = (name: string) => join(dir, "profiles", "ada", "skills", name, "SKILL.md");
+
+test("a member writes a skill, the change log keeps it and its undo takes it away again", async () => {
+  const content = writtenSkill("pricing", "Use it for every quote", "Start from the price list.");
+  const { hub, requests } = fakeHermes({
+    "GET /api/skills": [
+      { after: "POST /api/skills", body: [skillRow("pricing", "agent")] },
+      { body: [] },
+    ],
+    "POST /api/skills": { body: { success: true, skill_md: skillPath("pricing") } },
+    "GET /api/skills/content": { body: { content, path: skillPath("pricing") } },
+    "GET /api/learning/graph": { body: { nodes: [], edges: [] } },
+    "GET /api/config": { body: { skills: {} } },
+    "PUT /api/config": { body: { ok: true } },
+    "PUT /api/skills/toggle": { body: { ok: true, enabled: true } },
+  });
+  const owner = await signUp();
+  const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
+  const as = { context: context(await signUp(token), hub) };
+  const skill = { botId: "ada", name: "pricing", description: "Use it for every quote" };
+  const { undo, company } = await call(
+    appRouter.abilities.createSkill,
+    { ...skill, body: "Start from the price list." },
+    as,
+  );
+  assert.equal(company, false);
+  assert.deepEqual(requests().find((r) => r.key === "POST /api/skills")?.body, {
+    name: "pricing",
+    content,
+  });
+  const { entries } = await call(appRouter.company.audit, {}, as);
+  assert.deepEqual(
+    entries.flatMap((e) => (e.subject === "skill" ? [[e.botId, e.skill, e.kind, e.undoable]] : [])),
+    [["ada", "pricing", "created", true]],
+  );
+
+  // Someone else saved the skill since this page was opened.
+  await assert.rejects(
+    call(
+      appRouter.abilities.saveSkill,
+      { ...skill, body: "Ask first.", version: "0".repeat(16) },
+      as,
+    ),
+    refusedWith("SKILL_CHANGED"),
+  );
+  await assert.rejects(
+    call(
+      appRouter.abilities.createSkill,
+      { ...skill, name: "long", description: "x".repeat(201), body: "Too long to be read." },
+      as,
+    ),
+    refusedWith("BAD_REQUEST"),
+  );
+
+  await call(appRouter.abilities.undoSkillChange, { botId: "ada", id: undo }, as);
+  assert.ok(requests().some((r) => r.key === "CLI -p ada curator archive pricing"));
+  const changes = await call(appRouter.abilities.skillChanges, { botId: "ada" }, as);
+  assert.deepEqual(
+    changes.map((change) => [change.kind, change.by, change.undoable]),
+    [
+      ["removed", "person", false],
+      ["created", "person", false],
+    ],
+  );
+});
+
+test("a built-in skill is not rewritten, a locked one not by a Bot, and only the owner shares an installed one", async () => {
+  const content = (name: string) => ({
+    when: { name },
+    body: { content: writtenSkill(name, "Use it", "Do it."), path: skillPath(name) },
+  });
+  const { hub, requests } = fakeHermes({
+    "GET /api/skills": {
+      body: [
+        skillRow("arxiv", "bundled"),
+        skillRow("from-hub", "hub"),
+        skillRow("tone", "agent", true),
+      ],
+    },
+    "GET /api/skills/content": ["arxiv", "from-hub", "tone"].map(content),
+    "GET /api/learning/graph": { body: { nodes: [], edges: [] } },
+    "GET /api/config": { body: { skills: {} } },
+  });
+  const owner = await signUp();
+  const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
+  const member = { context: context(await signUp(token), hub) };
+  const { version, place } = await call(
+    appRouter.abilities.skill,
+    { botId: "ada", name: "arxiv" },
+    member,
+  );
+  assert.equal(place, "fixed");
+  await assert.rejects(
+    call(
+      appRouter.abilities.saveSkill,
+      { botId: "ada", name: "arxiv", description: "Use it", body: "No.", version },
+      member,
+    ),
+    refusedWith("SKILL_FIXED"),
+  );
+  await assert.rejects(
+    call(
+      appRouter.abilities.shareSkill,
+      { botId: "ada", name: "from-hub", with: ["bora"] },
+      member,
+    ),
+    refusedWith("FORBIDDEN"),
+  );
+  const bot: Context = {
+    ...context(null, hub),
+    bot: { profile: "ada", person: { ...owner.user, superadmin: true }, cause: "chat" },
+  } as Context;
+  await assert.rejects(
+    call(appRouter.abilities.removeSkill, { botId: "ada", name: "tone" }, { context: bot }),
+    refusedWith("SKILL_FIXED"),
+  );
+  assert.ok(!requests().some((r) => r.key.startsWith("PUT") || r.key.startsWith("CLI")));
 });
 
 test("a member may switch tool families but not turn on one that installs a program for the machine", async () => {

@@ -4,7 +4,7 @@ import {
   type AuditSubject,
   type PolicyField,
 } from "@novogent/api/schemas/company";
-import { keepsLine, memberOf } from "@novogent/core";
+import { keepsLine, memberOf, readableName } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
@@ -106,6 +106,13 @@ export function useChangeLines() {
             : "instructions";
       return t(`company.changes.${what}${entry.undoes ? "Undo" : ""}`, { name, bot });
     }
+    if (entry.subject === "skill") {
+      const skill = readableName(entry.skill);
+      const what = entry.undoes ? "undo" : entry.kind;
+      return entry.botId === null
+        ? t(`company.changes.companySkill.${what}`, { name, skill })
+        : t(`company.changes.botSkill.${what}`, { name, skill, bot: botName(entry.botId) });
+    }
     if (entry.subject === "hermesSetting") {
       const bot = botName(entry.botId);
       return entry.undoes
@@ -152,6 +159,7 @@ export function useChangeLines() {
       entry.subject === "project" ||
       entry.subject === "owner" ||
       entry.subject === "instructions" ||
+      entry.subject === "skill" ||
       entry.subject === "view"
     )
       return "";
@@ -218,6 +226,9 @@ export function useUndoChange() {
       } else if (result.subject === "instructions") {
         void queryClient.invalidateQueries({ queryKey: orpc.botAdmin.get.key() });
         toast(t("company.changes.undoneInstructionsToast"));
+      } else if (result.subject === "skill") {
+        void queryClient.invalidateQueries({ queryKey: orpc.abilities.key() });
+        toast(t("company.changes.undoneSkillToast"));
       } else if (result.subject === "hermesSetting") {
         void queryClient.invalidateQueries({ queryKey: orpc.hermesSettings.key() });
         toast(t("company.changes.undoneHermesSettingToast"));
