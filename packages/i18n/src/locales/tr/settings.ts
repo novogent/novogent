@@ -641,6 +641,10 @@ export const settings: Catalog["settings"] = {
         title: "Yanıtlar yerinde kalır",
         body: "Botun sonraki yanıtı hemen ardından başladığında bir yanıt ya da ondan tam ekran açtığın sayfa artık kapanmaz ve bir anlığına kaybolmaz.",
       },
+      onAMac: {
+        title: "Mac’te denendi",
+        body: "Novogent artık Apple silikonlu bir Mac’te de denendi: masaüstü uygulaması, arka planda çalışan sunucu, güncellemesi ve Cloudflare Tunnel.",
+      },
       pullToRefresh: {
         title: "Telefonda çekip yenile",
         body: "Telefonun ana ekranına eklenen uygulamada bir sayfayı en üstten aşağı çekince sayfa en yeni sürümle yeniden yüklenir.",

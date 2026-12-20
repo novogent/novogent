@@ -642,6 +642,10 @@ export const settings = {
         title: "Replies stay where they are",
         body: "A reply, or a page you opened from it in full screen, no longer closes or disappears for a moment when the Bot’s next reply starts right after it.",
       },
+      onAMac: {
+        title: "Tested on a Mac",
+        body: "Novogent has now run on a Mac with Apple silicon: the desktop app, the server in the background, its updates and Cloudflare Tunnel.",
+      },
       pullToRefresh: {
         title: "Pull to refresh on a phone",
         body: "In the app added to a phone’s home screen, pull down from the top of a page to load it again with the newest version.",

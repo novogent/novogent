@@ -40,6 +40,12 @@ export const RELEASES: readonly Release[] = [
         body: "settings.whatsNew.notes.repliesStay.body",
         page: null,
       },
+      {
+        id: "on-a-mac",
+        title: "settings.whatsNew.notes.onAMac.title",
+        body: "settings.whatsNew.notes.onAMac.body",
+        page: null,
+      },
     ],
   },
   {
