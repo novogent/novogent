@@ -278,12 +278,15 @@ type Need = "waiting" | "unread";
 const needOf = (row: RosterRow): Need | null =>
   row.face === "waiting" ? "waiting" : row.unread ? "unread" : null;
 
-/** The composer of the chat that just opened, once it has rendered. */
-function focusComposer(): void {
+/**
+ * The composer of the chat that just opened, once it has rendered. `left` is the composer of the
+ * page being left (the home has one too), which stands until the chat replaces it.
+ */
+function focusComposer(left: HTMLElement | null): void {
   let tries = 0;
   const attempt = () => {
     const composer = document.getElementById("composer");
-    if (composer instanceof HTMLTextAreaElement) composer.focus();
+    if (composer instanceof HTMLTextAreaElement && composer !== left) composer.focus();
     else if (tries++ < 40) window.setTimeout(attempt, 50);
   };
   attempt();
@@ -409,8 +412,10 @@ export function useDesktopShell(roster: RosterState): void {
   useEffect(
     () =>
       bridge?.onOpen(({ path, focus }) => {
+        const stays = router.state.location.pathname === path;
+        const left = stays ? null : document.getElementById("composer");
         router.history.push(path);
-        if (focus) focusComposer();
+        if (focus) focusComposer(left);
       }),
     [router],
   );
