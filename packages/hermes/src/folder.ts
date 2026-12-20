@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { open as openFile, realpath } from "node:fs/promises";
-import { basename, dirname, extname, resolve, sep } from "node:path";
+import { open as openFile, readdir, readFile, realpath, stat } from "node:fs/promises";
+import { basename, dirname, extname, join, resolve, sep } from "node:path";
 
 import { z } from "zod";
 
@@ -343,6 +343,71 @@ export async function locate(api: Pick<HermesApi, "filesRoot">, path: string): P
   });
   if (!real.startsWith(root + sep)) throw new FolderRefused("outside");
   return real;
+}
+
+/** How much one read of a folder's files may take, so a stray build cannot fill the database. */
+export interface TreeLimits {
+  files: number;
+  fileBytes: number;
+  totalBytes: number;
+}
+
+/** One file of a folder read whole, by its path inside that folder. */
+export interface TreeFile {
+  path: string;
+  bytes: Buffer;
+}
+
+/**
+ * Every file under a folder of the working folder, read from the server's own disk: an app's built
+ * pages (ADR-028). Hidden names (`.git`, an env file) are left out and a link is followed only to a
+ * file inside the working folder. `missing` for no such folder, `too-large` past `limits`.
+ */
+export async function readTree(
+  api: Pick<HermesApi, "filesRoot">,
+  path: string,
+  limits: TreeLimits,
+): Promise<TreeFile[]> {
+  const top = await locate(api, path);
+  const root = await realpath(api.filesRoot ?? "");
+  if (!(await stat(top)).isDirectory()) throw new FolderRefused("missing");
+  const files: TreeFile[] = [];
+  let total = 0;
+  const walk = async (folder: string, prefix: string): Promise<void> => {
+    for (const entry of await readdir(folder, { withFileTypes: true })) {
+      if (entry.name.startsWith(".")) continue;
+      const at = join(folder, entry.name);
+      const real = await realpath(at).catch(() => null);
+      if (!real?.startsWith(root + sep)) continue;
+      const kind = await stat(real);
+      const named = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (kind.isDirectory()) {
+        if (entry.isSymbolicLink()) continue;
+        await walk(real, named);
+        continue;
+      }
+      if (!kind.isFile()) continue;
+      total += kind.size;
+      if (files.length >= limits.files || kind.size > limits.fileBytes || total > limits.totalBytes)
+        throw new FolderRefused("too-large");
+      files.push({ path: named, bytes: await readFile(real) });
+    }
+  };
+  await walk(top, "");
+  return files;
+}
+
+/** A small file of the working folder read whole, such as a manifest; `too-large` past `max` bytes. */
+export async function readSmall(
+  api: Pick<HermesApi, "filesRoot">,
+  path: string,
+  max: number,
+): Promise<Buffer> {
+  const real = await locate(api, path);
+  const info = await stat(real);
+  if (!info.isFile()) throw new FolderRefused("missing");
+  if (info.size > max) throw new FolderRefused("too-large");
+  return readFile(real);
 }
 
 /**
