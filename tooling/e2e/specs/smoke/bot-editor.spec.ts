@@ -56,6 +56,23 @@ async function saveLook(page: Page): Promise<void> {
   await expect(page.locator('main button[name="save"]')).toHaveCount(0, { timeout: 60_000 });
 }
 
+/**
+ * A new Bot's browser opens on its computer, where the host gives Bots one (a Linux host); elsewhere
+ * it would open on the host's own desktop, so it stays hidden.
+ */
+async function expectComputerReady(
+  stack: Parameters<typeof rpc>[0],
+  botId: string,
+  cookies: Parameters<typeof rpc>[3],
+): Promise<void> {
+  const computer = await rpc(stack, "computer/status", { botId }, cookies);
+  const supported = JSON.stringify(computer).includes('"supported":true');
+  expect(
+    await rpc(stack, "computer/settings", { botId }, cookies),
+    "its computer starts when it works, with its browser on it",
+  ).toEqual({ browserOnScreen: supported });
+}
+
 /** Deletes a Bot from its page, as a person does, and lands on the roster. */
 async function deleteBot(page: Page, bot: string): Promise<void> {
   await page.goto(`/bots/${bot}/about`);
@@ -173,10 +190,7 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
       });
       made.push(id);
       const { cookies } = await owner.session();
-      expect(
-        await rpc(stack, "computer/settings", { botId: id }, cookies),
-        "its computer starts when it works, with its browser on it",
-      ).toEqual({ browserOnScreen: true });
+      await expectComputerReady(stack, id, cookies);
     });
 
     await test.step("its page shows it, and an edit is saved", async () => {
@@ -342,10 +356,7 @@ test("a Bot made by chat asks what it should do, sets itself up and its next tur
     expect(readFileSync(join(profile, "config.yaml"), "utf8"), "the plugin is on").toMatch(
       /enabled:[\s\S]*- novogent/,
     );
-    expect(
-      await rpc(stack, "computer/settings", { botId: id }, cookies),
-      "its computer starts when it works, with its browser on it",
-    ).toEqual({ browserOnScreen: true });
+    await expectComputerReady(stack, id, cookies);
     await expect(page.locator("[data-setup]"), "it asks what it should do").toBeVisible({
       timeout: 60_000,
     });
