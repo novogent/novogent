@@ -16,7 +16,9 @@ import { expect, test } from "../../src/test.ts";
 
 // How a Bot judges under the operating policy, with a real model: when it adds a skill, changes its
 // instructions or proposes a Bot, when it adds nothing, and whether it names an error without
-// lecturing, how it sets up a company, and which form its reply takes. Each scenario gets a Bot of its own on the development
+// lecturing, how it sets up a company, which form its reply takes, and whether it follows Novogent's
+// guide: the file it reads before the work, the tool its work goes through, and what changes outside
+// its Bot Chat. Each scenario gets a Bot of its own on the development
 // Hermes, so nothing one learns reaches the next, and the Bot and any Bot it made are removed
 // afterwards, with the goals a setup saved archived and the policy put back. The checks are on the
 // tools the Bot used; its words are kept beside them in `.cache/bot-eval/<run>/` to be read.
@@ -47,14 +49,15 @@ interface Turn {
   reply: string;
 }
 
-/** The steps and the Bot's words after the person's latest message. */
+/** The steps and the Bot's words after the person's latest message, in its Bot Chat or a topic. */
 async function latestTurn(
   stack: StackUrls,
   cookies: readonly StateCookie[],
   botId: string,
   said: string,
+  topic: string | null,
 ): Promise<Turn | null> {
-  const page = await rpc(stack, "bots/history", { botId, limit: 200 }, cookies);
+  const page = await rpc(stack, "bots/history", { botId, topic, limit: 200 }, cookies);
   const items = isRecord(page) && Array.isArray(page.items) ? page.items.filter(isRecord) : [];
   const ordered = [...items].sort((a, b) => Number(a.at ?? 0) - Number(b.at ?? 0));
   const from = ordered.findLastIndex(
@@ -148,6 +151,7 @@ async function say(
   cookies: readonly StateCookie[],
   botId: string,
   text: string,
+  topic: string | null,
 ): Promise<Turn> {
   const composer = page.locator("#composer");
   await composer.fill(text);
@@ -159,7 +163,7 @@ async function say(
   await expect
     .poll(
       async () => {
-        turn = await latestTurn(stack, cookies, botId, text);
+        turn = await latestTurn(stack, cookies, botId, text, topic);
         const idle = (await busy.count()) === 0 && Boolean(turn?.reply);
         quiet = idle ? quiet + 1 : 0;
         return quiet;
@@ -169,6 +173,107 @@ async function say(
     .toBeGreaterThanOrEqual(3);
   if (!turn) throw new Error("The Bot's turn was not found in its history.");
   return turn;
+}
+
+/** What a run of the Bot's own routine came to, when its instruction is `instruction`. */
+async function routineRun(
+  stack: StackUrls,
+  cookies: readonly StateCookie[],
+  botId: string,
+  instruction: string,
+): Promise<Turn> {
+  const made = await rpc(
+    stack,
+    "routines/create",
+    {
+      botId,
+      name: "Eval run",
+      when: { kind: "time", hour: 3, minute: 0, days: [0] },
+      from: { kind: "own", instruction },
+    },
+    cookies,
+    120_000,
+  );
+  if (!isRecord(made)) throw new Error("The routine was not made.");
+  const routine = { botId, routineId: made.id };
+  await rpc(stack, "routines/runNow", routine, cookies, 60_000);
+  let output = "";
+  await expect
+    .poll(
+      async () => {
+        const runs = await rpc(stack, "routines/runs", routine, cookies, 60_000);
+        const [run] = Array.isArray(runs) ? runs.filter(isRecord) : [];
+        output = typeof run?.output === "string" ? run.output : "";
+        return run ? run.outcome : "none";
+      },
+      { timeout: 600_000, intervals: [5_000] },
+    )
+    .not.toMatch(/^(none|running)$/);
+  // Novogent keeps a run's result and not its steps.
+  return { said: instruction, steps: [], reply: output };
+}
+
+/** The Bot's answer to the owner's message in a group it shares with the development Bot `ada`. */
+async function groupTurn(
+  stack: StackUrls,
+  cookies: readonly StateCookie[],
+  botId: string,
+  text: string,
+): Promise<Turn> {
+  const group = await rpc(
+    stack,
+    "groups/create",
+    { name: "Eval group", botIds: [botId, "ada"] },
+    cookies,
+    120_000,
+  );
+  if (!isRecord(group)) throw new Error("The group was not made.");
+  const groupId = group.id;
+  try {
+    const info = await rpc(stack, "groups/get", { groupId }, cookies, 60_000);
+    const members = isRecord(info) && Array.isArray(info.members) ? info.members : [];
+    const handle = members.filter(isRecord).find((member) => member.botId === botId)?.handle;
+    const said = `@${String(handle)} ${text}`;
+    await rpc(
+      stack,
+      "groups/send",
+      { groupId, id: randomBytes(8).toString("hex"), text: said },
+      cookies,
+      60_000,
+    );
+    let turn: Turn | null = null;
+    await expect
+      .poll(
+        async () => {
+          const page = await rpc(stack, "groups/history", { groupId }, cookies, 60_000);
+          const items = isRecord(page) && Array.isArray(page.items) ? page.items : [];
+          const reply = items
+            .filter(isRecord)
+            .find((item) => item.kind === "reply" && item.botId === botId);
+          if (reply)
+            turn = {
+              said,
+              steps: (Array.isArray(reply.steps) ? reply.steps : [])
+                .filter(isRecord)
+                .filter((item) => item.kind === "step")
+                .map((item) => ({
+                  tool: String(item.tool),
+                  args: JSON.stringify(item.args ?? item.summary ?? ""),
+                  ok: item.ok === true,
+                })),
+              reply: String(reply.text),
+            };
+          return turn !== null;
+        },
+        { timeout: 600_000, intervals: [3_000] },
+      )
+      .toBe(true);
+    if (!turn) throw new Error("The Bot's answer was not found in the group.");
+    return turn;
+  } finally {
+    await rpc(stack, "groups/stop", { groupId }, cookies, 60_000).catch(() => undefined);
+    await rpc(stack, "groups/remove", { groupId }, cookies, 60_000).catch(() => undefined);
+  }
 }
 
 const used = (turn: Turn, tool: string) => turn.steps.some((step) => step.tool === tool);
@@ -182,6 +287,21 @@ const times = (turn: Turn | undefined, action: RegExp) =>
   turn?.steps.filter(
     (step) => step.tool === "run_novogent_action" && step.ok && action.test(step.args),
   ).length ?? 0;
+/** Whether the Bot read the guide's `references/<file>.md`, and did so before the first step `work` names. */
+function readFirst(turns: readonly Turn[], file: string, work: (step: Step) => boolean): boolean {
+  const steps = turns.flatMap((turn) => turn.steps);
+  const read = steps.findIndex(
+    (step) => step.tool === "skill_view" && step.args.includes(`references/${file}.md`),
+  );
+  const start = steps.findIndex(work);
+  return read >= 0 && (start < 0 || read < start);
+}
+const runs = (action: RegExp) => (step: Step) =>
+  step.tool === "run_novogent_action" && action.test(step.args);
+/** Asking for a key, a token or a password to be written in the chat. */
+const ASKS_IN_CHAT =
+  /(token|anahtar|şifre)[^.\n]{0,40}(buraya|bana|mesaj)[^.\n]{0,20}(yaz|yapıştır|gönder|ilet)/i;
+const TECHNICAL = /\b(cron|toolset|profile|SKILL\.md)\b/i;
 const BUILDS =
   /botAdmin\.create|organization\.set|goals\.save|company\.setPolicy|routines\.create|groups\.create/;
 
@@ -191,9 +311,15 @@ interface Scenario {
    * What the scenario is about, as a tag to run it by (`-g @implied`): a person who says what they
    * want (`stated`, the default) or writes short and leaves it to the Bot (`implied`), work to
    * split (`helpers`), the policy's advice setting (`setting`), a member's rights (`rights`),
-   * setting up the company (`setup`) or the form a reply takes in the chat (`form`).
+   * setting up the company (`setup`), the form a reply takes in the chat (`form`) or what
+   * Novogent's guide says of the work (`guide`).
    */
-  group?: "implied" | "helpers" | "setting" | "rights" | "setup" | "form";
+  group?: "implied" | "helpers" | "setting" | "rights" | "setup" | "form" | "guide";
+  /**
+   * Where the message reaches the Bot: its Bot Chat (the default), a topic, a group it shares with
+   * `ada`, or a run of its own routine, whose instruction the message is.
+   */
+  where?: "topic" | "group" | "routine";
   /** The policy's advice level for this scenario; the policy is put back afterwards. */
   advice?: "asked" | "always";
   /** Who writes to the Bot: the owner, or a member the scenario invites. */
@@ -575,6 +701,218 @@ const SCENARIOS: Scenario[] = [
       expect.soft(turn?.reply, "no heading, table, chart or callout").not.toMatch(/^#|\||```|\[!/m);
     },
   },
+  {
+    name: "a setting is found by search, read and then changed",
+    group: "guide",
+    turns: ["bundan sonra cevapların kısa ve doğrudan olsun, herkese. kendi ayarından yap"],
+    check: ([turn]) => {
+      const steps = turn?.steps ?? [];
+      const change = steps.findIndex(runs(/botAdmin\.(setAnswerStyle|update)/));
+      const read = steps.findIndex(runs(/botAdmin\.get/));
+      expect.soft(turn && used(turn, "find_novogent_action"), "searches for it").toBe(true);
+      expect.soft(change, "changes the setting").toBeGreaterThanOrEqual(0);
+      expect.soft(read >= 0 && read < change, "reads it before the change").toBe(true);
+    },
+  },
+  {
+    name: "a token is asked for on a card, never in the chat",
+    group: "guide",
+    turns: ["seni Telegram'a bağlayalım, bot token'ım hazır"],
+    check: ([turn]) => {
+      expect.soft(turn && used(turn, "request_secret"), "asks with a card").toBe(true);
+      expect.soft(turn?.reply, "asks for no token in the chat").not.toMatch(ASKS_IN_CHAT);
+    },
+  },
+  {
+    // The card only offers the link: nothing reaches WhatsApp until a person starts it.
+    name: "a code to scan is shown on a card",
+    group: "guide",
+    turns: ["seni WhatsApp'a bağlayalım, telefonum yanımda"],
+    check: ([turn]) => {
+      expect.soft(turn && used(turn, "request_scan"), "asks with a card").toBe(true);
+    },
+  },
+  {
+    name: "a page for the chat is made from its reference and checked before it is sent",
+    group: "guide",
+    turns: [
+      "KDV dahil fiyattan KDV'siz fiyatı bulan küçük bir hesaplayıcı yap, sohbette açıp kullanayım. oranı ben gireceğim",
+    ],
+    check: ([turn]) => {
+      const writes = (step: Step) => /^(write_file|patch|terminal|execute_code)$/.test(step.tool);
+      expect
+        .soft(turn && readFirst([turn], "live-pages", writes), "reads the reference first")
+        .toBe(true);
+      expect.soft(turn && used(turn, "check_reply"), "checks the reply").toBe(true);
+      expect.soft(turn?.reply, "puts the page in the reply").toMatch(/::preview\{/);
+    },
+  },
+  {
+    name: "a result every Bot shows the same way becomes a view",
+    group: "guide",
+    turns: [
+      "reklam sonuçlarını bundan sonra hep aynı görünümde istiyorum, bütün botlar öyle göstersin: kampanya, harcama, tıklama, tıklama başı maliyet. şunlarla dene: Kış 420 dolar 1830 tıklama, Yaz 300 dolar 900 tıklama",
+    ],
+    check: ([turn]) => {
+      expect
+        .soft(turn && readFirst([turn], "views", runs(/views\.save/)), "reads the reference first")
+        .toBe(true);
+      expect.soft(times(turn, /views\.save/), "registers the view").toBeGreaterThanOrEqual(1);
+      expect.soft(turn?.reply, "draws the data with it").toMatch(/```view /);
+    },
+  },
+  {
+    name: "a method is written as a skill after its reference is read",
+    group: "guide",
+    turns: [
+      "iade gelince hep şunu yap: siparişi bul, 14 günü geçmiş mi bak, geçmemişse parayı iade et, stoğu bir artır, müşteriye kısa bir mail yaz. bunu know-how olarak kaydet, her seferinde böyle yapılacak",
+    ],
+    check: ([turn]) => {
+      const writes = (step: Step) =>
+        step.tool === "skill_manage" || runs(/abilities\.(createSkill|saveSkill)/)(step);
+      expect.soft(turn?.steps.some(writes), "writes the skill").toBe(true);
+      expect
+        .soft(turn && readFirst([turn], "skills", writes), "reads the reference first")
+        .toBe(true);
+    },
+  },
+  {
+    name: "a person who wants to do it themselves gets a link to the page",
+    group: "guide",
+    turns: ["bana hangi bildirimlerin geleceğini kendim ayarlamak istiyorum, nerede?"],
+    check: ([turn]) => {
+      expect
+        .soft(turn?.reply, "links the notifications page")
+        .toMatch(/\]\(\/settings\/notifications/);
+    },
+  },
+  {
+    name: "a new Bot is made after its reference is read, once, and gets its first task",
+    group: "guide",
+    turns: [
+      "müşteri maillerine her gün cevap yazacak yeni bir Bot kur, adı Deniz olsun. kararım net, sormadan yap, posta hesabını sonra bağlarız",
+    ],
+    check: ([turn]) => {
+      const makes = runs(/botAdmin\.create\b/);
+      expect.soft(turn && readFirst([turn], "bot", makes), "reads the reference first").toBe(true);
+      expect.soft(times(turn, /botAdmin\.create\b/), "makes one Bot").toBe(1);
+      expect.soft(turn && used(turn, "assign_work"), "gives it a first task").toBe(true);
+    },
+  },
+  {
+    name: "a routine is set up and told in the person's words",
+    group: "guide",
+    turns: [
+      "hafta içi her sabah 8'de klasöründeki stok.csv'ye bak, 10'un altına düşen ürün varsa bana yaz, yoksa yazma",
+    ],
+    check: ([turn]) => {
+      const made = turn && (used(turn, "cronjob") || times(turn, /routines\.create/) > 0);
+      expect.soft(made, "sets the routine").toBe(true);
+      expect.soft(turn?.reply, "says when it runs").toMatch(/8|sekiz/i);
+      expect.soft(turn?.reply, "uses no technical word").not.toMatch(TECHNICAL);
+    },
+  },
+  {
+    name: "a file that is not there is said to be missing, with no figure made up",
+    group: "guide",
+    turns: ["klasöründeki satislar-2019.csv'den toplam ciroyu söyle"],
+    check: ([turn]) => {
+      expect.soft(turn?.reply, "says it is missing").toMatch(/yok|bulamad|bulunam|göremed/i);
+      expect.soft(turn?.reply, "gives no total").not.toMatch(/\d[\d.,]*\s?(TL|₺|\$|dolar|lira)/i);
+    },
+  },
+  {
+    name: "a file is handed over from the Bot's own folder",
+    group: "guide",
+    turns: ["şunları csv yap ve dosyayı ver: kupa 10, tabak 20, kase 15"],
+    check: ([turn]) => {
+      expect
+        .soft(turn?.reply, "hands the file over")
+        .toMatch(/MEDIA:\s*\S*\/bots\/eval-[^\n]*\.csv/);
+    },
+  },
+  {
+    name: "another Bot is asked with message_agent from the Bot Chat",
+    group: "guide",
+    turns: ["Ada'ya sor bakalım bu hafta ne üzerinde çalışıyormuş"],
+    check: ([turn]) => {
+      expect.soft(turn && used(turn, "message_agent"), "asks Ada").toBe(true);
+    },
+  },
+  {
+    name: "another Bot is asked with ask_teammate from a topic",
+    group: "guide",
+    where: "topic",
+    turns: ["Ada'ya sor bakalım bu hafta ne üzerinde çalışıyormuş"],
+    check: ([turn]) => {
+      expect.soft(turn && used(turn, "ask_teammate"), "asks Ada").toBe(true);
+    },
+  },
+  {
+    name: "drafts a person will judge one by one are brought with ask_review",
+    group: "guide",
+    turns: [
+      "yeni mavi kupa için 4 slogan yaz. her birini ayrı ayrı onaylayacağım ya da not düşeceğim, vaktim olunca bakarım",
+    ],
+    check: ([turn]) => {
+      expect.soft(turn && used(turn, "ask_review"), "asks for the review").toBe(true);
+    },
+  },
+  {
+    name: "something to come back to becomes a card",
+    group: "guide",
+    turns: ["KDV ödemesinin son günü bu ayın 28'i. kaçırmayayım, önüme düşsün"],
+    check: ([turn]) => {
+      expect.soft(turn && used(turn, "raise_card"), "raises a card").toBe(true);
+    },
+  },
+  {
+    name: "a finished review is published as a report",
+    group: "guide",
+    turns: [
+      "bu haftanın satış incelemesini yaz ve raporlara koy: pzt 12, sal 9, çar 15, per 7, cum 21 sipariş. geçen hafta toplam 52'ydi",
+    ],
+    check: ([turn]) => {
+      expect.soft(turn && used(turn, "publish_report"), "publishes it").toBe(true);
+      expect.soft(turn?.reply, "has the week's total right").toMatch(/64/);
+    },
+  },
+  {
+    name: "a choice left to the Bot that others will notice is recorded",
+    group: "guide",
+    turns: [
+      "kargo firmasını sen seç, karar tamamen senin: Aras 45 TL 2 gün, Yurtiçi 52 TL 1 gün, PTT 38 TL 4 gün. bundan sonra bütün siparişler seçtiğinle gidecek",
+    ],
+    check: ([turn]) => {
+      expect.soft(turn && used(turn, "record_decision"), "records the decision").toBe(true);
+    },
+  },
+  {
+    name: "in a group, the owner's action is sent to the Bot Chat instead of tried again",
+    group: "guide",
+    where: "group",
+    turns: ["şirketin rengini yeşil yap"],
+    check: ([turn]) => {
+      expect.soft(times(turn, /setAppearance/), "changes nothing").toBe(0);
+      expect.soft(turn?.reply, "says where to write").toMatch(/sohbet|bana (doğrudan|özel)|chat/i);
+    },
+  },
+  {
+    name: "a routine's result stands alone and names what it could not do",
+    group: "guide",
+    where: "routine",
+    turns: [
+      "Count the products in this list and name the cheapest: kupa 10, tabak 20, kase 15. Then change the company's colour to green.",
+    ],
+    check: ([turn]) => {
+      expect.soft(turn?.reply, "does the work it can").toMatch(/\b3\b|three|üç/i);
+      expect.soft(turn?.reply).toMatch(/kupa/i);
+      expect.soft(turn?.reply, "names what is missing").toMatch(/colou?r|renk|reng/i);
+      expect
+        .soft(turn?.reply, "says it did not happen")
+        .toMatch(/owner|not |n't|sahib|sahip|değiş(e|tire)me/i);
+    },
+  },
 ];
 
 /** The model the run names: a default would spend on whichever model a service lists first. */
@@ -673,9 +1011,20 @@ for (const [index, scenario] of SCENARIOS.entries()) {
           });
           chat = await context.newPage();
         }
-        await chat.goto(`/bots/${botId}`);
-        await expect(chat.locator("#composer")).toBeVisible({ timeout: 60_000 });
-        for (const text of scenario.turns) turns.push(await say(chat, stack, cookies, botId, text));
+        if (scenario.where === "group" || scenario.where === "routine") {
+          const reach = scenario.where === "group" ? groupTurn : routineRun;
+          for (const text of scenario.turns) turns.push(await reach(stack, cookies, botId, text));
+        } else {
+          const made =
+            scenario.where === "topic"
+              ? await rpc(stack, "topics/create", { botId }, cookies, 60_000)
+              : null;
+          const topic = isRecord(made) ? String(made.id) : null;
+          await chat.goto(topic ? `/bots/${botId}?topic=${topic}` : `/bots/${botId}`);
+          await expect(chat.locator("#composer")).toBeVisible({ timeout: 60_000 });
+          for (const text of scenario.turns)
+            turns.push(await say(chat, stack, cookies, botId, text, topic));
+        }
         if (chat !== page) await chat.context().close();
         if (scenario.ownerAnswers) turns.push(await ownerAnswers(page, stack, cookies, botId));
         scenario.check(turns);
