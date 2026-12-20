@@ -95,7 +95,7 @@ export const readiness: Catalog["readiness"] = {
     voiceSettingUp: "Sunucuya kuruluyor.",
     computerReady: "Sunucuda kurulu.",
     computerOff: "Kurulu değil.",
-    computerNotLinux: "Linux bir sunucu gerekiyor.",
+    computerNotLinux: "Linux bir sunucu ya da Docker gerekiyor.",
     computerUnavailable: "Bu Hermes’te yok.",
     unread: "Şu an okunamadı.",
     ownerReady: "Hazır.",

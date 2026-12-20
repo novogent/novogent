@@ -8,7 +8,7 @@ export const computer: Catalog["computer"] = {
     "{{name}} Bot’unun bilgisayarına bakılamadı. Hermes’in çalıştığından emin ol, sonra tekrar dene.",
   unavailable: "Bu Hermes, Bot’larına bilgisayar vermiyor.",
   unsupported:
-    "Bot’un kendi bilgisayarı için Linux bir sunucu gerekir. Bu sunucu başka bir sistemde çalışıyor, gösterilecek bir bilgisayar yok.",
+    "Bu sunucu Linux çalıştırmadığı için Bot’a kendisi bilgisayar veremez. Komutlarını Docker kapsayıcısında çalıştıran Bot’un bilgisayarı oradadır.",
   since: "{{time}} itibarıyla",
   state: {
     bot: "{{name}} kullanıyor",

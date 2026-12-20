@@ -517,7 +517,8 @@ async function computer(reads: Reads): Promise<Shape> {
     return {
       state: "unsupported",
       reason: "computerNotLinux",
-      detail: "A Bot's own computer needs a Linux server; this one is not.",
+      detail:
+        "This server is not Linux, so it gives Bots no computer itself; a Bot whose commands run in a Docker container (computer.setCommandPlace) has one there.",
     };
   if (status.installed)
     return {

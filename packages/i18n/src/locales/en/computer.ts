@@ -5,7 +5,7 @@ export const computer = {
   loadError: "Couldn’t check {{name}}’s computer. Make sure Hermes is running, then try again.",
   unavailable: "This Hermes doesn’t give its Bots a computer.",
   unsupported:
-    "A Bot’s own computer needs a Linux server. This server runs another system, so there’s none to show.",
+    "This server doesn’t run Linux, so it can’t give a Bot a computer itself. A Bot that runs its commands in a Docker container has one there.",
   since: "since {{time}}",
   state: {
     bot: "{{name}} has it",

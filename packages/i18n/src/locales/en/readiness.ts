@@ -92,7 +92,7 @@ export const readiness = {
     voiceSettingUp: "Being installed on the server.",
     computerReady: "Set up on the server.",
     computerOff: "Not set up.",
-    computerNotLinux: "Needs a Linux server.",
+    computerNotLinux: "Needs a Linux server or Docker.",
     computerUnavailable: "This Hermes has none.",
     unread: "Couldn’t be read just now.",
     ownerReady: "Ready.",
