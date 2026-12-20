@@ -28,6 +28,12 @@ function startLoop(face, expression) {
   return null;
 }
 
+// Waking opens closed eyes, so a face that is awake shuts them first.
+function playOnce(face, expression) {
+  if (expression === "wake" && !face._sleeping) face.setState("sleep", { duration: 0 });
+  return Promise.resolve(face.play(expression));
+}
+
 function untilSeam(face) {
   const fx = face._waitingFx,
     period = SEAM[fx?.variant];
@@ -57,7 +63,7 @@ function show(face, moment, expression) {
     clearTimeout(face._momentTimer);
     if (current() && face.isConnected) show(face, moment, expression);
   };
-  Promise.resolve(face.play(expression)).then(() => {
+  playOnce(face, expression).then(() => {
     passed();
     const stays =
       PASSING.has(moment) ||
@@ -111,7 +117,7 @@ AvatarElement.prototype.express = function (expression) {
     glimpse();
     return this;
   }
-  const played = Promise.resolve(this.play(expression));
+  const played = playOnce(this, expression);
   if (ENDLESS.has(expression)) {
     played.catch(() => {});
     glimpse();

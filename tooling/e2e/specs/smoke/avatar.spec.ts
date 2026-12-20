@@ -35,8 +35,10 @@ test("every shape is worn flat and in 3D, and undo brings back the look the draw
   page.on("pageerror", (error) => errors.push(error.message));
   await openDrawer(page);
   const opened = (await preview(page).getAttribute("data-shape")) ?? "";
-  for (const view of [1, 0]) {
-    await drawer(page).getByRole("radiogroup").nth(1).getByRole("radio").nth(view).click();
+  for (const view of ["3d", "2d"]) {
+    // The label takes the press; its input is only for a screen reader and the keyboard.
+    await drawer(page).locator(`label:has(input[value="${view}"])`).click();
+    await expect(drawer(page).locator(`input[value="${view}"]`)).toBeChecked();
     for (const shape of AVATAR_SHAPES) {
       await drawer(page).locator(`[role="radio"]:has([data-shape-option="${shape}"])`).click();
       await expect(preview(page)).toHaveAttribute("data-shape", shape);
@@ -56,8 +58,9 @@ test("every skin has a name and a picture of itself, and the preview wears the o
   await openDrawer(page);
   await section(page, "skin");
   for (const [at, { id, skins }] of AVATAR_SKIN_SERIES.entries()) {
-    await drawer(page).getByRole("combobox").click();
+    await drawer(page).locator('[data-name="skin-series"]').click();
     await page.getByRole("option").nth(at).click();
+    await expect(page.getByRole("listbox"), "the list is gone").toHaveCount(0);
     const grid = drawer(page).locator('[role="radiogroup"]:has([data-skin-option])');
     const options = grid.getByRole("radio");
     await expect(options, id).toHaveCount(skins.length);
@@ -85,6 +88,8 @@ test("every expression plays on the preview, which comes back to rest", async ({
   await openDrawer(page);
   await section(page, "expressions");
   const begun = async (expression: string) => {
+    // At rest first: going from one waiting loop to the next is a single action to the engine.
+    await drawer(page).locator('[data-expression="idle"]').click();
     await preview(page)
       .locator("ng-avatar")
       .evaluate((face) => {
