@@ -36,7 +36,7 @@ export function setupPrompt(owner: string, language: string): string {
   const name = new Intl.DisplayNames(["en"], { type: "language" }).of(language) ?? language;
   return [
     `${owner}, the owner, has just installed Novogent and finished its welcome. You are the main Bot, who takes the work nobody keeps yet, and nothing beyond you is set up yet.`,
-    'Load the skill novogent:setup and set up the company with them as its "references/company.md" says: read what exists, then send your first message, a short hello with your questions.',
+    "Read references/company.md of your guide (skill_view, name novogent:guide) and set up the company with them as it says: read what exists, then send your first message, a short hello with your questions.",
     `Write to them in ${name}.`,
   ].join(" ");
 }

@@ -1,0 +1,74 @@
+"""Novogent's guide stands in every session: in its prompt as Hermes loads it, or told as a note."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from agent.skill_commands import build_auto_load_prompt
+from registrations import module, registrations
+
+guide = module("guide")
+notes = module("notes")
+standing = module("standing")
+
+
+class GuideTest(unittest.TestCase):
+    def setUp(self):
+        self.child = False
+        self.prompt = "You are Ada."
+        before = standing.stored_prompt
+        standing.stored_prompt = lambda _session: self.prompt
+        self.addCleanup(lambda: setattr(standing, "stored_prompt", before))
+        self.tell = guide.telling(lambda: self.child)
+
+    def turn(self, history):
+        told = self.tell(session_id="s1", conversation_history=history)
+        sent = f"Hello\n\n{told['context']}" if told else "Hello"
+        history.append({"role": "user", "content": "Hello", "api_content": sent})
+        return told["context"] if told else None
+
+    def test_a_prompt_hermes_loaded_the_guide_into_is_told_nothing(self):
+        # Through Hermes's own loader, so a change in how it writes a skill into the prompt, which
+        # would have every session read the guide twice, fails here.
+        home = Path(tempfile.mkdtemp())
+        folder = home / "skills" / "guide"
+        folder.mkdir(parents=True)
+        (folder / "SKILL.md").write_text(guide.SKILL_MD.read_text(encoding="utf-8"), encoding="utf-8")
+        self.prompt, _names, missing = build_auto_load_prompt(
+            user_config={"skills": {"auto_load": ["guide"]}}, home_override=home
+        )
+        self.assertEqual(missing, [])
+        self.assertIsNone(self.turn([]))
+
+    def test_a_session_without_it_is_told_once_and_a_helper_never(self):
+        history = []
+        told = self.turn(history)
+        self.assertIn("# Working in Novogent", told)
+        self.assertLessEqual(len(told), notes.NOTE_MAX_CHARS)
+        self.assertIsNone(self.turn(history))
+        self.child = True
+        self.assertIsNone(self.turn([]))
+
+    def test_the_guide_is_not_named_among_the_skills_a_bot_must_load_itself(self):
+        before = standing.always_used
+        standing.always_used = lambda _loaded: [guide.QUALIFIED, "invoices"]
+        self.addCleanup(lambda: setattr(standing, "always_used", before))
+        told = standing.skills_note("")
+        self.assertIn("invoices", told)
+        self.assertNotIn(guide.QUALIFIED, told)
+
+    def test_every_tool_the_guide_names_is_one_a_bot_has(self):
+        tools = set(registrations().tools)
+        hermes = {"skill_view", "message_agent", "kanban_complete"}
+        _front, text = guide.read()
+        named = {
+            word
+            for word in text.replace("`", " ").split()
+            if "_" in word and word.replace("_", "").isalpha() and word.islower()
+        }
+        self.assertIn("check_reply", named)
+        self.assertEqual(sorted(named - tools - hermes - {"for_owner", "file_path"}), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

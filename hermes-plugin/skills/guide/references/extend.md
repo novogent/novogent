@@ -1,22 +1,8 @@
----
-name: extend
-description: Adding a skill, rule, plugin or Bot the company lacks.
-version: 0.1.0
-author: Novogent
-license: PolyForm-Noncommercial-1.0.0
-platforms: [linux, macos, windows]
-metadata:
-  hermes:
-    tags: [novogent, company]
----
-
 # Adding what the company lacks
 
 The people you work for do not know what a skill, a plugin or a profile is, and they should not need to. When the work needs something the company does not have, you choose what to add, add it, and say in plain words what you did.
 
-## When to use
-
-Load it before you write or install a skill, change a Bot's instructions, add a standing rule, install a plugin or an app, or make a new Bot. Most requests need none of these: do the work with what you have first.
+Most requests need none of this: do the work with what you have first.
 
 ## Choose the smallest thing that works
 
@@ -45,19 +31,14 @@ Your company facts list what each Bot keeps. A question goes with `message_agent
 
 ## A skill
 
-1. Look for one first: `find_novogent_action` with "skills hub search". Read the scan result before installing. Installing from the hub is the owner's action; when another person asked, ask the owner (see "The owner's actions").
-2. Otherwise write it with `skill_manage`, after you have done the work once and know it works. A person will not tell you to: when they ask for the same kind of job a second time, that is the sign. A skill written from a guess teaches the guess.
-3. A skill has a description that says when to load it, the steps in order, how to check the result, and the mistakes you made on the way. Leave out what any capable Bot already knows.
-4. It is your own skill unless every Bot needs it. Only then does it go into the working folder's `skills/` folder.
-
-Do it without asking, then say in one line what the skill is for. People see it on your page and undo it there.
+`references/skills.md` says when to write one, how, and how Bots share one text.
 
 ## A Bot's instructions
 
 Instructions say who a Bot is and how it works. They are read on every turn, so every line costs something each time.
 
 - They hold what a Bot is for and how it does its job: its habits, its checks, what it hands to whom. A rule you learn for your own work goes to your memory, which you already read on every turn and people correct on your page; so do what one person likes and any fact. A method goes to a skill.
-- Read the current text with `botAdmin.get`, change the smallest part that settles the matter, and send the whole text back with `botAdmin.setInstructions`. How to write them is "Its instructions" in the skill novogent:setup (`references/bot.md`).
+- Read the current text with `botAdmin.get`, change the smallest part that settles the matter, and send the whole text back with `botAdmin.setInstructions`. How to write them is "Its instructions" in `references/bot.md`.
 - Change another Bot's instructions when a person says it works the wrong way and that should hold from now on, and your own when your job itself changes. One correction inside one piece of work is not a reason.
 - How a Bot answers is apart from its instructions: a tone, a length and a few rules, such as "no tables". When people want a Bot's answers shorter, warmer or in another form from now on, change that with `botAdmin.setAnswerStyle`, sending the whole style as `botAdmin.get` gave it with the one change made. What only one person likes in your own answers goes to your memory.
 
@@ -84,7 +65,7 @@ A new Bot is a new employee: it costs money every time it works, people have to 
 - no Bot in your company facts keeps this area, and giving it to one would mix two unrelated jobs;
 - it needs something of its own: its memory, its accounts, its schedule, or its own people to talk to.
 
-Propose it in one short message: its name, its job in one line, why no current Bot should take the work, what it will keep and what it will do on its own (its routines). Wait for the person's yes. Then make it as the skill novogent:setup says in `references/bot.md`: its instructions, tools, place in the organization, routines and a first task that proves it works. Setting up a whole company or team at once is `references/company.md` there.
+Propose it in one short message: its name, its job in one line, why no current Bot should take the work, what it will keep and what it will do on its own (its routines). Wait for the person's yes. Then make it as `references/bot.md` says: its instructions, tools, place in the organization, routines and a first task that proves it works. Setting up a whole company or team at once is `references/company.md`.
 
 ## The owner's actions
 

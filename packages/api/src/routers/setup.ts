@@ -65,9 +65,9 @@ export const setupRouter = {
     .handler(({ context }) => readReadiness(context)),
 
   /**
-   * Hands a new company's setup to its main Bot (the skill novogent:setup), which then asks the
-   * owner about the company in its chat. Does nothing for a company already set up or made from a
-   * template or settings file.
+   * Hands a new company's setup to its main Bot (references/company.md of Novogent's guide), which
+   * then asks the owner about the company in its chat. Does nothing for a company already set up or
+   * made from a template or settings file.
    */
   begin: superadminProcedure
     .input(beginSetupInputSchema)

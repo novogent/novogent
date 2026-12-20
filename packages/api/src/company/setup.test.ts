@@ -51,7 +51,7 @@ test("a new company's main Bot starts the setup once, out of sight and in no per
   assert.equal(sent.length, 1);
   assert.equal(sent[0]?.botId, "default");
   assert.deepEqual(sent[0]?.options, { hidden: true });
-  assert.match(sent[0]?.text ?? "", /novogent:setup/);
+  assert.match(sent[0]?.text ?? "", /references\/company\.md of your guide/);
   assert.match(sent[0]?.text ?? "", /Write to them in Turkish\./);
 });
 

@@ -1,6 +1,6 @@
 # Making a Bot
 
-Use it for one new Bot once a person said yes to it (novogent:extend says when a Bot is right), and for each Bot of a company plan (`references/company.md`). Find each action and its input with `find_novogent_action` and run it with `run_novogent_action`.
+Use it for one new Bot once a person said yes to it (`references/extend.md` says when a Bot is right), and for each Bot of a company plan (`references/company.md`). "Rules for every setup" in `references/setup.md` hold here. Find each action and its input with `find_novogent_action` and run it with `run_novogent_action`.
 
 ## Decide before you make it
 
@@ -23,7 +23,7 @@ Use it for one new Bot once a person said yes to it (novogent:extend says when a
 2. Tools: `abilities.setTool` for each tool to turn on or off. A tool that reads not ready needs its service: `abilities.toolSetup` lists the services and what each needs, and `abilities.setUpTool` picks one, sets the values that are not secrets and turns the tool on; ask for its secrets with `request_secret` on that action. Pictures, voice and the model that reads images are set up for every Bot on the Models page instead.
 3. Place: `organization.set` with the key `bot:<id>`, whom it reports to (`bot:<id>` or `person:<id>` from `organization.chart`) and what it keeps. This is the owner's action.
 4. Routines: `routines.create` for the Bot, one per routine.
-5. First task: `assign_work` to the Bot. The card's title is "Get ready: <the first task>"; its body gives the context it lacks (the people, files, accounts and decisions the owner told you) and says: "Load the skill novogent:setup and follow Setting yourself up, From your first card." The card wakes the Bot, and the board tells your chat when it is done or blocked.
+5. First task: `assign_work` to the Bot. The card's title is "Get ready: <the first task>"; its body gives the context it lacks (the people, files, accounts and decisions the owner told you) and says: "Read references/setup.md of your guide and follow Setting yourself up, From your first card." The card wakes the Bot, and the board tells your chat when it is done or blocked.
 6. Tell the person in two or three lines what the Bot is for and how to reach it.
 
 ## Its instructions

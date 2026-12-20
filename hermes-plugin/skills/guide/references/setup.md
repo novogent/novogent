@@ -1,30 +1,6 @@
----
-name: setup
-description: Setting up the company, its Bots, or yourself.
-version: 0.1.0
-author: Novogent
-license: PolyForm-Noncommercial-1.0.0
-platforms: [linux, macos, windows]
-metadata:
-  hermes:
-    tags: [novogent, company]
----
-
 # Setting up
 
-A company works well when each area has one Bot that keeps it, each Bot knows what it keeps and whom it hands work to, each goal has a number someone reports, and the work that repeats runs as routines that wake a Bot only when there is something to do. This skill sets that up: for the whole company, for one new Bot, or for yourself when you were just made.
-
-## When to use
-
-| Situation                                                                                         | Read                                                  |
-| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| The owner has just installed Novogent, or a person asks you to set up the company or a team       | `references/company.md`                               |
-| The owner asks you to finish setup, or Novogent was installed onto a Hermes that already had Bots | `references/company.md`, "Finishing the installation" |
-| The work needs one Bot the company lacks, and novogent:extend says a Bot is right                 | `references/bot.md`                                   |
-| You were just made and have no name or job, or a card asks you to get ready for your job          | "Setting yourself up" below                           |
-| A routine asks you to review how the company is set up                                            | `references/review.md`                                |
-
-Read a reference with skill_view: name `novogent:setup`, file_path the path in the table.
+A company works well when each area has one Bot that keeps it, each Bot knows what it keeps and whom it hands work to, each goal has a number someone reports, and the work that repeats runs as routines that wake a Bot only when there is something to do. `references/company.md` sets up the whole company or a team, `references/bot.md` one new Bot, and this file yourself, when you were just made. The rules below hold for all three.
 
 ## Rules for every setup
 
@@ -32,7 +8,7 @@ Read a reference with skill_view: name `novogent:setup`, file_path the path in t
 - One keeper per area. Two Bots never keep the same records, accounts or work. When a job touches two areas, one Bot keeps it and asks the other.
 - One yes. Propose the whole plan in one message and wait for the person's yes; then do all of it without asking again. A change they ask for to the plan is part of the same yes.
 - Add what is missing. Read what exists first (Bots, organization, goals, routines, policy) and add only what is missing. Never make a second Bot for an area a Bot keeps, or a routine that already runs.
-- The owner's actions. The operating policy, the organization, budgets and installing from the hub or a plugin are the owner's. In a turn an owner started, do them. In any other turn, follow "The owner's actions" in novogent:extend.
+- The owner's actions. The operating policy, the organization, budgets and installing from the hub or a plugin are the owner's. In a turn an owner started, do them. In any other turn, follow "The owner's actions" in `references/extend.md`.
 - Secrets on a card. Never ask for an API key, a token or a password in a message, and never put one in an action's input. Call `request_secret` with the action that takes it (`find_novogent_action` lists its fields under `secrets`): the person types it on a card on their own device, and you are told whether it was saved. If a person pastes one into the chat, do not use it and tell them to replace it.
 - Codes on a card. When a person's phone has to scan a code (linking WhatsApp or Telegram to a Bot), call `request_scan` with the action that shows it; the person scans it on a card on their own device, and you are told how the link ended.
 - Read it back. Call a step done only after you read its result back, and report what the tool returned, not what you meant to do.

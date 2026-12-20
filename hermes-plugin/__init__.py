@@ -1,22 +1,7 @@
 """Novogent's Hermes plugin: backend routes (dashboard/plugin_api.py) and the tools Bots use."""
 
-from pathlib import Path
-
-import hermes_yaml
-
-from . import actions, api, approvals, bots, budget, chat, company, computer, facts, reactions, replies, sends, snapshots, style, teammates, voice
+from . import actions, api, approvals, bots, budget, chat, company, computer, facts, guide, reactions, replies, sends, snapshots, style, teammates, voice
 from . import scan_requests, secret_requests, standing
-
-# Read-only skills a Bot loads as `novogent:<name>`; the prompt sections name them, the details stay here.
-SKILLS = Path(__file__).resolve().parent / "skills"
-SKILL_NAMES = ("chat-output", "extend", "handbook", "setup")
-
-
-def skill_frontmatter(skill_md: Path) -> dict:
-    """A SKILL.md's front matter, which Hermes reads for the index line and where the skill shows."""
-    text = skill_md.read_text(encoding="utf-8")
-    end = text.index("\n---\n", 3)
-    return hermes_yaml.safe_load(text[3:end]) or {}
 
 
 def register(ctx):
@@ -39,7 +24,6 @@ def register(ctx):
         schema=teammates.ASK_TEAMMATE,
         handler=teammates.ask_teammate,
     )
-        (replies.CHECK_REPLY, replies.check_reply),
     for schema, handler in (
         (reactions.REACT_WITH_EMOJI, reactions.react_with_emoji),
         (api.FIND_NOVOGENT_ACTION, api.find_novogent_action),
@@ -55,6 +39,7 @@ def register(ctx):
         (company.PUBLISH_REPORT, company.publish_report),
         (company.RAISE_CARD, company.raise_card),
         (company.UPDATE_DIRECTORY, company.update_directory),
+        (replies.CHECK_REPLY, replies.check_reply),
     ):
         ctx.register_tool(name=schema["name"], toolset="novogent", schema=schema, handler=handler)
     # The system prompt holds what stays: how the Bot answers, how it works with people and the policy.
@@ -68,16 +53,17 @@ def register(ctx):
     ctx.register_system_prompt_section(
         company.POLICY_SECTION, company.policy_section, max_chars=company.POLICY_MAX_CHARS
     )
-    for name in SKILL_NAMES:
-        skill_md = SKILLS / name / "SKILL.md"
-        front = skill_frontmatter(skill_md)
-        ctx.register_skill(name, skill_md, front.get("description", ""), front)
+    # The plugin's one skill, which the Novogent server keeps among the skills every session loads.
+    front, _body = guide.read()
+    ctx.register_skill(guide.NAME, guide.SKILL_MD, front.get("description", ""), front)
     # A Bot its budget stopped takes no turn, whatever started it.
     ctx.register_hook("pre_llm_call", budget.gate)
     # A change to the sections above reaches a chat whose prompt Hermes kept as it was.
     ctx.register_hook(
         "pre_llm_call", standing.telling(lambda: ctx.get_config(style.KEY), ctx.in_delegated_child)
     )
+    # The guide reaches the sessions whose prompt does not hold it: a routine's, and a running chat's.
+    ctx.register_hook("pre_llm_call", guide.telling(ctx.in_delegated_child))
     # The company as it stands reaches every session, a routine's and a board task's included.
     ctx.register_hook("pre_llm_call", facts.tell)
     # How Novogent's chat reads reaches the conversations people have there.

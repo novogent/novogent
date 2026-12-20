@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 
-import { joinCompanySkills } from "./company";
+import { GUIDE_SKILL, joinCompanySkills, keepGuide } from "./company";
 import type { HermesHub } from "./hub";
 import { CHOSEN_BOTS } from "./skill-files";
 
@@ -39,6 +39,30 @@ test("every Bot reads the company's know-how, and only the review Bot writes new
     ada: { config: { skills: { external_dirs: ["/srv/team-skills"], create_dir: folder } } },
     bora: { config: { skills: { external_dirs: [folder], create_dir: "" } } },
     dara: { config: { skills: { external_dirs: ["/srv/team-skills", folder], create_dir: "" } } },
+  });
+});
+
+test("a Bot with Novogent's plugin keeps the guide in every conversation, beside its own skills", async () => {
+  const configs: Record<string, object> = {
+    ada: { plugins: { enabled: ["novogent"] }, skills: { auto_load: ["pricing"] } },
+    bora: { plugins: { enabled: ["novogent"] }, skills: { auto_load: [GUIDE_SKILL] } },
+    cem: { plugins: { enabled: [] }, skills: { auto_load: [GUIDE_SKILL, "pricing"] } },
+    dara: {},
+  };
+  const writes: Record<string, unknown> = {};
+  const api = {
+    async request(method: string, _path: string, options: { profile: string; body?: unknown }) {
+      if (method === "GET") return configs[options.profile];
+      writes[options.profile] = options.body;
+      return { ok: true };
+    },
+  };
+  const install = { bin: "/usr/bin/false", agentDir: "", home };
+  const hub = { api, install } as unknown as HermesHub;
+  for (const profile of Object.keys(configs)) await keepGuide(hub, profile);
+  assert.deepEqual(writes, {
+    ada: { config: { skills: { auto_load: [GUIDE_SKILL, "pricing"] } } },
+    cem: { config: { skills: { auto_load: ["pricing"] } } },
   });
 });
 

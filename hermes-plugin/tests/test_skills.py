@@ -1,8 +1,9 @@
-"""The plugin's skills reach Hermes's skill index whole, and the chat section names them.
+"""The plugin's one skill reaches Hermes's skill index whole, and every text that sends a Bot to one
+of its references names a file that is there.
 
-Hermes clips each index line to 60 characters (`agent/skill_utils.py`, `SKILL_PROMPT_DESC_LIMIT`)
-and holds its own skills to the front matter its authoring standard lists
-(`tests/skills/test_authoring_standards.py`); Novogent's skills meet the same rules.
+Novogent widens a Bot's index lines to 200 characters (`SKILL_INDEX_WIDTH` in packages/hermes), and
+Hermes holds its own skills to the front matter its authoring standard lists
+(`tests/skills/test_authoring_standards.py`); Novogent's skill meets the same rules.
 """
 
 import re
@@ -10,46 +11,44 @@ import unittest
 
 from registrations import PLUGIN_DIR, module, registrations
 
-INDEX_LINE_MAX = 60
+INDEX_LINE_MAX = 200
+GUIDE = PLUGIN_DIR / "skills" / "guide"
 FIELDS = ("name", "description", "version", "author", "license", "platforms")
 
 
 class PluginSkillsTest(unittest.TestCase):
-    def test_each_skill_meets_hermes_skill_format(self):
+    def test_the_guide_is_the_one_skill_and_meets_hermes_skill_format(self):
         skills = registrations().skills
-        self.assertEqual(set(skills), {"chat-output", "extend", "handbook", "setup"})
-        for name, (path, description, front) in skills.items():
-            with self.subTest(skill=name):
-                self.assertEqual(path, PLUGIN_DIR / "skills" / name / "SKILL.md")
-                self.assertEqual([field for field in FIELDS if field not in front], [])
-                self.assertEqual(front["name"], name)
-                self.assertTrue(front["metadata"]["hermes"]["tags"])
-                self.assertEqual(description, front["description"])
-                self.assertLessEqual(len(description), INDEX_LINE_MAX)
-                self.assertTrue(description.endswith("."))
+        self.assertEqual(set(skills), {"guide"})
+        path, description, front = skills["guide"]
+        self.assertEqual(path, GUIDE / "SKILL.md")
+        self.assertEqual([field for field in FIELDS if field not in front], [])
+        self.assertEqual(front["name"], "guide")
+        self.assertTrue(front["metadata"]["hermes"]["tags"])
+        self.assertEqual(description, front["description"])
+        self.assertLessEqual(len(description), INDEX_LINE_MAX)
+        self.assertTrue(description.endswith("."))
 
-    def test_every_reference_a_skill_names_is_there(self):
+    def test_every_reference_a_text_names_is_there_and_the_guide_lists_each(self):
         # A Bot reads a reference or a widget with skill_view by the path the text gives; a renamed
-        # file would leave it nothing to read.
-        skills = PLUGIN_DIR / "skills"
-        named = {
-            (path, match.group(1))
-            for path in skills.rglob("*.md")
-            for match in re.finditer(
-                r"`(references/[\w-]+\.md|assets/widgets/[\w-]+\.html)`",
-                path.read_text(encoding="utf-8"),
-            )
+        # file would leave it nothing to read, and one the guide does not list is never read.
+        texts = {
+            str(path.relative_to(GUIDE)): path.read_text(encoding="utf-8")
+            for path in GUIDE.rglob("*.md")
         }
-        kinds = {reference.split("/")[0] for _, reference in named}
-        self.assertEqual(kinds, {"references", "assets"}, "setup names files, chat-output widgets")
-        for path, reference in sorted(named):
-            with self.subTest(text=str(path.relative_to(skills)), reference=reference):
-                self.assertTrue(any((skill / reference).is_file() for skill in skills.iterdir()))
-
-    def test_the_chat_note_points_to_the_skills(self):
-        text = module("chat").TEXT
-        self.assertIn("novogent:chat-output", text)
-        self.assertIn("novogent:handbook", text)
+        texts["the chat note"] = module("chat").TEXT
+        named = {
+            name: set(re.findall(r"(?:references/[\w-]+\.md|assets/widgets/[\w-]+\.html)", text))
+            for name, text in texts.items()
+        }
+        for name, references in named.items():
+            for reference in sorted(references):
+                with self.subTest(text=name, reference=reference):
+                    self.assertTrue((GUIDE / reference).is_file())
+        files = {f"references/{path.name}" for path in (GUIDE / "references").iterdir()}
+        self.assertEqual(named["SKILL.md"], files)
+        widgets = {f"assets/widgets/{path.name}" for path in (GUIDE / "assets/widgets").iterdir()}
+        self.assertEqual(named["references/live-pages.md"] & widgets, widgets)
 
 
 if __name__ == "__main__":

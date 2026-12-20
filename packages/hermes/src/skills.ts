@@ -71,6 +71,14 @@ const readSwitches = async (api: HermesApi, profile: string) =>
 const readAlways = async (api: HermesApi, profile: string): Promise<string[]> =>
   (await readSwitches(api, profile))?.auto_load ?? [];
 
+async function writeAlways(api: HermesApi, profile: string, names: string[]): Promise<void> {
+  await api.request("PUT", "/api/config", {
+    profile,
+    body: { config: { skills: { auto_load: names } } },
+    schema: z.object({ ok: z.literal(true) }),
+  });
+}
+
 /** When the profile would use a skill of this name, whether or not it can read one now. */
 export async function readSkillUse(
   api: HermesApi,
@@ -165,10 +173,25 @@ export async function writeSkillUse(
   const always = await readAlways(api, profile);
   if (always.includes(name) === (use === "always")) return;
   const next = use === "always" ? [...always, name] : always.filter((each) => each !== name);
-  await api.request("PUT", "/api/config", {
-    profile,
-    body: { config: { skills: { auto_load: next } } },
-    schema: z.object({ ok: z.literal(true) }),
+  await writeAlways(api, profile, next);
+}
+
+/**
+ * Keeps a skill in every conversation's instructions of this profile, or out of them, where a person
+ * has no switch for it: a plugin's skill, which `/api/skills` does not list.
+ */
+export function keepInUse(
+  hub: HermesHub,
+  profile: string,
+  name: string,
+  on: boolean,
+): Promise<void> {
+  return inTurn(profile, async () => {
+    const always = await readAlways(hub.api, profile);
+    if (always.includes(name) === on) return;
+    const next = on ? [name, ...always] : always.filter((each) => each !== name);
+    await writeAlways(hub.api, profile, next);
+    await refreshPromptsAfterSave(hub, profile);
   });
 }
 

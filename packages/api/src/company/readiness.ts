@@ -366,7 +366,7 @@ async function company(reads: Reads): Promise<Shape> {
       state: "missing",
       reason: "companyNew",
       detail:
-        "The company is not set up: the main Bot is alone, with no goal, organization or policy of its own. Set it up with the owner as novogent:setup references/company.md says.",
+        "The company is not set up: the main Bot is alone, with no goal, organization or policy of its own. Set it up with the owner as references/company.md of your guide says.",
       fixes: [fix(null, "decision")],
     };
   if (facts.goals === 0)

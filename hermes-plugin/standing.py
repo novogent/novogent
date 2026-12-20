@@ -9,7 +9,7 @@ each turn this compares what stands with the prompt Hermes stored for the sessio
 as a note (notes.py); a prompt that is up to date costs no words.
 """
 
-from . import company, notes, style
+from . import company, guide, notes, style
 
 # Each section of the system prompt that can change while a chat goes on, with its note's tag.
 STYLE_TAG = "novogent-style"
@@ -64,11 +64,14 @@ def _loaded(prompt: str) -> list[str]:
 
 
 def skills_note(prompt: str) -> str:
-    """What to tell about the skills always in use; empty while the prompt holds exactly those."""
+    """What to tell about the skills always in use; empty while the prompt holds exactly those.
+
+    Novogent's guide is left out: guide.py tells its text itself.
+    """
     loaded = _loaded(prompt)
     always = always_used(loaded)
-    missing = [name for name in always if name not in loaded]
-    dropped = [name for name in loaded if name not in always]
+    missing = [name for name in always if name not in loaded and name != guide.QUALIFIED]
+    dropped = [name for name in loaded if name not in always and name != guide.QUALIFIED]
     return "\n".join(
         [
             *([ALWAYS.format(names=", ".join(missing))] if missing else []),

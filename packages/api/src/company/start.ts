@@ -124,6 +124,15 @@ export function startCompany(options: {
           },
           (error: unknown) => options.log(`company: short list of skills (${String(error)})`),
         );
+        // A Bot brought in outside Novogent would work without knowing how Novogent works.
+        await company.keepEveryGuide(hub).then(
+          (unreached) => {
+            if (unreached.length > 0) {
+              options.log(`company: no guide in the sessions of ${unreached.join(", ")}`);
+            }
+          },
+          (error: unknown) => options.log(`company: no guide in sessions (${String(error)})`),
+        );
         // Hermes ships English for hearing and an English-only voice; a company speaks more.
         await audio.keepManyLanguagesEverywhere(hub).then(
           (unreached) => {

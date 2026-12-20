@@ -2,8 +2,8 @@
 
 Novogent makes such a Bot with setup instructions as its SOUL. Once the person agrees to what it
 proposes, it calls `set_up_bot`, which gives the profile its name, title, instructions and way of
-answering; the rest of its setup (tools, routines, its directory entry) follows the skill
-novogent:setup.
+answering; the rest of its setup (tools, routines, its directory entry) follows references/setup.md of
+Novogent's guide.
 """
 
 import json
@@ -25,7 +25,7 @@ SET_UP_BOT = {
         "Call it once you have proposed these and the person agreed or asked you to go ahead. "
         "`instructions` are written to yourself in English: who you are, what you keep and how you "
         "work. How you talk goes in `answer_style`. Your next message already speaks as the new "
-        "Bot. Then finish your setup as the skill novogent:setup says."
+        "Bot. Then finish your setup as references/setup.md of your guide says."
     ),
     "parameters": {
         "type": "object",

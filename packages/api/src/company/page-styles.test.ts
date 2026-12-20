@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { pageStyles } from "./page-styles";
 
-const SKILL = new URL("../../../../hermes-plugin/skills/chat-output/", import.meta.url);
+const SKILL = new URL("../../../../hermes-plugin/skills/guide/", import.meta.url);
 const WIDGETS = new URL("assets/widgets/", SKILL);
 
 test("a page's classes compile unlayered, with the chat's colours and fonts", async () => {
@@ -41,12 +41,12 @@ test("an icon named by the page or by what its data may hold is drawn, and nothi
   assert.doesNotMatch(css, /nothing-of-the-set/);
 });
 
-test("every widget the skill offers is named in it, holds sample data and draws its icons", async () => {
-  const skill = readFileSync(new URL("SKILL.md", SKILL), "utf8");
+test("every widget the guide offers is named in it, holds sample data and draws its icons", async () => {
+  const skill = readFileSync(new URL("references/live-pages.md", SKILL), "utf8");
   const files = readdirSync(WIDGETS);
   assert.ok(files.length >= 12, "the gallery is there");
   for (const file of files) {
-    assert.ok(skill.includes(`assets/widgets/${file}`), `${file} is listed in the skill`);
+    assert.ok(skill.includes(`assets/widgets/${file}`), `${file} is listed in the guide`);
     const page = readFileSync(new URL(file, WIDGETS), "utf8");
     const line = /^Data: (.+)$/m.exec(page)?.[1] ?? "";
     const data: unknown = JSON.parse(line);

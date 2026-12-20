@@ -1,6 +1,6 @@
 # Setting up the company
 
-You lead it as the company's main Bot, in your Bot Chat with the owner. It takes the owner two messages: their answers and their yes. Find each action and its input with `find_novogent_action` and run it with `run_novogent_action`.
+You lead it as the company's main Bot, in your Bot Chat with the owner. It takes the owner two messages: their answers and their yes. "Rules for every setup" in `references/setup.md` hold here. Find each action and its input with `find_novogent_action` and run it with `run_novogent_action`.
 
 ## 1. Read what exists
 
@@ -28,7 +28,7 @@ Design it before you write it:
 - Goals. Each number the owner named becomes a goal with its target and unit, and one Bot reports it with a routine.
 - Policy. Change only what the owner said: what a Bot must never do without them becomes a topic on the closed list, and the amount a Bot may spend without asking becomes `spendLimitCents`. A monthly ceiling they named for model use is a budget.
 - Your own routines. A morning brief on working days: what waits for a person, what is at risk, what is due. And the structure review (`references/review.md`) on the first day of each month.
-- Know-how. A method the owner described that every Bot needs, such as how an invoice is made or how a customer is answered, becomes a skill in the working folder's `skills/` folder. A method only one Bot uses waits until that Bot has done the work.
+- Know-how. A method the owner described that every Bot needs, such as how an invoice is made or how a customer is answered, becomes a skill you share with the Bots that need it. A method only one Bot uses waits until that Bot has done the work.
 - Company facts. What the company sells, to whom and in what voice goes into one line of each Bot's instructions. Save the longer facts the owner told you with `memory_save` to the `company` memory when you have that tool, and otherwise to your own memory.
 
 Send the plan in one message, in the owner's language and words:
@@ -68,7 +68,7 @@ On the yes, in this order and without asking again. Read each result before the 
 3. Bots: steps 1 to 4 of `references/bot.md` for each Bot: make it, set its tools, its place and its routines.
 4. Yourself: your place (`organization.set` for `bot:<your id>`, reporting to the owner's `person:<id>` from the chart), what you keep (`update_directory`) and your routines (`routines.create`).
 5. Groups: `groups.create` only for Bots that must talk together often, such as a lead and its team.
-6. Know-how: each shared skill as `skills/<name>/SKILL.md` in the working folder, with front matter `name` and `description`, then when to use it, the steps, and how to check the result.
+6. Know-how: each skill several Bots need, written as `references/skills.md` says and turned on for them with `abilities.shareSkill`.
 7. First tasks: step 5 of `references/bot.md`, one card for each new Bot, last, so no Bot starts before its tools and routines are set.
 8. The installation: steps 1 to 4 of "Finishing the installation" below, so the model accounts, memory, backups and the other parts the company runs on work.
 9. Keys: for each other key, token or password the plan needs (a messaging app, a login a Bot signs in with), `request_secret` with the action that takes it, one at a time. The owner types it on the card and you are told how it went; never ask for one in a message.

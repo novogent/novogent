@@ -762,7 +762,8 @@ While the user types, the chat header face shows `listening` (only when otherwis
 - **A page a Bot wrote** (a live page or a view) is a card in the reply with 24 px corners, as wide as
   the column up to 960 px or the width the page asks for, with 20 px of padding inside unless the
   page runs to its edges or lays out cards of its own. Its caption and Full screen stand under it.
-  What such a page looks like inside is taught by the plugin's `chat-output` skill and its widgets.
+  What such a page looks like inside is taught by `references/live-pages.md` of the plugin's guide
+  and its widgets.
 - **Lightbox:** a picture pressed anywhere, and a page's Full screen, cover the app
   window inside the app: a modal dialog on `bg` with the name, a download for a picture and a 44 px
   close button in a top row clear of the window's buttons, the content fitted below. Escape, the close button or a press on

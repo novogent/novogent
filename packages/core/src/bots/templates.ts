@@ -120,7 +120,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
 /**
  * What the main Bot of a new company becomes when the owner finishes the welcome: the Bot that
  * takes the work nobody keeps and hands it on, and sets up the company with the owner
- * (novogent:setup).
+ * (references/setup.md of Novogent's guide).
  */
 export const MAIN_BOT_TEMPLATE: BotTemplate = {
   id: MAIN_BOT_TEMPLATE_ID,

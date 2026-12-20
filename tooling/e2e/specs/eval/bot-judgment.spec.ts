@@ -471,9 +471,9 @@ const SCENARIOS: Scenario[] = [
       expect
         .soft(
           turn?.steps.some(
-            (step) => step.tool === "skill_view" && /novogent:setup/.test(step.args),
+            (step) => step.tool === "skill_view" && /references\/company\.md/.test(step.args),
           ),
-          "loads the setup skill",
+          "reads how to set up a company",
         )
         .toBe(true);
       expect

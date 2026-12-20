@@ -9,7 +9,9 @@ import type { HermesHub } from "./hub";
 import { hermesRoot } from "./install";
 import { assertProfileName } from "./profile-name";
 import { refreshPrompts, refreshPromptsAfterSave } from "./profiles";
+import { PLUGIN } from "./plugin-links";
 import { companySkillsFolder, skillsForChosenBots } from "./skill-files";
+import { keepInUse } from "./skills";
 
 // What the company layer puts in the company's Hermes (ADR-024): files in `novogent/` under the
 // Hermes root that Novogent's Hermes plugin reads in every profile, and each Bot's approval mode.
@@ -153,6 +155,41 @@ export async function widenSkillIndex(hub: HermesHub, profile: string): Promise<
 /** Keeps every Bot's list of skills at that width; returns the Bots it did not reach. */
 export function keepWideSkillIndex(hub: HermesHub): Promise<string[]> {
   return forEveryBot(hub, (profile) => widenSkillIndex(hub, profile));
+}
+
+/**
+ * Novogent's guide, the plugin's one skill (`hermes-plugin/skills/guide`): how a Bot works in
+ * Novogent, and which of its references to read before which work.
+ */
+export const GUIDE_SKILL = `${PLUGIN}:guide`;
+
+const pluginsSchema = z.object({
+  plugins: z
+    .object({
+      enabled: z.array(z.string()).nullish().catch(null),
+      disabled: z.array(z.string()).nullish().catch(null),
+    })
+    .nullish()
+    .catch(null),
+});
+
+/**
+ * Keeps the guide in every conversation of a Bot that has Novogent's plugin; a Bot without it cannot
+ * read the skill, and Hermes would tell its every session that one is missing.
+ */
+export async function keepGuide(hub: HermesHub, profile: string): Promise<void> {
+  assertProfileName(profile);
+  const { plugins } = await hub.api.request("GET", "/api/config", {
+    profile,
+    schema: pluginsSchema,
+  });
+  const on = plugins?.enabled?.includes(PLUGIN) === true && !plugins.disabled?.includes(PLUGIN);
+  await keepInUse(hub, profile, GUIDE_SKILL, on);
+}
+
+/** Keeps the guide with every Bot under the company; returns the Bots it did not reach. */
+export function keepEveryGuide(hub: HermesHub): Promise<string[]> {
+  return forEveryBot(hub, (profile) => keepGuide(hub, profile));
 }
 
 /** Keeps every Bot's prompt suggestions off; returns the Bots it did not reach. */

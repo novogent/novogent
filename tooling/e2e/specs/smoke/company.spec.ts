@@ -382,8 +382,27 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
       await settled(page);
     };
     const limit = (Number(initial.spendLimitCents) / 100).toFixed(2);
+    // The first message carries every note Novogent adds for the Bot, here beside a picture: the
+    // chat reads the stored message back as the person's words and picture alone.
+    await page.locator('form:has(#composer) input[type="file"]').setInputFiles([
+      {
+        name: "dot.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          "base64",
+        ),
+      },
+    ]);
+    await expect(page.locator('form:has(#composer) [role="status"]')).toHaveCount(0, {
+      timeout: 30_000,
+    });
     await say(`What may I spend [[scenario: recall without a person]]`);
     await expect(log(page).locator("article").last()).toContainText(`$${limit}`);
+    await page.reload();
+    const first = log(page).locator('[data-role="user"]').filter({ hasText: "What may I spend" });
+    await expect(first.locator("img")).toBeVisible({ timeout: 60_000 });
+    await expect(first).not.toContainText("novogent-");
 
     // A saved change reaches the Bot Chat that is already open, from its next message on.
     await rpc(stack, "company/setPolicy", { ...initial, spendLimitCents: 1234 }, cookies, 120_000);
@@ -411,11 +430,22 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
       );
     }).toPass({ timeout: 120_000 });
 
-    // The plugin's own skills stand in Hermes's skill index, by their whole description.
-    await say(`How does Novogent work [[scenario: recall novogent:handbook]]`);
+    // Novogent's guide stands whole in the Bot's instructions, with the references to read when.
+    await say(`How do I work here [[scenario: recall an AI employee with your own chat]]`);
     await expect(log(page).locator("article").last()).toContainText(
-      "How Novogent works and where people see your work.",
+      "Novogent is the company's own app for working with its Bots",
     );
+
+    // A page the Bot checks before it sends it is drawn by this open app, out of sight, and the
+    // figures of both themes reach the Bot in the same turn.
+    await say(`Draw the board [[scenario: check-page novogent-scratch/wide-${tag}.html]]`);
+    const checked = log(page).locator("article").last();
+    await expect(checked).toContainText(/at 343 px wide in the light theme it is \d+ px wider/);
+    await expect(checked).toContainText(/at 343 px wide in the dark theme it is \d+ px wider/);
+    await expect(checked).toContainText("Drawn at a phone's width in light and dark");
+    await expect(page.locator("[data-page-drawing]"), "nothing is left on the page").toHaveCount(0);
+    // The answer reads before its turn ends, and a message sent then would go to that turn.
+    await settled(page);
 
     await say(`Pick the host [[scenario: decide Chose the cheaper host ${tag}]]`);
     const answer = log(page).locator("article").last();
@@ -436,17 +466,6 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     await openAbout(page);
     await capture("bot-outside-company", openAbout);
     await notice(page).locator("button").click();
-    // A page the Bot checks before it sends it is drawn by this open app, out of sight, and the
-    // figures of both themes reach the Bot in the same turn.
-    await say(`Draw the board [[scenario: check-page novogent-scratch/wide-${tag}.html]]`);
-    const checked = log(page).locator("article").last();
-    await expect(checked).toContainText(/at 343 px wide in the light theme it is \d+ px wider/);
-    await expect(checked).toContainText(/at 343 px wide in the dark theme it is \d+ px wider/);
-    await expect(checked).toContainText("Drawn at a phone's width in light and dark");
-    await expect(page.locator("[data-page-drawing]"), "nothing is left on the page").toHaveCount(0);
-    // The answer reads before its turn ends, and a message sent then would go to that turn.
-    await settled(page);
-
     await expect(notice(page)).toHaveCount(0, { timeout: 120_000 });
     await expect(toast(page).last()).toBeVisible();
     expect(await rpc(stack, "company/botTools", { botId: BOT }, cookies)).toEqual({ on: true });

@@ -3,7 +3,7 @@ import { GROUP_ID_PATTERN } from "@novogent/api/schemas/group-id";
 
 /**
  * The app's pages a Bot may send a person to by their path, besides each Bot's own and each group
- * chat. Every path the plugin's chat-output skill lists must be one of them (`pages.test.ts`).
+ * chat. Every path the plugin's guide lists must be one of them (`pages.test.ts`).
  */
 const PAGES = {
   "/bots": "bots",
