@@ -55,9 +55,10 @@ AMOUNT = {
 RECORD_DECISION = {
     "name": "record_decision",
     "description": (
-        "Record a decision you made, so people see it under Decisions and can reverse it. Use it "
+        "Record a decision your policy leaves to you, so people see and can reverse it. Use it "
         "for decisions you made yourself, at level 2 of the operating policy: choices other "
-        "people or Bots will notice, or that spend money within the limit. A decision on the "
+        "people or Bots will notice, or that spend money within the limit. People find them under "
+        "Decisions. A decision on the "
         "operating policy's closed list is never recorded here, even when you know the answer: "
         "bring it to a person with escalate."
     ),
@@ -296,7 +297,7 @@ RAISE_CARD = {
 FIND_PRECEDENT = {
     "name": "find_precedent",
     "description": (
-        "Find decisions the company already made on cases similar to yours. It searches the "
+        "Find how the company decided a similar case, before you escalate one. It searches the "
         "answers people gave to escalations, decisions Bots recorded, and reversals. When a person "
         "decided a similar case, "
         "follow it one level lower: decide and record it instead of escalating."
@@ -354,8 +355,8 @@ REPORT_METRIC = {
 ASSIGN_WORK = {
     "name": "assign_work",
     "description": (
-        "Hand part of the work to another Bot of the company as a Kanban card. The card wakes "
-        "that Bot to do it. Naming a Bot in a message hands it nothing; this tool does. Name "
+        "Hand work to another Bot as a card; naming a Bot in a message hands it nothing. The "
+        "card is on the company's Kanban board and wakes that Bot to do it. Name "
         "the goal or project the work serves by its id in your company facts: "
         "the card then says why the work matters. The card runs in goal mode, so its Bot keeps at it "
         "until the work is done, unless you turn goal mode off for a quick task. The Bot writes its "

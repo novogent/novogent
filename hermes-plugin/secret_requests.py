@@ -19,7 +19,7 @@ UNASKED = (
 REQUEST_SECRET = {
     "name": "request_secret",
     "description": (
-        "Ask a person for a secret (API key, token, password) on a card in this chat. "
+        "Ask a person for a key, token or password on a card, never in a message. "
         "Use it whenever a Novogent action needs a value find_novogent_action lists under "
         "`secrets`: a model account's key, a messaging app's token, the memory service's key, a "
         "password for the vault. Never ask for such a value in a message and never put one in an "

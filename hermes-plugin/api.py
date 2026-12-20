@@ -40,8 +40,8 @@ FIND_NOVOGENT_ACTION = {
 RUN_NOVOGENT_ACTION = {
     "name": "run_novogent_action",
     "description": (
-        "Run a Novogent action by name to read or change a setting. "
-        "Find it and its input first with find_novogent_action, and read a setting before you "
+        "Run an action find_novogent_action gave you, to read or change a setting. "
+        "Take its name and input from there, and read a setting before you "
         "change it. You act with the rights of the person whose message started this turn: the "
         "owner's settings change only when the owner asks, and a person's own (notifications, "
         "appearance) only when that person asks. A change is yours in the change log, where "

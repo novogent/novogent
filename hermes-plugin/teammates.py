@@ -14,9 +14,8 @@ TIMEOUT_S = 330
 ASK_TEAMMATE = {
     "name": "ask_teammate",
     "description": (
-        "Ask another Bot of your company a question from this chat and get its answer. It waits "
-        "for the answer. Use it "
-        "outside your Bot Chat; in your Bot Chat, use message_agent. The question shows in the "
+        "Ask another Bot a question and wait for its answer, outside your Bot Chat only. In "
+        "your Bot Chat, use message_agent. The question shows in the "
         "teammate's Bot Chat as your message, and its reply comes back here as this tool's result. "
         "Ask one clear question with the context it needs; do not ask the same teammate again "
         "while it is still working on your question."
