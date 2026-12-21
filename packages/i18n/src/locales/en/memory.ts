@@ -83,7 +83,7 @@ export const memory = {
     answerFailed: "That didn't go through. Try again.",
     changeFailed: "Couldn't change that. Try again.",
   },
-  /** The facts a memory keeps in the company's memory service, on every screen that shows one. */
+  /** The facts each memory keeps, on every screen that shows one. */
   learned: {
     title: {
       bot: "What {{name}} learned",
@@ -103,14 +103,14 @@ export const memory = {
     clearSearch: "Clear search",
     noResults: "Nothing found for “{{query}}”.",
     empty: {
-      company: "Nothing the whole company should know yet. Bots add to it as they work.",
+      company: "No shared memories yet. Bots add them as they work.",
       bot: "{{name}} hasn’t learned anything here yet.",
       group: "This group doesn’t remember anything yet.",
       person: "Bots don’t remember anything about you yet.",
       team: "Nothing {{name}}’s team should know yet. Bots add to it as they work.",
     },
     about: "About {{who}}",
-    someone: "Someone outside the company",
+    someone: "Someone outside the workspace",
     older: "Show older",
     forgotten: "Forgotten",
     undoLater: "You can also undo it later under Changes.",
@@ -131,17 +131,17 @@ export const memory = {
       undone: "Undone",
     },
   },
-  /** Settings, Memory: turning the company's memory on and off. */
+  /** Settings, Memory: turning memory on and off for the workspace. */
   setup: {
     title: "Memory",
     intro:
-      "Bots remember the company, each group, each person and their own work, and recall only what each message needs.",
+      "Bots remember the workspace, its groups, its people and their own work. They recall only what each message needs.",
     row: { on: "On", off: "Off" },
     on: "Memory is on",
     since: "Since {{date}}",
     off: "Memory is off",
     offBody:
-      "Each Bot keeps only its own short notes. Turn memory on and every Bot remembers the company, its groups and its people.",
+      "Each Bot keeps only its own short notes. Turn memory on so Bots can remember this workspace, its groups and its people.",
     offSteps:
       "To turn it on, choose memory’s models, then set memory up on this computer, or use a Honcho you already run.",
     ownHoncho: "Use a Honcho you already run",
@@ -149,10 +149,10 @@ export const memory = {
     connect: "Turn on",
     address: "Honcho address",
     addressHint: "Where your Honcho answers, such as https://honcho.example.com.",
-    companyWorkspace: "Company workspace",
+    companyWorkspace: "Shared Honcho workspace",
     companyWorkspaceHint:
-      "The Honcho workspace shared with every computer this company runs Novogent on.",
-    companyKey: "Company workspace key",
+      "The Honcho workspace shared by all computers connected to this Novogent server.",
+    companyKey: "Shared workspace key",
     privateWorkspace: "This computer’s workspace",
     privateWorkspaceHint:
       "This computer’s private Honcho workspace. Other computers cannot read it.",
@@ -199,7 +199,7 @@ export const memory = {
     keeperBody:
       "{{name}} reads the day’s conversations every night at 03:00 and keeps memory correct and short. Choose its model on its page.",
     keeperName: "Memory",
-    keeperRole: "Keeps the company’s memory correct and short",
+    keeperRole: "Keeps shared memory accurate and concise",
     recall: "How much each message recalls",
     recallChoice: { less: "Less", standard: "Standard", more: "More" },
     recallNote: "More gives Bots more to go on and costs more for each message.",
@@ -225,7 +225,7 @@ export const memory = {
     kept_other: "{{names}} kept their own notes. Try again in a moment.",
     holds: {
       title: "What it remembers",
-      company: "Company",
+      company: "Workspace",
       teams: "Teams",
       people: "People",
       bots: "Bots",
@@ -345,7 +345,7 @@ export const memory = {
     copied: "Copied",
     copyFailed: "Couldn’t copy. Try again.",
   },
-  /** Company, Memory: read-only memories linked from other computers. */
+  /** Workspace, Memory: read-only memories linked from other computers. */
   linked: {
     title: "Other computers",
     note: "Memories linked from other computers. They stay read-only here.",
@@ -357,21 +357,21 @@ export const memory = {
     loadFailed: "Can’t load this linked memory right now.",
     unreachable: "Memory can’t be reached right now.",
   },
-  /** Company, Memory: what every Bot knows about the company. */
+  /** Workspace, Memory: facts shared with all Bots. */
   company: {
-    title: "Company memory",
+    title: "Shared memory",
     intro:
-      "What every Bot knows about the company. Bots add to it as they work; fix or remove anything here.",
+      "What all Bots in this workspace know. Bots add facts as they work. You can correct or remove them here.",
     row: "Memory",
     rowDetail: "What every Bot knows",
     off: "Memory is off, so Bots keep only their own short notes.",
     turnOn: "Turn on memory",
     teams: "Teams",
     teamsFooter:
-      "A team is a lead in the organization chart and every Bot under it. Its Bots, and the leads above it, read its memory.",
+      "A team includes a lead and every Bot under that lead on the team chart. Its Bots and the leads above it can read its memory.",
     team: "{{name}}’s team",
   },
-  /** Company, Memory, a team: what every Bot in one team knows. */
+  /** Workspace, Memory, a team: what every Bot in one team knows. */
   team: {
     title: "{{name}}’s team",
     plain: "Team memory",

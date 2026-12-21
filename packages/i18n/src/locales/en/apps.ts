@@ -1,14 +1,14 @@
-/** Apps: web apps Bots build and publish for the company, on the rail and a Company page of their own. */
+/** Web apps Bots publish in the workspace. */
 export const apps = {
   title: "Apps",
   intro:
-    "Web apps your Bots built for the company. Each opens from the rail, works with the company's data as the person using it, and keeps its own records.",
-  rowDetail: "Tools your Bots build for the company",
+    "Your Bots build these apps. Each app uses your access to workspace data and keeps its own records. You can pin it to your menu.",
+  rowDetail: "Tools your Bots build for you",
   count_one: "{{count}} app",
   count_other: "{{count}} apps",
   empty: {
     title: "No apps yet",
-    body: "Ask a Bot to build an app for something the company does again and again, such as a customer list or an order tracker. It builds it in the working folder and publishes it here and on the rail.",
+    body: "Ask a Bot to build a reading list or an order tracker. It saves the files in the working folder and publishes the app here.",
   },
   loadError: "The apps could not be loaded.",
   openFailed: "The app could not be opened.",
@@ -17,7 +17,7 @@ export const apps = {
   pages: "Pages of {{app}}",
   missing: {
     title: "This app is not here",
-    body: "It was removed, or never published. The company's apps are on the Apps page.",
+    body: "It was removed or never published. Open Apps to see what’s available.",
   },
   open: "Open",
   remove: "Remove",

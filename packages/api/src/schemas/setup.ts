@@ -99,7 +99,6 @@ export const READINESS_REASONS = [
   "phoneMissing",
   "companyReady",
   "companyNew",
-  "companyNoGoals",
   "hermesCurrent",
   "hermesUpdate",
   "hermesUpdating",
@@ -157,8 +156,13 @@ export const readinessSchema = z.object({
 });
 export type Readiness = z.infer<typeof readinessSchema>;
 
-/** The welcome's last step hands the company's setup to the main Bot, in the owner's language. */
-export const beginSetupInputSchema = z.object({ language: languageCodeSchema });
+/** A starting point for the welcome, never an account type. */
+export const WORKSPACE_PURPOSES = ["personal", "study", "freelance", "company", "custom"] as const;
+export type WorkspacePurpose = (typeof WORKSPACE_PURPOSES)[number];
+export const beginSetupInputSchema = z.object({
+  language: languageCodeSchema,
+  purpose: z.enum(WORKSPACE_PURPOSES),
+});
 
 /** Whether the main Bot started it: false for a company already set up, or made from a template. */
 export const beginSetupSchema = z.object({ started: z.boolean() });

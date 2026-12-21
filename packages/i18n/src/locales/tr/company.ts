@@ -1,7 +1,7 @@
 import type { Catalog } from "../en";
 
 export const company: Catalog["company"] = {
-  title: "Şirket",
+  title: "Çalışma alanı",
   counts: "{{bots}}, {{people}}",
   countsPeopleFirst: "{{people}}, {{bots}}",
   dated: "{{counts}} · {{weekday}}, {{date}}",
@@ -43,7 +43,7 @@ export const company: Catalog["company"] = {
   goalsMeasured: "{{when}} ölçüldü",
   goalsNotMeasured: "Bu hafta henüz ölçülmedi",
   goalValue: "{{value}} / {{target}} {{unit}}",
-  organizationRow: "Organizasyon",
+  organizationRow: "Ekip şeması",
   organizationRowTeam_one: "{{counts}} · {{name}} ekibinde bir Bot",
   organizationRowTeam_other: "{{counts}} · {{name}} ekibinde {{count}} Bot",
   headcount: "{{bots}} · {{people}}",
@@ -83,8 +83,8 @@ export const company: Catalog["company"] = {
     firstGoal: "İlk hedefi belirle",
     goalsRising_one: "{{count}} tanesi yükseliyor",
     goalsRising_other: "{{count}} tanesi yükseliyor",
-    manage: "Şirketi yönet",
-    happening: "Şirkette olanlar",
+    manage: "Çalışma alanını yönet",
+    happening: "Son etkinlikler",
     recent: "Son olanlar",
     recentEmpty: "Henüz bir şey olmadı.",
     decided: "{{name}} karar verdi · {{when}}",
@@ -371,12 +371,13 @@ export const company: Catalog["company"] = {
         },
         legal: {
           title: "Hukuk ve kimlik",
-          detail: "Sözleşmeler, koşullar, imzalar ve şirket ya da bir kişi adına ilk kez konuşmak.",
+          detail:
+            "Sözleşmeler, koşullar, imzalar ve bir kişi ya da kuruluş adına ilk kez konuşmak.",
         },
         "account-health": {
           title: "Hesap sağlığı",
           detail:
-            "Şirketin bir hesabını askıya aldırabilecek, kilitletebilecek ya da zarar verebilecek her şey.",
+            "Bu çalışma alanında kullanılan bir hesaba zarar verebilecek, hesabı kilitleyebilecek ya da askıya aldırabilecek işlemler.",
         },
         "goal-conflict": {
           title: "Hedef çatışmaları",
@@ -428,10 +429,10 @@ export const company: Catalog["company"] = {
         "Hermes, bir Botun yanıtı çalışma klasörünü değiştirmeden önce klasörün kopyasını alır; sohbetteki herkes neyin değiştiğini görüp dosyaları geri alabilir. Her Bot kopyalarını sunucuda ayrı tutar, bu da disk alanı kullanır; çok sayıda dosya içeren bir klasörün kopyası alınmaz. Yeni konular değişikliği hemen izler, süren bir sohbet ise Hermes yeniden başladığında.",
     },
     sends: {
-      heading: "Şirket dışı",
-      title: "Şirket dışına gidecek mesajlar seni bekler",
+      heading: "Çalışma alanı dışı",
+      title: "Dışarıya giden yeni mesajları taslakta beklet",
       footer:
-        "Bir Botun şirket dışından birine başlattığı mesaj, örneğin başka bir şirketin ajanına ya da yeni bir Discord konusuna, gönderip iptal edebileceğin bir taslak olarak bekler. Bir konuşmanın içindeki yanıtlar ve bir bağlantı, terminal ya da tarayıcı üzerinden gönderilenler yine gider.",
+        "Bir Bot çalışma alanı dışında bir konuşma başlattığında, örneğin Discord’da yeni bir konu açtığında, ilk mesajı taslak olarak bekler. Taslağı gönderebilir ya da iptal edebilirsin. Mevcut konuşmalardaki yanıtlar ve bir bağlantı, terminal ya da tarayıcı üzerinden gönderilen mesajlar yine gider.",
     },
     save: "Kaydet",
     saving: "Kaydediliyor…",
@@ -483,16 +484,16 @@ export const company: Catalog["company"] = {
     at: "Sunucuda duraklatıldı · {{time}}.",
     onServer: "Sunucuda duraklatıldı.",
     holds: "Novogent yeni işleri engelliyor. Başlamış işler tamamlanabilir.",
-    paused: "Şirketi duraklatma isteği kaydedildi.",
-    resumed: "Şirket genelindeki duraklatma kaldırıldı.",
+    paused: "Çalışma alanını duraklatma isteği kaydedildi.",
+    resumed: "Çalışma alanındaki duraklatma kaldırıldı.",
     requested: "Duraklatma istendi",
     machines: "Makine durumu",
     unconfirmed: "{{total}} makineden {{unresolved}} tanesinin durumu henüz doğrulanamadı.",
     independent:
-      "{{total}} makineden {{independent}} tanesi ayrıca duraklatıldı. Şirket devam ettiğinde bu makineler duraklatılmış kalır.",
+      "{{total}} bilgisayardan {{independent}} tanesi ayrıca duraklatıldı. Çalışma alanı yeniden başlasa da bu bilgisayarlar duraklatılmış kalır.",
     pauseFailed: "Duraklatılamadı. Tekrar dene.",
     resumeFailed: "Devam ettirilemedi. Tekrar dene.",
-    rail: "Şirket duraklatması",
+    rail: "Genel duraklatma",
   },
   budget: {
     title: "Bütçe",
@@ -512,7 +513,7 @@ export const company: Catalog["company"] = {
     thisMonth: "Bu ay",
     lastMonth: "Geçen ay",
     monthWhole: "{{month}}, tamamı",
-    companyNoneThen: "Şirket bütçesi yoktu.",
+    companyNoneThen: "Çalışma alanı bütçesi yoktu.",
     reachedThen: "Sınıra ulaşıldı",
     notReached: "Sınıra ulaşılmadı · {{left}} kaldı",
     stoppedNone: "Hiçbir Bot bütçesi dolduğu için durmadı",
@@ -524,9 +525,9 @@ export const company: Catalog["company"] = {
       "Novogent bir ayın harcamasını, Bot’ların harcamasını ilk okuduğu aydan itibaren saklar.",
     loadError: "Bütçe şu an yüklenemiyor. Sunucunun çalıştığından emin ol, sonra tekrar dene.",
     month: "{{month}}, şu ana kadar",
-    companyMonth: "Şirket bütçesi · {{month}}",
-    company: "Şirket bütçesi",
-    companyNone: "Şirket bütçesi yok. Bot’lar birlikte sınırsız harcıyor.",
+    companyMonth: "Çalışma alanı bütçesi · {{month}}",
+    company: "Çalışma alanı bütçesi",
+    companyNone: "Çalışma alanı bütçesi yok. Bot’ların toplam harcaması için sınır belirlenmedi.",
     none: "Yok",
     of: "{{spent}} / {{limit}}",
     ofLimit: "/ {{limit}}",
@@ -553,7 +554,7 @@ export const company: Catalog["company"] = {
     teamEmpty: "Şu an bu ekipte Bot yok.",
     stoppedBot: "Bütçesi dolduğu için durdu",
     stoppedTeam: "{{team}} ekibinin bütçesi dolduğu için durdu",
-    stoppedCompany: "Şirket bütçesi dolduğu için durdu",
+    stoppedCompany: "Çalışma alanı bütçesi doldu",
     near: "Bütçesinin %{{percent}} kadarını geçti",
     unpriced: "Modeli abonelikle çalışıyor ya da fiyatı yok; bu bütçe onu durduramaz.",
     onPlan: "{{service}} planı:",
@@ -583,7 +584,7 @@ export const company: Catalog["company"] = {
     chartEmpty: "{{month}} ayında günlük harcama: henüz yok.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {
-      companyTitle: "Şirket bütçesi",
+      companyTitle: "Çalışma alanı bütçesi",
       botTitle: "{{bot}} bütçesi",
       teamTitle: "{{team}} ekibinin bütçesi",
       companyExplain:
@@ -620,7 +621,7 @@ export const company: Catalog["company"] = {
       stopped:
         "Durdu: yürüttüğü iş bitirildi, yeni iş almıyor; görevleri ve rutinleri bütçe izin verene ya da sen yeniden çalıştırana kadar duraklatıldı. Üzerinde çalıştığı görev o zaman yeniden denenir.",
       stoppedCompany:
-        "Şirket bütçesi dolduğu için durdu: yürüttüğü iş bitirildi; o bütçe izin verene ya da sen yeniden çalıştırana kadar yeni iş almıyor.",
+        "Çalışma alanı bütçesi dolduğu için Bot’un yürüttüğü iş durdu. Bütçe izin verene ya da sen Bot’u yeniden çalıştırana kadar yeni iş almaz.",
       stoppedTeam:
         "{{team}} ekibinin bütçesi dolduğu için durdu: o bütçe izin verene ya da sen yeniden çalıştırana kadar yeni iş almıyor.",
     },
@@ -628,7 +629,7 @@ export const company: Catalog["company"] = {
   goals: {
     title: "Hedefler",
     intro:
-      "Şirketin ulaşmak istedikleri. Bot’lar her hedefin değerini kendi dosyasından okur ve onun için birbirine iş verir.",
+      "Hedeflerine ne kadar yaklaştığını gör. Bot’lar her hedefin değerini ilgili dosyadan okur ve işleri paylaşır.",
     loadError: "Hedefler şu an yüklenemiyor. Sunucunun çalıştığından emin ol, sonra tekrar dene.",
     empty: "Henüz hedef yok. İlkini belirle; her Bot onu talimatlarında görür.",
     add: "Yeni hedef",
@@ -698,11 +699,11 @@ export const company: Catalog["company"] = {
       explain:
         "Bot’lar hedefi talimatlarında görür. Onu okuyan Bot, değerini her hafta belirttiğin dosyadan kaydeder.",
       name: "Hedef",
-      nameHint: "Şirketin ulaşmak istediği, örneğin Aylık gelir.",
+      nameHint: "Takip etmek istediğin değer, örneğin okuduğun kitap sayısı ya da aylık gelir.",
       target: "Hedef değer",
       targetInvalid: "Bir sayı gir, örneğin 10.000 ya da 12,5.",
       unit: "Birim",
-      unitHint: "Sayının neyi saydığı: USD, müşteri, %.",
+      unitHint: "Ölçü birimi, örneğin kitap, saat ya da USD.",
       source: "Kaynak dosya",
       sourceHint: "Değerin okunduğu, çalışma klasöründeki dosya; örneğin finans/gelir.md.",
       sourceInvalid: "Çalışma klasörü içinde bir yol gir, örneğin finans/gelir.md.",
@@ -727,12 +728,11 @@ export const company: Catalog["company"] = {
     },
   },
   organization: {
-    title: "Organizasyon",
+    title: "Ekip şeması",
     recentChanges: "Şemadaki son değişiklikler",
     intro: "{{crew}} · insanlar ve Bot’lar tek şemada: kim ne yapıyor, kim kime bağlı",
     introShort: "{{crew}} · kim kime bağlı, kim neyi tutuyor",
-    loadError:
-      "Organizasyon şu an yüklenemiyor. Sunucunun çalıştığından emin ol, sonra tekrar dene.",
+    loadError: "Ekip şeması yüklenemedi. Sunucunun çalıştığından emin ol ve tekrar dene.",
     botsUnread:
       "Bazı Bot’lar çevrimdışı. Şemada bu Bot’ların son bilinen adları ve görevleri görünüyor.",
     owner: "Sahip",
@@ -744,7 +744,7 @@ export const company: Catalog["company"] = {
     footerShort:
       "Bir Bot’un unvanı ne için olduğudur ve kendi sayfasında belirlenir. Şemayı yalnızca sahip değiştirir.",
     change: "Değiştir",
-    chart: "Organizasyon şeması",
+    chart: "Ekip şeması",
     teams: "Ekipler",
     teamCount_one: "{{count}} ekip",
     teamCount_other: "{{count}} ekip",
@@ -766,7 +766,7 @@ export const company: Catalog["company"] = {
       label: "{{name}}, ayrıntılar",
       you: "Sen",
       person: "Kişi",
-      ownerToo: "{{who}} · şirketin sahibi",
+      ownerToo: "{{who}} · çalışma alanının sahibi",
       top: "Kimse, şemanın en üstünde",
       noLine: "Henüz kimse seçilmedi, bu yüzden sahibin altında",
       team: "Ekibi",
@@ -777,7 +777,7 @@ export const company: Catalog["company"] = {
       talk: "{{name}} ile konuş",
     },
     sheet: {
-      title: "{{name}} organizasyonda",
+      title: "Ekip şemasında {{name}}",
       explain:
         "{{name}} kime bağlı. Şemayı herkes görür; değişiklik, değişiklik kaydında saklanır.",
       personTitle: "Unvan",
@@ -823,15 +823,15 @@ export const company: Catalog["company"] = {
     title: "Değişiklik kaydı",
     noneHere: "Burada henüz değişiklik yok.",
     intro:
-      "Şirketin nasıl çalıştığına dair her değişiklik ve kimin yaptığı. Son değişiklik geri alınabilir.",
+      "Çalışma alanının işleyişinde nelerin değiştiğini ve kimin değiştirdiğini gör. Son değişikliği geri alabilirsin.",
     loadError:
       "Değişiklik kaydı şu an yüklenemiyor. Sunucunun çalıştığından emin ol, sonra tekrar dene.",
     empty:
-      "Henüz değişiklik yok. Biri çalışma kurallarını, bir bütçeyi, bir hedefi ya da organizasyonu değiştirdiği anda burada görünür.",
+      "Henüz değişiklik yok. Çalışma kuralları, bütçeler, hedefler ve ekip şemasındaki değişiklikler burada görünür.",
     policy: "{{name}} çalışma kurallarını değiştirdi",
     policyUndo: "{{name}} çalışma kurallarındaki bir değişikliği geri aldı",
-    budget: "{{name}} şirket bütçesini değiştirdi",
-    budgetUndo: "{{name}} şirket bütçesindeki bir değişikliği geri aldı",
+    budget: "{{name}} çalışma alanı bütçesini değiştirdi",
+    budgetUndo: "{{name}} çalışma alanı bütçesindeki bir değişikliği geri aldı",
     botBudget: "{{name}}, {{bot}} bütçesini değiştirdi",
     botBudgetUndo: "{{name}}, {{bot}} bütçesindeki bir değişikliği geri aldı",
     teamBudget: "{{name}}, {{team}} ekibinin bütçesini değiştirdi",
@@ -847,8 +847,8 @@ export const company: Catalog["company"] = {
     project: "{{name}} “{{project}}” projesini yeniden adlandırdı",
     projectArchived: "{{name}} “{{project}}” projesini kaldırdı",
     projectUndo: "{{name}} “{{project}}” projesindeki bir değişikliği geri aldı",
-    member: "{{name}}, {{member}} için organizasyondaki yeri değiştirdi",
-    memberUndo: "{{name}}, {{member}} için organizasyondaki bir değişikliği geri aldı",
+    member: "{{name}}, {{member}} için ekip şemasındaki yeri değiştirdi",
+    memberUndo: "{{name}}, {{member}} için ekip şemasındaki yer değişikliğini geri aldı",
     memberReportsTo: "{{manager}} kişisine bağlı",
     memberReportsToNobody: "Kimseye bağlı değil",
     memberKeeps: "Tuttukları: {{keeps}}",
@@ -856,7 +856,7 @@ export const company: Catalog["company"] = {
     ownerRemoved: "{{name}}, {{owner}} kişisini yeniden üye yaptı",
     ownerUndo: "{{name}}, {{owner}} kişisinin sahipliğindeki değişikliği geri aldı",
     undoneGoalToast: "Geri alındı. Hedef önceki haline döndü.",
-    undoneMemberToast: "Geri alındı. Organizasyon önceki haline döndü.",
+    undoneMemberToast: "Geri alındı. Ekip şeması önceki haline döndü.",
     undoneOwnerToast: "Geri alındı. Sahipler eskisi gibi.",
     view: "{{name}}, {{view}} görünümünü değiştirdi",
     viewCreated: "{{name}}, {{view}} görünümünü ekledi",
@@ -888,10 +888,10 @@ export const company: Catalog["company"] = {
       undo: "{{name}}, {{bot}} Bot’unun {{skill}} becerisini eski haline döndürdü",
     },
     companySkill: {
-      created: "{{name}}, şirkete {{skill}} becerisini ekledi",
-      changed: "{{name}}, şirketin {{skill}} becerisini değiştirdi",
-      removed: "{{name}}, şirketin {{skill}} becerisini kaldırdı",
-      undo: "{{name}}, şirketin {{skill}} becerisini eski haline döndürdü",
+      created: "{{name}}, ortak becerilere {{skill}} becerisini ekledi",
+      changed: "{{name}}, {{skill}} adlı ortak beceriyi değiştirdi",
+      removed: "{{name}}, {{skill}} adlı ortak beceriyi kaldırdı",
+      undo: "{{name}}, {{skill}} adlı ortak beceriyi eski haline döndürdü",
     },
     undoneSkillToast: "Geri alındı. Beceri bu değişiklikten önceki haline döndü.",
     hermesSetting: "{{name}}, {{bot}} için {{key}} Hermes ayarını değiştirdi",
@@ -921,7 +921,7 @@ export const company: Catalog["company"] = {
       closedList: "kişiye gidenler",
       approvalMode: "riskli komutlar",
       fileSnapshots: "dosya kopyaları",
-      holdSends: "şirket dışına mesajlar",
+      holdSends: "dışarıya giden mesajlar",
       advice: "Bot’ların görüş bildirmesi",
       reviewBot: "incelemeleri yazan Bot",
     },
@@ -935,10 +935,10 @@ export const company: Catalog["company"] = {
     older: "Daha eski değişiklikleri göster",
   },
   botTools: {
-    off: "{{name}} şirketin dışında çalışıyor",
+    off: "{{name}} çalışma alanının kurallarını kullanmıyor",
     offDetail: "Çalışma kurallarına uymuyor ve kararlarını kaydetmiyor.",
-    turnOn: "Şirkete al",
+    turnOn: "Kuralları uygula",
     turnedOn: "{{name}} artık çalışma kurallarıyla çalışıyor.",
-    failed: "{{name}} şirkete alınamadı. Tekrar dene.",
+    failed: "{{name}} için çalışma alanı kuralları uygulanamadı. Tekrar dene.",
   },
 };

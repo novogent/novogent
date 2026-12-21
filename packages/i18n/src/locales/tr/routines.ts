@@ -128,7 +128,7 @@ export const routines: Catalog["routines"] = {
     check: "Önce bir dosya çalıştır (isteğe bağlı)",
     checkHint: "company/bin/check-orders.py --since 1h",
     checkNote:
-      'Şirketin çalışma klasöründeki bir dosya ve argümanları. Her çalışmada {{name}} uyanmadan önce çalışır ve yazdıkları {{name}} adlı Bot’a verilir. Son satırı {"wakeAgent": false} olursa {{name}} uyandırılmaz; yapacak iş yoksa çalışma hiçbir şeye mal olmaz.',
+      'Çalışma klasöründeki bir dosya ve argümanları. Her çalışmada {{name}} uyanmadan önce çalışır ve çıktısını {{name}} alır. Son satırı {"wakeAgent": false} olursa {{name}} uyanmaz. Yapacak iş yoksa ücret oluşmaz.',
     what: "{{name}} ne yapsın?",
     whatHint: "Hafta sonu hava durumuna bak, yapılacak keyifli bir şey öner",
     name: "Ad",
@@ -241,7 +241,7 @@ export const routines: Catalog["routines"] = {
     change: "Değiştir",
     newSecret: "Yeni gizli anahtar",
     privateAddress:
-      "Bu adres yalnız kendi ağınızda çalışır. İnternetteki bir servis, aynı yolun önünde şirketinizin dış adresine ihtiyaç duyar.",
+      "Bu adres yalnızca kendi ağında çalışır. İnternetteki servisler için aynı yolu çalışma alanının dış adresiyle kullan.",
     listener: {
       starting: "Hermes dinlemeye başlıyor…",
       waiting:

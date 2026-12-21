@@ -34,7 +34,7 @@ export const bots = {
     month: "This month",
     limit: "/ {{limit}} limit",
     percent: "{{percent}}%",
-    share: "{{percent}}% of the company’s spend this month",
+    share: "{{percent}}% of this month’s workspace spending",
     details: "Details",
   },
   noMatch: "No Bot matches “{{query}}”.",

@@ -12,6 +12,7 @@ import { apps } from "./apps";
 import { passwords } from "./passwords";
 import { roster } from "./roster";
 import { shell } from "./shell";
+import { menuEditor } from "./menu-editor";
 import { sections } from "./sections";
 import { knowledge } from "./knowledge";
 import { memory } from "./memory";
@@ -62,6 +63,7 @@ export const tr: Catalog = {
   passwords,
   roster,
   shell,
+  menuEditor,
   sections,
   knowledge,
   memory,

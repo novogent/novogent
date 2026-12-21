@@ -102,14 +102,14 @@ export const memory: Catalog["memory"] = {
     clearSearch: "Aramayı temizle",
     noResults: "“{{query}}” için bir şey bulunamadı.",
     empty: {
-      company: "Tüm şirketin bilmesi gereken bir şey henüz yok. Bot'lar çalıştıkça buraya ekler.",
+      company: "Ortak bellekte henüz bilgi yok. Bot’lar çalıştıkça buraya bilgi ekler.",
       bot: "{{name}} burada henüz bir şey öğrenmedi.",
       group: "Bu grup henüz bir şey hatırlamıyor.",
       person: "Bot'lar senin hakkında henüz bir şey hatırlamıyor.",
       team: "{{name}} ekibinin bilmesi gereken bir şey henüz yok. Bot'lar çalıştıkça buraya ekler.",
     },
     about: "{{who}} hakkında",
-    someone: "Şirket dışından biri",
+    someone: "Çalışma alanı dışından biri",
     older: "Daha eskileri göster",
     forgotten: "Unutuldu",
     undoLater: "Bunu daha sonra Değişiklikler altından da geri alabilirsin.",
@@ -133,13 +133,13 @@ export const memory: Catalog["memory"] = {
   setup: {
     title: "Bellek",
     intro:
-      "Bot'lar şirketi, her grubu, her kişiyi ve kendi işlerini hatırlar; her mesajda yalnızca o mesajın gerektirdiğini anımsar.",
+      "Bot’lar çalışma alanını, grupları, kişileri ve kendi işlerini hatırlar. Her mesaj için yalnızca gereken bilgileri çağırırlar.",
     row: { on: "Açık", off: "Kapalı" },
     on: "Bellek açık",
     since: "{{date}} tarihinden beri",
     off: "Bellek kapalı",
     offBody:
-      "Her Bot yalnızca kendi kısa notlarını tutar. Belleği açınca her Bot şirketi, gruplarını ve kişilerini hatırlar.",
+      "Her Bot yalnızca kendi kısa notlarını tutar. Belleği açınca Bot’lar çalışma alanını, grupları ve kişileri hatırlar.",
     offSteps:
       "Açmak için belleğin modellerini seç, sonra belleği bu bilgisayara kur ya da zaten çalıştırdığın bir Honcho'yu kullan.",
     ownHoncho: "Zaten çalıştırdığın bir Honcho'yu kullan",
@@ -147,10 +147,10 @@ export const memory: Catalog["memory"] = {
     connect: "Aç",
     address: "Honcho adresi",
     addressHint: "Honcho'nun yanıt verdiği adres, örneğin https://honcho.example.com.",
-    companyWorkspace: "Şirket çalışma alanı",
+    companyWorkspace: "Ortak Honcho çalışma alanı",
     companyWorkspaceHint:
-      "Bu şirketin Novogent çalıştırdığı her bilgisayarla paylaşılan Honcho çalışma alanı.",
-    companyKey: "Şirket çalışma alanı anahtarı",
+      "Bu Novogent sunucusuna bağlı tüm bilgisayarların kullandığı ortak Honcho çalışma alanı.",
+    companyKey: "Ortak çalışma alanı anahtarı",
     privateWorkspace: "Bu bilgisayarın çalışma alanı",
     privateWorkspaceHint:
       "Bu bilgisayarın özel Honcho çalışma alanı. Diğer bilgisayarlar okuyamaz.",
@@ -197,7 +197,7 @@ export const memory: Catalog["memory"] = {
     keeperBody:
       "{{name}} her gece 03:00'te günün konuşmalarını okur ve belleği doğru ve kısa tutar. Modelini kendi sayfasından seç.",
     keeperName: "Bellek",
-    keeperRole: "Şirketin belleğini doğru ve kısa tutar",
+    keeperRole: "Ortak bellekteki bilgileri kısa ve doğru tutar",
     recall: "Her mesajın ne kadar anımsayacağı",
     recallChoice: { less: "Az", standard: "Standart", more: "Çok" },
     recallNote: "Çok, Bot'lara daha fazla bilgi verir ve her mesajın maliyetini artırır.",
@@ -222,7 +222,7 @@ export const memory: Catalog["memory"] = {
     kept_other: "{{names}} kendi notlarında kaldı. Biraz sonra yeniden dene.",
     holds: {
       title: "Ne hatırlıyor",
-      company: "Şirket",
+      company: "Çalışma alanı",
       teams: "Ekipler",
       people: "Kişiler",
       bots: "Bot’lar",
@@ -353,16 +353,16 @@ export const memory: Catalog["memory"] = {
     unreachable: "Belleğe şu an ulaşılamıyor.",
   },
   company: {
-    title: "Şirket belleği",
+    title: "Ortak bellek",
     intro:
-      "Her Bot'un şirket hakkında bildikleri. Bot'lar çalıştıkça ekler; buradan düzeltebilir ya da kaldırabilirsin.",
+      "Bu çalışma alanındaki tüm Bot’ların bildikleri. Bot’lar çalıştıkça yeni bilgiler ekler. Bunları buradan düzeltebilir ya da kaldırabilirsin.",
     row: "Bellek",
     rowDetail: "Her Bot'un bildikleri",
     off: "Bellek kapalı; Bot'lar yalnızca kendi kısa notlarını tutuyor.",
     turnOn: "Belleği aç",
     teams: "Ekipler",
     teamsFooter:
-      "Bir ekip, organizasyon şemasındaki bir yönetici ve altındaki her Bot'tur. Ekibin Bot'ları ve üstündeki yöneticiler belleğini okur.",
+      "Bir ekip, ekip şemasındaki bir yönetici ve ona bağlı tüm Bot’lardan oluşur. Ekibin belleğini o ekipteki Bot’lar ve üst yöneticiler okuyabilir.",
     team: "{{name}} ekibi",
   },
   team: {

@@ -17,7 +17,7 @@ export function MenuDrawer() {
   const { t } = useTranslation();
   const open = useMenuOpen();
   const ref = useRef<HTMLDialogElement>(null);
-  const path = useRouterState({ select: (state) => state.location.pathname });
+  const path = useRouterState({ select: (state) => state.location.href });
   const backdrop = useBackdropPress<HTMLDialogElement>(() => setMenuOpen(false));
 
   useEffect(() => {

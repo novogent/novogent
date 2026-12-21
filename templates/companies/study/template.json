@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "kind": "company",
+  "publisher": "novogent",
+  "id": "study",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "fits": "t:fits",
+  "questions": [
+    {
+      "id": "subject",
+      "ask": "What are you learning or investigating, and what would you like to produce?",
+      "changes": "Choose a practice exercise, reading plan or research question as the first task."
+    },
+    {
+      "id": "sources",
+      "ask": "Which materials should I use, and will you need me to keep checking new sources?",
+      "changes": "Set the source limits and decide whether the researcher has recurring work."
+    }
+  ],
+  "main": { "keeps": ["t:keeps"] },
+  "bots": [
+    {
+      "id": "researcher",
+      "role": "researcher@1.0.0",
+      "start": "later",
+      "when": "t:when",
+      "mark": "optional",
+      "why": "A continuing literature review needs a record of sources already checked.",
+      "by": ["subject", "sources"],
+      "firstTask": {
+        "title": "t:firstTask",
+        "body": "Read the research question and source limits in the plan. Check the first relevant source, link to it or name its file and page, and record the claim it supports and one question still open. If the material is unavailable, name what is missing."
+      }
+    }
+  ],
+  "goals": [],
+  "policy": {
+    "mark": "keep",
+    "why": "Keep the workspace rules and record any restrictions on the use of source material.",
+    "by": ["sources"]
+  },
+  "routines": []
+}

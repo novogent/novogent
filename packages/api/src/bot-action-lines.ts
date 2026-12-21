@@ -331,6 +331,10 @@ export const ACTION_LINES: {
       about: "Read which version of Novogent and Hermes runs.",
       whatsNew: "Read which release notes the person has not read.",
       appearance: "Read how Novogent looks for the person: theme, text size, language.",
+      menu: "Read the person's sidebar menu layout, revision and page IDs. Apps and views use app:<name> and view:<name> from apps.list and views.list.",
+      setMenu:
+        "Edit the sidebar menu only when asked. Read settings.menu first. Send its revision and ordered groups (first title null, then named groups). Omitted pages move to More. Pin app:<name> or view:<name>. A null layout restores defaults.",
+      undoMenu: "Undo the person's last sidebar menu change with the revision from settings.menu.",
       setAppearance:
         "Change how Novogent looks for the person: dark mode or light theme, text size, language, list.",
       setPicture: "Change the person's own profile picture.",
@@ -360,12 +364,12 @@ export const ACTION_LINES: {
   },
   templates: {
     about:
-      "Ready-made templates: companies, Bots (roles) and views to start from. Also a Bot shared as a template by link.",
+      "Ready-made templates: workspaces for personal tasks and teams, Bots (roles) and views to start from. Also a Bot shared as a template by link.",
     actions: {
       catalog:
-        "List the ready-made company templates and Bot templates (roles): what each one is for and whom it fits.",
+        "List the workspace templates and Bot templates (roles): what each one is for and whom it fits.",
       role: "Read a ready-made Bot: its instructions, know-how, routines, views, accounts and when it fits.",
-      company: "Read a company template: its team, goals, rules, routines and what they cost.",
+      company: "Read a workspace template: its team, goals, rules, routines and what they cost.",
       text: "Read the long texts of a template's part: a Bot's instructions, a skill's files, the guide to it.",
       addBot:
         "Make a Bot from a ready-made template with its know-how, routines, views and first task.",
@@ -382,19 +386,19 @@ export const ACTION_LINES: {
   },
   plans: {
     about:
-      "The company's plan in company/plan: a company template adapted to this company, checked, then brought in with one yes (Bots, goals, rules, routines, skills, views).",
+      "The workspace plan in company/plan: a template adapted to the requested work, checked, then brought in with one yes (Bots, goals, rules, routines, skills, views).",
     actions: {
       start:
-        "Start the company's plan: write a company template, or an empty plan, into company/plan to adapt.",
+        "Start the workspace plan: write a workspace template, or an empty plan, into company/plan to adapt.",
       check:
-        "Check the company's plan after editing it: what is wrong, what changed from the template, what it costs.",
-      read: "Read the company's plan as its page shows it, and how far it is brought in.",
+        "Check the workspace plan after editing it: what is wrong, what changed from the template, what it costs.",
+      read: "Read the workspace plan as its page shows it, and how far it is brought in.",
       text: "Read the long texts of one part of the plan.",
       placement:
         "Check each starting role's chosen installation, existing Bot and unmet requirements before applying the plan.",
       setBot: "Put a Bot of the plan on the starting team, or leave it for later.",
       apply:
-        "Set the company up from its plan once the owner said yes: make its Bots, goals, rules, routines and first tasks.",
+        "Set up the workspace from its plan once the owner said yes: make its Bots, goals, rules, routines and first tasks.",
     },
   },
   transfer: {
@@ -476,8 +480,8 @@ export const ACTION_LINES: {
     actions: {
       state: "Read whether the installation still needs its first model or Bot.",
       readiness:
-        "Read the setup's status: how ready the whole installation is and what is missing: models, tools, memory, remote access, backups, phone, company, updates, messaging, voice, computer, each with the action that fixes it.",
-      begin: "Start the company's setup with the main Bot.",
+        "Read the setup's status: how ready the whole installation is and what is missing: models, tools, memory, remote access, backups, phone, workspace, updates, messaging, voice, computer, each with the action that fixes it.",
+      begin: "Start workspace setup with the main Bot for the owner's chosen purpose.",
     },
   },
   messaging: {

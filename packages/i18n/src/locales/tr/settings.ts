@@ -6,7 +6,7 @@ export const settings: Catalog["settings"] = {
   hermesOffline: "Hermes’e şu an ulaşılamıyor. Çalıştığından emin ol, sonra tekrar dene.",
   repair: {
     intro:
-      "Onarım Hermes’i yeniden bulur, gateway servisini günceller ve bağlantıyı denetler. Şirketin verileri olduğu gibi kalır.",
+      "Onarım Hermes’i yeniden bulur, gateway servisini günceller ve bağlantıyı denetler. Çalışma alanındaki veriler değişmez.",
     start: "Bağlantıyı onar",
     running: "Onarılıyor…",
     reason: "Hermes’in söylediği",
@@ -24,7 +24,7 @@ export const settings: Catalog["settings"] = {
     label: "Ayar bölümleri",
     setup: "Kurulum",
     account: "Hesap",
-    company: "Şirket",
+    company: "Çalışma alanı",
     models: "Modeller",
     notifications: "Bildirimler",
     security: "Güvenlik",
@@ -40,7 +40,7 @@ export const settings: Catalog["settings"] = {
   },
   index: {
     titleEmail: "{{title}} · {{email}}",
-    companyAndBots: "Şirket ve Bot’lar",
+    companyAndBots: "Çalışma alanı ve Bot’lar",
     access: "Erişim ve güvenlik",
     services_one: "{{count}} servis",
     services_other: "{{count}} servis",
@@ -54,16 +54,16 @@ export const settings: Catalog["settings"] = {
   },
   account: {
     title: "Hesap",
-    intro: "Şirketteki kişiler seni bu adla ve resimle görür.",
+    intro: "Çalışma alanındaki kişiler seni bu adla ve resimle görür.",
   },
   company: {
-    title: "Şirket",
-    intro: "Şirketin adı, görünüşü ve içindekiler. Şirketteki herkes bunları görür.",
+    title: "Çalışma alanı",
+    intro: "Bu çalışma alanındaki herkes aynı adı, rengi ve logoyu görür.",
     name: "Ad",
-    nameHint: "Şirketin karosunun yanında, menülerde ve Şirket sayfasında görünür.",
+    nameHint: "Menülerde, çalışma alanı simgesinin yanında ve Çalışma alanı sayfasında görünür.",
     nameFailed: "Ad kaydedilmedi. Yeniden dene.",
     saveName: "Adı kaydet",
-    contents: "İçindekiler",
+    contents: "Bu çalışma alanında",
     teams: "Ekipler",
     budget: "Bütçe",
     monthlyLimit: "Aylık sınır",
@@ -108,13 +108,13 @@ export const settings: Catalog["settings"] = {
     larger: "Daha büyük yazı",
     largest: "En büyük yazı",
     note: "Hesabında saklanır; giriş yaptığın her cihaz aynı görünür.",
-    companyColour: "Şirket rengi",
+    companyColour: "Çalışma alanı rengi",
     companyColourNote:
-      "Şirketteki herkes bu rengi menünün en üstündeki şirket işaretinde görür; birden çok şirkette çalışan biri şirketleri böyle ayırt eder.",
+      "Menünün en üstündeki simge herkes için bu renkte görünür. Çalışma alanlarını ayırt etmene yardımcı olacak bir renk seç.",
     companyColourFailed: "Renk değişmedi. Yeniden dene.",
-    companyLogo: "Şirket logosu",
+    companyLogo: "Çalışma alanı logosu",
     companyLogoNote:
-      "Şirketteki herkes onu geniş ekranın solunda, tarayıcı sekmesinde ve masaüstü uygulamasının şirket listesinde görür.",
+      "Herkes bu logoyu geniş ekranın solunda, tarayıcı sekmesinde ve masaüstü uygulamasının çalışma alanları listesinde görür.",
     companyLogoFailed: "Logo değişmedi. Yeniden dene.",
   },
   picture: {
@@ -126,10 +126,10 @@ export const settings: Catalog["settings"] = {
   profile: {
     title: "Profil",
     picture: "Resmin",
-    pictureNote: "Şirketteki herkes onu adının yanında görür.",
+    pictureNote: "Çalışma alanındaki herkes bu resmi adının yanında görür.",
     pictureFailed: "Resim değişmedi. Yeniden dene.",
     name: "Ad",
-    nameHint: "Şirketteki kişiler seni bu adla görür.",
+    nameHint: "Çalışma alanındaki kişilerin gördüğü adın.",
     nameEmpty: "Bir ad yaz.",
     nameFailed: "Ad değişmedi. Yeniden dene.",
     save: "Kaydet",
@@ -146,13 +146,13 @@ export const settings: Catalog["settings"] = {
   backups: {
     title: "Yedekler",
     intro:
-      "Novogent belirlediğin zamanlarda şirketin kayıtlarını, hesaplarını, çalışma klasörünü ve belleğini yedekler. Bağlı bilgisayarlardaki Bot’ları da konuşmaları ve rutinleriyle birlikte yedeğe alır.",
+      "Novogent belirlediğin zamanlarda çalışma alanındaki kayıtları, hesapları, çalışma klasörünü ve belleği yedekler. Bağlı bilgisayarlardaki Bot’ları da konuşmaları ve rutinleriyle birlikte yedeğe alır.",
     unavailable:
       "Bu sunucu bir kurulum klasörü olmadan çalışıyor, bu yüzden yedek almıyor. Çalıştığı yerin veri klasörünü yedekle.",
     unavailableRestore:
       "Önceki bir duruma dönmek için konteyneri durdur, veri birimini onu çalıştıran platformun (Docker, Coolify) tuttuğu yedekten geri koy ve konteyneri yeniden başlat.",
     off: {
-      title: "Şirketi düzenli olarak yedekle",
+      title: "Çalışma alanını düzenli olarak yedekle",
       body: "Her yedek yalnızca senin tuttuğun bir kurtarma anahtarıyla şifrelenir. Anahtar olmadan, Novogent dahil kimse yedeği açamaz.",
       start: "Yedekleri aç",
     },
@@ -199,7 +199,7 @@ export const settings: Catalog["settings"] = {
       archive: "Yedek yazılamadı. Sunucudaki boş disk alanını kontrol et.",
     },
     missingMachines:
-      "Son yedekte eşleştirilmiş bilgisayarlardan en az birinin verileri eksik. Şirketi geri yüklemeden önce bilgisayarları yeniden bağlayıp yedek al.",
+      "Son yedekte eşleştirilmiş bilgisayarlardan en az birinin verileri eksik. Çalışma alanını geri yüklemeden önce bilgisayarları yeniden bağlayıp yedek al.",
     missingMemory:
       "Belleğin servisi çalışmadığı için belleğin veritabanı son yedekte yok. Ayarlar, Bellek durumunu gösterir.",
     missingHermesFiles: "Hermes son yedekte birkaç dosyayı dışarıda bıraktı; geri kalanı yedekte.",
@@ -278,9 +278,9 @@ export const settings: Catalog["settings"] = {
     restore: {
       title: "Geri yükleme",
       footer:
-        "İşlemi geri alabilmen için Novogent önce bu sunucuyu yedekler. Geri yükleme şirket verilerini değiştirir ve herkesin oturumunu kapatır.",
+        "İşlemi geri alabilmen için Novogent önce bu sunucuyu yedekler. Geri yükleme çalışma alanındaki verileri değiştirir ve herkesin oturumunu kapatır.",
       pairing:
-        "Eşleştirilmiş her bilgisayarda Novogent masaüstü uygulamasını aç. Geri yüklenen yedekten o bilgisayara ait arşivi ve şirketten alacağın yeni bir eşleştirme kodunu kullan.",
+        "Eşleştirilmiş her bilgisayarda Novogent masaüstü uygulamasını aç. Geri yüklenen yedekten o bilgisayara ait arşivi ve çalışma alanından alacağın yeni bir eşleştirme kodunu kullan.",
       start: "Bir yedeği geri yükle",
       startHint: "Sunucudan, klasörden, depolamadan ya da bu cihazdaki bir dosyadan",
       noService: {
@@ -333,13 +333,13 @@ export const settings: Catalog["settings"] = {
       },
       sheet: {
         title: "Bir yedeği geri yükle",
-        description: "Seçtiğin yedek bu sunucudaki şirket verilerinin yerini alır.",
+        description: "Seçtiğin yedek bu sunucudaki çalışma alanı verilerinin yerini alır.",
         backup: "Yedek",
         choose: "Bir yedek seç",
         loadFailed: "Yedekler şu an listelenemiyor.",
         none: "Burada henüz yedek yok. Bu cihazdan bir tane yükle.",
         incomplete:
-          "Eksik yedekler şirketi geri yüklemek için kullanılamaz. Başka bir yedek seç ya da dosya yükle.",
+          "Çalışma alanını geri yüklemek için eksiksiz bir yedek gerekli. Başka bir yedek seç ya da dosya yükle.",
         unverified: "Doğrulanmadı",
         checkOnOpen:
           "Bu dosya henüz doğrulanmadı. Novogent verileri değiştirmeden önce dosyayı kurtarma anahtarınla kontrol eder.",
@@ -566,7 +566,7 @@ export const settings: Catalog["settings"] = {
     plugin: "Novogent eklentisi",
     pluginOff: "Açık değil",
     pluginStopped:
-      "Onunla gelen şirket modülleri gizli kalır. Hermes’te novogent eklentisini açması için sohbette {{name}} adlı Bot’a söyle.",
+      "Eklenti açılana kadar çalışma alanı özellikleri gizli kalır. Sohbette {{name}} adlı Bot’tan Hermes’teki novogent eklentisini açmasını iste.",
     background: "Mesajlaşma ve Rutinler",
     running: "Çalışıyor",
     stopped: "Durdu",
@@ -603,7 +603,7 @@ export const settings: Catalog["settings"] = {
     add: "Başka bir bilgisayar eşleştir",
     empty: "Henüz eşleştirilmiş bilgisayar yok.",
     refresh: "Bilgisayar listesini yenile",
-    loadFailed: "Şirkete bağlı bilgisayarlar yüklenemedi.",
+    loadFailed: "Çalışma alanına bağlı bilgisayarlar yüklenemedi.",
     state: {
       online: "Çevrimiçi",
       pending: "Kontroller bekleniyor",
@@ -612,8 +612,8 @@ export const settings: Catalog["settings"] = {
       unpaired: "Eşleştirme gerekiyor",
     },
     pending:
-      "Novogent şirket politikasını, bütçeleri, eklentileri ve dosya erişimini kontrol edene kadar bu bilgisayarda iş başlamaz.",
-    paused: "Bu bilgisayarın şirkete tekrar erişmesi için bağlantıyı sürdür.",
+      "Novogent çalışma alanının kurallarını, bütçeleri, eklentileri ve dosya erişimini kontrol edene kadar bu bilgisayarda iş başlamaz.",
+    paused: "Bu bilgisayarın çalışma alanına tekrar erişmesi için yeniden bağlan.",
     unpaired: "Bu bilgisayarı tekrar bağlamak için yeni bir eşleştirme kodu oluştur.",
     address: "Bilgisayar adresi",
     version: "Hermes sürümü",
@@ -631,7 +631,7 @@ export const settings: Catalog["settings"] = {
       "1 ile 64 karakter arasında bir ad yaz. Harf, sayı, boşluk, nokta, alt çizgi, kısa çizgi ve parantez kullanabilirsin.",
     create: "Eşleştirme kodu al",
     pairHelp:
-      "Diğer bilgisayarda Novogent yardımcı uygulamasının kurulumunu aç. Şirketinin HTTPS adresini ve bu tek kullanımlık kodu gir.",
+      "Diğer bilgisayarda Novogent yardımcı uygulamasının kurulumunu aç. Çalışma alanının HTTPS adresini ve bu tek kullanımlık kodu gir.",
     expires: "Kodun son kullanım saati {{time}}. Pencereyi kapattığında kod kaybolur.",
     expired: "Kodun süresi doldu. Pencereyi kapatıp yeni bir kod al.",
     pairFailed: "Kod alınamadı. Tekrar denemeden önce bilgisayar listesini kontrol et.",
@@ -650,7 +650,7 @@ export const settings: Catalog["settings"] = {
       "Kod oluşturduğunda mevcut anahtar hemen geçersiz olur. Bilgisayarın tekrar bağlanması için yeniden eşleştirmen gerekir.",
     revoke: "Erişimi kaldır",
     revokeWarning:
-      "Bu bilgisayarın şirkete erişimini kalıcı olarak kaldıracaksın. Bu işlem geri alınamaz. Diğer bilgisayardaki veriler yerinde kalır.",
+      "Bu bilgisayarın çalışma alanına erişimini kalıcı olarak kaldıracaksın. Bu işlem geri alınamaz. Diğer bilgisayardaki veriler yerinde kalır.",
     saving: "Değişiklikler kaydediliyor…",
     failed: "Değişiklik doğrulanamadı. Tekrar denemeden önce bilgisayar listesini yenile.",
   },
@@ -758,7 +758,7 @@ export const settings: Catalog["settings"] = {
       },
       views: {
         title: "Bot'un verisi için görünümler",
-        body: "Bot, bir yanıtın verisini şirketin bir kez kaydettiği görünümle çizer; Görünümler sayfası onları listeler ve kaldırır.",
+        body: "Bot’lar yanıtlarında sonuçları göstermek için kayıtlı görünümleri kullanabilir. Çalışma alanındaki görünümleri incelemek veya kaldırmak için Görünümler’i aç.",
       },
       calls: {
         title: "Seni canlı duyan aramalar",
@@ -770,7 +770,7 @@ export const settings: Catalog["settings"] = {
       },
       restoreBackup: {
         title: "Yedeği uygulamadan geri yükle",
-        body: "Sen ya da bir Bot, şirketi Yedekler sayfasından bir yedeğe geri döndürebilir.",
+        body: "Sen ya da bir Bot, Yedekler sayfasından çalışma alanını geri yükleyebilir.",
       },
       usageHistory: {
         title: "Kullanım geçmişi",
@@ -806,7 +806,7 @@ export const settings: Catalog["settings"] = {
     connected: "Bağlı",
     notConnected: "Bağlı değil",
     chats: "Sohbetlerin nerede",
-    chatsLine: "Bu sunucudaki şirket Hermes’inde.",
+    chatsLine: "Bu sunucudaki Hermes’te.",
     license: "Lisans",
     licenseLine:
       "PolyForm Noncommercial 1.0.0. Ticari kullanım için Novogent’ten ticari lisans gerekir.",

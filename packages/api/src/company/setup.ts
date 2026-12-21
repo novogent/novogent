@@ -6,6 +6,7 @@ import { setup, type Author, type HermesHub } from "@novogent/hermes";
 
 import { primaryProfile } from "../bot-record";
 import { sendToBotChat } from "../live/submit";
+import type { WorkspacePurpose } from "../schemas/setup";
 import { savedRoster } from "./bindings";
 import { companyHomes } from "./installations";
 import { readPolicy } from "./policy";
@@ -35,12 +36,26 @@ export function isNewCompany(facts: CompanyFacts): boolean {
   );
 }
 
+const firstQuestion: Record<WorkspacePurpose, string> = {
+  personal:
+    "Use the personal template. Ask which daily task to help with first. A single assistant and no schedule or targets may be enough.",
+  study:
+    "Use the study template. Ask what they are learning or researching and what materials they already have.",
+  freelance:
+    "Use the freelance template. Ask about their current projects, deliverables and deadlines.",
+  company:
+    "Ask what the team does and for whom, then choose the closest business template or start from scratch.",
+  custom:
+    "Ask what they would like help with first. Let them describe it in their own words, without assuming a business.",
+};
+
 /** The turn that starts the setup, in English for the Bot; it writes to the owner in `language`. */
-export function setupPrompt(owner: string, language: string): string {
+export function setupPrompt(owner: string, language: string, purpose: WorkspacePurpose): string {
   const name = new Intl.DisplayNames(["en"], { type: "language" }).of(language) ?? language;
   return [
     `${owner}, the owner, has just installed Novogent and finished its welcome. You are the main Bot, who takes the work nobody keeps yet, and nothing beyond you is set up yet.`,
-    "Read references/company.md of your guide (skill_view, name novogent:guide) and set up the company with them as it says: read what exists, then send your first message, a short hello with your questions.",
+    "Read references/company.md of your guide (skill_view, name novogent:guide). Read what exists, then greet the owner and ask about their work. Do not apply a plan until they agree.",
+    firstQuestion[purpose],
     `Write to them in ${name}.`,
   ].join(" ");
 }
@@ -60,10 +75,11 @@ export function beginSetup(
   hub: HermesHub,
   owner: Author,
   language: string,
+  purpose: WorkspacePurpose,
 ): Promise<boolean> {
   const running = starts.get(db);
   if (running) return running;
-  const start = startIfNew(db, hub, owner, language);
+  const start = startIfNew(db, hub, owner, language, purpose);
   starts.set(db, start);
   void start.then(
     (started) => {
@@ -115,9 +131,12 @@ async function startIfNew(
   hub: HermesHub,
   owner: Author,
   language: string,
+  purpose: WorkspacePurpose,
 ): Promise<boolean> {
   const facts = await readCompanyFacts(db, hub);
   if (!facts || !isNewCompany(facts)) return false;
-  await sendToBotChat(hub, facts.main, setupPrompt(owner.name, language), { hidden: true });
+  await sendToBotChat(hub, facts.main, setupPrompt(owner.name, language, purpose), {
+    hidden: true,
+  });
   return true;
 }

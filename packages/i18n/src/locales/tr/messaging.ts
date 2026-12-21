@@ -12,7 +12,7 @@ export const messaging: Catalog["messaging"] = {
     "Bu Bot’un bilgisayarındaki mesajlaşma hizmetine ulaşılamıyor. Bilgisayar bağlandığında kanalı kontrol et.",
   setupUnavailable:
     "Bağlantı doğrulanamadı. Yeni bir kurulum başlatmadan önce bağlantının durumunu kontrol et.",
-  ownerOnly: "Bunu yalnızca şirket sahibi kurabilir.",
+  ownerOnly: "Bunu yalnızca çalışma alanının sahibi kurabilir.",
   tile: {
     label: "Mesajlaşma",
     on: "Açık",
@@ -47,7 +47,7 @@ export const messaging: Catalog["messaging"] = {
     confirmBody: "Hermes aynı bilgisayardaki Bot’lar için mesajlaşmayı başlatır.",
     working: "Açılıyor…",
     failed: "Mesajlaşma açılmadı. Biraz sonra tekrar dene.",
-    askOwner: "Açması için şirket sahibine söyle.",
+    askOwner: "Çalışma alanının sahibinden açmasını iste.",
   },
   restart: {
     title: "Bitirmek için mesajlaşmayı yeniden başlat",

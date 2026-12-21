@@ -17,7 +17,7 @@ export const errors: Catalog["errors"] = {
   passwordAlreadySet: "Bu hesabın zaten bir parolası var. Değiştirmek için sayfayı yenile.",
   passkeyCancelled: "Geçiş anahtarı penceresi kapandı. Hazır olduğunda tekrar dene.",
   passkeyWrongAddress:
-    "Bu şirketin geçiş anahtarları ana adresinde çalışır. Novogent’i orada aç ya da parolanı kullan.",
+    "Geçiş anahtarları bu çalışma alanının ana adresinde çalışır. Novogent’i orada aç ya da parolanı kullan.",
   passkeyExists: "Bu cihazda bu hesap için zaten bir geçiş anahtarı var.",
   passkeyNotRecognized:
     "Bu geçiş anahtarı artık burada kayıtlı değil. Parolanla giriş yap, sonra yenisini ekle.",

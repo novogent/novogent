@@ -1,8 +1,8 @@
 export const transfer = {
   title: "Move and hand over",
-  intro: "Take this company to another Novogent, or give it to someone else.",
+  intro: "Move this workspace to another Novogent installation or hand it over to someone else.",
   settings: {
-    title: "Company settings",
+    title: "Workspace settings",
     explain:
       "The operating policy, goals and projects, each Bot’s reporting line and what it keeps, and the budgets, in one file. Another Novogent brings it in as its owner’s changes, each in the change log with its undo. People, titles and history stay here.",
     export: "Export settings",
@@ -18,14 +18,13 @@ export const transfer = {
     importFailed: "Couldn’t import the settings. Try again.",
     done: "Settings imported.",
     broughtIn: "Brought in: {{list}}.",
-    nothing: "Nothing new: this company already has these settings.",
+    nothing: "This workspace already has these settings.",
     match:
       "Nothing has changed yet. Choose a different Bot here for each Bot from the file. Bots with matching IDs keep their settings from the file.",
     choose: "Choose a Bot",
     notEnough:
       "There aren’t enough available Bots. Connect their computers or import the missing Bot files, then choose the settings file again.",
-    cycle:
-      "These reporting lines would create a loop. Check the Bot choices and the company chart.",
+    cycle: "These reporting lines would create a loop. Check the Bot choices and the team chart.",
     summary: {
       policy: "the operating policy",
       goals_one: "{{count}} goal",

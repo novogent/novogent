@@ -4,7 +4,7 @@ export const passwords: Catalog["passwords"] = {
   title: "Parolalar",
   intro: "{{name}} Bot’unun web sitelerinde kullanabileceği girişler, kartlar ve adresler.",
   privacy:
-    "Parolalar şirketinin Hermes’inde kalır, hiçbir sohbete girmez. {{name}} hangilerinin olduğunu görür, içlerini görmez.",
+    "Parolalar bu çalışma alanının Hermes’inde kalır, sohbetlere girmez. {{name}} hangi parolaların kayıtlı olduğunu görür, içeriklerini okuyamaz.",
   add: "Ekle",
   loadError: "Parolalar yüklenemedi. Hermes’in çalıştığından emin ol, sonra tekrar dene.",
   unavailable: "Bu Hermes Bot’lar için parola saklamıyor.",

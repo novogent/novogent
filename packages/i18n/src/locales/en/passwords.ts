@@ -2,7 +2,7 @@ export const passwords = {
   title: "Passwords",
   intro: "Logins, cards and addresses {{name}} may use on websites.",
   privacy:
-    "Passwords stay in your company’s Hermes, never in a chat. {{name}} sees which ones exist, not what’s in them.",
+    "Passwords stay in Hermes for this workspace. They never enter a chat. {{name}} sees which passwords exist but can’t read them.",
   add: "Add",
   loadError: "Couldn’t load the passwords. Check that Hermes is running, then try again.",
   unavailable: "This Hermes keeps no passwords for Bots.",

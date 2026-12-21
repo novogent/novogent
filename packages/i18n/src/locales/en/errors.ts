@@ -15,7 +15,7 @@ export const errors = {
   passwordAlreadySet: "This account already has a password. Reload the page to change it.",
   passkeyCancelled: "The passkey prompt was closed. Try again when you’re ready.",
   passkeyWrongAddress:
-    "Passkeys for this company work at its main address. Open Novogent there, or use your password.",
+    "Passkeys work at this workspace’s main address. Open Novogent there or use your password.",
   passkeyExists: "This device already has a passkey for this account.",
   passkeyNotRecognized:
     "This passkey isn’t registered here anymore. Sign in with your password, then add a new one.",

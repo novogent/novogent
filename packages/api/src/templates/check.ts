@@ -137,8 +137,7 @@ export function planIssues(plan: Plan, tools?: ReadonlySet<string>): PlanIssue[]
   const routines = new Map(plan.routines.map((routine) => [routine.id, routine]));
   const questions = new Set(plan.questions.map((question) => question.id));
 
-  if (!plan.company)
-    error("company", "is missing: one line with its name, what it sells and to whom");
+  if (!plan.company) error("company", "needs one line describing what this workspace is for");
   for (const [kind, ids] of [
     ["bots", plan.bots.map((bot) => bot.id)],
     ["goals", plan.goals.map((goal) => goal.id)],

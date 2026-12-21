@@ -10,32 +10,32 @@ export const installer: Catalog["installer"] = {
       '"{{question}}" sorusunun cevabı yok. Komutu bir terminalde çalıştır ya da cevabı seçenek olarak ver (novogent help).',
   },
   companion: {
-    title: "Hermes'i mevcut bir şirkete bağla",
+    title: "Hermes'i mevcut bir çalışma alanına bağla",
     origin:
-      "Şirketinin HTTPS adresini gir. Sunucu bu bilgisayardaysa http://127.0.0.1 ve sunucu bağlantı noktasını kullanabilirsin.",
+      "Çalışma alanının HTTPS adresini gir. Sunucu bu bilgisayardaysa http://127.0.0.1 ve sunucu bağlantı noktasını kullanabilirsin.",
     name: "Bu bilgisayarda Hermes kurulumu için bir ad gir. Aynı adı tekrar kullandığında aynı kurulum bağlanır.",
     invalidName:
       "1–32 küçük İngilizce harf, rakam veya kısa çizgi kullan. Harf veya rakamla başla.",
-    invalidOrigin: "Yalnızca şirket adresini gir. Uzaktan bağlantı için HTTPS gerekir.",
+    invalidOrigin: "Yalnızca çalışma alanı adresini gir. Uzaktan bağlantı için HTTPS gerekir.",
     secret:
-      "Şirketin Ayarlar > Sunucu ekranından tek kullanımlık eşleştirme kodunu alıp buraya gir.",
+      "Çalışma alanının Ayarlar > Sunucu ekranından tek kullanımlık eşleştirme kodunu alıp buraya gir.",
     code: "Eşleştirme kodunu tam olarak gir.",
     restore:
-      "Kayıp bir Hermes kurulumunu şirket yedeğinden bu bilgisayara geri yüklemek ister misin?",
+      "Kayıp bir Hermes kurulumunu çalışma alanı yedeğinden bu bilgisayara geri yüklemek ister misin?",
     renewCode:
-      "Ayarlar > Sunucu ekranında kayıp kurulumun kodunu yenile ve buraya gir. Kod hangi şirkete bağlanacağını belirler.",
-    backupFile: "Şirket sahibinin bu bilgisayardaki .age yedek dosyasının tam yolunu gir.",
+      "Ayarlar > Sunucu ekranında kayıp kurulumun kodunu yenile ve buraya gir. Kod hangi çalışma alanına bağlanacağını belirler.",
+    backupFile: "Çalışma alanı sahibinin bu bilgisayardaki .age yedek dosyasının tam yolunu gir.",
     invalidFile: "Bu bilgisayarda bulunan bir .age dosyasının tam yolunu gir.",
     installation: "Ayarlar > Sunucu ekranından kayıp kurulumun kimliğini kopyalayıp buraya gir.",
     invalidInstallation: "Kurulum kimliğini kısa çizgilerle birlikte eksiksiz gir.",
     restoring: "Seçilen Hermes kurulumu geri yükleniyor",
     restoreFailed:
-      "Kurulum geri yüklenemedi. Yedeği, şirketi ve kurulum kimliğini kontrol et. Başka bir kurulumu geri yüklemek için yeni bir ad seç.",
+      "Kurulum geri yüklenemedi. Yedeği, çalışma alanını ve kurulum kimliğini kontrol et. Başka bir kurulumu geri yüklemek için yeni bir ad seç.",
     incomplete:
       "Bu klasörde veri var. Yedeği geri yüklemek için kullanılmamış bir adla yeniden başla.",
     retry:
-      "Bu kurulum eşleştirme bekliyor. Kurulum ekranında aynı adı ve şirket adresini kullan. Ayarlar > Sunucu ekranında bu kurulumun kodunu yenile.",
-    foreign: "Bu ad başka bir şirkete ait. Yeni bir ad seç.",
+      "Bu kurulum eşleştirme bekliyor. Kurulum ekranında aynı adı ve çalışma alanı adresini kullan. Ayarlar > Sunucu ekranında bu kurulumun kodunu yenile.",
+    foreign: "Bu ad başka bir çalışma alanına ait. Yeni bir ad seç.",
     busy: "Bu Hermes kurulumunda eşleştirme veya bakım sürüyor. İşlemin bitmesini bekle.",
     protected: "Bu klasörde ayrı Hermes kurulumları var. Novogent'i verilerini silmeden kaldır.",
     options:
@@ -48,22 +48,23 @@ export const installer: Catalog["installer"] = {
       "Botların boşta olduğu doğrulanamadı. Hermes'i kontrol et ve devam eden işlerin bitmesini bekle.",
     older: "Bu paket kurulu sürümden eski. Aynı kurulum adıyla önceki sürüme dön.",
     affected: "{{name}} kurulumunda değişiklikten etkilenen Botlar ({{bots}}).",
-    maintained: "{{name}}, Novogent {{version}} ile şirkete yeniden bağlandı.",
+    maintained: "{{name}}, Novogent {{version}} ile çalışma alanına yeniden bağlandı.",
     removed:
       "Bağlantı servisi ve kurulu sürümler kaldırıldı. Hermes klasörü, eşleştirme ve çalışma alanı korundu.",
     maintenanceFailed:
-      "Bakım tamamlanamadı. Tekrar denemeden önce bu kurulumun dosyalarını ve şirket bağlantısını kontrol et.",
+      "Bakım tamamlanamadı. Tekrar denemeden önce bu kurulumun dosyalarını ve çalışma alanı bağlantısını kontrol et.",
     recovered:
       "Önceki sürüm geri yüklendi. Değişikliği tekrar denemek için komutu yeniden çalıştır.",
     recoveryFailed:
-      "Kurtarma tamamlanamadı. Hermes'i ve şirket bağlantısını kontrol edip aynı kurulum adıyla onarımı çalıştır.",
+      "Kurtarma tamamlanamadı. Hermes'i ve çalışma alanı bağlantısını kontrol edip aynı kurulum adıyla onarımı çalıştır.",
     unavailable: "Bu bilgisayarda arka plan hizmeti kurulamıyor.",
-    pairing: "Şirket ve Hermes kimlikleri doğrulanıyor",
-    failed: "Bağlantı doğrulanamadı. Adresi kontrol et ve şirket sahibinden yeni bir kod al.",
+    pairing: "Çalışma alanı ve Hermes kimlikleri doğrulanıyor",
+    failed:
+      "Bağlantı doğrulanamadı. Adresi kontrol et ve çalışma alanı sahibinden yeni bir kod al.",
     done: "Hermes eşleşti. Erişim kontrollerinin durumunu Ayarlar > Sunucu ekranında görebilirsin.",
   },
   help: {
-    companion: "Ayrı bir Hermes kurulumunu mevcut bir şirkete bağlar",
+    companion: "Ayrı bir Hermes kurulumunu mevcut bir çalışma alanına bağlar",
     usage: "Kullanım: novogent <komut> [seçenekler]",
     onboard: "Novogent'i bu makineye kurar ya da kurulumu yeniden çalıştırır",
     doctor: "Bu makineyi, Hermes'i ve kurulumu hiçbir şeyi değiştirmeden denetler",
@@ -164,12 +165,12 @@ export const installer: Catalog["installer"] = {
       "Kurulum ve güncellemeden sonra da Novogent'in kullanabileceği bir Hermes yok. novogent doctor ile bak.",
     notSettled_app:
       "Kurulum ve güncellemeden sonra da Novogent'in kullanabileceği bir Hermes yok. Menüde Bu bilgisayardaki Novogent altından Bu bilgisayarı denetle'ye bak.",
-    preparing: "Şirketin Hermes'i hazırlanıyor",
+    preparing: "Çalışma alanının Hermes'i hazırlanıyor",
     prepared: "Hermes hazır",
   },
   home: {
     title: "Hermes klasörleri",
-    question: "Şirketin Botları nerede yaşasın?",
+    question: "Botların nerede yaşasın?",
     separate: "Kendilerine ait bir Hermes klasöründe (önerilen)",
     separateHint: "{{path}}; senin Hermes'in olduğu gibi kalır",
     existing: "Senin Hermes'inde",
@@ -179,7 +180,7 @@ export const installer: Catalog["installer"] = {
     sharedGateway: "Senin Hermes'inin gateway'i çalışıyor; Novogent de onu kullanır.",
   },
   workspace: {
-    question: "Şirketin çalışma klasörü (Botların dosyaları ve projeleri)",
+    question: "Çalışma klasörü (Botların dosyaları ve projeleri)",
     absolute: "Tam bir yol ver: / ile, Windows'ta bir sürücü harfiyle başlayan.",
     inRepository: "{{repository}} bir git deposu. İçinde çalışan Botlar onu kendi projeleri sanar.",
   },
@@ -308,7 +309,7 @@ export const installer: Catalog["installer"] = {
     title: "Novogent hazır",
     open: "{{url}} adresini aç",
     addresses: "Şu adreslerde de cevap verir:",
-    ownerLink: "Şirketin sahip hesabını bu bağlantıda oluştur; bağlantı kurulum kodunu taşır:",
+    ownerLink: "Sahip hesabını bu bağlantıda oluştur; bağlantı kurulum kodunu taşır:",
     ownerCode: "Adresi kendin yazarsan kurulum kodu: {{code}}",
     model: "Ardından uygulama bir model hesabı ister ve ilk Bot sohbetinde bekler.",
     connectLater: "Telefondan ya da başka yerden ulaşmak için: novogent connect",
@@ -317,7 +318,7 @@ export const installer: Catalog["installer"] = {
   onboard: {
     title: "Novogent {{version}}",
     again:
-      "Novogent {{version}} zaten {{home}} klasöründe kurulu. Bu çalıştırma şirketin verilerini korur, yalnızca seçtiklerini değiştirir.",
+      "Novogent {{version}} zaten {{home}} klasöründe kurulu. Bu çalıştırma çalışma alanının verilerini korur, yalnızca seçtiklerini değiştirir.",
     applying: "Kuruluyor",
     stopped: "Kurulum durduruldu.",
   },
@@ -422,8 +423,8 @@ export const installer: Catalog["installer"] = {
     tried_one: "{{count}} veritabanı değişikliği sorunsuz uygulanıyor",
     tried_other: "{{count}} veritabanı değişikliği sorunsuz uygulanıyor",
     noChanges: "Bu sürüm veritabanında bir şey değiştirmiyor",
-    transferring: "Bot kimlikleri ve şirket kayıtları doğrulanıyor",
-    transferred: "Şirket kayıtları ve Bot bağlantıları doğrulandı",
+    transferring: "Bot kimlikleri ve çalışma alanı kayıtları doğrulanıyor",
+    transferred: "Çalışma alanı kayıtları ve Bot bağlantıları doğrulandı",
     savedTransfer:
       "Bu sürüm için saklanan eski veritabanı var. Geri dönüş kaydının üzerine yazılmadı.",
     uncertain:
@@ -528,7 +529,7 @@ export const installer: Catalog["installer"] = {
   },
   rollback: {
     incompatible:
-      "Bu sürüm şirketin Bot kimliklerini okuyamaz. Önceki sürüm kendi veritabanı ve çalışma klasörleriyle birlikte geri yüklenmelidir.",
+      "Bu sürüm çalışma alanının Bot kimliklerini okuyamaz. Önceki sürüm kendi veritabanı ve çalışma klasörleriyle birlikte geri yüklenmelidir.",
     none: "Geri dönülecek daha eski bir sürüm yok.",
     done: "{{folder}} sürümüne dönüldü.",
   },
@@ -549,11 +550,11 @@ export const installer: Catalog["installer"] = {
   },
   uninstall: {
     purgeQuestion:
-      "{{home}} klasörü şirketin veritabanı, gizli anahtarı ve Novogent'in Hermes klasörüyle birlikte silinsin mi? Bu geri alınamaz.",
+      "{{home}} klasörü çalışma alanının veritabanı, gizli anahtarı ve Novogent'in Hermes klasörüyle birlikte silinsin mi? Bu geri alınamaz.",
     keptData:
-      "Kaldırıldı. Şirketin verileri {{home}} klasöründe duruyor; novogent onboard onları yeniden bulur.",
+      "Kaldırıldı. Çalışma alanının verileri {{home}} klasöründe duruyor; novogent onboard onları yeniden bulur.",
     keptData_app:
-      "Kaldırıldı. Şirketin verileri {{home}} klasöründe duruyor; Novogent'i bu bilgisayara yeniden kurmak onları bulur.",
+      "Kaldırıldı. Çalışma alanının verileri {{home}} klasöründe duruyor; Novogent'i bu bilgisayara yeniden kurmak onları bulur.",
     purged: "Tüm verilerle birlikte kaldırıldı.",
   },
 };

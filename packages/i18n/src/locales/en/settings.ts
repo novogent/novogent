@@ -4,7 +4,7 @@ export const settings = {
   hermesOffline: "Can’t reach Hermes right now. Check that it’s running, then try again.",
   repair: {
     intro:
-      "Repair finds Hermes again, brings its gateway service up to date and checks the connection. The company’s data stays as it is.",
+      "Repair finds Hermes again, updates its gateway service and checks the connection. Your workspace data stays as it is.",
     start: "Repair the connection",
     running: "Repairing…",
     reason: "What Hermes says",
@@ -22,7 +22,7 @@ export const settings = {
     label: "Settings sections",
     setup: "Setup",
     account: "Account",
-    company: "Company",
+    company: "Workspace",
     models: "Models",
     notifications: "Notifications",
     security: "Security",
@@ -38,7 +38,7 @@ export const settings = {
   },
   index: {
     titleEmail: "{{title}} · {{email}}",
-    companyAndBots: "Company and Bots",
+    companyAndBots: "Workspace and Bots",
     access: "Access and security",
     services_one: "{{count}} service",
     services_other: "{{count}} services",
@@ -52,16 +52,16 @@ export const settings = {
   },
   account: {
     title: "Account",
-    intro: "People in the company see you by this name and picture.",
+    intro: "People in this workspace see your name and picture.",
   },
   company: {
-    title: "Company",
-    intro: "The company’s name, how it looks and what’s in it. Everyone in the company sees these.",
+    title: "Workspace",
+    intro: "Everyone in this workspace sees the same name, colour and logo.",
     name: "Name",
-    nameHint: "Shown beside the company’s tile, in the menus and on the Company page.",
+    nameHint: "Appears beside the workspace icon, in menus and on the Workspace page.",
     nameFailed: "The name wasn’t saved. Try again.",
     saveName: "Save name",
-    contents: "In the company",
+    contents: "In this workspace",
     teams: "Teams",
     budget: "Budget",
     monthlyLimit: "Monthly limit",
@@ -106,13 +106,13 @@ export const settings = {
     larger: "Larger text",
     largest: "Largest text",
     note: "Kept with your account, so every device you sign in on looks the same.",
-    companyColour: "Company colour",
+    companyColour: "Workspace colour",
     companyColourNote:
-      "Everyone in the company sees it on the company’s mark at the top of the menu, so a person in several companies tells them apart.",
+      "The icon at the top of the menu uses this colour for everyone. Pick a colour that helps you tell your workspaces apart.",
     companyColourFailed: "The colour did not change. Try again.",
-    companyLogo: "Company logo",
+    companyLogo: "Workspace logo",
     companyLogoNote:
-      "Everyone in the company sees it on the left of a wide screen, in the browser tab and in the desktop app’s list of companies.",
+      "Everyone sees this logo on the left of a wide screen, in the browser tab and in the desktop app’s workspace list.",
     companyLogoFailed: "The logo did not change. Try again.",
   },
   picture: {
@@ -124,10 +124,10 @@ export const settings = {
   profile: {
     title: "Profile",
     picture: "Your picture",
-    pictureNote: "Everyone in the company sees it beside your name.",
+    pictureNote: "Everyone in this workspace sees it beside your name.",
     pictureFailed: "The picture did not change. Try again.",
     name: "Name",
-    nameHint: "How the people in the company see you.",
+    nameHint: "The name people see in this workspace.",
     nameEmpty: "Write a name.",
     nameFailed: "The name did not change. Try again.",
     save: "Save",
@@ -144,13 +144,13 @@ export const settings = {
   backups: {
     title: "Backups",
     intro:
-      "On your schedule, Novogent backs up the company’s records, accounts, working folder and memory, along with the Bots and their conversations and routines on each connected computer.",
+      "On your schedule, Novogent backs up the workspace’s records, accounts, working folder and memory. It also backs up the Bots, conversations and routines on each connected computer.",
     unavailable:
       "This server runs without an installation folder, so it makes no backups. Back up the data folder of the place it runs in.",
     unavailableRestore:
       "To go back to an earlier state, stop the container, put its data volume back from the backup the platform that runs it keeps (Docker, Coolify), and start it again.",
     off: {
-      title: "Back the company up on a schedule",
+      title: "Back up the workspace on a schedule",
       body: "Each backup is encrypted with a recovery key that only you keep. Without the key nobody opens a backup, Novogent included.",
       start: "Turn on backups",
     },
@@ -197,7 +197,7 @@ export const settings = {
       archive: "The backup couldn’t be written. Check the free disk space on the server.",
     },
     missingMachines:
-      "The last backup is missing data from one or more paired computers. Reconnect them and back up again before restoring the company.",
+      "The last backup is missing data from one or more paired computers. Reconnect them and back up again before restoring the workspace.",
     missingMemory:
       "Memory’s database isn’t in the last backup because memory’s service wasn’t running. Settings, Memory shows it.",
     missingHermesFiles: "Hermes left a few files out of the last backup; the rest is in it.",
@@ -278,9 +278,9 @@ export const settings = {
     restore: {
       title: "Restore",
       footer:
-        "Novogent backs up this server first so you can undo the restore. Restoring replaces company data and signs everyone out.",
+        "Novogent backs up this server first so you can undo the restore. Restoring replaces workspace data and signs everyone out.",
       pairing:
-        "On each paired computer, open the Novogent desktop app. Use that computer’s own archive from the restored backup and a new pairing code from the company.",
+        "On each paired computer, open the Novogent desktop app. Use that computer’s own archive from the restored backup and a new pairing code from the workspace.",
       start: "Restore a backup",
       startHint: "From the server, the folder, the storage or a file on this device",
       noService: {
@@ -333,13 +333,13 @@ export const settings = {
       },
       sheet: {
         title: "Restore a backup",
-        description: "The backup you choose replaces the company data on this server.",
+        description: "The backup you choose replaces the workspace data on this server.",
         backup: "Backup",
         choose: "Choose a backup",
         loadFailed: "Can’t list the backups right now.",
         none: "There’s no backup here yet. Upload one from this device.",
         incomplete:
-          "Incomplete backups can’t restore the company. Choose another backup or upload a file.",
+          "You need a complete backup to restore the workspace. Choose another backup or upload a file.",
         unverified: "Unverified",
         checkOnOpen:
           "This file hasn’t been verified. Novogent checks it with your recovery key before replacing any data.",
@@ -567,7 +567,7 @@ export const settings = {
     plugin: "Novogent plugin",
     pluginOff: "Not turned on",
     pluginStopped:
-      "The company modules that come with it stay hidden. Ask {{name}} in chat to turn on the novogent plugin in Hermes.",
+      "Workspace features stay hidden until the plugin is on. In chat, ask {{name}} to turn on the novogent plugin in Hermes.",
     background: "Messaging and Routines",
     running: "Running",
     stopped: "Stopped",
@@ -603,7 +603,7 @@ export const settings = {
     add: "Pair another computer",
     empty: "No computers are paired yet.",
     refresh: "Refresh computers",
-    loadFailed: "Couldn’t load the computers linked to this company.",
+    loadFailed: "Couldn’t load the computers linked to this workspace.",
     state: {
       online: "Online",
       pending: "Checks pending",
@@ -612,8 +612,8 @@ export const settings = {
       unpaired: "Needs pairing",
     },
     pending:
-      "Work is on hold until Novogent checks the company policy, budgets, plugins and file access.",
-    paused: "Reconnect to let this computer reach the company again.",
+      "Work is on hold until Novogent checks the workspace rules, budgets, plugins and file access.",
+    paused: "Reconnect to let this computer reach the workspace again.",
     unpaired: "Create a new pairing code to connect this computer again.",
     address: "Computer address",
     version: "Hermes version",
@@ -631,7 +631,7 @@ export const settings = {
       "Use 1 to 64 characters. Letters, numbers, spaces, periods, underscores, hyphens and parentheses are allowed.",
     create: "Get pairing code",
     pairHelp:
-      "Open the companion installer on the other computer. Enter your company’s HTTPS address and this one-time code.",
+      "Open the companion installer on the other computer. Enter your workspace’s HTTPS address and this one-time code.",
     expires: "This code expires at {{time}} and disappears when you close this window.",
     expired: "The code expired. Close this window and request a new code.",
     pairFailed: "Couldn’t get a code. Check the computer list before trying again.",
@@ -649,7 +649,7 @@ export const settings = {
       "Creating a code immediately disables the current key. This computer must pair again before it can reconnect.",
     revoke: "Revoke access",
     revokeWarning:
-      "This permanently removes the computer’s access to this company. You can’t undo it. Data on the other computer stays there.",
+      "This permanently removes the computer’s access to this workspace. You can’t undo it. Data on the other computer stays there.",
     saving: "Saving changes…",
     failed: "Couldn’t confirm the change. Refresh the computer list before trying again.",
   },
@@ -756,7 +756,7 @@ export const settings = {
       },
       views: {
         title: "Views for a Bot’s data",
-        body: "A Bot draws a reply’s data with a view the company registered once, and the Views page lists and removes them.",
+        body: "Bots can reuse a saved view to display results in replies. Open Views to see or remove the views in your workspace.",
       },
       calls: {
         title: "Calls that hear you live",
@@ -768,7 +768,7 @@ export const settings = {
       },
       restoreBackup: {
         title: "Restore a backup in the app",
-        body: "You or a Bot can bring the company back to a backup from the Backups page.",
+        body: "You or a Bot can restore the workspace from a backup on the Backups page.",
       },
       usageHistory: {
         title: "Usage history",
@@ -804,7 +804,7 @@ export const settings = {
     connected: "Connected",
     notConnected: "Not connected",
     chats: "Where your chats live",
-    chatsLine: "In your company’s Hermes on this server.",
+    chatsLine: "In Hermes on this server.",
     license: "License",
     licenseLine:
       "PolyForm Noncommercial 1.0.0. Commercial use needs a commercial license from Novogent.",

@@ -111,13 +111,22 @@ test("the menu at a tab page's start opens every page the rail has, and closes o
   const menu = page.locator("dialog[open]:has([data-rail])");
   await expect(menu).toBeVisible();
   await expect(open).toHaveAttribute("aria-expanded", "true");
-  // Every page, none moved to More, and no key caps under a finger.
-  await expect(menu.locator('[data-rail-link="/company/policy"]')).toBeVisible();
-  await expect(menu.locator('[data-menu="rail-more"]')).toHaveCount(0);
+  await expect(menu.locator('[data-rail-link="/company/policy"]')).toHaveCount(0);
+  await menu.locator('[data-menu="rail-more"]').click();
+  await expect(page.locator('[data-rail-more="/company/policy"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeVisible();
   await capture("menu", async (each) => {
     await each.goto("/");
     await each.locator("header [data-menu-open]").click();
     await expect(each.locator("dialog[open] [data-rail]")).toBeVisible();
+  });
+  await capture("menu-editor", async (each) => {
+    await each.goto("/");
+    if ((each.viewportSize()?.width ?? 0) < 900)
+      await each.locator("header [data-menu-open]").click();
+    await each.locator('[data-action="edit-menu"]').click();
+    await expect(each.locator("[data-menu-editor]")).toBeVisible();
   });
   await menu.locator('a[href="/settings"]').click();
   await expect(page).toHaveURL(/\/settings$/);

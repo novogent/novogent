@@ -36,7 +36,7 @@ export const bots: Catalog["bots"] = {
     month: "Bu ay",
     limit: "/ {{limit}} sınır",
     percent: "%{{percent}}",
-    share: "Şirketin bu ayki harcamasının %{{percent}} kadarı",
+    share: "Çalışma alanının bu ayki harcamasının %{{percent}} kadarı",
     details: "Ayrıntılar",
   },
   noMatch: "“{{query}}” ile eşleşen Bot yok.",

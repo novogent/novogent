@@ -424,6 +424,7 @@ export async function runAction(
 // the owner does, a code a phone scans, and the apps' own publishing: those stay in Novogent itself.
 const pageMay = (name: string, access: ActionAccess) =>
   access !== "owner" &&
+  !["settings.menu", "settings.setMenu", "settings.undoMenu"].includes(name) &&
   !isScanAction(name) &&
   (!name.startsWith("apps.") || name.startsWith("apps.records."));
 

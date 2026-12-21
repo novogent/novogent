@@ -62,8 +62,7 @@ type Place =
         | "/settings/backups"
         | "/settings/notifications"
         | "/settings/server"
-        | "/company"
-        | "/company/goals";
+        | "/company";
     }
   | {
       to:
@@ -101,7 +100,7 @@ function placeOf(item: ReadinessItem, main: string | null): Place | null {
     case "phone":
       return { to: "/settings/notifications" };
     case "company":
-      return { to: item.reason === "companyNoGoals" ? "/company/goals" : "/company" };
+      return { to: "/company" };
     case "hermes":
       return { to: "/settings/server" };
     case "messaging":

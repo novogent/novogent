@@ -4,7 +4,7 @@ export const onboarding: Catalog["onboarding"] = {
   skip: "Geç",
   welcome: {
     title: "Novogent'le tanış",
-    body: "Şirketin için çalışan Bot'lar, kendi makinende.",
+    body: "Kendi makinende senin için çalışan Bot'lar.",
     start: "Başla",
   },
   look: {
@@ -17,11 +17,11 @@ export const onboarding: Catalog["onboarding"] = {
   },
   ready: {
     title: "Hazırlanıyor",
-    body: "Novogent, şirketinin Hermes'iyle bağlantı kuruyor.",
+    body: "Novogent, Hermes'e bağlanıyor.",
     slow: "Hâlâ sürüyor. İlk açılış bir iki dakika sürebilir.",
     failedTitle: "Hermes'e ulaşılamadı",
     failedBody:
-      "Novogent sunucusu şirketinin Hermes'ine ulaşamıyor. Çalıştığından emin ol, sonra tekrar dene.",
+      "Novogent sunucusu Hermes'e ulaşamıyor. Hermes'in çalıştığından emin ol, sonra tekrar dene.",
     retry: "Tekrar dene",
     later: "Şimdilik geç",
   },
@@ -39,12 +39,26 @@ export const onboarding: Catalog["onboarding"] = {
     localEmpty: "Hermes'in bu sunucuya sığan bir modeli yok. Başka bir yol seç.",
     localStarting: "İndirme başlıyor…",
   },
+  purpose: {
+    title: "Novogent'i ne için kullanmak istiyorsun?",
+    body: "Seçimin menüyü ve Bot'unla ilk sohbetini şekillendirir. Tüm özellikleri kullanabilirsin.",
+    personal: { title: "Kişisel asistan", body: "Günümü planlamak ve işlerimi takip etmek." },
+    study: { title: "Eğitim ve araştırma", body: "Okumalarımı düzenlemek ve gelişimimi izlemek." },
+    freelance: {
+      title: "Freelance ve projeler",
+      body: "Müşterilerimi ve teslim tarihlerini takip etmek.",
+    },
+    company: { title: "Şirket ve ekip", body: "Ekip arkadaşlarıma ve Bot'lara iş dağıtmak." },
+    custom: { title: "Kendim tanımlayacağım", body: "Aklımdakini Bot'uma anlatmak." },
+  },
   done: {
     title: "{{name}} hazır",
-    body: "Önce şirketini soracak, sonra ekibini seninle birlikte kuracak.",
+    body: "Önce hangi işte yardım istediğini Bot'una anlat.",
+    meet: "{{name}} ile tanış",
+    needsModel: "Bot'unun yanıt verebilmesi için Ayarlar'dan bir model bağla.",
     start: "Sohbete başla",
     lookFailed: "Ana Bot'a adı ve görünüşü verilemedi. Sayfasından değiştirebilirsin.",
-    setupFailed: "{{name}} şirketini kurmaya başlayamadı. Sohbetinde ondan iste.",
+    setupFailed: "{{name}} sohbeti başlatamadı. Tekrar dene ya da Geç'e basıp sohbeti aç.",
   },
   arrived: {
     title_one: "Bot'un burada",
@@ -65,10 +79,10 @@ export const onboarding: Catalog["onboarding"] = {
     openRoster: "Bot'larını gör",
   },
   waiting: {
-    title: "Şirketin hâlâ kuruluyor",
+    title: "Çalışma alanın hazırlanıyor",
     body: "Novogent'i kuran kişi henüz bitirmedi. Bitirdiğinde bu sayfa kendiliğinden ilerler.",
     model: "Sırada: Bot'ların düşüneceği bir model.",
-    bot: "Sırada: şirketi kuracak ana Bot.",
+    bot: "Ana Bot hâlâ hazırlanıyor.",
     lookAround: "Yine de etrafa bak",
   },
 };

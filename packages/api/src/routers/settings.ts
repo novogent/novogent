@@ -30,6 +30,8 @@ import {
   superadminProcedure,
 } from "../index";
 import { keepAwakeDesk, keepAwakeState, writeKeepAwake } from "../keep-awake";
+import { changeMenu, readMenu } from "../menu";
+import { changeMenuSchema, menuSchema, undoMenuSchema } from "../schemas/menu";
 import {
   appearancePatchSchema,
   appearanceSchema,
@@ -250,6 +252,22 @@ export const settingsRouter = {
   whatsNew: personProcedure
     .output(whatsNewSchema)
     .handler(({ context }) => whatsNew(context.db, context.person.id)),
+
+  menu: personProcedure
+    .output(menuSchema)
+    .handler(({ context }) => readMenu(context.db, context.person.id)),
+  setMenu: personProcedure
+    .input(changeMenuSchema)
+    .output(menuSchema)
+    .handler(({ context, input }) =>
+      changeMenu(context.db, context.person.id, context.actor, input),
+    ),
+  undoMenu: personProcedure
+    .input(undoMenuSchema)
+    .output(menuSchema)
+    .handler(({ context, input }) =>
+      changeMenu(context.db, context.person.id, context.actor, input),
+    ),
 
   /** How Novogent looks to the signed-in person, on every device. */
   appearance: personProcedure

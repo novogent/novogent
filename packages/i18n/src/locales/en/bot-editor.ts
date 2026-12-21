@@ -77,7 +77,7 @@ export const botEditor = {
     slow: "Still going. Hermes takes its time with a new Bot, and that’s normal.",
     steps: {
       profile: "Its own place in Hermes",
-      company: "Your company’s rules and know-how",
+      company: "Workspace rules and shared know-how",
       look: "Its name and look",
       model: "The model it thinks with",
       finish: "Last checks",
@@ -120,7 +120,7 @@ export const botEditor = {
   copyNameN: "{{name}} (copy {{n}})",
   duplicated: "Made {{name}}",
   duplicatedNote:
-    "Same instructions and look, with its own memory and chat. Their know-how is now the company’s: one text for both.",
+    "Same instructions and look, with its own memory and chat. Both Bots now share the same know-how.",
   duplicateFailed: "Couldn’t copy {{name}}. Try again.",
   importing: "Bringing in {{file}}…",
   imported: "{{name}} is here",
@@ -192,7 +192,7 @@ export const botEditor = {
     routines: "Routines",
     routinesNote: "Routines arrive paused. Turn each one on in Routines once you have read it.",
     leftOut:
-      "Not brought in: {{items}}. Model settings, connections and the rest stay as this company has them.",
+      "Kept the current model settings, connections and other settings in this workspace. Skipped {{items}}.",
     nothing: "This template has nothing to bring in.",
     add: "Add {{name}}",
     addBot: "Add the Bot",

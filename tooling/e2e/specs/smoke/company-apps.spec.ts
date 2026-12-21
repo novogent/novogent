@@ -82,14 +82,15 @@ test("an app published from the working folder opens in its frame, keeps records
   expect(published.changed).toBe(true);
   expect(published.app.problems).toEqual([]);
 
-  // From 900 px the rail lists it in its own Apps section, lit while it is open, with its pages
+  // Pin the app to the rail, lit while it is open, with its pages
   // under it; a page opened from the rail or from inside reaches the other side without a reload.
   const start = page.viewportSize();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/apps/${NAME}`);
-  const appRow = page.locator(
-    `nav[data-rail] [data-rail-apps][role="group"] a[data-rail-link="/apps/${NAME}"]`,
-  );
+  const appRow = page.locator(`nav[data-rail] a[data-rail-link="/apps/${NAME}"]`);
+  await page.locator('[data-action="edit-menu"]').click();
+  await page.locator(`[data-menu-item="app:${NAME}"] [data-action="menu-show"]`).click();
+  await page.locator('[data-action="menu-save"]').click();
   await expect(appRow).toHaveAttribute("aria-current", "page", { timeout: 60_000 });
   const frame = page.locator(`[data-app-frame="${NAME}"] iframe`).contentFrame();
   await expect(frame.locator("#page")).toHaveText("home", { timeout: 60_000 });

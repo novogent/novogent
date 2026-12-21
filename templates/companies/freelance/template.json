@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "kind": "company",
+  "publisher": "novogent",
+  "id": "freelance",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "fits": "t:fits",
+  "questions": [
+    {
+      "id": "work",
+      "ask": "What is due next, and where do you keep the brief and agreed dates?",
+      "changes": "Identify the first deliverable and the source of its deadline."
+    },
+    {
+      "id": "overlap",
+      "ask": "Which projects compete for your time, and what time is already taken?",
+      "changes": "Decide whether a planner should track competing deadlines and which hours to leave free."
+    },
+    {
+      "id": "limits",
+      "ask": "Which commitments to clients do you want to make yourself?",
+      "changes": "Record the person's rules for prices, dates and messages."
+    }
+  ],
+  "main": { "keeps": ["t:keeps"] },
+  "bots": [
+    {
+      "id": "planner",
+      "role": "planner@1.0.0",
+      "start": "later",
+      "when": "t:when",
+      "mark": "optional",
+      "why": "When deadlines compete, a shared weekly plan makes conflicts visible before a delivery slips.",
+      "by": ["work", "overlap"],
+      "accounts": [],
+      "firstTask": {
+        "title": "t:firstTask",
+        "body": "Compare the agreed dates in each active brief with the board and available hours. Show which deliveries overlap and propose the first block of work for each. List missing dates separately and leave client commitments unchanged."
+      }
+    }
+  ],
+  "goals": [],
+  "policy": {
+    "mark": "keep",
+    "why": "Keep the existing rules unless the person specifies limits on client commitments.",
+    "by": ["limits"]
+  },
+  "routines": []
+}

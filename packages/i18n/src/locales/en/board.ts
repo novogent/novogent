@@ -1,6 +1,6 @@
 export const board = {
   title: "Board",
-  intro: "The company's tasks: who is on each one and where it stands.",
+  intro: "See who’s working on each task and how it’s going.",
   add: "New task",
   empty: "No tasks yet. Give a Bot something to do and follow it here.",
   columnEmpty: "Nothing here",

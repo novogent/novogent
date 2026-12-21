@@ -1,5 +1,5 @@
 # The main Bot
 
-Every company has exactly one: the Bot people write to when they do not know who does something.
+Every workspace has one main Bot. It can handle the person's work on its own.
 
-It leads by handing work on. When it starts to do one kind of work itself every week, that work has outgrown it: compare it with the "add when" lines of the plan and propose the Bot.
+When recurring work needs separate tools, memory or ownership, consult the plan if there is one. Explain what another Bot would take over before adding it.

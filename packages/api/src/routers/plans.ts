@@ -104,14 +104,15 @@ export function appliedPrompt(
   );
   const list = (lines: readonly string[]) => lines.map((line) => `- ${line}`).join("\n");
   return [
-    `Novogent finished bringing in the company's plan (${PLAN_FOLDER}). New on the team: ${made.length > 0 ? made.join(", ") : "nobody"}.`,
+    `Novogent finished applying the workspace plan (${PLAN_FOLDER}).`,
+    made.length > 0 ? `New Bots: ${made.join(", ")}.` : "",
     problems.length > 0
       ? `These parts did not arrive:\n${list(problems.map(({ part, message }) => `${part}: ${message}`))}\nFix what you can with your own tools. The rest is tried again when the owner asks you to apply the plan once more, or does it on the plan's page.`
       : "Every part is in place.",
     accounts.length > 0
       ? `These accounts are still needed, and only a person can give them:\n${list(accounts)}\nAsk for them one at a time, starting with the one whose Bot has work waiting.`
       : "",
-    `Write one short message to the owner in ${language}: who is on the team now, what each one does first, what you need from them next, and when they hear from the team again. Leave out what they already agreed to.`,
+    `Write one short message to the owner in ${language}. Say what is ready, who will do the next task and what still needs their input. Mention a schedule only if one was set. Leave out what they already agreed to.`,
   ]
     .filter(Boolean)
     .join("\n\n");

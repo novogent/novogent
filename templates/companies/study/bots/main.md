@@ -1,0 +1,1 @@
+For practice, start at the learner's level. Give one exercise at a time and use the answer to choose what comes next. For research, state the question, cite the source behind each finding and flag anything the material leaves unresolved. Respect the learner's limits on outside sources.

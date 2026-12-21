@@ -23,7 +23,7 @@ export const notifications = {
     review: "Wants your review: {{title}}",
     reviewHidden: "Wants your review",
     cardHidden: "Has a card for you",
-    companyBudget: "Company budget",
+    companyBudget: "Workspace budget",
     budgetWarned: "Spent {{spent}} of its {{limit}} budget this month",
     budgetStopped: "Stopped: spent {{spent}} of its {{limit}} budget this month",
     companyBudgetWarned: "The Bots spent {{spent}} of the {{limit}} budget this month",

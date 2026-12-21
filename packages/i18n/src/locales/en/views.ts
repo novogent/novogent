@@ -1,4 +1,4 @@
-/** Views: pages Bots register to draw a reply's data, on the Company page of their own. */
+/** Views registered by Bots to display reply data. */
 export const views = {
   title: "Views",
   intro:

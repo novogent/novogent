@@ -1,11 +1,14 @@
-import { directoryParts } from "../company/installations";
-import { companyMain } from "../schemas/bot-id";
-import type { Bot } from "../schemas/bots";
 import { setup } from "@novogent/hermes";
+import { ORPCError } from "@orpc/server";
 
+import { directoryParts } from "../company/installations";
 import { readReadiness } from "../company/readiness";
 import { beginSetup } from "../company/setup";
 import { protectedProcedure, superadminProcedure } from "../index";
+import { changeMenu } from "../menu";
+import { companyMain } from "../schemas/bot-id";
+import type { Bot } from "../schemas/bots";
+import { startingMenu } from "../schemas/menu";
 import {
   beginSetupInputSchema,
   beginSetupSchema,
@@ -81,16 +84,32 @@ export const setupRouter = {
     .handler(({ context }) => readReadiness(context)),
 
   /**
-   * Hands a new company's setup to its main Bot (references/company.md of Novogent's guide), which
-   * then asks the owner about the company in its chat. Does nothing for a company already set up or
-   * made from a template or settings file.
+   * Starts the conversation the owner chose in a fresh workspace. A template or imported settings
+   * already establish the workspace, so the main Bot leaves those alone.
    */
   begin: superadminProcedure
     .input(beginSetupInputSchema)
     .output(beginSetupSchema)
     .handler(async ({ context, input }) => {
       const owner = { id: `person:${context.person.id}`, name: context.person.name };
-      const started = await beginSetup(context.db, await context.hermes(), owner, input.language);
+      const started = await beginSetup(
+        context.db,
+        await context.hermes(),
+        owner,
+        input.language,
+        input.purpose,
+      );
+      // Only a choice made in the welcome seeds this person's menu. A saved layout always wins.
+      if (started && !context.bot && input.purpose !== "custom") {
+        try {
+          await changeMenu(context.db, context.person.id, context.actor, {
+            revision: 0,
+            layout: startingMenu(input.purpose),
+          });
+        } catch (error) {
+          if (!(error instanceof ORPCError && error.code === "CONFLICT")) throw error;
+        }
+      }
       return { started };
     }),
 };

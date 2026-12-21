@@ -12,30 +12,30 @@ export const installer = {
       'No answer for "{{question}}". Run the command in a terminal, or give the answer as an option (novogent help).',
   },
   companion: {
-    title: "Connect Hermes to an existing company",
+    title: "Connect Hermes to an existing workspace",
     origin:
-      "Enter the company’s HTTPS address. On the server itself you can use http://127.0.0.1 with the server port.",
+      "Enter the workspace’s HTTPS address. On the server itself you can use http://127.0.0.1 with the server port.",
     name: "Name the Hermes installation on this computer. Use the same name to reconnect it.",
     invalidName:
       "Use 1–32 lowercase letters a to z, digits or hyphens. Start with a letter or digit.",
-    invalidOrigin: "Enter the company address alone. A remote connection requires HTTPS.",
-    secret: "Enter the one-time pairing code from Settings > Server in your company.",
+    invalidOrigin: "Enter the workspace address alone. A remote connection requires HTTPS.",
+    secret: "Enter the one-time pairing code from Settings > Server in your workspace.",
     code: "Enter the complete pairing code.",
-    restore: "Restore a lost Hermes installation from a company backup on this computer?",
+    restore: "Restore a lost Hermes installation from a workspace backup on this computer?",
     renewCode:
-      "In Settings > Server, renew the code for the lost installation and enter it here. The code identifies the company.",
+      "In Settings > Server, renew the code for the lost installation and enter it here. The code identifies the workspace.",
     backupFile: "Enter the full path to the owner’s .age backup on this computer.",
     invalidFile: "Enter the full path to an existing .age file.",
     installation: "Copy the lost installation’s ID from Settings > Server and enter it here.",
     invalidInstallation: "Enter the full installation ID, including the hyphens.",
     restoring: "Restoring the selected Hermes installation",
     restoreFailed:
-      "Couldn’t restore this installation. Check the backup, company and installation ID. Use a new name to change the target.",
+      "Couldn’t restore this installation. Check the backup, workspace and installation ID. Use a new name to change the target.",
     incomplete:
       "This folder already contains data. To restore the backup, start again with an unused name.",
     retry:
-      "This installation is waiting for pairing. Open the installer, use the same name and company address, and renew the code for this installation in Settings > Server.",
-    foreign: "This name belongs to another company. Choose a new name.",
+      "This installation is waiting for pairing. Open the installer, use the same name and workspace address, and renew the code for this installation in Settings > Server.",
+    foreign: "This name belongs to another workspace. Choose a new name.",
     busy: "This Hermes installation is already being paired or maintained. Wait for it to finish.",
     protected:
       "This folder contains separate Hermes installations. Remove Novogent without deleting its data.",
@@ -50,22 +50,22 @@ export const installer = {
     older:
       "This package is older than the installed version. Use rollback with the same installation name.",
     affected: "This change affects {{bots}} on {{name}}.",
-    maintained: "{{name}} reconnected to the company on Novogent {{version}}.",
+    maintained: "{{name}} reconnected to the workspace on Novogent {{version}}.",
     removed:
       "Connection service and installed versions removed. The Hermes home, pairing and workspace are intact.",
     maintenanceFailed:
-      "Maintenance failed. Check this installation’s files and company connection before trying again.",
+      "Maintenance failed. Check this installation’s files and workspace connection before trying again.",
     recovered: "The previous version was restored. Run the command again to retry the change.",
     recoveryFailed:
-      "Recovery could not finish. Check Hermes and the company connection, then run repair with the same name.",
+      "Recovery could not finish. Check Hermes and the workspace connection, then run repair with the same name.",
     unavailable: "This computer cannot run a background service.",
-    pairing: "Checking the company and Hermes installation",
+    pairing: "Checking the workspace and Hermes installation",
     failed:
-      "Couldn’t verify the connection. Check the address and get a new code from the company owner.",
+      "Couldn’t verify the connection. Check the address and get a new code from the workspace owner.",
     done: "Hermes is paired. Check the status of the access checks in Settings > Server.",
   },
   help: {
-    companion: "Connect a separate Hermes installation to an existing company",
+    companion: "Connect a separate Hermes installation to an existing workspace",
     usage: "Usage: novogent <command> [options]",
     onboard: "Install Novogent on this machine, or run the installation again",
     doctor: "Check this machine, its Hermes and the installation without changing anything",
@@ -165,12 +165,12 @@ export const installer = {
       "Still no Hermes Novogent can use after installing and updating. See novogent doctor.",
     notSettled_app:
       "Still no Hermes Novogent can use after installing and updating. See Check this computer, under This computer's Novogent in the menu.",
-    preparing: "Preparing the company's Hermes",
+    preparing: "Preparing the workspace's Hermes",
     prepared: "Hermes ready",
   },
   home: {
     title: "Hermes homes",
-    question: "Where should the company's Bots live?",
+    question: "Where should the workspace's Bots live?",
     separate: "In a Hermes home of their own (recommended)",
     separateHint: "{{path}}; your own Hermes stays as it is",
     existing: "In your Hermes",
@@ -180,7 +180,7 @@ export const installer = {
     sharedGateway: "Your Hermes's gateway is running; Novogent uses it too.",
   },
   workspace: {
-    question: "Folder for the company's work (the Bots' files and projects)",
+    question: "Folder for Bot files and projects",
     absolute: "Give a full path: starting with /, or with a drive letter on Windows.",
     inRepository:
       "{{repository}} is a git repository. Bots working inside it would treat it as their project.",
@@ -310,7 +310,7 @@ export const installer = {
     title: "Novogent is ready",
     open: "Open {{url}}",
     addresses: "It also answers at:",
-    ownerLink: "Create the company's owner account at this link; it carries the setup code:",
+    ownerLink: "Create the workspace's owner account at this link; it carries the setup code:",
     ownerCode: "Setup code, if you type the address yourself: {{code}}",
     model: "Then the app asks for a model account, and the first Bot waits in its chat.",
     connectLater: "To reach it from a phone or from elsewhere: novogent connect",
@@ -319,7 +319,7 @@ export const installer = {
   onboard: {
     title: "Novogent {{version}}",
     again:
-      "Novogent {{version}} is already installed in {{home}}. This run keeps the company's data and changes only what you choose.",
+      "Novogent {{version}} is already installed in {{home}}. This run keeps the workspace's data and changes only what you choose.",
     applying: "Installing",
     stopped: "Installation stopped.",
   },
@@ -424,8 +424,8 @@ export const installer = {
     tried_one: "{{count}} database change applies cleanly",
     tried_other: "{{count}} database changes apply cleanly",
     noChanges: "This version changes nothing in the database",
-    transferring: "Verifying Bot identities and company records",
-    transferred: "Company records and Bot bindings verified",
+    transferring: "Verifying Bot identities and workspace records",
+    transferred: "Workspace records and Bot bindings verified",
     savedTransfer:
       "A previous database for this build already exists. Its recovery files were preserved.",
     uncertain:
@@ -530,7 +530,7 @@ export const installer = {
   },
   rollback: {
     incompatible:
-      "This version cannot read company Bot IDs. Restore the earlier version with its own database and workspace folders.",
+      "This version cannot read workspace Bot IDs. Restore the earlier version with its own database and workspace folders.",
     none: "There is no earlier version to go back to.",
     done: "Back on {{folder}}.",
   },
@@ -552,10 +552,10 @@ export const installer = {
   },
   uninstall: {
     purgeQuestion:
-      "Delete {{home}} with the company's database, its secret and Novogent's Hermes home? This cannot be undone.",
-    keptData: "Removed. The company's data stays in {{home}}; novogent onboard finds it again.",
+      "Delete {{home}} with the workspace's database, its secret and Novogent's Hermes home? This cannot be undone.",
+    keptData: "Removed. The workspace's data stays in {{home}}; novogent onboard finds it again.",
     keptData_app:
-      "Removed. The company's data stays in {{home}}; installing Novogent on this computer again finds it.",
+      "Removed. The workspace's data stays in {{home}}; installing Novogent on this computer again finds it.",
     purged: "Removed, with all data.",
   },
 } as const;

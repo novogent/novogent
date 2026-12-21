@@ -1,3 +1,4 @@
+import { useTranslation } from "@novogent/i18n";
 import { Toaster } from "@novogent/ui/components/sonner";
 import type { QueryClient } from "@tanstack/react-query";
 import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
@@ -24,10 +25,6 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
       {
         title: "Novogent",
       },
-      {
-        name: "description",
-        content: "Run your company with AI Bots on your own machine.",
-      },
     ],
     links: [
       {
@@ -45,9 +42,11 @@ function DesktopLook() {
 }
 
 function RootComponent() {
+  const { t } = useTranslation();
   return (
     <>
       <HeadContent />
+      <meta name="description" content={t("app.tagline")} />
       <ThemeProvider
         attribute="class"
         defaultTheme="system"

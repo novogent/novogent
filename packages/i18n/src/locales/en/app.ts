@@ -1,4 +1,4 @@
 export const app = {
   name: "Novogent",
-  tagline: "Run your company with AI Bots on your own machine.",
+  tagline: "Use AI Bots on your own computer to manage daily tasks, projects or a business.",
 } as const;

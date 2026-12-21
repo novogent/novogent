@@ -7,11 +7,11 @@
 
 ## Context
 
-Novogent is a product that anyone who wants to run a company with AI employees installs on their own computer or server. The company's files, memory and records are its own, and the product must work for many companies with different sizes and configurations, not for one company's setup.
+A person or team installs Novogent on their own computer or server for personal work, projects or a company. The company's files, memory and records are its own, and the product must work for many companies with different sizes and configurations, not for one company's setup.
 
 ## Decision
 
-- One Novogent server owns one company. Its SQLite database holds accounts, permissions, the installation registry, Bot bindings, organization, policy, budget rules, and audit history. Its working folder is the authoritative company workspace. Each additional company needs a separate server, database, and workspace.
+- One Novogent server owns one workspace, called a company internally. A starting purpose affects the initial menu and greeting only. Independent personal and team workspaces have separate servers, databases, Hermes roots and sessions. Its SQLite database holds accounts, permissions, the installation registry, Bot bindings, organization, policy, budget rules, and audit history. Its working folder is the authoritative company workspace. Each additional company needs a separate server, database, and workspace.
 - The company starts with one local Hermes root. The owner can enroll additional roots on that computer or elsewhere. Each root belongs to exactly one company. Two roots may share an executable. Each has a separate local gateway registry, working path, and plugin channel. Adding a root never repeats company setup. Only the company chooses the main Bot ([ADR-008](008-a-bot-is-a-profile-with-one-bot-chat.md)).
 - Classify each operation by its owner. Run company decisions once, local operations at their bound root, and combined reads independently per root. Return available results with explicit gaps. A missing reply cannot revoke membership, clear a budget, or authorize a retry. Preserve the operation ID and destination until its receipt or state resolves the outcome.
 - Every app connects to all of a person's companies at once, in every version: it keeps each company's address, gives each company a session of its own so a sign-in never reaches another company (two servers on one host and different ports included), and shows what waits in each, in its count and its notifications. The web app is each company's own address, so a browser holds one tab per company.

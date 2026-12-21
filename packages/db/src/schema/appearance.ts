@@ -24,6 +24,8 @@ export const userAppearance = sqliteTable("user_appearance", {
   listWidth: integer("list_width"),
   listFolded: integer("list_folded", { mode: "boolean" }).default(false).notNull(),
   railFolded: integer("rail_folded", { mode: "boolean" }).default(false).notNull(),
+  /** Private to this account. The last two menu layouts and their revision change together. */
+  menu: text("menu", { mode: "json" }).$type<unknown>(),
   stepsOpen: integer("steps_open", { mode: "boolean" }).default(false).notNull(),
   lookout: integer("lookout", { mode: "boolean" }).default(false).notNull(),
   panelWidth: integer("panel_width"),

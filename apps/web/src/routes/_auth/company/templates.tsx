@@ -94,6 +94,7 @@ function CompanyList({
 }) {
   const { t } = useTranslation();
   const wide = useWide();
+  const main = useMainBot();
   return (
     <nav aria-label={t("plan.templates.title")}>
       <ul className="space-y-2.5">
@@ -117,7 +118,8 @@ function CompanyList({
               >
                 <span className="flex items-center gap-3">
                   <span aria-hidden className="flex min-w-0 flex-1 -space-x-1.5">
-                    {team.slice(0, FACES).map((bot) => (
+                    {main ? <BotFace botId={main.id} size={36} still /> : null}
+                    {team.slice(0, main ? FACES - 1 : FACES).map((bot) => (
                       <BotFace
                         key={bot.id}
                         botId={bot.id}
@@ -140,7 +142,9 @@ function CompanyList({
                 </span>
                 <span className="text-footnote text-ink-2">
                   {[
-                    t("plan.templates.team", { count: team.length }),
+                    team.length
+                      ? t("plan.templates.team", { count: team.length })
+                      : t("plan.templates.solo"),
                     later > 0 ? t("plan.templates.later", { count: later }) : null,
                   ]
                     .filter(Boolean)

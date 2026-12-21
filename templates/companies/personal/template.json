@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "kind": "company",
+  "publisher": "novogent",
+  "id": "personal",
+  "version": "1.0.0",
+  "needs": "0.0.7",
+  "title": "t:title",
+  "promise": "t:promise",
+  "fits": "t:fits",
+  "questions": [
+    {
+      "id": "first",
+      "ask": "What would you like help with first?",
+      "changes": "Use the answer as the first task. If the person just wants a conversation, stay in chat."
+    },
+    {
+      "id": "repeat",
+      "ask": "Which parts, if any, should I repeat, and when?",
+      "changes": "Propose a routine only for work the person wants repeated on a particular schedule."
+    },
+    {
+      "id": "limits",
+      "ask": "What do you want to decide yourself?",
+      "changes": "Add the person's boundaries to the operating policy."
+    }
+  ],
+  "main": { "keeps": ["t:keeps"] },
+  "bots": [],
+  "goals": [],
+  "policy": {
+    "mark": "keep",
+    "why": "The existing rules cover personal work unless the person sets further limits.",
+    "by": ["limits"]
+  },
+  "routines": []
+}

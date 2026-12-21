@@ -2,7 +2,7 @@ import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link, useMatch } from "@tanstack/react-router";
 import {
-  Building2,
+  PanelsTopLeft,
   Inbox,
   MessagesSquare,
   Plus,
@@ -31,7 +31,7 @@ const TABS: readonly {
     label: "shell.work.tab",
     pages: ["/board", "/routines", "/files"],
   },
-  { to: "/company", icon: Building2, label: "shell.company", pages: ["/company"] },
+  { to: "/company", icon: PanelsTopLeft, label: "shell.workspaceTab", pages: ["/company"] },
 ];
 
 /**

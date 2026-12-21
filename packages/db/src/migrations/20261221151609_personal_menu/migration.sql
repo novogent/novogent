@@ -1,0 +1,1 @@
+ALTER TABLE `user_appearance` ADD `menu` text;

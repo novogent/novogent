@@ -80,7 +80,7 @@ export const botEditor: Catalog["botEditor"] = {
     slow: "Hâlâ sürüyor. Hermes yeni bir Bot'u hazırlarken acele etmez, bu normal.",
     steps: {
       profile: "Hermes'teki kendi yeri",
-      company: "Şirketinin kuralları ve bilgileri",
+      company: "Çalışma alanının kuralları ve ortak becerileri",
       look: "Adı ve görünüşü",
       model: "Düşünürken kullandığı model",
       finish: "Son kontroller",
@@ -123,7 +123,7 @@ export const botEditor: Catalog["botEditor"] = {
   copyNameN: "{{name}} (kopya {{n}})",
   duplicated: "{{name}} oluşturuldu",
   duplicatedNote:
-    "Talimatları ve görünümü aynı, hafızası ve sohbeti kendine ait. Becerileri artık şirketin: ikisi de aynı metni kullanır.",
+    "Talimatları ve görünümü aynı, belleği ve sohbeti kendine ait. İki Bot artık aynı becerileri paylaşıyor.",
   duplicateFailed: "{{name}} kopyalanamadı. Tekrar dene.",
   importing: "{{file}} içe aktarılıyor…",
   imported: "{{name}} geldi",
@@ -195,7 +195,7 @@ export const botEditor: Catalog["botEditor"] = {
     routines: "Rutinler",
     routinesNote: "Rutinler duraklatılmış gelir. Her birini okuduktan sonra Rutinler'de aç.",
     leftOut:
-      "Alınmayanlar: {{items}}. Model ayarları, bağlantılar ve geri kalanı bu şirkette nasılsa öyle kalır.",
+      "{{items}} aktarılmadı. Bu çalışma alanındaki model ayarları, bağlantılar ve diğer ayarlar değişmedi.",
     nothing: "Bu şablonda alınacak bir şey yok.",
     add: "{{name}} adlı Bot'u ekle",
     addBot: "Bot'u ekle",

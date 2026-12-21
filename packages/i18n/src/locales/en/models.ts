@@ -13,7 +13,7 @@ export const models = {
   loadError: "Can’t load models right now. Check that Hermes is running.",
   none: "No model service is connected yet.",
   nonePointer: "Connect one in Settings, and every Bot can use its models.",
-  noneMember: "Ask the company owner to connect a model service.",
+  noneMember: "Ask a workspace owner to connect a model service.",
   connect: "Connect a service",
   noMatch: "No models match “{{query}}”.",
   price: "{{input}} in · {{output}} out",

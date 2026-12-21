@@ -16,6 +16,7 @@ export const liveEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("roster"), roster: rosterSchema }),
   z.object({ type: z.literal("groups"), groups: groupsEventSchema }),
   companyChangeSchema.extend({ type: z.literal("company") }),
+  z.object({ type: z.literal("menu") }),
   z.object({ type: z.literal("proof"), id: pageProofIdSchema }),
   z.object({ type: z.literal("requests"), requests: accessRequestsSchema.nullable() }),
 ]);

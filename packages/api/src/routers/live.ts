@@ -17,6 +17,7 @@ import { signedInProcedure } from "../index";
 import { groupsWatch } from "../live/group-live";
 import { companyRoster } from "../live/company-roster";
 import { streamFrom } from "../live/stream";
+import { watchMenu } from "../menu";
 import { liveEventSchema, type LiveEvent } from "../schemas/live";
 import { companyRequests } from "./messaging";
 
@@ -121,12 +122,14 @@ export const liveRouter = {
     const superadmin = context.session.user.superadmin === true;
     yield* streamFrom<LiveEvent>((emit) => {
       const company = followCompany(context, emit);
+      const menu = watchMenu(context.db, context.session.user.id, () => emit({ type: "menu" }));
       const hermes = followHermes(context, emit, superadmin);
       const proofs = pageProofs.subscribe(context.session.user.id, (id) =>
         emit({ type: "proof", id }),
       );
       return () => {
         company();
+        menu();
         hermes();
         proofs();
       };

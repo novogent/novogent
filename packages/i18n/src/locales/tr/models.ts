@@ -16,7 +16,7 @@ export const models: Catalog["models"] = {
   loadError: "Modeller şu an yüklenemiyor. Hermes'in çalıştığından emin ol.",
   none: "Henüz bağlı bir model servisi yok.",
   nonePointer: "Ayarlar'dan bir tane bağla; her Bot onun modellerini kullanabilir.",
-  noneMember: "Şirket sahibinden bir model servisi bağlamasını iste.",
+  noneMember: "Çalışma alanının sahibinden bir model servisi bağlamasını iste.",
   connect: "Servis bağla",
   noMatch: "“{{query}}” ile eşleşen model yok.",
   price: "giriş {{input}} · çıkış {{output}}",

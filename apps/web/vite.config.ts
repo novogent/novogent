@@ -4,6 +4,7 @@ import { varlockVitePlugin } from "@varlock/vite-integration";
 import { LIVE_SOCKET_PATH } from "@novogent/api/schemas/live-socket";
 import { PREFERENCE_KEYS } from "@novogent/core/preferences";
 import { fallbackLanguage, languages } from "@novogent/i18n/catalog";
+import { app as fallbackApp } from "@novogent/i18n/fallback-app";
 import react from "@vitejs/plugin-react";
 import { readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -323,9 +324,9 @@ export default defineConfig({
         ],
       },
       manifest: {
-        name: "Novogent",
-        short_name: "Novogent",
-        description: "Run your company with AI Bots on your own machine.",
+        name: fallbackApp.name,
+        short_name: fallbackApp.name,
+        description: fallbackApp.tagline,
         theme_color: "#0c0c0c",
       },
       pwaAssets: { disabled: false, config: true },

@@ -78,6 +78,16 @@ test("a reply draws its data with a registered view, which the Views page shows 
   expect((await drawn.boundingBox())?.width, "a card takes the width it asks for").toBe(320);
   expect((await measured).postData(), "an icon that does not exist is found").toContain('"icon"');
 
+  const start = page.viewportSize();
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.locator('[data-action="edit-menu"]').click();
+  await page.locator(`[data-menu-item="view:${NAME}"] [data-action="menu-show"]`).click();
+  await page.locator('[data-action="menu-save"]').click();
+  const pin = page.locator(`[data-rail-link="/company/views?view=${NAME}"]`);
+  await pin.click();
+  await expect(page).toHaveURL(new RegExp(`view=${NAME}`));
+  await expect(pin).toHaveAttribute("aria-current", "page");
+  if (start) await page.setViewportSize(start);
   await page.goto("/company");
   await page.locator("a#company-views").click();
   await expect(page).toHaveURL(/\/company\/views$/);

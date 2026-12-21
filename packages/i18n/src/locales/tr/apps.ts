@@ -3,13 +3,13 @@ import type { Catalog } from "../en";
 export const apps: Catalog["apps"] = {
   title: "Uygulamalar",
   intro:
-    "Bot'larınızın şirket için yaptığı web uygulamaları. Her biri kenar çubuğundan açılır, şirketin verisiyle onu kullanan kişi olarak çalışır ve kendi kayıtlarını tutar.",
-  rowDetail: "Bot'ların şirket için yaptığı araçlar",
+    "Bu uygulamaları Bot’ların yapar. Her uygulama çalışma alanındaki verilere senin yetkilerinle erişir ve kendi kayıtlarını tutar. İstediğin uygulamayı menüne sabitleyebilirsin.",
+  rowDetail: "Bot’larının senin için yaptığı araçlar",
   count_one: "{{count}} uygulama",
   count_other: "{{count}} uygulama",
   empty: {
     title: "Henüz uygulama yok",
-    body: "Bir Bot'tan şirketin tekrar tekrar yaptığı bir iş için uygulama yapmasını isteyin, örneğin bir müşteri listesi ya da sipariş takibi. Bot onu çalışma klasöründe yapar, burada ve kenar çubuğunda yayımlar.",
+    body: "Bir Bot’tan okuma listesi ya da sipariş takibi için bir uygulama yapmasını iste. Bot dosyaları çalışma klasörüne kaydeder ve uygulamayı burada yayımlar.",
   },
   loadError: "Uygulamalar yüklenemedi.",
   openFailed: "Uygulama açılamadı.",
@@ -18,7 +18,7 @@ export const apps: Catalog["apps"] = {
   pages: "{{app}} sayfaları",
   missing: {
     title: "Bu uygulama burada değil",
-    body: "Kaldırılmış ya da hiç yayımlanmamış. Şirketin uygulamaları Uygulamalar sayfasında.",
+    body: "Uygulama kaldırılmış ya da hiç yayımlanmamış. Mevcut uygulamalar için Uygulamalar’ı aç.",
   },
   open: "Aç",
   remove: "Kaldır",

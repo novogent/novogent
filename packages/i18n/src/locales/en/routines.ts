@@ -126,7 +126,7 @@ export const routines = {
     check: "Run a file first (optional)",
     checkHint: "company/bin/check-orders.py --since 1h",
     checkNote:
-      'A file in the company’s working folder, with its arguments. It runs before {{name}} on every run and {{name}} gets what it prints. When its last line is {"wakeAgent": false}, {{name}} is not woken, so a run with nothing to do costs nothing.',
+      'A file in the working folder, with its arguments. It runs before {{name}} on every run and {{name}} gets what it prints. When its last line is {"wakeAgent": false}, {{name}} is not woken, so a run with nothing to do costs nothing.',
     what: "What should {{name}} do?",
     whatHint: "Look up the weekend weather and suggest something fun to do",
     name: "Name",
@@ -240,7 +240,7 @@ export const routines = {
     change: "Change",
     newSecret: "New secret",
     privateAddress:
-      "This address works only on your own network. A service on the internet needs your company’s outside address in front of the same path.",
+      "This address works only on your network. For online services, use your workspace’s public address with the same path.",
     listener: {
       starting: "Hermes is starting to listen…",
       waiting:

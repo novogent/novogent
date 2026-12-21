@@ -1,5 +1,5 @@
 export const company = {
-  title: "Company",
+  title: "Workspace",
   counts: "{{bots}}, {{people}}",
   countsPeopleFirst: "{{people}}, {{bots}}",
   dated: "{{counts}} · {{weekday}}, {{date}}",
@@ -41,7 +41,7 @@ export const company = {
   goalsMeasured: "Measured {{when}}",
   goalsNotMeasured: "Not measured this week yet",
   goalValue: "{{value}} / {{target}} {{unit}}",
-  organizationRow: "Organization",
+  organizationRow: "Team chart",
   organizationRowTeam_one: "{{counts}} · One Bot in {{name}}’s team",
   organizationRowTeam_other: "{{counts}} · {{count}} Bots in {{name}}’s team",
   headcount: "{{bots}} · {{people}}",
@@ -81,8 +81,8 @@ export const company = {
     firstGoal: "Set the first goal",
     goalsRising_one: "{{count}} rising",
     goalsRising_other: "{{count}} rising",
-    manage: "Manage the company",
-    happening: "What’s happening at the company",
+    manage: "Manage workspace",
+    happening: "Recent activity",
     recent: "Recent",
     recentEmpty: "Nothing has happened yet.",
     decided: "{{name}} decided · {{when}}",
@@ -372,11 +372,11 @@ export const company = {
         legal: {
           title: "Legal and identity",
           detail:
-            "Contracts, terms, signatures, and speaking in the company’s or a person’s name for the first time.",
+            "Contracts, terms, signatures, and speaking on behalf of a person or organization for the first time.",
         },
         "account-health": {
           title: "Account health",
-          detail: "Anything that could suspend, lock or damage one of the company’s accounts.",
+          detail: "Anything that could damage, lock or suspend an account used in this workspace.",
         },
         "goal-conflict": {
           title: "Goal conflicts",
@@ -427,10 +427,10 @@ export const company = {
         "Hermes copies the working folder before a Bot’s reply changes it, so anyone in the chat can see what changed and put the files back. Each Bot keeps its own copies on the server, which take disk space, and a folder with a very large number of files is not copied. New topics follow a change at once, and a chat already going follows it once Hermes restarts.",
     },
     sends: {
-      heading: "Outside the company",
-      title: "Messages to people outside the company wait for you",
+      heading: "Outside the workspace",
+      title: "Hold new messages to people outside this workspace",
       footer:
-        "A message a Bot starts to someone outside the company, such as another company’s agent or a new Discord thread, waits as a draft you send or cancel. Replies inside a conversation, and anything sent through a connection, the terminal or the browser, still go out.",
+        "When a Bot starts a conversation outside this workspace, such as a new Discord thread, you can send or cancel the draft. Replies in existing conversations and messages sent through a connection, the terminal or a browser still go out.",
     },
     save: "Save",
     saving: "Saving…",
@@ -481,16 +481,16 @@ export const company = {
     at: "Paused on the server · {{time}}.",
     onServer: "Paused on the server.",
     holds: "Novogent blocks new work. Work already running may finish.",
-    paused: "Company pause requested.",
-    resumed: "Company pause lifted.",
+    paused: "Workspace pause requested.",
+    resumed: "Workspace pause lifted.",
     requested: "Pause requested",
     machines: "Machine status",
     unconfirmed: "Machines yet to confirm their status: {{unresolved}} of {{total}}.",
     independent:
-      "Paused separately: {{independent}} of {{total}} machines. Resuming the company leaves these pauses in place.",
+      "{{independent}} of {{total}} computers were paused separately. They stay paused when the workspace resumes.",
     pauseFailed: "Couldn’t pause. Try again.",
     resumeFailed: "Couldn’t resume. Try again.",
-    rail: "Company pause",
+    rail: "Workspace pause",
   },
   budget: {
     title: "Budget",
@@ -511,7 +511,7 @@ export const company = {
     thisMonth: "This month",
     lastMonth: "Last month",
     monthWhole: "All of {{month}}",
-    companyNoneThen: "There was no company budget.",
+    companyNoneThen: "There was no workspace budget.",
     reachedThen: "The limit was reached",
     notReached: "The limit wasn’t reached · {{left}} left",
     stoppedNone: "No Bot stopped because a budget ran out",
@@ -522,9 +522,9 @@ export const company = {
     notRecorded: "Novogent keeps a month’s spend from the month it first read the Bots’ spend.",
     loadError: "Can’t load the budget right now. Check that the server is running, then try again.",
     month: "{{month}}, so far",
-    companyMonth: "Company budget · {{month}}",
-    company: "Company budget",
-    companyNone: "No company budget. Together the Bots spend without a limit.",
+    companyMonth: "Workspace budget · {{month}}",
+    company: "Workspace budget",
+    companyNone: "No workspace budget. There’s no overall limit on what the Bots can spend.",
     none: "None",
     of: "{{spent}} / {{limit}}",
     ofLimit: "/ {{limit}}",
@@ -551,7 +551,7 @@ export const company = {
     teamEmpty: "No Bots are in this team now.",
     stoppedBot: "Stopped by its budget",
     stoppedTeam: "Stopped by {{team}}’s team budget",
-    stoppedCompany: "Stopped by the company budget",
+    stoppedCompany: "Workspace budget reached",
     near: "Past {{percent}}% of its budget",
     unpriced: "Its model runs on a subscription or has no price, so this budget can’t stop it.",
     onPlan: "{{service}} plan:",
@@ -581,7 +581,7 @@ export const company = {
     chartEmpty: "Daily spend in {{month}}: nothing yet.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {
-      companyTitle: "Company budget",
+      companyTitle: "Workspace budget",
       botTitle: "{{bot}}’s budget",
       teamTitle: "{{team}}’s team budget",
       companyExplain:
@@ -618,7 +618,7 @@ export const company = {
       stopped:
         "Stopped: the work it had running ended, it takes no new work, and its tasks and routines stay paused until the budget allows it or you let it work again; a task it was on is tried again then.",
       stoppedCompany:
-        "Stopped by the company budget: the work it had running ended, and it takes no new work until that budget allows it or you let it work again.",
+        "The workspace reached its budget. The Bot stopped its current work and takes no new work until the budget allows it or you resume the Bot.",
       stoppedTeam:
         "Stopped by {{team}}’s team budget: it takes no new work until that budget allows it or you let it work again.",
     },
@@ -626,7 +626,7 @@ export const company = {
   goals: {
     title: "Goals",
     intro:
-      "What the company works toward. Bots read each goal’s value from its file, and hand work to each other for it.",
+      "Track progress toward your goals. Bots read each goal’s value from its file and share the work.",
     loadError: "Can’t load the goals right now. Check that the server is running, then try again.",
     empty: "No goals yet. Set the first one, and every Bot sees it in its instructions.",
     add: "New goal",
@@ -695,11 +695,11 @@ export const company = {
       explain:
         "Bots see the goal in their instructions. The one that reads it records its value each week from the file you name.",
       name: "Goal",
-      nameHint: "What the company wants to reach, such as Monthly revenue.",
+      nameHint: "What you want to track, such as books read or monthly revenue.",
       target: "Target",
       targetInvalid: "Enter a number, such as 10000 or 12.5.",
       unit: "Unit",
-      unitHint: "What the number counts: USD, customers, %.",
+      unitHint: "What you’re counting, such as books, hours or USD.",
       source: "Source file",
       sourceHint:
         "A file in the working folder the value is read from, such as finance/revenue.md.",
@@ -725,12 +725,11 @@ export const company = {
     },
   },
   organization: {
-    title: "Organization",
+    title: "Team chart",
     recentChanges: "Recent changes to the chart",
     intro: "{{crew}} · people and Bots in one chart: who does what, and who reports to whom",
     introShort: "{{crew}} · who reports to whom, who keeps what",
-    loadError:
-      "Can’t load the organization right now. Check that the server is running, then try again.",
+    loadError: "Can’t load the team chart. Check that the server is running, then try again.",
     botsUnread: "Some Bots are offline. The chart shows their last known names and roles.",
     owner: "Owner",
     noTitle: "No title",
@@ -741,7 +740,7 @@ export const company = {
     footerShort:
       "A Bot’s title is what it is for, set on its own page. Only the owner changes the chart.",
     change: "Change",
-    chart: "Organization chart",
+    chart: "Team chart",
     teams: "Teams",
     teamCount_one: "{{count}} team",
     teamCount_other: "{{count}} teams",
@@ -763,7 +762,7 @@ export const company = {
       label: "{{name}}, details",
       you: "You",
       person: "Person",
-      ownerToo: "{{who}} · owner of the company",
+      ownerToo: "{{who}} · workspace owner",
       top: "Nobody, at the top of the chart",
       noLine: "Nobody set yet, so shown under the owner",
       team: "Team",
@@ -774,7 +773,7 @@ export const company = {
       talk: "Talk to {{name}}",
     },
     sheet: {
-      title: "{{name}} in the organization",
+      title: "{{name}} on the team chart",
       explain:
         "Who {{name}} reports to. Everyone sees the chart; the change is kept in the change log.",
       personTitle: "Title",
@@ -819,16 +818,15 @@ export const company = {
   changes: {
     title: "Change log",
     noneHere: "No changes here yet.",
-    intro:
-      "Every change to how the company works, and who made it. The latest change can be undone.",
+    intro: "Changes to how your workspace runs and who made them. You can undo the latest change.",
     loadError:
       "Can’t load the change log right now. Check that the server is running, then try again.",
     empty:
-      "No changes yet. They show here as soon as someone changes the operating policy, a budget, a goal or the organization.",
+      "No changes yet. Changes to the operating policy, budgets, goals and team chart appear here.",
     policy: "{{name}} changed the operating policy",
     policyUndo: "{{name}} undid a change to the operating policy",
-    budget: "{{name}} changed the company budget",
-    budgetUndo: "{{name}} undid a change to the company budget",
+    budget: "{{name}} changed the workspace budget",
+    budgetUndo: "{{name}} undid a change to the workspace budget",
     botBudget: "{{name}} changed {{bot}}’s budget",
     botBudgetUndo: "{{name}} undid a change to {{bot}}’s budget",
     teamBudget: "{{name}} changed {{team}}’s team budget",
@@ -844,8 +842,8 @@ export const company = {
     project: "{{name}} renamed the project “{{project}}”",
     projectArchived: "{{name}} removed the project “{{project}}”",
     projectUndo: "{{name}} undid a change to the project “{{project}}”",
-    member: "{{name}} changed {{member}}’s place in the organization",
-    memberUndo: "{{name}} undid a change to {{member}}’s place in the organization",
+    member: "{{name}} changed {{member}}’s place on the team chart",
+    memberUndo: "{{name}} undid a change to {{member}}’s place on the team chart",
     memberReportsTo: "Reports to {{manager}}",
     memberReportsToNobody: "Reports to nobody",
     memberKeeps: "Keeps: {{keeps}}",
@@ -853,7 +851,7 @@ export const company = {
     ownerRemoved: "{{name}} made {{owner}} a member again",
     ownerUndo: "{{name}} undid a change to whether {{owner}} is an owner",
     undoneGoalToast: "Undone. The goal is back as it was before.",
-    undoneMemberToast: "Undone. The organization is back as it was before.",
+    undoneMemberToast: "Undone. The team chart is back as it was before.",
     undoneOwnerToast: "Undone. The owners are as they were.",
     view: "{{name}} changed the view {{view}}",
     viewCreated: "{{name}} added the view {{view}}",
@@ -885,10 +883,10 @@ export const company = {
       undo: "{{name}} put {{skill}} in {{bot}}’s know-how back as it was",
     },
     companySkill: {
-      created: "{{name}} added {{skill}} to the company’s know-how",
-      changed: "{{name}} changed {{skill}} in the company’s know-how",
-      removed: "{{name}} removed {{skill}} from the company’s know-how",
-      undo: "{{name}} put {{skill}} in the company’s know-how back as it was",
+      created: "{{name}} added {{skill}} to shared know-how",
+      changed: "{{name}} changed {{skill}} in shared know-how",
+      removed: "{{name}} removed {{skill}} from shared know-how",
+      undo: "{{name}} restored {{skill}} in shared know-how",
     },
     undoneSkillToast: "Undone. The know-how is as it was before this change.",
     hermesSetting: "{{name}} changed the Hermes setting {{key}} for {{bot}}",
@@ -931,10 +929,10 @@ export const company = {
     older: "Show older changes",
   },
   botTools: {
-    off: "{{name}} works outside the company",
+    off: "{{name}} works outside the workspace rules",
     offDetail: "It doesn’t follow the operating policy or record its decisions.",
-    turnOn: "Bring it in",
+    turnOn: "Apply workspace rules",
     turnedOn: "{{name}} works by the operating policy now.",
-    failed: "Couldn’t bring {{name}} into the company. Try again.",
+    failed: "Couldn’t apply workspace rules to {{name}}. Try again.",
   },
 };

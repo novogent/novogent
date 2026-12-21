@@ -49,7 +49,8 @@ export const chat: Catalog["chat"] = {
   sendFailed: "Mesajın gönderilmedi. Bağlantını kontrol et, sonra yeniden gönder.",
   notTaken: "{{name}} mesajın ulaşmadan o cevabı bitirdi, bu yüzden mesajın gönderilmedi.",
   budgetStopped: "{{name}} bu ayki bütçesine ulaştı, bu yüzden yeni mesaj almıyor.",
-  budgetStoppedCompany: "Şirket bu ayki bütçesine ulaştı, bu yüzden {{name}} yeni mesaj almıyor.",
+  budgetStoppedCompany:
+    "Çalışma alanı bu ayki bütçesine ulaştı, bu yüzden {{name}} yeni mesaj almıyor.",
   budgetStoppedTeam:
     "Bağlı olduğu ekibin bu ayki bütçesi doldu, bu yüzden {{name}} yeni mesaj almıyor.",
   budgetOpen: "Bütçeyi aç",
@@ -444,11 +445,11 @@ export const chat: Catalog["chat"] = {
     done: "Yolun {{percent}} kadarı",
     total: "Toplam",
     weekChange: "geçen haftaya göre",
-    goalMissing: "Bu hedef artık şirketin listesinde yok.",
+    goalMissing: "Bu hedef artık çalışma alanının listesinde yok.",
     unread: "Rakamlar şu an okunamadı.",
     unreadable: "Bu kart gösterilemedi.",
     openGoals: "Hedefler",
-    companyBudget: "Şirketin bütçesi",
+    companyBudget: "Çalışma alanının bütçesi",
     botBudget: "{{name}} bütçesi",
     openBudget: "Bütçe",
   },
@@ -488,7 +489,8 @@ export const chat: Catalog["chat"] = {
   pins: {
     title: "Sabitlenen mesajlar",
     empty: "Henüz sabitlenen bir şey yok",
-    emptyHint: "Bir mesajı altındaki eylemlerden sabitleyin; şirketteki herkes onu burada bulur.",
+    emptyHint:
+      "Bir mesajı altındaki eylemlerden sabitleyin; çalışma alanındaki herkes onu burada bulur.",
     toBot: "{{name}} için mesaj",
     fromBot: "Gönderen: {{name}}",
     pinnedBy: "Sabitleyen: {{person}}, {{date}}",

@@ -17,7 +17,15 @@ const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
  * The welcome's last beat: the first Bot lands with a small bounce over a bloom, says it is ready,
  * and its chat is one tap away.
  */
-export function DoneScene({ bot, onStart }: { bot: Bot; onStart: () => void }) {
+export function DoneScene({
+  bot,
+  needsModel,
+  onStart,
+}: {
+  bot: Bot;
+  needsModel: boolean;
+  onStart: () => void;
+}) {
   const { t } = useTranslation();
   const hue = hueForBot(bot);
   const [state, setState] = useState<BotFaceState>("done");
@@ -45,13 +53,13 @@ export function DoneScene({ bot, onStart }: { bot: Bot; onStart: () => void }) {
           className="ng-onboarding-rise mt-10 w-full max-w-88 text-large text-balance break-words outline-none"
           style={delay(260)}
         >
-          {t("onboarding.done.title", { name: bot.name })}
+          {t(needsModel ? "onboarding.done.meet" : "onboarding.done.title", { name: bot.name })}
         </h1>
         <p
           className="ng-onboarding-rise mt-2 max-w-72 text-body text-balance text-ink-2"
           style={delay(330)}
         >
-          {t("onboarding.done.body")}
+          {t(needsModel ? "onboarding.done.needsModel" : "onboarding.done.body")}
         </p>
       </div>
       <div className="ng-onboarding-rise mx-auto w-full max-w-120 pt-8 md:pt-10" style={delay(480)}>

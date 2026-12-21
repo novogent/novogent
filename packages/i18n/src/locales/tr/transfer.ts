@@ -2,9 +2,9 @@ import type { Catalog } from "../en";
 
 export const transfer: Catalog["transfer"] = {
   title: "Taşıma ve devir",
-  intro: "Bu şirketi başka bir Novogent’e taşı ya da başka birine devret.",
+  intro: "Bu çalışma alanını başka bir Novogent kurulumuna taşı ya da birine devret.",
   settings: {
-    title: "Şirket ayarları",
+    title: "Çalışma alanı ayarları",
     explain:
       "Çalışma kuralları, hedefler ve projeler, her Bot’un kime bağlı olduğu ve neleri tuttuğu, bütçeler: hepsi tek dosyada. Başka bir Novogent bunu sahibinin değişiklikleri olarak alır; her biri geri alınabilir şekilde değişiklik kaydında durur. İnsanlar, unvanlar ve geçmiş burada kalır.",
     export: "Ayarları dışa aktar",
@@ -20,14 +20,14 @@ export const transfer: Catalog["transfer"] = {
     importFailed: "Ayarlar içe aktarılamadı. Tekrar dene.",
     done: "Ayarlar içe aktarıldı.",
     broughtIn: "Alınanlar: {{list}}.",
-    nothing: "Yeni bir şey yok: bu şirkette bu ayarlar zaten var.",
+    nothing: "Bu ayarlar çalışma alanında zaten var.",
     match:
       "Henüz hiçbir ayar değişmedi. Dosyadaki her Bot için burada farklı bir Bot seç. Kimliği eşleşen Bot’lara dosyadaki ayarlar uygulanır.",
     choose: "Bot seç",
     notEnough:
       "Yeterli sayıda kullanılabilir Bot yok. Bilgisayarlarını bağla veya eksik Bot dosyalarını içe aktar, sonra ayar dosyasını yeniden seç.",
     cycle:
-      "Bu eşleştirme bağlılık zincirinde döngü oluşturur. Seçtiğin Bot’ları ve şirket şemasını kontrol et.",
+      "Bu eşleştirme bağlılık zincirinde döngü oluşturur. Seçtiğin Bot’ları ve ekip şemasını kontrol et.",
     summary: {
       policy: "çalışma kuralları",
       goals_one: "{{count}} hedef",

@@ -1,0 +1,1 @@
+Keep each project's brief, decisions and drafts together. Separate agreed dates and prices from estimates. For each delivery, identify what the client expects, the next task and anything blocking it. Check the recipient and project before using any material in a client update.

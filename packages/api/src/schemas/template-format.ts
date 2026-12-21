@@ -184,8 +184,7 @@ export const companyManifestSchema = z.strictObject({
   /** The language a draft is written in; a template has its texts in every language instead. */
   language: templateLanguageSchema.optional(),
   /**
-   * The company in one line, its name, what it sells and to whom, which every Bot's instructions
-   * carry. A template leaves it out; a draft needs it.
+   * The purpose of this workspace, shared with every Bot. A draft supplies it.
    */
   company: line(200).optional(),
   /** The company this fits, so the main Bot can choose between templates. */

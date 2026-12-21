@@ -3,7 +3,8 @@ import type { Catalog } from "../en";
 export const shell: Catalog["shell"] = {
   sidebar: "Bot'lar",
   settings: "Ayarlar",
-  company: "Şirket",
+  company: "Çalışma alanı",
+  workspaceTab: "Alanım",
   board: "Pano",
   files: "Dosyalar",
   tabs: "Bölümler",
@@ -113,14 +114,16 @@ export const shell: Catalog["shell"] = {
     unread: "Okunmamış yanıtlar var",
   },
   companies: {
-    title: "Şirketler",
-    button: "Şirket: {{name}}",
-    buttonWaiting_one: "Şirket: {{name}}. Başka şirkette {{count}} Bot seni bekliyor",
-    buttonWaiting_other: "Şirket: {{name}}. Diğer şirketlerde {{count}} Bot seni bekliyor",
+    title: "Çalışma alanları",
+    button: "Çalışma alanı: {{name}}",
+    buttonWaiting_one:
+      "Çalışma alanı: {{name}}. Başka çalışma alanında {{count}} Bot seni bekliyor",
+    buttonWaiting_other:
+      "Çalışma alanı: {{name}}. Diğer çalışma alanlarında {{count}} Bot seni bekliyor",
     waiting_one: "{{count}} Bot seni bekliyor",
     waiting_other: "{{count}} Bot seni bekliyor",
     clear: "Bekleyen bir şey yok",
-    add: "Şirket ekle…",
+    add: "Çalışma alanı ekle…",
     newWindow: "Yeni pencerede aç",
     windowTitle: "{{app}} · {{name}}",
   },

@@ -12,7 +12,7 @@ export const security = {
   passkeys: {
     title: "Passkeys",
     footer:
-      "A passkey signs you in with your fingerprint, face or device PIN. It works at this company’s main address.",
+      "A passkey signs you in with your fingerprint, face or device PIN. It works at this workspace’s main address.",
     unnamed: "Passkey",
     added: "Added {{date}}",
     empty: "No passkeys yet",

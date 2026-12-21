@@ -8,7 +8,7 @@ export const messaging = {
   unavailable:
     "Can’t reach messaging on this Bot’s computer. Check the channel when the computer reconnects.",
   setupUnavailable: "Can’t confirm the connection. Check its status before starting another setup.",
-  ownerOnly: "Only the company owner can set this up.",
+  ownerOnly: "Only a workspace owner can set this up.",
   tile: {
     label: "Messaging",
     on: "On",
@@ -43,7 +43,7 @@ export const messaging = {
     confirmBody: "Hermes starts messaging for all Bots on the same computer.",
     working: "Turning on…",
     failed: "Messaging didn’t come on. Try again in a moment.",
-    askOwner: "Ask the company owner to turn it on.",
+    askOwner: "Ask a workspace owner to turn it on.",
   },
   restart: {
     title: "Restart messaging to finish",

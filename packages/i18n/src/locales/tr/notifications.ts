@@ -25,7 +25,7 @@ export const notifications: Catalog["notifications"] = {
     review: "İncelemeni istiyor: {{title}}",
     reviewHidden: "İncelemeni istiyor",
     cardHidden: "Senin için bir kartı var",
-    companyBudget: "Şirket bütçesi",
+    companyBudget: "Çalışma alanı bütçesi",
     budgetWarned: "Bu ayki {{limit}} bütçesinin {{spent}} kadarını harcadı",
     budgetStopped: "Durdu: bu ayki {{limit}} bütçesinin {{spent}} kadarını harcadı",
     companyBudgetWarned: "Botlar bu ayki {{limit}} bütçenin {{spent}} kadarını harcadı",

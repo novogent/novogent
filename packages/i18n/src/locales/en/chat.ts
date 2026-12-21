@@ -48,7 +48,7 @@ export const chat = {
   notTaken: "{{name}} finished that reply before your message reached it, so it wasn’t sent.",
   budgetStopped: "{{name}} reached its budget for this month, so it takes no new messages.",
   budgetStoppedCompany:
-    "The company reached its budget for this month, so {{name}} takes no new messages.",
+    "The workspace reached its budget for this month, so {{name}} takes no new messages.",
   budgetStoppedTeam:
     "{{name}} takes no new messages: the team it belongs to reached its budget for this month.",
   budgetOpen: "Open Budget",
@@ -442,11 +442,11 @@ export const chat = {
     done: "{{percent}} of the way",
     total: "Total",
     weekChange: "on last week",
-    goalMissing: "This goal is no longer on the company's list.",
+    goalMissing: "This goal is no longer on the workspace's list.",
     unread: "The figures could not be read just now.",
     unreadable: "This card could not be shown.",
     openGoals: "Goals",
-    companyBudget: "Company budget",
+    companyBudget: "Workspace budget",
     botBudget: "{{name}}'s budget",
     openBudget: "Budget",
   },
@@ -487,7 +487,7 @@ export const chat = {
     title: "Pinned messages",
     empty: "Nothing pinned yet",
     emptyHint:
-      "Pin a message from the actions under it, and everyone at the company finds it here.",
+      "Pin a message from the actions under it, and everyone in this workspace finds it here.",
     toBot: "Message to {{name}}",
     fromBot: "From {{name}}",
     pinnedBy: "Pinned by {{person}}, {{date}}",

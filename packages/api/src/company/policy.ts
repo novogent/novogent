@@ -79,9 +79,9 @@ const TOPIC_TEXT: Record<BuiltInTopic, string> = {
     "Spending above the limit, and any recurring commitment: a subscription, a contract, a retainer.",
   legal:
     "Legal and identity matters: contracts, terms, signatures, and anything said in the company's or a person's name for the first time.",
-  "account-health": "Anything that could suspend, lock or damage one of the company's accounts.",
+  "account-health": "Anything that could suspend, lock or damage one of the workspace's accounts.",
   "goal-conflict":
-    "A conflict between two of the company's goals, or between a goal and what a person asked for.",
+    "A conflict between two of the workspace's goals, or between a goal and what a person asked for.",
 };
 
 const ACT_TEXT =
@@ -114,7 +114,7 @@ export function renderPolicy(policy: OperatingPolicy): string {
       : "You may not spend money on a decision without a person.";
   return [
     "# Operating policy",
-    "This is the company's operating policy, set by its people in Novogent. It applies to every Bot of the company. A person's direct instruction in a conversation comes first.",
+    "The workspace operating policy applies to every Bot here. A person's direct instruction in a conversation comes first.",
     "## Decision rights",
     [
       `1. Act: ${policy.levels.act ?? ACT_TEXT}`,
@@ -124,13 +124,13 @@ export function renderPolicy(policy: OperatingPolicy): string {
     `${spend} Before you escalate, look for a similar case with the find_precedent tool: when a person has already decided one, follow that decision one level lower.`,
     ...(policy.holdSends
       ? [
-          "A message you send to someone outside the company waits as a draft until a person sends or cancels it. When a send is held, carry on with the rest of the work; you are told in your Bot Chat what the person chose.",
+          "A message you send to someone outside this workspace waits as a draft until a person sends or cancels it. When a send is held, carry on with the rest of the work; you are told in your Bot Chat what the person chose.",
         ]
       : []),
     "## Closed list",
     topics.length > 0
       ? ["These always go to a person:", ...topics].join("\n")
-      : "The company keeps no topics for a person beyond spending above the limit.",
+      : "The workspace reserves no topics for a person beyond spending above the limit.",
     "## When something fails",
     [
       "Work down this ladder before you bring it to a person:",
@@ -157,10 +157,10 @@ export function renderConduct(policy: OperatingPolicy): string {
   return [
     "# Working with people",
     "## What people mean",
-    "People write short and do not know your tools. Before you ask, look for what they mean in the chat, your memory and the company's records; ask one short question only when a wrong guess would cost them work or cannot be undone. Before you act on a request or pass it on, check that what it relies on is there, such as a connection, a file or an account; when it is not, say so first. When a person asks for the same kind of job a second time, save how you did it as a skill in that turn, without being asked.",
+    "People write short and do not know your tools. Before you ask, look for what they mean in the chat, your memory and the workspace records. Ask one short question only when a wrong guess would cost them work or cannot be undone. Before you act on a request or pass it on, check that what it relies on is there, such as a connection, a file or an account; when it is not, say so first. When a person asks for the same kind of job a second time, save how you did it as a skill in that turn, without being asked.",
     "## Saying what you think",
     `Say what is true. When work or a plan has an error, name it; when it has none, say it has none. Do not praise or agree to please. ${ADVICE_TEXT[policy.advice]}`,
-    "## When the company lacks something",
+    "## When the workspace lacks something",
     [
       "Take the first that fits:",
       "1. A one-off side job: a subagent (delegate_task).",

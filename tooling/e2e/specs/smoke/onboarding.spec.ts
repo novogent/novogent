@@ -80,6 +80,7 @@ const keyCard = (page: Page) => page.locator('main button[aria-controls="welcome
 const keyField = (page: Page) => page.locator('#welcome-way-key input[type="password"]');
 const keySubmit = (page: Page) => page.locator('#welcome-way-key button[type="submit"]');
 const startChat = (page: Page) => page.locator('main button[name="start-chat"]');
+const purposes = (page: Page) => page.locator('main button[id^="welcome-purpose-"]');
 const lookLanguage = (page: Page) => page.locator('main [data-name="language"]');
 const goOn = (page: Page) => page.locator('main button[name="continue"]');
 
@@ -158,13 +159,30 @@ async function openDone(page: Page): Promise<void> {
   await expect(startChat(page)).toBeVisible(SLOW);
 }
 
+async function openPurpose(page: Page) {
+  const saves = await fakeUpdate(page);
+  const begun = await fakeBegin(page);
+  await page.route(SETUP, (route) =>
+    patched(route, (json) => {
+      asNew(json);
+      json.model = "ready";
+    }),
+  );
+  await page.goto("/welcome/done");
+  await expect(purposes(page)).toHaveCount(5, SLOW);
+  await expect(heading(page)).toBeFocused();
+  expect(saves, "the owner chooses before the main Bot is shaped").toEqual([]);
+  expect(begun, "no turn starts before the choice").toEqual([]);
+  return { saves, begun };
+}
+
 test.describe("a new installation", () => {
   // The look step's choices are the owner's on every device; later specs follow their own browser.
   test.afterAll(async ({ stack, owner }) => {
     await resetAppearance(stack, (await owner.session()).cookies);
   });
 
-  test("the owner is welcomed, connects a model and meets the main Bot, which starts setting up the company", async ({
+  test("the owner chooses how to start a workspace and meets the main Bot", async ({
     page,
     capture,
   }, info) => {
@@ -279,22 +297,33 @@ test.describe("a new installation", () => {
       });
     });
 
-    await test.step("with a model the main Bot starts setting up the company, and its chat opens", async () => {
-      const saves = await fakeUpdate(page);
-      const begun = await fakeBegin(page);
-      await page.route(SETUP, (route) =>
-        patched(route, (json) => {
-          asNew(json);
-          json.model = "ready";
-        }),
-      );
-      await page.goto("/welcome/done");
+    await test.step("skipping the choice opens an empty chat even with a model", async () => {
+      const { saves, begun } = await openPurpose(page);
+      await capture("purpose", async (each) => {
+        await openPurpose(each);
+      });
+      await page.locator('main button[name="skip"]').click();
+      await expect(startChat(page)).toBeVisible(SLOW);
+      expect(saves).toHaveLength(1);
+      await startChat(page).click();
+      await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.main}$`), SLOW);
+      expect(begun).toEqual([]);
+    });
+
+    await test.step("retry keeps the starting point and never reshapes the main Bot", async () => {
+      const { saves, begun } = await openPurpose(page);
+      await page.route(BEGIN, (route) => route.abort("connectionrefused"), { times: 1 });
+      await page.keyboard.press("Tab");
+      await expect(page.locator("#welcome-purpose-personal")).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.locator('main [role="alert"]')).toBeVisible(SLOW);
+      await page.locator('main [role="alert"] button').click();
       await expect(startChat(page)).toBeVisible(SLOW);
       expect(saves).toHaveLength(1);
       const language = await page.evaluate(() => document.documentElement.lang.split("-")[0]);
       await expect
-        .poll(() => begun, { message: "the main Bot is asked to set up the company", ...SLOW })
-        .toEqual([{ json: { language } }]);
+        .poll(() => begun, { message: "the main Bot gets the chosen starting point", ...SLOW })
+        .toEqual([{ json: { language, purpose: "personal" } }]);
       await startChat(page).click();
       await expect(page, "the main Bot's Bot Chat opens").toHaveURL(
         new RegExp(`/bots/${fixtures.main}$`),
@@ -380,6 +409,7 @@ test.describe("an installation in use", () => {
     const saves = await fakeUpdate(page);
     await page.goto("/welcome/done");
     await expect(startChat(page)).toBeVisible(SLOW);
+    await expect(purposes(page)).toHaveCount(0);
     expect(saves, "the main Bot in use is never reshaped").toEqual([]);
     await page.goto("/welcome");
     await expect(page, "a browser that saw the welcome goes straight on").toHaveURL(

@@ -47,7 +47,8 @@ function open(client: AppRouterClient): Feed {
       }
       for await (const event of stream) {
         if (signal.aborted) return;
-        if (event.type !== "company" && event.type !== "proof") feed.latest.set(event.type, event);
+        if (event.type === "roster" || event.type === "groups" || event.type === "requests")
+          feed.latest.set(event.type, event);
         tell(event);
       }
     },

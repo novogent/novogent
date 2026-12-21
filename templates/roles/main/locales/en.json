@@ -1,9 +1,9 @@
 {
   "title": "Main Bot",
-  "promise": "Hands your work to the right Bot",
-  "purpose": "Takes the work nobody keeps and hands it on",
+  "promise": "Helps with daily tasks and coordinates other Bots",
+  "purpose": "Handles your tasks and brings in other Bots as needed",
   "keeps": {
-    "open": "Work no other Bot keeps, until it has an owner",
-    "plan": "The company plan in company/plan"
+    "open": "Tasks you give me directly",
+    "plan": "The workspace plan in company/plan, if you have one"
   }
 }

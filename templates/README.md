@@ -1,15 +1,17 @@
 # Templates
 
-The ready-made companies, Bots and views Novogent ships. [ADR-027](../.agents/skills/novogent/decisions/027-templates-as-files-adapted-by-the-main-bot.md) owns why they are files and how they reach a company; this page is how to write one. The schemas in [template-format.ts](../packages/api/src/schemas/template-format.ts) own every field, its limits and its meaning, so a field is documented there and nowhere else.
+Novogent ships templates for workspaces, Bots and views. [ADR-027](../.agents/skills/novogent/decisions/027-templates-as-files-adapted-by-the-main-bot.md) owns why they are files and how they reach a company; this page is how to write one. The schemas in [template-format.ts](../packages/api/src/schemas/template-format.ts) own every field, its limits and its meaning, so a field is documented there and nowhere else.
 
 ## What is in the folder
 
 | Path                   | What it holds                                                                                              |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `roles/<id>/`          | One ready-made Bot: what it is for, how it works, its skills, routines, views, records and first task.     |
-| `companies/<id>/`      | One ready-made company: its team, goals, rules, routines and groups, with what the main Bot adapts.        |
+| `companies/<id>/`      | A workspace template. The main Bot can work alone or with a team.                                          |
 | `views/<id>/`          | One ready-made view: the data it draws, sample data and its page.                                          |
 | `commands/records.mjs` | The records command every company runs. A template changes its settings (`records.json`), never this file. |
+
+The personal, study and freelance templates start with the main Bot alone. The `company` line of a draft describes its purpose. A conversation needs no plan.
 
 A folder's name is its `id`. The server reads the folder the context names (`templatesDir`), the repository's own in development and the package's in an installation, and reads each template once per language.
 

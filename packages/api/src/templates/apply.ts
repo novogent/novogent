@@ -83,15 +83,17 @@ async function addRecords(workspace: string, records: RecordsPart): Promise<void
   if (JSON.stringify(next) !== JSON.stringify(now)) await writeFile(file, recordsText(next));
 }
 
+const workspacePurpose = (plan: Plan) => (plan.company ? `Workspace purpose: ${plan.company}` : "");
+
 /** The fields {@link makeBot} takes for a Bot of the plan. */
 export function botFields(plan: Plan, bot: PlanBot): BotDraftInput {
-  const about = plan.company ? `The company: ${plan.company}\n\n` : "";
+  const about = workspacePurpose(plan);
   return {
     name: bot.name,
     hue: bot.hue,
     role: bot.purpose,
     template: bot.role,
-    soul: `${startingInstructions(instructionsOpening(bot.name, bot.purpose), about + bot.instructions)}\n`,
+    soul: `${startingInstructions(instructionsOpening(bot.name, bot.purpose), [about, bot.instructions].filter(Boolean).join("\n\n"))}\n`,
     answerStyle: { ...AS_INSTRUCTED, ...bot.answers },
     avatar: { ...bot.look, color: null },
   };
@@ -312,7 +314,7 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
   if (instructions || plan.company)
     add("main", "instructions@main", "main", [], async () => {
       const { soul } = await profiles.describeProfile(hub, profileName(hub, main));
-      const brings = [plan.company ? `The company: ${plan.company}` : "", instructions ?? ""]
+      const brings = [workspacePurpose(plan), instructions ?? ""]
         .filter((text) => text && !soul.includes(text))
         .join("\n\n");
       if (brings)

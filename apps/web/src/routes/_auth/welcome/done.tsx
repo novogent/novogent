@@ -1,42 +1,46 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import type { SetupState } from "@novogent/api/schemas/setup";
+import type { SetupState, WorkspacePurpose } from "@novogent/api/schemas/setup";
 import { botDraftFromTemplate, isFresh, newBotInput } from "@novogent/core";
 import { useLanguage, useTranslation, type Language } from "@novogent/i18n";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { DoneScene } from "@/components/onboarding/done-scene";
 import { SetupWait } from "@/components/onboarding/getting-ready";
+import { PurposeStep } from "@/components/onboarding/purpose-step";
 import { useStep } from "@/components/onboarding/setup";
+import { StepFrame } from "@/components/onboarding/step";
+import { LoadError } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/welcome/done")({ component: DoneScreen });
 
-/**
- * The owner of a new company meets its main Bot: the Bot takes its own name, look and habits, says
- * it is ready and starts setting up the company in its Bot Chat, where its questions wait for the
- * owner even if they leave this screen.
- */
+/** A fresh workspace gets its main Bot once. Only an explicit choice starts a turn in its chat. */
 function DoneScreen() {
   const { t } = useTranslation();
   const language = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { setup, state } = useStep("done");
+  const [purpose, choose] = useState<WorkspacePurpose | null>();
   const [shaped, setShaped] = useState<Bot | null>(null);
-  const [shaping, setShaping] = useState(false);
-  const { setup, state } = useStep("done", { hold: shaping });
-  const began = useRef(false);
+  const start = useMutation({
+    mutationFn: (selected: WorkspacePurpose) => client.setup.begin({ language, purpose: selected }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.settings.key() }),
+  });
+  const { mutate: begin } = start;
+  const shaping = useRef(false);
+  const fresh = state !== undefined && isFresh(state);
+  const ask = fresh && state.model !== "missing" && purpose === undefined && !shaped;
 
   useEffect(() => {
-    if (!state?.canSetUp || !isFresh(state) || began.current) return;
-    began.current = true;
-    setShaping(true);
+    if (!state?.canSetUp || !fresh || ask || shaping.current) return;
+    shaping.current = true;
     void shapeMainBot(state, language)
       .then(
         (bot) => {
-          setShaped(bot);
           // The chat shows the Bot as saved before the list is read again.
           queryClient.setQueryData<Bot[]>(orpc.bots.list.queryKey(), (list) =>
             list?.map((each) => (each.id === bot.id ? bot : each)),
@@ -48,27 +52,36 @@ function DoneScreen() {
           return state.main;
         },
       )
-      .then(async (bot) => {
-        setShaping(false);
+      .then((bot) => {
+        setShaped(bot);
         void queryClient.invalidateQueries({ queryKey: orpc.setup.key() });
-        // Without a model the Bot cannot answer yet; the server starts only a new company's setup.
-        if (state.model === "missing") return;
-        await client.setup
-          .begin({ language })
-          .catch(() => toast.error(t("onboarding.done.setupFailed", { name: bot.name })));
+        if (purpose && state.model !== "missing") begin(purpose);
       });
-  }, [state, t, language, queryClient]);
+  }, [state, fresh, ask, purpose, begin, t, language, queryClient]);
 
-  const bot = shaped ?? state?.main;
-  if (!bot || shaping) return <SetupWait setup={setup} />;
-  return (
-    <DoneScene
-      bot={bot}
-      onStart={() =>
-        void navigate({ to: "/bots/$botId", params: { botId: bot.id }, replace: true })
-      }
-    />
-  );
+  if (!state) return setup.data ? null : <SetupWait setup={setup} />;
+  if (ask) return <PurposeStep onChoose={choose} />;
+  if ((fresh && !shaped) || start.isPending) return <SetupWait setup={setup} />;
+
+  const bot = shaped ?? state.main;
+  const chat = () =>
+    void navigate({ to: "/bots/$botId", params: { botId: bot.id }, replace: true });
+  if (start.isError && state.model !== "missing") {
+    const selected = start.variables;
+    return (
+      <StepFrame
+        title={t(`onboarding.purpose.${selected}.title`)}
+        body={t(`onboarding.purpose.${selected}.body`)}
+        onSkip={chat}
+      >
+        <LoadError
+          message={t("onboarding.done.setupFailed", { name: bot.name })}
+          onRetry={() => begin(selected)}
+        />
+      </StepFrame>
+    );
+  }
+  return <DoneScene bot={bot} needsModel={state.model === "missing"} onStart={chat} />;
 }
 
 /** Gives the main Bot its own name, look and habits, from its ready-made role. */

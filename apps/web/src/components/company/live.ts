@@ -1,4 +1,5 @@
 import {
+  followLive,
   useAppTicks,
   useBudgetTicks,
   useCardTicks,
@@ -8,7 +9,7 @@ import {
   useViewTicks,
 } from "@novogent/core";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
 import { client, orpc } from "@/utils/orpc";
 
@@ -27,6 +28,14 @@ export function refreshDecisionLists(queryClient: QueryClient): void {
  */
 export function useCompanyLive(): void {
   const queryClient = useQueryClient();
+  useEffect(
+    () =>
+      followLive(client, (signal, replayed) => {
+        if (!replayed && (signal.type === "menu" || signal.type === "open"))
+          void queryClient.invalidateQueries({ queryKey: orpc.settings.menu.key() });
+      }),
+    [queryClient],
+  );
   const decisions = useCallback(() => {
     refreshDecisionLists(queryClient);
     void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });

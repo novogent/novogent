@@ -526,7 +526,7 @@ test("the first run asks which Novogent, refuses what is not one, and opens it s
     await expect(error).toHaveText(expected, { timeout: 30_000 });
     await expect(address).toHaveAttribute("aria-invalid", "true");
   };
-  await attempt("not an address", /not a web address/);
+  await attempt("not an address", /^Enter a web address such as novogent\.example\.com\.$/);
   await shoot(shell, page, info, "address-error", "en");
   await attempt("http://203.0.113.9", /Use the https address/);
   await attempt(`127.0.0.1:${await closedPort()}`, /Nothing answers at 127\.0\.0\.1/);
@@ -681,6 +681,20 @@ test("the first run asks which Novogent, refuses what is not one, and opens it s
   );
   await shoot(shell, page, info, "app-roster", "en", { scan: false, widths: [1280] });
 
+  // The desktop window uses the same personal menu as the browser.
+  const editMenu = page.locator('[data-action="edit-menu"]');
+  const waitingLink = page.locator('[data-rail-link="/waiting"]');
+  await expect(waitingLink).toBeVisible();
+  await editMenu.click();
+  await page.locator('[data-menu-item="waiting"] [data-action="menu-hide"]').click();
+  await page.locator('[data-action="menu-save"]').click();
+  await expect(waitingLink).toHaveCount(0);
+  await editMenu.click();
+  await page.locator('[data-action="menu-reset"]').click();
+  await expect(waitingLink).toBeVisible();
+  await openWorkspace(page);
+  await expect(page.locator("main a#company-policy")).toBeVisible();
+
   // The Server settings page in the desktop window reads Novogent's Hermes plugin through the server.
   await page.goto(new URL("/settings/server", stack.web).href);
   await expect(page.locator("#novogent-plugin [data-plugin-version]")).toHaveText(
@@ -772,7 +786,7 @@ test("the window keeps to the company's Novogent and sends other links to the br
   );
   const add = await adding;
   await add.waitForURL("novogent-shell://setup/**");
-  await expect(add.getByRole("heading", { level: 1 })).toHaveText("Add a company");
+  await expect(add.getByRole("heading", { level: 1 })).toHaveText("Add a workspace");
   await expect(add.locator("#address"), "the link fills the field").toHaveValue(
     "novogent.example.com",
   );
@@ -1623,6 +1637,11 @@ test("a chat exports from the window as a file named after it", async () => {
   expect(readFileSync(saved, "utf8")).toContain(words);
 });
 
+async function openWorkspace(page: Page) {
+  await page.locator('[data-rail] [data-menu="rail-more"]').click({ timeout: 60_000 });
+  await page.locator('[data-rail-more="/company"]').click();
+}
+
 test("the operating policy in the window: the sidebar opens it, a change that holds sends saves, and the change log undoes it", async ({
   stack,
   owner,
@@ -1638,9 +1657,7 @@ test("the operating policy in the window: the sidebar opens it, a change that ho
       timeout: 60_000,
     });
     await resize(shell, page, 1280);
-    const company = page.locator('[data-rail] a[href="/company"]');
-    await expect(company).toBeVisible({ timeout: 60_000 });
-    await company.click();
+    await openWorkspace(page);
     await page.locator("main a#company-policy").click();
     const form = page.locator("form#policy");
     // The wide page shows one part of the policy at a time.
@@ -1799,7 +1816,7 @@ test("a budget set in the window tells at its warning share and stops the Bot at
       timeout: 60_000,
     });
     await resize(shell, page, 1280);
-    await page.locator('[data-rail] a[href="/company"]').click();
+    await openWorkspace(page);
     await page.locator("main a#company-budget").click();
     const row = page.locator(`[id="budget-bot-${bot}"]`);
     await row.locator('[data-action="edit-budget"]').click();
@@ -1877,7 +1894,7 @@ test("a goal and its project are set in the window, the Hub and the week's score
       timeout: 60_000,
     });
     await resize(shell, page, 1280);
-    await page.locator('[data-rail] a[href="/company"]').click();
+    await openWorkspace(page);
     await page.locator("main a#company-goals").click();
     await page.locator('main [data-action="add-goal"]').first().click();
     const sheet = page.locator("dialog[open]");
@@ -1907,7 +1924,7 @@ test("a goal and its project are set in the window, the Hub and the week's score
     await shoot(shell, page, info, "company-goals", "en", { widths: [1280] });
 
     // Company opens on the Hub: the month's spend, where the Bots stand and how the goal is going.
-    await page.locator('[data-rail] a[href="/company"]').click();
+    await openWorkspace(page);
     await expect(page.locator("section#hub-now")).toHaveAttribute("aria-busy", "false", {
       timeout: 60_000,
     });
@@ -1919,7 +1936,7 @@ test("a goal and its project are set in the window, the Hub and the week's score
     await going.click();
     await expect(page.locator(`#goal-${goalId}`)).toBeVisible({ timeout: 30_000 });
 
-    await page.locator('[data-rail] a[href="/company"]').click();
+    await openWorkspace(page);
     await page.locator("main a#company-organization").click();
     await expect(page.locator('#organization-chart [data-member^="person:"]').first()).toBeVisible({
       timeout: 30_000,
@@ -1930,7 +1947,7 @@ test("a goal and its project are set in the window, the Hub and the week's score
     await shoot(shell, page, info, "company-organization", "en", { widths: [1280] });
 
     // Reports: who writes the reviews, and this week's scorecard with the goal on it.
-    await page.locator('[data-rail] a[href="/company"]').click();
+    await openWorkspace(page);
     await page.locator("main a#company-reports").click();
     await expect(selectNamed(page, "review-bot")).toBeVisible({ timeout: 30_000 });
     await page.locator('main a[id^="scorecard-"]').first().click();
@@ -2437,13 +2454,13 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
       timeout: 60_000,
     });
 
-    // Add company… opens the address page in a window of its own. The company already in the app
+    // Add workspace… opens the address page in a window of its own. The company already in the app
     // brings its own window forward instead of a second one.
     let adding = app.waitForEvent("window");
     await clickMenu(app, { id: "add-company" });
     let add = await adding;
     await add.waitForURL("novogent-shell://setup/**");
-    await expect(add.getByRole("heading", { level: 1 })).toHaveText("Add a company");
+    await expect(add.getByRole("heading", { level: 1 })).toHaveText("Add a workspace");
     await expect(add.locator("#back")).toHaveText(`Back to ${firstHost}`);
     await shoot(app, add, info, "address-add", "en");
     await add.locator("#address").fill(stack.web);
@@ -2596,7 +2613,7 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     );
     expect(new Set(sizes).size, "the second company took the first one's size").toBe(1);
 
-    // The Window menu brings a window forward instead; Add company… in the switcher opens the
+    // The Window menu brings a window forward instead; Add workspace… in the switcher opens the
     // address page.
     await clickMenu(app, { company: firstHost });
     await expect.poll(() => shown(app)).toEqual(["first shown", "second shown"]);
@@ -2606,7 +2623,7 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     await page.locator('[role="menuitem"][data-action="add-company"]').click();
     const another = await adding;
     await another.waitForURL("novogent-shell://setup/**");
-    await expect(another.getByRole("heading", { level: 1 })).toHaveText("Add a company");
+    await expect(another.getByRole("heading", { level: 1 })).toHaveText("Add a workspace");
     await another.keyboard.down("Escape");
     await expect.poll(() => another.isClosed(), { timeout: 30_000 }).toBe(true);
 
@@ -2758,7 +2775,7 @@ test("the address page in Turkish, and an unanswered Novogent", async ({}, info)
       await clickMenu(shell, { id: "add-company" });
       const add = await adding;
       await add.waitForURL("novogent-shell://setup/**");
-      await expect(add.getByRole("heading", { level: 1 })).toHaveText("Şirket ekle");
+      await expect(add.getByRole("heading", { level: 1 })).toHaveText("Çalışma alanı ekle");
       await expect(add.locator("#back")).toHaveText(`${new URL(offlineServer).host} adresine dön`);
       await shoot(shell, add, info, "address-add", "tr");
     }

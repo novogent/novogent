@@ -8,16 +8,17 @@ function useChart() {
 }
 
 /**
- * Who works at the company, "7 Bots · 3 people", from its organization chart; null until the chart
- * is read. Each count is pluralized on its own, so one person reads "1 person".
+ * Show the Bot count and, in a shared workspace, the number of people.
  */
 export function useHeadcount(): string | null {
   const { t } = useTranslation();
   const chart = useChart();
   if (!chart.data) return null;
   const people = chart.data.members.filter((member) => member.kind === "person").length;
+  const bots = t("company.botCount", { count: chart.data.members.length - people });
+  if (people < 2) return bots;
   return t("company.headcount", {
-    bots: t("company.botCount", { count: chart.data.members.length - people }),
+    bots,
     people: t("company.peopleCount", { count: people }),
   });
 }

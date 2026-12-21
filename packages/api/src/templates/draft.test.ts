@@ -56,6 +56,17 @@ test("a template becomes a plan the main Bot adapts, and its untouched examples 
   assert.ok(adapted && isReady(adapted));
 });
 
+test("a personal plan can start with one assistant, no goals and no routine", async () => {
+  await startDraft(workspace, catalog, { template: "personal", language: "en" });
+  await edit((plan) => {
+    plan.company = "Help me organize my reading notes.";
+  });
+  const draft = await readDraft(workspace, catalog);
+  assert.ok(draft?.plan && isReady(draft));
+  const start = startingPlan(draft.plan);
+  assert.deepEqual([start.bots, start.routines, start.goals], [[], [], []]);
+});
+
 test("a Bot of the plan moves between now and later, and its routines follow it", async () => {
   await startDraft(workspace, catalog, { template: "agency", language: "en" });
   const before = (await readDraft(workspace, catalog))?.plan;

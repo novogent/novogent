@@ -187,6 +187,8 @@ test("a fresh installation lists the model as missing with the actions that conn
     ],
   );
   assert.equal(itemOf(found, "company").reason, "companyNew");
+  assert.equal(itemOf(found, "company").state, "ready");
+  assert.equal(itemOf(found, "company").optional, true);
   const messaging = itemOf(found, "messaging");
   assert.equal(messaging.optional, true);
   assert.equal(messaging.state, "ready");

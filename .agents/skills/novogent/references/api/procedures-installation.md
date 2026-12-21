@@ -7,7 +7,7 @@ Every `accounts` and `localModels` input includes `home` plus the fields listed 
 | Procedure | Builder | Input | Output | Owner it calls |
 | --- | --- | --- | --- | --- |
 | `setup.state` / `.readiness` | protected | none | company setup state or readiness | [setup](../../../../../packages/api/src/routers/setup.ts) |
-| `setup.begin` | superadmin | setup choices | setup result | [setup](../../../../../packages/api/src/routers/setup.ts) |
+| `setup.begin` | superadmin | language and starting purpose | begins the main Bot's conversation on a fresh installation, seeds only the choosing owner's untouched menu | [setup](../../../../../packages/api/src/routers/setup.ts) |
 | `settings.machines` / `.pairMachine` / `.manageMachine` | signed-in owner | none, label or installation ID, or an installation action | machine status, a one-use code or the result | [enrollment](../../../../../packages/api/src/company/enrollment.ts) |
 | `settings.setPicture` | person | picture or null | the person's picture | [settings](../../../../../packages/api/src/routers/settings.ts) |
 | `settings.hermesReach` / `.repairHermes` / `.updateHermes` | superadmin | maintenance options or update request | affected work, repair or update stream | [settings](../../../../../packages/api/src/routers/settings.ts) |
@@ -45,8 +45,9 @@ Every `accounts` and `localModels` input includes `home` plus the fields listed 
 | `settings.about` | protected | none | `{ novogentVersion }` | none |
 | `settings.whatsNew` | protected | none | the running Novogent version and the newest one whose notes the signed-in person has read (null before their first visit); the notes themselves are each client's, from `RELEASES` in `packages/core` | `whats_new_seen` |
 | `settings.markWhatsNew` | protected | `version` (`major.minor.patch`) | the same answer after recording `version` as read for the signed-in person, on every device | `whats_new_seen` |
-| `settings.appearance` | protected | none | the signed-in person's `Appearance`: theme, text size, language, the list's width and fold, their order and folds of the roster's blocks (section ids, `:loose` for the Bots on no section); null or empty where not chosen | `user_appearance` |
-| `settings.setAppearance` | protected | any of those fields; a width outside 240-440 or an unknown theme is `BAD_REQUEST` | the whole appearance after saving the fields given, which leaves the others as they were | `user_appearance` |
+| `settings.menu` / `.setMenu` / `.undoMenu` | person | read, save ordered groups or null to reset, undo. Writes require the current revision | the person's pages, layout, revision and whether undo is available | `user_appearance.menu` |
+| `settings.appearance` | person | none | the signed-in person's appearance including theme, language and roster layout | `user_appearance` |
+| `settings.setAppearance` | person | appearance fields | the whole appearance after saving the fields given, leaving the others as they were | `user_appearance` |
 | `settings.diagnostics` | superadmin | none | `{ file }`: Novogent's version and the server's system, then `hermes dump` (keys only as set or not set); nothing is sent anywhere | `hermesStatus.readDump` |
 | `settings.serverLog` | superadmin | `source` (`agent`, `errors`, `gateway`, `mcp`, `update`, `server`), `botId`, `level`, `search` (200 at most) | `{ lines }`, the newest 300 of a Bot's Hermes log, or Novogent's own server log where its installation keeps one; `lines: null` where it keeps none (development, a container) | `hermesHealth.readLog`, `serverLog` (installer) |
 | `settings.configIssues` | superadmin | none | `{ issues, inCodex }`: what Hermes finds wrong in each Bot's settings file, by Bot, in Hermes's words, and the Bots whose turns on OpenAI models Codex's app server runs (`model.openai_runtime`), which Novogent does not support: no plugin tool or note reaches the model there | `hermesHealth.readConfigIssues`, `runsInCodex` |

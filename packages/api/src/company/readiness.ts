@@ -37,7 +37,12 @@ import { isNewCompany, readCompanyFacts } from "./setup";
 export type ReadinessContext = Context & { person: Person | null };
 
 /** Nothing is missing while these are not set up. */
-const OPTIONAL: ReadonlySet<ReadinessItemId> = new Set(["messaging", "voice", "computer"]);
+const OPTIONAL: ReadonlySet<ReadinessItemId> = new Set([
+  "company",
+  "messaging",
+  "voice",
+  "computer",
+]);
 
 /** Their detail (addresses, backup places, the owners' devices) is the owners': a member reads ready or not. */
 const OWNERS_DETAIL: ReadonlySet<ReadinessItemId> = new Set([
@@ -365,23 +370,14 @@ async function company(reads: Reads): Promise<Shape> {
   if (!facts) return unread();
   if (isNewCompany(facts))
     return {
-      state: "missing",
+      state: "ready",
       reason: "companyNew",
-      detail:
-        "The company is not set up: the main Bot is alone, with no goal, organization or policy of its own. Set it up with the owner as references/company.md of your guide says.",
-      fixes: [fix(null, "decision")],
-    };
-  if (facts.goals === 0)
-    return {
-      state: "attention",
-      reason: "companyNoGoals",
-      detail: `The company has ${facts.bots} ${plural(facts.bots, "Bot", "Bots")} but no goal. Ask the owner for the one or two numbers that show it does well, and save each with goals.save.`,
-      fixes: [fix("goals.save", "decision")],
+      detail: "The main Bot can work alone. Offer a workspace plan only when requested.",
     };
   return {
     state: "ready",
     reason: "companyReady",
-    detail: `The company has ${facts.bots} ${plural(facts.bots, "Bot", "Bots")}, goals and ${facts.policySaved ? "its own operating policy" : "the default operating policy"}.`,
+    detail: `The workspace has ${facts.bots} ${plural(facts.bots, "Bot", "Bots")} and ${facts.policySaved ? "its own operating policy" : "the default operating policy"}. Goals are optional.`,
   };
 }
 

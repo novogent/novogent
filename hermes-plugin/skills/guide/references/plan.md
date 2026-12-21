@@ -1,10 +1,10 @@
-# The company's plan
+# The workspace plan
 
-The plan is a folder of files, `company/plan` in the working folder. You start it from a ready-made company, change it to fit this one, check it and show it to the owner; on their yes Novogent sets everything up from it. It stays there afterwards, and the monthly review reads it. `references/company.md` says when to make one and how to decide what goes in it.
+The plan is a folder of files, `company/plan` in the working folder. You start it from a template or a blank plan, change it to fit this workspace, check it and show it to the owner; on their yes Novogent sets everything up from it. It stays there afterwards, and a review can read it. `references/company.md` says when to make one and how to decide what goes in it.
 
 ## Choose what to start from
 
-Read `templates.catalog`. Each ready-made company says whom it fits. Take the one whose way of earning money is nearest, even when its words differ: a consultancy is nearer to an agency than to a shop. When the owner named one, take that one unless it plainly does not fit, and then say so.
+Read `templates.catalog` and choose by the requested work. Honor an explicit choice. For example, use `study` for a literature review and `agency` for a team delivering client projects. A person working alone can use any template.
 
 When none is near, start an empty plan and build its team from the ready-made Bots. Never stretch a template until nothing of it is left.
 
@@ -17,7 +17,7 @@ Run `plans.start` with the template's id, or null for an empty plan, and the own
 | `guide.md`          | How this kind of company works, which team to start with and what to change. Read it first.                            |
 | `examples/`         | The same template fitted to two companies, with the reasons. Read the one nearer to this company.                      |
 | `roles/`            | For each ready-made Bot: when it is needed, when it is not and the mistakes made with it. Read those you consider.     |
-| `template.json`     | The plan: the company in a line, questions, team, goals, rules, budgets, routines and groups.                          |
+| `template.json`     | The plan: the purpose in a line, questions, team, goals, rules, budgets, routines and groups.                          |
 | `bots/<id>.md`      | Each Bot's instructions after the opening Novogent writes; `bots/main.md` is what your own instructions gain.          |
 | `skills/`, `views/` | The know-how and the views the plan brings.                                                                            |
 | `records.json`      | What the records command keeps: the datasets, each with the `title` the owner reads, the reports and the goal numbers. |
@@ -27,7 +27,7 @@ A Bot with a `role`, such as `sales@1.0.0`, takes every field you leave out of i
 
 ## Change it
 
-Change only what this company needs. What you leave alone is tested and stays word for word. Each Bot, goal, routine, skill and view, and the policy, says in `mark` what to do with it:
+Change only what this workspace needs. What you leave alone is tested and stays word for word. Each Bot, goal, routine, skill and view, and the policy, says in `mark` what to do with it:
 
 - `keep`: leave it as it is, unless the owner said something against it.
 - `adapt`: an example. Its numbers, dates and promises are made up. Change it to what the owner said; `by` names the questions whose answers decide it.
@@ -35,11 +35,11 @@ Change only what this company needs. What you leave alone is tested and stays wo
 
 `why` says what is lost without the part. Read it before you take one out, and take out with it what names it: a Bot's routines, goals, skills and groups.
 
-Write in `company` one line with the company's name, what it sells and to whom; every Bot reads it. Write the names, titles, goals and rules in the owner's language, and instructions in English.
+Write in `company` one line with the purpose of the workspace. Every Bot reads it. For example, “Help me study for my history exam using my lecture notes.” Leave out private details. Write the names, titles, goals and rules in the owner's language, and instructions in English.
 
-Fit each Bot to the services the company works with, as "Fit it to this company" in `references/bot.md` says: its instructions and first task name the owner's shop, accounting service or channel rather than a generic one, and its first task carries what you found for its method. A skill the plan brings may hold scripts and references beside its `SKILL.md`. Leave what goes to a person to the policy: the check warns at a text that decides it for every company.
+Fit each Bot to the owner's materials and tools, as "Fit it to this company" in `references/bot.md` says: its instructions and first task name the specific project, source, service or channel the owner uses, and its first task carries what you found for its method. A skill the plan brings may hold scripts and references beside its `SKILL.md`. Leave what goes to a person to the policy: the check warns at a text that decides it for every company.
 
-Starting small is the point of `start`. `now` is the team of the first day: one to three Bots for a small company. Everyone else is `later` with a `when`: a fact you can see in the records, such as "five requests for an offer are open at once". Until then its work is yours or its lead's, and `until` on a routine names who runs it meanwhile. Never drop a Bot the company will need; put it later.
+Starting small is the point of `start`. Use `now` for additional Bots needed on the first day. Leave it empty when the main Bot can handle the work. Everyone else is `later` with a `when`: a fact you can see in the records, such as "five requests for an offer are open at once". Until then its work is yours or its lead's, and `until` on a routine names who runs it meanwhile. Never drop a Bot the company will need; put it later.
 
 Say why, for the owner, in `reasons`: one sentence under the part's name, in their language, that repeats a fact they told you.
 
@@ -62,7 +62,7 @@ Run `plans.check` after your edits. It answers with what is wrong, what differs 
 Send the owner one message in their language, at most twelve lines, then stop and wait:
 
 ```
-<One line: the company as you understood it.>
+<One line: the work as you understood it.>
 
 <Who starts, each with the job in a few words. Who joins later, and on what.>
 
@@ -70,7 +70,7 @@ What I changed: <the two or three changes that matter most, with why>.
 I assumed: <what they did not say>.
 I will need from you: <the sign-ins, keys or accounts only a person can give>.
 
-[Company plan](/company/plan)
+[Workspace plan](/company/plan)
 
 Shall I set it up?
 ```

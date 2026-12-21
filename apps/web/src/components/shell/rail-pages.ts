@@ -1,6 +1,14 @@
 import type { AppSummary } from "@novogent/api/schemas/apps";
+import { MENU_PAGES, type MenuPage, type MenuLayout } from "@novogent/api/schemas/menu";
+import type { ViewSummary } from "@novogent/api/schemas/views";
 import {
-  Building2,
+  PanelsTopLeft,
+  BookOpen,
+  ClipboardList,
+  PanelTop,
+  Shapes,
+  GalleryVerticalEnd,
+  Gauge,
   CalendarClock,
   ChartPie,
   FolderOpen,
@@ -29,28 +37,40 @@ export type RailPage = {
     | "/company/organization"
     | "/company/reports"
     | "/company/budget"
-    | "/company/policy";
+    | "/company/policy"
+    | "/company/memory"
+    | "/company/views"
+    | "/company/apps"
+    | "/company/plan"
+    | "/company/templates"
+    | "/company/usage";
   icon: LucideIcon;
   label: string;
   /** Only the page itself is on it, not the pages under it. */
   exact?: boolean;
 };
 
-/** In the rail's order; the ones a short window has no room for move to More from the end. */
-export const RAIL_PAGES: readonly RailPage[] = [
-  { to: "/waiting", icon: Inbox, label: "shell.forYou.title" },
-  { to: "/bots", icon: LayoutGrid, label: "roster.allBots", exact: true },
-  { to: "/board", icon: SquareKanban, label: "shell.board" },
-  { to: "/routines", icon: CalendarClock, label: "shell.rail.routines" },
-  { to: "/files", icon: FolderOpen, label: "shell.files" },
-  { to: "/company", icon: Building2, label: "shell.company" },
-  { to: "/company/decisions", icon: Gavel, label: "company.decisions.title" },
-  { to: "/company/goals", icon: Goal, label: "company.goals.title" },
-  { to: "/company/organization", icon: Network, label: "company.organization.title" },
-  { to: "/company/reports", icon: NotebookText, label: "company.reports.title" },
-  { to: "/company/budget", icon: ChartPie, label: "company.budget.title" },
-  { to: "/company/policy", icon: ScrollText, label: "company.policy.title" },
-];
+const byId: Record<MenuPage, RailPage> = {
+  waiting: { to: "/waiting", icon: Inbox, label: "shell.forYou.title" },
+  bots: { to: "/bots", icon: LayoutGrid, label: "roster.allBots", exact: true },
+  board: { to: "/board", icon: SquareKanban, label: "shell.board" },
+  routines: { to: "/routines", icon: CalendarClock, label: "shell.rail.routines" },
+  files: { to: "/files", icon: FolderOpen, label: "shell.files" },
+  workspace: { to: "/company", icon: PanelsTopLeft, label: "shell.company" },
+  decisions: { to: "/company/decisions", icon: Gavel, label: "company.decisions.title" },
+  goals: { to: "/company/goals", icon: Goal, label: "company.goals.title" },
+  organization: { to: "/company/organization", icon: Network, label: "company.organization.title" },
+  reports: { to: "/company/reports", icon: NotebookText, label: "company.reports.title" },
+  budget: { to: "/company/budget", icon: ChartPie, label: "company.budget.title" },
+  policy: { to: "/company/policy", icon: ScrollText, label: "company.policy.title" },
+  memory: { to: "/company/memory", icon: BookOpen, label: "memory.company.title" },
+  views: { to: "/company/views", icon: PanelTop, label: "views.title" },
+  apps: { to: "/company/apps", icon: Shapes, label: "apps.title" },
+  plan: { to: "/company/plan", icon: ClipboardList, label: "plan.title" },
+  templates: { to: "/company/templates", icon: GalleryVerticalEnd, label: "plan.templates.title" },
+  usage: { to: "/company/usage", icon: Gauge, label: "company.usage.title" },
+};
+const RAIL_PAGES = MENU_PAGES.map((id) => ({ ...byId[id], id }));
 
 /**
  * Whether a path is a page the rail opens itself (one of its pages, a company app's, or Settings at
@@ -89,63 +109,61 @@ export function railAppPage(pages: RailApp["pages"], page: string): string | nul
   return found;
 }
 
-/** What the rail shows after Chats, and what its More holds. */
-export interface RailLayout {
-  pages: readonly RailPage[];
-  /** The apps in the rail's Apps section, after its pages and More. */
-  apps: readonly RailApp[];
-  more: { pages: readonly RailPage[]; apps: readonly RailApp[] };
+type RailView = Pick<ViewSummary, "name" | "title">;
+export type RailEntry =
+  | { kind: "page"; id: string; to: RailPage["to"]; label: string; icon: LucideIcon }
+  | { kind: "app"; id: string; to: string; app: RailApp }
+  | { kind: "view"; id: string; to: string; view: RailView };
+
+export const viewPath = (name: string) => `/company/views?view=${name}`;
+
+export function railEntries(apps: readonly RailApp[], views: readonly RailView[]): RailEntry[] {
+  return [
+    ...RAIL_PAGES.map((page) => ({ kind: "page" as const, ...page })),
+    ...apps.map((app) => ({
+      kind: "app" as const,
+      id: `app:${app.name}`,
+      to: railAppPath(app),
+      app,
+    })),
+    ...views.map((view) => ({
+      kind: "view" as const,
+      id: `view:${view.name}`,
+      to: viewPath(view.name),
+      view,
+    })),
+  ];
 }
 
-/** The pages the rail keeps ahead of the company's apps when room runs short: up to Files. */
-const KEPT_FIRST = RAIL_PAGES.findIndex((page) => page.to === "/files") + 1;
-
-/** The rows an app takes: its own, and its pages' while it is `open`. */
-const appRows = (app: RailApp, open: string | null) =>
-  1 + (app.name === open ? app.pages.length : 0);
-
-/**
- * The rows every page and app take after Chats; the Apps section's label takes one, and the pages
- * of the `open` app one each.
- */
-export const railRows = (apps: readonly RailApp[], open: string | null) =>
-  RAIL_PAGES.length +
-  (apps.length > 0 ? 1 + apps.reduce((rows, app) => rows + appRows(app, open), 0) : 0);
-
-/**
- * The rail in `room` rows after Chats, or whole with `room` null (the phone's menu): its pages,
- * then the company's apps in their own section, with the pages of the `open` app under its row.
- * Short of room it keeps the pages up to Files, then the apps under their label, then the
- * company's pages; the rest moves to More.
- */
+/** The items a person pinned, in order. Never strand a group label or separate an app from its pages. */
 export function railLayout(
-  apps: readonly RailApp[],
-  room: number | null,
+  entries: readonly RailEntry[],
+  layout: MenuLayout,
+  room: number,
   open: string | null,
-): RailLayout {
-  if (room === null || room >= railRows(apps, open))
-    return { pages: RAIL_PAGES, apps, more: { pages: [], apps: [] } };
-  const first = RAIL_PAGES.slice(0, Math.min(KEPT_FIRST, room));
-  const left = room - first.length;
-  // The label comes only with an app under it, and an app only with its pages.
-  let shown = 0;
-  let used = 0;
-  for (const app of left >= 2 ? apps : []) {
-    const rows = appRows(app, open);
-    if (used + rows > left - 1) break;
-    used += rows;
-    shown += 1;
+  folded: boolean,
+) {
+  const rest = new Map(entries.map((entry) => [entry.id, entry]));
+  const rows: { title: string | null; entry: RailEntry }[] = [];
+  for (const group of layout) {
+    let title = folded ? null : group.title;
+    for (const id of group.items) {
+      const entry = rest.get(id);
+      if (!entry) continue;
+      const pages = entry.kind === "app" && open === entry.app.name ? entry.app.pages.length : 0;
+      const cost = 1 + pages + (title ? 1 : 0);
+      if (room < cost) {
+        room = 0;
+        break;
+      }
+      room -= cost;
+      rows.push({ title, entry });
+      rest.delete(id);
+      title = null;
+    }
   }
-  const rest = RAIL_PAGES.slice(KEPT_FIRST, KEPT_FIRST + left - (shown > 0 ? used + 1 : 0));
-  const pages = [...first, ...rest];
-  return {
-    pages,
-    apps: apps.slice(0, shown),
-    more: {
-      pages: RAIL_PAGES.filter((page) => !pages.includes(page)),
-      apps: apps.slice(shown),
-    },
-  };
+  const more = [...rest.values()];
+  return { rows, more };
 }
 
 /**

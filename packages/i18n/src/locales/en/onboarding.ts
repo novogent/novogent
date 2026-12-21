@@ -2,7 +2,7 @@ export const onboarding = {
   skip: "Skip",
   welcome: {
     title: "Meet Novogent",
-    body: "Bots that work for your company, on your own machine.",
+    body: "Bots that work for you on your own machine.",
     start: "Get started",
   },
   look: {
@@ -14,11 +14,11 @@ export const onboarding = {
   },
   ready: {
     title: "Getting ready",
-    body: "Novogent is checking in with your company’s Hermes.",
+    body: "Novogent is connecting to Hermes.",
     slow: "Still going. The first start can take a minute or two.",
     failedTitle: "Couldn’t reach Hermes",
     failedBody:
-      "Novogent’s server can’t reach your company’s Hermes. Check that it’s running, then try again.",
+      "The Novogent server can’t reach Hermes. Check that Hermes is running, then try again.",
     retry: "Try again",
     later: "Skip for now",
   },
@@ -35,12 +35,23 @@ export const onboarding = {
     localEmpty: "Hermes has no models that fit this server. Pick another way.",
     localStarting: "Starting the download…",
   },
+  purpose: {
+    title: "What would you like to use Novogent for?",
+    body: "Your choice shapes the menu and the first chat with your Bot. You can use every feature.",
+    personal: { title: "Personal assistant", body: "Plan my day and keep track of errands." },
+    study: { title: "Study and research", body: "Organize my reading and track what I learn." },
+    freelance: { title: "Freelance and projects", body: "Manage client work and deadlines." },
+    company: { title: "Company and team", body: "Share work across my team and Bots." },
+    custom: { title: "Something else", body: "Tell my Bot what I have in mind." },
+  },
   done: {
     title: "{{name}} is ready",
-    body: "It asks about your company first, then sets up your team with you.",
+    body: "Tell your Bot what you’d like help with first.",
+    meet: "Meet {{name}}",
+    needsModel: "Connect a model in Settings so your Bot can reply.",
     start: "Start chatting",
     lookFailed: "Couldn’t give the main Bot its name and look. You can change them on its page.",
-    setupFailed: "{{name}} could not start setting up your company. Ask it in its chat.",
+    setupFailed: "{{name}} couldn’t start the conversation. Try again or skip to open the chat.",
   },
   arrived: {
     title_one: "Your Bot is here",
@@ -61,10 +72,10 @@ export const onboarding = {
     openRoster: "See your Bots",
   },
   waiting: {
-    title: "Your company is still being set up",
+    title: "Your workspace is still being set up",
     body: "The person who set up Novogent hasn’t finished yet. This page moves on by itself once they’re done.",
     model: "Still to come: a model for the Bots to think with.",
-    bot: "Still to come: the main Bot that sets up the company.",
+    bot: "The main Bot is still getting ready.",
     lookAround: "Look around anyway",
   },
 } as const;

@@ -14,7 +14,7 @@ export const security: Catalog["security"] = {
   passkeys: {
     title: "Geçiş anahtarları",
     footer:
-      "Geçiş anahtarı seni parmak izin, yüzün ya da cihaz şifrenle içeri alır. Bu şirketin ana adresinde çalışır.",
+      "Geçiş anahtarıyla parmak izini, yüzünü ya da cihaz şifreni kullanarak oturum açarsın. Bu anahtar çalışma alanının ana adresinde çalışır.",
     unnamed: "Geçiş anahtarı",
     added: "{{date}} eklendi",
     empty: "Henüz geçiş anahtarı yok",

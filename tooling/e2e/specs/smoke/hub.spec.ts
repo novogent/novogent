@@ -148,7 +148,8 @@ test("a company without goals is led from the Hub to its first goal", async ({
   await expect(page.locator("section#hub-going")).toBeVisible({ timeout: 60_000 });
   if (wide) await page.setViewportSize(wide);
   await page.goto("/");
-  await page.locator('[data-rail] a[href="/company"]').click();
+  await page.locator('[data-rail] [data-menu="rail-more"]').click();
+  await page.locator('[data-rail-more="/company"]').click();
   await expect(page.locator("#hub-going-empty")).toBeVisible({ timeout: 60_000 });
   // From 900 px what waits lives on For you in the rail, so the Hub leads with the month.
   await expect(waiting(page)).toHaveCount(0);

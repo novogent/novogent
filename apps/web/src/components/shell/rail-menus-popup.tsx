@@ -1,6 +1,7 @@
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
+import { PanelTop } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 
 import { AppIcon } from "@/components/apps/app-icon";
@@ -15,7 +16,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "./menu";
-import { railAppPath, type RailLayout } from "./rail-pages";
+import { railAppPath, type RailEntry } from "./rail-pages";
 
 /**
  * The rail's More menu: the pages the window has no room for on the rail, then the apps under
@@ -29,12 +30,15 @@ export function MoreMenuPopup({
   open,
   onOpenChange,
 }: DeferredPopupProps & {
-  more: RailLayout["more"];
+  more: RailEntry[];
   current: string | null;
   page: string | null;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const pages = more.filter((entry) => entry.kind === "page");
+  const apps = more.flatMap((entry) => (entry.kind === "app" ? [entry.app] : []));
+  const views = more.filter((entry) => entry.kind === "view");
   const item = (
     to: string,
     icon: ReactNode,
@@ -57,17 +61,17 @@ export function MoreMenuPopup({
     <Menu open={open} onOpenChange={onOpenChange}>
       <MenuTrigger {...trigger} />
       <MenuContent side="right" align="start">
-        {more.pages.map((page) =>
+        {pages.map((page) =>
           item(page.to, <page.icon aria-hidden />, t(page.label), () => {
             void navigate({ to: page.to });
           }),
         )}
-        {more.apps.length > 0 ? (
+        {apps.length > 0 ? (
           <>
-            {more.pages.length > 0 ? <MenuSeparator /> : null}
+            {pages.length > 0 ? <MenuSeparator /> : null}
             <MenuGroup>
               <MenuLabel>{t("shell.rail.apps")}</MenuLabel>
-              {more.apps.map((app) => {
+              {apps.map((app) => {
                 const to = railAppPath(app);
                 return (
                   <Fragment key={to}>
@@ -100,6 +104,19 @@ export function MoreMenuPopup({
                   </Fragment>
                 );
               })}
+            </MenuGroup>
+          </>
+        ) : null}
+        {views.length > 0 ? (
+          <>
+            {pages.length + apps.length > 0 ? <MenuSeparator /> : null}
+            <MenuGroup>
+              <MenuLabel>{t("views.title")}</MenuLabel>
+              {views.map(({ to, view }) =>
+                item(to, <PanelTop aria-hidden />, view.title, () => {
+                  void navigate({ to: "/company/views", search: { view: view.name } });
+                }),
+              )}
             </MenuGroup>
           </>
         ) : null}

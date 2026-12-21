@@ -2,7 +2,7 @@ import type { Catalog } from "../en";
 
 export const board: Catalog["board"] = {
   title: "Pano",
-  intro: "Şirketin görevleri: her biri kimde ve nerede duruyor.",
+  intro: "Her görevle kimin ilgilendiğini ve işin hangi aşamada olduğunu gör.",
   add: "Yeni iş",
   empty: "Henüz görev yok. Bir Bot'a iş ver ve burada takip et.",
   columnEmpty: "Burada bir şey yok",

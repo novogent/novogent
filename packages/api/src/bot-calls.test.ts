@@ -28,6 +28,8 @@ import {
   type ScanLook,
 } from "./bot-calls";
 import { ACTION_PAGES } from "./schemas/actions";
+import { menuSchema, startingMenu } from "./schemas/menu";
+import { watchMenu } from "./menu";
 import { ToolRefusal } from "./company/desk";
 import { CompanyHermes } from "./company/installations";
 import { botIdOf } from "./company/identity";
@@ -206,6 +208,49 @@ test("a person's own setting changes only on that person's request, and reading 
     { action: "company.appearance" },
   );
   assert.ok(read.result);
+});
+
+test("a requested menu edit reaches only the asking person and undo survives another client", async () => {
+  const { owner, member } = await people();
+  const events: string[] = [];
+  const leave = [owner, member].map(({ id }) => watchMenu(store.db, id, () => events.push(id)));
+  const person = { context: signedIn(member) };
+  const layout = [
+    { title: null, items: ["files"] },
+    { title: "Study", items: ["goals", "board"] },
+  ];
+  const action = { action: "settings.setMenu", input: { revision: 0, layout } };
+  try {
+    await assert.rejects(
+      runAction(server(), { profile: ada, person: null }, action),
+      refusedWith(/belongs to a person/),
+    );
+    const saved = await runAction(server(), { profile: ada, person: member }, action);
+    const state = menuSchema.parse(saved.result);
+    assert.deepEqual(state.layout, layout);
+    assert.deepEqual(await call(appRouter.settings.menu, undefined, person), state);
+    assert.deepEqual(
+      (await call(appRouter.settings.menu, undefined, { context: signedIn(owner) })).layout,
+      startingMenu(),
+    );
+    await assert.rejects(call(appRouter.settings.setMenu, action.input, person), {
+      code: "CONFLICT",
+    });
+    for (const items of [["board", "board"], ["view:missing"], ["app:missing"], ["/settings"]])
+      await assert.rejects(
+        call(
+          appRouter.settings.setMenu,
+          { revision: state.revision, layout: [{ title: null, items }] },
+          person,
+        ),
+        { code: "BAD_REQUEST" },
+      );
+    const undone = await call(appRouter.settings.undoMenu, { revision: state.revision }, person);
+    assert.deepEqual(undone.layout, startingMenu());
+    assert.deepEqual(events, [member.id, member.id]);
+  } finally {
+    for (const release of leave) release();
+  }
 });
 
 test("what nobody can bring back is removed only in a turn a person started", async () => {

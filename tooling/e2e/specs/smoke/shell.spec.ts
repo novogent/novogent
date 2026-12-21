@@ -451,13 +451,33 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
   await sidebar(page).locator('[data-filter="all"]').click();
   await expect(sideLink(page, fixtures.bora)).toBeVisible();
 
-  // A tall window shows every page on the rail; a shorter one moves the pages it has no room for
-  // to More, keeps the account in view and lights More while it holds the open page.
+  // Add a group and move a hidden page into it with the keyboard. Another tab follows the save.
   const more = rail.locator('[data-menu="rail-more"]');
   const policy = rail.locator('a[data-rail-link="/company/policy"]');
   await page.setViewportSize({ width: WIDE.width, height: 1200 });
+  const edit = rail.locator('[data-action="edit-menu"]');
+  await expect(more).toBeVisible();
+  await expect(policy).toHaveCount(0);
+  const other = await page.context().newPage();
+  await other.setViewportSize({ width: WIDE.width, height: 1200 });
+  await other.goto("/");
+  await expect(other.locator('[data-action="edit-menu"]')).toBeEnabled({ timeout: 60_000 });
+  await edit.click();
+  await page.locator('[data-action="menu-add-group"]').click();
+  const group = page.locator('[data-menu-group="1"] input[type="text"]');
+  await expect(group).toBeFocused();
+  await group.fill("Research");
+  const item = page.locator('[data-menu-item="policy"]');
+  await item.locator('[data-action="menu-show"]').press("Enter");
+  await item.locator('[data-action="menu-down"]').press("Enter");
+  await expect(page.locator('[data-menu-group="1"] [data-menu-item="policy"]')).toBeVisible();
+  await page.locator('[data-action="menu-save"]').click();
   await expect(policy).toBeVisible();
-  await expect(more).toHaveCount(0);
+  await expect(other.locator("nav[data-rail]")).toContainText("Research");
+  await other.close();
+  await page.reload();
+  await expect(policy).toBeVisible({ timeout: 60_000 });
+  // The shorter window moves pins to More and keeps the account in view.
   await page.setViewportSize({ width: WIDE.width, height: 560 });
   await expect(more).toBeVisible();
   await expect(policy).toHaveCount(0);
@@ -472,6 +492,12 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
   ).toHaveAttribute("aria-current", "page");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
+
+  await page.setViewportSize({ width: WIDE.width, height: 1200 });
+  await edit.click();
+  await page.locator('[data-action="menu-undo"]').click();
+  await expect(policy).toHaveCount(0);
+  await expect(rail).not.toContainText("Research");
 
   // A window too short even for More scrolls the rail under the wheel, so its last button is in
   // reach.
