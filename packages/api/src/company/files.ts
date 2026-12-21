@@ -11,7 +11,7 @@ export type PromptFile = Exclude<company.CompanyFile, "server.json">;
 /** Only this home's current bindings identify the Bot behind a local Hermes profile. */
 export function workspaceFile(
   root: string | undefined,
-  bindings: readonly Pick<BoundProfile, "profile" | "botId">[],
+  bindings: readonly Pick<BoundProfile, "profile" | "botId" | "main">[],
 ): string {
   const botIds = Object.fromEntries(
     bindings
@@ -21,7 +21,8 @@ export function workspaceFile(
       )
       .map(({ profile, botId }) => [profile.name, botId]),
   );
-  return `${JSON.stringify({ root: root ? resolve(root) : null, botIds })}\n`;
+  const shared = bindings.some((bot) => bot.main);
+  return `${JSON.stringify({ root: root ? resolve(root) : null, shared, botIds })}\n`;
 }
 
 const holders = new WeakMap<HermesHub, () => boolean>();

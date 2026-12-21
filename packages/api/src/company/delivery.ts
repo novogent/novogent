@@ -147,7 +147,7 @@ async function deliver(source: CompanySource, change?: PolicyChange): Promise<Po
     const value = publication.parse({ kind: "publish", revision, ...data });
     const applied = remote
       ? await target.publish(value)
-      : await publishAt(target, identity, value, new AbortController().signal);
+      : await publishAt(target, identity, value, new AbortController().signal, main);
     if (remote && target.signal.aborted) throw new BindingError("unreachable");
     if (applied.written && applied.everyBot && applied.failed.length === 0)
       accepted(db).set(id, {

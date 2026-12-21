@@ -192,6 +192,12 @@ test(
     assert.ok(binding);
     assert.equal(rows[0]?.botId, binding.botId);
     assert.equal(rows[0]?.actorKind, "bot");
+    const workspace = async (root: string) =>
+      z
+        .object({ shared: z.boolean() })
+        .parse(JSON.parse(await readFile(join(root, "novogent", "workspace.json"), "utf8")));
+    assert.equal((await workspace(home)).shared, false);
+    assert.equal((await workspace(main.install.home)).shared, true);
     const old = await readRevision();
     assert.equal(await allowed(first, old.revision), true);
     await call(budgetRouter.pauseAll, undefined, { context });

@@ -20,8 +20,8 @@ class BotFilesTest(unittest.TestCase):
     def told(self, profile):
         return files.workspace_for(self.hermes, profile)[1]
 
-    def write_workspace(self, root, bot_ids):
-        data = {"root": root, "botIds": bot_ids}
+    def write_workspace(self, root, bot_ids, shared=True):
+        data = {"root": root, "botIds": bot_ids, "shared": shared}
         (self.hermes / "novogent" / files.WORKSPACE_FILE).write_text(json.dumps(data))
 
     def test_a_bot_learns_its_own_folder_by_absolute_path(self):
@@ -33,6 +33,17 @@ class BotFilesTest(unittest.TestCase):
         self.write_workspace("/srv/acme/work", {"renamed": ADA, "ada": BORA})
         self.assertEqual(self.told("renamed"), text)
         self.assertIn(f"/srv/acme/work/bots/{BORA}", self.told("ada"))
+
+    def test_a_local_folder_does_not_stand_in_for_the_company(self):
+        self.write_workspace("/srv/studio", {"ada": ADA}, shared=False)
+        text = self.told("ada")
+        self.assertIn(f"/srv/studio/bots/{ADA}", text)
+        self.assertIn("files.readText", text)
+        self.assertIn("files.writeText", text)
+        self.assertIn("version", text)
+        self.assertNotIn("Read other Bots' folders freely", text)
+        self.write_workspace("/srv/studio", {"ada": ADA}, shared="yes")
+        self.assertEqual(self.told("ada"), "")
 
     def test_no_working_folder_or_an_odd_profile_tells_nothing(self):
         self.assertEqual(self.told("ada"), "")

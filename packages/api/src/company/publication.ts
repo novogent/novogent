@@ -72,6 +72,7 @@ export async function publishAt(
   identity: string,
   value: Publication,
   signal: AbortSignal,
+  primary: boolean,
 ) {
   const prior = pending.get(hub);
   const write = (prior ?? Promise.resolve())
@@ -111,7 +112,11 @@ export async function publishAt(
         "workspace.json",
         workspaceFile(
           hub.workspace,
-          members.map(({ name, botId }) => ({ profile: { name }, botId })),
+          members.map(({ name, botId }) => ({
+            profile: { name },
+            botId,
+            main: primary && name === "default",
+          })),
         ),
       );
       await writePromptFile(hub, "goals.md", value.goals);

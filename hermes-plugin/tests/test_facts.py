@@ -39,7 +39,7 @@ class FactsTest(unittest.TestCase):
 
     def test_each_part_the_server_wrote_is_told_for_the_calling_bot(self):
         history = []
-        self.write("workspace.json", json.dumps({"root": "/srv/acme/work", "botIds": {"ada": ADA}}))
+        self.write("workspace.json", json.dumps({"root": "/srv/acme/work", "shared": True, "botIds": {"ada": ADA}}))
         self.write("roles.json", json.dumps({ADA: "You report to Deniz.", BORA: "You report to Ada."}))
         self.write("directory.md", "## Who keeps what\n- Bora: invoices")
         self.write("goals.md", "# Company goals\n- goal-1")
@@ -48,7 +48,7 @@ class FactsTest(unittest.TestCase):
         order = [f"/bots/{ADA}", "You report to Deniz.", "Who keeps what", "Company goals", "took your cards"]
         self.assertEqual(sorted(order, key=told.index), order)
         self.assertNotIn("You report to Ada.", told)
-        self.write("workspace.json", json.dumps({"root": None, "botIds": {"ada": BORA}}))
+        self.write("workspace.json", json.dumps({"root": None, "shared": True, "botIds": {"ada": BORA}}))
         changed = self.turn(history)
         self.assertIn("You report to Ada.", changed)
         self.assertNotIn("took your cards", changed)
@@ -92,7 +92,7 @@ class FactsTest(unittest.TestCase):
         self.assertIsNotNone(facts.tell(conversation_history=quoted))
 
     def test_the_fullest_facts_fit_what_hermes_sends_whole(self):
-        self.write("workspace.json", json.dumps({"root": "/srv/" + "w" * 200, "botIds": {"ada": ADA}}))
+        self.write("workspace.json", json.dumps({"root": "/srv/" + "w" * 200, "shared": True, "botIds": {"ada": ADA}}))
         self.write("roles.json", json.dumps({ADA: "r" * company.ROLE_MAX_CHARS}))
         self.write("directory.md", "d" * company.DIRECTORY_MAX_CHARS)
         self.write("goals.md", "g" * company.GOALS_MAX_CHARS)

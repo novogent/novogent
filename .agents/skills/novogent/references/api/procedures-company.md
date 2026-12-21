@@ -9,7 +9,7 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | `organization.handOver` | superadmin | handover request | transfer result | [organization](../../../../../packages/api/src/routers/organization.ts) |
 | `actions.list` | protected | activity filters | activity feed | [actions](../../../../../packages/api/src/routers/actions.ts) |
 | `budget.pauseAll` / `.resumeAll` | protected | none | whether the company decision changed, with the actor recorded once per change | [budget](../../../../../packages/api/src/routers/budget.ts) |
-| `files.attachment` / `.page` / `.readText` / `.writeText` | protected | file reference or path and text for a write | attachment, page, text or write result | [files](../../../../../packages/api/src/routers/files.ts) |
+| `files.attachment` / `.page` / `.readText` / `.writeText` | protected | file reference or relative path, text and the revision returned by the company for a write | attachment, page, text with revision or the saved revision. A stale save returns `CONFLICT` | [files](../../../../../packages/api/src/routers/files.ts) |
 | `views.list` / `.history` / `.version` | protected | view or revision when needed | views, revisions or saved content | [views](../../../../../packages/api/src/routers/views.ts) |
 | `views.save` / `.remove` | protected | view definition or id | save or removal result | [views](../../../../../packages/api/src/routers/views.ts) |
 | `views.drawn` | signed-in | render report | receipt | [views](../../../../../packages/api/src/routers/views.ts) |

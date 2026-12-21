@@ -220,7 +220,7 @@ export class PeerHost {
         return;
       }
       if (command.kind === "publish") {
-        const applied = await publishAt(this.hub, session.installation, command, signal);
+        const applied = await publishAt(this.hub, session.installation, command, signal, false);
         yield { kind: "publish", revision: command.revision, applied };
         return;
       }
