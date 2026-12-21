@@ -1,3 +1,4 @@
+import { Attachments, attachmentCommand, attachmentReceipt } from "../files/attachments";
 import { usageWindowSchema, usageLineSchema } from "../schemas/budget";
 import { budgetAction, budgetResult, controlBudget } from "./budget-actions";
 import { botUsageSchema } from "./spend";
@@ -60,6 +61,7 @@ const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
 const spend = z.strictObject({ kind: z.literal("spend"), target });
 const usage = z.strictObject({ kind: z.literal("usage"), target, days: usageWindowSchema });
 const request = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("attach"), target, part: attachmentCommand }),
   spend,
   usage,
   z.strictObject({ kind: z.literal("budget"), target, action: budgetAction }),
@@ -91,6 +93,7 @@ const request = z.discriminatedUnion("kind", [
 ]);
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("attach"), target, receipt: attachmentReceipt }),
   published,
   z.strictObject({
     kind: z.literal("pause"),
@@ -179,6 +182,7 @@ interface Receipt {
 
 /** One host per paired company and home. Receipts outlive an individual socket. */
 export class PeerHost {
+  private readonly attachments = new Attachments();
   private readonly receipts = new Map<string, Receipt>();
   private readonly writing = new Set<string>();
   private active = 0;
@@ -189,6 +193,16 @@ export class PeerHost {
     private readonly owner: Pick<PeerSession, "company" | "installation">,
     private readonly enrollment?: { confirm: () => void },
   ) {}
+
+  private async receiveAttachment(
+    session: PeerSession,
+    command: Extract<PeerRequest, { kind: "attach" }>,
+  ) {
+    const { target, part } = command;
+    const source = JSON.stringify([session.connection, target.name, target.proof]);
+    const receipt = await this.attachments.receive(source, part, () => this.hub.bot(target.name));
+    return { kind: command.kind, target, receipt };
+  }
 
   async *execute(
     session: PeerSession,
@@ -224,6 +238,13 @@ export class PeerHost {
         yield { kind: "publish", revision: command.revision, applied };
         return;
       }
+      if (
+        command.kind === "attach" &&
+        (command.part.op === "append" || command.part.op === "discard")
+      ) {
+        yield await this.receiveAttachment(session, command);
+        return;
+      }
       const home = await this.hub.discover(
         command.kind === "probe" || command.kind === "counts" || command.kind === "pause"
           ? []
@@ -256,20 +277,27 @@ export class PeerHost {
       const { target: bot } = command;
       if (!home.profiles.some((row) => row.profile.name === bot.name && row.proof === bot.proof))
         throw new ORPCError("CONFLICT");
-      if (command.kind === "spend" || command.kind === "usage" || command.kind === "budget") {
+      if (
+        command.kind === "attach" ||
+        command.kind === "spend" ||
+        command.kind === "usage" ||
+        command.kind === "budget"
+      ) {
         const result =
-          command.kind === "budget"
-            ? {
-                kind: command.kind,
-                target: bot,
-                result: await controlBudget(this.hub, bot.name, command.action),
-              }
-            : command.kind === "spend"
-              ? { ...command, value: await botModels.botUsage(this.hub, bot.name) }
-              : {
-                  ...command,
-                  value: await botModels.usageHistory(this.hub, bot.name, command.days),
-                };
+          command.kind === "attach"
+            ? await this.receiveAttachment(session, command)
+            : command.kind === "budget"
+              ? {
+                  kind: command.kind,
+                  target: bot,
+                  result: await controlBudget(this.hub, bot.name, command.action),
+                }
+              : command.kind === "spend"
+                ? { ...command, value: await botModels.botUsage(this.hub, bot.name) }
+                : {
+                    ...command,
+                    value: await botModels.usageHistory(this.hub, bot.name, command.days),
+                  };
         const after = await this.hub.discover([bot.name]);
         signal.throwIfAborted();
         if (

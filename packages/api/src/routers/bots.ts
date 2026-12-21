@@ -1,3 +1,5 @@
+import { BindingError } from "../company/bindings";
+import { MAX_UPLOAD_BYTES, stageAttachment } from "../files/attachments";
 import { attributeHistory, companyBot, profileName } from "../company/identity";
 import { randomUUID } from "node:crypto";
 
@@ -99,10 +101,6 @@ async function refuseStopped(
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** The largest file one upload stages (Hermes's own cap for an attached image). */
-const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
-const IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 
 const sentSchema = z.object({
   mode: z.enum(["sent", "redirected", "steered", "instead", "queued"]),
@@ -604,22 +602,38 @@ export const botsRouter = {
   upload: signedInProcedure
     .input(chatInput.extend({ file: z.file().max(MAX_UPLOAD_BYTES) }))
     .output(uploadSchema)
-    .handler(async ({ context, input }) => {
+    .handler(async ({ context, input, signal }) => {
       if (input.file.size === 0)
         throw new ORPCError("BAD_REQUEST", { message: "The file is empty." });
-      const hub = await context.hermes(input.botId);
-      const bot = companyBot(hub, input.botId);
-      const topic = input.topic ?? null;
-      const bytes = new Uint8Array(await input.file.arrayBuffer());
-      const name = input.file.name.replace(/[\\/\0]/g, "_").slice(0, 200) || "file";
-      const kept = await keepInFolder(hub, input.botId, name, bytes);
-      const placed = kept ? await bot.attachInPlace(kept, topic) : null;
-      if (IMAGE_MIMES.has(input.file.type)) {
-        const image = await bot.attachImage(bytes, name, topic);
-        return { kind: "image" as const, ...image, ref: placed?.refText ?? null };
+      const { botId, file } = input;
+      const fields = {
+        name: file.name.replace(/[\\/\0]/g, "_").slice(0, 200) || "file",
+        topic: input.topic ?? null,
+        mime: file.type,
+      };
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      signal?.throwIfAborted();
+      const remote = await context.installations?.remoteBinding(botId);
+      const primary = await context.hermes();
+      if (remote) {
+        const upload = await remote.home.upload(remote.bot, bytes, fields, signal);
+        const current = await context.installations?.remoteBinding(botId);
+        if (current?.home !== remote.home || current.bot.bindingId !== remote.bot.bindingId)
+          throw new BindingError("changed");
+        signal?.throwIfAborted();
+        await keepInFolder(primary, botId, fields.name, bytes);
+        return upload;
       }
-      const file = placed ?? (await bot.attachFile(bytes, name, input.file.type, topic));
-      return { kind: "file" as const, ref: file.refText, name: file.name };
+      const hub = await context.hermes(botId);
+      const bot = companyBot(hub, botId);
+      if (hub === primary) {
+        const kept = await keepInFolder(primary, botId, fields.name, bytes);
+        return stageAttachment(bot, bytes, fields, kept);
+      }
+      const upload = await stageAttachment(bot, bytes, fields, null);
+      signal?.throwIfAborted();
+      await keepInFolder(primary, botId, fields.name, bytes);
+      return upload;
     }),
 
   /** Edits a stored message of the person and runs the turn again from there. */

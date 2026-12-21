@@ -1,3 +1,4 @@
+import { transferAttachment } from "../files/attachments";
 import type { Publication } from "./publication";
 import type { ReplyFiles } from "./replies";
 import { unavailable, type Invocation, type PluginAnswer } from "./callbacks";
@@ -227,6 +228,23 @@ export class RemoteHome {
   }
 
   /** Only a submission issued on this socket can prove a person's authority here. */
+  async upload(
+    bot: BoundProfile,
+    bytes: Uint8Array,
+    fields: Parameters<typeof transferAttachment>[1],
+    signal?: AbortSignal,
+  ) {
+    return transferAttachment(bytes, fields, async (part) => {
+      const result = await this.request(
+        { kind: "attach", target: destination(bot), part },
+        randomUUID(),
+        part.op === "discard" ? undefined : signal,
+      );
+      if (result.kind !== "attach") throw new BindingError("mismatch");
+      return result.receipt;
+    });
+  }
+
   async cardRows(
     bot: BoundProfile,
     topic: string | null,
