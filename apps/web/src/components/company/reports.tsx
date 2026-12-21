@@ -165,10 +165,12 @@ export function BotChoice({
  */
 export function ReviewBotPicker({
   reviewBot,
+  policyUpdatedAt,
   bots,
   pill,
 }: {
   reviewBot: string | null;
+  policyUpdatedAt: number | null;
   bots: readonly Bot[];
   pill: boolean;
 }) {
@@ -181,7 +183,10 @@ export function ReviewBotPicker({
   const change = useMutation({
     mutationFn: async (botId: string | null) => {
       const { policy } = await client.company.policy();
-      return client.company.setPolicy({ ...policy, reviewBot: botId });
+      return client.company.setPolicy({
+        policy: { ...policy, reviewBot: botId },
+        updatedAt: policyUpdatedAt,
+      });
     },
     onSuccess: (result, botId) => {
       queryClient.setQueryData(orpc.company.policy.queryKey(), result.view);
@@ -197,7 +202,15 @@ export function ReviewBotPicker({
         );
       else toast(t("company.reports.reviews.stopped"));
     },
-    onError: () => toast.error(t("company.reports.reviews.failed")),
+    onError: (error) => {
+      if (error instanceof ORPCError && error.code === "CONFLICT") {
+        void queryClient.invalidateQueries({ queryKey: orpc.reports.key() });
+        void queryClient.invalidateQueries({ queryKey: orpc.company.policy.queryKey() });
+        toast.error(t("company.policy.conflict"));
+        return;
+      }
+      toast.error(t("company.reports.reviews.failed"));
+    },
   });
   const changed = draft !== reviewBot;
 
@@ -827,7 +840,8 @@ export function ReportsScreen({
   // The saved choice is the picker's start, so a change saved anywhere resets it.
   const picker = data ? (
     <ReviewBotPicker
-      key={data.reviewBot ?? ""}
+      key={data.policyUpdatedAt ?? "defaults"}
+      policyUpdatedAt={data.policyUpdatedAt}
       reviewBot={data.reviewBot}
       bots={bots.data ?? []}
       pill={wide}

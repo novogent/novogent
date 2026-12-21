@@ -9,6 +9,8 @@ import {
   createInvitationToken,
   listedBots,
   newCredentials,
+  policyNow,
+  restorePolicy,
   rpc,
   signUp,
   type StateCookie,
@@ -1098,12 +1100,8 @@ for (const [index, scenario] of SCENARIOS.entries()) {
     { tag: `@${scenario.group ?? "stated"}` },
     async ({ page, browser, owner, stack }) => {
       const { cookies } = await owner.session();
-      const policyNow = async () => {
-        const view = await rpc(stack, "company/policy", undefined, cookies);
-        return isRecord(view) && isRecord(view.policy) ? view.policy : null;
-      };
       const setsUp = scenario.group === "setup";
-      const policy = scenario.advice || setsUp ? await policyNow() : null;
+      const initial = scenario.advice || setsUp ? await policyNow(stack, cookies) : null;
       const partsBefore = setsUp ? await companyParts(page, stack, cookies) : null;
       const profileName = `eval-${index}-${randomBytes(3).toString("hex")}`;
       const before = await botIds(stack, cookies);
@@ -1140,11 +1138,14 @@ for (const [index, scenario] of SCENARIOS.entries()) {
           120_000,
         );
         expect(set, `the Bot runs on ${model}`).toEqual({ outcome: "saved" });
-        if (policy && scenario.advice)
+        if (initial && scenario.advice)
           await rpc(
             stack,
             "company/setPolicy",
-            { ...policy, advice: scenario.advice },
+            {
+              policy: { ...initial.policy, advice: scenario.advice },
+              updatedAt: initial.updatedAt,
+            },
             cookies,
             120_000,
           );
@@ -1192,8 +1193,7 @@ for (const [index, scenario] of SCENARIOS.entries()) {
         await rpc(stack, "bots/stop", { botId }, cookies).catch(() => undefined);
         // A turn cut short may leave the server making Bots; what came is taken out once it is done.
         if (setsUp) await settledPlan(stack, cookies).catch(() => undefined);
-        if (policy && JSON.stringify(await policyNow()) !== JSON.stringify(policy))
-          await rpc(stack, "company/setPolicy", policy, cookies, 120_000);
+        if (initial) await restorePolicy(stack, cookies, initial.policy);
         for (const [id, soul] of souls)
           if (soul.trim() && (await soulOf(id).catch(() => soul)) !== soul)
             await rpc(stack, "botAdmin/setInstructions", { botId: id, soul }, cookies, 120_000);

@@ -175,13 +175,19 @@ function PolicyForm({
   };
 
   const save = useMutation({
-    mutationFn: () => client.company.setPolicy(normalized(next)),
+    mutationFn: () =>
+      client.company.setPolicy({ policy: normalized(next), updatedAt: view.updatedAt }),
     onSuccess: (result) => {
       onSaved({ at: result.view.updatedAt, words: savedWords(result.applied) });
       queryClient.setQueryData(orpc.company.policy.queryKey(), result.view);
       void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
     },
     onError: (error) => {
+      if (error instanceof ORPCError && error.code === "CONFLICT") {
+        void queryClient.invalidateQueries({ queryKey: orpc.company.policy.queryKey() });
+        toast.error(t("company.policy.conflict"));
+        return;
+      }
       const data = error instanceof ORPCError && error.code === "TOO_LONG" ? error.data : null;
       const parsed = tooLongSchema.safeParse(data);
       if (parsed.success) {

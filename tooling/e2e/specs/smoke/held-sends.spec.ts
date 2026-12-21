@@ -11,6 +11,7 @@ import {
   createBot,
   createInvitationToken,
   newCredentials,
+  policyNow,
   rpc,
   signUp,
   type StateCookie,
@@ -93,15 +94,6 @@ async function startPeer(): Promise<string> {
   peer = server;
   const { port } = server.address() as AddressInfo;
   return `http://127.0.0.1:${port}`;
-}
-
-type Policy = Record<string, unknown>;
-
-async function policyNow(stack: StackUrls, cookies: readonly StateCookie[]): Promise<Policy> {
-  const view = await rpc(stack, "company/policy", undefined, cookies);
-  if (!isRecord(view) || !isRecord(view.policy))
-    throw new Error("The policy answer has no policy.");
-  return view.policy;
 }
 
 const holdFile = (): unknown => JSON.parse(readFileSync(HOLD_FILE, "utf8"));
@@ -228,9 +220,15 @@ test.beforeAll(async ({ stack, owner }) => {
 
 test.afterAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  const policy = await policyNow(stack, cookies).catch(() => null);
-  if (policy?.holdSends === true)
-    await rpc(stack, "company/setPolicy", { ...policy, holdSends: false }, cookies, 120_000);
+  const current = await policyNow(stack, cookies).catch(() => null);
+  if (current?.policy.holdSends === true)
+    await rpc(
+      stack,
+      "company/setPolicy",
+      { policy: { ...current.policy, holdSends: false }, updatedAt: current.updatedAt },
+      cookies,
+      120_000,
+    );
   await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
     () => undefined,
   );
@@ -245,7 +243,7 @@ test("the superadmin holds sends by keyboard, and an invited member reads the sw
   capture,
 }, info) => {
   const { cookies } = await owner.session();
-  const initial = await policyNow(stack, cookies);
+  const { policy: initial } = await policyNow(stack, cookies);
   expect(initial.holdSends, "a company starts with sends going out").toBe(false);
 
   await openPolicy(page);
@@ -255,7 +253,7 @@ test("the superadmin holds sends by keyboard, and an invited member reads the sw
   await expect(holdSwitch(page)).toHaveAttribute("aria-checked", "true");
   await page.locator('button[type="submit"][form="policy"]').click();
   await expect(page.locator('[data-policy-status="saved"]')).toBeVisible({ timeout: 30_000 });
-  expect(await policyNow(stack, cookies)).toEqual({ ...initial, holdSends: true });
+  expect((await policyNow(stack, cookies)).policy).toEqual({ ...initial, holdSends: true });
   // The file Novogent's plugin reads in every Bot's sessions follows the saved policy.
   expect(holdFile()).toEqual({ hold: true });
   await capture("policy-sends", async (each) => {
@@ -410,7 +408,7 @@ test("undoing the change in the change log lets a send go straight out", async (
   await expect(row.locator('[data-action="undo"]')).toBeVisible({ timeout: 60_000 });
   await row.locator('[data-action="undo"]').click();
   await expect(toast(page).last()).toBeVisible({ timeout: 30_000 });
-  expect((await policyNow(stack, cookies)).holdSends).toBe(false);
+  expect((await policyNow(stack, cookies)).policy.holdSends).toBe(false);
   expect(holdFile()).toEqual({ hold: false });
 
   const third = `A note that goes straight out ${tag}.`;

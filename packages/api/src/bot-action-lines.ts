@@ -587,7 +587,7 @@ export const ACTION_LINES: {
       policy:
         "Read the operating policy: what Bots decide alone, the spending limit, the closed list, held messages.",
       setPolicy:
-        "Change the operating policy: the rules every Bot works under, the spending limit, the closed list of what always goes to a person, whether outside messages wait.",
+        "Read company.policy first. Send the full policy with its unchanged updatedAt to change spending, escalation or held messages. On conflict, read again and reconcile the changes.",
       audit: "Read the change log: who changed what and when.",
       undo: "Undo a change from the change log.",
       decisions:

@@ -435,6 +435,7 @@ export const company = {
     save: "Save",
     saving: "Saving…",
     saved: "Saved. Your Bots follow it from their next message.",
+    conflict: "The policy changed while you were editing. Check the latest rules and try again.",
     savedOffline: "Saved. Hermes can’t be reached, so your Bots get it once it’s back.",
     savedPartly: "Saved, but these Bots didn’t take it yet: {{bots}}.",
     saveFailed: "Couldn’t save the policy. Try again.",

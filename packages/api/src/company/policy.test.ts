@@ -45,10 +45,15 @@ async function hubRefusing(refused: string) {
 test("an unknown reviewer cannot alter policy or create an audit entry", async () => {
   const prior = await readPolicy(store.db);
   await assert.rejects(
-    changePolicy(store.db, owner, {
-      ...prior.policy,
-      reviewBot: "b~" + "0".repeat(32),
-    }),
+    changePolicy(
+      store.db,
+      owner,
+      {
+        ...prior.policy,
+        reviewBot: "b~" + "0".repeat(32),
+      },
+      null,
+    ),
     (error: unknown) => error instanceof BindingError && error.reason === "unknown",
   );
   assert.deepEqual(await readPolicy(store.db), prior);
@@ -56,10 +61,15 @@ test("an unknown reviewer cannot alter policy or create an audit entry", async (
 
 test("an applied policy change keeps how many Bots it reached, and the log lists only the kinds asked", async () => {
   const { policy } = await readPolicy(store.db);
-  const change = await changePolicy(store.db, owner, {
-    ...policy,
-    fileSnapshots: !policy.fileSnapshots,
-  });
+  const change = await changePolicy(
+    store.db,
+    owner,
+    {
+      ...policy,
+      fileSnapshots: !policy.fileSnapshots,
+    },
+    null,
+  );
   const hub = await hubRefusing("bora");
   const applied = await applyPolicy(store.db, hub, change);
   assert.deepEqual(applied.failed, [botIdOf(hub, "bora")]);

@@ -31,7 +31,13 @@ import { writePromptFile } from "../company/files";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import { recordInstructions, replacedInstructions } from "../company/instructions";
-import { CONDUCT_MAX_CHARS, DEFAULT_POLICY, renderConduct, renderPolicy } from "../company/policy";
+import {
+  CONDUCT_MAX_CHARS,
+  DEFAULT_POLICY,
+  readPolicy,
+  renderConduct,
+  renderPolicy,
+} from "../company/policy";
 import { reportDesk } from "../company/reports";
 import type { Context } from "../context";
 import { POLICY_MAX_CHARS, type OperatingPolicy } from "../schemas/company";
@@ -170,6 +176,26 @@ const withPolicy = (changes: Partial<OperatingPolicy>): OperatingPolicy => ({
   ...changes,
 });
 
+async function revisionFor(policy: OperatingPolicy) {
+  return { policy, updatedAt: (await readPolicy(store.db)).updatedAt?.getTime() ?? null };
+}
+
+test("a stale policy editor cannot replace a newer decision or record a change", async () => {
+  const { owner } = await people();
+  const options = { context: context(owner) };
+  const draft = await revisionFor(withPolicy({ holdSends: true }));
+  const first = await call(companyRouter.setPolicy, draft, options);
+  assert.notEqual(first.view.updatedAt, null);
+  const revised = { policy: DEFAULT_POLICY, updatedAt: first.view.updatedAt };
+  const second = await call(companyRouter.setPolicy, revised, options);
+  assert.notEqual(second.view.updatedAt, first.view.updatedAt);
+  const before = await call(companyRouter.audit, {}, options);
+  await assert.rejects(call(companyRouter.setPolicy, draft, options), refusedWith("CONFLICT"));
+  await assert.rejects(call(companyRouter.setPolicy, revised, options), refusedWith("CONFLICT"));
+  assert.deepEqual(await call(companyRouter.policy, undefined, options), second.view);
+  assert.deepEqual(await call(companyRouter.audit, {}, options), before);
+});
+
 test("everyone reads the default policy, which fits Hermes's prompt section and names every topic", async () => {
   const { member } = await people();
   const view = await call(companyRouter.policy, undefined, { context: context(member) });
@@ -303,11 +329,13 @@ test("a member's change is refused; the superadmin's is recorded with its actor 
     ],
   });
   await assert.rejects(
-    call(companyRouter.setPolicy, next, { context: context(member, hub) }),
+    call(companyRouter.setPolicy, await revisionFor(next), { context: context(member, hub) }),
     refusedWith("FORBIDDEN"),
   );
 
-  const result = await call(companyRouter.setPolicy, next, { context: context(owner, hub) });
+  const result = await call(companyRouter.setPolicy, await revisionFor(next), {
+    context: context(owner, hub),
+  });
   assert.deepEqual(result.view.policy, next);
   assert.equal(result.view.updatedBy, "Owner");
   assert.deepEqual(result.applied, { written: true, everyBot: true, failed: [] });
@@ -356,7 +384,9 @@ test("a member's change is refused; the superadmin's is recorded with its actor 
 
 test("saving the same policy writes nothing, and a policy too long for the prompt is refused", async () => {
   const { owner } = await people();
-  const same = await call(companyRouter.setPolicy, DEFAULT_POLICY, { context: context(owner) });
+  const same = await call(companyRouter.setPolicy, await revisionFor(DEFAULT_POLICY), {
+    context: context(owner),
+  });
   assert.equal(same.applied, null);
   assert.equal(
     (await call(companyRouter.audit, {}, { context: context(owner) })).entries.length,
@@ -374,7 +404,7 @@ test("saving the same policy writes nothing, and a policy too long for the promp
     ],
   });
   await assert.rejects(
-    call(companyRouter.setPolicy, crowded, { context: context(owner) }),
+    call(companyRouter.setPolicy, await revisionFor(crowded), { context: context(owner) }),
     (error: unknown) =>
       refusedWith("TOO_LONG")(error) &&
       error instanceof ORPCError &&
@@ -390,14 +420,14 @@ test("a built-in topic cannot be dropped, and own topics need their words", asyn
   const { owner } = await people();
   const missing = withPolicy({ closedList: DEFAULT_POLICY.closedList.slice(1) });
   await assert.rejects(
-    call(companyRouter.setPolicy, missing, { context: context(owner) }),
+    call(companyRouter.setPolicy, await revisionFor(missing), { context: context(owner) }),
     refusedWith("BAD_REQUEST"),
   );
   const wordless = withPolicy({
     closedList: [...DEFAULT_POLICY.closedList, { id: "own-empty01", text: "  ", on: true }],
   });
   await assert.rejects(
-    call(companyRouter.setPolicy, wordless, { context: context(owner) }),
+    call(companyRouter.setPolicy, await revisionFor(wordless), { context: context(owner) }),
     refusedWith("BAD_REQUEST"),
   );
 });
@@ -409,8 +439,8 @@ test("undo restores the latest change as a change of its own; an older one is re
     spendLimitCents: 2_000,
     levels: { act: "Refunds under ten dollars", record: null },
   });
-  await call(companyRouter.setPolicy, first, { context: context(owner) });
-  await call(companyRouter.setPolicy, second, { context: context(owner) });
+  await call(companyRouter.setPolicy, await revisionFor(first), { context: context(owner) });
+  await call(companyRouter.setPolicy, await revisionFor(second), { context: context(owner) });
   const [latest, older] = (await call(companyRouter.audit, {}, { context: context(owner) }))
     .entries;
   assert.ok(latest && older);
@@ -453,7 +483,7 @@ test("undo restores the latest change as a change of its own; an older one is re
 test("the audit log pages newest first with a cursor", async () => {
   const { owner } = await people();
   for (const cents of [100, 200, 300])
-    await call(companyRouter.setPolicy, withPolicy({ spendLimitCents: cents }), {
+    await call(companyRouter.setPolicy, await revisionFor(withPolicy({ spendLimitCents: cents })), {
       context: context(owner),
     });
   const first = await call(companyRouter.audit, { limit: 2 }, { context: context(owner) });
@@ -474,9 +504,13 @@ test("a Bot whose Hermes setting cannot be written is named, and the others stil
   const { owner } = await people();
   const { hub, requests } = await fakeHermes();
   process.env.HERMES_FAKE_REFUSE = "bora";
-  const result = await call(companyRouter.setPolicy, withPolicy({ approvalMode: "smart" }), {
-    context: context(owner, hub),
-  });
+  const result = await call(
+    companyRouter.setPolicy,
+    await revisionFor(withPolicy({ approvalMode: "smart" })),
+    {
+      context: context(owner, hub),
+    },
+  );
   assert.deepEqual(result.applied, {
     written: true,
     everyBot: true,
@@ -498,19 +532,29 @@ test("a Bot in an owner's turn makes the approval mode stricter, never looser, b
     error instanceof ORPCError &&
     /Only a person makes the approval mode looser/.test(error.message);
 
-  await call(companyRouter.setPolicy, withPolicy({ approvalMode: "smart" }), { context: asBot });
-  await call(companyRouter.setPolicy, withPolicy({ approvalMode: "manual" }), { context: asBot });
+  await call(companyRouter.setPolicy, await revisionFor(withPolicy({ approvalMode: "smart" })), {
+    context: asBot,
+  });
+  await call(companyRouter.setPolicy, await revisionFor(withPolicy({ approvalMode: "manual" })), {
+    context: asBot,
+  });
   await assert.rejects(
-    call(companyRouter.setPolicy, withPolicy({ approvalMode: "off" }), { context: asBot }),
+    call(companyRouter.setPolicy, await revisionFor(withPolicy({ approvalMode: "off" })), {
+      context: asBot,
+    }),
     looser,
   );
   const [latest] = (await call(companyRouter.audit, {}, { context: context(owner) })).entries;
   assert.ok(latest);
   await assert.rejects(call(companyRouter.undo, { id: latest.id }, { context: asBot }), looser);
 
-  const view = await call(companyRouter.setPolicy, withPolicy({ approvalMode: "off" }), {
-    context: context(owner),
-  });
+  const view = await call(
+    companyRouter.setPolicy,
+    await revisionFor(withPolicy({ approvalMode: "off" })),
+    {
+      context: context(owner),
+    },
+  );
   assert.equal(view.view.policy.approvalMode, "off");
 });
 

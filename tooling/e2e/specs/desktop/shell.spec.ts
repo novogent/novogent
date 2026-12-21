@@ -23,6 +23,8 @@ import {
   answerDesktopCode,
   createInvitationToken,
   newCredentials,
+  policyNow,
+  restorePolicy,
   signUp,
   rpc,
 } from "../../src/account.ts";
@@ -1605,11 +1607,7 @@ test("the operating policy in the window: the sidebar opens it, a change that ho
   owner,
 }, info) => {
   const cookies = (await owner.session()).cookies;
-  const policyNow = async () => {
-    const view = await rpc(stack, "company/policy", undefined, cookies);
-    return typeof view === "object" && view !== null && "policy" in view ? view.policy : null;
-  };
-  const before = await policyNow();
+  const { policy: before } = await policyNow(stack, cookies);
   shell = await launch(shellData, "en");
   const page = await shell.firstWindow();
   try {
@@ -1642,18 +1640,16 @@ test("the operating policy in the window: the sidebar opens it, a change that ho
     await expect(save, "the saved policy is the form's new start").toBeDisabled({
       timeout: 60_000,
     });
-    expect(await policyNow()).toMatchObject({ holdSends: true });
+    expect((await policyNow(stack, cookies)).policy).toMatchObject({ holdSends: true });
     await form.locator('a[href="/settings/changes"]').first().click();
     const changes = page.locator('main li[id^="change-"]');
     await changes.first().locator("button").click();
     await expect(changes.nth(1).locator("button"), "the change is undone").toHaveCount(0, {
       timeout: 60_000,
     });
-    expect(await policyNow()).toEqual(before);
+    expect((await policyNow(stack, cookies)).policy).toEqual(before);
   } finally {
-    const now = await policyNow().catch(() => before);
-    if (before && JSON.stringify(now) !== JSON.stringify(before))
-      await rpc(stack, "company/setPolicy", before, cookies, 120_000);
+    await restorePolicy(stack, cookies, before);
   }
 });
 

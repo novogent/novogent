@@ -8,6 +8,7 @@ import {
   createBot,
   createInvitationToken,
   newCredentials,
+  policyNow,
   rpc,
   signUp,
   type StateCookie,
@@ -144,10 +145,15 @@ test.beforeAll(async ({ stack, owner }) => {
 
 test.afterAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  const view = await rpc(stack, "company/policy", undefined, cookies).catch(() => null);
-  const policy = isRecord(view) && isRecord(view.policy) ? view.policy : null;
-  if (policy && policy.reviewBot !== null)
-    await rpc(stack, "company/setPolicy", { ...policy, reviewBot: null }, cookies, 120_000);
+  const current = await policyNow(stack, cookies).catch(() => null);
+  if (current && current.policy.reviewBot !== null)
+    await rpc(
+      stack,
+      "company/setPolicy",
+      { policy: { ...current.policy, reviewBot: null }, updatedAt: current.updatedAt },
+      cookies,
+      120_000,
+    );
   // Archived goals leave the Bots' prompts, so the development Bots stop seeing this run's goal.
   for (const id of goalIds)
     await rpc(stack, "goals/archive", { id }, cookies).catch(() => undefined);

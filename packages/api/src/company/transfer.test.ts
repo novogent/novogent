@@ -58,11 +58,16 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
   const adaKey = `bot:${adaId}`;
   const boraKey = `bot:${boraId}`;
   const { policy } = await readPolicy(from.db);
-  await changePolicy(from.db, owner, {
-    ...policy,
-    holdSends: true,
-    reviewBot: basilId,
-  });
+  await changePolicy(
+    from.db,
+    owner,
+    {
+      ...policy,
+      holdSends: true,
+      reviewBot: basilId,
+    },
+    null,
+  );
   const goals = goalDesk(from.db, source);
   const orders = await goals.saveGoal(owner, {
     title: "Orders",

@@ -91,6 +91,7 @@ export async function importSettings(
   file: SettingsFile,
   log: (line: string) => void,
 ): Promise<SettingsImport> {
+  const { updatedAt } = await readPolicy(db);
   const [hub, listed] = await hermes()
     .then(async (hub) => [hub, await discoverBots(hub)] as const)
     .catch(() => {
@@ -105,10 +106,15 @@ export async function importSettings(
   };
 
   const kept = (id: string | null) => (id !== null && known(id) ? id : null);
-  const change = await changePolicy(db, actor, {
-    ...file.policy,
-    reviewBot: kept(file.policy.reviewBot),
-  });
+  const change = await changePolicy(
+    db,
+    actor,
+    {
+      ...file.policy,
+      reviewBot: kept(file.policy.reviewBot),
+    },
+    updatedAt?.getTime() ?? null,
+  );
   if (change.entry) await applyPolicy(db, hub, change);
   const organization = organizationDesk({ db, hermes });
 

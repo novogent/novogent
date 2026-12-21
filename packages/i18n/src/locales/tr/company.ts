@@ -437,6 +437,7 @@ export const company: Catalog["company"] = {
     save: "Kaydet",
     saving: "Kaydediliyor…",
     saved: "Kaydedildi. Bot’ların sonraki mesajlarından itibaren buna uyar.",
+    conflict: "Sen düzenleme yaparken kurallar değişti. Güncel kuralları kontrol edip tekrar dene.",
     savedOffline: "Kaydedildi. Hermes’e ulaşılamıyor, Bot’lar geri geldiğinde alacak.",
     savedPartly: "Kaydedildi, ama şu Bot’lar henüz almadı: {{bots}}.",
     saveFailed: "Kurallar kaydedilemedi. Tekrar dene.",

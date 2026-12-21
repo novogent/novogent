@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
-import { createBot, rpc, type StateCookie } from "../../src/account.ts";
+import { createBot, policyNow, restorePolicy, rpc, type StateCookie } from "../../src/account.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -21,16 +21,6 @@ const SECOND = `${FIRST}\nCheck every total twice before you report it.\n`;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
-
-async function policyNow(
-  stack: StackUrls,
-  cookies: readonly StateCookie[],
-): Promise<Record<string, unknown>> {
-  const view = await rpc(stack, "company/policy", undefined, cookies);
-  if (!isRecord(view) || !isRecord(view.policy))
-    throw new Error("The policy answer has no policy.");
-  return view.policy;
-}
 
 async function soulNow(stack: StackUrls, cookies: readonly StateCookie[]): Promise<unknown> {
   const details = await rpc(stack, "botAdmin/get", { botId: testBotId }, cookies);
@@ -58,7 +48,7 @@ test("the owner chooses when Bots give their view, and the choice is saved", asy
   capture,
 }) => {
   const { cookies } = await owner.session();
-  const initial = await policyNow(stack, cookies);
+  const { policy: initial } = await policyNow(stack, cookies);
   try {
     await openPolicy(page);
     await capture("policy-advice", openPolicy);
@@ -71,11 +61,9 @@ test("the owner chooses when Bots give their view, and the choice is saved", asy
     await expect(save, "the saved policy is the form's new start").toBeDisabled({
       timeout: 120_000,
     });
-    expect((await policyNow(stack, cookies)).advice).toBe("asked");
+    expect((await policyNow(stack, cookies)).policy.advice).toBe("asked");
   } finally {
-    const now = await policyNow(stack, cookies);
-    if (JSON.stringify(now) !== JSON.stringify(initial))
-      await rpc(stack, "company/setPolicy", initial, cookies, 120_000);
+    await restorePolicy(stack, cookies, initial);
   }
 });
 

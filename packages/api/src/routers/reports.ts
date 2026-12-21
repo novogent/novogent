@@ -18,11 +18,15 @@ export const reportsRouter = {
   state: protectedProcedure
     .input(reportsListInputSchema)
     .output(reportsStateSchema)
-    .handler(async ({ context, input }) => ({
-      scorecards: await goalDesk(context.db, context.hermes).scorecardWeeks(),
-      reports: await reportDesk(context.db).list(input.limit),
-      reviewBot: (await readPolicy(context.db)).policy.reviewBot,
-    })),
+    .handler(async ({ context, input }) => {
+      const { policy, updatedAt } = await readPolicy(context.db);
+      return {
+        scorecards: await goalDesk(context.db, context.hermes).scorecardWeeks(),
+        reports: await reportDesk(context.db).list(input.limit),
+        reviewBot: policy.reviewBot,
+        policyUpdatedAt: updatedAt?.getTime() ?? null,
+      };
+    }),
 
   /** One report with its Markdown body. */
   report: protectedProcedure

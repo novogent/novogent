@@ -454,7 +454,10 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       }
       const previous = operatingPolicySchema.parse(entry.before);
       checkLength(previous);
-      return { subject: "policy", change: await writePolicy(tx, actor, previous, entry.id) };
+      return {
+        subject: "policy",
+        change: await writePolicy(tx, actor, previous, { undoes: entry.id }),
+      };
     },
     { behavior: "immediate" },
   );

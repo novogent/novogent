@@ -224,9 +224,9 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
 
   const { reviewBot } = plan.policy;
   add("rules", "policy", "policy", reviewBot ? [reviewBot] : [], async () => {
-    const { policy } = await readPolicy(db);
+    const { policy, updatedAt } = await readPolicy(db);
     const next = policyWith(policy, plan.policy, reviewBot ? botIdFor(reviewBot) : null, ownTopic);
-    const change = await changePolicy(db, actor, next);
+    const change = await changePolicy(db, actor, next, updatedAt?.getTime() ?? null);
     if (change.entry) await applyPolicy(db, hub, change);
   });
   for (const { of, bot, limitCents, warnPercent } of plan.budgets)

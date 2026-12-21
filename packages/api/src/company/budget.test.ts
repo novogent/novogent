@@ -492,7 +492,7 @@ test("the policy and a budget share the record id `company` in the log without h
   const { desk } = deskFor(fake, now);
   await desk.setRule(owner, company, { limitCents: 10_000, warnPercent: 80 });
   const { changePolicy, DEFAULT_POLICY } = await import("./policy");
-  await changePolicy(store.db, owner, { ...DEFAULT_POLICY, spendLimitCents: 1_000 });
+  await changePolicy(store.db, owner, { ...DEFAULT_POLICY, spendLimitCents: 1_000 }, null);
 
   const { entries } = await listAudit(store.db, { limit: 10 });
   assert.deepEqual(entries.map((entry) => [entry.subject, entry.undoable]).sort(), [

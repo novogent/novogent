@@ -43,6 +43,7 @@ import {
   applyPolicy,
   ApprovalsNeedAPerson,
   changePolicy,
+  PolicyConflict,
   PolicyTooLong,
   readPolicy,
   renderPolicy,
@@ -65,7 +66,6 @@ import {
   logoInputSchema,
   nameInputSchema,
   reverseInputSchema,
-  operatingPolicySchema,
   policyAppliedSchema,
   policyViewSchema,
   POLICY_MAX_CHARS,
@@ -165,19 +165,24 @@ export const companyRouter = {
    * file their new sessions read, a rebuilt prompt for running Bot Chats, and the approval mode.
    */
   setPolicy: superadminProcedure
-    .input(operatingPolicySchema)
+    .input(policyViewSchema.pick({ policy: true, updatedAt: true }))
     .output(changedSchema)
     .errors({ TOO_LONG: tooLong })
     .handler(async ({ context, input, errors }) => {
-      const change = await changePolicy(context.db, context.actor, input).catch(
-        (error: unknown) => {
-          if (error instanceof PolicyTooLong)
-            throw errors.TOO_LONG({ data: { chars: error.chars, max: POLICY_MAX_CHARS } });
-          if (error instanceof ApprovalsNeedAPerson)
-            throw new ORPCError("FORBIDDEN", { message: error.message });
-          throw error;
-        },
-      );
+      const change = await changePolicy(
+        context.db,
+        context.actor,
+        input.policy,
+        input.updatedAt,
+      ).catch((error: unknown) => {
+        if (error instanceof PolicyConflict)
+          throw new ORPCError("CONFLICT", { message: error.message });
+        if (error instanceof PolicyTooLong)
+          throw errors.TOO_LONG({ data: { chars: error.chars, max: POLICY_MAX_CHARS } });
+        if (error instanceof ApprovalsNeedAPerson)
+          throw new ORPCError("FORBIDDEN", { message: error.message });
+        throw error;
+      });
       const applied = await reach(context.db, context.hermes, change);
       return { view: await viewOf(context.db), applied };
     }),

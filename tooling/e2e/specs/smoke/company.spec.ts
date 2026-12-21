@@ -7,15 +7,15 @@ import {
   createBot,
   createInvitationToken,
   newCredentials,
+  policyNow,
   Refused,
+  restorePolicy,
   rpc,
   signUp,
-  type StateCookie,
 } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { waitForNetworkQuiet } from "../../src/network.ts";
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
-import type { StackUrls } from "../../src/stack/stack.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
@@ -36,29 +36,8 @@ const SET_POLICY = /\/rpc\/company\/setPolicy/;
 const POLICY = /\/rpc\/company\/policy$/;
 const AUDIT = /\/rpc\/company\/audit/;
 
-/** The policy as the API answers it; the spec sends it back whole and checks fields by value. */
-type Policy = Record<string, unknown>;
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
-
-async function policyNow(stack: StackUrls, cookies: readonly StateCookie[]): Promise<Policy> {
-  const view = await rpc(stack, "company/policy", undefined, cookies);
-  if (!isRecord(view) || !isRecord(view.policy))
-    throw new Error("The policy answer has no policy.");
-  return view.policy;
-}
-
-/** Saves `policy` again when the stored one differs, so a failed test leaves no change behind. */
-async function restorePolicy(
-  stack: StackUrls,
-  cookies: readonly StateCookie[],
-  policy: Policy,
-): Promise<void> {
-  const now = await policyNow(stack, cookies);
-  if (JSON.stringify(now) !== JSON.stringify(policy))
-    await rpc(stack, "company/setPolicy", policy, cookies, 120_000);
-}
 
 const form = (page: Page) => page.locator("form#policy");
 // The wide page saves from beside its title, outside the form; a phone's Save is in its bar.
@@ -125,7 +104,7 @@ test("the superadmin's policy change is saved, shows in the change log, and is u
   capture,
 }, info) => {
   const { cookies } = await owner.session();
-  const initial = await policyNow(stack, cookies);
+  const { policy: initial } = await policyNow(stack, cookies);
   try {
     await page.goto("/company");
     await expect(page.locator("main a#company-policy")).toBeVisible({ timeout: 60_000 });
@@ -171,7 +150,7 @@ test("the superadmin's policy change is saved, shows in the change log, and is u
     });
     await expect(recent.locator("[data-policy-reach]")).toBeVisible();
 
-    const saved = await policyNow(stack, cookies);
+    const { policy: saved } = await policyNow(stack, cookies);
     expect(saved).toMatchObject({
       levels: { act: `${ACT} ${tag}` },
       spendLimitCents: 1250,
@@ -199,7 +178,7 @@ test("the superadmin's policy change is saved, shows in the change log, and is u
     // The undo is a change of its own; the change it reversed can no longer be undone.
     await expect(changes(page)).toHaveCount(count + 1);
     await expect(changes(page).nth(1).locator("button")).toHaveCount(0);
-    expect(await policyNow(stack, cookies)).toEqual(initial);
+    expect((await policyNow(stack, cookies)).policy).toEqual(initial);
   } finally {
     await restorePolicy(stack, cookies, initial);
   }
@@ -284,7 +263,9 @@ test("the approval mode reaches the request the page sends, and a refused save s
   await save(page).click();
   await expect(toast(page).last()).toBeVisible();
   const body = isRecord(sent) && isRecord(sent.json) ? sent.json : null;
-  expect(body?.approvalMode, "the page asks for the mode it shows").toBe("smart");
+  expect(body?.policy, "the page asks for the mode it shows").toMatchObject({
+    approvalMode: "smart",
+  });
 
   // A policy longer than a Bot's prompt takes is refused with its length, shown at the list.
   const tooLong = async (each: Page) => {
@@ -323,19 +304,19 @@ test("a member reads the policy and the change log but cannot change or undo", a
   const { cookies } = await owner.session();
   const token = await createInvitationToken(stack, cookies, "Smoke company member");
   const member = await signUp(stack, newCredentials("Smoke company member"), token);
-  const initial = await policyNow(stack, cookies);
-  const policy = await policyNow(stack, member);
+  const { policy: initial } = await policyNow(stack, cookies);
+  const { policy, updatedAt } = await policyNow(stack, member);
   const refused = await rpc(
     stack,
     "company/setPolicy",
-    { ...policy, spendLimitCents: 1 },
+    { policy: { ...policy, spendLimitCents: 1 }, updatedAt },
     member,
   ).then(
     () => null,
     (error: unknown) => error,
   );
   expect(refused instanceof Refused ? refused.status : refused).toBe(403);
-  expect(await policyNow(stack, cookies)).toEqual(policy);
+  expect((await policyNow(stack, cookies)).policy).toEqual(policy);
 
   const context = await browser.newContext({
     baseURL: stack.web,
@@ -377,7 +358,7 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
   capture,
 }) => {
   const { cookies } = await owner.session();
-  const initial = await policyNow(stack, cookies);
+  const { policy: initial, updatedAt } = await policyNow(stack, cookies);
   testBotId = await createBot(
     stack,
     { profileName, name: `Ledger ${tag}`, hue: 140, role: "", soul: "" },
@@ -419,7 +400,13 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     await expect(first).not.toContainText("novogent-");
 
     // A saved change reaches the Bot Chat that is already open, from its next message on.
-    await rpc(stack, "company/setPolicy", { ...initial, spendLimitCents: 1234 }, cookies, 120_000);
+    await rpc(
+      stack,
+      "company/setPolicy",
+      { policy: { ...initial, spendLimitCents: 1234 }, updatedAt },
+      cookies,
+      120_000,
+    );
     await say(`And now [[scenario: recall without a person]]`);
     await expect(log(page).locator("article").last()).toContainText("$12.34");
     await restorePolicy(stack, cookies, initial);

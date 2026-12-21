@@ -284,6 +284,13 @@ export interface PolicyChange {
   entry: string | null;
 }
 
+export class PolicyConflict extends Error {
+  override name = "PolicyConflict";
+  constructor() {
+    super("The policy has changed. Read the current policy before saving.");
+  }
+}
+
 const newId = () => randomBytes(12).toString("base64url");
 
 /**
@@ -294,9 +301,12 @@ export async function writePolicy(
   tx: Tx,
   actor: Actor,
   next: OperatingPolicy,
-  undoes: string | null = null,
+  guard: { updatedAt: number | null } | { undoes: string },
 ): Promise<PolicyChange> {
-  const { policy: before } = await readPolicy(tx);
+  const { policy: before, updatedAt } = await readPolicy(tx);
+  if ("updatedAt" in guard && (updatedAt?.getTime() ?? null) !== guard.updatedAt)
+    throw new PolicyConflict();
+  const undoes = "undoes" in guard ? guard.undoes : null;
   const fields = changedFields(before, next);
   if (fields.length === 0) return { before, after: before, fields, entry: null };
   if (actor.kind === "bot" && STRICTNESS[next.approvalMode] < STRICTNESS[before.approvalMode])
@@ -345,9 +355,12 @@ export async function changePolicy(
   db: Database,
   actor: Actor,
   next: OperatingPolicy,
+  updatedAt: number | null,
 ): Promise<PolicyChange> {
   checkLength(next);
-  return db.transaction((tx) => writePolicy(tx, actor, next), { behavior: "immediate" });
+  return db.transaction((tx) => writePolicy(tx, actor, next, { updatedAt }), {
+    behavior: "immediate",
+  });
 }
 
 /**

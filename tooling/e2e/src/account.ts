@@ -347,6 +347,37 @@ export async function createBot(
   return bot.id;
 }
 
+/** Keep the whole operating policy and the revision returned by the same read. */
+export async function policyNow(stack: StackUrls, cookies: readonly StateCookie[]) {
+  const view = await rpc(stack, "company/policy", undefined, cookies);
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+  if (
+    !isRecord(view) ||
+    !isRecord(view.policy) ||
+    (view.updatedAt !== null && typeof view.updatedAt !== "number")
+  )
+    throw new Error("The company returned an invalid policy or revision.");
+  return { policy: view.policy, updatedAt: view.updatedAt };
+}
+
+/** Undo fixture changes against the revision we just compared, even after several edits. */
+export async function restorePolicy(
+  stack: StackUrls,
+  cookies: readonly StateCookie[],
+  policy: Record<string, unknown>,
+): Promise<void> {
+  const current = await policyNow(stack, cookies);
+  if (JSON.stringify(current.policy) !== JSON.stringify(policy))
+    await rpc(
+      stack,
+      "company/setPolicy",
+      { policy, updatedAt: current.updatedAt },
+      cookies,
+      120_000,
+    );
+}
+
 /**
  * Puts a person's appearance back to choices not made, so later tests follow their browser's
  * language and theme again. Take the pages signed in as them to about:blank first: an open app

@@ -68,6 +68,7 @@ export const reportsStateSchema = z.object({
   reports: z.array(reportSummarySchema),
   /** The Bot that runs the weekly and nightly reviews; null when none does. */
   reviewBot: botIdSchema.nullable(),
+  policyUpdatedAt: z.number().nullable(),
 });
 export type ReportsState = z.infer<typeof reportsStateSchema>;
 

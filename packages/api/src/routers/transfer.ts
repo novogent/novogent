@@ -2,7 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { LastOwner, OwnerNotFound, OwnerUnchanged, writeOwnerIn } from "../company/owner";
-import { ApprovalsNeedAPerson, PolicyTooLong } from "../company/policy";
+import { ApprovalsNeedAPerson, PolicyConflict, PolicyTooLong } from "../company/policy";
 import { exportSettings, importSettings, SettingsNeedHermes } from "../company/transfer";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { POLICY_MAX_CHARS } from "../schemas/company";
@@ -51,6 +51,8 @@ export const transferRouter = {
       const actor = context.actor;
       return importSettings(context.db, context.hermes, actor, file.data, () => undefined).catch(
         (error: unknown) => {
+          if (error instanceof PolicyConflict)
+            throw new ORPCError("CONFLICT", { message: error.message });
           if (error instanceof SettingsNeedHermes) throw errors.HERMES_UNREACHABLE();
           if (error instanceof PolicyTooLong)
             throw errors.TOO_LONG({ data: { chars: error.chars, max: POLICY_MAX_CHARS } });
