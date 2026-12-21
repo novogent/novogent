@@ -1,7 +1,7 @@
 import { serve } from "@hono/node-server";
 import { PluginRelay } from "@novogent/api/company/callbacks";
 import { PEER_CONCURRENCY } from "@novogent/api/company/peer";
-import { folder, novogentPlugin, type HermesHub } from "@novogent/hermes";
+import { folder, novogentPlugin, provision, type HermesHub } from "@novogent/hermes";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import {
   ACTION_ROUTE,
@@ -46,9 +46,15 @@ export async function verifyCompanion(hub: HermesHub, identity: string, signal: 
   for (let i = 0; i < discovery.profiles.length; i += 4) {
     signal.throwIfAborted();
     const enabled = await Promise.all(
-      discovery.profiles
-        .slice(i, i + 4)
-        .map(({ profile }) => novogentPlugin.isEnabled(hub, profile.name)),
+      discovery.profiles.slice(i, i + 4).map(async ({ profile, proof }) => {
+        if (await novogentPlugin.isEnabled(hub, profile.name)) return true;
+        signal.throwIfAborted();
+        const restored = await provision.finishPlugin(hub, profile.name, proof, async () => {
+          signal.throwIfAborted();
+          await novogentPlugin.enable(hub, profile.name);
+        });
+        return restored && novogentPlugin.isEnabled(hub, profile.name);
+      }),
     );
     if (!enabled.every(Boolean)) throw new Error("A Bot lacks the companion plugin");
   }

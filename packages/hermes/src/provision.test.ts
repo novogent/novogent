@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { HermesHub } from "./hub";
 import { ProfileRefused } from "./profiles";
-import { begin, completed } from "./provision";
+import { begin, completed, finishPlugin } from "./provision";
 
 test("the receiving home resumes a matching request only on its original directory", async (t) => {
   const home = await mkdtemp(join(tmpdir(), "novogent-making-"));
@@ -23,6 +23,13 @@ test("the receiving home resumes a matching request only on its original directo
   const created = await begin(first, "clerk", key, () => mkdir(dir));
   const refuse = async () => assert.fail("the existing Bot must not be made again");
   assert.deepEqual(created.done, []);
+  let enabled = 0;
+  const enable = async () => {
+    enabled += 1;
+  };
+  assert.equal(await finishPlugin(resumed, "clerk", "stale", enable), false);
+  assert.equal(await finishPlugin(resumed, "clerk", created.proof, enable), true);
+  assert.equal(enabled, 1);
   await assert.rejects(completed(first, "clerk", key, "finish", "saved"), ProfileRefused);
   await completed(first, "clerk", key, "look", "unavailable");
   await assert.rejects(begin(resumed, "clerk", "2".repeat(64), refuse), ProfileRefused);
@@ -38,9 +45,14 @@ test("the receiving home resumes a matching request only on its original directo
   await rename(dir, join(home, "retired"));
   const second = await begin(resumed, "clerk", key, () => mkdir(dir));
   assert.notEqual(created.proof, second.proof);
+  assert.equal(await finishPlugin(resumed, "clerk", created.proof, enable), false);
+  assert.equal(enabled, 1);
   await rename(dir, join(home, "second"));
   await rename(join(home, "retired"), dir);
   await assert.rejects(begin(first, "clerk", key, refuse), ProfileRefused);
   await assert.rejects(completed(first, "clerk", key, "look", "saved"), ProfileRefused);
+  assert.equal(await finishPlugin(resumed, "clerk", second.proof, enable), false);
+  assert.equal(await finishPlugin(resumed, "default", second.proof, enable), false);
+  assert.equal(enabled, 1);
   await assert.rejects(begin(first, "default", key, refuse), ProfileRefused);
 });

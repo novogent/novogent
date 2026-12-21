@@ -91,6 +91,27 @@ export async function begin(
   });
 }
 
+/** Only a profile Novogent was creating can finish plugin setup before the peer is admitted. */
+export async function finishPlugin(
+  hub: HermesHub,
+  name: string,
+  expected: string,
+  enable: () => Promise<void>,
+) {
+  if (name === "default") return false;
+  return change(hub, name, async (previous, proof) => {
+    if (
+      !previous ||
+      previous.proof !== expected ||
+      previous.done.includes("company") ||
+      (await proof()) !== expected
+    )
+      return { next: previous, value: false };
+    await enable();
+    return { next: previous, value: (await proof()) === expected };
+  });
+}
+
 /** A saved plan already holds the new Bot's ID. It may retry after the last receipt was consumed. */
 export async function resume(hub: HermesHub, name: string, key: string, expected: string) {
   return change(hub, name, async (previous) => {
