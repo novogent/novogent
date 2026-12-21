@@ -1,15 +1,31 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 
-import { GUIDE_SKILL, joinCompanySkills, keepGuide } from "./company";
-import type { HermesHub } from "./hub";
+import { GUIDE_SKILL, joinCompanySkills, keepGuide, writeCompanyFile } from "./company";
+import { HermesHub } from "./hub";
 import { CHOSEN_BOTS } from "./skill-files";
 
 const home = await mkdtemp(join(tmpdir(), "novogent-company-test-"));
 after(() => rm(home, { recursive: true, force: true }));
+
+test("overlapping publications on one root leave the latest complete policy", async () => {
+  const hub = new HermesHub({
+    install: { bin: "/usr/bin/false", agentDir: "", home, version: "1.0.7" },
+  });
+  const updates = Array.from({ length: 10 }, (_, index) => String(index).repeat(10000));
+  try {
+    await Promise.all(updates.map((text) => writeCompanyFile(hub, "operating-policy.md", text)));
+    assert.equal(
+      await readFile(join(home, "novogent", "operating-policy.md"), "utf8"),
+      updates.at(-1),
+    );
+  } finally {
+    await hub.close();
+  }
+});
 
 test("every Bot reads the company's know-how, and only the review Bot writes new skills into it", async () => {
   const workspace = join(home, "workspace");

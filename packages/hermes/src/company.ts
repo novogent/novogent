@@ -39,6 +39,9 @@ export type CompanyFile =
 export const companyFilePath = (hub: HermesHub, name: CompanyFile): string =>
   join(hermesRoot(hub.install), "novogent", name);
 
+// Every writer in this process shares a staging path per file, including hubs for the same root.
+const publications = new Map<string, Promise<void>>();
+
 /**
  * Writes a company file whole, through a rename so the plugin never reads half of it. The channel
  * file holds the server's token, so only this OS user may read it.
@@ -49,6 +52,17 @@ export async function writeCompanyFile(
   content: string,
 ): Promise<void> {
   const path = companyFilePath(hub, name);
+  const previous = publications.get(path) ?? Promise.resolve();
+  const write = previous.catch(() => undefined).then(() => publish(hub, name, path, content));
+  publications.set(path, write);
+  try {
+    await write;
+  } finally {
+    if (publications.get(path) === write) publications.delete(path);
+  }
+}
+
+async function publish(hub: HermesHub, name: CompanyFile, path: string, content: string) {
   await mkdir(join(hermesRoot(hub.install), "novogent"), { recursive: true });
   const staged = `${path}.${process.pid}.tmp`;
   const mode = name === "server.json" ? 0o600 : 0o644;
