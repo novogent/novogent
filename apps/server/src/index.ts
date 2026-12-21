@@ -51,7 +51,7 @@ import { attachSockets } from "./sockets";
 import { voiceRoute } from "./voice-relay";
 import { ENV } from "./env.server";
 import { startPush } from "./push/start";
-import { closeHermes, db, hermes, signIn } from "./services";
+import { db, hermes, installations, signIn } from "./services";
 import { serveWebApp } from "./web-app";
 
 // An installed server brings its database to the schema it ships with before it answers anyone;
@@ -288,12 +288,13 @@ const stopBackups = ENV.NOVOGENT_HOME
 // A stop takes no new connection, lets the Bots' channel and Hermes go, then ends the live streams
 // the apps hold open, which they reopen on the next server; waiting for them would never end.
 async function shutDown(): Promise<void> {
+  installations.drain();
   stopBackups();
   awake.stop();
   const closed = new Promise<void>((resolve) => server.close(() => resolve()));
   if ("closeIdleConnections" in server) server.closeIdleConnections();
   await (company?.stop() ?? Promise.resolve()).catch(() => undefined);
-  await closeHermes().catch(() => undefined);
+  await installations.close().catch(() => undefined);
   if ("closeAllConnections" in server) server.closeAllConnections();
   // A socket the relays upgraded is not the server's to close, so the wait is bounded.
   await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 5_000))]);

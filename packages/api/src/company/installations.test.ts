@@ -98,6 +98,75 @@ test("reconnect checks the installation and a missing home cannot empty the rost
   await assert.rejects(company.resolve(b), reason("unreachable"));
 });
 
+test("a second connector cannot reconcile an active home or the company's primary", async (t) => {
+  const { company, first, second, id, a, b } = await setup(t);
+  let connections = 0;
+  let discoveries = 0;
+  const connect = async () => {
+    connections++;
+    const replacement = home("a");
+    const read = replacement.discover;
+    replacement.discover = async () => {
+      discoveries++;
+      return read();
+    };
+    return replacement;
+  };
+  await assert.rejects(company.attach(connect, id), reason("duplicate"));
+  assert.equal(connections, 0);
+  await assert.rejects(company.attach(connect, installationOf(first)), reason("mismatch"));
+  assert.equal(discoveries, 0);
+  assert.equal(await company.resolve(a), first);
+  assert.equal(await company.resolve(b), second);
+});
+
+test("disconnect cancels discovery before a late roster can retire a Bot", async (t) => {
+  const { company, id, b } = await setup(t);
+  await company.disconnect(id);
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const candidate = home("b");
+  const read = candidate.discover;
+  candidate.discover = async () => {
+    const roster = await read();
+    started.resolve();
+    await release.promise;
+    return { ...roster, profiles: roster.profiles.slice(0, 1) };
+  };
+  const pending = company.attach(async () => candidate, id);
+  await started.promise;
+  await assert.rejects(
+    company.attach(async () => home("b"), id),
+    reason("duplicate"),
+  );
+  await company.disconnect(id);
+  release.resolve();
+  await assert.rejects(pending, reason("unreachable"));
+  const restored = home("b");
+  await company.attach(async () => restored, id);
+  assert.equal(await company.resolve(b), restored);
+});
+
+test("draining a company stops reconnects before waiting for its workers", async (t) => {
+  const { company, id, a } = await setup(t);
+  await company.disconnect(id);
+  const started = Promise.withResolvers<void>();
+  const pending = company.attach(async (signal) => {
+    started.resolve();
+    return new Promise<HermesHub>((_, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+  }, id);
+  await started.promise;
+  company.drain();
+  await assert.rejects(pending, reason("unreachable"));
+  await assert.rejects(company.resolve(a), reason("unreachable"));
+  await assert.rejects(
+    company.attach(async () => home("b"), id),
+    reason("unreachable"),
+  );
+});
+
 test("slow discovery on one home does not hold a healthy sibling or publish a stale connection", async (t) => {
   const { company, first, second, id, a, b } = await setup(t);
   const started = Promise.withResolvers<void>();

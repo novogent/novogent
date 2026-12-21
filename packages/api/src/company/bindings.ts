@@ -153,13 +153,14 @@ export class BotDirectory {
     return this.discover({ kind: "enroll" }, hub);
   }
 
-  async refresh(id: string, hub: Discovery) {
+  async refresh(id: string, hub: Discovery, reconnect?: AbortSignal) {
     const [existing] = await this.db
       .select({ primary: hermesInstallation.primary })
       .from(hermesInstallation)
       .where(and(eq(hermesInstallation.id, id), isNull(hermesInstallation.revokedAt)));
     if (!existing) throw new BindingError("removed");
-    return this.discover({ kind: "known", id }, hub, existing.primary ? "primary" : id);
+    if (reconnect && existing.primary) throw new BindingError("mismatch");
+    return this.discover({ kind: "known", id }, hub, existing.primary ? "primary" : id, reconnect);
   }
 
   /** A background roster read must never contend with a company edit for SQLite's write lock. */
@@ -193,9 +194,15 @@ export class BotDirectory {
     return { installationId: id, bots };
   }
 
-  private async discover(target: Destination, hub: Discovery, key: string = target.kind) {
+  private async discover(
+    target: Destination,
+    hub: Discovery,
+    key: string = target.kind,
+    signal?: AbortSignal,
+  ) {
     const previous = this.reads.get(key);
     const run = async () => {
+      signal?.throwIfAborted();
       const prior =
         target.kind === "enroll"
           ? []
@@ -216,14 +223,18 @@ export class BotDirectory {
         throw new BindingError("unreachable");
       });
       const write = async () => {
+        signal?.throwIfAborted();
         if (target.kind === "known") {
           const snapshot = await this.unchanged(target.id, roster);
           if (snapshot) return snapshot;
         }
         return this.db.transaction(
           async (tx) => {
+            signal?.throwIfAborted();
             const home = await installation(tx, target, roster.identity);
-            return reconcile(tx, home, roster);
+            const result = await reconcile(tx, home, roster);
+            signal?.throwIfAborted();
+            return result;
           },
           { behavior: "immediate" },
         );

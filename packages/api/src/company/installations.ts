@@ -9,12 +9,14 @@ import type { Context } from "../context";
 import { activeBinding, BindingError } from "./bindings";
 import { bindCompanion, bindPrimary, bindingOf, installationOf, verifyTargets } from "./identity";
 
-type Connect = () => Promise<HermesHub>;
+type Connect = (signal: AbortSignal) => Promise<HermesHub>;
 
 /** One lifetime per company. Losing one connection never selects a different destination. */
 export class CompanyHermes {
   private primary: Promise<HermesHub> | undefined;
   private readonly companions = new Map<string, HermesHub>();
+  private readonly shutdown = new AbortController();
+  private readonly reconnecting = new Map<string, AbortController>();
   private readonly pending = new Set<Promise<string>>();
   private closed = false;
 
@@ -25,16 +27,18 @@ export class CompanyHermes {
 
   private async open(connect: Connect, id?: string, primary = false) {
     if (this.closed) throw new BindingError("unreachable");
-    const hub = await connect().catch(() => {
+    const signal = id === undefined ? this.shutdown.signal : this.reconnecting.get(id)?.signal;
+    if (!signal || signal.aborted) throw new BindingError("unreachable");
+    const hub = await connect(signal).catch(() => {
       throw new BindingError("unreachable");
     });
     try {
-      if (this.closed) throw new BindingError("unreachable");
+      signal.throwIfAborted();
       if (!hub.install.version || compareVersions(hub.install.version, HERMES_MIN_VERSION) < 0)
         throw new BindingError("incompatible");
       if (primary) await bindPrimary(this.db, hub);
-      else await bindCompanion(this.db, hub, id);
-      if (this.closed) throw new BindingError("unreachable");
+      else await bindCompanion(this.db, hub, id === undefined ? undefined : { id, signal });
+      signal.throwIfAborted();
       return hub;
     } catch (error) {
       await hub.close();
@@ -51,18 +55,27 @@ export class CompanyHermes {
   }
 
   attach(connect: Connect, id?: string): Promise<string> {
+    if (this.closed) return Promise.reject(new BindingError("unreachable"));
+    if (id !== undefined) {
+      if (this.companions.has(id) || this.reconnecting.has(id))
+        return Promise.reject(new BindingError("duplicate"));
+      this.reconnecting.set(id, new AbortController());
+    }
     const task = this.add(connect, id);
     this.pending.add(task);
-    return task.finally(() => this.pending.delete(task));
+    return task.finally(() => {
+      this.pending.delete(task);
+      if (id !== undefined) this.reconnecting.delete(id);
+    });
   }
 
   private async add(connect: Connect, id?: string) {
     if (id === undefined) await this.original();
     const hub = await this.open(connect, id);
     const key = installationOf(hub);
-    if (this.closed || this.companions.has(key)) {
+    if (this.closed || this.reconnecting.get(key)?.signal.aborted || this.companions.has(key)) {
       await hub.close();
-      throw new BindingError(this.closed ? "unreachable" : "duplicate");
+      throw new BindingError(this.companions.has(key) ? "duplicate" : "unreachable");
     }
     this.companions.set(key, hub);
     return key;
@@ -76,9 +89,9 @@ export class CompanyHermes {
     if (!hub) throw new BindingError("unreachable");
     if (installationOf(hub) !== before.installationId) throw new BindingError("mismatch");
     await verifyTargets(hub);
+    const current = await activeBinding(this.db, botId);
     if (this.closed || (!before.primary && this.companions.get(before.installationId) !== hub))
       throw new BindingError("unreachable");
-    const current = await activeBinding(this.db, botId);
     if (
       current.bindingId !== before.bindingId ||
       bindingOf(hub, botId).bindingId !== current.bindingId
@@ -88,13 +101,22 @@ export class CompanyHermes {
   };
 
   async disconnect(id: string) {
+    this.reconnecting.get(id)?.abort(new BindingError("unreachable"));
     const hub = this.companions.get(id);
     this.companions.delete(id);
     await hub?.close();
   }
 
-  async close() {
+  /** Stop new routes and reconnects before waiting for the company's workers to drain. */
+  drain() {
     this.closed = true;
+    this.shutdown.abort(new BindingError("unreachable"));
+    for (const controller of this.reconnecting.values())
+      controller.abort(new BindingError("unreachable"));
+  }
+
+  async close() {
+    this.drain();
     const primary = this.primary;
     this.primary = undefined;
     await Promise.all([

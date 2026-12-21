@@ -9,7 +9,7 @@ import { ENV } from "./env.server";
 export const db = createDb(ENV);
 export const signIn = createSignIn(ENV, db);
 
-const installations = new CompanyHermes(db, () =>
+export const installations = new CompanyHermes(db, () =>
   HermesHub.fromEnv(ENV, {
     client: { name: "novogent", version: NOVOGENT_VERSION },
     cwd: ENV.NOVOGENT_WORKSPACE || undefined,
@@ -18,4 +18,3 @@ const installations = new CompanyHermes(db, () =>
 );
 
 export const hermes = installations.resolve;
-export const closeHermes = () => installations.close();
