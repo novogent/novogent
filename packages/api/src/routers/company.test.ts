@@ -856,6 +856,37 @@ test("publish_report answers through the channel and the report is listed; a rep
   await channel.close();
 });
 
+test("a slow prompt refresh keeps the Bot channel live while another server waits", async () => {
+  const { hub, home } = await fakeHermes();
+  const file = join(home, "novogent", "server.json");
+  const waiting = await openToolChannel(hub, { port: 5755, checkMs: 60_000 });
+  const publishing = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const opening = openToolChannel(hub, {
+    port: 5756,
+    take: true,
+    checkMs: 10,
+    onHold: () => {
+      publishing.resolve();
+      return finish.promise;
+    },
+  });
+  try {
+    await publishing.promise;
+    // Simulate more than a full lease passing before all the profiles are ready.
+    const old = new Date(Date.now() - 120_000);
+    utimesSync(file, old, old);
+    for (let i = 0; i < 200 && statSync(file).mtimeMs < old.getTime() + 1000; i++)
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    await waiting.check();
+    assert.equal(waiting.holding(), false);
+  } finally {
+    finish.resolve();
+    await (await opening).close();
+    await waiting.close();
+  }
+});
+
 test("only the server holding the channel writes the prompt files, and one taking it back writes its own", async () => {
   const { hub: devHub, home } = await fakeHermes();
   const stackHub = new HermesHub({ install: { bin, agentDir: dir, home } });

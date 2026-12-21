@@ -155,14 +155,22 @@ export async function openToolChannel(
   let holds = false;
   let waiting = false;
   let running: Promise<void> = Promise.resolve();
+  let publishing: Promise<void> = Promise.resolve();
   tiePromptFiles(hub, () => holds);
 
-  const took = async () => {
+  // Publishing to every profile may outlast STALE_MS. Serialize those writes separately
+  // so the regular check can mark the file and detect a takeover during publication.
+  const took = () => {
     if (closed) return;
     holds = true;
-    await options.onHold?.().catch((error: unknown) => {
-      log(`company: the prompt files were not written (${String(error)})`);
-    });
+    const grant = token;
+    publishing = publishing
+      .then(() => {
+        if (!closed && holds && token === grant) return options.onHold?.();
+      })
+      .catch((error: unknown) => {
+        log(`company: the prompt files were not written (${String(error)})`);
+      });
   };
   const hold = async () => {
     if (closed) return;
@@ -170,7 +178,7 @@ export async function openToolChannel(
     const content = { url: `http://127.0.0.1:${options.port}`, token, pid: process.pid };
     await company.writeCompanyFile(hub, "server.json", `${JSON.stringify(content)}\n`);
     // Two servers that found the holder gone at once both write; the later rename holds.
-    if ((await holderOf(path))?.token === token) await took();
+    if ((await holderOf(path))?.token === token) took();
   };
   const once = async () => {
     const holder = await holderOf(path);
@@ -178,7 +186,7 @@ export async function openToolChannel(
     if (token && holder?.token === token) {
       const now = new Date();
       await utimes(path, now, now).catch(() => {});
-      if (!holds) await took();
+      if (!holds) took();
       return;
     }
     holds = false;
@@ -206,6 +214,7 @@ export async function openToolChannel(
     );
   }, options.checkMs ?? CHECK_MS);
   timer.unref();
+  await publishing;
   return {
     get token() {
       return token;
@@ -229,12 +238,16 @@ export async function openToolChannel(
       if (!(await active())) throw new Error("Inactive channel");
       return source;
     },
-    check,
+    async check() {
+      await check();
+      await publishing;
+    },
     async close() {
       closed = true;
       holds = false;
       clearInterval(timer);
       await running.catch(() => {});
+      await publishing;
       if (token && (await holderOf(path))?.token === token) await unlink(path).catch(() => {});
       token = "";
     },
