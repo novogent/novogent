@@ -1003,6 +1003,22 @@ function helperMoves(hold) {
 /** A note of Novogent's plugin in a person's message (hermes-plugin/notes.py). */
 const NOTE = /\s*<(novogent-[a-z]+) version="[0-9a-f]{12}">\n([\s\S]*?)\n<\/\1>/g;
 
+// Hermes folds local cron notes into the next user row. Plain text joins with a blank line,
+// while textOf joins separate content blocks with a space. Keep a delivery sent on its own.
+function afterCronNotes(text) {
+  while (text.startsWith("Cronjob Response: ")) {
+    const header = /^Cronjob Response: ([^\n]+)\n\(job_id: [^)\n]+\)\n-------------\n\n/.exec(text);
+    if (!header) break;
+    const footer = `\n\nTo stop or manage this job, send me a new message (e.g. "stop reminder ${header[1]}").`;
+    const at = text.indexOf(footer, header[0].length);
+    if (at < 0) break;
+    const next = text.slice(at + footer.length);
+    if (!/^(?:\n\n| )\s*\S/.test(next)) break;
+    text = next.trimStart();
+  }
+  return text;
+}
+
 /** The messages without those notes, and the newest note of each kind, as the Bot holds them. */
 function apartFromNotes(messages) {
   const held = new Map();
@@ -1014,12 +1030,16 @@ function apartFromNotes(messages) {
   const said = messages.map((message) => {
     if (message?.role !== "user") return message;
     const { content } = message;
-    if (typeof content === "string") return { ...message, content: without(content) };
+    if (typeof content === "string")
+      return { ...message, content: afterCronNotes(without(content)) };
     if (!Array.isArray(content)) return message;
     const parts = content.map((part) =>
       typeof part?.text === "string" ? { ...part, text: without(part.text) } : part,
     );
-    return { ...message, content: parts.filter((part) => part?.text !== "") };
+    return {
+      ...message,
+      content: afterCronNotes(textOf(parts.filter((part) => part?.text !== ""))),
+    };
   });
   return { said, held: [...held.values()].join("\n") };
 }
@@ -1030,7 +1050,7 @@ function recalledOf(message) {
 }
 
 /** What to answer next, from the request Hermes sent. */
-function decide(body) {
+export function decide(body) {
   const { said: messages, held } = apartFromNotes(body.messages ?? []);
   const asked = textOf(messages.at(-1)?.content);
   if (asked.includes(LOOKOUT_CHECK)) return { text: LOOKOUT_NOTE };
@@ -1548,11 +1568,12 @@ const server = createServer(async (req, res) => {
   res.end();
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`fake model listening on http://127.0.0.1:${port}/v1 (model ${MODEL})`);
-});
+if (import.meta.main)
+  server.listen(port, "127.0.0.1", () => {
+    console.log(`fake model listening on http://127.0.0.1:${port}/v1 (model ${MODEL})`);
+  });
 
-if (IDLE_MS > 0)
+if (import.meta.main && IDLE_MS > 0)
   setInterval(
     () => {
       if (open > 0 || Date.now() - lastCall < IDLE_MS) return;
