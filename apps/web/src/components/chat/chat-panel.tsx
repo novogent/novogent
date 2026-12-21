@@ -48,6 +48,7 @@ import type { PanelFile } from "./panel-file";
 import type { PanelRun } from "./panel-run";
 import { PANEL_TABS, type PanelTab } from "./panel-state";
 import { PinsList } from "./pins-list";
+import type { PreviewChat } from "./preview-card";
 import { RoutinesPanel } from "./routines-panel";
 import { WorkPanel } from "./work-panel";
 
@@ -93,6 +94,8 @@ interface PanelProps {
   /** The routine run the panel reads over its tab, if one is open. */
   run: PanelRun | null;
   onRun: (run: PanelRun | null) => void;
+  /** The chat a run's pages and views draw in, as they do in the thread. */
+  preview: PreviewChat;
   /** Grows when a turn ends. */
   version: number;
 }
@@ -328,6 +331,7 @@ function PanelTabs({
   onFile,
   run,
   onRun,
+  preview,
   version,
   reader,
   drag,
@@ -412,7 +416,7 @@ function PanelTabs({
           >
             <RunReader
               run={run}
-              botName={name}
+              preview={preview}
               backLabel={t("chat.panel.back", { tab: label[tab] })}
               onBack={reader.close}
             />

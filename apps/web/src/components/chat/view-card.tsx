@@ -66,7 +66,11 @@ export function ViewBlock({ view }: { view: ViewUse }) {
       data={view.data}
       start={START_HEIGHT}
       onSend={chat?.onSend ?? null}
-      drawn={chat && { botId: chat.botId, page: { kind: "view", version: version.data.id } }}
+      drawn={
+        chat?.reports
+          ? { botId: chat.botId, page: { kind: "view", version: version.data.id } }
+          : null
+      }
     />
   );
 }

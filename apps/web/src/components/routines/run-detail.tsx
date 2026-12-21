@@ -155,7 +155,7 @@ export function RunDetail({
         </h3>
         {output ? (
           <div className="text-subhead break-words">
-            <Markdown text={output} />
+            <Markdown text={output} at={when} />
           </div>
         ) : run?.outcome === "quiet" ? (
           <p className="text-subhead text-ink-2">{t("routines.runs.quietLine")}</p>

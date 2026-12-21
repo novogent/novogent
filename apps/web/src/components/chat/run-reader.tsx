@@ -5,18 +5,19 @@ import { useEffect, useRef } from "react";
 import { RunDetail } from "@/components/routines/run-detail";
 
 import type { PanelRun } from "./panel-run";
+import { PreviewProvider, type PreviewChat } from "./preview-card";
 
 const iconButton = iconButtonVariants({ size: "sm" });
 
 /** A routine run read inside the side panel, with the way back to the tab under it. */
 export function RunReader({
   run,
-  botName,
+  preview,
   backLabel,
   onBack,
 }: {
   run: PanelRun;
-  botName: string;
+  preview: PreviewChat;
   backLabel: string;
   onBack: () => void;
 }) {
@@ -37,14 +38,16 @@ export function RunReader({
           <ChevronLeft aria-hidden strokeWidth={2} />
         </button>
       </div>
-      <RunDetail
-        name={run.name}
-        at={run.at}
-        text={run.text}
-        run={run.run}
-        botName={botName}
-        className="px-1"
-      />
+      <PreviewProvider value={preview}>
+        <RunDetail
+          name={run.name}
+          at={run.at}
+          text={run.text}
+          run={run.run}
+          botName={preview.botName}
+          className="px-1"
+        />
+      </PreviewProvider>
     </div>
   );
 }

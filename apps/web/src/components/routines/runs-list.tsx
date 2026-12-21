@@ -12,6 +12,7 @@ import { useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
+import { PreviewProvider } from "@/components/chat/preview-card";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
@@ -167,14 +168,24 @@ export function RunsList({ bots }: { bots: Bot[] }) {
         width="wide"
       >
         {open ? (
-          <RunDetail
-            name={open.routine}
-            at={runAt(open)}
-            text={open.output}
-            run={open}
-            botName={botOf(open.botId).name}
-            heading={false}
-          />
+          <PreviewProvider
+            value={{
+              botId: open.botId,
+              botName: botOf(open.botId).name,
+              onSend: null,
+              reports: false,
+              version: 0,
+            }}
+          >
+            <RunDetail
+              name={open.routine}
+              at={runAt(open)}
+              text={open.output}
+              run={open}
+              botName={botOf(open.botId).name}
+              heading={false}
+            />
+          </PreviewProvider>
         ) : null}
       </Sheet>
     </div>

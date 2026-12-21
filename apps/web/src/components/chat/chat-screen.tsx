@@ -381,6 +381,7 @@ export function ChatScreen({
       botId,
       botName: name,
       version: turnsDone,
+      reports: true,
       onSend: (prompt: string) =>
         client.bots.send({ ...at, text: prompt, hidden: true }).then(() => undefined),
     }),
@@ -835,6 +836,7 @@ export function ChatScreen({
     onFile: showFile,
     run: openRun?.run ?? null,
     onRun: showRun,
+    preview: previewChat,
     version: turnsDone,
   };
   const screen = (

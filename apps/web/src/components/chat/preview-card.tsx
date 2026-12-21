@@ -9,11 +9,16 @@ import { LiveFramePage, LiveFramePlaceholder } from "./live-frame";
 import { ReplyFiles } from "./reply-files";
 
 /** What a reply's preview or view needs from the chat it sits in. */
-interface PreviewChat {
+export interface PreviewChat {
   botId: string;
   botName: string;
-  /** Hands a page's prompt to the Bot as a turn with no message of the person shown. */
-  onSend: FrameSend;
+  /**
+   * Hands a page's prompt to the Bot as a turn with no message of the person shown; null outside
+   * the Bot's chat, where the prompts answer undelivered.
+   */
+  onSend: FrameSend | null;
+  /** Whether the Bot hears of the faults of the pages it drew here. */
+  reports: boolean;
   /** Grows when a turn ends, so a preview reads its file again after the Bot may have changed it. */
   version: number;
 }
@@ -21,7 +26,7 @@ interface PreviewChat {
 const PreviewContext = createContext<PreviewChat | null>(null);
 export const PreviewProvider = PreviewContext.Provider;
 
-/** The Bot's chat a reply sits in, or null outside one (a report, a card, a routine's run). */
+/** The Bot's chat a reply sits in, or a routine's run read elsewhere; null in a report or a card. */
 export const usePreviewChat = () => useContext(PreviewContext);
 
 const START_HEIGHT = 280;
@@ -80,10 +85,14 @@ function PreviewCard({
       caption={<span dir="ltr">{preview.data.name}</span>}
       start={height ?? START_HEIGHT}
       onSend={chat.onSend}
-      drawn={{
-        botId: chat.botId,
-        page: { kind: "file", path: file, version: preview.data.version },
-      }}
+      drawn={
+        chat.reports
+          ? {
+              botId: chat.botId,
+              page: { kind: "file", path: file, version: preview.data.version },
+            }
+          : null
+      }
     />
   );
 }
