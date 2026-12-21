@@ -209,11 +209,37 @@ export interface VoiceSetup {
   settingUp: boolean;
 }
 
+// The tools picker lists built-ins. Hermes also resolves named command providers in a
+// profile's speech registry. Only their names and whether a command exists can leave the host.
+const speechRegistry = z
+  .object({
+    enabled: z.boolean().nullish(),
+    provider: z.string().nullish(),
+    providers: z.record(z.string(), z.unknown()).nullish(),
+  })
+  .nullish();
+const commandEntry = z.object({
+  type: z.string().nullish(),
+  command: z.string().trim().min(1),
+});
+function configured(
+  config: z.infer<typeof speechRegistry>,
+  fallback: Provider | undefined,
+): Provider | undefined {
+  if (config?.enabled === false) return undefined;
+  const name = config?.provider?.trim();
+  if (!name || !config?.providers || !Object.hasOwn(config.providers, name)) return fallback;
+  const entry = commandEntry.safeParse(config.providers[name]);
+  if (!entry.success || (entry.data.type && entry.data.type.trim().toLowerCase() !== "command"))
+    return fallback;
+  return { name, status: "ready" };
+}
+
 const POST_SETUP_ACTION = "tools-post-setup";
 
 /** How a Bot hears and speaks now, and what each of Novogent's voices would need. */
 export async function readVoice(hub: HermesHub, profile: string): Promise<VoiceSetup> {
-  const [stt, tts, env, action] = await Promise.all([
+  const [stt, tts, env, config, action] = await Promise.all([
     hub.api.request("GET", "/api/tools/toolsets/stt/config", {
       profile,
       schema: toolsetConfigSchema,
@@ -223,6 +249,10 @@ export async function readVoice(hub: HermesHub, profile: string): Promise<VoiceS
       schema: toolsetConfigSchema,
     }),
     hub.api.request("GET", "/api/env", { profile, schema: envSchema }),
+    hub.api.request("GET", "/api/config", {
+      profile,
+      schema: z.object({ stt: speechRegistry, tts: speechRegistry }),
+    }),
     hub.api
       .request("GET", `/api/actions/${POST_SETUP_ACTION}/status`, { profile, schema: actionSchema })
       .catch(() => ({ running: false })),
@@ -237,8 +267,8 @@ export async function readVoice(hub: HermesHub, profile: string): Promise<VoiceS
     (provider?.status === "needs_keys" && provider.name.startsWith("OpenAI") && openaiKey);
   const named = (config: z.infer<typeof toolsetConfigSchema>, name: string) =>
     config.providers.find((p) => p.name === name);
-  const hearing = active(stt);
-  const speaking = active(tts);
+  const hearing = configured(config.stt, active(stt));
+  const speaking = configured(config.tts, active(tts));
   const inUse =
     VOICE_IDS.find(
       (id) => VOICES[id].hearing === hearing?.name && VOICES[id].speaking === speaking?.name,
