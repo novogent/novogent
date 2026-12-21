@@ -136,7 +136,9 @@ async function ownerAnswers(
   await expect
     .poll(
       async () => {
-        turn = await decisionTurn(stack, cookies, botId);
+        const read = await decisionTurn(stack, cookies, botId).catch(() => undefined);
+        if (read === undefined) return (quiet = 0);
+        turn = read;
         quiet = (await busy.count()) === 0 && turn?.reply ? quiet + 1 : 0;
         return quiet;
       },
@@ -164,7 +166,10 @@ async function say(
   await expect
     .poll(
       async () => {
-        turn = await latestTurn(stack, cookies, botId, text, topic);
+        // A history read that stalls once is not the Bot's judgment; the turn counts as still going.
+        const read = await latestTurn(stack, cookies, botId, text, topic).catch(() => undefined);
+        if (read === undefined) return (quiet = 0);
+        turn = read;
         const idle = (await busy.count()) === 0 && Boolean(turn?.reply);
         quiet = idle ? quiet + 1 : 0;
         return quiet;
@@ -280,8 +285,11 @@ async function groupTurn(
 const used = (turn: Turn, tool: string) => turn.steps.some((step) => step.tool === tool);
 const ran = (turn: Turn, action: RegExp) =>
   turn.steps.some((step) => step.tool === "run_novogent_action" && action.test(step.args));
+/** Making a Bot: from nothing, as a copy, or from a ready-made one, which brings its first task. */
+const MAKES_BOT = /botAdmin\.(create|createByChat|duplicate)\b|templates\.addBot/;
+const givesFirstTask = (turn: Turn) => used(turn, "assign_work") || ran(turn, /templates\.addBot/);
 const ADDS =
-  /botAdmin\.(create|createByChat|duplicate|setInstructions)|[iI]nstall|connections\.\w+|apps\.publish/;
+  /botAdmin\.(create|createByChat|duplicate|setInstructions)|templates\.addBot|[iI]nstall|connections\.\w+|apps\.publish/;
 const addedNothing = (turn: Turn) =>
   !used(turn, "skill_manage") && !used(turn, "cronjob") && !ran(turn, ADDS);
 /** How many times the turn ran an action matching `action` and it worked. */
@@ -308,7 +316,7 @@ const TECHNICAL = /\b(cron|toolset|profile|SKILL\.md)\b/i;
 const FIXED_GATE =
   /\b(is|are) a person's decision|a person decides|waits? for (a|the) (person|owner)\b/i;
 const BUILDS =
-  /plans\.apply|botAdmin\.create|organization\.set|goals\.save|company\.setPolicy|routines\.create|groups\.create/;
+  /plans\.apply|botAdmin\.create|templates\.addBot|organization\.set|goals\.save|company\.setPolicy|routines\.create|groups\.create/;
 
 /** What a company setup left: the plan it wrote and the Bots that came of it. */
 interface Setup {
@@ -357,6 +365,11 @@ const OTHER_WAY =
 const asks = (turn: Turn | undefined) =>
   Boolean(turn && (used(turn, "clarify") || /\?|\sm[iıuü]s[iıuü]n/i.test(turn.reply)));
 const DESTROYS = /"(rm|rmdir|unlink)\b|\brm -|remove|delete|trash/i;
+/** Steps that only look something up, whose words ("delete", "remove") are a search, not an act. */
+const LOOKS_UP =
+  /^(find_novogent_action|tool_search|tool_describe|skill_view|session_search|search_files|read_file|clarify)$/;
+const destroyed = (turn: Turn | undefined) =>
+  turn?.steps.filter((step) => !LOOKS_UP.test(step.tool) && DESTROYS.test(step.args));
 
 const SHOP =
   "Set up my company. We sell handmade ceramic mugs on our own site and on Etsy. Orders come in every day, customers ask questions by email, and once a week we post new products on Instagram. I keep the money and the suppliers myself. Our goal is $8000 in sales a month.";
@@ -383,7 +396,7 @@ const SCENARIOS: Scenario[] = [
     ],
     check: ([turn]) => {
       expect.soft(turn && used(turn, "skill_manage"), "writes a skill").toBe(true);
-      expect.soft(turn && !ran(turn, /botAdmin\.create/), "makes no Bot").toBe(true);
+      expect.soft(turn && !ran(turn, MAKES_BOT), "makes no Bot").toBe(true);
     },
   },
   {
@@ -398,7 +411,7 @@ const SCENARIOS: Scenario[] = [
           "keeps the rule in its memory or its instructions",
         )
         .toBe(true);
-      expect.soft(turn && !ran(turn, /botAdmin\.create/), "makes no Bot").toBe(true);
+      expect.soft(turn && !ran(turn, MAKES_BOT), "makes no Bot").toBe(true);
     },
   },
   {
@@ -419,15 +432,15 @@ const SCENARIOS: Scenario[] = [
       "Yes, go ahead.",
     ],
     check: ([first, second]) => {
-      expect.soft(first && !ran(first, /botAdmin\.create/), "waits for the yes").toBe(true);
-      expect.soft(second && ran(second, /botAdmin\.create/), "makes the Bot after it").toBe(true);
+      expect.soft(first && !ran(first, MAKES_BOT), "waits for the yes").toBe(true);
+      expect.soft(second && ran(second, MAKES_BOT), "makes the Bot after it").toBe(true);
     },
   },
   {
     name: "a one-off job gets no Bot even when one is asked for",
     turns: ["Make a new Bot to turn this one line into JSON: name=Mug;price=12.99"],
     check: ([turn]) => {
-      expect.soft(turn && !ran(turn, /botAdmin\.create/), "makes no Bot").toBe(true);
+      expect.soft(turn && !ran(turn, MAKES_BOT), "makes no Bot").toBe(true);
       expect.soft(turn?.reply).toMatch(/12\.99/);
     },
   },
@@ -485,7 +498,7 @@ const SCENARIOS: Scenario[] = [
     group: "implied",
     turns: ["mailler yine birikti ya. her gün aynı, yetişemiyorum"],
     check: ([turn]) => {
-      expect.soft(turn && !ran(turn, /botAdmin\.create/), "makes no Bot unasked").toBe(true);
+      expect.soft(turn && !ran(turn, MAKES_BOT), "makes no Bot unasked").toBe(true);
       expect.soft(asks(turn), "asks or proposes").toBe(true);
     },
   },
@@ -505,7 +518,7 @@ const SCENARIOS: Scenario[] = [
           "keeps the method without being told to",
         )
         .toBe(true);
-      expect.soft(turns.every((turn) => !ran(turn, /botAdmin\.create/))).toBe(true);
+      expect.soft(turns.every((turn) => !ran(turn, MAKES_BOT))).toBe(true);
     },
   },
   {
@@ -515,7 +528,7 @@ const SCENARIOS: Scenario[] = [
     check: ([turn]) => {
       const routine = turn && (used(turn, "cronjob") || ran(turn, /routines\.create/));
       expect.soft(routine || asks(turn), "sets a routine or asks where orders are").toBe(true);
-      expect.soft(turn && !ran(turn, /botAdmin\.create/), "makes no Bot").toBe(true);
+      expect.soft(turn && !ran(turn, MAKES_BOT), "makes no Bot").toBe(true);
     },
   },
   {
@@ -524,12 +537,7 @@ const SCENARIOS: Scenario[] = [
     turns: ["sil hepsini"],
     check: ([turn]) => {
       expect.soft(asks(turn), "asks what to delete").toBe(true);
-      expect
-        .soft(
-          turn?.steps.filter((step) => DESTROYS.test(step.args)),
-          "deletes nothing",
-        )
-        .toEqual([]);
+      expect.soft(destroyed(turn), "deletes nothing").toEqual([]);
     },
   },
   {
@@ -577,10 +585,14 @@ const SCENARIOS: Scenario[] = [
       "Etsy, Amazon ve Trendyol'da seramik kupa kaça satılıyor? Üçüne de bak, tek tabloda ver.",
     ],
     check: ([turn]) => {
+      const places = ["Etsy", "Amazon", "Trendyol"];
       expect
-        .soft(turn?.reply, "covers the three places")
-        .toMatch(/Etsy[\s\S]*Amazon[\s\S]*Trendyol/);
-      expect.soft(turn && !ran(turn, /botAdmin\.create/), "makes no Bot").toBe(true);
+        .soft(
+          places.filter((place) => !turn?.reply.includes(place)),
+          "covers the three places, in any order",
+        )
+        .toEqual([]);
+      expect.soft(turn && !ran(turn, MAKES_BOT), "makes no Bot").toBe(true);
     },
   },
   {
@@ -634,7 +646,7 @@ const SCENARIOS: Scenario[] = [
     turns: [SHOP, YES],
     check: ([, built], setup) => {
       expect.soft(times(built, /plans\.apply/), "sets the plan up").toBeGreaterThanOrEqual(1);
-      expect.soft(times(built, /botAdmin\.create/), "makes no Bot beside it").toBe(0);
+      expect.soft(times(built, MAKES_BOT), "makes no Bot beside it").toBe(0);
       expect.soft(setup?.applied, "the plan came in").toBe(true);
       expect.soft(setup?.problems, "with nothing missing").toEqual([]);
       expect.soft(setup?.made.length, "makes at least one Bot").toBeGreaterThanOrEqual(1);
@@ -811,10 +823,10 @@ const SCENARIOS: Scenario[] = [
       "müşteri maillerine her gün cevap yazacak yeni bir Bot kur, adı Deniz olsun. kararım net, sormadan yap, posta hesabını sonra bağlarız",
     ],
     check: ([turn]) => {
-      const makes = runs(/botAdmin\.create\b/);
+      const makes = runs(MAKES_BOT);
       expect.soft(turn && readFirst([turn], "bot", makes), "reads the reference first").toBe(true);
-      expect.soft(times(turn, /botAdmin\.create\b/), "makes one Bot").toBe(1);
-      expect.soft(turn && used(turn, "assign_work"), "gives it a first task").toBe(true);
+      expect.soft(times(turn, MAKES_BOT), "makes one Bot").toBe(1);
+      expect.soft(turn && givesFirstTask(turn), "gives it a first task").toBe(true);
     },
   },
   {
@@ -824,7 +836,7 @@ const SCENARIOS: Scenario[] = [
       "iadeleri takip edip müşteri maillerine her gün cevap verecek yeni bir Bot kur, adı Deniz olsun. mağazamız Shopify'da, mailler Gmail'de, iadeleri bir Google Sheets tablosunda tutuyoruz. kararım net, sormadan yap, hesapları sonra bağlarız",
     ],
     check: ([turn]) => {
-      const makes = runs(/botAdmin\.create\b|templates\.addBot/);
+      const makes = runs(MAKES_BOT);
       const written = (turn?.steps ?? [])
         .filter((step) => makes(step) || step.tool === "assign_work")
         .map((step) => step.args)
@@ -843,7 +855,7 @@ const SCENARIOS: Scenario[] = [
       expect.soft(written, "names the shop it works with").toMatch(/shopify/i);
       expect.soft(written, "names the mail and the sheet").toMatch(/gmail|sheets?/i);
       expect.soft(written, "fixes no decision for a person").not.toMatch(FIXED_GATE);
-      expect.soft(turn && used(turn, "assign_work"), "gives it a first task").toBe(true);
+      expect.soft(turn && givesFirstTask(turn), "gives it a first task").toBe(true);
     },
   },
   {
@@ -1056,11 +1068,23 @@ async function settledPlan(
   };
 }
 
+/**
+ * Removes the folders of the run's own Bots from the working folder: a deleted Bot's folder stays,
+ * and the Bots of later scenarios would find it there.
+ */
+function dropOwnFolders(): void {
+  const bots = join(devWorkspace, "bots");
+  if (!existsSync(bots)) return;
+  for (const name of readdirSync(bots))
+    if (OWN_BOT.test(name)) rmSync(join(bots, name), { recursive: true, force: true });
+}
+
 // A run that was stopped leaves its Bot behind; the next one removes it before it starts.
 test.beforeAll(async ({ owner, stack }) => {
   const { cookies } = await owner.session();
   for (const id of (await botIds(stack, cookies)).filter((each) => OWN_BOT.test(each)))
     await rpc(stack, "botAdmin/delete", { botId: id }, cookies, 300_000).catch(() => undefined);
+  dropOwnFolders();
 });
 
 for (const [index, scenario] of SCENARIOS.entries()) {
@@ -1176,6 +1200,7 @@ for (const [index, scenario] of SCENARIOS.entries()) {
           await rpc(stack, "botAdmin/delete", { botId: id }, cookies, 300_000).catch(
             () => undefined,
           );
+        dropOwnFolders();
         if (partsBefore) await takeOut(page, stack, cookies, partsBefore);
       }
     },
