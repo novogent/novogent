@@ -85,6 +85,18 @@ test("concurrent discovery and reopening keep one main and distinct namesakes", 
   );
 });
 
+test("refreshing an unchanged roster leaves SQLite's write lock to company edits", async (t) => {
+  const { directory, db } = setup(t);
+  const a = home("a");
+  const current = await directory.primary(a);
+  await db.transaction(
+    async () => {
+      assert.deepEqual(await directory.refresh(current.installationId, a), current);
+    },
+    { behavior: "immediate" },
+  );
+});
+
 test("only a move with both proofs keeps the Bot and its closed interval", async (t) => {
   const { directory, db } = setup(t);
   const a = home("a");

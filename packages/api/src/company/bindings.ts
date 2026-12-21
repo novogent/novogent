@@ -141,20 +141,56 @@ export class BotDirectory {
     return this.discover({ kind: "known", id }, hub, existing.primary ? "primary" : id);
   }
 
+  /** A background roster read must never contend with a company edit for SQLite's write lock. */
+  private async unchanged(id: string, roster: DiscoveredHome) {
+    const rows = await this.db
+      .select({ binding: botBinding, identity: hermesInstallation.identity })
+      .from(botBinding)
+      .innerJoin(hermesInstallation, eq(botBinding.installationId, hermesInstallation.id))
+      .where(
+        and(
+          eq(botBinding.installationId, id),
+          isNull(botBinding.retiredAt),
+          isNull(hermesInstallation.revokedAt),
+        ),
+      );
+    if (rows.length !== roster.profiles.length || rows[0]?.identity !== roster.identity) return;
+    const byName = new Map(rows.map(({ binding }) => [binding.profile, binding]));
+    const bots: BoundProfile[] = [];
+    for (const { profile, proof } of roster.profiles) {
+      const row = byName.get(profile.name);
+      if (!row || row.proof !== proof) return;
+      byName.delete(profile.name);
+      bots.push({
+        bindingId: row.id,
+        botId: row.botId,
+        installationId: id,
+        profile,
+        main: row.main,
+      });
+    }
+    return { installationId: id, bots };
+  }
+
   private async discover(target: Destination, hub: Discovery, key: string = target.kind) {
     const previous = this.reads.get(key);
     const run = async () => {
       const roster = await hub.discover().catch(() => {
         throw new BindingError("unreachable");
       });
-      const write = () =>
-        this.db.transaction(
+      const write = async () => {
+        if (target.kind === "known") {
+          const snapshot = await this.unchanged(target.id, roster);
+          if (snapshot) return snapshot;
+        }
+        return this.db.transaction(
           async (tx) => {
             const home = await installation(tx, target, roster.identity);
             return reconcile(tx, home, roster);
           },
           { behavior: "immediate" },
         );
+      };
       const pending = this.writing.then(write, write);
       this.writing = pending.then(
         () => undefined,
