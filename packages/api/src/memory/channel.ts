@@ -1,16 +1,21 @@
 import type { Database } from "@novogent/db";
-import { unlabelled, type HermesHub } from "@novogent/hermes";
+import { NoSuchBot, unlabelled } from "@novogent/hermes";
 import {
   MemoryRefusal,
   MemoryUnavailable,
+  memoryKey,
+  parseMemoryKey,
+  refOfPeer,
   type CallSession,
   type TurnAuthor,
 } from "@novogent/memory";
 import { z } from "zod";
 
 import { ToolRefusal } from "../company/desk";
+import { botIdOf } from "../company/identity";
+import type { Context } from "../context";
 import { readNote } from "../lookout/mark";
-import { memoryOf } from "./runtime";
+import { botSession, memoryOf, verifyMemoryTarget } from "./runtime";
 import { recordMemoryWrite } from "./writes";
 
 // What Novogent's memory provider and the Bots' memory tools ask the server (ADR-026). The provider
@@ -115,7 +120,7 @@ type MemoryToolCall = z.infer<(typeof memoryToolCalls)[number]>;
 /** How far back the memory Bot's review looks when it does not say. */
 const REVIEW_DAYS = 1;
 
-type Options = { db: Database; hermes: () => Promise<HermesHub> };
+type Options = { db: Database; hermes: Context["hermes"] };
 
 async function connected(options: Options) {
   const memory = await memoryOf(options);
@@ -127,16 +132,20 @@ async function connected(options: Options) {
 /** Runs a memory tool for a Bot; a refusal or an unavailable memory is a message the Bot reads. */
 export async function runMemoryTool(
   options: Options,
-  profile: string,
+  botId: string,
   call: MemoryToolCall,
   session: CallSession,
 ): Promise<Record<string, unknown>> {
   const memory = await connected(options);
-  const actor = { kind: "bot" as const, id: profile };
+  const actor = { kind: "bot" as const, id: botId };
   try {
+    if ("memory" in call.args) {
+      const explicit = parseMemoryKey(call.args.memory);
+      if (explicit) await verifyMemoryTarget(options.hermes, explicit);
+    }
     switch (call.name) {
       case "memory_search": {
-        const facts = await memory.search(profile, session, call.args.query, call.args.memory);
+        const facts = await memory.search(botId, session, call.args.query, call.args.memory);
         return {
           facts: facts.map(({ id, memory: key, text, source }) => ({
             id,
@@ -147,28 +156,28 @@ export async function runMemoryTool(
         };
       }
       case "memory_save": {
-        const ref = await memory.writeTarget(profile, session, call.args.memory);
+        const ref = await memory.writeTarget(botId, session, call.args.memory);
         const write = await memory.save(ref, call.args.fact);
         await recordMemoryWrite(options.db, actor, write);
         return { saved: true, id: write.id, memory: write.memory };
       }
       case "memory_update": {
-        const write = await memory.update(profile, session, call.args.id, call.args.fact);
+        const write = await memory.update(botId, session, call.args.id, call.args.fact);
         await recordMemoryWrite(options.db, actor, write);
         return { updated: true, id: write.id, memory: write.memory };
       }
       case "memory_forget": {
-        const write = await memory.forget(profile, session, call.args.id);
+        const write = await memory.forget(botId, session, call.args.id);
         await recordMemoryWrite(options.db, actor, write);
         return { forgotten: true, memory: write.memory };
       }
       case "memory_ask":
-        return { answer: await memory.ask(profile, session, call.args.question, call.args.memory) };
+        return { answer: await memory.ask(botId, session, call.args.question, call.args.memory) };
       case "memory_sessions": {
         const since = call.args.since
           ? new Date(call.args.since)
           : new Date(Date.now() - REVIEW_DAYS * 86_400_000);
-        const sessions = await memory.sessionsSince(profile, since);
+        const sessions = await memory.sessionsSince(botId, since);
         return {
           sessions: sessions.map((each) => ({
             session: each.session,
@@ -181,22 +190,23 @@ export async function runMemoryTool(
         };
       }
       case "memory_read_session": {
-        const read = await memory.readSession(profile, call.args.session, call.args.page);
+        const read = await memory.readSession(botId, call.args.session, call.args.page);
         return {
           summary: read.summary,
           page: call.args.page,
           pages: read.messages.pages,
           messages: read.messages.items.map((each) => ({
-            from: each.peer_id,
+            from: writerKey(each.peer_id),
             at: each.created_at,
             text: each.content,
           })),
         };
       }
       case "memory_consolidate":
-        return { consolidating: await memory.consolidate(profile, session, call.args.memory) };
+        return { consolidating: await memory.consolidate(botId, session, call.args.memory) };
     }
   } catch (error) {
+    if (error instanceof NoSuchBot) throw new ToolRefusal("No active Bot owns that memory.");
     if (error instanceof MemoryRefusal) throw new ToolRefusal(error.message);
     if (error instanceof MemoryUnavailable)
       throw new ToolRefusal("Memory cannot be reached right now; carry on and try again later.");
@@ -218,34 +228,65 @@ function ownWords(text: string, author: TurnAuthor | null | undefined): string {
   return readNote(said)?.rest ?? said;
 }
 
+function writerKey(peer: string): string {
+  const ref = refOfPeer(peer);
+  return ref ? memoryKey(ref) : peer;
+}
+
+/** Hermes relays teammates as local profiles. Only the sending installation can identify them. */
+async function turnAuthor(
+  hermes: Context["hermes"],
+  botId: string,
+  author: TurnAuthor | null,
+): Promise<TurnAuthor | null> {
+  if (!author?.id.startsWith("bot:")) return author;
+  if (author.is_bot) {
+    const hub = await hermes(botId);
+    try {
+      return { ...author, id: `bot:${botIdOf(hub, author.id.slice(4))}` };
+    } catch (error) {
+      if (!(error instanceof NoSuchBot)) throw error;
+    }
+  }
+  return { ...author, id: `guest:${author.id}` };
+}
+
 export async function runMemoryOp(
   options: Options,
-  profile: string,
+  botId: string,
   call: MemoryOp,
   sessionId: string | null,
 ): Promise<Record<string, unknown>> {
   const memory = await memoryOf(options);
   if (!memory) return { context: "" };
   try {
+    const session = {
+      id: sessionId ? botSession(botId, sessionId) : null,
+      title: "session_title" in call.args ? (call.args.session_title ?? null) : null,
+    };
+    const author =
+      "author" in call.args
+        ? await turnAuthor(options.hermes, botId, call.args.author ?? null)
+        : null;
     switch (call.op) {
       case "cards":
         return {
-          context: await memory.cards(profile, { id: sessionId, title: call.args.session_title }),
+          context: await memory.cards(botId, session),
         };
       case "recall":
         return {
           context: await memory.recall(
-            profile,
-            { id: sessionId, title: call.args.session_title },
+            botId,
+            session,
             ownWords(call.args.query, call.args.author),
-            call.args.author ?? null,
+            author,
           ),
         };
       case "turn":
         await memory.syncTurn({
-          profile,
-          session: { id: sessionId, title: call.args.session_title },
-          author: call.args.author ?? null,
+          profile: botId,
+          session,
+          author,
           user: ownWords(call.args.user, call.args.author),
           assistant: call.args.assistant,
         });
@@ -255,7 +296,7 @@ export async function runMemoryOp(
         // so other Bots' searches and the memory Bot see it. The note itself stays Hermes's, edited
         // on the built-in memory screen, so neither a record nor a replace or remove follows here.
         if (call.args.action === "add" && call.args.content.trim())
-          await memory.save({ kind: "bot", profile }, call.args.content);
+          await memory.save({ kind: "bot", profile: botId }, call.args.content);
         return {};
     }
   } catch (error) {

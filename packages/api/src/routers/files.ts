@@ -1,3 +1,4 @@
+import { companyBot, discoverBots } from "../company/identity";
 import {
   ImageRefused,
   deliverables,
@@ -67,10 +68,10 @@ const HANDED_OVER_ROWS = 300;
 
 /** The files Bots handed over in their Bot Chats' recent replies, newest first. */
 async function handedOver(hub: HermesHub): Promise<HandedOver> {
-  const bots = await hub.listBots();
+  const bots = await discoverBots(hub);
   const read = await Promise.allSettled(
-    bots.map(async ({ name: botId }) => {
-      const bot = hub.bot(botId);
+    bots.map(async ({ botId }) => {
+      const bot = companyBot(hub, botId);
       // The roster's own row names the Bot Chat without opening one for a Bot that has none.
       const chat = (await readRosterProfile(bot))?.canonical_session;
       if (!chat) return [];
@@ -338,7 +339,11 @@ export const filesRouter = {
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       try {
-        const image = await readImage(hub.install, hub.bot(input.botId).workspace, input.path);
+        const image = await readImage(
+          hub.install,
+          companyBot(hub, input.botId).workspace,
+          input.path,
+        );
         return new File([image.bytes], image.name, { type: image.mime });
       } catch (error) {
         if (error instanceof ImageRefused)
@@ -357,7 +362,7 @@ export const filesRouter = {
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       const preview = await found("No such file.", () =>
-        deliverables.readPreview(hub.install, hub.bot(input.botId).workspace, input.path),
+        deliverables.readPreview(hub.install, companyBot(hub, input.botId).workspace, input.path),
       );
       if (preview.kind === "file") return preview;
       return {
@@ -378,7 +383,11 @@ export const filesRouter = {
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       const file = await found("No such file.", () =>
-        deliverables.readDeliverable(hub.install, hub.bot(input.botId).workspace, input.path),
+        deliverables.readDeliverable(
+          hub.install,
+          companyBot(hub, input.botId).workspace,
+          input.path,
+        ),
       );
       return new File([file.bytes], file.name, { type: "application/octet-stream" });
     }),
@@ -393,7 +402,11 @@ export const filesRouter = {
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       const file = await found("No such file.", () =>
-        deliverables.readAttachment(hub.install, hub.bot(input.botId).workspace, input.path),
+        deliverables.readAttachment(
+          hub.install,
+          companyBot(hub, input.botId).workspace,
+          input.path,
+        ),
       );
       return new File([file.bytes], file.name, { type: "application/octet-stream" });
     }),
@@ -409,7 +422,7 @@ export const filesRouter = {
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       const file = await found("No such recording.", () =>
-        deliverables.readRecording(hub.install, hub.bot(input.botId).workspace, input.path),
+        deliverables.readRecording(hub.install, companyBot(hub, input.botId).workspace, input.path),
       );
       return new File([file.bytes], file.name, { type: file.type });
     }),

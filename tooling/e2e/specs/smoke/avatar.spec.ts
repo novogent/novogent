@@ -7,7 +7,9 @@ import {
   AVATAR_VOICE_LOOKS,
 } from "@novogent/avatar";
 
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The drawer a Bot's drawn look is edited in, with the real engine: every shape, every skin and
 // every expression, shown on the live preview. Nothing here is saved; bot-page.spec.ts saves a look
@@ -21,7 +23,7 @@ const section = async (page: Page, name: string) => {
 };
 
 async function openDrawer(page: Page): Promise<void> {
-  await page.goto("/bots/ada/about");
+  await page.goto(`/bots/${fixtures.ada}/about`);
   await page.locator('main #look button[name="edit-look"]').click({ timeout: 60_000 });
   await expect(preview(page), "the engine draws the preview").toHaveAttribute("data-live", "true", {
     timeout: 30_000,

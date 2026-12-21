@@ -10,7 +10,9 @@ import {
 } from "../../src/account.ts";
 import { unreached, type Capture } from "../../src/capture.ts";
 import { steerLiveStream } from "../../src/live-socket.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // Settings as the run's owner (the superadmin) and as an invited member, on the development
 // Hermes. Nothing here changes the development Hermes: the default model, a disconnect, a key, a
@@ -724,17 +726,17 @@ test("the server's health: logs narrowed by log, level and words, settings probl
   });
 
   // No Bot of the development home runs in Codex, so the spec answers for one that does.
-  const inCodex = { inCodex: ["ada"], issues: [] };
+  const inCodex = { inCodex: [fixtures.ada], issues: [] };
   await page.route(ISSUES, (route) => answer(route, inCodex));
   await page.route(LEAVE_CODEX, (route) => answer(route, { inCodex: [], issues: [] }));
   await page.goto("/settings/server");
-  const codex = page.locator("#in-codex-ada");
+  const codex = page.locator(`[id="in-codex-${fixtures.ada}"]`);
   await expect(codex).toContainText("Codex", { timeout: 60_000 });
   await capture("server-health-in-codex", async (each) => {
     await each.route(AUDIT, (route) => answer(route, found));
     await each.route(ISSUES, (route) => answer(route, inCodex));
     await each.goto("/settings/server");
-    await expect(each.locator("#in-codex-ada")).toBeVisible({ timeout: 60_000 });
+    await expect(each.locator(`[id="in-codex-${fixtures.ada}"]`)).toBeVisible({ timeout: 60_000 });
   });
   await codex.getByRole("button", { name: /Use Hermes|Hermes’i kullan/ }).click();
   await expect(codex, "the Bot is off the list once Hermes answers for it").toHaveCount(0);
@@ -883,7 +885,9 @@ const waitingForWork = {
   type: "progress",
   phase: "waiting",
   lines: ["Checking for updates", "Waiting up to 300s for in-flight turns to finish"],
-  working: ["default"],
+  get working() {
+    return [fixtures.main];
+  },
   waitLeftS: 300,
   canCancel: true,
   canStopWork: true,

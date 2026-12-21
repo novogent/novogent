@@ -182,8 +182,8 @@ function Team({
   const { t } = useTranslation();
   const main = useMainBot();
   const mainName = main?.name ?? t("settings.mainBot.fallback");
-  const now = view.bots.filter((bot) => bot.start === "now" || bot.here);
-  const later = view.bots.filter((bot) => bot.start === "later" && !bot.here);
+  const now = view.bots.filter((bot) => bot.start === "now" || bot.botId);
+  const later = view.bots.filter((bot) => bot.start === "later" && !bot.botId);
   const nameOf = (id: string) =>
     id === PLAN_MAIN ? mainName : (view.bots.find((bot) => bot.id === id)?.name ?? id);
   const runsOf = (id: string) => view.routines.filter((routine) => routine.bot === id);
@@ -197,17 +197,17 @@ function Team({
         id={bot.id}
         face={
           <BotFace
-            botId={bot.id}
+            botId={bot.botId ?? bot.id}
             hue={bot.hue}
             size={44}
-            {...(bot.here ? {} : { look: { ...bot.look, color: null } })}
+            {...(bot.botId ? {} : { look: { ...bot.look, color: null } })}
           />
         }
         name={bot.name}
         purpose={bot.purpose}
-        when={bot.here || bot.start === "now" ? null : bot.when}
-        tag={bot.here ? t("plan.team.here") : null}
-        trailing={bot.here ? null : control?.(bot)}
+        when={bot.botId || bot.start === "now" ? null : bot.when}
+        tag={bot.botId ? t("plan.team.here") : null}
+        trailing={bot.botId ? null : control?.(bot)}
       >
         {bot.keeps.length > 0 ? (
           <Fact name={t("plan.team.keeps")}>

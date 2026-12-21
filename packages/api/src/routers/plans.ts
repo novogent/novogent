@@ -4,10 +4,11 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { primaryProfile } from "../bot-record";
+import { discoverBots } from "../company/identity";
 import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { sendToBotChat } from "../live/submit";
-import { botIdSchema } from "../schemas/bots";
+import { newProfileNameSchema } from "../schemas/bots";
 import {
   planCheckSchema,
   planPartSchema,
@@ -17,7 +18,7 @@ import {
 } from "../schemas/plans";
 import { templateLanguageSchema, templateSlugSchema } from "../schemas/template-format";
 import { templateTextSchema } from "../schemas/templates";
-import type { ApplyContext, ApplyProblem } from "../templates/apply";
+import { planBindings, type ApplyContext, type ApplyProblem } from "../templates/apply";
 import { templateCatalog } from "../templates/catalog";
 import { planCost } from "../templates/check";
 import {
@@ -59,10 +60,11 @@ async function placeOf(context: Pick<Reads, "hermes" | "templatesDir">) {
 async function toolsOf({ hermes }: Pick<Reads, "hermes">): Promise<Set<string> | undefined> {
   try {
     const hub = await hermes();
-    const bots = await hub.listBots();
-    const main = primaryProfile(bots);
+    const main = primaryProfile(await discoverBots(hub));
     if (!main) return undefined;
-    return new Set((await toolsets.listToolsets(hub.api, main.name)).map((tool) => tool.name));
+    return new Set(
+      (await toolsets.listToolsets(hub.api, main.profile.name)).map((tool) => tool.name),
+    );
   } catch {
     return undefined;
   }
@@ -84,7 +86,7 @@ async function stateOf(context: Reads): Promise<PlanState | null> {
   const found = await draftOf(context);
   if (!found) return null;
   const { draft, install } = found;
-  const here = new Set((await (await context.hermes()).listBots()).map((row) => row.name));
+  const { here } = planBindings(await discoverBots(await context.hermes()), install?.done ?? []);
   return {
     plan: draft.plan && planView(draft.plan, here),
     ready: isReady(draft),
@@ -166,9 +168,9 @@ async function bringIn(
     },
   );
   settle();
-  const main = primaryProfile(await hub.listBots());
+  const main = primaryProfile(await discoverBots(hub));
   if (main)
-    await sendToBotChat(hub, main.name, appliedPrompt(plan, made, problems), { hidden: true });
+    await sendToBotChat(hub, main.botId, appliedPrompt(plan, made, problems), { hidden: true });
 }
 
 export const plansRouter = {
@@ -233,7 +235,7 @@ export const plansRouter = {
 
   /** Puts a Bot of the plan on the starting team, or leaves it for later. */
   setBot: superadminProcedure
-    .input(z.object({ id: botIdSchema, start: z.enum(["now", "later"]) }))
+    .input(z.object({ id: newProfileNameSchema, start: z.enum(["now", "later"]) }))
     .output(z.object({ start: z.enum(["now", "later"]) }))
     .errors(PLAN_ERRORS)
     .handler(async ({ context, input, errors }) => {

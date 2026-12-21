@@ -1,7 +1,15 @@
-import { connections, HermesApiError, mcp, vault, type HermesHub } from "@novogent/hermes";
+import {
+  connections,
+  HermesApiError,
+  mcp,
+  vault,
+  type HermesHub,
+  type BotConnection as HermesBot,
+} from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { companyBot } from "../company/identity";
 import { CONNECTION_DIRECTORY, directoryConnection } from "../connection-directory";
 import type { Context } from "../context";
 import { personProcedure, protectedProcedure } from "../index";
@@ -34,14 +42,13 @@ const connectionInput = botInput.extend({ connection: connectionNameSchema });
  * a secret, and any the card does not declare, whose secrecy cannot be told.
  */
 async function cardSecrets(
-  hub: HermesHub,
-  botId: string,
+  bot: HermesBot,
   operationId: string,
   targets: readonly { name: string; values?: Record<string, string> | undefined }[],
 ): Promise<string[]> {
   const filled = targets.filter((target) => Object.keys(target.values ?? {}).length > 0);
   if (filled.length === 0) return [];
-  const card = await connections.connectionStatus(hub.bot(botId), operationId).catch(() => null);
+  const card = await connections.connectionStatus(bot, operationId).catch(() => null);
   return filled.flatMap((target) => {
     const row = card?.targets.find((each) => each.name === target.name);
     const open = new Set(
@@ -103,37 +110,39 @@ const toBotConnection = (server: mcp.BotServer): BotConnection => ({
 });
 
 /** Running chats pick up a connection change now; a Hermes that cannot reload keeps it for the next chat. */
-const reload = (hub: HermesHub, profile: string) =>
-  mcp.reloadServers(hub.bot(profile)).catch(() => undefined);
+const reload = (bot: HermesBot) => mcp.reloadServers(bot).catch(() => undefined);
 
 // Hermes's test connects to the server for real, and parallel tests stumble: one at a time per server.
-let testLine: Promise<unknown> = Promise.resolve();
-function inLine<T>(run: () => Promise<T>): Promise<T> {
-  const next = testLine.then(run, run);
-  testLine = next.catch(() => undefined);
+const testLines = new WeakMap<HermesHub, Promise<unknown>>();
+function inLine<T>(hub: HermesHub, run: () => Promise<T>): Promise<T> {
+  const next = (testLines.get(hub) ?? Promise.resolve()).then(run, run);
+  testLines.set(
+    hub,
+    next.catch(() => undefined),
+  );
   return next;
 }
 
 async function signIn(
   hub: HermesHub,
-  input: { profile: string; connection: string; owner: string; origin: string; added: boolean },
+  input: { bot: HermesBot; connection: string; owner: string; origin: string; added: boolean },
 ): Promise<ConnectResult> {
   try {
-    const started = await mcp.serverSignIns(hub.api).start({
-      profile: input.profile,
+    const started = await mcp.serverSignIns(hub).start({
+      bot: input.bot,
       server: input.connection,
       owner: input.owner,
       returnUrl: returnUrl(input.origin, input.connection),
       added: input.added,
     });
     if (started.id === null) {
-      await reload(hub, input.profile);
+      await reload(input.bot);
       return { state: "connected" };
     }
     return { state: "signing-in", signInId: started.id, url: started.url };
   } catch (error) {
-    if (input.added) {
-      await mcp.removeServer(hub.api, input.profile, input.connection).catch(() => undefined);
+    if (input.added && hub.isCurrent(input.bot)) {
+      await mcp.removeServer(hub.api, input.bot.profile, input.connection).catch(() => undefined);
     }
     if (error instanceof mcp.ServerSignInError) return { state: "failed", reason: error.reason };
     if (error instanceof HermesApiError) {
@@ -149,9 +158,10 @@ export const connectionsRouter = {
     .input(botInput)
     .output(connectionsOverviewSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
       try {
-        const own = await mcp.botServers(hub.api, input.botId);
+        const own = await mcp.botServers(hub.api, bot.profile);
         return {
           available: true as const,
           catalog: CONNECTION_DIRECTORY.map(({ name, signIn }) => ({ name, signIn })),
@@ -181,13 +191,14 @@ export const connectionsRouter = {
       ]),
     )
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
       try {
-        const own = await mcp.botServers(hub.api, input.botId);
+        const own = await mcp.botServers(hub.api, bot.profile);
         return {
           available: true as const,
           on: own.filter((server) => server.enabled).length,
-          connecting: mcp.serverSignIns(hub.api).waiting(input.botId),
+          connecting: mcp.serverSignIns(hub).waiting(bot),
           names: own.map((server) => server.name),
         };
       } catch (error) {
@@ -203,11 +214,12 @@ export const connectionsRouter = {
     .input(connectionInput)
     .output(z.object({ health: connectionHealthSchema, tools: z.number().int() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const own = await mcp.botServers(hub.api, input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
+      const own = await mcp.botServers(hub.api, bot.profile);
       const server = own.find((candidate) => candidate.name === input.connection);
       if (!server) return { health: "down" as const, tools: 0 };
-      const result = await inLine(() => mcp.testServer(hub.api, input.botId, server));
+      const result = await inLine(hub, () => mcp.testServer(hub.api, bot.profile, server));
       return { health: result.health, tools: result.tools.length };
     }),
 
@@ -221,8 +233,9 @@ export const connectionsRouter = {
     .handler(async ({ context, input }) => {
       // Checked before anything changes, so a refused sign-in leaves the Bot as it was.
       const origin = trustedReturn(context, input.returnOrigin);
-      const hub = await context.hermes();
-      const own = await mcp.botServers(hub.api, input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
+      const own = await mcp.botServers(hub.api, bot.profile);
       const existing = own.find((server) => server.name === input.connection);
       if (existing?.plugin) return { state: "failed" as const, reason: "not_allowed" as const };
       const entry = existing ? null : directoryConnection(input.connection);
@@ -230,18 +243,18 @@ export const connectionsRouter = {
       const auth = existing?.auth ?? (entry?.signIn === "browser" ? "oauth" : "none");
       const returnTo = auth === "oauth" ? originForSignIn(origin, input.botId) : null;
       if (entry) {
-        await mcp.addServerByAddress(hub.api, input.botId, {
+        await mcp.addServerByAddress(hub.api, bot.profile, {
           name: entry.name,
           url: entry.url,
           auth,
         });
       }
       if (!returnTo) {
-        await reload(hub, input.botId);
+        await reload(bot);
         return { state: "connected" as const };
       }
       return signIn(hub, {
-        profile: input.botId,
+        bot,
         connection: input.connection,
         owner: context.person.id,
         origin: returnTo,
@@ -264,24 +277,25 @@ export const connectionsRouter = {
     .handler(async ({ context, input }) => {
       // Checked before anything changes, so a refused sign-in leaves the Bot as it was.
       const origin = trustedReturn(context, input.returnOrigin);
-      const hub = await context.hermes();
-      const own = await mcp.botServers(hub.api, input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
+      const own = await mcp.botServers(hub.api, bot.profile);
       if (own.some((server) => server.name === input.name)) return { state: "taken" as const };
       const auth =
         input.signIn === "key" ? "header" : input.signIn === "browser" ? "oauth" : "none";
       const returnTo = auth === "oauth" ? originForSignIn(origin, input.botId) : null;
-      await mcp.addServerByAddress(hub.api, input.botId, {
+      await mcp.addServerByAddress(hub.api, bot.profile, {
         name: input.name,
         url: input.url,
         auth,
         ...(input.key ? { key: input.key } : {}),
       });
       if (!returnTo) {
-        await reload(hub, input.botId);
+        await reload(bot);
         return { state: "connected" as const };
       }
       return signIn(hub, {
-        profile: input.botId,
+        bot,
         connection: input.name,
         owner: context.person.id,
         origin: returnTo,
@@ -294,11 +308,12 @@ export const connectionsRouter = {
     .input(botInput.extend({ signInId: signInIdSchema }))
     .output(signInStateSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const status = await mcp.serverSignIns(hub.api).status(input.signInId, context.person.id);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
+      const status = await mcp.serverSignIns(hub).status(input.signInId, context.person.id, bot);
       if (status.status === "waiting") return { state: "waiting" as const };
       if (status.status === "done") {
-        await reload(hub, status.profile);
+        await reload(bot);
         return { state: "connected" as const };
       }
       if (status.added && status.profile && status.server) {
@@ -312,8 +327,9 @@ export const connectionsRouter = {
     .input(botInput.extend({ signInId: signInIdSchema }))
     .output(z.object({ cancelled: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const target = await mcp.serverSignIns(hub.api).cancel(input.signInId, context.person.id);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
+      const target = await mcp.serverSignIns(hub).cancel(input.signInId, context.person.id, bot);
       if (target?.added) await mcp.removeServer(hub.api, target.profile, target.server);
       return { cancelled: target !== null };
     }),
@@ -335,7 +351,7 @@ export const connectionsRouter = {
     .output(z.object({ result: signInReturnSchema }))
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      const result = await mcp.serverSignIns(hub.api).deliver({
+      const result = await mcp.serverSignIns(hub).deliver({
         server: input.connection,
         owner: context.person.id,
         state: input.state,
@@ -350,9 +366,10 @@ export const connectionsRouter = {
     .input(connectionInput.extend({ enabled: z.boolean() }))
     .output(z.object({ enabled: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      await mcp.setServerEnabled(hub.api, input.botId, input.connection, input.enabled);
-      await reload(hub, input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
+      await mcp.setServerEnabled(hub.api, bot.profile, input.connection, input.enabled);
+      await reload(bot);
       return { enabled: input.enabled };
     }),
 
@@ -361,9 +378,10 @@ export const connectionsRouter = {
     .input(connectionInput)
     .output(z.object({ removed: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      await mcp.removeServer(hub.api, input.botId, input.connection);
-      await reload(hub, input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
+      await mcp.removeServer(hub.api, bot.profile, input.connection);
+      await reload(bot);
       return { removed: true };
     }),
 
@@ -372,9 +390,10 @@ export const connectionsRouter = {
     .input(botInput.extend({ operationId: z.string().min(1).max(200) }))
     .output(connectionOperationSchema.nullable())
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
       try {
-        return await connections.connectionStatus(hub.bot(input.botId), input.operationId);
+        return await connections.connectionStatus(bot, input.operationId);
       } catch (error) {
         // Hermes refuses an operation that settled or is not this Bot Chat's: there is no card left.
         if (vault.gatewayErrorCode(error) !== null) return null;
@@ -392,9 +411,10 @@ export const connectionsRouter = {
     )
     .output(z.object({ settled: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
       if (context.actor.kind === "bot") {
-        const kept = await cardSecrets(hub, input.botId, input.operationId, input.answer.targets);
+        const kept = await cardSecrets(bot, input.operationId, input.answer.targets);
         if (kept.length > 0)
           throw new ORPCError("BAD_REQUEST", {
             message:
@@ -403,7 +423,7 @@ export const connectionsRouter = {
               "values out and tell the person the card waits for them.",
           });
       }
-      return connections.respondConnection(hub.bot(input.botId), input.operationId, {
+      return connections.respondConnection(bot, input.operationId, {
         finish: input.answer.finish,
         targets: input.answer.targets.map((target) => ({
           name: target.name,

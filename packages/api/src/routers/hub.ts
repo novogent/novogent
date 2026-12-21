@@ -10,7 +10,7 @@ export const hubRouter = {
   board: protectedProcedure.output(hubBoardSchema).handler(({ context }) =>
     context
       .hermes()
-      .then((hub) => readBoard(hub.api))
+      .then(readBoard)
       // The Hub still shows decisions, asks and goals while the board is away.
       .catch(() => ({ blocked: [], working: [], boardRead: false })),
   ),

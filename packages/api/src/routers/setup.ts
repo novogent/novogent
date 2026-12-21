@@ -1,4 +1,6 @@
-import { setup, type HermesProfile } from "@novogent/hermes";
+import type { BoundProfile } from "../company/bindings";
+import { discoverBots } from "../company/identity";
+import { setup } from "@novogent/hermes";
 
 import { primaryProfile, toBot } from "../bot-record";
 import { readReadiness } from "../company/readiness";
@@ -17,17 +19,19 @@ import {
  * each, then by id so the order holds between reads.
  */
 export function setupBots(
-  listed: readonly Pick<HermesProfile, "name" | "is_default">[],
+  listed: readonly Pick<BoundProfile, "botId" | "profile" | "main">[],
   chatsByBot: Readonly<Record<string, number>>,
 ): SetupState["bots"] {
   return listed
     .map((row) => ({
-      id: row.name,
-      chats: chatsByBot[row.name] ?? 0,
-      main: row.is_default === true,
+      id: row.botId,
+      chats: chatsByBot[row.profile.name] ?? 0,
+      main: row.main,
+      order: row.profile.name,
     }))
     .sort(
-      (a, b) => Number(b.main) - Number(a.main) || b.chats - a.chats || a.id.localeCompare(b.id),
+      (a, b) =>
+        Number(b.main) - Number(a.main) || b.chats - a.chats || a.order.localeCompare(b.order),
     )
     .map(({ id, chats }) => ({ id, chats }));
 }
@@ -40,7 +44,7 @@ export const setupRouter = {
   state: protectedProcedure.output(setupStateSchema).handler(async ({ context }) => {
     const hub = await context.hermes();
     const [listed, model, counts] = await Promise.all([
-      hub.listBots(),
+      discoverBots(hub),
       setup.modelReadiness(hub),
       setup.conversationCounts(hub).catch(() => null),
     ]);

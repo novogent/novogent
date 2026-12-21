@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { memoryService, memorySpace } from "@novogent/db/schema/memory";
-import { novogentPlugin, profiles, routines, type HermesHub } from "@novogent/hermes";
+import { novogentPlugin, routines, type HermesHub } from "@novogent/hermes";
 import {
   DEFAULT_RECALL_TOKENS,
   Honcho,
@@ -13,6 +13,8 @@ import {
 } from "@novogent/memory";
 import { eq } from "drizzle-orm";
 
+import { freshBots } from "../bot-record";
+import { profileName } from "../company/identity";
 import type { Context } from "../context";
 import {
   COMPANY_SPACE,
@@ -58,21 +60,20 @@ export class MemorySpaceConflict extends Error {
   override name = "MemorySpaceConflict";
 }
 
-/** Runs `each` for every Bot, a few at a time; returns the Bots it failed for. */
-async function forEveryBot(
-  hub: HermesHub,
-  each: (profile: string) => Promise<void>,
-): Promise<string[]> {
-  const names = (await hub.listBots()).map((bot) => bot.name);
+/** Only Hermes receives profile names. Report each failed change under its company ID. */
+async function setProviders(hub: HermesHub, on: boolean): Promise<string[]> {
+  const bots = await freshBots(hub);
   const failed: string[] = [];
   let next = 0;
   const worker = async () => {
-    while (next < names.length) {
-      const name = names[next++]!;
-      await each(name).catch(() => failed.push(name));
+    while (next < bots.length) {
+      const bot = bots[next++]!;
+      await novogentPlugin
+        .setMemoryProvider(hub, profileName(hub, bot.id), on)
+        .catch(() => failed.push(bot.id));
     }
   };
-  await Promise.all(Array.from({ length: Math.min(AT_ONCE, names.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, bots.length) }, worker));
   return failed;
 }
 
@@ -83,11 +84,13 @@ export async function joinMemory(
   id: string,
 ): Promise<void> {
   const row = await readMemoryRow(db);
-  if (row?.enabled) await novogentPlugin.setMemoryProvider(hub, id, true).catch(() => undefined);
+  if (row?.enabled)
+    await novogentPlugin.setMemoryProvider(hub, profileName(hub, id), true).catch(() => undefined);
 }
 
 /** The memory Bot's daily review, made once; a review that already exists is kept as it is. */
-async function ensureReview(hub: HermesHub, profile: string, on: boolean): Promise<void> {
+async function ensureReview(hub: HermesHub, botId: string, on: boolean): Promise<void> {
+  const profile = profileName(hub, botId);
   const jobs = new routines.HermesRoutines(hub.api);
   const name = routines.taggedName(profile, REVIEW_NAME);
   const existing = (await jobs.list(profile)).find((job) => job.name === name);
@@ -102,21 +105,6 @@ async function ensureReview(hub: HermesHub, profile: string, on: boolean): Promi
     schedule: REVIEW_SCHEDULE,
     deliver: `bot-chat:${profile}`,
   });
-}
-
-/** How the keeper's SOUL starts, so a memory Bot made before is found again. */
-const KEEPER_MARK = KEEPER_SOUL.slice(0, KEEPER_SOUL.indexOf("."));
-
-/**
- * A memory Bot an earlier connection made, when Novogent's database no longer names it (a new
- * database on the same Hermes): a `memory-keeper` profile whose instructions are the keeper's.
- */
-async function findKeeper(hub: HermesHub, bots: string[]): Promise<string | null> {
-  for (const name of bots.filter((bot) => bot === MEMORY_BOT || bot.startsWith(`${MEMORY_BOT}-`))) {
-    const described = await profiles.describeProfile(hub, name).catch(() => null);
-    if (described?.soul.startsWith(KEEPER_MARK)) return name;
-  }
-  return null;
 }
 
 export interface WorkspaceInput {
@@ -155,7 +143,7 @@ export async function connectMemory(
   context: Pick<Context, "db" | "hermes">,
   person: string,
   input: ConnectInput,
-  makeKeeper: (id: string) => Promise<void>,
+  makeKeeper: (profile: string) => Promise<string>,
 ): Promise<{ failed: string[] }> {
   const url = input.url.trim().replace(/\/+$/, "");
   const previous = await readMemoryRow(context.db);
@@ -219,28 +207,23 @@ export async function connectMemory(
   });
 
   const hub = await context.hermes();
-  const bots = new Set((await hub.listBots()).map((bot) => bot.name));
-  let keeper =
-    values.memoryBot && bots.has(values.memoryBot)
-      ? values.memoryBot
-      : await findKeeper(hub, [...bots]);
-  if (keeper && keeper !== values.memoryBot)
-    await context.db
-      .update(memoryService)
-      .set({ memoryBot: keeper })
-      .where(eq(memoryService.id, MEMORY_ROW));
+  const bots = await freshBots(hub);
+  // Neither the old profile name nor a copy of the keeper's instructions grants review access.
+  let keeper = bots.find((bot) => bot.id === values.memoryBot)?.id;
   if (!keeper) {
-    keeper = bots.has(MEMORY_BOT) ? `${MEMORY_BOT}-${randomBytes(2).toString("hex")}` : MEMORY_BOT;
-    await makeKeeper(keeper);
+    const name = bots.some((bot) => bot.profileName === MEMORY_BOT)
+      ? `${MEMORY_BOT}-${randomBytes(2).toString("hex")}`
+      : MEMORY_BOT;
+    keeper = await makeKeeper(name);
+    if (profileName(hub, keeper) !== name || bots.some((bot) => bot.id === keeper))
+      throw new Error("The new memory Bot has no matching binding");
     await context.db
       .update(memoryService)
       .set({ memoryBot: keeper })
       .where(eq(memoryService.id, MEMORY_ROW));
   }
   await writeMemoryFile(hub, keeper);
-  const failed = await forEveryBot(hub, (profile) =>
-    novogentPlugin.setMemoryProvider(hub, profile, true),
-  );
+  const failed = await setProviders(hub, true);
   await ensureReview(hub, keeper, true).catch(() => failed.push(keeper));
   return { failed };
 }
@@ -255,7 +238,7 @@ export async function connectLocalMemory(
   person: string,
   url: string,
   adminKey: string,
-  makeKeeper: (id: string) => Promise<void>,
+  makeKeeper: (profile: string) => Promise<string>,
 ): Promise<{ failed: string[] }> {
   const base = url.trim().replace(/\/+$/, "");
   const suffix = randomBytes(6).toString("hex");
@@ -303,10 +286,8 @@ export async function disconnectMemory(
     .set({ enabled: false })
     .where(eq(memoryService.id, MEMORY_ROW));
   const hub = await context.hermes();
-  const failed = await forEveryBot(hub, (profile) =>
-    novogentPlugin.setMemoryProvider(hub, profile, false),
-  );
-  if (row.memoryBot)
-    await ensureReview(hub, row.memoryBot, false).catch(() => failed.push(row.memoryBot!));
+  const failed = await setProviders(hub, false);
+  const keeper = row.memoryBot;
+  if (keeper) await ensureReview(hub, keeper, false).catch(() => failed.push(keeper));
   return { failed };
 }

@@ -39,15 +39,17 @@ const TO_HERMES: Record<Signer, string> = {
 };
 
 /** A route name as Hermes accepts it in a URL. */
-export const HOOK_NAME = /^[a-z0-9][a-z0-9_-]{0,127}$/;
-/** Hermes's job ids are twelve hex digits; anything else never reaches the command line. */
-const JOB_ID = /^[a-z0-9]{1,64}$/;
+const HOOK_NAME = /^[a-z0-9][a-z0-9_-]{0,127}$/;
+/** A job id that can be used in a webhook subscription and on the command line. */
+export const JOB_ID = /^[a-z0-9]{1,64}$/;
 
 /** The subscription name of a Bot's routine, unique across profiles, which share one store. */
 export function hookName(profile: string, jobId: string): string {
   assertProfileName(profile);
   if (!JOB_ID.test(jobId)) throw new Error("Invalid routine id");
-  return `${profile}-${jobId}`;
+  const name = `${profile}-${jobId}`;
+  if (!HOOK_NAME.test(name)) throw new Error("Invalid webhook name");
+  return name;
 }
 
 const webhookConfigSchema = z

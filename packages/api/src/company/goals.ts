@@ -26,6 +26,7 @@ import {
 import type { Scorecard, ScorecardLine } from "../schemas/reports";
 import { CompanyDesk, ToolRefusal } from "./desk";
 import { writePromptFile } from "./files";
+import { discoverBots, profileName } from "./identity";
 import { entryMoment, recordChange, type Actor, type Tx } from "./policy";
 
 // Goals and projects (ADR-024): what the company works toward. People set them; Bots read a goal's
@@ -65,17 +66,20 @@ function weekFrom(start: number, weeks: number): number {
 /** How many weeks back the Reports screen offers a scorecard for. */
 const SCORECARD_WEEKS = 8;
 
+type WorkStatus = Pick<kanban.KanbanCard, "id" | "status">;
+const workStatus = ({ id, status }: kanban.KanbanCard): WorkStatus => ({ id, status });
+
 /** What the goal desk reaches in the company's Hermes. */
 export interface GoalHermes {
   bots(): Promise<string[]>;
   /** Every card on the board, for the status of the work linked to a goal. */
-  cards(): Promise<kanban.KanbanCard[]>;
+  cards(): Promise<WorkStatus[]>;
   createCard(card: {
     title: string;
     body: string;
     assignee: string;
     goalMode: boolean;
-  }): Promise<kanban.KanbanCard>;
+  }): Promise<WorkStatus>;
   /** Writes the goals the plugin tells every Bot of, from its next turn on. */
   publish(content: string): Promise<void>;
   botName(botId: string): Promise<string | null>;
@@ -84,9 +88,15 @@ export interface GoalHermes {
 /** The goal desk's view of a running company Hermes. */
 export function goalHermes(hub: HermesHub): GoalHermes {
   return {
-    bots: async () => (await hub.listBots()).map((row) => row.name),
-    cards: () => kanban.listCards(hub.api),
-    createCard: (card) => kanban.createCard(hub.api, card),
+    bots: async () => (await discoverBots(hub)).map((row) => row.botId),
+    cards: async () => (await kanban.listCards(hub.api)).map(workStatus),
+    createCard: async (card) =>
+      workStatus(
+        await kanban.createCard(hub.api, {
+          ...card,
+          assignee: profileName(hub, card.assignee),
+        }),
+      ),
     publish: (content) => writePromptFile(hub, "goals.md", content),
     botName: async (botId) =>
       rosterWatch(hub).nameOf(botId) ?? (await botNames(hub, [botId])).get(botId) ?? null,
@@ -557,7 +567,7 @@ export class GoalDesk extends CompanyDesk {
   }
 
   /** `report_metric`: records a goal's value as the Bot read it from a file. */
-  async report(profile: string, args: ReportArgs): Promise<Record<string, unknown>> {
+  async report(botId: string, args: ReportArgs): Promise<Record<string, unknown>> {
     const [row] = await this.db
       .select()
       .from(goal)
@@ -573,7 +583,7 @@ export class GoalDesk extends CompanyDesk {
       sourceFile: args.source_file,
       note: args.note ?? null,
       actorKind: "bot",
-      actorId: profile,
+      actorId: botId,
       at: new Date(now),
     });
     this.changed();
@@ -594,8 +604,8 @@ export class GoalDesk extends CompanyDesk {
    * `assign_work`: puts a card for another Bot on Hermes's board, in goal mode unless the Bot turns
    * it off, with the goal and project the work serves written into its body, and links it to them.
    */
-  async assign(profile: string, args: AssignArgs): Promise<Record<string, unknown>> {
-    if (args.assignee === profile)
+  async assign(botId: string, args: AssignArgs): Promise<Record<string, unknown>> {
+    if (args.assignee === botId)
       throw new ToolRefusal(
         "assign_work hands work to another Bot. Do your own part yourself, or name the Bot that owns the work.",
       );
@@ -634,7 +644,7 @@ export class GoalDesk extends CompanyDesk {
         `No Bot named ${args.assignee}. The company's Bots: ${bots.join(", ")}.`,
       );
 
-    const from = (await hermes.botName(profile).catch(() => null)) ?? profile;
+    const from = (await hermes.botName(botId).catch(() => null)) ?? botId;
     const weeks = target ? await this.weeks(target.id, weekStart(this.now())) : null;
     const why = target
       ? [
@@ -643,7 +653,7 @@ export class GoalDesk extends CompanyDesk {
         ].join(" ")
       : "This work is not linked to a company goal.";
     const body =
-      `${args.body}\n\n---\n${why}\nHanded over by ${from} (${profile}) through Novogent. ` +
+      `${args.body}\n\n---\n${why}\nHanded over by ${from} (${botId}) through Novogent. ` +
       "Put the result in the card's completion summary when you finish: the board tells " +
       `${from} when the card is done or blocked, so it needs no separate message.`;
     const card = await hermes
@@ -657,7 +667,7 @@ export class GoalDesk extends CompanyDesk {
       projectId: item?.id ?? null,
       title: args.title,
       assignee: args.assignee,
-      assignedBy: profile,
+      assignedBy: botId,
       createdAt: new Date(this.now()),
     });
     this.changed();

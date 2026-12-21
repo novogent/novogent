@@ -14,10 +14,11 @@ import { z } from "zod";
 
 import { answerStyleOf, storedAnswerStyle } from "../answer-style";
 import { followMaking, unseen, type MakeStepper } from "../bot-making";
-import { lookRecords, setupRecords, toBot } from "../bot-record";
+import { freshBots, lookRecords, setupRecords } from "../bot-record";
 import type { Context } from "../context";
 import { SETUP_SOUL } from "../bot-setup";
 import { followPolicy, joinCompany } from "../company/bots";
+import { botIdOf, discoverBots, profileName } from "../company/identity";
 import { changeInstructions, readTold, recordInstructions } from "../company/instructions";
 import { organizationDesk } from "../company/organization";
 import { personProcedure, protectedProcedure } from "../index";
@@ -46,11 +47,16 @@ import {
 
 const botInput = z.object({ botId: botIdSchema });
 
-/** The Bot as the main Bot's list shows it, or NOT_FOUND. */
+/** Only the verified directory assigns the company ID of a newly made profile. */
+async function createdId(hub: HermesHub, name: string) {
+  await discoverBots(hub);
+  return botIdOf(hub, name);
+}
+
 async function botOf(hub: HermesHub, id: string) {
-  const listed = (await hub.listBots()).find((profile) => profile.name === id);
-  if (!listed) throw new ORPCError("NOT_FOUND", { message: "No such Bot." });
-  return toBot(listed);
+  const [bot] = await freshBots(hub, [id]);
+  if (!bot) throw new ORPCError("NOT_FOUND", { message: "No such Bot." });
+  return bot;
 }
 
 /**
@@ -73,7 +79,7 @@ async function saveLook(
   },
   fields: { told: boolean; description: boolean },
 ): Promise<BotLook> {
-  const { look } = await profiles.configureProfile(hub, id, {
+  const { look } = await profiles.configureProfile(hub, profileName(hub, id), {
     uiMeta: (row) => lookRecords(row, draft),
     ...(fields.told && draft.soul !== undefined ? { soul: draft.soul } : {}),
     ...(fields.told && draft.answerStyle
@@ -89,8 +95,9 @@ async function saveLook(
  * on a host that gives Bots a screen: elsewhere a visible browser would open on the host's desktop.
  */
 async function computerOnByDefault(hub: HermesHub, id: string): Promise<void> {
-  const status = await display.screenStatus(hub.bot(id)).catch(() => null);
-  if (status?.supported) await display.setBrowserOnScreen(hub.api, id, true);
+  const profile = profileName(hub, id);
+  const status = await display.screenStatus(hub.bot(profile)).catch(() => null);
+  if (status?.supported) await display.setBrowserOnScreen(hub.api, profile, true);
 }
 
 const refused = (error: unknown): never => {
@@ -109,12 +116,14 @@ async function wearImage(
   id: string,
   image: string | null,
 ): Promise<number | null | undefined> {
-  const saved = await profiles.setProfileImage(hub, id, image).catch((error: unknown) => {
-    if (error instanceof profiles.ProfileImageRefused) {
-      throw new ORPCError("BAD_REQUEST", { message: "Hermes did not keep this picture." });
-    }
-    throw error;
-  });
+  const saved = await profiles
+    .setProfileImage(hub, profileName(hub, id), image)
+    .catch((error: unknown) => {
+      if (error instanceof profiles.ProfileImageRefused) {
+        throw new ORPCError("BAD_REQUEST", { message: "Hermes did not keep this picture." });
+      }
+      throw error;
+    });
   if (saved === "unavailable") return undefined;
   return image ? Date.now() : null;
 }
@@ -124,43 +133,44 @@ export const MAKE_STEPS: readonly BotMakeStep[] = ["profile", "look", "model", "
 
 /**
  * Makes a Bot, telling `at` each step as it starts. It shares the main Bot's model accounts and
- * starts on its model; without a look it wears the one its profile name picks, saved so a longer part list
- * later does not change it. `begun` finishes a Bot whose making a stopped server cut short: its
- * profile is there, and every step after it is safe to repeat.
+ * starts on its model. A plan records the new Bot's ID before the remaining steps.
+ * Only that ID may resume creation after a restart.
  */
 export async function makeBot(
   context: Pick<Context, "db" | "hermes">,
   input: BotDraftInput & { profileName: string },
   at: MakeStepper = unseen,
-  { begun = false }: { begun?: boolean } = {},
+  progress?: { resumeId: string | undefined; created: (botId: string) => Promise<void> },
 ): Promise<BotSaved> {
-  const hub = await context.hermes();
+  const hub = await context.hermes(progress?.resumeId);
   const { image: picture, answerStyle, ...fields } = input;
   at("profile");
-  if (!begun)
+  let id = progress?.resumeId;
+  if (!id) {
     await profiles
       .createProfile(hub, { name: input.profileName, description: input.role, soul: input.soul })
       .catch(refused);
+    id = await createdId(hub, input.profileName);
+    await progress?.created(id);
+  }
   // Before anything opens its chat, so its first words already sound like it.
   const styled =
     !answerStyle ||
     (await answerStyles
-      .saveAnswerStyle(hub.api, input.profileName, storedAnswerStyle(answerStyle))
+      .saveAnswerStyle(hub.api, profileName(hub, id), storedAnswerStyle(answerStyle))
       .then(() => true)
       .catch(() => false));
   // The profile exists from here on; a look Hermes cannot keep must not undo it, nor can the
   // picture choice (a drawing service this Bot cannot reach leaves it without pictures). A Bot
   // picture Hermes refuses leaves the drawn look on.
   at("look");
-  const image = picture
-    ? await wearImage(hub, input.profileName, picture).catch(() => undefined)
-    : null;
+  const image = picture ? await wearImage(hub, id, picture).catch(() => undefined) : null;
   const look = await saveLook(
     hub,
-    input.profileName,
+    id,
     {
       ...fields,
-      avatar: input.avatar ?? defaultAvatar(input.profileName),
+      avatar: input.avatar ?? defaultAvatar(id),
       ...(image ? { image } : {}),
     },
     { told: false, description: false },
@@ -168,13 +178,13 @@ export async function makeBot(
     .catch((): BotLook => "unavailable")
     .then((saved): BotLook => ((picture && !image) || !styled ? "unavailable" : saved));
   at("model");
-  await accounts.followMain(hub, input.profileName).catch(() => undefined);
+  await accounts.followMain(hub, profileName(hub, id)).catch(() => undefined);
   at("company");
-  await joinCompany(context.db, hub, input.profileName);
+  await joinCompany(context.db, hub, id);
   at("finish");
-  await computerOnByDefault(hub, input.profileName).catch(() => undefined);
-  void rosterWatch(hub).created(input.profileName);
-  return { bot: await botOf(hub, input.profileName), look };
+  await computerOnByDefault(hub, id).catch(() => undefined);
+  void rosterWatch(hub).created(id);
+  return { bot: await botOf(hub, id), look };
 }
 
 /** The steps of a Bot made to set itself up in its chat, in their order. */
@@ -200,21 +210,22 @@ async function makeChatBot(
   await profiles
     .createProfile(hub, { name: input.profileName, description: "", soul: SETUP_SOUL })
     .catch(refused);
+  const id = await createdId(hub, input.profileName);
   at("company");
-  await novogentPlugin.enable(hub, input.profileName);
-  await followPolicy(context.db, hub, input.profileName);
+  await novogentPlugin.enable(hub, profileName(hub, id));
+  await followPolicy(context.db, hub, id);
   at("look");
   const { look } = await profiles
-    .configureProfile(hub, input.profileName, {
-      uiMeta: (row) => setupRecords(row, { ...input, avatar: defaultAvatar(input.profileName) }),
+    .configureProfile(hub, profileName(hub, id), {
+      uiMeta: (row) => setupRecords(row, { ...input, avatar: defaultAvatar(id) }),
     })
     .catch(() => ({ look: "unavailable" as const }));
   at("model");
-  await accounts.followMain(hub, input.profileName).catch(() => undefined);
+  await accounts.followMain(hub, profileName(hub, id)).catch(() => undefined);
   at("finish");
-  await computerOnByDefault(hub, input.profileName).catch(() => undefined);
-  void rosterWatch(hub).created(input.profileName);
-  return { bot: await botOf(hub, input.profileName), look };
+  await computerOnByDefault(hub, id).catch(() => undefined);
+  void rosterWatch(hub).created(id);
+  return { bot: await botOf(hub, id), look };
 }
 
 const DAY_MS = 86_400_000;
@@ -230,12 +241,12 @@ export const botAdminRouter = {
     .input(botInput)
     .output(botDetailsSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const bot = await botOf(hub, input.botId);
       const [described, answerStyle, busyInput] = await Promise.all([
-        profiles.describeProfile(hub, input.botId),
-        answerStyles.readAnswerStyle(hub.api, input.botId),
-        profiles.readBusyInput(hub, input.botId).catch(() => null),
+        profiles.describeProfile(hub, bot.profileName),
+        answerStyles.readAnswerStyle(hub.api, bot.profileName),
+        profiles.readBusyInput(hub, bot.profileName).catch(() => null),
       ]);
       return {
         bot: { ...bot, model: described.model ?? bot.model },
@@ -288,25 +299,28 @@ export const botAdminRouter = {
     )
     .output(botSavedSchema)
     .handler(async ({ context, input }): Promise<BotSaved> => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const source = await botOf(hub, input.botId);
       // Hermes copies what is in the profile's skills folder; a skill stays one for both Bots.
-      await skillWriting.shareForNewBot(hub, input.botId);
+      await skillWriting.shareForNewBot(hub, source.profileName);
       await profiles
         .createProfile(hub, {
           name: input.profileName,
           description: source.description,
-          cloneFrom: input.botId,
+          cloneFrom: profileName(hub, input.botId),
         })
         .catch(refused);
+      const id = await createdId(hub, input.profileName);
       // Hermes copies the profile's settings, not its picture.
-      const picture = source.image ? await profiles.readProfileImage(hub, input.botId) : null;
+      const picture = source.image
+        ? await profiles.readProfileImage(hub, profileName(hub, input.botId))
+        : null;
       const image = picture
-        ? await wearImage(hub, input.profileName, picture.data).catch(() => undefined)
+        ? await wearImage(hub, id, picture.data).catch(() => undefined)
         : undefined;
       const look = await saveLook(
         hub,
-        input.profileName,
+        id,
         {
           name: input.name,
           hue: input.hue,
@@ -318,9 +332,9 @@ export const botAdminRouter = {
         },
         { told: false, description: false },
       ).catch((): BotLook => "unavailable");
-      await joinCompany(context.db, hub, input.profileName);
-      void rosterWatch(hub).created(input.profileName);
-      return { bot: await botOf(hub, input.profileName), look };
+      await joinCompany(context.db, hub, id);
+      void rosterWatch(hub).created(id);
+      return { bot: await botOf(hub, id), look };
     }),
 
   /**
@@ -337,7 +351,7 @@ export const botAdminRouter = {
     )
     .output(botSavedSchema)
     .handler(async ({ context, input }): Promise<BotSaved> => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       await botOf(hub, input.botId);
       const { image: picture, ...fields } = input;
       const { soul, answerStyle } = input;
@@ -373,7 +387,7 @@ export const botAdminRouter = {
     .input(z.object({ botId: botIdSchema, soul: z.string().trim().min(1).max(BOT_SOUL_MAX) }))
     .output(z.object({ changed: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       await botOf(hub, input.botId);
       const changed = await changeInstructions(context.db, hub, context.actor, input.botId, {
         soul: `${input.soul}\n`,
@@ -391,7 +405,7 @@ export const botAdminRouter = {
     .input(z.object({ botId: botIdSchema, answerStyle: answerStyleSchema }))
     .output(z.object({ changed: z.boolean() }))
     .handler(async ({ context, input: { botId, answerStyle } }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(botId);
       await botOf(hub, botId);
       const changed = await changeInstructions(context.db, hub, context.actor, botId, {
         answerStyle,
@@ -404,13 +418,16 @@ export const botAdminRouter = {
     .input(botInput)
     .output(z.object({ deleted: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const bot = await botOf(hub, input.botId);
-      if (bot.isDefault) {
-        throw new ORPCError("FORBIDDEN", { message: "The main Bot cannot be deleted." });
+      if (bot.profileName === "default") {
+        throw new ORPCError("FORBIDDEN", {
+          message: "The installation's default profile cannot be deleted.",
+        });
       }
-      await profiles.deleteProfile(hub, input.botId);
+      await profiles.deleteProfile(hub, bot.profileName);
       rosterWatch(hub).forget(input.botId);
+      await discoverBots(hub);
       organizationDesk(context.db, context.hermes).rosterChanged();
       return { deleted: true };
     }),
@@ -420,11 +437,11 @@ export const botAdminRouter = {
     .input(botInput)
     .output(z.object({ file: z.file() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      await botOf(hub, input.botId);
-      const bytes = await profiles.exportProfile(hub, input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = await botOf(hub, input.botId);
+      const bytes = await profiles.exportProfile(hub, bot.profileName);
       return {
-        file: new File([bytes], `${input.botId}.tar.gz`, { type: "application/gzip" }),
+        file: new File([bytes], `${bot.profileName}.tar.gz`, { type: "application/gzip" }),
       };
     }),
 
@@ -439,13 +456,12 @@ export const botAdminRouter = {
         throw new ORPCError("BAD_REQUEST", { message: "Not a Bot file." });
       }
       const hub = await context.hermes();
-      const profileName = await profiles
-        .importProfile(hub, bytes, input.profileName)
-        .catch(refused);
-      await accounts.followMain(hub, profileName).catch(() => undefined);
-      await joinCompany(context.db, hub, profileName);
-      void rosterWatch(hub).created(profileName);
-      return { bot: await botOf(hub, profileName), look: "saved" };
+      const imported = await profiles.importProfile(hub, bytes, input.profileName).catch(refused);
+      const id = await createdId(hub, imported);
+      await accounts.followMain(hub, profileName(hub, id)).catch(() => undefined);
+      await joinCompany(context.db, hub, id);
+      void rosterWatch(hub).created(id);
+      return { bot: await botOf(hub, id), look: "saved" };
     }),
 
   /**
@@ -456,8 +472,8 @@ export const botAdminRouter = {
     .input(botInput)
     .output(botWeekSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const bot = hub.bot(input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = hub.bot(profileName(hub, input.botId));
       const since = Date.now() - 8 * DAY_MS;
       const messages: number[] = [];
       const tools = new Map<string, number>();
@@ -481,7 +497,9 @@ export const botAdminRouter = {
         if (older || !nextCursor) break;
         cursor = nextCursor;
       }
-      const costs = await botModels.botDailyCosts(hub, input.botId, 31).catch(() => []);
+      const costs = await botModels
+        .botDailyCosts(hub, profileName(hub, input.botId), 31)
+        .catch(() => []);
       return {
         messages,
         tools: [...tools].map(([name, count]) => ({ name, count })),

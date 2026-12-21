@@ -1,3 +1,4 @@
+import { companyBot } from "../company/identity";
 import {
   botModels,
   cacheOf,
@@ -500,32 +501,32 @@ export class BotLive {
   }
 }
 
-const registries = new WeakMap<HermesHub, Map<string, BotLive>>();
+const registries = new WeakMap<BotConnection, Map<string | null, BotLive>>();
 
 /**
  * The live view of a Bot's chat (its Bot Chat for `topic` null), created on first use and kept for
- * the hub's lifetime.
+ * the lifetime of that profile connection.
  */
 export function botLive(hub: HermesHub, botId: string, topic: string | null = null): BotLive {
-  let lives = registries.get(hub);
+  const bot = companyBot(hub, botId);
+  let lives = registries.get(bot);
   if (!lives) {
     lives = new Map();
-    registries.set(hub, lives);
+    registries.set(bot, lives);
   }
-  const key = topic === null ? botId : `${botId}/${topic}`;
-  let live = lives.get(key);
+  let live = lives.get(topic);
   if (!live) {
     live = new BotLive(
-      hub.bot(botId),
+      bot,
       topic,
-      async () => (await profiles.readProfileRow(hub, botId))?.model ?? null,
-      () => profiles.readBusyInput(hub, botId),
+      async () => (await profiles.readProfileRow(hub, bot.profile))?.model ?? null,
+      () => profiles.readBusyInput(hub, bot.profile),
       async () => {
-        const chat = await hub.bot(botId).open(topic);
-        return botModels.sessionCost(hub, botId, chat.storedSessionId ?? chat.sessionId);
+        const chat = await bot.open(topic);
+        return botModels.sessionCost(hub, bot.profile, chat.storedSessionId ?? chat.sessionId);
       },
     );
-    lives.set(key, live);
+    lives.set(topic, live);
   }
   return live;
 }
@@ -535,8 +536,7 @@ export function botLive(hub: HermesHub, botId: string, topic: string | null = nu
  * topic of the Bot whose live view is open, after a change to the Bot that all its chats share.
  */
 export async function refreshBotInfo(hub: HermesHub, botId: string): Promise<void> {
-  const topics = [...(registries.get(hub) ?? new Map<string, BotLive>())]
-    .filter(([key]) => key.startsWith(`${botId}/`))
-    .map(([, live]) => live);
-  await Promise.all([botLive(hub, botId), ...topics].map((live) => live.refreshInfo()));
+  const main = botLive(hub, botId);
+  const lives = registries.get(companyBot(hub, botId));
+  await Promise.all([...(lives?.values() ?? [main])].map((live) => live.refreshInfo()));
 }

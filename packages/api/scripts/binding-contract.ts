@@ -9,7 +9,11 @@ import {
   type DevelopmentHome,
 } from "@novogent/scripts/src/dev-hermes.mjs";
 
-import { BindingError, BotDirectory, type BoundProfile } from "../src/company/bindings";
+import { call, ORPCError } from "@orpc/server";
+import { activeBinding, BindingError, type BoundProfile } from "../src/company/bindings";
+import { bindPrimary, bindingOf, directoryOf, verifyTargets } from "../src/company/identity";
+import type { Context } from "../src/context";
+import { appRouter } from "../src/routers/index";
 
 const first = developmentHome();
 const second = developmentHome("second");
@@ -30,11 +34,40 @@ function ada(bots: BoundProfile[]) {
 }
 
 async function check(db: Database, ids?: { primary: string; second: string }) {
-  const directory = new BotDirectory(db);
+  const directory = directoryOf(db);
   const a = await open(first);
   const b = await open(second);
   try {
-    const left = await directory.primary(a);
+    const bots = await bindPrimary(db, a);
+    const main = bots.find((bot) => bot.main);
+    assert.ok(main);
+    const left = { installationId: main.installationId, bots };
+    const context: Context = {
+      db,
+      session: null,
+      bot: { profile: main.botId, person: null },
+      trustedOrigins: [],
+      hermes: async (target) => {
+        if (target !== undefined) {
+          await activeBinding(db, target);
+          await verifyTargets(a);
+          bindingOf(a, target);
+        }
+        return a;
+      },
+    };
+    const roster = await call(appRouter.bots.list, undefined, { context });
+    const firstBot = roster.find((bot) => bot.profileName === "ada");
+    assert.ok(firstBot && firstBot.id === ada(bots));
+    await call(appRouter.bots.history, { botId: firstBot.id }, { context });
+    await assert.rejects(
+      call(appRouter.bots.history, { botId: "ada" }, { context }),
+      (error: unknown) => error instanceof ORPCError && error.code === "BAD_REQUEST",
+    );
+    await assert.rejects(
+      call(appRouter.bots.history, { botId: "b~" + "0".repeat(32) }, { context }),
+      (error: unknown) => error instanceof ORPCError && error.code === "NOT_FOUND",
+    );
     const right = ids ? await directory.refresh(ids.second, b) : await directory.enroll(b);
     const homes = new Map([
       [left.installationId, a],

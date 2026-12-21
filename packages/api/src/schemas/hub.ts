@@ -1,3 +1,4 @@
+import { botIdSchema } from "./bots";
 import { z } from "zod";
 
 /** Hermes's card ids are short words; anything else never reaches a route. */
@@ -10,8 +11,8 @@ export const cardIdSchema = z.string().regex(/^[\w-]{1,128}$/);
 export const blockedCardSchema = z.object({
   id: cardIdSchema,
   title: z.string(),
-  /** The Bot the card is assigned to, by profile name; null for a card on nobody. */
-  botId: z.string().nullable(),
+  /** The company Bot assigned to this card, or null when unassigned. */
+  botId: botIdSchema.nullable(),
   kind: z.enum(["needs_input", "capability", "transient", "other"]),
   /** What the Bot needs, in its words. */
   reason: z.string().nullable(),
@@ -24,7 +25,7 @@ export type BlockedCard = z.infer<typeof blockedCardSchema>;
 export const workingCardSchema = z.object({
   id: cardIdSchema,
   title: z.string(),
-  botId: z.string().nullable(),
+  botId: botIdSchema.nullable(),
   /** When the work started (ms). */
   startedAt: z.number().nullable(),
 });

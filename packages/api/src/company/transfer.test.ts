@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { user } from "@novogent/db/schema/auth";
+import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import type { HermesHub } from "@novogent/hermes";
 import { eq } from "drizzle-orm";
@@ -10,6 +11,8 @@ import { settingsFileSchema } from "../schemas/transfer";
 import { listAudit, NotUndoable, undoChange } from "./audit";
 import { budgetDesk } from "./budget";
 import { goalDesk } from "./goals";
+import { botIdOf } from "./identity";
+import { bindTestProfiles } from "./identity.fixtures";
 import { organizationDesk } from "./organization";
 import { LastOwner, OwnerNotFound, OwnerUnchanged, writeOwnerIn } from "./owner";
 import { changePolicy, readPolicy, type Actor } from "./policy";
@@ -36,22 +39,29 @@ afterEach(() => {
 
 const owner: Actor = { kind: "person", id: "u1" };
 
-function hubWith(names: string[]): () => Promise<HermesHub> {
+async function hubWith(store: TestDatabase, names: string[]) {
   const row = (name: string) => ({ name, display_name: null, description: "" });
   const hub = {
     listBots: async () => names.map(row),
     bot: (profile: string) => ({ profile, call: async () => ({ profiles: [row(profile)] }) }),
-  };
-  return async () => hub as unknown as HermesHub;
+  } as unknown as HermesHub;
+  await bindTestProfiles(store.db, hub, names);
+  return async () => hub;
 }
 
 test("settings travel to another Novogent as the importer's changes, skipping a Bot it lacks", async () => {
-  const source = hubWith(["ada", "bora", "basil"]);
+  const source = await hubWith(from, ["default", "ada", "bora", "basil"]);
+  const hub = await source();
+  const adaId = botIdOf(hub, "ada");
+  const boraId = botIdOf(hub, "bora");
+  const basilId = botIdOf(hub, "basil");
+  const adaKey = `bot:${adaId}`;
+  const boraKey = `bot:${boraId}`;
   const { policy } = await readPolicy(from.db);
   await changePolicy(from.db, owner, {
     ...policy,
     holdSends: true,
-    reviewBot: "basil",
+    reviewBot: basilId,
   });
   const goals = goalDesk(from.db, source);
   const orders = await goals.saveGoal(owner, {
@@ -62,19 +72,19 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
   });
   await goals.saveProject(owner, { goalId: orders, title: "Shop" });
   const chart = organizationDesk(from.db, source);
-  await chart.set(owner, { key: "bot:ada", reportsTo: "bot:bora", keeps: "The price list" });
-  await chart.set(owner, { key: "bot:basil", reportsTo: null, keeps: "The ledger" });
-  await chart.set(owner, { key: "person:u2", reportsTo: "bot:ada" });
+  await chart.set(owner, { key: adaKey, reportsTo: boraKey, keeps: "The price list" });
+  await chart.set(owner, { key: `bot:${basilId}`, reportsTo: null, keeps: "The ledger" });
+  await chart.set(owner, { key: "person:u2", reportsTo: adaKey });
   const budgets = budgetDesk(from.db, source);
   await budgets.setRule(owner, { botId: null, team: null }, { limitCents: 5000, warnPercent: 80 });
   await budgets.setRule(
     owner,
-    { botId: "basil", team: null },
+    { botId: basilId, team: null },
     { limitCents: 900, warnPercent: 50 },
   );
   await budgets.setRule(
     owner,
-    { botId: null, team: "bot:bora" },
+    { botId: null, team: boraKey },
     { limitCents: 2000, warnPercent: 80 },
   );
   await budgets.setRule(
@@ -86,20 +96,23 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
   const file = settingsFileSchema.parse(JSON.parse(JSON.stringify(await exportSettings(from.db))));
   assert.deepEqual(
     file.bots.map((bot) => bot.id),
-    ["ada", "basil"],
+    [adaId, basilId].sort(),
     "a person's line stays behind",
   );
   assert.deepEqual(
     file.budgets.map((rule) => [rule.botId, rule.team]),
     [
-      ["basil", null],
+      [basilId, null],
       [null, null],
-      [null, "bora"],
+      [null, boraId],
     ],
     "a team a person leads stays behind",
   );
 
-  const target = hubWith(["ada", "bora"]);
+  // This installation kept the company directory. A Bot with only the same name cannot match.
+  await to.db.insert(hermesInstallation).values(await from.db.select().from(hermesInstallation));
+  await to.db.insert(botBinding).values(await from.db.select().from(botBinding));
+  const target = await hubWith(to, ["default", "ada", "bora"]);
   const first = await importSettings(to.db, target, owner, file, () => undefined);
   assert.deepEqual(first, {
     policy: true,
@@ -107,22 +120,22 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
     projects: 1,
     bots: 1,
     budgets: 2,
-    missingBots: ["basil"],
+    missingBots: [basilId],
   });
   assert.deepEqual(
     (await budgetDesk(to.db, target).state()).rules.map((rule) => [rule.team, rule.limitCents]),
     [
       [null, 5000],
-      ["bot:bora", 2000],
+      [boraKey, 2000],
     ],
   );
   const imported = (await readPolicy(to.db)).policy;
   assert.equal(imported.holdSends, true);
   assert.equal(imported.reviewBot, null, "the review Bot is not here");
   const ada = (await organizationDesk(to.db, target).chart(true)).members.find(
-    (member) => member.key === "bot:ada",
+    (member) => member.key === adaKey,
   );
-  assert.deepEqual([ada?.reportsTo, ada?.keeps], ["bot:bora", "The price list"]);
+  assert.deepEqual([ada?.reportsTo, ada?.keeps], [boraKey, "The price list"]);
   const { entries } = await listAudit(to.db, { limit: 20 });
   assert.ok(entries.length >= 5 && entries.every((entry) => entry.actor.id === "u1"));
 

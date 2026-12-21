@@ -28,6 +28,8 @@ import { z } from "zod";
 import { handleToolCall, openToolChannel, type ToolChannel } from "../company/channel";
 import { NotUndoable } from "../company/audit";
 import { writePromptFile } from "../company/files";
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import { recordInstructions, replacedInstructions } from "../company/instructions";
 import { CONDUCT_MAX_CHARS, DEFAULT_POLICY, renderConduct, renderPolicy } from "../company/policy";
 import { reportDesk } from "../company/reports";
@@ -102,7 +104,7 @@ afterEach(() => {
 });
 
 /** A hub on the stand-in, with its own Hermes root, whose calls `requests()` reads back. */
-function fakeHermes(bots = ["default", "ada", "bora"]) {
+async function fakeHermes(bots = ["default", "ada", "bora"]) {
   runs += 1;
   const home = join(dir, `home-${runs}`);
   const log = join(dir, `requests-${runs}.jsonl`);
@@ -110,7 +112,7 @@ function fakeHermes(bots = ["default", "ada", "bora"]) {
   process.env.HERMES_FAKE_LOG = log;
   const hub = new HermesHub({ install: { bin, agentDir: dir, home } });
   // The stand-in serves no gateway; the Bots are listed here instead.
-  hub.listBots = () => Promise.resolve(bots.map((name) => ({ name })));
+  await bindTestProfiles(store.db, hub, bots);
   hubs.push(hub);
   const requests = () =>
     readFileSync(log, "utf8")
@@ -288,7 +290,7 @@ test("the company's logo: only the owner gives one, only a small raster picture,
 
 test("a member's change is refused; the superadmin's is recorded with its actor and reaches every Bot", async () => {
   const { owner, member } = await people();
-  const { hub, home, requests } = fakeHermes();
+  const { hub, home, requests } = await fakeHermes();
   const next = withPolicy({
     spendLimitCents: 12_000,
     approvalMode: "manual",
@@ -470,19 +472,27 @@ test("the audit log pages newest first with a cursor", async () => {
 
 test("a Bot whose Hermes setting cannot be written is named, and the others still change", async () => {
   const { owner } = await people();
-  const { hub, requests } = fakeHermes();
+  const { hub, requests } = await fakeHermes();
   process.env.HERMES_FAKE_REFUSE = "bora";
   const result = await call(companyRouter.setPolicy, withPolicy({ approvalMode: "smart" }), {
     context: context(owner, hub),
   });
-  assert.deepEqual(result.applied, { written: true, everyBot: true, failed: ["bora"] });
+  assert.deepEqual(result.applied, {
+    written: true,
+    everyBot: true,
+    failed: [botIdOf(hub, "bora")],
+  });
   const written = requests().filter((entry) => entry.key === "PUT /api/config");
   assert.equal(written.length, 3);
 });
 
 test("a Bot in an owner's turn makes the approval mode stricter, never looser, by a change or an undo", async () => {
   const { owner } = await people();
-  const asBot: Context = { ...context(null), bot: { profile: "ada", person: owner.user } };
+  const { hub } = await fakeHermes();
+  const asBot: Context = {
+    ...context(null, hub),
+    bot: { profile: botIdOf(hub, "ada"), person: owner.user },
+  };
   const looser = (error: unknown) =>
     refusedWith("FORBIDDEN")(error) &&
     error instanceof ORPCError &&
@@ -534,7 +544,7 @@ function toolCall(
 }
 
 test("the channel file is the server's alone, and only a call from this machine with its token reaches a tool", async () => {
-  const { hub, home } = fakeHermes();
+  const { hub, home } = await fakeHermes();
   const channel = await openToolChannel(hub, { port: 5731 });
   const file = join(home, "novogent", "server.json");
   assert.equal(statSync(file).mode & 0o777, 0o600);
@@ -544,6 +554,7 @@ test("the channel file is the server's alone, and only a call from this machine 
     pid: process.pid,
   });
 
+  const ada = botIdOf(hub, "ada");
   const valid = { profile: "ada", args: { title: "Chose the cheaper host", level: 2 } };
   assert.equal((await toolCall(channel, "record_decision", valid, { token: null })).status, 401);
   assert.equal((await toolCall(channel, "record_decision", valid, { token: "x" })).status, 401);
@@ -577,12 +588,12 @@ test("the channel file is the server's alone, and only a call from this machine 
   const { result } = z
     .object({
       ok: z.literal(true),
-      result: z.object({ id: z.string(), recorded: z.literal(true), bot: z.literal("ada") }),
+      result: z.object({ id: z.string(), recorded: z.literal(true), bot: z.literal(ada) }),
     })
     .parse(await answered.json());
   const [row] = await store.db.select().from(decision).where(eq(decision.id, result.id));
   assert.equal(row?.kind, "decision");
-  assert.equal(row?.botId, "ada");
+  assert.equal(row?.botId, ada);
   assert.equal(row?.actorKind, "bot");
   assert.equal(row?.title, "Chose the cheaper host");
   assert.equal(row?.level, 2);
@@ -592,7 +603,7 @@ test("the channel file is the server's alone, and only a call from this machine 
 });
 
 test("one running server holds the channel file: a later one waits, a test stack takes it, and a gone holder is replaced", async () => {
-  const { hub, home } = fakeHermes();
+  const { hub, home } = await fakeHermes();
   const file = join(home, "novogent", "server.json");
   const quiet = { checkMs: 60_000 };
   const first = await openToolChannel(hub, { port: 5740, ...quiet });
@@ -650,7 +661,7 @@ test("one running server holds the channel file: a later one waits, a test stack
 });
 
 test("report_metric and assign_work answer through the channel, and a refusal says what to fix", async () => {
-  const { hub } = fakeHermes();
+  const { hub } = await fakeHermes();
   const channel = await openToolChannel(hub, { port: 5743 });
   const refusalOf = async (response: Response) =>
     z.object({ ok: z.literal(false), error: z.string() }).parse(await response.json());
@@ -685,7 +696,7 @@ test("report_metric and assign_work answer through the channel, and a refusal sa
   // These calls never reach Hermes, so nothing can be handed over.
   const work = await toolCall(channel, "assign_work", {
     profile: "ada",
-    args: { assignee: "bora", title: "Write the pages", body: "Ten of them." },
+    args: { assignee: botIdOf(hub, "bora"), title: "Write the pages", body: "Ten of them." },
   });
   assert.equal(work.status, 422);
   assert.match((await refusalOf(work)).error, /cannot be reached/);
@@ -693,7 +704,7 @@ test("report_metric and assign_work answer through the channel, and a refusal sa
 });
 
 test("hold_send answers through the channel with the draft's words and mark, and a call without its fingerprint is refused", async () => {
-  const { hub } = fakeHermes();
+  const { hub } = await fakeHermes();
   const channel = await openToolChannel(hub, { port: 5744 });
   const send = {
     tool: "a2a_call",
@@ -729,7 +740,7 @@ test("hold_send answers through the channel with the draft's words and mark, and
 });
 
 test("publish_report answers through the channel and the report is listed; a report without words is refused", async () => {
-  const { hub } = fakeHermes();
+  const { hub } = await fakeHermes();
   const channel = await openToolChannel(hub, { port: 5745 });
   const published = await toolCall(channel, "publish_report", {
     profile: "ada",
@@ -750,7 +761,7 @@ test("publish_report answers through the channel and the report is listed; a rep
   const listed = await reportDesk(store.db).list(5);
   assert.deepEqual(
     listed.map((each) => [each.id, each.kind, each.botId, each.title]),
-    [[result.id, "nightly_review", "ada", "Night of 2 December"]],
+    [[result.id, "nightly_review", botIdOf(hub, "ada"), "Night of 2 December"]],
   );
   assert.equal((await reportDesk(store.db).read(result.id))?.cardId, "t_night");
 
@@ -767,8 +778,10 @@ test("publish_report answers through the channel and the report is listed; a rep
 });
 
 test("only the server holding the channel writes the prompt files, and one taking it back writes its own", async () => {
-  const { hub: devHub, home } = fakeHermes();
+  const { hub: devHub, home } = await fakeHermes();
   const stackHub = new HermesHub({ install: { bin, agentDir: dir, home } });
+  await bindTestProfiles(store.db, stackHub, ["default", "ada", "bora"]);
+  hubs.push(stackHub);
   const file = join(home, "novogent", "operating-policy.md");
   const quiet = { checkMs: 60_000 };
   let devPolicy = "# Development server's policy";
@@ -824,10 +837,13 @@ test("every Bot is told to say what is true, and how often it gives its view fol
 
 test("a change to a Bot's instructions is in the log, and only the Bot's latest one gives its earlier text back", async () => {
   const { owner } = await people();
-  const actor = { kind: "bot", id: "ada" } as const;
+  const { hub } = await fakeHermes();
+  const ada = botIdOf(hub, "ada");
+  const bora = botIdOf(hub, "bora");
+  const actor = { kind: "bot", id: ada } as const;
   const style = { tone: "warm", length: null, rules: "" } as const;
   const changed = (before: string, after: string) =>
-    recordInstructions(store.db, actor, "bora", {
+    recordInstructions(store.db, actor, bora, {
       before: { soul: before, answerStyle: style },
       after: { soul: after },
     });
@@ -838,16 +854,16 @@ test("a change to a Bot's instructions is in the log, and only the Bot's latest 
   assert.equal(first.entries.length, 1, "an unchanged text records nothing");
   const [entry] = first.entries;
   assert.ok(entry?.subject === "instructions");
-  assert.equal(entry.botId, "bora");
+  assert.equal(entry.botId, bora);
   assert.deepEqual(entry.parts, ["soul"], "what the change left alone is not part of it");
-  assert.deepEqual(entry.actor, { kind: "bot", id: "ada", name: "ada" });
+  assert.deepEqual(entry.actor, { kind: "bot", id: ada, name: ada });
   assert.equal(entry.undoable, true);
   assert.deepEqual(await replacedInstructions(store.db, entry.id), {
-    botId: "bora",
+    botId: bora,
     told: { soul: "First.\n" },
   });
 
-  await recordInstructions(store.db, actor, "bora", {
+  await recordInstructions(store.db, actor, bora, {
     before: { soul: "Second.\n", answerStyle: style },
     after: { soul: "Second.\n", answerStyle: { ...style, length: "short" } },
   });
@@ -856,7 +872,7 @@ test("a change to a Bot's instructions is in the log, and only the Bot's latest 
   assert.ok(answered?.subject === "instructions");
   assert.deepEqual(answered.parts, ["answerStyle"]);
   assert.deepEqual(await replacedInstructions(store.db, answered.id), {
-    botId: "bora",
+    botId: bora,
     told: { answerStyle: style },
   });
   await assert.rejects(replacedInstructions(store.db, entry.id), NotUndoable);

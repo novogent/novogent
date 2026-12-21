@@ -1,3 +1,4 @@
+import { discoverBots } from "./identity";
 import type { Database } from "@novogent/db";
 import { budgetRule } from "@novogent/db/schema/budget";
 import { goal, project } from "@novogent/db/schema/goals";
@@ -91,11 +92,11 @@ export async function importSettings(
   log: (line: string) => void,
 ): Promise<SettingsImport> {
   const [hub, listed] = await hermes()
-    .then(async (hub) => [hub, await hub.listBots()] as const)
+    .then(async (hub) => [hub, await discoverBots(hub)] as const)
     .catch(() => {
       throw new SettingsNeedHermes();
     });
-  const here = new Set(listed.map((row) => row.name));
+  const here = new Set(listed.map((row) => row.botId));
   const missing = new Set<string>();
   const known = (id: string) => {
     if (here.has(id)) return true;

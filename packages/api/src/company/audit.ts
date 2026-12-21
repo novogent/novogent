@@ -1,3 +1,4 @@
+import { profileName } from "./identity";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
@@ -466,13 +467,18 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
  */
 export async function changeHermesSetting(
   db: Database,
-  hub: Pick<HermesHub, "api">,
+  hub: HermesHub,
   actor: Actor,
   setting: { botId: string; key: string },
   value: unknown,
   undoes: string | null = null,
 ): Promise<{ before: unknown; after: unknown; changed: boolean }> {
-  const written = await hermesSettings.writeSetting(hub.api, setting.botId, setting.key, value);
+  const written = await hermesSettings.writeSetting(
+    hub.api,
+    profileName(hub, setting.botId),
+    setting.key,
+    value,
+  );
   if (!written.changed) return written;
   await db.transaction(
     async (tx) => {

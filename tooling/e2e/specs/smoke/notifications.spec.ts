@@ -7,7 +7,9 @@ import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
 import { choose } from "../../src/controls.ts";
 import { browserKeys, fakePushManager, pushService } from "../../src/push.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // Notifications as the run's owner on the development Hermes. Chromium under test has no vendor
 // push service, so each page's PushManager hands out a subscription whose address is a push
@@ -65,7 +67,7 @@ test("turned on in Settings, this browser gets a finished reply from the server,
     await page.context().grantPermissions(["notifications"]);
     await fakePushManager(page, service.endpoint, browser.keys);
     // A turn left running in bora's chat would end first and be the note this browser gets.
-    await settleChat(page, "bora");
+    await settleChat(page, fixtures.bora);
 
     await openSettings(page);
     await expect(deviceSwitch(page)).toHaveAttribute("aria-checked", "false");
@@ -86,7 +88,11 @@ test("turned on in Settings, this browser gets a finished reply from the server,
     // A long reply in bora's chat; the person moves on to Settings while it is written, so the
     // server tells this browser when it ends.
     const before = service.received.length;
-    await say(page, "bora", `Notify check ${randomBytes(3).toString("hex")} [[scenario: long]]`);
+    await say(
+      page,
+      fixtures.bora,
+      `Notify check ${randomBytes(3).toString("hex")} [[scenario: long]]`,
+    );
     await openSettings(page);
     await expect
       .poll(() => service.received.length, { timeout: 120_000, message: "a push arrives" })
@@ -102,8 +108,8 @@ test("turned on in Settings, this browser gets a finished reply from the server,
     expect(payload).toMatchObject({
       title: expect.any(String),
       body: "A long reply",
-      href: expect.stringMatching(/^\/bots\/bora\?row=\d+$/),
-      tag: "novogent-bot-bora",
+      href: expect.stringMatching(new RegExp(`^/bots/${fixtures.bora}\\?row=\\d+$`)),
+      tag: `novogent-bot-${fixtures.bora}`,
     });
     const href = String((payload as { href: unknown }).href);
 
@@ -118,7 +124,7 @@ test("turned on in Settings, this browser gets a finished reply from the server,
 
     // A tap on the note: the worker keeps the page it asks for, and the app, opening at its start
     // page as a home-screen app on iOS may, takes it there and lands on the reply itself.
-    await say(page, "bora", `After the note ${randomBytes(3).toString("hex")}`);
+    await say(page, fixtures.bora, `After the note ${randomBytes(3).toString("hex")}`);
     await page.evaluate(async (target) => {
       const cache = await caches.open("novogent-opening");
       await cache.put(
@@ -128,7 +134,7 @@ test("turned on in Settings, this browser gets a finished reply from the server,
     }, href);
     await page.goto("/");
     await expect(page, "the chat opens, and the address lets the row go").toHaveURL(
-      /\/bots\/bora$/,
+      new RegExp(`/bots/${fixtures.bora}$`),
       { timeout: 30_000 },
     );
     await expect(
@@ -175,8 +181,8 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
 
     await page.context().grantPermissions(["notifications"]);
     await fakePushManager(page, mine.endpoint, myKeys.keys);
-    await settleChat(page, "bora");
-    await settleChat(page, "ada");
+    await settleChat(page, fixtures.bora);
+    await settleChat(page, fixtures.ada);
     await turnOn(page);
     await expect(page.locator('[id^="notifications-device-"]')).toHaveCount(2, { timeout: 30_000 });
 
@@ -186,7 +192,7 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
     await expect(hide).toHaveAttribute("aria-checked", "true");
     const start = { mine: mine.received.length, theirs: theirs.received.length };
     const secret = `Hidden check ${randomBytes(3).toString("hex")}`;
-    await send("bora", secret);
+    await send(fixtures.bora, secret);
     await expect
       .poll(() => payloads(mine, myKeys, start.mine).length, { timeout: 120_000 })
       .toBeGreaterThan(0);
@@ -197,7 +203,7 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
       ...payloads(mine, myKeys, start.mine),
       ...payloads(theirs, theirKeys, start.theirs),
     ]) {
-      expect(payload).toMatchObject({ body: "Sent a reply", tag: "novogent-bot-bora" });
+      expect(payload).toMatchObject({ body: "Sent a reply", tag: `novogent-bot-${fixtures.bora}` });
       expect(JSON.stringify(payload)).not.toContain(secret);
       expect(payload).not.toHaveProperty("silent");
     }
@@ -220,7 +226,7 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
     await expect(otherSwitch).toHaveAttribute("aria-checked", "false", { timeout: 30_000 });
     await openSettings(page);
     await page.locator("#notifications-bots").click();
-    const bora = page.locator("#notifications-level-bora");
+    const bora = page.locator(`[id="notifications-level-${fixtures.bora}"]`);
     await choose(page, bora, "off");
     await expect(bora).toHaveAttribute("data-value", "off", { timeout: 30_000 });
     const minute = Math.floor((Date.now() % 86_400_000) / 60_000);
@@ -243,14 +249,14 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
 
     const next = { mine: mine.received.length, theirs: theirs.received.length };
     const muted = `Muted check ${randomBytes(3).toString("hex")}`;
-    await send("bora", muted);
+    await send(fixtures.bora, muted);
     const quiet = `Quiet check ${randomBytes(3).toString("hex")}`;
-    await send("ada", quiet);
+    await send(fixtures.ada, quiet);
     await expect
       .poll(() => payloads(mine, myKeys, next.mine), { timeout: 120_000 })
       .toEqual([
         expect.objectContaining({
-          tag: "novogent-bot-ada",
+          tag: `novogent-bot-${fixtures.ada}`,
           body: `Fake reply: ${quiet}`,
           silent: true,
         }),
@@ -259,7 +265,9 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
       .poll(
         async () =>
           JSON.stringify(
-            await rpc(stack, "bots/history", { botId: "bora", limit: 20 }, cookies).catch(() => ""),
+            await rpc(stack, "bots/history", { botId: fixtures.bora, limit: 20 }, cookies).catch(
+              () => "",
+            ),
           ).includes(`Fake reply: ${muted}`),
         { timeout: 60_000 },
       )
@@ -268,7 +276,7 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
     expect(
       payloads(mine, myKeys, next.mine).map((payload) => payload.tag),
       "bora, turned off, sent nothing",
-    ).toEqual(["novogent-bot-ada"]);
+    ).toEqual([`novogent-bot-${fixtures.ada}`]);
     expect(theirs.received.length, "the browser turned off got nothing").toBe(next.theirs);
 
     // This browser gets its own Bot choices, a copy of the person's, then hears no other Bot.
@@ -278,22 +286,22 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
     await expect(own).toHaveAttribute("aria-checked", "false", { timeout: 30_000 });
     await own.click();
     await expect(own).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
-    await expect(page.locator("#device-notifications-level-bora")).toHaveAttribute(
-      "data-value",
-      "off",
-      { timeout: 30_000 },
-    );
+    await expect(
+      page.locator(`[id="device-notifications-level-${fixtures.bora}"]`),
+    ).toHaveAttribute("data-value", "off", { timeout: 30_000 });
     const others = page.locator("#device-notifications-others-level");
     await choose(page, others, "off");
     await expect(others).toHaveAttribute("data-value", "off", { timeout: 30_000 });
     const after = mine.received.length;
     const unheard = `Own choices check ${randomBytes(3).toString("hex")}`;
-    await send("ada", unheard);
+    await send(fixtures.ada, unheard);
     await expect
       .poll(
         async () =>
           JSON.stringify(
-            await rpc(stack, "bots/history", { botId: "ada", limit: 20 }, cookies).catch(() => ""),
+            await rpc(stack, "bots/history", { botId: fixtures.ada, limit: 20 }, cookies).catch(
+              () => "",
+            ),
           ).includes(`Fake reply: ${unheard}`),
         { timeout: 60_000 },
       )
@@ -307,7 +315,7 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
       { hideContent: false, quietHours: null },
       cookies,
     ).catch(() => undefined);
-    await rpc(stack, "notifications/setBot", { botId: "bora", level: "all" }, cookies).catch(
+    await rpc(stack, "notifications/setBot", { botId: fixtures.bora, level: "all" }, cookies).catch(
       () => undefined,
     );
     await rpc(stack, "notifications/setBotDefault", { level: "all" }, cookies).catch(
@@ -419,7 +427,7 @@ test("turning on fails visibly when the push service refuses or the server is ou
 test("a Bot's page sets how much it tells, and the choice is kept", async ({ page, capture }) => {
   const level = (each: Page) => each.locator("#bot-notifications-level");
   const open = async (each: Page) => {
-    await each.goto("/bots/ada/about");
+    await each.goto(`/bots/${fixtures.ada}/about`);
     await expect(level(each)).toBeEnabled({ timeout: 60_000 });
   };
   await open(page);
@@ -444,7 +452,7 @@ test("another Bot starting to wait shows a toast that opens its chat", async ({
 }) => {
   test.setTimeout(180_000);
   try {
-    await page.goto("/bots/ada");
+    await page.goto(`/bots/${fixtures.ada}`);
     await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
     // The fake model opens bora's question within a second, so the person must already be in ada's
     // chat when bora is asked. A second tab cannot ask: two tabs' live streams fill the browser's
@@ -453,25 +461,25 @@ test("another Bot starting to wait shows a toast that opens its chat", async ({
     await rpc(
       stack,
       "bots/send",
-      { botId: "bora", text: "Pick a cover [[scenario: question]]" },
+      { botId: fixtures.bora, text: "Pick a cover [[scenario: question]]" },
       cookies,
     );
     const toast = page.locator("[data-sonner-toast]").filter({ has: page.locator("button") });
     await expect(toast).toBeVisible({ timeout: 60_000 });
     await toast.locator("button").last().click();
-    await expect(page).toHaveURL(/\/bots\/bora$/);
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}$`));
   } finally {
-    await settleChat(page, "bora");
+    await settleChat(page, fixtures.bora);
   }
 });
 
 test("after the first reply lands, the app offers notifications once", async ({ capture }) => {
   test.setTimeout(300_000);
   await capture("offer", async (each) => {
-    await say(each, "ada", `Offer check ${randomBytes(3).toString("hex")}`);
+    await say(each, fixtures.ada, `Offer check ${randomBytes(3).toString("hex")}`);
     // On to the Bot's page inside the app: the offer belongs to the frame, whatever page is open.
-    await each.locator('a[href="/bots/ada/about"]').first().click();
-    await expect(each).toHaveURL(/\/bots\/ada\/about$/);
+    await each.locator(`a[href="/bots/${fixtures.ada}/about"]`).first().click();
+    await expect(each).toHaveURL(new RegExp(`/bots/${fixtures.ada}/about$`));
     await expect(each.locator('section[role="dialog"] button[name="allow"]')).toBeVisible({
       timeout: 60_000,
     });

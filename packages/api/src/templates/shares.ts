@@ -10,6 +10,7 @@ import {
 import { templates, type HermesHub } from "@novogent/hermes";
 import { and, desc, eq, isNull } from "drizzle-orm";
 
+import { profileName } from "../company/identity";
 import type { TemplateChoiceInput, TemplateShare } from "../schemas/templates";
 import { TEMPLATE_TOKEN } from "./link";
 
@@ -76,8 +77,9 @@ export async function shareTemplate(
   sharedBy: string,
   input: TemplateChoiceInput & { botId: string },
 ): Promise<{ share: TemplateShare; token: string }> {
-  const sources = await templates.templateSources(hub, input.botId);
-  const files = await templates.snapshotTemplate(hub, input.botId, input);
+  const profile = profileName(hub, input.botId);
+  const sources = await templates.templateSources(hub, profile);
+  const files = await templates.snapshotTemplate(hub, profile, input);
   const routineNames = new Map(sources.routines.map((routine) => [routine.id, routine.name]));
   const { id, token } = await storeShare(db, {
     botId: input.botId,

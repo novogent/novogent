@@ -57,7 +57,7 @@ def _memory(description: str, *, reading: bool, memory_bot: bool) -> dict:
     names = (["all", "below"] if reading else []) + ["own", "team", "team:<lead>", "group", "company"]
     if memory_bot:
         # The memory Bot also names any Bot's, group's or person's memory.
-        names += ["bot:<profile>", "group:<room id>", "person:<user id>"]
+        names += ["bot:<Bot ID>", "group:<room id>", "person:<user id>"]
     return {"type": "string", "description": f"{description} One of {', '.join(names)}."}
 
 

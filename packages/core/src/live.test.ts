@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { keepLive, wakeLiveStreams, watchSilence } from "./live.ts";
+import { isNotFound, keepLive, wakeLiveStreams, watchSilence } from "./live.ts";
+
+test("unknown and retired Bot links stop reconnecting, offline homes do not", () => {
+  assert.equal(isNotFound({ code: "NOT_FOUND" }), true);
+  assert.equal(isNotFound({ code: "GONE" }), true);
+  assert.equal(isNotFound({ code: "SERVICE_UNAVAILABLE" }), false);
+});
 
 const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 

@@ -1,3 +1,5 @@
+import { botIdOf, companyBot, discoverBots, profileName } from "../company/identity";
+import type { BoundProfile } from "../company/bindings";
 import {
   activeSessions,
   groups as hermesGroups,
@@ -11,7 +13,6 @@ import {
   sectionPlacement,
   type ActiveSession,
   type HermesHub,
-  type HermesProfile,
   type RosterProfile,
   type SectionRef,
 } from "@novogent/hermes";
@@ -33,8 +34,6 @@ import type {
 } from "../schemas/roster";
 import { botLive } from "./bot-live";
 
-/** The main profile: it lists the Bots and keeps the list of sections. */
-const MAIN = "default";
 /** How often the Bots' live sessions are read while something runs, and while all rest. */
 const BUSY_POLL_MS = 2_500;
 const IDLE_POLL_MS = 12_000;
@@ -81,7 +80,7 @@ interface LiveState {
 
 interface Entry {
   id: string;
-  listed: HermesProfile;
+  listed: BoundProfile;
   profile: RosterProfile | null;
   /** When the stored chat in `profile` was asked for (ms). */
   readAt: number;
@@ -337,8 +336,8 @@ export class RosterWatch {
 
   /** The Bot's name once its own row is read; the main list alone may carry only the profile name. */
   nameOf(id: string): string | null {
-    const profile = this.entries.get(id)?.profile;
-    return profile ? toBot(profile).name : null;
+    const entry = this.entries.get(id);
+    return entry?.profile ? toBot({ ...entry.listed, profile: entry.profile }).name : null;
   }
 
   /** The ids of the Bots on the roster, for searches across them. */
@@ -351,10 +350,9 @@ export class RosterWatch {
   /** A new section at the end of the list, with these Bots filed on it. */
   createSection(name: string, botIds: string[]): Promise<Section> {
     const section: SectionRef = { id: newSectionId(), name };
-    const known = botIds.filter((id) => this.entries.has(id));
-    return this.write([MAIN, ...known], async () => {
+    return this.write([botIdOf(this.hub, "default"), ...botIds], async () => {
       await this.writeList((list) => [...list.filter((s) => s.id !== section.id), section]);
-      await this.place(known, section);
+      await this.place(botIds, section);
       return section;
     });
   }
@@ -362,7 +360,7 @@ export class RosterWatch {
   /** A new name; the members carry it too, so other apps see the rename. */
   renameSection(id: string, name: string): Promise<void> {
     const members = this.membersOf(id);
-    return this.write([MAIN, ...members], async () => {
+    return this.write([botIdOf(this.hub, "default"), ...members], async () => {
       await this.writeList((list) => list.map((s) => (s.id === id ? { id, name } : s)));
       await this.place(members, { id, name });
     });
@@ -375,7 +373,7 @@ export class RosterWatch {
     const section = list[index];
     if (!section) return Promise.resolve(null);
     const members = this.membersOf(id);
-    return this.write([MAIN, ...members], async () => {
+    return this.write([botIdOf(this.hub, "default"), ...members], async () => {
       await this.writeList((now) => now.filter((s) => s.id !== id));
       await this.place(members, null);
       return { section, index, botIds: members };
@@ -388,7 +386,7 @@ export class RosterWatch {
       const entry = this.entries.get(id);
       return entry && !(entry.profile && sectionPlacement(entry.profile));
     });
-    return this.write([MAIN, ...free], async () => {
+    return this.write([botIdOf(this.hub, "default"), ...undo.botIds], async () => {
       await this.writeList((now) => {
         const next = now.filter((s) => s.id !== undo.section.id);
         next.splice(Math.min(undo.index, next.length), 0, undo.section);
@@ -409,9 +407,9 @@ export class RosterWatch {
         (entry.profile ? (sectionPlacement(entry.profile)?.id ?? null) : null) !== sectionId
       );
     });
-    await this.write([MAIN, ...moving], async () => {
+    await this.write([botIdOf(this.hub, "default"), ...botIds], async () => {
       // A section another app made joins Novogent's list once something is filed here.
-      const stored = sectionList(this.entries.get(MAIN)?.profile ?? null);
+      const stored = sectionList(this.entries.get(botIdOf(this.hub, "default"))?.profile ?? null);
       if (section && !stored.some((s) => s.id === section.id)) {
         await this.writeList((list) =>
           list.some((s) => s.id === section.id) ? list : [...list, section],
@@ -468,9 +466,9 @@ export class RosterWatch {
   }
 
   private async relist(): Promise<void> {
-    let rows: HermesProfile[];
+    let rows: BoundProfile[];
     try {
-      rows = await withTimeout(this.hub.listBots(), LIST_TIMEOUT_MS);
+      rows = await withTimeout(discoverBots(this.hub), LIST_TIMEOUT_MS);
     } catch {
       this.status = "unreachable";
       this.failures += 1;
@@ -481,21 +479,22 @@ export class RosterWatch {
     this.failures = 0;
     this.listedAt = Date.now();
     for (const [id, until] of this.gone) if (until <= this.listedAt) this.gone.delete(id);
-    rows = rows.filter((row) => !this.gone.has(row.name));
-    const ids = new Set(rows.map((row) => row.name));
+    rows = rows.filter((row) => !this.gone.has(row.botId));
+    const ids = new Set(rows.map((row) => row.botId));
     for (const [id, entry] of this.entries) {
       if (ids.has(id)) continue;
       for (const release of entry.release) release();
       this.entries.delete(id);
     }
     for (const row of rows) {
-      const known = this.entries.get(row.name);
-      if (known) {
+      const known = this.entries.get(row.botId);
+      if (known && known.listed.bindingId === row.bindingId) {
         known.listed = row;
         continue;
       }
+      if (known) for (const release of known.release) release();
       const entry: Entry = {
-        id: row.name,
+        id: row.botId,
         listed: row,
         profile: null,
         readAt: 0,
@@ -509,9 +508,9 @@ export class RosterWatch {
         liveStarted: false,
         release: [],
       };
-      this.entries.set(row.name, entry);
+      this.entries.set(row.botId, entry);
       entry.release.push(
-        this.hub.bot(row.name).subscribe((event) => {
+        companyBot(this.hub, row.botId).subscribe((event) => {
           if (event.type === "changed" && event.what === "sessions") this.changed(entry);
         }),
       );
@@ -519,7 +518,7 @@ export class RosterWatch {
   }
 
   private async poll(entry: Entry, now: number): Promise<void> {
-    const bot = this.hub.bot(entry.id);
+    const bot = companyBot(this.hub, entry.id);
     const reread = entry.stale || now - entry.readAt >= PROFILE_EVERY_MS;
     try {
       const [sessions, profile] = await Promise.all([
@@ -552,11 +551,11 @@ export class RosterWatch {
    * background, and the roster is sent again when the name arrives. Finished runs are forgotten.
    */
   private nameRoutines(): void {
-    const running = new Map<string, string>();
+    const running = new Map<string, { botId: string; sessionId: string }>();
     for (const entry of this.entries.values()) {
       for (const session of entry.sessions) {
         if (session.source === "cron" && session.status !== "idle")
-          running.set(session.id, entry.id);
+          running.set(`${entry.id}/${session.id}`, { botId: entry.id, sessionId: session.id });
       }
     }
     for (const id of [...this.routines.keys(), ...this.routineTries.keys()]) {
@@ -564,24 +563,24 @@ export class RosterWatch {
       this.routines.delete(id);
       this.routineTries.delete(id);
     }
-    for (const [sessionId, botId] of running) {
-      const tries = this.routineTries.get(sessionId) ?? 0;
-      if (this.routines.has(sessionId) || this.naming.has(sessionId)) continue;
+    for (const [key, { botId, sessionId }] of running) {
+      const tries = this.routineTries.get(key) ?? 0;
+      if (this.routines.has(key) || this.naming.has(key)) continue;
       if (tries >= ROUTINE_NAME_TRIES) continue;
-      this.naming.add(sessionId);
-      this.routineTries.set(sessionId, tries + 1);
+      this.naming.add(key);
+      this.routineTries.set(key, tries + 1);
       new hermesRoutines.HermesRoutines(this.hub.api)
-        .routineOfRun(botId, sessionId)
+        .routineOfRun(profileName(this.hub, botId), sessionId)
         .then(
           (job) => {
             const name = job ? hermesRoutines.routineName(job) : "";
-            if (!name || !this.routineTries.has(sessionId)) return;
-            this.routines.set(sessionId, { name, review: job ? reviewOf(job) : null });
+            if (!name || !this.routineTries.has(key)) return;
+            this.routines.set(key, { name, review: job ? reviewOf(job) : null });
             this.emitSoon();
           },
           () => undefined,
         )
-        .finally(() => this.naming.delete(sessionId));
+        .finally(() => this.naming.delete(key));
     }
   }
 
@@ -601,7 +600,7 @@ export class RosterWatch {
     if (now - this.boardReadAt < BOARD_EVERY_MS) return;
     this.boardReadAt = now;
     try {
-      const board = await withTimeout(readBoard(this.hub.api), CALL_TIMEOUT_MS);
+      const board = await withTimeout(readBoard(this.hub), CALL_TIMEOUT_MS);
       this.runningCards = board.columns.find((column) => column.status === "running")?.cards ?? [];
     } catch {
       // The board out of reach leaves the cards as last read; the next read tries again.
@@ -711,7 +710,7 @@ export class RosterWatch {
     const profile = entry.profile;
     const placement = profile ? sectionPlacement(profile) : null;
     return {
-      bot: toBot(profile ?? entry.listed),
+      bot: toBot({ ...entry.listed, profile: profile ?? entry.listed.profile }),
       live: this.liveOf(entry),
       elsewhere: this.elsewhereOf(entry),
       last: entry.last,
@@ -746,7 +745,12 @@ export class RosterWatch {
       sessions: entry.sessions,
       worker: entry.profile?.worker_session,
       cards: this.runningCards.filter((card) => card.botId === entry.id),
-      routines: this.routines,
+      routines: new Map(
+        entry.sessions.flatMap(({ id }) => {
+          const run = this.routines.get(`${entry.id}/${id}`);
+          return run ? [[id, run] as const] : [];
+        }),
+      ),
       now: Date.now(),
     });
   }
@@ -755,7 +759,9 @@ export class RosterWatch {
    * Sections in order: Novogent's list on the main profile, then any section only its Bots know of
    * (made in another app). A section takes the name its Bots carry when they all agree on one.
    */
-  private sections(stored = sectionList(this.entries.get(MAIN)?.profile ?? null)): Section[] {
+  private sections(
+    stored = sectionList(this.entries.get(botIdOf(this.hub, "default"))?.profile ?? null),
+  ): Section[] {
     const names = new Map<string, Set<string>>();
     for (const entry of this.entries.values()) {
       const placement = entry.profile ? sectionPlacement(entry.profile) : null;
@@ -786,6 +792,8 @@ export class RosterWatch {
   /** Runs section writes one at a time, then reads the touched profiles again and sends the roster. */
   private write<T>(touched: string[], run: () => Promise<T>): Promise<T> {
     const next = this.writes.then(async () => {
+      await discoverBots(this.hub);
+      for (const id of touched) profileName(this.hub, id);
       try {
         return await run();
       } catch (error) {
@@ -805,13 +813,15 @@ export class RosterWatch {
     id: string,
     records: (row: Parameters<typeof sectionPlacement>[0]) => Record<string, unknown>,
   ): Promise<void> {
-    const { look } = await profiles.configureProfile(this.hub, id, { uiMeta: records });
+    const { look } = await profiles.configureProfile(this.hub, profileName(this.hub, id), {
+      uiMeta: records,
+    });
     if (look === "unavailable")
       throw new ProfileWritesUnavailable("Hermes does not take ui_meta writes");
   }
 
   private writeList(change: (list: SectionRef[]) => SectionRef[]): Promise<void> {
-    return this.configure(MAIN, (row) =>
+    return this.configure(botIdOf(this.hub, "default"), (row) =>
       sectionListRecords(row, (stored) => change(this.sections(stored))),
     );
   }
@@ -838,7 +848,7 @@ export class RosterWatch {
         if (!entry) return;
         const askedAt = Date.now();
         const profile = await withTimeout(
-          readRosterProfile(this.hub.bot(id)),
+          readRosterProfile(companyBot(this.hub, id)),
           CALL_TIMEOUT_MS,
         ).catch(() => undefined);
         if (profile === undefined) {

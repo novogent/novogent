@@ -77,7 +77,7 @@ export const notificationSetting = sqliteTable("notification_setting", {
 /**
  * How much a person hears from one Bot: `all`, only what `needs` them (questions, decisions,
  * takeovers, budget stops, failing routines) or nothing (`off`). A Bot without a row tells at the
- * person's `notification_setting.bot_default`; `botId` is the Bot's profile name.
+ * person's `notification_setting.bot_default`; `botId` is the Bot's company ID.
  */
 export const notificationBot = sqliteTable(
   "notification_bot",

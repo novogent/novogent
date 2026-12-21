@@ -1,7 +1,25 @@
+import { resolve } from "node:path";
+
 import { company, type HermesHub } from "@novogent/hermes";
+
+import { COMPANY_BOT_ID, PROFILE_NAME_PATTERN } from "../schemas/bot-id";
+import type { BoundProfile } from "./bindings";
 
 /** The prompt files every Bot's sessions read; `server.json` is the channel's own. */
 export type PromptFile = Exclude<company.CompanyFile, "server.json">;
+
+/** Only this home's current bindings identify the Bot behind a local Hermes profile. */
+export function workspaceFile(root: string | undefined, bindings: readonly BoundProfile[]): string {
+  const botIds = Object.fromEntries(
+    bindings
+      .filter(
+        ({ profile, botId }) =>
+          PROFILE_NAME_PATTERN.test(profile.name) && COMPANY_BOT_ID.test(botId),
+      )
+      .map(({ profile, botId }) => [profile.name, botId]),
+  );
+  return `${JSON.stringify({ root: root ? resolve(root) : null, botIds })}\n`;
+}
 
 const holders = new WeakMap<HermesHub, () => boolean>();
 

@@ -42,7 +42,7 @@ export const boardRouter = {
   /** Every column of Hermes's board with its cards. */
   list: protectedProcedure
     .output(boardSchema)
-    .handler(({ context }) => fromHermes(context, (hub) => readBoard(hub.api))),
+    .handler(({ context }) => fromHermes(context, (hub) => readBoard(hub))),
 
   /** One card with what it asks for, what came of it, its comments, history and links. */
   card: protectedProcedure
@@ -50,7 +50,7 @@ export const boardRouter = {
     .output(cardViewSchema)
     .handler(({ context, input }) =>
       fromHermes(context, (hub) =>
-        readCard(hub.api, input.id).catch((error: unknown) => {
+        readCard(hub, input.id).catch((error: unknown) => {
           if (error instanceof CardGone) throw new ORPCError("NOT_FOUND");
           throw error;
         }),
@@ -61,7 +61,9 @@ export const boardRouter = {
   create: protectedProcedure
     .input(createCardInputSchema)
     .output(cardViewSchema)
-    .handler(({ context, input }) => fromHermes(context, (hub) => createCard(hub.api, input))),
+    .handler(({ context, input }) =>
+      fromHermes(context, (hub) => createCard(hub, input), input.botId ?? undefined),
+    ),
 
   /** Moves a card to another column, or archives it; the move back undoes it. */
   move: protectedProcedure
@@ -70,9 +72,7 @@ export const boardRouter = {
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
       fromHermes(context, (hub) =>
-        moveCard(hub.api, input, signature(context)).catch((error: unknown) =>
-          refusal(error, errors),
-        ),
+        moveCard(hub, input, signature(context)).catch((error: unknown) => refusal(error, errors)),
       ),
     ),
 
@@ -82,8 +82,10 @@ export const boardRouter = {
     .output(cardViewSchema)
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
-      fromHermes(context, (hub) =>
-        assignCard(hub.api, input).catch((error: unknown) => refusal(error, errors)),
+      fromHermes(
+        context,
+        (hub) => assignCard(hub, input).catch((error: unknown) => refusal(error, errors)),
+        input.botId ?? undefined,
       ),
     ),
 
@@ -94,7 +96,7 @@ export const boardRouter = {
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
       fromHermes(context, (hub) =>
-        commentCard(hub.api, input, context.session.user.name).catch((error: unknown) =>
+        commentCard(hub, input, context.session.user.name).catch((error: unknown) =>
           refusal(error, errors),
         ),
       ),
@@ -107,7 +109,7 @@ export const boardRouter = {
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
       fromHermes(context, (hub) =>
-        editCard(hub.api, input).catch((error: unknown) => refusal(error, errors)),
+        editCard(hub, input).catch((error: unknown) => refusal(error, errors)),
       ),
     ),
 };

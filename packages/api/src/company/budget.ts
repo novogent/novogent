@@ -33,6 +33,7 @@ import {
 } from "../schemas/budget";
 import type { NoteFact } from "../schemas/notifications";
 import { CompanyDesk } from "./desk";
+import { discoverBots, profileName } from "./identity";
 import { leadsOf, parseMember, reportingLines } from "./organization";
 import { entryMoment, recordChange, type Actor, type Tx } from "./policy";
 import {
@@ -60,7 +61,7 @@ const IDLE_MS = 15 * 60_000;
 /** A procedure's refusal of work that would start a Bot's turn while the company is paused. */
 export const PAUSED_ERROR = { PAUSED: { status: 409 } } as const;
 
-/** A budget's rule id: the company's, `bot:<profile>` or `team:<member key>`. */
+/** A budget's rule id: the company's, `bot:<Bot ID>` or `team:<member key>`. */
 export const ruleIdOf = ({ botId, team }: BudgetScope) =>
   team !== null ? `team:${team}` : botId === null ? COMPANY_BUDGET : `bot:${botId}`;
 
@@ -80,7 +81,7 @@ const inTeam = (lines: ReadonlyMap<string, string | null>, botId: string, lead: 
   `bot:${botId}` === lead || leadsOf(lines, `bot:${botId}`).includes(lead);
 
 const cents = (dollars: number) => Math.round(dollars * 100);
-const parkReason = (botId: string) => `Waiting until ${botId}'s budget allows more work.`;
+const PARK_REASON = "Waiting until the assigned Bot's budget allows more work.";
 const dollars = (amount: number) => `$${(amount / 100).toFixed(2)}`;
 const newId = () => randomBytes(12).toString("base64url");
 
@@ -126,12 +127,13 @@ function coveredBy(
 export function budgetHermes(hub: HermesHub): BudgetHermes {
   const jobs = new hermesRoutines.HermesRoutines(hub.api);
   return {
-    bots: async () => (await hub.listBots()).map((row) => row.name),
-    usage: (botId) => botModels.botUsage(hub, botId),
-    stop: (botId, reason) => hermesBudget.stopBot(hub, botId, reason),
-    resume: (botId) => hermesBudget.resumeBot(hub, botId),
+    bots: async () => (await discoverBots(hub)).map((row) => row.botId),
+    usage: async (botId) => botModels.botUsage(hub, profileName(hub, botId)),
+    stop: async (botId, reason) => hermesBudget.stopBot(hub, profileName(hub, botId), reason),
+    resume: async (botId) => hermesBudget.resumeBot(hub, profileName(hub, botId)),
     endWork: async (botId, reason) => {
-      const bot = hub.bot(botId);
+      const profile = profileName(hub, botId);
+      const bot = hub.bot(profile);
       const [topics, cards] = await Promise.all([
         bot.listTopics().catch(() => []),
         kanban.listCards(hub.api).catch(() => []),
@@ -140,16 +142,18 @@ export function budgetHermes(hub: HermesHub): BudgetHermes {
       await Promise.allSettled([
         bot.interrupt(),
         ...topics.filter((topic) => topic.running).map((topic) => bot.interrupt(topic.id)),
-        jobs.cancelRuns(botId),
+        jobs.cancelRuns(profile),
         ...cards
-          .filter((card) => card.assignee === botId && card.status === "running")
+          .filter((card) => card.assignee === profile && card.status === "running")
           .map((card) => kanban.reclaim(hub.api, card.id, reason)),
       ]);
     },
-    waitingCards: async (botId) =>
-      (await kanban.listCards(hub.api))
-        .filter((card) => card.assignee === botId && ["todo", "ready"].includes(card.status))
-        .map((card) => card.id),
+    waitingCards: async (botId) => {
+      const profile = profileName(hub, botId);
+      return (await kanban.listCards(hub.api))
+        .filter((card) => card.assignee === profile && ["todo", "ready"].includes(card.status))
+        .map((card) => card.id);
+    },
     park: async (cardId, reason) =>
       (await kanban.schedule(hub.api, cardId, reason))?.status === "scheduled",
     release: async (cardId) => {
@@ -157,9 +161,11 @@ export function budgetHermes(hub: HermesHub): BudgetHermes {
       if (card?.status === "scheduled") await kanban.makeReady(hub.api, cardId);
     },
     enabledRoutines: async (botId) =>
-      (await jobs.list(botId)).filter((job) => job.enabled !== false).map((job) => job.id),
+      (await jobs.list(profileName(hub, botId)))
+        .filter((job) => job.enabled !== false)
+        .map((job) => job.id),
     setRoutine: async (botId, id, enabled) => {
-      await jobs.setEnabled(botId, id, enabled);
+      await jobs.setEnabled(profileName(hub, botId), id, enabled);
     },
     botName: async (botId) =>
       rosterWatch(hub).nameOf(botId) ?? (await botNames(hub, [botId])).get(botId) ?? null,
@@ -692,7 +698,7 @@ export class BudgetDesk extends CompanyDesk {
     for (const [botId, stop] of byBot) {
       const parked: string[] = [];
       for (const card of await hermes.waitingCards(botId).catch(() => [])) {
-        if (await hermes.park(card, parkReason(botId)).catch(() => false)) parked.push(card);
+        if (await hermes.park(card, PARK_REASON).catch(() => false)) parked.push(card);
       }
       if (parked.length === 0) continue;
       await this.db
@@ -779,7 +785,7 @@ export class BudgetDesk extends CompanyDesk {
         }
       }
       for (const card of await hermes.waitingCards(botId).catch(() => [])) {
-        const parked = await hermes.park(card, `${parkReason(botId)} ${reason}`).catch(() => false);
+        const parked = await hermes.park(card, `${PARK_REASON} ${reason}`).catch(() => false);
         if (parked) data.cards.push(card);
       }
     }

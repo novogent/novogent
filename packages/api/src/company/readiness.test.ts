@@ -14,6 +14,8 @@ import type { Context } from "../context";
 import { startNotifications, type Notifier } from "../push/notifier";
 import { appRouter } from "../routers";
 import type { Readiness, ReadinessItemId } from "../schemas/setup";
+import { botIdOf } from "./identity";
+import { bindTestProfiles } from "./identity.fixtures";
 
 // `setup.readiness` through the real procedure and every owner read it calls, with a stand-in hub
 // that answers as the development Hermes (1.0.5) does for a company with only its main Bot, a
@@ -168,8 +170,9 @@ const itemOf = (found: Readiness, id: ReadinessItemId) => {
 
 test("a fresh installation lists the model as missing with the actions that connect one", async () => {
   const hub = freshHermes();
+  await bindTestProfiles(store.db, hub, ["default"]);
   const found = await readiness(context(signedIn(true), async () => hub));
-  assert.deepEqual(found.main, { id: "default", name: "default" });
+  assert.deepEqual(found.main, { id: botIdOf(hub, "default"), name: "default" });
   const model = itemOf(found, "mainModel");
   assert.equal(model.state, "missing");
   assert.equal(model.reason, "modelMissing");
@@ -193,6 +196,7 @@ test("a fresh installation lists the model as missing with the actions that conn
 
 test("a member reads whether the owners' items are ready, and nothing of their places or keys", async () => {
   const hub = freshHermes();
+  await bindTestProfiles(store.db, hub, ["default"]);
   const home = installation();
   const owner = await readiness(context(signedIn(true), async () => hub, home));
   const ownerBackups = itemOf(owner, "backups");

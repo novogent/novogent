@@ -23,12 +23,13 @@ NOTHING = (
 
 def gather(root, profile: str) -> list[str]:
     """Each part the server wrote for `profile`, in the order a Bot needs them; empty ones left out."""
+    bot_id, instructions = files.workspace_for(root, profile)
     parts = (
-        files.render(files.read_root(root), profile),
-        company.read_own_section(root, company.ROLES_FILE, profile),
+        instructions,
+        company.read_own_section(root, company.ROLES_FILE, bot_id) if bot_id else "",
         company.read_text(root, company.DIRECTORY_FILE),
         company.read_text(root, company.GOALS_FILE),
-        company.read_own_section(root, company.RATINGS_FILE, profile),
+        company.read_own_section(root, company.RATINGS_FILE, bot_id) if bot_id else "",
     )
     kept, length = [], 0
     for part in (each.strip() for each in parts):

@@ -39,6 +39,20 @@ test("widget lines in a row draw as one group of cards, read leniently as a Bot 
   assert.match(plainText(tree), /Revenue: 21430 USD/);
 });
 
+test("a budget names a company Bot by ID or omits the Bot for the whole company", () => {
+  const id = "b~0123456789abcdef0123456789abcdef";
+  const [group] = parseMarkdown(
+    [`::budget{bot="${id}"}`, "::budget{}", "::budget{bot=ada}", '::budget{bot=""}'].join("\n"),
+  );
+  assert.ok(group?.t === "widgets");
+  assert.deepEqual(group.items, [
+    { kind: "budget", bot: id, tone: "plain", note: null },
+    { kind: "budget", bot: null, tone: "plain", note: null },
+    { kind: "unread", label: null },
+    { kind: "unread", label: null },
+  ]);
+});
+
 test("plain figures in a run sit side by side as tiles, and a figure with a line stays a card", () => {
   const widgets = (lines: string[]) => {
     const group = parseMarkdown(lines.join("\n"))[0];

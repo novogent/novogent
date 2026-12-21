@@ -4,9 +4,11 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type Session } from "@novogent/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import { ChatNotExported, type BotEvent, type HermesHub } from "@novogent/hermes";
+import { ChatNotExported, HermesHub, type BotEvent } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { botLive } from "../live/bot-live";
 import { appRouter } from "./index";
@@ -52,12 +54,11 @@ async function owner(): Promise<Session> {
 
 type Export = (topic: string | null, format: string, redact: boolean) => Promise<string>;
 
-const context = (session: Session, exportChat: Export): Context => ({
-  session,
-  db: store.db,
-  hermes: () => Promise.resolve({ bot: () => ({ exportChat }) } as unknown as HermesHub),
-  trustedOrigins: [],
-});
+async function chatHub() {
+  const hub = new HermesHub({ install: { home: "unused", agentDir: "unused", bin: "unused" } });
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  return hub;
+}
 
 const refused = (code: string) => (error: unknown) =>
   error instanceof ORPCError && error.code === code;
@@ -65,11 +66,17 @@ const refused = (code: string) => (error: unknown) =>
 test("a chat exports in the asked format with secrets hidden as asked, and a refusal says why", async () => {
   const session = await owner();
   const asked: Parameters<Export>[] = [];
+  const hub = await chatHub();
+  const botId = botIdOf(hub, "ada");
+  const context = (exportChat: Export) => {
+    Object.assign(hub.bot("ada"), { exportChat });
+    return busyContext(session, hub);
+  };
   const exported = await call(
     appRouter.bots.export,
-    { botId: "ada", topic: "topic-1", format: "html", redact: false },
+    { botId, topic: "topic-1", format: "html", redact: false },
     {
-      context: context(session, async (...args) => {
+      context: context(async (...args) => {
         asked.push(args);
         return "<html></html>";
       }),
@@ -78,16 +85,21 @@ test("a chat exports in the asked format with secrets hidden as asked, and a ref
   assert.deepEqual(exported, { content: "<html></html>" });
   assert.deepEqual(asked, [["topic-1", "html", false]]);
 
-  const chat = { botId: "ada", format: "md", redact: true } as const;
+  const chat = { botId, format: "md", redact: true } as const;
+  await assert.rejects(
+    call(appRouter.bots.export, { ...chat, botId: "ada" }, { context: busyContext(session, hub) }),
+    refused("BAD_REQUEST"),
+  );
+  assert.equal(asked.length, 1, "a profile name cannot select a company Bot");
   await assert.rejects(
     call(appRouter.bots.export, chat, {
-      context: context(session, () => Promise.reject(new ChatNotExported("too_large"))),
+      context: context(() => Promise.reject(new ChatNotExported("too_large"))),
     }),
     refused("TOO_LARGE"),
   );
   await assert.rejects(
     call(appRouter.bots.export, chat, {
-      context: context(session, () => Promise.reject(new ChatNotExported("empty"))),
+      context: context(() => Promise.reject(new ChatNotExported("empty"))),
     }),
     refused("EMPTY"),
   );
@@ -98,7 +110,7 @@ test("a chat exports in the asked format with secrets hidden as asked, and a ref
  * queues new ones, folds a message into the reply and starts background requests, as Hermes's
  * `prompt.cancel`, `prompt.submit`, `session.steer` and `prompt.background` answer at 1.0.5.
  */
-function busyBot(
+async function busyBot(
   options: { started?: string[]; running?: string; redirected?: "refused" | "declined" } = {},
 ) {
   const hermes: { event?: (event: BotEvent) => void } = {};
@@ -133,23 +145,28 @@ function busyBot(
       return "bg_000001";
     },
   };
-  const hub = { bot: () => bot } as unknown as HermesHub;
-  const live = botLive(hub, "ada");
+  const hub = await chatHub();
+  Object.assign(hub.bot("ada"), bot);
+  const botId = botIdOf(hub, "ada");
+  const live = botLive(hub, botId);
   hermes.event?.({ type: "turn.start", sessionId: "s1" });
-  return { hub, live, did, hermes: (event: BotEvent) => hermes.event?.(event) };
+  return { hub, botId, live, did, hermes: (event: BotEvent) => hermes.event?.(event) };
 }
 
 const busyContext = (session: Session, hub: HermesHub): Context => ({
   session,
   db: store.db,
-  hermes: () => Promise.resolve(hub),
+  hermes: async (target) => {
+    assert.equal(target, botIdOf(hub, "ada"));
+    return hub;
+  },
   trustedOrigins: [],
 });
 
 test("a person edits their queued message or sends it into the reply now; one that began stays, another person's is not theirs", async () => {
   const session = await owner();
   const me = { id: `person:${session.user.id}`, name: session.user.name };
-  const { hub, live, did } = busyBot({ started: ["a3"] });
+  const { hub, botId, live, did } = await busyBot({ started: ["a3"] });
   for (const id of ["a1", "a2", "a3"]) {
     live.queuedBy(id, me);
     live.addQueued({ id, text: `message ${id}`, author: me });
@@ -160,19 +177,19 @@ test("a person edits their queued message or sends it into the reply now; one th
 
   const edited = await call(
     appRouter.bots.editQueued,
-    { botId: "ada", id: "a1", text: "message a1, edited" },
+    { botId, id: "a1", text: "message a1, edited" },
     asOwner,
   );
   assert.deepEqual(edited, { taken: true, sent: { mode: "queued", id: "a9" } });
-  const now = await call(appRouter.bots.sendQueuedNow, { botId: "ada", id: "a2" }, asOwner);
+  const now = await call(appRouter.bots.sendQueuedNow, { botId, id: "a2" }, asOwner);
   assert.deepEqual(now, { taken: true, sent: { mode: "steered" } });
   assert.deepEqual(
-    await call(appRouter.bots.editQueued, { botId: "ada", id: "a3", text: "too late" }, asOwner),
+    await call(appRouter.bots.editQueued, { botId, id: "a3", text: "too late" }, asOwner),
     { taken: false },
     "a message that began its turn stands as it was sent",
   );
   await assert.rejects(
-    call(appRouter.bots.sendQueuedNow, { botId: "ada", id: "a4" }, asOwner),
+    call(appRouter.bots.sendQueuedNow, { botId, id: "a4" }, asOwner),
     refused("FORBIDDEN"),
   );
   assert.deepEqual(did, [
@@ -192,18 +209,18 @@ test("a person edits their queued message or sends it into the reply now; one th
 
 test("a message with a picture joins the running work when folded in, and waits rather than change its course", async () => {
   const session = await owner();
-  const { hub, did } = busyBot();
+  const { hub, botId, did } = await busyBot();
   const asOwner = { context: busyContext(session, hub) };
   const picture = { images: [{ path: "/cache/a.png", mime: "image/png" }] };
   const folded = await call(
     appRouter.bots.send,
-    { botId: "ada", text: "this one", how: "steer", ...picture },
+    { botId, text: "this one", how: "steer", ...picture },
     asOwner,
   );
   assert.deepEqual(folded, { mode: "steered" });
   const waits = await call(
     appRouter.bots.send,
-    { botId: "ada", text: "and this", how: "redirect", ...picture },
+    { botId, text: "and this", how: "redirect", ...picture },
     asOwner,
   );
   assert.deepEqual(waits, { mode: "queued", id: "a9" });
@@ -214,20 +231,20 @@ test("a message with a picture joins the running work when folded in, and waits 
 test("a change of course no agent saw goes as a message; one the reply declined as it ended is not sent and says so", async () => {
   const session = await owner();
   const asOwner = (hub: HermesHub) => ({ context: busyContext(session, hub) });
-  const unseen = busyBot({ redirected: "refused" });
+  const unseen = await busyBot({ redirected: "refused" });
   const sent = await call(
     appRouter.bots.send,
-    { botId: "ada", text: "change course", how: "redirect" },
+    { botId: unseen.botId, text: "change course", how: "redirect" },
     asOwner(unseen.hub),
   );
   assert.deepEqual(sent, { mode: "queued", id: "a9" });
   assert.equal(unseen.did[1]?.endsWith("change course"), true);
 
-  const declined = busyBot({ redirected: "declined" });
+  const declined = await busyBot({ redirected: "declined" });
   await assert.rejects(
     call(
       appRouter.bots.send,
-      { botId: "ada", text: "change course", how: "redirect" },
+      { botId: declined.botId, text: "change course", how: "redirect" },
       asOwner(declined.hub),
     ),
     refused("NOT_TAKEN"),
@@ -237,10 +254,10 @@ test("a change of course no agent saw goes as a message; one the reply declined 
 
 test("a spoken turn while a reply runs stops that reply by its admission and runs next, never shown as waiting", async () => {
   const session = await owner();
-  const { hub, live, did, hermes } = busyBot({ running: "a7" });
+  const { hub, botId, live, did, hermes } = await busyBot({ running: "a7" });
   const sent = await call(
     appRouter.bots.send,
-    { botId: "ada", text: "stop, listen", voice: {} },
+    { botId, text: "stop, listen", voice: {} },
     { context: busyContext(session, hub) },
   );
   assert.deepEqual(sent, { mode: "sent" });
@@ -257,11 +274,11 @@ test("a spoken turn while a reply runs stops that reply by its admission and run
 
 test("a background request shows on every app while it runs, comes back with its result or why it failed, and a dismissal takes it away", async () => {
   const session = await owner();
-  const { hub, live, did, hermes } = busyBot();
+  const { hub, botId, live, did, hermes } = await busyBot();
   const asOwner = { context: busyContext(session, hub) };
   const { id } = await call(
     appRouter.bots.background,
-    { botId: "ada", text: "Check the stock levels" },
+    { botId, text: "Check the stock levels" },
     asOwner,
   );
   assert.equal(id, "bg_000001");
@@ -276,7 +293,7 @@ test("a background request shows on every app while it runs, comes back with its
   assert.equal(failed.text, "model unavailable");
   assert.equal(failed.request, "Check the stock levels", "the request stays with its result");
 
-  assert.deepEqual(await call(appRouter.bots.dismissBackground, { botId: "ada", id }, asOwner), {
+  assert.deepEqual(await call(appRouter.bots.dismissBackground, { botId, id }, asOwner), {
     dismissed: true,
   });
   assert.equal(card(), undefined);

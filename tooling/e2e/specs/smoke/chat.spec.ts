@@ -1,10 +1,18 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 
-import { createInvitationToken, newCredentials, rpc, signUp } from "../../src/account.ts";
+import {
+  createInvitationToken,
+  MISSING_BOT_ID,
+  newCredentials,
+  rpc,
+  signUp,
+} from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // A Bot's chat on /bots/$botId with ada of the development Hermes, whose turns
 // the fake model answers with "Fake reply: <the message>" streamed word by word.
@@ -14,7 +22,7 @@ const composer = (page: Page) => page.locator("#composer");
 const sendButton = (page: Page) => page.locator('form:has(#composer) button[type="submit"]');
 const log = (page: Page) => page.getByRole("log");
 
-async function openChat(page: Page, bot = "ada"): Promise<void> {
+async function openChat(page: Page, bot = fixtures.ada): Promise<void> {
   await page.goto(`/bots/${bot}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
 }
@@ -59,7 +67,7 @@ test("a message to ada streams the fake model's reply, and the history shows it 
     "the composer's microphone turns speech into text",
   ).toBeVisible();
   await expect(page.locator("#chat-call"), "the header offers a call").toBeVisible();
-  const headerFace = page.locator('a[href$="/bots/ada/about"] .ng-face');
+  const headerFace = page.locator(`a[href$="/bots/${fixtures.ada}/about"] .ng-face`);
   await expect(headerFace, "the header's face moves at rest too").toHaveAttribute(
     "data-live",
     "true",
@@ -201,9 +209,9 @@ test("two tabs of one browser each hold a Bot's chat, and the second still sends
 }) => {
   // Each tab holds the live feed and its chat's stream; a browser keeps six connections to the
   // server for all its tabs, so a tab that held more would leave the next one's requests waiting.
-  await openChat(page, "ada");
+  await openChat(page, fixtures.ada);
   const second = await page.context().newPage();
-  await openChat(second, "bora");
+  await openChat(second, fixtures.bora);
   const message = smokeMessage();
   await composer(second).fill(message);
   await composer(second).press("Enter");
@@ -240,7 +248,7 @@ test("two people share a Bot's chat: each sees the other's message at once, and 
   });
   try {
     const other = await context.newPage();
-    await settleChat(page, "ada");
+    await settleChat(page, fixtures.ada);
     await openChat(other);
     const tag = randomBytes(4).toString("hex");
     // The long scenario streams its reply for about 15 s.
@@ -296,7 +304,7 @@ test("two people share a Bot's chat: each sees the other's message at once, and 
 test("the history cannot be read: the chat says so and tries again", async ({ capture }) => {
   await capture("chat-cannot-open", async (page) => {
     await page.route(/\/rpc\/bots\/history/, (route) => route.abort("connectionrefused"));
-    await page.goto("/bots/ada");
+    await page.goto(`/bots/${fixtures.ada}`);
     await expect(page.getByRole("log").getByRole("alert")).toBeVisible({ timeout: 60_000 });
   });
 });
@@ -362,14 +370,14 @@ test("a Bot that does not exist shows that it is gone and links back", async ({
   capture,
 }) => {
   await capture("chat-not-found", async (each) => {
-    await each.goto("/bots/no-such-bot");
+    await each.goto(`/bots/${MISSING_BOT_ID}`);
     await expect(each.locator('#chat-gone a[href="/"]')).toBeVisible({ timeout: 60_000 });
     await expect(each.locator("#composer")).toHaveCount(0);
   });
 
-  await page.goto("/bots/no-such-bot");
+  await page.goto(`/bots/${MISSING_BOT_ID}`);
   await page.locator('#chat-gone a[href="/"]').click();
-  await expect(page.locator('a[href="/bots/ada"]')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`)).toBeVisible({ timeout: 60_000 });
 });
 
 const offlineNote = (page: Page) => page.locator("#chat-dock > [role=status]");
@@ -389,7 +397,7 @@ const countAfter = (page: Page, after: string, needle: string) =>
 test("a connection lost while a reply is written comes back to the same reply, shown once", async ({
   page,
 }) => {
-  await settleChat(page, "ada");
+  await settleChat(page, fixtures.ada);
   const message = `Reconnect while writing ${randomBytes(4).toString("hex")} [[scenario: long]]`;
   await composer(page).fill(message);
   await composer(page).press("Enter");
@@ -415,7 +423,7 @@ test("a reply that ends while the page is offline shows once, settled, when it i
   stack,
   owner,
 }) => {
-  await settleChat(page, "ada");
+  await settleChat(page, fixtures.ada);
   const message = `Stopped while away ${randomBytes(4).toString("hex")} [[scenario: long]]`;
   await composer(page).fill(message);
   await composer(page).press("Enter");
@@ -427,7 +435,7 @@ test("a reply that ends while the page is offline shows once, settled, when it i
   // Stopped from another device while this page cannot hear it. Ten seconds offline put the page
   // in a wait of about eight seconds before its next attempt, which coming online cuts short.
   const { cookies } = await owner.session();
-  await rpc(stack, "bots/stop", { botId: "ada" }, cookies);
+  await rpc(stack, "bots/stop", { botId: fixtures.ada }, cookies);
   await page.waitForTimeout(10_000);
   await page.context().setOffline(false);
   await expect(offlineNote(page), "coming online reconnects at once").toBeHidden({
@@ -447,7 +455,7 @@ test("a reply's link to an app page opens it inside the app, and alone on its li
   page,
   capture,
 }) => {
-  await settleChat(page, "ada");
+  await settleChat(page, fixtures.ada);
   const message = `Where is it ${randomBytes(4).toString("hex")} [[scenario: page /company/usage]]`;
   await composer(page).fill(message);
   await composer(page).press("Enter");
@@ -463,7 +471,7 @@ test("a reply's link to an app page opens it inside the app, and alone on its li
   const card = reply.locator('a[data-page-card="company-usage"]');
   await expect(card, "the card opens in this tab, not a new one").not.toHaveAttribute("target");
   await capture("chat-page-card", async (each) => {
-    await each.goto("/bots/ada");
+    await each.goto(`/bots/${fixtures.ada}`);
     await expect(
       each.getByRole("log").locator('[data-page-card="company-usage"]').last(),
     ).toBeVisible({ timeout: 60_000 });
@@ -487,7 +495,7 @@ test.describe("on a phone", () => {
     // An unbroken address in the bubble, a long word in a heading and a task: each overflowed
     // the screen or broke its line before.
     const message = `Wide ${id} https://example.com/${id}/${"a".repeat(60)}\n\n## ${"h".repeat(40)}\n\n- [x] a task beside its box`;
-    await settleChat(page, "ada");
+    await settleChat(page, fixtures.ada);
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
     await composer(page).fill(message);
     // On a phone Enter starts a new line; the round button sends.

@@ -2,7 +2,9 @@ import type { Page, Route, WebSocketRoute } from "@playwright/test";
 
 import { unreached } from "../../src/capture.ts";
 import { fakeMicLaunch, fakeMicRecording, wav } from "../../src/fake-mic.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // Voice with ada of the development Hermes. The voice sheet reads the development Hermes's real
 // speech settings; transcription and the voice socket are answered in the page (a spoken turn
@@ -12,7 +14,6 @@ import { expect, test } from "../../src/test.ts";
 // spoken-turn note first.
 // voice-hermes.spec.ts covers the same paths through Hermes's own audio routes.
 
-const BOT = "ada";
 /** What the answered voice says: long enough to capture the call while it speaks. */
 const SPOKEN = wav(25, () => 0);
 
@@ -76,7 +77,7 @@ const dictate = (page: Page) => page.locator('[data-voice="dictate"]');
 const dictateDone = (page: Page) => page.locator('[data-voice="dictate-done"]');
 
 async function openChat(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${fixtures.ada}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
   // A reply still running from another spec would hold the next turn.
   const live = page.getByRole("log").locator('article[aria-busy="true"]');

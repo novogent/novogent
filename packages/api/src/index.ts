@@ -1,3 +1,4 @@
+import { BindingError } from "./company/bindings";
 import { NoSuchBot, NoSuchTopic } from "@novogent/hermes";
 import { ORPCError, os } from "@orpc/server";
 
@@ -18,6 +19,18 @@ const missingBot = o.middleware(async ({ next }) => {
   try {
     return await next();
   } catch (error) {
+    if (error instanceof BindingError) {
+      switch (error.reason) {
+        case "unknown":
+          throw new ORPCError("NOT_FOUND", { cause: error });
+        case "removed":
+          throw new ORPCError("GONE", { status: 410, cause: error });
+        case "unreachable":
+          throw new ORPCError("SERVICE_UNAVAILABLE", { cause: error });
+        default:
+          throw new ORPCError("CONFLICT", { cause: error });
+      }
+    }
     if (error instanceof NoSuchBot) {
       throw new ORPCError("NOT_FOUND", { message: "No such Bot.", cause: error });
     }
@@ -30,7 +43,7 @@ const missingBot = o.middleware(async ({ next }) => {
 
 export const publicProcedure = o.use(missingBot);
 
-/** Who makes a change through a procedure: a person, or a Bot by its profile. */
+/** Who makes a change through a procedure: a person, or a Bot by its company ID. */
 export type CallerActor = Extract<Actor, { kind: "person" | "bot" }>;
 
 /** Who a call acts for: a signed-in person, or a Bot with the person whose message started its turn. */

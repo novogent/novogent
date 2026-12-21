@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer, type IncomingHttpHeaders } from "node:http";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
-import type { HermesHub } from "@novogent/hermes";
+import { createTestDatabase } from "@novogent/db/testing";
+import { HermesHub } from "@novogent/hermes";
 
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import { forwardHook } from "./hook-route";
 
 /** Stands in for Hermes's webhook listener: records each call and accepts it as Hermes does. */
@@ -35,28 +38,34 @@ async function listener(dropFirstReply = false) {
 }
 
 /** A hub whose Hermes config names the listener on `port`, counting how often it is read. */
-function hubWith(port: number) {
+async function hubWith(t: TestContext, port: number) {
+  const store = createTestDatabase();
+  t.after(() => store.close());
+  const hub = new HermesHub({ install: { home: "unused", bin: "unused", agentDir: "unused" } });
+  t.after(() => hub.close());
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
   let asked = 0;
-  const hub = {
-    api: {
-      request: async () => {
-        asked += 1;
-        return { platforms: { webhook: { enabled: true, extra: { host: "127.0.0.1", port } } } };
-      },
-    },
-  } as unknown as HermesHub;
-  return { hermes: async () => hub, asked: () => asked };
+  t.mock.method(hub.api, "request", async () => {
+    asked += 1;
+    return { platforms: { webhook: { enabled: true, extra: { host: "127.0.0.1", port } } } };
+  });
+  const targets: string[] = [];
+  const hermes = async (target: string) => {
+    targets.push(target);
+    return hub;
+  };
+  return { bot: botIdOf(hub, "ada"), hermes, targets, asked: () => asked };
 }
 
 const call = (path: string, init: RequestInit) =>
   new Request(`http://server${path}`, { method: "POST", ...init });
 
-test("a call reaches the Bot's route on Hermes's listener with the sender's headers and body", async () => {
+test("a call reaches the Bot's route on Hermes's listener with the sender's headers and body", async (t) => {
   const hermes = await listener();
   try {
-    const { hermes: hub } = hubWith(hermes.port);
+    const { bot, hermes: hub, targets } = await hubWith(t, hermes.port);
     const answer = await forwardHook(
-      call("/hooks/ada/ada-332c455dad2a", {
+      call(`/hooks/${bot}/332c455dad2a`, {
         headers: {
           "content-type": "application/json",
           "x-webhook-signature-v2": "signed",
@@ -65,9 +74,10 @@ test("a call reaches the Bot's route on Hermes's listener with the sender's head
         },
         body: '{"event_type":"push"}',
       }),
-      { bot: "ada", hook: "ada-332c455dad2a", hermes: hub },
+      { bot, hook: "332c455dad2a", hermes: hub },
     );
     assert.equal(answer.status, 202);
+    assert.deepEqual(targets, [bot]);
     assert.deepEqual(await answer.json(), { status: "accepted" });
     const [seen] = hermes.calls;
     assert.equal(seen?.url, "/p/ada/webhooks/ada-332c455dad2a");
@@ -79,12 +89,12 @@ test("a call reaches the Bot's route on Hermes's listener with the sender's head
   }
 });
 
-test("a lost response never replays a webhook and the next delivery checks the address", async () => {
+test("a lost response never replays a webhook and the next delivery checks the address", async (t) => {
   const target = await listener(true);
   try {
-    const { hermes, asked } = hubWith(target.port);
+    const { bot, hermes, asked } = await hubWith(t, target.port);
     const deliver = (body: string) =>
-      forwardHook(call("/hooks/ada/ada-1", { body }), { bot: "ada", hook: "ada-1", hermes });
+      forwardHook(call(`/hooks/${bot}/1`, { body }), { bot, hook: "1", hermes });
     const first = await deliver("one");
     assert.equal(first.status, 503);
     assert.deepEqual(await first.json(), { error: "Delivery unknown" });
@@ -99,13 +109,17 @@ test("a lost response never replays a webhook and the next delivery checks the a
   }
 });
 
-test("a malformed name or a body over the limit is refused before Hermes is asked", async () => {
-  const { hermes, asked } = hubWith(1);
+test("an invalid target or a body over the limit never reaches the listener", async (t) => {
+  const { bot: ada, hermes, asked, targets } = await hubWith(t, 1);
   const small = { body: "{}" };
   const refusal = (bot: string, hook: string, init: RequestInit = small) =>
     forwardHook(call(`/hooks/${bot}/${hook}`, init), { bot, hook, hermes }).then((r) => r.status);
-  assert.equal(await refusal("..", "ada-1"), 404);
-  assert.equal(await refusal("ada", "Not A Route"), 404);
-  assert.equal(await refusal("ada", "ada-1", { body: "x".repeat(1_048_577) }), 413);
+  assert.equal(await refusal("..", "1"), 404);
+  assert.equal(await refusal("ada", "1"), 404);
+  assert.equal(await refusal(ada, "Not A Route"), 404);
+  assert.equal(await refusal(ada, "bora-1"), 404);
+  assert.equal(await refusal(ada, "1", { body: "x".repeat(1_048_577) }), 413);
+  assert.deepEqual(targets, []);
+  assert.equal(await refusal(`b~${"f".repeat(32)}`, "1"), 404);
   assert.equal(asked(), 0);
 });

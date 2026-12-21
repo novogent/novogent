@@ -1,3 +1,4 @@
+import { companyBot } from "../company/identity";
 import { ChatBusy, NoSuchMessage, TopicTitleTaken } from "@novogent/hermes";
 import { z } from "zod";
 
@@ -30,8 +31,8 @@ export const topicsRouter = {
     .input(botInput.extend({ archived: z.boolean().default(false) }))
     .output(z.array(topicSchema))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const topics = await hub.bot(input.botId).listTopics({ archived: input.archived });
+      const hub = await context.hermes(input.botId);
+      const topics = await companyBot(hub, input.botId).listTopics({ archived: input.archived });
       return topics.sort(
         (a, b) => Number(b.pinned) - Number(a.pinned) || (b.at ?? 0) - (a.at ?? 0),
       );
@@ -43,7 +44,7 @@ export const topicsRouter = {
     .output(topicSchema)
     .errors(titleTaken)
     .handler(async ({ context, input, errors }) => {
-      const bot = (await context.hermes()).bot(input.botId);
+      const bot = companyBot(await context.hermes(input.botId), input.botId);
       return named(
         () => bot.createTopic(input.title),
         () => errors.TITLE_TAKEN(),
@@ -59,7 +60,7 @@ export const topicsRouter = {
     .output(topicSchema)
     .errors({ NO_SUCH_MESSAGE: { status: 404 }, CHAT_BUSY: { status: 409 } })
     .handler(async ({ context, input, errors }) => {
-      const bot = (await context.hermes()).bot(input.botId);
+      const bot = companyBot(await context.hermes(input.botId), input.botId);
       try {
         return await bot.branchTopic(input.topic ?? null, input.rowId);
       } catch (error) {
@@ -74,7 +75,7 @@ export const topicsRouter = {
     .output(ok)
     .errors(titleTaken)
     .handler(async ({ context, input, errors }) => {
-      const bot = (await context.hermes()).bot(input.botId);
+      const bot = companyBot(await context.hermes(input.botId), input.botId);
       await named(
         () => bot.renameTopic(input.topic, input.title),
         () => errors.TITLE_TAKEN(),
@@ -87,7 +88,10 @@ export const topicsRouter = {
     .input(topicInput.extend({ archived: z.boolean() }))
     .output(ok)
     .handler(async ({ context, input }) => {
-      await (await context.hermes()).bot(input.botId).archiveTopic(input.topic, input.archived);
+      await companyBot(await context.hermes(input.botId), input.botId).archiveTopic(
+        input.topic,
+        input.archived,
+      );
       return { ok: true };
     }),
 
@@ -95,7 +99,10 @@ export const topicsRouter = {
     .input(topicInput.extend({ pinned: z.boolean() }))
     .output(ok)
     .handler(async ({ context, input }) => {
-      await (await context.hermes()).bot(input.botId).pinTopic(input.topic, input.pinned);
+      await companyBot(await context.hermes(input.botId), input.botId).pinTopic(
+        input.topic,
+        input.pinned,
+      );
       return { ok: true };
     }),
 };

@@ -12,6 +12,8 @@ import { HermesHub, messaging } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "./index";
 
@@ -89,21 +91,20 @@ afterEach(() => {
   store.close();
 });
 
-function fakeHermes(routes: Routes) {
+async function fakeHermes(routes: Routes) {
   const log = join(dir, `requests-${(logs += 1)}.jsonl`);
   writeFileSync(log, "");
   process.env.HERMES_FAKE_ROUTES = JSON.stringify(routes);
   process.env.HERMES_FAKE_LOG = log;
   const hub = new HermesHub({ install: { bin, agentDir: dir } });
-  // The stand-in serves no gateway; the Bots are listed here instead.
-  hub.listBots = () => Promise.resolve([{ name: "default" }, { name: "bora" }]);
   hubs.push(hub);
+  await bindTestProfiles(store.db, hub, ["default", "bora"]);
   const requests = () =>
     readFileSync(log, "utf8")
       .split("\n")
       .filter(Boolean)
       .map((line) => loggedSchema.parse(JSON.parse(line)));
-  return { hub, requests };
+  return { hub, requests, bora: botIdOf(hub, "bora"), main: botIdOf(hub, "default") };
 }
 
 function context(session: Session, hub: HermesHub): Context {
@@ -183,7 +184,7 @@ const until = async <T>(read: () => Promise<T>, done: (value: T) => boolean, ms 
 
 test("the overview says how each channel stands, in Novogent's words and without credentials", async () => {
   const { owner, member } = await ownerAndMember();
-  const { hub } = fakeHermes({
+  const { hub, bora } = await fakeHermes({
     "GET /api/messaging/platforms": {
       body: {
         env_path: "/somewhere/.env",
@@ -239,7 +240,7 @@ test("the overview says how each channel stands, in Novogent's words and without
   });
   const overview = await call(
     appRouter.messaging.overview,
-    { botId: "bora" },
+    { botId: bora },
     { context: context(owner, hub) },
   );
   assert.deepEqual(overview, {
@@ -310,7 +311,7 @@ test("the overview says how each channel stands, in Novogent's words and without
   assert.doesNotMatch(JSON.stringify(overview), /1234|redacted|\.env/);
   const asMember = await call(
     appRouter.messaging.overview,
-    { botId: "bora" },
+    { botId: bora },
     { context: context(member, hub) },
   );
   assert.equal(asMember.canManage, false);
@@ -319,42 +320,38 @@ test("the overview says how each channel stands, in Novogent's words and without
 
 test("only the superadmin sets channels up and decides who gets in; a member sees no code", async () => {
   const { member } = await ownerAndMember();
-  const { hub, requests } = fakeHermes({});
+  const { hub, requests, bora } = await fakeHermes({});
   const as = { context: context(member, hub) };
   await assert.rejects(
-    call(appRouter.messaging.telegramStart, { botId: "bora", name: "Bora" }, as),
+    call(appRouter.messaging.telegramStart, { botId: bora, name: "Bora" }, as),
     refusedWith("FORBIDDEN"),
   );
   await assert.rejects(
-    call(appRouter.messaging.whatsAppStart, { botId: "bora", mode: "spare" }, as),
+    call(appRouter.messaging.whatsAppStart, { botId: bora, mode: "spare" }, as),
     refusedWith("FORBIDDEN"),
   );
   await assert.rejects(
     call(
       appRouter.messaging.allow,
-      { botId: "bora", platform: "whatsapp", requestId: "0123456789abcdef" },
+      { botId: bora, platform: "whatsapp", requestId: "0123456789abcdef" },
       as,
     ),
     refusedWith("FORBIDDEN"),
   );
   await assert.rejects(call(appRouter.messaging.requests, undefined, as), refusedWith("FORBIDDEN"));
   await assert.rejects(
-    call(appRouter.messaging.turnOff, { botId: "bora", channel: "telegram" }, as),
+    call(appRouter.messaging.turnOff, { botId: bora, channel: "telegram" }, as),
     refusedWith("FORBIDDEN"),
   );
   await assert.rejects(
-    call(appRouter.messaging.restartGateway, { botId: "bora" }, as),
+    call(appRouter.messaging.restartGateway, { botId: bora }, as),
     refusedWith("FORBIDDEN"),
   );
   await assert.rejects(
-    call(
-      appRouter.messaging.savePlatform,
-      { botId: "bora", platform: "slack", enabled: false },
-      as,
-    ),
+    call(appRouter.messaging.savePlatform, { botId: bora, platform: "slack", enabled: false }, as),
     refusedWith("FORBIDDEN"),
   );
-  assert.deepEqual(await call(appRouter.messaging.setups, { botId: "bora" }, as), {
+  assert.deepEqual(await call(appRouter.messaging.setups, { botId: bora }, as), {
     telegram: null,
     whatsapp: null,
   });
@@ -364,7 +361,7 @@ test("only the superadmin sets channels up and decides who gets in; a member see
 test("a Telegram code is seen through by the server: Hermes saves the bot for its maker only", async () => {
   const owner = await signUp();
   const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
-  const { hub, requests } = fakeHermes({
+  const { hub, requests, bora } = await fakeHermes({
     "POST /api/messaging/telegram/onboarding/start": {
       body: {
         pairing_id: "pair-1",
@@ -402,17 +399,13 @@ test("a Telegram code is seen through by the server: Hermes saves the bot for it
     "GET /api/status": { body: { gateway_running: true, gateway_platforms: {} } },
   });
   const as = { context: context(owner, hub) };
-  const started = await call(
-    appRouter.messaging.telegramStart,
-    { botId: "bora", name: "Bora" },
-    as,
-  );
+  const started = await call(appRouter.messaging.telegramStart, { botId: bora, name: "Bora" }, as);
   assert.ok(started.ok);
   assert.equal(started.setup.phase, "waiting");
   assert.equal(started.setup.qr, "https://t.me/setup_bot?start=pair-1");
 
   const settled = await until(
-    () => call(appRouter.messaging.setups, { botId: "bora" }, as),
+    () => call(appRouter.messaging.setups, { botId: bora }, as),
     (setups) => setups.telegram?.phase === "done",
   );
   assert.equal(settled.telegram?.phase, "done");
@@ -423,21 +416,21 @@ test("a Telegram code is seen through by the server: Hermes saves the bot for it
   assert.equal(apply?.query.profile, "bora");
 
   // Hermes did not restart messaging (a Bot was busy): the page offers the restart.
-  const overview = await call(appRouter.messaging.overview, { botId: "bora" }, as);
+  const overview = await call(appRouter.messaging.overview, { botId: bora }, as);
   assert.equal(overview.restartNeeded, true);
 });
 
 test("a pasted bot token goes to Hermes only and never comes back", async () => {
   const owner = await signUp();
   const token = `123456789:${randomBytes(24).toString("base64url")}`;
-  const { hub, requests } = fakeHermes({
+  const { hub, requests, bora, main } = await fakeHermes({
     "PUT /api/messaging/platforms/telegram": [
       { when: { profile: "default" }, status: 400, body: { detail: "That is not a token" } },
       { body: { ok: true, platform: "telegram", hot_served: false } },
     ],
   });
   const as = { context: context(owner, hub) };
-  const result = await call(appRouter.messaging.telegramLink, { botId: "bora", token }, as);
+  const result = await call(appRouter.messaging.telegramLink, { botId: bora, token }, as);
   assert.deepEqual(result, { ok: true, restart: "needed" });
   assert.doesNotMatch(JSON.stringify(result), new RegExp(token.split(":")[1] ?? ""));
   const put = requests().find((r) => r.key === "PUT /api/messaging/platforms/telegram");
@@ -447,24 +440,24 @@ test("a pasted bot token goes to Hermes only and never comes back", async () => 
     clear_env: ["TELEGRAM_ALLOWED_USERS"],
     profile: "bora",
   });
-  assert.deepEqual(await call(appRouter.messaging.telegramLink, { botId: "default", token }, as), {
+  assert.deepEqual(await call(appRouter.messaging.telegramLink, { botId: main, token }, as), {
     ok: false,
     reason: "refused",
   });
   await assert.rejects(
-    call(appRouter.messaging.telegramLink, { botId: "bora", token: "not a token" }, as),
+    call(appRouter.messaging.telegramLink, { botId: bora, token: "not a token" }, as),
     refusedWith("BAD_REQUEST"),
   );
 });
 
 test("turning a channel off clears its settings and restarts messaging when it would keep answering", async () => {
   const owner = await signUp();
-  const { hub, requests } = fakeHermes({
+  const { hub, requests, bora } = await fakeHermes({
     "PUT /api/messaging/platforms/whatsapp": { body: { ok: true, hot_served: false } },
     "POST /api/gateway/restart": { body: { ok: true, pid: 1, name: "gateway-restart" } },
   });
   const as = { context: context(owner, hub) };
-  await call(appRouter.messaging.turnOff, { botId: "bora", channel: "whatsapp" }, as);
+  await call(appRouter.messaging.turnOff, { botId: bora, channel: "whatsapp" }, as);
   const sent = requests();
   assert.deepEqual(sent.find((r) => r.key.startsWith("PUT"))?.body, {
     enabled: false,
@@ -484,7 +477,7 @@ test("turning a channel off clears its settings and restarts messaging when it w
 test("another platform is saved for its Bot only, and a change the gateway did not pick up asks for a restart", async () => {
   const owner = await signUp();
   const token = `xoxb-${randomBytes(18).toString("hex")}`;
-  const { hub, requests } = fakeHermes({
+  const { hub, requests, bora } = await fakeHermes({
     "PUT /api/messaging/platforms/slack": {
       body: { ok: true, platform: "slack", hot_served: false },
     },
@@ -502,7 +495,7 @@ test("another platform is saved for its Bot only, and a change the gateway did n
   const saved = await call(
     appRouter.messaging.savePlatform,
     {
-      botId: "bora",
+      botId: bora,
       platform: "slack",
       enabled: true,
       values: { SLACK_BOT_TOKEN: token },
@@ -519,7 +512,7 @@ test("another platform is saved for its Bot only, and a change the gateway did n
     clear_env: ["SLACK_ALLOWED_USERS"],
     profile: "bora",
   });
-  const overview = await call(appRouter.messaging.overview, { botId: "bora" }, as);
+  const overview = await call(appRouter.messaging.overview, { botId: bora }, as);
   assert.equal(overview.restartNeeded, true);
   assert.equal(overview.platforms[0]?.state, "starting");
   assert.doesNotMatch(JSON.stringify(overview), new RegExp(token));
@@ -527,7 +520,7 @@ test("another platform is saved for its Bot only, and a change the gateway did n
   // Turning it off restarts messaging at once, so the gateway stops answering there.
   await call(
     appRouter.messaging.savePlatform,
-    { botId: "bora", platform: "slack", enabled: false },
+    { botId: bora, platform: "slack", enabled: false },
     as,
   );
   assert.deepEqual(requests().at(-2)?.body, {
@@ -542,7 +535,7 @@ test("another platform is saved for its Bot only, and a change the gateway did n
   await assert.rejects(
     call(
       appRouter.messaging.savePlatform,
-      { botId: "bora", platform: "telegram", enabled: false },
+      { botId: bora, platform: "telegram", enabled: false },
       as,
     ),
     refusedWith("BAD_REQUEST"),
@@ -552,7 +545,7 @@ test("another platform is saved for its Bot only, and a change the gateway did n
 
 test("a refused change names the setting Hermes's words point at", async () => {
   const owner = await signUp();
-  const { hub } = fakeHermes({
+  const { hub, bora, main } = await fakeHermes({
     "PUT /api/messaging/platforms/slack": [
       {
         when: { profile: "bora" },
@@ -577,7 +570,7 @@ test("a refused change names the setting Hermes's words point at", async () => {
   const as = { context: context(owner, hub) };
   const values = { SLACK_BOT_TOKEN: "xapp-1", SLACK_APP_TOKEN: "xapp-2" };
   assert.deepEqual(
-    await call(appRouter.messaging.savePlatform, { botId: "bora", platform: "slack", values }, as),
+    await call(appRouter.messaging.savePlatform, { botId: bora, platform: "slack", values }, as),
     {
       ok: false,
       field: "SLACK_BOT_TOKEN",
@@ -587,7 +580,7 @@ test("a refused change names the setting Hermes's words point at", async () => {
   assert.deepEqual(
     await call(
       appRouter.messaging.savePlatform,
-      { botId: "default", platform: "slack", enabled: true, values },
+      { botId: main, platform: "slack", enabled: true, values },
       as,
     ),
     { ok: false, field: null, message: "Another Bot's listener already uses this port." },
@@ -596,7 +589,7 @@ test("a refused change names the setting Hermes's words point at", async () => {
 
 test("people asking are listed newest first; Allow lets one in and Not now hides one for everyone", async () => {
   const owner = await signUp();
-  const { hub, requests } = fakeHermes({
+  const { hub, requests, bora } = await fakeHermes({
     "GET /api/pairing": [
       {
         when: { profile: "bora" },
@@ -633,11 +626,11 @@ test("people asking are listed newest first; Allow lets one in and Not now hides
   assert.deepEqual(
     waiting.map((r) => [r.botId, r.platform, r.requestId, r.userName]),
     [
-      ["bora", "telegram", "bbbbbbbbbbbbbbbb", ""],
-      ["bora", "whatsapp", "aaaaaaaaaaaaaaaa", "Sam"],
+      [bora, "telegram", "bbbbbbbbbbbbbbbb", ""],
+      [bora, "whatsapp", "aaaaaaaaaaaaaaaa", "Sam"],
     ],
   );
-  const people = await call(appRouter.messaging.people, { botId: "bora" }, as);
+  const people = await call(appRouter.messaging.people, { botId: bora }, as);
   assert.deepEqual(people.allowed, [
     { platform: "telegram", userId: "9", userName: "Maya", at: 1_700_000_000_000 },
   ]);
@@ -645,7 +638,7 @@ test("people asking are listed newest first; Allow lets one in and Not now hides
   assert.deepEqual(
     await call(
       appRouter.messaging.allow,
-      { botId: "bora", platform: "telegram", requestId: "bbbbbbbbbbbbbbbb" },
+      { botId: bora, platform: "telegram", requestId: "bbbbbbbbbbbbbbbb" },
       as,
     ),
     { ok: true },
@@ -658,27 +651,23 @@ test("people asking are listed newest first; Allow lets one in and Not now hides
 
   await call(
     appRouter.messaging.dismiss,
-    { botId: "bora", platform: "whatsapp", requestId: "aaaaaaaaaaaaaaaa" },
+    { botId: bora, platform: "whatsapp", requestId: "aaaaaaaaaaaaaaaa" },
     as,
   );
-  const after = await call(appRouter.messaging.people, { botId: "bora" }, as);
+  const after = await call(appRouter.messaging.people, { botId: bora }, as);
   assert.deepEqual(
     after.pending.map((r) => r.requestId),
     ["bbbbbbbbbbbbbbbb"],
   );
   assert.deepEqual(
-    await call(
-      appRouter.messaging.revoke,
-      { botId: "bora", platform: "telegram", userId: "9" },
-      as,
-    ),
+    await call(appRouter.messaging.revoke, { botId: bora, platform: "telegram", userId: "9" }, as),
     { ok: false },
   );
 });
 
 test("Hermes's check is told without its English message", async () => {
   const owner = await signUp();
-  const { hub } = fakeHermes({
+  const { hub, bora } = await fakeHermes({
     "POST /api/messaging/platforms/telegram/test": {
       body: {
         ok: true,
@@ -693,11 +682,11 @@ test("Hermes's check is told without its English message", async () => {
   });
   const as = { context: context(owner, hub) };
   assert.deepEqual(
-    await call(appRouter.messaging.check, { botId: "bora", channel: "telegram" }, as),
+    await call(appRouter.messaging.check, { botId: bora, channel: "telegram" }, as),
     { verdict: "nobody" },
   );
   assert.deepEqual(
-    await call(appRouter.messaging.check, { botId: "bora", channel: "whatsapp" }, as),
+    await call(appRouter.messaging.check, { botId: bora, channel: "whatsapp" }, as),
     { verdict: "gateway_off" },
   );
 });
@@ -705,7 +694,7 @@ test("Hermes's check is told without its English message", async () => {
 test("a WhatsApp link shows Hermes's code, then saves the scan and remembers the mode", async () => {
   const owner = await signUp();
   const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
-  const { hub, requests } = fakeHermes({
+  const { hub, requests, bora } = await fakeHermes({
     "POST /api/messaging/whatsapp/onboarding/start": {
       body: {
         pairing_id: "wa-1",
@@ -728,20 +717,16 @@ test("a WhatsApp link shows Hermes's code, then saves the scan and remembers the
     },
   });
   const as = { context: context(owner, hub) };
-  const started = await call(
-    appRouter.messaging.whatsAppStart,
-    { botId: "bora", mode: "spare" },
-    as,
-  );
+  const started = await call(appRouter.messaging.whatsAppStart, { botId: bora, mode: "spare" }, as);
   assert.equal(started.phase, "starting");
   const shown = await until(
-    () => call(appRouter.messaging.setups, { botId: "bora", watching: true }, as),
+    () => call(appRouter.messaging.setups, { botId: bora, watching: true }, as),
     (setups) => setups.whatsapp?.phase === "waiting" || setups.whatsapp?.phase === "done",
   );
   // The poll after a second may already have seen the scan; until then the code is on screen.
   if (shown.whatsapp?.phase === "waiting") assert.equal(shown.whatsapp.qr, "2@made-up,code");
   const done = await until(
-    () => call(appRouter.messaging.setups, { botId: "bora", watching: true }, as),
+    () => call(appRouter.messaging.setups, { botId: bora, watching: true }, as),
     (setups) => setups.whatsapp?.phase === "done",
   );
   assert.deepEqual(done.whatsapp, {

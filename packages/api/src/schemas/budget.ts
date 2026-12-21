@@ -155,6 +155,6 @@ export const usageHistorySchema = z.object({
   /** Some calls cost nothing to Hermes: a plan that includes them, or a model without a price. */
   unpriced: z.boolean(),
   /** Bots whose usage Hermes could not give. */
-  missing: z.array(z.string()),
+  missing: z.array(botIdSchema),
 });
 export type UsageHistory = z.infer<typeof usageHistorySchema>;

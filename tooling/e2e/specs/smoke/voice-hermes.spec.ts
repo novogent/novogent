@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
-import { rpc } from "../../src/account.ts";
+import { createBot, rpc } from "../../src/account.ts";
 import { fakeMicLaunch, fakeMicRecording } from "../../src/fake-mic.ts";
 import { giveFakeVoice } from "../../src/fake-voice.ts";
 import { expect, test } from "../../src/test.ts";
@@ -18,24 +18,25 @@ test.use({ launchOptions: fakeMicLaunch(fakeMicRecording()) });
 test.describe.configure({ mode: "serial", timeout: 600_000 });
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `echo-${tag}`;
+const profileName = `echo-${tag}`;
+let testBotId: string;
 let voice: { hear: (words: string) => void } | null = null;
 
 test.beforeAll(async ({ stack, owner }) => {
   const cookies = (await owner.session()).cookies;
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Echo ${tag}`, hue: 200, role: "", soul: "", template: null },
+    { profileName, name: `Echo ${tag}`, hue: 200, role: "", soul: "" },
     cookies,
-    300_000,
   );
-  voice = giveFakeVoice(BOT);
+  voice = giveFakeVoice(profileName);
 });
 
 test.afterAll(async ({ stack, owner }) => {
   const cookies = (await owner.session()).cookies;
-  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+  await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+    () => undefined,
+  );
 });
 
 const hear = (words: string) => {
@@ -49,7 +50,7 @@ const settled = (page: Page) =>
   expect(log(page).locator('article[aria-busy="true"]')).toHaveCount(0, { timeout: 120_000 });
 
 async function openChat(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
 }
 

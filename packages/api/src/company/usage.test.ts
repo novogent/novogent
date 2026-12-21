@@ -1,16 +1,28 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
-import { HermesApiError } from "@novogent/hermes";
+import { createTestDatabase } from "@novogent/db/testing";
+import { HermesApiError, HermesHub } from "@novogent/hermes";
 import type { z } from "zod";
 
+import { botIdOf } from "./identity";
+import { bindTestProfiles } from "./identity.fixtures";
 import { companyUsage } from "./usage";
 
 const NOW = new Date(2026, 11, 3, 15).getTime();
 
-/** Hermes's analytics routes as two Bots' usage reads them; `bora`'s are gone. */
-function fakeHub() {
+/** Only ada has usage. The main Bot is idle and bora's routes are gone. */
+async function fakeHub(t: TestContext) {
+  const store = createTestDatabase();
+  t.after(() => store.close());
+  const hub = new HermesHub({
+    install: { bin: "/nonexistent", agentDir: "/nonexistent", home: "/nonexistent" },
+  });
+  t.after(() => hub.close());
+  await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
   const answers: Record<string, unknown> = {
+    "default /api/analytics/usage": { daily: [] },
+    "default /api/analytics/models": { models: [] },
     "ada /api/analytics/usage": {
       daily: [
         { day: "2026-11-26", input_tokens: 5, output_tokens: 5, estimated_cost: 9, api_calls: 1 },
@@ -46,24 +58,21 @@ function fakeHub() {
     },
     " /api/model/options": { providers: [{ slug: "openrouter", name: "OpenRouter" }] },
   };
-  return {
-    api: {
-      async request<T>(
-        _method: string,
-        path: string,
-        request: { profile?: string; schema: z.ZodType<T> },
-      ): Promise<T> {
-        const answer = answers[`${request.profile ?? ""} ${path}`];
-        if (answer === undefined) throw new HermesApiError("no such profile", 404);
-        return request.schema.parse(answer);
-      },
-    },
-    listBots: async () => [{ name: "ada" }, { name: "bora" }],
+  hub.api.request = async <T>(
+    _method: string,
+    path: string,
+    request: { profile?: string; schema: z.ZodType<T> },
+  ): Promise<T> => {
+    const answer = answers[`${request.profile ?? ""} ${path}`];
+    if (answer === undefined) throw new HermesApiError("no such profile", 404);
+    return request.schema.parse(answer);
   };
+  return hub;
 }
 
-test("usage sums each call's cost per service, model and Bot over every day of the window", async () => {
-  const usage = await companyUsage(fakeHub(), 7, NOW);
+test("usage sums each call's cost per service, model and Bot over every day of the window", async (t) => {
+  const hub = await fakeHub(t);
+  const usage = await companyUsage(hub, 7, NOW);
   assert.equal(usage.byDay.length, 7);
   assert.deepEqual(
     [usage.byDay[0]?.day, usage.byDay.at(-1)?.day],
@@ -83,20 +92,21 @@ test("usage sums each call's cost per service, model and Bot over every day of t
   assert.equal(usage.unpriced, true, "a plan's call costs nothing to Hermes");
   assert.deepEqual(
     usage.byBot.map((each) => each.botId),
-    ["ada"],
+    [botIdOf(hub, "ada")],
   );
-  assert.deepEqual(usage.missing, ["bora"], "a Bot Hermes cannot read is named, not dropped");
+  assert.deepEqual(usage.missing, [botIdOf(hub, "bora")], "a Bot Hermes cannot read is named");
 });
 
-test("the memory service's own calls join the total, their service and model, and show as Memory", async () => {
+test("the memory service's own calls join the total, their service and model, and show as Memory", async (t) => {
+  const hub = await fakeHub(t);
   const line = {
     cost: 0.01,
     tokens: { input: 50, output: 10, cacheRead: 0, reasoning: 0 },
     calls: 2,
   };
   const memory = [{ day: "2026-12-03", service: "openrouter", model: "embed-small", line }];
-  const without = await companyUsage(fakeHub(), 7, NOW);
-  const usage = await companyUsage(fakeHub(), 7, NOW, memory);
+  const without = await companyUsage(hub, 7, NOW);
+  const usage = await companyUsage(hub, 7, NOW, memory);
   assert.equal(usage.total.calls, without.total.calls + 2);
   assert.deepEqual(usage.memory, line);
   assert.equal(usage.byService.find((each) => each.service === "openrouter")?.calls, 4);

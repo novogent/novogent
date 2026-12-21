@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { Honcho, type Conclusion } from "./honcho.ts";
+import { peerOf } from "./names.ts";
 import { MemoryRefusal, MemoryService } from "./service.ts";
 
 /** A Honcho workspace fake with its own stored conclusions and peer list. */
@@ -68,7 +69,10 @@ function fakeSpace(workspace: string, peers: string[] = []) {
   };
 }
 
-const policy = { memoryBot: "keeper", recallTokens: 1200, teamLearning: "off" } as const;
+const ADA = `b~${"a".repeat(32)}`;
+const REMOTE = `b~${"b".repeat(32)}`;
+const KEEPER = `b~${"c".repeat(32)}`;
+const policy = { memoryBot: KEEPER, recallTokens: 1200, teamLearning: "off" } as const;
 const session = { id: "s1", title: "Bot Chat" };
 
 function service(
@@ -90,7 +94,7 @@ test("company memory goes to the shared workspace and other memories stay privat
   const memory = service(shared.honcho, local.honcho);
 
   await memory.save({ kind: "company" }, "Ships from Izmir.");
-  await memory.save({ kind: "bot", profile: "ada" }, "Ada keeps Monday notes.");
+  await memory.save({ kind: "bot", profile: ADA }, "Ada keeps Monday notes.");
 
   assert.deepEqual(
     shared.stored.map((fact) => [fact.observer_id, fact.content]),
@@ -98,11 +102,11 @@ test("company memory goes to the shared workspace and other memories stay privat
   );
   assert.deepEqual(
     local.stored.map((fact) => [fact.observer_id, fact.content]),
-    [["bot-ada", "Ada keeps Monday notes."]],
+    [[peerOf({ kind: "bot", profile: ADA }), "Ada keeps Monday notes."]],
   );
-  const found = await memory.search("ada", session, "notes", "all");
+  const found = await memory.search(ADA, session, "notes", "all");
   assert.deepEqual(found.map((fact) => [fact.memory, fact.source]).sort(), [
-    ["bot:ada", null],
+    [`bot:${ADA}`, null],
     ["company", null],
   ]);
 });
@@ -110,12 +114,13 @@ test("company memory goes to the shared workspace and other memories stay privat
 test("a linked workspace is read across its peers and never changed", async () => {
   const shared = fakeSpace("company-ws");
   const local = fakeSpace("private-ws");
-  const remote = fakeSpace("remote-ws", ["bot-remote", "guest-abc"]);
+  const remotePeer = peerOf({ kind: "bot", profile: REMOTE });
+  const remote = fakeSpace("remote-ws", [remotePeer, "guest-abc"]);
   remote.stored.push({
     id: "remote-fact",
     content: "Remote Bot handles invoices.",
-    observer_id: "bot-remote",
-    observed_id: "bot-remote",
+    observer_id: remotePeer,
+    observed_id: remotePeer,
     level: "explicit",
     created_at: "2026-12-16T00:00:00Z",
   });
@@ -123,13 +128,14 @@ test("a linked workspace is read across its peers and never changed", async () =
     { id: "l1", label: "Staff laptop", honcho: remote.honcho },
   ]);
 
-  const found = await memory.search("ada", session, "invoices", "all");
+  const found = await memory.search(ADA, session, "invoices", "all");
   const linked = found.find((fact) => fact.id === "remote-fact");
   assert.equal(linked?.source, "Staff laptop");
-  assert.equal(linked?.memory, "bot:remote");
-  assert.match(
-    await memory.recall("ada", session, "invoices", null),
-    /Staff laptop \(bot:remote\):\n- Remote Bot handles invoices\. \[remote-fact\]/,
+  assert.equal(linked?.memory, `bot:${REMOTE}`);
+  assert.ok(
+    (await memory.recall(ADA, session, "invoices", null)).includes(
+      `Staff laptop (bot:${REMOTE}):\n- Remote Bot handles invoices. [remote-fact]`,
+    ),
   );
 
   await assert.rejects(
@@ -145,7 +151,7 @@ test("a linked workspace is read across its peers and never changed", async () =
   const listed = await memory.listLinked("l1", 1, 30);
   assert.deepEqual(
     listed.facts.map((fact) => [fact.id, fact.memory, fact.source]),
-    [["remote-fact", "bot:remote", "Staff laptop"]],
+    [["remote-fact", `bot:${REMOTE}`, "Staff laptop"]],
   );
   assert.equal((await memory.searchLinked("l1", "invoices"))[0]?.source, "Staff laptop");
   await assert.rejects(memory.listLinked("missing", 1, 30), MemoryRefusal);
@@ -157,10 +163,10 @@ test("a company fact is found in the shared workspace and a private fact in the 
   const memory = service(shared.honcho, local.honcho);
 
   const company = await memory.save({ kind: "company" }, "Company ships from Izmir.");
-  const bot = await memory.save({ kind: "bot", profile: "ada" }, "Ada drafts reports.");
+  const bot = await memory.save({ kind: "bot", profile: ADA }, "Ada drafts reports.");
 
   assert.deepEqual((await memory.factMemory(company.id))?.ref, { kind: "company" });
-  assert.deepEqual((await memory.factMemory(bot.id))?.ref, { kind: "bot", profile: "ada" });
+  assert.deepEqual((await memory.factMemory(bot.id))?.ref, { kind: "bot", profile: ADA });
 
   await memory.update(null, { id: null }, company.id, "Company ships from Ankara.");
   assert.deepEqual(

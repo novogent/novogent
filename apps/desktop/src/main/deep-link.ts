@@ -1,5 +1,9 @@
+import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
+import { botIdSchema } from "@novogent/api/schemas/bots";
+import { memberKeySchema } from "@novogent/api/schemas/company";
+
 /**
- * The scheme the operating system hands to Novogent: `novogent://bots/ada` (with `?text=` the chat
+ * The scheme the operating system hands to Novogent: `novogent://bots/<id>` (with `?text=` the chat
  * opens with that text in the composer), `novogent://connect?server=…`.
  */
 export const SCHEME = "novogent";
@@ -21,7 +25,26 @@ export function appPath(path: string): string | null {
   if (!path.startsWith("/") || path.startsWith("//") || /[\\\p{Cc}]/u.test(path)) return null;
   if (!URL.canParse(path, PROBE_ORIGIN)) return null;
   const url = new URL(path, PROBE_ORIGIN);
-  if (url.origin !== PROBE_ORIGIN) return null;
+  // Resolving dot segments can leave two leading slashes when the shell reopens the path.
+  if (url.origin !== PROBE_ORIGIN || url.pathname.startsWith("//")) return null;
+  let page: string;
+  try {
+    page = decodeURIComponent(url.pathname).replace(/\/$/, "");
+  } catch {
+    return null;
+  }
+  const bot = /^\/bots\/([^/]*)/i.exec(page);
+  if (bot && !/^\/bots\/(new|from-link)$/i.test(page)) {
+    if (!COMPANY_BOT_ID.test(bot[1] ?? "")) return null;
+    if (url.searchParams.getAll("with").some((id) => !COMPANY_BOT_ID.test(id))) return null;
+  }
+  if (
+    /^\/(board|routines)$/i.test(page) &&
+    url.searchParams.getAll("bot").some((id) => !COMPANY_BOT_ID.test(id))
+  )
+    return null;
+  const team = /^\/company\/memory\/team\/(.*)$/i.exec(page);
+  if (team && !memberKeySchema.safeParse(team[1]).success) return null;
   return `${url.pathname}${url.search}`;
 }
 
@@ -33,7 +56,7 @@ export function parseDeepLink(raw: string): DeepLink | null {
     const address = url.searchParams.get("server")?.trim();
     return address ? { kind: "connect", address } : null;
   }
-  // `novogent://bots/ada` parses with host "bots"; `novogent:///bots/ada` with an empty host.
+  // `novogent://bots/<id>` has host "bots". `novogent:///bots/<id>` has an empty host.
   const path = appPath(`/${url.host}${url.pathname}`.replace(/^\/\//, "/") + url.search);
   return path ? { kind: "open", path } : null;
 }
@@ -45,5 +68,5 @@ export function linkInArguments(argv: readonly string[]): string | null {
 
 /** The path of a Bot's chat in the web app. */
 export function botChatPath(botId: string): string {
-  return `/bots/${encodeURIComponent(botId)}`;
+  return `/bots/${botIdSchema.parse(botId)}`;
 }

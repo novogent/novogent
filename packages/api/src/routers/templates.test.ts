@@ -110,8 +110,9 @@ const FILES = [
 test("a shared link reads back whole, and stops reading once the share is stopped", async () => {
   const me = await owner();
   const signedIn = { context: context(me) };
+  const botId = `b~${"a".repeat(32)}`;
   const { id, token } = await storeShare(store.db, {
-    botId: "ada",
+    botId,
     files: FILES,
     parts: { instructions: true, skills: ["ledger"], routines: ["Close the month"] },
     sharedBy: me.user.id,
@@ -130,10 +131,14 @@ test("a shared link reads back whole, and stops reading once the share is stoppe
     preview.routines.map((routine) => [routine.name, routine.schedule]),
     [["Close the month", "0 9 1 * *"]],
   );
-  const shares = await call(appRouter.templates.shares, { botId: "ada" }, signedIn);
+  await assert.rejects(
+    call(appRouter.templates.shares, { botId: "ada" }, signedIn),
+    refused("BAD_REQUEST"),
+  );
+  const shares = await call(appRouter.templates.shares, { botId }, signedIn);
   assert.deepEqual(
-    shares.map((share) => [share.id, share.sharedBy]),
-    [[id, "Test owner"]],
+    shares.map((share) => [share.id, share.botId, share.sharedBy]),
+    [[id, botId, "Test owner"]],
   );
 
   assert.equal(await stopShare(store.db, id), true);
@@ -142,7 +147,7 @@ test("a shared link reads back whole, and stops reading once the share is stoppe
     call(appRouter.templates.read, { link }, signedIn),
     refused("TEMPLATE_GONE"),
   );
-  assert.deepEqual(await call(appRouter.templates.shares, { botId: "ada" }, signedIn), []);
+  assert.deepEqual(await call(appRouter.templates.shares, { botId }, signedIn), []);
 });
 
 test("an address holding no template, or a caller without a session, is refused", async () => {

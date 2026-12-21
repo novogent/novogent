@@ -49,7 +49,7 @@ A publish copies the manifest and the build into Novogent, so changing the folde
 - `title` (up to 40 characters) is what the menu shows, in the people's language; `description` (up to 280) says what it is for.
 - `icon`: a Lucide icon's name.
 - `pages`: up to 10 pages of the app besides its home, each a `path` (letters, digits and `_~.-`, segments joined by `/`) and a `title` (up to 40 characters, in the people's language). While the app is open, the menu lists them under its name (on a phone, in a row above the app), and each opens at `/apps/<name>/<path>`. The app's name in the menu opens its home. Leave `pages` out for an app of one screen.
-- `bot`: the Bot the app's prompts reach. Leave it out and they reach you, the Bot that publishes it.
+- `bot`: the company ID from `bots.list` of the Bot the app's prompts reach. Leave it out and they reach you, the Bot that publishes it.
 - `build`: the folder holding `index.html`, `dist` unless you name another.
 - `actions`: the Novogent actions the app calls besides its own records, by name or a whole area (`board.*`). Find them with `find_novogent_action`. An app runs an action with the rights of the person using it; actions only an owner may run are never open to an app.
 - `collections`: the kinds of records the app keeps, each with an optional JSON Schema every record must meet.
@@ -115,7 +115,7 @@ async def orders(request: Request):
 - Write handlers `async def`, and run a slow or blocking call with `await asyncio.to_thread(...)`: a handler that blocks holds every other request to Hermes while it runs. A call has 30 seconds.
 - Python's standard library and what Hermes already has (FastAPI, Pydantic, httpx) are there; nothing else is installed. Keep the code in `app.py`; other files beside it are data it reads by its own path.
 - Only Novogent reaches the server part, so the `x-novogent-person` header is who uses the app. A Bot's call carries `x-novogent-bot` too.
-- A key it needs: `request_secret` for `passwords.addKey` with the main Bot (`botId` `default`) and the key's name, then read it with `get_env_value_prefer_dotenv`. Never write a key in the code.
+- A key it needs: `request_secret` for `passwords.addKey` with the `id` of the Bot marked `isDefault` by `bots.list` as `botId` and the key's name, then read it with `get_env_value_prefer_dotenv`. Never write a key in the code.
 - Publishing checks that Hermes loads it: a file that fails to import refuses the publish with its traceback, and the version before keeps running. Test each route with `apps.backend`, such as `{"app": "shop", "path": "orders"}`, which answers with the status and body.
 - An answer of 500 or more and a call that times out are kept in `apps.problems`.
 

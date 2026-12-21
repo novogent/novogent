@@ -1,4 +1,5 @@
-import { kanban, type HermesApi } from "@novogent/hermes";
+import { ownersAt } from "./identity";
+import { kanban, type HermesApi, type HermesHub } from "@novogent/hermes";
 
 import type { BlockedCard, HubBoard } from "../schemas/hub";
 
@@ -20,16 +21,26 @@ const kindOf = (value: string | null | undefined): BlockedCard["kind"] =>
   value === "needs_input" || value === "capability" || value === "transient" ? value : "other";
 
 /** The cards blocked on a person and the cards Bots work on now. */
-export async function readBoard(api: BoardApi): Promise<HubBoard> {
+export async function readBoard(hub: HermesHub): Promise<HubBoard> {
+  const { api } = hub;
   const [blocked, workers] = await Promise.all([
     kanban.blockedOnPerson(api),
     kanban.activeWorkers(api),
   ]);
+  const names = new Set<string>();
+  for (const { card } of blocked) if (card.assignee) names.add(card.assignee);
+  for (const worker of workers) {
+    const name = worker.task_assignee ?? worker.profile;
+    if (name) names.add(name);
+  }
+  const owner = await ownersAt(hub, names);
+  const assigned = (name: string | null | undefined, at: number | null | undefined) =>
+    name ? (owner(name, ms(at)) ?? null) : null;
   return {
     blocked: blocked.map(({ card, reason, since }) => ({
       id: card.id,
       title: card.title,
-      botId: card.assignee ?? null,
+      botId: assigned(card.assignee, since),
       kind: kindOf(card.block_kind),
       reason,
       since: ms(since),
@@ -37,7 +48,7 @@ export async function readBoard(api: BoardApi): Promise<HubBoard> {
     working: workers.map((worker) => ({
       id: worker.task_id,
       title: worker.task_title ?? "",
-      botId: worker.task_assignee ?? worker.profile ?? null,
+      botId: assigned(worker.task_assignee ?? worker.profile, worker.started_at),
       startedAt: ms(worker.started_at),
     })),
     boardRead: true,

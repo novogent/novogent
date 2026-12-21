@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 
 import {
+  createBot,
   createInvitationToken,
   newCredentials,
   Refused,
@@ -15,7 +16,9 @@ import { unreached } from "../../src/capture.ts";
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
 import { browserKeys, fakePushManager, pushService, turnOnNotes } from "../../src/push.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // Budgets (ADR-024) on the development Hermes with the fake model, which declares a price, so
 // Hermes estimates every call at $0.04. A Bot this spec makes gets a tiny budget and is driven
@@ -30,7 +33,8 @@ test.describe.configure({ mode: "serial", timeout: 420_000 });
 test.use({ serviceWorkers: "allow" });
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `purse-${tag}`;
+const profileName = `purse-${tag}`;
+let testBotId: string;
 const hermesEnv = {
   ...process.env,
   HERMES_HOME: devHermesHome,
@@ -100,14 +104,14 @@ async function budgetNow(stack: StackUrls, cookies: readonly StateCookie[]): Pro
 }
 
 const botSpend = (budget: Budget): BotSpend | undefined =>
-  budget.bots.find((bot) => bot.botId === BOT);
+  budget.bots.find((bot) => bot.botId === testBotId);
 
 const composer = (page: Page) => page.locator("#composer");
 const log = (page: Page) => page.getByRole("log");
 const toast = (page: Page) => page.locator("[data-sonner-toast]");
 // The budget editor: a sheet on a phone, the panel beside the table in the wide frame.
 const editor = (page: Page) => page.locator("form[data-budget-editor]");
-const botRow = (page: Page) => page.locator(`#budget-bot-${BOT}`);
+const botRow = (page: Page) => page.locator(`[id="budget-bot-${testBotId}"]`);
 const companyRow = (page: Page) => page.locator("#budget-company");
 const settled = (page: Page) =>
   expect(log(page).locator('article[aria-busy="true"]')).toHaveCount(0, { timeout: 120_000 });
@@ -118,7 +122,7 @@ async function openBudget(page: Page): Promise<void> {
 }
 
 async function openChat(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
 }
 
@@ -150,24 +154,26 @@ async function showTeams(page: Page): Promise<void> {
 
 test.beforeAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Purse ${tag}`, hue: 140, role: "", soul: "", template: null },
+    { profileName, name: `Purse ${tag}`, hue: 140, role: "", soul: "" },
     cookies,
-    300_000,
   );
 });
 
 test.afterAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  for (const botId of [null, BOT])
+  for (const botId of [null, testBotId])
     await rpc(stack, "budget/set", { team: null, botId, limitCents: null }, cookies).catch(
       () => undefined,
     );
   for (const routineId of routines)
-    await rpc(stack, "routines/remove", { botId: BOT, routineId }, cookies).catch(() => undefined);
-  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+    await rpc(stack, "routines/remove", { botId: testBotId, routineId }, cookies).catch(
+      () => undefined,
+    );
+  await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+    () => undefined,
+  );
   for (const card of cards)
     try {
       execFileSync("hermes", ["kanban", "archive", card], {
@@ -249,12 +255,12 @@ test("the owner sets the company budget and a Bot's, sees spend per Bot, and und
   expect(budget.rules).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ botId: null, limitCents: 5_000_000, warnPercent: 80 }),
-      expect.objectContaining({ botId: BOT, limitCents: 30, warnPercent: 50 }),
+      expect.objectContaining({ botId: testBotId, limitCents: 30, warnPercent: 50 }),
     ]),
   );
 
   // A change shows in the change log, and its undo puts the budget before it back.
-  await setBudget(page, `#budget-bot-${BOT}`, "0.20", "50");
+  await setBudget(page, `[id="budget-bot-${testBotId}"]`, "0.20", "50");
   await page.goto("/settings/changes");
   const latest = page
     .locator('main li[id^="change-"]')
@@ -264,12 +270,12 @@ test("the owner sets the company budget and a Bot's, sees spend per Bot, and und
   await latest.locator('[data-action="undo"]').click();
   await expect(toast(page).last()).toBeVisible();
   await expect
-    .poll(async () => (await budgetNow(stack, cookies)).rules.find((r) => r.botId === BOT))
+    .poll(async () => (await budgetNow(stack, cookies)).rules.find((r) => r.botId === testBotId))
     .toMatchObject({ limitCents: 30 });
   await rpc(
     stack,
     "budget/set",
-    { team: null, botId: BOT, limitCents: 20, warnPercent: 50 },
+    { team: null, botId: testBotId, limitCents: 20, warnPercent: 50 },
     cookies,
   );
   budget = await budgetNow(stack, cookies);
@@ -292,7 +298,7 @@ test("the Bot is told about at its warning share and stopped at its limit, and i
 
     // A card of the Bot's that waits in todo under a parent, so only the stop moves it.
     const parent = makeCard(`Budget parent ${tag}`);
-    const card = makeCard(`Budget card ${tag}`, { assignee: BOT, parent });
+    const card = makeCard(`Budget card ${tag}`, { assignee: profileName, parent });
     expect(cardStatus(card)).toBe("todo");
 
     // Each turn costs Hermes's estimate; the server reads spend every 20 seconds. A pass stores
@@ -314,7 +320,7 @@ test("the Bot is told about at its warning share and stopped at its limit, and i
         .toBe(true);
       const now = await budgetNow(stack, cookies);
       spent = botSpend(now)?.spent ?? 0;
-      warned ||= now.warned.some((scope) => scope.botId === BOT);
+      warned ||= now.warned.some((scope) => scope.botId === testBotId);
       if (botSpend(now)?.stoppedBy) break;
     }
     const stopped = await budgetNow(stack, cookies);
@@ -327,7 +333,7 @@ test("the Bot is told about at its warning share and stopped at its limit, and i
       service.received
         .map((push) => keys.open(push.body))
         .filter(isRecord)
-        .filter((opened) => opened.tag === `novogent-budget-${BOT}`);
+        .filter((opened) => opened.tag === `novogent-budget-${testBotId}`);
     await expect.poll(() => notes().length, { timeout: 60_000 }).toBeGreaterThanOrEqual(2);
     expect(notes().at(-1)).toMatchObject({ href: "/company/budget" });
     expect(String(notes()[0]?.title)).toContain(`Purse ${tag}`);
@@ -354,7 +360,7 @@ test("the Bot is told about at its warning share and stopped at its limit, and i
       stack,
       "routines/create",
       {
-        botId: BOT,
+        botId: testBotId,
         name: `Budget check ${tag}`,
         when: { kind: "every", minutes: 1 },
         from: { kind: "own", instruction: "Say one word." },
@@ -365,7 +371,12 @@ test("the Bot is told about at its warning share and stopped at its limit, and i
     if (!isRecord(made) || typeof made.id !== "string") throw new Error("No routine id.");
     routines.push(made.id);
     await page.waitForTimeout(150_000);
-    const runs = await rpc(stack, "routines/runs", { botId: BOT, routineId: made.id }, cookies);
+    const runs = await rpc(
+      stack,
+      "routines/runs",
+      { botId: testBotId, routineId: made.id },
+      cookies,
+    );
     expect(Array.isArray(runs) ? runs.length : -1, "no routine run while stopped").toBe(0);
 
     await openBudget(page);
@@ -397,10 +408,10 @@ test("a member reads the spend and the budgets but cannot change one or resume a
     rpc(
       stack,
       "budget/set",
-      { team: null, botId: BOT, limitCents: 100_000, warnPercent: 80 },
+      { team: null, botId: testBotId, limitCents: 100_000, warnPercent: 80 },
       member,
     ),
-    rpc(stack, "budget/resume", { botId: BOT }, member),
+    rpc(stack, "budget/resume", { botId: testBotId }, member),
   ];
   for (const attempt of attempts) {
     const refused = await attempt.then(
@@ -456,13 +467,13 @@ test("letting the Bot work again or raising its budget lifts the stop, and its w
   await expect
     .poll(
       async () => {
-        const runs = await rpc(stack, "routines/runs", { botId: BOT, routineId }, cookies);
+        const runs = await rpc(stack, "routines/runs", { botId: testBotId, routineId }, cookies);
         return Array.isArray(runs) ? runs.length : 0;
       },
       { timeout: 180_000, message: "the routine runs once the Bot works again" },
     )
     .toBeGreaterThan(0);
-  await rpc(stack, "routines/remove", { botId: BOT, routineId }, cookies);
+  await rpc(stack, "routines/remove", { botId: testBotId, routineId }, cookies);
   routines.pop();
 
   await openChat(page);
@@ -474,14 +485,14 @@ test("letting the Bot work again or raising its budget lifts the stop, and its w
   await rpc(
     stack,
     "budget/set",
-    { team: null, botId: BOT, limitCents: 21, warnPercent: 50 },
+    { team: null, botId: testBotId, limitCents: 21, warnPercent: 50 },
     cookies,
   );
   await expect
     .poll(async () => botSpend(await budgetNow(stack, cookies))?.stoppedBy, { timeout: 45_000 })
     .toBe("bot");
   await openBudget(page);
-  await setBudget(page, `#budget-bot-${BOT}`, "100", "80");
+  await setBudget(page, `[id="budget-bot-${testBotId}"]`, "100", "80");
   await expect(botRow(page)).not.toHaveAttribute("data-stopped", /./, { timeout: 30_000 });
   expect(botSpend(await budgetNow(stack, cookies))?.stoppedBy).toBeNull();
 });
@@ -503,7 +514,7 @@ test("a team budget from the organization chart stops the Bots under its lead un
   expect(leadKey).toMatch(/^person:/);
   const teamRow = `#budget-team-${leadKey.replace(":", "-")}`;
   try {
-    await rpc(stack, "organization/set", { key: `bot:${BOT}`, reportsTo: leadKey }, cookies);
+    await rpc(stack, "organization/set", { key: `bot:${testBotId}`, reportsTo: leadKey }, cookies);
     // One turn, so the team has spent more than the cent its budget allows.
     await openChat(page);
     await say(page, `Team work ${tag}`);
@@ -512,7 +523,7 @@ test("a team budget from the organization chart stops the Bots under its lead un
       .toBeGreaterThan(0);
     expect(
       (await budgetNow(stack, cookies)).teams.find((team) => team.lead === leadKey)?.bots,
-    ).toEqual([BOT]);
+    ).toEqual([testBotId]);
 
     await openBudget(page);
     await showTeams(page);
@@ -542,9 +553,12 @@ test("a team budget from the organization chart stops the Bots under its lead un
     await rpc(stack, "budget/set", { botId: null, team: leadKey, limitCents: null }, cookies).catch(
       () => undefined,
     );
-    await rpc(stack, "organization/set", { key: `bot:${BOT}`, reportsTo: null }, cookies).catch(
-      () => undefined,
-    );
+    await rpc(
+      stack,
+      "organization/set",
+      { key: `bot:${testBotId}`, reportsTo: null },
+      cookies,
+    ).catch(() => undefined);
   }
 });
 
@@ -560,7 +574,7 @@ test("a model Hermes bills at nothing is named as not counted, and no budget sto
   const options = await rpc(
     stack,
     "models/options",
-    { botId: BOT, refresh: true },
+    { botId: testBotId, refresh: true },
     cookies,
     120_000,
   );
@@ -571,7 +585,7 @@ test("a model Hermes bills at nothing is named as not counted, and no budget sto
   await rpc(
     stack,
     "models/set",
-    { botId: BOT, service: "novogent-fake", model: "novogent-fake-free" },
+    { botId: testBotId, service: "novogent-fake", model: "novogent-fake-free" },
     cookies,
     120_000,
   );
@@ -592,8 +606,10 @@ test("a model Hermes bills at nothing is named as not counted, and no budget sto
   expect([after?.spent, after?.stoppedBy]).toEqual([before?.spent, null]);
 
   await openBudget(page);
-  await expect(page.locator(`#budget-unpriced-${BOT}`)).toBeVisible();
-  await expect(page.locator("#budget-unpriced-ada, #budget-unpriced-bora")).toHaveCount(0);
+  await expect(page.locator(`[id="budget-unpriced-${testBotId}"]`)).toBeVisible();
+  await expect(
+    page.locator(`[id="budget-unpriced-${fixtures.ada}"], [id="budget-unpriced-${fixtures.bora}"]`),
+  ).toHaveCount(0);
   await capture("budget-unpriced", openBudget);
   const openSheet = async (each: Page) => {
     await openBudget(each);

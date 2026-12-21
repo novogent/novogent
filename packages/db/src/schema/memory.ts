@@ -36,7 +36,7 @@ export const memoryService = sqliteTable("memory_service", {
   teamLearning: text("team_learning", { enum: ["off", "nearest", "every"] })
     .default("nearest")
     .notNull(),
-  /** The memory Bot's profile name; null until it is made. */
+  /** The memory Bot's company ID; null until it is made. */
   memoryBot: text("memory_bot"),
   connectedBy: text("connected_by").references(() => user.id, { onDelete: "set null" }),
   connectedAt: integer("connected_at", { mode: "timestamp_ms" }).default(now).notNull(),

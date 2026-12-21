@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
-import { rpc } from "../../src/account.ts";
+import { createBot, rpc } from "../../src/account.ts";
 import { expect, test } from "../../src/test.ts";
 
 // A Bot reacts to a person's message through the plugin's react_with_emoji on the development
@@ -14,7 +14,8 @@ import { expect, test } from "../../src/test.ts";
 test.describe.configure({ timeout: 300_000 });
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `mood-${tag}`;
+const profileName = `mood-${tag}`;
+let testBotId: string;
 const ROCKET = String.fromCodePoint(0x1f680);
 
 const composer = (page: Page) => page.locator("#composer");
@@ -37,7 +38,7 @@ async function say(page: Page, text: string): Promise<void> {
 }
 
 async function openChat(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
 }
 
@@ -47,12 +48,10 @@ test("reactions show at once on every open chat, and the Bot hears the person's 
   stack,
 }) => {
   const { cookies } = await owner.session();
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Mood ${tag}`, hue: 140, role: "", soul: "", template: null },
+    { profileName, name: `Mood ${tag}`, hue: 140, role: "", soul: "" },
     cookies,
-    300_000,
   );
   const other = await page.context().newPage();
   try {
@@ -107,6 +106,8 @@ test("reactions show at once on every open chat, and the Bot hears the person's 
     await expect(log(page).locator("article").last()).toContainText("I was told of no reaction.");
   } finally {
     await other.close();
-    await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+    await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+      () => undefined,
+    );
   }
 });

@@ -1,3 +1,4 @@
+import { profileName } from "./identity";
 import type { Database } from "@novogent/db";
 import { auditEntry } from "@novogent/db/schema/company";
 import { answerStyles, profiles, type HermesHub } from "@novogent/hermes";
@@ -14,8 +15,8 @@ export const INSTRUCTIONS = "instructions";
 /** Both parts of what a Bot is told, as Hermes holds them. */
 export async function readTold(hub: HermesHub, botId: string): Promise<Required<Told>> {
   const [{ soul }, style] = await Promise.all([
-    profiles.describeProfile(hub, botId),
-    answerStyles.readAnswerStyle(hub.api, botId),
+    profiles.describeProfile(hub, profileName(hub, botId)),
+    answerStyles.readAnswerStyle(hub.api, profileName(hub, botId)),
   ]);
   return { soul, answerStyle: answerStyleOf(style) };
 }
@@ -66,7 +67,7 @@ export async function changeInstructions(
   if (!change) return false;
   const { soul, answerStyle } = change.after;
   await profiles
-    .configureProfile(hub, botId, {
+    .configureProfile(hub, profileName(hub, botId), {
       ...(soul !== undefined ? { soul } : {}),
       ...(answerStyle ? { answerStyle: storedAnswerStyle(answerStyle) } : {}),
     })

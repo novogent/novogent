@@ -40,6 +40,7 @@ async function lineageOf(
     .where(
       and(
         eq(auditEntry.subject, MEMORY_SUBJECT),
+        inMemory(memory),
         sql`json_extract(${auditEntry.after}, '$.id') = ${factId}`,
       ),
     )

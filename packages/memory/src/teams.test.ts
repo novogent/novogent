@@ -80,23 +80,30 @@ const fact = (id: string, observer: string, content: string, observed = observer
   created_at: "2026-12-01T00:00:00Z",
 });
 
+const ADA = `b~${"a".repeat(32)}`;
+const BORA = `b~${"b".repeat(32)}`;
+const CEM = `b~${"c".repeat(32)}`;
+const KEEPER = `b~${"d".repeat(32)}`;
+const SOLO = `b~${"e".repeat(32)}`;
+const ZED = `b~${"f".repeat(32)}`;
+
 /** Cem reports to Ada, a Bot, who reports to Deniz, a person; Bora's team is under Cem. */
 const places: Record<string, BotPlace> = {
-  cem: {
+  [CEM]: {
     teams: [
-      { lead: "bot:cem", name: "@cem" },
-      { lead: "bot:ada", name: "@ada" },
+      { lead: `bot:${CEM}`, name: "@cem" },
+      { lead: `bot:${ADA}`, name: "@ada" },
       { lead: "person:u1", name: "Deniz" },
     ],
-    below: [{ lead: "bot:bora", name: "@bora" }],
+    below: [{ lead: `bot:${BORA}`, name: "@bora" }],
   },
-  solo: { teams: [], below: [] },
+  [SOLO]: { teams: [], below: [] },
 };
 
 const service = (honcho: Honcho, linked: LinkedMemorySpace[] = []) =>
   new MemoryService(
     { company: honcho, private: honcho, linked },
-    { memoryBot: "keeper", recallTokens: 1200, teamLearning: "nearest" },
+    { memoryBot: KEEPER, recallTokens: 1200, teamLearning: "nearest" },
     async () => [],
     async (profile) => places[profile] ?? { teams: [], below: [] },
   );
@@ -114,70 +121,69 @@ test("a Bot writes its own teams, reads the teams under it, and is told which me
   const memory = service(fakeHoncho().honcho);
   const session = { id: "s1", title: "Bot Chat" };
 
-  assert.deepEqual(await memory.writeTarget("cem", session, "team"), {
+  assert.deepEqual(await memory.writeTarget(CEM, session, "team"), {
     kind: "team",
-    lead: "bot:cem",
+    lead: `bot:${CEM}`,
   });
-  assert.deepEqual(await memory.writeTarget("cem", session, "team:person:u1"), {
+  assert.deepEqual(await memory.writeTarget(CEM, session, "team:person:u1"), {
     kind: "team",
     lead: "person:u1",
   });
-  assert.deepEqual(await memory.readTargets("cem", session, "below"), [
-    { kind: "team", lead: "bot:bora" },
+  assert.deepEqual(await memory.readTargets(CEM, session, "below"), [
+    { kind: "team", lead: `bot:${BORA}` },
   ]);
   await assert.rejects(
-    memory.writeTarget("cem", session, "team:bot:bora"),
+    memory.writeTarget(CEM, session, `team:bot:${BORA}`),
     /read the teams under you/,
   );
   await assert.rejects(
-    memory.writeTarget("cem", session, "team:bot:zed"),
+    memory.writeTarget(CEM, session, `team:bot:${ZED}`),
     (error: unknown) =>
       error instanceof MemoryRefusal &&
-      /team:bot:ada \(the team @ada leads\), team:person:u1 \(the team Deniz leads\)/.test(
-        error.message,
+      error.message.includes(
+        `team:bot:${ADA} (the team @ada leads), team:person:u1 (the team Deniz leads)`,
       ),
   );
-  await assert.rejects(memory.writeTarget("solo", session, "team"), /in no team/);
-  assert.deepEqual(await memory.writeTarget("keeper", session, "team:bot:zed"), {
+  await assert.rejects(memory.writeTarget(SOLO, session, "team"), /in no team/);
+  assert.deepEqual(await memory.writeTarget(KEEPER, session, `team:bot:${ZED}`), {
     kind: "team",
-    lead: "bot:zed",
+    lead: `bot:${ZED}`,
   });
 });
 
 test("recall reads each team nearest first, with its key, and what the team learned of the writer", async () => {
-  const cem = peerOf({ kind: "team", lead: "bot:cem" });
-  const ada = peerOf({ kind: "team", lead: "bot:ada" });
+  const cem = peerOf({ kind: "team", lead: `bot:${CEM}` });
+  const ada = peerOf({ kind: "team", lead: `bot:${ADA}` });
   const fake = fakeHoncho([
     fact("t1", ada, "Invoices go out on Fridays."),
     fact("t2", cem, "Deniz prefers short reports.", "person-u2"),
   ]);
   const text = await service(fake.honcho).recall(
-    "cem",
+    CEM,
     { id: "s1", title: "Bot Chat" },
     "When do invoices go out?",
     { id: "person:u2", name: "Ece" },
   );
-  assert.match(
-    text,
-    /The team @ada leads \(team:bot:ada\):\n- Invoices go out on Fridays\. \[t1\]/,
+  assert.ok(
+    text.includes(`The team @ada leads (team:bot:${ADA}):\n- Invoices go out on Fridays. [t1]`),
   );
   assert.match(text, /What the team you lead learned about Ece:\n- Deniz prefers short reports\./);
 });
 
 test("a hand-over moves a team's facts, its own and what it learned of others, and records each move", async () => {
-  const old = peerOf({ kind: "team", lead: "bot:ada" });
+  const old = peerOf({ kind: "team", lead: `bot:${ADA}` });
   const fake = fakeHoncho([
     fact("a1", old, "Ships from Izmir."),
     fact("a2", old, "Likes tea.", "person-u2"),
   ]);
   const writes: MemoryWrite[] = [];
 
-  const moved = await service(fake.honcho).moveTeam("bot:ada", "bot:bora", async (each) => {
+  const moved = await service(fake.honcho).moveTeam(`bot:${ADA}`, `bot:${BORA}`, async (each) => {
     writes.push(...each);
   });
 
   assert.deepEqual(moved, { moved: 2, left: 0 });
-  const next = peerOf({ kind: "team", lead: "bot:bora" });
+  const next = peerOf({ kind: "team", lead: `bot:${BORA}` });
   assert.deepEqual(
     fake.stored.map((c) => [c.observer_id, c.observed_id, c.content]),
     [
@@ -188,18 +194,18 @@ test("a hand-over moves a team's facts, its own and what it learned of others, a
   assert.deepEqual(
     writes.map((write) => [write.memory, write.before?.id ?? null, write.after?.id ?? null]),
     [
-      ["team:bot:ada", "a1", null],
-      ["team:bot:bora", null, "new1"],
-      ["team:bot:ada", "a2", null],
-      ["team:bot:bora", null, "new2"],
+      [`team:bot:${ADA}`, "a1", null],
+      [`team:bot:${BORA}`, null, "new1"],
+      [`team:bot:${ADA}`, "a2", null],
+      [`team:bot:${BORA}`, null, "new2"],
     ],
   );
 });
 
 test("a hand-over that cannot forget the old facts keeps them there and makes no copy", async () => {
-  const old = peerOf({ kind: "team", lead: "bot:ada" });
+  const old = peerOf({ kind: "team", lead: `bot:${ADA}` });
   const fake = fakeHoncho([fact("a1", old, "Ships from Izmir.")], true);
-  const moved = await service(fake.honcho).moveTeam("bot:ada", "bot:bora", async () => {});
+  const moved = await service(fake.honcho).moveTeam(`bot:${ADA}`, `bot:${BORA}`, async () => {});
   assert.equal(moved.moved, 0);
   assert.ok(moved.left > 0);
   assert.deepEqual(
@@ -232,29 +238,29 @@ test("a group learns from each member's copy of the room, and a member recalls w
   const ece = { id: "person:u2", name: "Ece" };
 
   await memory.syncTurn({
-    profile: "solo",
+    profile: SOLO,
     session: room,
     author: ece,
     user: "Hi",
     assistant: "Hello",
   });
-  const text = await memory.recall("solo", room, "What currency?", ece);
+  const text = await memory.recall(SOLO, room, "What currency?", ece);
 
   const [made] = fake.sessions;
   assert.deepEqual(made?.peers?.[group], { observe_me: false, observe_others: true });
   assert.equal(made?.scopes, undefined, "no scope: leaving one deletes what it learned");
   assert.match(text, /What this group learned about Ece:\n- Ece wants totals in euros\. \[g1\]/);
-  const own = await memory.recall("solo", { id: "s1", title: "Bot Chat" }, "What currency?", ece);
+  const own = await memory.recall(SOLO, { id: "s1", title: "Bot Chat" }, "What currency?", ece);
   assert.doesNotMatch(own, /this group/);
 });
 
 test("the memory Bot starts each session with the steps of this version, and other Bots never do", async () => {
   const fake = fakeHoncho();
   const memory = service(fake.honcho);
-  const keeper = await memory.cards("keeper", { id: "s1", title: "Bot Chat" });
+  const keeper = await memory.cards(KEEPER, { id: "s1", title: "Bot Chat" });
   assert.equal(keeper, KEEPER_STEPS);
   assert.match(keeper, /team:<lead>/);
   assert.deepEqual(fake.calls, [], "the memory Bot's start waits on no Honcho call");
-  const other = await memory.cards("cem", { id: "s2", title: "Bot Chat" });
+  const other = await memory.cards(CEM, { id: "s2", title: "Bot Chat" });
   assert.doesNotMatch(other, /How you keep the company's memory/);
 });

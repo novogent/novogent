@@ -77,12 +77,13 @@ function followHermes(context: Context, emit: Emit, requests: boolean): () => vo
     hold(
       waiting.subscribe((list) => {
         heard = true;
-        emit({ type: "requests", requests: list.map(toRequest) });
+        emit({ type: "requests", requests: list.map((request) => toRequest(hub, request)) });
       }),
     );
     void waiting.current().then(
       (list) => {
-        if (!stopped && !heard) emit({ type: "requests", requests: list.map(toRequest) });
+        if (!stopped && !heard)
+          emit({ type: "requests", requests: list.map((request) => toRequest(hub, request)) });
       },
       () => {
         if (!stopped && !heard) emit({ type: "requests", requests: null });

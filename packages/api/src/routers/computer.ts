@@ -1,3 +1,4 @@
+import { companyBot, profileName } from "../company/identity";
 import type { Database } from "@novogent/db";
 import { display, terminalBackends, type BotConnection, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
@@ -74,21 +75,32 @@ function placesOf(
 }
 
 /**
- * The one setup this server runs at a time. The programs are installed for the whole machine,
- * so every Bot's computer shows it. `answer` is Hermes's open password question, when it asks.
+ * One setup runs per Hermes host. Only its initiating Bot and person can answer
+ * the installer's password prompt.
  */
 interface SetupRun {
+  bot: BotConnection;
+  userId: string;
   setup: ComputerSetup;
   answer: ((value: string | null) => void) | null;
   endedAt: number | null;
 }
-let setupRun: SetupRun | null = null;
+const setups = new WeakMap<HermesHub, SetupRun>();
 const SETUP_SHOWN_MS = 10 * 60_000;
 const LINE_MAX = 300;
 
-function currentSetup(): ComputerSetup | null {
-  if (setupRun?.endedAt && Date.now() - setupRun.endedAt > SETUP_SHOWN_MS) setupRun = null;
-  return setupRun?.setup ?? null;
+function currentSetup(
+  hub: HermesHub,
+  bot: BotConnection,
+  userId: string | null,
+): ComputerSetup | null {
+  const run = setups.get(hub);
+  if (!run) return null;
+  if (run.endedAt && Date.now() - run.endedAt > SETUP_SHOWN_MS) {
+    setups.delete(hub);
+    return null;
+  }
+  return run.bot === bot && run.userId === userId ? run.setup : null;
 }
 
 function controlOf(
@@ -104,6 +116,7 @@ function controlOf(
 }
 
 function toComputer(
+  hub: HermesHub,
   bot: BotConnection,
   status: display.ScreenStatus,
   caller: { userId: string | null; superadmin: boolean; viewer?: string },
@@ -124,7 +137,7 @@ function toComputer(
     placement: status.placement,
     memoryAvailableMb: status.memoryAvailableMb,
     canSetUp: caller.superadmin,
-    setup: currentSetup(),
+    setup: currentSetup(hub, bot, caller.userId),
   };
 }
 
@@ -144,13 +157,13 @@ async function readComputer(
   botId: string,
   caller: ReturnType<typeof callerOf>,
 ): Promise<ComputerStatus> {
-  const bot = hub.bot(botId);
+  const bot = companyBot(hub, botId);
   try {
     const [status, ask] = await Promise.all([
       display.screenStatus(bot),
       waitingTakeover(db, botId),
     ]);
-    return toComputer(bot, status, caller, ask);
+    return toComputer(hub, bot, status, caller, ask);
   } catch (error) {
     if (error instanceof display.ScreenError && error.reason === "unavailable") {
       return { availability: "unavailable" };
@@ -190,8 +203,10 @@ export const computerRouter = {
     .input(botInput.extend({ viewer: viewerKeySchema.optional() }))
     .output(computerStatusSchema)
     .handler(({ context, input }) =>
-      fromHermes(context, (hub) =>
-        readComputer(hub, context.db, input.botId, callerOf(context, input.viewer)),
+      fromHermes(
+        context,
+        (hub) => readComputer(hub, context.db, input.botId, callerOf(context, input.viewer)),
+        input.botId,
       ),
     ),
 
@@ -201,8 +216,13 @@ export const computerRouter = {
     .output(computerStillSchema)
     .errors(computerErrors)
     .handler(({ context, input, errors }) =>
-      fromHermes(context, (hub) =>
-        display.screenStill(hub.bot(input.botId)).catch((error) => refusal(error, errors)),
+      fromHermes(
+        context,
+        (hub) =>
+          display
+            .screenStill(companyBot(hub, input.botId))
+            .catch((error) => refusal(error, errors)),
+        input.botId,
       ),
     ),
 
@@ -212,16 +232,21 @@ export const computerRouter = {
     .output(computerStatusSchema)
     .errors(computerErrors)
     .handler(({ context, input, errors }) =>
-      fromHermes(context, async (hub) => {
-        const bot = hub.bot(input.botId);
-        const status = await display.startScreen(bot).catch((error) => refusal(error, errors));
-        return toComputer(
-          bot,
-          status,
-          callerOf(context, input.viewer),
-          await waitingTakeover(context.db, input.botId),
-        );
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          const bot = companyBot(hub, input.botId);
+          const status = await display.startScreen(bot).catch((error) => refusal(error, errors));
+          return toComputer(
+            hub,
+            bot,
+            status,
+            callerOf(context, input.viewer),
+            await waitingTakeover(context.db, input.botId),
+          );
+        },
+        input.botId,
+      ),
     ),
 
   /** Stops the computer. While a person has it, only with `force`. */
@@ -230,18 +255,23 @@ export const computerRouter = {
     .output(computerStatusSchema)
     .errors(computerErrors)
     .handler(({ context, input, errors }) =>
-      fromHermes(context, async (hub) => {
-        const bot = hub.bot(input.botId);
-        const status = await display
-          .stopScreen(bot, input.force)
-          .catch((error) => refusal(error, errors));
-        return toComputer(
-          bot,
-          status,
-          callerOf(context),
-          await waitingTakeover(context.db, input.botId),
-        );
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          const bot = companyBot(hub, input.botId);
+          const status = await display
+            .stopScreen(bot, input.force)
+            .catch((error) => refusal(error, errors));
+          return toComputer(
+            hub,
+            bot,
+            status,
+            callerOf(context),
+            await waitingTakeover(context.db, input.botId),
+          );
+        },
+        input.botId,
+      ),
     ),
 
   /**
@@ -254,26 +284,30 @@ export const computerRouter = {
     .output(computerStatusSchema)
     .errors(computerErrors)
     .handler(({ context, input, errors }) =>
-      fromHermes(context, async (hub) => {
-        const bot = hub.bot(input.botId);
-        const userId = context.session.user.id;
-        const viewer = viewerOf(bot, input.viewer, userId);
-        const ask = await waitingTakeover(context.db, input.botId);
-        const reason = ask?.step ?? "";
-        try {
-          const viewerId = viewer.viewerId ?? (await display.observeViewer(bot, viewer));
-          await display.takeScreen(bot, viewerId, reason).catch(async (error: unknown) => {
-            // Minted on a connection that has since been replaced: a fresh id, once.
-            if (!(error instanceof display.ScreenError) || error.reason !== "not_yours")
-              throw error;
-            await display.takeScreen(bot, await display.observeViewer(bot, viewer), reason);
-          });
-        } catch (error) {
-          refusal(error, errors);
-        }
-        if (ask) await decisionDesk(context.db, context.hermes).takeoverTaken(ask.id, userId);
-        return readComputer(hub, context.db, input.botId, callerOf(context, input.viewer));
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          const bot = companyBot(hub, input.botId);
+          const userId = context.session.user.id;
+          const viewer = viewerOf(bot, input.viewer, userId);
+          const ask = await waitingTakeover(context.db, input.botId);
+          const reason = ask?.step ?? "";
+          try {
+            const viewerId = viewer.viewerId ?? (await display.observeViewer(bot, viewer));
+            await display.takeScreen(bot, viewerId, reason).catch(async (error: unknown) => {
+              // Minted on a connection that has since been replaced: a fresh id, once.
+              if (!(error instanceof display.ScreenError) || error.reason !== "not_yours")
+                throw error;
+              await display.takeScreen(bot, await display.observeViewer(bot, viewer), reason);
+            });
+          } catch (error) {
+            refusal(error, errors);
+          }
+          if (ask) await decisionDesk(context.db, context.hermes).takeoverTaken(ask.id, userId);
+          return readComputer(hub, context.db, input.botId, callerOf(context, input.viewer));
+        },
+        input.botId,
+      ),
     ),
 
   /**
@@ -286,35 +320,41 @@ export const computerRouter = {
     .output(computerStatusSchema)
     .errors(computerErrors)
     .handler(({ context, input, errors }) =>
-      fromHermes(context, async (hub) => {
-        const bot = hub.bot(input.botId);
-        const userId = context.session.user.id;
-        viewerOf(bot, input.viewer, userId);
-        try {
-          const { lease } = await display.screenStatus(bot);
-          const holder = display.screenViewers.holderOf(bot, lease);
-          const own =
-            holder?.owner === userId ? display.screenViewers.claim(bot, holder.key, userId) : null;
-          if (lease.holder === "person") {
-            if (own?.viewerId) {
-              await display
-                .returnScreen(bot, { viewerId: own.viewerId })
-                .catch(() => display.returnScreen(bot, { force: true }));
-            } else if (input.force) {
-              await display.returnScreen(bot, { force: true });
-            } else {
-              throw errors.COMPUTER_IN_USE();
+      fromHermes(
+        context,
+        async (hub) => {
+          const bot = companyBot(hub, input.botId);
+          const userId = context.session.user.id;
+          viewerOf(bot, input.viewer, userId);
+          try {
+            const { lease } = await display.screenStatus(bot);
+            const holder = display.screenViewers.holderOf(bot, lease);
+            const own =
+              holder?.owner === userId
+                ? display.screenViewers.claim(bot, holder.key, userId)
+                : null;
+            if (lease.holder === "person") {
+              if (own?.viewerId) {
+                await display
+                  .returnScreen(bot, { viewerId: own.viewerId })
+                  .catch(() => display.returnScreen(bot, { force: true }));
+              } else if (input.force) {
+                await display.returnScreen(bot, { force: true });
+              } else {
+                throw errors.COMPUTER_IN_USE();
+              }
             }
+          } catch (error) {
+            refusal(error, errors);
           }
-        } catch (error) {
-          refusal(error, errors);
-        }
-        await decisionDesk(context.db, context.hermes).handBack(
-          { kind: "person", id: userId },
-          input.botId,
-        );
-        return readComputer(hub, context.db, input.botId, callerOf(context, input.viewer));
-      }),
+          await decisionDesk(context.db, context.hermes).handBack(
+            { kind: "person", id: userId },
+            input.botId,
+          );
+          return readComputer(hub, context.db, input.botId, callerOf(context, input.viewer));
+        },
+        input.botId,
+      ),
     ),
 
   /** Whether the Bot's browser opens on its computer. */
@@ -322,9 +362,14 @@ export const computerRouter = {
     .input(botInput)
     .output(computerSettingsSchema)
     .handler(({ context, input }) =>
-      fromHermes(context, async (hub) => ({
-        browserOnScreen: (await display.screenSettings(hub.api, input.botId)).browserOnScreen,
-      })),
+      fromHermes(
+        context,
+        async (hub) => ({
+          browserOnScreen: (await display.screenSettings(hub.api, profileName(hub, input.botId)))
+            .browserOnScreen,
+        }),
+        input.botId,
+      ),
     ),
 
   /**
@@ -335,10 +380,14 @@ export const computerRouter = {
     .input(botInput.extend({ on: z.boolean() }))
     .output(computerSettingsSchema)
     .handler(({ context, input }) =>
-      fromHermes(context, async (hub) => {
-        await display.setBrowserOnScreen(hub.api, input.botId, input.on);
-        return { browserOnScreen: input.on };
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          await display.setBrowserOnScreen(hub.api, profileName(hub, input.botId), input.on);
+          return { browserOnScreen: input.on };
+        },
+        input.botId,
+      ),
     ),
 
   /** Where the Bot runs its commands and the other places Hermes offers, each with what it needs. */
@@ -346,8 +395,13 @@ export const computerRouter = {
     .input(botInput)
     .output(commandPlacesSchema)
     .handler(({ context, input }) =>
-      fromHermes(context, async (hub) =>
-        placesOf((await terminalBackends.listBackends(hub.api, input.botId)).backends),
+      fromHermes(
+        context,
+        async (hub) =>
+          placesOf(
+            (await terminalBackends.listBackends(hub.api, profileName(hub, input.botId))).backends,
+          ),
+        input.botId,
       ),
     ),
 
@@ -365,30 +419,40 @@ export const computerRouter = {
       PLACE_REFUSED: { status: 422, data: z.object({ reason: z.string() }) },
     })
     .handler(({ context, input, errors }) =>
-      fromHermes(context, async (hub) => {
-        const { backends } = await terminalBackends.listBackends(hub.api, input.botId);
-        const target = backends.find((backend) => backend.name === input.place);
-        if (target && !target.active) {
-          if (target.status !== "ready") throw errors.PLACE_NOT_READY();
-          const bot = hub.bot(input.botId);
-          if (display.screenStarting(bot)) throw errors.COMPUTER_STARTING();
-          await display.stopScreenForMove(bot);
-        }
-        let written: string;
-        try {
-          written = await terminalBackends.selectBackend(hub.api, input.botId, input.place);
-        } catch (error) {
-          if (error instanceof terminalBackends.BackendRefused)
-            throw errors.PLACE_REFUSED({ data: { reason: error.reason } });
-          throw error;
-        }
-        // The choice is saved either way; a chat not reattached now takes it up on its next attach.
-        await hub
-          .bot(input.botId)
-          .reattach()
-          .catch(() => undefined);
-        return placesOf(backends, written);
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          const { backends } = await terminalBackends.listBackends(
+            hub.api,
+            profileName(hub, input.botId),
+          );
+          const target = backends.find((backend) => backend.name === input.place);
+          if (target && !target.active) {
+            if (target.status !== "ready") throw errors.PLACE_NOT_READY();
+            const bot = companyBot(hub, input.botId);
+            if (display.screenStarting(bot)) throw errors.COMPUTER_STARTING();
+            await display.stopScreenForMove(bot);
+          }
+          let written: string;
+          try {
+            written = await terminalBackends.selectBackend(
+              hub.api,
+              profileName(hub, input.botId),
+              input.place,
+            );
+          } catch (error) {
+            if (error instanceof terminalBackends.BackendRefused)
+              throw errors.PLACE_REFUSED({ data: { reason: error.reason } });
+            throw error;
+          }
+          // The choice is saved either way; a chat not reattached now takes it up on its next attach.
+          await companyBot(hub, input.botId)
+            .reattach()
+            .catch(() => undefined);
+          return placesOf(backends, written);
+        },
+        input.botId,
+      ),
     ),
 
   /**
@@ -400,32 +464,42 @@ export const computerRouter = {
     .output(computerStatusSchema)
     .errors(computerErrors)
     .handler(({ context, input, errors }) =>
-      fromHermes(context, async (hub) => {
-        if (setupRun && setupRun.endedAt === null) throw errors.SETUP_BUSY();
-        const run: SetupRun = {
-          setup: { phase: "running", line: null, command: null, needsRoot: false },
-          answer: null,
-          endedAt: null,
-        };
-        setupRun = run;
-        try {
-          const { command } = await display.installScreen(hub.install, input.botId, {
-            line: (text) => {
-              run.setup = { ...run.setup, line: text.slice(0, LINE_MAX) };
-            },
-            password: (answer) => {
-              run.answer = answer;
-              run.setup = { ...run.setup, phase: "password" };
-            },
-            done: (end) => setupEnded(run, end),
-          });
-          run.setup = { ...run.setup, command };
-        } catch (error) {
-          if (setupRun === run) setupRun = null;
-          refusal(error, errors);
-        }
-        return readComputer(hub, context.db, input.botId, callerOf(context));
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          if (setups.get(hub)?.endedAt === null) throw errors.SETUP_BUSY();
+          const run: SetupRun = {
+            bot: companyBot(hub, input.botId),
+            userId: context.person.id,
+            setup: { phase: "running", line: null, command: null, needsRoot: false },
+            answer: null,
+            endedAt: null,
+          };
+          setups.set(hub, run);
+          try {
+            const { command } = await display.installScreen(
+              hub.install,
+              profileName(hub, input.botId),
+              {
+                line: (text) => {
+                  run.setup = { ...run.setup, line: text.slice(0, LINE_MAX) };
+                },
+                password: (answer) => {
+                  run.answer = answer;
+                  run.setup = { ...run.setup, phase: "password" };
+                },
+                done: (end) => setupEnded(run, end),
+              },
+            );
+            run.setup = { ...run.setup, command };
+          } catch (error) {
+            if (setups.get(hub) === run) setups.delete(hub);
+            refusal(error, errors);
+          }
+          return readComputer(hub, context.db, input.botId, callerOf(context));
+        },
+        input.botId,
+      ),
     ),
 
   /**
@@ -435,10 +509,17 @@ export const computerRouter = {
   answerSetup: superadminProcedure
     .input(botInput.extend({ password: setupPasswordSchema.nullable() }))
     .output(z.object({ answered: z.boolean() }))
-    .handler(({ input }) => {
-      const run = setupRun;
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes(input.botId);
+      const run = setups.get(hub);
       const answer = run?.answer;
-      if (!run || !answer) return { answered: false };
+      if (
+        !run ||
+        !answer ||
+        run.userId !== context.person.id ||
+        run.bot !== companyBot(hub, input.botId)
+      )
+        return { answered: false };
       run.answer = null;
       run.setup = { ...run.setup, phase: "running" };
       answer(input.password);

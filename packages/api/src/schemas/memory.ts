@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { modelChoiceSchema } from "./accounts";
+import { botIdSchema } from "./bots";
 import { secret } from "./secret";
 
 /**
@@ -72,7 +73,7 @@ export const learningSchema = z.object({
 export type Learning = z.infer<typeof learningSchema>;
 
 /**
- * A memory kept in the company's memory service (ADR-026): `company`, `bot:<profile>`,
+ * A memory kept in the company's memory service (ADR-026): `company`, `bot:<Bot ID>`,
  * `group:<room id>` or `person:<user id>`. The server checks the form and who may open it.
  */
 export const memoryKeySchema = z.string().min(1).max(200);
@@ -117,7 +118,7 @@ export const memoryServiceSchema = z.object({
     })
     .nullable(),
   /** The Bot that reviews the day's conversations and keeps memory tidy; it stays while memory is off. */
-  memoryBot: z.string().nullable(),
+  memoryBot: botIdSchema.nullable(),
   /** How much recalled memory a turn may take, in tokens. */
   recallTokens: z.number().int().positive(),
   teamLearning: teamLearningSchema,
@@ -186,7 +187,7 @@ export const memoryHostEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("step"), step: memoryHostStepSchema }),
   z.object({ type: z.literal("failed"), problem: memoryHostProblemSchema }),
   /** Memory is on; `failed` names the Bots that kept built-in memory. */
-  z.object({ type: z.literal("done"), failed: z.array(z.string()) }),
+  z.object({ type: z.literal("done"), failed: z.array(botIdSchema) }),
 ]);
 export type MemoryHostEvent = z.infer<typeof memoryHostEventSchema>;
 

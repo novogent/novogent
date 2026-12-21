@@ -100,8 +100,8 @@ export const companySummary = ({ plan }: CompanyTemplate): CompanySummary => ({
     .sort((a, b) => Number(a.start === "later") - Number(b.start === "later")),
 });
 
-/** A plan as its page shows it; `here` are the Bots the company has. */
-export function planView(plan: Plan, here: ReadonlySet<string> = new Set()): PlanView {
+/** A template preview has no bindings. A company's plan names the Bot filling each role. */
+export function planView(plan: Plan, here: ReadonlyMap<string, string> = new Map()): PlanView {
   const { policy } = plan;
   return {
     id: plan.id,
@@ -128,7 +128,7 @@ export function planView(plan: Plan, here: ReadonlySet<string> = new Set()): Pla
       skills: plan.skills.filter((skill) => skill.bots.includes(bot.id)).map(({ name }) => name),
       accounts: bot.accounts,
       firstTask: bot.firstTask?.title ?? null,
-      here: here.has(bot.id),
+      botId: here.get(bot.id) ?? null,
     })),
     goals: plan.goals.map(({ id, title, target, unit, why }) => ({ id, title, target, unit, why })),
     policy: {

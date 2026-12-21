@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { profileName, discoverBots } from "./identity";
 
 import type { Database } from "@novogent/db";
 import { accounts, audio, company, routines, type HermesHub } from "@novogent/hermes";
@@ -7,15 +7,11 @@ import { budgetDesk } from "./budget";
 import { cardDesk } from "./cards";
 import { openToolChannel, type ToolChannel } from "./channel";
 import { decisionDesk } from "./decisions";
-import { writePromptFile } from "./files";
+import { workspaceFile, writePromptFile } from "./files";
 import { goalDesk } from "./goals";
 import { organizationDesk, type OrganizationFile } from "./organization";
 import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./reports";
-
-/** What `workspace.json` holds: the working folder's absolute path, or null without one. */
-const workspaceFile = (root: string | undefined): string =>
-  `${JSON.stringify({ root: root ? resolve(root) : null })}\n`;
 
 /** The company layer while the server runs: the plugin's channel, once it is open. */
 export interface CompanyLayer {
@@ -73,16 +69,22 @@ export function startCompany(options: {
         await cards.publishRatings();
         for (const [name, content] of Object.entries(await organization.promptFiles()))
           if (content !== null) await writePromptFile(hub, name as OrganizationFile, content);
-        // Each Bot saves its files under bots/<profile>/ there, by absolute path in every session.
-        await writePromptFile(hub, "workspace.json", workspaceFile(hub.workspace));
-        await company.keepCompanySkills(hub, policy.reviewBot).then(
-          (unreached) => {
-            if (unreached.length > 0) {
-              options.log(`company: no company know-how for ${unreached.join(", ")}`);
-            }
-          },
-          (error: unknown) => options.log(`company: no company know-how (${String(error)})`),
+        // Each Bot saves its files under bots/<botId>/ there, by absolute path in every session.
+        await writePromptFile(
+          hub,
+          "workspace.json",
+          workspaceFile(hub.workspace, await discoverBots(hub)),
         );
+        await company
+          .keepCompanySkills(hub, policy.reviewBot ? profileName(hub, policy.reviewBot) : null)
+          .then(
+            (unreached) => {
+              if (unreached.length > 0) {
+                options.log(`company: no company know-how for ${unreached.join(", ")}`);
+              }
+            },
+            (error: unknown) => options.log(`company: no company know-how (${String(error)})`),
+          );
         // The review routines are synced only when the review Bot changes, so a reworded
         // instruction reaches the routines already set up here.
         await rewordReviews(new routines.HermesRoutines(hub.api)).catch((error: unknown) => {

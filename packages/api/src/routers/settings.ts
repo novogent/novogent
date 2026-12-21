@@ -10,6 +10,7 @@ import { eventIterator } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { discoverBots, profileName } from "../company/identity";
 import { followRepair, hermesReach } from "../hermes-repair";
 import { cancelUpdate, followUpdate, stopWorkForUpdate, updateInfo } from "../hermes-update";
 import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
@@ -47,16 +48,22 @@ import { NOVOGENT_VERSION } from "../version";
 
 /** Every Bot's settings problems, as they stand now. */
 async function settingsProblems(hub: HermesHub): Promise<ConfigIssues> {
-  const bots = (await hub.listBots()).map((bot) => bot.name);
+  const bots = await discoverBots(hub);
   const [issues, codex] = await Promise.all([
     Promise.all(
-      bots.map(async (botId) =>
-        (await hermesHealth.readConfigIssues(hub, botId)).map((issue) => ({ botId, ...issue })),
+      bots.map(async ({ botId, profile }) =>
+        (await hermesHealth.readConfigIssues(hub, profile.name)).map((issue) => ({
+          botId,
+          ...issue,
+        })),
       ),
     ),
-    Promise.all(bots.map((botId) => hermesHealth.runsInCodex(hub, botId))),
+    Promise.all(bots.map(({ profile }) => hermesHealth.runsInCodex(hub, profile.name))),
   ]);
-  return { inCodex: bots.filter((_, index) => codex[index]), issues: issues.flat() };
+  return {
+    inCodex: bots.flatMap(({ botId }, index) => (codex[index] ? [botId] : [])),
+    issues: issues.flat(),
+  };
 }
 
 const health = (status: string | null | undefined): ServerStatus["storage"] =>
@@ -199,9 +206,10 @@ export const settingsRouter = {
             lines && needle ? lines.filter((line) => line.toLowerCase().includes(needle)) : lines,
         };
       }
-      const lines = await hermesHealth.readLog(await context.hermes(), {
+      const hub = await context.hermes(input.botId);
+      const lines = await hermesHealth.readLog(hub, {
         log: input.source,
-        profile: input.botId,
+        profile: profileName(hub, input.botId),
         ...(input.level === "all" ? {} : { level: input.level }),
         ...(input.search ? { search: input.search } : {}),
       });
@@ -221,8 +229,8 @@ export const settingsRouter = {
     .input(z.object({ botId: botIdSchema }))
     .output(configIssuesSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      await hermesHealth.leaveCodex(hub, input.botId);
+      const hub = await context.hermes(input.botId);
+      await hermesHealth.leaveCodex(hub, profileName(hub, input.botId));
       return settingsProblems(hub);
     }),
 

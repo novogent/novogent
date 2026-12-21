@@ -1,3 +1,4 @@
+import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
 import type { CalendarSpan } from "@novogent/core";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/_auth/routines")({
       typeof search.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.day)
         ? search.day
         : undefined,
-    bot: idOf(search.bot),
+    bot: typeof search.bot === "string" && COMPANY_BOT_ID.test(search.bot) ? search.bot : undefined,
     routine: idOf(search.routine),
   }),
   component: AllRoutinesRoute,

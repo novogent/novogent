@@ -1,5 +1,25 @@
 import { expect, type Page } from "@playwright/test";
 
+import { listedBots, type StateCookie } from "./account.ts";
+import type { StackUrls } from "./stack/stack.ts";
+
+/** Match the new chat to the saved Bot, including its local name when the test chose one. */
+export async function createdChat(
+  page: Page,
+  stack: StackUrls,
+  cookies: readonly StateCookie[],
+  profileName?: string,
+) {
+  await expect(page, "the new Bot's chat opens").toHaveURL(/\/bots\/b~[a-f0-9]{32}$/, {
+    timeout: 300_000,
+  });
+  const id = new URL(page.url()).pathname.split("/").at(-1);
+  const bot = (await listedBots(stack, cookies)).find((each) => each.id === id);
+  if (!bot) throw new Error("The new chat has no Bot in the company roster.");
+  if (profileName !== undefined) expect(bot.profileName).toBe(profileName);
+  return bot;
+}
+
 /** How long a turn still running may take to show once the history is on screen. */
 const LIVE_AFTER_HISTORY_MS = 3_000;
 

@@ -6,7 +6,7 @@
  */
 export const KEEPER_STEPS = `How you keep the company's memory (from Novogent, for the version installed here):
 
-Each memory has a key: "company" for the whole company, "team:<lead>" for a team (its lead's key, such as team:bot:<profile> or team:person:<user id>; every Bot in the team reads it), "bot:<profile>" for one Bot's own memory, "group:<room id>" for a group chat, and "person:<user id>" for a person. A message's "from" names its writer the same way.
+Use the company Bot IDs from memory_sessions in these keys. Use "company" for the whole company, "team:<lead>" for a team (its lead's key, such as team:bot:<Bot ID> or team:person:<user id>; every Bot in the team reads it), "bot:<Bot ID>" for one Bot's own memory, "group:<room id>" for a group chat, and "person:<user id>" for a person. A message's "from" names its writer the same way.
 
 The company memory is shared with every computer this company runs Novogent on. Every other memory is private to this computer and never written to the shared company memory. Save to "company" only what every Bot on every computer should know. A Bot on the CEO's computer may also search memories linked from other computers; those linked facts are read-only.
 

@@ -43,8 +43,9 @@ class SnapshotsTest(unittest.TestCase):
         os.environ["HERMES_HOME"] = str(base / "hermes")
         (base / "hermes").mkdir()
         self.folder = base / "workspace"
-        (self.folder / "bots" / "ada").mkdir(parents=True)
-        (self.folder / "bots" / "ada" / "report.md").write_text("# Report\n", encoding="utf-8")
+        self.bot_folder = self.folder / "bots" / ("b~" + "a" * 32)
+        self.bot_folder.mkdir(parents=True)
+        (self.bot_folder / "report.md").write_text("# Report\n", encoding="utf-8")
         snapshots._owned.clear()
         self.manager = hermes("agent.checkpoints.manager").CheckpointManager(enabled=True)
 
@@ -56,8 +57,8 @@ class SnapshotsTest(unittest.TestCase):
         self.temp.cleanup()
 
     def test_a_file_below_the_folder_is_snapshotted_as_the_folder_once_it_holds_one(self):
-        report = str(self.folder / "bots" / "ada" / "report.md")
-        self.assertEqual(self.manager.get_working_dir_for_path(report), str(self.folder / "bots" / "ada"))
+        report = str(self.bot_folder / "report.md")
+        self.assertEqual(self.manager.get_working_dir_for_path(report), str(self.bot_folder))
 
         self.assertTrue(snapshots.own_folder(self.manager, "home", str(self.folder)))
         self.assertEqual(self.manager.get_working_dir_for_path(report), str(self.folder))

@@ -4,7 +4,7 @@ import type { MakeStepper } from "../bot-making";
 import { makeBot } from "../routers/bot-admin";
 import type { BotSaved } from "../schemas/bots";
 import type { addBotInputSchema } from "../schemas/plans";
-import { madeKey, type ApplyContext } from "./apply";
+import { bindingKey, madeKey, type ApplyContext } from "./apply";
 import type { Role, TemplateCatalog } from "./catalog";
 import { applyInstall, recordInstall } from "./installs";
 import { planOfRole, type Plan } from "./plan";
@@ -36,7 +36,9 @@ export async function addBot(
   const { db, actor } = context;
   const saved = await makeBot(context, draft, at);
   at("parts");
-  const { profileName: id, name, hue, role: purpose } = draft;
+  const { name, hue, role: purpose } = draft;
+  // A one-role plan has its own alias, even when the profile is named `main` or `owner`.
+  const id = "member";
   const plan = partsKept(planOfRole(catalog, role, { id, name, hue, purpose }, language), {
     ...(routines ? { routines } : {}),
     ...(firstTask === undefined ? {} : { firstTask }),
@@ -49,7 +51,7 @@ export async function addBot(
   });
   const { problems } = await applyInstall(
     { context, catalog },
-    { ...install, done: [madeKey(id)] },
+    { ...install, done: [bindingKey(id, saved.bot.id), madeKey(saved.bot.id)] },
     { plan },
   );
   const missed = [...new Set(problems.map(({ part }) => partName(plan, part) ?? part))];

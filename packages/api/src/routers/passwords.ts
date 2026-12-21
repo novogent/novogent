@@ -2,6 +2,7 @@ import { keys, mcp, vault, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { companyBot, discoverBots, profileName } from "../company/identity";
 import { personProcedure, protectedProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import { secret } from "../schemas/secret";
@@ -111,7 +112,7 @@ const reasonOf = (error: unknown): PasswordFailure => {
 };
 
 async function overview(hub: HermesHub, botId: string) {
-  const bot = hub.bot(botId);
+  const bot = companyBot(hub, botId);
   try {
     const [items, sources] = await Promise.all([vault.listVault(bot), vault.vaultSources(bot)]);
     return { available: true as const, items: items.map(toItem), sources };
@@ -128,7 +129,9 @@ export const passwordsRouter = {
   overview: protectedProcedure
     .input(botInput)
     .output(passwordsOverviewSchema)
-    .handler(async ({ context, input }) => overview(await context.hermes(), input.botId)),
+    .handler(async ({ context, input }) =>
+      overview(await context.hermes(input.botId), input.botId),
+    ),
 
   /** What the Bot page tile says. */
   summary: protectedProcedure
@@ -140,7 +143,7 @@ export const passwordsRouter = {
       ]),
     )
     .handler(async ({ context, input }) => {
-      const result = await overview(await context.hermes(), input.botId);
+      const result = await overview(await context.hermes(input.botId), input.botId);
       if (!result.available) return result;
       return { available: true as const, saved: result.items.length };
     }),
@@ -153,13 +156,18 @@ export const passwordsRouter = {
     .input(addPasswordInputSchema)
     .output(addPasswordResultSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
       const item = toVault(input.item);
-      const targets = [...new Set([input.botId, ...input.alsoFor])];
+      // A stale recipient must be refused before the first copy of a secret is written.
+      const targets = await Promise.all(
+        [...new Set([input.botId, ...input.alsoFor])].map(async (botId) => {
+          const hub = await context.hermes(botId);
+          return { botId, bot: companyBot(hub, botId) };
+        }),
+      );
       const results = await Promise.all(
-        targets.map(async (botId) => {
+        targets.map(async ({ botId, bot }) => {
           try {
-            await vault.addVaultItem(hub.bot(botId), item);
+            await vault.addVaultItem(bot, item);
             return { botId, reason: null };
           } catch (error) {
             return { botId, reason: reasonOf(error) };
@@ -179,9 +187,9 @@ export const passwordsRouter = {
     .input(botInput.extend({ id: z.string().min(1).max(200) }))
     .output(changeOutput)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       return change(async () => {
-        const removed = await vault.removeVaultItem(hub.bot(input.botId), input.id);
+        const removed = await vault.removeVaultItem(companyBot(hub, input.botId), input.id);
         if (!removed) throw new vault.VaultError("not_found");
       });
     }),
@@ -191,8 +199,10 @@ export const passwordsRouter = {
     .input(sourceInput.extend({ enabled: z.boolean() }))
     .output(changeOutput)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      return change(() => vault.setVaultSource(hub.bot(input.botId), input.source, input.enabled));
+      const hub = await context.hermes(input.botId);
+      return change(() =>
+        vault.setVaultSource(companyBot(hub, input.botId), input.source, input.enabled),
+      );
     }),
 
   /** Unlocks a password manager until the server restarts; the master password is never kept. */
@@ -200,9 +210,9 @@ export const passwordsRouter = {
     .input(sourceInput.extend({ password: secret(z.string().min(1).max(1024)) }))
     .output(changeOutput)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       return change(() =>
-        vault.unlockVaultSource(hub.bot(input.botId), input.source, input.password),
+        vault.unlockVaultSource(companyBot(hub, input.botId), input.source, input.password),
       );
     }),
 
@@ -210,8 +220,8 @@ export const passwordsRouter = {
     .input(sourceInput)
     .output(changeOutput)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      return change(() => vault.lockVaultSource(hub.bot(input.botId), input.source));
+      const hub = await context.hermes(input.botId);
+      return change(() => vault.lockVaultSource(companyBot(hub, input.botId), input.source));
     }),
 
   /**
@@ -221,7 +231,10 @@ export const passwordsRouter = {
   keys: protectedProcedure
     .input(botInput)
     .output(z.array(botKeySchema))
-    .handler(async ({ context, input }) => keys.botKeys((await context.hermes()).api, input.botId)),
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes(input.botId);
+      return keys.botKeys(hub.api, profileName(hub, input.botId));
+    }),
 
   /**
    * Stores a new key under a name the person chose, for this Bot or for every Bot, and lets their
@@ -239,8 +252,9 @@ export const passwordsRouter = {
     .output(z.object({ ok: z.literal(true), failed: z.array(botIdSchema) }))
     .errors({ KEY_NAME_REFUSED: { status: 400 }, KEY_NAME_TAKEN: { status: 409 } })
     .handler(async ({ context, input, errors }) => {
-      const hub = await context.hermes();
-      const add = (botId: string) => keys.addBotKey(hub.api, botId, input.name, input.value);
+      const hub = await context.hermes(input.botId);
+      const add = (botId: string) =>
+        keys.addBotKey(hub.api, profileName(hub, botId), input.name, input.value);
       try {
         await add(input.botId);
       } catch (error) {
@@ -250,8 +264,8 @@ export const passwordsRouter = {
       }
       const failed: string[] = [];
       if (input.everyBot)
-        for (const bot of await hub.listBots())
-          if (bot.name !== input.botId) await add(bot.name).catch(() => failed.push(bot.name));
+        for (const { botId } of await discoverBots(hub))
+          if (botId !== input.botId) await add(botId).catch(() => failed.push(botId));
       return { ok: true as const, failed };
     }),
 
@@ -265,11 +279,12 @@ export const passwordsRouter = {
     )
     .output(okOutput)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
+      const profile = profileName(hub, input.botId);
       const key = await keyChange(() =>
-        keys.replaceBotKey(hub.api, input.botId, input.name, input.value),
+        keys.replaceBotKey(hub.api, profile, input.name, input.value),
       );
-      await reconnect(hub, input.botId, key);
+      await reconnect(hub, profile, key);
       return { ok: true as const };
     }),
 
@@ -278,9 +293,10 @@ export const passwordsRouter = {
     .input(botInput.extend({ name: keyNameSchema }))
     .output(z.object({ removed: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const key = await keyChange(() => keys.removeBotKey(hub.api, input.botId, input.name));
-      await reconnect(hub, input.botId, key);
+      const hub = await context.hermes(input.botId);
+      const profile = profileName(hub, input.botId);
+      const key = await keyChange(() => keys.removeBotKey(hub.api, profile, input.name));
+      await reconnect(hub, profile, key);
       return { removed: key.removed };
     }),
 };
@@ -296,9 +312,9 @@ async function keyChange<T>(run: () => Promise<T>): Promise<T> {
 }
 
 /** A connection reads its key only when it connects, so the one the key opens connects again. */
-async function reconnect(hub: HermesHub, botId: string, key: keys.BotKey): Promise<void> {
+async function reconnect(hub: HermesHub, profile: string, key: keys.BotKey): Promise<void> {
   if (key.connection)
     await mcp
-      .reconnectServer(hub.api, hub.bot(botId), botId, key.connection)
+      .reconnectServer(hub.api, hub.bot(profile), profile, key.connection)
       .catch(() => undefined);
 }

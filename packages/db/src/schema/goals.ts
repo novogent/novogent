@@ -82,7 +82,7 @@ export const workLink = sqliteTable(
     goalId: text("goal_id"),
     projectId: text("project_id"),
     title: text("title").notNull(),
-    /** The Bot the card is for, and the Bot that handed it over, by profile name. */
+    /** The Bot the card is for, and the Bot that handed it over, by company ID. */
     assignee: text("assignee").notNull(),
     assignedBy: text("assigned_by").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),

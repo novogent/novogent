@@ -13,9 +13,11 @@ beforeEach(() => {
 });
 afterEach(() => store.close());
 
+const boraId = "b~11111111111111111111111111111111";
 const channel: ToolChannel = {
   token: "the-token",
   holding: () => true,
+  identify: async (name) => (name === "bora" ? boraId : "b~22222222222222222222222222222222"),
   check: async () => {},
   close: async () => {},
 };
@@ -57,7 +59,7 @@ test("a Bot's tool calls from the plugin read back newest first, a page at a tim
   assert.equal(sent.status, 200);
   await send({ profile: "ada", args: { actions: [action("todo", now)] } });
 
-  const first = await listActions(store.db, { botId: "bora", limit: 2 });
+  const first = await listActions(store.db, { botId: boraId, limit: 2 });
   assert.deepEqual(
     first.actions.map((each) => [each.tool, each.outcome]),
     [
@@ -66,7 +68,7 @@ test("a Bot's tool calls from the plugin read back newest first, a page at a tim
     ],
   );
   assert.ok(first.next);
-  const second = await listActions(store.db, { botId: "bora", limit: 2, cursor: first.next });
+  const second = await listActions(store.db, { botId: boraId, limit: 2, cursor: first.next });
   assert.deepEqual(
     second.actions.map((each) => each.tool),
     ["web_search"],
@@ -80,5 +82,5 @@ test("a batch without the channel's token, or with a call the plugin cannot make
   assert.equal((await send(batch, "another-token")).status, 401);
   assert.equal((await send({ profile: "bora", args: { actions: [] } })).status, 422);
   assert.equal((await send({ ...batch, profile: "../bora" })).status, 422);
-  assert.deepEqual((await listActions(store.db, { botId: "bora", limit: 10 })).actions, []);
+  assert.deepEqual((await listActions(store.db, { botId: boraId, limit: 10 })).actions, []);
 });

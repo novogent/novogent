@@ -48,6 +48,7 @@ import {
   ownSpaces,
   readMemoryRow,
   readMemorySpaces,
+  verifyMemoryTarget,
 } from "../memory/runtime";
 import {
   connectLocalMemory,
@@ -66,7 +67,7 @@ import {
   recordMemoryWrite,
   undoMemoryWrite,
 } from "../memory/writes";
-import { botDraftSchema } from "../schemas/bots";
+import { botDraftSchema, botIdSchema, type BotDraftInput } from "../schemas/bots";
 import {
   addLinkedMemorySpaceSchema,
   embeddingModelsInputSchema,
@@ -100,11 +101,16 @@ const memoryOff = { MEMORY_OFF: { status: 409 } } as const;
 type Person = { id: string; superadmin?: boolean | null };
 
 /** The memory a key names, when this person may open it; anything else is `NOT_FOUND`. */
-function openable(person: Person | null, key: string): MemoryRef {
+async function openable(
+  context: Pick<Context, "hermes"> & { person: Person | null },
+  key: string,
+): Promise<MemoryRef> {
+  const { person } = context;
   const ref = parseMemoryKey(key);
   if (!ref) throw new ORPCError("NOT_FOUND");
   if (ref.kind === "person" && ref.userId !== person?.id && person?.superadmin !== true)
     throw new ORPCError("NOT_FOUND");
+  await verifyMemoryTarget(context.hermes, ref);
   return ref;
 }
 
@@ -183,6 +189,21 @@ const memoryInput = z.object({ memory: memoryKeySchema });
 /** A fact a person wrote, with the recorded change an undo reverses. */
 const written = z.object({ id: z.string(), change: z.string() });
 const factInput = memoryInput.extend({ id: z.string().min(1).max(100) });
+
+function makeKeeper(
+  context: Pick<Context, "db" | "hermes">,
+  keeper: Pick<BotDraftInput, "name" | "role" | "hue">,
+) {
+  return async (profileName: string) => {
+    const saved = await makeBot(context, {
+      ...keeper,
+      profileName,
+      soul: KEEPER_SOUL,
+      template: null,
+    });
+    return saved.bot.id;
+  };
+}
 
 export const memoryServiceProcedures = {
   /** Whether the company's memory service is on, which Bot keeps it, and how much a turn recalls. */
@@ -284,14 +305,7 @@ export const memoryServiceProcedures = {
         {
           context,
           turnOn: (url, key) =>
-            connectLocalMemory(context, person, url, key, async (id) => {
-              await makeBot(context, {
-                ...input.keeper,
-                profileName: id,
-                soul: KEEPER_SOUL,
-                template: null,
-              });
-            }),
+            connectLocalMemory(context, person, url, key, makeKeeper(context, input.keeper)),
         },
         signal,
       );
@@ -306,7 +320,7 @@ export const memoryServiceProcedures = {
         keeper: botDraftSchema.pick({ name: true, role: true, hue: true }),
       }),
     )
-    .output(z.object({ failed: z.array(z.string()) }))
+    .output(z.object({ failed: z.array(botIdSchema) }))
     .errors({
       MEMORY_KEY_REFUSED: { status: 422 },
       MEMORY_SPACE_CONFLICT: { status: 422 },
@@ -316,14 +330,12 @@ export const memoryServiceProcedures = {
     .handler(async ({ context, input, errors }) => {
       if (isOwnAddress(input.url, context.serverPort)) throw errors.MEMORY_OWN_ADDRESS();
       try {
-        return await connectMemory(context, context.person.id, input, async (id) => {
-          await makeBot(context, {
-            ...input.keeper,
-            profileName: id,
-            soul: KEEPER_SOUL,
-            template: null,
-          });
-        });
+        return await connectMemory(
+          context,
+          context.person.id,
+          input,
+          makeKeeper(context, input.keeper),
+        );
       } catch (error) {
         if (error instanceof MemoryKeyRefused) throw errors.MEMORY_KEY_REFUSED();
         if (error instanceof MemorySpaceConflict) throw errors.MEMORY_SPACE_CONFLICT();
@@ -394,7 +406,7 @@ export const memoryServiceProcedures = {
 
   /** Turns memory off: every Bot goes back to its built-in memory, and the service keeps its facts. */
   disconnect: superadminProcedure
-    .output(z.object({ failed: z.array(z.string()) }))
+    .output(z.object({ failed: z.array(botIdSchema) }))
     .handler(({ context }) => disconnectMemory(context)),
 
   /** How much recalled memory each turn may take; more recalls more and costs more. */
@@ -506,8 +518,8 @@ export const memoryServiceProcedures = {
     .input(memoryInput.extend({ page: z.number().int().min(1).max(10_000).default(1) }))
     .output(z.object({ facts: z.array(learnedFactSchema), pages: z.number().int().nonnegative() }))
     .errors(memoryOff)
-    .handler(({ context, input, errors }) => {
-      const ref = openable(context.person, input.memory);
+    .handler(async ({ context, input, errors }) => {
+      const ref = await openable(context, input.memory);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => {
         const page = await memory.list(ref, input.page, PAGE_SIZE);
         return { facts: await toLearned(context.db, page.facts), pages: page.pages };
@@ -519,8 +531,8 @@ export const memoryServiceProcedures = {
     .input(memoryInput.extend({ query: z.string().trim().min(1).max(500) }))
     .output(z.object({ facts: z.array(learnedFactSchema) }))
     .errors(memoryOff)
-    .handler(({ context, input, errors }) => {
-      const ref = openable(context.person, input.memory);
+    .handler(async ({ context, input, errors }) => {
+      const ref = await openable(context, input.memory);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => ({
         facts: await toLearned(context.db, await memory.searchIn(ref, input.query)),
       }));
@@ -564,8 +576,8 @@ export const memoryServiceProcedures = {
     .input(memoryInput.extend({ text: learnedFactTextSchema }))
     .output(written)
     .errors(memoryOff)
-    .handler(({ context, input, errors }) => {
-      const ref = openable(context.person, input.memory);
+    .handler(async ({ context, input, errors }) => {
+      const ref = await openable(context, input.memory);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => {
         const write = await memory.save(ref, input.text);
         const change = await recordMemoryWrite(context.db, context.actor, write);
@@ -578,8 +590,8 @@ export const memoryServiceProcedures = {
     .input(factInput.extend({ text: learnedFactTextSchema }))
     .output(written)
     .errors(memoryOff)
-    .handler(({ context, input, errors }) => {
-      const ref = openable(context.person, input.memory);
+    .handler(async ({ context, input, errors }) => {
+      const ref = await openable(context, input.memory);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => {
         await factOf(memory, ref, input.id);
         const write = await memory.update(null, { id: null }, input.id, input.text);
@@ -593,8 +605,8 @@ export const memoryServiceProcedures = {
     .input(factInput)
     .output(z.object({ change: z.string() }))
     .errors(memoryOff)
-    .handler(({ context, input, errors }) => {
-      const ref = openable(context.person, input.memory);
+    .handler(async ({ context, input, errors }) => {
+      const ref = await openable(context, input.memory);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => {
         await factOf(memory, ref, input.id);
         const write = await memory.forget(null, { id: null }, input.id);
@@ -607,7 +619,7 @@ export const memoryServiceProcedures = {
     .input(memoryInput)
     .output(z.object({ changes: z.array(memoryChangeSchema) }))
     .handler(async ({ context, input }) => {
-      const ref = openable(context.person, input.memory);
+      const ref = await openable(context, input.memory);
       return { changes: await recentMemoryWrites(context.db, memoryKey(ref), 50) };
     }),
 
@@ -619,7 +631,7 @@ export const memoryServiceProcedures = {
     .handler(async ({ context, input, errors }) => {
       const key = await memoryOfEntry(context.db, input.id);
       if (!key) throw new ORPCError("NOT_FOUND");
-      openable(context.person, key);
+      await openable(context, key);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => {
         try {
           return await undoMemoryWrite(context.db, memory, context.actor, input.id);

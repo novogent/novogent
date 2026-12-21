@@ -42,8 +42,11 @@ test("a check becomes a script in the Bot's home that runs the file, and reads b
     assert.equal(workdir.endsWith("work"), true);
     const { stdout } = await promisify(execFile)("bash", [join(home, "scripts", script)]);
     assert.equal(stdout, `it's here\n{"wakeAgent": false}\n`);
-    assert.deepEqual((await checksOf(hub, [job(script)])).get("j1"), { ...check, managed: true });
-    assert.deepEqual((await checksOf(hub, [job("own.py")])).get("j1"), {
+    const managed = job(script);
+    const other = { ...job("own.py"), profile: "bora" };
+    const checks = await checksOf(hub, [managed, other]);
+    assert.deepEqual(checks.get(managed), { ...check, managed: true });
+    assert.deepEqual(checks.get(other), {
       file: "own.py",
       args: [],
       managed: false,

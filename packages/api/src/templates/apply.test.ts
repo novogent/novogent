@@ -2,20 +2,32 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { after, afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test } from "node:test";
 
 import { user } from "@novogent/db/schema/auth";
 import { goal } from "@novogent/db/schema/goals";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import type { HermesHub } from "@novogent/hermes";
+import { HermesHub } from "@novogent/hermes";
 
+import { goalDesk } from "../company/goals";
+import { botIdOf, discoverBots } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
+import { organizationDesk } from "../company/organization";
 import { viewDesk } from "../company/views";
-import { applyPlan, leadsFirst, madeKey, type ApplyContext } from "./apply";
+import {
+  applyPlan,
+  bindingKey,
+  leadsFirst,
+  madeKey,
+  planBindings,
+  type ApplyContext,
+} from "./apply";
 import { templateCatalog } from "./catalog";
 import { startingPlan } from "./plan";
+import { planView } from "./view";
 
-// The parts Novogent keeps itself, on a real database and folder; every call that reaches Hermes
-// fails here. `pnpm dev:company` brings a whole plan into a Hermes.
+// The parts Novogent keeps itself, on a real database and folder. A test roster answers discovery.
+// Other Hermes calls fail. `pnpm dev:company` brings a whole plan into a Hermes.
 
 const catalog = templateCatalog();
 const template = catalog.company("agency", "en")?.plan;
@@ -25,21 +37,19 @@ const plan = startingPlan(template);
 let store: TestDatabase;
 let workspace: string;
 let context: ApplyContext;
+let hub: HermesHub;
 beforeEach(async () => {
   store = createTestDatabase();
   await store.db.insert(user).values({ id: "u1", name: "Deniz", email: "deniz@example.test" });
   workspace = await mkdtemp(join(tmpdir(), "novogent-apply-test-"));
-  const down = () => Promise.reject(new Error("Hermes is down"));
-  const hub = {
-    workspace,
-    api: { request: down },
-    listBots: () =>
-      Promise.resolve(
-        [{ name: "default", is_default: true }, ...plan.bots.map(({ id }) => ({ name: id }))].map(
-          (row) => ({ is_default: false, ...row }),
-        ),
-      ),
-  } as unknown as HermesHub;
+  hub = new HermesHub({
+    install: { home: workspace, agentDir: workspace, bin: "unused" },
+    cwd: workspace,
+  });
+  hub.api.request = async () => {
+    throw new Error("Hermes is down");
+  };
+  await bindTestProfiles(store.db, hub, ["default", ...plan.bots.map(({ id }) => id)]);
   context = {
     db: store.db,
     session: null,
@@ -48,12 +58,17 @@ beforeEach(async () => {
     actor: { kind: "person", id: "u1" },
   };
 });
-const folders: string[] = [];
-afterEach(() => {
-  folders.push(workspace);
-  store.close();
+afterEach(async () => {
+  try {
+    // Both queues read the database and write into this test's Hermes home.
+    await organizationDesk(store.db, context.hermes).settled();
+    await goalDesk(store.db, context.hermes).publish();
+  } finally {
+    await hub.close();
+    store.close();
+    await rm(workspace, { recursive: true, force: true });
+  }
 });
-after(() => Promise.all(folders.map((folder) => rm(folder, { recursive: true, force: true }))));
 
 test("what Hermes refuses is told and the rest comes in; applying again brings only what is missing", async () => {
   // A file the company has already is its own.
@@ -73,6 +88,12 @@ test("what Hermes refuses is told and the rest comes in; applying again brings o
   assert.ok(!steps.includes("tasks"), "Bots the company had get no first task");
   assert.ok(first.problems.some(({ part }) => part.startsWith("routines.")));
   assert.ok(first.problems.every(({ message }) => message.length > 0));
+  const { here } = planBindings(await discoverBots(hub), first.done);
+  assert.ok(planView(plan).bots.every((bot) => bot.botId === null));
+  for (const { id, botId } of planView(plan, here).bots) {
+    assert.equal(botId, botIdOf(hub, id));
+    assert.ok(first.done.includes(bindingKey(id, botId)));
+  }
 
   const goals = await store.db.select().from(goal);
   assert.deepEqual(
@@ -104,7 +125,11 @@ test("what Hermes refuses is told and the rest comes in; applying again brings o
 test("a Bot this plan made keeps its first task until it is filed, and leads are made first", async () => {
   const [bot] = plan.bots.filter(({ firstTask }) => firstTask);
   assert.ok(bot);
-  const { problems } = await applyPlan({ context, catalog }, { plan, done: [madeKey(bot.id)] });
+  const botId = botIdOf(hub, bot.id);
+  const { problems } = await applyPlan(
+    { context, catalog },
+    { plan, done: [bindingKey(bot.id, botId), madeKey(botId)] },
+  );
   assert.ok(problems.some(({ part }) => part === `bots.${bot.id}.firstTask`));
 
   const led = leadsFirst([
@@ -128,12 +153,24 @@ test("a Bot whose making a stop cut short is finished instead of taken for one t
   };
   await applyPlan({ context, catalog }, { plan }, { making });
   assert.deepEqual(steps, [], "a Bot the company had keeps what it is");
+  const botId = botIdOf(hub, bot.id);
   const { done, problems } = await applyPlan(
     { context, catalog },
-    { plan, done: [`begun@${bot.id}`] },
+    { plan, done: [bindingKey(bot.id, botId), `begun@${botId}`] },
     { making },
   );
   assert.deepEqual(steps, ["profile", "look"], "its profile, which is there, is not made again");
   assert.ok(problems.some(({ part }) => part === `bots.${bot.id}`));
-  assert.ok(!done.includes(madeKey(bot.id)), "the next run finishes it");
+  assert.ok(!done.includes(madeKey(botId)), "the next run finishes it");
+
+  const replacement = await hub.discover();
+  const prior = replacement.profiles.find(({ profile }) => profile.name === bot.id);
+  assert.ok(prior);
+  prior.proof = "replacement";
+  hub.discover = async () => replacement;
+  const retry = await applyPlan({ context, catalog }, { plan, done }, { making });
+  assert.notEqual(botIdOf(hub, bot.id), botId);
+  assert.deepEqual(steps, ["profile", "look"], "a namesake must never resume another Bot's setup");
+  assert.ok(retry.problems.some(({ part }) => part === `bots.${bot.id}`));
+  assert.ok(!planBindings(await discoverBots(hub), done).here.has(bot.id));
 });

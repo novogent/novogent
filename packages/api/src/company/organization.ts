@@ -219,7 +219,7 @@ export function teamsUnder(lines: Lines, key: string, leads = teamLeads(lines)):
   return [...depth].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([lead]) => lead);
 }
 
-/** The parts of a member key: a person's user id or a Bot's profile name. */
+/** The parts of a member key: a person's user id or a Bot's company ID. */
 export function parseMember(key: string): { kind: "person" | "bot"; ref: string } {
   const colon = key.indexOf(":");
   const kind = key.slice(0, colon);
@@ -423,15 +423,15 @@ export class OrganizationDesk extends CompanyDesk {
   }
 
   /** `update_directory`: what the calling Bot keeps, in its own words; the Bot is the actor. */
-  async keep(profile: string, args: DirectoryArgs): Promise<Record<string, unknown>> {
-    const key = `bot:${profile}`;
+  async keep(botId: string, args: DirectoryArgs): Promise<Record<string, unknown>> {
+    const key = `bot:${botId}`;
     const keeps = args.keeps === "" ? null : args.keeps;
     const written = await this.db.transaction(
       async (tx) => {
         const [row] = await tx.select().from(orgMember).where(eq(orgMember.id, key)).limit(1);
         return writeMemberIn(
           tx,
-          { kind: "bot", id: profile },
+          { kind: "bot", id: botId },
           key,
           { ...valuesOf(row), title: null, keeps },
           { now: this.now() },

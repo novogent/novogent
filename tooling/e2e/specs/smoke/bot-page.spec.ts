@@ -3,10 +3,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
-import { rpc } from "../../src/account.ts";
+import { createBot, MISSING_BOT_ID, rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { devHermesHome } from "../../src/paths.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // A Bot's page on /bots/$botId/about with the development Hermes's Bots: the hero with its live
 // face and model, the way back to the one Bot Chat, the week, the details, and the model picker
@@ -20,7 +22,7 @@ const chatLink = (page: Page, bot: string) => page.locator(`main a[href="/bots/$
 const modelPill = (page: Page) => page.locator("main section button").first();
 const sheet = (page: Page) => page.locator("dialog[open]");
 
-async function openPage(page: Page, bot = "ada"): Promise<void> {
+async function openPage(page: Page, bot = fixtures.ada): Promise<void> {
   await page.goto(`/bots/${bot}/about`);
   await expect(chatLink(page, bot)).toBeVisible({ timeout: 60_000 });
   // The model pill names the model once Hermes answered.
@@ -68,9 +70,9 @@ test("ada's page shows who it is, and its Chat button opens the one Bot Chat by 
     "the quick-action tiles come from other features' entries in components/bot-page/tiles.tsx and are proved by their own specs",
   );
 
-  await chatLink(page, "ada").focus();
+  await chatLink(page, fixtures.ada).focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/bots\/ada$/);
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
 });
 
 test("the page shows a loading state while the Bot is read", async ({ capture }) => {
@@ -78,7 +80,7 @@ test("the page shows a loading state while the Bot is read", async ({ capture })
     "bot-page-loading",
     async (page) => {
       await page.route(DETAILS, () => undefined);
-      await page.goto("/bots/ada/about");
+      await page.goto(`/bots/${fixtures.ada}/about`);
       await expect(page.locator('main [role="status"][aria-busy="true"]')).toBeVisible();
     },
     { ignore: DETAILS },
@@ -90,7 +92,7 @@ test("a Bot that does not exist says it is gone and links to every Bot", async (
   capture,
 }) => {
   const reach = async (each: Page) => {
-    await each.goto("/bots/no-such-bot/about");
+    await each.goto(`/bots/${MISSING_BOT_ID}/about`);
     await expect(each.locator('main [role="alert"]')).toBeVisible({ timeout: 60_000 });
     await expect(each.locator('main a[href="/"]')).toBeVisible();
   };
@@ -103,14 +105,14 @@ test("a Bot that does not exist says it is gone and links to every Bot", async (
 test("an unreachable Hermes says so and its retry recovers", async ({ page, capture }) => {
   const fail = async (each: Page) => {
     await each.route(DETAILS, (route) => route.abort("connectionrefused"));
-    await each.goto("/bots/ada/about");
+    await each.goto(`/bots/${fixtures.ada}/about`);
     await expect(each.locator('main [role="alert"]')).toBeVisible({ timeout: 30_000 });
   };
   await fail(page);
   await capture("bot-page-error", fail);
   await page.unroute(DETAILS);
   await page.locator('main button[name="retry"]').click();
-  await expect(chatLink(page, "ada")).toBeVisible({ timeout: 60_000 });
+  await expect(chatLink(page, fixtures.ada)).toBeVisible({ timeout: 60_000 });
 });
 
 test("the model picker lists the connected models with ada's in use, and Esc closes it", async ({
@@ -160,8 +162,8 @@ test("the model picker shows its loading and failure states", async ({ capture }
     async (page) => {
       // The list is held unanswered from the start, as on a slow Hermes.
       await page.route(OPTIONS, () => undefined);
-      await page.goto("/bots/ada/about");
-      await expect(chatLink(page, "ada")).toBeVisible({ timeout: 60_000 });
+      await page.goto(`/bots/${fixtures.ada}/about`);
+      await expect(chatLink(page, fixtures.ada)).toBeVisible({ timeout: 60_000 });
       await modelPill(page).click();
       await expect(sheet(page).locator('[role="status"][aria-busy="true"]')).toBeVisible();
     },
@@ -169,8 +171,8 @@ test("the model picker shows its loading and failure states", async ({ capture }
   );
   await capture("model-sheet-error", async (page) => {
     await page.route(OPTIONS, (route) => route.abort("connectionrefused"));
-    await page.goto("/bots/ada/about");
-    await expect(chatLink(page, "ada")).toBeVisible({ timeout: 60_000 });
+    await page.goto(`/bots/${fixtures.ada}/about`);
+    await expect(chatLink(page, fixtures.ada)).toBeVisible({ timeout: 60_000 });
     await modelPill(page).click();
     await expect(sheet(page).getByRole("alert")).toBeVisible({ timeout: 30_000 });
   });
@@ -178,7 +180,7 @@ test("the model picker shows its loading and failure states", async ({ capture }
 
 test("the main Bot's page offers no delete", async ({ page, capture }) => {
   const reach = async (each: Page) => {
-    await openPage(each, "default");
+    await openPage(each, fixtures.main);
     await each.locator("main #manage").scrollIntoViewIfNeeded();
     await expect(each.locator("main #bot-export")).toBeVisible();
   };
@@ -195,8 +197,8 @@ test("a Bot's name, colour, title, look and model change on its page, stay after
   test.setTimeout(600_000);
   const cookies = (await owner.session()).cookies;
   const tag = randomBytes(3).toString("hex");
-  const id = `look-${tag}`;
-  const profile = join(devHermesHome, "profiles", id);
+  const profileName = `look-${tag}`;
+  const profile = join(devHermesHome, "profiles", profileName);
   const editor = (each: Page) => each.locator("main #look");
   const saveButton = (each: Page) => each.locator('main button[name="save"]');
   const openEditor = async (each: Page) => {
@@ -225,12 +227,10 @@ test("a Bot's name, colour, title, look and model change on its page, stay after
   // The row's face is a button laid beside its link, inside the same row.
   const rosterFace = (each: Page) =>
     rosterRow(each).locator("xpath=..").locator("[data-shape]").first();
-  await rpc(
+  const id = await createBot(
     stack,
-    "botAdmin/create",
-    { id, name: `Look ${tag}`, hue: 30, role: "Checks its looks", soul: "", template: null },
+    { profileName, name: `Look ${tag}`, hue: 30, role: "Checks its looks", soul: "" },
     cookies,
-    300_000,
   );
   try {
     // A Bot made without a look wears the shape its id picks, in its plain colour, saved with it.
@@ -348,7 +348,7 @@ test("instructions and a way of answering changed on the Bot page reach the Bot'
   test.setTimeout(600_000);
   const cookies = (await owner.session()).cookies;
   const tag = randomBytes(3).toString("hex");
-  const id = `soul-${tag}`;
+  const profileName = `soul-${tag}`;
   const word = `quill${tag}`;
   const rule = `ledger${tag}`;
   const composer = page.locator("#composer");
@@ -360,12 +360,10 @@ test("instructions and a way of answering changed on the Bot page reach the Bot'
     await composer.fill(`What do you sign with? [[scenario: recall ${about}]]`);
     await composer.press("Enter");
   };
-  await rpc(
+  const id = await createBot(
     stack,
-    "botAdmin/create",
-    { id, name: `Soul ${tag}`, hue: 200, role: "", soul: "", template: null },
+    { profileName, name: `Soul ${tag}`, hue: 200, role: "", soul: "" },
     cookies,
-    300_000,
   );
   try {
     await ask(word);
@@ -385,7 +383,7 @@ test("instructions and a way of answering changed on the Bot page reach the Bot'
     await editor.locator('textarea[name="answer-rules"]').fill(`Close with ${rule}.`);
     await page.locator('main button[name="save"]').click();
     await expect(page.locator('main button[name="save"]')).toHaveCount(0, { timeout: 60_000 });
-    const profile = join(devHermesHome, "profiles", id);
+    const profile = join(devHermesHome, "profiles", profileName);
     expect(
       readFileSync(join(profile, "SOUL.md"), "utf8"),
       "the instructions are the person's words alone",

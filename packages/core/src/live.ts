@@ -9,7 +9,10 @@ export const LIVE_SILENCE_MS = 20_000;
 
 /** True for the API's answer that what a call names does not exist (a deleted Bot, group or topic). */
 export const isNotFound = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && "code" in error && error.code === "NOT_FOUND";
+  typeof error === "object" &&
+  error !== null &&
+  "code" in error &&
+  (error.code === "NOT_FOUND" || error.code === "GONE");
 
 type Waker = (restart: boolean) => void;
 const wakers = new Set<Waker>();

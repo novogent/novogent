@@ -63,14 +63,17 @@ const press = (entry: Item | undefined) =>
 
 const ACME = "4f6d1c2e-8b1a-4c3d-9e2f-0a1b2c3d4e5f";
 const NORTH = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
+const ADA = "b~aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const BORA = "b~bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+const MAIN = "b~cccccccccccccccccccccccccccccccc";
 
 const item = (id: string, name: string, line = "") => ({ id, name, line });
 
 test("the attention a page reports is checked and trimmed before it reaches a native menu", () => {
   const parsed = attentionSchema.parse({
-    waiting: [item("ada", "Ada", "Wants your OK:\n  run\tthe report")],
-    unread: [item("ada", "Ada", "x"), item("bora", "Bora", "y".repeat(500))],
-    quickChat: { id: "default", name: "Neo" },
+    waiting: [item(ADA, "Ada", "Wants your OK:\n  run\tthe report")],
+    unread: [item(ADA, "Ada", "x"), item(BORA, "Bora", "y".repeat(500))],
+    quickChat: { id: MAIN, name: "Neo" },
   });
   assert.equal(parsed.waiting[0]?.line, "Wants your OK: run the report");
   assert.equal(parsed.unread[1]?.line.length, 120);
@@ -80,15 +83,20 @@ test("the attention a page reports is checked and trimmed before it reaches a na
     attentionSchema.safeParse({ waiting: [item("../x", "X")], unread: [], quickChat: null })
       .success,
     false,
-    "a Bot id is a profile name",
+    "a path cannot identify a Bot",
   );
-  assert.equal(noteSchema.safeParse({ botId: "ada", title: "", body: "x" }).success, false);
   assert.equal(
-    noteSchema.safeParse({ botId: "ada", title: "Ada", body: "x", silent: true }).data?.silent,
+    attentionSchema.safeParse({ ...parsed, quickChat: { id: "default", name: "Neo" } }).success,
+    false,
+  );
+  assert.equal(noteSchema.safeParse({ botId: "ada", title: "Ada", body: "x" }).success, false);
+  assert.equal(noteSchema.safeParse({ botId: ADA, title: "", body: "x" }).success, false);
+  assert.equal(
+    noteSchema.safeParse({ botId: ADA, title: "Ada", body: "x", silent: true }).data?.silent,
     true,
   );
   assert.equal(
-    noteSchema.safeParse({ botId: "ada", title: "Ada", body: "x", silent: "yes" }).success,
+    noteSchema.safeParse({ botId: ADA, title: "Ada", body: "x", silent: "yes" }).success,
     false,
     "quiet hours travel as a boolean",
   );
@@ -105,7 +113,7 @@ test("the attention a page reports is checked and trimmed before it reaches a na
     noteSchema.safeParse({ title: "Ada", body: "x", budget: { botId: "../x", team: null } })
       .success,
     false,
-    "a budget's Bot is a profile name",
+    "a path cannot identify a budget's Bot",
   );
   assert.equal(noteSchema.safeParse({ title: "Ada", body: "x" }).success, false);
 });
@@ -113,9 +121,9 @@ test("the attention a page reports is checked and trimmed before it reaches a na
 test("the tray lists who needs the person, folds the rest and offers quick chat", async () => {
   const { t } = await createStrings("en");
   const waiting = Array.from({ length: TRAY_BOTS + 2 }, (_, index) =>
-    item(`bot${index}`, `Bot ${index}`, "Asks you a question"),
+    item(`b~${index.toString(16).padStart(32, "0")}`, `Bot ${index}`, "Asks you a question"),
   );
-  const attention = { waiting, unread: [], quickChat: { id: "default", name: "Neo" } };
+  const attention = { waiting, unread: [], quickChat: { id: MAIN, name: "Neo" } };
   const one = [{ id: ACME, label: "novogent.acme.com", attention }];
   const template = trayTemplate({
     companies: one,
@@ -154,7 +162,7 @@ test("with several companies the tray counts them all and names each company's B
     {
       id: ACME,
       label: "novogent.acme.com",
-      attention: { waiting: [item("ada", "Ada", "Wants your OK")], unread: [], quickChat: null },
+      attention: { waiting: [item(ADA, "Ada", "Wants your OK")], unread: [], quickChat: null },
     },
     { id: "quiet", label: "quiet.example.com", attention: EMPTY_ATTENTION },
     {
@@ -162,8 +170,8 @@ test("with several companies the tray counts them all and names each company's B
       label: "192.168.1.5:5732",
       attention: {
         waiting: [],
-        unread: [item("ada", "Ada", "Done"), item("bora", "Bora", "")],
-        quickChat: { id: "bora", name: "Bora" },
+        unread: [item(ADA, "Ada", "Done"), item(BORA, "Bora", "")],
+        quickChat: { id: BORA, name: "Bora" },
       },
     },
   ];
@@ -194,7 +202,7 @@ test("with several companies the tray counts them all and names each company's B
     ],
   );
   press(template.find((entry) => entry.label === "Ada: Done"));
-  assert.deepEqual(opened, [`${NORTH}/ada`], "a Bot opens in its own company");
+  assert.deepEqual(opened, [`${NORTH}/${ADA}`], "a Bot opens in its own company");
 });
 
 const labelsOf = (items: Item[]): string[] => items.map((entry) => entry.label ?? "");

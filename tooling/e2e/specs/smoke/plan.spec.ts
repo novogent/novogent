@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
-import { rpc } from "../../src/account.ts";
+import { botByProfile, listedBots, rpc } from "../../src/account.ts";
 import { devHermesHome, devWorkspace } from "../../src/paths.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -19,7 +19,7 @@ const ACT = { timeout: 30_000 };
 const COMPANY = join(devWorkspace, "company");
 const PLAN = join(COMPANY, "plan");
 const tag = randomBytes(3).toString("hex");
-const id = `plan-${tag}`;
+const profileName = `plan-${tag}`;
 const purpose = `Answers the ${tag} questions of the smoke run`;
 
 const inCompany = () => (existsSync(COMPANY) ? readdirSync(COMPANY) : []);
@@ -66,11 +66,12 @@ test("a plan comes in with one press once nothing in it is open", async ({
 }) => {
   const { cookies } = await owner.session();
   const before = new Set(inCompany());
-  let made = false;
+  let applying = false;
+  let botId: string | undefined;
   try {
     await rpc(stack, "plans/start", { template: null, language: "en" }, cookies);
     const bot = {
-      id,
+      id: profileName,
       role: null,
       start: "now",
       why: "The smoke run needs one Bot.",
@@ -82,7 +83,10 @@ test("a plan comes in with one press once nothing in it is open", async ({
     };
     writePlan({ bots: [bot] });
     mkdirSync(join(PLAN, "bots"), { recursive: true });
-    writeFileSync(join(PLAN, "bots", `${id}.md`), `Answer each ${tag} question in one line.\n`);
+    writeFileSync(
+      join(PLAN, "bots", `${profileName}.md`),
+      `Answer each ${tag} question in one line.\n`,
+    );
 
     await openPlan(page);
     const apply = page.locator('[data-action="apply-plan"]');
@@ -97,10 +101,10 @@ test("a plan comes in with one press once nothing in it is open", async ({
     await expect(page.locator("[data-plan-stage]")).toHaveAttribute("data-plan-stage", "ready", {
       timeout: 60_000,
     });
-    await expect(page.locator(`[data-plan-bot="${id}"]`)).toContainText(purpose);
+    await expect(page.locator(`[data-plan-bot="${profileName}"]`)).toContainText(purpose);
     await capture("company-plan", openPlan);
 
-    made = true;
+    applying = true;
     await apply.click(ACT);
     await expect(
       page.locator('[data-plan-stage="applying"]'),
@@ -109,16 +113,25 @@ test("a plan comes in with one press once nothing in it is open", async ({
     await expect(page.locator('[data-plan-stage="applied"]')).toBeVisible({ timeout: 300_000 });
     await expect(apply, "nothing is left to bring in").toHaveCount(0);
 
-    const soul = readFileSync(join(devHermesHome, "profiles", id, "SOUL.md"), "utf8");
+    botId = botByProfile(await listedBots(stack, cookies), profileName).id;
+    expect(await rpc(stack, "plans/read", undefined, cookies)).toMatchObject({
+      plan: { bots: [{ id: profileName, botId }] },
+    });
+    const soul = readFileSync(join(devHermesHome, "profiles", profileName, "SOUL.md"), "utf8");
     expect(soul, "it knows the company").toContain(`Smoke ${tag}`);
     expect(soul, "and its own job").toContain(`Answer each ${tag} question`);
     await page.goto("/");
     await expect(
-      page.locator(`a[data-roster-link="${id}"]`).filter({ visible: true }).first(),
+      page.locator(`a[data-roster-link="${botId}"]`).filter({ visible: true }).first(),
       "it is on the team",
     ).toBeVisible({ timeout: 60_000 });
   } finally {
-    if (made) await rpc(stack, "botAdmin/delete", { botId: id }, cookies);
+    if (applying && !botId) {
+      const roster = await listedBots(stack, cookies);
+      if (roster.some((bot) => bot.profileName === profileName))
+        botId = botByProfile(roster, profileName).id;
+    }
+    if (botId) await rpc(stack, "botAdmin/delete", { botId }, cookies);
     for (const name of inCompany())
       if (!before.has(name)) rmSync(join(COMPANY, name), { recursive: true, force: true });
   }

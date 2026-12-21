@@ -12,6 +12,7 @@ import { resolve } from "node:path";
 
 import { type BrowserContext, devices } from "@playwright/test";
 
+import { developmentBots } from "../account.ts";
 import { cacheDir } from "../paths.ts";
 import { evidenceStamp } from "../stamp.ts";
 import { test } from "../test.ts";
@@ -37,7 +38,7 @@ const medians = (runs: readonly VitalsRun[]) => ({
   ttfb: median(runs.map((run) => run.ttfb)),
 });
 
-/** Pathname without a trailing slash, so `/bots/ada/` and `/bots/ada` compare equal. */
+/** Compare the sample's pathname without a trailing slash. */
 const normalize = (pathname: string) => pathname.replace(/(.)\/+$/, "$1");
 
 /** Registers the live vitals tests of one surface. */
@@ -46,9 +47,12 @@ export function defineVitalsTests(surfaceId: SurfaceId): void {
   for (const family of surface.families) {
     test.describe(family.id, () => {
       test.use({ session: family.session });
-      for (const sample of family.samples) {
-        test(sample, async ({ browser, context, session, owner, stack }, info) => {
+      for (const route of family.samples) {
+        test(route, async ({ browser, context, session, owner, stack }, info) => {
           test.setTimeout(2 * RUNS * 90_000 + 120_000);
+          const sample = route.includes("$botId")
+            ? route.replace("$botId", (await developmentBots(stack, owner)).ada)
+            : route;
           const coldLcp = family.coldLcp;
           if (!coldLcp)
             throw new Error(

@@ -6,6 +6,8 @@ import { createTestDatabase } from "@novogent/db/testing";
 import type { accounts, HermesHub, localModels } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "./index";
 import {
@@ -381,7 +383,10 @@ test("a Bot's model list keeps its own service whose sign-in expired, with its m
         ) => schema.parse(answer),
       }),
     } as unknown as HermesHub;
-    return asOwner(hub, (asIt) => call(appRouter.models.options, { botId: "ada" }, asIt));
+    return asOwner(hub, async (asIt) => {
+      await bindTestProfiles(asIt.context.db, hub, ["default", "ada"]);
+      return call(appRouter.models.options, { botId: botIdOf(hub, "ada") }, asIt);
+    });
   };
   const own = await listed(options("openai-codex"));
   assert.deepEqual(own.current, { service: "openai-codex", model: "gpt-5.5" });

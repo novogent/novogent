@@ -3,11 +3,11 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // The company layer's own records (ADR-024). Hermes keeps the work (Kanban, cron, sessions,
 // usage); these tables keep the company's policy, its decisions and the audit log that makes every
-// company-layer change reversible (ADR-004). A Bot is its profile name, never a session id.
+// company-layer change reversible (ADR-004). Company records refer to Bots by stable ID.
 
 const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
-/** Who did something: a person (user id), a Bot (profile name) or the server itself. */
+/** Who did something: a person (user id), a Bot (company ID) or the server itself. */
 export const ACTOR_KINDS = ["person", "bot", "system"] as const;
 
 /** A closed-list topic: built in (`text` empty, worded by its id) or the company's own words. */
@@ -112,7 +112,7 @@ export const decision = sqliteTable(
     /** Who recorded it. */
     actorKind: text("actor_kind", { enum: ACTOR_KINDS }).notNull(),
     actorId: text("actor_id"),
-    /** The Bot it concerns, by profile name. */
+    /** The Bot it concerns, by company ID. */
     botId: text("bot_id"),
     /** The Kanban card it came from, when the work is a card. */
     cardId: text("card_id"),

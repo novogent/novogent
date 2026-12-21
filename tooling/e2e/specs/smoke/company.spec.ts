@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import type { Page, Route } from "@playwright/test";
 
 import {
+  createBot,
   createInvitationToken,
   newCredentials,
   Refused,
@@ -15,7 +16,9 @@ import { unreached } from "../../src/capture.ts";
 import { waitForNetworkQuiet } from "../../src/network.ts";
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The company layer (ADR-024) on the development Hermes: the operating policy every Bot works
 // under, the change log with its undo, and a Bot this spec makes that reads the policy in its
@@ -27,7 +30,8 @@ import { expect, test } from "../../src/test.ts";
 test.describe.configure({ timeout: 300_000 });
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `ledger-${tag}`;
+const profileName = `ledger-${tag}`;
+let testBotId: string;
 const SET_POLICY = /\/rpc\/company\/setPolicy/;
 const POLICY = /\/rpc\/company\/policy$/;
 const AUDIT = /\/rpc\/company\/audit/;
@@ -212,40 +216,50 @@ test("a Bot's chat shows its team from the chart: a member's lead opens the lead
     members: { key: string; name: string; reportsTo: string | null }[];
   };
   const member = (key: string) => chart.members.find((each) => each.key === key);
-  const lines = ["bot:ada", "bot:bora"].map((key) => ({
+  const lines = [`bot:${fixtures.ada}`, `bot:${fixtures.bora}`].map((key) => ({
     key,
     reportsTo: member(key)?.reportsTo ?? null,
   }));
   const team = (each: Page) => each.locator('[data-chat-tray] [data-tray-part="team"]');
-  await rpc(stack, "organization/set", { key: "bot:bora", reportsTo: "bot:default" }, cookies);
-  await rpc(stack, "organization/set", { key: "bot:ada", reportsTo: "bot:bora" }, cookies);
+  await rpc(
+    stack,
+    "organization/set",
+    { key: `bot:${fixtures.bora}`, reportsTo: `bot:${fixtures.main}` },
+    cookies,
+  );
+  await rpc(
+    stack,
+    "organization/set",
+    { key: `bot:${fixtures.ada}`, reportsTo: `bot:${fixtures.bora}` },
+    cookies,
+  );
   try {
-    await page.goto("/bots/ada");
-    await expect(team(page)).toContainText(member("bot:bora")?.name ?? "bora", {
+    await page.goto(`/bots/${fixtures.ada}`);
+    await expect(team(page)).toContainText(member(`bot:${fixtures.bora}`)?.name ?? "bora", {
       timeout: 60_000,
     });
     await expect(team(page)).toHaveAttribute("aria-expanded", "false");
     await team(page).press("Enter");
     await expect(team(page)).toHaveAttribute("aria-expanded", "true");
     await capture("team-lead", async (each) => {
-      await each.goto("/bots/ada");
+      await each.goto(`/bots/${fixtures.ada}`);
       await team(each).click({ timeout: 60_000 });
-      await expect(each.locator('[data-team-member="bot:bora"]')).toBeVisible();
+      await expect(each.locator(`[data-team-member="bot:${fixtures.bora}"]`)).toBeVisible();
     });
-    await page.locator('[data-team-member="bot:bora"]').click();
-    await expect(page).toHaveURL(/\/bots\/bora$/);
+    await page.locator(`[data-team-member="bot:${fixtures.bora}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}$`));
 
     await expect(team(page), "a lead under a lead names its own").toContainText(
-      member("bot:default")?.name ?? "default",
+      member(`bot:${fixtures.main}`)?.name ?? "default",
       { timeout: 60_000 },
     );
     await team(page).click();
     await expect(
-      page.locator('[data-team-member="bot:ada"]'),
+      page.locator(`[data-team-member="bot:${fixtures.ada}"]`),
       "and lists its team",
-    ).toHaveAttribute("href", "/bots/ada");
+    ).toHaveAttribute("href", `/bots/${fixtures.ada}`);
 
-    await page.goto("/bots/default");
+    await page.goto(`/bots/${fixtures.main}`);
     await expect(composer(page)).toBeVisible({ timeout: 60_000 });
     await waitForNetworkQuiet(page);
     await expect(team(page), "the main Bot shows no team").toHaveCount(0);
@@ -364,16 +378,16 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
 }) => {
   const { cookies } = await owner.session();
   const initial = await policyNow(stack, cookies);
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Ledger ${tag}`, hue: 140, role: "", soul: "", template: null },
+    { profileName, name: `Ledger ${tag}`, hue: 140, role: "", soul: "" },
     cookies,
-    300_000,
   );
   try {
-    expect(await rpc(stack, "company/botTools", { botId: BOT }, cookies)).toEqual({ on: true });
-    await page.goto(`/bots/${BOT}`);
+    expect(await rpc(stack, "company/botTools", { botId: testBotId }, cookies)).toEqual({
+      on: true,
+    });
+    await page.goto(`/bots/${testBotId}`);
     await expect(composer(page)).toBeVisible({ timeout: 60_000 });
     const say = async (text: string) => {
       await composer(page).fill(text);
@@ -420,7 +434,7 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
       members: { key: string; superadmin: boolean }[];
     };
     const ownerKey = chart.members.find((member) => member.superadmin)?.key;
-    await rpc(stack, "organization/set", { key: `bot:${BOT}`, reportsTo: ownerKey }, cookies);
+    await rpc(stack, "organization/set", { key: `bot:${testBotId}`, reportsTo: ownerKey }, cookies);
     // The desk rebuilds the Bot's prompt after the save returns, so a turn may come before it.
     await expect(async () => {
       await say(`Whom do you report to [[scenario: recall you report to]]`);
@@ -450,17 +464,17 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     await say(`Pick the host [[scenario: decide Chose the cheaper host ${tag}]]`);
     const answer = log(page).locator("article").last();
     await expect(answer).toContainText(/"recorded":\s*true/);
-    await expect(answer).toContainText(`"bot": "${BOT}"`);
+    await expect(answer).toContainText(`"bot": "${testBotId}"`);
 
     // A Bot whose profile lacks Novogent's plugin works outside the company until it is brought in.
-    execFileSync("hermes", ["-p", BOT, "plugins", "disable", "novogent"], {
+    execFileSync("hermes", ["-p", profileName, "plugins", "disable", "novogent"], {
       env: { ...process.env, HERMES_HOME: devHermesHome, HERMES_GATEWAY_LOCK_DIR: devHermesLocks },
       stdio: "ignore",
       timeout: 60_000,
     });
     const notice = (each: Page) => each.locator('[data-company-tools="off"]');
     const openAbout = async (each: Page) => {
-      await each.goto(`/bots/${BOT}/about`);
+      await each.goto(`/bots/${testBotId}/about`);
       await expect(notice(each)).toBeVisible({ timeout: 60_000 });
     };
     await openAbout(page);
@@ -468,9 +482,13 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     await notice(page).locator("button").click();
     await expect(notice(page)).toHaveCount(0, { timeout: 120_000 });
     await expect(toast(page).last()).toBeVisible();
-    expect(await rpc(stack, "company/botTools", { botId: BOT }, cookies)).toEqual({ on: true });
+    expect(await rpc(stack, "company/botTools", { botId: testBotId }, cookies)).toEqual({
+      on: true,
+    });
   } finally {
     await restorePolicy(stack, cookies, initial);
-    await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+    await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+      () => undefined,
+    );
   }
 });

@@ -1,4 +1,4 @@
-import { BOT_ID_PATTERN } from "@novogent/api/schemas/bot-id";
+import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
 import { GOAL_ID_PATTERN } from "@novogent/api/schemas/goal-id";
 
 /**
@@ -218,10 +218,10 @@ export function readWidget(name: string, attributes: Map<string, string>): Widge
       : fail(`needs id="goal-…", the id of one of the company's goals`);
   }
   if (kind === "budget") {
-    const bot = get("bot");
-    return bot === null || BOT_ID_PATTERN.test(bot)
+    const bot = attributes.get("bot")?.trim() ?? null;
+    return bot === null || COMPANY_BOT_ID.test(bot)
       ? { ok: true, widget: { kind, bot, tone, note: null } }
-      : fail(`bot="${bot}" is not a Bot's id; leave it out for the company's budget`);
+      : fail(`bot="${bot}" needs the id from bots.list. Omit bot for the company's budget.`);
   }
 
   const label = named;

@@ -1,4 +1,5 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
+import { memberKeySchema } from "@novogent/api/schemas/company";
 import type { GoalView } from "@novogent/api/schemas/goals";
 import type { OrgMember } from "@novogent/api/schemas/organization";
 
@@ -133,10 +134,12 @@ export function keepsLine(keeps: string): string {
     .join("; ");
 }
 
-/** The parts of a member key: a person's user id or a Bot's profile name. */
+/** A member's user ID or company Bot ID, checked by the same schema as the chart. */
 export function memberOf(key: string): { kind: "person" | "bot"; ref: string } | null {
-  const match = /^(person|bot):(.+)$/.exec(key);
-  return match ? { kind: match[1] === "bot" ? "bot" : "person", ref: match[2] ?? "" } : null;
+  if (!memberKeySchema.safeParse(key).success) return null;
+  return key.startsWith("bot:")
+    ? { kind: "bot", ref: key.slice(4) }
+    : { kind: "person", ref: key.slice(7) };
 }
 
 /**

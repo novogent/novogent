@@ -225,7 +225,7 @@ const auditEntryBase = {
   actor: z.object({
     kind: z.enum(ACTOR_KINDS),
     id: z.string().nullable(),
-    /** A person's name or a Bot's profile name; empty for the server itself. */
+    /** A person's name or a Bot's company ID; empty for the server itself. */
     name: z.string().nullable(),
   }),
   /** The change this one undid. */
@@ -384,7 +384,7 @@ export type AuditPage = z.infer<typeof auditPageSchema>;
 const actorViewSchema = z.object({
   kind: z.enum(ACTOR_KINDS),
   id: z.string().nullable(),
-  /** A person's name or a Bot's profile name; empty for the server itself. */
+  /** A person's name or a Bot's company ID; empty for the server itself. */
   name: z.string().nullable(),
 });
 

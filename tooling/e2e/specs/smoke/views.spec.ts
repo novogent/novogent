@@ -4,7 +4,9 @@ import type { Page } from "@playwright/test";
 
 import { rpc } from "../../src/account.ts";
 import { settleChat } from "../../src/chat.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // Views (ADR-025) on the development Hermes with the fake model, which answers with the words it
 // was sent: a view registered through the API draws a reply's data in a closed frame with its
@@ -15,7 +17,6 @@ import { expect, test } from "../../src/test.ts";
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
-const BOT = "bora";
 const NAME = `smoke-clicks-${randomBytes(3).toString("hex")}`;
 const log = (page: Page) => page.getByRole("log");
 
@@ -42,7 +43,7 @@ test("a reply draws its data with a registered view, which the Views page shows 
   const { cookies } = await owner.session();
   await rpc(stack, "views/save", view, cookies);
 
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const asked = `view ${NAME}`;
   await page
     .locator("#composer")
@@ -120,7 +121,7 @@ test("a reply draws its data with a registered view, which the Views page shows 
   await expect(page.locator(`[data-ready-row="${readyName}"]`)).toHaveCount(0);
 
   // The reply was written while the view stood, so it keeps drawing it.
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const again = log(page).locator("article", { hasText: `Fake reply: ${asked}` });
   await expect(
     again.locator(`[data-view="${NAME}"] iframe`).contentFrame().locator("#clicks"),

@@ -4,8 +4,11 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type Session } from "@novogent/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "./index";
 import { snippetParts } from "./roster";
@@ -65,6 +68,9 @@ const refused = (code: string) => (error: unknown) =>
 
 test("the roster refuses a caller without a session before it reaches Hermes", async () => {
   const signedOut = { context: context(null) };
+  const hub = new HermesHub({ install: { home: "unused", agentDir: "unused", bin: "unused" } });
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  const ada = botIdOf(hub, "ada");
   await assert.rejects(
     call(appRouter.roster.search, { query: "invoice" }, signedOut),
     refused("UNAUTHORIZED"),
@@ -74,7 +80,7 @@ test("the roster refuses a caller without a session before it reaches Hermes", a
     refused("UNAUTHORIZED"),
   );
   await assert.rejects(
-    call(appRouter.roster.sections.file, { botIds: ["ada"], sectionId: null }, signedOut),
+    call(appRouter.roster.sections.file, { botIds: [ada], sectionId: null }, signedOut),
     refused("UNAUTHORIZED"),
   );
 });
@@ -91,6 +97,10 @@ test("inputs out of bounds are refused before Hermes is reached", async () => {
   );
   await assert.rejects(
     call(appRouter.roster.sections.file, { botIds: ["Not A Bot"], sectionId: null }, signedIn),
+    refused("BAD_REQUEST"),
+  );
+  await assert.rejects(
+    call(appRouter.roster.sections.file, { botIds: ["ada"], sectionId: null }, signedIn),
     refused("BAD_REQUEST"),
   );
   await assert.rejects(

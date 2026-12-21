@@ -18,7 +18,7 @@ export const botCard = sqliteTable(
   "bot_card",
   {
     id: text("id").primaryKey(),
-    /** The Bot that raised it, by profile name. */
+    /** The Bot that raised it, by company ID. */
     botId: text("bot_id").notNull(),
     kind: text("kind", { enum: BOT_CARD_KINDS }).notNull(),
     title: text("title").notNull(),

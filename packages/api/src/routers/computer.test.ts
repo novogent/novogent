@@ -3,9 +3,11 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import type { Session } from "@novogent/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import { HermesApiError, type HermesHub } from "@novogent/hermes";
+import { HermesApiError, HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "./index";
 
@@ -14,10 +16,15 @@ import { appRouter } from "./index";
 // missing session never gets as far as a gateway call.
 
 let store: TestDatabase;
+let installation: HermesHub;
+let botId: string;
 let reached = 0;
 
-beforeEach(() => {
+beforeEach(async () => {
   store = createTestDatabase();
+  installation = new HermesHub({ install: { home: "unused", agentDir: "unused", bin: "unused" } });
+  await bindTestProfiles(store.db, installation, ["default", "ada", "bora"]);
+  botId = botIdOf(installation, "ada");
   reached = 0;
 });
 afterEach(() => store.close());
@@ -50,8 +57,9 @@ function context(session: Session | null, hub?: HermesHub): Context {
     session,
     db: store.db,
     trustedOrigins: [],
-    hermes: () => {
+    hermes: (target) => {
       reached += 1;
+      assert.equal(target, botId);
       return hub ? Promise.resolve(hub) : Promise.reject(new Error("no Hermes in this test"));
     },
   };
@@ -118,7 +126,6 @@ function placesHub(docker: "ready" | "needs_setup") {
     },
   };
   const connect = (profile: string) => ({
-    profile,
     reattach: async () => {
       reattached.push(profile);
     },
@@ -143,16 +150,16 @@ function placesHub(docker: "ready" | "needs_setup") {
       });
     },
   });
-  const bots = new Map(["ada", "bora"].map((profile) => [profile, connect(profile)]));
-  const bot = (profile: string) => bots.get(profile);
-  return { hub: { api, bot } as unknown as HermesHub, chosen, reattached, screen };
+  Object.assign(installation.api, api);
+  for (const profile of chosen.keys()) Object.assign(installation.bot(profile), connect(profile));
+  return { hub: installation, chosen, reattached, screen };
 }
 
 const code = (error: unknown) => (error instanceof ORPCError ? error.code : String(error));
 
 test("without a session nothing about a computer is answered", async () => {
   await assert.rejects(
-    call(appRouter.computer.status, { botId: "ada" }, { context: context(null) }),
+    call(appRouter.computer.status, { botId }, { context: context(null) }),
     (error) => code(error) === "UNAUTHORIZED",
   );
   assert.equal(reached, 0);
@@ -161,11 +168,11 @@ test("without a session nothing about a computer is answered", async () => {
 test("a member cannot set computers up or answer the setup's password question", async () => {
   const member = context(person(false));
   await assert.rejects(
-    call(appRouter.computer.setUp, { botId: "ada" }, { context: member }),
+    call(appRouter.computer.setUp, { botId }, { context: member }),
     (error) => code(error) === "FORBIDDEN",
   );
   await assert.rejects(
-    call(appRouter.computer.answerSetup, { botId: "ada", password: null }, { context: member }),
+    call(appRouter.computer.answerSetup, { botId, password: null }, { context: member }),
     (error) => code(error) === "FORBIDDEN",
   );
   assert.equal(reached, 0, "refused before any Hermes call");
@@ -174,18 +181,18 @@ test("a member cannot set computers up or answer the setup's password question",
 test("an answer with no setup asking for one is not sent anywhere", async () => {
   const result = await call(
     appRouter.computer.answerSetup,
-    { botId: "ada", password: "typed-by-the-test" },
-    { context: context(person(true)) },
+    { botId, password: "typed-by-the-test" },
+    { context: context(person(true), installation) },
   );
   assert.deepEqual(result, { answered: false });
-  assert.equal(reached, 0);
+  assert.equal(reached, 1, "only the requested machine was checked");
 });
 
 test("a page key that is not one is refused before the take over", async () => {
   await assert.rejects(
     call(
       appRouter.computer.takeOver,
-      { botId: "ada", viewer: "short" },
+      { botId, viewer: "short" },
       { context: context(person(false)) },
     ),
     (error) => code(error) === "BAD_REQUEST",
@@ -195,7 +202,7 @@ test("a page key that is not one is refused before the take over", async () => {
 
 test("a Hermes that cannot be reached reads as unavailable, not as a computer that is off", async () => {
   await assert.rejects(
-    call(appRouter.computer.status, { botId: "ada" }, { context: context(person(false)) }),
+    call(appRouter.computer.status, { botId }, { context: context(person(false)) }),
     (error) => code(error) === "SERVICE_UNAVAILABLE",
   );
   assert.equal(reached, 1);
@@ -204,7 +211,7 @@ test("a Hermes that cannot be reached reads as unavailable, not as a computer th
 test("the owner moves one Bot's commands to a ready place, and that Bot's chats take it up", async () => {
   const { hub, chosen, reattached } = placesHub("ready");
   const asOwner = { context: context(person(true), hub) };
-  const read = await call(appRouter.computer.commandPlaces, { botId: "ada" }, asOwner);
+  const read = await call(appRouter.computer.commandPlaces, { botId }, asOwner);
   assert.deepEqual(
     read.places.map((place) => [place.name, place.active, place.status, place.detail]),
     [
@@ -214,11 +221,7 @@ test("the owner moves one Bot's commands to a ready place, and that Bot's chats 
     ],
   );
 
-  const moved = await call(
-    appRouter.computer.setCommandPlace,
-    { botId: "ada", place: "docker" },
-    asOwner,
-  );
+  const moved = await call(appRouter.computer.setCommandPlace, { botId, place: "docker" }, asOwner);
   assert.deepEqual(
     moved.places.filter((place) => place.active).map((place) => place.name),
     ["docker"],
@@ -233,11 +236,11 @@ test("the owner moves one Bot's commands to a ready place, and that Bot's chats 
   assert.deepEqual(reattached, ["ada"]);
 
   await assert.rejects(
-    call(appRouter.computer.setCommandPlace, { botId: "ada", place: "ssh" }, asOwner),
+    call(appRouter.computer.setCommandPlace, { botId, place: "ssh" }, asOwner),
     (error) => code(error) === "PLACE_NOT_READY",
   );
   await assert.rejects(
-    call(appRouter.computer.setCommandPlace, { botId: "ada", place: "vercel" }, asOwner),
+    call(appRouter.computer.setCommandPlace, { botId, place: "vercel" }, asOwner),
     (error) =>
       code(error) === "PLACE_REFUSED" &&
       error instanceof ORPCError &&
@@ -251,16 +254,16 @@ test("a computer in the place the commands leave is turned off before they move"
   const { hub, chosen, screen } = placesHub("ready");
   const asOwner = { context: context(person(true), hub) };
   const move = (place: string) =>
-    call(appRouter.computer.setCommandPlace, { botId: "ada", place }, asOwner);
+    call(appRouter.computer.setCommandPlace, { botId, place }, asOwner);
   const running = async () => {
-    const status = await call(appRouter.computer.status, { botId: "ada" }, asOwner);
+    const status = await call(appRouter.computer.status, { botId }, asOwner);
     return status.availability === "available" && status.running;
   };
   await move("docker");
 
   let up = () => {};
   screen.started = new Promise((resolve) => (up = resolve));
-  const start = call(appRouter.computer.start, { botId: "ada" }, asOwner);
+  const start = call(appRouter.computer.start, { botId }, asOwner);
   await new Promise((resolve) => setImmediate(resolve));
   await assert.rejects(move("local"), (error) => code(error) === "COMPUTER_STARTING");
   assert.equal(chosen.get("ada"), "docker");
@@ -276,11 +279,11 @@ test("a Bot whose computer was left in another place is repaired by moving back 
   const { hub, chosen, screen } = placesHub("ready");
   const asOwner = { context: context(person(true), hub) };
   screen.startedIn = "docker";
-  await assert.rejects(call(appRouter.computer.status, { botId: "ada" }, asOwner));
+  await assert.rejects(call(appRouter.computer.status, { botId }, asOwner));
 
   for (const place of ["docker", "local"])
-    await call(appRouter.computer.setCommandPlace, { botId: "ada", place }, asOwner);
-  const status = await call(appRouter.computer.status, { botId: "ada" }, asOwner);
+    await call(appRouter.computer.setCommandPlace, { botId, place }, asOwner);
+  const status = await call(appRouter.computer.status, { botId }, asOwner);
   assert.equal(status.availability === "available" && status.running, false);
   assert.equal(chosen.get("ada"), "local");
 });
@@ -288,11 +291,11 @@ test("a Bot whose computer was left in another place is repaired by moving back 
 test("a member reads where a Bot runs commands but cannot move it", async () => {
   const { hub, chosen } = placesHub("needs_setup");
   const asMember = { context: context(person(false), hub) };
-  const read = await call(appRouter.computer.commandPlaces, { botId: "ada" }, asMember);
+  const read = await call(appRouter.computer.commandPlaces, { botId }, asMember);
   assert.equal(read.places.find((place) => place.name === "docker")?.status, "needs-setup");
   reached = 0;
   await assert.rejects(
-    call(appRouter.computer.setCommandPlace, { botId: "ada", place: "local" }, asMember),
+    call(appRouter.computer.setCommandPlace, { botId, place: "local" }, asMember),
     (error) => code(error) === "FORBIDDEN",
   );
   assert.equal(reached, 0, "refused before any Hermes call");

@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Page, Route } from "@playwright/test";
 
-import { rpc, type StateCookie } from "../../src/account.ts";
+import { createBot, rpc, type StateCookie } from "../../src/account.ts";
 import { chooseChromium } from "../../src/browser.ts";
 import { unreached } from "../../src/capture.ts";
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
@@ -32,7 +32,8 @@ test.use({
 test.describe.configure({ mode: "serial", timeout: 900_000 });
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `pilot-${tag}`;
+const profileName = `pilot-${tag}`;
+let testBotId: string;
 const NAME = `Pilot ${tag}`;
 const OWNER = "Smoke check";
 const SIGN_IN = "Sign in to the notes site";
@@ -56,14 +57,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
 async function openChat(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
   await expect(log(page)).not.toHaveAttribute("aria-busy", "true", { timeout: 60_000 });
 }
 
 /** The computer as the API says it, for the spec's own checks. */
 async function computerNow(stack: StackUrls, cookies: readonly StateCookie[]) {
-  const status = await rpc(stack, "computer/status", { botId: BOT }, cookies);
+  const status = await rpc(stack, "computer/status", { botId: testBotId }, cookies);
   if (!isRecord(status)) throw new Error("no computer status");
   return status;
 }
@@ -112,18 +113,16 @@ const mockedStatus = (extra: Record<string, unknown>) => (route: Route) =>
 
 test.beforeAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: NAME, hue: 200, role: "", soul: "", template: null },
+    { profileName, name: NAME, hue: 200, role: "", soul: "" },
     cookies,
-    300_000,
   );
 });
 
 test.afterAll(async ({ stack, owner }) => {
   try {
-    execFileSync("hermes", ["-p", BOT, "computer-use", "screen", "stop", "--force"], {
+    execFileSync("hermes", ["-p", profileName, "computer-use", "screen", "stop", "--force"], {
       env: hermesEnv,
       stdio: "ignore",
       timeout: 60_000,
@@ -132,7 +131,9 @@ test.afterAll(async ({ stack, owner }) => {
     // Already off.
   }
   const { cookies } = await owner.session();
-  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+  await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+    () => undefined,
+  );
 });
 
 test("a Bot's login step reaches the person, who takes the computer over, does it and hands it back, and the Bot carries on", async ({
@@ -155,7 +156,7 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
     await rpc(
       stack,
       "bots/send",
-      { botId: BOT, text: `Please sign in for me [[scenario: takeover ${SIGN_IN}]]` },
+      { botId: testBotId, text: `Please sign in for me [[scenario: takeover ${SIGN_IN}]]` },
       cookies,
     );
     const id = await waitingAsk(stack, cookies, SIGN_IN);
@@ -230,7 +231,7 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
     // the step over the screen and as Hermes's reason for the hold.
     await action(page, "turn-on").focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(new RegExp(`/bots/${BOT}/computer`), { timeout: 180_000 });
+    await expect(page).toHaveURL(new RegExp(`/bots/${testBotId}/computer`), { timeout: 180_000 });
     await expect(viewer(page)).toHaveAttribute("data-control", "you", { timeout: 120_000 });
     await expect(viewer(page).locator("[data-computer-ask]")).toContainText(SIGN_IN);
     await expect(viewer(page)).toHaveAttribute("data-live-state", "live", { timeout: 60_000 });
@@ -240,12 +241,12 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
     const ask = { id, step: SIGN_IN, detail: DETAIL, at: Date.now() - 60_000, takenBy: OWNER };
     await capture("takeover-viewer-yours", async (each) => {
       await each.route(STATUS, mockedStatus({ control: "you", reason: SIGN_IN, ask }));
-      await each.goto(`/bots/${BOT}/computer?watch=true`);
+      await each.goto(`/bots/${testBotId}/computer?watch=true`);
       await expect(viewer(each).locator("[data-computer-ask]")).toBeVisible({ timeout: 60_000 });
     });
     await capture("takeover-computer-ask", async (each) => {
       await each.route(STATUS, mockedStatus({ control: "you-elsewhere", reason: SIGN_IN, ask }));
-      await each.goto(`/bots/${BOT}/computer`);
+      await each.goto(`/bots/${testBotId}/computer`);
       await expect(each.locator("#computer-ask")).toContainText(SIGN_IN, { timeout: 60_000 });
     });
     await capture("takeover-card-yours", async (each) => {
@@ -259,10 +260,13 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
     await expect(page.locator("[data-sonner-toast]").last()).toContainText(NAME);
     await expect(page.locator("#computer-ask")).toHaveCount(0, { timeout: 30_000 });
     await expect
-      .poll(async () => JSON.stringify(await rpc(stack, "bots/history", { botId: BOT }, cookies)), {
-        timeout: 120_000,
-        message: "the Bot carries on after the hand-back",
-      })
+      .poll(
+        async () => JSON.stringify(await rpc(stack, "bots/history", { botId: testBotId }, cookies)),
+        {
+          timeout: 120_000,
+          message: "the Bot carries on after the hand-back",
+        },
+      )
       .toContain(`Back on my computer after \\"${SIGN_IN}\\". Carrying on from there.`);
     const settled = await rpc(stack, "company/decision", { id }, cookies);
     expect(settled).toMatchObject({
@@ -298,7 +302,7 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
     await rpc(
       stack,
       "bots/send",
-      { botId: BOT, text: `And the code please [[scenario: takeover ${CODE}]]` },
+      { botId: testBotId, text: `And the code please [[scenario: takeover ${CODE}]]` },
       cookies,
     );
     const second = await waitingAsk(stack, cookies, CODE);
@@ -331,10 +335,13 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
     await action(page, "decline").click();
     await expect(card(page, "declined")).toContainText(OWNER, { timeout: 30_000 });
     await expect
-      .poll(async () => JSON.stringify(await rpc(stack, "bots/history", { botId: BOT }, cookies)), {
-        timeout: 120_000,
-        message: "the Bot carries on without the step",
-      })
+      .poll(
+        async () => JSON.stringify(await rpc(stack, "bots/history", { botId: testBotId }, cookies)),
+        {
+          timeout: 120_000,
+          message: "the Bot carries on without the step",
+        },
+      )
       .toContain(`Understood, I will carry on without \\"${CODE}\\".`);
     expect((await computerNow(stack, cookies)).ask).toBeNull();
     await capture("takeover-card-declined", async (each) => {
@@ -342,7 +349,7 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
       await expect(card(each, "declined")).toBeVisible({ timeout: 60_000 });
     });
 
-    await rpc(stack, "computer/stop", { botId: BOT, force: true }, cookies, 120_000);
+    await rpc(stack, "computer/stop", { botId: testBotId, force: true }, cookies, 120_000);
     unreached(
       info,
       "takeover-card-blocked",

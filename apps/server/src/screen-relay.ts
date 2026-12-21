@@ -1,3 +1,4 @@
+import { companyBot } from "@novogent/api/company/identity";
 import { botIdSchema } from "@novogent/api/schemas/bots";
 import { LIVE_CLOSE as CLOSE, viewerKeySchema } from "@novogent/api/schemas/computer";
 import { display } from "@novogent/hermes";
@@ -62,8 +63,8 @@ async function relay(
   browser.on("error", () => finish(CLOSE.dropped, "", false));
 
   try {
-    const hub = await hermes();
-    const bot = hub.bot(target.botId);
+    const hub = await hermes(target.botId);
+    const bot = companyBot(hub, target.botId);
     viewer = display.screenViewers.claim(bot, target.viewerKey, target.userId);
     if (!viewer) return finish(CLOSE.refused, "not yours", false);
     // The newest socket of a page is its live view; the one before it gives way.

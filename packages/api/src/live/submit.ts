@@ -1,3 +1,4 @@
+import { companyBot } from "../company/identity";
 import type { Author, HermesHub } from "@novogent/hermes";
 
 import { botLive } from "./bot-live";
@@ -33,7 +34,7 @@ export async function sendToBotChat(
   text: string,
   options: { onBehalfOf?: Author; hidden?: boolean } = {},
 ): Promise<void> {
-  const bot = hub.bot(botId);
+  const bot = companyBot(hub, botId);
   if (botLive(hub, botId).running) await bot.send(text, { ...options, queued: true });
   else await submitWhenFree(() => bot.send(text, options));
 }

@@ -21,12 +21,15 @@ beforeEach(async () => {
 afterEach(() => store.close());
 
 const owner: Actor = { kind: "person", id: "u1" };
+const MAIN_ID = `b~${"d".repeat(32)}`;
+const ADA_ID = `b~${"a".repeat(32)}`;
+const BORA_ID = `b~${"b".repeat(32)}`;
 const company = { botId: null, team: null };
 const bot = (botId: string) => ({ botId, team: null });
 const DAY = "2026-12-03";
 
 /** The company's Hermes as the budget desk reaches it, keeping what each call did. */
-function fakeHermes(bots = ["default", "ada", "bora"]) {
+function fakeHermes(bots = [MAIN_ID, ADA_ID, BORA_ID]) {
   const spend = new Map<string, number>(bots.map((id) => [id, 0]));
   const free = new Map<string, number>(bots.map((id) => [id, 0]));
   const auxiliary = new Map<string, number>(bots.map((id) => [id, 0]));
@@ -35,9 +38,9 @@ function fakeHermes(bots = ["default", "ada", "bora"]) {
     bots.map((id) => [id, new Map([[`${id}-daily`, true]])]),
   );
   const cards = new Map<string, { assignee: string; status: string }>([
-    ["card-1", { assignee: "ada", status: "ready" }],
-    ["card-2", { assignee: "ada", status: "running" }],
-    ["card-3", { assignee: "bora", status: "todo" }],
+    ["card-1", { assignee: ADA_ID, status: "ready" }],
+    ["card-2", { assignee: ADA_ID, status: "running" }],
+    ["card-3", { assignee: BORA_ID, status: "todo" }],
   ]);
   const ended: string[] = [];
   const pause: { held: { since: string | null; by: string | null } | null } = { held: null };
@@ -56,7 +59,7 @@ function fakeHermes(bots = ["default", "ada", "bora"]) {
     stop: async (botId, reason) => {
       stopped.set(botId, reason);
       // The main profile's home is the root every Bot shares, so it gets no sentinel.
-      return { sentinel: botId !== "default" };
+      return { sentinel: botId !== MAIN_ID };
     },
     resume: async (botId) => {
       stopped.delete(botId);
@@ -86,7 +89,7 @@ function fakeHermes(bots = ["default", "ada", "bora"]) {
     setRoutine: async (botId, id, enabled) => {
       routines.get(botId)?.set(id, enabled);
     },
-    botName: async (botId) => botId.toUpperCase(),
+    botName: async (botId) => (botId === ADA_ID ? "ADA" : null),
     paused: async () => pause.held,
     pause: async (by) => {
       if (pause.held) return false;
@@ -127,42 +130,42 @@ test("a Bot's budget tells people once at its warning share, then stops the Bot 
   const now = { at: december(3) };
   const { desk, told } = deskFor(fake, now);
   await desk.check();
-  await desk.setRule(owner, bot("ada"), { limitCents: 100, warnPercent: 80 });
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 100, warnPercent: 80 });
 
-  fake.spend.set("ada", 0.85);
+  fake.spend.set(ADA_ID, 0.85);
   now.at += 60_000;
   await desk.check();
   now.at += 60_000;
   await desk.check();
-  assert.deepEqual(told, [{ botId: "ada", event: "warned", spentCents: 85, limitCents: 100 }]);
+  assert.deepEqual(told, [{ botId: ADA_ID, event: "warned", spentCents: 85, limitCents: 100 }]);
   assert.equal(fake.stopped.size, 0);
 
-  fake.spend.set("ada", 1.02);
+  fake.spend.set(ADA_ID, 1.02);
   now.at += 60_000;
   await desk.check();
   assert.deepEqual(told.at(-1), {
-    botId: "ada",
+    botId: ADA_ID,
     event: "stopped",
     spentCents: 102,
     limitCents: 100,
   });
-  assert.match(fake.stopped.get("ada") ?? "", /\$1\.02 of its \$1\.00 budget for 2026-12/);
+  assert.match(fake.stopped.get(ADA_ID) ?? "", /\$1\.02 of its \$1\.00 budget for 2026-12/);
   // Hermes's sentinel holds ada's routines, so they are left as they were; its running work ends
   // and its waiting card parks, with the card whose worker was ended.
-  assert.equal(fake.routines.get("ada")?.get("ada-daily"), true);
+  assert.equal(fake.routines.get(ADA_ID)?.get(`${ADA_ID}-daily`), true);
   assert.equal(fake.cards.get("card-1")?.status, "scheduled");
   assert.equal(fake.cards.get("card-2")?.status, "scheduled");
-  assert.deepEqual(fake.ended, ["ada"]);
-  assert.equal(fake.stopped.has("bora"), false);
+  assert.deepEqual(fake.ended, [ADA_ID]);
+  assert.equal(fake.stopped.has(BORA_ID), false);
 
   const state = await desk.state();
-  assert.equal(state.bots.find((bot) => bot.botId === "ada")?.stoppedBy, "bot");
-  assert.deepEqual(state.bots.find((bot) => bot.botId === "ada")?.byModel, [
+  assert.equal(state.bots.find((bot) => bot.botId === ADA_ID)?.stoppedBy, "bot");
+  assert.deepEqual(state.bots.find((bot) => bot.botId === ADA_ID)?.byModel, [
     { model: "novogent-fake", spent: 1.02 },
   ]);
-  assert.deepEqual(state.warned, [{ botId: "ada", team: null }]);
-  assert.equal(await desk.stoppedBy("ada"), "bot");
-  assert.equal(await desk.stoppedBy("bora"), null);
+  assert.deepEqual(state.warned, [{ botId: ADA_ID, team: null }]);
+  assert.equal(await desk.stoppedBy(ADA_ID), "bot");
+  assert.equal(await desk.stoppedBy(BORA_ID), null);
 });
 
 test("a Bot whose model costs nothing per call is named as unpriced and never stopped by a dollar budget", async () => {
@@ -172,20 +175,20 @@ test("a Bot whose model costs nothing per call is named as unpriced and never st
   let ticks = 0;
   desk.subscribe(() => ticks++);
   await desk.check();
-  await desk.setRule(owner, bot("bora"), { limitCents: 1, warnPercent: 50 });
+  await desk.setRule(owner, bot(BORA_ID), { limitCents: 1, warnPercent: 50 });
   const before = ticks;
 
-  fake.free.set("bora", 19);
+  fake.free.set(BORA_ID, 19);
   now.at += 60_000;
   await desk.check();
   assert.ok(ticks > before, "unpriced use alone tells open screens to read again");
   const state = await desk.state();
-  const bora = state.bots.find((bot) => bot.botId === "bora");
+  const bora = state.bots.find((bot) => bot.botId === BORA_ID);
   assert.deepEqual(
     [bora?.spent, bora?.unpriced, bora?.stoppedBy],
     [0, [{ model: "gpt-5.6-terra", service: "openai-codex" }], null],
   );
-  assert.deepEqual(state.bots.find((bot) => bot.botId === "ada")?.unpriced, []);
+  assert.deepEqual(state.bots.find((bot) => bot.botId === ADA_ID)?.unpriced, []);
   assert.deepEqual(told, []);
   assert.equal(fake.stopped.size, 0);
 });
@@ -194,19 +197,19 @@ test("a Bot's auxiliary calls count toward its budget, and alone can stop it", a
   const fake = fakeHermes();
   const now = { at: december(3) };
   const { desk } = deskFor(fake, now);
-  fake.spend.set("ada", 0.5);
-  fake.auxiliary.set("ada", 0.2);
+  fake.spend.set(ADA_ID, 0.5);
+  fake.auxiliary.set(ADA_ID, 0.2);
   await desk.check();
-  await desk.setRule(owner, bot("ada"), { limitCents: 100, warnPercent: 80 });
-  assert.equal((await desk.state()).bots.find((bot) => bot.botId === "ada")?.spent, 0.5);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 100, warnPercent: 80 });
+  assert.equal((await desk.state()).bots.find((bot) => bot.botId === ADA_ID)?.spent, 0.5);
 
   // Titles, compression and reviews ran on a priced model; no session's total grew.
-  fake.auxiliary.set("ada", 0.75);
+  fake.auxiliary.set(ADA_ID, 0.75);
   now.at += 60_000;
   await desk.check();
-  const ada = (await desk.state()).bots.find((bot) => bot.botId === "ada");
+  const ada = (await desk.state()).bots.find((bot) => bot.botId === ADA_ID);
   assert.deepEqual([ada?.spent, ada?.stoppedBy], [1.05, "bot"]);
-  assert.ok(fake.stopped.has("ada"));
+  assert.ok(fake.stopped.has(ADA_ID));
 });
 
 test("a stored reading of another shape restarts the month's count instead of failing", async () => {
@@ -216,15 +219,15 @@ test("a stored reading of another shape restarts the month's count instead of fa
   // Written as raw JSON because the column's type admits only the current reading.
   const older = JSON.stringify({ at: december(1), byDay: { [DAY]: 0.4 }, byModel: {} });
   await store.db.run(
-    sql`insert into budget_reading (bot_id, month, baseline, latest) values ('ada', '2026-12', ${older}, ${older})`,
+    sql`insert into budget_reading (bot_id, month, baseline, latest) values (${ADA_ID}, '2026-12', ${older}, ${older})`,
   );
-  fake.spend.set("ada", 0.5);
+  fake.spend.set(ADA_ID, 0.5);
   await desk.check();
-  assert.equal((await desk.state()).bots.find((bot) => bot.botId === "ada")?.spent, 0.5);
-  fake.spend.set("ada", 0.75);
+  assert.equal((await desk.state()).bots.find((bot) => bot.botId === ADA_ID)?.spent, 0.5);
+  fake.spend.set(ADA_ID, 0.75);
   now.at += 60_000;
   await desk.check();
-  assert.equal((await desk.state()).bots.find((bot) => bot.botId === "ada")?.spent, 0.75);
+  assert.equal((await desk.state()).bots.find((bot) => bot.botId === ADA_ID)?.spent, 0.75);
 });
 
 test("raising the limit above the spend lets the Bot run and releases what the stop parked", async () => {
@@ -232,15 +235,15 @@ test("raising the limit above the spend lets the Bot run and releases what the s
   const now = { at: december(3) };
   const { desk } = deskFor(fake, now);
   await desk.check();
-  fake.spend.set("ada", 2);
-  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
-  assert.ok(fake.stopped.has("ada"));
+  fake.spend.set(ADA_ID, 2);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 150, warnPercent: 80 });
+  assert.ok(fake.stopped.has(ADA_ID));
 
   now.at += 60_000;
-  await desk.setRule(owner, bot("ada"), { limitCents: 500, warnPercent: 80 });
-  assert.equal(fake.stopped.has("ada"), false);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 500, warnPercent: 80 });
+  assert.equal(fake.stopped.has(ADA_ID), false);
   assert.equal(fake.cards.get("card-1")?.status, "ready");
-  assert.equal(await desk.stoppedBy("ada"), null);
+  assert.equal(await desk.stoppedBy(ADA_ID), null);
 });
 
 test("a card given to a stopped Bot waits too, and goes back with the rest", async () => {
@@ -248,15 +251,15 @@ test("a card given to a stopped Bot waits too, and goes back with the rest", asy
   const now = { at: december(3) };
   const { desk } = deskFor(fake, now);
   await desk.check();
-  fake.spend.set("ada", 2);
-  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
-  fake.cards.set("card-4", { assignee: "ada", status: "ready" });
+  fake.spend.set(ADA_ID, 2);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 150, warnPercent: 80 });
+  fake.cards.set("card-4", { assignee: ADA_ID, status: "ready" });
 
   now.at += 60_000;
   await desk.check();
   assert.equal(fake.cards.get("card-4")?.status, "scheduled");
   now.at += 60_000;
-  await desk.resume(owner, "ada");
+  await desk.resume(owner, ADA_ID);
   assert.equal(fake.cards.get("card-4")?.status, "ready");
   assert.equal(fake.cards.get("card-1")?.status, "ready");
 });
@@ -266,21 +269,21 @@ test("a card an escalation still waits on stays parked when the stop lifts", asy
   const now = { at: december(3) };
   const { desk } = deskFor(fake, now);
   await desk.check();
-  fake.spend.set("ada", 2);
-  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
+  fake.spend.set(ADA_ID, 2);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 150, warnPercent: 80 });
   await store.db.insert(decision).values({
     id: "d1",
     kind: "escalation",
     actorKind: "bot",
-    actorId: "ada",
-    botId: "ada",
+    actorId: ADA_ID,
+    botId: ADA_ID,
     cardId: "card-1",
     status: "pending",
   });
 
   now.at += 60_000;
-  await desk.setRule(owner, bot("ada"), null);
-  assert.equal(fake.stopped.has("ada"), false);
+  await desk.setRule(owner, bot(ADA_ID), null);
+  assert.equal(fake.stopped.has(ADA_ID), false);
   assert.equal(fake.cards.get("card-1")?.status, "scheduled");
 });
 
@@ -289,21 +292,21 @@ test("a resumed Bot runs for the rest of the month until its budget changes", as
   const now = { at: december(3) };
   const { desk } = deskFor(fake, now);
   await desk.check();
-  fake.spend.set("ada", 2);
-  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
+  fake.spend.set(ADA_ID, 2);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 150, warnPercent: 80 });
 
   now.at += 60_000;
-  assert.equal(await desk.resume(owner, "ada"), true);
-  assert.equal(fake.stopped.has("ada"), false);
-  fake.spend.set("ada", 3);
+  assert.equal(await desk.resume(owner, ADA_ID), true);
+  assert.equal(fake.stopped.has(ADA_ID), false);
+  fake.spend.set(ADA_ID, 3);
   now.at += 60_000;
   await desk.check();
-  assert.equal(fake.stopped.has("ada"), false);
-  assert.equal(await desk.resume(owner, "ada"), false);
+  assert.equal(fake.stopped.has(ADA_ID), false);
+  assert.equal(await desk.resume(owner, ADA_ID), false);
 
   now.at += 60_000;
-  await desk.setRule(owner, bot("ada"), { limitCents: 250, warnPercent: 80 });
-  assert.ok(fake.stopped.has("ada"));
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 250, warnPercent: 80 });
+  assert.ok(fake.stopped.has(ADA_ID));
 });
 
 test("the company budget stops every Bot, and a Bot its own budget also stops waits for both", async () => {
@@ -311,30 +314,30 @@ test("the company budget stops every Bot, and a Bot its own budget also stops wa
   const now = { at: december(3) };
   const { desk, told } = deskFor(fake, now);
   await desk.check();
-  fake.spend.set("ada", 2);
-  fake.spend.set("bora", 1);
-  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
+  fake.spend.set(ADA_ID, 2);
+  fake.spend.set(BORA_ID, 1);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 150, warnPercent: 80 });
   now.at += 60_000;
   await desk.setRule(owner, company, { limitCents: 250, warnPercent: 80 });
 
-  assert.deepEqual([...fake.stopped.keys()].sort(), ["ada", "bora", "default"]);
+  assert.deepEqual([...fake.stopped.keys()].sort(), [ADA_ID, BORA_ID, MAIN_ID]);
   assert.equal(told.filter((note) => note.event === "stopped" && note.botId === "").length, 1);
   // The main profile shares the root, so its routines are paused instead of held by a sentinel.
-  assert.equal(fake.routines.get("default")?.get("default-daily"), false);
+  assert.equal(fake.routines.get(MAIN_ID)?.get(`${MAIN_ID}-daily`), false);
   assert.equal(fake.cards.get("card-3")?.status, "scheduled");
   const state = await desk.state();
-  assert.equal(state.bots.find((bot) => bot.botId === "ada")?.stoppedBy, "bot");
-  assert.equal(state.bots.find((bot) => bot.botId === "bora")?.stoppedBy, "company");
+  assert.equal(state.bots.find((bot) => bot.botId === ADA_ID)?.stoppedBy, "bot");
+  assert.equal(state.bots.find((bot) => bot.botId === BORA_ID)?.stoppedBy, "company");
 
   now.at += 60_000;
   await desk.setRule(owner, company, null);
-  assert.deepEqual([...fake.stopped.keys()], ["ada"]);
-  assert.equal(fake.routines.get("default")?.get("default-daily"), true);
+  assert.deepEqual([...fake.stopped.keys()], [ADA_ID]);
+  assert.equal(fake.routines.get(MAIN_ID)?.get(`${MAIN_ID}-daily`), true);
   assert.equal(fake.cards.get("card-3")?.status, "ready");
   assert.equal(fake.cards.get("card-1")?.status, "scheduled");
 
   now.at += 60_000;
-  await desk.setRule(owner, bot("ada"), null);
+  await desk.setRule(owner, bot(ADA_ID), null);
   assert.equal(fake.stopped.size, 0);
   assert.equal(fake.cards.get("card-1")?.status, "ready");
 });
@@ -344,45 +347,48 @@ test("a team budget stops every Bot under its lead in the chart, and a Bot moved
   const now = { at: december(3) };
   const { desk, teams } = deskFor(fake, now);
   await store.db.insert(orgMember).values([
-    { id: "bot:ada", reportsTo: "person:u1" },
-    { id: "bot:bora", reportsTo: "bot:ada" },
+    { id: `bot:${ADA_ID}`, reportsTo: "person:u1" },
+    { id: `bot:${BORA_ID}`, reportsTo: `bot:${ADA_ID}` },
   ]);
   await desk.check();
-  fake.spend.set("ada", 3.2);
-  fake.spend.set("bora", 1);
-  fake.spend.set("default", 9);
+  fake.spend.set(ADA_ID, 3.2);
+  fake.spend.set(BORA_ID, 1);
+  fake.spend.set(MAIN_ID, 9);
   await desk.setRule(
     owner,
     { botId: null, team: "person:u1" },
     { limitCents: 300, warnPercent: 80 },
   );
 
-  assert.deepEqual([...fake.stopped.keys()].sort(), ["ada", "bora"]);
-  assert.match(fake.stopped.get("bora") ?? "", /\$4\.20 of its team's \$3\.00 budget/);
+  assert.deepEqual([...fake.stopped.keys()].sort(), [ADA_ID, BORA_ID]);
+  assert.match(fake.stopped.get(BORA_ID) ?? "", /\$4\.20 of its team's \$3\.00 budget/);
   assert.deepEqual(teams, ["stopped person:u1 Deniz"]);
   let state = await desk.state();
   assert.deepEqual(
     state.teams.map((team) => [team.lead, team.name, team.bots, team.spent]),
     [
-      ["bot:ada", "ADA", ["ada", "bora"], 4.2],
-      ["person:u1", "Deniz", ["ada", "bora"], 4.2],
+      [`bot:${ADA_ID}`, "ADA", [ADA_ID, BORA_ID], 4.2],
+      ["person:u1", "Deniz", [ADA_ID, BORA_ID], 4.2],
     ],
   );
-  const bora = state.bots.find((bot) => bot.botId === "bora");
+  const bora = state.bots.find((bot) => bot.botId === BORA_ID);
   assert.deepEqual([bora?.stoppedBy, bora?.stopTeam], ["team", "person:u1"]);
-  assert.equal(await desk.stoppedBy("bora"), "team");
+  assert.equal(await desk.stoppedBy(BORA_ID), "team");
 
   // bora now reports to nobody: it leaves the team, whose spend still holds ada.
-  await store.db.update(orgMember).set({ reportsTo: null }).where(eq(orgMember.id, "bot:bora"));
+  await store.db
+    .update(orgMember)
+    .set({ reportsTo: null })
+    .where(eq(orgMember.id, `bot:${BORA_ID}`));
   now.at += 60_000;
   await desk.applyNow();
-  assert.deepEqual([...fake.stopped.keys()], ["ada"]);
+  assert.deepEqual([...fake.stopped.keys()], [ADA_ID]);
   state = await desk.state();
   assert.equal(state.teams.find((team) => team.lead === "person:u1")?.spent, 3.2);
-  assert.equal(state.bots.find((bot) => bot.botId === "bora")?.stoppedBy, null);
+  assert.equal(state.bots.find((bot) => bot.botId === BORA_ID)?.stoppedBy, null);
 
   assert.equal(
-    setBudgetInputSchema.safeParse({ botId: "ada", team: "person:u1", limitCents: 100 }).success,
+    setBudgetInputSchema.safeParse({ botId: ADA_ID, team: "person:u1", limitCents: 100 }).success,
     false,
     "a budget is one Bot's or one team's",
   );
@@ -393,16 +399,16 @@ test("a new month lifts last month's stops and counts from zero", async () => {
   const now = { at: december(30) };
   const { desk } = deskFor(fake, now);
   await desk.check();
-  fake.spend.set("ada", 2);
-  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
-  assert.ok(fake.stopped.has("ada"));
+  fake.spend.set(ADA_ID, 2);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 150, warnPercent: 80 });
+  assert.ok(fake.stopped.has(ADA_ID));
 
   now.at = new Date(2027, 0, 1, 9).getTime();
   await desk.check();
-  assert.equal(fake.stopped.has("ada"), false);
+  assert.equal(fake.stopped.has(ADA_ID), false);
   const state = await desk.state();
   assert.equal(state.month, "2027-01");
-  assert.equal(state.bots.find((bot) => bot.botId === "ada")?.spent, 0);
+  assert.equal(state.bots.find((bot) => bot.botId === ADA_ID)?.spent, 0);
   const kinds = await store.db
     .select({ kind: budgetEvent.kind, month: budgetEvent.month })
     .from(budgetEvent)
@@ -416,22 +422,22 @@ test("the month before stays readable after the turn, under its budgets as they 
   const { desk } = deskFor(fake, now);
   await desk.check();
   assert.equal((await desk.state()).previous, null, "nothing was read in November");
-  fake.spend.set("ada", 2);
-  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 80 });
+  fake.spend.set(ADA_ID, 2);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 150, warnPercent: 80 });
 
   now.at = new Date(2027, 0, 1, 9).getTime();
   await desk.check();
-  await desk.setRule(owner, bot("ada"), { limitCents: 500, warnPercent: 80 });
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 500, warnPercent: 80 });
   const state = await desk.state();
-  assert.equal(state.rules.find((rule) => rule.botId === "ada")?.limitCents, 500);
+  assert.equal(state.rules.find((rule) => rule.botId === ADA_ID)?.limitCents, 500);
   const previous = state.previous;
   assert.equal(previous?.month, "2026-12");
   assert.deepEqual(
-    previous?.rules.find((rule) => rule.botId === "ada"),
-    { botId: "ada", team: null, limitCents: 150, warnPercent: 80 },
+    previous?.rules.find((rule) => rule.botId === ADA_ID),
+    { botId: ADA_ID, team: null, limitCents: 150, warnPercent: 80 },
     "the limit as December ended, not January's",
   );
-  const ada = previous?.bots.find((each) => each.botId === "ada");
+  const ada = previous?.bots.find((each) => each.botId === ADA_ID);
   assert.equal(ada?.spent, 2);
   assert.equal(ada?.stoppedBy, "bot");
   assert.equal(previous?.spent, 2);
@@ -442,13 +448,13 @@ test("a budget change is an audit entry, and undoing it brings the budget before
   const now = { at: december(3) };
   const { desk } = deskFor(fake, now);
   await desk.check();
-  fake.spend.set("ada", 2);
-  await desk.setRule(owner, bot("ada"), { limitCents: 500, warnPercent: 80 });
+  fake.spend.set(ADA_ID, 2);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 500, warnPercent: 80 });
   now.at += 60_000;
-  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 60 });
-  assert.ok(fake.stopped.has("ada"));
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 150, warnPercent: 60 });
+  assert.ok(fake.stopped.has(ADA_ID));
   // The same values again change nothing and record nothing.
-  await desk.setRule(owner, bot("ada"), { limitCents: 150, warnPercent: 60 });
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 150, warnPercent: 60 });
 
   const { entries } = await listAudit(store.db, { limit: 10 });
   assert.equal(entries.length, 2);
@@ -458,7 +464,7 @@ test("a budget change is an audit entry, and undoing it brings the budget before
   assert.deepEqual(
     { botId: latest.botId, before: latest.before, after: latest.after, undoable: latest.undoable },
     {
-      botId: "ada",
+      botId: ADA_ID,
       before: { limitCents: 500, warnPercent: 80 },
       after: { limitCents: 150, warnPercent: 60 },
       undoable: true,
@@ -468,11 +474,11 @@ test("a budget change is an audit entry, and undoing it brings the budget before
 
   assert.deepEqual(await undoChange(store.db, owner, latest.id), {
     subject: "budget",
-    botId: "ada",
+    botId: ADA_ID,
     team: null,
   });
   await desk.applyNow();
-  assert.equal(fake.stopped.has("ada"), false);
+  assert.equal(fake.stopped.has(ADA_ID), false);
   const [rule] = (await desk.state()).rules;
   assert.deepEqual([rule?.limitCents, rule?.warnPercent], [500, 80]);
   const after = (await listAudit(store.db, { limit: 10 })).entries;
@@ -505,7 +511,7 @@ test("pausing the company names who paused it and keeps that pause until someone
 
   assert.equal(await desk.pauseAll(owner), true);
   assert.equal(await desk.isPaused(), true);
-  assert.equal(await desk.pauseAll({ kind: "bot", id: "ada" }), false);
+  assert.equal(await desk.pauseAll({ kind: "bot", id: ADA_ID }), false);
   const { paused } = await desk.state();
   assert.deepEqual(paused, {
     since: december(3),
@@ -523,8 +529,8 @@ test("resuming a company that is not paused changes nothing, and a budget stop o
   const fake = fakeHermes();
   const now = { at: december(3) };
   const { desk } = deskFor(fake, now);
-  await desk.setRule(owner, bot("ada"), { limitCents: 100, warnPercent: 80 });
-  fake.spend.set("ada", 2);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 100, warnPercent: 80 });
+  fake.spend.set(ADA_ID, 2);
   now.at += 60_000;
   await desk.check();
   assert.equal(await desk.resumeAll(), false);
@@ -533,6 +539,6 @@ test("resuming a company that is not paused changes nothing, and a budget stop o
   fake.pause.held = { since: null, by: null };
   assert.deepEqual((await desk.state()).paused, { since: null, by: null });
   assert.equal(await desk.resumeAll(), true);
-  assert.equal(await desk.stoppedBy("ada"), "bot");
-  assert.equal(fake.stopped.has("ada"), true);
+  assert.equal(await desk.stoppedBy(ADA_ID), "bot");
+  assert.equal(fake.stopped.has(ADA_ID), true);
 });

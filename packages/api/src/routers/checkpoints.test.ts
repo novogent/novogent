@@ -5,10 +5,12 @@ import { afterEach, beforeEach, test } from "node:test";
 import { createAuth, type Session } from "@novogent/auth";
 import { createInvitation } from "@novogent/auth/invitations";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import type { HermesHub } from "@novogent/hermes";
+import { HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
 import type { z } from "zod";
 
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "./index";
 
@@ -82,7 +84,7 @@ const DIFF = [
 type Answer = (params: Record<string, unknown>) => unknown;
 
 /** A hub whose Bots answer the rollback methods with `answers`; `calls` records each call. */
-function fakeHub(answers: Record<string, Answer>) {
+async function fakeHub(answers: Record<string, Answer>) {
   const calls: { method: string; params: Record<string, unknown> }[] = [];
   const bot = {
     open: async (topic: string | null) => ({ sessionId: topic ?? "bot-chat" }),
@@ -95,24 +97,29 @@ function fakeHub(answers: Record<string, Answer>) {
     subscribe: () => () => undefined,
     belongsTo: () => false,
   };
-  const hub = { bot: () => bot } as unknown as HermesHub;
-  return { hub, calls };
+  const hub = new HermesHub({ install: { home: "unused", agentDir: "unused", bin: "unused" } });
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  Object.assign(hub.bot("ada"), bot);
+  return { hub, calls, botId: botIdOf(hub, "ada") };
 }
 
 const context = (session: Session, hub: HermesHub): Context => ({
   session,
   db: store.db,
-  hermes: () => Promise.resolve(hub),
+  hermes: async (target) => {
+    assert.equal(target, botIdOf(hub, "ada"));
+    return hub;
+  },
   trustedOrigins: [],
 });
 
 test("a chat's snapshots are listed, and how the files differ from one reads file by file", async () => {
   const owner = await signUp("Owner");
-  const { hub, calls } = fakeHub({
+  const { hub, calls, botId } = await fakeHub({
     "rollback.list": () => LISTED,
     "rollback.diff": () => ({ stat: " 2 files changed", diff: DIFF }),
   });
-  const chat = { botId: "ada", topic: "topic-1" };
+  const chat = { botId, topic: "topic-1" };
 
   const listed = await call(appRouter.checkpoints.list, chat, { context: context(owner, hub) });
   assert.deepEqual(listed, {
@@ -177,7 +184,7 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
   const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
   const member = await signUp("Member", token);
   let running = false;
-  const { hub, calls } = fakeHub({
+  const { hub, calls, botId } = await fakeHub({
     "rollback.list": () => LISTED,
     "rollback.restore": (params) => {
       if (running && !params.file_path)
@@ -196,7 +203,7 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
 
   const all = await call(
     appRouter.checkpoints.restore,
-    { botId: "ada", checkpoint: OLD },
+    { botId, checkpoint: OLD },
     { context: context(member, hub) },
   );
   assert.deepEqual(all, { ok: true, kept: ["hand.md"], rewound: true });
@@ -208,13 +215,13 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
   running = true;
   const one = await call(
     appRouter.checkpoints.restore,
-    { botId: "ada", checkpoint: OLD, file: "notes.md" },
+    { botId, checkpoint: OLD, file: "notes.md" },
     { context: context(owner, hub) },
   );
   assert.deepEqual(one, { ok: true, kept: [], rewound: false });
   const busy = await call(
     appRouter.checkpoints.restore,
-    { botId: "ada", checkpoint: OLD },
+    { botId, checkpoint: OLD },
     { context: context(owner, hub) },
   );
   assert.deepEqual(busy, { ok: false, reason: "busy", detail: "session busy" });
@@ -222,7 +229,7 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
   calls.length = 0;
   const gone = await call(
     appRouter.checkpoints.restore,
-    { botId: "ada", checkpoint: "c".repeat(40) },
+    { botId, checkpoint: "c".repeat(40) },
     { context: context(owner, hub) },
   );
   assert.deepEqual(gone, { ok: false, reason: "gone", detail: null });
@@ -234,7 +241,7 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
   // Both restores that went through are in the Bot Chat's record; a topic has none.
   const restores = await call(
     appRouter.checkpoints.restores,
-    { botId: "ada" },
+    { botId },
     { context: context(owner, hub) },
   );
   assert.deepEqual(
@@ -259,7 +266,7 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
   assert.deepEqual(
     await call(
       appRouter.checkpoints.restores,
-      { botId: "ada", topic: "topic-1" },
+      { botId, topic: "topic-1" },
       { context: context(owner, hub) },
     ),
     [],

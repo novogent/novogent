@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
 import {
+  createBot,
   createInvitationToken,
   newCredentials,
   rpc,
@@ -27,8 +28,9 @@ test.describe.configure({ mode: "serial", timeout: 300_000 });
 test.use({ locale: "tr-TR" });
 
 const tag = randomBytes(3).toString("hex");
-const LEAD = `lead-${tag}`;
-const MAKER = `maker-${tag}`;
+let leadId: string;
+let makerId: string;
+const makerProfile = `maker-${tag}`;
 const GOAL = `Revenue ${tag}`;
 const PROJECT = `Store ${tag}`;
 const SOURCE = `finance/revenue-${tag}.md`;
@@ -148,17 +150,16 @@ async function say(page: Page, text: string): Promise<void> {
 
 test.beforeAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  for (const [id, name, hue] of [
-    [LEAD, `Lead ${tag}`, 200],
-    [MAKER, `Maker ${tag}`, 30],
-  ] as const)
-    await rpc(
-      stack,
-      "botAdmin/create",
-      { id, name, hue, role: "", soul: "", template: null },
-      cookies,
-      300_000,
-    );
+  leadId = await createBot(
+    stack,
+    { profileName: `lead-${tag}`, name: `Lead ${tag}`, hue: 200, role: "", soul: "" },
+    cookies,
+  );
+  makerId = await createBot(
+    stack,
+    { profileName: makerProfile, name: `Maker ${tag}`, hue: 30, role: "", soul: "" },
+    cookies,
+  );
 });
 
 test.afterAll(async ({ stack, owner }) => {
@@ -168,7 +169,7 @@ test.afterAll(async ({ stack, owner }) => {
   // Archived goals leave the Bots' prompts, so the development Bots stop seeing this run's goals.
   for (const id of goalIds)
     await rpc(stack, "goals/archive", { id }, cookies).catch(() => undefined);
-  for (const botId of [LEAD, MAKER])
+  for (const botId of [leadId, makerId])
     await rpc(stack, "botAdmin/delete", { botId }, cookies, 300_000).catch(() => undefined);
 });
 
@@ -267,7 +268,7 @@ test("a Bot reads the goal in its prompt, reports its value and hands work to an
   const project = goal?.projects.find((item) => item.title === PROJECT);
   if (!goal || !project) throw new Error("The first test's goal and project are missing.");
 
-  await page.goto(`/bots/${LEAD}`);
+  await page.goto(`/bots/${leadId}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
 
   // The goals section of the Bot's prompt names the goal by id beside its file, which only that
@@ -278,13 +279,13 @@ test("a Bot reads the goal in its prompt, reports its value and hands work to an
   await say(page, `[[scenario: metric ${goal.id}|4200|${SOURCE}]]`);
   await expect
     .poll(async () => (await goalNamed(stack, cookies))?.thisWeek, { timeout: 30_000 })
-    .toMatchObject({ value: 4_200, sourceFile: SOURCE, by: { kind: "bot", id: LEAD } });
+    .toMatchObject({ value: 4_200, sourceFile: SOURCE, by: { kind: "bot", id: leadId } });
   // A goal the company does not have is refused with the goals it does have.
   await say(page, `[[scenario: metric goal-ffffff|1|${SOURCE}]]`);
   await expect(log(page).getByText(goal.id, { exact: false }).last()).toBeVisible();
 
-  const before = cardsOf(MAKER);
-  await say(page, `[[scenario: hand-off ${MAKER}|Write the pages ${tag}|${project.id}]]`);
+  const before = cardsOf(makerProfile);
+  await say(page, `[[scenario: hand-off ${makerId}|Write the pages ${tag}|${project.id}]]`);
   let work: Work | undefined;
   await expect
     .poll(
@@ -295,24 +296,24 @@ test("a Bot reads the goal in its prompt, reports its value and hands work to an
       },
       { timeout: 30_000, intervals: [250, 500] },
     )
-    .toBe(MAKER);
+    .toBe(makerId);
   if (!work) throw new Error("No work was linked to the project.");
   cards.push(work.cardId);
   const onBoard = boardCard(work.cardId);
   // The card would wake the maker's worker; it has done its part once read.
   archiveCard(work.cardId);
-  expect(onBoard).toMatchObject({ assignee: MAKER, goalMode: true });
+  expect(onBoard).toMatchObject({ assignee: makerProfile, goalMode: true });
   expect(onBoard?.body).toContain(`serves the company goal "${GOAL}"`);
   expect(onBoard?.body).toContain(`part of the project "${PROJECT}"`);
-  expect(work.assignedBy).toBe(LEAD);
+  expect(work.assignedBy).toBe(leadId);
 
   // The goal shows in the tray over the composer of both Bots' chats.
   const goalsChip = (each: Page) => each.locator('[data-chat-tray] [data-tray-part="goals"]');
-  await page.goto(`/bots/${LEAD}`);
+  await page.goto(`/bots/${leadId}`);
   await goalsChip(page).click({ timeout: 60_000 });
   await expect(page.locator(`[data-chat-tray] [data-goal="${goal.id}"]`)).toContainText(GOAL);
   await capture("chat-tray-goals", async (each) => {
-    await each.goto(`/bots/${MAKER}`);
+    await each.goto(`/bots/${makerId}`);
     await goalsChip(each).click({ timeout: 60_000 });
     await expect(each.locator(`[data-chat-tray] [data-goal="${goal.id}"]`)).toBeVisible();
   });
@@ -321,14 +322,14 @@ test("a Bot reads the goal in its prompt, reports its value and hands work to an
   const group = await rpc(
     stack,
     "groups/create",
-    { name: `Desk ${tag}`, botIds: [LEAD, MAKER] },
+    { name: `Desk ${tag}`, botIds: [leadId, makerId] },
     cookies,
   );
   groupId = isRecord(group) && typeof group.id === "string" ? group.id : "";
   const info = await rpc(stack, "groups/get", { groupId }, cookies);
   const handle =
     isRecord(info) && Array.isArray(info.members)
-      ? (info.members as { botId: string; handle: string }[]).find((each) => each.botId === MAKER)
+      ? (info.members as { botId: string; handle: string }[]).find((each) => each.botId === makerId)
           ?.handle
       : undefined;
   if (!handle) throw new Error("The group has no handle for the maker.");
@@ -348,14 +349,14 @@ test("a Bot reads the goal in its prompt, reports its value and hands work to an
         const history = await rpc(stack, "groups/history", { groupId }, cookies);
         const items = isRecord(history) && Array.isArray(history.items) ? history.items : [];
         return items.some(
-          (item: unknown) => isRecord(item) && item.kind === "reply" && item.botId === MAKER,
+          (item: unknown) => isRecord(item) && item.kind === "reply" && item.botId === makerId,
         );
       },
       { timeout: 120_000, intervals: [1_000] },
     )
     .toBe(true);
   await rpc(stack, "groups/stop", { groupId }, cookies).catch(() => undefined);
-  expect(cardsOf(MAKER).filter((id) => !before.includes(id))).toEqual([]);
+  expect(cardsOf(makerProfile).filter((id) => !before.includes(id))).toEqual([]);
 
   await openGoals(page, goal.id);
   const shown = page.locator(`#goal-${goal.id}`);

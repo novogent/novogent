@@ -1,14 +1,32 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { before, test } from "node:test";
 
 import { defaultAvatar, plainLook } from "@novogent/avatar";
-import type { HermesProfile } from "@novogent/hermes";
+import { createTestDatabase } from "@novogent/db/testing";
+import { HermesHub, type HermesProfile } from "@novogent/hermes";
 import { hexHue } from "@novogent/tokens";
 
 import { hueHex, lookRecords, setupRecords, toBot } from "./bot-record";
+import { bindingOf, botIdOf } from "./company/identity";
+import { bindTestProfiles } from "./company/identity.fixtures";
 
 import type { BotAvatar } from "./schemas/bots";
 import { thinkingOf } from "./schemas/models";
+
+const hub = new HermesHub({ install: { home: "unused", agentDir: "unused", bin: "unused" } });
+before(async () => {
+  const store = createTestDatabase();
+  try {
+    await bindTestProfiles(store.db, hub, ["default", "mira", "new-bot"]);
+  } finally {
+    store.close();
+  }
+});
+
+const bound = (profile: HermesProfile) => ({
+  ...bindingOf(hub, botIdOf(hub, profile.name)),
+  profile,
+});
 
 const profile = (extra: Partial<HermesProfile> = {}): HermesProfile => ({
   name: "mira",
@@ -20,7 +38,8 @@ const profile = (extra: Partial<HermesProfile> = {}): HermesProfile => ({
 });
 
 test("a profile without Novogent's records is a Bot named after its profile, with no hue", () => {
-  const bot = toBot(profile());
+  const bot = toBot(bound(profile()));
+  assert.equal(bot.id, botIdOf(hub, "mira"));
   assert.equal(bot.name, "mira");
   assert.equal(bot.profileName, "mira");
   assert.equal(bot.hue, null);
@@ -29,13 +48,14 @@ test("a profile without Novogent's records is a Bot named after its profile, wit
 });
 
 test("a Bot wears the look it was given, else the one its id picks", () => {
-  assert.deepEqual(toBot(profile()).avatar, defaultAvatar("mira"));
+  const botId = botIdOf(hub, "mira");
+  assert.deepEqual(toBot(bound(profile())).avatar, defaultAvatar(botId));
   const cat: BotAvatar = { ...plainLook("cat"), tune: { earSize: 0.9 }, color: "#e5536b" };
   const given = profile({ ui_meta: { novogent: { hue: 40, avatar: cat } } });
-  assert.deepEqual(toBot(given).avatar, cat);
+  assert.deepEqual(toBot(bound(given)).avatar, cat);
   const sparse = profile({ ui_meta: { novogent: { avatar: { shape: "cat", skin: "2101" } } } });
   assert.deepEqual(
-    toBot(sparse).avatar,
+    toBot(bound(sparse)).avatar,
     { ...plainLook("cat"), skin: "2101" },
     "the rest is plain",
   );
@@ -44,18 +64,19 @@ test("a Bot wears the look it was given, else the one its id picks", () => {
   assert.equal(edited["hermes-bots"]?.color, "#e5536b", "Bot Mode's colour is the look's own");
   for (const wrong of [{ skin: "1410" }, { tune: { petals: 5 } }, { tune: { earSize: 9 } }]) {
     const broken = { novogent: { avatar: { ...cat, ...wrong } } };
-    assert.deepEqual(toBot(profile({ ui_meta: broken })).avatar, defaultAvatar("mira"));
+    assert.deepEqual(toBot(bound(profile({ ui_meta: broken }))).avatar, defaultAvatar(botId));
   }
 });
 
 test("a Bot with a picture is served at an address that changes with each new picture", () => {
-  assert.equal(toBot(profile()).image, null, "no picture: it wears its drawing");
-  const fromAnotherApp = toBot(profile({ has_avatar: true }));
-  assert.equal(fromAnotherApp.image, "/bot-images/mira?v=0");
+  const botId = botIdOf(hub, "mira");
+  assert.equal(toBot(bound(profile())).image, null, "no picture: it wears its drawing");
+  const fromAnotherApp = toBot(bound(profile({ has_avatar: true })));
+  assert.equal(fromAnotherApp.image, `/bot-images/${botId}?v=0`);
   const set = profile({ has_avatar: true, ui_meta: { novogent: { hue: 40, image: 1700 } } });
-  assert.equal(toBot(set).image, "/bot-images/mira?v=1700");
+  assert.equal(toBot(bound(set)).image, `/bot-images/${botId}?v=1700`);
   assert.equal(
-    toBot({ ...set, has_avatar: false }).image,
+    toBot(bound({ ...set, has_avatar: false })).image,
     null,
     "a stamp without the picture is no picture",
   );
@@ -70,13 +91,15 @@ test("a Bot with a picture is served at an address that changes with each new pi
 
 test("the name, hue, template and section come from Bot Mode's and Novogent's records", () => {
   const bot = toBot(
-    profile({
-      description: "Mira — Plans and schedules",
-      ui_meta: {
-        "hermes-bots": { title: "Mira", color: hueHex(165), sectionName: "Office" },
-        novogent: { hue: 166, template: "planner" },
-      },
-    }),
+    bound(
+      profile({
+        description: "Mira — Plans and schedules",
+        ui_meta: {
+          "hermes-bots": { title: "Mira", color: hueHex(165), sectionName: "Office" },
+          novogent: { hue: 166, template: "planner" },
+        },
+      }),
+    ),
   );
   assert.equal(bot.name, "Mira");
   assert.equal(bot.hue, 166, "Novogent's exact hue wins over the colour");
@@ -92,7 +115,7 @@ test("a colour another app wrote reads back as its hue; greys and junk give none
   }
   assert.equal(hexHue("#808080"), null);
   assert.equal(hexHue("blue"), null);
-  const bot = toBot(profile({ ui_meta: { "hermes-bots": { color: hueHex(40) } } }));
+  const bot = toBot(bound(profile({ ui_meta: { "hermes-bots": { color: hueHex(40) } } })));
   assert.ok(bot.hue !== null && Math.abs(bot.hue - 40) <= 2);
 });
 
@@ -124,21 +147,22 @@ test("a Bot made by chat is setting up until it names itself, and an edit names 
     name: "new-bot",
     ui_meta: setupRecords(null, { name: "New Bot", hue: 30 }),
   });
-  const waiting = toBot(made);
+  const waiting = toBot(bound(made));
   assert.equal(waiting.name, "New Bot");
   assert.equal(waiting.settingUp, true);
 
-  const named = toBot({ ...made, display_name: "Scout", description: "Watches the news" });
+  const named = toBot(bound({ ...made, display_name: "Scout", description: "Watches the news" }));
   assert.equal(named.name, "Scout", "the name it gave itself wins over the one it was made with");
   assert.equal(named.settingUp, undefined);
   assert.equal(named.description, "Watches the news");
 
   const edited = lookRecords(made, { name: "Rover", hue: 30, template: null });
   assert.equal(edited.novogent?.setup, undefined, "an edit drops the mark");
-  const after = toBot({ ...made, display_name: "Scout", ui_meta: edited });
+  const after = toBot(bound({ ...made, display_name: "Scout", ui_meta: edited }));
   assert.equal(after.name, "Rover");
   assert.equal(
-    toBot(profile({ display_name: "Scout", ui_meta: { "hermes-bots": { title: "Mira" } } })).name,
+    toBot(bound(profile({ display_name: "Scout", ui_meta: { "hermes-bots": { title: "Mira" } } })))
+      .name,
     "Mira",
   );
 });

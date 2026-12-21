@@ -19,13 +19,17 @@ beforeEach(async () => {
 afterEach(() => store.close());
 
 const owner: Actor = { kind: "person", id: "u1" };
+const MAIN_ID = `b~${"d".repeat(32)}`;
+const ADA_ID = `b~${"a".repeat(32)}`;
+const BORA_ID = `b~${"b".repeat(32)}`;
+const UNKNOWN_ID = `b~${"c".repeat(32)}`;
 // Thursday 3 December 2026, noon on this machine's clock.
 const THURSDAY = new Date(2026, 11, 3, 12).getTime();
 const DAY = 24 * 60 * 60 * 1000;
 
 /** The company's Hermes as the goal desk reaches it, keeping the cards and what was published. */
 function fakeHermes(options: { bots?: string[]; down?: boolean } = {}) {
-  const bots = options.bots ?? ["default", "ada", "bora"];
+  const bots = options.bots ?? [MAIN_ID, ADA_ID, BORA_ID];
   const cards: (kanban.KanbanCard & { goalMode: boolean })[] = [];
   const published: string[] = [];
   const hermes: GoalHermes = {
@@ -50,7 +54,7 @@ function fakeHermes(options: { bots?: string[]; down?: boolean } = {}) {
     publish: async (content) => {
       published.push(content);
     },
-    botName: async (botId) => (botId === "ada" ? "Ada" : null),
+    botName: async (botId) => (botId === ADA_ID ? "Ada" : null),
   };
   return { hermes, cards, published };
 }
@@ -169,11 +173,11 @@ test("a Bot's report_metric gives the goal this week's value beside last week's"
   const { desk } = deskFor(fake, now);
   const id = await desk.saveGoal(owner, { ...revenue });
 
-  await desk.report("ada", { goal: id, value: 3_100, source_file: "finance/revenue.md" });
+  await desk.report(ADA_ID, { goal: id, value: 3_100, source_file: "finance/revenue.md" });
   now.at = THURSDAY;
-  await desk.report("ada", { goal: id, value: 4_000, source_file: "finance/revenue.md" });
+  await desk.report(ADA_ID, { goal: id, value: 4_000, source_file: "finance/revenue.md" });
   now.at = THURSDAY + DAY;
-  const answer = await desk.report("ada", {
+  const answer = await desk.report(ADA_ID, {
     goal: id,
     value: 4_200,
     source_file: "finance/revenue-2.md",
@@ -187,7 +191,7 @@ test("a Bot's report_metric gives the goal this week's value beside last week's"
   assert.equal(view?.thisWeek?.value, 4_200);
   assert.equal(view?.thisWeek?.sourceFile, "finance/revenue-2.md");
   assert.equal(view?.thisWeek?.note, "Two refunds came in");
-  assert.deepEqual(view?.thisWeek?.by, { kind: "bot", id: "ada" });
+  assert.deepEqual(view?.thisWeek?.by, { kind: "bot", id: ADA_ID });
   assert.equal(view?.lastWeek?.value, 3_100);
   assert.deepEqual(
     view?.recent.map((each) => each.value),
@@ -195,7 +199,7 @@ test("a Bot's report_metric gives the goal this week's value beside last week's"
   );
 
   await assert.rejects(
-    desk.report("ada", { goal: "goal-ffffff", value: 1, source_file: "a.md" }),
+    desk.report(ADA_ID, { goal: "goal-ffffff", value: 1, source_file: "a.md" }),
     (error: unknown) =>
       error instanceof ToolRefusal &&
       error.message.includes("goal-ffffff") &&
@@ -210,10 +214,10 @@ test("a Bot's assign_work puts a goal-mode card for another Bot with the goal an
   const { desk } = deskFor(fake, now);
   const id = await desk.saveGoal(owner, { ...revenue });
   const projectId = await desk.saveProject(owner, { goalId: id, title: "Open the online store" });
-  await desk.report("bora", { goal: id, value: 4_000, source_file: "finance/revenue.md" });
+  await desk.report(BORA_ID, { goal: id, value: 4_000, source_file: "finance/revenue.md" });
 
-  const answer = await desk.assign("ada", {
-    assignee: "bora",
+  const answer = await desk.assign(ADA_ID, {
+    assignee: BORA_ID,
     title: "Write the product pages",
     body: "Ten pages, one per product.",
     project: projectId,
@@ -223,17 +227,18 @@ test("a Bot's assign_work puts a goal-mode card for another Bot with the goal an
   assert.equal(answer.goal, "Monthly revenue");
   assert.equal(answer.project, "Open the online store");
   const [card] = fake.cards;
-  assert.equal(card?.assignee, "bora");
+  assert.equal(card?.assignee, BORA_ID);
   assert.equal(card?.goalMode, true);
   assert.match(card?.body ?? "", /^Ten pages, one per product\./);
   assert.match(card?.body ?? "", /serves the company goal "Monthly revenue": target 10,000 USD/);
   assert.match(card?.body ?? "", /4,000 this week/);
   assert.match(card?.body ?? "", /part of the project "Open the online store"/);
-  assert.match(card?.body ?? "", /Handed over by Ada \(ada\)/);
+  assert.ok(card?.body?.includes(`Handed over by Ada (${ADA_ID})`));
 
   const [link] = await store.db.select().from(workLink);
   assert.equal(link?.goalId, id);
   assert.equal(link?.projectId, projectId);
+  assert.deepEqual([link?.assignedBy, link?.assignee], [ADA_ID, BORA_ID]);
   const state = await desk.state();
   assert.equal(state.boardRead, true);
   assert.deepEqual(
@@ -242,8 +247,8 @@ test("a Bot's assign_work puts a goal-mode card for another Bot with the goal an
   );
 
   // Work for the goal alone, and work for no goal, are cards too; goal mode can be turned off.
-  await desk.assign("ada", {
-    assignee: "bora",
+  await desk.assign(ADA_ID, {
+    assignee: BORA_ID,
     title: "Price check",
     body: "Compare.",
     goal: id,
@@ -254,8 +259,8 @@ test("a Bot's assign_work puts a goal-mode card for another Bot with the goal an
     (await desk.state()).goals[0]?.work.map((item) => item.cardId),
     ["t_2"],
   );
-  await desk.assign("ada", {
-    assignee: "bora",
+  await desk.assign(ADA_ID, {
+    assignee: BORA_ID,
     title: "Tidy up",
     body: "The shared folder.",
     goal_mode: true,
@@ -273,22 +278,24 @@ test("assign_work refuses itself, an unknown Bot or goal, a project of another g
   const work = { title: "Something", body: "Do it.", goal_mode: true };
   const refused = async (args: Parameters<GoalDesk["assign"]>[1], words: RegExp, on = desk) =>
     assert.rejects(
-      on.assign("ada", args),
+      on.assign(ADA_ID, args),
       (error: unknown) => error instanceof ToolRefusal && words.test(error.message),
     );
 
-  await refused({ ...work, assignee: "ada" }, /hands work to another Bot/);
+  await refused({ ...work, assignee: ADA_ID }, /hands work to another Bot/);
   await refused(
-    { ...work, assignee: "carol" },
-    /No Bot named carol\. The company's Bots: default, ada, bora/,
+    { ...work, assignee: UNKNOWN_ID },
+    new RegExp(
+      `No Bot named ${UNKNOWN_ID}\\. The company's Bots: ${MAIN_ID}, ${ADA_ID}, ${BORA_ID}`,
+    ),
   );
-  await refused({ ...work, assignee: "bora", goal: "goal-ffffff" }, /No goal `goal-ffffff`/);
-  await refused({ ...work, assignee: "bora", project: "proj-ffffff" }, /No project `proj-ffffff`/);
+  await refused({ ...work, assignee: BORA_ID, goal: "goal-ffffff" }, /No goal `goal-ffffff`/);
+  await refused({ ...work, assignee: BORA_ID, project: "proj-ffffff" }, /No project `proj-ffffff`/);
   await refused(
-    { ...work, assignee: "bora", project: projectId, goal: other },
+    { ...work, assignee: BORA_ID, project: projectId, goal: other },
     /belongs to the goal/,
   );
   const down = deskFor(fakeHermes({ down: true }), now).desk;
-  await refused({ ...work, assignee: "bora" }, /cannot be reached/, down);
+  await refused({ ...work, assignee: BORA_ID }, /cannot be reached/, down);
   assert.equal(fake.cards.length, 0);
 });

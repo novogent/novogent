@@ -172,7 +172,7 @@ const web: SurfaceBudget = {
       description: "A Bot's chat",
       routes: ["/bots/$botId"],
       session: "signed-in",
-      samples: ["/bots/ada"],
+      samples: ["/bots/$botId"],
       coldLcp: firstVisit(8500, 8312),
       routeJs: measured(250, "a Bot's chat over the shell (measured 242.0 KB)"),
     },

@@ -42,7 +42,7 @@ export const lookoutNote = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** The Bot whose work it is about, by profile name. */
+    /** The Bot whose work it is about, by company ID. */
     botId: text("bot_id").notNull(),
     /** The topic it is about; null for the Bot Chat. */
     topic: text("topic"),

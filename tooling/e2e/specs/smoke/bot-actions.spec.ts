@@ -2,7 +2,13 @@ import { randomBytes } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
-import { createInvitationToken, newCredentials, rpc, signUp } from "../../src/account.ts";
+import {
+  createBot,
+  createInvitationToken,
+  newCredentials,
+  rpc,
+  signUp,
+} from "../../src/account.ts";
 import { expect, test } from "../../src/test.ts";
 
 // A Bot changes Novogent's settings when a person asks it in chat, through the plugin's
@@ -14,7 +20,8 @@ import { expect, test } from "../../src/test.ts";
 test.describe.configure({ timeout: 300_000 });
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `clerk-${tag}`;
+const profileName = `clerk-${tag}`;
+let testBotId: string;
 
 const composer = (page: Page) => page.locator("#composer");
 const log = (page: Page) => page.getByRole("log");
@@ -48,16 +55,14 @@ test("the owner's request changes a setting through the Bot, recorded under it; 
   const { cookies } = await owner.session();
   const initial = appearanceOf(await rpc(stack, "company/appearance", undefined, cookies));
   const hue = initial.hue === 40 ? 200 : 40;
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Clerk ${tag}`, hue: 220, role: "", soul: "", template: null },
+    { profileName, name: `Clerk ${tag}`, hue: 220, role: "", soul: "" },
     cookies,
-    300_000,
   );
   let goal: string | null = null;
   try {
-    await page.goto(`/bots/${BOT}`);
+    await page.goto(`/bots/${testBotId}`);
     await expect(composer(page)).toBeVisible({ timeout: 60_000 });
 
     const setColour = `[[scenario: action company.setAppearance|{"hue":${hue},"colour":null}]]`;
@@ -78,7 +83,7 @@ test("the owner's request changes a setting through the Bot, recorded under it; 
     await expect(page).toHaveURL(/\/company\/goals$/);
     await expect(page.locator("main")).toContainText(title, { timeout: 60_000 });
     await page.goto("/settings/changes");
-    await expect(changes(page).first()).toContainText(BOT, { timeout: 60_000 });
+    await expect(changes(page).first()).toContainText(testBotId, { timeout: 60_000 });
     await expect(changes(page).first()).toContainText(title);
 
     const token = await createInvitationToken(stack, cookies, "Smoke Bot actions member");
@@ -90,7 +95,7 @@ test("the owner's request changes a setting through the Bot, recorded under it; 
     });
     try {
       const view = await context.newPage();
-      await view.goto(`/bots/${BOT}`);
+      await view.goto(`/bots/${testBotId}`);
       await expect(composer(view)).toBeVisible({ timeout: 60_000 });
       const back = `[[scenario: action company.setAppearance|{"hue":${initial.hue},"colour":null}]]`;
       await say(view, `Put the colour back ${back}`);
@@ -109,6 +114,8 @@ test("the owner's request changes a setting through the Bot, recorded under it; 
       cookies,
     ).catch(() => undefined);
     if (goal) await rpc(stack, "goals/archive", { id: goal }, cookies).catch(() => undefined);
-    await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+    await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+      () => undefined,
+    );
   }
 });

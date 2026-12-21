@@ -3,8 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 
-import { rpc } from "../../src/account.ts";
+import { createBot, rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
+import { createdChat } from "../../src/chat.ts";
 import { devHermesHome } from "../../src/paths.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -113,10 +114,12 @@ test("a create that fails keeps the draft and says what to do", async ({ capture
 
 test("a Bot made from a template answers its first message with the template's habits and its skills", async ({
   page,
+  stack,
+  owner,
 }) => {
   test.setTimeout(600_000);
   const tag = randomBytes(3).toString("hex");
-  const id = `iris-${tag}`;
+  const { cookies } = await owner.session();
   const composer = page.locator("#composer");
   const replies = page.getByRole("log").locator("article");
   // The fake model quotes the line of its instructions that holds the word. A message sent while a
@@ -129,7 +132,7 @@ test("a Bot made from a template answers its first message with the template's h
     await composer.fill(`What do you know about ${word}? [[scenario: recall ${word}]]`);
     await composer.press("Enter");
   };
-  let made = false;
+  let id = "";
   try {
     await openTemplate(page);
     await nameField(page).fill(`Iris ${tag}`, ACT);
@@ -140,10 +143,7 @@ test("a Bot made from a template answers its first message with the template's h
       page.locator("main [data-making] li[data-step]"),
       "what comes with the template is a step of its own",
     ).toHaveCount(6, { timeout: 60_000 });
-    await expect(page, "the new Bot's chat opens").toHaveURL(new RegExp(`/bots/${id}$`), {
-      timeout: 300_000,
-    });
-    made = true;
+    id = (await createdChat(page, stack, cookies, `iris-${tag}`)).id;
     await ask("disagree");
     await expect(
       replies.filter({ hasText: "I remember: - When sources disagree or you are unsure" }),
@@ -155,7 +155,7 @@ test("a Bot made from a template answers its first message with the template's h
       "and so are the skills it was made with",
     ).toBeVisible({ timeout: 120_000 });
   } finally {
-    if (made) await deleteBot(page, id);
+    if (id) await deleteBot(page, id);
   }
 });
 
@@ -168,8 +168,10 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
   test.setTimeout(900_000);
   const tag = randomBytes(3).toString("hex");
   const name = `Smoke ${tag}`;
-  const id = `smoke-${tag}`;
-  const copy = `${id}-2`;
+  const profileName = `smoke-${tag}`;
+  const { cookies } = await owner.session();
+  let id = "";
+  let copy = "";
   const made: string[] = [];
   try {
     await test.step("make the Bot from scratch", async () => {
@@ -199,11 +201,8 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
         making.locator('li[data-state="done"]').first(),
         "each step is checked off as the server finishes it",
       ).toBeVisible({ timeout: 300_000 });
-      await expect(page, "the new Bot's chat opens").toHaveURL(new RegExp(`/bots/${id}$`), {
-        timeout: 300_000,
-      });
+      id = (await createdChat(page, stack, cookies, profileName)).id;
       made.push(id);
-      const { cookies } = await owner.session();
       await expectComputerReady(stack, id, cookies);
     });
 
@@ -255,7 +254,7 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
       expect(served.status()).toBe(200);
       expect(served.headers()["content-type"]).toMatch(/^image\/(webp|png|jpeg)$/);
       expect(
-        readdirSync(join(devHermesHome, "profiles", id, "assets")),
+        readdirSync(join(devHermesHome, "profiles", profileName, "assets")),
         "it is the profile's own avatar, which every Hermes app shows",
       ).toEqual([expect.stringMatching(/^avatar\.(webp|png|jpg)$/)]);
       const stranger = await fetch(new URL(new URL(src).pathname, stack.server));
@@ -290,7 +289,7 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
       await page.keyboard.press("Escape");
     });
 
-    const file = info.outputPath(`${id}.tar.gz`);
+    const file = info.outputPath(`${profileName}.tar.gz`);
     await test.step("its file downloads", async () => {
       await page.goto(`/bots/${id}/about`);
       const download = page.waitForEvent("download", { timeout: 120_000 });
@@ -301,16 +300,15 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
     await test.step("the file brings it back in as a copy", async () => {
       await openPicker(page);
       await page.locator('input[type="file"]').setInputFiles(file, ACT);
-      await expect(page, "the imported Bot's chat opens").toHaveURL(new RegExp(`/bots/${copy}$`), {
-        timeout: 300_000,
-      });
+      const imported = await createdChat(page, stack, cookies);
+      copy = imported.id;
       made.unshift(copy);
+      expect(imported.profileName).toBe(`${profileName}-2`);
       await page.goto(`/bots/${copy}/about`);
       await expect(page.locator("main h1"), "it keeps its name").toHaveText(name, {
         timeout: 60_000,
       });
       // The file leaves out the plugin's link; bringing it in puts the copy under the company again.
-      const { cookies } = await owner.session();
       expect(await rpc(stack, "company/botTools", { botId: copy }, cookies)).toEqual({ on: true });
     });
 
@@ -340,6 +338,51 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
   );
 });
 
+test("an old chat link and action cannot reach a new Bot with the same profile name", async ({
+  owner,
+  page,
+  stack,
+}) => {
+  test.setTimeout(600_000);
+  const { cookies } = await owner.session();
+  const tag = randomBytes(5).toString("hex");
+  const make = () =>
+    createBot(
+      stack,
+      {
+        profileName: `reuse-${tag}`,
+        name: `Reuse ${tag}`,
+        role: "Read a report",
+        hue: 120,
+        soul: "Read the report.",
+      },
+      cookies,
+    );
+  const remove = (botId: string) => rpc(stack, "botAdmin/delete", { botId }, cookies, 300_000);
+  const prior = await make();
+  await remove(prior);
+  const replacement = await make();
+  try {
+    expect(replacement).not.toBe(prior);
+    await page.goto(`/bots/${prior}`);
+    await expect(page.locator('#chat-gone a[href="/"]')).toBeVisible({ timeout: 60_000 });
+    await expect(
+      rpc(stack, "botAdmin/setInstructions", { botId: prior, soul: "Wrong destination." }, cookies),
+    ).rejects.toMatchObject({ status: 410, code: "GONE" });
+    const details = await rpc(stack, "botAdmin/get", { botId: replacement }, cookies);
+    expect(details).toMatchObject({
+      bot: { id: replacement },
+      soul: expect.stringContaining("Read the report."),
+    });
+    await expect(rpc(stack, "company/botTools", { botId: replacement }, cookies)).resolves.toEqual({
+      on: true,
+    });
+    await expect(rpc(stack, "board/list", undefined, cookies)).resolves.toHaveProperty("columns");
+  } finally {
+    await remove(replacement);
+  }
+});
+
 test("a Bot made by chat asks what it should do, sets itself up and its next turn is the new Bot", async ({
   page,
   capture,
@@ -362,11 +405,9 @@ test("a Bot made by chat asks what it should do, sets itself up and its next tur
       page.locator("main [data-making] li[data-step]"),
       "the page shows what making it takes, at once",
     ).toHaveCount(5, { timeout: 60_000 });
-    await expect(page, "its chat opens").toHaveURL(/\/bots\/(?!new$)[a-z0-9-]+$/, {
-      timeout: 300_000,
-    });
-    id = new URL(page.url()).pathname.split("/").at(-1) ?? "";
-    const profile = join(devHermesHome, "profiles", id);
+    const created = await createdChat(page, stack, cookies);
+    id = created.id;
+    const profile = join(devHermesHome, "profiles", created.profileName);
     expect(readFileSync(join(profile, "config.yaml"), "utf8"), "the plugin is on").toMatch(
       /enabled:[\s\S]*- novogent/,
     );

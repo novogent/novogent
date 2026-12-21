@@ -4,7 +4,9 @@ import type { Locator, Page } from "@playwright/test";
 
 import { resetAppearance, rpc, type StateCookie } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // Search and commands, opened from anywhere with Ctrl+K (the stack's Chromium runs on Linux, so
 // the platform's modifier is Ctrl), from the sidebar's bar from 900 px and from the home's bar on
@@ -30,7 +32,9 @@ async function cookiesOf(owner: { session(): Promise<{ cookies: StateCookie[] }>
 /** The home with the roster drawn, so the palette has its Bots. */
 async function openHome(page: Page): Promise<void> {
   await page.goto("/");
-  await expect(page.locator('a[data-roster-link="ada"]').filter({ visible: true })).toBeVisible({
+  await expect(
+    page.locator(`a[data-roster-link="${fixtures.ada}"]`).filter({ visible: true }),
+  ).toBeVisible({
     timeout: 60_000,
   });
 }
@@ -52,7 +56,7 @@ test("Ctrl+K opens the palette over a chat without taking its text, and arrows, 
   capture,
 }) => {
   await page.setViewportSize(WIDE);
-  await page.goto("/bots/ada");
+  await page.goto(`/bots/${fixtures.ada}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
   await composer(page).fill("half a thought");
   await composer(page).focus();
@@ -60,11 +64,13 @@ test("Ctrl+K opens the palette over a chat without taking its text, and arrows, 
   // Opened while typing: the field takes the keys, the composer keeps its text.
   await openPalette(page);
   await expect(
-    option(page, "bot:ada:about"),
+    option(page, `bot:${fixtures.ada}:about`),
     "the Bot on screen leads the suggestions",
   ).toBeVisible();
   await page.keyboard.press("Alt+ArrowDown");
-  await expect(page, "the roster's walk waits while the palette is open").toHaveURL(/\/bots\/ada$/);
+  await expect(page, "the roster's walk waits while the palette is open").toHaveURL(
+    new RegExp(`/bots/${fixtures.ada}$`),
+  );
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
   await expect(composer(page)).toBeFocused();
@@ -91,10 +97,10 @@ test("Ctrl+K opens the palette over a chat without taking its text, and arrows, 
   await expect(dialog(page), "Ctrl+K again closes it").toHaveCount(0);
 
   await capture("palette-open", async (each) => {
-    await each.goto("/bots/ada");
+    await each.goto(`/bots/${fixtures.ada}`);
     await expect(composer(each)).toBeVisible({ timeout: 60_000 });
     await openPalette(each);
-    await expect(option(each, "bot:ada:about")).toBeVisible();
+    await expect(option(each, `bot:${fixtures.ada}:about`)).toBeVisible();
   });
 });
 
@@ -105,18 +111,18 @@ test("a Bot Chat and its topic each answer a search, and the topic's passage ope
 }) => {
   const cookies = await cookiesOf(owner);
   const word = `zebra${tag()}`;
-  await rpc(stack, "bots/send", { botId: "ada", text: `remember the ${word}` }, cookies);
+  await rpc(stack, "bots/send", { botId: fixtures.ada, text: `remember the ${word}` }, cookies);
   const topic = (await rpc(
     stack,
     "topics/create",
-    { botId: "ada", title: `Zebras ${word.slice(-4)}` },
+    { botId: fixtures.ada, title: `Zebras ${word.slice(-4)}` },
     cookies,
   )) as { id: string };
   try {
     await rpc(
       stack,
       "bots/send",
-      { botId: "ada", topic: topic.id, text: `the ${word} in a topic` },
+      { botId: fixtures.ada, topic: topic.id, text: `the ${word} in a topic` },
       cookies,
     );
     // The palette keeps a search's answer a while, so it opens once the topic's message is found.
@@ -136,18 +142,23 @@ test("a Bot Chat and its topic each answer a search, and the topic's passage ope
     await openPalette(page);
     await field(page).fill(word);
     // Hermes's HTTP API starts on the first search.
-    await expect(option(page, "message:ada").locator("mark").first()).toHaveText(word, {
+    await expect(option(page, `message:${fixtures.ada}`).locator("mark").first()).toHaveText(word, {
       timeout: 90_000,
     });
-    const inTopic = option(page, `message:ada:${topic.id}`);
+    const inTopic = option(page, `message:${fixtures.ada}:${topic.id}`);
     await expect(inTopic).toContainText(`Zebras ${word.slice(-4)}`, { timeout: 90_000 });
     await inTopic.click();
-    await expect(page).toHaveURL(new RegExp(`/bots/ada\\?.*topic=${topic.id}`));
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}\\?.*topic=${topic.id}`));
     await expect(
       page.getByRole("log").getByText(`the ${word} in a topic`, { exact: true }),
     ).toBeVisible({ timeout: 60_000 });
   } finally {
-    await rpc(stack, "topics/archive", { botId: "ada", topic: topic.id, archived: true }, cookies);
+    await rpc(
+      stack,
+      "topics/archive",
+      { botId: fixtures.ada, topic: topic.id, archived: true },
+      cookies,
+    );
   }
 });
 
@@ -163,14 +174,14 @@ test("a search finds Bots, commands, pages, routines and chat passages, and a pa
   await rpc(
     stack,
     "bots/send",
-    { botId: "ada", text: `remember the ${word} by the river` },
+    { botId: fixtures.ada, text: `remember the ${word} by the river` },
     cookies,
   );
   const made = (await rpc(
     stack,
     "routines/create",
     {
-      botId: "ada",
+      botId: fixtures.ada,
       name,
       when: { kind: "time", hour: 3, minute: 15, days: [1, 3, 5] },
       timezone: "Europe/Istanbul",
@@ -187,28 +198,28 @@ test("a search finds Bots, commands, pages, routines and chat passages, and a pa
     // A Bot by name, its commands, and a page.
     await openPalette(page);
     await field(page).fill("ada");
-    await expect(option(page, "chat:ada")).toBeVisible();
-    await expect(option(page, "bot:ada:routines")).toBeVisible();
-    await expect(option(page, "chat:ada").locator("mark")).toHaveText("ada");
+    await expect(option(page, `chat:${fixtures.ada}`)).toBeVisible();
+    await expect(option(page, `bot:${fixtures.ada}:routines`)).toBeVisible();
+    await expect(option(page, `chat:${fixtures.ada}`).locator("mark")).toHaveText("ada");
 
     // A routine by what it does, and the passage of the chat with the searched word marked.
     await field(page).fill(word);
     await expect(option(page, `routine:${made.id}`)).toBeVisible({ timeout: 30_000 });
-    const passage = option(page, "message:ada");
+    const passage = option(page, `message:${fixtures.ada}`);
     // Hermes's HTTP API starts on the first search.
     await expect(passage.locator("mark").first()).toHaveText(word, { timeout: 90_000 });
     await capture("palette-messages", async (each) => {
       await openHome(each);
       await openPalette(each);
       await field(each).fill(word);
-      await expect(option(each, "message:ada").locator("mark").first()).toBeVisible({
+      await expect(option(each, `message:${fixtures.ada}`).locator("mark").first()).toBeVisible({
         timeout: 90_000,
       });
     });
 
     // Opening the passage lands on its message with the searched word marked.
     await passage.click();
-    await expect(page).toHaveURL(/\/bots\/ada\?seek=/);
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}\\?seek=`));
     await expect
       .poll(
         () =>
@@ -237,9 +248,9 @@ test("a search finds Bots, commands, pages, routines and chat passages, and a pa
     await openPalette(page);
     await field(page).fill(name);
     await option(page, `routine:${made.id}`).click();
-    await expect(page).toHaveURL(new RegExp(`/bots/ada/routines/${made.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}/routines/${made.id}$`));
   } finally {
-    await rpc(stack, "routines/remove", { botId: "ada", routineId: made.id }, cookies);
+    await rpc(stack, "routines/remove", { botId: fixtures.ada, routineId: made.id }, cookies);
   }
 });
 
@@ -315,7 +326,9 @@ test("nothing found says so, and each searched section loads and fails on its ow
   // Routines that cannot load fail in their section only.
   await page.route(ROUTINES, (route) => route.fulfill({ status: 500, body: "{}" }));
   await page.reload();
-  await expect(page.locator('a[data-roster-link="ada"]').filter({ visible: true })).toBeVisible({
+  await expect(
+    page.locator(`a[data-roster-link="${fixtures.ada}"]`).filter({ visible: true }),
+  ).toBeVisible({
     timeout: 60_000,
   });
   await openPalette(page);
@@ -323,7 +336,7 @@ test("nothing found says so, and each searched section loads and fails on its ow
   await expect(dialog(page).locator('[role="option"][id$="retry%3Aroutines"]')).toBeVisible({
     timeout: 10_000,
   });
-  await expect(option(page, "chat:ada")).toBeVisible();
+  await expect(option(page, `chat:${fixtures.ada}`)).toBeVisible();
   await page.unroute(ROUTINES);
 });
 
@@ -381,7 +394,7 @@ test("Ctrl+N makes a Bot, Ctrl+/ lists every shortcut, and Stop ends a Bot's rep
   stack,
 }) => {
   await page.setViewportSize(WIDE);
-  await page.goto("/bots/ada");
+  await page.goto(`/bots/${fixtures.ada}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
   await composer(page).focus();
   await page.keyboard.press("Control+n");
@@ -392,7 +405,7 @@ test("Ctrl+N makes a Bot, Ctrl+/ lists every shortcut, and Stop ends a Bot's rep
   await expect(sheet).toBeVisible();
   await expect(sheet.locator("kbd").first()).toBeVisible();
   await capture("shortcuts", async (each) => {
-    await each.goto("/bots/ada");
+    await each.goto(`/bots/${fixtures.ada}`);
     await expect(composer(each)).toBeVisible({ timeout: 60_000 });
     await each.keyboard.press("Control+/");
     await expect(each.locator("dialog[open] [data-palette-layer]")).toBeVisible();
@@ -409,7 +422,7 @@ test("Ctrl+N makes a Bot, Ctrl+/ lists every shortcut, and Stop ends a Bot's rep
   await rpc(
     stack,
     "bots/send",
-    { botId: "bora", text: "Tidy up [[scenario: steps hold]]" },
+    { botId: fixtures.bora, text: "Tidy up [[scenario: steps hold]]" },
     cookies,
   );
   await openHome(page);
@@ -418,7 +431,7 @@ test("Ctrl+N makes a Bot, Ctrl+/ lists every shortcut, and Stop ends a Bot's rep
       async () => {
         await openPalette(page);
         await field(page).fill("bora");
-        const found = await option(page, "stop:bora").count();
+        const found = await option(page, `stop:${fixtures.bora}`).count();
         await page.keyboard.press("Escape");
         return found;
       },
@@ -427,14 +440,14 @@ test("Ctrl+N makes a Bot, Ctrl+/ lists every shortcut, and Stop ends a Bot's rep
     .toBe(1);
   await openPalette(page);
   await field(page).fill("stop bora");
-  await option(page, "stop:bora").click();
+  await option(page, `stop:${fixtures.bora}`).click();
   await expect(page.locator("[data-sonner-toast]").first()).toBeVisible({ timeout: 30_000 });
   await expect
     .poll(
       async () => {
         await openPalette(page);
         await field(page).fill("bora");
-        const found = await option(page, "stop:bora").count();
+        const found = await option(page, `stop:${fixtures.bora}`).count();
         await page.keyboard.press("Escape");
         return found;
       },
@@ -472,8 +485,8 @@ test("on a phone the home's bar opens a full-screen sheet without keyboard hints
 
     await page.locator("[data-palette-open]").filter({ visible: true }).tap();
     await field(page).fill("ada");
-    await option(page, "chat:ada").tap();
-    await expect(page).toHaveURL(/\/bots\/ada$/);
+    await option(page, `chat:${fixtures.ada}`).tap();
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
   } finally {
     await context.close();
   }

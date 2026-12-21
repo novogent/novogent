@@ -1,3 +1,4 @@
+import { companyBot } from "../company/identity";
 import type { HermesHub } from "@novogent/hermes";
 
 import { answerSecret, readSecretRequest, type RequestChat } from "../bot-calls";
@@ -27,7 +28,7 @@ export function requestChat(
   person: Person,
 ): RequestChat {
   const { botId, topic, origins } = chat;
-  const bot = hub.bot(botId);
+  const bot = companyBot(hub, botId);
   return {
     key: topic === null ? botId : `${botId}/${topic}`,
     origins,
@@ -53,7 +54,7 @@ export const secretsRouter = {
     .handler(async ({ context, input }) => {
       const person = context.session.user;
       const chat = requestChat(
-        await context.hermes(),
+        await context.hermes(input.botId),
         { botId: input.botId, topic: input.topic ?? null, origins: context.trustedOrigins },
         person,
       );
@@ -66,7 +67,7 @@ export const secretsRouter = {
     .output(secretOutcomeSchema)
     .handler(async ({ context, input }) => {
       const chat = requestChat(
-        await context.hermes(),
+        await context.hermes(input.botId),
         { botId: input.botId, topic: input.topic ?? null, origins: context.trustedOrigins },
         context.session.user,
       );

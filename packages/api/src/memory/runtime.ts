@@ -7,6 +7,7 @@ import {
   MemoryService,
   sessionOf,
   type ActiveSession,
+  type MemoryRef,
   type PlaceSource,
   type SessionSource,
   type TeamPlace,
@@ -14,6 +15,9 @@ import {
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { freshBots } from "../bot-record";
+import type { Context } from "../context";
+import { bindingOf, profileName } from "../company/identity";
 import {
   reportingLines,
   standingLines,
@@ -70,17 +74,32 @@ const hermesSessionSchema = z.object({
   ),
 });
 
+/** Prevent an explicit Bot or team key from opening a memory outside this company. */
+export async function verifyMemoryTarget(hermes: Context["hermes"], ref: MemoryRef): Promise<void> {
+  const id =
+    ref.kind === "bot"
+      ? ref.profile
+      : ref.kind === "team" && ref.lead.startsWith("bot:")
+        ? ref.lead.slice(4)
+        : null;
+  if (id) bindingOf(await hermes(id), id);
+}
+
+/** Hermes session IDs can repeat across Bots. Review and sync must qualify them identically. */
+export const botSession = (botId: string, sessionId: string) => `${botId}:${sessionId}`;
+
 /** Sessions with turns since `after` across every Bot but the memory Bot, from Hermes's own lists. */
 function sessionsFrom(hermes: () => Promise<HermesHub>, memoryBot: string | null): SessionSource {
   return async (after) => {
     const hub = await hermes();
-    const bots = (await hub.listBots()).map((bot) => bot.name).filter((name) => name !== memoryBot);
+    const bots = await freshBots(hub);
     const since = after.getTime() / 1000;
     const found: ActiveSession[] = [];
-    for (const profile of bots) {
+    for (const bot of bots) {
+      if (bot.id === memoryBot) continue;
       const { sessions } = await hub.api
         .request("GET", "/api/sessions", {
-          profile,
+          profile: profileName(hub, bot.id),
           query: { order: "recent", limit: 100, exclude_sources: "cron" },
           schema: hermesSessionSchema,
         })
@@ -88,8 +107,8 @@ function sessionsFrom(hermes: () => Promise<HermesHub>, memoryBot: string | null
       for (const row of sessions) {
         if (!row.last_active || row.last_active < since) break;
         found.push({
-          session: sessionOf(row.id),
-          profile,
+          session: sessionOf(botSession(bot.id, row.id)),
+          profile: bot.id,
           title: row.title ?? null,
           lastActive: new Date(row.last_active * 1000),
           messages: row.message_count ?? 0,
@@ -100,40 +119,27 @@ function sessionsFrom(hermes: () => Promise<HermesHub>, memoryBot: string | null
   };
 }
 
-/** How long the list of Bots a Bot's teams are read against is kept; a recall reads it every turn. */
-const BOTS_FRESH_MS = 60_000;
-let knownBots: { at: number; bots: Promise<ReadonlySet<string> | null> } | null = null;
-
-/** The Bots Hermes lists, as member keys, read at most once a minute; null when it cannot answer. */
-function liveBots(hermes: () => Promise<HermesHub>): Promise<ReadonlySet<string> | null> {
-  if (knownBots && Date.now() - knownBots.at < BOTS_FRESH_MS) return knownBots.bots;
-  const bots = hermes()
-    .then((hub) => hub.listBots())
-    .then((rows): ReadonlySet<string> => new Set(rows.map((row) => `bot:${row.name}`)))
-    .catch(() => null);
-  knownBots = { at: Date.now(), bots };
-  return bots;
-}
-
 /**
  * Each Bot's place in the organization chart as it stands now (ADR-024's teams): read on every
  * call, so a changed line moves what a Bot reads at its next turn. A line to someone who left reads
  * as no line, as on the chart.
  */
 function placesFrom(db: Pick<Database, "select">, hermes: () => Promise<HermesHub>): PlaceSource {
-  return async (profile) => {
+  return async (botId) => {
     const [lines, people, bots] = await Promise.all([
       reportingLines(db),
       db.select({ id: user.id, name: user.name }).from(user),
-      liveBots(hermes),
+      hermes().then((hub) => freshBots(hub)),
     ]);
     const names = new Map(people.map((person) => [`person:${person.id}`, person.name]));
-    const standing = standingLines(lines, new Set(names.keys()), bots);
+    const botNames = new Map(bots.map((bot) => [`bot:${bot.id}`, bot.name]));
+    const key = `bot:${botId}`;
+    if (!botNames.has(key)) return { teams: [], below: [] };
+    const standing = standingLines(lines, new Set(names.keys()), new Set(botNames.keys()));
     const leads = teamLeads(standing);
-    const key = `bot:${profile}`;
     const named = (lead: string): TeamPlace => ({
       lead,
-      name: lead.startsWith("bot:") ? `@${lead.slice(4)}` : (names.get(lead) ?? "someone"),
+      name: botNames.has(lead) ? `@${botNames.get(lead)}` : (names.get(lead) ?? "someone"),
     });
     return {
       teams: teamsOf(standing, key, leads).map(named),
@@ -142,7 +148,10 @@ function placesFrom(db: Pick<Database, "select">, hermes: () => Promise<HermesHu
   };
 }
 
-const services = new Map<string, MemoryService>();
+const services = new WeakMap<
+  Pick<Database, "select">,
+  { signature: string; service: MemoryService }
+>();
 
 /**
  * The memory service while memory is on, else null. One service per connection, so the sessions it
@@ -167,9 +176,8 @@ export async function memoryOf(context: {
     row.teamLearning,
     spaces.map((space) => [space.id, space.kind, space.workspace, space.key, space.label]),
   ]);
-  const known = services.get(signature);
-  if (known) return known;
-  services.clear();
+  const known = services.get(context.db);
+  if (known?.signature === signature) return known.service;
   const address = (key: string) => ({ url: row.url, key });
   const service = new MemoryService(
     {
@@ -189,7 +197,7 @@ export async function memoryOf(context: {
     sessionsFrom(context.hermes, row.memoryBot),
     placesFrom(context.db, context.hermes),
   );
-  services.set(signature, service);
+  services.set(context.db, { signature, service });
   return service;
 }
 
@@ -198,6 +206,6 @@ export async function writeMemoryFile(hub: HermesHub, memoryBot: string | null):
   await company.writeCompanyFile(
     hub,
     "memory.json",
-    `${JSON.stringify({ memory_bot: memoryBot })}\n`,
+    `${JSON.stringify({ memory_bot: memoryBot ? profileName(hub, memoryBot) : null })}\n`,
   );
 }

@@ -8,7 +8,9 @@ import {
   signUp,
 } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The welcome on /welcome and its steps, against the development Hermes. That Hermes is in use (a
 // model, ada, bora, their chats and whatever Bots and main-Bot look the maintainer gave it), so it
@@ -46,8 +48,9 @@ async function patched(route: Route, change: (json: Json) => void): Promise<void
 
 /** A Hermes just installed: no model, the main Bot alone as Hermes made it, and nobody has talked to it. */
 const asNew = (json: Json) => {
-  const main = isRecord(json.main) ? json.main : { id: "default" };
-  json.main = { ...main, name: main.id, hue: null, template: null, description: "" };
+  if (!isRecord(json.main)) throw new Error("Missing main Bot in the setup response.");
+  const main = json.main;
+  json.main = { ...main, name: main.profileName, hue: null, template: null, description: "" };
   json.model = "missing";
   json.bots = [{ id: main.id, chats: 0 }];
   json.chats = 0;
@@ -264,7 +267,7 @@ test.describe("a new installation", () => {
       await expect(heading(page)).toContainText("Nova", SLOW);
       await expect(heading(page)).toBeFocused();
       expect(saves, "the main Bot is saved once, in its own template").toHaveLength(1);
-      expect(saves[0]).toMatchObject({ botId: "default", name: "Nova", template: "main" });
+      expect(saves[0]).toMatchObject({ botId: fixtures.main, name: "Nova", template: "main" });
       expect(begun, "without a model the setup does not start").toEqual([]);
       await capture("done", openDone);
       await capture("done-look-failed", async (each) => {
@@ -293,7 +296,10 @@ test.describe("a new installation", () => {
         .poll(() => begun, { message: "the main Bot is asked to set up the company", ...SLOW })
         .toEqual([{ json: { language } }]);
       await startChat(page).click();
-      await expect(page, "the main Bot's Bot Chat opens").toHaveURL(/\/bots\/default$/, SLOW);
+      await expect(page, "the main Bot's Bot Chat opens").toHaveURL(
+        new RegExp(`/bots/${fixtures.main}$`),
+        SLOW,
+      );
     });
 
     unreached(
@@ -387,7 +393,12 @@ test.describe("an installation in use", () => {
     // Nine Bots and a long history: the names cut to two and a count, faces to six and a +N.
     await capture("arrived-many", async (each) => {
       const names = ["Atlas", "Ada", "Bora", "Cem", "Defne", "Ece", "Ferda", "Gül", "Hale"];
-      const ids = ["default", "ada", "bora", "cem", "defne", "ece", "ferda", "gul", "hale"];
+      const profiles = ["default", "ada", "bora", "cem", "defne", "ece", "ferda", "gul", "hale"];
+      const ids = profiles.map(
+        (_, index) =>
+          [fixtures.main, fixtures.ada, fixtures.bora][index] ??
+          `b~${String(index).padStart(32, "0")}`,
+      );
       await each.route(SETUP, (route) =>
         patched(route, (json) => {
           json.bots = ids.map((id, index) => ({ id, chats: index === 0 ? 0 : 40 - index }));
@@ -399,7 +410,7 @@ test.describe("an installation in use", () => {
           route,
           ids.map((id, index) => ({
             id,
-            profileName: id,
+            profileName: profiles[index],
             name: names[index],
             description: "",
             hue: null,

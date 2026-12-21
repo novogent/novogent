@@ -7,11 +7,12 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type Session } from "@novogent/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import type { HermesHub } from "@novogent/hermes";
+import { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
 import { listAudit, undoChange } from "../company/audit";
-import type { Actor } from "../company/policy";
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "../routers/index";
 import { appDesk, AppRefused } from "./desk";
@@ -27,19 +28,26 @@ const env = {
 
 let store: TestDatabase;
 let root: string;
+let home: string;
 let hub: HermesHub;
-beforeEach(() => {
+let ada: { kind: "bot"; id: string };
+beforeEach(async () => {
   store = createTestDatabase();
   root = mkdtempSync(join(tmpdir(), "novogent-apps-"));
-  // Publishing reads only the working folder from the server's own disk.
-  hub = { api: { filesRoot: root } } as unknown as HermesHub;
+  home = mkdtempSync(join(tmpdir(), "novogent-hermes-"));
+  hub = new HermesHub({
+    install: { bin: "/nonexistent", agentDir: "/nonexistent", home },
+    cwd: root,
+  });
+  await bindTestProfiles(store.db, hub, ["ada", "default", "bora"]);
+  ada = { kind: "bot", id: botIdOf(hub, "ada") };
 });
-afterEach(() => {
+afterEach(async () => {
+  await hub.close();
   store.close();
+  rmSync(home, { recursive: true, force: true });
   rmSync(root, { recursive: true, force: true });
 });
-
-const ada: Actor = { kind: "bot", id: "ada" };
 
 function write(path: string, text: string) {
   mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -104,7 +112,8 @@ test("a publish keeps the build as a version, the same build adds nothing, and a
   const desk = appDesk(store.db);
   const first = await desk.publish(hub, ada, "apps/notes", ["board.list"]);
   assert.equal(first.changed, true);
-  assert.equal(first.app.bot, "ada");
+  assert.equal(first.app.bot, ada.id);
+  assert.equal(first.app.by.id, ada.id);
   assert.deepEqual(first.app.pages, [{ path: "open", title: "Open" }]);
   // The source map stays out; the root address and the unknown area are told, not refused.
   assert.equal(first.app.files, 2);
@@ -122,11 +131,48 @@ test("a publish keeps the build as a version, the same build adds nothing, and a
   // The undo appends a version with the earlier build, so the history keeps every step.
   const [back] = await desk.list();
   assert.equal(back?.title, "Notes");
+  assert.equal(back?.bot, ada.id);
   assert.equal(back?.files, first.app.files);
   assert.deepEqual(
     (await desk.history("notes")).map((version) => version.removed),
     [false, true, false],
   );
+});
+
+test("the manifest names a company Bot, and a replacement profile never takes over its app", async () => {
+  const context: Context = {
+    session: await owner(),
+    db: store.db,
+    trustedOrigins: [env.CORS_ORIGIN],
+    hermes: async () => hub,
+  };
+  const publish = () => call(appRouter.apps.publish, { folder: "apps/notes" }, { context });
+  const refused = (error: unknown) => error instanceof ORPCError && error.code === "BAD_REQUEST";
+  notesApp({ bot: "bora" });
+  await assert.rejects(publish(), refused);
+  const target = botIdOf(hub, "bora");
+  notesApp({ bot: target });
+  const desk = appDesk(store.db);
+  const { app } = await desk.publish(hub, ada, "apps/notes", []);
+  assert.equal(app.by.id, ada.id);
+  assert.equal(app.bot, target);
+
+  const discovery = await hub.discover();
+  hub.discover = async () => ({
+    ...discovery,
+    profiles: discovery.profiles.map((row) =>
+      row.profile.name === "bora" ? { ...row, proof: "replacement" } : row,
+    ),
+  });
+  await assert.rejects(publish(), refused);
+  assert.notEqual(botIdOf(hub, "bora"), target);
+  assert.equal((await call(appRouter.apps.open, { name: "notes" }, { context })).bot, target);
+  notesApp({ bot: ada.id });
+  await assert.rejects(
+    desk.publish(hub, { kind: "bot", id: target }, "apps/notes", []),
+    AppRefused,
+  );
+  assert.equal((await desk.history("notes")).length, 1);
 });
 
 test("a folder without a manifest, a build or a manifest it can read is refused in words a Bot acts on", async () => {
@@ -158,6 +204,7 @@ test("a record written against an old revision is refused, and an undo puts the 
   const place = { app: "notes", collection: "notes" };
   const made = await records.put(ada, { ...place, id: "n1", data: { text: "first" } });
   assert.equal(made.revision, 1);
+  assert.deepEqual(made.by, ada);
   const changed = await records.put(ada, {
     ...place,
     id: "n1",
@@ -246,68 +293,69 @@ test("an app's page runs only the actions its manifest names, and never one only
 test("only an owner's message publishes a server part, which Hermes runs before the version is kept and reaches as the person", async () => {
   notesApp({ backend: "server" });
   write("apps/notes/server/app.py", "from fastapi import APIRouter\nrouter = APIRouter()\n");
-  const home = mkdtempSync(join(tmpdir(), "novogent-hermes-"));
   const plugin = join(home, "plugins", "novogent-app-notes");
   const asked: string[] = [];
   // Hermes at its HTTP boundary: it loads the entry Novogent wrote and serves its state route.
-  const hermes = {
-    install: { home },
-    api: {
-      filesRoot: root,
-      request: async (method: string, path: string) => {
-        asked.push(`${method} ${path}`);
-        if (path.endsWith("/_novogent/state")) {
-          const entry = readFileSync(join(plugin, "dashboard", "novogent_entry.py"), "utf8");
-          return { digest: /^DIGEST = "(\w+)"$/m.exec(entry)?.[1], error: null };
-        }
-        return { ok: true, unchanged: false };
-      },
-      fetch: async (_method: string, path: string, init: { headers: Record<string, string> }) => {
-        asked.push(`call ${path}`);
-        const person = init.headers["x-novogent-person"] ?? "";
-        return Response.json({ person: JSON.parse(Buffer.from(person, "base64url").toString()) });
-      },
-    },
-  } as unknown as HermesHub;
+  hub.api.fetch = async (method, path, init) => {
+    if (path.endsWith("/orders")) {
+      asked.push(`call ${path}`);
+      const person = init?.headers?.["x-novogent-person"];
+      return Response.json({
+        person: person ? JSON.parse(Buffer.from(person, "base64url").toString()) : null,
+        bot: init?.headers?.["x-novogent-bot"] ?? null,
+      });
+    }
+    asked.push(`${method} ${path}`);
+    if (path.endsWith("/_novogent/state")) {
+      const entry = readFileSync(join(plugin, "dashboard", "novogent_entry.py"), "utf8");
+      return Response.json({ digest: /^DIGEST = "(\w+)"$/m.exec(entry)?.[1], error: null });
+    }
+    return Response.json({ ok: true, unchanged: false });
+  };
   const session = await owner();
   const asOwner: Context = {
     session,
     db: store.db,
     trustedOrigins: [env.CORS_ORIGIN],
-    hermes: () => Promise.resolve(hermes),
+    hermes: () => Promise.resolve(hub),
   };
   // A Bot whose turn no person started acts for no owner.
-  const asRoutine: Context = { ...asOwner, session: null, bot: { profile: "ada", person: null } };
-  try {
-    await assert.rejects(
-      call(appRouter.apps.publish, { folder: "apps/notes" }, { context: asRoutine }),
-      (error: unknown) => error instanceof ORPCError && error.code === "FORBIDDEN",
-    );
-    assert.equal(existsSync(plugin), false);
+  const asRoutine: Context = { ...asOwner, session: null, bot: { profile: ada.id, person: null } };
+  await assert.rejects(
+    call(appRouter.apps.publish, { folder: "apps/notes" }, { context: asRoutine }),
+    (error: unknown) => error instanceof ORPCError && error.code === "FORBIDDEN",
+  );
+  assert.equal(existsSync(plugin), false);
 
-    const { app } = await call(
-      appRouter.apps.publish,
-      { folder: "apps/notes" },
-      { context: asOwner },
-    );
-    assert.equal(app.backend?.files, 1);
-    assert.ok(existsSync(join(plugin, "dashboard", "app.py")));
-    assert.ok(asked.includes("POST /api/dashboard/agent-plugins/novogent-app-notes/enable"));
+  const { app } = await call(
+    appRouter.apps.publish,
+    { folder: "apps/notes" },
+    { context: asOwner },
+  );
+  assert.equal(app.backend?.files, 1);
+  assert.equal(app.bot, botIdOf(hub, "default"));
+  assert.ok(existsSync(join(plugin, "dashboard", "app.py")));
+  assert.ok(asked.includes("POST /api/dashboard/agent-plugins/novogent-app-notes/enable"));
 
-    const answer = await call(
-      appRouter.apps.backend,
-      { app: "notes", method: "POST", path: "orders", body: { n: 1 } },
-      { context: asOwner },
-    );
-    assert.equal(answer.status, 200);
-    assert.deepEqual(answer.body, {
-      person: { id: session.user.id, name: "Test owner", owner: true },
-    });
-    assert.ok(asked.includes("call /api/plugins/novogent-app-notes/orders"));
+  const answer = await call(
+    appRouter.apps.backend,
+    { app: "notes", method: "POST", path: "orders", body: { n: 1 } },
+    { context: asOwner },
+  );
+  assert.equal(answer.status, 200);
+  assert.deepEqual(answer.body, {
+    person: { id: session.user.id, name: "Test owner", owner: true },
+    bot: null,
+  });
+  assert.ok(asked.includes("call /api/plugins/novogent-app-notes/orders"));
 
-    await call(appRouter.apps.remove, { name: "notes" }, { context: asOwner });
-    assert.ok(asked.includes("DELETE /api/dashboard/agent-plugins/novogent-app-notes"));
-  } finally {
-    rmSync(home, { recursive: true, force: true });
-  }
+  const routine = await call(
+    appRouter.apps.backend,
+    { app: "notes", method: "GET", path: "orders" },
+    { context: asRoutine },
+  );
+  assert.deepEqual(routine.body, { person: null, bot: ada.id });
+
+  await call(appRouter.apps.remove, { name: "notes" }, { context: asOwner });
+  assert.ok(asked.includes("DELETE /api/dashboard/agent-plugins/novogent-app-notes"));
 });

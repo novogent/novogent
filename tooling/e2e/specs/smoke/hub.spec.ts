@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
-import { rpc, type StateCookie } from "../../src/account.ts";
+import { createBot, rpc, type StateCookie } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
@@ -20,7 +20,8 @@ import { expect, test } from "../../src/test.ts";
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `steward-${tag}`;
+const profileName = `steward-${tag}`;
+let testBotId: string;
 const hermesEnv = {
   ...process.env,
   HERMES_HOME: devHermesHome,
@@ -87,7 +88,7 @@ async function pendingTitled(
 
 /** A message to the Bot; one sent while a turn runs waits for it rather than redirecting it. */
 const send = (stack: StackUrls, cookies: readonly StateCookie[], text: string) =>
-  rpc(stack, "bots/send", { botId: BOT, text, how: "queue" }, cookies);
+  rpc(stack, "bots/send", { botId: testBotId, text, how: "queue" }, cookies);
 
 const waiting = (page: Page) => page.locator("section#hub-waiting");
 const toast = (page: Page) => page.locator("[data-sonner-toast]");
@@ -99,21 +100,27 @@ async function openHub(page: Page): Promise<void> {
 
 test.beforeAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Steward ${tag}`, hue: 290, role: "", soul: "", template: null },
+    { profileName, name: `Steward ${tag}`, hue: 290, role: "", soul: "" },
     cookies,
-    300_000,
   );
   // Hermes serves the Kanban tools in a Bot's own chat only with its kanban toolset on.
-  await rpc(stack, "abilities/setTool", { botId: BOT, name: "kanban", on: true }, cookies, 120_000);
+  await rpc(
+    stack,
+    "abilities/setTool",
+    { botId: testBotId, name: "kanban", on: true },
+    cookies,
+    120_000,
+  );
 });
 
 test.afterAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(stack, "bots/stop", { botId: BOT }, cookies).catch(() => undefined);
-  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+  await rpc(stack, "bots/stop", { botId: testBotId }, cookies).catch(() => undefined);
+  await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+    () => undefined,
+  );
   for (const card of cards)
     try {
       execFileSync("hermes", ["kanban", "archive", card], {
@@ -226,7 +233,7 @@ test("what waits is answered in place in a phone's Hub, and a card a Bot blocked
   const escalation = waiting(page).locator(
     `[data-event="escalation"][data-decision="${decision}"]`,
   );
-  const ask = waiting(page).locator(`[data-waiting="${BOT}"] section[data-ask="question"]`);
+  const ask = waiting(page).locator(`[data-waiting="${testBotId}"] section[data-ask="question"]`);
   await expect(escalation).toHaveAttribute("data-state", "waiting", { timeout: 60_000 });
   await expect(ask).toBeVisible({ timeout: 60_000 });
   await capture("hub-waiting", async (each) => {
@@ -253,12 +260,12 @@ test("what waits is answered in place in a phone's Hub, and a card a Bot blocked
   await undo.focus();
   await page.keyboard.press("Enter");
   await expect(undo).toHaveCount(0, { timeout: 60_000 });
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await expect(page.getByRole("log").locator('[data-wake="answer"]')).toBeVisible({
     timeout: 60_000,
   });
   await openHub(page);
-  await expect(page.locator(`[data-waiting="${BOT}"]`)).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator(`[data-waiting="${testBotId}"]`)).toHaveCount(0, { timeout: 30_000 });
   if (wide) await page.setViewportSize(wide);
 });
 
@@ -285,19 +292,19 @@ test("a Bot at work shows under Now, and a goal under Going with its week and ta
 
   // A turn held at work: the Bot shows under Now while it runs, and leaves when it stops.
   await send(stack, cookies, "Plan the launch [[scenario: plan hold]]");
-  const now = page.locator(`section#hub-now [data-bot="${BOT}"]`);
+  const now = page.locator(`section#hub-now [data-bot="${testBotId}"]`);
   await expect(now).toBeVisible({ timeout: 60_000 });
   await capture("hub", async (each) => {
     await openHub(each);
-    await expect(each.locator(`section#hub-now [data-bot="${BOT}"]`)).toBeVisible({
+    await expect(each.locator(`section#hub-now [data-bot="${testBotId}"]`)).toBeVisible({
       timeout: 60_000,
     });
   });
   await now.locator("a").first().click();
-  await expect(page).toHaveURL(new RegExp(`/bots/${BOT}$`));
-  await rpc(stack, "bots/stop", { botId: BOT }, cookies);
+  await expect(page).toHaveURL(new RegExp(`/bots/${testBotId}$`));
+  await rpc(stack, "bots/stop", { botId: testBotId }, cookies);
   await openHub(page);
-  await expect(page.locator(`section#hub-now [data-bot="${BOT}"]`)).toHaveCount(0, {
+  await expect(page.locator(`section#hub-now [data-bot="${testBotId}"]`)).toHaveCount(0, {
     timeout: 60_000,
   });
   await going.click();

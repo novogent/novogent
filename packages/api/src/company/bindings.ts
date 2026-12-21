@@ -117,6 +117,25 @@ async function reconcile(tx: Tx, home: Installation, roster: DiscoveredHome) {
   return { installationId: home.id, bots };
 }
 
+/** Company-only records can be edited offline, but never against a retired or unknown Bot. */
+export async function activeBinding(reader: Pick<Database, "select">, botId: string) {
+  if (!COMPANY_BOT_ID.test(botId)) throw new BindingError("unknown");
+  const rows = await reader
+    .select({
+      installationId: botBinding.installationId,
+      bindingId: botBinding.id,
+      retiredAt: botBinding.retiredAt,
+      revokedAt: hermesInstallation.revokedAt,
+    })
+    .from(botBinding)
+    .innerJoin(hermesInstallation, eq(botBinding.installationId, hermesInstallation.id))
+    .where(eq(botBinding.botId, botId));
+  if (!rows.length) throw new BindingError("unknown");
+  const active = rows.find((row) => !row.retiredAt && !row.revokedAt);
+  if (!active) throw new BindingError("removed");
+  return active;
+}
+
 /** One per company. Slow gateways never hold SQLite's write lock or delay another home's reads. */
 export class BotDirectory {
   private readonly reads = new Map<string, Promise<unknown>>();
@@ -207,25 +226,27 @@ export class BotDirectory {
     }
   }
 
+  async history(installationId: string, names: string[]) {
+    return this.db
+      .select({
+        profile: botBinding.profile,
+        botId: botBinding.botId,
+        start: botBinding.boundAt,
+        end: botBinding.retiredAt,
+      })
+      .from(botBinding)
+      .where(
+        and(eq(botBinding.installationId, installationId), inArray(botBinding.profile, names)),
+      );
+  }
+
   /** Use the same transport for verification and execution. A late reply cannot follow a new binding. */
   async run<Home extends Discovery, Result>(
     botId: string,
     connect: (installationId: string) => Promise<Home | null>,
     execute: (home: Home, target: BoundProfile) => Promise<Result>,
   ): Promise<Result> {
-    if (!COMPANY_BOT_ID.test(botId)) throw new BindingError("unknown");
-    const rows = await this.db
-      .select({
-        installationId: botBinding.installationId,
-        retiredAt: botBinding.retiredAt,
-        revokedAt: hermesInstallation.revokedAt,
-      })
-      .from(botBinding)
-      .innerJoin(hermesInstallation, eq(botBinding.installationId, hermesInstallation.id))
-      .where(eq(botBinding.botId, botId));
-    if (!rows.length) throw new BindingError("unknown");
-    const active = rows.find((row) => !row.retiredAt && !row.revokedAt);
-    if (!active) throw new BindingError("removed");
+    const active = await activeBinding(this.db, botId);
     const hub = await connect(active.installationId).catch(() => null);
     if (!hub) throw new BindingError("unreachable");
     const { bots } = await this.refresh(active.installationId, hub);

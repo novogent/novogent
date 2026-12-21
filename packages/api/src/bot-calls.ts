@@ -1,3 +1,4 @@
+import { botIdSchema } from "./schemas/bots";
 import { user } from "@novogent/db/schema/auth";
 import {
   storedToolCall,
@@ -426,17 +427,14 @@ type TurnChat = Pick<BotConnection, "runningSubmission" | "transcript">;
  * that cannot be established: an unread chat, or a session that is no chat people write in.
  */
 export async function turnPerson(
-  server: {
-    db: ServerContext["db"];
-    hermes: () => Promise<{ bot(profile: string): TurnChat }>;
-  },
-  profile: string,
+  db: ServerContext["db"],
+  connection: () => Promise<TurnChat>,
   session: string | null,
 ): Promise<Person | null> {
   if (!session) return null;
   let id: string | null;
   try {
-    const bot = (await server.hermes()).bot(profile);
+    const bot = await connection();
     // Asked first, as the call arrives: a call no person's turn made ends here, nothing read.
     const running = await bot.runningSubmission(session);
     if (!running || !submissionAuthor(running)) return null;
@@ -448,7 +446,7 @@ export async function turnPerson(
     return null;
   }
   if (!id) return null;
-  const [found] = await server.db.select().from(user).where(eq(user.id, id));
+  const [found] = await db.select().from(user).where(eq(user.id, id));
   return found ?? null;
 }
 
@@ -995,7 +993,7 @@ export const requestScanArgs = z.object({
 });
 type ScanAsk = z.infer<typeof requestScanArgs>;
 
-const scanTarget = z.object({ botId: z.string(), mode: whatsAppModeSchema.optional() });
+const scanTarget = z.object({ botId: botIdSchema, mode: whatsAppModeSchema.optional() });
 
 /**
  * The action a scan request names and the Bot its link is for, or why a card cannot start it. Like

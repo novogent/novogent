@@ -14,6 +14,8 @@ import { z } from "zod";
 
 import { runAction } from "../bot-calls";
 import { ToolRefusal } from "../company/desk";
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "./index";
 
@@ -109,19 +111,20 @@ afterEach(() => {
 });
 
 /** A hub whose API host answers `routes`, and the requests it received so far. */
-function fakeHermes(routes: Routes) {
+async function fakeHermes(routes: Routes, profiles = ["default", "ada", "bora"]) {
   const log = join(dir, `requests-${(logs += 1)}.jsonl`);
   writeFileSync(log, "");
   process.env.HERMES_FAKE_ROUTES = JSON.stringify(routes);
   process.env.HERMES_FAKE_LOG = log;
   const hub = new HermesHub({ install: { bin, agentDir: dir, home: dir } });
   hubs.push(hub);
+  await bindTestProfiles(store.db, hub, profiles);
   const requests = () =>
     readFileSync(log, "utf8")
       .split("\n")
       .filter(Boolean)
       .map((line) => loggedSchema.parse(JSON.parse(line)));
-  return { hub, requests };
+  return { hub, requests, ada: botIdOf(hub, "ada"), bora: botIdOf(hub, "bora") };
 }
 
 function context(session: Session | null, hub?: HermesHub): Context {
@@ -198,7 +201,7 @@ const config = {
 };
 
 test("memory.list reads every entry whole, with each kind's room and the memory service", async () => {
-  const { hub, requests } = fakeHermes({
+  const { hub, requests, bora } = await fakeHermes({
     "GET /api/learning/graph": { body: graph },
     "GET /api/config": { body: config },
     "GET /api/learning/node": {
@@ -207,7 +210,7 @@ test("memory.list reads every entry whole, with each kind's room and the memory 
   });
   const overview = await call(
     appRouter.memory.list,
-    { botId: "bora" },
+    { botId: bora },
     { context: context(await signUp(), hub) },
   );
   assert.deepEqual(
@@ -237,13 +240,13 @@ test("memory.list reads every entry whole, with each kind's room and the memory 
 test("memory.edit sends the new text and turns Hermes's refusals into codes a client acts on", async () => {
   const owner = await signUp();
   const id = `memory:memory:0:${fingerprint(1)}`;
-  const ok = fakeHermes({
+  const ok = await fakeHermes({
     "PUT /api/learning/node": { body: { ok: true, message: "updated memory in MEMORY.md" } },
   });
   assert.deepEqual(
     await call(
       appRouter.memory.edit,
-      { botId: "ada", id, text: "  Repo moved to ~/code/web  " },
+      { botId: ok.ada, id, text: "  Repo moved to ~/code/web  " },
       { context: context(owner, ok.hub) },
     ),
     { saved: true },
@@ -257,7 +260,7 @@ test("memory.edit sends the new text and turns Hermes's refusals into codes a cl
     "the corrected entry is asked into the Bot's next turn",
   );
 
-  const full = fakeHermes({
+  const full = await fakeHermes({
     "PUT /api/learning/node": {
       status: 400,
       body: {
@@ -268,13 +271,13 @@ test("memory.edit sends the new text and turns Hermes's refusals into codes a cl
   await assert.rejects(
     call(
       appRouter.memory.edit,
-      { botId: "ada", id, text: "long" },
+      { botId: full.ada, id, text: "long" },
       { context: context(owner, full.hub) },
     ),
     refusedWith("MEMORY_FULL"),
   );
 
-  const stale = fakeHermes({
+  const stale = await fakeHermes({
     "PUT /api/learning/node": {
       status: 400,
       body: { detail: "memory node id is stale — refresh the graph" },
@@ -284,13 +287,13 @@ test("memory.edit sends the new text and turns Hermes's refusals into codes a cl
   await assert.rejects(
     call(
       appRouter.memory.edit,
-      { botId: "ada", id, text: "x" },
+      { botId: stale.ada, id, text: "x" },
       { context: context(owner, stale.hub) },
     ),
     refusedWith("MEMORY_CHANGED"),
   );
   await assert.rejects(
-    call(appRouter.memory.forget, { botId: "ada", id }, { context: context(owner, stale.hub) }),
+    call(appRouter.memory.forget, { botId: stale.ada, id }, { context: context(owner, stale.hub) }),
     refusedWith("MEMORY_CHANGED"),
   );
   assert.ok(
@@ -302,13 +305,13 @@ test("memory.edit sends the new text and turns Hermes's refusals into codes a cl
 test("a forgotten entry leaves the Bot's next turn, and a refresh Hermes cannot run leaves a save standing", async () => {
   const owner = await signUp();
   const id = `memory:profile:1:${fingerprint(2)}`;
-  const forgot = fakeHermes({
+  const forgot = await fakeHermes({
     "DELETE /api/learning/node": { body: { ok: true, message: "deleted memory from USER.md" } },
   });
   assert.deepEqual(
     await call(
       appRouter.memory.forget,
-      { botId: "bora", id },
+      { botId: forgot.bora, id },
       { context: context(owner, forgot.hub) },
     ),
     { forgotten: true },
@@ -319,7 +322,7 @@ test("a forgotten entry leaves the Bot's next turn, and a refresh Hermes cannot 
   );
 
   // A refresh that fails leaves the change on disk for the next new session; the save stands.
-  const broken = fakeHermes({
+  const broken = await fakeHermes({
     "PUT /api/learning/node": { body: { ok: true, message: "updated memory in USER.md" } },
   });
   process.env.HERMES_FAKE_REFRESH = "fail";
@@ -327,7 +330,7 @@ test("a forgotten entry leaves the Bot's next turn, and a refresh Hermes cannot 
     assert.deepEqual(
       await call(
         appRouter.memory.edit,
-        { botId: "bora", id, text: "Writes in Turkish." },
+        { botId: broken.bora, id, text: "Writes in Turkish." },
         { context: context(owner, broken.hub) },
       ),
       { saved: true },
@@ -343,31 +346,44 @@ test("a forgotten entry leaves the Bot's next turn, and a refresh Hermes cannot 
 
 test("a Bot Hermes does not know is NOT_FOUND, and a Hermes that cannot start is SERVICE_UNAVAILABLE", async () => {
   const owner = await signUp();
-  const unknown = fakeHermes({
-    "GET /api/learning/graph": { status: 404, body: { detail: "Profile 'gone' does not exist." } },
-    "GET /api/config": { status: 404, body: { detail: "Profile 'gone' does not exist." } },
-  });
+  const unknown = await fakeHermes(
+    {
+      "GET /api/learning/graph": {
+        status: 404,
+        body: { detail: "Profile 'gone' does not exist." },
+      },
+      "GET /api/config": { status: 404, body: { detail: "Profile 'gone' does not exist." } },
+    },
+    ["default", "ada", "bora", "gone"],
+  );
+  const asOwner = { context: context(owner, unknown.hub) };
   await assert.rejects(
-    call(appRouter.memory.list, { botId: "gone" }, { context: context(owner, unknown.hub) }),
+    call(appRouter.memory.list, { botId: `b~${"0".repeat(32)}` }, asOwner),
     refusedWith("NOT_FOUND"),
   );
+  assert.deepEqual(unknown.requests(), [], "an unbound Bot never reaches Hermes");
   await assert.rejects(
-    call(appRouter.memory.forgetAll, { botId: "ada" }, { context: context(owner) }),
+    call(appRouter.memory.list, { botId: botIdOf(unknown.hub, "gone") }, asOwner),
+    refusedWith("NOT_FOUND"),
+  );
+  assert.ok(unknown.requests().some((request) => request.query.profile === "gone"));
+  await assert.rejects(
+    call(appRouter.memory.forgetAll, { botId: unknown.ada }, { context: context(owner) }),
     refusedWith("SERVICE_UNAVAILABLE"),
   );
   await assert.rejects(
-    call(appRouter.memory.list, { botId: "ada" }, { context: context(null) }),
+    call(appRouter.memory.list, { botId: unknown.ada }, { context: context(null) }),
     refusedWith("UNAUTHORIZED"),
   );
 });
 
 test("memory.forgetAll resets both files of that Bot only", async () => {
-  const { hub, requests } = fakeHermes({
+  const { hub, requests, bora } = await fakeHermes({
     "POST /api/memory/reset": { body: { ok: true, deleted: ["MEMORY.md", "USER.md"] } },
   });
   await call(
     appRouter.memory.forgetAll,
-    { botId: "bora" },
+    { botId: bora },
     { context: context(await signUp(), hub) },
   );
   assert.deepEqual(
@@ -380,7 +396,7 @@ test("memory.forgetAll resets both files of that Bot only", async () => {
 });
 
 test("know-how says where each skill came from; who started a learned one comes from the graph", async () => {
-  const { hub, requests } = fakeHermes({
+  const { hub, requests, ada } = await fakeHermes({
     "GET /api/skills": {
       body: [
         {
@@ -422,7 +438,7 @@ test("know-how says where each skill came from; who started a learned one comes 
   const owner = await signUp();
   const skills = await call(
     appRouter.abilities.skills,
-    { botId: "ada" },
+    { botId: ada },
     { context: context(owner, hub) },
   );
   assert.deepEqual(
@@ -441,7 +457,7 @@ test("know-how says where each skill came from; who started a learned one comes 
   assert.deepEqual(
     await call(
       appRouter.abilities.setSkill,
-      { botId: "ada", name: "tone", use: "always" },
+      { botId: ada, name: "tone", use: "always" },
       { context: context(owner, hub) },
     ),
     { use: "always" },
@@ -471,7 +487,7 @@ const skillPath = (name: string) => join(dir, "profiles", "ada", "skills", name,
 
 test("a member writes a skill, the change log keeps it and its undo takes it away again", async () => {
   const content = writtenSkill("pricing", "Use it for every quote", "Start from the price list.");
-  const { hub, requests } = fakeHermes({
+  const { hub, requests, ada } = await fakeHermes({
     "GET /api/skills": [
       { after: "POST /api/skills", body: [skillRow("pricing", "agent")] },
       { body: [] },
@@ -486,7 +502,7 @@ test("a member writes a skill, the change log keeps it and its undo takes it awa
   const owner = await signUp();
   const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
   const as = { context: context(await signUp(token), hub) };
-  const skill = { botId: "ada", name: "pricing", description: "Use it for every quote" };
+  const skill = { botId: ada, name: "pricing", description: "Use it for every quote" };
   const { undo, company } = await call(
     appRouter.abilities.createSkill,
     { ...skill, body: "Start from the price list." },
@@ -500,7 +516,7 @@ test("a member writes a skill, the change log keeps it and its undo takes it awa
   const { entries } = await call(appRouter.company.audit, {}, as);
   assert.deepEqual(
     entries.flatMap((e) => (e.subject === "skill" ? [[e.botId, e.skill, e.kind, e.undoable]] : [])),
-    [["ada", "pricing", "created", true]],
+    [[ada, "pricing", "created", true]],
   );
 
   // Someone else saved the skill since this page was opened.
@@ -521,9 +537,9 @@ test("a member writes a skill, the change log keeps it and its undo takes it awa
     refusedWith("BAD_REQUEST"),
   );
 
-  await call(appRouter.abilities.undoSkillChange, { botId: "ada", id: undo }, as);
+  await call(appRouter.abilities.undoSkillChange, { botId: ada, id: undo }, as);
   assert.ok(requests().some((r) => r.key === "CLI -p ada curator archive pricing"));
-  const changes = await call(appRouter.abilities.skillChanges, { botId: "ada" }, as);
+  const changes = await call(appRouter.abilities.skillChanges, { botId: ada }, as);
   assert.deepEqual(
     changes.map((change) => [change.kind, change.by, change.undoable]),
     [
@@ -538,7 +554,7 @@ test("a built-in skill is not rewritten, a locked one not by a Bot, and only the
     when: { name },
     body: { content: writtenSkill(name, "Use it", "Do it."), path: skillPath(name) },
   });
-  const { hub, requests } = fakeHermes({
+  const { hub, requests, ada } = await fakeHermes({
     "GET /api/skills": {
       body: [
         skillRow("arxiv", "bundled"),
@@ -555,14 +571,14 @@ test("a built-in skill is not rewritten, a locked one not by a Bot, and only the
   const member = { context: context(await signUp(token), hub) };
   const { version, place } = await call(
     appRouter.abilities.skill,
-    { botId: "ada", name: "arxiv" },
+    { botId: ada, name: "arxiv" },
     member,
   );
   assert.equal(place, "fixed");
   await assert.rejects(
     call(
       appRouter.abilities.saveSkill,
-      { botId: "ada", name: "arxiv", description: "Use it", body: "No.", version },
+      { botId: ada, name: "arxiv", description: "Use it", body: "No.", version },
       member,
     ),
     refusedWith("SKILL_FIXED"),
@@ -570,17 +586,17 @@ test("a built-in skill is not rewritten, a locked one not by a Bot, and only the
   await assert.rejects(
     call(
       appRouter.abilities.shareSkill,
-      { botId: "ada", name: "from-hub", with: ["bora"] },
+      { botId: ada, name: "from-hub", with: [botIdOf(hub, "bora")] },
       member,
     ),
     refusedWith("FORBIDDEN"),
   );
   const bot: Context = {
     ...context(null, hub),
-    bot: { profile: "ada", person: { ...owner.user, superadmin: true }, cause: "chat" },
-  } as Context;
+    bot: { profile: ada, person: { ...owner.user, superadmin: true } },
+  };
   await assert.rejects(
-    call(appRouter.abilities.removeSkill, { botId: "ada", name: "tone" }, { context: bot }),
+    call(appRouter.abilities.removeSkill, { botId: ada, name: "tone" }, { context: bot }),
     refusedWith("SKILL_FIXED"),
   );
   assert.ok(!requests().some((r) => r.key.startsWith("PUT") || r.key.startsWith("CLI")));
@@ -618,10 +634,10 @@ test("a member may switch tool families but not turn on one that installs a prog
   const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
   const member = await signUp(token);
 
-  const asMember = fakeHermes(routes);
+  const asMember = await fakeHermes(routes);
   const memberTools = await call(
     appRouter.abilities.tools,
-    { botId: "ada" },
+    { botId: asMember.ada },
     { context: context(member, asMember.hub) },
   );
   assert.deepEqual(
@@ -634,7 +650,7 @@ test("a member may switch tool families but not turn on one that installs a prog
   await assert.rejects(
     call(
       appRouter.abilities.setTool,
-      { botId: "ada", name: "computer_use", on: true },
+      { botId: asMember.ada, name: "computer_use", on: true },
       { context: context(member, asMember.hub) },
     ),
     refusedWith("FORBIDDEN"),
@@ -646,23 +662,23 @@ test("a member may switch tool families but not turn on one that installs a prog
   assert.deepEqual(
     await call(
       appRouter.abilities.setTool,
-      { botId: "ada", name: "web", on: false },
+      { botId: asMember.ada, name: "web", on: false },
       { context: context(member, asMember.hub) },
     ),
     { on: false, settingUp: false },
   );
 
-  const asOwner = fakeHermes(routes);
+  const asOwner = await fakeHermes(routes);
   const ownerTools = await call(
     appRouter.abilities.tools,
-    { botId: "ada" },
+    { botId: asOwner.ada },
     { context: context(owner, asOwner.hub) },
   );
   assert.equal(ownerTools.find((t) => t.name === "computer_use")?.canTurnOn, true);
   assert.deepEqual(
     await call(
       appRouter.abilities.setTool,
-      { botId: "ada", name: "computer_use", on: true },
+      { botId: asOwner.ada, name: "computer_use", on: true },
       { context: context(owner, asOwner.hub) },
     ),
     { on: true, settingUp: true },
@@ -686,11 +702,11 @@ test("a Bot's plugins leave Novogent's own out, and only the superadmin switches
   const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
   const member = await signUp(token);
 
-  const asMember = fakeHermes({});
+  const asMember = await fakeHermes({});
   assert.deepEqual(
     await call(
       appRouter.abilities.plugins,
-      { botId: "ada" },
+      { botId: asMember.ada },
       { context: context(member, asMember.hub) },
     ),
     [
@@ -715,7 +731,7 @@ test("a Bot's plugins leave Novogent's own out, and only the superadmin switches
   await assert.rejects(
     call(
       appRouter.abilities.setPlugin,
-      { botId: "ada", name: "mine", on: true },
+      { botId: asMember.ada, name: "mine", on: true },
       { context: context(member, asMember.hub) },
     ),
     refusedWith("FORBIDDEN"),
@@ -723,7 +739,7 @@ test("a Bot's plugins leave Novogent's own out, and only the superadmin switches
   await assert.rejects(
     call(
       appRouter.abilities.pluginInstall,
-      { botId: "ada", name: "a11y-lens" },
+      { botId: asMember.ada, name: "a11y-lens" },
       { context: context(member, asMember.hub) },
     ),
     refusedWith("FORBIDDEN"),
@@ -733,11 +749,11 @@ test("a Bot's plugins leave Novogent's own out, and only the superadmin switches
     "the refusals never reach Hermes",
   );
 
-  const asOwner = fakeHermes({});
+  const asOwner = await fakeHermes({});
   assert.deepEqual(
     await call(
       appRouter.abilities.setPlugin,
-      { botId: "ada", name: "mine", on: true },
+      { botId: asOwner.ada, name: "mine", on: true },
       { context: context(owner, asOwner.hub) },
     ),
     { on: true },
@@ -807,13 +823,13 @@ test("a tool family's service is set up by the owner; a Bot sets only what is no
   const member = await signUp(token);
   const asBot = (hub: HermesHub): Context => ({
     ...context(null, hub),
-    bot: { profile: "ada", person: owner.user },
+    bot: { profile: botIdOf(hub, "ada"), person: owner.user },
   });
 
-  const read = fakeHermes(browserRoutes());
+  const read = await fakeHermes(browserRoutes());
   const setup = await call(
     appRouter.abilities.toolSetup,
-    { botId: "ada", name: "browser" },
+    { botId: read.ada, name: "browser" },
     { context: context(member, read.hub) },
   );
   assert.deepEqual(
@@ -833,7 +849,7 @@ test("a tool family's service is set up by the owner; a Bot sets only what is no
   await assert.rejects(
     call(
       appRouter.abilities.toolSetup,
-      { botId: "ada", name: "tts" },
+      { botId: read.ada, name: "tts" },
       { context: context(member, read.hub) },
     ),
     (error: unknown) =>
@@ -842,7 +858,7 @@ test("a tool family's service is set up by the owner; a Bot sets only what is no
       error.message.includes("voice.choose"),
   );
 
-  const choice = { botId: "ada", name: "browser", service: "Browserbase", turnOn: true };
+  const choice = { botId: read.ada, name: "browser", service: "Browserbase", turnOn: true };
   await assert.rejects(
     call(
       appRouter.abilities.setUpTool,
@@ -852,12 +868,12 @@ test("a tool family's service is set up by the owner; a Bot sets only what is no
     refusedWith("FORBIDDEN"),
   );
 
-  const bot = fakeHermes(browserRoutes());
+  const bot = await fakeHermes(browserRoutes());
   const fakeKey = randomBytes(12).toString("hex");
   await assert.rejects(
     runAction(
       { db: store.db, hermes: () => Promise.resolve(bot.hub), trustedOrigins: [] },
-      { profile: "ada", person: owner.user },
+      { profile: bot.ada, person: owner.user },
       {
         action: "abilities.setUpTool",
         input: { ...choice, values: { BROWSERBASE_API_KEY: fakeKey, BROWSERBASE_PROJECT_ID: "p" } },

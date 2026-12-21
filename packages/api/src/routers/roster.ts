@@ -1,3 +1,4 @@
+import { discoverBots, profileName } from "../company/identity";
 import {
   ProfileWriteConflict,
   ProfileWritesUnavailable,
@@ -83,10 +84,12 @@ export const rosterRouter = {
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       const known = rosterWatch(hub).botIds();
-      const ids = known.length > 0 ? known : (await hub.listBots()).map((row) => row.name);
+      const ids = known.length > 0 ? known : (await discoverBots(hub)).map((row) => row.botId);
       const found = await Promise.allSettled(
         ids.map(async (id) =>
-          (await searchChats(hub.api, id, input.query)).map((hit) => toChatMatch(id, hit)),
+          (await searchChats(hub.api, profileName(hub, id), input.query)).map((hit) =>
+            toChatMatch(id, hit),
+          ),
         ),
       );
       const matches = found

@@ -1,5 +1,5 @@
 import type { BoardColumn } from "@novogent/api/schemas/board";
-import { BOT_ID_PATTERN } from "@novogent/api/schemas/bot-id";
+import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { BoardScreen, type BoardSearch } from "@/components/board/board";
@@ -26,7 +26,7 @@ const matching = (value: unknown, pattern: RegExp) =>
 export const Route = createFileRoute("/_auth/board/")({
   validateSearch: (search: Record<string, unknown>): BoardSearch => ({
     card: matching(search.card, CARD_ID),
-    bot: matching(search.bot, BOT_ID_PATTERN),
+    bot: matching(search.bot, COMPANY_BOT_ID),
     column: isColumn(search.column) ? search.column : undefined,
   }),
   component: BoardRoute,

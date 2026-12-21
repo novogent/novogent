@@ -107,7 +107,7 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
   const stage = planStage(state);
   const { steps, problems, issues } = state;
   const errors = issues.filter((issue) => issue.level === "error").length;
-  const joining = view.bots.filter((each) => each.start === "now" && !each.here);
+  const joining = view.bots.filter((each) => each.start === "now" && !each.botId);
   const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.plans.read.key() });
 
   // What the plan made shows across the app, so every screen reads again once its run is over.

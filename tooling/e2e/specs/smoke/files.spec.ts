@@ -28,7 +28,9 @@ import {
   writeRandomFile,
   xlsxWithSheets,
 } from "../../src/files.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The working folder on the development Hermes: Hermes's managed-files routes list it and read its
 // files, Novogent's Hermes plugin moves, trashes, searches, keeps the resumable upload and reads the
@@ -56,8 +58,7 @@ const RENAMED = `renamed-${tag}.txt`;
 const BIG = `big-${tag}.bin`;
 const ROWS = 100_000;
 // What the Bot ada saved in its own folder; names sort in the order the preview steps through.
-const BOT_PATH = `bots/ada/smoke-files-${tag}`;
-const botDir = join(root, "bots", "ada", `smoke-files-${tag}`);
+let botDir: string;
 const DOC = `brief-${tag}.docx`;
 const DATA = `data-${tag}.json`;
 const DRAWING = `drawing-${tag}.svg`;
@@ -95,6 +96,7 @@ async function openFolder(page: Page, path: string): Promise<void> {
 }
 
 test.beforeAll(() => {
+  botDir = join(root, "bots", fixtures.ada, `smoke-files-${tag}`);
   mkdirSync(join(here, "project"), { recursive: true });
   writeFileSync(join(here, PDF), pdfWithPages(3));
   writeFileSync(join(here, CSV), csvWithRows(ROWS));
@@ -116,7 +118,7 @@ test.beforeAll(() => {
 
 test.afterAll(() => {
   rmSync(here, { recursive: true, force: true });
-  rmSync(botDir, { recursive: true, force: true });
+  if (botDir) rmSync(botDir, { recursive: true, force: true });
   rmSync(scratch, { recursive: true, force: true });
 });
 
@@ -405,11 +407,11 @@ test("a file's history shows in a project kept in git, and the list shows what B
 
   // bora hands the PDF over in its Bot Chat (the fake model's deliver scenario).
   const { cookies } = await owner.session();
-  await rpc(stack, "bots/stop", { botId: "bora" }, cookies);
+  await rpc(stack, "bots/stop", { botId: fixtures.bora }, cookies);
   await rpc(
     stack,
     "bots/send",
-    { botId: "bora", text: `[[scenario: deliver ${join(here, PDF)}]]` },
+    { botId: fixtures.bora, text: `[[scenario: deliver ${join(here, PDF)}]]` },
     cookies,
   );
   await expect
@@ -440,6 +442,7 @@ test("a Bot's own folder, filters by kind and date, the grid, the preview and a 
   page,
   capture,
 }) => {
+  const BOT_PATH = `bots/${fixtures.ada}/smoke-files-${tag}`;
   mkdirSync(botDir, { recursive: true });
   writeFileSync(
     join(botDir, SHEET),
@@ -477,9 +480,9 @@ test("a Bot's own folder, filters by kind and date, the grid, the preview and a 
   // The Bot's place, then a kind and a date that list every file under it.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/files");
-  await openBotPlace(page, "ada");
+  await openBotPlace(page, fixtures.ada);
   await expect(
-    page.locator('[aria-current="page"][data-crumb="bots/ada"]'),
+    page.locator(`[aria-current="page"][data-crumb="bots/${fixtures.ada}"]`),
     "the place shown ends the path under the title",
   ).toBeVisible();
   await expect(entry(page, BOT_PATH)).toBeVisible({ timeout: 60_000 });
@@ -636,7 +639,7 @@ test("a file manager: picked entries move and delete at once with one undo, a dr
   // On a wide page the places stand in a pane beside the list, the Bots' folders among them.
   const pane = page.locator("[data-folder-pane]");
   await expect(pane).toBeVisible();
-  const adaRow = pane.locator('[data-pane-place="bots/ada"]');
+  const adaRow = pane.locator(`[data-pane-place="bots/${fixtures.ada}"]`);
   const folded = pane.locator('[data-pane-place="more-bots"]');
   await expect(adaRow.or(folded).first()).toBeVisible({ timeout: 60_000 });
   if (!(await adaRow.isVisible())) await folded.click();

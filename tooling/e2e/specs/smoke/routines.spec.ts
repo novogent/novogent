@@ -10,26 +10,29 @@ import { settleChat } from "../../src/chat.ts";
 import { chooseTime } from "../../src/controls.ts";
 import { devHermesHome, devWorkspace } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
-// A Bot's routines (/bots/bora/routines), one routine with its runs, the new-routine sheet and
+const fixtures = useDevelopmentBots();
+
+// A Bot's routines (/bots/$botId/routines), one routine with its runs, the new-routine sheet and
 // every Bot's routines (/routines), with bora of the development Hermes and the fake model. Every
 // routine the spec makes is named "Smoke …" and removed again; a run's result lands in bora's
 // Bot Chat, as a real routine's does. Elements are found by role, id and data attributes, never
 // by translated text.
 
-const BOT = "bora";
 const LIST = /\/rpc\/routines\/list/;
 const SET_ON = /\/rpc\/routines\/setOn/;
 
 const sheet = (page: Page) => page.locator("dialog[open]");
 const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
 const card = (page: Page, id: string) =>
-  page.locator("main li").filter({ has: page.locator(`a[href="/bots/${BOT}/routines/${id}"]`) });
-const cardNamed = (page: Page, name: string) =>
   page
     .locator("main li")
-    .filter({ has: page.locator(`a[href^="/bots/${BOT}/routines/"]`, { hasText: name }) });
+    .filter({ has: page.locator(`a[href="/bots/${fixtures.bora}/routines/${id}"]`) });
+const cardNamed = (page: Page, name: string) =>
+  page.locator("main li").filter({
+    has: page.locator(`a[href^="/bots/${fixtures.bora}/routines/"]`, { hasText: name }),
+  });
 const emptyAction = (page: Page) => page.locator("main section > button");
 
 interface Made {
@@ -45,12 +48,12 @@ async function cookiesOf(owner: { session(): Promise<{ cookies: StateCookie[] }>
 
 /** Removes every routine of bora's this spec made in an earlier or failed run. */
 async function cleanUp(stack: StackUrls, cookies: StateCookie[]): Promise<void> {
-  const list = (await rpc(stack, "routines/list", { botId: BOT }, cookies, 60_000)) as {
+  const list = (await rpc(stack, "routines/list", { botId: fixtures.bora }, cookies, 60_000)) as {
     routines: Made[];
   };
   for (const routine of list.routines) {
     if (routine.name.startsWith("Smoke")) {
-      await rpc(stack, "routines/remove", { botId: BOT, routineId: routine.id }, cookies);
+      await rpc(stack, "routines/remove", { botId: fixtures.bora, routineId: routine.id }, cookies);
     }
   }
 }
@@ -65,7 +68,7 @@ async function make(
     stack,
     "routines/create",
     {
-      botId: BOT,
+      botId: fixtures.bora,
       name,
       when: { kind: "time", hour: 3, minute: 15, days: [1, 3, 5] },
       timezone: "Europe/Istanbul",
@@ -77,13 +80,13 @@ async function make(
 }
 
 async function openList(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}/routines`);
+  await page.goto(`/bots/${fixtures.bora}/routines`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(busy(page)).toHaveCount(0, { timeout: 60_000 });
 }
 
 async function openGallery(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}/routines?new=true`);
+  await page.goto(`/bots/${fixtures.bora}/routines?new=true`);
   await expect(sheet(page).locator('[data-preset="morning-brief"]')).toBeVisible({
     timeout: 60_000,
   });
@@ -108,7 +111,9 @@ test("bora starts with no routines; the gallery sets up a reminder, and its card
 }, info) => {
   const cookies = await cookiesOf(owner);
   await cleanUp(stack, cookies);
-  const list = (await rpc(stack, "routines/list", { botId: BOT }, cookies)) as { routines: Made[] };
+  const list = (await rpc(stack, "routines/list", { botId: fixtures.bora }, cookies)) as {
+    routines: Made[];
+  };
   test.skip(list.routines.length > 0, "bora has routines of its own on this development Hermes");
 
   await openList(page);
@@ -220,7 +225,7 @@ test("a routine's page runs it now and shows what it found, then edits it and de
 }) => {
   const cookies = await cookiesOf(owner);
   const made = await make(stack, cookies, `Smoke run ${tag()}`);
-  const detail = `/bots/${BOT}/routines/${made.id}`;
+  const detail = `/bots/${fixtures.bora}/routines/${made.id}`;
   const runs = (each: Page) => each.locator('main section[aria-labelledby="routine-runs"] ol > li');
   const gate = `smoke-gate-${tag()}.sh`;
   const openDetail = async (each: Page) => {
@@ -280,7 +285,7 @@ test("a routine's page runs it now and shows what it found, then edits it and de
     });
     await page.locator("main details > summary").last().click();
     await expect(page.locator("[data-routine-check]")).toHaveText(`${gate} quiet`);
-    const scripts = join(devHermesHome, "profiles", BOT, "scripts");
+    const scripts = join(devHermesHome, "profiles", "bora", "scripts");
     const written = readdirSync(scripts).filter((name) => name.startsWith("novogent-check-"));
     expect(written, "bora's home holds the routine's script").toHaveLength(1);
     expect(
@@ -291,12 +296,17 @@ test("a routine's page runs it now and shows what it found, then edits it and de
       rpc(
         stack,
         "routines/update",
-        { botId: BOT, routineId: made.id, check: { file: "../outside.sh" } },
+        { botId: fixtures.bora, routineId: made.id, check: { file: "../outside.sh" } },
         cookies,
       ),
       "a file outside the working folder sets no check",
     ).rejects.toMatchObject({ status: 422 });
-    await rpc(stack, "routines/update", { botId: BOT, routineId: made.id, check: null }, cookies);
+    await rpc(
+      stack,
+      "routines/update",
+      { botId: fixtures.bora, routineId: made.id, check: null },
+      cookies,
+    );
     expect(
       readdirSync(scripts).filter((name) => name.startsWith("novogent-check-")),
       "a removed check leaves no script behind",
@@ -309,7 +319,9 @@ test("a routine's page runs it now and shows what it found, then edits it and de
     });
     await page.locator("[data-action=delete]").click();
     await sheet(page).locator("[data-action=confirm-delete]").click();
-    await expect(page).toHaveURL(new RegExp(`/bots/${BOT}/routines$`), { timeout: 60_000 });
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/routines$`), {
+      timeout: 60_000,
+    });
     await expect(card(page, made.id)).toHaveCount(0, { timeout: 60_000 });
   } finally {
     rmSync(join(devWorkspace, gate), { force: true });
@@ -332,11 +344,17 @@ test("a routine that fails says so once for the streak, with Hermes's reason", a
     "[[scenario: fail]] routine smoke",
   );
   try {
-    await rpc(stack, "routines/runNow", { botId: BOT, routineId: made.id }, cookies, 60_000);
+    await rpc(
+      stack,
+      "routines/runNow",
+      { botId: fixtures.bora, routineId: made.id },
+      cookies,
+      60_000,
+    );
     await expect
       .poll(
         async () => {
-          const list = (await rpc(stack, "routines/list", { botId: BOT }, cookies)) as {
+          const list = (await rpc(stack, "routines/list", { botId: fixtures.bora }, cookies)) as {
             routines: (Made & { failing: unknown })[];
           };
           return Boolean(list.routines.find((r) => r.id === made.id)?.failing);
@@ -351,7 +369,7 @@ test("a routine that fails says so once for the streak, with Hermes's reason", a
       await expect(card(each, made.id).locator("[data-failing=run]")).toBeVisible();
     });
     await capture("routine-failing-detail", async (each) => {
-      await each.goto(`/bots/${BOT}/routines/${made.id}`);
+      await each.goto(`/bots/${fixtures.bora}/routines/${made.id}`);
       await expect(each.locator("main article [data-failing=run]")).toBeVisible({
         timeout: 60_000,
       });
@@ -378,7 +396,7 @@ test("the routines show bones while loading, an error whose retry recovers, and 
       async (each) => {
         // The list request is held unanswered, as on a slow connection.
         await each.route(LIST, () => undefined);
-        await each.goto(`/bots/${BOT}/routines`);
+        await each.goto(`/bots/${fixtures.bora}/routines`);
         await expect(busy(each)).toBeVisible();
       },
       { ignore: LIST },
@@ -386,7 +404,7 @@ test("the routines show bones while loading, an error whose retry recovers, and 
 
     const refuse = async (each: Page) => {
       await each.route(LIST, (route) => route.abort("connectionrefused"));
-      await each.goto(`/bots/${BOT}/routines`);
+      await each.goto(`/bots/${fixtures.bora}/routines`);
       // The query retries a failed connection three times with backoff before it reports it.
       await expect(each.locator('main [role="alert"]')).toBeVisible({ timeout: 30_000 });
     };
@@ -413,9 +431,12 @@ test("the routines show bones while loading, an error whose retry recovers, and 
     for (let i = 0; i < 6; i += 1) await make(stack, cookies, `Smoke overflow ${i} ${tag()}`);
     await capture("routines-overflow", async (each) => {
       await openList(each);
-      await expect(each.locator('main li a[href^="/bots/bora/routines/"]')).toHaveCount(7, {
-        timeout: 60_000,
-      });
+      await expect(each.locator(`main li a[href^="/bots/${fixtures.bora}/routines/"]`)).toHaveCount(
+        7,
+        {
+          timeout: 60_000,
+        },
+      );
     });
     unreached(
       info,
@@ -449,24 +470,26 @@ test("every Bot's routines on one page, the Bot chooser for a new one, and the B
     const chooser = async (each: Page) => {
       await openAll(each);
       await each.locator('[data-action="new-routine"]').click();
-      await expect(sheet(each).locator(`a[href="/bots/${BOT}/routines?new=true"]`)).toBeVisible();
+      await expect(
+        sheet(each).locator(`a[href="/bots/${fixtures.bora}/routines?new=true"]`),
+      ).toBeVisible();
     };
     await capture("all-routines-new", chooser);
     await chooser(page);
-    await sheet(page).locator(`a[href="/bots/${BOT}/routines?new=true"]`).click();
+    await sheet(page).locator(`a[href="/bots/${fixtures.bora}/routines?new=true"]`).click();
     await expect(sheet(page).locator('[data-preset="morning-brief"]')).toBeVisible({
       timeout: 60_000,
     });
 
-    await page.goto(`/bots/${BOT}/about`);
-    const tile = page.locator(`main a[href="/bots/${BOT}/routines"]`);
+    await page.goto(`/bots/${fixtures.bora}/about`);
+    const tile = page.locator(`main a[href="/bots/${fixtures.bora}/routines"]`);
     await expect(tile).toBeVisible({ timeout: 60_000 });
     await expect(tile, "the tile counts the routines that are on").toHaveAccessibleName(/\d/, {
       timeout: 60_000,
     });
     await tile.focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(new RegExp(`/bots/${BOT}/routines$`));
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/routines$`));
   } finally {
     await cleanUp(stack, cookies);
   }
@@ -481,7 +504,9 @@ test("every Bot's routines on a calendar: next week lists the run ahead, and a m
   const cookies = await cookiesOf(owner);
   const made = await make(stack, cookies, `Smoke calendar ${tag()}`);
   const run = (each: Page) =>
-    each.locator(`main [data-calendar-day] a[href="/bots/${BOT}/routines/${made.id}"]`).first();
+    each
+      .locator(`main [data-calendar-day] a[href="/bots/${fixtures.bora}/routines/${made.id}"]`)
+      .first();
   const pick = (each: Page, value: string) =>
     each.locator(`main label:has(> input[type="radio"][value="${value}"])`).click();
   // Next week is wholly ahead, so its Monday, Wednesday and Friday runs all show.
@@ -532,13 +557,13 @@ test("a routine set up in chat runs at its time, and its result shows in the Bot
     delivery: { chat: boolean; channels: string[] };
   };
   const find = async () => {
-    const list = (await rpc(stack, "routines/list", { botId: BOT }, cookies, 60_000)) as {
+    const list = (await rpc(stack, "routines/list", { botId: fixtures.bora }, cookies, 60_000)) as {
       routines: Listed[];
     };
     return list.routines.find((routine) => routine.name === name);
   };
   try {
-    await settleChat(page, BOT);
+    await settleChat(page, fixtures.bora);
     // The fake model sets it up the way a Bot does when the person names no place for results.
     const composer = page.locator("#composer");
     await composer.fill(`Every minute, please [[scenario: routine-soon ${name}]]`);
@@ -549,13 +574,19 @@ test("a routine set up in chat runs at its time, and its result shows in the Bot
     await expect.poll(async () => (await find())?.status ?? null, { timeout: 60_000 }).toBe("on");
     const made = await find();
     expect(made?.delivery.chat, "the routine's page says its results come to this chat").toBe(true);
-    const listed = (await rpc(stack, "routines/list", { botId: BOT }, cookies, 60_000)) as {
+    const listed = (await rpc(
+      stack,
+      "routines/list",
+      { botId: fixtures.bora },
+      cookies,
+      60_000,
+    )) as {
       scheduler: { running: boolean };
     };
     expect(listed.scheduler.running, "Hermes's scheduler runs on the development Hermes").toBe(
       true,
     );
-    const jobs = join(devHermesHome, "profiles", BOT, "cron", "jobs.json");
+    const jobs = join(devHermesHome, "profiles", "bora", "cron", "jobs.json");
     if (existsSync(jobs)) {
       const stored: unknown = JSON.parse(readFileSync(jobs, "utf8"));
       const list: unknown[] = Array.isArray(stored)
@@ -593,7 +624,9 @@ test("a routine set up in chat runs at its time, and its result shows in the Bot
       timeout: 60_000,
     });
     await info.attach("history", {
-      body: JSON.stringify(await rpc(stack, "bots/history", { botId: BOT, limit: 6 }, cookies)),
+      body: JSON.stringify(
+        await rpc(stack, "bots/history", { botId: fixtures.bora, limit: 6 }, cookies),
+      ),
       contentType: "application/json",
     });
   } finally {
@@ -609,12 +642,18 @@ test("a routine's webhook is set up on its page, a signed call runs the routine,
   const cookies = await cookiesOf(owner);
   const made = await make(stack, cookies, `Smoke hook ${tag()}`);
   const hookOf = () =>
-    rpc(stack, "routines/hook", { botId: BOT, routineId: made.id }, cookies, 60_000) as Promise<{
+    rpc(
+      stack,
+      "routines/hook",
+      { botId: fixtures.bora, routineId: made.id },
+      cookies,
+      60_000,
+    ) as Promise<{
       listener: string;
     }>;
   const runs = page.locator('main section[aria-labelledby="routine-runs"] ol > li');
   try {
-    await page.goto(`/bots/${BOT}/routines/${made.id}`);
+    await page.goto(`/bots/${fixtures.bora}/routines/${made.id}`);
     await page.locator("[data-action=hook-set-up]").click({ timeout: 60_000 });
     await sheet(page).locator("[data-action=hook-save]").click();
     const secret =
@@ -623,7 +662,7 @@ test("a routine's webhook is set up on its page, a signed call runs the routine,
     expect(secret.length, "a made secret is 32 random bytes").toBeGreaterThanOrEqual(43);
     // The smoke stack serves the web app in development, which calls the server at the address it
     // was opened at; Vite forwards `/hooks/` to the server, so the calls below take that path too.
-    expect(address).toBe(`${stack.web}/hooks/${BOT}/${BOT}-${made.id}`);
+    expect(address).toBe(`${stack.web}/hooks/${fixtures.bora}/${made.id}`);
 
     // Hermes restarts messaging to start its listener only while no Bot is busy; the owner can.
     await expect
@@ -631,7 +670,7 @@ test("a routine's webhook is set up on its page, a signed call runs the routine,
         async () => {
           const { listener } = await hookOf();
           if (listener === "waiting")
-            await rpc(stack, "messaging/restartGateway", { botId: BOT }, cookies, 60_000);
+            await rpc(stack, "messaging/restartGateway", { botId: fixtures.bora }, cookies, 60_000);
           return listener;
         },
         { timeout: 120_000, intervals: [3000] },

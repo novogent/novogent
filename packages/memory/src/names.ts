@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 
 // How Novogent's memories are named in Honcho (ADR-026). Honcho names allow letters, digits, "_"
-// and "-" only; a Bot, group, person or team id is escaped ("_" to "__", "." to "_o", ":" to "_c"),
+// and "-" only; a Bot, group, person or team id is escaped ("_" to "__", "." to "_o", ":" to "_c", "~" to "_t"),
 // so a Honcho name always reads back as the memory it names.
 
 /**
  * A memory Novogent keeps: a Bot's, a person's, a group's, a team's or the company's. A team is
- * named by its lead's member key (`bot:<profile>` or `person:<user id>`), as the chart names it.
+ * named by its lead's member key (`bot:<Bot ID>` or `person:<user id>`), as the chart names it.
  */
 export type MemoryRef =
   | { kind: "bot"; profile: string }
@@ -18,10 +18,11 @@ export type MemoryRef =
 const HONCHO_NAME = /^[A-Za-z0-9_-]+$/;
 const digest = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 8);
 
-const escape = (raw: string) => raw.replace(/_/g, "__").replace(/\./g, "_o").replace(/:/g, "_c");
+const escape = (raw: string) =>
+  raw.replace(/_/g, "__").replace(/\./g, "_o").replace(/:/g, "_c").replace(/~/g, "_t");
 const unescape = (name: string) =>
-  name.replace(/_(_|o|c)/g, (_whole, code: string) =>
-    code === "_" ? "_" : code === "o" ? "." : ":",
+  name.replace(/_(_|o|c|t)/g, (_whole, code: string) =>
+    code === "_" ? "_" : code === "o" ? "." : code === "c" ? ":" : "~",
   );
 
 /** A Honcho name for `raw` under `prefix`; text outside the id rules keeps a digest instead. */
@@ -60,7 +61,7 @@ export function refOfPeer(peer: string): MemoryRef | null {
 export const sessionOf = (hermesSessionId: string) => honchoName("s", hermesSessionId);
 
 /**
- * How the API and the Bots' tools name a memory: `company`, `bot:<profile>`, `group:<id>`,
+ * How the API and the Bots' tools name a memory: `company`, `bot:<Bot ID>`, `group:<id>`,
  * `person:<id>` or `team:<lead's member key>`, such as `team:person:<id>`.
  */
 export function memoryKey(ref: MemoryRef): string {
@@ -78,7 +79,7 @@ export function memoryKey(ref: MemoryRef): string {
   }
 }
 
-const PROFILE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const BOT_ID = /^b~[a-f0-9]{32}$/;
 const ROOM = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const USER = /^[A-Za-z0-9_-]{1,128}$/;
 
@@ -89,21 +90,19 @@ export function parseMemoryKey(key: string): MemoryRef | null {
   if (colon < 0) return null;
   const kind = key.slice(0, colon);
   const id = key.slice(colon + 1);
-  if (kind === "bot" && PROFILE.test(id)) return { kind: "bot", profile: id };
+  if (kind === "bot" && BOT_ID.test(id)) return { kind: "bot", profile: id };
   if (kind === "group" && ROOM.test(id)) return { kind: "group", roomId: id };
   if (kind === "person" && USER.test(id)) return { kind: "person", userId: id };
   if (kind === "team" && isMemberKey(id)) return { kind: "team", lead: id };
   return null;
 }
 
-/** Whether `key` names a member of the organization: `bot:<profile>` or `person:<user id>`. */
+/** Whether `key` names a member of the organization: `bot:<Bot ID>` or `person:<user id>`. */
 export function isMemberKey(key: string): boolean {
   const colon = key.indexOf(":");
   const kind = key.slice(0, colon);
   const id = key.slice(colon + 1);
-  return (
-    colon > 0 && ((kind === "bot" && PROFILE.test(id)) || (kind === "person" && USER.test(id)))
-  );
+  return colon > 0 && ((kind === "bot" && BOT_ID.test(id)) || (kind === "person" && USER.test(id)));
 }
 
 /** Who wrote a turn, as Hermes carries it (`turn_author`). */
@@ -115,7 +114,7 @@ export interface TurnAuthor {
 
 /**
  * The peer a turn's author writes as: a person Novogent named (`person:<user id>`), a Bot
- * (`bot:<profile>`), or anyone else under a digest of the id the gateway gave.
+ * (`bot:<Bot ID>`), or anyone else under a digest of the id the gateway gave.
  */
 export function authorPeer(author: TurnAuthor): string {
   const ref = parseMemoryKey(author.id);

@@ -8,7 +8,9 @@ import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
 import { workingFolder } from "../../src/files.ts";
 import { devHermesHome } from "../../src/paths.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // What a Bot remembers (/bots/$botId/memory) and what it can do (/bots/$botId/abilities), on the
 // development Hermes. bora's memory files and one learned skill are written here before the run
@@ -106,7 +108,7 @@ test.afterAll(() => {
 const entries = (page: Page) => page.locator("[data-memory-entry]");
 const editor = (page: Page) => page.locator('textarea[id^="memory-"]');
 
-async function openMemory(page: Page, bot = "bora"): Promise<void> {
+async function openMemory(page: Page, bot = fixtures.bora): Promise<void> {
   await page.goto(`/bots/${bot}/memory`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 60_000 });
 }
@@ -269,19 +271,19 @@ test("the memory page shows loading, an unreachable Hermes and a lost server", a
     "memory-loading",
     async (page) => {
       await page.route(MEMORY_LIST, () => undefined);
-      await page.goto("/bots/bora/memory");
+      await page.goto(`/bots/${fixtures.bora}/memory`);
       await expect(page.locator('main [role="status"][aria-busy="true"]')).toBeVisible();
     },
     { ignore: MEMORY_LIST },
   );
   await capture("memory-unreachable", async (page) => {
     await page.route(MEMORY_LIST, refuse("SERVICE_UNAVAILABLE", 503));
-    await page.goto("/bots/bora/memory");
+    await page.goto(`/bots/${fixtures.bora}/memory`);
     await expect(page.locator('main [role="alert"]')).toBeVisible({ timeout: 60_000 });
   });
   await capture("memory-offline", async (page) => {
     await page.route(MEMORY_LIST, (route) => route.abort("connectionrefused"));
-    await page.goto("/bots/bora/memory");
+    await page.goto(`/bots/${fixtures.bora}/memory`);
     await expect(page.locator('main [role="alert"]')).toBeVisible({ timeout: 60_000 });
   });
 });
@@ -304,15 +306,15 @@ test("the main Bot's long know-how list is searched, and one skill opens as plai
   page,
   capture,
 }) => {
-  await openAbilities(page, "default");
-  await capture("abilities", (each) => openAbilities(each, "default"));
+  await openAbilities(page, fixtures.main);
+  await capture("abilities", (each) => openAbilities(each, fixtures.main));
 
   await page.locator("#skill-search").fill("zzzz-nothing");
   await expect(
     page.locator("section[aria-labelledby='skills-title'] [role='status']"),
   ).toBeVisible();
   await capture("abilities-no-match", async (each) => {
-    await openAbilities(each, "default");
+    await openAbilities(each, fixtures.main);
     await each.locator("#skill-search").fill("zzzz-nothing");
     await expect(
       each.locator("section[aria-labelledby='skills-title'] [role='status']"),
@@ -332,7 +334,7 @@ test("the main Bot's long know-how list is searched, and one skill opens as plai
     timeout: 60_000,
   });
   await capture("skill-detail", async (each) => {
-    await each.goto(href ?? "/bots/default/abilities");
+    await each.goto(href ?? `/bots/${fixtures.main}/abilities`);
     await expect(
       each.locator("section[aria-labelledby='skill-content'] [tabindex='0']"),
     ).not.toBeEmpty({
@@ -347,12 +349,12 @@ test("bora's learned skill and a tool family switch off and on, and Hermes keeps
   page,
   capture,
 }, info) => {
-  await openAbilities(page, "bora");
+  await openAbilities(page, fixtures.bora);
   const skillSwitch = page
     .locator("section[aria-labelledby='skills-title'] [role='switch']")
     .first();
   await expect(page.locator("a[href*='?skill=release-notes']")).toBeVisible();
-  await capture("abilities-learned", (each) => openAbilities(each, "bora"));
+  await capture("abilities-learned", (each) => openAbilities(each, fixtures.bora));
 
   await expect(skillSwitch).toHaveAttribute("aria-checked", "true");
   await skillSwitch.focus();
@@ -409,15 +411,15 @@ test("know-how written for bora is always in use, then one text for ada too, cha
   const form = page.locator("dialog[open]");
   const save = form.locator('button[name="save-skill"]');
   const toast = (text: string) => page.locator("[data-sonner-toast]").filter({ hasText: text });
-  const openSkill = async (each: Page, bot = "bora") => {
+  const openSkill = async (each: Page, bot = fixtures.bora) => {
     await each.goto(`/bots/${bot}/abilities?skill=${name}`);
     await expect(each.locator("#skill-content")).toBeVisible({ timeout: 60_000 });
   };
-  const ada = page.locator('[data-reader="ada"] [role="switch"]');
+  const ada = page.locator(`[data-reader="${fixtures.ada}"] [role="switch"]`);
   const use = (value: string) => page.locator(`main input[type="radio"][value="${value}"]`);
 
   try {
-    await openAbilities(page, "bora");
+    await openAbilities(page, fixtures.bora);
     await page.locator("#skill-write").click();
     await expect(save, "nothing to add yet").toBeDisabled();
     await form.locator('[name="skill-name"]').fill(`Price quotes ${tag}`);
@@ -452,7 +454,7 @@ test("know-how written for bora is always in use, then one text for ada too, cha
     );
     await expect(use("always"), "bora still always uses it").toBeChecked();
 
-    await openSkill(page, "ada");
+    await openSkill(page, fixtures.ada);
     await page.locator("[data-edit-skill]").click();
     await form.locator('[name="skill-how"]').fill("Ask for the quantity first.");
     await save.click();
@@ -472,7 +474,7 @@ test("know-how written for bora is always in use, then one text for ada too, cha
     await openSkill(page);
     await expect(use("always"), "back as it was used").toBeChecked();
   } finally {
-    await rpc(stack, "abilities/removeSkill", { botId: "bora", name }, cookies).catch(
+    await rpc(stack, "abilities/removeSkill", { botId: fixtures.bora, name }, cookies).catch(
       () => undefined,
     );
   }
@@ -486,13 +488,13 @@ test("bora's video tools get their service from the tools page: FAL with its key
   // marks a password. The key is a stand-in that is only written, never sent to FAL.
   const row = page.locator("li[data-tool='video_gen']");
   const openSetup = async (each: Page) => {
-    await openAbilities(each, "bora");
+    await openAbilities(each, fixtures.bora);
     await each.locator("li[data-tool='video_gen'] [data-action='set-up-tool']").click();
     await expect(each.getByRole("dialog").locator("input[type='radio'][value='FAL']")).toBeAttached(
       { timeout: 60_000 },
     );
   };
-  await openAbilities(page, "bora");
+  await openAbilities(page, fixtures.bora);
   await expect(row.locator("[role='switch']")).toHaveAttribute("aria-checked", "false");
   await expect(
     page.locator("li[data-tool='image_gen'] a[data-action='set-up-tool']"),
@@ -550,7 +552,7 @@ test("bora's plugin switches off and on, and Hermes's plugin catalog is searched
   page,
   capture,
 }, info) => {
-  await openAbilities(page, "bora");
+  await openAbilities(page, fixtures.bora);
   const plugins = page.locator("section[aria-labelledby='plugins-title']");
   await expect(plugins.locator("li[data-plugin], p").first()).toBeVisible({ timeout: 60_000 });
   const pluginSwitch = plugins.locator("li[data-plugin] [role='switch']").first();
@@ -577,14 +579,14 @@ test("bora's plugin switches off and on, and Hermes's plugin catalog is searched
   };
   await openStore(page);
   await capture("plugin-store", async (each) => {
-    await openAbilities(each, "bora");
+    await openAbilities(each, fixtures.bora);
     await openStore(each);
   });
   await page.locator("button[data-plugin]").first().click();
   const install = page.getByRole("button", { name: /^(Install|Yükle)$/ });
   await expect(install).toBeEnabled();
   await capture("plugin-detail", async (each) => {
-    await openAbilities(each, "bora");
+    await openAbilities(each, fixtures.bora);
     await openStore(each);
     await each.locator("button[data-plugin]").first().click();
     await expect(each.getByRole("button", { name: /^(Install|Yükle)$/ })).toBeVisible();
@@ -604,14 +606,14 @@ test("the abilities page shows loading, a partial answer, an unreachable Hermes 
     async (page) => {
       await page.route(SKILLS, () => undefined);
       await page.route(TOOLS, () => undefined);
-      await page.goto("/bots/bora/abilities");
+      await page.goto(`/bots/${fixtures.bora}/abilities`);
       await expect(page.locator('main [role="status"][aria-busy="true"]').first()).toBeVisible();
     },
     { ignore: /\/rpc\/abilities\// },
   );
   await capture("abilities-partial", async (page) => {
     await page.route(TOOLS, refuse("BAD_GATEWAY", 502));
-    await page.goto("/bots/bora/abilities");
+    await page.goto(`/bots/${fixtures.bora}/abilities`);
     await expect(
       page.locator("section[aria-labelledby='skills-title'] [role='switch']").first(),
     ).toBeVisible({
@@ -626,12 +628,12 @@ test("the abilities page shows loading, a partial answer, an unreachable Hermes 
   await capture("abilities-unreachable", async (page) => {
     await page.route(SKILLS, refuse("SERVICE_UNAVAILABLE", 503));
     await page.route(TOOLS, refuse("SERVICE_UNAVAILABLE", 503));
-    await page.goto("/bots/bora/abilities");
+    await page.goto(`/bots/${fixtures.bora}/abilities`);
     await expect(page.locator('main [role="alert"]')).toHaveCount(2, { timeout: 60_000 });
   });
   await capture("abilities-switch-failed", async (page) => {
     await page.route(/\/rpc\/abilities\/setSkill/, (route) => route.abort("connectionrefused"));
-    await openAbilities(page, "bora");
+    await openAbilities(page, fixtures.bora);
     const skillSwitch = page
       .locator("section[aria-labelledby='skills-title'] [role='switch']")
       .first();
@@ -645,12 +647,12 @@ test("the abilities page shows loading, a partial answer, an unreachable Hermes 
 });
 
 test("the Bot page's tiles open what bora remembers and what it can do", async ({ page }) => {
-  await page.goto("/bots/bora/about");
-  const memoryTile = page.locator('a[href="/bots/bora/memory"]');
+  await page.goto(`/bots/${fixtures.bora}/about`);
+  const memoryTile = page.locator(`a[href="/bots/${fixtures.bora}/memory"]`);
   await expect(memoryTile).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator('a[href="/bots/bora/abilities"]')).toBeVisible();
+  await expect(page.locator(`a[href="/bots/${fixtures.bora}/abilities"]`)).toBeVisible();
   await memoryTile.click();
-  await expect(page).toHaveURL(/\/bots\/bora\/memory$/);
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/memory$`));
   await expect(entries(page).first()).toBeVisible({ timeout: 60_000 });
 });
 
@@ -658,7 +660,7 @@ test("a skill bora writes down in chat shows under recent changes, and undoing i
   page,
 }) => {
   const skill = "smoke-cover-check";
-  await settleChat(page, "bora");
+  await settleChat(page, fixtures.bora);
   const text = `Write down how we check covers [[scenario: learn ${skill}]]`;
   await page.locator("#composer").fill(text);
   await page.locator("#composer").press("Enter");
@@ -667,7 +669,7 @@ test("a skill bora writes down in chat shows under recent changes, and undoing i
     { timeout: 120_000 },
   );
 
-  await openAbilities(page, "bora");
+  await openAbilities(page, fixtures.bora);
   // Newest first: the change bora just made leads the list, whatever earlier runs left in it.
   const newest = page.locator("button[data-undo-skill]");
   const undo = newest.first();
@@ -692,7 +694,7 @@ test("a skill in the working folder's skills folder is the company's know-how on
       join(folder, "SKILL.md"),
       "---\nname: smoke-house-style\ndescription: How the company writes for customers.\n---\n\n# House style\n\nShort sentences, the decision first.\n",
     );
-    await openAbilities(page, "bora");
+    await openAbilities(page, fixtures.bora);
     const row = page.locator("li[data-origin='company'] a[href*='?skill=smoke-house-style']");
     await expect(row).toBeVisible({ timeout: 60_000 });
     await row.click();
@@ -715,7 +717,7 @@ test("a tool the main Bot uses in chat shows on the page of what it did, opened 
   const skill = "smoke-actions-note";
   const written = join(devHermesHome, "skills", skill);
   try {
-    await settleChat(page, "default");
+    await settleChat(page, fixtures.main);
     await page.locator("#composer").fill(`Note this down [[scenario: learn ${skill}]]`);
     await page.locator("#composer").press("Enter");
     await expect(page.getByRole("log").locator("article").last()).toContainText(
@@ -723,12 +725,12 @@ test("a tool the main Bot uses in chat shows on the page of what it did, opened 
       { timeout: 120_000 },
     );
 
-    await page.goto("/bots/default/about");
-    const open = page.locator('a[href="/bots/default/actions"]');
+    await page.goto(`/bots/${fixtures.main}/about`);
+    const open = page.locator(`a[href="/bots/${fixtures.main}/actions"]`);
     await expect(open).toBeVisible({ timeout: 60_000 });
     await open.focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/bots\/default\/actions$/);
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.main}/actions$`));
     const newest = page.locator('main li[id^="action-"]').first();
     // The plugin sends the record just after the tool ran; the newest action is the skill it wrote.
     await expect(async () => {
@@ -737,7 +739,7 @@ test("a tool the main Bot uses in chat shows on the page of what it did, opened 
     }).toPass({ timeout: 60_000 });
     await expect(newest).toContainText("Skill manage");
     await capture("actions", async (each) => {
-      await each.goto("/bots/default/actions");
+      await each.goto(`/bots/${fixtures.main}/actions`);
       await expect(each.locator('main li[id^="action-"]').first()).toBeVisible({
         timeout: 60_000,
       });

@@ -9,8 +9,10 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import type { MakeStepper } from "../bot-making";
 import { primaryProfile } from "../bot-record";
+import type { BoundProfile } from "../company/bindings";
 import { budgetDesk } from "../company/budget";
 import { goalDesk } from "../company/goals";
+import { discoverBots, profileName } from "../company/identity";
 import { organizationDesk } from "../company/organization";
 import { applyPolicy, changePolicy, readPolicy, type Actor } from "../company/policy";
 import { viewDesk } from "../company/views";
@@ -20,7 +22,12 @@ import { boardRouter } from "../routers/board";
 import { botAdminRouter, makeBot } from "../routers/bot-admin";
 import { groupsRouter } from "../routers/groups";
 import { routinesRouter } from "../routers/routines";
-import type { BotDraftInput, BotSaved } from "../schemas/bots";
+import {
+  botIdSchema,
+  newProfileNameSchema,
+  type BotDraftInput,
+  type BotSaved,
+} from "../schemas/bots";
 import type { OperatingPolicy } from "../schemas/company";
 import { AS_INSTRUCTED, instructionsOpening, startingInstructions } from "../schemas/instructions";
 import { applyStageSchema, type ApplyStage } from "../schemas/plans";
@@ -121,14 +128,37 @@ export const madeKey = (id: string) => `made@${id}`;
 /** The ledger's word for a Bot whose making began; without {@link madeKey} a stop cut it short. */
 const begunKey = (id: string) => `begun@${id}`;
 
+/** Portable role names identify plan parts. Each install pins its own company Bot for that role. */
+export const bindingKey = (role: string, botId: string) => `bound@${role}=${botId}`;
+
+/** A proven rename keeps the role. A namesake cannot inherit it from a retired Bot. */
+export function planBindings(listed: readonly BoundProfile[], done: readonly string[]) {
+  const here = new Map(listed.map(({ profile, botId }) => [profile.name, botId]));
+  const active = new Set(here.values());
+  const missing = new Set<string>();
+  for (const key of done) {
+    if (!key.startsWith("bound@")) continue;
+    const [alias, target] = key.slice("bound@".length).split("=");
+    const role = newProfileNameSchema.parse(alias);
+    const botId = botIdSchema.parse(target);
+    if (active.has(botId)) here.set(role, botId);
+    else {
+      here.delete(role);
+      missing.add(role);
+    }
+  }
+  return { here, missing };
+}
+
 /** What {@link applyPlan} needs to know of the company before it starts. */
 interface Place {
   context: ApplyContext;
   catalog: TemplateCatalog;
   hub: HermesHub;
   workspace: string;
-  /** The main Bot's profile, which a plan calls `main`. */
+  /** The company Bot ID for the plan's `main`. */
   main: string;
+  bindings: ReadonlyMap<string, string>;
   log: (line: string) => void;
 }
 
@@ -136,7 +166,11 @@ interface Place {
 export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
   const { context, catalog, hub, workspace, main, log } = place;
   const { db, hermes, actor } = context;
-  const profile = (id: string) => (id === PLAN_MAIN ? main : id);
+  const botIdFor = (role: string) => {
+    const id = role === PLAN_MAIN ? main : place.bindings.get(role);
+    if (!id) throw new Error(`The plan role ${role} has no active Bot`);
+    return id;
+  };
   const parts: ApplyPart[] = [];
   const add = (
     stage: ApplyStage,
@@ -171,7 +205,7 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
         [bot.tools.off, false],
       ] as const)
         for (const name of names)
-          await call(abilitiesRouter.setTool, { botId: bot.id, name, on }, { context });
+          await call(abilitiesRouter.setTool, { botId: botIdFor(bot.id), name, on }, { context });
     });
     add(
       "bot",
@@ -180,9 +214,9 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
       [bot.id, bot.reportsTo].filter((id) => id !== PLAN_OWNER),
       () =>
         organizationDesk(db, hermes).set(actor, {
-          key: `bot:${bot.id}`,
+          key: `bot:${botIdFor(bot.id)}`,
           reportsTo:
-            bot.reportsTo === PLAN_OWNER ? ownerKey(context) : `bot:${profile(bot.reportsTo)}`,
+            bot.reportsTo === PLAN_OWNER ? ownerKey(context) : `bot:${botIdFor(bot.reportsTo)}`,
           keeps: bot.keeps.join("\n"),
         }),
     );
@@ -191,7 +225,7 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
   const { reviewBot } = plan.policy;
   add("rules", "policy", "policy", reviewBot ? [reviewBot] : [], async () => {
     const { policy } = await readPolicy(db);
-    const next = policyWith(policy, plan.policy, reviewBot ? profile(reviewBot) : null, ownTopic);
+    const next = policyWith(policy, plan.policy, reviewBot ? botIdFor(reviewBot) : null, ownTopic);
     const change = await changePolicy(db, actor, next);
     if (change.entry) await applyPolicy(db, hub, change);
   });
@@ -200,8 +234,8 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
       budgetDesk(db, hermes, { log }).setRule(
         actor,
         {
-          botId: of === "bot" && bot ? profile(bot) : null,
-          team: of === "team" && bot ? `bot:${profile(bot)}` : null,
+          botId: of === "bot" && bot ? botIdFor(bot) : null,
+          team: of === "team" && bot ? `bot:${botIdFor(bot)}` : null,
         },
         { limitCents, warnPercent },
       ),
@@ -212,9 +246,13 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
 
   for (const skill of plan.skills)
     for (const id of skill.bots)
-      add("skills", `skill:${skill.name}@${id}`, `skills.${skill.name}`, [id], () =>
-        skillWriting.addCompanySkill(hub, skill.name, skill.files, [profile(id)]),
-      );
+      add("skills", `skill:${skill.name}@${id}`, `skills.${skill.name}`, [id], async () => {
+        const botId = botIdFor(id);
+        const target = await hermes(botId);
+        await skillWriting.addCompanySkill(target, skill.name, skill.files, [
+          profileName(target, botId),
+        ]);
+      });
 
   for (const routine of plan.routines) {
     add(
@@ -223,7 +261,7 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
       `routines.${routine.id}`,
       [routine.bot],
       async () => {
-        const botId = profile(routine.bot);
+        const botId = botIdFor(routine.bot);
         const { name, when, result, check, instruction } = routine;
         const named = async (of: string) =>
           (await call(routinesRouter.list, { botId: of }, { context })).routines.filter(
@@ -245,10 +283,10 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
         // Its own Bot is here now, so whoever ran it until then stops.
         const until = whole.routines.find((each) => each.id === routine.id)?.until;
         if (until && until !== routine.bot)
-          for (const each of await named(profile(until)))
+          for (const each of await named(botIdFor(until)))
             await call(
               routinesRouter.remove,
-              { botId: profile(until), routineId: each.id },
+              { botId: botIdFor(until), routineId: each.id },
               { context },
             );
       },
@@ -266,7 +304,7 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
   const { instructions } = plan.main;
   if (instructions || plan.company)
     add("main", "instructions@main", "main", [], async () => {
-      const { soul } = await profiles.describeProfile(hub, main);
+      const { soul } = await profiles.describeProfile(hub, profileName(hub, main));
       const brings = [plan.company ? `The company: ${plan.company}` : "", instructions ?? ""]
         .filter((text) => text && !soul.includes(text))
         .join("\n\n");
@@ -290,13 +328,17 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
     add("groups", `group:${name}`, "groups", bots, async () => {
       const rooms = await groups.listRooms(hub);
       if (rooms.some((room) => plain(room.name) === plain(name))) return;
-      await call(groupsRouter.create, { name, botIds: bots.map(profile) }, { context });
+      await call(groupsRouter.create, { name, botIds: bots.map(botIdFor) }, { context });
     });
 
   for (const { id, firstTask } of plan.bots)
     if (firstTask)
       add("tasks", `task@${id}`, `bots.${id}.firstTask`, [id], () =>
-        call(boardRouter.create, { ...firstTask, botId: id, goalMode: false }, { context }),
+        call(
+          boardRouter.create,
+          { ...firstTask, botId: botIdFor(id), goalMode: false },
+          { context },
+        ),
       );
   return parts;
 }
@@ -377,26 +419,35 @@ export async function applyPlan(
   const hub = await context.hermes();
   const { workspace } = hub;
   if (!workspace) throw new Error("This company has no working folder");
-  const listed = await hub.listBots();
-  const main = primaryProfile(listed)?.name;
+  const listed = await discoverBots(hub);
+  const main = primaryProfile(listed)?.botId;
   if (!main) throw new Error("Cannot identify the main Bot");
-  const here = new Set(listed.map((row) => row.name));
+  const { here, missing } = planBindings(listed, already);
 
   const bots = leadsFirst(plan.bots);
   const done = new Set(already);
-  // A Bot made again after someone deleted it starts with nothing of its own in place.
-  for (const { id } of bots)
-    if (!here.has(id)) for (const key of done) if (key.endsWith(`@${id}`)) done.delete(key);
+  for (const { id } of bots) {
+    const botId = here.get(id);
+    if (botId) done.add(bindingKey(id, botId));
+  }
+  if (done.size !== already.length) await listener.done?.([...done]);
 
   // A Bot the company had before this plan keeps its work, so it gets no first task.
-  const isNew = (id: string) => !here.has(id) || done.has(madeKey(id)) || done.has(begunKey(id));
-  const toMake = (id: string) => isNew(id) && !done.has(madeKey(id));
+  const toMake = (id: string) => {
+    const botId = here.get(id);
+    return !missing.has(id) && (!botId || done.has(begunKey(botId)));
+  };
+  const isNew = (id: string) => {
+    const botId = here.get(id);
+    return toMake(id) || (botId !== undefined && done.has(madeKey(botId)));
+  };
   const parts = partsOf({ ...plan, bots }, whole, {
     context,
     catalog,
     hub,
     workspace,
     main,
+    bindings: here,
     log,
   }).filter((part) => part.stage !== "tasks" || part.needs.every(isNew));
   const partsIn = (stage: ApplyStage, bot: string | null) =>
@@ -416,12 +467,13 @@ export async function applyPlan(
   listener.steps?.(steps);
 
   const problems: ApplyProblem[] = [];
-  const missing = new Set<string>();
   const failed = (part: string, error: unknown) => {
     const problem = { part, message: said(error) };
     problems.push(problem);
     listener.problem?.(problem);
   };
+  for (const { id } of bots)
+    if (missing.has(id)) failed(`bots.${id}`, "The Bot bound to this role is no longer available.");
 
   // One Bot at a time: Hermes takes about a minute for a new profile and times out on several.
   for (const step of steps) {
@@ -429,18 +481,24 @@ export async function applyPlan(
     const bot = bots.find((each) => each.id === step.bot);
     if (bot && toMake(bot.id)) {
       try {
-        const begun = here.has(bot.id);
-        done.add(begunKey(bot.id));
-        await listener.done?.([...done]);
         const making = (at: Parameters<MakeStepper>[0]) => listener.making?.(bot.id, at);
         const saved = await makeBot(
           context,
           { ...botFields(plan, bot), profileName: bot.id },
           making,
-          { begun },
+          {
+            resumeId: here.get(bot.id),
+            created: async (botId) => {
+              here.set(bot.id, botId);
+              done.add(bindingKey(bot.id, botId));
+              done.add(begunKey(botId));
+              await listener.done?.([...done]);
+            },
+          },
         );
         listener.made?.(bot.id, saved);
-        done.add(madeKey(bot.id));
+        done.delete(begunKey(saved.bot.id));
+        done.add(madeKey(saved.bot.id));
         await listener.done?.([...done]);
       } catch (error) {
         missing.add(bot.id);

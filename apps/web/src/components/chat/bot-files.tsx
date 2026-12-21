@@ -38,7 +38,7 @@ function EntryIcon({ entry }: { entry: FolderEntry }) {
 }
 
 /**
- * The Bot's own folder of the working folder (`bots/<profile>/`, where it saves what it makes),
+ * The Bot's own folder of the working folder (`bots/<botId>/`, where it saves what it makes),
  * beside its chat: folders open in place, a file opens in the panel's reader and a modified click
  * on it opens the Files page. `folder` is the subfolder shown, relative to the Bot's folder, kept by
  * the panel so the place survives a file read over it. It reads the folder again after each turn.

@@ -7,7 +7,9 @@ import type { Page } from "@playwright/test";
 import { rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { repository } from "../../src/paths.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The company's memory (ADR-026) on the development Honcho that `pnpm dev:honcho` runs: turned on
 // from Settings, a company fact added, found, forgotten and brought back from its history, recalled
@@ -283,9 +285,11 @@ test("memory turned on keeps a company fact that is found, forgotten, brought ba
   // A new conversation is built with memory on (an open Bot Chat switches over later), so its turn
   // recalls the fact through the provider, the server and Honcho.
   const { cookies } = await owner.session();
-  const topic = (await rpc(stack, "topics/create", { botId: "ada" }, cookies)) as { id: string };
+  const topic = (await rpc(stack, "topics/create", { botId: fixtures.ada }, cookies)) as {
+    id: string;
+  };
   try {
-    await page.goto(`/bots/ada?topic=${topic.id}`);
+    await page.goto(`/bots/${fixtures.ada}?topic=${topic.id}`);
     await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
     await page.locator("#composer").fill(FACT);
     await page.locator("#composer").press("Enter");
@@ -297,11 +301,18 @@ test("memory turned on keeps a company fact that is found, forgotten, brought ba
       "the turn was given the company fact",
     ).toBeVisible({ timeout: 120_000 });
   } finally {
-    await rpc(stack, "topics/archive", { botId: "ada", topic: topic.id, archived: true }, cookies);
+    await rpc(
+      stack,
+      "topics/archive",
+      { botId: fixtures.ada, topic: topic.id, archived: true },
+      cookies,
+    );
   }
 
-  await page.goto("/bots/ada/memory");
-  await expect(page.locator('[data-learned="bot:ada"]')).toBeVisible({ timeout: 60_000 });
+  await page.goto(`/bots/${fixtures.ada}/memory`);
+  await expect(page.locator(`[data-learned="bot:${fixtures.ada}"]`)).toBeVisible({
+    timeout: 60_000,
+  });
 });
 
 test("another computer's memory can be linked read-only and read on the company screen", async ({
@@ -373,14 +384,20 @@ test("a team of the chart keeps a memory of its own, and the company picks which
   const chart = (await rpc(stack, "organization/chart", undefined, cookies)) as {
     members: { key: string; reportsTo: string | null }[];
   };
-  const before = chart.members.find((each) => each.key === "bot:bora")?.reportsTo ?? null;
+  const before =
+    chart.members.find((each) => each.key === `bot:${fixtures.bora}`)?.reportsTo ?? null;
   const teamFact = `The ${tag} team ships from Izmir.`;
   // Bora reporting to Ada makes Ada lead a team.
-  await rpc(stack, "organization/set", { key: "bot:bora", reportsTo: "bot:ada" }, cookies);
+  await rpc(
+    stack,
+    "organization/set",
+    { key: `bot:${fixtures.bora}`, reportsTo: `bot:${fixtures.ada}` },
+    cookies,
+  );
   try {
     await page.goto("/company/memory");
-    await page.locator("#team-bot-ada").click({ timeout: 60_000 });
-    const team = page.locator('[data-learned="team:bot:ada"]');
+    await page.locator(`[id="team-bot-${fixtures.ada}"]`).click({ timeout: 60_000 });
+    const team = page.locator(`[data-learned="team:bot:${fixtures.ada}"]`);
     await expect(team).toBeVisible({ timeout: 60_000 });
     const add = team.locator("form").first().locator("input");
     await add.fill(teamFact, ACT);
@@ -405,7 +422,12 @@ test("a team of the chart keeps a memory of its own, and the company picks which
     await rpc(stack, "memory/setTeamLearning", { teamLearning: "nearest" }, cookies).catch(
       () => undefined,
     );
-    await rpc(stack, "organization/set", { key: "bot:bora", reportsTo: before }, cookies);
+    await rpc(
+      stack,
+      "organization/set",
+      { key: `bot:${fixtures.bora}`, reportsTo: before },
+      cookies,
+    );
   }
 });
 

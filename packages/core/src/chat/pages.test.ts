@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 import { appPage } from "./pages.ts";
 
+const BOT = "b~0123456789abcdef0123456789abcdef";
 const PAGES = new URL(
   "../../../../hermes-plugin/skills/guide/references/pages.md",
   import.meta.url,
@@ -12,6 +13,8 @@ const PAGES = new URL(
 test("every page the guide tells a Bot to link opens in the app", () => {
   const paths = [...readFileSync(PAGES, "utf8").matchAll(/`(\/[^`\s]*)`/g)].map((match) =>
     (match[1] ?? "")
+      .replace("/bots/<id>", `/bots/${BOT}`)
+      .replace("<lead>", `bot:${BOT}`)
       .replace("<week>", "2026-01-05")
       .replace("<page>", "orders/42")
       .replace(/<[a-z]+>/, "g-team"),
@@ -24,14 +27,25 @@ test("every page the guide tells a Bot to link opens in the app", () => {
 });
 
 test("a page of one thing keeps its id, and an address with more to it opens nothing", () => {
-  assert.deepEqual(appPage("/bots/ada/routines/r1"), {
-    path: "/bots/ada/routines/r1",
+  assert.deepEqual(appPage(`/bots/${BOT}/routines/r1`), {
+    path: `/bots/${BOT}/routines/r1`,
     kind: "bot-routine",
-    botId: "ada",
+    botId: BOT,
   });
+  assert.equal(appPage("/bots/ada"), null);
+  assert.equal(appPage("/company/memory/team/bot:ada"), null);
+  assert.equal(appPage(`/company/memory/team/bot:${BOT}`)?.kind, "company-memory-team");
+  assert.equal(appPage("/bots/ada/routines/r1"), null);
+  assert.equal(appPage("/bots/new")?.kind, "bots-new");
+  assert.equal(appPage("/bots/from-link")?.kind, "bots-from-link");
   assert.equal(appPage("/company/reports/scorecard/2026-01-05")?.kind, "company-scorecard");
   assert.equal(appPage("/files/view?path=proposals%2Fa.md")?.kind, "file");
-  for (const path of ["/bots/ada/memory/x", "/company/reports/a/b", "/board/a?b=c", "/files/view"])
+  for (const path of [
+    `/bots/${BOT}/memory/x`,
+    "/company/reports/a/b",
+    "/board/a?b=c",
+    "/files/view",
+  ])
     assert.equal(appPage(path), null, path);
 });
 

@@ -1,3 +1,4 @@
+import { activeBinding } from "../company/bindings";
 import { user } from "@novogent/db/schema/auth";
 import { chatPin } from "@novogent/db/schema/pins";
 import { and, desc, eq, isNull } from "drizzle-orm";
@@ -43,6 +44,7 @@ export const pinsRouter = {
     .input(pinInputSchema)
     .output(z.object({ ok: z.boolean() }))
     .handler(async ({ context, input }) => {
+      await activeBinding(context.db, input.botId);
       await context.db
         .insert(chatPin)
         .values({
@@ -62,6 +64,7 @@ export const pinsRouter = {
     .input(z.object({ botId: botIdSchema, rowId: z.number().int().nonnegative() }))
     .output(z.object({ ok: z.boolean() }))
     .handler(async ({ context, input }) => {
+      await activeBinding(context.db, input.botId);
       await context.db
         .delete(chatPin)
         .where(and(eq(chatPin.botId, input.botId), eq(chatPin.rowId, input.rowId)));

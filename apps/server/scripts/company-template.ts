@@ -1,3 +1,4 @@
+import { bindPrimary, botIdOf } from "@novogent/api/company/identity";
 // Sets a development company up from a company template (`templates/companies/<id>`), as `pnpm
 // dev:company <name> --template <id>` runs it before the company's server starts, against the Hermes
 // home, lock directory, working folder and database the environment names. It takes the way a real
@@ -84,15 +85,17 @@ const hub = await HermesHub.fromEnv(env, {
   cwd: workspace,
   log,
 });
+await bindPrimary(db, hub);
+const mainId = botIdOf(hub, MAIN_PROFILE);
 // The main Bot sets the company up, as it would through Novogent's plugin; no person started it.
 const context: Context = {
   db,
   hermes: () => Promise.resolve(hub),
   trustedOrigins: [],
   session: null,
-  bot: { profile: MAIN_PROFILE, person: null },
+  bot: { profile: mainId, person: null },
 };
-const actor: ApplyContext["actor"] = { kind: "bot", id: MAIN_PROFILE };
+const actor: ApplyContext["actor"] = { kind: "bot", id: mainId };
 const api = createRouterClient(appRouter, { context });
 
 try {

@@ -16,7 +16,7 @@ export const report = sqliteTable(
   {
     id: text("id").primaryKey(),
     kind: text("kind", { enum: REPORT_KINDS }).notNull(),
-    /** The Bot that published it, by profile name. */
+    /** The Bot that published it, by company ID. */
     botId: text("bot_id").notNull(),
     title: text("title").notNull(),
     /** Markdown, as the Bot wrote it. */

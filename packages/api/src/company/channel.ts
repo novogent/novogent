@@ -1,3 +1,4 @@
+import { botIdOf, companyBot, discoverBots } from "./identity";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile, stat, unlink, utimes } from "node:fs/promises";
 
@@ -18,7 +19,7 @@ import {
   turnPerson,
 } from "../bot-calls";
 import type { ServerContext } from "../context";
-import { botIdSchema } from "../schemas/bots";
+import { profileNameSchema } from "../schemas/bots";
 import type { PageProof } from "../schemas/pages";
 import {
   decisionDesk,
@@ -93,7 +94,7 @@ const TOOL_NAMES: ReadonlySet<string> = new Set(
 
 const callSchema = z.object({
   /** The calling Bot, as Hermes names the profile the turn runs for. */
-  profile: botIdSchema,
+  profile: profileNameSchema,
   /** The calling turn's session, as Hermes names it to the tool. */
   session: z.string().max(200).nullish(),
   /** That session's title; a group member's room session names its group in it. */
@@ -104,6 +105,7 @@ const callSchema = z.object({
 /** The server's end of the channel: the token it writes while it holds `server.json`. */
 export interface ToolChannel {
   readonly token: string;
+  identify(profile: string): Promise<string>;
   /** Whether `server.json` names this server now; Bots' calls reach it only then. */
   holding(): boolean;
   /** Reads the file once: steps back when another server took it, takes it when its holder is gone. */
@@ -193,6 +195,12 @@ export async function openToolChannel(
   return {
     token,
     holding: () => holds,
+    async identify(profile) {
+      if (!holds) throw new Error("Inactive channel");
+      await discoverBots(hub);
+      if (!holds) throw new Error("Inactive channel");
+      return botIdOf(hub, profile);
+    },
     check,
     async close() {
       clearInterval(timer);
@@ -227,7 +235,7 @@ function refuseCaller(
   if (!options.remote || !LOOPBACK.has(options.remote) || relayed)
     return answer(403, { ok: false, error: "Tool calls come from this machine only." });
   const bearer = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
-  if (!channel || !bearer || !sameToken(bearer, channel.token))
+  if (!channel?.holding() || !bearer || !sameToken(bearer, channel.token))
     return answer(401, { ok: false, error: "The Novogent token is missing or out of date." });
   return null;
 }
@@ -245,7 +253,7 @@ async function readCall<T>(
     input?: (args: Record<string, unknown>) => unknown;
     missing?: string;
   },
-): Promise<Response | { call: z.infer<typeof callSchema>; args: T }> {
+): Promise<Response | { call: z.infer<typeof callSchema>; botId: string; args: T }> {
   const refused = refuseCaller(request, options);
   if (refused) return refused;
   if (read.missing) return answer(404, { ok: false, error: read.missing });
@@ -253,7 +261,9 @@ async function readCall<T>(
   if (!body.success) return answer(422, { ok: false, error: problem(body.error) });
   const args = read.schema.safeParse(read.input ? read.input(body.data.args) : body.data.args);
   if (!args.success) return answer(422, { ok: false, error: problem(args.error) });
-  return { call: body.data, args: args.data };
+  const botId = await options.channel?.identify(body.data.profile).catch(() => null);
+  if (!botId) return answer(403, { ok: false, error: "Unknown Bot on this installation." });
+  return { call: body.data, botId, args: args.data };
 }
 
 /**
@@ -276,12 +286,7 @@ export async function handleMemoryCall(
     missing: MEMORY_OPS.has(options.op) ? undefined : `No memory call named ${options.op}.`,
   });
   if (read instanceof Response) return read;
-  const result = await runMemoryOp(
-    options,
-    read.call.profile,
-    read.args,
-    read.call.session ?? null,
-  );
+  const result = await runMemoryOp(options, read.botId, read.args, read.call.session ?? null);
   return answer(200, { ok: true, ...result });
 }
 
@@ -292,7 +297,7 @@ export async function handleActionRecord(
 ): Promise<Response> {
   const read = await readCall(request, options, { schema: actionArgs });
   if (read instanceof Response) return read;
-  await recordActions(options.db, read.call.profile, read.args);
+  await recordActions(options.db, read.botId, read.args);
   return answer(200, { ok: true });
 }
 
@@ -303,7 +308,7 @@ export async function handleApprovalRecord(
 ): Promise<Response> {
   const read = await readCall(request, options, { schema: approvalArgs });
   if (read instanceof Response) return read;
-  const kept = await keepAnswerPatterns(options.db, read.call.profile, read.args.patterns);
+  const kept = await keepAnswerPatterns(options.db, read.botId, read.args.patterns);
   return answer(200, { ok: true, kept });
 }
 
@@ -325,19 +330,18 @@ export async function handleReplyCheck(
 ): Promise<Response> {
   const read = await readCall(request, options, { schema: replyArgs });
   if (read instanceof Response) return read;
-  const { profile, session } = read.call;
+  const { session } = read.call;
   const hub = await options.hermes();
   const draw = async (proof: PageProof) => {
     const running = session
-      ? await hub
-          .bot(profile)
+      ? await companyBot(hub, read.botId)
           .runningSubmission(session)
           .catch(() => null)
       : null;
     const person = submissionAuthor(running)?.slice("person:".length);
     return person ? (options.proofs ?? pageProofs).draw(person, proof) : null;
   };
-  const checked = await checkReply(hub, profile, read.args.text, {
+  const checked = await checkReply(hub, read.botId, read.args.text, {
     markdown: options.markdown,
     viewNamed: options.viewNamed,
     draw: read.args.draw ? draw : null,
@@ -368,7 +372,7 @@ export async function handleToolCall(
   if (read instanceof Response) return read;
 
   try {
-    const result = await runTool(options.server, read.call.profile, read.args, {
+    const result = await runTool(options.server, read.botId, read.args, {
       id: read.call.session ?? null,
       title: read.call.session_title ?? null,
     });
@@ -400,6 +404,12 @@ async function runTool(
   session: CallSession,
 ): Promise<Record<string, unknown>> {
   const desk = decisionDesk(options.db, options.hermes);
+  const caller = () =>
+    turnPerson(
+      options.db,
+      async () => companyBot(await options.hermes(profile), profile),
+      session.id,
+    );
   switch (call.name) {
     case "memory_search":
     case "memory_save":
@@ -435,15 +445,11 @@ async function runTool(
     case "find_novogent_action":
       return findActions(call.args);
     case "run_novogent_action":
-      return runAction(
-        options,
-        { profile, person: await turnPerson(options, profile, session.id) },
-        call.args,
-      );
+      return runAction(options, { profile, person: await caller() }, call.args);
     case "request_secret":
-      return requestSecret({ person: await turnPerson(options, profile, session.id) }, call.args);
+      return requestSecret({ person: await caller() }, call.args);
     case "request_scan":
-      return requestScan({ person: await turnPerson(options, profile, session.id) }, call.args);
+      return requestScan({ person: await caller() }, call.args);
     case "find_precedent": {
       const precedents = await findPrecedents(options.db, call.args.query);
       return {

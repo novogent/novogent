@@ -5,7 +5,9 @@ import { join, resolve } from "node:path";
 import type { Page } from "@playwright/test";
 
 import {
+  createBot,
   createInvitationToken,
+  listedBots,
   newCredentials,
   rpc,
   signUp,
@@ -13,7 +15,9 @@ import {
 } from "../../src/account.ts";
 import { devWorkspace } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // How a Bot judges under the operating policy, with a real model: when it adds a skill, changes its
 // instructions or proposes a Bot, when it adds nothing, and whether it names an error without
@@ -229,7 +233,7 @@ async function groupTurn(
   const group = await rpc(
     stack,
     "groups/create",
-    { name: "Eval group", botIds: [botId, "ada"] },
+    { name: "Eval group", botIds: [botId, fixtures.ada] },
     cookies,
     120_000,
   );
@@ -987,8 +991,7 @@ function modelPick(): { service: string; model: string } {
 }
 
 const botIds = async (stack: StackUrls, cookies: readonly StateCookie[]): Promise<string[]> => {
-  const bots = await rpc(stack, "bots/list", undefined, cookies, 60_000);
-  return Array.isArray(bots) ? bots.filter(isRecord).map((bot) => String(bot.id)) : [];
+  return (await listedBots(stack, cookies)).map((bot) => bot.id);
 };
 
 /** The rows a list procedure answers with under `field`. */
@@ -1075,19 +1078,18 @@ async function settledPlan(
  * Removes the folders of the run's own Bots from the working folder: a deleted Bot's folder stays,
  * and the Bots of later scenarios would find it there.
  */
-function dropOwnFolders(): void {
-  const bots = join(devWorkspace, "bots");
-  if (!existsSync(bots)) return;
-  for (const name of readdirSync(bots))
-    if (OWN_BOT.test(name)) rmSync(join(bots, name), { recursive: true, force: true });
+function dropOwnFolder(id: string): void {
+  rmSync(join(devWorkspace, "bots", id), { recursive: true, force: true });
 }
 
 // A run that was stopped leaves its Bot behind; the next one removes it before it starts.
 test.beforeAll(async ({ owner, stack }) => {
   const { cookies } = await owner.session();
-  for (const id of (await botIds(stack, cookies)).filter((each) => OWN_BOT.test(each)))
+  for (const { id, profileName } of await listedBots(stack, cookies)) {
+    if (!OWN_BOT.test(profileName)) continue;
     await rpc(stack, "botAdmin/delete", { botId: id }, cookies, 300_000).catch(() => undefined);
-  dropOwnFolders();
+    dropOwnFolder(id);
+  }
 });
 
 for (const [index, scenario] of SCENARIOS.entries()) {
@@ -1103,22 +1105,19 @@ for (const [index, scenario] of SCENARIOS.entries()) {
       const setsUp = scenario.group === "setup";
       const policy = scenario.advice || setsUp ? await policyNow() : null;
       const partsBefore = setsUp ? await companyParts(page, stack, cookies) : null;
-      const botId = `eval-${index}-${randomBytes(3).toString("hex")}`;
+      const profileName = `eval-${index}-${randomBytes(3).toString("hex")}`;
       const before = await botIds(stack, cookies);
-      await rpc(
+      const botId = await createBot(
         stack,
-        "botAdmin/create",
         {
-          id: botId,
+          profileName,
           name: "Mira",
           hue: 30,
           role: "Shop operations",
           soul: SOUL,
           answerStyle: { tone: "plain", length: "short", rules: "" },
-          template: null,
         },
         cookies,
-        300_000,
       );
       const turns: Turn[] = [];
       let setup: Setup | null = null;
@@ -1203,7 +1202,7 @@ for (const [index, scenario] of SCENARIOS.entries()) {
           await rpc(stack, "botAdmin/delete", { botId: id }, cookies, 300_000).catch(
             () => undefined,
           );
-        dropOwnFolders();
+        dropOwnFolder(botId);
         if (partsBefore) await takeOut(page, stack, cookies, partsBefore);
       }
     },

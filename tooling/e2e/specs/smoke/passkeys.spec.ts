@@ -3,7 +3,9 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { createInvitationToken, newCredentials } from "../../src/account.ts";
 import { addAuthenticator } from "../../src/authenticator.ts";
 import { unreached } from "../../src/capture.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // Passkeys on /login, with Chromium's virtual authenticator standing in for the device's: an
 // invited person creates an account with a passkey, signs out and signs in again with it, and a
@@ -13,7 +15,7 @@ import { expect, test } from "../../src/test.ts";
 const submit = (page: Page) => page.locator('form button[type="submit"]');
 const passkeyButton = (page: Page) => page.locator('main button[name="passkey"]');
 const alert = (page: Page) => page.locator('main [role="alert"]');
-const rosterLink = (page: Page) => page.locator('a[href="/bots/ada"]');
+const rosterLink = (page: Page) => page.locator(`a[href="/bots/${fixtures.ada}"]`);
 
 async function openSignIn(page: Page): Promise<void> {
   await page.goto("/login");

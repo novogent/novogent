@@ -1,8 +1,8 @@
-import { templates, type HermesHub } from "@novogent/hermes";
-import { ORPCError } from "@orpc/server";
+import { templates } from "@novogent/hermes";
 import { z } from "zod";
 
 import { answerStyleOf } from "../answer-style";
+import { profileName } from "../company/identity";
 import { personProcedure, protectedProcedure } from "../index";
 import { BOT_SOUL_MAX, botIdSchema, botSavedSchema } from "../schemas/bots";
 import {
@@ -53,12 +53,6 @@ function refusal(error: unknown, errors: TemplateErrors): never {
   throw error;
 }
 
-async function knownBot(hub: HermesHub, botId: string): Promise<void> {
-  if (!(await hub.listBots()).some((profile) => profile.name === botId)) {
-    throw new ORPCError("NOT_FOUND", { message: "No such Bot." });
-  }
-}
-
 const botInput = z.object({ botId: botIdSchema });
 
 export const templatesRouter = {
@@ -69,9 +63,11 @@ export const templatesRouter = {
     .input(botInput)
     .output(templateSourcesSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      await knownBot(hub, input.botId);
-      const { instructions, skills, routines } = await templates.templateSources(hub, input.botId);
+      const hub = await context.hermes(input.botId);
+      const { instructions, skills, routines } = await templates.templateSources(
+        hub,
+        profileName(hub, input.botId),
+      );
       return { instructions, skills, routines };
     }),
 
@@ -87,8 +83,7 @@ export const templatesRouter = {
     .output(newTemplateShareSchema)
     .errors(TEMPLATE_ERRORS)
     .handler(async ({ context, input, errors }) => {
-      const hub = await context.hermes();
-      await knownBot(hub, input.botId);
+      const hub = await context.hermes(input.botId);
       return shareTemplate(context.db, hub, context.person.id, input).catch((error: unknown) =>
         refusal(error, errors),
       );
@@ -168,9 +163,9 @@ export const templatesRouter = {
         ...(input.instructions ? { answerStyle: answerStyleOf(template.answerStyle) } : {}),
         template: null,
       });
-      const hub = await context.hermes();
+      const hub = await context.hermes(saved.bot.id);
       const partsInstalled = await templates
-        .installTemplate(hub, saved.bot.profileName, files, input)
+        .installTemplate(hub, profileName(hub, saved.bot.id), files, input)
         .then(() => true)
         .catch((error: unknown) => {
           // The person is told the parts did not arrive; the server's log keeps why.

@@ -10,7 +10,9 @@ import { rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
 import { devWorkspace } from "../../src/paths.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The composer and the actions around messages, with bora of the development Hermes: slash
 // commands, a goal, a side question, stop, the three ways a message goes while a reply is written
@@ -19,12 +21,11 @@ import { expect, test } from "../../src/test.ts";
 // drafts, editing a sent message, reactions, pins, maths, diagrams and live previews, find in
 // chat, the chat's export and its info.
 
-const BOT = "bora";
 const composer = (page: Page) => page.locator("#composer");
 const log = (page: Page) => page.getByRole("log");
 
 async function openChat(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${fixtures.bora}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
 }
 
@@ -49,7 +50,7 @@ test("typing / opens the command palette, which the keyboard walks and completes
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await composer(page).fill("/");
   const palette = page.getByRole("listbox");
   await expect(palette).toBeVisible();
@@ -70,7 +71,7 @@ test("/goal sets a goal the chip shows; it pauses, keeps going and clears", asyn
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "/goal Write the weekly report");
   const chip = page.locator('[data-chip="goal"]');
   await expect(chip).toBeVisible({ timeout: 60_000 });
@@ -79,7 +80,7 @@ test("/goal sets a goal the chip shows; it pauses, keeps going and clears", asyn
     await openChat(each);
     await expect(each.locator('[data-chip="goal"]')).toBeVisible({ timeout: 60_000 });
   });
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   // Stopping the goal's turn may pause the goal itself; the first item switches whichever it is.
   await expect(chip).toBeVisible({ timeout: 60_000 });
   const paused = (await chip.locator("svg.lucide-pause").count()) > 0;
@@ -97,7 +98,7 @@ test("/loop sets a repeat the chip shows with its cadence; it pauses, resumes an
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   // `--later` holds the first run an hour, so no turn starts while the chip is worked.
   await say(page, "/loop 1h --later --times 3 Check the build");
   const chip = page.locator('[data-chip="loop"]');
@@ -123,7 +124,7 @@ test("/model opens the Bot's model sheet, and a command that would leave the Bot
   stack,
   owner,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const sheet = page.getByRole("dialog");
   await say(page, "/model");
   await expect(sheet).toBeVisible();
@@ -147,15 +148,15 @@ test("/model opens the Bot's model sheet, and a command that would leave the Bot
   // The server refuses it too, for any client.
   const { cookies } = await owner.session();
   await expect(
-    rpc(stack, "bots/send", { botId: BOT, text: "/model sonnet" }, cookies),
+    rpc(stack, "bots/send", { botId: fixtures.bora, text: "/model sonnet" }, cookies),
   ).rejects.toMatchObject({ status: 400 });
   await expect(
-    rpc(stack, "bots/send", { botId: BOT, text: "/reset now" }, cookies),
+    rpc(stack, "bots/send", { botId: fixtures.bora, text: "/reset now" }, cookies),
   ).rejects.toMatchObject({ status: 400 });
 });
 
 test("/btw asks on the side; the answer shows in its own card", async ({ page }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "/btw What day is it?");
   const aside = log(page).locator("section").filter({ hasText: "What day is it?" });
   await expect(aside).toBeVisible({ timeout: 60_000 });
@@ -168,7 +169,7 @@ test("a long reply takes a message at its next step from the send menu, and the 
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Write it all down [[scenario: long]]");
   const live = log(page).locator('article[aria-busy="true"]');
   await expect(live).toContainText("A long reply", { timeout: 60_000 });
@@ -195,7 +196,7 @@ test("a long reply takes a message at its next step from the send menu, and the 
 test("a message sent while the Bot works reaches the reply it is writing, and shows once", async ({
   page,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Do the work [[scenario: work]]");
   const live = log(page).locator('article[aria-busy="true"]');
   // The scenario's command runs for about eight seconds.
@@ -228,7 +229,7 @@ test("a message sent while the Bot works reaches the reply it is writing, and sh
 test("Enter changes a long reply's course by default; the reply answers the new message, shown once", async ({
   page,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Write it all down [[scenario: long]]");
   const live = log(page).locator('article[aria-busy="true"]');
   await expect(live).toContainText("A long reply", { timeout: 60_000 });
@@ -258,7 +259,7 @@ test("while the Bot works, the menu beside send offers the three ways and the ba
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Tidy the notes [[scenario: steps hold]]");
   const live = log(page).locator('article[aria-busy="true"]');
   await expect(live).toBeVisible({ timeout: 60_000 });
@@ -313,11 +314,11 @@ test("the Bot page sets what Enter does while a reply is written", async ({
   const { cookies } = await owner.session();
   try {
     // The choice sits in the Bot page's Details section, open on the page.
-    await page.goto(`/bots/${BOT}/about`);
+    await page.goto(`/bots/${fixtures.bora}/about`);
     const choice = (how: string) => page.locator(`label:has(input[type="radio"][value="${how}"])`);
     await expect(choice("redirect").locator("input")).toBeChecked({ timeout: 30_000 });
     await capture("bot-busy-input", async (each) => {
-      await each.goto(`/bots/${BOT}/about`);
+      await each.goto(`/bots/${fixtures.bora}/about`);
       await expect(
         each.locator('label:has(input[type="radio"][value="redirect"]) input'),
       ).toBeChecked({ timeout: 30_000 });
@@ -333,7 +334,7 @@ test("the Bot page sets what Enter does while a reply is written", async ({
       timeout: 30_000,
     });
 
-    await settleChat(page, BOT);
+    await settleChat(page, fixtures.bora);
     await say(page, "Write it all down [[scenario: long]]");
     const live = log(page).locator('article[aria-busy="true"]');
     await expect(live).toContainText("A long reply", { timeout: 60_000 });
@@ -350,7 +351,7 @@ test("the Bot page sets what Enter does while a reply is written", async ({
     await page.locator("#chat-stop").click();
     await expect(live).toHaveCount(0, { timeout: 30_000 });
   } finally {
-    await rpc(stack, "bots/setBusyInput", { botId: BOT, mode: "redirect" }, cookies);
+    await rpc(stack, "bots/setBusyInput", { botId: fixtures.bora, mode: "redirect" }, cookies);
   }
 });
 
@@ -358,7 +359,7 @@ test("a message queued behind the reply waits under it and runs as its own turn;
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Write it all down [[scenario: long]]");
   const live = log(page).locator('article[aria-busy="true"]');
   await expect(live).toContainText("A long reply", { timeout: 60_000 });
@@ -405,7 +406,7 @@ test("a queued message is edited or sent into the reply now, and a request done 
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Write it all down [[scenario: long]]");
   const live = log(page).locator('article[aria-busy="true"]');
   await expect(live).toContainText("A long reply", { timeout: 60_000 });
@@ -475,7 +476,7 @@ test("files go with a message: a picture and a document, picked or dropped", asy
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const picture = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
     "base64",
@@ -525,7 +526,7 @@ test("files go with a message: a picture and a document, picked or dropped", asy
   await expect(reader).toContainText("Milk, eggs, bread", { timeout: 60_000 });
   await expect(page.locator("aside[data-chat-panel] [data-panel-full]")).toHaveAttribute(
     "href",
-    new RegExp(`path=bots(%2F|/)${BOT}(%2F|/)uploads(%2F|/)notes`),
+    new RegExp(`path=bots(%2F|/)${fixtures.bora}(%2F|/)uploads(%2F|/)notes`),
   );
   await stored.locator("[data-picture]").click();
   const lightbox = page.locator("dialog[data-lightbox]");
@@ -537,7 +538,7 @@ test("files go with a message: a picture and a document, picked or dropped", asy
 test("a draft stays on the device per Bot, a link can bring one, and the last message can be edited and sent again", async ({
   page,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const draft = `Half a thought ${tag()}`;
   await composer(page).fill(draft);
   await page.reload();
@@ -545,7 +546,7 @@ test("a draft stays on the device per Bot, a link can bring one, and the last me
 
   // What a `novogent://bots/<id>?text=` link opens: the text waits unsent and leaves the address.
   const brought = `From a link ${tag()}`;
-  await page.goto(`/bots/${BOT}?text=${encodeURIComponent(brought)}`);
+  await page.goto(`/bots/${fixtures.bora}?text=${encodeURIComponent(brought)}`);
   await expect(composer(page)).toHaveValue(brought, { timeout: 60_000 });
   await expect(page).not.toHaveURL(/[?&]text=/);
   await page.reload();
@@ -593,12 +594,12 @@ test("on a wide screen another Bot's chat opens beside this one, answers on its 
     await openChat(each);
     await each.locator("#chat-menu").click();
     await each.locator('[data-item="beside"]').click();
-    await each.locator('[data-beside="ada"]').click();
-    await expect(each).toHaveURL(/with=ada/);
+    await each.locator(`[data-beside="${fixtures.ada}"]`).click();
+    await expect(each).toHaveURL(new RegExp(`with=${fixtures.ada}`));
     await expect(each.locator("#composer-beside")).toBeVisible({ timeout: 60_000 });
   };
-  await settleChat(page, BOT);
-  await settleChat(page, "ada");
+  await settleChat(page, fixtures.bora);
+  await settleChat(page, fixtures.ada);
   await openBeside(page);
   await expect(composer(page)).toBeVisible();
   await capture("chat-beside", openBeside);
@@ -627,7 +628,7 @@ test("on a wide screen another Bot's chat opens beside this one, answers on its 
 test("a reply takes a quick reaction, swaps it for any emoji and drops it from its mark", async ({
   page,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const asked = `react ${tag()}`;
   await say(page, asked);
   const reply = log(page).locator("article", { hasText: `Fake reply: ${asked}` });
@@ -673,7 +674,7 @@ test("a reply is pinned, listed from the chat menu, shown in the chat and unpinn
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const asked = `pin ${tag()}`;
   await say(page, asked);
   const reply = log(page).locator("article", { hasText: `Fake reply: ${asked}` });
@@ -710,9 +711,11 @@ test("a pin far back in a topic is read in and scrolled to, and the Bot Chat nev
   owner,
 }) => {
   const { cookies } = await owner.session();
-  const topic = (await rpc(stack, "topics/create", { botId: BOT }, cookies)) as { id: string };
+  const topic = (await rpc(stack, "topics/create", { botId: fixtures.bora }, cookies)) as {
+    id: string;
+  };
   try {
-    await page.goto(`/bots/${BOT}?topic=${topic.id}`);
+    await page.goto(`/bots/${fixtures.bora}?topic=${topic.id}`);
     await expect(composer(page)).toBeVisible({ timeout: 60_000 });
     const asked = `far ${tag()}`;
     await say(page, asked);
@@ -729,7 +732,12 @@ test("a pin far back in a topic is read in and scrolled to, and the Bot Chat nev
     const later = `later ${tag()}`;
     for (let turn = 0; turn < 24; turn++) {
       const text = `${later} ${String(turn).padStart(2, "0")}`;
-      await rpc(stack, "bots/send", { botId: BOT, topic: topic.id, text, how: "queue" }, cookies);
+      await rpc(
+        stack,
+        "bots/send",
+        { botId: fixtures.bora, topic: topic.id, text, how: "queue" },
+        cookies,
+      );
       await expect(log(page)).toContainText(`Fake reply: ${text}`, { timeout: 30_000 });
     }
     await page.reload();
@@ -746,10 +754,17 @@ test("a pin far back in a topic is read in and scrolled to, and the Bot Chat nev
     await expect(reply).toBeFocused({ timeout: 30_000 });
     await expect(reply).toBeInViewport();
 
-    const botChat = (await rpc(stack, "pins/list", { botId: BOT }, cookies)) as { text: string }[];
+    const botChat = (await rpc(stack, "pins/list", { botId: fixtures.bora }, cookies)) as {
+      text: string;
+    }[];
     expect(botChat.map((pin) => pin.text)).not.toContain(`Fake reply: ${asked}`);
   } finally {
-    await rpc(stack, "topics/archive", { botId: BOT, topic: topic.id, archived: true }, cookies);
+    await rpc(
+      stack,
+      "topics/archive",
+      { botId: fixtures.bora, topic: topic.id, archived: true },
+      cookies,
+    );
   }
 });
 
@@ -767,7 +782,7 @@ test("a reply draws maths, a diagram and a live page whose button prompts the Bo
 <script>var p=document.getElementById("probe");try{p.textContent="read:"+String(parent.document.cookie)}catch(e){p.textContent="blocked"}</script>
 </body></html>`,
   );
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const asked = `rich ${tag()}`;
   await composer(page).fill(
     `${asked} $E=mc^2$\n\n\`\`\`mermaid\ngraph TD; A-->B\n\`\`\`\n\n::preview{file="novogent-scratch/smoke-card.html"}`,
@@ -800,7 +815,7 @@ test("find in chat counts matches, steps through them both ways and closes with 
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await page.keyboard.press("ControlOrMeta+f");
   const field = page.locator("#chat-find");
   await expect(field).toBeFocused();
@@ -830,7 +845,7 @@ test("the chat exports as a file named after it with secrets hidden unless turne
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const secret = `ghp_${randomBytes(15).toString("hex")}`;
   await say(page, `export ${secret}`);
   await expect(log(page)).toContainText(`Fake reply: export`, { timeout: 60_000 });
@@ -899,7 +914,7 @@ test("the chat exports as a file named after it with secrets hidden unless turne
 test("the header's thinking menu opens the model sheet, and the composer's \"+\" the Bot's connections", async ({
   page,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const sheet = page.getByRole("dialog");
   await page.locator("#chat-menu").click();
   await page.locator('[role="menuitem"][data-tool="thinking"]').click();
@@ -909,13 +924,15 @@ test("the header's thinking menu opens the model sheet, and the composer's \"+\"
   await expect(sheet).toBeHidden();
   await page.locator('[data-composer="add"]').click();
   await page.locator('[data-composer="connections"]').click();
-  await expect(page).toHaveURL(new RegExp(`/bots/${BOT}/connections$`), { timeout: 30_000 });
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/connections$`), {
+    timeout: 30_000,
+  });
 });
 
 test("the chat's focus ring follows the keyboard: a press inside the chat hides it and a key brings it back", async ({
   page,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   // Safari gives a tapped button's focus to the chat log, where a closed picture hands it back.
   await log(page).focus();
   await page.keyboard.press("ArrowDown");

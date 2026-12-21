@@ -1,8 +1,10 @@
 import type { Page, Route } from "@playwright/test";
 
-import { rpc } from "../../src/account.ts";
+import { createBot, rpc } from "../../src/account.ts";
 import { settleChat } from "../../src/chat.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // What a Bot waits on the person for, with bora of the development Hermes: an approval for a
 // recursive delete inside the workspace (Hermes's approval rules stop it), and clarify questions.
@@ -11,12 +13,11 @@ import { expect, test } from "../../src/test.ts";
 // ("[[scenario: secret ...]]") or for a code to scan ("[[scenario: scan ...]]") is asked by a Bot
 // the spec makes, which carries Novogent's plugin.
 
-const BOT = "bora";
 const composer = (page: Page) => page.locator("#composer");
 const log = (page: Page) => page.getByRole("log");
 const card = (page: Page) => log(page).locator("section[data-ask]").last();
 
-async function openChat(page: Page, bot = BOT): Promise<void> {
+async function openChat(page: Page, bot = fixtures.bora): Promise<void> {
   await page.goto(`/bots/${bot}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
 }
@@ -30,7 +31,7 @@ test("an approval card shows the command and its reason; Allow lets the step run
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Clean up the old build [[scenario: approval]]");
   await expect(card(page)).toBeVisible({ timeout: 60_000 });
   await expect(card(page).locator("pre")).toHaveText("rm -rf ./novogent-scratch/old-build");
@@ -51,7 +52,7 @@ test("an approval card shows the command and its reason; Allow lets the step run
 });
 
 test("a denied approval stops the step, and the receipt says so", async ({ page }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Clean up again [[scenario: approval]]");
   await expect(card(page)).toBeVisible({ timeout: 60_000 });
   await card(page).locator('[data-choice="deny"]').click();
@@ -63,7 +64,7 @@ test("a question offers its choices with the Bot's suggestion; one choice answer
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Pick a cover [[scenario: question]]");
   await expect(card(page).getByRole("radiogroup")).toBeVisible({ timeout: 60_000 });
   await expect(
@@ -94,7 +95,7 @@ test("several questions arrive one after another, multiple choice and free text 
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Set up the meeting [[scenario: questions]]");
   await expect(card(page).getByRole("radiogroup")).toBeVisible({ timeout: 60_000 });
   await card(page).getByRole("radio").first().click();
@@ -120,7 +121,7 @@ test("several questions arrive one after another, multiple choice and free text 
 test("a message written while a question waits takes its place, without a Stopped note", async ({
   page,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Pick a cover again [[scenario: question]]");
   await expect(card(page).getByRole("radiogroup")).toBeVisible({ timeout: 60_000 });
   const instead = `Never mind the cover ${Date.now()}`;
@@ -140,7 +141,7 @@ test("ask first can be switched off for this chat from the chat's menu, and back
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   // While the Bot asks first the composer shows no chip; going ahead without asking shows one.
   const chip = page.locator('[data-chip="ask-first"]');
   await page.locator('[data-composer="add"]').click();
@@ -189,14 +190,12 @@ test("a Bot's request for a secret is a masked card; what is typed is saved from
   test.setTimeout(300_000);
   // The development Bots run without Novogent's plugin, whose tool asks: the spec's own Bot has it.
   const stamp = Date.now();
-  const bot = `keeper-${stamp.toString(36)}`;
+  const profileName = `keeper-${stamp.toString(36)}`;
   const { cookies } = await owner.session();
-  await rpc(
+  const bot = await createBot(
     stack,
-    "botAdmin/create",
-    { id: bot, name: `Keeper ${stamp}`, hue: 220, role: "", soul: "", template: null },
+    { profileName, name: `Keeper ${stamp}`, hue: 220, role: "", soul: "" },
     cookies,
-    300_000,
   );
   try {
     const name = `SMOKE_KEY_${stamp}`;
@@ -301,14 +300,12 @@ test("a Bot's request for a scan is a card; the code shows on the person's own s
 }) => {
   test.setTimeout(300_000);
   const stamp = Date.now();
-  const bot = `linker-${stamp.toString(36)}`;
+  const profileName = `linker-${stamp.toString(36)}`;
   const { cookies } = await owner.session();
-  await rpc(
+  const bot = await createBot(
     stack,
-    "botAdmin/create",
-    { id: bot, name: `Linker ${stamp}`, hue: 140, role: "", soul: "", template: null },
+    { profileName, name: `Linker ${stamp}`, hue: 140, role: "", soul: "" },
     cookies,
-    300_000,
   );
   try {
     const link = { started: false };

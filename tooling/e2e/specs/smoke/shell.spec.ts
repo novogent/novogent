@@ -4,7 +4,9 @@ import { describeViolations, scanAccessibility } from "../../src/accessibility.t
 import { resetAppearance, rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The app frame from 900 px: the sidebar beside the routed pane, its selection,
 // the document title, walking the Bots by keyboard, sections and crossing 900 px.
@@ -46,7 +48,7 @@ async function dragTo(page: Page, from: Locator, to: { x: number; y: number }): 
 async function openWide(page: Page, path = "/", size = WIDE): Promise<void> {
   await page.setViewportSize(size);
   await page.goto(path);
-  await expect(sideLink(page, "ada")).toBeVisible({ timeout: 60_000 });
+  await expect(sideLink(page, fixtures.ada)).toBeVisible({ timeout: 60_000 });
 }
 
 // The home at every width, with the sidebar from 900 px, is captured by roster.spec.ts.
@@ -65,8 +67,8 @@ test("from 900 px the roster sits beside the pane, where the home gives the main
 test("a Bot's page is selected in the sidebar, named in the title, and Alt+arrows walk the Bots", async ({
   page,
 }) => {
-  await openWide(page, "/bots/ada");
-  await expect(sideLink(page, "ada")).toHaveAttribute("aria-current", "page");
+  await openWide(page, `/bots/${fixtures.ada}`);
+  await expect(sideLink(page, fixtures.ada)).toHaveAttribute("aria-current", "page");
   await expect(page).toHaveTitle("ada · Novogent");
 
   // The roster orders by latest news, and news from any Bot (a routine's result, a late reply) can
@@ -85,7 +87,7 @@ test("a Bot's page is selected in the sidebar, named in the title, and Alt+arrow
       await expect(page).toHaveURL(new RegExp(`/bots/${to}$`), { timeout: 2_000 });
       await expect(sideLink(page, to)).toHaveAttribute("aria-current", "page", { timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
-  const first = (await order()).at(-1) === "ada" ? -1 : 1;
+  const first = (await order()).at(-1) === fixtures.ada ? -1 : 1;
   await walk(first);
   await walk(first === 1 ? -1 : 1);
 });
@@ -101,8 +103,8 @@ test("the first Bot opened from the home keeps the list on screen while its chat
       if (aside.hasAttribute("data-away")) aside.setAttribute("data-was-away", "");
     }).observe(aside, { attributes: true, attributeFilter: ["data-away"] });
   });
-  await sideLink(page, "bora").click();
-  await expect(sideLink(page, "bora")).toHaveAttribute("aria-current", "page");
+  await sideLink(page, fixtures.bora).click();
+  await expect(sideLink(page, fixtures.bora)).toHaveAttribute("aria-current", "page");
   await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
   await expect(sidebar(page)).not.toHaveAttribute("data-was-away");
 });
@@ -113,12 +115,17 @@ test("news from another Bot counts in the title while the tab is in the backgrou
   stack,
 }) => {
   const { cookies } = await owner.session();
-  await openWide(page, "/bots/ada");
+  await openWide(page, `/bots/${fixtures.ada}`);
   await page.evaluate(() => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await rpc(stack, "bots/send", { botId: "bora", text: "smoke: a note for the title" }, cookies);
+  await rpc(
+    stack,
+    "bots/send",
+    { botId: fixtures.bora, text: "smoke: a note for the title" },
+    cookies,
+  );
   await expect(page).toHaveTitle(/^\(\d+\) ada · Novogent$/, { timeout: 60_000 });
   await page.evaluate(() => {
     Object.defineProperty(document, "visibilityState", {
@@ -129,8 +136,8 @@ test("news from another Bot counts in the title while the tab is in the backgrou
   });
   await expect(page).toHaveTitle("ada · Novogent");
   // Looking at bora reads its news.
-  await sideLink(page, "bora").click();
-  await expect(sideLink(page, "bora").locator(".sr-only")).toHaveCount(0);
+  await sideLink(page, fixtures.bora).click();
+  await expect(sideLink(page, fixtures.bora).locator(".sr-only")).toHaveCount(0);
 });
 
 test("sections are made, filled, folded, renamed and deleted with an undo", async ({
@@ -154,13 +161,13 @@ test("sections are made, filled, folded, renamed and deleted with an undo", asyn
 
   try {
     // Ada goes in through her row's menu, opened with a right click.
-    await sideLink(page, "ada").click({ button: "right" });
+    await sideLink(page, fixtures.ada).click({ button: "right" });
     await action(page, "move").click();
     await action(page, `file:${sectionId}`).click();
     const member = block(page, sectionId ?? "")
       .locator("a[data-roster-link]")
       .first();
-    await expect(member).toHaveAttribute("data-roster-link", "ada", { timeout: 30_000 });
+    await expect(member).toHaveAttribute("data-roster-link", fixtures.ada, { timeout: 30_000 });
 
     await capture("shell-sections", async (each) => {
       await each.goto("/");
@@ -175,15 +182,15 @@ test("sections are made, filled, folded, renamed and deleted with an undo", asyn
     const folded = saved(page);
     await fold.click();
     await expect(fold).toHaveAttribute("aria-expanded", "false");
-    await expect(sideLink(page, "ada")).toHaveCount(0);
+    await expect(sideLink(page, fixtures.ada)).toHaveCount(0);
     await folded;
     await page.reload();
     await expect(sidebar(page).locator(`[data-section="${sectionId}"]`)).toBeVisible({
       timeout: 60_000,
     });
-    await expect(sideLink(page, "ada")).toHaveCount(0);
+    await expect(sideLink(page, fixtures.ada)).toHaveCount(0);
     await sidebar(page).locator(`[data-section="${sectionId}"] h3 button`).click();
-    await expect(sideLink(page, "ada")).toBeVisible();
+    await expect(sideLink(page, fixtures.ada)).toBeVisible();
 
     // Renamed from its own menu, by keyboard.
     const renamed = `${name} 2`;
@@ -202,7 +209,7 @@ test("sections are made, filled, folded, renamed and deleted with an undo", asyn
     await expect(section).toHaveCount(0, { timeout: 30_000 });
     await page.locator("[data-sonner-toast] button[data-button]").click();
     await expect(section).toBeVisible({ timeout: 30_000 });
-    await expect(member).toHaveAttribute("data-roster-link", "ada", { timeout: 30_000 });
+    await expect(member).toHaveAttribute("data-roster-link", fixtures.ada, { timeout: 30_000 });
   } finally {
     // Leave the development Hermes as it was: no section, nobody filed.
     const left = sidebar(page).locator(`[data-section="${sectionId}"]`);
@@ -228,15 +235,17 @@ test("a person orders the sections around the Bots on no section, drags Bots int
   const name = `Order ${Date.now().toString(36)}`;
   await openWide(page);
   // The development Hermes may hold sections of its own; ada starts on none and goes back after.
-  const home = await sideLink(page, "ada")
+  const home = await sideLink(page, fixtures.ada)
     .locator("xpath=ancestor::li[@data-block][1]")
     .getAttribute("data-block");
   if (home && home !== ":loose")
-    await rpc(stack, "roster/sections/file", { botIds: ["ada"], sectionId: null }, cookies);
+    await rpc(stack, "roster/sections/file", { botIds: [fixtures.ada], sectionId: null }, cookies);
   let sectionId: string | null = null;
   try {
     // A new section comes last; the Bots on no section have no header while they come first.
-    await expect(block(page, ":loose").locator('a[data-roster-link="ada"]')).toBeVisible({
+    await expect(
+      block(page, ":loose").locator(`a[data-roster-link="${fixtures.ada}"]`),
+    ).toBeVisible({
       timeout: 30_000,
     });
     await sidebar(page).locator('[data-menu="new"]').click();
@@ -268,7 +277,7 @@ test("a person orders the sections around the Bots on no section, drags Bots int
     const loose = sidebar(page).locator('[data-section=":loose"]');
     await expect(loose).toBeVisible();
     await page.reload();
-    await expect(sideLink(page, "ada")).toBeVisible({ timeout: 60_000 });
+    await expect(sideLink(page, fixtures.ada)).toBeVisible({ timeout: 60_000 });
     await expect.poll(async () => (await blockOrder(page))[0]).toBe(id);
     await expect(loose).toBeVisible();
 
@@ -305,15 +314,15 @@ test("a person orders the sections around the Bots on no section, drags Bots int
     // A Bot dragged onto the section is filed there, and letting go opens nothing.
     const target = await block(page, id).boundingBox();
     if (!target) throw new Error("The section is not on screen.");
-    await dragTo(page, sideLink(page, "ada"), {
+    await dragTo(page, sideLink(page, fixtures.ada), {
       x: target.x + target.width / 2,
       y: target.y + target.height / 2,
     });
     // While the row settles the drag library keeps a hidden copy beside it; it must not stay.
-    await expect(block(page, id).locator('a[data-roster-link="ada"]')).toHaveCount(1, {
+    await expect(block(page, id).locator(`a[data-roster-link="${fixtures.ada}"]`)).toHaveCount(1, {
       timeout: 30_000,
     });
-    await expect(page).not.toHaveURL(/\/bots\/ada$/);
+    await expect(page).not.toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
 
     // The list's edge sets its width by keyboard, kept with the person; a double-click resets it.
     const edge = sidebar(page).locator('[data-resizer="chat-list"]');
@@ -324,7 +333,7 @@ test("a person orders the sections around the Bots on no section, drags Bots int
     await wider;
     await expect(edge).toHaveAttribute("aria-valuenow", "404");
     await page.reload();
-    await expect(sideLink(page, "ada")).toBeVisible({ timeout: 60_000 });
+    await expect(sideLink(page, fixtures.ada)).toBeVisible({ timeout: 60_000 });
     await expect
       .poll(async () => Math.round((await sidebar(page).boundingBox())?.width ?? 0))
       .toBe(404);
@@ -335,7 +344,12 @@ test("a person orders the sections around the Bots on no section, drags Bots int
     if (sectionId)
       await rpc(stack, "roster/sections/remove", { id: sectionId }, cookies).catch(() => undefined);
     if (home && home !== ":loose")
-      await rpc(stack, "roster/sections/file", { botIds: ["ada"], sectionId: home }, cookies);
+      await rpc(
+        stack,
+        "roster/sections/file",
+        { botIds: [fixtures.ada], sectionId: home },
+        cookies,
+      );
     await page.goto("about:blank");
     await resetAppearance(stack, cookies);
   }
@@ -348,7 +362,7 @@ test("the chat's side panel sizes at its start edge, keeps its width with the pe
 }) => {
   const { cookies } = await owner.session();
   try {
-    await openWide(page, "/bots/ada", DESK);
+    await openWide(page, `/bots/${fixtures.ada}`, DESK);
     const tool = page.locator('[data-tool="panel"]');
     await tool.click();
     const panel = page.locator("aside[data-chat-panel]");
@@ -400,7 +414,7 @@ test("the chat's side panel sizes at its start edge, keeps its width with the pe
 test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Waiting keeps the Bots that wait", async ({
   page,
 }) => {
-  await openWide(page, "/bots/ada");
+  await openWide(page, `/bots/${fixtures.ada}`);
   const rail = page.locator("nav[data-rail]");
   await expect(rail).toBeVisible();
   await rail.locator('a[data-rail-link="/routines"]').click();
@@ -411,7 +425,7 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
   );
   // Chats goes back to the chat open last.
   await rail.locator('a[data-rail-link="chats"]').click();
-  await expect(page).toHaveURL(/\/bots\/ada$/);
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
 
   // The account's card names the person over its rows.
   await rail.locator('[data-menu="rail-account"]').click();
@@ -424,18 +438,18 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
   await page.locator("body").press("Control+b");
   await expect(sidebar(page)).toHaveAttribute("data-folded", "");
   await folded;
-  await expect(sidebar(page).locator('a[href="/bots/bora"]')).toBeVisible();
+  await expect(sidebar(page).locator(`a[href="/bots/${fixtures.bora}"]`)).toBeVisible();
   await page.reload();
   await expect(sidebar(page)).toHaveAttribute("data-folded", "", { timeout: 60_000 });
   await page.locator("body").press("Control+b");
   await expect(sidebar(page)).not.toHaveAttribute("data-folded", "");
-  await expect(sideLink(page, "ada")).toBeVisible();
+  await expect(sideLink(page, fixtures.ada)).toBeVisible();
 
   // Waiting keeps only the Bots waiting for the person, none while they rest; All brings them back.
   await sidebar(page).locator('[data-filter="waiting"]').click();
-  await expect(sideLink(page, "ada")).toHaveCount(0);
+  await expect(sideLink(page, fixtures.ada)).toHaveCount(0);
   await sidebar(page).locator('[data-filter="all"]').click();
-  await expect(sideLink(page, "bora")).toBeVisible();
+  await expect(sideLink(page, fixtures.bora)).toBeVisible();
 
   // A tall window shows every page on the rail; a shorter one moves the pages it has no room for
   // to More, keeps the account in view and lights More while it holds the open page.
@@ -479,7 +493,7 @@ test("the rail folds to its icons and the list to faces, each from its own butto
 }) => {
   const { cookies } = await owner.session();
   await resetAppearance(stack, cookies);
-  await openWide(page, "/bots/ada");
+  await openWide(page, `/bots/${fixtures.ada}`);
   const rail = page.locator("nav[data-rail]");
   const board = rail.locator('a[data-rail-link="/board"]');
   const open = (await rail.boundingBox())?.width ?? 0;
@@ -536,7 +550,7 @@ test("off the chat pages the list steps away, back and forward stay in the rail'
 }, info) => {
   const { cookies } = await owner.session();
   await resetAppearance(stack, cookies);
-  await openWide(page, "/bots/ada");
+  await openWide(page, `/bots/${fixtures.ada}`);
   const rail = page.locator("nav[data-rail]");
   const chats = rail.locator('a[data-rail-link="chats"]');
   const badge = chats.locator("[data-chats-badge]");
@@ -577,21 +591,26 @@ test("off the chat pages the list steps away, back and forward stay in the rail'
 
   // Back returns to the chat with the list as it was; Forward leaves it again.
   await history.getByRole("button").first().click();
-  await expect(page).toHaveURL(/\/bots\/ada$/);
-  await expect(sideLink(page, "ada")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
+  await expect(sideLink(page, fixtures.ada)).toBeVisible();
   await history.getByRole("button").nth(1).click();
   await expect(page).toHaveURL(/\/board$/);
   await expect(sidebar(page)).toBeHidden();
 
   // A reply from bora while the person is away marks Chats, and the mark says so in words.
-  await rpc(stack, "bots/send", { botId: "bora", text: "smoke: news for the Chats mark" }, cookies);
+  await rpc(
+    stack,
+    "bots/send",
+    { botId: fixtures.bora, text: "smoke: news for the Chats mark" },
+    cookies,
+  );
   await expect(badge).toBeVisible({ timeout: 60_000 });
   await expect(chats).toHaveAccessibleName(new RegExp(`^${name} \\S`));
 
   // Reading bora clears it, when nothing else was new or waiting to begin with.
   await chats.click();
-  await sideLink(page, "bora").click();
-  await expect(page).toHaveURL(/\/bots\/bora$/);
+  await sideLink(page, fixtures.bora).click();
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}$`));
   if (quiet) await expect(badge).toHaveCount(0, { timeout: 30_000 });
   else unreached(info, "Chats without a mark", "another chat had news or waited when it began");
 });
@@ -603,7 +622,7 @@ test("a topic opens from the Topics menu, answers apart, and is renamed, archive
 }) => {
   const { cookies } = await owner.session();
   const marker = `topic ${Date.now().toString(36)}`;
-  await openWide(page, "/bots/ada");
+  await openWide(page, `/bots/${fixtures.ada}`);
   const topics = page.locator('[data-menu="topics"]');
   const openTopics = async () => {
     await topics.click();
@@ -636,7 +655,7 @@ test("a topic opens from the Topics menu, answers apart, and is renamed, archive
     });
     await openTopics();
     await page.locator('[role="menuitem"][data-topic="main"]').click();
-    await expect(page).toHaveURL(/\/bots\/ada$/);
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
     await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("log").getByText(marker, { exact: true })).toHaveCount(0);
 
@@ -673,7 +692,7 @@ test("a topic opens from the Topics menu, answers apart, and is renamed, archive
     await action(page, "pin-topic").click();
     await expect
       .poll(async () => {
-        const list = await rpc(stack, "topics/list", { botId: "ada" }, cookies);
+        const list = await rpc(stack, "topics/list", { botId: fixtures.ada }, cookies);
         return (
           Array.isArray(list) &&
           list.some(
@@ -690,7 +709,7 @@ test("a topic opens from the Topics menu, answers apart, and is renamed, archive
       .toBe(true);
     await rowMenu().click();
     await action(page, "archive-topic").click();
-    await expect(page).toHaveURL(/\/bots\/ada$/, { timeout: 30_000 });
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`), { timeout: 30_000 });
     await expect(topics).not.toContainText(marker);
     await expect(sidebar(page).locator(`[data-row-topic="${topic}"]`)).toHaveCount(0);
     await openTopics();
@@ -700,14 +719,14 @@ test("a topic opens from the Topics menu, answers apart, and is renamed, archive
     await expect(topics).toContainText(marker);
   } finally {
     // Leave ada's topics as they were: this run's topic archived.
-    await rpc(stack, "topics/archive", { botId: "ada", topic, archived: true }, cookies);
+    await rpc(stack, "topics/archive", { botId: fixtures.ada, topic, archived: true }, cookies);
   }
 });
 
 test("a Bot's page opens from the Topics menu and from the Bots page, and its computer from the chat menu", async ({
   page,
 }) => {
-  await openWide(page, "/bots/ada");
+  await openWide(page, `/bots/${fixtures.ada}`);
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     const found = await scanAccessibility(page);
@@ -717,14 +736,14 @@ test("a Bot's page opens from the Topics menu and from the Bots page, and its co
 
   await page.locator('[data-menu="topics"]').click();
   await action(page, "bot-page").click();
-  await expect(page).toHaveURL(/\/bots\/ada\/about$/);
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}/about$`));
 
   // In the wide frame a card on the Bots page chooses bora for the summary beside the cards; its
   // close hands the focus back to the card, and its Details opens bora's page. Bora's chat's menu
   // then opens bora's computer.
   await page.goto("/bots");
-  const boraCard = page.locator('main [data-bot-card="bora"]');
-  const summary = page.locator('[data-bot-summary="bora"]');
+  const boraCard = page.locator(`main [data-bot-card="${fixtures.bora}"]`);
+  const summary = page.locator(`[data-bot-summary="${fixtures.bora}"]`);
   await boraCard.click();
   await expect(summary).toBeVisible();
   await expect(boraCard).toHaveAttribute("aria-pressed", "true");
@@ -738,13 +757,13 @@ test("a Bot's page opens from the Topics menu and from the Bots page, and its co
   await expect(summary).toHaveCount(0);
   await expect(boraCard).toBeFocused();
   await page.keyboard.press("Enter");
-  await summary.locator('a[href="/bots/bora/about"]').click();
-  await expect(page).toHaveURL(/\/bots\/bora\/about$/);
-  await page.goto("/bots/bora");
-  await settleChat(page, "bora");
+  await summary.locator(`a[href="/bots/${fixtures.bora}/about"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/about$`));
+  await page.goto(`/bots/${fixtures.bora}`);
+  await settleChat(page, fixtures.bora);
   await page.locator("#chat-menu").click();
   await page.locator('[role="menuitem"][data-item="computer"]').click();
-  await expect(page).toHaveURL(/\/bots\/bora\/computer$/);
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/computer$`));
 });
 
 test("a page whose code an update removed loads the new version and opens; code that stays missing offers to load again", async ({

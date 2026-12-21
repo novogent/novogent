@@ -1,6 +1,7 @@
 import { accounts, botModels, profiles } from "@novogent/hermes";
 import { z } from "zod";
 
+import { profileName } from "../company/identity";
 import { protectedProcedure } from "../index";
 import { refreshBotInfo } from "../live/bot-live";
 import { restingModelsOf, restingUntil } from "./accounts";
@@ -33,11 +34,12 @@ export const modelsRouter = {
     .input(z.object({ botId: botIdSchema, refresh: z.boolean().default(false) }))
     .output(modelOptionsSchema)
     .handler(async ({ context, input }): Promise<ModelOptions> => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
+      const profile = profileName(hub, input.botId);
       const [options, pins, effort] = await Promise.all([
-        botModels.botModelOptions(hub, input.botId, input.refresh),
+        botModels.botModelOptions(hub, profile, input.refresh),
         botModels.modelPins(hub).catch(() => []),
-        botModels.botEffort(hub, input.botId).catch(() => "medium"),
+        botModels.botEffort(hub, profile).catch(() => "medium"),
       ]);
       const now = Date.now();
       return {
@@ -71,10 +73,10 @@ export const modelsRouter = {
     .input(setModelInputSchema)
     .output(setModelResultSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const outcome = await botModels.setBotModel(
         hub,
-        input.botId,
+        profileName(hub, input.botId),
         { provider: input.service, model: input.model },
         input.confirmCostly,
       );
@@ -87,8 +89,8 @@ export const modelsRouter = {
     .input(z.object({ botId: botIdSchema, thinking: thinkingSchema }))
     .output(z.object({ thinking: thinkingSchema }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      await botModels.setBotEffort(hub, input.botId, EFFORT[input.thinking]);
+      const hub = await context.hermes(input.botId);
+      await botModels.setBotEffort(hub, profileName(hub, input.botId), EFFORT[input.thinking]);
       await refreshBotInfo(hub, input.botId);
       return { thinking: input.thinking };
     }),

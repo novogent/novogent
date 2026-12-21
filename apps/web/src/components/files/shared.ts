@@ -1,3 +1,4 @@
+import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
 import type { Bot } from "@novogent/api/schemas/bots";
 import { BOTS_FOLDER, type FolderEntry, UPLOAD_CHUNK_BYTES } from "@novogent/api/schemas/files";
 import { createUploads } from "@novogent/core";
@@ -60,19 +61,19 @@ export const joinPath = (parent: string, name: string) => (parent ? `${parent}/$
 export const errorCode = (error: unknown) =>
   typeof error === "object" && error && "code" in error ? String(error.code) : null;
 
-/** The Bot whose own folder `path` is (`bots/<profile>`), or null for any other path. */
+/** The Bot whose own folder `path` is (`bots/<botId>`), or null for any other path. */
 export function botOfFolder(path: string): string | null {
   const [top, bot, ...rest] = path.split("/");
-  return top === BOTS_FOLDER && bot && rest.length === 0 ? bot : null;
+  return top === BOTS_FOLDER && bot && COMPANY_BOT_ID.test(bot) && rest.length === 0 ? bot : null;
 }
 
 /** The Bot whose folder holds `path`, at any depth, or null outside the Bots' folders. */
 export function botAbove(path: string): string | null {
   const [top, bot] = path.split("/");
-  return top === BOTS_FOLDER && bot ? bot : null;
+  return top === BOTS_FOLDER && bot && COMPANY_BOT_ID.test(bot) ? bot : null;
 }
 
-/** Each Bot by its profile name, for the Bots' folders; empty until the roster loads. */
+/** Each Bot by its company ID, for the Bots' folders; empty until the roster loads. */
 export function useFileBots(): ReadonlyMap<string, Bot> {
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   return useMemo(() => new Map((bots.data ?? []).map((bot) => [bot.id, bot])), [bots.data]);

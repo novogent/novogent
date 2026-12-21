@@ -2,8 +2,11 @@ import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 
 import { rpc, type StateCookie } from "../../src/account.ts";
+import { createdChat } from "../../src/chat.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // A Bot shared as a template by link and made again from that link: ada shares its instructions
 // and one routine made for this run, the link is read and reviewed on /bots/from-link, and the new
@@ -19,7 +22,7 @@ const ROUTINE = `Template ${word} digest`;
 
 /** The ids of ada's open template links. */
 async function openShares(stack: StackUrls, cookies: readonly StateCookie[]): Promise<string[]> {
-  const value = await rpc(stack, "templates/shares", { botId: "ada" }, cookies);
+  const value = await rpc(stack, "templates/shares", { botId: fixtures.ada }, cookies);
   if (!Array.isArray(value)) throw new Error("templates/shares: no list");
   return value.flatMap((share: unknown) =>
     typeof share === "object" && share !== null && "id" in share && typeof share.id === "string"
@@ -48,8 +51,10 @@ async function routineOf(
 }
 
 async function openShareSheet(page: Page): Promise<void> {
-  await page.goto("/bots/ada/about");
-  await expect(page.locator('main a[href="/bots/ada"]')).toBeVisible({ timeout: 60_000 });
+  await page.goto(`/bots/${fixtures.ada}/about`);
+  await expect(page.locator(`main a[href="/bots/${fixtures.ada}"]`)).toBeVisible({
+    timeout: 60_000,
+  });
   await page.locator("main #bot-share-template").click(ACT);
   await expect(sheet(page).locator("[data-share-template]")).toBeVisible({ timeout: 60_000 });
 }
@@ -72,7 +77,7 @@ test("a Bot shared by link is reviewed part by part and made again, its routine 
     stack,
     "routines/create",
     {
-      botId: "ada",
+      botId: fixtures.ada,
       name: ROUTINE,
       when: { kind: "time", hour: 3, minute: 15, days: [1, 3, 5] },
       timezone: "Europe/Istanbul",
@@ -132,8 +137,7 @@ test("a Bot shared by link is reviewed part by part and made again, its routine 
     // Install as a new Bot; the routine arrives under it, paused.
     await review.locator('input[name="template-bot-name"]').fill(`Tpl ${word}`);
     await review.locator("[data-template-install]").click(ACT);
-    await expect(page).toHaveURL(new RegExp(`/bots/tpl-${word}$`), { timeout: 300_000 });
-    botId = `tpl-${word}`;
+    botId = (await createdChat(page, stack, cookies, `tpl-${word}`)).id;
     await expect
       .poll(async () => (await routineOf(stack, cookies, botId))?.status, { timeout: 60_000 })
       .toBe("paused");
@@ -155,7 +159,7 @@ test("a Bot shared by link is reviewed part by part and made again, its routine 
     for (const id of await openShares(stack, cookies).catch(() => []))
       if (!before.has(id))
         await rpc(stack, "templates/stop", { id }, cookies).catch(() => undefined);
-    await rpc(stack, "routines/remove", { botId: "ada", routineId: made.id }, cookies).catch(
+    await rpc(stack, "routines/remove", { botId: fixtures.ada, routineId: made.id }, cookies).catch(
       () => undefined,
     );
     if (botId)

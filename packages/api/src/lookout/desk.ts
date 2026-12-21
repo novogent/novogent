@@ -1,3 +1,4 @@
+import { companyBot } from "../company/identity";
 import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
@@ -379,7 +380,7 @@ export function lookoutDesk(db: Database, hub: HermesHub): LookoutDesk {
   if (!desk) {
     desk = new LookoutDesk({
       db,
-      ask: (botId, topic, text) => hub.bot(botId).sideAnswer(text, topic),
+      ask: (botId, topic, text) => companyBot(hub, botId).sideAnswer(text, topic),
     });
     desks.set(hub, desk);
   }

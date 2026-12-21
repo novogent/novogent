@@ -6,7 +6,7 @@ import { FILE_CATEGORIES } from "./file-kinds";
 import { FOLDER_PATH_MAX, isFolderPath } from "./folder-path";
 
 /**
- * The folder of the working folder each Bot keeps its files under, as `bots/<profile>/`. Novogent's
+ * The folder of the working folder each Bot keeps its files under, as `bots/<botId>/`. Novogent's
  * Hermes plugin tells every Bot the same (hermes-plugin/files.py), and the Files page lists each
  * Bot's work from it.
  */

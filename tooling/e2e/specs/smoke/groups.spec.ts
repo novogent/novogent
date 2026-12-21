@@ -5,7 +5,9 @@ import type { Page } from "@playwright/test";
 import { unreached } from "../../src/capture.ts";
 import { choose, selectNamed } from "../../src/controls.ts";
 import { devHermesHome } from "../../src/paths.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // Group chats on the development Hermes: the main Bot, ada and bora in one conversation, each
 // answering in its own copy of the room with its own profile. The fake model answers a member with
@@ -79,7 +81,9 @@ test("a new group: pick Bots by keyboard, name it, and its conversation opens", 
   capture,
 }) => {
   await page.goto("/");
-  await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+    timeout: 60_000,
+  });
   // "+" offers a new group from two Bots on.
   await page.locator('[data-menu="new"]').first().click();
   await page.locator('[data-action="new-group"]').click();
@@ -87,23 +91,23 @@ test("a new group: pick Bots by keyboard, name it, and its conversation opens", 
   // The menu hands focus back to "+" once it has closed; picking by keyboard starts after that.
   await expect(page.locator('[data-action="new-group"]')).toHaveCount(0);
 
-  const ada = page.locator('input[data-member="ada"]');
+  const ada = page.locator(`input[data-member="${fixtures.ada}"]`);
   await expect(ada).toBeAttached({ timeout: 60_000 });
   const create = page.locator('button[type="submit"]').last();
   await expect(create).toBeDisabled();
   await ada.focus();
   await page.keyboard.press("Space");
   await expect(ada).toBeChecked();
-  await pick(page, "bora").click();
-  await pick(page, "default").click();
-  await expect(page.locator('input[data-member="default"]')).toBeChecked();
+  await pick(page, fixtures.bora).click();
+  await pick(page, fixtures.main).click();
+  await expect(page.locator(`input[data-member="${fixtures.main}"]`)).toBeChecked();
   await expect(create).toBeEnabled();
 
   await capture("new-group", async (each) => {
     await each.goto("/groups/new");
-    await pick(each, "ada").click({ timeout: 60_000 });
-    await pick(each, "bora").click();
-    await expect(each.locator('input[data-member="bora"]')).toBeChecked();
+    await pick(each, fixtures.ada).click({ timeout: 60_000 });
+    await pick(each, fixtures.bora).click();
+    await expect(each.locator(`input[data-member="${fixtures.bora}"]`)).toBeChecked();
   });
 
   await page.locator("#group-name").fill(NAME);
@@ -137,13 +141,13 @@ test("naming nobody asks all three, each as itself; @ asks one, and its steps st
   // one participant"; the chat draws a mention as the Bot's face and name, without the "@".
   await send(page, "Hello everyone, one line each please");
   const handed = /You are @?(.+?), one participant/;
-  for (const bot of ["ada", "bora", "default"]) {
+  for (const bot of [fixtures.ada, fixtures.bora, fixtures.main]) {
     await expect(log(page).locator(`section[data-speaker="${bot}"]`).last()).toContainText(handed, {
       timeout: 120_000,
     });
   }
   const prompts = await Promise.all(
-    ["ada", "bora", "default"].map(async (bot) => {
+    [fixtures.ada, fixtures.bora, fixtures.main].map(async (bot) => {
       // The words alone: the drawn text breaks the line around a mention's face.
       const text = await log(page).locator(`section[data-speaker="${bot}"]`).first().textContent();
       return handed.exec(text ?? "")?.[1] ?? "";
@@ -158,17 +162,17 @@ test("naming nobody asks all three, each as itself; @ asks one, and its steps st
 
   // "@" then the arrow keys and Enter pick ada; only ada answers, with its steps.
   await composer(page).pressSequentially("@ad");
-  await expect(picker.locator('[data-option="ada"]')).toBeVisible();
+  await expect(picker.locator(`[data-option="${fixtures.ada}"]`)).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(composer(page)).toHaveValue(/^@\S+ $/);
   await composer(page).pressSequentially("tidy the notes [[scenario: steps]]");
   await page.keyboard.press("Enter");
-  const adaSection = log(page).locator('section[data-speaker="ada"]').last();
+  const adaSection = log(page).locator(`section[data-speaker="${fixtures.ada}"]`).last();
   await expect(adaSection).toContainText("Here is what I found.", { timeout: 120_000 });
   await settled(page);
   await expect(log(page).locator("section[data-speaker]").last()).toHaveAttribute(
     "data-speaker",
-    "ada",
+    fixtures.ada,
   );
   const steps = adaSection.locator("button[aria-expanded]").last();
   await expect(steps).toBeVisible({ timeout: 30_000 });
@@ -184,7 +188,10 @@ test("naming nobody asks all three, each as itself; @ asks one, and its steps st
   await capture("group-conversation", async (each) => {
     await openGroup(each);
     await expect(
-      log(each).locator('section[data-speaker="ada"]').last().getByText("Here is what I found."),
+      log(each)
+        .locator(`section[data-speaker="${fixtures.ada}"]`)
+        .last()
+        .getByText("Here is what I found."),
     ).toBeVisible({ timeout: 60_000 });
   });
 });
@@ -194,13 +201,13 @@ test("each member answers from its own memory", async ({ page }) => {
   const said = (bot: string, text: string) =>
     log(page).locator(`section[data-speaker="${bot}"]`).filter({ hasText: text });
   await send(page, "What is your codeword? [[scenario: recall codeword]]");
-  await expect(said("ada", FACTS.ada)).toHaveCount(1, { timeout: 120_000 });
-  await expect(said("bora", FACTS.bora)).toHaveCount(1, { timeout: 120_000 });
-  await expect(said("default", "codeword")).toHaveCount(1, { timeout: 120_000 });
+  await expect(said(fixtures.ada, FACTS.ada)).toHaveCount(1, { timeout: 120_000 });
+  await expect(said(fixtures.bora, FACTS.bora)).toHaveCount(1, { timeout: 120_000 });
+  await expect(said(fixtures.main, "codeword")).toHaveCount(1, { timeout: 120_000 });
   await settled(page);
-  await expect(said("ada", FACTS.bora), "ada does not know bora's codeword").toHaveCount(0);
-  await expect(said("bora", FACTS.ada), "bora does not know ada's codeword").toHaveCount(0);
-  await expect(said("default", "Codeword:"), "the main Bot knows neither").toHaveCount(0);
+  await expect(said(fixtures.ada, FACTS.bora), "ada does not know bora's codeword").toHaveCount(0);
+  await expect(said(fixtures.bora, FACTS.ada), "bora does not know ada's codeword").toHaveCount(0);
+  await expect(said(fixtures.main, "Codeword:"), "the main Bot knows neither").toHaveCount(0);
 });
 
 test("with a lead, a message naming nobody goes to the lead, who hands it on", async ({ page }) => {
@@ -209,7 +216,7 @@ test("with a lead, a message naming nobody goes to the lead, who hands it on", a
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
   await sheet.locator('input[type="radio"][value="lead"]').check({ force: true });
-  await choose(page, selectNamed(sheet, "lead"), "ada");
+  await choose(page, selectNamed(sheet, "lead"), fixtures.ada);
   const save = sheet.locator('button[type="submit"]').last();
   await save.click();
   await expect(save).toBeDisabled({ timeout: 30_000 });
@@ -219,13 +226,20 @@ test("with a lead, a message naming nobody goes to the lead, who hands it on", a
   const taken = (bot: string) =>
     log(page).locator(`section[data-speaker="${bot}"]`).filter({ hasText: "I take it from here." });
   await send(page, "Who takes the invoices? [[scenario: assign bora]]");
-  await expect(page.locator('[data-note="assigned"]').last()).toHaveAttribute("data-bots", "bora", {
-    timeout: 120_000,
-  });
-  await expect(taken("bora")).toHaveCount(1, { timeout: 120_000 });
+  await expect(page.locator('[data-note="assigned"]').last()).toHaveAttribute(
+    "data-bots",
+    fixtures.bora,
+    {
+      timeout: 120_000,
+    },
+  );
+  await expect(taken(fixtures.bora)).toHaveCount(1, { timeout: 120_000 });
   await settled(page);
-  await expect(taken("ada"), "the lead hands the message on and does not answer it").toHaveCount(0);
-  await expect(taken("default"), "only the Bot it went to answers").toHaveCount(0);
+  await expect(
+    taken(fixtures.ada),
+    "the lead hands the message on and does not answer it",
+  ).toHaveCount(0);
+  await expect(taken(fixtures.main), "only the Bot it went to answers").toHaveCount(0);
   await expect(log(page).getByText('{"assign"')).toHaveCount(0);
 });
 
@@ -235,7 +249,7 @@ test("a member's step that needs the person's OK waits in the group and goes on 
   await openGroup(page);
   await send(page, "@ada clean up [[scenario: approval]]");
   const card = page.locator('section[data-ask="approval"]');
-  const reply = log(page).locator('section[data-speaker="ada"]').last();
+  const reply = log(page).locator(`section[data-speaker="${fixtures.ada}"]`).last();
   await expect(card.or(reply.getByText("Done with the clean-up."))).toBeVisible({
     timeout: 90_000,
   });
@@ -255,7 +269,7 @@ test("Stop ends a running round, and the group's sheet renames it", async ({ pag
   const stop = page.locator("#group-stop");
   await expect(stop).toBeVisible({ timeout: 60_000 });
   await expect(
-    log(page).locator('section[data-speaker="ada"] article[aria-busy="true"]'),
+    log(page).locator(`section[data-speaker="${fixtures.ada}"] article[aria-busy="true"]`),
   ).toBeVisible({
     timeout: 60_000,
   });

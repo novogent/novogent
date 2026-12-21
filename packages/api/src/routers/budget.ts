@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { budgetDesk } from "../company/budget";
+import { parseMember } from "../company/organization";
 import { companyUsage } from "../company/usage";
 import { memoryUsageOver } from "../memory/model";
 import { protectedProcedure, superadminProcedure } from "../index";
@@ -45,6 +46,9 @@ export const budgetRouter = {
     .input(setBudgetInputSchema)
     .output(budgetStateSchema)
     .handler(async ({ context, input }) => {
+      const lead = input.team ? parseMember(input.team) : null;
+      const botId = input.botId ?? (lead?.kind === "bot" ? lead.ref : null);
+      if (botId && input.limitCents !== null) await context.hermes(botId);
       const desk = budgetDesk(context.db, context.hermes);
       await desk.setRule(
         context.actor,
@@ -81,7 +85,10 @@ export const budgetRouter = {
   resume: superadminProcedure
     .input(z.object({ botId: botIdSchema }))
     .output(z.object({ resumed: z.boolean() }))
-    .handler(async ({ context, input }) => ({
-      resumed: await budgetDesk(context.db, context.hermes).resume(context.actor, input.botId),
-    })),
+    .handler(async ({ context, input }) => {
+      await context.hermes(input.botId);
+      return {
+        resumed: await budgetDesk(context.db, context.hermes).resume(context.actor, input.botId),
+      };
+    }),
 };

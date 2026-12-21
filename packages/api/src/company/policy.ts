@@ -1,3 +1,5 @@
+import { activeBinding } from "./bindings";
+import { botIdOf, profileName } from "./identity";
 import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
@@ -23,7 +25,7 @@ import { syncReviews } from "./reports";
 /** The id of the policy's one row; the audit log names the policy by it. */
 export const POLICY_ID = "company";
 
-/** Who made a company-layer change: a person (user id), a Bot (profile name) or the server. */
+/** Who made a company-layer change: a person (user id), a Bot (company ID) or the server. */
 export type Actor = { kind: "person" | "bot"; id: string } | { kind: "system"; id: null };
 
 /** The policy a company starts with (plan 5.4): Bots decide, and these topics go to a person. */
@@ -300,6 +302,7 @@ export async function writePolicy(
   if (actor.kind === "bot" && STRICTNESS[next.approvalMode] < STRICTNESS[before.approvalMode])
     throw new ApprovalsNeedAPerson();
 
+  if (fields.includes("reviewBot") && next.reviewBot) await activeBinding(tx, next.reviewBot);
   const at = await entryMoment(tx);
   const person = actor.kind === "person" ? actor.id : null;
 
@@ -376,7 +379,7 @@ export async function applyPolicy(
   let everyBot = true;
   const each = async (work: Promise<string[]>) => {
     try {
-      for (const name of await work) failed.add(name);
+      for (const name of await work) failed.add(botIdOf(hub, name));
     } catch {
       everyBot = false;
     }
@@ -386,10 +389,9 @@ export async function applyPolicy(
   if (change.fields.includes("fileSnapshots"))
     await each(company.setEveryFileSnapshots(hub, change.after.fileSnapshots));
   if (change.fields.includes("reviewBot")) {
-    await each(
-      syncReviews(new routines.HermesRoutines(hub.api), change.after.reviewBot).then(() => []),
-    );
-    await each(company.keepCompanySkills(hub, change.after.reviewBot));
+    const reviewer = change.after.reviewBot ? profileName(hub, change.after.reviewBot) : null;
+    await each(syncReviews(new routines.HermesRoutines(hub.api), reviewer).then(() => []));
+    await each(company.keepCompanySkills(hub, reviewer));
   }
   if (prompts && written) await each(company.refreshEveryPrompt(hub));
   // A Bot counts as reached only when every step reached it; a failed listing leaves it unknown.

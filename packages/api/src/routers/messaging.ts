@@ -2,6 +2,8 @@ import { messaging, pairing, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { botIdOf, profileName } from "../company/identity";
+import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import {
@@ -240,8 +242,8 @@ export function toCheck(check: messaging.ChannelCheck): ChannelCheck {
 }
 
 /** A waiting request as clients know it. */
-export const toRequest = (request: pairing.PairingRequest): AccessRequest => ({
-  botId: request.profile,
+export const toRequest = (hub: HermesHub, request: pairing.PairingRequest): AccessRequest => ({
+  botId: botIdOf(hub, request.profile),
   platform: request.platform,
   requestId: request.requestId,
   userName: request.userName,
@@ -255,12 +257,12 @@ export const toRequest = (request: pairing.PairingRequest): AccessRequest => ({
  */
 async function botSecrets(
   hub: HermesHub,
-  botId: string,
+  profile: string,
   platform: string,
   keys: readonly string[],
 ): Promise<string[]> {
   if (keys.length === 0) return [];
-  const fields = await messaging.readPlatforms(hub, botId).then(
+  const fields = await messaging.readPlatforms(hub, profile).then(
     (all) => all.find((each) => each.id === platform)?.fields ?? [],
     () => [],
   );
@@ -271,8 +273,13 @@ async function botSecrets(
 /** Restarts messaging when the running gateway did not pick a change up by itself. */
 async function restartUnlessServed(hub: HermesHub, botId: string, hotServed: boolean) {
   if (hotServed) return;
-  await messaging.restartGateway(hub, botId);
+  await messaging.restartGateway(hub, profileName(hub, botId));
   marks(restartedAt, hub).set(botId, Date.now());
+}
+
+async function channelOwner(context: Context, botId: string) {
+  const hub = await context.hermes(botId);
+  return { hub, profile: profileName(hub, botId) };
 }
 
 export const messagingRouter = {
@@ -281,11 +288,11 @@ export const messagingRouter = {
     .input(botInputSchema)
     .output(messagingOverviewSchema)
     .handler(async ({ input, context }) => {
-      const hub = await context.hermes();
+      const { hub, profile } = await channelOwner(context, input.botId);
       const [platforms, gateway, memory] = await Promise.all([
-        messaging.readPlatforms(hub, input.botId),
-        messaging.readGateway(hub, input.botId),
-        messaging.readChannelMemory(hub, input.botId),
+        messaging.readPlatforms(hub, profile),
+        messaging.readGateway(hub, profile),
+        messaging.readChannelMemory(hub, profile),
       ]);
       const canManage = context.person?.superadmin === true;
       const reports = messaging.channelsOf(platforms);
@@ -295,8 +302,8 @@ export const messagingRouter = {
         .filter((platform) => !NOT_LISTED.has(platform.id))
         .map((platform) => toPlatform(platform, gateway, canManage));
       const setups = messaging.channelSetups(hub);
-      const tg = setups.telegram.get(input.botId);
-      const wa = setups.whatsapp.get(input.botId);
+      const tg = setups.telegram.get(profile);
+      const wa = setups.whatsapp.get(profile);
       const saved = Math.max(
         marks(savedAt, hub).get(input.botId) ?? 0,
         tg?.restart === "needed" ? tg.updatedAt : 0,
@@ -321,9 +328,10 @@ export const messagingRouter = {
     .output(channelSetupsSchema)
     .handler(async ({ input, context }) => {
       if (context.person?.superadmin !== true) return { telegram: null, whatsapp: null };
-      const setups = messaging.channelSetups(await context.hermes());
-      const telegram = setups.telegram.get(input.botId);
-      const whatsapp = setups.whatsapp.get(input.botId, input.watching);
+      const { hub, profile } = await channelOwner(context, input.botId);
+      const setups = messaging.channelSetups(hub);
+      const telegram = setups.telegram.get(profile);
+      const whatsapp = setups.whatsapp.get(profile, input.watching);
       return {
         telegram: telegram ? toTelegramSetup(telegram) : null,
         whatsapp: whatsapp ? toWhatsAppLink(whatsapp) : null,
@@ -335,9 +343,10 @@ export const messagingRouter = {
     .input(telegramStartInputSchema)
     .output(telegramStartResultSchema)
     .handler(async ({ input, context }) => {
-      const setups = messaging.channelSetups(await context.hermes());
+      const { hub, profile } = await channelOwner(context, input.botId);
+      const setups = messaging.channelSetups(hub);
       try {
-        const setup = await setups.telegram.start(input.botId, input.name);
+        const setup = await setups.telegram.start(profile, input.name);
         return { ok: true as const, setup: toTelegramSetup(setup) };
       } catch (error) {
         if (error instanceof messaging.TelegramStartError) {
@@ -352,7 +361,8 @@ export const messagingRouter = {
     .input(botInputSchema)
     .output(turnOffResultSchema)
     .handler(async ({ input, context }) => {
-      messaging.channelSetups(await context.hermes()).telegram.cancel(input.botId);
+      const { hub, profile } = await channelOwner(context, input.botId);
+      messaging.channelSetups(hub).telegram.cancel(profile);
       return { ok: true as const };
     }),
 
@@ -364,9 +374,9 @@ export const messagingRouter = {
     .input(telegramLinkInputSchema)
     .output(telegramLinkResultSchema)
     .handler(async ({ input, context }) => {
-      const hub = await context.hermes();
+      const { hub, profile } = await channelOwner(context, input.botId);
       try {
-        const { hotServed } = await messaging.linkTelegramBot(hub, input.botId, input.token);
+        const { hotServed } = await messaging.linkTelegramBot(hub, profile, input.token);
         if (hotServed) return { ok: true as const, restart: "none" as const };
         marks(savedAt, hub).set(input.botId, Date.now());
         return { ok: true as const, restart: "needed" as const };
@@ -383,8 +393,9 @@ export const messagingRouter = {
     .input(whatsAppStartInputSchema)
     .output(whatsAppLinkSchema)
     .handler(async ({ input, context }) => {
-      const setups = messaging.channelSetups(await context.hermes());
-      return toWhatsAppLink(setups.whatsapp.start(input.botId, fromMode(input.mode), input.fresh));
+      const { hub, profile } = await channelOwner(context, input.botId);
+      const setups = messaging.channelSetups(hub);
+      return toWhatsAppLink(setups.whatsapp.start(profile, fromMode(input.mode), input.fresh));
     }),
 
   /** Stops showing a WhatsApp code (Hermes stops its bridge), or puts a finished link away. */
@@ -392,7 +403,8 @@ export const messagingRouter = {
     .input(botInputSchema)
     .output(turnOffResultSchema)
     .handler(async ({ input, context }) => {
-      messaging.channelSetups(await context.hermes()).whatsapp.cancel(input.botId);
+      const { hub, profile } = await channelOwner(context, input.botId);
+      messaging.channelSetups(hub).whatsapp.cancel(profile);
       return { ok: true as const };
     }),
 
@@ -400,9 +412,10 @@ export const messagingRouter = {
   check: protectedProcedure
     .input(checkInputSchema)
     .output(channelCheckSchema)
-    .handler(async ({ input, context }) =>
-      toCheck(await messaging.checkChannel(await context.hermes(), input.botId, input.channel)),
-    ),
+    .handler(async ({ input, context }) => {
+      const { hub, profile } = await channelOwner(context, input.botId);
+      return toCheck(await messaging.checkChannel(hub, profile, input.channel));
+    }),
 
   /**
    * Turns a channel off for the Bot and removes its settings, restarting messaging when the
@@ -412,11 +425,11 @@ export const messagingRouter = {
     .input(channelInputSchema)
     .output(turnOffResultSchema)
     .handler(async ({ input, context }) => {
-      const hub = await context.hermes();
+      const { hub, profile } = await channelOwner(context, input.botId);
       const setups = messaging.channelSetups(hub);
-      if (input.channel === "telegram") setups.telegram.cancel(input.botId);
-      else setups.whatsapp.cancel(input.botId);
-      const { hotServed } = await messaging.turnOffChannel(hub, input.botId, input.channel);
+      if (input.channel === "telegram") setups.telegram.cancel(profile);
+      else setups.whatsapp.cancel(profile);
+      const { hotServed } = await messaging.turnOffChannel(hub, profile, input.channel);
       await restartUnlessServed(hub, input.botId, hotServed);
       return { ok: true as const };
     }),
@@ -434,16 +447,16 @@ export const messagingRouter = {
       if (NOT_LISTED.has(input.platform)) {
         throw new ORPCError("BAD_REQUEST", { message: "Not set up from its fields" });
       }
-      const hub = await context.hermes();
+      const { hub, profile } = await channelOwner(context, input.botId);
       if (context.actor.kind === "bot") {
-        const kept = await botSecrets(hub, input.botId, input.platform, Object.keys(input.values));
+        const kept = await botSecrets(hub, profile, input.platform, Object.keys(input.values));
         if (kept.length > 0)
           throw new ORPCError("BAD_REQUEST", {
             message: secretRefusal(kept.map((key) => `values.${key}`)),
           });
       }
       try {
-        const { hotServed } = await messaging.savePlatform(hub, input.botId, input.platform, {
+        const { hotServed } = await messaging.savePlatform(hub, profile, input.platform, {
           enabled: input.enabled,
           env: input.values,
           clear: input.clear,
@@ -458,7 +471,7 @@ export const messagingRouter = {
       } catch (error) {
         if (!(error instanceof messaging.ChannelValueRefused)) throw error;
         const sent = [...Object.keys(input.values), ...input.clear];
-        const fields = await messaging.readPlatforms(hub, input.botId).then(
+        const fields = await messaging.readPlatforms(hub, profile).then(
           (all) => all.find((platform) => platform.id === input.platform)?.fields ?? [],
           () => [],
         );
@@ -474,24 +487,26 @@ export const messagingRouter = {
   startGateway: superadminProcedure
     .input(botInputSchema)
     .output(gatewayResultSchema)
-    .handler(async ({ input, context }) => ({
-      running: await messaging.startGateway(await context.hermes(), input.botId),
-    })),
+    .handler(async ({ input, context }) => {
+      const { hub, profile } = await channelOwner(context, input.botId);
+      return { running: await messaging.startGateway(hub, profile) };
+    }),
 
   /** Restarts messaging now so a saved channel is picked up; work in progress is interrupted. */
   restartGateway: superadminProcedure
     .input(botInputSchema)
     .output(turnOffResultSchema)
     .handler(async ({ input, context }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       await restartUnlessServed(hub, input.botId, false);
       return { ok: true as const };
     }),
 
   /** Everyone waiting to message any Bot, newest first, without the ones put aside. */
   requests: superadminProcedure.output(accessRequestsSchema).handler(async ({ context }) => {
-    const watch = pairing.pairingWatch(await context.hermes());
-    return (await watch.current()).map(toRequest);
+    const hub = await context.hermes();
+    const watch = pairing.pairingWatch(hub);
+    return (await watch.current()).map((request) => toRequest(hub, request));
   }),
 
   /** Who is asking to message the Bot and who it answers, on every platform. */
@@ -499,10 +514,13 @@ export const messagingRouter = {
     .input(botInputSchema)
     .output(peopleSchema)
     .handler(async ({ input, context }) => {
-      const hub = await context.hermes();
-      const lists = await pairing.readPairing(hub, input.botId);
+      const { hub, profile } = await channelOwner(context, input.botId);
+      const lists = await pairing.readPairing(hub, profile);
       return {
-        pending: pairing.pairingWatch(hub).withoutDismissed(lists.pending).map(toRequest),
+        pending: pairing
+          .pairingWatch(hub)
+          .withoutDismissed(lists.pending)
+          .map((request) => toRequest(hub, request)),
         allowed: lists.approved,
       };
     }),
@@ -512,8 +530,8 @@ export const messagingRouter = {
     .input(requestInputSchema)
     .output(allowResultSchema)
     .handler(async ({ input, context }) => {
-      const hub = await context.hermes();
-      const ok = await pairing.approve(hub, input.botId, input.platform, input.requestId);
+      const { hub, profile } = await channelOwner(context, input.botId);
+      const ok = await pairing.approve(hub, profile, input.platform, input.requestId);
       void pairing
         .pairingWatch(hub)
         .refresh()
@@ -526,8 +544,9 @@ export const messagingRouter = {
     .input(requestInputSchema)
     .output(turnOffResultSchema)
     .handler(async ({ input, context }) => {
-      pairing.pairingWatch(await context.hermes()).dismiss({
-        profile: input.botId,
+      const { hub, profile } = await channelOwner(context, input.botId);
+      pairing.pairingWatch(hub).dismiss({
+        profile,
         platform: input.platform,
         requestId: input.requestId,
       });
@@ -538,7 +557,8 @@ export const messagingRouter = {
   revoke: superadminProcedure
     .input(revokeInputSchema)
     .output(allowResultSchema)
-    .handler(async ({ input, context }) => ({
-      ok: await pairing.revoke(await context.hermes(), input.botId, input.platform, input.userId),
-    })),
+    .handler(async ({ input, context }) => {
+      const { hub, profile } = await channelOwner(context, input.botId);
+      return { ok: await pairing.revoke(hub, profile, input.platform, input.userId) };
+    }),
 };

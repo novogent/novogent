@@ -1,3 +1,6 @@
+import { botIdOf } from "./identity";
+import { createTestDatabase } from "@novogent/db/testing";
+import { bindTestProfiles } from "./identity.fixtures";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -16,6 +19,10 @@ import type { ReplyMarkdown } from "./replies";
 // the server would not serve, what the chat's Markdown (core's parser, stood in for here) shows only
 // as text, and what an open app measured of its pages.
 
+const store = createTestDatabase();
+let ada: string;
+let open: HermesHub;
+let active: string | null = null;
 let base = "";
 let workspace = "";
 before(async () => {
@@ -23,23 +30,28 @@ before(async () => {
   workspace = join(base, "workspace");
   await mkdir(join(base, "hermes"), { recursive: true });
   await mkdir(workspace, { recursive: true });
+  open = hub();
+  await bindTestProfiles(store.db, open, ["default", "ada"]);
+  ada = botIdOf(open, "ada");
   await writeFile(join(workspace, "board.html"), "<p>Board</p>");
 });
+after(() => store.close());
 after(() => rm(base, { recursive: true, force: true }));
 
 const channel: ToolChannel = {
   token: "the-token",
   holding: () => true,
+  identify: async (name) => botIdOf(open, name),
   check: async () => {},
   close: async () => {},
 };
 /** The Hermes the check reads served folders from, and the turn that runs in the session `s1`. */
-const hub = (running: string | null) =>
+const hub = () =>
   ({
     install: { bin: "hermes", agentDir: "/opt/hermes", home: join(base, "hermes") },
     bot: () => ({
       workspace,
-      runningSubmission: async (session: string) => (session === "s1" ? running : null),
+      runningSubmission: async (session: string) => (session === "s1" ? active : null),
     }),
   }) as unknown as HermesHub;
 
@@ -67,6 +79,7 @@ function check(
     running = null,
   }: { token?: string; proofs?: PageProofs; running?: string | null } = {},
 ) {
+  active = running;
   return handleReplyCheck(
     new Request("http://127.0.0.1:5731/plugin/replies/check", {
       method: "POST",
@@ -80,7 +93,7 @@ function check(
     {
       remote: "127.0.0.1",
       channel,
-      hermes: () => Promise.resolve(hub(running)),
+      hermes: () => Promise.resolve(open),
       markdown: () => markdown,
       viewNamed,
       proofs,
@@ -142,13 +155,13 @@ test("a page that showed with a fault comes back once, and again only when its f
   };
   const drawn = (version: string) =>
     pageChecks.note(
-      "ada",
+      ada,
       { kind: "file", path: "board.html", version },
       { width: 343, scheme: "dark", problems: [{ kind: "edge", gap: 0, count: 4 }] },
     );
   drawn("one");
   pageChecks.note(
-    "ada",
+    ada,
     { kind: "view", version: "view-1" },
     { width: 343, scheme: "light", problems: [{ kind: "overflow", by: 80 }] },
   );

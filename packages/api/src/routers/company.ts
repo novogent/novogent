@@ -1,3 +1,4 @@
+import { discoverBots, profileName } from "../company/identity";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import {
@@ -242,9 +243,10 @@ export const companyRouter = {
         throw error;
       });
       if (replaced) {
-        const hub = await context.hermes();
+        const hub = await context.hermes(replaced.botId);
         // A Bot that is gone has no instructions to put back.
-        if (!(await profiles.readProfileRow(hub, replaced.botId))) throw errors.NOT_UNDOABLE();
+        if (!(await profiles.readProfileRow(hub, profileName(hub, replaced.botId))))
+          throw errors.NOT_UNDOABLE();
         await changeInstructions(
           context.db,
           hub,
@@ -255,15 +257,12 @@ export const companyRouter = {
         );
         return { subject: "instructions" as const };
       }
-      const skill = await undoSkill(
-        context.db,
-        () => context.hermes(),
-        context.actor,
-        input.id,
-      ).catch((error: unknown) => {
-        if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
-        throw error;
-      });
+      const skill = await undoSkill(context.db, context.hermes, context.actor, input.id).catch(
+        (error: unknown) => {
+          if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
+          throw error;
+        },
+      );
       if (skill) return { subject: "skill" as const };
       const setting = await replacedHermesSetting(context.db, input.id).catch((error: unknown) => {
         if (error instanceof EntryNotFound) throw errors.NOT_FOUND();
@@ -271,7 +270,7 @@ export const companyRouter = {
         throw error;
       });
       if (setting) {
-        const hub = await context.hermes();
+        const hub = await context.hermes(setting.botId);
         await changeHermesSetting(
           context.db,
           hub,
@@ -395,8 +394,8 @@ export const companyRouter = {
     .input(z.object({ botId: botIdSchema }))
     .output(z.object({ on: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      return { on: await novogentPlugin.isEnabled(hub, input.botId) };
+      const hub = await context.hermes(input.botId);
+      return { on: await novogentPlugin.isEnabled(hub, profileName(hub, input.botId)) };
     }),
 
   /** Gives a Bot the company tools and policy, as every Bot Novogent makes gets them. */
@@ -405,12 +404,12 @@ export const companyRouter = {
     .output(z.object({ on: z.boolean() }))
     .errors({ NOT_FOUND: {} })
     .handler(async ({ context, input, errors }) => {
-      const hub = await context.hermes();
-      if (!(await hub.listBots()).some((profile) => profile.name === input.botId))
+      const hub = await context.hermes(input.botId);
+      if (!(await discoverBots(hub)).some((bot) => bot.botId === input.botId))
         throw errors.NOT_FOUND();
       const on = await joinCompany(context.db, hub, input.botId);
       // A running Bot Chat replays the prompt it started with until it is asked to rebuild it.
-      if (on) await profiles.refreshPromptsAfterSave(hub, input.botId);
+      if (on) await profiles.refreshPromptsAfterSave(hub, profileName(hub, input.botId));
       return { on };
     }),
 };

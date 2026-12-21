@@ -6,7 +6,9 @@ import { rpc, type StateCookie } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { choose, selectNamed } from "../../src/controls.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The Board on the development Hermes with the fake model. A card opened in the app for a Bot goes
 // to Hermes's Kanban board; Hermes's dispatcher hands it to the Bot, whose worker turn (the fake
@@ -127,7 +129,7 @@ test("a card opened in the app goes to its Bot, which picks it up and finishes i
 
   await sheet.locator('input[name="title"]').fill(WORKED);
   await sheet.locator('textarea[name="body"]').fill("Write two lines for the launch post.");
-  await choose(page, selectNamed(sheet, "bot"), "bora");
+  await choose(page, selectNamed(sheet, "bot"), fixtures.bora);
   await sheet.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/board\/[\w-]+$/, { timeout: 60_000 });
   const id = new URL(page.url()).pathname.split("/").at(-1) ?? "";
@@ -195,8 +197,8 @@ test("a person comments on, parks, gives, blocks, archives and brings back a car
 
   // A parked card given to a Bot stays parked; taking it back leaves it on nobody.
   const assignee = page.locator('[data-action="assign-card"]');
-  await assign(page, "ada");
-  await expect(assignee).toHaveAttribute("data-value", "ada", { timeout: 30_000 });
+  await assign(page, fixtures.ada);
+  await expect(assignee).toHaveAttribute("data-value", fixtures.ada, { timeout: 30_000 });
   await expect(standing(page)).toHaveAttribute("data-status", "scheduled");
   await assign(page, "");
   await expect(assignee).toHaveAttribute("data-value", "", { timeout: 30_000 });
@@ -441,9 +443,9 @@ test("a Bot's tasks not done yet show in a line above its composer that opens to
   made.push(id);
   // Parked first, so Hermes's dispatcher does not finish it before the line is read.
   await rpc(stack, "board/move", { id, to: "scheduled" }, cookies, 60_000);
-  await rpc(stack, "board/assign", { id, botId: "ada" }, cookies, 60_000);
+  await rpc(stack, "board/assign", { id, botId: fixtures.ada }, cookies, 60_000);
 
-  await page.goto("/bots/ada");
+  await page.goto(`/bots/${fixtures.ada}`);
   const line = page.locator("[data-chat-tray]");
   await expect(line).toBeVisible({ timeout: 60_000 });
   const toggle = line.locator('[data-tray-part="tasks"]');
@@ -458,7 +460,7 @@ test("a Bot's tasks not done yet show in a line above its composer that opens to
 
   // Done, it leaves the line.
   await rpc(stack, "board/move", { id, to: "done" }, cookies, 60_000);
-  await page.goto("/bots/ada");
+  await page.goto(`/bots/${fixtures.ada}`);
   await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(`[data-chat-tray] [data-task="${id}"]`)).toHaveCount(0);
   if (await toggle.isVisible()) {

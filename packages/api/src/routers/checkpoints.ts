@@ -1,3 +1,4 @@
+import { companyBot } from "../company/identity";
 import { randomUUID } from "node:crypto";
 
 import { user } from "@novogent/db/schema/auth";
@@ -20,7 +21,7 @@ import { pinChatSchema } from "../schemas/pins";
 
 /** The snapshot of the chat's working folder Hermes keeps under this id, if it still keeps it. */
 async function keptCheckpoint(hub: HermesHub, botId: string, topic: string | null, id: string) {
-  const listed = await checkpoints.listCheckpoints(hub.bot(botId), topic);
+  const listed = await checkpoints.listCheckpoints(companyBot(hub, botId), topic);
   return listed.checkpoints.find((each) => each.id === id) ?? null;
 }
 
@@ -40,8 +41,8 @@ export const checkpointsRouter = {
     .input(pinChatSchema)
     .output(checkpointListSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      return checkpoints.listCheckpoints(hub.bot(input.botId), input.topic ?? null);
+      const hub = await context.hermes(input.botId);
+      return checkpoints.listCheckpoints(companyBot(hub, input.botId), input.topic ?? null);
     }),
 
   /** The restores made in the chat, oldest first, with who made each. */
@@ -70,12 +71,16 @@ export const checkpointsRouter = {
     .input(checkpointInputSchema)
     .output(checkpointDiffSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const topic = input.topic ?? null;
       // Hermes answers an id it no longer keeps with an empty difference, not with an error.
       if (!(await keptCheckpoint(hub, input.botId, topic, input.checkpoint)))
         return { ok: false as const, reason: "gone" as const };
-      const diff = await checkpoints.checkpointDiff(hub.bot(input.botId), input.checkpoint, topic);
+      const diff = await checkpoints.checkpointDiff(
+        companyBot(hub, input.botId),
+        input.checkpoint,
+        topic,
+      );
       return { ok: true as const, ...diff };
     }),
 
@@ -87,13 +92,13 @@ export const checkpointsRouter = {
     .input(restoreInputSchema)
     .output(restoreResultSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const topic = input.topic ?? null;
       const kept = await keptCheckpoint(hub, input.botId, topic, input.checkpoint);
       if (!kept) return { ok: false as const, reason: "gone" as const, detail: null };
       const file = input.file ?? null;
       const restored = await checkpoints
-        .restoreCheckpoint(hub.bot(input.botId), input.checkpoint, file, topic)
+        .restoreCheckpoint(companyBot(hub, input.botId), input.checkpoint, file, topic)
         .catch((error: unknown) => {
           if (error instanceof checkpoints.RestoreRefused)
             return { reason: error.reason, detail: error.message || null };

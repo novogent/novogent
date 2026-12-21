@@ -1,3 +1,4 @@
+import { profileName } from "./identity";
 import type { Database } from "@novogent/db";
 import { checkpoints, company, novogentPlugin, type HermesHub } from "@novogent/hermes";
 
@@ -11,9 +12,10 @@ import { readPolicy } from "./policy";
  * Returns whether the plugin is on; a Bot without it still works, outside the company layer.
  */
 export async function joinCompany(db: Database, hub: HermesHub, id: string): Promise<boolean> {
+  const name = profileName(hub, id);
   const on = await novogentPlugin
     .requireInstalled(hub)
-    .then(() => novogentPlugin.enable(hub, id))
+    .then(() => novogentPlugin.enable(hub, name))
     .then(
       () => true,
       () => false,
@@ -30,11 +32,14 @@ export async function joinCompany(db: Database, hub: HermesHub, id: string): Pro
  */
 export async function followPolicy(db: Database, hub: HermesHub, id: string): Promise<void> {
   const { policy } = await readPolicy(db);
-  await company.setApprovalMode(hub.api, id, policy.approvalMode).catch(() => undefined);
-  await checkpoints.setFileSnapshots(hub.api, id, policy.fileSnapshots).catch(() => undefined);
-  await company.joinCompanySkills(hub, id, policy.reviewBot).catch(() => undefined);
-  await company.noPromptSuggestions(hub.api, id).catch(() => undefined);
-  await company.widenSkillIndex(hub, id).catch(() => undefined);
-  await company.keepGuide(hub, id).catch(() => undefined);
+  const name = profileName(hub, id);
+  await company.setApprovalMode(hub.api, name, policy.approvalMode).catch(() => undefined);
+  await checkpoints.setFileSnapshots(hub.api, name, policy.fileSnapshots).catch(() => undefined);
+  await company
+    .joinCompanySkills(hub, name, policy.reviewBot ? profileName(hub, policy.reviewBot) : null)
+    .catch(() => undefined);
+  await company.noPromptSuggestions(hub.api, name).catch(() => undefined);
+  await company.widenSkillIndex(hub, name).catch(() => undefined);
+  await company.keepGuide(hub, name).catch(() => undefined);
   await joinMemory(db, hub, id);
 }

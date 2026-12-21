@@ -10,6 +10,8 @@ from registrations import module
 company = module("company")
 facts = module("facts")
 notes = module("notes")
+ADA = "b~" + "a" * 32
+BORA = "b~" + "b" * 32
 
 
 class FactsTest(unittest.TestCase):
@@ -36,15 +38,28 @@ class FactsTest(unittest.TestCase):
         return told["context"] if told else None
 
     def test_each_part_the_server_wrote_is_told_for_the_calling_bot(self):
-        self.write("workspace.json", json.dumps({"root": "/srv/acme/work"}))
-        self.write("roles.json", json.dumps({"ada": "You report to Deniz.", "bora": "You report to Ada."}))
+        history = []
+        self.write("workspace.json", json.dumps({"root": "/srv/acme/work", "botIds": {"ada": ADA}}))
+        self.write("roles.json", json.dumps({ADA: "You report to Deniz.", BORA: "You report to Ada."}))
         self.write("directory.md", "## Who keeps what\n- Bora: invoices")
         self.write("goals.md", "# Company goals\n- goal-1")
-        self.write("card-ratings.json", json.dumps({"ada": "## How people took your cards"}))
-        told = self.turn([])
-        order = ["/bots/ada", "You report to Deniz.", "Who keeps what", "Company goals", "took your cards"]
+        self.write("card-ratings.json", json.dumps({ADA: "## How people took your cards"}))
+        told = self.turn(history)
+        order = [f"/bots/{ADA}", "You report to Deniz.", "Who keeps what", "Company goals", "took your cards"]
         self.assertEqual(sorted(order, key=told.index), order)
         self.assertNotIn("You report to Ada.", told)
+        self.write("workspace.json", json.dumps({"root": None, "botIds": {"ada": BORA}}))
+        changed = self.turn(history)
+        self.assertIn("You report to Ada.", changed)
+        self.assertNotIn("took your cards", changed)
+        self.assertNotIn("/bots/", changed)
+        self.write("workspace.json", json.dumps({"root": "/srv/acme/work"}))
+        self.write("roles.json", json.dumps({"ada": "Old role"}))
+        self.write("card-ratings.json", json.dumps({"ada": "Old cards"}))
+        self.assertEqual(
+            facts.gather(self.root, "ada"),
+            ["## Who keeps what\n- Bora: invoices", "# Company goals\n- goal-1"],
+        )
 
     def test_facts_are_told_once_and_again_only_when_they_change(self):
         history = []
@@ -77,11 +92,11 @@ class FactsTest(unittest.TestCase):
         self.assertIsNotNone(facts.tell(conversation_history=quoted))
 
     def test_the_fullest_facts_fit_what_hermes_sends_whole(self):
-        self.write("workspace.json", json.dumps({"root": "/srv/" + "w" * 200}))
-        self.write("roles.json", json.dumps({"ada": "r" * company.ROLE_MAX_CHARS}))
+        self.write("workspace.json", json.dumps({"root": "/srv/" + "w" * 200, "botIds": {"ada": ADA}}))
+        self.write("roles.json", json.dumps({ADA: "r" * company.ROLE_MAX_CHARS}))
         self.write("directory.md", "d" * company.DIRECTORY_MAX_CHARS)
         self.write("goals.md", "g" * company.GOALS_MAX_CHARS)
-        self.write("card-ratings.json", json.dumps({"ada": "c" * company.CARDS_MAX_CHARS}))
+        self.write("card-ratings.json", json.dumps({ADA: "c" * company.CARDS_MAX_CHARS}))
         self.assertEqual(len(facts.gather(self.root, "ada")), 5)
         self.assertLessEqual(len(facts.tell(conversation_history=[])["context"]), notes.NOTE_MAX_CHARS)
 

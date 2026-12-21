@@ -251,6 +251,93 @@ export async function rpc(
   return payload;
 }
 
+/** A well-formed ID for testing a missing Bot. */
+export const MISSING_BOT_ID = "b~00000000000000000000000000000000";
+
+function rosterBot(value: unknown) {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("id" in value) ||
+    typeof value.id !== "string" ||
+    !/^b~[a-f0-9]{32}$/.test(value.id) ||
+    !("name" in value) ||
+    typeof value.name !== "string" ||
+    !("profileName" in value) ||
+    typeof value.profileName !== "string" ||
+    !("isDefault" in value) ||
+    typeof value.isDefault !== "boolean"
+  )
+    throw new Error("The company returned a Bot without a valid identity.");
+  return {
+    id: value.id,
+    name: value.name,
+    profileName: value.profileName,
+    isDefault: value.isDefault,
+  };
+}
+
+export async function listedBots(urls: StackUrls, cookies: readonly StateCookie[]) {
+  const rows = await rpc(urls, "bots/list", undefined, cookies, 120_000);
+  if (!Array.isArray(rows)) throw new Error("Expected the company roster.");
+  return rows.map(rosterBot);
+}
+
+/** The smoke stack enrolls one development home. Never guess between duplicate profile names. */
+export function botByProfile(bots: readonly ReturnType<typeof rosterBot>[], profileName: string) {
+  const matches = bots.filter((bot) => bot.profileName === profileName);
+  if (matches.length !== 1 || !matches[0])
+    throw new Error(`Expected one development Bot for ${profileName}, found ${matches.length}.`);
+  return matches[0];
+}
+
+export async function developmentBots(stack: StackUrls, owner: Owner) {
+  const bots = await listedBots(stack, (await owner.session()).cookies);
+  const main = bots.filter((bot) => bot.isDefault);
+  if (main.length !== 1 || !main[0]) throw new Error("Expected one main Bot.");
+  return {
+    main: main[0].id,
+    ada: botByProfile(bots, "ada").id,
+    bora: botByProfile(bots, "bora").id,
+    nameOf(id: string) {
+      const bot = bots.find((candidate) => candidate.id === id);
+      if (!bot) throw new Error("Missing development Bot.");
+      return bot.name;
+    },
+  };
+}
+
+/** The profile name belongs to Hermes. The company assigns the ID used for every later call. */
+export async function createBot(
+  stack: StackUrls,
+  draft: {
+    profileName: string;
+    name: string;
+    hue: number;
+    role: string;
+    soul: string;
+    answerStyle?: { tone: string; length: string; rules: string };
+  },
+  cookies: readonly StateCookie[],
+): Promise<string> {
+  const event = await rpc(stack, "botAdmin/create", draft, cookies, 300_000);
+  if (
+    typeof event !== "object" ||
+    event === null ||
+    !("type" in event) ||
+    event.type !== "made" ||
+    !("saved" in event) ||
+    typeof event.saved !== "object" ||
+    event.saved === null ||
+    !("bot" in event.saved)
+  )
+    throw new Error("Bot creation ended without a saved Bot.");
+  const bot = rosterBot(event.saved.bot);
+  if (bot.profileName !== draft.profileName)
+    throw new Error("Bot creation returned a different profile.");
+  return bot.id;
+}
+
 /**
  * Puts a person's appearance back to choices not made, so later tests follow their browser's
  * language and theme again. Take the pages signed in as them to about:blank first: an open app

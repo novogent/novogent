@@ -10,20 +10,21 @@ import { describeViolations, scanAccessibility } from "../../src/accessibility.t
 import { Refused, rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // How a Bot's work shows in its chat, with bora of the development Hermes. The fake model plays a
 // scripted turn for a message holding "[[scenario: <name>]]" (scripts/dev/fake-model.mjs): steps,
 // a plan, helpers, thinking, files a reply hands over and a routine it sets up. "hold" keeps the
 // turn running so a capture sees it live.
 
-const BOT = "bora";
 const composer = (page: Page) => page.locator("#composer");
 const log = (page: Page) => page.getByRole("log");
 const stop = (page: Page) => page.locator("#chat-stop");
 
 async function openChat(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${fixtures.bora}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
 }
 
@@ -76,7 +77,7 @@ test("steps fold into one past-tense line that opens the list of steps, and the 
   capture,
   stack,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   // The history reads during and after the turn are held, so the steps are opened on the reply as
   // it was drawn live before the stored reply takes its place.
   const HISTORY = /\/rpc\/bots\/history/;
@@ -161,7 +162,7 @@ test("a running step shows on the live work line, and Stop ends the turn with a 
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Tidy the notes again [[scenario: steps hold]]");
   const live = log(page).locator('article[aria-busy="true"]');
   // The held step is a command that runs for a minute.
@@ -199,7 +200,7 @@ test("the plan card ticks off in place while the Bot works, and stays with the r
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Plan the report [[scenario: plan hold]]");
   const card = log(page).locator('article[aria-busy="true"] section').first();
   await expect(card).toBeVisible({ timeout: 60_000 });
@@ -237,7 +238,7 @@ test("helpers show what each one does, and one can be stopped while the others g
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Find dinner ideas [[scenario: helpers hold]]");
   const helpers = page.locator("[data-helper]");
   await expect(helpers).toHaveCount(2, { timeout: 60_000 });
@@ -264,7 +265,7 @@ test("helpers show what each one does, and one can be stopped while the others g
 });
 
 test("thinking streams before the reply and folds into one line", async ({ page }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const tag = randomBytes(3).toString("hex");
   await say(page, `Think first ${tag} [[scenario: thinking]]`);
   // Its own reply, not an earlier run's with the same words: the turn drawn right after its message.
@@ -289,7 +290,7 @@ test("a picture a step looked at shows under its line, served from the workspace
       "base64",
     ),
   );
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, `Look at this [[scenario: image ${picture}]]`);
   const reply = log(page).locator("article").filter({ hasText: "small test image" }).last();
   await expect(reply).toBeVisible({ timeout: 60_000 });
@@ -299,7 +300,7 @@ test("a picture a step looked at shows under its line, served from the workspace
 test("a command left running in the background shows with Stop, and goes once it exits", async ({
   page,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Start the export [[scenario: background]]");
   const reply = log(page).locator("article").filter({ hasText: "Started it in the background." });
   await expect(reply.last()).toBeVisible({ timeout: 60_000 });
@@ -344,7 +345,7 @@ test("a reply's chart shows in place and its sheet is a card that downloads; a m
   const name = `smoke-sales-${randomBytes(3).toString("hex")}.csv`;
   const chart = join(dir, "smoke-chart.png");
   const sheet = join(dir, name);
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   writeFileSync(chart, await chartPng(page));
   writeFileSync(sheet, "region,total\nNorth,120\nSouth,180\n");
   await say(page, `Send the quarter [[scenario: deliver ${chart} ${sheet}]]`);
@@ -452,7 +453,7 @@ test("a reply's chart shows in place and its sheet is a card that downloads; a m
     rpc(
       stack,
       "files/deliverable",
-      { botId: BOT, path: join(devHermesHome, "auth.json") },
+      { botId: fixtures.bora, path: join(devHermesHome, "auth.json") },
       cookies,
     ),
   ).rejects.toEqual(new Refused(404, "NOT_FOUND"));
@@ -495,7 +496,7 @@ test("a video a reply hands over plays under its card once asked, and closes aga
   mkdirSync(dir, { recursive: true });
   const name = `smoke-clip-${randomBytes(3).toString("hex")}.webm`;
   const clip = join(dir, name);
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   writeFileSync(clip, await clipWebm(page));
   await say(page, `Send the clip [[scenario: deliver ${clip}]]`);
   const card = log(page).locator(`[data-file="${name}"]`).last();
@@ -533,19 +534,24 @@ test("a routine the Bot sets up shows as a line in its reply that opens the Bot'
   const cookies = (await owner.session()).cookies;
   const routines = async () =>
     (
-      (await rpc(stack, "routines/list", { botId: BOT }, cookies, 60_000)) as {
+      (await rpc(stack, "routines/list", { botId: fixtures.bora }, cookies, 60_000)) as {
         routines: { id: string; name: string }[];
       }
     ).routines;
   const removeMine = async () => {
     for (const routine of await routines())
       if (routine.name.startsWith("Smoke chat routine"))
-        await rpc(stack, "routines/remove", { botId: BOT, routineId: routine.id }, cookies);
+        await rpc(
+          stack,
+          "routines/remove",
+          { botId: fixtures.bora, routineId: routine.id },
+          cookies,
+        );
   };
   await removeMine();
   const name = `Smoke chat routine ${randomBytes(3).toString("hex")}`;
   try {
-    await settleChat(page, BOT);
+    await settleChat(page, fixtures.bora);
     await say(page, `Every Monday, sum up the week [[scenario: routine ${name}]]`);
     const line = log(page).locator('[data-event="routine"]').filter({ hasText: name });
     await expect(line).toBeVisible({ timeout: 60_000 });
@@ -565,7 +571,7 @@ test("a routine the Bot sets up shows as a line in its reply that opens the Bot'
     });
 
     await line.getByRole("link").click();
-    await expect(page).toHaveURL(new RegExp(`/bots/${BOT}/routines$`));
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/routines$`));
     await expect(page.locator("main li", { hasText: name })).toBeVisible({ timeout: 60_000 });
   } finally {
     await removeMine();
@@ -576,7 +582,7 @@ test("a reply's callout, footnote, chart and fold render, and the fold and the f
   page,
   capture,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Sum up the spend [[scenario: forms]]");
   const reply = log(page).locator("article").filter({ hasText: "Revenue rose in March" }).last();
   await expect(reply).toBeVisible({ timeout: 60_000 });
@@ -654,7 +660,7 @@ test("a reply's widget cards sit side by side with every word whole, a goal's ca
   if (typeof id !== "string") throw new Error("goals/save answered without the goal's id");
   const goal = id;
   try {
-    await settleChat(page, BOT);
+    await settleChat(page, fixtures.bora);
     await say(page, `Show the month [[scenario: widgets ${goal}]]`);
     const reply = log(page).locator("article").filter({ hasText: "December so far" }).last();
     await expect(reply).toBeVisible({ timeout: 60_000 });
@@ -738,7 +744,7 @@ test("reading back while a reply streams keeps the reader's place, and Latest br
   const latest = page.locator("#chat-dock > button");
   const fromEnd = () =>
     log(page).evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   await say(page, "Tell me everything [[scenario: long]]");
   await expect(log(page).locator(".chat-streaming")).toBeVisible({ timeout: 60_000 });
   await expect(latest).toHaveCount(0);
@@ -774,7 +780,7 @@ test.describe("on a phone", () => {
         fromEnd: el.scrollHeight - el.scrollTop - el.clientHeight,
         height: el.clientHeight,
       }));
-    await settleChat(page, BOT);
+    await settleChat(page, fixtures.bora);
     if (await log(page).evaluate((el) => el.scrollHeight < el.clientHeight * 2)) {
       await say(page, "Tell me everything [[scenario: long]]");
       await expect(log(page).locator('article[aria-busy="true"]')).toHaveCount(0, {
@@ -815,7 +821,7 @@ test("a reply sits in its bubble on every width, and from 900 px the composer's 
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const words = `Card check ${randomBytes(3).toString("hex")}`;
   await say(page, words);
   const reply = log(page)
@@ -851,7 +857,7 @@ test("the side panel's Work tab lists the files the Bot handed over and reads th
   const sheet = join(dir, name);
   writeFileSync(sheet, "region,total\nEast,90\n");
   try {
-    await settleChat(page, BOT);
+    await settleChat(page, fixtures.bora);
     await say(page, `Send the sheet [[scenario: deliver ${sheet}]]`);
     await expect(log(page).locator(`[data-file="${name}"]`)).toBeVisible({ timeout: 60_000 });
     const panel = page.locator("aside[data-chat-panel]");
@@ -890,7 +896,7 @@ test("the side panel's Files tab walks the Bot's own folder, reads its files bes
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const sub = `smoke-files-${randomBytes(3).toString("hex")}`;
-  const dir = join(devWorkspace, "bots", BOT, sub);
+  const dir = join(devWorkspace, "bots", fixtures.bora, sub);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "plan.md"), "# Launch plan\n\nShip on Friday.\n");
   try {

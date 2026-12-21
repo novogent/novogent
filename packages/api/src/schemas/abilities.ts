@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { botIdSchema } from "./bots.ts";
 import { secretValues } from "./secret.ts";
 
 /**
@@ -154,7 +155,7 @@ export const skillSavedSchema = skillWrittenSchema.extend({
 
 /** How another Bot stands to a skill: when it uses it, or `other` with a different one of its name. */
 export const skillReaderSchema = z.object({
-  id: z.string(),
+  id: botIdSchema,
   use: skillUseSchema,
   other: z.boolean(),
 });

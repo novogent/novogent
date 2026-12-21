@@ -8,6 +8,8 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import type { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { serverLogInputSchema } from "../schemas/health";
 import { appRouter } from "./index";
@@ -121,11 +123,13 @@ test("the owner reads a Bot's log, every Bot's settings problems and the last au
       ],
     }),
   });
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  const botId = botIdOf(hub, "ada");
   const asOwner = { context: context(owner, () => Promise.resolve(hub)) };
 
   const log = await call(
     appRouter.settings.serverLog,
-    { source: "errors", botId: "ada", level: "warning", search: " boom " },
+    { source: "errors", botId, level: "warning", search: " boom " },
     asOwner,
   );
   assert.deepEqual(log, { lines: ["2026-12-17 11:00:00,000 ERROR x: boom"] });
@@ -134,9 +138,7 @@ test("the owner reads a Bot's log, every Bot's settings problems and the last au
     path: "/api/logs",
     query: { file: "errors", lines: 300, profile: "ada", level: "WARNING", search: "boom" },
   });
-  assert.ok(
-    !serverLogInputSchema.safeParse({ source: "server", botId: "ada", search: "" }).success,
-  );
+  assert.ok(!serverLogInputSchema.safeParse({ source: "server", botId, search: "" }).success);
   assert.ok(!serverLogInputSchema.safeParse({ source: "agent", level: "all", search: "" }).success);
   // A development server runs from no installation, so it keeps no service log of its own.
   assert.deepEqual(
@@ -148,7 +150,7 @@ test("the owner reads a Bot's log, every Bot's settings problems and the last au
     inCodex: [],
     issues: [
       {
-        botId: "ada",
+        botId,
         severity: "warning",
         message: "Unknown key 'modle'",
         hint: "Did you mean 'model'?",
@@ -172,12 +174,14 @@ test("a Bot whose turns run in Codex is a problem until the owner gives them bac
       yaml: `model:\n  default: gpt-5\n  openai_runtime: ${runtime[String(profile)]}\n`,
     }),
   });
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  const botId = botIdOf(hub, "ada");
   const asOwner = { context: context(owner, () => Promise.resolve(hub)) };
   const read = () => call(appRouter.settings.configIssues, undefined, asOwner);
-  assert.deepEqual(await read(), { inCodex: ["ada"], issues: [] });
+  assert.deepEqual(await read(), { inCodex: [botId], issues: [] });
 
-  await call(appRouter.settings.leaveCodex, { botId: "ada" }, asOwner);
-  await call(appRouter.settings.leaveCodex, { botId: "default" }, asOwner);
+  await call(appRouter.settings.leaveCodex, { botId }, asOwner);
+  await call(appRouter.settings.leaveCodex, { botId: botIdOf(hub, "default") }, asOwner);
   assert.deepEqual(
     written,
     [{ profile: "ada", body: { config: { model: { openai_runtime: "auto" } } } }],
@@ -193,7 +197,7 @@ test("a person who is not the owner is refused before Hermes, and an unreachable
   const member = await signUp("Member", token);
   const untouched = () => Promise.reject(new Error("Hermes must not be reached by a refused call"));
   const asMember = { context: context(member, untouched) };
-  const read = { source: "agent", botId: "ada", level: "all", search: "" } as const;
+  const read = { source: "agent", botId: `b~${"0".repeat(32)}`, level: "all", search: "" } as const;
   await assert.rejects(call(appRouter.settings.serverLog, read, asMember), refused("FORBIDDEN"));
   await assert.rejects(
     call(appRouter.settings.configIssues, undefined, asMember),

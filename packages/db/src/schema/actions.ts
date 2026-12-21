@@ -16,7 +16,7 @@ export const botAction = sqliteTable(
   "bot_action",
   {
     id: text("id").primaryKey(),
-    /** The Bot, by profile name. */
+    /** The Bot, by company ID. */
     botId: text("bot_id").notNull(),
     tool: text("tool").notNull(),
     outcome: text("outcome", { enum: BOT_ACTION_OUTCOMES }).notNull(),

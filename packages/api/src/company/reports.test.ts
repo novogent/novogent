@@ -259,7 +259,12 @@ test("a week's scorecard has each goal's value that week and the week before, an
 
 test("a review routine reads as Novogent's review while it keeps Novogent's name, and as itself once renamed", () => {
   const routine = (name: string, prompt: string) =>
-    toRoutine({ id: "r1", profile: "bora", name: `[bot:bora] ${name}`, prompt });
+    toRoutine("b~11111111111111111111111111111111", {
+      id: "r1",
+      profile: "bora",
+      name: `[bot:bora] ${name}`,
+      prompt,
+    });
   assert.equal(routine("Weekly review", weekly.prompt).review, "weekly_review");
   assert.equal(routine("Nightly review", nightly.prompt).review, "nightly_review");
   assert.equal(routine("Friday wrap-up", weekly.prompt).review, null, "a person's name stays");

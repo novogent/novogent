@@ -1,3 +1,4 @@
+import { activeBinding } from "../company/bindings";
 import { z } from "zod";
 
 import { personProcedure, signedInProcedure } from "../index";
@@ -100,8 +101,15 @@ export const notificationsRouter = {
     .errors({ NOT_FOUND: {} })
     .handler(({ context, input, errors }) =>
       onDevice(
-        () =>
-          notifierFor(context.db).setBot(context.person.id, input.botId, input.level, input.device),
+        async () => {
+          await activeBinding(context.db, input.botId);
+          return notifierFor(context.db).setBot(
+            context.person.id,
+            input.botId,
+            input.level,
+            input.device,
+          );
+        },
         () => errors.NOT_FOUND(),
       ),
     ),
@@ -123,6 +131,7 @@ export const notificationsRouter = {
     .input(setRoutineNotifyInputSchema)
     .output(okSchema)
     .handler(async ({ context, input }) => {
+      await activeBinding(context.db, input.botId);
       await notifierFor(context.db).setRoutine(
         context.person.id,
         input.botId,

@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Page, Worker } from "@playwright/test";
 
-import { rpc, type StateCookie } from "../../src/account.ts";
+import { createBot, rpc, type StateCookie } from "../../src/account.ts";
 import { chooseChromium } from "../../src/browser.ts";
 import { unreached } from "../../src/capture.ts";
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
@@ -32,7 +32,8 @@ test.use({
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `judge-${tag}`;
+const profileName = `judge-${tag}`;
+let testBotId: string;
 const hermesEnv = {
   ...process.env,
   HERMES_HOME: devHermesHome,
@@ -139,7 +140,7 @@ async function say(page: Page, text: string): Promise<void> {
 }
 
 async function openChat(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
 }
 
@@ -152,18 +153,18 @@ async function openDecision(page: Page, id: string): Promise<void> {
 
 test.beforeAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Judge ${tag}`, hue: 30, role: "", soul: "", template: null },
+    { profileName, name: `Judge ${tag}`, hue: 30, role: "", soul: "" },
     cookies,
-    300_000,
   );
 });
 
 test.afterAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+  await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+    () => undefined,
+  );
   for (const card of cards)
     try {
       execFileSync("hermes", ["kanban", "archive", card], {
@@ -374,7 +375,7 @@ test("a notification button answers the escalation without opening the app", asy
     await rpc(
       stack,
       "bots/send",
-      { botId: BOT, text: `[[scenario: escalate ${title}|30]]` },
+      { botId: testBotId, text: `[[scenario: escalate ${title}|30]]` },
       cookies,
     );
     const { id } = await decisionTitled(stack, cookies, title);
@@ -506,7 +507,7 @@ test("a decision that spends money shows its sum in its currency on its row and 
   await rpc(
     stack,
     "bots/send",
-    { botId: BOT, text: `[[scenario: escalate ${scenario}]]` },
+    { botId: testBotId, text: `[[scenario: escalate ${scenario}]]` },
     cookies,
   );
   const { id } = await decisionTitled(stack, cookies, title);
@@ -532,7 +533,12 @@ test("an escalation nobody answers takes its silence default at its deadline and
 }, info) => {
   const { cookies } = await owner.session();
   const title = `Wait it out ${tag}?`;
-  await rpc(stack, "bots/send", { botId: BOT, text: `[[scenario: escalate ${title}|1]]` }, cookies);
+  await rpc(
+    stack,
+    "bots/send",
+    { botId: testBotId, text: `[[scenario: escalate ${title}|1]]` },
+    cookies,
+  );
   const { id } = await decisionTitled(stack, cookies, title);
   await expect
     .poll(async () => (await decisionNow(stack, cookies, id)).status, {

@@ -1,3 +1,4 @@
+import { companyBot } from "./identity";
 import { deliverables, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
@@ -103,7 +104,7 @@ export async function checkReply(
     (findings ? drawn : undrawn).push(label);
     return findings ? pageChecks.proved(profile, asked.page, findings) : null;
   };
-  const { workspace } = hub.bot(profile);
+  const { workspace } = companyBot(hub, profile);
   const shown = await deliverables.findDeliverables(hub.install, workspace, text);
   const read = markdown(shown.text);
   const previews: string[] = [];

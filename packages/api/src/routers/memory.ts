@@ -1,4 +1,5 @@
-import { HermesApiError, learning, memory, type HermesHub } from "@novogent/hermes";
+import { companyBot, profileName } from "../company/identity";
+import { HermesApiError, NoSuchBot, learning, memory, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -53,13 +54,15 @@ function toOverview(read: Awaited<ReturnType<typeof memory.readMemory>>): Memory
  * reached `SERVICE_UNAVAILABLE`. Hermes's own messages never reach a client.
  */
 export async function fromHermes<T>(
-  context: { hermes: () => Promise<HermesHub> },
+  context: { hermes: (botId?: string) => Promise<HermesHub> },
   run: (hub: HermesHub) => Promise<T>,
+  botId?: string,
 ): Promise<T> {
   try {
-    return await run(await context.hermes());
+    return await run(await context.hermes(botId));
   } catch (error) {
-    if (error instanceof ORPCError || error instanceof z.ZodError) throw error;
+    if (error instanceof NoSuchBot || error instanceof ORPCError || error instanceof z.ZodError)
+      throw error;
     if (error instanceof HermesApiError) {
       throw new ORPCError(error.status === 404 ? "NOT_FOUND" : "BAD_GATEWAY", { cause: error });
     }
@@ -80,7 +83,11 @@ export const memoryRouter = {
     .input(botInput)
     .output(memoryOverviewSchema)
     .handler(({ context, input }) =>
-      fromHermes(context, async (hub) => toOverview(await memory.readMemory(hub.api, input.botId))),
+      fromHermes(
+        context,
+        async (hub) => toOverview(await memory.readMemory(hub.api, profileName(hub, input.botId))),
+        input.botId,
+      ),
     ),
 
   /** Replaces one entry's text; the Bot answers from the new text from its next turn. */
@@ -89,14 +96,20 @@ export const memoryRouter = {
     .output(z.object({ saved: z.literal(true) }))
     .errors(changeErrors)
     .handler(({ context, input, errors }) =>
-      fromHermes(context, async (hub) => {
-        await memory.editMemoryEntry(hub, input.botId, input.id, input.text).catch((error) => {
-          if (error instanceof memory.MemoryFullError) throw errors.MEMORY_FULL();
-          if (error instanceof memory.MemoryEntryChangedError) throw errors.MEMORY_CHANGED();
-          throw error;
-        });
-        return { saved: true as const };
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          await memory
+            .editMemoryEntry(hub, profileName(hub, input.botId), input.id, input.text)
+            .catch((error) => {
+              if (error instanceof memory.MemoryFullError) throw errors.MEMORY_FULL();
+              if (error instanceof memory.MemoryEntryChangedError) throw errors.MEMORY_CHANGED();
+              throw error;
+            });
+          return { saved: true as const };
+        },
+        input.botId,
+      ),
     ),
 
   /** Forgets one entry. The client holds it back while its undo is offered. */
@@ -105,13 +118,19 @@ export const memoryRouter = {
     .output(z.object({ forgotten: z.literal(true) }))
     .errors({ MEMORY_CHANGED: changeErrors.MEMORY_CHANGED })
     .handler(({ context, input, errors }) =>
-      fromHermes(context, async (hub) => {
-        await memory.forgetMemoryEntry(hub, input.botId, input.id).catch((error) => {
-          if (error instanceof memory.MemoryEntryChangedError) throw errors.MEMORY_CHANGED();
-          throw error;
-        });
-        return { forgotten: true as const };
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          await memory
+            .forgetMemoryEntry(hub, profileName(hub, input.botId), input.id)
+            .catch((error) => {
+              if (error instanceof memory.MemoryEntryChangedError) throw errors.MEMORY_CHANGED();
+              throw error;
+            });
+          return { forgotten: true as const };
+        },
+        input.botId,
+      ),
     ),
 
   /** Forgets everything the Bot remembers; Hermes keeps no copy, so this cannot be undone. */
@@ -119,10 +138,14 @@ export const memoryRouter = {
     .input(botInput)
     .output(z.object({ forgotten: z.literal(true) }))
     .handler(({ context, input }) =>
-      fromHermes(context, async (hub) => {
-        await memory.forgetAllMemory(hub, input.botId);
-        return { forgotten: true as const };
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          await memory.forgetAllMemory(hub, profileName(hub, input.botId));
+          return { forgotten: true as const };
+        },
+        input.botId,
+      ),
     ),
 
   /** How the Bot learns on its own, and the memory and skill writes waiting for an answer. */
@@ -130,13 +153,17 @@ export const memoryRouter = {
     .input(botInput)
     .output(learningSchema)
     .handler(({ context, input }) =>
-      fromHermes(context, async (hub) => {
-        const [settings, pending] = await Promise.all([
-          learning.learningSettings(hub.api, input.botId),
-          learning.pendingWrites(hub.install, input.botId),
-        ]);
-        return { settings, pending };
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          const [settings, pending] = await Promise.all([
+            learning.learningSettings(hub.api, profileName(hub, input.botId)),
+            learning.pendingWrites(hub.install, profileName(hub, input.botId)),
+          ]);
+          return { settings, pending };
+        },
+        input.botId,
+      ),
     ),
 
   /** Turns the background review or an approval gate on or off; the rest stays as it is. */
@@ -144,10 +171,14 @@ export const memoryRouter = {
     .input(botInput.extend({ change: learningSettingsSchema.partial() }))
     .output(learningSettingsSchema)
     .handler(({ context, input }) =>
-      fromHermes(context, async (hub) => {
-        await learning.setLearningSettings(hub.api, input.botId, input.change);
-        return learning.learningSettings(hub.api, input.botId);
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          await learning.setLearningSettings(hub.api, profileName(hub, input.botId), input.change);
+          return learning.learningSettings(hub.api, profileName(hub, input.botId));
+        },
+        input.botId,
+      ),
     ),
 
   /** Saves or skips a waiting write; Hermes refuses one whose target changed since it waited. */
@@ -162,15 +193,25 @@ export const memoryRouter = {
     .output(z.object({ answered: z.literal(true) }))
     .errors({ WRITE_REFUSED: { status: 409 }, BOT_BUSY: { status: 409 } })
     .handler(({ context, input, errors }) =>
-      fromHermes(context, async (hub) => {
-        await learning
-          .answerPendingWrite(hub.install, hub.bot(input.botId), input.kind, input.id, input.apply)
-          .catch((error) => {
-            if (error instanceof learning.PendingWriteRefused) throw errors.WRITE_REFUSED();
-            if (error instanceof learning.PendingWriteBusy) throw errors.BOT_BUSY();
-            throw error;
-          });
-        return { answered: true as const };
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          await learning
+            .answerPendingWrite(
+              hub.install,
+              companyBot(hub, input.botId),
+              input.kind,
+              input.id,
+              input.apply,
+            )
+            .catch((error) => {
+              if (error instanceof learning.PendingWriteRefused) throw errors.WRITE_REFUSED();
+              if (error instanceof learning.PendingWriteBusy) throw errors.BOT_BUSY();
+              throw error;
+            });
+          return { answered: true as const };
+        },
+        input.botId,
+      ),
     ),
 };

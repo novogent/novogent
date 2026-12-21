@@ -17,6 +17,7 @@ import {
 // The mapping between Hermes's cron jobs and Novogent's routines. Fixtures are shaped like the
 // answers of the development Hermes (0.23.4) to `/api/cron/jobs`, `/runs` and `/blueprints`.
 
+const botId = `b~${"a".repeat(32)}`;
 const job = (fields: Partial<hermesRoutines.CronJob> = {}): hermesRoutines.CronJob =>
   hermesRoutines.cronJobSchema.parse({
     id: "332c455dad2a",
@@ -110,9 +111,9 @@ test("intervals, one-offs and schedules Novogent cannot say", () => {
 });
 
 test("a Bot's routine drops Hermes's tag from its name and knows its state", () => {
-  const routine = toRoutine(job());
+  const routine = toRoutine(botId, job());
   assert.equal(routine.name, "Morning briefing");
-  assert.equal(routine.botId, "ada");
+  assert.equal(routine.botId, botId);
   assert.equal(routine.status, "on");
   assert.equal(routine.nextRunAt, Date.parse("2026-11-30T09:00:00+03:00"));
   assert.deepEqual(routine.delivery, { chat: true, channels: [] });
@@ -121,15 +122,16 @@ test("a Bot's routine drops Hermes's tag from its name and knows its state", () 
   assert.equal(routine.failing, null);
 
   // A paused routine has no next run, even though Hermes keeps the old slot.
-  const paused = toRoutine(job({ enabled: false, state: "paused" }));
+  const paused = toRoutine(botId, job({ enabled: false, state: "paused" }));
   assert.equal(paused.status, "paused");
   assert.equal(paused.nextRunAt, null);
-  assert.equal(toRoutine(job({ enabled: false, state: "completed" })).status, "done");
-  assert.equal(toRoutine(job({ live_execution: { id: "e1" } })).running, true);
+  assert.equal(toRoutine(botId, job({ enabled: false, state: "completed" })).status, "done");
+  assert.equal(toRoutine(botId, job({ live_execution: { id: "e1" } })).running, true);
 });
 
 test("a failing streak is one failure with its count and a reason a person can read", () => {
   const failing = toRoutine(
+    botId,
     job({
       last_run_at: "2026-11-28T08:00:00+03:00",
       last_status: "error",
@@ -150,6 +152,7 @@ test("a failing streak is one failure with its count and a reason a person can r
   });
 
   const undelivered = toRoutine(
+    botId,
     job({
       last_run_at: "2026-11-28T08:00:00+03:00",
       last_status: "delivery_failed",
@@ -161,6 +164,7 @@ test("a failing streak is one failure with its count and a reason a person can r
 
   // A recovered routine keeps Hermes's sticky last failure, but is not failing any more.
   const healed = toRoutine(
+    botId,
     job({
       last_run_at: "2026-11-29T08:00:00+03:00",
       last_status: "ok",
@@ -172,22 +176,26 @@ test("a failing streak is one failure with its count and a reason a person can r
 });
 
 test("results reach the chat through the Bot's own Bot Chat, and connected platforms are channels", () => {
-  assert.deepEqual(toRoutine(job({ deliver: "bot-chat:ada,telegram" })).delivery, {
+  assert.deepEqual(toRoutine(botId, job({ deliver: "bot-chat:ada,telegram" })).delivery, {
     chat: true,
     channels: ["telegram"],
   });
-  assert.deepEqual(toRoutine(job({ deliver: "local" })).delivery, { chat: false, channels: [] });
-  assert.equal(toRoutine(job({ deliver: "local" })).result, "card");
-  assert.equal(toRoutine(job({ deliver: "bot-chat:ada,telegram" })).result, "review");
+  assert.deepEqual(toRoutine(botId, job({ deliver: "local" })).delivery, {
+    chat: false,
+    channels: [],
+  });
+  assert.equal(toRoutine(botId, job({ deliver: "local" })).result, "card");
+  assert.equal(toRoutine(botId, job({ deliver: "bot-chat:ada,telegram" })).result, "review");
   assert.equal(
-    toRoutine(job({ deliver: "local" }), null, new Map([["ada\n" + job({}).id, "list"]])).result,
+    toRoutine(botId, job({ deliver: "local" }), null, new Map([[`${botId}\n${job().id}`, "list"]]))
+      .result,
     "list",
   );
-  assert.deepEqual(toRoutine(job({ deliver: ["bot-chat", "discord"] })).delivery, {
+  assert.deepEqual(toRoutine(botId, job({ deliver: ["bot-chat", "discord"] })).delivery, {
     chat: true,
     channels: ["discord"],
   });
-  assert.deepEqual(toRoutine(job({ deliver: "bot-chat:bora" })).delivery, {
+  assert.deepEqual(toRoutine(botId, job({ deliver: "bot-chat:bora" })).delivery, {
     chat: false,
     channels: [],
   });
@@ -370,6 +378,7 @@ test("the person's picks fill the blueprint's slots; what a slot cannot say is l
 
 test("a routine's own model and thinking level read back, and the Bot's own clears the pins", () => {
   const pinned = toRoutine(
+    botId,
     job({ model: "claude-sonnet-5-5", provider: "anthropic", reasoning_effort: "high" }),
   );
   assert.deepEqual(pinned.model, { service: "anthropic", model: "claude-sonnet-5-5" });
@@ -380,7 +389,7 @@ test("a routine's own model and thinking level read back, and the Bot's own clea
     reasoning_effort: "low",
   });
 
-  const own = toRoutine(job());
+  const own = toRoutine(botId, job());
   assert.equal(own.model, null);
   assert.equal(own.thinking, "auto");
   assert.deepEqual(pinFields({ model: null, thinking: "auto" }), {

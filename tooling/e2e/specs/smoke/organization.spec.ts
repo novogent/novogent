@@ -5,7 +5,9 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
 import {
+  createBot,
   createInvitationToken,
+  MISSING_BOT_ID,
   newCredentials,
   Refused,
   rpc,
@@ -15,7 +17,9 @@ import {
 import { unreached } from "../../src/capture.ts";
 import { devHermesHome } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The organization chart (ADR-024) on the development Hermes. People and Bots stand in one chart
 // with their titles and reporting lines; the superadmin sets a person's title and anyone's line in
@@ -31,7 +35,8 @@ import { expect, test } from "../../src/test.ts";
 test.describe.configure({ mode: "serial", timeout: 240_000 });
 
 const tag = randomBytes(3).toString("hex");
-const CLERK = `clerk-${tag}`;
+const profileName = `clerk-${tag}`;
+let clerkId: string;
 const PERSON = `Smoke org ${tag}`;
 const TITLE = `Head of sales ${tag}`;
 
@@ -120,19 +125,16 @@ async function refusal(call: Promise<unknown>): Promise<[number, string | undefi
 
 test.beforeAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(
+  clerkId = await createBot(
     stack,
-    "botAdmin/create",
     {
-      id: CLERK,
+      profileName,
       name: `Clerk ${tag}`,
       hue: 140,
       role: "Keeps the books",
       soul: "",
-      template: null,
     },
     cookies,
-    300_000,
   );
   const token = await createInvitationToken(stack, cookies, PERSON);
   member = await signUp(stack, newCredentials(PERSON), token);
@@ -141,7 +143,7 @@ test.beforeAll(async ({ stack, owner }) => {
 test.afterAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
   // Deleting the clerk writes the directory again without it.
-  await rpc(stack, "botAdmin/delete", { botId: CLERK }, cookies, 300_000).catch(() => undefined);
+  await rpc(stack, "botAdmin/delete", { botId: clerkId }, cookies, 300_000).catch(() => undefined);
 });
 
 test("the superadmin sets a title and a reporting line in the chart, by keyboard too; a loop is not offered", async ({
@@ -153,7 +155,7 @@ test("the superadmin sets a title and a reporting line in the chart, by keyboard
   const { cookies } = await owner.session();
   const self = await find(stack, cookies, (each) => each.kind === "person" && each.superadmin);
   const person = await find(stack, cookies, (each) => each.name === PERSON);
-  const clerk = await find(stack, cookies, (each) => each.key === `bot:${CLERK}`);
+  const clerk = await find(stack, cookies, (each) => each.key === `bot:${clerkId}`);
   expect(clerk.title).toBe("Keeps the books");
   expect(person).toMatchObject({ kind: "person", title: null, reportsTo: null });
 
@@ -212,7 +214,7 @@ test("a loop and a Bot's title are refused, and the chart's recent changes undo 
 }) => {
   const { cookies } = await owner.session();
   const person = await find(stack, cookies, (each) => each.name === PERSON);
-  const clerkKey = `bot:${CLERK}`;
+  const clerkKey = `bot:${clerkId}`;
 
   expect(
     await refusal(
@@ -231,7 +233,7 @@ test("a loop and a Bot's title are refused, and the chart's recent changes undo 
   ).toEqual([422, "BOT_TITLE"]);
   expect(
     await refusal(
-      rpc(stack, "organization/set", { key: "bot:nobody-here", reportsTo: null }, cookies),
+      rpc(stack, "organization/set", { key: `bot:${MISSING_BOT_ID}`, reportsTo: null }, cookies),
     ),
   ).toEqual([404, "NOT_FOUND"]);
   expect(
@@ -264,12 +266,12 @@ test("a Bot says what it keeps, every Bot's directory follows, and the owner's e
   capture,
 }) => {
   const { cookies } = await owner.session();
-  const clerkKey = `bot:${CLERK}`;
+  const clerkKey = `bot:${clerkId}`;
   const ledger = `The ledger ${tag}`;
   await rpc(
     stack,
     "bots/send",
-    { botId: CLERK, text: `[[scenario: keep ${ledger}|The supplier contacts]]` },
+    { botId: clerkId, text: `[[scenario: keep ${ledger}|The supplier contacts]]` },
     cookies,
   );
   await expect
@@ -279,7 +281,7 @@ test("a Bot says what it keeps, every Bot's directory follows, and the owner's e
     .toBe(`${ledger}\nThe supplier contacts`);
   await expect
     .poll(directory, { timeout: 30_000 })
-    .toContain(`(@${CLERK}), Keeps the books. Keeps: ${ledger}; The supplier contacts`);
+    .toContain(`(@${clerkId}), Keeps the books. Keeps: ${ledger}; The supplier contacts`);
 
   await openChart(page);
   await open(page, clerkKey);
@@ -324,8 +326,8 @@ test("the superadmin hands a team to a Bot, and the change log shows and undoes 
   const { cookies } = await owner.session();
   const self = await find(stack, cookies, (each) => each.kind === "person" && each.superadmin);
   const person = await find(stack, cookies, (each) => each.name === PERSON);
-  const ada = await find(stack, cookies, (each) => each.key === "bot:ada");
-  const clerkKey = `bot:${CLERK}`;
+  const ada = await find(stack, cookies, (each) => each.key === `bot:${fixtures.ada}`);
+  const clerkKey = `bot:${clerkId}`;
   expect(person.reportsTo).toBe(self.key);
   await rpc(stack, "organization/set", { key: clerkKey, reportsTo: person.key }, cookies);
 
@@ -338,14 +340,18 @@ test("the superadmin hands a team to a Bot, and the change log shows and undoes 
     await expect(section).toBeVisible();
     await expect(sheet(page).locator('[data-action="hand-over"]')).toBeDisabled();
     await section
-      .locator("label", { has: page.locator('input[type="radio"][value="bot:ada"]') })
+      .locator("label", { has: page.locator(`input[type="radio"][value="bot:${fixtures.ada}"]`) })
       .click();
     await sheet(page).locator('[data-action="hand-over"]').click();
     await expect(sheet(page)).toHaveCount(0, { timeout: 30_000 });
     await expect(toast(page).last()).toBeVisible();
-    expect((await find(stack, cookies, (each) => each.key === clerkKey)).reportsTo).toBe("bot:ada");
-    expect((await find(stack, cookies, (each) => each.key === "bot:ada")).reportsTo).toBe(self.key);
-    await expect(row(page, clerkKey)).toHaveAttribute("data-reports-to", "bot:ada");
+    expect((await find(stack, cookies, (each) => each.key === clerkKey)).reportsTo).toBe(
+      `bot:${fixtures.ada}`,
+    );
+    expect(
+      (await find(stack, cookies, (each) => each.key === `bot:${fixtures.ada}`)).reportsTo,
+    ).toBe(self.key);
+    await expect(row(page, clerkKey)).toHaveAttribute("data-reports-to", `bot:${fixtures.ada}`);
 
     // The log shows the hand-over, not its parts, and undoing it puts both lines back.
     await page.goto("/settings/changes");
@@ -359,9 +365,9 @@ test("the superadmin hands a team to a Bot, and the change log shows and undoes 
         timeout: 30_000,
       })
       .toBe(person.key);
-    expect((await find(stack, cookies, (each) => each.key === "bot:ada")).reportsTo).toBe(
-      ada.reportsTo,
-    );
+    expect(
+      (await find(stack, cookies, (each) => each.key === `bot:${fixtures.ada}`)).reportsTo,
+    ).toBe(ada.reportsTo);
   } finally {
     await rpc(stack, "organization/set", { key: clerkKey, reportsTo: null }, cookies);
   }

@@ -1,3 +1,4 @@
+import { discoverBots } from "./identity";
 import type { Database } from "@novogent/db";
 import { goal } from "@novogent/db/schema/goals";
 import { orgMember } from "@novogent/db/schema/organization";
@@ -82,7 +83,7 @@ export async function readCompanyFacts(
   hub: HermesHub,
 ): Promise<(CompanyFacts & { main: string }) | null> {
   const [listed, counts, goals, members, policy] = await Promise.all([
-    hub.listBots(),
+    discoverBots(hub),
     setup.conversationCounts(hub).catch(() => null),
     db.select({ id: goal.id }).from(goal).limit(1),
     db.select({ id: orgMember.id }).from(orgMember).limit(1),
@@ -91,9 +92,9 @@ export async function readCompanyFacts(
   const main = primaryProfile(listed);
   if (!main) return null;
   return {
-    main: main.name,
+    main: main.botId,
     bots: listed.length,
-    mainChats: counts ? (counts.byBot[main.name] ?? 0) : null,
+    mainChats: counts ? (counts.byBot[main.profile.name] ?? 0) : null,
     goals: goals.length,
     members: members.length,
     policySaved: policy.updatedAt !== null,

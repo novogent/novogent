@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
 import {
+  createBot,
   createInvitationToken,
   newCredentials,
   rpc,
@@ -15,7 +16,9 @@ import { unreached } from "../../src/capture.ts";
 import { choose, selectNamed } from "../../src/controls.ts";
 import { workingFolder } from "../../src/files.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // Reports (ADR-024) on the development Hermes with the fake model. The superadmin picks a spec Bot
 // to write the reviews; Hermes's cron then holds both reviews and the morning brief on that Bot.
@@ -29,7 +32,8 @@ import { expect, test } from "../../src/test.ts";
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `reviewer-${tag}`;
+const profileName = `reviewer-${tag}`;
+let testBotId: string;
 const PERSON = `Smoke reports ${tag}`;
 const GOAL = `Smoke orders ${tag}`;
 const SOURCE = `sales/orders-${tag}.md`;
@@ -104,7 +108,7 @@ async function published(
     .poll(
       async () => {
         found = (await reportsState(stack, cookies)).reports.find(
-          (report) => report.kind === kind && report.botId === BOT,
+          (report) => report.kind === kind && report.botId === testBotId,
         );
         return found !== undefined;
       },
@@ -129,12 +133,10 @@ async function openReports(page: Page): Promise<void> {
 test.beforeAll(async ({ stack, owner }) => {
   learnedBefore = existsSync(learned());
   const { cookies } = await owner.session();
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Reviewer ${tag}`, hue: 140, role: "", soul: "", template: null },
+    { profileName, name: `Reviewer ${tag}`, hue: 140, role: "", soul: "" },
     cookies,
-    300_000,
   );
   const token = await createInvitationToken(stack, cookies, PERSON);
   member = await signUp(stack, newCredentials(PERSON), token);
@@ -149,7 +151,9 @@ test.afterAll(async ({ stack, owner }) => {
   // Archived goals leave the Bots' prompts, so the development Bots stop seeing this run's goal.
   for (const id of goalIds)
     await rpc(stack, "goals/archive", { id }, cookies).catch(() => undefined);
-  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+  await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+    () => undefined,
+  );
   if (!learnedBefore) rmSync(learned(), { recursive: true, force: true });
 });
 
@@ -182,7 +186,7 @@ test("the superadmin picks who writes the reviews; Hermes holds both on that Bot
   } else unreached(info, "scorecard-empty", "an earlier spec of this run left a goal");
 
   // The choice is made in the list and saved on its button, reached by keyboard.
-  await choose(page, picker(page), BOT);
+  await choose(page, picker(page), testBotId);
   await page.keyboard.press("Tab");
   await expect(saveChoice(page)).toBeFocused();
   await page.keyboard.press("Enter");
@@ -190,27 +194,27 @@ test("the superadmin picks who writes the reviews; Hermes holds both on that Bot
   await expect(saveChoice(page), "the saved choice is the new start").toHaveCount(0, {
     timeout: 30_000,
   });
-  expect((await reportsState(stack, cookies)).reviewBot).toBe(BOT);
+  expect((await reportsState(stack, cookies)).reviewBot).toBe(testBotId);
 
   // Hermes's cron holds both reviews on the Bot, results saved and not sent to the chat.
-  const reviews = await reviewsOn(stack, cookies, BOT);
+  const reviews = await reviewsOn(stack, cookies, testBotId);
   expect(reviews.weekly?.name).toBe("Weekly review");
   expect(reviews.weekly?.scheduleText).toBe("0 8 * * 1");
   expect(reviews.nightly?.name).toBe("Nightly review");
   expect(reviews.nightly?.scheduleText).toBe("30 23 * * *");
   expect(reviews.brief?.name).toBe("Morning brief");
   expect(reviews.brief?.scheduleText).toBe("0 8 * * *");
-  for (const other of ["ada", "bora"]) {
+  for (const other of [fixtures.ada, fixtures.bora]) {
     const elsewhere = await reviewsOn(stack, cookies, other);
     expect(elsewhere, `no review on ${other}`).toEqual({ weekly: undefined, nightly: undefined });
   }
   // The Bot's Routines screen words both reviews in the page's language, not Hermes's English name.
   const reviewLink = (each: Page, routine: Routine | undefined) =>
-    each.locator(`main a[href="/bots/${BOT}/routines/${routine?.id ?? ""}"]`);
-  await page.goto(`/bots/${BOT}/routines`);
+    each.locator(`main a[href="/bots/${testBotId}/routines/${routine?.id ?? ""}"]`);
+  await page.goto(`/bots/${testBotId}/routines`);
   await expect(reviewLink(page, reviews.weekly)).toBeVisible({ timeout: 60_000 });
   await capture("bot-reviews", async (each) => {
-    await each.goto(`/bots/${BOT}/routines`);
+    await each.goto(`/bots/${testBotId}/routines`);
     await expect(reviewLink(each, reviews.nightly)).toBeVisible({ timeout: 60_000 });
     if ((await each.locator("html").getAttribute("lang"))?.startsWith("tr")) {
       await expect(reviewLink(each, reviews.weekly)).not.toHaveText("Weekly review");
@@ -219,7 +223,7 @@ test("the superadmin picks who writes the reviews; Hermes holds both on that Bot
   });
   await capture("reports-reviews", async (each) => {
     await openReports(each);
-    await expect(picker(each)).toHaveAttribute("data-value", BOT);
+    await expect(picker(each)).toHaveAttribute("data-value", testBotId);
   });
 
   const context = await browser.newContext({
@@ -230,7 +234,7 @@ test("the superadmin picks who writes the reviews; Hermes holds both on that Bot
   try {
     const view = await context.newPage();
     await openReports(view);
-    await expect(picker(view)).toHaveAttribute("data-value", BOT);
+    await expect(picker(view)).toHaveAttribute("data-value", testBotId);
     await expect(picker(view)).toBeDisabled();
     await expect(saveChoice(view)).toHaveCount(0);
   } finally {
@@ -250,16 +254,16 @@ test("running the reviews publishes the nightly review after a skill is written,
   capture,
 }, info) => {
   const { cookies } = await owner.session();
-  const { weekly, nightly } = await reviewsOn(stack, cookies, BOT);
+  const { weekly, nightly } = await reviewsOn(stack, cookies, testBotId);
   if (!weekly || !nightly) throw new Error("The reviews are not on the Bot.");
   await openReports(page);
 
-  await rpc(stack, "routines/runNow", { botId: BOT, routineId: nightly.id }, cookies, 60_000);
+  await rpc(stack, "routines/runNow", { botId: testBotId, routineId: nightly.id }, cookies, 60_000);
   const night = await published(stack, cookies, "nightly_review");
   // The report reaches the open screen without a reload.
   await expect(page.locator(`a#report-${night.id}`)).toBeVisible({ timeout: 30_000 });
   // What the day taught is a skill of the Bot now, so its later sessions start with it.
-  const skills = await rpc(stack, "abilities/skills", { botId: BOT }, cookies, 60_000);
+  const skills = await rpc(stack, "abilities/skills", { botId: testBotId }, cookies, 60_000);
   expect(
     Array.isArray(skills) &&
       skills.some((skill) => isRecord(skill) && skill.name === "check-covers-first"),
@@ -267,7 +271,7 @@ test("running the reviews publishes the nightly review after a skill is written,
   ).toBe(true);
   // It went into the company's know-how, so a Bot that did not write it reads it too.
   expect(existsSync(join(learned(), "SKILL.md")), "the skill is in the working folder").toBe(true);
-  const bora = await rpc(stack, "abilities/skills", { botId: "bora" }, cookies, 60_000);
+  const bora = await rpc(stack, "abilities/skills", { botId: fixtures.bora }, cookies, 60_000);
   expect(
     Array.isArray(bora) &&
       bora.some(
@@ -277,7 +281,7 @@ test("running the reviews publishes the nightly review after a skill is written,
     "bora reads the skill as the company's know-how",
   ).toBe(true);
 
-  await rpc(stack, "routines/runNow", { botId: BOT, routineId: weekly.id }, cookies, 60_000);
+  await rpc(stack, "routines/runNow", { botId: testBotId, routineId: weekly.id }, cookies, 60_000);
   const week = await published(stack, cookies, "weekly_review");
   await expect(page.locator(`a#report-${week.id}`)).toBeVisible({ timeout: 30_000 });
   const rows = page.locator('main a[id^="report-"]');
@@ -308,11 +312,11 @@ test("running the reviews publishes the nightly review after a skill is written,
   );
 
   // The morning brief arrives as cards on the Hub: the brief, and a follow-up it found.
-  const { brief } = await reviewsOn(stack, cookies, BOT);
+  const { brief } = await reviewsOn(stack, cookies, testBotId);
   if (!brief) throw new Error("The morning brief is not on the Bot.");
   await page.goto("/company");
   await expect(page.locator("#hub-cards")).toBeVisible({ timeout: 60_000 });
-  await rpc(stack, "routines/runNow", { botId: BOT, routineId: brief.id }, cookies, 60_000);
+  await rpc(stack, "routines/runNow", { botId: testBotId, routineId: brief.id }, cookies, 60_000);
   const cards = page.locator("#hub-cards li[data-card]");
   await expect(cards.first(), "the brief first, live on the open Hub").toHaveAttribute(
     "data-kind",
@@ -354,7 +358,7 @@ test("a week's scorecard comes from a goal's measurement and reads aloud", async
   goalIds.push(goalId);
 
   // The Bot reads the value from the file and reports it, as it would on a routine.
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
   const ask = `[[scenario: metric ${goalId}|50|${SOURCE}]]`;
   await composer(page).fill(ask);
@@ -422,7 +426,7 @@ test("undoing the choice in the change log takes both reviews off the Bot", asyn
   await expect
     .poll(async () => (await reportsState(stack, cookies)).reviewBot, { timeout: 60_000 })
     .toBeNull();
-  expect(await reviewsOn(stack, cookies, BOT)).toEqual({
+  expect(await reviewsOn(stack, cookies, testBotId)).toEqual({
     weekly: undefined,
     nightly: undefined,
     brief: undefined,

@@ -10,12 +10,13 @@ import {
   type StoredAppFile,
   type StoredAppProblem,
 } from "@novogent/db/schema/apps";
-import { appBackends, folder, profiles, type HermesHub } from "@novogent/hermes";
+import { appBackends, folder, type HermesHub } from "@novogent/hermes";
 import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { z } from "zod";
 
 import { iconMask } from "../company/page-styles";
 import { CompanyDesk } from "../company/desk";
+import { discoverBots } from "../company/identity";
 import { entryMoment, recordChange, type Actor, type Tx } from "../company/policy";
 import {
   APP_BACKEND_LIMITS,
@@ -59,8 +60,6 @@ export class AppHasNoBackend extends Error {
 type VersionRow = typeof appVersion.$inferSelect;
 type VersionContent = Omit<VersionRow, "id" | "name" | "at" | "removed" | "actorKind" | "actorId">;
 
-/** The Bot that gets an app's prompts when its manifest names none and no Bot published it. */
-const MAIN_BOT = "default";
 /** The icon an app gets when its manifest names one Lucide does not have. */
 const FALLBACK_ICON = "app-window";
 /** Built files a browser never asks for, kept out of the version. */
@@ -375,12 +374,19 @@ function buildProblems(
 
 /** The Bot an app's prompts reach: the manifest's, the publishing Bot, or the main Bot. */
 async function botOf(hub: HermesHub, manifest: AppManifest, actor: Actor): Promise<string> {
+  const bots = await discoverBots(hub);
+  const publisher = actor.kind === "bot" ? actor.id : null;
+  if (publisher !== null && !bots.some((bot) => bot.botId === publisher))
+    throw new AppRefused("The publishing Bot is no longer available.");
   if (manifest.bot) {
-    if (!(await profiles.readProfileRow(hub, manifest.bot)))
+    if (!bots.some((bot) => bot.botId === manifest.bot))
       throw new AppRefused(`${APP_MANIFEST}: bot "${manifest.bot}" is not a Bot of this company.`);
     return manifest.bot;
   }
-  return actor.kind === "bot" ? actor.id : MAIN_BOT;
+  if (publisher !== null) return publisher;
+  const main = bots.find((bot) => bot.main);
+  if (!main) throw new AppRefused("The company's main Bot is unavailable.");
+  return main.botId;
 }
 
 const summaryOf = (row: VersionRow, by: AppSummary["by"]): AppSummary => {

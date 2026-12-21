@@ -2,7 +2,9 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { createInvitationToken, newCredentials, Refused, rpc, signUp } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The superadmin's /invitations screen and the sign-up an invitation link opens. Elements are
 // found by id, role and control type, not by text, so the specs hold in both languages.
@@ -146,7 +148,7 @@ test.describe("signed out", () => {
     const access = page.waitForResponse(/\/rpc\/access\/status/);
     await submit(page).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('a[href="/bots/ada"]')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`)).toBeVisible({ timeout: 60_000 });
     await access;
     await expect(
       page.locator('a[href="/invitations"]'),

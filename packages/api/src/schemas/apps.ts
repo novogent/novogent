@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { botIdSchema } from "@novogent/api/schemas/bots";
 import { ACTOR_KINDS } from "@novogent/api/schemas/company";
 
 import {
@@ -9,7 +10,7 @@ import {
   APP_PATH,
   APP_PATH_MAX,
 } from "./app-path.ts";
-import { BOT_ID_PATTERN } from "./bot-id.ts";
+import { COMPANY_BOT_ID } from "./bot-id.ts";
 import { isFolderPath } from "./folder-path.ts";
 import { viewDataProblem } from "./views.ts";
 
@@ -154,8 +155,8 @@ export const appManifestSchema = z
         "Each page has a path of its own",
       )
       .default([]),
-    /** The Bot the app's prompts reach; the Bot that publishes it when absent. */
-    bot: z.string().regex(BOT_ID_PATTERN).optional(),
+    /** Company Bot ID for prompts. Defaults to the publishing Bot, then the company's main Bot. */
+    bot: z.string().regex(COMPANY_BOT_ID).optional(),
     /** The build's folder inside the app's folder, holding `index.html`. */
     build: z
       .string()
@@ -208,12 +209,19 @@ export function appRecordProblem(
   return schema ? viewDataProblem(schema, data) : null;
 }
 
-const actorSchema = z.object({
+const authorSchema = z.object({
   kind: z.enum(ACTOR_KINDS),
   id: z.string().nullable(),
-  /** The person's name, or the Bot's id; null for the server. */
-  name: z.string().nullable(),
 });
+const validAuthor = ({ kind, id }: z.infer<typeof authorSchema>) =>
+  kind !== "bot" || botIdSchema.safeParse(id).success;
+
+const actorSchema = authorSchema
+  .extend({
+    /** The person's name, or the Bot's id; null for the server. */
+    name: z.string().nullable(),
+  })
+  .refine(validAuthor);
 
 /** Something a publish found wrong in the build without refusing it. */
 export const appBuildProblemSchema = z.object({
@@ -231,7 +239,7 @@ export const appSummarySchema = z.object({
   /** The icon as an SVG `data:` address, which a screen uses as a mask so it takes the ink colour. */
   iconMask: z.string(),
   pages: z.array(appPageSchema),
-  bot: z.string(),
+  bot: botIdSchema,
   folder: z.string(),
   version: z.string(),
   at: z.number(),
@@ -270,7 +278,7 @@ export const openAppSchema = z.object({
   /** The frame's address on the server, relative to its origin; it holds for at least 12 hours. */
   url: z.string(),
   title: z.string(),
-  bot: z.string(),
+  bot: botIdSchema,
 });
 export type OpenApp = z.infer<typeof openAppSchema>;
 
@@ -314,7 +322,7 @@ export const appRecordSchema = z.object({
   revision: z.number().int().min(1),
   createdAt: z.number(),
   at: z.number(),
-  by: z.object({ kind: z.enum(ACTOR_KINDS), id: z.string().nullable() }),
+  by: authorSchema.refine(validAuthor),
 });
 export type AppRecord = z.infer<typeof appRecordSchema>;
 

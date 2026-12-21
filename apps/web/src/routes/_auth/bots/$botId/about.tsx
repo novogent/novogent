@@ -1,11 +1,10 @@
 import type { Bot, BotDetails } from "@novogent/api/schemas/bots";
-import { toolKind, useBotChat } from "@novogent/core";
+import { isNotFound, toolKind, useBotChat } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Skeleton, SkeletonGroup } from "@novogent/ui/components/skeleton";
 import { cn } from "@novogent/ui/lib/utils";
-import { ORPCError } from "@orpc/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { MessageCircle } from "lucide-react";
@@ -41,14 +40,13 @@ function BotPageScreen() {
   const details = useQuery({
     ...orpc.botAdmin.get.queryOptions({ input: { botId } }),
     meta: { ownErrorState: true },
-    retry: (count, error) =>
-      !(error instanceof ORPCError && error.code === "NOT_FOUND") && count < 2,
+    retry: (count, error) => !isNotFound(error) && count < 2,
   });
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const takenNames = useMemo(() => (bots.data ?? []).map((bot) => bot.name), [bots.data]);
 
   if (details.isError) {
-    const gone = details.error instanceof ORPCError && details.error.code === "NOT_FOUND";
+    const gone = isNotFound(details.error);
     return (
       <main className="flex min-h-pane flex-col items-center justify-center gap-3 bg-bg px-5 text-center">
         <BotFace botId={botId} size={64} state="offline" />

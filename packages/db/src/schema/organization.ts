@@ -8,7 +8,7 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
 /**
- * One member of the organization: a person (`person:<user id>`) or a Bot (`bot:<profile>`), with a
+ * One member of the organization: a person (`person:<user id>`) or a Bot (`bot:<botId>`), with a
  * person's title, the member they report to and, for a Bot, what it keeps for the company. A member
  * without a row reports to nobody. Every change is an audit entry with its undo.
  */

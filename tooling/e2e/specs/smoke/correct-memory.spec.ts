@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import type { Page } from "@playwright/test";
 
-import { rpc } from "../../src/account.ts";
+import { createBot, rpc } from "../../src/account.ts";
 import { devHermesHome } from "../../src/paths.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -18,9 +18,10 @@ import { expect, test } from "../../src/test.ts";
 test.describe.configure({ mode: "serial", timeout: 600_000 });
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `scribe-${tag}`;
+const profileName = `scribe-${tag}`;
+let testBotId: string;
 const NAME = `Scribe ${tag}`;
-const profile = join(devHermesHome, "profiles", BOT);
+const profile = join(devHermesHome, "profiles", profileName);
 // Words no other line of the Bot's instructions holds, so the recall quotes only these.
 const PROJECT = `kestrel${tag}`;
 const SKILL = `minutes-keeper-${tag}`;
@@ -49,7 +50,7 @@ const skillSwitch = (page: Page) =>
 
 /** Asks the Bot what its instructions say about `word`, once the turn before has ended. */
 async function ask(page: Page, word: string): Promise<void> {
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("log")).not.toHaveAttribute("aria-busy", "true", {
     timeout: 60_000,
@@ -63,12 +64,10 @@ async function ask(page: Page, word: string): Promise<void> {
 
 test.beforeAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: NAME, hue: 140, role: "", soul: "", template: null },
+    { profileName, name: NAME, hue: 140, role: "", soul: "" },
     cookies,
-    300_000,
   );
   // What the Bot already knows before its first turn, as Hermes keeps it in the profile.
   mkdirSync(join(profile, "memories"), { recursive: true });
@@ -79,7 +78,9 @@ test.beforeAll(async ({ stack, owner }) => {
 
 test.afterAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+  await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+    () => undefined,
+  );
 });
 
 test("an entry corrected on the memory page is what the Bot answers with on its next turn, and a skill switched off leaves it", async ({
@@ -95,7 +96,7 @@ test("an entry corrected on the memory page is what the Bot answers with on its 
   ).toBeVisible({ timeout: 120_000 });
 
   // Correct it on the memory page from the keyboard: Enter opens the entry, Enter saves it.
-  await page.goto(`/bots/${BOT}/memory`);
+  await page.goto(`/bots/${testBotId}/memory`);
   await expect(entries(page)).toHaveCount(2, { timeout: 60_000 });
   const entry = entries(page).filter({ hasText: PROJECT });
   await entry.focus();
@@ -114,11 +115,11 @@ test("an entry corrected on the memory page is what the Bot answers with on its 
   ).toBeVisible({ timeout: 120_000 });
   await expect(replies(page).filter({ hasText: `I remember: ${OLD}` })).toHaveCount(1);
   const { cookies } = await owner.session();
-  const history = JSON.stringify(await rpc(stack, "bots/history", { botId: BOT }, cookies));
+  const history = JSON.stringify(await rpc(stack, "bots/history", { botId: testBotId }, cookies));
   expect(history, "both answers are in the one Bot Chat").toContain(OLD);
   expect(history).toContain(NEW);
   await capture("memory-corrected-answer", async (each) => {
-    await each.goto(`/bots/${BOT}`);
+    await each.goto(`/bots/${testBotId}`);
     await expect(replies(each).filter({ hasText: `I remember: ${NEW}` })).toBeVisible({
       timeout: 60_000,
     });
@@ -129,7 +130,7 @@ test("an entry corrected on the memory page is what the Bot answers with on its 
   await expect(replies(page).filter({ hasText: `I remember:` }).last()).toContainText(SKILL, {
     timeout: 120_000,
   });
-  await page.goto(`/bots/${BOT}/abilities`);
+  await page.goto(`/bots/${testBotId}/abilities`);
   await expect(skillSwitch(page)).toHaveAttribute("aria-checked", "true", { timeout: 60_000 });
   await skillSwitch(page).focus();
   await page.keyboard.press("Space");
@@ -142,7 +143,7 @@ test("an entry corrected on the memory page is what the Bot answers with on its 
     "the next turn no longer has the skill switched off",
   ).toBeVisible({ timeout: 120_000 });
 
-  await page.goto(`/bots/${BOT}/abilities`);
+  await page.goto(`/bots/${testBotId}/abilities`);
   await skillSwitch(page).click();
   await expect(skillSwitch(page)).toHaveAttribute("aria-checked", "true");
   await expect(skillSwitch(page)).not.toHaveAttribute("aria-busy", "true", { timeout: 30_000 });
@@ -159,7 +160,7 @@ test("a tool family switched off on the abilities page is gone from the Bot's ne
   const toolSwitch = page.locator("li[data-tool='terminal'] [role='switch']");
   const said = (text: string) => replies(page).filter({ hasText: text });
   const askTool = async () => {
-    await page.goto(`/bots/${BOT}`);
+    await page.goto(`/bots/${testBotId}`);
     await expect(composer(page)).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("log").locator('article[aria-busy="true"]')).toHaveCount(0, {
       timeout: 60_000,
@@ -170,7 +171,7 @@ test("a tool family switched off on the abilities page is gone from the Bot's ne
   await askTool();
   await expect(said("I have the tool terminal.")).toHaveCount(1, { timeout: 120_000 });
 
-  await page.goto(`/bots/${BOT}/abilities`);
+  await page.goto(`/bots/${testBotId}/abilities`);
   await expect(toolSwitch).toHaveAttribute("aria-checked", "true", { timeout: 60_000 });
   await toolSwitch.click();
   await expect(toolSwitch).toHaveAttribute("aria-checked", "false");
@@ -181,7 +182,7 @@ test("a tool family switched off on the abilities page is gone from the Bot's ne
     "the next turn has no terminal",
   ).toHaveCount(1, { timeout: 120_000 });
 
-  await page.goto(`/bots/${BOT}/abilities`);
+  await page.goto(`/bots/${testBotId}/abilities`);
   await toolSwitch.click();
   await expect(toolSwitch).toHaveAttribute("aria-checked", "true");
   await expect(toolSwitch).not.toHaveAttribute("aria-busy", "true", { timeout: 30_000 });
@@ -196,12 +197,12 @@ test("with Ask before remembering on, what the Bot wants to keep waits on the me
 }) => {
   const note = `The ${PROJECT} budget is forty thousand.`;
   const asking = page.locator('[role="switch"][aria-describedby="learning-askMemory-hint"]');
-  await page.goto(`/bots/${BOT}/memory`);
+  await page.goto(`/bots/${testBotId}/memory`);
   await expect(asking).toHaveAttribute("aria-checked", "false", { timeout: 60_000 });
   await asking.click();
   await expect(asking).toHaveAttribute("aria-checked", "true");
 
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("log").locator('article[aria-busy="true"]')).toHaveCount(0, {
     timeout: 60_000,
@@ -212,7 +213,7 @@ test("with Ask before remembering on, what the Bot wants to keep waits on the me
     timeout: 120_000,
   });
 
-  await page.goto(`/bots/${BOT}/memory`);
+  await page.goto(`/bots/${testBotId}/memory`);
   const waiting = page.locator("[data-pending-write]").filter({ hasText: note });
   await expect(waiting, "the write waits for an answer").toBeVisible({ timeout: 60_000 });
   expect(readFileSync(join(profile, "memories", "MEMORY.md"), "utf8")).not.toContain(note);

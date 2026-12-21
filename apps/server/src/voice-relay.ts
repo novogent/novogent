@@ -1,3 +1,4 @@
+import { profileName } from "@novogent/api/company/identity";
 import { botIdSchema } from "@novogent/api/schemas/bots";
 import {
   hermesLanguage,
@@ -49,7 +50,7 @@ interface Sentence {
 }
 
 function relay(browser: WebSocket, botId: string, person: SocketPerson): void {
-  const hub = hermes();
+  const hub = hermes(botId);
   let closed = false;
   let unwatch = () => {};
   const send = (frame: Out) => {
@@ -67,7 +68,7 @@ function relay(browser: WebSocket, botId: string, person: SocketPerson): void {
     const current = () => turn === mine && !closed;
     void hub
       .then((open) =>
-        voiceStream.listen(open.api, botId, language, rate, {
+        voiceStream.listen(open.api, profileName(open, botId), language, rate, {
           partial: (text) => current() && send({ type: "partial", turn: id, text }),
           final: (text) => current() && send({ type: "heard", turn: id, text }),
           unheard: () => current() && send({ type: "unheard", turn: id }),
@@ -107,7 +108,7 @@ function relay(browser: WebSocket, botId: string, person: SocketPerson): void {
   // decoder for), the sentence is made whole and goes as one clip the page decodes itself.
   const clip = async (open: HermesHub, sentence: Sentence) => {
     try {
-      const speech = await audio.speak(open, botId, sentence.text);
+      const speech = await audio.speak(open, profileName(open, botId), sentence.text);
       settle(sentence, { type: "clip", id: sentence.id, mime: speech.mime }, speech.bytes, {
         type: "said",
         id: sentence.id,
@@ -126,7 +127,7 @@ function relay(browser: WebSocket, botId: string, person: SocketPerson): void {
     void hub.then(
       async (open) => {
         if (sentence.finished || closed) return;
-        sentence.stop = await voiceStream.speak(open.api, botId, sentence.text, {
+        sentence.stop = await voiceStream.speak(open.api, profileName(open, botId), sentence.text, {
           start: (rate) => {
             sentence.out.push({ type: "start", id, rate });
             pump();

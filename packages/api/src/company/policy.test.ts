@@ -1,3 +1,4 @@
+import { BindingError } from "./bindings";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
@@ -7,6 +8,8 @@ import type { HermesHub } from "@novogent/hermes";
 
 import { listAudit } from "./audit";
 import { budgetDesk } from "./budget";
+import { botIdOf } from "./identity";
+import { bindTestProfiles } from "./identity.fixtures";
 import { applyPolicy, changePolicy, readPolicy, type Actor } from "./policy";
 
 // A policy change through the desk the policy router calls, applied to a Hermes that lists two
@@ -23,19 +26,33 @@ afterEach(() => store.close());
 
 const owner: Actor = { kind: "person", id: "u1" };
 
-function hubRefusing(refused: string): HermesHub {
+async function hubRefusing(refused: string) {
+  const profiles = ["default", "bora"];
   const row = (name: string) => ({ name, display_name: null, description: "" });
   const hub = {
-    listBots: async () => ["ada", "bora"].map(row),
+    listBots: async () => profiles.map(row),
     api: {
       request: async (_method: string, _path: string, options: { profile?: string }) => {
         if (options.profile === refused) throw new Error("Hermes refused the write.");
         return { ok: true };
       },
     },
-  };
-  return hub as unknown as HermesHub;
+  } as unknown as HermesHub;
+  await bindTestProfiles(store.db, hub, profiles);
+  return hub;
 }
+
+test("an unknown reviewer cannot alter policy or create an audit entry", async () => {
+  const prior = await readPolicy(store.db);
+  await assert.rejects(
+    changePolicy(store.db, owner, {
+      ...prior.policy,
+      reviewBot: "b~" + "0".repeat(32),
+    }),
+    (error: unknown) => error instanceof BindingError && error.reason === "unknown",
+  );
+  assert.deepEqual(await readPolicy(store.db), prior);
+});
 
 test("an applied policy change keeps how many Bots it reached, and the log lists only the kinds asked", async () => {
   const { policy } = await readPolicy(store.db);
@@ -43,9 +60,10 @@ test("an applied policy change keeps how many Bots it reached, and the log lists
     ...policy,
     fileSnapshots: !policy.fileSnapshots,
   });
-  const applied = await applyPolicy(store.db, hubRefusing("bora"), change);
-  assert.deepEqual(applied.failed, ["bora"]);
-  await budgetDesk(store.db, async () => hubRefusing("bora")).setRule(
+  const hub = await hubRefusing("bora");
+  const applied = await applyPolicy(store.db, hub, change);
+  assert.deepEqual(applied.failed, [botIdOf(hub, "bora")]);
+  await budgetDesk(store.db, async () => hub).setRule(
     owner,
     { botId: null, team: null },
     { limitCents: 5000, warnPercent: 80 },

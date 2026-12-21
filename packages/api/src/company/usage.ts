@@ -1,6 +1,7 @@
-import { botModels, type HermesApi, type HermesProfile } from "@novogent/hermes";
+import { botModels, type HermesHub } from "@novogent/hermes";
 
 import type { UsageHistory, UsageLine, UsageWindow } from "../schemas/budget";
+import { discoverBots } from "./identity";
 
 type Line = UsageLine;
 
@@ -43,14 +44,14 @@ export interface MemoryUsageRow {
  * per day, model service, model and Bot.
  */
 export async function companyUsage(
-  hub: { api: Pick<HermesApi, "request">; listBots(): Promise<Pick<HermesProfile, "name">[]> },
+  hub: HermesHub,
   days: UsageWindow,
   now = Date.now(),
   memory: readonly MemoryUsageRow[] = [],
 ): Promise<UsageHistory> {
-  const bots = (await hub.listBots()).map((row) => row.name);
+  const bots = await discoverBots(hub);
   const [read, names] = await Promise.all([
-    Promise.allSettled(bots.map((bot) => botModels.usageHistory(hub, bot, days))),
+    Promise.allSettled(bots.map(({ profile }) => botModels.usageHistory(hub, profile.name, days))),
     botModels.serviceNames(hub).catch(() => ({}) as Record<string, string>),
   ]);
   const total = empty();
@@ -61,11 +62,11 @@ export async function companyUsage(
   const byBot: (Line & { botId: string })[] = [];
   const missing: string[] = [];
   let unpriced = false;
-  read.forEach((result, index) => {
-    const botId = bots[index] ?? "";
-    if (result.status === "rejected") {
+  for (const [index, { botId }] of bots.entries()) {
+    const result = read[index];
+    if (!result || result.status === "rejected") {
       missing.push(botId);
-      return;
+      continue;
     }
     const bot = { botId, ...empty() };
     for (const route of result.value.routes) {
@@ -86,7 +87,7 @@ export async function companyUsage(
       if (line) add(line, day);
     }
     if (bot.calls > 0 || tokensOf(bot) > 0) byBot.push(bot);
-  });
+  }
   const memoryTotal = empty();
   for (const row of memory) {
     add(total, row.line);

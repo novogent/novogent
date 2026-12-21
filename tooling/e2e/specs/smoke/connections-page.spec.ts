@@ -3,7 +3,9 @@ import type { Page } from "@playwright/test";
 
 import { unreached } from "../../src/capture.ts";
 import { choose } from "../../src/controls.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // A Bot's Connections and Passwords pages (/bots/$botId/connections, /bots/$botId/passwords) and
 // the sign-in return page, with ada of the development Hermes. Nothing here signs in to a real
@@ -16,19 +18,19 @@ const PASSWORDS = /\/rpc\/passwords\/overview/;
 const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
 const search = (page: Page) => page.locator('main input[type="search"]');
 const catalogLink = (page: Page, connection: string) =>
-  page.locator(`main a[href="/bots/ada/connections?connection=${connection}"]`);
+  page.locator(`main a[href="/bots/${fixtures.ada}/connections?connection=${connection}"]`);
 
 // In an evidence run each capture takes twelve screenshots of a long page; a test holds a few of them.
 test.describe.configure({ timeout: 900_000 });
 
 async function openConnections(page: Page, query = ""): Promise<void> {
-  await page.goto(`/bots/ada/connections${query}`);
+  await page.goto(`/bots/${fixtures.ada}/connections${query}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(busy(page)).toHaveCount(0, { timeout: 60_000 });
 }
 
 async function openPasswords(page: Page, query = ""): Promise<void> {
-  await page.goto(`/bots/ada/passwords${query}`);
+  await page.goto(`/bots/${fixtures.ada}/passwords${query}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(busy(page)).toHaveCount(0, { timeout: 60_000 });
 }
@@ -71,7 +73,9 @@ test("a connection's page offers its sign-in and says so when the sign-in cannot
 }, info) => {
   await openConnections(page);
   await catalogLink(page, "notion").click();
-  await expect(page).toHaveURL(/\/bots\/ada\/connections\?connection=notion$/);
+  await expect(page).toHaveURL(
+    new RegExp(`/bots/${fixtures.ada}/connections\\?connection=notion$`),
+  );
   await expect(page.locator("main form button[type='submit']")).toBeEnabled();
   await capture("connections-detail", async (each) => {
     await openConnections(each, "?connection=notion");
@@ -110,7 +114,7 @@ test("a connection added by its address shows on ada, switches off and on, and g
     each.locator("main li").filter({ has: each.locator(`a[href$="connection=${connectionId}"]`) });
 
   await openConnections(page);
-  await page.locator('main a[href="/bots/ada/connections?add=address"]').click();
+  await page.locator(`main a[href="/bots/${fixtures.ada}/connections?add=address"]`).click();
   await page.locator("#connection-address").fill("http://localhost:9/mcp");
   await page.locator("#connection-name").fill(connectionId);
   await page.locator("#connection-name").press("Enter");
@@ -138,7 +142,7 @@ test("a connection added by its address shows on ada, switches off and on, and g
 
   await openConnections(page, `?connection=${connectionId}`);
   await page.locator("main button.text-danger").click();
-  await expect(page).toHaveURL(/\/bots\/ada\/connections$/);
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}/connections$`));
   await expect(page.locator(`a[href$="connection=${connectionId}"]`)).toHaveCount(0, {
     timeout: 30_000,
   });
@@ -151,14 +155,14 @@ test("the Connections page shows a skeleton while loading and an error with a re
     "connections-loading",
     async (each) => {
       await each.route(OVERVIEW, () => undefined);
-      await each.goto("/bots/ada/connections");
+      await each.goto(`/bots/${fixtures.ada}/connections`);
       await expect(busy(each)).toBeVisible();
     },
     { ignore: OVERVIEW },
   );
   await capture("connections-error", async (each) => {
     await each.route(OVERVIEW, (route) => route.abort());
-    await each.goto("/bots/ada/connections");
+    await each.goto(`/bots/${fixtures.ada}/connections`);
     await expect(each.locator('main [role="alert"]')).toBeVisible({ timeout: 30_000 });
   });
 });
@@ -168,7 +172,7 @@ test("a query without its own error state says so in a toast, and Try again read
 }) => {
   const BOTS = /\/rpc\/bots\/list/;
   await page.route(BOTS, (route) => route.abort());
-  await page.goto("/bots/ada/connections");
+  await page.goto(`/bots/${fixtures.ada}/connections`);
   const toast = page.locator("[data-sonner-toast]").filter({ has: page.locator("button") });
   // The query is tried three more times, over about seven seconds, before it counts as failed.
   await expect(toast).toHaveCount(1, { timeout: 30_000 });
@@ -219,7 +223,7 @@ test("ada's Passwords page saves a login and a card, lists them without their se
   await page.locator("#password-password").fill(password);
   await page.locator("#password-label").fill(`Smoke login ${tag}`);
   await page.locator("#password-label").press("Enter");
-  await expect(page).toHaveURL(/\/bots\/ada\/passwords$/, { timeout: 60_000 });
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}/passwords$`), { timeout: 60_000 });
   const login = page.locator("main li").filter({ hasText: `Smoke login ${tag}` });
   await expect(login).toBeVisible();
   await expect(page.locator("main"), "a saved password is never shown back").not.toContainText(
@@ -237,7 +241,7 @@ test("ada's Passwords page saves a login and a card, lists them without their se
   await choose(page, page.locator("#password-year"), String(new Date().getFullYear() + 2));
   await page.locator("#password-cvc").fill("123");
   await page.locator("main form button[type='submit']").click();
-  await expect(page).toHaveURL(/\/bots\/ada\/passwords$/, { timeout: 60_000 });
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}/passwords$`), { timeout: 60_000 });
   const card = page.locator("main li").filter({ hasText: `shop-${tag}.example` });
   await expect(card).toContainText("4242");
 
@@ -254,7 +258,7 @@ test("ada's Passwords page saves a login and a card, lists them without their se
 
   await capture("passwords-error", async (each) => {
     await each.route(PASSWORDS, (route) => route.abort());
-    await each.goto("/bots/ada/passwords");
+    await each.goto(`/bots/${fixtures.ada}/passwords`);
     await expect(each.locator('main [role="alert"]')).toBeVisible({ timeout: 30_000 });
   });
   unreached(info, "passwords-unavailable", "the development Hermes answers the vault methods");

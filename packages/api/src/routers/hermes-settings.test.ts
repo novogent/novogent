@@ -14,6 +14,8 @@ import { z } from "zod";
 
 import { actionsOf, runAction } from "../bot-calls";
 import { ToolRefusal } from "../company/desk";
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context, ServerContext } from "../context";
 import { companyRouter } from "./company";
 import { SETTING_RULES, hermesSettingsRouter, settingRefusal } from "./hermes-settings";
@@ -88,10 +90,11 @@ after(() => rmSync(dir, { recursive: true, force: true }));
 let store: TestDatabase;
 let auth: ReturnType<typeof createAuth>;
 let hub: HermesHub;
+let botId: string;
 let log: string;
 let runs = 0;
 
-beforeEach(() => {
+beforeEach(async () => {
   store = createTestDatabase();
   auth = createAuth(env, store.db);
   runs += 1;
@@ -99,6 +102,8 @@ beforeEach(() => {
   writeFileSync(log, "");
   process.env.HERMES_FAKE_LOG = log;
   hub = new HermesHub({ install: { bin, agentDir: dir, home: join(dir, `home-${runs}`) } });
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  botId = botIdOf(hub, "ada");
 });
 afterEach(() => {
   hub.close();
@@ -156,7 +161,7 @@ const refused = (words: RegExp) => (error: unknown) =>
 test("set refuses a guarded setting, one another action owns by that action's name, and a secret, before Hermes is asked", async () => {
   const { owner } = await people();
   const set = (key: string, value: string) =>
-    call(hermesSettingsRouter.set, { botId: "ada", key, value }, { context: as(owner) });
+    call(hermesSettingsRouter.set, { botId, key, value }, { context: as(owner) });
   await assert.rejects(set("approvals.mode", "off"), refused(/approvals\.mode is guarded/));
   await assert.rejects(set("command_allowlist", "rm"), refused(/is guarded/));
   await assert.rejects(set("model", "other/model"), refused(/belongs to models\.set/));
@@ -168,22 +173,22 @@ test("set refuses a guarded setting, one another action owns by that action's na
 
 test("a Bot reads the refusal through runAction, and only an owner's turn sets a setting", async () => {
   const { owner, member } = await people();
-  const input = { botId: "ada", key: "approvals.mode", value: "off" };
+  const input = { botId, key: "approvals.mode", value: "off" };
   await assert.rejects(
     runAction(
       server(),
-      { profile: "ada", person: owner.user },
+      { profile: botId, person: owner.user },
       { action: "hermesSettings.set", input },
     ),
     (error: unknown) =>
       error instanceof ToolRefusal &&
       error.message.startsWith("hermesSettings.set: SETTING_REFUSED: approvals.mode is guarded"),
   );
-  const threshold = { botId: "ada", key: "compression.threshold", value: 0.7 };
+  const threshold = { botId, key: "compression.threshold", value: 0.7 };
   await assert.rejects(
     runAction(
       server(),
-      { profile: "ada", person: member.user },
+      { profile: botId, person: member.user },
       {
         action: "hermesSettings.set",
         input: threshold,
@@ -194,7 +199,7 @@ test("a Bot reads the refusal through runAction, and only an owner's turn sets a
   );
   const done = await runAction(
     server(),
-    { profile: "ada", person: owner.user },
+    { profile: botId, person: owner.user },
     {
       action: "hermesSettings.set",
       input: threshold,
@@ -208,14 +213,14 @@ test("a Bot reads the refusal through runAction, and only an owner's turn sets a
     applies: "now",
   });
   const log = await call(companyRouter.audit, {}, { context: as(owner) });
-  assert.deepEqual(log.entries[0]?.actor, { kind: "bot", id: "ada", name: "ada" });
+  assert.deepEqual(log.entries[0]?.actor, { kind: "bot", id: botId, name: botId });
 });
 
 test("everyone lists the settings with Hermes's types and values, a secret's value never shown", async () => {
   const { member } = await people();
   const listed = await call(
     hermesSettingsRouter.list,
-    { botId: "ada", within: "auxiliary" },
+    { botId, within: "auxiliary" },
     { context: as(member) },
   );
   assert.deepEqual(listed.sections, [
@@ -231,7 +236,7 @@ test("everyone lists the settings with Hermes's types and values, a secret's val
   assert.match(key?.refused ?? "", /secret/);
   const compression = await call(
     hermesSettingsRouter.list,
-    { botId: "ada", within: "compression" },
+    { botId, within: "compression" },
     { context: as(member) },
   );
   assert.deepEqual(
@@ -242,7 +247,7 @@ test("everyone lists the settings with Hermes's types and values, a secret's val
     ],
   );
   await assert.rejects(
-    call(hermesSettingsRouter.list, { botId: "ghost" }, { context: as(member) }),
+    call(hermesSettingsRouter.list, { botId: `b~${"0".repeat(32)}` }, { context: as(member) }),
     (error: unknown) => error instanceof ORPCError && error.code === "NOT_FOUND",
   );
 });
@@ -252,7 +257,7 @@ test("set checks Hermes's type, records the value before and after, and the chan
   const set = (value: unknown, session = owner) =>
     call(
       hermesSettingsRouter.set,
-      { botId: "ada", key: "timezone", value: value as string },
+      { botId, key: "timezone", value: value as string },
       { context: as(session) },
     );
   await assert.rejects(set("UTC", member), (error: unknown) => {
@@ -274,7 +279,7 @@ test("set checks Hermes's type, records the value before and after, and the chan
   assert.ok(entry?.subject === "hermesSetting");
   assert.deepEqual(
     { botId: entry.botId, key: entry.key, before: entry.before, after: entry.after },
-    { botId: "ada", key: "timezone", before: "", after: "Europe/Istanbul" },
+    { botId, key: "timezone", before: "", after: "Europe/Istanbul" },
   );
   assert.equal(entry.undoable, true);
 
@@ -283,14 +288,17 @@ test("set checks Hermes's type, records the value before and after, and the chan
   });
   const listed = await call(
     hermesSettingsRouter.list,
-    { botId: "ada", within: "timezone" },
+    { botId, within: "timezone" },
     { context: as(owner) },
   );
   assert.equal(listed.settings[0]?.value, "");
   const [undo, undone] = (await call(companyRouter.audit, {}, { context: as(owner) })).entries;
   assert.equal(undo?.undoes, entry.id);
   assert.equal(undone?.undone, true);
-  assert.equal(writes().length, 2);
+  assert.deepEqual(
+    writes().map((entry) => entry.profile),
+    ["ada", "ada"],
+  );
 });
 
 test("Hermes's own refusal is the reason set gives, and nothing is recorded", async () => {
@@ -299,7 +307,7 @@ test("Hermes's own refusal is the reason set gives, and nothing is recorded", as
   await assert.rejects(
     call(
       hermesSettingsRouter.set,
-      { botId: "ada", key: "compression.enabled", value: false },
+      { botId, key: "compression.enabled", value: false },
       { context: as(owner) },
     ),
     refused(/Hermes refused compression\.enabled: Cannot save configuration/),

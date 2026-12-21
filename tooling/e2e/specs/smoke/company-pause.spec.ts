@@ -4,7 +4,9 @@ import type { Page } from "@playwright/test";
 
 import { Refused, rpc } from "../../src/account.ts";
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The company-wide pause (ADR-024) on the development Hermes. Pause all writes Hermes's stop into
 // the root home, which holds every Bot of the development home while it lasts, so the spec keeps
@@ -58,7 +60,12 @@ test("Pause all holds every Bot until someone resumes, shown on the Budget page,
   });
 
   // The server refuses a message to any Bot while the company is paused.
-  const refused = await rpc(stack, "bots/send", { botId: "ada", text: "hello" }, cookies).then(
+  const refused = await rpc(
+    stack,
+    "bots/send",
+    { botId: fixtures.ada, text: "hello" },
+    cookies,
+  ).then(
     () => null,
     (error: unknown) => error,
   );
@@ -82,11 +89,11 @@ test("Pause all holds every Bot until someone resumes, shown on the Budget page,
   await expect(page).toHaveURL(/\/company\/budget$/);
 
   // A Bot's chat says why nothing starts, and resumes from there.
-  await page.goto("/bots/ada");
+  await page.goto(`/bots/${fixtures.ada}`);
   await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
   await expect(notice(page)).toBeVisible();
   await capture("chat-paused", async (each) => {
-    await each.goto("/bots/ada");
+    await each.goto(`/bots/${fixtures.ada}`);
     await expect(notice(each)).toBeVisible({ timeout: 60_000 });
   });
   await notice(page).locator('[data-action="resume-all"]').click();

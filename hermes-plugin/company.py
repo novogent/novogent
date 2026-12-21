@@ -466,13 +466,13 @@ def conduct_section(_session_info) -> str:
     return read_text(_root(), CONDUCT_FILE)
 
 
-def read_own_section(root: Path, name: str, profile: str) -> str:
-    """The calling Bot's own entry in a file of sections by profile; empty while it has none."""
+def read_own_section(root: Path, name: str, bot_id: str) -> str:
+    """The calling Bot's own entry in a file of sections by company Bot ID; empty while it has none."""
     try:
         sections = json.loads((root / "novogent" / name).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return ""
-    section = sections.get(profile) if isinstance(sections, dict) else None
+    section = sections.get(bot_id) if isinstance(sections, dict) else None
     return section if isinstance(section, str) else ""
 
 

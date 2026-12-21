@@ -4,7 +4,9 @@ import type { Page } from "@playwright/test";
 
 import { rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The phone's frame on the development Hermes with the fake model: the menu a tab page opens from
 // its bar's start, and the floating tab bar: For you (/waiting)
@@ -158,7 +160,7 @@ test("Give a task needs words, then hands the task to the Bot picked, now or eve
     buffer: Buffer.from("Blue cover."),
   });
   await expect(sheet.locator(`[data-give-file="${attachment}"]`)).toBeVisible();
-  await sheet.locator('[data-give-who="bora"]').click();
+  await sheet.locator(`[data-give-who="${fixtures.bora}"]`).click();
   await sheet.locator('button[type="submit"]').click();
   await expect(sheet.locator('[data-give-sent="card"]')).toBeVisible({ timeout: 60_000 });
   await sheet.locator('a[href^="/board/"]').click();
@@ -172,12 +174,12 @@ test("Give a task needs words, then hands the task to the Bot picked, now or eve
   expect(card.body).toBe(
     `Write two lines for the post.\n\nAttached file in the working folder: attachments/${attachment}`,
   );
-  expect(card.botId).toBe("bora");
+  expect(card.botId).toBe(fixtures.bora);
 
   // Every day: a routine of ada's, which the sheet links to.
   const again = await openGive(page);
   await again.locator('textarea[name="task"]').fill(`Smoke daily ${tag}: list what is new.`);
-  await again.locator('[data-give-who="ada"]').click();
+  await again.locator(`[data-give-who="${fixtures.ada}"]`).click();
   // Repeat starts at every day.
   await again.locator('label:has(> input[type="radio"][value="repeat"])').click();
   await expect(again.locator('input[type="radio"][value="daily"]')).toBeChecked();
@@ -194,11 +196,11 @@ test("Give a task needs words, then hands the task to the Bot picked, now or eve
   await expect(at.locator('[data-name="at-hour"]')).toHaveAttribute("data-value", "08");
   await again.locator('button[type="submit"]').click();
   await expect(again.locator('[data-give-sent="routine"]')).toBeVisible({ timeout: 60_000 });
-  const link = again.locator('a[href^="/bots/ada/routines/"]');
+  const link = again.locator(`a[href^="/bots/${fixtures.ada}/routines/"]`);
   const href = (await link.getAttribute("href")) ?? "";
   const routineId = href.split("/").at(-1) ?? "";
-  routines.push({ botId: "ada", routineId });
-  const list = await rpc(stack, "routines/list", { botId: "ada" }, cookies, 60_000);
+  routines.push({ botId: fixtures.ada, routineId });
+  const list = await rpc(stack, "routines/list", { botId: fixtures.ada }, cookies, 60_000);
   if (!isRecord(list) || !Array.isArray(list.routines)) throw new Error("No routines.");
   const made = list.routines.find((routine) => isRecord(routine) && routine.id === routineId);
   if (!isRecord(made)) throw new Error("The routine is not listed.");
@@ -209,5 +211,5 @@ test("Give a task needs words, then hands the task to the Bot picked, now or eve
     days: [0, 1, 2, 3, 4, 5, 6],
   });
   await link.click();
-  await expect(page).toHaveURL(new RegExp(`/bots/ada/routines/${routineId}$`));
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}/routines/${routineId}$`));
 });

@@ -1,17 +1,19 @@
 import { randomBytes, randomUUID } from "node:crypto";
 
-import { groups } from "@novogent/hermes";
+import { groups, type HermesHub } from "@novogent/hermes";
 import { ORPCError, eventIterator } from "@orpc/server";
 import { z } from "zod";
 
-import { botNames } from "../bot-record";
+import { freshBots } from "../bot-record";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
 import { personProcedure, protectedProcedure } from "../index";
 import {
+  activeMembers,
   groupLive,
   groupsWatch,
   readEntries,
   readSteps,
+  roomMemberId,
   toGroupInfo,
   withSteps,
 } from "../live/group-live";
@@ -52,10 +54,20 @@ async function inRoom<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-/** A handle Hermes routes on: plain letters and digits of the Bot's name, else its id. */
-export function handlesFor(members: { id: string; name: string }[]): string[] {
+/** Only the permanent members of this room may take a turn, including a retry or approval. */
+async function activeRoom(hub: HermesHub, roomId: string): Promise<groups.HermesRoomState> {
+  const state = await inRoom(() => groups.roomState(hub, roomId));
+  if (state.room.room_id !== roomId || !(await activeMembers(hub, state.room)))
+    throw new ORPCError("PRECONDITION_FAILED", {
+      message: "A group member is no longer available.",
+    });
+  return state;
+}
+
+/** A handle Hermes routes on: plain letters and digits of the Bot's name, else its profile. */
+export function handlesFor(members: { profileName: string; name: string }[]): string[] {
   const taken = new Set(["all", "everyone"]);
-  return members.map(({ id, name }) => {
+  return members.map(({ profileName, name }) => {
     const folded = name
       .normalize("NFKD")
       .replace(/\p{M}/gu, "")
@@ -64,7 +76,7 @@ export function handlesFor(members: { id: string; name: string }[]): string[] {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 32);
-    const base = /^[a-z0-9]/.test(folded) ? folded : id;
+    const base = /^[a-z0-9]/.test(folded) ? folded : profileName;
     let handle = base;
     for (let n = 2; taken.has(handle); n += 1) handle = `${base}-${n}`;
     taken.add(handle);
@@ -98,10 +110,12 @@ export const groupsRouter = {
       const ids = [...new Set(input.botIds)];
       if (ids.length !== input.botIds.length)
         throw new ORPCError("BAD_REQUEST", { message: "A Bot can be in a group once." });
-      const names = await botNames(hub, ids);
-      const missing = ids.filter((id) => !names.has(id));
-      if (missing.length > 0) throw new ORPCError("NOT_FOUND", { message: "No such Bot." });
-      const members = ids.map((id) => ({ id, name: names.get(id) ?? id }));
+      const available = new Map((await freshBots(hub, ids)).map((bot) => [bot.id, bot]));
+      const members = ids.map((id) => {
+        const bot = available.get(id);
+        if (!bot) throw new ORPCError("NOT_FOUND", { message: "No such Bot." });
+        return bot;
+      });
       const handles = handlesFor(members);
       const name = input.name || members.map((member) => member.name).join(", ");
       const room = await inRoom(() =>
@@ -109,8 +123,9 @@ export const groupsRouter = {
           roomId: newRoomId(),
           name: name.slice(0, 200),
           members: members.map((member, index) => ({
-            profile: member.id,
-            handle: handles[index] ?? member.id,
+            memberId: roomMemberId(member.id),
+            profile: member.profileName,
+            handle: handles[index] ?? member.profileName,
             name: member.name,
           })),
         }),
@@ -180,8 +195,9 @@ export const groupsRouter = {
         throw new ORPCError("PAYLOAD_TOO_LARGE", { message: "The message is too long." });
       if (await budgetDesk(context.db, context.hermes).isPaused()) throw errors.PAUSED();
       const hub = await context.hermes();
+      const state = await activeRoom(hub, input.groupId);
       const sent = await inRoom(() =>
-        groups.sendToRoom(hub, { roomId: input.groupId, eventId: input.id, text: input.text }),
+        groups.sendToRoom(hub, state, { eventId: input.id, text: input.text }),
       );
       void groupLive(hub, input.groupId).refresh();
       return sent;
@@ -206,6 +222,7 @@ export const groupsRouter = {
     .handler(async ({ context, input, errors }) => {
       if (await budgetDesk(context.db, context.hermes).isPaused()) throw errors.PAUSED();
       const hub = await context.hermes();
+      await activeRoom(hub, input.groupId);
       await inRoom(() => groups.continueRoom(hub, input.groupId, input.discussion));
       void groupLive(hub, input.groupId).refresh();
       return { ok: true };
@@ -222,12 +239,13 @@ export const groupsRouter = {
     .output(okSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      const state = await inRoom(() => groups.roomState(hub, input.groupId));
+      const state = await activeRoom(hub, input.groupId);
       const action = state.driver_status?.pending_actions?.find(
         (each) => each.kind === "approval" && each.request_id === input.approvalId,
       );
       if (
         !action?.member_id ||
+        !state.room.members.some((member) => member.member_id === action.member_id) ||
         !action.task_id ||
         action.execution_generation == null ||
         !action.request_id
@@ -252,11 +270,16 @@ export const groupsRouter = {
     .output(okSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      const state = await inRoom(() => groups.roomState(hub, input.groupId));
+      const state = await activeRoom(hub, input.groupId);
       const action = state.driver_status?.pending_actions?.find(
         (each) => each.kind === "retry" && each.task_id === input.retryId,
       );
-      if (!action?.member_id || !action.task_id || action.execution_generation == null)
+      if (
+        !action?.member_id ||
+        !state.room.members.some((member) => member.member_id === action.member_id) ||
+        !action.task_id ||
+        action.execution_generation == null
+      )
         throw new ORPCError("CONFLICT", { message: "Nothing waits to be tried again." });
       const { member_id, task_id, execution_generation } = action;
       await inRoom(() =>
@@ -292,12 +315,12 @@ export const groupsRouter = {
     .output(okSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      const state = await inRoom(() => groups.roomState(hub, input.groupId));
-      const lead =
-        input.answers === "lead"
-          ? state.room.members.find((member) => member.profile === input.lead)?.member_id
-          : undefined;
-      if (input.answers === "lead" && !lead)
+      const state = await activeRoom(hub, input.groupId);
+      const lead = input.answers === "lead" && input.lead ? roomMemberId(input.lead) : undefined;
+      if (
+        input.answers === "lead" &&
+        !state.room.members.some((member) => member.member_id === lead)
+      )
         throw new ORPCError("BAD_REQUEST", { message: "The lead is a member of the group." });
       await inRoom(() =>
         groups.setRoomContext(hub, input.groupId, {

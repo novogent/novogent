@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
-import { rpc, type StateCookie } from "../../src/account.ts";
+import { createBot, rpc, type StateCookie } from "../../src/account.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -14,7 +14,8 @@ import { expect, test } from "../../src/test.ts";
 test.describe.configure({ timeout: 300_000 });
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `candid-${tag}`;
+const profileName = `candid-${tag}`;
+let testBotId: string;
 const FIRST = `# Candid ${tag}\n\nYou are Candid. You help with: the books.\n`;
 const SECOND = `${FIRST}\nCheck every total twice before you report it.\n`;
 
@@ -32,7 +33,7 @@ async function policyNow(
 }
 
 async function soulNow(stack: StackUrls, cookies: readonly StateCookie[]): Promise<unknown> {
-  const details = await rpc(stack, "botAdmin/get", { botId: BOT }, cookies);
+  const details = await rpc(stack, "botAdmin/get", { botId: testBotId }, cookies);
   return isRecord(details) ? details.soul : undefined;
 }
 
@@ -84,18 +85,16 @@ test("a change to a Bot's instructions shows in the change log and is undone the
   stack,
 }) => {
   const { cookies } = await owner.session();
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Candid ${tag}`, hue: 200, role: "", soul: FIRST, template: null },
+    { profileName, name: `Candid ${tag}`, hue: 200, role: "", soul: FIRST },
     cookies,
-    300_000,
   );
   try {
     const changed = await rpc(
       stack,
       "botAdmin/setInstructions",
-      { botId: BOT, soul: SECOND },
+      { botId: testBotId, soul: SECOND },
       cookies,
       120_000,
     );
@@ -110,6 +109,8 @@ test("a change to a Bot's instructions shows in the change log and is undone the
     await expect(page.locator("[data-sonner-toast]").last()).toBeVisible({ timeout: 120_000 });
     await expect.poll(() => soulNow(stack, cookies), { timeout: 120_000 }).toBe(FIRST);
   } finally {
-    await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+    await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+      () => undefined,
+    );
   }
 });

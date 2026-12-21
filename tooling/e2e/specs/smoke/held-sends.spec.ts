@@ -8,6 +8,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
 import {
+  createBot,
   createInvitationToken,
   newCredentials,
   rpc,
@@ -30,7 +31,8 @@ import { expect, test } from "../../src/test.ts";
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `envoy-${tag}`;
+const profileName = `envoy-${tag}`;
+let testBotId: string;
 const PERSON = `Smoke sends ${tag}`;
 const hermesEnv = {
   ...process.env,
@@ -126,7 +128,7 @@ function asDraft(value: unknown): Draft {
 }
 
 async function draftsOf(stack: StackUrls, cookies: readonly StateCookie[]): Promise<Draft[]> {
-  const page = await rpc(stack, "company/decisions", { bot: BOT, limit: 50 }, cookies);
+  const page = await rpc(stack, "company/decisions", { bot: testBotId, limit: 50 }, cookies);
   const list = isRecord(page) && Array.isArray(page.decisions) ? page.decisions : [];
   return list.map(asDraft).filter((each) => each.kind === "draft");
 }
@@ -184,7 +186,7 @@ async function say(page: Page, text: string): Promise<void> {
 }
 
 async function openChat(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
 }
 
@@ -202,20 +204,24 @@ const quote = (words: string) => `Send it [[scenario: send partner|${words}]]`;
 test.beforeAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
   const url = await startPeer();
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Envoy ${tag}`, hue: 200, role: "", soul: "", template: null },
+    { profileName, name: `Envoy ${tag}`, hue: 200, role: "", soul: "" },
     cookies,
-    300_000,
   );
   // Only this spec's Bot learns the stand-in peer; Hermes serves its A2A tools once one is named.
-  execFileSync("hermes", ["-p", BOT, "config", "set", "a2a_agents.partner.url", url], {
+  execFileSync("hermes", ["-p", profileName, "config", "set", "a2a_agents.partner.url", url], {
     env: hermesEnv,
     stdio: "ignore",
     timeout: 60_000,
   });
-  await rpc(stack, "abilities/setTool", { botId: BOT, name: "a2a", on: true }, cookies, 120_000);
+  await rpc(
+    stack,
+    "abilities/setTool",
+    { botId: testBotId, name: "a2a", on: true },
+    cookies,
+    120_000,
+  );
   const token = await createInvitationToken(stack, cookies, PERSON);
   member = await signUp(stack, newCredentials(PERSON), token);
 });
@@ -225,7 +231,9 @@ test.afterAll(async ({ stack, owner }) => {
   const policy = await policyNow(stack, cookies).catch(() => null);
   if (policy?.holdSends === true)
     await rpc(stack, "company/setPolicy", { ...policy, holdSends: false }, cookies, 120_000);
-  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+  await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+    () => undefined,
+  );
   await new Promise<void>((done) => (peer ? peer.close(() => done()) : done()));
 });
 

@@ -16,11 +16,22 @@ test("a peer that is not one of Novogent's memories reads back as none, never as
   assert.equal(refOfPeer("guest-1a2b3c4d"), null);
   assert.equal(refOfPeer("bot-Not_A_Profile"), null);
   assert.equal(parseMemoryKey("bot:../etc"), null);
+  assert.equal(parseMemoryKey("bot:ada"), null);
+  assert.equal(parseMemoryKey("team:bot:ada"), null);
+  assert.equal(refOfPeer("bot-ada"), null);
 });
 
 test("a turn's author writes as the person or Bot Novogent named, anyone else as a guest", () => {
   assert.equal(authorPeer({ id: "person:u1" }), "person-u1");
-  assert.equal(authorPeer({ id: "bot:ada", is_bot: true }), "bot-ada");
+  const bot = `b~${"a".repeat(32)}`;
+  const peer = authorPeer({ id: `bot:${bot}`, is_bot: true });
+  assert.equal(peer, `bot-b_t${"a".repeat(32)}`);
+  assert.deepEqual(refOfPeer(peer), { kind: "bot", profile: bot });
+  assert.deepEqual(refOfPeer(peerOf({ kind: "team", lead: `bot:${bot}` })), {
+    kind: "team",
+    lead: `bot:${bot}`,
+  });
+  assert.match(authorPeer({ id: "bot:ada", is_bot: true }), /^guest-[0-9a-f]{8}$/);
   assert.match(authorPeer({ id: "telegram:42" }), /^guest-[0-9a-f]{8}$/);
   assert.equal(groupOfTitle("Group: r1"), "r1");
   assert.equal(groupOfTitle("Bot Chat"), null);

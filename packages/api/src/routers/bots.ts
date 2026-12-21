@@ -1,3 +1,4 @@
+import { attributeHistory, companyBot, profileName } from "../company/identity";
 import { randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
@@ -198,7 +199,7 @@ async function deliver(hub: HermesHub, input: Delivery, text: string): Promise<S
   const files = input.files ?? [];
   const topic = input.topic ?? null;
   const live = botLive(hub, input.botId, topic);
-  const bot = hub.bot(input.botId);
+  const bot = companyBot(hub, input.botId);
   const author = input.author;
   const at = Date.now();
   const options = {
@@ -284,7 +285,9 @@ async function deliver(hub: HermesHub, input: Delivery, text: string): Promise<S
     const how = someoneElse
       ? "queue"
       : (input.how ??
-        (await profiles.readBusyInput(hub, input.botId).catch(() => "redirect" as const)));
+        (await profiles
+          .readBusyInput(hub, profileName(hub, input.botId))
+          .catch(() => "redirect" as const)));
     // Files join the running work only folded in (Hermes's redirect takes words alone).
     const withFiles = Boolean(input.images?.length || files.length);
     if (how === "queue" || (how === "redirect" && withFiles)) return delivered(await send(true));
@@ -341,7 +344,8 @@ async function sendAgain(
   if (sender !== undefined && sender !== author.id)
     throw new ORPCError("FORBIDDEN", { message: "Only the person who sent it changes it." });
   const item = live.queuedItem(input.id);
-  if (!item || !(await hub.bot(input.botId).cancelQueued(input.id, topic))) return { taken: false };
+  if (!item || !(await companyBot(hub, input.botId).cancelQueued(input.id, topic)))
+    return { taken: false };
   live.forgetQueued(input.id);
   const words = text ?? item.text;
   const delivery = {
@@ -371,10 +375,10 @@ export const botsRouter = {
     )
     .output(historyPageSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       // A chat opens with this and `events`; its Bot attaches before the rest of the chat list.
-      hub.prefer(input.botId);
-      const bot = hub.bot(input.botId);
+      hub.prefer(profileName(hub, input.botId));
+      const bot = companyBot(hub, input.botId);
       const page = await bot.history({
         limit: input.limit,
         topic: input.topic ?? null,
@@ -383,7 +387,7 @@ export const botsRouter = {
       const items = await attachEscalations(
         context.db,
         input.botId,
-        page.rows.flatMap(toHistoryItems),
+        await attributeHistory(hub, page.rows.flatMap(toHistoryItems)),
       );
       return {
         items: await Promise.all(
@@ -402,8 +406,8 @@ export const botsRouter = {
     .input(chatInput)
     .output(eventIterator(chatEventSchema))
     .handler(async function* ({ context, input, signal }) {
-      const hub = await context.hermes();
-      hub.prefer(input.botId);
+      const hub = await context.hermes(input.botId);
+      hub.prefer(profileName(hub, input.botId));
       const topic = input.topic ?? null;
       const live = botLive(hub, input.botId, topic);
       await live.start();
@@ -487,7 +491,7 @@ export const botsRouter = {
         throw new ORPCError("BAD_REQUEST", { message: "A preview sends a short prompt only." });
       refuseUnavailableCommand(text);
       await refuseStopped(context, input.botId, errors);
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const sender = context.session.user;
       const sent = input.hidden
         ? text
@@ -526,13 +530,13 @@ export const botsRouter = {
       if (!RECORDING_TYPE.test(input.audio.type))
         throw new ORPCError("BAD_REQUEST", { message: "Not a recording." });
       await refuseStopped(context, input.botId, errors);
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const bytes = new Uint8Array(await input.audio.arrayBuffer());
       let words: string;
       try {
         words = await audio.transcribe(
           hub,
-          input.botId,
+          profileName(hub, input.botId),
           bytes,
           input.audio.type,
           hermesLanguage(input.language),
@@ -545,7 +549,12 @@ export const botsRouter = {
       if (!words) throw errors.NOTHING_HEARD();
       const type = input.audio.type.split(";")[0]?.trim().toLowerCase() || "audio/webm";
       const topic = input.topic ?? null;
-      const staged = await hub.bot(input.botId).attachFile(bytes, voiceNoteName(type), type, topic);
+      const staged = await companyBot(hub, input.botId).attachFile(
+        bytes,
+        voiceNoteName(type),
+        type,
+        topic,
+      );
       const text = await carryNote(
         hub,
         context.db,
@@ -574,12 +583,12 @@ export const botsRouter = {
     .input(chatInput.extend({ id: z.string().min(1).max(200) }))
     .output(z.object({ removed: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const topic = input.topic ?? null;
       const sender = botLive(hub, input.botId, topic).queuedAuthor(input.id);
       if (sender !== undefined && sender !== authorOf(context.session.user).id)
         throw new ORPCError("FORBIDDEN", { message: "Only the person who sent it takes it back." });
-      const removed = await hub.bot(input.botId).cancelQueued(input.id, topic);
+      const removed = await companyBot(hub, input.botId).cancelQueued(input.id, topic);
       if (removed) botLive(hub, input.botId, topic).forgetQueued(input.id);
       return { removed };
     }),
@@ -598,8 +607,8 @@ export const botsRouter = {
     .handler(async ({ context, input }) => {
       if (input.file.size === 0)
         throw new ORPCError("BAD_REQUEST", { message: "The file is empty." });
-      const hub = await context.hermes();
-      const bot = hub.bot(input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
       const topic = input.topic ?? null;
       const bytes = new Uint8Array(await input.file.arrayBuffer());
       const name = input.file.name.replace(/[\\/\0]/g, "_").slice(0, 200) || "file";
@@ -628,8 +637,8 @@ export const botsRouter = {
     .handler(async ({ context, input, errors }) => {
       refuseUnavailableCommand(input.text);
       await refuseStopped(context, input.botId, errors);
-      const hub = await context.hermes();
-      const bot = hub.bot(input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
       const topic = input.topic ?? null;
       const live = botLive(hub, input.botId, topic);
       const author = authorOf(context.session.user);
@@ -663,8 +672,8 @@ export const botsRouter = {
     .input(chatInput)
     .output(z.object({ stopped: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const bot = hub.bot(input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
       const topic = input.topic ?? null;
       // Hermes keeps a turn that waits on the person until the ask is answered: stopping declines it.
       for (const ask of botLive(hub, input.botId, topic).openAsks()) {
@@ -682,8 +691,8 @@ export const botsRouter = {
     .input(botInput.extend({ askId: z.string().min(1).max(512), answer: askAnswerSchema }))
     .output(z.object({ answered: z.boolean(), answer: z.string().nullable() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const bot = hub.bot(input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
       const ask = bot.openAsks().find((each) => each.id === input.askId);
       const inChat = bot.openAsks(null).some((each) => each.id === input.askId);
       const kept =
@@ -739,9 +748,8 @@ export const botsRouter = {
     .input(chatInput)
     .output(z.object({ summarized: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const summarized = await hub
-        .bot(input.botId)
+      const hub = await context.hermes(input.botId);
+      const summarized = await companyBot(hub, input.botId)
         .compress(input.topic ?? null)
         .then(() => true)
         .catch(() => false);
@@ -758,11 +766,13 @@ export const botsRouter = {
     .output(z.object({ content: z.string() }))
     .errors({ TOO_LARGE: { status: 413 }, EMPTY: { status: 404 } })
     .handler(async ({ context, input, errors }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       try {
-        const content = await hub
-          .bot(input.botId)
-          .exportChat(input.topic ?? null, input.format, input.redact);
+        const content = await companyBot(hub, input.botId).exportChat(
+          input.topic ?? null,
+          input.format,
+          input.redact,
+        );
         return { content };
       } catch (error) {
         if (error instanceof ChatNotExported)
@@ -783,7 +793,13 @@ export const botsRouter = {
     .handler(async ({ context, input, errors }) => {
       refuseUnavailableCommand(input.text);
       await refuseStopped(context, input.botId, errors);
-      return sendAgain(await context.hermes(), input, context.session.user, "queue", input.text);
+      return sendAgain(
+        await context.hermes(input.botId),
+        input,
+        context.session.user,
+        "queue",
+        input.text,
+      );
     }),
 
   /**
@@ -798,7 +814,7 @@ export const botsRouter = {
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
       await refuseStopped(context, input.botId, errors);
-      return sendAgain(await context.hermes(), input, context.session.user, "steer");
+      return sendAgain(await context.hermes(input.botId), input, context.session.user, "steer");
     }),
 
   /**
@@ -812,11 +828,11 @@ export const botsRouter = {
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
       await refuseStopped(context, input.botId, errors);
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const topic = input.topic ?? null;
       const at = Date.now();
       const text = [input.text, ...(input.files ?? [])].join("\n\n");
-      const id = await hub.bot(input.botId).background(text, topic, input.images ?? []);
+      const id = await companyBot(hub, input.botId).background(text, topic, input.images ?? []);
       const by = authorOf(context.session.user);
       botLive(hub, input.botId, topic).backgroundAsked({ id, request: input.text, at, by });
       return { id };
@@ -827,7 +843,7 @@ export const botsRouter = {
     .input(chatInput.extend({ id: z.string().min(1).max(200) }))
     .output(z.object({ dismissed: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       return {
         dismissed: botLive(hub, input.botId, input.topic ?? null).dismissBackground(input.id),
       };
@@ -838,8 +854,8 @@ export const botsRouter = {
     .input(chatInput.extend({ text: z.string().trim().min(1).max(10_000) }))
     .output(z.object({ id: z.string() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      return { id: await hub.bot(input.botId).aside(input.text, input.topic ?? null) };
+      const hub = await context.hermes(input.botId);
+      return { id: await companyBot(hub, input.botId).aside(input.text, input.topic ?? null) };
     }),
 
   /**
@@ -863,15 +879,13 @@ export const botsRouter = {
       }),
     )
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const topic = input.topic ?? null;
-      const { rowId, reactions } = await hub
-        .bot(input.botId)
-        .react(
-          input.rowId !== undefined ? { rowId: input.rowId } : { newestRole: "assistant" },
-          input.emoji,
-          topic,
-        );
+      const { rowId, reactions } = await companyBot(hub, input.botId).react(
+        input.rowId !== undefined ? { rowId: input.rowId } : { newestRole: "assistant" },
+        input.emoji,
+        topic,
+      );
       botLive(hub, input.botId, topic).reacted({ type: "reaction", rowId, reactions });
       return { ok: true, rowId, reactions };
     }),
@@ -881,8 +895,8 @@ export const botsRouter = {
     .input(chatInput.extend({ helperId: z.string().min(1).max(256) }))
     .output(z.object({ ok: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      await hub.bot(input.botId).interruptHelper(input.helperId, input.topic ?? null);
+      const hub = await context.hermes(input.botId);
+      await companyBot(hub, input.botId).interruptHelper(input.helperId, input.topic ?? null);
       return { ok: true };
     }),
 
@@ -891,8 +905,8 @@ export const botsRouter = {
     .input(chatInput)
     .output(z.array(z.object({ id: z.string(), command: z.string().nullable() })))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const processes = await hub.bot(input.botId).runningProcesses(input.topic ?? null);
+      const hub = await context.hermes(input.botId);
+      const processes = await companyBot(hub, input.botId).runningProcesses(input.topic ?? null);
       return processes.map((p) => ({ id: p.session_id, command: p.command ?? null }));
     }),
 
@@ -900,8 +914,8 @@ export const botsRouter = {
     .input(chatInput.extend({ processId: z.string().min(1).max(256) }))
     .output(z.object({ ok: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const bot = hub.bot(input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
       const topic = input.topic ?? null;
       const known = await bot.runningProcesses(topic);
       if (!known.some((p) => p.session_id === input.processId)) {
@@ -916,8 +930,8 @@ export const botsRouter = {
     .input(chatInput)
     .output(z.array(commandSchema))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const catalog = await hub.bot(input.botId).commands(input.topic ?? null);
+      const hub = await context.hermes(input.botId);
+      const catalog = await companyBot(hub, input.botId).commands(input.topic ?? null);
       const seen = new Set<string>();
       const out: z.infer<typeof commandSchema>[] = [];
       for (const [slashed, description] of catalog.pairs ?? []) {
@@ -952,10 +966,12 @@ export const botsRouter = {
           message: "This command is not available in a Bot Chat.",
         });
       }
-      const hub = await context.hermes();
-      const result = await hub
-        .bot(input.botId)
-        .dispatchCommand(input.name, input.arg.trim(), input.topic ?? null);
+      const hub = await context.hermes(input.botId);
+      const result = await companyBot(hub, input.botId).dispatchCommand(
+        input.name,
+        input.arg.trim(),
+        input.topic ?? null,
+      );
       const notice = result.notice?.trim();
       if (result.type === "send" && result.message) {
         return { action: "send" as const, text: result.message, ...(notice ? { notice } : {}) };
@@ -979,8 +995,8 @@ export const botsRouter = {
     )
     .output(z.object({ ok: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      await hub.bot(input.botId).control(input.target, input.action, input.topic ?? null);
+      const hub = await context.hermes(input.botId);
+      await companyBot(hub, input.botId).control(input.target, input.action, input.topic ?? null);
       return { ok: true };
     }),
 
@@ -989,8 +1005,8 @@ export const botsRouter = {
     .input(chatInput)
     .output(askFirstStateSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const bot = hub.bot(input.botId);
+      const hub = await context.hermes(input.botId);
+      const bot = companyBot(hub, input.botId);
       const sessionId = (await bot.open(input.topic ?? null)).sessionId;
       const [mode, yolo] = await Promise.all([
         bot.call(
@@ -1013,9 +1029,9 @@ export const botsRouter = {
     .input(chatInput.extend({ on: z.boolean() }))
     .output(z.object({ ok: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const topic = input.topic ?? null;
-      await hub.bot(input.botId).setAskFirst(input.on, topic);
+      await companyBot(hub, input.botId).setAskFirst(input.on, topic);
       await botLive(hub, input.botId, topic).refreshInfo();
       return { ok: true };
     }),
@@ -1025,8 +1041,8 @@ export const botsRouter = {
     .input(botInput.extend({ mode: busyInputSchema }))
     .output(z.object({ ok: z.boolean() }))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      await profiles.setBusyInput(hub, input.botId, input.mode);
+      const hub = await context.hermes(input.botId);
+      await profiles.setBusyInput(hub, profileName(hub, input.botId), input.mode);
       await refreshBotInfo(hub, input.botId);
       return { ok: true };
     }),

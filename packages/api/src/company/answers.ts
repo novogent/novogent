@@ -1,3 +1,4 @@
+import { companyBot, profileName } from "./identity";
 import { randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
@@ -262,12 +263,12 @@ async function takeBack(
   const { botId, topic, patterns } = record;
   if (undo === "forget") {
     const config = await hub.api.request("GET", "/api/config", {
-      profile: botId,
+      profile: profileName(hub, botId),
       schema: allowlistSchema,
     });
     const gone = new Set(patterns);
     await hub.api.request("PUT", "/api/config", {
-      profile: botId,
+      profile: profileName(hub, botId),
       body: {
         config: {
           command_allowlist: (config.command_allowlist ?? []).filter((each) => !gone.has(each)),
@@ -277,7 +278,7 @@ async function takeBack(
     });
     return;
   }
-  await hub.bot(botId).send(`${answerMark(id)}\n${takeBackText(record, person.name)}`, {
+  await companyBot(hub, botId).send(`${answerMark(id)}\n${takeBackText(record, person.name)}`, {
     topic,
     onBehalfOf: { id: `person:${person.id}`, name: person.name },
   });

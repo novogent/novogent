@@ -16,22 +16,23 @@ import {
   storedNotesKeyHash,
 } from "../../src/notes-connection.ts";
 import { devHermesHome } from "../../src/paths.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
-// A connection a Bot adds from its chat (/bots/bora), then its key on the Passwords page, with bora
+const fixtures = useDevelopmentBots();
+
+// A connection a Bot adds from its chat (/bots/$botId), then its key on the Passwords page, with bora
 // of the development Hermes. The fake model's connect scenario has bora install "novogent-notes", an
 // MCP server the fake model serves on loopback behind a key, with Hermes's manage_connections. The
 // key typed into the card must reach the server and bora's credential store and nothing else: not
 // the chat, not Hermes's session files or logs.
 
-const BOT = "bora";
-const profile = join(devHermesHome, "profiles", BOT);
+const profile = join(devHermesHome, "profiles", "bora");
 const composer = (page: Page) => page.locator("#composer");
 const log = (page: Page) => page.getByRole("log");
 const keyField = (page: Page) => log(page).locator(`#connect-${CONNECTION}-${KEY}`);
 const keyRow = (page: Page) => page.locator(`#bot-keys-list li[data-key="${KEY}"]`);
 const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
-const storedKeyHash = () => storedNotesKeyHash(BOT);
+const storedKeyHash = () => storedNotesKeyHash("bora");
 /** The card's receipt for one connection connected, in either language. */
 const CONNECTED = /^(1 of 1 connected|1 bağlantıdan 1 tanesi bağlandı)$/;
 
@@ -71,7 +72,7 @@ function filesHolding(text: string, since: number): string[] {
 }
 
 async function openPasswords(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}/passwords`);
+  await page.goto(`/bots/${fixtures.bora}/passwords`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(busy(page)).toHaveCount(0, { timeout: 60_000 });
 }
@@ -84,14 +85,17 @@ test("a key typed into the card a Bot shows in its chat reaches the connection a
 }, info) => {
   const cookies = await cookiesOf(owner);
   // A run that ended early may have left the connection or its key on bora.
-  await rpc(stack, "connections/remove", { botId: BOT, connection: CONNECTION }, cookies).catch(
-    () => undefined,
-  );
-  await rpc(stack, "passwords/removeKey", { botId: BOT, name: KEY }, cookies).catch(
+  await rpc(
+    stack,
+    "connections/remove",
+    { botId: fixtures.bora, connection: CONNECTION },
+    cookies,
+  ).catch(() => undefined);
+  await rpc(stack, "passwords/removeKey", { botId: fixtures.bora, name: KEY }, cookies).catch(
     () => undefined,
   );
 
-  await settleChat(page, BOT);
+  await settleChat(page, fixtures.bora);
   const key = newKey();
   const since = Date.now() - 1_000;
   await composer(page).fill(`Connect my notes [[scenario: connect ${CONNECTION}]]`);
@@ -100,7 +104,7 @@ test("a key typed into the card a Bot shows in its chat reaches the connection a
   await expect(keyField(page)).toHaveAttribute("type", "password");
 
   await capture("chat-connect-card", async (each) => {
-    await each.goto(`/bots/${BOT}`);
+    await each.goto(`/bots/${fixtures.bora}`);
     await expect(keyField(each)).toBeVisible({ timeout: 60_000 });
   });
 
@@ -126,7 +130,9 @@ test("a key typed into the card a Bot shows in its chat reaches the connection a
     .toContain(sha256(key));
   expect(storedKeyHash(), "bora's credential store holds the key").toBe(sha256(key));
 
-  const history = JSON.stringify(await rpc(stack, "bots/history", { botId: BOT }, cookies));
+  const history = JSON.stringify(
+    await rpc(stack, "bots/history", { botId: fixtures.bora }, cookies),
+  );
   expect(history.includes(key), "the chat history holds the key").toBe(false);
   await page.reload();
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
@@ -137,7 +143,7 @@ test("a key typed into the card a Bot shows in its chat reaches the connection a
   );
 
   // The Connections page lists the connection the chat added.
-  await page.goto(`/bots/${BOT}/connections`);
+  await page.goto(`/bots/${fixtures.bora}/connections`);
   await expect(page.locator(`main a[href$="connection=${CONNECTION}"]`).first()).toBeVisible({
     timeout: 60_000,
   });
@@ -200,7 +206,12 @@ test("a key typed into the card a Bot shows in its chat reaches the connection a
 
   // A name the Bot does not hold reaches no setting.
   await expect(
-    rpc(stack, "passwords/replaceKey", { botId: BOT, name: "TERMINAL_ENV", value: "x" }, cookies),
+    rpc(
+      stack,
+      "passwords/replaceKey",
+      { botId: fixtures.bora, name: "TERMINAL_ENV", value: "x" },
+      cookies,
+    ),
   ).rejects.toMatchObject({ status: 404 });
 
   // A key a person adds by name reaches the store and the list bora's commands read, and a name
@@ -219,7 +230,9 @@ test("a key typed into the card a Bot shows in its chat reaches the connection a
   const ownRow = page.locator(`#bot-keys-list li[data-key="${OWN}"]`);
   await expect(ownRow).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("#bot-key-add")).toBeFocused();
-  expect(storedHashOf(BOT, OWN), "bora's credential store holds the added key").toBe(sha256(own));
+  expect(storedHashOf("bora", OWN), "bora's credential store holds the added key").toBe(
+    sha256(own),
+  );
   expect(passesThrough(), "bora's commands may read the added key").toBe(true);
   expect((await page.content()).includes(own), "the Passwords page shows the added key").toBe(
     false,
@@ -229,11 +242,11 @@ test("a key typed into the card a Bot shows in its chat reaches the connection a
     await each.locator("#bot-key-add").click();
     await expect(each.locator("#bot-key-name")).toBeVisible();
   });
-  await rpc(stack, "passwords/removeKey", { botId: BOT, name: OWN }, cookies);
-  expect(storedHashOf(BOT, OWN), "the removed key left the store").toBeNull();
+  await rpc(stack, "passwords/removeKey", { botId: fixtures.bora, name: OWN }, cookies);
+  expect(storedHashOf("bora", OWN), "the removed key left the store").toBeNull();
   expect(passesThrough(), "the removed key left the commands' list").toBe(false);
 
-  await rpc(stack, "connections/remove", { botId: BOT, connection: CONNECTION }, cookies);
+  await rpc(stack, "connections/remove", { botId: fixtures.bora, connection: CONNECTION }, cookies);
   unreached(
     info,
     "chat-connect-card-sign-in",

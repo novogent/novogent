@@ -18,11 +18,13 @@ import {
 import { BOT_STATES } from "@novogent/tokens";
 import { z } from "zod";
 
-import { BOT_ID_PATTERN } from "./bot-id.ts";
+import { COMPANY_BOT_ID, PROFILE_NAME_PATTERN } from "./bot-id.ts";
 import { botPictureSchema } from "./picture.ts";
 
-export const botIdSchema = z.string().regex(BOT_ID_PATTERN, "Invalid Bot ID");
-export const profileNameSchema = z.string().regex(BOT_ID_PATTERN, "Invalid Hermes profile name");
+export const botIdSchema = z.string().regex(COMPANY_BOT_ID, "Invalid Bot ID");
+export const profileNameSchema = z
+  .string()
+  .regex(PROFILE_NAME_PATTERN, "Invalid Hermes profile name");
 
 /**
  * Names Hermes refuses for a new profile, or that collide with a `hermes` subcommand when Hermes

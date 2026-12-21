@@ -19,7 +19,7 @@ export type { MemberValues } from "./company";
 export const orgMemberSchema = z.object({
   key: memberKeySchema,
   kind: z.enum(["person", "bot"]),
-  /** The user id or the profile name. */
+  /** The user ID or the company Bot ID. */
   ref: z.string(),
   name: z.string(),
   title: z.string().nullable(),

@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 
 import { z } from "zod";
 
+import type { BotConnection } from "./connection";
 import type { HermesHub } from "./hub";
 import { hermesProcessEnv } from "./install";
 import { assertProfileName } from "./profile-name";
@@ -188,11 +189,8 @@ export async function searchPluginCatalog(
 }
 
 type JobState = "running" | "done" | "failed";
-const jobs = new Map<string, { profile: string; state: JobState; at: number }>();
-
-function forgetOldJobs(now: number): void {
-  for (const [id, job] of jobs) if (now - job.at > JOB_KEPT_MS) jobs.delete(id);
-}
+type Jobs = Map<string, { state: JobState; at: number }>;
+const installs = new WeakMap<BotConnection, Jobs>();
 
 /**
  * Starts installing a catalog plugin into a Bot's profile and turning it on; the result names the
@@ -203,9 +201,12 @@ export function startPluginInstall(hub: HermesHub, profile: string, name: string
   assertProfileName(profile);
   assertPluginName(name);
   const now = Date.now();
-  forgetOldJobs(now);
+  const bot = hub.bot(profile);
+  const jobs: Jobs = installs.get(bot) ?? new Map();
+  installs.set(bot, jobs);
+  for (const [id, job] of jobs) if (now - job.at > JOB_KEPT_MS) jobs.delete(id);
   const id = randomUUID();
-  jobs.set(id, { profile, state: "running", at: now });
+  jobs.set(id, { state: "running", at: now });
   const child = spawn(
     hub.install.bin,
     ["-p", profile, "plugins", "install", name, "--enable", "--yes-deps"],
@@ -217,14 +218,14 @@ export function startPluginInstall(hub: HermesHub, profile: string, name: string
   };
   child.on("error", () => settle("failed"));
   child.on("exit", (code) => {
-    if (code !== 0) return settle("failed");
+    if (code !== 0 || !hub.isCurrent(bot)) return settle("failed");
     void refreshPromptsAfterSave(hub, profile).finally(() => settle("done"));
   });
   return id;
 }
 
 /** Where an install stands; a job this server does not know (after a restart) reads as failed. */
-export function pluginInstallState(profile: string, id: string): JobState {
-  const job = jobs.get(id);
-  return job && job.profile === profile ? job.state : "failed";
+export function pluginInstallState(bot: BotConnection, id: string): JobState {
+  const job = installs.get(bot)?.get(id);
+  return job && Date.now() - job.at <= JOB_KEPT_MS ? job.state : "failed";
 }

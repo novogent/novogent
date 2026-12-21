@@ -10,7 +10,7 @@ import { ACTOR_KINDS } from "./company";
 const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
 /**
- * The company budget's rule id. A Bot's rule is `bot:<profile>`, since a profile may be named so,
+ * The company budget's rule id. A Bot's rule is `bot:<botId>`
  * and a team's is `team:<member key>`.
  */
 export const COMPANY_BUDGET = "company";
@@ -22,10 +22,10 @@ export const COMPANY_BUDGET = "company";
  */
 export const budgetRule = sqliteTable("budget_rule", {
   id: text("id").primaryKey(),
-  /** The Bot it limits, by profile name; empty for the company's budget and a team's. */
+  /** The Bot it limits, by company ID; empty for the company's budget and a team's. */
   botId: text("bot_id"),
   /**
-   * The organization member whose team it limits (`person:<user id>` or `bot:<profile>`): every Bot
+   * The organization member whose team it limits (`person:<user id>` or `bot:<botId>`): every Bot
    * that reports to them at any depth as the chart stands, and the member itself when a Bot.
    */
   team: text("team"),

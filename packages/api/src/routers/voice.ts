@@ -1,3 +1,4 @@
+import { profileName } from "../company/identity";
 import { accounts, audio, voiceLive, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
@@ -29,7 +30,10 @@ export const voiceRouter = {
   status: protectedProcedure
     .input(voiceBotInputSchema)
     .output(voiceStatusSchema)
-    .handler(async ({ context, input }) => audio.readVoice(await context.hermes(), input.botId)),
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes(input.botId);
+      return audio.readVoice(hub, profileName(hub, input.botId));
+    }),
 
   /**
    * Makes every Bot hear and speak with one voice. A key the person pasted goes to Hermes's own
@@ -65,7 +69,8 @@ export const voiceRouter = {
     .input(voiceBotInputSchema)
     .output(okSchema)
     .handler(async ({ context, input }) => {
-      await audio.setUpHearing(await context.hermes(), input.botId);
+      const hub = await context.hermes(input.botId);
+      await audio.setUpHearing(hub, profileName(hub, input.botId));
       return { ok: true };
     }),
 
@@ -81,9 +86,10 @@ export const voiceRouter = {
         throw new ORPCError("BAD_REQUEST", { message: "Not a recording." });
       const bytes = new Uint8Array(await input.audio.arrayBuffer());
       try {
+        const hub = await context.hermes(input.botId);
         const text = await audio.transcribe(
-          await context.hermes(),
-          input.botId,
+          hub,
+          profileName(hub, input.botId),
           bytes,
           input.audio.type,
           hermesLanguage(input.language),
@@ -101,7 +107,8 @@ export const voiceRouter = {
     .input(warmInputSchema)
     .output(okSchema)
     .handler(async ({ context, input }) => {
-      await audio.warm(await context.hermes(), input.botId, input.lease, input.active);
+      const hub = await context.hermes(input.botId);
+      await audio.warm(hub, profileName(hub, input.botId), input.lease, input.active);
       return { ok: true };
     }),
 
@@ -111,7 +118,10 @@ export const voiceRouter = {
     status: protectedProcedure
       .input(voiceBotInputSchema)
       .output(liveStatusSchema)
-      .handler(async ({ context, input }) => voiceLive.status(await context.hermes(), input.botId)),
+      .handler(async ({ context, input }) => {
+        const hub = await context.hermes(input.botId);
+        return voiceLive.status(hub, profileName(hub, input.botId));
+      }),
 
     /** Sets how every Bot's calls talk, as the voice choice applies to every Bot. */
     choose: superadminProcedure
@@ -134,13 +144,8 @@ export const voiceRouter = {
       .handler(async ({ context, input, errors }) => {
         const { botId, engine, ...body } = input;
         try {
-          return await voiceLive.grant(
-            await context.hermes(),
-            botId,
-            engine,
-            body,
-            liveGrantSchema,
-          );
+          const hub = await context.hermes(botId);
+          return await voiceLive.grant(hub, profileName(hub, botId), engine, body, liveGrantSchema);
         } catch (error) {
           if (error instanceof voiceLive.LiveNotSetUp) throw errors.LIVE_NOT_SET_UP();
           if (error instanceof voiceLive.LiveKeyRefused) throw errors.LIVE_KEY_REFUSED();
@@ -153,7 +158,8 @@ export const voiceRouter = {
       .input(liveReleaseInputSchema)
       .output(okSchema)
       .handler(async ({ context, input }) => {
-        await voiceLive.release(await context.hermes(), input.botId, input.engine, input.releaseId);
+        const hub = await context.hermes(input.botId);
+        await voiceLive.release(hub, profileName(hub, input.botId), input.engine, input.releaseId);
         return { ok: true };
       }),
   },

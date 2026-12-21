@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
-import { rpc, type StateCookie } from "../../src/account.ts";
+import { createBot, rpc, type StateCookie } from "../../src/account.ts";
 import { settleChat } from "../../src/chat.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -11,7 +11,8 @@ import { expect, test } from "../../src/test.ts";
 // message's and kept apart from every other title, and the chat keeps every message it had.
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `brancher-${tag}`;
+const profileName = `brancher-${tag}`;
+let testBotId: string;
 const FIRST = `First ${tag}`;
 const SECOND = `Second ${tag}`;
 const TITLE = `Fake reply: ${FIRST}`;
@@ -37,7 +38,7 @@ async function titled(
   cookies: readonly StateCookie[],
   title: string,
 ): Promise<{ id: string; title: string | null }[]> {
-  const topics = (await rpc(stack, "topics/list", { botId: BOT }, cookies)) as {
+  const topics = (await rpc(stack, "topics/list", { botId: testBotId }, cookies)) as {
     id: string;
     title: string | null;
   }[];
@@ -46,18 +47,18 @@ async function titled(
 
 test.beforeAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Brancher ${tag}`, hue: 30, role: "", soul: "", template: null },
+    { profileName, name: `Brancher ${tag}`, hue: 30, role: "", soul: "" },
     cookies,
-    300_000,
   );
 });
 
 test.afterAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+  await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+    () => undefined,
+  );
 });
 
 test("a reply continues in a new topic that holds the chat up to it, and the chat keeps every message", async ({
@@ -66,7 +67,7 @@ test("a reply continues in a new topic that holds the chat up to it, and the cha
   stack,
   owner,
 }) => {
-  await settleChat(page, BOT);
+  await settleChat(page, testBotId);
   await say(page, FIRST);
   await say(page, SECOND);
 
@@ -87,11 +88,11 @@ test("a reply continues in a new topic that holds the chat up to it, and the cha
   ).toEqual([topic]);
 
   // The chat it came from keeps both exchanges.
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await expect(reply(page, SECOND)).toBeVisible({ timeout: 60_000 });
   await expect(reply(page, FIRST)).toBeVisible();
   await capture("branch-action", async (each) => {
-    await each.goto(`/bots/${BOT}`);
+    await each.goto(`/bots/${testBotId}`);
     await expect(reply(each, FIRST).locator("[data-branch]")).toHaveCount(1, { timeout: 60_000 });
     await reply(each, FIRST).locator("[data-branch]").focus();
   });
@@ -102,7 +103,7 @@ test("a reply continues in a new topic that holds the chat up to it, and the cha
   await expect(page).toHaveURL(/[?&]topic=/);
   expect(await titled(stack, cookies, `${TITLE} #2`)).toHaveLength(1);
   await capture("branch-topic", async (each) => {
-    await each.goto(`/bots/${BOT}?topic=${topic}`);
+    await each.goto(`/bots/${testBotId}?topic=${topic}`);
     await expect(reply(each, FIRST)).toBeVisible({ timeout: 60_000 });
   });
 });

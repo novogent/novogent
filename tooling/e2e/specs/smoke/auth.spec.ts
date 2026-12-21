@@ -1,7 +1,13 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 
-import { newCredentials, Refused, signUp, takesOwnerSignUp } from "../../src/account.ts";
+import {
+  developmentBots,
+  newCredentials,
+  Refused,
+  signUp,
+  takesOwnerSignUp,
+} from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -51,8 +57,8 @@ test.describe("signed out", () => {
         "the owner sign-up needs the run's empty database, so this test runs before any signed-in spec",
       ).toBe(true);
 
-      await page.goto("/bots/ada");
-      await expect(page, "a signed-out visit lands on /login").toHaveURL(signInFor("/bots/ada"));
+      await page.goto("/bots");
+      await expect(page, "a signed-out visit lands on /login").toHaveURL(signInFor("/bots"));
       await expect(page.locator("#name")).toBeVisible();
 
       await capture("owner-sign-up", openOwnerSignUp);
@@ -109,7 +115,8 @@ test.describe("signed out", () => {
       await page.locator('main button[name="continue"]').click();
       await expect(page).toHaveURL(/\/$/);
       // The first Bot list attaches the development Hermes gateway, which can take a while.
-      await expect(rosterLink(page, "ada")).toBeVisible({ timeout: 120_000 });
+      const fixtures = await developmentBots(stack, owner);
+      await expect(rosterLink(page, fixtures.ada)).toBeVisible({ timeout: 120_000 });
       await page.locator('a[href="/settings"]').filter({ visible: true }).first().click();
       await page
         .locator('main a[href="/settings/company"]')
@@ -159,8 +166,10 @@ test.describe("signed out", () => {
   test("sign-in refuses a wrong password and signs the owner in by keyboard", async ({
     page,
     owner,
+    stack,
     capture,
   }) => {
+    const fixtures = await developmentBots(stack, owner);
     await capture("sign-in-refused", async (each) => {
       await openSignIn(each);
       await each.locator("#email").fill(owner.email);
@@ -169,39 +178,45 @@ test.describe("signed out", () => {
       await expect(formAlert(each)).toBeVisible();
     });
 
-    await page.goto("/bots/ada");
+    await page.goto(`/bots/${fixtures.ada}`);
     await expect(page.locator("#email")).toBeVisible();
     await page.locator("#email").fill(owner.email);
     await page.locator("#password").fill(wrongPassword());
     await submit(page).click();
     await expect(formAlert(page), "a wrong password is refused").toBeVisible();
-    await expect(page).toHaveURL(signInFor("/bots/ada"));
+    await expect(page).toHaveURL(signInFor(`/bots/${fixtures.ada}`));
 
     // Keyboard only: Enter in the password field submits the form.
     await page.locator("#password").fill(owner.password);
     await page.locator("#password").press("Enter");
-    await expect(page, "the sign-in opens the page that was asked for").toHaveURL(/\/bots\/ada$/, {
-      timeout: 60_000,
-    });
+    await expect(page, "the sign-in opens the page that was asked for").toHaveURL(
+      new RegExp(`/bots/${fixtures.ada}$`),
+      {
+        timeout: 60_000,
+      },
+    );
   });
 });
 
 test.describe("signed in", () => {
   test("a server that stops answering keeps the session: the sign-in waits and returns to the page", async ({
     page,
+    owner,
+    stack,
   }) => {
+    const fixtures = await developmentBots(stack, owner);
     // A restarting server's paths answer 500 through the development proxy.
     let away = true;
     await page.route("**/api/auth/get-session*", (route) =>
       away ? route.fulfill({ status: 500, body: "" }) : route.fallback(),
     );
-    await page.goto("/bots/ada");
-    await expect(page, "the page gives up waiting").toHaveURL(signInFor("/bots/ada"), {
+    await page.goto(`/bots/${fixtures.ada}`);
+    await expect(page, "the page gives up waiting").toHaveURL(signInFor(`/bots/${fixtures.ada}`), {
       timeout: 30_000,
     });
     away = false;
     await expect(page, "the session still holds once the server answers").toHaveURL(
-      /\/bots\/ada$/,
+      new RegExp(`/bots/${fixtures.ada}$`),
       { timeout: 30_000 },
     );
   });
@@ -209,10 +224,12 @@ test.describe("signed in", () => {
   test("a signed-in visit to /login goes on to the page it names, never off the app", async ({
     page,
     stack,
+    owner,
   }) => {
-    await page.goto(`/login?redirect=${encodeURIComponent("/bots/ada")}`);
-    await expect(page).toHaveURL(/\/bots\/ada$/, { timeout: 30_000 });
-    await page.goto(`/login?redirect=${encodeURIComponent("//example.com/bots/ada")}`);
+    const fixtures = await developmentBots(stack, owner);
+    await page.goto(`/login?redirect=${encodeURIComponent(`/bots/${fixtures.ada}`)}`);
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`), { timeout: 30_000 });
+    await page.goto(`/login?redirect=${encodeURIComponent(`//example.com/bots/${fixtures.ada}`)}`);
     // The home, or the welcome on an installation not yet set up: either way this app.
     await expect(page, "an address off the app stays in the app").toHaveURL(
       (url) => url.origin === new URL(stack.web).origin && /^\/(welcome)?$/.test(url.pathname),

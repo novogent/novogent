@@ -1,6 +1,10 @@
-import { PROFILE_NAME, routineHooks, type HermesHub } from "@novogent/hermes";
+import { NoSuchBot, routineHooks, type HermesHub } from "@novogent/hermes";
 
-/** Where the server takes a routine's webhook calls: `/hooks/<bot>/<route>`. */
+import { BindingError } from "../company/bindings";
+import { profileName } from "../company/identity";
+import { COMPANY_BOT_ID } from "../schemas/bot-id";
+
+/** Where the server takes a routine's webhook calls: `/hooks/<bot>/<routine>`. */
 export const HOOK_PATH = "/hooks";
 export const HOOK_ROUTE = `${HOOK_PATH}/:bot/:hook`;
 
@@ -69,15 +73,19 @@ async function readBody(request: Request): Promise<Uint8Array | null> {
 
 /**
  * A call to a routine's webhook, passed to Hermes's listener on this machine under the Bot's
- * profile (`/p/<bot>/webhooks/<route>`). It needs no session: Hermes refuses a call without the
+ * profile (`/p/<profile>/webhooks/<route>`). It needs no session: Hermes refuses a call without the
  * route's signature with the same 404 as an unknown route, limits each route to 30 calls a minute,
  * drops repeats and fires the routine. Its answer comes back as it is.
  */
 export async function forwardHook(
   request: Request,
-  { bot, hook, hermes }: { bot: string; hook: string; hermes: () => Promise<HermesHub> },
+  {
+    bot,
+    hook,
+    hermes,
+  }: { bot: string; hook: string; hermes: (botId: string) => Promise<HermesHub> },
 ): Promise<Response> {
-  if (!PROFILE_NAME.test(bot) || !routineHooks.HOOK_NAME.test(hook))
+  if (!COMPANY_BOT_ID.test(bot) || !routineHooks.JOB_ID.test(hook))
     return json(404, { error: "Not found" });
   const body = await readBody(request);
   if (!body) return json(413, { error: "Payload too large" });
@@ -86,9 +94,22 @@ export async function forwardHook(
   request.headers.forEach((value, name) => {
     if (!KEPT_BACK.has(name.toLowerCase())) headers.set(name, value);
   });
-  const hub = await hermes();
-  const listener = await listenerOf(hub);
-  const target = `http://${routineHooks.hostPart(listener.host)}:${listener.port}/p/${bot}/webhooks/${hook}`;
+  let hub: HermesHub;
+  let target: string;
+  try {
+    hub = await hermes(bot);
+    const profile = profileName(hub, bot);
+    const name = routineHooks.hookName(profile, hook);
+    const listener = await listenerOf(hub);
+    target = `http://${routineHooks.hostPart(listener.host)}:${listener.port}/p/${profile}/webhooks/${name}`;
+  } catch (error) {
+    if (
+      error instanceof NoSuchBot ||
+      (error instanceof BindingError && (error.reason === "unknown" || error.reason === "removed"))
+    )
+      return json(404, { error: "Not found" });
+    return json(503, { error: "Unavailable" });
+  }
   try {
     const answer = await fetch(target, {
       method: "POST",

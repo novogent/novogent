@@ -35,6 +35,7 @@ const roomMemberSchema = z.object({
   profile: z.string(),
   handle: z.string(),
   display_name: z.string().nullish(),
+  target: z.object({ kind: z.enum(["local", "peer"]), profile: z.string() }).nullish(),
 });
 
 const roomSchema = z.object({
@@ -267,6 +268,8 @@ export async function listRooms(hub: HermesHub): Promise<HermesRoom[]> {
 }
 
 export interface NewRoomMember {
+  /** The permanent seat in the room log, independent of the profile name used for execution. */
+  memberId: string;
   profile: string;
   handle: string;
   name: string;
@@ -289,7 +292,7 @@ export async function createRoom(
         room_id: input.roomId,
         name: input.name,
         members: input.members.map((member) => ({
-          member_id: member.profile,
+          member_id: member.memberId,
           profile: member.profile,
           handle: member.handle,
           display_name: member.name,
@@ -355,14 +358,14 @@ export function threadFor(
  */
 export async function sendToRoom(
   hub: HermesHub,
-  input: { roomId: string; eventId: string; text: string },
+  state: HermesRoomState,
+  input: { eventId: string; text: string },
 ): Promise<{ seq: number }> {
-  const state = await roomState(hub, input.roomId);
   const result = await refusing(() =>
     owner(hub).call(
       "groups.send",
       {
-        room_id: input.roomId,
+        room_id: state.room.room_id,
         event_id: input.eventId,
         payload: { text: input.text, thread_id: threadFor(state, input.text, input.eventId) },
       },

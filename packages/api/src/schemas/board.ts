@@ -26,8 +26,8 @@ export const boardCardSchema = z.object({
   id: cardIdSchema,
   title: z.string(),
   status: cardStatusSchema,
-  /** The Bot the card is on, by profile name; null for a card on nobody. */
-  botId: z.string().nullable(),
+  /** The company Bot assigned to this card, or null when unassigned. */
+  botId: botIdSchema.nullable(),
   /** The Bot keeps working on it, turn after turn, until a judge finds it done. */
   goalMode: z.boolean(),
   commentCount: z.number().int(),

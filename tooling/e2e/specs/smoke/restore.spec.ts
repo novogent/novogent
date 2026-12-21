@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 
 import type { Page, Route } from "@playwright/test";
 
-import { rpc } from "../../src/account.ts";
+import { createBot, rpc } from "../../src/account.ts";
 import { devWorkspace } from "../../src/paths.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -17,10 +17,11 @@ import { expect, test } from "../../src/test.ts";
 // run cannot reach on demand (snapshots off, a chat another app holds) are answered here.
 
 const tag = randomBytes(3).toString("hex");
-const BOT = `keeper-${tag}`;
-const NOTES = `bots/${BOT}/notes.md`;
-const notes = join(devWorkspace, NOTES);
-const BEFORE = `Notes kept by ${BOT}`;
+const profileName = `keeper-${tag}`;
+let testBotId: string;
+let NOTES: string;
+let notes: string;
+const BEFORE = `Notes kept by ${profileName}`;
 const AFTER = "Rewritten by the edit scenario.";
 const MINE = "Edited by hand.";
 
@@ -40,7 +41,7 @@ const fileOf = (page: Page) => sheet(page).locator(`[data-restore-file="${NOTES}
 
 /** Opens the chat as its history reads back, and the restore of the reply that rewrote the notes. */
 async function openChanges(page: Page): Promise<void> {
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await expect(review(page)).toHaveCount(1, { timeout: 60_000 });
   await review(page).click();
   await expect(fileOf(page)).toBeVisible({ timeout: 30_000 });
@@ -55,28 +56,30 @@ async function tidy(page: Page): Promise<void> {
 
 test.beforeAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Keeper ${tag}`, hue: 200, role: "", soul: "", template: null },
+    { profileName, name: `Keeper ${tag}`, hue: 200, role: "", soul: "" },
     cookies,
-    300_000,
   );
+  NOTES = `bots/${testBotId}/notes.md`;
+  notes = join(devWorkspace, NOTES);
   mkdirSync(dirname(notes), { recursive: true });
   writeFileSync(notes, `${BEFORE}\n`);
 });
 
 test.afterAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
-  rmSync(dirname(notes), { recursive: true, force: true });
+  await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+    () => undefined,
+  );
+  if (notes) rmSync(dirname(notes), { recursive: true, force: true });
 });
 
 test("a reply's file changes are read and put back from its card, and the chat records who did it", async ({
   page,
   capture,
 }) => {
-  await page.goto(`/bots/${BOT}`);
+  await page.goto(`/bots/${testBotId}`);
   await tidy(page);
   await expect(card(page), "the reply's write shows as a change card").toBeVisible({
     timeout: 120_000,
@@ -111,7 +114,7 @@ test("a reply's file changes are read and put back from its card, and the chat r
   expect(readFileSync(notes, "utf8"), "the file is as the snapshot held it").toBe(`${BEFORE}\n`);
   await expect(log(page).locator("[data-restore-line]")).toContainText(NOTES);
   await capture("restore-recorded", async (each) => {
-    await each.goto(`/bots/${BOT}`);
+    await each.goto(`/bots/${testBotId}`);
     await expect(each.getByRole("log").locator("[data-restore-line]")).toHaveCount(1, {
       timeout: 60_000,
     });
@@ -136,7 +139,7 @@ test("a reply's file changes are read and put back from its card, and the chat r
   // Snapshots off: a reply's change card says its changes cannot be restored from here.
   await capture("restore-off", async (each) => {
     await each.route(LIST, (route) => answer(route, { enabled: false, checkpoints: [] }));
-    await each.goto(`/bots/${BOT}`);
+    await each.goto(`/bots/${testBotId}`);
     await tidy(each);
     await expect(card(each).locator('[data-restore="unavailable"]')).toBeVisible({
       timeout: 120_000,

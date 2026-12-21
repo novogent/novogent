@@ -1,6 +1,7 @@
 import { accounts, hermesSettings, type HermesHub } from "@novogent/hermes";
 
 import { changeHermesSetting } from "../company/audit";
+import { profileName } from "../company/identity";
 import { protectedProcedure, superadminProcedure } from "../index";
 import {
   settingSetInputSchema,
@@ -161,7 +162,7 @@ function view(setting: hermesSettings.HermesSetting): HermesSettingView {
 }
 
 async function settingOf(hub: HermesHub, botId: string, key: string) {
-  const settings = await hermesSettings.readSettings(hub.api, botId);
+  const settings = await hermesSettings.readSettings(hub.api, profileName(hub, botId));
   return settings.find((setting) => setting.key === key) ?? null;
 }
 
@@ -174,21 +175,28 @@ export const hermesSettingsRouter = {
     .input(settingsListInputSchema)
     .output(settingsListSchema)
     .handler(({ context, input }) =>
-      fromHermes(context, async (hub) => {
-        const settings = await hermesSettings.readSettings(hub.api, input.botId);
-        const counts = new Map<string, number>();
-        for (const { key } of settings) {
-          const section = key.split(".")[0] ?? key;
-          counts.set(section, (counts.get(section) ?? 0) + 1);
-        }
-        const within = input.within;
-        return {
-          sections: [...counts].map(([name, count]) => ({ name, count })),
-          settings: within
-            ? settings.filter((each) => hermesSettings.settingWithin(each.key, within)).map(view)
-            : [],
-        };
-      }),
+      fromHermes(
+        context,
+        async (hub) => {
+          const settings = await hermesSettings.readSettings(
+            hub.api,
+            profileName(hub, input.botId),
+          );
+          const counts = new Map<string, number>();
+          for (const { key } of settings) {
+            const section = key.split(".")[0] ?? key;
+            counts.set(section, (counts.get(section) ?? 0) + 1);
+          }
+          const within = input.within;
+          return {
+            sections: [...counts].map(([name, count]) => ({ name, count })),
+            settings: within
+              ? settings.filter((each) => hermesSettings.settingWithin(each.key, within)).map(view)
+              : [],
+          };
+        },
+        input.botId,
+      ),
     ),
 
   /**
@@ -200,29 +208,33 @@ export const hermesSettingsRouter = {
     .output(settingSetResultSchema)
     .errors({ SETTING_REFUSED: { status: 422 } })
     .handler(({ context, input, errors }) =>
-      fromHermes(context, async (hub) => {
-        const { botId, key, value } = input;
-        const refusal = settingRefusal(key);
-        if (refusal) throw errors.SETTING_REFUSED({ message: refusal });
-        const setting = await settingOf(hub, botId, key);
-        if (!setting)
-          throw errors.SETTING_REFUSED({
-            message: `Hermes has no setting ${key}; hermesSettings.list names them.`,
+      fromHermes(
+        context,
+        async (hub) => {
+          const { botId, key, value } = input;
+          const refusal = settingRefusal(key);
+          if (refusal) throw errors.SETTING_REFUSED({ message: refusal });
+          const setting = await settingOf(hub, botId, key);
+          if (!setting)
+            throw errors.SETTING_REFUSED({
+              message: `Hermes has no setting ${key}; hermesSettings.list names them.`,
+            });
+          const problem = hermesSettings.valueProblem(setting, value);
+          if (problem) throw errors.SETTING_REFUSED({ message: `${key} ${problem}.` });
+          const written = await changeHermesSetting(
+            context.db,
+            hub,
+            context.actor,
+            { botId, key },
+            value,
+          ).catch((error: unknown) => {
+            if (error instanceof hermesSettings.SettingRefused)
+              throw errors.SETTING_REFUSED({ message: `Hermes refused ${key}: ${error.reason}` });
+            throw error;
           });
-        const problem = hermesSettings.valueProblem(setting, value);
-        if (problem) throw errors.SETTING_REFUSED({ message: `${key} ${problem}.` });
-        const written = await changeHermesSetting(
-          context.db,
-          hub,
-          context.actor,
-          { botId, key },
-          value,
-        ).catch((error: unknown) => {
-          if (error instanceof hermesSettings.SettingRefused)
-            throw errors.SETTING_REFUSED({ message: `Hermes refused ${key}: ${error.reason}` });
-          throw error;
-        });
-        return { key, ...written, applies: hermesSettings.appliesWhen(key) };
-      }),
+          return { key, ...written, applies: hermesSettings.appliesWhen(key) };
+        },
+        input.botId,
+      ),
     ),
 };

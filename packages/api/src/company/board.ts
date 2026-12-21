@@ -1,5 +1,5 @@
 import type { Database } from "@novogent/db";
-import { HermesApiError, kanban, type HermesApi, type HermesHub } from "@novogent/hermes";
+import { HermesApiError, kanban, type HermesHub } from "@novogent/hermes";
 
 import {
   BOARD_COLUMNS,
@@ -11,12 +11,14 @@ import {
   type CardView,
 } from "../schemas/board";
 import { CompanyDesk } from "./desk";
+import { ownersAt, profileName } from "./identity";
 
 // The Board (ADR-024) is Hermes's Kanban board: Hermes keeps the cards, their history and who
 // works on them, and its dispatcher hands a ready card to its Bot. This module reads and changes
 // the board through Hermes and stores nothing.
 
-type BoardApi = Pick<HermesApi, "request">;
+const assigneeOf = (hub: HermesHub, botId: string | null) =>
+  botId === null ? null : profileName(hub, botId);
 
 /** A card the board no longer has. */
 export class CardGone extends Error {
@@ -34,12 +36,14 @@ const ms = (seconds: number | null | undefined) =>
 /** A status Hermes may add later lands in `todo`, as Hermes's own board buckets it. */
 const statusOf = (value: string): CardStatus => cardStatusSchema.catch("todo").parse(value);
 
-function toCard(card: kanban.BoardCard): BoardCard {
+type OwnerAt = Awaited<ReturnType<typeof ownersAt>>;
+
+function toCard(owner: OwnerAt, card: kanban.BoardCard, assignedAt?: number): BoardCard {
   return {
     id: card.id,
     title: card.title,
     status: statusOf(card.status),
-    botId: card.assignee ?? null,
+    botId: card.assignee ? (owner(card.assignee, ms(assignedAt ?? card.created_at)) ?? null) : null,
     goalMode: card.goal_mode === true,
     commentCount: card.comment_count ?? 0,
     progress: card.progress ?? null,
@@ -51,13 +55,17 @@ function toCard(card: kanban.BoardCard): BoardCard {
 }
 
 /** Every column of the board with its cards. */
-export async function readBoard(api: BoardApi): Promise<Board> {
-  const board = await kanban.readBoard(api);
+export async function readBoard(hub: HermesHub): Promise<Board> {
+  const board = await kanban.readBoard(hub.api);
+  const names = new Set<string>();
+  for (const column of board.columns)
+    for (const { assignee } of column.cards) if (assignee) names.add(assignee);
+  const owner = await ownersAt(hub, names);
   const byName = new Map(board.columns.map((column) => [column.name, column.cards]));
   return {
     columns: BOARD_COLUMNS.map((status) => ({
       status,
-      cards: (byName.get(status) ?? []).map(toCard),
+      cards: (byName.get(status) ?? []).map((card) => toCard(owner, card)),
     })),
   };
 }
@@ -65,7 +73,7 @@ export async function readBoard(api: BoardApi): Promise<Board> {
 const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
 
 /** Hermes's event kinds the card page names; the rest is Hermes's bookkeeping. */
-function toEvent(event: kanban.CardDetail["events"][number]): CardEvent | null {
+function toEvent(owner: OwnerAt, event: kanban.CardDetail["events"][number]): CardEvent | null {
   const payload = event.payload ?? {};
   const at = event.created_at * 1000;
   const of = (kind: CardEvent["kind"], detail: string | null = null): CardEvent => ({
@@ -77,8 +85,10 @@ function toEvent(event: kanban.CardDetail["events"][number]): CardEvent | null {
   switch (event.kind) {
     case "created":
       return of("created");
-    case "assigned":
-      return of("assigned", text(payload.assignee));
+    case "assigned": {
+      const profile = text(payload.assignee);
+      return of("assigned", profile ? (owner(profile, at) ?? null) : null);
+    }
     case "promoted":
     case "promoted_manual":
       return of("ready");
@@ -114,12 +124,23 @@ function toEvent(event: kanban.CardDetail["events"][number]): CardEvent | null {
 }
 
 /** One card with everything its page shows. */
-export async function readCard(api: BoardApi, id: string): Promise<CardView> {
-  const detail = await kanban.readCardDetail(api, id);
+export async function readCard(hub: HermesHub, id: string): Promise<CardView> {
+  const detail = await kanban.readCardDetail(hub.api, id);
   if (!detail) throw new CardGone(id);
+  const names = new Set<string>();
+  if (detail.task.assignee) names.add(detail.task.assignee);
+  let assignedAt: number | undefined;
+  for (const event of detail.events) {
+    if (event.kind !== "assigned") continue;
+    const profile = text(event.payload?.assignee);
+    if (!profile) continue;
+    names.add(profile);
+    if (profile === detail.task.assignee) assignedAt = Math.max(assignedAt ?? 0, event.created_at);
+  }
+  const owner = await ownersAt(hub, names);
   const parents = new Set(detail.links.parents);
   return {
-    ...toCard(detail.task),
+    ...toCard(owner, detail.task, assignedAt),
     body: detail.task.body ?? "",
     result: detail.task.result?.trim() || null,
     comments: detail.comments.map((comment) => ({
@@ -128,7 +149,7 @@ export async function readCard(api: BoardApi, id: string): Promise<CardView> {
       text: comment.body,
       at: comment.created_at * 1000,
     })),
-    history: detail.events.map(toEvent).filter((event) => event !== null),
+    history: detail.events.map((event) => toEvent(owner, event)).filter((event) => event !== null),
     links: detail.link_tasks.map((link) => ({
       id: link.id,
       title: link.title,
@@ -152,21 +173,21 @@ async function write<T>(run: () => Promise<T>): Promise<T> {
 }
 
 /** Nudges the dispatcher; a card it misses now still starts on its next tick. */
-const nudge = (api: BoardApi) => kanban.dispatchNow(api).catch(() => {});
+const nudge = (hub: HermesHub) => kanban.dispatchNow(hub.api).catch(() => {});
 
 /** Opens a card; one for a Bot is ready at once and the dispatcher is nudged to start it. */
 export async function createCard(
-  api: BoardApi,
+  hub: HermesHub,
   input: { title: string; body: string; botId: string | null; goalMode: boolean },
 ): Promise<CardView> {
-  const card = await kanban.createCard(api, {
+  const card = await kanban.createCard(hub.api, {
     title: input.title,
     body: input.body,
-    assignee: input.botId,
+    assignee: assigneeOf(hub, input.botId),
     goalMode: input.goalMode,
   });
-  if (card.status === "ready") await nudge(api);
-  return readCard(api, card.id);
+  if (card.status === "ready") await nudge(hub);
+  return readCard(hub, card.id);
 }
 
 /**
@@ -186,16 +207,16 @@ function stepBefore(from: string, to: string): string | null {
  * open.
  */
 export async function moveCard(
-  api: BoardApi,
+  hub: HermesHub,
   input: { id: string; to: string; reason?: string },
   person: string,
 ): Promise<CardView> {
-  const before = await readCard(api, input.id);
+  const before = await readCard(hub, input.id);
   const step = stepBefore(before.status, input.to);
-  if (step) await write(() => kanban.updateCard(api, input.id, { status: step }));
+  if (step) await write(() => kanban.updateCard(hub.api, input.id, { status: step }));
   const reason = input.reason?.trim() || undefined;
   await write(() =>
-    kanban.updateCard(api, input.id, {
+    kanban.updateCard(hub.api, input.id, {
       status: input.to,
       ...((input.to === "blocked" || input.to === "scheduled") && reason
         ? { blockReason: reason }
@@ -208,39 +229,41 @@ export async function moveCard(
         : {}),
     }),
   );
-  const card = await readCard(api, input.id);
-  if (card.status === "ready") await nudge(api);
+  const card = await readCard(hub, input.id);
+  if (card.status === "ready") await nudge(hub);
   return card;
 }
 
 /** Gives a card to another Bot, or to nobody. */
 export async function assignCard(
-  api: BoardApi,
+  hub: HermesHub,
   input: { id: string; botId: string | null },
 ): Promise<CardView> {
-  await write(() => kanban.updateCard(api, input.id, { assignee: input.botId }));
-  const card = await readCard(api, input.id);
-  if (card.status === "ready") await nudge(api);
+  await write(() =>
+    kanban.updateCard(hub.api, input.id, { assignee: assigneeOf(hub, input.botId) }),
+  );
+  const card = await readCard(hub, input.id);
+  if (card.status === "ready") await nudge(hub);
   return card;
 }
 
 /** Comments in the person's name; the card's Bot reads comments when it next works on it. */
 export async function commentCard(
-  api: BoardApi,
+  hub: HermesHub,
   input: { id: string; text: string },
   author: string,
 ): Promise<CardView> {
-  await write(() => kanban.comment(api, input.id, input.text, author));
-  return readCard(api, input.id);
+  await write(() => kanban.comment(hub.api, input.id, input.text, author));
+  return readCard(hub, input.id);
 }
 
 /** Changes what a card is called or what it asks for. */
 export async function editCard(
-  api: BoardApi,
+  hub: HermesHub,
   input: { id: string; title?: string; body?: string },
 ): Promise<CardView> {
-  await write(() => kanban.updateCard(api, input.id, { title: input.title, body: input.body }));
-  return readCard(api, input.id);
+  await write(() => kanban.updateCard(hub.api, input.id, { title: input.title, body: input.body }));
+  return readCard(hub, input.id);
 }
 
 /**

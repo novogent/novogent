@@ -3,7 +3,9 @@ import type { Page, Route } from "@playwright/test";
 import { createInvitationToken, newCredentials, Refused, rpc, signUp } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { scriptLiveStream } from "../../src/live-socket.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // A Bot's Messaging page (/bots/$botId/messaging, ?channel=telegram|whatsapp, ?platform=<id>) and
 // its tile, with
@@ -115,7 +117,7 @@ const whatsAppLink = (phase: string, change: Record<string, unknown> = {}) => ({
   ...change,
 });
 const request = (requestId: string, platform: string, userName: string, minutesAgo: number) => ({
-  botId: "ada",
+  botId: fixtures.ada,
   platform,
   requestId,
   userName,
@@ -151,7 +153,7 @@ async function mock(
 const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
 
 async function open(page: Page, query = ""): Promise<void> {
-  await page.goto(`/bots/ada/messaging${query}`);
+  await page.goto(`/bots/${fixtures.ada}/messaging${query}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(busy(page)).toHaveCount(0, { timeout: 60_000 });
 }
@@ -161,21 +163,23 @@ test("ada's Messaging page lists Telegram and WhatsApp, and its tile says Off", 
   capture,
 }) => {
   await guard(page);
-  await page.goto("/bots/ada/about");
-  const tile = page.locator('main a[href="/bots/ada/messaging"]');
+  await page.goto(`/bots/${fixtures.ada}/about`);
+  const tile = page.locator(`main a[href="/bots/${fixtures.ada}/messaging"]`);
   await expect(tile).toBeVisible({ timeout: 60_000 });
   await expect(tile.locator(".animate-fade"), "the tile names its state").toBeVisible({
     timeout: 60_000,
   });
   await capture("messaging-tile", async (each) => {
-    await each.goto("/bots/ada/about");
-    await expect(each.locator('main a[href="/bots/ada/messaging"] .animate-fade')).toBeVisible({
+    await each.goto(`/bots/${fixtures.ada}/about`);
+    await expect(
+      each.locator(`main a[href="/bots/${fixtures.ada}/messaging"] .animate-fade`),
+    ).toBeVisible({
       timeout: 60_000,
     });
   });
 
   await tile.click();
-  await expect(page).toHaveURL(/\/bots\/ada\/messaging$/);
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}/messaging$`));
   await expect(page.locator("main [data-channel]")).toHaveCount(2, { timeout: 60_000 });
   // The development Hermes's own platform list, read for ada's profile, lists the other apps.
   await expect(page.locator("main [data-platform]").first()).toBeVisible();
@@ -478,7 +482,7 @@ test("another app is set up from the settings Hermes declares, and a refused val
   );
   expect(sent[0], "the values go to the server once, the switch on").toMatchObject({
     json: {
-      botId: "ada",
+      botId: fixtures.ada,
       platform: "slack",
       enabled: true,
       values: {
@@ -584,7 +588,7 @@ test("messaging off, a restart to finish, a member's view, loading and an error"
     async (each) => {
       await guard(each);
       await each.route(OVERVIEW, () => undefined);
-      await each.goto("/bots/ada/messaging");
+      await each.goto(`/bots/${fixtures.ada}/messaging`);
       await expect(busy(each)).toBeVisible();
     },
     { ignore: OVERVIEW },
@@ -592,7 +596,7 @@ test("messaging off, a restart to finish, a member's view, loading and an error"
   await capture("messaging-error", async (each) => {
     await guard(each);
     await each.route(OVERVIEW, (route) => route.abort());
-    await each.goto("/bots/ada/messaging");
+    await each.goto(`/bots/${fixtures.ada}/messaging`);
     await expect(each.locator('main [role="alert"]')).toBeVisible({ timeout: 30_000 });
   });
 
@@ -602,8 +606,8 @@ test("messaging off, a restart to finish, a member's view, loading and an error"
   const member = await signUp(stack, newCredentials("Smoke messaging member"), token);
   for (const [path, input] of [
     ["messaging/requests", undefined],
-    ["messaging/telegramStart", { botId: "ada", name: "ada" }],
-    ["messaging/restartGateway", { botId: "ada" }],
+    ["messaging/telegramStart", { botId: fixtures.ada, name: "ada" }],
+    ["messaging/restartGateway", { botId: fixtures.ada }],
   ] as const) {
     const refused = await rpc(stack, path, input, member).then(
       () => null,

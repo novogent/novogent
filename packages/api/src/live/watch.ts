@@ -1,3 +1,4 @@
+import { botIdOf, companyBot, profileName } from "../company/identity";
 import { readRosterProfile, routines as hermesRoutines, type HermesHub } from "@novogent/hermes";
 
 import { toRoutine, toRun } from "../routers/routines";
@@ -303,17 +304,18 @@ export function watchHermes(hub: HermesHub, tell: (moment: Moment) => void): Bot
         return release;
       },
       liveOf: (botId) => botLive(hub, botId),
-      routines: async () => (await routines.list()).map((job) => toRoutine(job)),
+      routines: async () =>
+        (await routines.list()).map((job) => toRoutine(botIdOf(hub, job.profile), job)),
       async latestRun(botId, routineId) {
-        const [run] = await routines.runs(botId, routineId, 1);
+        const [run] = await routines.runs(profileName(hub, botId), routineId, 1);
         return run ? toRun(run) : null;
       },
       onRoutinesChanged: (botId, listener) =>
-        hub.bot(botId).subscribe((event) => {
+        companyBot(hub, botId).subscribe((event) => {
           if (event.type === "changed" && event.what === "cron") listener();
         }),
       async turnRoutine(botId, userRowId) {
-        const bot = hub.bot(botId);
+        const bot = companyBot(hub, botId);
         const chat = (await readRosterProfile(bot))?.canonical_session;
         if (!chat) return null;
         const page = await bot.transcript(chat.resolved_id ?? chat.id, { limit: 8 });

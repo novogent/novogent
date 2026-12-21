@@ -15,10 +15,11 @@ import {
 import { isAllowedOrigin, isLocalHost, parseServerAddress } from "./server-address.ts";
 
 const SERVER = "https://novogent.example.com";
+const BOT = "b~0123456789abcdef0123456789abcdef";
 const origins = { server: SERVER, setup: SETUP_ORIGIN };
 
 test("an address becomes the origins to try: https first, http only on the person's own network", () => {
-  assert.deepEqual(parseServerAddress("  novogent.example.com/bots/ada?x=1 "), {
+  assert.deepEqual(parseServerAddress(`  novogent.example.com/bots/${BOT}?x=1 `), {
     ok: true,
     candidates: ["https://novogent.example.com"],
   });
@@ -59,7 +60,7 @@ test("plain http is for loopback, private ranges, Tailscale and local names only
 });
 
 test("the main window keeps to the company's Novogent and the address page", () => {
-  assert.equal(mainNavigation(`${SERVER}/bots/ada`, origins), "allow");
+  assert.equal(mainNavigation(`${SERVER}/bots/${BOT}`, origins), "allow");
   assert.equal(mainNavigation(SETUP_URL, origins), "allow");
   assert.equal(mainNavigation("https://example.com/", origins), "external");
   assert.equal(mainNavigation("mailto:ada@example.com", origins), "external");
@@ -106,8 +107,24 @@ test("only the company's Novogent gets permissions, and only the microphone of m
 });
 
 test("novogent:// links open paths of the web app or fill the address page", () => {
-  assert.deepEqual(parseDeepLink("novogent://bots/ada"), { kind: "open", path: "/bots/ada" });
-  assert.deepEqual(parseDeepLink("novogent:///bots/ada"), { kind: "open", path: "/bots/ada" });
+  const chat = `/bots/${BOT}`;
+  assert.deepEqual(parseDeepLink(`novogent:/${chat}`), { kind: "open", path: chat });
+  assert.deepEqual(parseDeepLink(`novogent://${chat}?text=Hi`), {
+    kind: "open",
+    path: `${chat}?text=Hi`,
+  });
+  assert.equal(parseDeepLink("novogent://bots/ada"), null);
+  assert.equal(parseDeepLink("novogent:///bots/ada/memory"), null);
+  assert.equal(appPath(`${chat}?with=ada`), null);
+  assert.equal(appPath("/board?bot=ada"), null);
+  assert.equal(appPath(`/board?bot=${BOT}`), `/board?bot=${BOT}`);
+  assert.equal(appPath("/routines?bot=ada&routine=abc"), null);
+  assert.equal(appPath(`/routines?bot=${BOT}&routine=abc`), `/routines?bot=${BOT}&routine=abc`);
+  assert.equal(appPath("/company/memory/team/bot%3Aada"), null);
+  assert.equal(appPath(`/company/memory/team/bot%3A${BOT}`), `/company/memory/team/bot%3A${BOT}`);
+  assert.equal(appPath("/company/memory/team/person:u1"), "/company/memory/team/person:u1");
+  assert.equal(appPath("/bots/new"), "/bots/new");
+  assert.equal(appPath("/bots/from-link"), "/bots/from-link");
   assert.deepEqual(parseDeepLink("novogent://login?invite=abc"), {
     kind: "open",
     path: "/login?invite=abc",
@@ -119,13 +136,15 @@ test("novogent:// links open paths of the web app or fill the address page", () 
   });
   assert.equal(parseDeepLink("novogent://connect"), null);
   assert.equal(parseDeepLink("novogent:////evil.example.com"), null);
-  assert.equal(parseDeepLink("https://novogent.example.com/bots/ada"), null);
+  assert.equal(parseDeepLink(`${SERVER}${chat}`), null);
   assert.equal(appPath("/bots/../settings"), "/settings");
+  assert.equal(appPath("/bots/..//other.invalid"), null);
   assert.equal(appPath("//evil.example.com"), null);
   assert.equal(appPath("/\\evil.example.com"), null);
   assert.equal(
-    linkInArguments(["/opt/novogent", "--flag", "novogent://bots/ada"]),
-    "novogent://bots/ada",
+    linkInArguments(["/opt/novogent", "--flag", `novogent:/${chat}`]),
+    `novogent:/${chat}`,
   );
-  assert.equal(botChatPath("ada"), "/bots/ada");
+  assert.equal(botChatPath(BOT), chat);
+  assert.throws(() => botChatPath("ada"));
 });

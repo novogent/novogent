@@ -2,7 +2,9 @@ import type { Page } from "@playwright/test";
 
 import { rpc } from "../../src/account.ts";
 import { settleChat } from "../../src/chat.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // Side notes in bora's Bot Chat of the development Hermes: the owner turns them on in Settings,
 // a longer turn ("[[scenario: steps]]", four steps) ends, and the lookout's check, a side question
@@ -10,7 +12,6 @@ import { expect, test } from "../../src/test.ts";
 // tray. The owner opens it to the explanation it came with, has that rewritten in more detail, and
 // quotes it in the message box to ask the Bot about it.
 
-const BOT = "bora";
 const composer = (page: Page) => page.locator("#composer");
 const log = (page: Page) => page.getByRole("log");
 const noteChip = (page: Page) => page.locator('[data-tray-part="note"]');
@@ -31,7 +32,7 @@ test("a longer turn leaves a side note that opens, explains and is quoted to the
     await page.keyboard.press("Space");
     await expect(on).toHaveAttribute("aria-checked", "true");
 
-    await settleChat(page, BOT);
+    await settleChat(page, fixtures.bora);
     await composer(page).fill("Tidy the notes for the review [[scenario: steps]]");
     await composer(page).press("Enter");
     await expect(noteChip(page)).toBeVisible({ timeout: 90_000 });
@@ -39,7 +40,7 @@ test("a longer turn leaves a side note that opens, explains and is quoted to the
     await expect(noteChip(page)).toContainText("earlier version is gone");
 
     await capture("lookout-note", async (each) => {
-      await each.goto(`/bots/${BOT}`);
+      await each.goto(`/bots/${fixtures.bora}`);
       await noteChip(each).click({ timeout: 60_000 });
       await expect(panel(each)).toContainText("earlier version is gone");
     });
@@ -57,7 +58,7 @@ test("a longer turn leaves a side note that opens, explains and is quoted to the
     });
 
     await capture("lookout-explained", async (each) => {
-      await each.goto(`/bots/${BOT}`);
+      await each.goto(`/bots/${fixtures.bora}`);
       await noteChip(each).click({ timeout: 60_000 });
       await expect(panel(each).getByRole("heading")).toHaveText("The draft file was written over");
     });

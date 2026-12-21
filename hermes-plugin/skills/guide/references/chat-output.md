@@ -34,7 +34,7 @@ A widget card shows a result or a state in figures the way a dashboard does: a b
 The company's own figures come live from Novogent, so never copy them into a card of your own:
 
 - `::goal{id="goal-..."}` shows a goal's latest value against its target, its change on last week and its recent values. The id is the one goals.state or goals.save gives.
-- `::budget{}` shows this month's spend against the company's budget; `::budget{bot="<profile>"}` a Bot's.
+- `::budget{}` shows this month's spend against the company's budget. For one Bot, use `::budget{bot="<id>"}` with that Bot's `id` from `bots.list`.
 
 After you create or change a goal or a budget through run_novogent_action, end the reply with its card. A line the chat cannot read shows the person an empty card, so call `check_reply` with the reply before you send a card you have not written before.
 

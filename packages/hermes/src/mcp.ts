@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { HermesApiError, type HermesApi } from "./api";
 import type { BotConnection } from "./connection";
+import type { HermesHub } from "./hub";
 
 // A Bot's connections are Hermes MCP servers, kept per profile in its config.yaml. Hermes keeps no
 // list of servers to offer since 1.0.0; every server is added by its address. Paths and shapes:
@@ -175,7 +176,7 @@ interface PendingSignIn {
   flowId: string;
   /** The OAuth `state` in the authorization URL; the return must carry it back. */
   state: string;
-  profile: string;
+  bot: BotConnection;
   server: string;
   /** Who started it: only that person's return is forwarded to Hermes. */
   owner: string;
@@ -212,14 +213,14 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export class ServerSignIns {
   private readonly pending = new Map<string, PendingSignIn>();
 
-  constructor(private readonly api: HermesApi) {}
+  constructor(private readonly hub: HermesHub) {}
 
   /**
    * Points the server's sign-in back at `returnUrl` and starts it. Returns the address the person
    * opens, or the sign-in that already holds (an earlier authorization still works).
    */
   async start(input: {
-    profile: string;
+    bot: BotConnection;
     server: string;
     owner: string;
     returnUrl: string;
@@ -227,20 +228,22 @@ export class ServerSignIns {
   }): Promise<{ id: string; url: string } | { id: null; done: true }> {
     this.prune();
     for (const [id, entry] of this.pending) {
-      if (entry.profile === input.profile && entry.server === input.server) {
+      if (entry.bot === input.bot && entry.server === input.server) {
         this.pending.delete(id);
         await this.cancelFlow(entry.flowId);
       }
     }
-    await this.api.request("PUT", "/api/config", {
-      profile: input.profile,
+    if (!this.hub.isCurrent(input.bot)) throw new ServerSignInError("expired");
+    await this.hub.api.request("PUT", "/api/config", {
+      profile: input.bot.profile,
       body: {
         config: { mcp_servers: { [input.server]: { oauth: { redirect_uri: input.returnUrl } } } },
-        profile: input.profile,
+        profile: input.bot.profile,
       },
       schema: okSchema,
     });
-    const flow = await this.startFlow(input.profile, input.server);
+    const flow = await this.startFlow(input.bot, input.server);
+    if (!this.hub.isCurrent(input.bot)) throw new ServerSignInError("expired");
     if (flow.status === "approved") return { id: null, done: true };
     if (flow.status === "error" || !flow.authorization_url) {
       throw new ServerSignInError(signInFailure(flow.error ?? ""));
@@ -252,7 +255,7 @@ export class ServerSignIns {
       id,
       flowId: flow.flow_id,
       state,
-      profile: input.profile,
+      bot: input.bot,
       server: input.server,
       owner: input.owner,
       added: input.added,
@@ -262,23 +265,29 @@ export class ServerSignIns {
   }
 
   /** How a sign-in this person started is going. */
-  async status(id: string, owner: string): Promise<SignInStatus> {
+  async status(id: string, owner: string, bot: BotConnection): Promise<SignInStatus> {
+    this.prune();
     const entry = this.pending.get(id);
-    if (!entry || entry.owner !== owner) return { status: "failed", reason: "expired" };
+    if (!entry || entry.owner !== owner || entry.bot !== bot)
+      return { status: "failed", reason: "expired" };
     let flow: z.infer<typeof flowSchema>;
     try {
-      flow = await this.api.request(
+      flow = await this.hub.api.request(
         "GET",
         `/api/mcp/oauth/flows/${encodeURIComponent(entry.flowId)}`,
         { schema: flowSchema },
       );
     } catch (error) {
+      if (!this.hub.isCurrent(bot) || this.pending.get(id) !== entry)
+        return { status: "failed", reason: "expired" };
       if (error instanceof HermesApiError && error.status === 404) {
         this.pending.delete(id);
         return { status: "failed", reason: "expired", ...target(entry) };
       }
       throw error;
     }
+    if (!this.hub.isCurrent(bot) || this.pending.get(id) !== entry)
+      return { status: "failed", reason: "expired" };
     if (flow.status === "approved") {
       this.pending.delete(id);
       return { status: "done", ...target(entry) };
@@ -291,18 +300,19 @@ export class ServerSignIns {
   }
 
   /** Stops a sign-in this person started; returns where it belonged, or null when none was open. */
-  async cancel(id: string, owner: string): Promise<SignInTarget | null> {
+  async cancel(id: string, owner: string, bot: BotConnection): Promise<SignInTarget | null> {
+    this.prune();
     const entry = this.pending.get(id);
-    if (!entry || entry.owner !== owner) return null;
+    if (!entry || entry.owner !== owner || entry.bot !== bot) return null;
     this.pending.delete(id);
     await this.cancelFlow(entry.flowId);
-    return target(entry);
+    return this.hub.isCurrent(bot) ? target(entry) : null;
   }
 
   /** How many sign-ins are waiting on the person for this Bot. */
-  waiting(profile: string): number {
+  waiting(bot: BotConnection): number {
     this.prune();
-    return [...this.pending.values()].filter((entry) => entry.profile === profile).length;
+    return [...this.pending.values()].filter((entry) => entry.bot === bot).length;
   }
 
   /**
@@ -324,9 +334,13 @@ export class ServerSignIns {
     if (!entry) return "expired";
     if (entry.owner !== input.owner) return "refused";
     try {
-      await this.api.fetch("GET", `/api/mcp/oauth/callback/${encodeURIComponent(input.server)}`, {
-        query: { code: input.code, state: input.state, error: input.error, iss: input.iss },
-      });
+      await this.hub.api.fetch(
+        "GET",
+        `/api/mcp/oauth/callback/${encodeURIComponent(input.server)}`,
+        {
+          query: { code: input.code, state: input.state, error: input.error, iss: input.iss },
+        },
+      );
       return "received";
     } catch (error) {
       if (!(error instanceof HermesApiError)) throw error;
@@ -336,15 +350,16 @@ export class ServerSignIns {
     }
   }
 
-  private async startFlow(profile: string, server: string): Promise<z.infer<typeof flowSchema>> {
+  private async startFlow(bot: BotConnection, server: string): Promise<z.infer<typeof flowSchema>> {
     // A sign-in just cancelled holds Hermes's place for this server for a moment.
     for (let attempt = 0; ; attempt += 1) {
+      if (!this.hub.isCurrent(bot)) throw new ServerSignInError("expired");
       try {
-        return await this.api.request(
+        return await this.hub.api.request(
           "POST",
           `/api/mcp/servers/${encodeURIComponent(server)}/auth`,
           {
-            profile,
+            profile: bot.profile,
             schema: flowSchema,
             timeoutMs: 45_000,
           },
@@ -358,7 +373,7 @@ export class ServerSignIns {
   }
 
   private async cancelFlow(flowId: string): Promise<void> {
-    await this.api
+    await this.hub.api
       .request("DELETE", `/api/mcp/oauth/flows/${encodeURIComponent(flowId)}`, {
         schema: z.unknown(),
       })
@@ -368,13 +383,13 @@ export class ServerSignIns {
   private prune(): void {
     const cutoff = Date.now() - SIGN_IN_TTL_MS;
     for (const [id, entry] of this.pending) {
-      if (entry.createdAt < cutoff) this.pending.delete(id);
+      if (entry.createdAt < cutoff || !this.hub.isCurrent(entry.bot)) this.pending.delete(id);
     }
   }
 }
 
 const target = (entry: PendingSignIn): SignInTarget => ({
-  profile: entry.profile,
+  profile: entry.bot.profile,
   server: entry.server,
   added: entry.added,
 });
@@ -387,14 +402,14 @@ export class ServerSignInError extends Error {
   }
 }
 
-const signIns = new WeakMap<HermesApi, ServerSignIns>();
+const signIns = new WeakMap<HermesHub, ServerSignIns>();
 
 /** The sign-ins in flight on this server's Hermes API host. */
-export function serverSignIns(api: HermesApi): ServerSignIns {
-  let registry = signIns.get(api);
+export function serverSignIns(hub: HermesHub): ServerSignIns {
+  let registry = signIns.get(hub);
   if (!registry) {
-    registry = new ServerSignIns(api);
-    signIns.set(api, registry);
+    registry = new ServerSignIns(hub);
+    signIns.set(hub, registry);
   }
   return registry;
 }

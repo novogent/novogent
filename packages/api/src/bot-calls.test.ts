@@ -11,7 +11,7 @@ import { BOT_HUES } from "@novogent/tokens";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { messaging, type HermesHub, type TranscriptRow } from "@novogent/hermes";
+import { HermesHub, messaging, type TranscriptRow } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 
 import {
@@ -31,6 +31,8 @@ import {
 } from "./bot-calls";
 import { ACTION_PAGES } from "./schemas/actions";
 import { ToolRefusal } from "./company/desk";
+import { botIdOf } from "./company/identity";
+import { bindTestProfiles } from "./company/identity.fixtures";
 import type { Person, ServerContext } from "./context";
 import { protectedProcedure, superadminProcedure } from "./index";
 import { appRouter } from "./routers";
@@ -51,14 +53,24 @@ const env = {
 } as const;
 
 let store: TestDatabase;
+let hub: HermesHub;
+let ada: string;
+let bora: string;
 let auth: ReturnType<typeof createAuth>;
 const sessions = new Map<string, Session>();
 
-beforeEach(() => {
+beforeEach(async () => {
   store = createTestDatabase();
+  hub = new HermesHub({ install: { home: "unused", bin: "unused", agentDir: "unused" } });
+  await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
+  ada = botIdOf(hub, "ada");
+  bora = botIdOf(hub, "bora");
   auth = createAuth(env, store.db);
 });
-afterEach(() => store.close());
+afterEach(async () => {
+  await hub.close();
+  store.close();
+});
 
 const server = (): ServerContext => ({
   db: store.db,
@@ -114,7 +126,7 @@ test("the owner's request changes an owner's setting through the Bot; a member's
 
   const done = await runAction(
     server(),
-    { profile: "ada", person: owner },
+    { profile: ada, person: owner },
     { action: "company.setAppearance", input },
   );
   assert.equal(done.as, "asked by Owner");
@@ -123,17 +135,13 @@ test("the owner's request changes an owner's setting through the Bot; a member's
   await assert.rejects(
     runAction(
       server(),
-      { profile: "ada", person: member },
+      { profile: ada, person: member },
       { action: "company.setAppearance", input },
     ),
     refusedWith(/only an owner of the installation changes this, and Member is not an owner/),
   );
   await assert.rejects(
-    runAction(
-      server(),
-      { profile: "ada", person: null },
-      { action: "company.setAppearance", input },
-    ),
+    runAction(server(), { profile: ada, person: null }, { action: "company.setAppearance", input }),
     refusedWith(
       /only an owner of the installation changes this, while their own message in your Bot Chat or a topic asks you to\./,
     ),
@@ -145,20 +153,20 @@ test("a person's own setting changes only on that person's request, and reading 
   await assert.rejects(
     runAction(
       server(),
-      { profile: "ada", person: null },
+      { profile: ada, person: null },
       { action: "settings.setAppearance", input: { theme: "dark" } },
     ),
     refusedWith(/belongs to a person/),
   );
   const changed = await runAction(
     server(),
-    { profile: "ada", person: member },
+    { profile: ada, person: member },
     { action: "settings.setAppearance", input: { theme: "dark" } },
   );
   assert.equal(z.object({ theme: z.string() }).parse(changed.result).theme, "dark");
   const read = await runAction(
     server(),
-    { profile: "ada", person: null },
+    { profile: ada, person: null },
     { action: "company.appearance" },
   );
   assert.ok(read.result);
@@ -166,15 +174,15 @@ test("a person's own setting changes only on that person's request, and reading 
 
 test("what nobody can bring back is removed only in a turn a person started", async () => {
   const losses: Record<string, unknown> = {
-    "botAdmin.delete": { botId: "bora" },
-    "memory.forgetAll": { botId: "ada" },
+    "botAdmin.delete": { botId: bora },
+    "memory.forgetAll": { botId: ada },
     "groups.remove": { groupId: "g-0123456789abcdef" },
-    "passwords.remove": { botId: "ada", id: "login-1" },
-    "passwords.removeKey": { botId: "ada", name: "SHOP_KEY" },
+    "passwords.remove": { botId: ada, id: "login-1" },
+    "passwords.removeKey": { botId: ada, name: "SHOP_KEY" },
   };
   for (const [action, input] of Object.entries(losses))
     await assert.rejects(
-      runAction(server(), { profile: "ada", person: null }, { action, input }),
+      runAction(server(), { profile: ada, person: null }, { action, input }),
       refusedWith(/removes what nobody can bring back/),
       action,
     );
@@ -184,7 +192,7 @@ test("a change a Bot makes on its own is recorded under the Bot, and a bad input
   await people();
   const saved = await runAction(
     server(),
-    { profile: "ada", person: null },
+    { profile: ada, person: null },
     {
       action: "goals.save",
       input: { title: "Reach 100 shops", target: 100, unit: "shops", sourceFile: null },
@@ -192,12 +200,12 @@ test("a change a Bot makes on its own is recorded under the Bot, and a bad input
   );
   const { id } = z.object({ id: z.string() }).parse(saved.result);
   const [entry] = await store.db.select().from(auditEntry).where(eq(auditEntry.subjectId, id));
-  assert.deepEqual([entry?.actorKind, entry?.actorId], ["bot", "ada"]);
+  assert.deepEqual([entry?.actorKind, entry?.actorId], ["bot", ada]);
 
   await assert.rejects(
     runAction(
       server(),
-      { profile: "ada", person: null },
+      { profile: ada, person: null },
       { action: "goals.save", input: { title: "No target" } },
     ),
     refusedWith(/goals\.save: the input does not fit: .*target/),
@@ -208,13 +216,13 @@ test("what writes in a person's name, follows a chat live or takes a file is nam
   const { owner } = await people();
   for (const action of ["bots.send", "live.watch", "bots.events", "transfer.importSettings"]) {
     await assert.rejects(
-      runAction(server(), { profile: "ada", person: owner }, { action, input: {} }),
+      runAction(server(), { profile: ada, person: owner }, { action, input: {} }),
       refusedWith(new RegExp(`^${action.replace(".", "\\.")}: `)),
       action,
     );
   }
   await assert.rejects(
-    runAction(server(), { profile: "ada", person: owner }, { action: "nothing.here" }),
+    runAction(server(), { profile: ada, person: owner }, { action: "nothing.here" }),
     refusedWith(/find_novogent_action/),
   );
   for (const name of notForBots()) {
@@ -227,14 +235,14 @@ test("a secret an action returns reaches the Bot hidden, and a recovery key is n
   const { owner } = await people();
   const shown = await runAction(
     { ...server(), serverPort: 5831 },
-    { profile: "ada", person: owner },
+    { profile: ada, person: owner },
     { action: "memory.model" },
   );
   const model = z.object({ address: z.string(), key: z.string() }).parse(shown.result);
   assert.match(model.address, /5831/);
   assert.equal(model.key, "[hidden: a person sees it in the app]");
   await assert.rejects(
-    runAction(server(), { profile: "ada", person: owner }, { action: "backups.newKey" }),
+    runAction(server(), { profile: ada, person: owner }, { action: "backups.newKey" }),
     refusedWith(/^backups\.newKey: It shows a recovery key only the owner/),
   );
 });
@@ -285,8 +293,8 @@ test("creating a Bot requires a profile name and refuses a proposed Bot ID alone
   await assert.rejects(
     runAction(
       server(),
-      { profile: "ada", person: null },
-      { action: "botAdmin.createByChat", input: { id: "ada", name: "Ada", hue: 45 } },
+      { profile: ada, person: null },
+      { action: "botAdmin.createByChat", input: { id: ada, name: "Ada", hue: 45 } },
     ),
     refusedWith(/profileName/),
   );
@@ -361,17 +369,11 @@ const said = (id: number, by: Person, key: string): TranscriptRow => ({
 /** The person of a call from a chat whose turn Hermes says `running` started, over its `rows`. */
 const personOf = (running: string | null, rows: TranscriptRow[]) =>
   turnPerson(
-    {
-      db: store.db,
-      hermes: () =>
-        Promise.resolve({
-          bot: () => ({
-            runningSubmission: () => Promise.resolve(running),
-            transcript: () => Promise.resolve({ rows, nextCursor: null }),
-          }),
-        }),
-    },
-    "bora",
+    store.db,
+    async () => ({
+      runningSubmission: () => Promise.resolve(running),
+      transcript: () => Promise.resolve({ rows, nextCursor: null }),
+    }),
     "s1",
   );
 
@@ -446,10 +448,10 @@ test("a search names an action's secret fields, and a Bot's input that fills one
   await assert.rejects(
     runAction(
       server(),
-      { profile: "ada", person: owner },
+      { profile: ada, person: owner },
       {
         action: "passwords.addKey",
-        input: { botId: "ada", name: "NOTES_KEY", value: randomBytes(12).toString("hex") },
+        input: { botId: ada, name: "NOTES_KEY", value: randomBytes(12).toString("hex") },
       },
     ),
     refusedWith(/^passwords\.addKey: value is a secret only a person types.*request_secret/s),
@@ -504,7 +506,7 @@ function chatWith(
     { role: "tool", name: tool, tool_call_id: callId, args, timestamp: 1000 },
   ];
   const chat: RequestChat = {
-    key: `ada/${callId}`,
+    key: `${ada}/${callId}`,
     origins: [OWN_ORIGIN],
     read: () => Promise.resolve({ rows, nextCursor: null }),
     tell: (text) => {
@@ -669,7 +671,7 @@ test("every action with a secret field is one a card has a line for", () => {
   assert.deepEqual(withSecrets.toSorted(), [...SECRET_ACTIONS].toSorted());
 });
 
-test("a code a link shows reaches a Bot hidden, and a Bot asks for the scan instead of starting the link", async () => {
+test("a code a link shows reaches a Bot hidden, and a Bot asks for the scan instead of starting the link", async (t) => {
   const { owner } = await people();
   const request = (method: string, path: string) =>
     Promise.resolve(
@@ -683,15 +685,21 @@ test("a code a link shows reaches a Bot hidden, and a Bot asks for the scan inst
         : { status: "pending" },
     );
   // The setups read the hub's API only; nothing here reaches a Hermes.
-  const hub = { api: { request } } as unknown as HermesHub;
-  const withHub: ServerContext = { ...server(), hermes: () => Promise.resolve(hub) };
+  t.mock.method(hub.api, "request", request);
+  const withHub: ServerContext = {
+    ...server(),
+    hermes: async (target) => {
+      assert.equal(target, ada);
+      return hub;
+    },
+  };
   const setups = messaging.channelSetups(hub);
   await setups.telegram.start("ada", "Ada");
   try {
     const read = await runAction(
       withHub,
-      { profile: "ada", person: owner },
-      { action: "messaging.setups", input: { botId: "ada" } },
+      { profile: ada, person: owner },
+      { action: "messaging.setups", input: { botId: ada } },
     );
     const shown = JSON.stringify(read);
     assert.ok(!shown.includes("stand-in-code") && !shown.includes("claim-me"), shown);
@@ -699,8 +707,8 @@ test("a code a link shows reaches a Bot hidden, and a Bot asks for the scan inst
     await assert.rejects(
       runAction(
         withHub,
-        { profile: "ada", person: owner },
-        { action: "messaging.telegramStart", input: { botId: "ada", name: "Ada" } },
+        { profile: ada, person: owner },
+        { action: "messaging.telegramStart", input: { botId: ada, name: "Ada" } },
       ),
       refusedWith(/Call request_scan with this action/),
     );
@@ -732,7 +740,7 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
     callId,
     {
       action: "messaging.whatsAppStart",
-      input: { botId: "ada", mode: "spare" },
+      input: { botId: ada, mode: "spare" },
       reason: "So customers reach Ada",
     },
     true,
@@ -742,7 +750,7 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
     state: "open",
     action: "messaging.whatsAppStart",
     app: "whatsapp",
-    botId: "ada",
+    botId: ada,
     mode: "spare",
     reason: "So customers reach Ada",
     following: false,
@@ -768,7 +776,7 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
   assert.deepEqual(await startScan(signedIn(owner), chat, callId, look, actions, 5), {
     outcome: "started",
   });
-  assert.deepEqual(started, [{ botId: "ada", mode: "spare", fresh: false }]);
+  assert.deepEqual(started, [{ botId: ada, mode: "spare", fresh: false }]);
   assert.deepEqual(await readScanRequest(chat, callId, member, actions), {
     ...open,
     allowed: false,
@@ -778,7 +786,7 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
   phase = "done";
   await until(() => told.length === 1);
   assert.match(told[0] ?? "", /^\[Novogent scan call-link done\]\n/);
-  assert.match(told[0] ?? "", /WhatsApp is linked to ada as Ada, 905551112233/);
+  assert.match(told[0] ?? "", new RegExp(`WhatsApp is linked to ${ada} as Ada, 905551112233`));
   // Another server process reads how it ended from the chat's own row.
   const linked = {
     call: callId,

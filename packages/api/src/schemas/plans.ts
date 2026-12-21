@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   answerStyleSchema,
   botDraftSchema,
+  botIdSchema,
   newProfileNameSchema,
   templateLookSchema,
 } from "./bots";
@@ -143,8 +144,8 @@ export const planViewSchema = z.object({
       skills: z.array(z.string()),
       accounts: z.array(templateAccountSchema),
       firstTask: z.string().nullable(),
-      /** Whether the company has this Bot. */
-      here: z.boolean(),
+      /** The company Bot bound to this plan role, or null until one joins. */
+      botId: botIdSchema.nullable(),
     }),
   ),
   goals: z.array(

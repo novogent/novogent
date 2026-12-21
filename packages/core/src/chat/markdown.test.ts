@@ -159,8 +159,9 @@ test("a table copies as Markdown with its alignment, and as CSV of the words it 
 });
 
 test("a link to an app page opens in the app, and alone on a line it is a card", () => {
+  const botId = "b~0123456789abcdef0123456789abcdef";
   const tree = parseMarkdown(
-    "Turn it on in [model settings](/settings/models/).\n\n[Ada's memory](/bots/ada/memory)\n\n[x](/settings/nowhere) [y](/admin)",
+    `Turn it on in [model settings](/settings/models/).\n\n[Ada's memory](/bots/${botId}/memory)\n\n[x](/settings/nowhere) [y](/admin) [z](/bots/ada/memory)`,
   );
   const first = tree[0];
   assert.ok(first?.t === "p");
@@ -171,7 +172,7 @@ test("a link to an app page opens in the app, and alone on a line it is a card",
   ]);
   assert.deepEqual(tree[1], {
     t: "page",
-    page: { path: "/bots/ada/memory", kind: "bot-memory", botId: "ada" },
+    page: { path: `/bots/${botId}/memory`, kind: "bot-memory", botId },
     c: [{ t: "text", v: "Ada's memory" }],
   });
   const last = tree[2];

@@ -11,6 +11,7 @@ import {
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { botIdOf, profileName } from "../company/identity";
 import { namedReview } from "../company/reports";
 import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
@@ -161,11 +162,11 @@ const tokens = (deliver: CronJob["deliver"]) =>
 
 const NOT_CHANNELS = new Set(["local", "origin", "all"]);
 
-function toDelivery(botId: string, deliver: CronJob["deliver"]): Routine["delivery"] {
+function toDelivery(profile: string, deliver: CronJob["deliver"]): Routine["delivery"] {
   const list = tokens(deliver);
   const chat = list.some((token) => {
     const lower = token.toLowerCase();
-    return lower === "bot-chat" || lower === `bot-chat:${botId}` || lower === "origin";
+    return lower === "bot-chat" || lower === `bot-chat:${profile}` || lower === "origin";
   });
   const channels = list.filter(
     (token) => /^[a-z][a-z0-9_]*$/.test(token) && !NOT_CHANNELS.has(token),
@@ -179,12 +180,12 @@ function toDelivery(botId: string, deliver: CronJob["deliver"]): Routine["delive
  * Channels are extra places that receive the result too.
  */
 export function deliverTo(
-  botId: string,
+  profile: string,
   channels: readonly string[],
   result: RoutineResult = "card",
 ): string {
   const extra = [...new Set(channels)];
-  if (result === "review") return [`bot-chat:${botId}`, ...extra].join(",");
+  if (result === "review") return [`bot-chat:${profile}`, ...extra].join(",");
   return extra.length ? extra.join(",") : "local";
 }
 
@@ -212,6 +213,7 @@ export function pinFields(input: Pick<UpdateRoutineInput, "model" | "thinking">)
 
 /** A Hermes job as the routine every client shows. */
 export function toRoutine(
+  botId: string,
   job: CronJob,
   check: Routine["check"] = null,
   stored: StoredResults = new Map(),
@@ -244,7 +246,7 @@ export function toRoutine(
   const delivery = toDelivery(job.profile, job.deliver);
   return {
     id: job.id,
-    botId: job.profile,
+    botId,
     name,
     instruction: (job.prompt ?? "").trim(),
     schedule: toSchedule(job),
@@ -261,7 +263,7 @@ export function toRoutine(
     lastRun: lastAt === null ? null : { at: lastAt, outcome: LAST_OUTCOME[lastStatus] ?? null },
     failing,
     delivery,
-    result: resultOf(stored, { botId: job.profile, id: job.id, delivery }),
+    result: resultOf(stored, { botId, id: job.id, delivery }),
     check,
     createdAt: ms(job.created_at),
     review: namedReview(job, name),
@@ -442,8 +444,7 @@ async function hermesCall<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-async function routinesOf(context: Context) {
-  const hub = await context.hermes();
+function routineSource(context: Context, hub: HermesHub, botId?: string) {
   const routines = new HermesRoutines(hub.api);
   /** Whether the scheduler runs, judged from Hermes's status and the jobs just read. */
   const scheduler = async (jobs: readonly CronJob[]) => ({
@@ -454,27 +455,47 @@ async function routinesOf(context: Context) {
   });
   /** Jobs as routines, each with the check its script stands for and how it shows its results. */
   const shown = async (jobs: readonly CronJob[]): Promise<Routine[]> => {
+    const owners = jobs.map((job) => {
+      const owner = botIdOf(hub, job.profile);
+      if (botId !== undefined && owner !== botId) throw new ORPCError("NOT_FOUND");
+      return { job, owner };
+    });
     const checks = await routineCheck.checksOf(hub, jobs);
     const stored = await readResults(context.db);
-    return jobs.map((job) => toRoutine(job, checks.get(job.id) ?? null, stored));
+    return owners.map(({ job, owner }) => toRoutine(owner, job, checks.get(job) ?? null, stored));
   };
-  const one = async (job: CronJob) => (await shown([job]))[0] as Routine;
-  return { hub, routines, scheduler, shown, one };
+  return { routines, scheduler, shown };
+}
+
+async function routinesOf(context: Context, botId: string) {
+  const hub = await context.hermes(botId);
+  const profile = profileName(hub, botId);
+  const source = routineSource(context, hub, botId);
+  const one = async (job: CronJob, expectedId?: string, result?: RoutineResult) => {
+    if (job.profile !== profile || (expectedId !== undefined && expectedId !== job.id)) {
+      throw new ORPCError("NOT_FOUND");
+    }
+    if (result !== undefined) await saveResult(context.db, botId, job.id, result);
+    const [item] = await source.shown([job]);
+    if (!item) throw new ORPCError("NOT_FOUND");
+    return item;
+  };
+  return { ...source, hub, profile, one };
 }
 
 /** The job fields that set a routine's check, or clear it for null. */
 async function checkFields(
   hub: HermesHub,
-  botId: string,
+  profile: string,
   check: { file: string; args: string[] } | null | undefined,
 ): Promise<CronJobFields> {
   if (check === undefined) return {};
   if (check === null) return { script: "" };
-  return routineCheck.writeCheck(hub, botId, check);
+  return routineCheck.writeCheck(hub, profile, check);
 }
 
-async function connectedChannels(routines: hermesRoutines.HermesRoutines, botId: string) {
-  const targets = await routines.deliveryTargets(botId);
+async function connectedChannels(routines: hermesRoutines.HermesRoutines, profile: string) {
+  const targets = await routines.deliveryTargets(profile);
   return targets
     .filter((target) => target.home_target_set !== false)
     .filter((target) => /^[a-z][a-z0-9_]{0,31}$/.test(target.id) && !NOT_CHANNELS.has(target.id))
@@ -483,11 +504,11 @@ async function connectedChannels(routines: hermesRoutines.HermesRoutines, botId:
 
 async function checkChannels(
   routines: hermesRoutines.HermesRoutines,
-  botId: string,
+  profile: string,
   channels: readonly string[],
 ) {
   if (!channels.length) return;
-  const connected = new Set((await connectedChannels(routines, botId)).map((c) => c.id));
+  const connected = new Set((await connectedChannels(routines, profile)).map((c) => c.id));
   const missing = channels.find((channel) => !connected.has(channel));
   if (missing) {
     throw new ORPCError("ROUTINE_REFUSED", { status: 422, data: { reason: "" } });
@@ -509,20 +530,20 @@ async function listenerState(hub: HermesHub): Promise<RoutineHook["listener"]> {
   return last?.result === "starting" && Date.now() - last.at < STARTING_MS ? "starting" : "waiting";
 }
 
-async function openListener(context: Context, hub: HermesHub, botId: string) {
-  const result = await routineHooks.openListener(hub, botId, context.hookPort);
+async function openListener(context: Context, hub: HermesHub, profile: string) {
+  const result = await routineHooks.openListener(hub, profile, context.hookPort);
   opened.set(hub, { at: Date.now(), result });
 }
 
 /** The routine's webhook as a client sees it; its secret never leaves Hermes after it is made. */
 async function hookOf(hub: HermesHub, botId: string, routineId: string): Promise<RoutineHook> {
-  const hook = await routineHooks.readHook(hub, botId, routineId);
+  const hook = await routineHooks.readHook(hub, profileName(hub, botId), routineId);
   return {
     hook: hook && {
       on: hook.on,
       signer: hook.signer,
       events: hook.events,
-      path: `${HOOK_PATH}/${botId}/${hook.name}`,
+      path: `${HOOK_PATH}/${botId}/${routineId}`,
     },
     listener: await listenerState(hub),
   };
@@ -530,10 +551,10 @@ async function hookOf(hub: HermesHub, botId: string, routineId: string): Promise
 
 /** A routine Hermes holds for this Bot, whose id can name a webhook. */
 async function hookableRoutine(context: Context, botId: string, routineId: string) {
-  const { routines } = await routinesOf(context);
-  await hermesCall(() => routines.get(botId, routineId));
-  if (!/^[a-z0-9]{1,64}$/.test(routineId)) throw new ORPCError("NOT_FOUND");
-  return context.hermes();
+  if (!routineHooks.JOB_ID.test(routineId)) throw new ORPCError("NOT_FOUND");
+  const { hub, profile, routines } = await routinesOf(context, botId);
+  await hermesCall(() => routines.get(profile, routineId));
+  return { hub, profile };
 }
 
 async function hookCall<T>(work: () => Promise<T>): Promise<T> {
@@ -554,8 +575,8 @@ export const routinesRouter = {
     .output(routineListSchema)
     .errors(errors)
     .handler(async ({ context, input }) => {
-      const { routines, scheduler, shown } = await routinesOf(context);
-      const jobs = await hermesCall(() => routines.list(input.botId));
+      const { profile, routines, scheduler, shown } = await routinesOf(context, input.botId);
+      const jobs = await hermesCall(() => routines.list(profile));
       return {
         routines: (await shown(jobs)).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0)),
         scheduler: await scheduler(jobs),
@@ -564,7 +585,7 @@ export const routinesRouter = {
 
   /** Every Bot's routines, grouped by nothing: each routine names its Bot. */
   all: protectedProcedure.output(routineListSchema).handler(async ({ context }) => {
-    const { routines, scheduler, shown } = await routinesOf(context);
+    const { routines, scheduler, shown } = routineSource(context, await context.hermes());
     const jobs = await routines.list();
     return {
       routines: (await shown(jobs)).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0)),
@@ -578,9 +599,9 @@ export const routinesRouter = {
     .output(z.array(routineRunSchema))
     .errors(errors)
     .handler(async ({ context, input }) => {
-      const { routines } = await routinesOf(context);
+      const { profile, routines } = await routinesOf(context, input.botId);
       const runs = await hermesCall(async () =>
-        (await routines.runs(input.botId, input.routineId, input.limit)).map((run) => ({
+        (await routines.runs(profile, input.routineId, input.limit)).map((run) => ({
           ...toRun(run),
           botId: input.botId,
         })),
@@ -598,8 +619,10 @@ export const routinesRouter = {
     .output(z.array(listedRunSchema))
     .errors(errors)
     .handler(async ({ context, input }) => {
-      const { routines, shown } = await routinesOf(context);
-      const jobs = await hermesCall(() => routines.list(input.botId));
+      const hub = await context.hermes(input.botId);
+      const { routines, shown } = routineSource(context, hub, input.botId);
+      const profile = input.botId === undefined ? undefined : profileName(hub, input.botId);
+      const jobs = await hermesCall(() => routines.list(profile));
       const listed = await shown(jobs);
       const out: ListedRun[] = [];
       for (let at = 0; at < jobs.length; at += JOB_READS_AT_ONCE) {
@@ -607,14 +630,15 @@ export const routinesRouter = {
         const read = await Promise.all(
           batch.map(async (job, i) => {
             const routine = listed[at + i];
+            if (!routine) throw new ORPCError("NOT_FOUND");
             // One routine Hermes cannot read leaves the others listed.
             const runs = await routines.recentRuns(job, RUNS_PER_ROUTINE).catch(() => []);
             return runs.map((run): ListedRun => ({
               ...toRun(run),
-              botId: job.profile,
+              botId: routine.botId,
               routineId: job.id,
-              routine: routine?.name ?? job.id,
-              result: routine?.result ?? "card",
+              routine: routine.name,
+              result: routine.result,
             }));
           }),
         );
@@ -633,11 +657,11 @@ export const routinesRouter = {
     .input(botInput)
     .output(routineChoicesSchema)
     .handler(async ({ context, input }) => {
-      const { routines } = await routinesOf(context);
+      const { profile, routines } = await routinesOf(context, input.botId);
       // One after the other: two first calls at once can deadlock the API host's module imports
       // (Hermes 0.23.4 answered 500 "deadlock detected by _ModuleLock").
-      const blueprints = await routines.blueprints(input.botId);
-      const channels = await connectedChannels(routines, input.botId);
+      const blueprints = await routines.blueprints(profile);
+      const channels = await connectedChannels(routines, profile);
       return { presets: blueprints.map(toPreset), channels };
     }),
 
@@ -647,22 +671,22 @@ export const routinesRouter = {
     .output(routineSchema)
     .errors(errors)
     .handler(async ({ context, input }) => {
-      const { hub, routines, one } = await routinesOf(context);
-      await checkChannels(routines, input.botId, input.channels);
-      const deliver = deliverTo(input.botId, input.channels, input.result);
+      const { hub, profile, routines, one } = await routinesOf(context, input.botId);
+      await checkChannels(routines, profile, input.channels);
+      const deliver = deliverTo(profile, input.channels, input.result);
       const from = input.from;
-      const made = await hermesCall(async () => {
+      const job = await hermesCall(async () => {
         const fields: CronJobFields & { schedule: string } = {
-          name: taggedName(input.botId, input.name),
+          name: taggedName(profile, input.name),
           schedule: toHermesSchedule(input.when),
           deliver,
           ...(input.timezone ? { timezone: input.timezone } : {}),
-          ...(await checkFields(hub, input.botId, input.check)),
+          ...(await checkFields(hub, profile, input.check)),
         };
         if (from.kind === "own") {
-          return one(await routines.create(input.botId, { ...fields, prompt: from.instruction }));
+          return routines.create(profile, { ...fields, prompt: from.instruction });
         }
-        const blueprint = (await routines.blueprints(input.botId)).find((b) => b.key === from.key);
+        const blueprint = (await routines.blueprints(profile)).find((b) => b.key === from.key);
         if (!blueprint) throw new ORPCError("NOT_FOUND");
         const values = blueprintValues(blueprint, {
           values: from.values,
@@ -670,12 +694,9 @@ export const routinesRouter = {
           deliver,
         });
         // The follow-up update says the delivery again for a blueprint without a deliver slot.
-        return one(await routines.createFromBlueprint(input.botId, from.key, values, fields));
+        return routines.createFromBlueprint(profile, from.key, values, fields);
       });
-      if (input.result === "list") {
-        await saveResult(context.db, input.botId, made.id, "list");
-        made.result = "list";
-      }
+      const made = await one(job, undefined, input.result === "list" ? "list" : undefined);
       // The person who sets it up hears only what needs them unless they chose every run.
       if (context.person && input.notify === "needs") {
         await notifierFor(context.db).setRoutine(context.person.id, input.botId, made.id, true);
@@ -689,17 +710,17 @@ export const routinesRouter = {
     .output(routineSchema)
     .errors(errors)
     .handler(async ({ context, input }) => {
-      const { hub, routines, one } = await routinesOf(context);
-      if (input.channels) await checkChannels(routines, input.botId, input.channels);
+      const { hub, profile, routines, one } = await routinesOf(context, input.botId);
+      if (input.channels) await checkChannels(routines, profile, input.channels);
       const delivering = input.channels !== undefined || input.result !== undefined;
       return hermesCall(async () => {
         const before =
           input.check === undefined && !delivering
             ? null
-            : await routines.get(input.botId, input.routineId);
+            : await routines.get(profile, input.routineId);
         let deliver: string | undefined;
         if (before && delivering) {
-          const delivery = toDelivery(input.botId, before.deliver);
+          const delivery = toDelivery(profile, before.deliver);
           const result =
             input.result ??
             resultOf(await readResults(context.db), {
@@ -707,28 +728,26 @@ export const routinesRouter = {
               id: input.routineId,
               delivery,
             });
-          deliver = deliverTo(input.botId, input.channels ?? delivery.channels, result);
+          deliver = deliverTo(profile, input.channels ?? delivery.channels, result);
         }
         const fields: CronJobFields = {
-          ...(input.name !== undefined ? { name: taggedName(input.botId, input.name) } : {}),
+          ...(input.name !== undefined ? { name: taggedName(profile, input.name) } : {}),
           ...(input.instruction !== undefined ? { prompt: input.instruction } : {}),
           ...(input.when ? { schedule: toHermesSchedule(input.when) } : {}),
           ...(input.timezone ? { timezone: input.timezone } : {}),
           ...(deliver !== undefined ? { deliver } : {}),
           ...pinFields(input),
-          ...(await checkFields(hub, input.botId, input.check)),
+          ...(await checkFields(hub, profile, input.check)),
         };
-        const job = await routines.update(input.botId, input.routineId, fields);
-        if (input.result !== undefined) {
-          await saveResult(context.db, input.botId, input.routineId, input.result);
-        }
+        const job = await routines.update(profile, input.routineId, fields);
+        const updated = await one(job, input.routineId, input.result);
         if (before?.script && before.script !== job.script) {
-          const jobs = await routines.list(input.botId);
+          const jobs = await routines.list(profile);
           await routineCheck
-            .dropUnusedCheck(hub, input.botId, before.script, jobs)
+            .dropUnusedCheck(hub, profile, before.script, jobs)
             .catch(() => undefined);
         }
-        return one(job);
+        return updated;
       });
     }),
 
@@ -738,9 +757,9 @@ export const routinesRouter = {
     .output(routineSchema)
     .errors(errors)
     .handler(async ({ context, input }) => {
-      const { routines, one } = await routinesOf(context);
+      const { profile, routines, one } = await routinesOf(context, input.botId);
       return hermesCall(async () =>
-        one(await routines.setEnabled(input.botId, input.routineId, input.on)),
+        one(await routines.setEnabled(profile, input.routineId, input.on), input.routineId),
       );
     }),
 
@@ -750,8 +769,8 @@ export const routinesRouter = {
     .output(z.object({ started: z.boolean() }))
     .errors(errors)
     .handler(async ({ context, input }) => {
-      const { routines } = await routinesOf(context);
-      await hermesCall(() => routines.trigger(input.botId, input.routineId));
+      const { profile, routines } = await routinesOf(context, input.botId);
+      await hermesCall(() => routines.trigger(profile, input.routineId));
       return { started: true };
     }),
 
@@ -761,12 +780,11 @@ export const routinesRouter = {
     .output(z.object({ removed: z.boolean() }))
     .errors(errors)
     .handler(async ({ context, input }) => {
-      const { routines } = await routinesOf(context);
-      await hermesCall(() => routines.remove(input.botId, input.routineId));
+      const { hub, profile, routines } = await routinesOf(context, input.botId);
+      await hermesCall(() => routines.remove(profile, input.routineId));
       await forgetResult(context.db, input.botId, input.routineId).catch(() => undefined);
-      if (/^[a-z0-9]{1,64}$/.test(input.routineId)) {
-        const hub = await context.hermes();
-        await routineHooks.removeHook(hub, input.botId, input.routineId).catch(() => undefined);
+      if (routineHooks.JOB_ID.test(input.routineId)) {
+        await routineHooks.removeHook(hub, profile, input.routineId).catch(() => undefined);
       }
       return { removed: true };
     }),
@@ -777,7 +795,7 @@ export const routinesRouter = {
     .output(routineHookSchema)
     .errors(errors)
     .handler(async ({ context, input }) => {
-      const hub = await hookableRoutine(context, input.botId, input.routineId);
+      const { hub } = await hookableRoutine(context, input.botId, input.routineId);
       return hermesCall(() => hookOf(hub, input.botId, input.routineId));
     }),
 
@@ -791,16 +809,16 @@ export const routinesRouter = {
     .output(savedHookSchema)
     .errors(errors)
     .handler(async ({ context, input }) => {
-      const hub = await hookableRoutine(context, input.botId, input.routineId);
+      const { hub, profile } = await hookableRoutine(context, input.botId, input.routineId);
       return hookCall(async () => {
-        const existing = await routineHooks.readHook(hub, input.botId, input.routineId);
+        const existing = await routineHooks.readHook(hub, profile, input.routineId);
         const made =
           !input.secret && (!existing || input.newSecret)
             ? randomBytes(32).toString("base64url")
             : null;
-        await openListener(context, hub, input.botId);
+        await openListener(context, hub, profile);
         const secret = input.secret ?? made;
-        await routineHooks.saveHook(hub, input.botId, input.routineId, {
+        await routineHooks.saveHook(hub, profile, input.routineId, {
           signer: input.signer,
           events: input.events,
           ...(secret ? { secret } : {}),
@@ -815,10 +833,10 @@ export const routinesRouter = {
     .output(routineHookSchema)
     .errors(errors)
     .handler(async ({ context, input }) => {
-      const hub = await hookableRoutine(context, input.botId, input.routineId);
+      const { hub, profile } = await hookableRoutine(context, input.botId, input.routineId);
       return hookCall(async () => {
-        await routineHooks.setHookOn(hub, input.botId, input.routineId, input.on);
-        if (input.on) await openListener(context, hub, input.botId);
+        await routineHooks.setHookOn(hub, profile, input.routineId, input.on);
+        if (input.on) await openListener(context, hub, profile);
         return hookOf(hub, input.botId, input.routineId);
       });
     }),

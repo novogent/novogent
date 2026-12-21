@@ -1,6 +1,6 @@
 import { test as base, type Page } from "@playwright/test";
 
-import { createOwner, type Owner, sharedOwner } from "./account.ts";
+import { createOwner, developmentBots, type Owner, sharedOwner } from "./account.ts";
 import { type Capture, createCapture } from "./capture.ts";
 import type { StackUrls } from "./stack/stack.ts";
 
@@ -91,3 +91,25 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 });
 
 export { expect } from "@playwright/test";
+
+/** Resolve the signed-in stack's company IDs before each spec's own setup hooks run. */
+export function useDevelopmentBots() {
+  let bots: Awaited<ReturnType<typeof developmentBots>>;
+  test.beforeAll(async ({ stack, owner }) => {
+    bots = await developmentBots(stack, owner);
+  });
+  return {
+    get ada() {
+      return bots.ada;
+    },
+    get bora() {
+      return bots.bora;
+    },
+    get main() {
+      return bots.main;
+    },
+    nameOf(id: string) {
+      return bots.nameOf(id);
+    },
+  };
+}

@@ -68,6 +68,11 @@ export class HermesHub {
     this.attaches.prefer(profile);
   }
 
+  /** Check ownership without opening a new connection for a retired name. */
+  isCurrent(bot: BotConnection): boolean {
+    return this.connections.get(bot.profile) === bot;
+  }
+
   /** Break retained references before the profile name can be used again. */
   retire(profile: string): void {
     const connection = this.connections.get(profile);

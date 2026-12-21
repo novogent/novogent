@@ -18,7 +18,7 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { _electron, type ElectronApplication, type Page, type TestInfo } from "@playwright/test";
 
-import { answerDesktopCode, rpc } from "../../src/account.ts";
+import { createBot, answerDesktopCode, rpc } from "../../src/account.ts";
 import AxeBuilder from "@axe-core/playwright";
 
 import {
@@ -28,6 +28,7 @@ import {
   wcagTags,
 } from "../../src/accessibility.ts";
 import { evidenceRun, STAMP_KEYWORD, unreached } from "../../src/capture.ts";
+import { createdChat } from "../../src/chat.ts";
 import { choose, selectNamed } from "../../src/controls.ts";
 import { fakeMicRecording, fakeMicSwitches } from "../../src/fake-mic.ts";
 import { sha256Of, uploadThroughDrops, workingFolder, writeRandomFile } from "../../src/files.ts";
@@ -42,8 +43,10 @@ import {
 } from "../../src/notes-connection.ts";
 import { cacheDir, devHermesHome, devWorkspace, repository } from "../../src/paths.ts";
 import { evidenceStamp, stampPng } from "../../src/stamp.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 import { type DesktopSession, openDesktopSession } from "./session.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The desktop app (apps/desktop) against the smoke stack's web app: the address page, the
 // window keeping to the company's Novogent, the bridge to the page, the tray, the badge, the
@@ -521,7 +524,10 @@ test("the first run asks which Novogent, refuses what is not one, and opens it s
   const userCode = approvalUrl.searchParams.get("user_code") ?? "";
   expect(userCode).toMatch(/^[A-Z0-9]{8}$/);
   await answerDesktopCode(stack, (await owner.session()).cookies, userCode, true);
-  await expect(page.locator('a[href="/bots/ada"]').first(), "signed in, the roster").toBeVisible({
+  await expect(
+    page.locator(`a[href="/bots/${fixtures.ada}"]`).first(),
+    "signed in, the roster",
+  ).toBeVisible({
     timeout: 60_000,
   });
 
@@ -654,7 +660,7 @@ test("the window keeps to the company's Novogent and sends other links to the br
   const page = await shell.firstWindow();
   await page.waitForURL(`${stack.web}/**`, { timeout: 60_000 });
   await expect(
-    page.locator('a[href="/bots/ada"]').first(),
+    page.locator(`a[href="/bots/${fixtures.ada}"]`).first(),
     "opened without asking again",
   ).toBeVisible({
     timeout: 60_000,
@@ -703,9 +709,9 @@ test("the window keeps to the company's Novogent and sends other links to the br
 
   await shell.evaluate(
     ({ app }, link) => app.emit("second-instance", {}, ["novogent", link], "/"),
-    "novogent://bots/ada",
+    `novogent://bots/${fixtures.ada}`,
   );
-  await page.waitForURL(`${stack.web}/bots/ada`, { timeout: 30_000 });
+  await page.waitForURL(`${stack.web}/bots/${fixtures.ada}`, { timeout: 30_000 });
 
   // A connect link adds a company: the address page in a window of its own, the field filled.
   const adding = shell.waitForEvent("window");
@@ -732,38 +738,23 @@ test("what waits for the person reaches the tray, the badge, a native note and q
   owner,
 }, info) => {
   const cookies = (await owner.session()).cookies;
-  const bots = await rpc(stack, "bots/list", undefined, cookies, 120_000);
-  if (!Array.isArray(bots)) throw new Error("bots/list did not answer a list");
-  const named = (id: string): string => {
-    const bot: unknown = bots.find(
-      (entry: unknown) =>
-        typeof entry === "object" && entry !== null && "id" in entry && entry.id === id,
-    );
-    return typeof bot === "object" && bot !== null && "name" in bot ? String(bot.name) : id;
-  };
-  const mainBot: unknown = bots.find(
-    (entry: unknown) =>
-      typeof entry === "object" &&
-      entry !== null &&
-      "isDefault" in entry &&
-      entry.isDefault === true,
-  );
-  const mainId =
-    typeof mainBot === "object" && mainBot !== null && "id" in mainBot ? String(mainBot.id) : "";
+  const { nameOf: named, main: mainId } = fixtures;
 
   shell = await launch(shellData, "en");
   const page = await shell.firstWindow();
-  await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+    timeout: 60_000,
+  });
 
   // A question from bora: its face in the window within 2 s, what its face's panel says, then the
   // count, the tray and the badge.
-  const face = page.locator('[data-face-peek="bora"]').filter({ visible: true });
+  const face = page.locator(`[data-face-peek="${fixtures.bora}"]`).filter({ visible: true });
   const faceState = face.locator(".ng-face");
   await expect(faceState).not.toHaveAttribute("data-state", /thinking|working|waiting/, {
     timeout: 90_000,
   });
   const sent = Date.now();
-  await rpc(stack, "bots/send", { botId: "bora", text: "[[scenario: question]]" }, cookies);
+  await rpc(stack, "bots/send", { botId: fixtures.bora, text: "[[scenario: question]]" }, cookies);
   try {
     await expect(faceState).toHaveAttribute("data-state", /thinking|working|waiting/, {
       timeout: 2_000,
@@ -774,17 +765,22 @@ test("what waits for the person reaches the tray, the badge, a native note and q
     });
     await expect(faceState).toHaveAttribute("data-state", "waiting", { timeout: 60_000 });
     await face.click();
-    await expect(page.locator('[data-now="bora"] a[href="/bots/bora"]')).toBeVisible();
+    await expect(
+      page.locator(`[data-now="${fixtures.bora}"] a[href="/bots/${fixtures.bora}"]`),
+    ).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.locator('[data-now="bora"]')).toHaveCount(0);
+    await expect(page.locator(`[data-now="${fixtures.bora}"]`)).toHaveCount(0);
     await expect
       .poll(() => shell?.evaluate(({ app }) => app.getBadgeCount()), { timeout: 60_000 })
       .toBeGreaterThanOrEqual(1);
     if (session.recording) {
       await expect
-        .poll(() => trayState().labels.some((label) => label.startsWith(`${named("bora")}: `)), {
-          timeout: 30_000,
-        })
+        .poll(
+          () => trayState().labels.some((label) => label.startsWith(`${named(fixtures.bora)}: `)),
+          {
+            timeout: 30_000,
+          },
+        )
         .toBe(true);
       const tray = trayState();
       expect(tray.tooltip).toMatch(/Bots? needs? you/);
@@ -803,7 +799,7 @@ test("what waits for the person reaches the tray, the badge, a native note and q
       );
     }
   } finally {
-    await rpc(stack, "bots/stop", { botId: "bora" }, cookies).catch(() => undefined);
+    await rpc(stack, "bots/stop", { botId: fixtures.bora }, cookies).catch(() => undefined);
   }
 
   // Quick chat, through its menu item (the global shortcut's own key press needs a real desktop).
@@ -835,15 +831,15 @@ test("what waits for the person reaches the tray, the badge, a native note and q
     );
   await shell.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.hide());
   const tag = `Desktop note ${Date.now().toString(36)}`;
-  await rpc(stack, "bots/send", { botId: "ada", text: tag }, cookies);
+  await rpc(stack, "bots/send", { botId: fixtures.ada, text: tag }, cookies);
   if (session.recording) {
     await expect
       .poll(() => session.notes().find((note) => note.body.includes(tag)), { timeout: 90_000 })
-      .toMatchObject({ summary: named("ada") });
+      .toMatchObject({ summary: named(fixtures.ada) });
     expect(
       session.notes(),
       "one note, for the new reply only: none for the reply the window showed",
-    ).toEqual([{ summary: named("ada"), body: expect.stringContaining(tag) }]);
+    ).toEqual([{ summary: named(fixtures.ada), body: expect.stringContaining(tag) }]);
     await info.attach("notes", {
       body: JSON.stringify(session.notes(), null, 2),
       contentType: "application/json",
@@ -872,17 +868,9 @@ test("the person's notification choices shape the desktop notes: hidden text, a 
   owner,
 }, info) => {
   const cookies = (await owner.session()).cookies;
-  await rpc(stack, "bots/stop", { botId: "ada" }, cookies);
-  await rpc(stack, "bots/stop", { botId: "bora" }, cookies);
-  const bots: unknown = await rpc(stack, "bots/list", undefined, cookies, 120_000);
-  const ada: unknown = Array.isArray(bots)
-    ? bots.find(
-        (bot: unknown) =>
-          typeof bot === "object" && bot !== null && "id" in bot && bot.id === "ada",
-      )
-    : undefined;
-  const adaName =
-    typeof ada === "object" && ada !== null && "name" in ada ? String(ada.name) : "ada";
+  await rpc(stack, "bots/stop", { botId: fixtures.ada }, cookies);
+  await rpc(stack, "bots/stop", { botId: fixtures.bora }, cookies);
+  const adaName = fixtures.nameOf(fixtures.ada);
   shell = await launch(shellData, "en");
   const app = shell;
   const page = await app.firstWindow();
@@ -911,7 +899,7 @@ test("the person's notification choices shape the desktop notes: hidden text, a 
     await expect(hideSwitch).toHaveAttribute("aria-checked", "true");
     // Which Bots notify the person is a page of its own under Settings.
     await page.locator("#notifications-bots").click();
-    const boraLevel = page.locator("#notifications-level-bora");
+    const boraLevel = page.locator(`[id="notifications-level-${fixtures.bora}"]`);
     await choose(page, boraLevel, "off");
     await expect(boraLevel).toHaveAttribute("data-value", "off");
     await shoot(app, page, info, "notification-choices", "en", { widths: [1280] });
@@ -942,17 +930,17 @@ test("the person's notification choices shape the desktop notes: hidden text, a 
     // Hidden text: the note names the Bot and says it replied, without the reply; bora, turned
     // off, sends none.
     await page.goto(new URL("/", page.url()).href);
-    await settled("ada");
-    await settled("bora");
+    await settled(fixtures.ada);
+    await settled(fixtures.bora);
     const seen = session.notes().length;
     await hide();
     const hidden = `Hidden note ${Date.now().toString(36)}`;
-    await rpc(stack, "bots/send", { botId: "ada", text: hidden }, cookies);
+    await rpc(stack, "bots/send", { botId: fixtures.ada, text: hidden }, cookies);
     const boraTag = `Muted note ${Date.now().toString(36)}`;
-    await rpc(stack, "bots/send", { botId: "bora", text: boraTag }, cookies);
+    await rpc(stack, "bots/send", { botId: fixtures.bora, text: boraTag }, cookies);
     await expect
       .poll(async () => (await sentNotes()).map((note) => note.botId), { timeout: 90_000 })
-      .toContain("ada");
+      .toContain(fixtures.ada);
     // A note that never comes is shown by bora's reply being stored, then a moment for the page.
     await expect
       .poll(
@@ -960,7 +948,7 @@ test("the person's notification choices shape the desktop notes: hidden text, a 
           const chat = await rpc(
             stack,
             "bots/history",
-            { botId: "bora", limit: 20 },
+            { botId: fixtures.bora, limit: 20 },
             cookies,
           ).catch(() => null);
           return JSON.stringify(chat ?? "").includes(`Fake reply: ${boraTag}`);
@@ -970,7 +958,7 @@ test("the person's notification choices shape the desktop notes: hidden text, a 
       .toBe(true);
     await page.waitForTimeout(3_000);
     expect(await sentNotes(), "ada's note says it replied, and bora sends none").toEqual([
-      { botId: "ada", body: "Sent a reply", silent: false },
+      { botId: fixtures.ada, body: "Sent a reply", silent: false },
     ]);
     if (session.recording) {
       expect(session.notes().slice(seen), "the desktop shows the note without the reply").toEqual([
@@ -998,16 +986,16 @@ test("the person's notification choices shape the desktop notes: hidden text, a 
       cookies,
     );
     await page.reload();
-    await settled("ada");
+    await settled(fixtures.ada);
     const before = session.notes().length;
     await hide();
     const quiet = `Quiet note ${Date.now().toString(36)}`;
-    await rpc(stack, "bots/send", { botId: "ada", text: quiet }, cookies);
+    await rpc(stack, "bots/send", { botId: fixtures.ada, text: quiet }, cookies);
     await expect
       .poll(async () => (await sentNotes()).find((note) => note.body.includes(quiet)), {
         timeout: 90_000,
       })
-      .toMatchObject({ botId: "ada", silent: true });
+      .toMatchObject({ botId: fixtures.ada, silent: true });
     if (session.recording) {
       await expect
         .poll(
@@ -1041,7 +1029,7 @@ test("the person's notification choices shape the desktop notes: hidden text, a 
       { hideContent: false, quietHours: null },
       cookies,
     ).catch(() => undefined);
-    await rpc(stack, "notifications/setBot", { botId: "bora", level: "all" }, cookies).catch(
+    await rpc(stack, "notifications/setBot", { botId: fixtures.bora, level: "all" }, cookies).catch(
       () => undefined,
     );
   }
@@ -1053,11 +1041,13 @@ test("a reply goes on while the window is offline or hidden, and shows once when
 }) => {
   const cookies = (await owner.session()).cookies;
   // A turn left running by an earlier spec would answer for this message.
-  await rpc(stack, "bots/stop", { botId: "ada" }, cookies);
+  await rpc(stack, "bots/stop", { botId: fixtures.ada }, cookies);
   shell = await launch(shellData, "en");
   const page = await shell.firstWindow();
-  await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
-  await page.goto(new URL("/bots/ada", page.url()).href);
+  await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+    timeout: 60_000,
+  });
+  await page.goto(new URL(`/bots/${fixtures.ada}`, page.url()).href);
   const composer = page.locator("#composer");
   await expect(composer).toBeVisible({ timeout: 60_000 });
   const message = `Desktop reconnect ${Math.random().toString(36).slice(2, 10)} [[scenario: long]]`;
@@ -1130,7 +1120,7 @@ test("a group chat in the window: naming nobody asks both Bots, each answering f
     const made: unknown = await rpc(
       stack,
       "groups/create",
-      { name: `Desktop group ${tag}`, botIds: ["ada", "bora"] },
+      { name: `Desktop group ${tag}`, botIds: [fixtures.ada, fixtures.bora] },
       cookies,
       120_000,
     );
@@ -1147,11 +1137,11 @@ test("a group chat in the window: naming nobody asks both Bots, each answering f
     await composer.press("Enter");
     const said = (bot: string, text: string) =>
       page.getByRole("log").locator(`section[data-speaker="${bot}"]`).filter({ hasText: text });
-    await expect(said("ada", facts.ada)).toHaveCount(1, { timeout: 120_000 });
-    await expect(said("bora", facts.bora)).toHaveCount(1, { timeout: 120_000 });
+    await expect(said(fixtures.ada, facts.ada)).toHaveCount(1, { timeout: 120_000 });
+    await expect(said(fixtures.bora, facts.bora)).toHaveCount(1, { timeout: 120_000 });
     await expect(page.locator("#group-send")).toBeVisible({ timeout: 120_000 });
-    await expect(said("ada", facts.bora)).toHaveCount(0);
-    await expect(said("bora", facts.ada)).toHaveCount(0);
+    await expect(said(fixtures.ada, facts.bora)).toHaveCount(0);
+    await expect(said(fixtures.bora, facts.ada)).toHaveCount(0);
   } finally {
     if (groupId) await rpc(stack, "groups/remove", { groupId }, cookies).catch(() => undefined);
     for (const memories of written)
@@ -1167,16 +1157,16 @@ test("a routine set up in the window's chat runs on time, and its result arrives
   const cookies = (await owner.session()).cookies;
   const name = `Desktop routine ${Date.now().toString(36)}`;
   const removeMine = async () => {
-    const list = (await rpc(stack, "routines/list", { botId: "bora" }, cookies, 60_000)) as {
+    const list = (await rpc(stack, "routines/list", { botId: fixtures.bora }, cookies, 60_000)) as {
       routines: { id: string; name: string }[];
     };
     for (const routine of list.routines.filter((each) => each.name === name))
-      await rpc(stack, "routines/remove", { botId: "bora", routineId: routine.id }, cookies);
+      await rpc(stack, "routines/remove", { botId: fixtures.bora, routineId: routine.id }, cookies);
   };
   try {
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
-    const row = page.locator('a[href="/bots/bora"]').first();
+    const row = page.locator(`a[href="/bots/${fixtures.bora}"]`).first();
     await expect(row).toBeVisible({ timeout: 60_000 });
     await row.click();
     const composer = page.locator("#composer");
@@ -1204,13 +1194,11 @@ test("a Bot's page in the window changes its name, title, look, model, abilities
   test.setTimeout(360_000);
   const cookies = (await owner.session()).cookies;
   const tag = Date.now().toString(36);
-  const id = `desk-${tag}`;
-  await rpc(
+  const profileName = `desk-${tag}`;
+  const id = await createBot(
     stack,
-    "botAdmin/create",
-    { id, name: `Desk ${tag}`, hue: 120, role: "", soul: "", template: null },
+    { profileName, name: `Desk ${tag}`, hue: 120, role: "", soul: "" },
     cookies,
-    300_000,
   );
   try {
     shell = await launch(shellData, "en");
@@ -1240,12 +1228,13 @@ test("a Bot's page in the window changes its name, title, look, model, abilities
     await expect(row, "and the new title").toContainText(`Works at the desk ${tag}`);
     const face = row.locator("xpath=..").locator("[data-shape]").first();
     await expect(face).toHaveAttribute("data-shape", "retro-bot");
-    const yaml = readFileSync(join(devHermesHome, "profiles", id, "profile.yaml"), "utf8");
+    const yaml = readFileSync(join(devHermesHome, "profiles", profileName, "profile.yaml"), "utf8");
     expect(yaml, "Hermes keeps the name and the look").toContain(`Desk renamed ${tag}`);
     expect(yaml).toContain("retro-bot");
 
     // The model, a tool family, a skill and a connection (an MCP server) change in the window too.
-    const config = () => readFileSync(join(devHermesHome, "profiles", id, "config.yaml"), "utf8");
+    const config = () =>
+      readFileSync(join(devHermesHome, "profiles", profileName, "config.yaml"), "utf8");
     const pill = page.locator("main section button").first();
     await expect(pill).toContainText(/\S/, { timeout: 60_000 });
     await pill.click();
@@ -1325,20 +1314,13 @@ test("a Bot made in the window from a template or by chat answers its first turn
     await expect(nameField).not.toHaveValue("", { timeout: 60_000 });
     await nameField.fill(`Wren ${tag}`);
     await page.locator('main button[type="submit"]').click();
-    await expect(page, "the template Bot's chat opens").toHaveURL(
-      new RegExp(`/bots/wren-${tag}$`),
-      { timeout: 300_000 },
-    );
-    made.push(`wren-${tag}`);
+    made.push((await createdChat(page, stack, cookies, `wren-${tag}`)).id);
     await recall("disagree", "I remember: - When sources disagree or you are unsure");
     await recall("arxiv", /I remember: .*arxiv/i);
 
     await page.goto(new URL("/bots/new", stack.web).href);
     await page.locator('main button[name="by-chat"]').click({ timeout: 60_000 });
-    await expect(page, "the new Bot's chat opens").toHaveURL(/\/bots\/(?!new$)[a-z0-9-]+$/, {
-      timeout: 300_000,
-    });
-    const id = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+    const { id } = await createdChat(page, stack, cookies);
     made.push(id);
     await expect(page.locator("[data-setup]"), "it asks what it should do").toBeVisible({
       timeout: 60_000,
@@ -1369,16 +1351,14 @@ test("a call in the window goes on while the window is hidden, and voice notes g
   test.setTimeout(480_000);
   const cookies = (await owner.session()).cookies;
   const tag = Date.now().toString(36);
-  const id = `desk-voice-${tag}`;
-  await rpc(
+  const profileName = `desk-voice-${tag}`;
+  const id = await createBot(
     stack,
-    "botAdmin/create",
-    { id, name: `Desk voice ${tag}`, hue: 30, role: "", soul: "", template: null },
+    { profileName, name: `Desk voice ${tag}`, hue: 30, role: "", soul: "" },
     cookies,
-    300_000,
   );
   // Hermes's own audio routes with the stand-in engine, as in voice-hermes.spec.ts.
-  const voice = giveFakeVoice(id);
+  const voice = giveFakeVoice(profileName);
   try {
     shell = await launch(shellData, "en", fakeMicSwitches(fakeMicRecording()));
     const page = await shell.firstWindow();
@@ -1454,11 +1434,13 @@ test("a running reply takes a change of course, a message at its next step, a qu
   owner,
 }) => {
   const cookies = (await owner.session()).cookies;
-  await rpc(stack, "bots/stop", { botId: "ada" }, cookies);
+  await rpc(stack, "bots/stop", { botId: fixtures.ada }, cookies);
   shell = await launch(shellData, "en");
   const page = await shell.firstWindow();
-  await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
-  await page.goto(new URL("/bots/ada", page.url()).href);
+  await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+    timeout: 60_000,
+  });
+  await page.goto(new URL(`/bots/${fixtures.ada}`, page.url()).href);
   const composer = page.locator("#composer");
   await expect(composer).toBeVisible({ timeout: 60_000 });
   const log = page.getByRole("log");
@@ -1529,8 +1511,10 @@ test("a chat exports from the window as a file named after it", async () => {
   const app = await launch(shellData, "en");
   shell = app;
   const page = await app.firstWindow();
-  await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
-  await page.goto(new URL("/bots/ada", page.url()).href);
+  await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+    timeout: 60_000,
+  });
+  await page.goto(new URL(`/bots/${fixtures.ada}`, page.url()).href);
   const composer = page.locator("#composer");
   await expect(composer).toBeVisible({ timeout: 60_000 });
   const words = `Desktop export ${randomUUID().slice(0, 8)}`;
@@ -1579,7 +1563,9 @@ test("the operating policy in the window: the sidebar opens it, a change that ho
   try {
     await page.waitForURL(`${stack.web}/**`, { timeout: 60_000 });
     // The window restores the last test's size once it shows; the rail needs a wide one.
-    await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+      timeout: 60_000,
+    });
     await resize(shell, page, 1280);
     const company = page.locator('[data-rail] a[href="/company"]');
     await expect(company).toBeVisible({ timeout: 60_000 });
@@ -1625,20 +1611,20 @@ test("an escalation reaches a native note with answer buttons, and a button answ
 }, info) => {
   const cookies = (await owner.session()).cookies;
   const tag = Date.now().toString(36);
-  const bot = `arbiter-${tag}`;
-  await rpc(
+  const profileName = `arbiter-${tag}`;
+  const bot = await createBot(
     stack,
-    "botAdmin/create",
-    { id: bot, name: `Arbiter ${tag}`, hue: 200, role: "", soul: "", template: null },
+    { profileName, name: `Arbiter ${tag}`, hue: 200, role: "", soul: "" },
     cookies,
-    300_000,
   );
   try {
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
     // The window learns which escalations already wait before it tells about new ones.
     const firstLoad = page.waitForResponse(/\/rpc\/company\/decisions/, { timeout: 60_000 });
-    await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+      timeout: 60_000,
+    });
     await firstLoad;
     await shell.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.hide());
 
@@ -1715,15 +1701,13 @@ test("a budget set in the window tells at its warning share and stops the Bot at
 }, info) => {
   const cookies = (await owner.session()).cookies;
   const tag = Date.now().toString(36);
-  const bot = `tally-${tag}`;
+  const profileName = `tally-${tag}`;
   // The fake model costs $0.04 a turn: the warning at $0.06 comes on the second, the stop on the third.
   const limit = "0.12";
-  await rpc(
+  const bot = await createBot(
     stack,
-    "botAdmin/create",
-    { id: bot, name: `Tally ${tag}`, hue: 90, role: "", soul: "", template: null },
+    { profileName, name: `Tally ${tag}`, hue: 90, role: "", soul: "" },
     cookies,
-    300_000,
   );
   const spent = async (): Promise<{ spent: number; stoppedBy: unknown }> => {
     const state = await rpc(stack, "budget/state", undefined, cookies);
@@ -1742,11 +1726,13 @@ test("a budget set in the window tells at its warning share and stops the Bot at
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
     await page.waitForURL(`${stack.web}/**`, { timeout: 60_000 });
-    await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+      timeout: 60_000,
+    });
     await resize(shell, page, 1280);
     await page.locator('[data-rail] a[href="/company"]').click();
     await page.locator("main a#company-budget").click();
-    const row = page.locator(`#budget-bot-${bot}`);
+    const row = page.locator(`[id="budget-bot-${bot}"]`);
     await row.locator('[data-action="edit-budget"]').click();
     // The wide page edits a budget in a panel beside the table, a phone in a sheet.
     const editor = page.locator("form[data-budget-editor]");
@@ -1818,7 +1804,9 @@ test("a goal and its project are set in the window, the Hub and the week's score
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
     await page.waitForURL(`${stack.web}/**`, { timeout: 60_000 });
-    await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+      timeout: 60_000,
+    });
     await resize(shell, page, 1280);
     await page.locator('[data-rail] a[href="/company"]').click();
     await page.locator("main a#company-goals").click();
@@ -1867,7 +1855,9 @@ test("a goal and its project are set in the window, the Hub and the week's score
     await expect(page.locator('#organization-chart [data-member^="person:"]').first()).toBeVisible({
       timeout: 30_000,
     });
-    await expect(page.locator('#organization-chart [data-member="bot:ada"]')).toBeVisible();
+    await expect(
+      page.locator(`#organization-chart [data-member="bot:${fixtures.ada}"]`),
+    ).toBeVisible();
     await shoot(shell, page, info, "company-organization", "en", { widths: [1280] });
 
     // Reports: who writes the reviews, and this week's scorecard with the goal on it.
@@ -1897,7 +1887,9 @@ test("a 300 MB file uploads in the window through dropped connections and shows 
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
     await page.waitForURL(`${stack.web}/**`, { timeout: 60_000 });
-    await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+      timeout: 60_000,
+    });
     await resize(shell, page, 1280);
     await page.locator('[data-rail] a[href="/files"]').click();
     await page.locator(`[data-entry="${folder}"] a`).click();
@@ -1921,7 +1913,9 @@ test("a card opened for a Bot moves on the Board in the window as the Bot works 
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
     await page.waitForURL(`${stack.web}/**`, { timeout: 60_000 });
-    await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+      timeout: 60_000,
+    });
     await resize(shell, page, 1280);
     await page.locator('[data-rail] a[href="/board"]').click();
     await expect(page.locator("#board, #board-empty").first()).toBeVisible({ timeout: 60_000 });
@@ -1932,7 +1926,7 @@ test("a card opened for a Bot moves on the Board in the window as the Bot works 
       {
         title: `Desktop card ${Date.now().toString(36)}`,
         body: "Write two lines for the launch post.",
-        botId: "bora",
+        botId: fixtures.bora,
         goalMode: false,
       },
       cookies,
@@ -1966,12 +1960,15 @@ test("a connection a Bot adds in the window's chat takes the key typed into its 
     await rpc(
       stack,
       "connections/remove",
-      { botId: "bora", connection: NOTES_CONNECTION },
+      { botId: fixtures.bora, connection: NOTES_CONNECTION },
       cookies,
     ).catch(() => undefined);
-    await rpc(stack, "passwords/removeKey", { botId: "bora", name: NOTES_KEY }, cookies).catch(
-      () => undefined,
-    );
+    await rpc(
+      stack,
+      "passwords/removeKey",
+      { botId: fixtures.bora, name: NOTES_KEY },
+      cookies,
+    ).catch(() => undefined);
   };
   await clean();
   try {
@@ -1979,9 +1976,11 @@ test("a connection a Bot adds in the window's chat takes the key typed into its 
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
     await page.waitForURL(`${stack.web}/**`, { timeout: 60_000 });
-    await expect(page.locator('a[href="/bots/bora"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(`a[href="/bots/${fixtures.bora}"]`).first()).toBeVisible({
+      timeout: 60_000,
+    });
     await resize(shell, page, 1280);
-    await page.locator('a[href="/bots/bora"]').first().click();
+    await page.locator(`a[href="/bots/${fixtures.bora}"]`).first().click();
     const log = page.getByRole("log");
     await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
     await expect(log).not.toHaveAttribute("aria-busy", "true", { timeout: 60_000 });
@@ -2010,16 +2009,18 @@ test("a connection a Bot adds in the window's chat takes the key typed into its 
     expect(storedNotesKeyHash("bora"), "bora's credential store holds the key").toBe(
       sha256Text(key),
     );
-    const history = JSON.stringify(await rpc(stack, "bots/history", { botId: "bora" }, cookies));
+    const history = JSON.stringify(
+      await rpc(stack, "bots/history", { botId: fixtures.bora }, cookies),
+    );
     expect(history.includes(key), "the chat history holds the key").toBe(false);
 
-    await page.goto(`${stack.web}/bots/bora/connections`);
+    await page.goto(`${stack.web}/bots/${fixtures.bora}/connections`);
     await expect(
       page.locator(`main a[href$="connection=${NOTES_CONNECTION}"]`).first(),
     ).toBeVisible({
       timeout: 60_000,
     });
-    await page.goto(`${stack.web}/bots/bora/passwords`);
+    await page.goto(`${stack.web}/bots/${fixtures.bora}/passwords`);
     const row = page.locator(`#bot-keys-list li[data-key="${NOTES_KEY}"]`);
     await expect(row).toContainText(NOTES_CONNECTION, { timeout: 60_000 });
     expect((await page.content()).includes(key), "the Passwords page shows the key").toBe(false);
@@ -2035,22 +2036,18 @@ test("a Bot's login step reaches a native note, the window's card takes the comp
 }, info) => {
   const cookies = (await owner.session()).cookies;
   const tag = Date.now().toString(36);
-  const bot = `steward-${tag}`;
+  const profileName = `steward-${tag}`;
   const name = `Steward ${tag}`;
   const step = `Sign in to the desk site ${tag}`;
-  await rpc(
-    stack,
-    "botAdmin/create",
-    { id: bot, name, hue: 140, role: "", soul: "", template: null },
-    cookies,
-    300_000,
-  );
+  const bot = await createBot(stack, { profileName, name, hue: 140, role: "", soul: "" }, cookies);
   try {
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
     // The window learns which requests already wait before it tells about new ones.
     const firstLoad = page.waitForResponse(/\/rpc\/company\/decisions/, { timeout: 60_000 });
-    await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+      timeout: 60_000,
+    });
     await firstLoad;
     await resize(shell, page, 1280);
     await shell.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.hide());
@@ -2136,26 +2133,26 @@ test("an entry corrected on the window's memory page is what the Bot answers wit
 }, info) => {
   const cookies = (await owner.session()).cookies;
   const tag = Date.now().toString(36);
-  const bot = `quill-${tag}`;
+  const profileName = `quill-${tag}`;
   // A word no other line of the Bot's instructions holds, so the fake model quotes only the entry.
   const project = `heron${tag}`;
   const before = `The supplier call for ${project} is on Mondays.`;
   const after = `The supplier call for ${project} moved to Wednesdays at 11:00.`;
-  await rpc(
+  const bot = await createBot(
     stack,
-    "botAdmin/create",
-    { id: bot, name: `Quill ${tag}`, hue: 260, role: "", soul: "", template: null },
+    { profileName, name: `Quill ${tag}`, hue: 260, role: "", soul: "" },
     cookies,
-    300_000,
   );
   try {
-    const memories = join(devHermesHome, "profiles", bot, "memories");
+    const memories = join(devHermesHome, "profiles", profileName, "memories");
     mkdirSync(memories, { recursive: true });
     writeFileSync(join(memories, "MEMORY.md"), before);
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
     await page.waitForURL(`${stack.web}/**`, { timeout: 60_000 });
-    await expect(page.locator('a[href="/bots/bora"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(`a[href="/bots/${fixtures.bora}"]`).first()).toBeVisible({
+      timeout: 60_000,
+    });
     await resize(shell, page, 1280);
     const log = page.getByRole("log");
     const ask = async () => {
@@ -2202,7 +2199,7 @@ test("in the window: a link brings text to a chat, a message is pinned, two chat
   test.setTimeout(300_000);
   const cookies = (await owner.session()).cookies;
   const tag = Date.now().toString(36);
-  const bot = "bora";
+  const bot = fixtures.bora;
   const routine = `Smoke calendar ${tag}`;
   const folder = join(devWorkspace, "novogent-scratch");
   mkdirSync(folder, { recursive: true });
@@ -2228,7 +2225,9 @@ test("in the window: a link brings text to a chat, a message is pinned, two chat
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
     await page.waitForURL(`${stack.web}/**`, { timeout: 60_000 });
-    await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+      timeout: 60_000,
+    });
     await resize(shell, page, 1280);
     const composer = page.locator("#composer");
     const log = page.getByRole("log");
@@ -2280,8 +2279,8 @@ test("in the window: a link brings text to a chat, a message is pinned, two chat
     await resize(shell, page, 1440);
     await page.locator("#chat-menu").click();
     await page.locator('[data-item="beside"]').click();
-    await page.locator('[data-beside="ada"]').click();
-    await expect(page).toHaveURL(/with=ada/);
+    await page.locator(`[data-beside="${fixtures.ada}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`with=${fixtures.ada}`));
     await expect(page.locator("#composer-beside")).toBeVisible({ timeout: 60_000 });
     await page.locator("[data-close-beside]").click();
     await expect(page.locator("#composer-beside")).toHaveCount(0);
@@ -2316,6 +2315,7 @@ test("a second company opens in a window and session of its own, and the tray, m
   // A stand-in for another company's Novogent on the stack's host and another port: a session
   // shared with the first company would send it that company's sign-in cookie.
   const cookies: string[] = [];
+  const secondBotId = "b~00000000000000000000000000000001";
   const standIn = createHttpServer((request, response) => {
     cookies.push(request.headers.cookie ?? "");
     if (request.url === "/manifest.webmanifest") {
@@ -2327,7 +2327,7 @@ test("a second company opens in a window and session of its own, and the tray, m
     response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>North</title></head>
 <body><main><h1>Second company</h1></main><script>
 const desktop = window.novogentDesktop;
-desktop?.setAttention({ waiting: [{ id: "ada", name: "Ada", line: "Wants your OK" }], unread: [], quickChat: { id: "ada", name: "Ada" } });
+desktop?.setAttention({ waiting: [{ id: "${secondBotId}", name: "Ada", line: "Wants your OK" }], unread: [], quickChat: { id: "${secondBotId}", name: "Ada" } });
 desktop?.onOpen((request) => { document.body.dataset.opened = request.path; });
 desktop?.onCompanies((list) => { document.body.dataset.companies = JSON.stringify(list); });
 desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo: ${JSON.stringify(LOGO)} });
@@ -2368,7 +2368,9 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     shell = await launch(data, "en");
     const app = shell;
     const page = await app.firstWindow();
-    await expect(page.locator('a[href="/bots/ada"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+      timeout: 60_000,
+    });
 
     // Add company… opens the address page in a window of its own. The company already in the app
     // brings its own window forward instead of a second one.
@@ -2454,8 +2456,9 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
       for (const window of BrowserWindow.getAllWindows())
         if (window.webContents.getURL().startsWith(`${origin}/`)) window.hide();
     }, second);
-    await add.evaluate(() =>
-      window.novogentDesktop?.notify({ botId: "ada", title: "Ada", body: "Report ready" }),
+    await add.evaluate(
+      (botId) => window.novogentDesktop?.notify({ botId, title: "Ada", body: "Report ready" }),
+      secondBotId,
     );
     if (session.recording) {
       await expect

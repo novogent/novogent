@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
-import { rpc, type StateCookie } from "../../src/account.ts";
+import { createBot, rpc, type StateCookie } from "../../src/account.ts";
 import { devHermesHome } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { expect, test } from "../../src/test.ts";
@@ -17,7 +17,8 @@ test.describe.configure({ mode: "serial", timeout: 300_000 });
 
 const ACT = { timeout: 30_000 };
 const word = randomBytes(3).toString("hex");
-const BOT = `keeper-${word}`;
+const profileName = `keeper-${word}`;
+let testBotId: string;
 const TITLE = `File the VAT return ${word}`;
 const card = (page: Page) => page.locator("#hub-cards li[data-card]").filter({ hasText: TITLE });
 
@@ -47,7 +48,7 @@ const botSection = () => {
       readFileSync(join(devHermesHome, "novogent", "card-ratings.json"), "utf8"),
     );
     if (typeof sections !== "object" || sections === null) return "";
-    const entry = Object.entries(sections).find(([bot]) => bot === BOT);
+    const entry = Object.entries(sections).find(([bot]) => bot === testBotId);
     return entry ? String(entry[1]) : "";
   } catch {
     return "";
@@ -56,18 +57,18 @@ const botSection = () => {
 
 test.beforeAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(
+  testBotId = await createBot(
     stack,
-    "botAdmin/create",
-    { id: BOT, name: `Keeper ${word}`, hue: 140, role: "", soul: "", template: null },
+    { profileName, name: `Keeper ${word}`, hue: 140, role: "", soul: "" },
     cookies,
-    300_000,
   );
 });
 
 test.afterAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(stack, "botAdmin/delete", { botId: BOT }, cookies, 300_000).catch(() => undefined);
+  await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
+    () => undefined,
+  );
 });
 
 test("a Bot's card is rated, postponed and brought back, then marked done on the Hub", async ({
@@ -80,7 +81,7 @@ test("a Bot's card is rated, postponed and brought back, then marked done on the
   await rpc(
     stack,
     "bots/send",
-    { botId: BOT, text: `[[scenario: card deadline|${TITLE}|2026-12-31T17:00:00+03:00]]` },
+    { botId: testBotId, text: `[[scenario: card deadline|${TITLE}|2026-12-31T17:00:00+03:00]]` },
     cookies,
   );
   let id: string | null = null;

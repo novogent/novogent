@@ -7,7 +7,7 @@ export type Person = Session["user"];
 
 /** A Bot's call through the plugin's channel, with the person whose message started its turn. */
 export interface BotCaller {
-  /** The calling Bot's profile. */
+  /** Company ID resolved from the caller's authenticated home and profile. */
   profile: string;
   /** Null for a turn no person started: a routine, a card, another Bot or a messaging app. */
   person: Person | null;
@@ -18,8 +18,8 @@ export type Context = {
   /** Set only for a Bot's call; `session` is then null. */
   bot?: BotCaller;
   db: Database;
-  /** The company's Hermes, connected on first use. */
-  hermes: () => Promise<HermesHub>;
+  /** Resolve the target Bot's verified home, or the primary for installation operations. */
+  hermes: (botId?: string) => Promise<HermesHub>;
   /** The web origins this installation serves people on (its own address, the tunnel domain). */
   trustedOrigins: readonly string[];
   /** Whether the first account's sign-up needs the installation's owner code; absent means no. */

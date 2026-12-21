@@ -8,7 +8,9 @@ import {
 } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The desktop app's sign-in through the person's browser: /login inside the desktop window
 // offers "Sign in with your browser" and waits, and /device in the browser approves or declines
@@ -20,7 +22,7 @@ const browserButton = (page: Page) => page.locator('button[name="browser"]');
 const desktopCode = (page: Page) => page.locator("#desktop-code");
 const deviceCode = (page: Page) => page.locator("#device-code");
 const outcome = (page: Page, name: string) => page.locator(`[data-outcome="${name}"]`);
-const roster = (page: Page) => page.locator('a[href="/bots/ada"]').first();
+const roster = (page: Page) => page.locator(`a[href="/bots/${fixtures.ada}"]`).first();
 
 const readable = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
 

@@ -4,7 +4,9 @@ import type { Page, Route } from "@playwright/test";
 
 import { unreached } from "../../src/capture.ts";
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // A Bot's computer (/bots/$botId/computer) on the development Hermes, whose host has the screen's
 // programs: ada's computer is really turned on, watched live through the server's relay, taken
@@ -68,7 +70,7 @@ async function guardSetup(page: Page, onAnswer?: (body: string) => void): Promis
 }
 
 /** The computer page with a mocked status (and the setup guarded). */
-async function openWith(page: Page, status: unknown, bot = "ada"): Promise<void> {
+async function openWith(page: Page, status: unknown, bot = fixtures.ada): Promise<void> {
   await guardSetup(page);
   await page.route(STATUS, answer(status));
   await page.route(SETTINGS, answer({ browserOnScreen: false }));
@@ -78,7 +80,7 @@ async function openWith(page: Page, status: unknown, bot = "ada"): Promise<void>
 
 async function openReal(page: Page, query = ""): Promise<void> {
   await guardSetup(page);
-  await page.goto(`/bots/ada/computer${query}`);
+  await page.goto(`/bots/${fixtures.ada}/computer${query}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 }
 
@@ -195,7 +197,7 @@ test("setting computers up: the offer, the run, the password, a failure, a membe
   let current: unknown = notSetUp();
   await guardSetup(page);
   await page.route(STATUS, (route) => answer(current)(route));
-  await page.goto("/bots/ada/computer");
+  await page.goto(`/bots/${fixtures.ada}/computer`);
   await expect(action(page, "set-up")).toBeVisible({ timeout: 60_000 });
   const started = page.waitForRequest(SET_UP);
   current = notSetUp({
@@ -284,7 +286,7 @@ test("the computer's other states: someone else has it, low memory, none here, e
         }),
       }),
     );
-    await each.goto("/bots/ada/computer");
+    await each.goto(`/bots/${fixtures.ada}/computer`);
     await expect(each.locator("main [role='alert']")).toBeVisible({ timeout: 30_000 });
   });
   await capture(
@@ -292,7 +294,7 @@ test("the computer's other states: someone else has it, low memory, none here, e
     async (each) => {
       await guardSetup(each);
       await each.route(STATUS, () => new Promise(() => undefined));
-      await each.goto("/bots/ada/computer");
+      await each.goto(`/bots/${fixtures.ada}/computer`);
       await expect(each.locator("main [role='status'][aria-busy='true']")).toBeVisible();
     },
     { ignore: STATUS },
@@ -394,8 +396,8 @@ test("where ada runs commands: the place in use, a move to a ready one, one that
 });
 
 test("the Bot page's Computer tile says how ada's computer is", async ({ page }, info) => {
-  await page.goto("/bots/ada/about");
-  const tile = page.locator('a[href="/bots/ada/computer"]');
+  await page.goto(`/bots/${fixtures.ada}/about`);
+  const tile = page.locator(`a[href="/bots/${fixtures.ada}/computer"]`);
   await expect(tile).toBeVisible({ timeout: 60_000 });
   await expect(tile.locator("span.animate-fade")).not.toBeEmpty({ timeout: 30_000 });
   unreached(

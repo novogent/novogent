@@ -1,3 +1,4 @@
+import { profileName } from "../company/identity";
 import { messaging, type HermesHub } from "@novogent/hermes";
 
 import { readScanRequest, startScan, type ScanLook } from "../bot-calls";
@@ -14,7 +15,7 @@ function lookOf(hub: HermesHub): ScanLook {
   const setups = messaging.channelSetups(hub);
   return (app, botId) => {
     if (app === "telegram") {
-      const setup = setups.telegram.get(botId);
+      const setup = setups.telegram.get(profileName(hub, botId));
       return (
         setup && {
           phase: setup.phase,
@@ -24,7 +25,7 @@ function lookOf(hub: HermesHub): ScanLook {
         }
       );
     }
-    const link = setups.whatsapp.get(botId);
+    const link = setups.whatsapp.get(profileName(hub, botId));
     return (
       link && { phase: link.phase, account: link.account, username: null, failure: link.failure }
     );
@@ -44,7 +45,7 @@ export const scansRouter = {
     .handler(async ({ context, input }) => {
       const person = context.session.user;
       const chat = requestChat(
-        await context.hermes(),
+        await context.hermes(input.botId),
         { botId: input.botId, topic: input.topic ?? null, origins: context.trustedOrigins },
         person,
       );
@@ -56,7 +57,7 @@ export const scansRouter = {
     .input(requestCallInputSchema)
     .output(scanStartSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const chat = requestChat(
         hub,
         { botId: input.botId, topic: input.topic ?? null, origins: context.trustedOrigins },

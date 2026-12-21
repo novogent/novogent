@@ -1,6 +1,8 @@
 import { groups, PROFILE_NAME, type BotEvent, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
+import { companyBot, discoverBots } from "../company/identity";
+import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import type { ChatEvent, HistoryItem } from "../schemas/chat";
 import type {
   Group,
@@ -30,15 +32,37 @@ const STATE_REUSE_MS = 60_000;
 const LIST_BUSY_MS = 4_000;
 const LIST_IDLE_MS = 30_000;
 
-/** The member ids of a room's roster, mapped to the Bot (profile) each one is. */
+/** Hermes permits a colon in a member ID but refuses the tilde in a company Bot ID. */
+export const roomMemberId = (botId: string): string => botId.replace("~", ":");
+
+/** A retired member keeps its own history even after another Bot takes the same profile name. */
+function seatBotId(member: groups.HermesRoom["members"][number]): string | undefined {
+  const id = member.member_id.replace(":", "~");
+  if (!COMPANY_BOT_ID.test(id) || roomMemberId(id) !== member.member_id) return;
+  if (!PROFILE_NAME.test(member.profile)) return;
+  if (member.target && (member.target.kind !== "local" || member.target.profile !== member.profile))
+    return;
+  return id;
+}
+
+/** A new turn must never enter a profile that replaced the member Hermes seated. */
+export async function activeMembers(hub: HermesHub, room: groups.HermesRoom): Promise<boolean> {
+  const roster = await discoverBots(hub);
+  const current = new Map(roster.map((bot) => [bot.botId, bot.profile.name]));
+  return (
+    room.members.length > 0 &&
+    room.members.every((member) => {
+      const id = seatBotId(member);
+      return id !== undefined && current.get(id) === member.profile;
+    })
+  );
+}
+
+/** The member ids of a room's roster mapped to company Bot ids. */
 type BotOf = (memberId: string | null | undefined) => string | undefined;
 
 function botsOf(room: groups.HermesRoom): BotOf {
-  const byMember = new Map(
-    room.members
-      .filter((member) => PROFILE_NAME.test(member.profile))
-      .map((member) => [member.member_id, member.profile]),
-  );
+  const byMember = new Map(room.members.map((member) => [member.member_id, seatBotId(member)]));
   return (memberId) => (memberId ? byMember.get(memberId) : undefined);
 }
 
@@ -48,17 +72,13 @@ export function toGroupInfo(room: groups.HermesRoom): GroupInfo {
   return {
     id: room.room_id,
     name: room.name,
-    members: room.members.flatMap((member) =>
-      PROFILE_NAME.test(member.profile)
-        ? [
-            {
-              botId: member.profile,
-              handle: member.handle,
-              name: member.display_name?.trim() || member.profile,
-            },
-          ]
-        : [],
-    ),
+    members: room.members.flatMap((member) => {
+      const botId = seatBotId(member);
+      if (!botId) return [];
+      return [
+        { botId, handle: member.handle, name: member.display_name?.trim() || member.profile },
+      ];
+    }),
     createdAt: ms(room.created_at),
   };
 }
@@ -212,7 +232,7 @@ export async function readSteps(
   await Promise.all(
     [...wanted].map(async ([botId, tasks]) => {
       try {
-        const bot = hub.bot(botId);
+        const bot = companyBot(hub, botId);
         const copy = copies.get(botId) ?? (await groups.findMemberCopy(bot, roomId));
         if (!copy) return;
         copies.set(botId, copy);
@@ -488,7 +508,7 @@ export class GroupLive {
     }
     const entry = follow;
     entry.pending = (async () => {
-      const bot = this.hub.bot(botId);
+      const bot = companyBot(this.hub, botId);
       const copy = this.copies.get(botId) ?? (await groups.findMemberCopy(bot, this.roomId));
       // Hermes makes the copy as the member's first turn starts; the next read finds it.
       if (!copy) return;

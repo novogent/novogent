@@ -22,7 +22,7 @@ beforeEach(async () => {
 afterEach(() => store.close());
 
 const person = { kind: "person" as const, id: "u1" };
-const bot = { kind: "bot" as const, id: "ada" };
+const bot = { kind: "bot" as const, id: `b~${"a".repeat(32)}` };
 const fact = (id: string, text: string) => ({ id, text, observer: "company", observed: "company" });
 
 /** The memory service as an undo reaches it, keeping what it was asked to do. */
@@ -61,7 +61,8 @@ test("an edit is undone to the text it replaced, and only a fact's latest change
   assert.equal(changes[0]?.after, "Invoices go out on Fridays.");
   assert.equal(changes[0]?.undoable, true);
   assert.equal(changes[1]?.undone, true);
-  assert.equal(changes[2]?.actor.name, "ada");
+  assert.equal(changes[2]?.actor.id, bot.id);
+  assert.equal(changes[2]?.actor.name, bot.id);
   assert.equal(await memoryOfEntry(store.db, edited), "company");
   // The company's own audit list keeps to its records; memory has its own history.
   assert.deepEqual((await listAudit(store.db, { limit: 10 })).entries, []);
@@ -69,26 +70,46 @@ test("an edit is undone to the text it replaced, and only a fact's latest change
 
 test("a forgotten fact comes back, and a memory's history holds none of another's", async () => {
   const forgotten = await recordMemoryWrite(store.db, bot, {
-    memory: "bot:a_b",
+    memory: "person:a_b",
     before: fact("f1", "Ada drafts the newsletter."),
     after: null,
   });
   await recordMemoryWrite(store.db, bot, {
-    memory: "bot:axb",
+    memory: "person:axb",
     before: null,
-    after: fact("g1", "Another Bot's fact."),
+    after: fact("g1", "Another person's fact."),
   });
   const memory = fakeMemory();
 
   await undoMemoryWrite(store.db, memory, person, forgotten);
   assert.deepEqual(memory.calls, ["restore Ada drafts the newsletter."]);
-  const changes = await recentMemoryWrites(store.db, "bot:a_b", 10);
+  const changes = await recentMemoryWrites(store.db, "person:a_b", 10);
   assert.deepEqual(
     changes.map((change) => [change.before, change.after]),
     [
       [null, "Ada drafts the newsletter."],
       ["Ada drafts the newsletter.", null],
     ],
+  );
+});
+
+test("the same fact ID in another workspace cannot join a Bot's audit history", async () => {
+  const key = `bot:${bot.id}`;
+  const local = await recordMemoryWrite(store.db, bot, {
+    memory: key,
+    before: null,
+    after: fact("shared", "A private note"),
+  });
+  const shared = await recordMemoryWrite(store.db, bot, {
+    memory: "company",
+    before: null,
+    after: fact("shared", "A company note"),
+  });
+  assert.equal(await memoryOfEntry(store.db, local), key);
+  assert.equal(await memoryOfEntry(store.db, shared), "company");
+  assert.deepEqual(
+    (await recentMemoryWrites(store.db, key, 10)).map((entry) => entry.id),
+    [local],
   );
 });
 

@@ -14,6 +14,11 @@ import {
   orgOrder,
 } from "./goals.ts";
 
+const ADA = "b~aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const BORA = "b~bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+const CEM = "b~cccccccccccccccccccccccccccccccc";
+const DORA = "b~dddddddddddddddddddddddddddddddd";
+
 const member = (key: string, name: string, reportsTo: string | null = null): OrgMember => ({
   key,
   kind: key.startsWith("bot:") ? "bot" : "person",
@@ -31,7 +36,7 @@ const value = (amount: number) => ({
   unit: "USD",
   sourceFile: "finance/revenue.md",
   note: null,
-  by: { kind: "bot" as const, id: "ada" },
+  by: { kind: "bot" as const, id: ADA },
   at: 0,
 });
 
@@ -45,13 +50,13 @@ test("a goal's trend compares this week with last week, and needs both", () => {
 
 test("the chart lists each member under the one it reports to, people first at each level", () => {
   const members = [
-    member("bot:bora", "bora", "bot:ada"),
-    member("bot:ada", "ada", "person:u2"),
+    member(`bot:${BORA}`, "bora", `bot:${ADA}`),
+    member(`bot:${ADA}`, "ada", "person:u2"),
     member("person:u2", "Ece", "person:u1"),
     member("person:u1", "Deniz"),
-    member("bot:cem", "cem"),
+    member(`bot:${CEM}`, "cem"),
     member("person:u3", "Ali", "person:u1"),
-    member("bot:dora", "dora", "person:gone"),
+    member(`bot:${DORA}`, "dora", "person:gone"),
   ];
   assert.deepEqual(
     orgOrder(members).map((node) => [node.member.key, node.depth, node.reports]),
@@ -59,33 +64,35 @@ test("the chart lists each member under the one it reports to, people first at e
       ["person:u1", 0, 2],
       ["person:u3", 1, 0],
       ["person:u2", 1, 1],
-      ["bot:ada", 2, 1],
-      ["bot:bora", 3, 0],
-      ["bot:cem", 0, 0],
-      ["bot:dora", 0, 0],
+      [`bot:${ADA}`, 2, 1],
+      [`bot:${BORA}`, 3, 0],
+      [`bot:${CEM}`, 0, 0],
+      [`bot:${DORA}`, 0, 0],
     ],
   );
 });
 
 test("a loop the server would refuse still lists every member once", () => {
-  const order = orgOrder([member("bot:a", "a", "bot:b"), member("bot:b", "b", "bot:a")]);
-  assert.deepEqual(order.map((node) => node.member.key).sort(), ["bot:a", "bot:b"]);
+  const a = `bot:${ADA}`;
+  const b = `bot:${BORA}`;
+  const order = orgOrder([member(a, "a", b), member(b, "b", a)]);
+  assert.deepEqual(order.map((node) => node.member.key).sort(), [a, b]);
 });
 
 test("a member may report to anyone but itself and those under it", () => {
   const members = [
     member("person:u1", "Deniz"),
     member("person:u2", "Ece", "person:u1"),
-    member("bot:ada", "ada", "person:u2"),
-    member("bot:bora", "bora"),
+    member(`bot:${ADA}`, "ada", "person:u2"),
+    member(`bot:${BORA}`, "bora"),
   ];
   assert.deepEqual(
     managerChoices(members, "person:u2").map((each) => each.key),
-    ["person:u1", "bot:bora"],
+    ["person:u1", `bot:${BORA}`],
   );
   assert.deepEqual(
     managerChoices(members, "person:u1").map((each) => each.key),
-    ["bot:bora"],
+    [`bot:${BORA}`],
   );
 });
 
@@ -98,7 +105,9 @@ test("a Bot's directory entry reads on one line, without list marks or empty lin
 
 test("a member key names a person or a Bot", () => {
   assert.deepEqual(memberOf("person:u1"), { kind: "person", ref: "u1" });
-  assert.deepEqual(memberOf("bot:ada"), { kind: "bot", ref: "ada" });
+  assert.deepEqual(memberOf(`bot:${ADA}`), { kind: "bot", ref: ADA });
+  assert.equal(memberOf("bot:ada"), null);
+  assert.equal(memberOf("person:bot:ada"), null);
   assert.equal(memberOf("company"), null);
 });
 
@@ -129,19 +138,19 @@ test("a Bot's goals are those with work it was handed or handed over", () => {
     at: 0,
   });
   const goals = [
-    { id: "g1", projects: [{ id: "p1", title: "Store", work: [work("ada", "chief")] }], work: [] },
-    { id: "g2", projects: [], work: [work("bora", "chief")] },
+    { id: "g1", projects: [{ id: "p1", title: "Store", work: [work(ADA, CEM)] }], work: [] },
+    { id: "g2", projects: [], work: [work(BORA, CEM)] },
     { id: "g3", projects: [{ id: "p3", title: "Ads", work: [] }], work: [] },
   ];
   assert.deepEqual(
-    botGoals(goals, "ada").map((goal) => goal.id),
+    botGoals(goals, ADA).map((goal) => goal.id),
     ["g1"],
     "handed work under a project, even done",
   );
   assert.deepEqual(
-    botGoals(goals, "chief").map((goal) => goal.id),
+    botGoals(goals, CEM).map((goal) => goal.id),
     ["g1", "g2"],
     "the Bot that handed it over",
   );
-  assert.deepEqual(botGoals(goals, "basil"), [], "none for a Bot with no work linked");
+  assert.deepEqual(botGoals(goals, DORA), [], "none for a Bot with no work linked");
 });

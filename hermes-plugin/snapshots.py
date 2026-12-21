@@ -3,7 +3,7 @@
 Hermes snapshots the folder of each file a tool writes: the nearest folder it already snapshots,
 else the nearest project root (a `.git`, a `package.json` and the like), else the file's own folder.
 A chat lists and restores only its working folder's snapshots (`rollback.*`), and the company's
-working folder has no project marker, so a Bot's file in `bots/<profile>/` would be snapshotted on
+working folder has no project marker, so a Bot's file in `bots/<Bot ID>/` would be snapshotted on
 its own and never offered for undo. One snapshot of the working folder, taken before the first file
 change, makes it the folder Hermes snapshots for every file below it.
 """

@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { createTestDatabase } from "@novogent/db/testing";
+import { HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { answerCard, CardMoved, CardNotFound, readBoard } from "./hub";
+import { botIdOf } from "./identity";
+import { bindTestProfiles } from "./identity.fixtures";
 
 // A stand-in for Hermes's Kanban routes (plugins/kanban/dashboard/plugin_api.py): the board's
 // columns, one card with its events, the active workers, a comment and a status change.
@@ -67,7 +71,7 @@ const card = (
   created_at: 1_800_000_000,
 });
 
-test("the board names every blocked card with its kind and the reason of its latest block, and the work under way", async () => {
+test("the board names every blocked card with its kind and the reason of its latest block, and the work under way", async (t) => {
   const { api } = board(
     [
       card("t-ask", "blocked", "needs_input"),
@@ -85,13 +89,20 @@ test("the board names every blocked card with its kind and the reason of its lat
       "t-wall": [{ kind: "created", payload: null, created_at: 1_800_000_000 }],
     },
   );
-  const read = await readBoard(api);
+  const store = createTestDatabase();
+  t.after(() => store.close());
+  const hub = new HermesHub({ install: { bin: "unused", agentDir: "unused", home: "unused" } });
+  t.after(() => hub.close());
+  hub.api.request = api.request;
+  await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
+  const ada = botIdOf(hub, "ada");
+  const read = await readBoard(hub);
   assert.equal(read.boardRead, true);
   assert.deepEqual(read.blocked, [
     {
       id: "t-ask",
       title: "Card t-ask",
-      botId: "ada",
+      botId: ada,
       kind: "needs_input",
       reason: "Which cover?",
       since: 1_800_000_300_000,
@@ -107,7 +118,7 @@ test("the board names every blocked card with its kind and the reason of its lat
     {
       id: "t-flaky",
       title: "Card t-flaky",
-      botId: "ada",
+      botId: ada,
       kind: "transient",
       reason: null,
       since: 1_800_000_000_000,
@@ -115,14 +126,19 @@ test("the board names every blocked card with its kind and the reason of its lat
     {
       id: "t-stop",
       title: "Card t-stop",
-      botId: "ada",
+      botId: ada,
       kind: "other",
       reason: null,
       since: 1_800_000_000_000,
     },
   ]);
   assert.deepEqual(read.working, [
-    { id: "t-run", title: "Write the pages", botId: "bora", startedAt: 1_800_000_000_000 },
+    {
+      id: "t-run",
+      title: "Write the pages",
+      botId: botIdOf(hub, "bora"),
+      startedAt: 1_800_000_000_000,
+    },
   ]);
 });
 

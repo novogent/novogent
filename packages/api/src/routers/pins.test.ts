@@ -1,3 +1,6 @@
+import { botIdOf } from "../company/identity";
+import { HermesHub } from "@novogent/hermes";
+import { bindTestProfiles } from "../company/identity.fixtures";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, test } from "node:test";
@@ -20,8 +23,14 @@ const env = {
 } as const;
 
 let store: TestDatabase;
-beforeEach(() => {
+let ada: string;
+let bora: string;
+beforeEach(async () => {
   store = createTestDatabase();
+  const hub = new HermesHub({ install: { home: "unused", agentDir: "unused", bin: "unused" } });
+  await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
+  ada = botIdOf(hub, "ada");
+  bora = botIdOf(hub, "bora");
 });
 afterEach(() => store.close());
 
@@ -53,35 +62,39 @@ test("a person pins a message once, everyone sees who pinned it, and unpinning r
   const { pins } = appRouter;
   const ctx = { context: context(await signedIn()) };
   const message = {
-    botId: "ada",
+    botId: ada,
     rowId: 7,
     role: "assistant",
     text: "The report is ready.",
     at: 1,
   } as const;
+  await assert.rejects(
+    call(pins.add, { ...message, botId: "b~" + "0".repeat(32) }, ctx),
+    (error) => error instanceof ORPCError && error.code === "NOT_FOUND",
+  );
   await call(pins.add, message, ctx);
   await call(pins.add, { ...message, text: "A second pin of the same row" }, ctx);
-  const listed = await call(pins.list, { botId: "ada" }, ctx);
+  const listed = await call(pins.list, { botId: ada }, ctx);
   assert.equal(listed.length, 1);
   assert.equal(listed[0]?.text, "The report is ready.", "the first pin of a row stays");
   assert.equal(listed[0]?.pinnedBy, "Owner");
-  assert.deepEqual(await call(pins.list, { botId: "bora" }, ctx), [], "pins belong to one Bot");
+  assert.deepEqual(await call(pins.list, { botId: bora }, ctx), [], "pins belong to one Bot");
 
   // A topic is a chat of its own: its pins are listed there, never in the Bot Chat.
   await call(pins.add, { ...message, rowId: 9, topic: "20261204_101500_abc123" }, ctx);
-  const inTopic = await call(pins.list, { botId: "ada", topic: "20261204_101500_abc123" }, ctx);
+  const inTopic = await call(pins.list, { botId: ada, topic: "20261204_101500_abc123" }, ctx);
   assert.deepEqual(
     inTopic.map((pin) => pin.rowId),
     [9],
   );
   assert.deepEqual(
-    (await call(pins.list, { botId: "ada" }, ctx)).map((pin) => pin.rowId),
+    (await call(pins.list, { botId: ada }, ctx)).map((pin) => pin.rowId),
     [7],
     "the Bot Chat lists only its own pins",
   );
 
-  await call(pins.remove, { botId: "ada", rowId: 7 }, ctx);
-  assert.deepEqual(await call(pins.list, { botId: "ada" }, ctx), []);
+  await call(pins.remove, { botId: ada, rowId: 7 }, ctx);
+  assert.deepEqual(await call(pins.list, { botId: ada }, ctx), []);
 });
 
 test("every pins procedure refuses a caller without a session", async () => {
@@ -89,10 +102,10 @@ test("every pins procedure refuses a caller without a session", async () => {
   const ctx = { context: context(null) };
   const unauthorized = (error: unknown) =>
     error instanceof ORPCError && error.code === "UNAUTHORIZED";
-  await assert.rejects(call(pins.list, { botId: "ada" }, ctx), unauthorized);
+  await assert.rejects(call(pins.list, { botId: ada }, ctx), unauthorized);
   await assert.rejects(
-    call(pins.add, { botId: "ada", rowId: 1, role: "user", text: "x", at: null }, ctx),
+    call(pins.add, { botId: ada, rowId: 1, role: "user", text: "x", at: null }, ctx),
     unauthorized,
   );
-  await assert.rejects(call(pins.remove, { botId: "ada", rowId: 1 }, ctx), unauthorized);
+  await assert.rejects(call(pins.remove, { botId: ada, rowId: 1 }, ctx), unauthorized);
 });

@@ -1,3 +1,5 @@
+import type { BoundProfile } from "./company/bindings";
+import { discoverBots } from "./company/identity";
 import type { HermesHub, HermesProfile } from "@novogent/hermes";
 
 import { defaultAvatar } from "@novogent/avatar";
@@ -26,13 +28,17 @@ const record = (value: unknown): Record<string, unknown> | null =>
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 /** Only for the primary installation. Each other Hermes also has its own default profile. */
-export function primaryProfile(listed: readonly HermesProfile[]): HermesProfile | undefined {
-  const marked = listed.filter((profile) => profile.is_default);
-  return marked.length === 1 && marked[0]?.name === "default" ? marked[0] : undefined;
+export function primaryProfile(listed: readonly BoundProfile[]): BoundProfile | undefined {
+  const marked = listed.filter((bot) => bot.main);
+  return marked.length === 1 && marked[0]?.profile.name === "default" ? marked[0] : undefined;
 }
 
 /** A Hermes profile as the Bot every client shows. */
-export function toBot(profile: HermesProfile): Bot {
+export function toBot({
+  botId,
+  profile,
+  main,
+}: Pick<BoundProfile, "botId" | "profile" | "main">): Bot {
   const meta = record(profile.ui_meta);
   const look = record(meta?.[BOT_MODE_KEY]);
   const own = record(meta?.[NOVOGENT_KEY]);
@@ -46,7 +52,7 @@ export function toBot(profile: HermesProfile): Bot {
       : hexHue(text(look?.color));
   const template = text(own?.template);
   return {
-    id: profile.name,
+    id: botId,
     profileName: profile.name,
     name,
     // Bot Mode writes "Name — what it is for"; the Bot's purpose is what follows the name.
@@ -57,10 +63,10 @@ export function toBot(profile: HermesProfile): Bot {
     template: /^[a-z][a-z0-9-]{0,31}$/.test(template) ? template : null,
     section: text(look?.sectionName) || null,
     model: profile.model || null,
-    isDefault: profile.is_default ?? false,
-    avatar: avatarOf(own?.avatar, profile.name),
+    isDefault: main,
+    avatar: avatarOf(own?.avatar, botId),
     image: profile.has_avatar
-      ? botImagePath(profile.name, typeof own?.image === "number" ? own.image : 0)
+      ? botImagePath(botId, typeof own?.image === "number" ? own.image : 0)
       : null,
     ...(byChat && !named ? { settingUp: true } : {}),
   };
@@ -71,8 +77,8 @@ export function toBot(profile: HermesProfile): Bot {
  * Bot Mode's name and colour. `ids` keeps only those Bots.
  */
 export async function freshBots(hub: HermesHub, ids?: readonly string[]): Promise<Bot[]> {
-  const listed = await hub.listBots();
-  return (ids ? listed.filter((row) => ids.includes(row.name)) : listed).map(toBot);
+  const listed = await discoverBots(hub);
+  return (ids ? listed.filter((row) => ids.includes(row.botId)) : listed).map(toBot);
 }
 
 /** The names people read for these Bots, from Hermes now; a Bot Hermes does not list is left out. */

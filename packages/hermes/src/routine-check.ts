@@ -98,12 +98,12 @@ export async function writeCheck(
   return { script, workdir: root };
 }
 
-/** The check of each job that has a script, by job id. */
+/** The jobs in a combined listing may share an id across profiles. */
 export async function checksOf(
   hub: HermesHub,
   jobs: readonly CronJob[],
-): Promise<Map<string, RoutineCheck>> {
-  const found = new Map<string, RoutineCheck>();
+): Promise<Map<CronJob, RoutineCheck>> {
+  const found = new Map<CronJob, RoutineCheck>();
   const scripted = jobs.filter((job) => job.script);
   if (scripted.length === 0) return found;
   const folders = await scriptsFolders(hub);
@@ -112,7 +112,7 @@ export async function checksOf(
       const script = job.script ?? "";
       const foreign = { file: script, args: [], managed: false };
       const folder = folders.get(job.profile);
-      if (!folder || !NAME.test(script)) return void found.set(job.id, foreign);
+      if (!folder || !NAME.test(script)) return void found.set(job, foreign);
       const text = await readFile(join(folder, script), "utf8").catch(() => "");
       const line = text.split("\n").find((each) => each.startsWith(MARK));
       let mark: unknown = null;
@@ -122,7 +122,7 @@ export async function checksOf(
         mark = null;
       }
       const parsed = markSchema.safeParse(mark);
-      found.set(job.id, parsed.success ? { ...parsed.data, managed: true } : foreign);
+      found.set(job, parsed.success ? { ...parsed.data, managed: true } : foreign);
     }),
   );
   return found;

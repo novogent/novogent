@@ -1,4 +1,4 @@
-import { BOT_ID_PATTERN } from "@novogent/api/schemas/bot-id";
+import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
 import { TOPIC_ID_PATTERN } from "@novogent/api/schemas/topic-id";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_auth/bots/$botId/")({
         ? search.text
         : undefined,
     with:
-      typeof search.with === "string" && BOT_ID_PATTERN.test(search.with) ? search.with : undefined,
+      typeof search.with === "string" && COMPANY_BOT_ID.test(search.with) ? search.with : undefined,
     topic:
       typeof search.topic === "string" && TOPIC_ID_PATTERN.test(search.topic)
         ? search.topic

@@ -6,7 +6,9 @@ import { describeViolations, scanAccessibility } from "../../src/accessibility.t
 import { unreached } from "../../src/capture.ts";
 import { steerLiveStream } from "../../src/live-socket.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
-import { expect, test } from "../../src/test.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // The home and the gallery of every Bot, signed in as the run's owner, with the
 // development Hermes's Bots: the main Bot, ada and bora. Phones show the roster
@@ -31,7 +33,7 @@ const filter = (page: Page, name: string) =>
 
 async function openHome(page: Page): Promise<void> {
   await page.goto("/");
-  await expect(botLink(page, "ada")).toBeVisible({ timeout: 60_000 });
+  await expect(botLink(page, fixtures.ada)).toBeVisible({ timeout: 60_000 });
 }
 
 /** The value at `path` inside parsed JSON, or undefined. */
@@ -97,8 +99,8 @@ test("the phone home lists the Bots, the main Bot first and then the newest conv
   const { cookies } = await owner.session();
   await page.setViewportSize(PHONE);
   await openHome(page);
-  await expect(botLink(page, "bora")).toBeVisible();
-  await expect(botLink(page, "default")).toBeVisible();
+  await expect(botLink(page, fixtures.bora)).toBeVisible();
+  await expect(botLink(page, fixtures.main)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   const order = await page
     .locator("a[data-roster-link]")
@@ -115,8 +117,8 @@ test("the phone home lists the Bots, the main Bot first and then the newest conv
   for (let row = 1; row < rows.length; row += 1) {
     const [above, below] = [rows[row - 1], rows[row]];
     if (!above || !below || above.section !== below.section) continue;
-    expect(below.id, "the main Bot leads its section").not.toBe("default");
-    if (above.id === "default") continue;
+    expect(below.id, "the main Bot leads its section").not.toBe(fixtures.main);
+    if (above.id === fixtures.main) continue;
     expect(above.at, "the newest conversation comes first").toBeGreaterThanOrEqual(below.at);
   }
 
@@ -132,9 +134,9 @@ test("the phone home lists the Bots, the main Bot first and then the newest conv
     "the development Hermes holds a handful of Bots; a roster longer than the screen, and the sort suggestion from seven Bots, need more profiles than it keeps",
   );
 
-  await botLink(page, "ada").focus();
+  await botLink(page, fixtures.ada).focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/bots\/ada$/);
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
 });
 
 test("the home shows bones while the roster is on its way", async ({ capture }) => {
@@ -168,7 +170,7 @@ test("an unreachable roster says so, and its retry brings the Bots back", async 
 
   steer("pass");
   await page.locator('[role="alert"]').filter({ visible: true }).getByRole("button").click();
-  await expect(botLink(page, "ada")).toBeVisible({ timeout: 60_000 });
+  await expect(botLink(page, fixtures.ada)).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('[role="alert"]').filter({ visible: true })).toHaveCount(0);
 });
 
@@ -183,7 +185,7 @@ test("offline, the roster keeps the Bots it knew and says the device is offline"
       Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
       window.dispatchEvent(new Event("offline"));
     });
-    await expect(rowFace(page, "ada")).toHaveAttribute("data-state", "offline");
+    await expect(rowFace(page, fixtures.ada)).toHaveAttribute("data-state", "offline");
   });
 });
 
@@ -198,30 +200,43 @@ test("a Bot's state reaches its face within 2 s, and a question tags its row and
   stack,
 }) => {
   const { cookies } = await owner.session();
-  const send = (text: string) => rpc(stack, "bots/send", { botId: "bora", text }, cookies);
+  const send = (text: string) => rpc(stack, "bots/send", { botId: fixtures.bora, text }, cookies);
   const atRest = (each: Page) =>
-    expect(rowFace(each, "bora")).not.toHaveAttribute("data-state", /thinking|working|waiting/, {
-      timeout: 90_000,
-    });
+    expect(rowFace(each, fixtures.bora)).not.toHaveAttribute(
+      "data-state",
+      /thinking|working|waiting/,
+      {
+        timeout: 90_000,
+      },
+    );
   await openHome(page);
   await atRest(page);
 
   // The face must say bora is at work within 2 s of the send.
   const sent = Date.now();
   await send(LONG);
-  await expect(rowFace(page, "bora")).toHaveAttribute("data-state", /thinking|working/, {
+  await expect(rowFace(page, fixtures.bora)).toHaveAttribute("data-state", /thinking|working/, {
     timeout: 2_000,
   });
   test.info().annotations.push({
     type: "face",
     description: `bora's face changed ${Date.now() - sent} ms after the send was made`,
   });
-  await expect(botLink(page, "bora").locator(".text-shimmer")).toBeVisible({ timeout: 30_000 });
+  await expect(botLink(page, fixtures.bora).locator(".text-shimmer")).toBeVisible({
+    timeout: 30_000,
+  });
 
   // The finished reply smiles on the face within 2 s of the time Hermes stamped on it.
-  await expect(rowFace(page, "bora")).toHaveAttribute("data-state", "done", { timeout: 60_000 });
+  await expect(rowFace(page, fixtures.bora)).toHaveAttribute("data-state", "done", {
+    timeout: 60_000,
+  });
   const smiled = Date.now();
-  const history = (await rpc(stack, "bots/history", { botId: "bora", limit: 5 }, cookies)) as {
+  const history = (await rpc(
+    stack,
+    "bots/history",
+    { botId: fixtures.bora, limit: 5 },
+    cookies,
+  )) as {
     items: { kind: string; role?: string; at?: number | null }[];
   };
   // Hermes stamps a stored message in seconds.
@@ -239,7 +254,7 @@ test("a Bot's state reaches its face within 2 s, and a question tags its row and
   await capture("home-working", async (each) => {
     await openHome(each);
     // The reply lasts about 15 s; one that ended before this page is written again.
-    const shimmer = botLink(each, "bora").locator(".text-shimmer");
+    const shimmer = botLink(each, fixtures.bora).locator(".text-shimmer");
     const working = await shimmer.waitFor({ timeout: 3_000 }).then(
       () => true,
       () => false,
@@ -255,38 +270,38 @@ test("a Bot's state reaches its face within 2 s, and a question tags its row and
   // A question only the person can answer: the row's tag says so, and Waiting keeps only bora.
   await send(QUESTION);
   try {
-    await expect(waitingTag(page, "bora")).toHaveAttribute("data-need", "question", {
+    await expect(waitingTag(page, fixtures.bora)).toHaveAttribute("data-need", "question", {
       timeout: 30_000,
     });
-    await expect(rowFace(page, "bora")).toHaveAttribute("data-state", "waiting");
+    await expect(rowFace(page, fixtures.bora)).toHaveAttribute("data-state", "waiting");
     await expect(
-      page.locator('[data-waiting-tile="bora"] [data-need="question"]'),
+      page.locator(`[data-waiting-tile="${fixtures.bora}"] [data-need="question"]`),
       "the wide home's tile says what bora waits for",
     ).toBeVisible();
     await filter(page, "waiting").click();
-    await expect(botLink(page, "bora")).toBeVisible();
-    await expect(botLink(page, "ada")).toHaveCount(0);
+    await expect(botLink(page, fixtures.bora)).toBeVisible();
+    await expect(botLink(page, fixtures.ada)).toHaveCount(0);
     await filter(page, "all").click();
-    await expect(botLink(page, "ada")).toBeVisible();
+    await expect(botLink(page, fixtures.ada)).toBeVisible();
     await capture("home-waiting", async (each) => {
       await openHome(each);
-      await expect(waitingTag(each, "bora")).toBeVisible({ timeout: 30_000 });
+      await expect(waitingTag(each, fixtures.bora)).toBeVisible({ timeout: 30_000 });
     });
-    await botLink(page, "bora").click();
-    await expect(page).toHaveURL(/\/bots\/bora$/);
+    await botLink(page, fixtures.bora).click();
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}$`));
   } finally {
     // The question is put away, so bora rests for the next spec.
-    for (const askId of await asksOf(stack, cookies, "bora")) {
+    for (const askId of await asksOf(stack, cookies, fixtures.bora)) {
       await rpc(
         stack,
         "bots/respond",
-        { botId: "bora", askId, answer: { kind: "dismiss" } },
+        { botId: fixtures.bora, askId, answer: { kind: "dismiss" } },
         cookies,
       );
     }
   }
   await page.goto("/");
-  await expect(waitingTag(page, "bora")).toHaveCount(0, { timeout: 30_000 });
+  await expect(waitingTag(page, fixtures.bora)).toHaveCount(0, { timeout: 30_000 });
   await atRest(page);
 });
 
@@ -312,12 +327,12 @@ test("the wide home gives the main Bot work and opens its chat with the message"
 
 /** Removes bora's routines this spec made in an earlier or failed run. */
 async function removeRunRoutines(stack: StackUrls, cookies: readonly StateCookie[]): Promise<void> {
-  const list = (await rpc(stack, "routines/list", { botId: "bora" }, cookies, 60_000)) as {
+  const list = (await rpc(stack, "routines/list", { botId: fixtures.bora }, cookies, 60_000)) as {
     routines: { id: string; name: string }[];
   };
   for (const routine of list.routines) {
     if (routine.name.startsWith("Smoke roster run")) {
-      await rpc(stack, "routines/remove", { botId: "bora", routineId: routine.id }, cookies);
+      await rpc(stack, "routines/remove", { botId: fixtures.bora, routineId: routine.id }, cookies);
     }
   }
 }
@@ -331,27 +346,27 @@ test("pressing a face says what the Bot is doing now: nothing, or a routine run 
   const { cookies } = await owner.session();
   await removeRunRoutines(stack, cookies);
   await openHome(page);
-  await expect(rowFace(page, "ada")).toHaveAttribute("data-state", /idle|done/, {
+  await expect(rowFace(page, fixtures.ada)).toHaveAttribute("data-state", /idle|done/, {
     timeout: 90_000,
   });
 
   // At rest: the panel says so and offers the chat; Escape gives the face its focus back.
-  await facePeek(page, "ada").focus();
+  await facePeek(page, fixtures.ada).focus();
   await page.keyboard.press("Enter");
-  const resting = nowPanel(page, "ada");
+  const resting = nowPanel(page, fixtures.ada);
   await expect(resting).toBeVisible();
   await expect(resting.locator("li")).toHaveCount(0);
-  await expect(resting.locator('a[href="/bots/ada"]')).toBeVisible();
+  await expect(resting.locator(`a[href="/bots/${fixtures.ada}"]`)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(resting).toHaveCount(0);
-  await expect(facePeek(page, "ada")).toBeFocused();
+  await expect(facePeek(page, fixtures.ada)).toBeFocused();
 
   const name = `Smoke roster run ${randomBytes(3).toString("hex")}`;
   const made = (await rpc(
     stack,
     "routines/create",
     {
-      botId: "bora",
+      botId: fixtures.bora,
       name,
       when: { kind: "time", hour: 3, minute: 15, days: [1] },
       timezone: "Europe/Istanbul",
@@ -361,11 +376,11 @@ test("pressing a face says what the Bot is doing now: nothing, or a routine run 
     60_000,
   )) as { id: string };
   const runNow = () =>
-    rpc(stack, "routines/runNow", { botId: "bora", routineId: made.id }, cookies, 60_000);
+    rpc(stack, "routines/runNow", { botId: fixtures.bora, routineId: made.id }, cookies, 60_000);
   const routinesLink = (each: Page) =>
-    nowPanel(each, "bora").locator('a[href="/bots/bora/routines"]');
+    nowPanel(each, fixtures.bora).locator(`a[href="/bots/${fixtures.bora}/routines"]`);
   try {
-    await expect(rowFace(page, "bora")).not.toHaveAttribute(
+    await expect(rowFace(page, fixtures.bora)).not.toHaveAttribute(
       "data-state",
       /thinking|working|waiting/,
       { timeout: 90_000 },
@@ -375,7 +390,7 @@ test("pressing a face says what the Bot is doing now: nothing, or a routine run 
     // the face may take a little over 2 s.
     const asked = Date.now();
     const started = runNow();
-    await expect(rowFace(page, "bora")).toHaveAttribute("data-state", "working", {
+    await expect(rowFace(page, fixtures.bora)).toHaveAttribute("data-state", "working", {
       timeout: 3_500,
     });
     test.info().annotations.push({
@@ -384,13 +399,13 @@ test("pressing a face says what the Bot is doing now: nothing, or a routine run 
     });
     await started;
     // The row, then the panel, name the routine; never the person's to answer.
-    await expect(botLink(page, "bora")).toContainText(name, { timeout: 15_000 });
-    await expect(waitingTag(page, "bora")).toHaveCount(0);
-    await facePeek(page, "bora").click();
+    await expect(botLink(page, fixtures.bora)).toContainText(name, { timeout: 15_000 });
+    await expect(waitingTag(page, fixtures.bora)).toHaveCount(0);
+    await facePeek(page, fixtures.bora).click();
     await expect(routinesLink(page)).toContainText(name);
     await capture("home-now", async (each) => {
       await openHome(each);
-      const running = await botLink(each, "bora")
+      const running = await botLink(each, fixtures.bora)
         .getByText(name)
         .waitFor({ timeout: 3_000 })
         .then(
@@ -398,25 +413,28 @@ test("pressing a face says what the Bot is doing now: nothing, or a routine run 
           () => false,
         );
       if (!running) await runNow();
-      await expect(botLink(each, "bora")).toContainText(name, { timeout: 30_000 });
-      await facePeek(each, "bora").click();
+      await expect(botLink(each, fixtures.bora)).toContainText(name, { timeout: 30_000 });
+      await facePeek(each, fixtures.bora).click();
       await expect(routinesLink(each)).toContainText(name);
     });
     await routinesLink(page).click();
-    await expect(page).toHaveURL(/\/bots\/bora\/routines$/);
-    await expect(nowPanel(page, "bora")).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/routines$`));
+    await expect(nowPanel(page, fixtures.bora)).toHaveCount(0);
 
     // Once the run ends, the face rests.
     await page.goto("/");
-    await expect(rowFace(page, "bora")).not.toHaveAttribute(
+    await expect(rowFace(page, fixtures.bora)).not.toHaveAttribute(
       "data-state",
       /thinking|working|waiting/,
       { timeout: 90_000 },
     );
   } finally {
-    await rpc(stack, "routines/remove", { botId: "bora", routineId: made.id }, cookies).catch(
-      () => undefined,
-    );
+    await rpc(
+      stack,
+      "routines/remove",
+      { botId: fixtures.bora, routineId: made.id },
+      cookies,
+    ).catch(() => undefined);
   }
 });
 
@@ -428,7 +446,7 @@ test("the gallery shows every Bot as a card, the main Bot first, and a card for 
   const card = (each: Page, bot: string) => each.locator(`main [data-bot-card="${bot}"]`);
   const openGallery = async (each: Page) => {
     await each.goto("/bots");
-    await expect(card(each, "ada")).toBeVisible({ timeout: 60_000 });
+    await expect(card(each, fixtures.ada)).toBeVisible({ timeout: 60_000 });
   };
   await openGallery(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
@@ -436,10 +454,10 @@ test("the gallery shows every Bot as a card, the main Bot first, and a card for 
   // A filter's inner locator is matched inside each list, so it names the card without `main`.
   const mainList = page
     .locator("main ul")
-    .filter({ has: page.locator('[data-bot-card="default"]') });
+    .filter({ has: page.locator(`[data-bot-card="${fixtures.main}"]`) });
   await expect(mainList.locator("[data-bot-card]").first()).toHaveAttribute(
     "data-bot-card",
-    "default",
+    fixtures.main,
   );
   await expect(
     page.locator("main ul").first().locator("li a").last(),
@@ -452,8 +470,8 @@ test("the gallery shows every Bot as a card, the main Bot first, and a card for 
   for (const size of [PHONE, { width: 1280, height: 900 }]) {
     await page.setViewportSize(size);
     await openGallery(page);
-    const { boxes, edge } = await page.evaluate(() => {
-      const link = document.querySelector('main [data-bot-card="ada"]');
+    const { boxes, edge } = await page.evaluate((id) => {
+      const link = document.querySelector(`main [data-bot-card="${id}"]`);
       const parts = link?.querySelectorAll(":scope > span") ?? [];
       const long = "Erişimkontrolüaraştırmasıveraporlamasorumlusu müşteri verilerini inceliyor ";
       [parts[1], parts[2], parts[3]].forEach((part) => {
@@ -469,7 +487,7 @@ test("the gallery shows every Bot as a card, the main Bot first, and a card for 
         }),
         edge: document.querySelector("main")?.getBoundingClientRect().right ?? 0,
       };
-    });
+    }, fixtures.ada);
     expect(boxes.length).toBeGreaterThan(2);
     for (const [index, one] of boxes.entries()) {
       expect(one.right, `card ${index} ends inside main at ${size.width} px`).toBeLessThanOrEqual(
@@ -488,6 +506,6 @@ test("the gallery shows every Bot as a card, the main Bot first, and a card for 
 
   await page.setViewportSize(PHONE);
   await openGallery(page);
-  await card(page, "bora").click();
-  await expect(page).toHaveURL(/\/bots\/bora\/about$/);
+  await card(page, fixtures.bora).click();
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}/about$`));
 });

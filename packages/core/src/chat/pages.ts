@@ -1,3 +1,4 @@
+import { memberOf } from "../company/goals.ts";
 import {
   APP_NAME_MAX,
   APP_NAME_MIN,
@@ -5,7 +6,7 @@ import {
   APP_PATH,
   APP_PATH_MAX,
 } from "@novogent/api/schemas/app-path";
-import { BOT_ID_PATTERN } from "@novogent/api/schemas/bot-id";
+import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
 import { GROUP_ID_PATTERN } from "@novogent/api/schemas/group-id";
 
 /**
@@ -63,7 +64,6 @@ const THING_PAGES = [
   [/^\/company\/decisions\/[^/?#\s]+$/, "company-decision"],
   [/^\/company\/reports\/[^/?#\s]+$/, "company-report"],
   [/^\/company\/reports\/scorecard\/\d{4}-\d{2}-\d{2}$/, "company-scorecard"],
-  [/^\/company\/memory\/team\/[^/?#\s]+$/, "company-memory-team"],
   [/^\/settings\/notifications\/devices\/[^/?#\s]+$/, "settings-notifications-device"],
 ] as const;
 
@@ -80,13 +80,11 @@ const BOT_PAGES = {
   routines: "bot-routines",
 } as const;
 
-// The new Bot screens sit where a Bot's own pages would.
-const NOT_BOTS = new Set(["new", "from-link"]);
-
 export type AppPageKind =
   | (typeof PAGES)[keyof typeof PAGES]
   | (typeof THING_PAGES)[number][1]
   | (typeof BOT_PAGES)[keyof typeof BOT_PAGES]
+  | "company-memory-team"
   | "bot-routine"
   | "app"
   | "group";
@@ -98,11 +96,13 @@ export interface AppPage {
   botId: string | null;
 }
 
-/** The app page `href` names (`/settings/models`, `/bots/ada/memory`), or null for any other address. */
+/** The app page `href` names (`/settings/models`, `/bots/<id>/memory`), or null for any other address. */
 export function appPage(href: string): AppPage | null {
   const path = href.trim().replace(/(?<=.)\/$/, "");
   if (Object.hasOwn(PAGES, path))
     return { path, kind: PAGES[path as keyof typeof PAGES], botId: null };
+  const lead = /^\/company\/memory\/team\/(.+)$/.exec(path)?.[1];
+  if (lead) return memberOf(lead) ? { path, kind: "company-memory-team", botId: null } : null;
   const thing = THING_PAGES.find(([pattern]) => pattern.test(path));
   if (thing) return { path, kind: thing[1], botId: null };
   const app = /^\/apps\/([^/]+)(?:\/(.+))?$/.exec(path);
@@ -121,7 +121,7 @@ export function appPage(href: string): AppPage | null {
   const bot = /^\/bots\/([^/]+)(?:\/([a-z]+)(\/[^/?#\s]+)?)?$/.exec(path);
   const botId = bot?.[1];
   const sub = bot?.[2] ?? "";
-  if (!botId || !BOT_ID_PATTERN.test(botId) || NOT_BOTS.has(botId)) return null;
+  if (!botId || !COMPANY_BOT_ID.test(botId)) return null;
   if (bot?.[3]) return sub === "routines" ? { path, kind: "bot-routine", botId } : null;
   if (!Object.hasOwn(BOT_PAGES, sub)) return null;
   return { path, kind: BOT_PAGES[sub as keyof typeof BOT_PAGES], botId };

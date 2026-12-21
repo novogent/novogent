@@ -1,6 +1,7 @@
+import { profileName } from "./company/identity";
 import { createHash } from "node:crypto";
 
-import { profiles, type HermesHub } from "@novogent/hermes";
+import { NoSuchBot, profiles, type HermesHub } from "@novogent/hermes";
 
 import { botIdSchema } from "./schemas/bots";
 
@@ -23,12 +24,21 @@ const plain = (status: number, text: string) =>
  */
 export async function serveBotImage(
   request: Request,
-  deps: { signedIn: boolean; hermes: () => Promise<HermesHub>; botId: string | undefined },
+  deps: {
+    signedIn: boolean;
+    hermes: (botId: string) => Promise<HermesHub>;
+    botId: string | undefined;
+  },
 ): Promise<Response> {
   if (!deps.signedIn) return plain(401, "Sign in first.");
   const botId = botIdSchema.safeParse(deps.botId);
   if (!botId.success) return plain(404, "Not found.");
-  const image = await profiles.readProfileImage(await deps.hermes(), botId.data);
+  const hub = await deps.hermes(botId.data).catch((error: unknown) => {
+    if (error instanceof NoSuchBot) return null;
+    throw error;
+  });
+  if (!hub) return plain(404, "Not found.");
+  const image = await profiles.readProfileImage(hub, profileName(hub, botId.data));
   if (!image) return plain(404, "Not found.");
   const etag = `"${createHash("sha256").update(image.bytes).digest("base64url").slice(0, 27)}"`;
   const headers = new Headers({
