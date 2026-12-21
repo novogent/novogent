@@ -91,16 +91,18 @@ export async function pickModel(
     return { op, thinking: input.thinking };
   }
   if (op === "set" || input.pinned) {
-    const { providers } = await botModels.botModelOptions(hub, profile);
-    if (
-      !providers.some(
+    // Hermes serves the first list from disk. A new profile can share a login
+    // before its cache contains the models that login offers.
+    const available = async (refresh: boolean) => {
+      const { providers } = await botModels.botModelOptions(hub, profile, refresh);
+      return providers.some(
         (row) =>
           row.slug === input.service &&
           !accounts.signInExpired(row) &&
           row.models.includes(input.model),
-      )
-    )
-      return { op: "unavailable" };
+      );
+    };
+    if (!(await available(false)) && !(await available(true))) return { op: "unavailable" };
   }
   if (op === "set") {
     const outcome = await botModels.setBotModel(

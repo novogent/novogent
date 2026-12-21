@@ -7,7 +7,7 @@ import { call, ORPCError } from "@orpc/server";
 import { appRouter } from "../routers/index";
 import { enrollmentFixture } from "./enrollment.fixtures";
 
-function catalog(hub: HermesHub, available: string) {
+function catalog(hub: HermesHub, available: string, fresh?: string) {
   const writes: unknown[] = [];
   let metadata: unknown = {};
   let effort = "medium";
@@ -16,15 +16,19 @@ function catalog(hub: HermesHub, available: string) {
     botChatSessionId: async () => "main",
     call: async (method: string, input: Record<string, unknown>) => {
       switch (method) {
-        case "model.options":
+        case "model.options": {
+          assert.equal(input.explicit_only, true);
+          const models = ["same", available];
+          if (input.refresh && fresh) models.push(fresh);
           return {
             model: "same",
             provider: "local",
             providers: [
-              { slug: "local", name: "Local", models: ["same", available], authenticated: true },
+              { slug: "local", name: "Local", models, authenticated: true },
               { slug: "absent", name: "Absent", models: ["same"], authenticated: false },
             ],
           };
+        }
         case "profiles.list":
           return { profiles: [{ name: "default", is_default: true, ui_meta: metadata }] };
         case "profiles.configure":
@@ -55,7 +59,7 @@ function catalog(hub: HermesHub, available: string) {
 test("a picker writes the verified home even for identical models, pins and profile names", async (t) => {
   const { db, owner, installations, connect, roster, second } = await enrollmentFixture(t);
   const local = catalog(await installations.resolve(), "left");
-  const remote = catalog(second, "right");
+  const remote = catalog(second, "right", "new");
   const id = await installations.attachRemote(connect());
   const [a, b] = await roster();
   assert.ok(a && b);
@@ -97,11 +101,21 @@ test("a picker writes the verified home even for identical models, pins and prof
   assert.equal(left.thinking, "auto");
   assert.equal(right.thinking, "deep");
   assert.equal(right.groups[0]?.models[0]?.price, null);
+  const fresh = { ...pick, model: "new" };
+  await call(appRouter.models.set, fresh, as);
+  assert.deepEqual(remote[1], {
+    scope: "main",
+    provider: "local",
+    model: "new",
+    confirm_expensive_model: false,
+  });
+  await call(appRouter.models.pin, { ...fresh, pinned: true }, as);
+  assert.ok((await options(b.id)).pins.includes("local::new"));
   await installations.disconnect(id);
   await assert.rejects(
     call(appRouter.models.set, pick, as),
     (error: unknown) => error instanceof ORPCError && error.code === "SERVICE_UNAVAILABLE",
   );
   assert.deepEqual(local, []);
-  assert.equal(remote.length, 1);
+  assert.equal(remote.length, 2);
 });
