@@ -53,14 +53,15 @@ export async function openBackup(
       throw new BackupError("wrongKey", "The recovery key does not open this backup");
     throw new BackupError("notABackup", `Not a backup Novogent can open: ${message}`);
   }
-  const manifest = manifestSchema.safeParse(
-    JSON.parse(readFileSync(join(folder, PARTS.manifest), "utf8")),
-  );
-  if (!manifest.success) {
+  try {
+    const manifest = manifestSchema.parse(
+      JSON.parse(readFileSync(join(folder, PARTS.manifest), "utf8")),
+    );
+    return { folder, manifest };
+  } catch {
     rmSync(folder, { recursive: true, force: true });
     throw new BackupError("notABackup", "The backup holds no manifest Novogent reads");
   }
-  return { folder, manifest: manifest.data };
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

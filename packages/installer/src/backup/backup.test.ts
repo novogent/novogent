@@ -21,6 +21,8 @@ import { test, type TestContext } from "node:test";
 
 import { layoutOf } from "../layout.ts";
 import { readBackupSettings, changeBackupSettings } from "./settings.ts";
+import { sealArchive } from "./archive.ts";
+import { PARTS } from "./make.ts";
 import { BackupError } from "./errors.ts";
 import { makeRecoveryKey } from "./keys.ts";
 import { openBackup, restoreOpened } from "./restore.ts";
@@ -102,6 +104,29 @@ const companyIn = (file: string) => {
     database.close();
   }
 };
+
+test("a missing or malformed manifest never leaves decrypted data behind", async (t) => {
+  const company = installation(t, "invalid");
+  const { key, recipient } = await makeRecoveryKey();
+  const staging = join(company.root, "parts");
+  mkdirSync(staging);
+  writeFileSync(join(staging, "data"), "private");
+  for (const [index, raw] of [null, "{", "{}"].entries()) {
+    const file = join(company.root, `invalid-${index}.age`);
+    const entries = ["data"];
+    if (raw !== null) {
+      writeFileSync(join(staging, PARTS.manifest), raw);
+      entries.unshift(PARTS.manifest);
+    }
+    await sealArchive({ staging, entries, workspace: null, recipient, output: file });
+    await assert.rejects(
+      openBackup(company.home, file, key),
+      (error) => error instanceof BackupError && error.problem === "notABackup",
+    );
+    assert.ok(existsSync(file));
+    assert.deepEqual(readdirSync(join(company.home, "backups")), []);
+  }
+});
 
 test("a backup opens only with its recovery key and restores on another computer's paths", async (t) => {
   const source = installation(t, "first");
