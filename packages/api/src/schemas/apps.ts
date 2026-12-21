@@ -1,4 +1,4 @@
-import { installationChoiceSchema } from "./enrollment";
+import { installationChoiceSchema } from "./enrollment.ts";
 import { z } from "zod";
 
 import { botIdSchema } from "@novogent/api/schemas/bots";
