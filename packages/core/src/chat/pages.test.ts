@@ -11,7 +11,10 @@ const PAGES = new URL(
 
 test("every page the guide tells a Bot to link opens in the app", () => {
   const paths = [...readFileSync(PAGES, "utf8").matchAll(/`(\/[^`\s]*)`/g)].map((match) =>
-    (match[1] ?? "").replace("<week>", "2026-01-05").replace(/<[a-z]+>/, "g-team"),
+    (match[1] ?? "")
+      .replace("<week>", "2026-01-05")
+      .replace("<page>", "orders/42")
+      .replace(/<[a-z]+>/, "g-team"),
   );
   assert.ok(paths.length > 20, "the reference lists the pages");
   assert.deepEqual(
@@ -30,6 +33,13 @@ test("a page of one thing keeps its id, and an address with more to it opens not
   assert.equal(appPage("/files/view?path=proposals%2Fa.md")?.kind, "file");
   for (const path of ["/bots/ada/memory/x", "/company/reports/a/b", "/board/a?b=c", "/files/view"])
     assert.equal(appPage(path), null, path);
+});
+
+test("an app link keeps its page and refuses paths outside the app", () => {
+  const path = "/apps/shop-desk/orders/42";
+  assert.deepEqual(appPage(path), { path, kind: "app", botId: null });
+  assert.equal(appPage("/apps/shop-desk/../settings"), null);
+  assert.equal(appPage("/apps/shop-desk/orders?query=1"), null);
 });
 
 test("a group chat opens as a group's page, and a malformed id opens nothing", () => {

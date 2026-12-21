@@ -62,7 +62,7 @@ test("the guide's page list holds every page of the app, and no other", () => {
   const tree = readFileSync(ROUTES, "utf8");
   const start = tree.indexOf("export interface FileRoutesByTo {");
   const pages = [...tree.slice(start, tree.indexOf("\n}", start)).matchAll(/^ {2}'([^']+)'/gm)]
-    .map(([, path = ""]) => path.replace(/\$\w+/g, "<>"))
+    .map(([, path = ""]) => path.replace(/\$(?:\w+|$)/g, "<>"))
     .filter((path) => !unlinked.test(path));
   assert.ok(pages.length > 40, "the route tree was read");
   const listed = [...(texts.get("references/pages.md") ?? "").matchAll(/`(\/[^`\s]*)`/g)].map(

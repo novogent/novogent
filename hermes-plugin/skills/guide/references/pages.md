@@ -22,6 +22,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/routines`: every Bot's routines.
 - `/files`: the working folder. `/files/view?path=<path>`: one file. `/files/handed-over`: files Bots handed over.
 - `/apps/<name>`: one of the company's own apps, open as people use it.
+- `/apps/<name>/<page>` opens a page inside that app. Use its listed path, including any nested segments.
 
 ## Company
 

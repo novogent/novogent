@@ -2,6 +2,13 @@ import { z } from "zod";
 
 import { ACTOR_KINDS } from "@novogent/api/schemas/company";
 
+import {
+  APP_NAME_MAX,
+  APP_NAME_MIN,
+  APP_NAME_PATTERN,
+  APP_PATH,
+  APP_PATH_MAX,
+} from "./app-path.ts";
 import { BOT_ID_PATTERN } from "./bot-id.ts";
 import { isFolderPath } from "./folder-path.ts";
 import { viewDataProblem } from "./views.ts";
@@ -10,9 +17,6 @@ import { viewDataProblem } from "./views.ts";
 // the rail in an isolated frame that reaches company data only through its host, as the person
 // looking at it. Every client imports these, so they hold zod only.
 
-/** An app's name, as its address and its records name it: lower case words joined by dashes. */
-export const APP_NAME_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-export const APP_NAME_MAX = 40;
 export const APP_TITLE_MAX = 40;
 export const APP_DESCRIPTION_MAX = 280;
 /** The file in an app's folder that describes it. */
@@ -53,7 +57,7 @@ export const APP_PROMPT_GAP_MS = 1_000;
 
 export const appNameSchema = z
   .string()
-  .min(2)
+  .min(APP_NAME_MIN)
   .max(APP_NAME_MAX)
   .regex(APP_NAME_PATTERN, "Lower case words joined by dashes, such as customer-list");
 
@@ -91,16 +95,13 @@ export const appOriginSchema = z
 
 const jsonLength = (value: unknown) => JSON.stringify(value)?.length ?? 0;
 
-/** A path below an app's address: segments of letters, digits and `_~.-`, none led by a dot. */
-const APP_PATH = /^(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/;
-
 /**
  * A page of an app's own, as its address in Novogent names it after `/apps/<name>/`: `orders` or
  * `orders/42`, and the empty path for its home.
  */
 export const appPagePathSchema = z
   .string()
-  .max(200)
+  .max(APP_PATH_MAX)
   .regex(APP_PATH, "A path such as orders/42, without a leading slash");
 
 /** A page the rail lists under an app while it is open. */
@@ -283,7 +284,7 @@ export const appCallInputSchema = z.object({
 /** A path below the server part's address. */
 export const appBackendPathSchema = z
   .string()
-  .max(200)
+  .max(APP_PATH_MAX)
   .regex(APP_PATH, "A path such as orders/42, without a leading slash");
 
 /** A request an app's page or a Bot makes to the app's server part, as the person it is made for. */

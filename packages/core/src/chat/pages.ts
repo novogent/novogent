@@ -1,3 +1,10 @@
+import {
+  APP_NAME_MAX,
+  APP_NAME_MIN,
+  APP_NAME_PATTERN,
+  APP_PATH,
+  APP_PATH_MAX,
+} from "@novogent/api/schemas/app-path";
 import { BOT_ID_PATTERN } from "@novogent/api/schemas/bot-id";
 import { GROUP_ID_PATTERN } from "@novogent/api/schemas/group-id";
 
@@ -52,7 +59,6 @@ const PAGES = {
 /** The pages of one thing, by the pattern of their path; a part is whatever the page itself checks. */
 const THING_PAGES = [
   [/^\/board\/[^/?#\s]+$/, "board-card"],
-  [/^\/apps\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/, "app"],
   [/^\/files\/view\?path=[^&#\s]+$/, "file"],
   [/^\/company\/decisions\/[^/?#\s]+$/, "company-decision"],
   [/^\/company\/reports\/[^/?#\s]+$/, "company-report"],
@@ -82,6 +88,7 @@ export type AppPageKind =
   | (typeof THING_PAGES)[number][1]
   | (typeof BOT_PAGES)[keyof typeof BOT_PAGES]
   | "bot-routine"
+  | "app"
   | "group";
 
 /** A page of the app a reply links to: its path, which page it is, and the Bot it belongs to. */
@@ -98,6 +105,17 @@ export function appPage(href: string): AppPage | null {
     return { path, kind: PAGES[path as keyof typeof PAGES], botId: null };
   const thing = THING_PAGES.find(([pattern]) => pattern.test(path));
   if (thing) return { path, kind: thing[1], botId: null };
+  const app = /^\/apps\/([^/]+)(?:\/(.+))?$/.exec(path);
+  if (app) {
+    const [, name = "", page = ""] = app;
+    return name.length >= APP_NAME_MIN &&
+      name.length <= APP_NAME_MAX &&
+      APP_NAME_PATTERN.test(name) &&
+      page.length <= APP_PATH_MAX &&
+      APP_PATH.test(page)
+      ? { path, kind: "app", botId: null }
+      : null;
+  }
   const group = /^\/groups\/([^/]+)$/.exec(path)?.[1];
   if (group) return GROUP_ID_PATTERN.test(group) ? { path, kind: "group", botId: null } : null;
   const bot = /^\/bots\/([^/]+)(?:\/([a-z]+)(\/[^/?#\s]+)?)?$/.exec(path);
