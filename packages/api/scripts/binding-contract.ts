@@ -44,17 +44,23 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
     const two = ada(right.bots);
     assert.ok(one !== two);
     assert.equal([...left.bots, ...right.bots].filter((row) => row.main).length, 1);
-    const chat = async (id: string) => {
-      const row = await directory.resolve(id, async (owner) => homes.get(owner) ?? null);
-      const hub = homes.get(row.installationId);
-      assert.ok(hub);
-      const { storedSessionId } = await hub.bot(row.profile.name).openBotChat();
-      assert.ok(storedSessionId);
-      return storedSessionId;
-    };
+    const chat = (id: string) =>
+      directory.run(
+        id,
+        async (owner) => homes.get(owner) ?? null,
+        async (hub, row) => {
+          const { storedSessionId } = await hub.bot(row.profile.name).openBotChat();
+          assert.ok(storedSessionId);
+          return storedSessionId;
+        },
+      );
     const chats = await Promise.all([chat(one), chat(two)]);
     await assert.rejects(
-      directory.resolve(one, async () => b),
+      directory.run(
+        one,
+        async () => b,
+        async () => assert.fail("Wrong installation reached"),
+      ),
       (error: unknown) => error instanceof BindingError && error.reason === "mismatch",
     );
     return { ids: { primary: left.installationId, second: right.installationId }, one, two, chats };

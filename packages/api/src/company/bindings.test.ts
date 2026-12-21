@@ -7,7 +7,7 @@ import { createTestDatabase } from "@novogent/db/testing";
 import type { DiscoveredHome } from "@novogent/hermes";
 import { eq, isNull } from "drizzle-orm";
 
-import { BindingError, BotDirectory } from "./bindings";
+import { BindingError, BotDirectory, type BoundProfile } from "./bindings";
 
 function setup(t: TestContext) {
   const store = createTestDatabase();
@@ -25,6 +25,8 @@ function home(identity: string) {
   };
   return { roster, discover: async () => roster };
 }
+
+const readTarget = async (_home: unknown, target: BoundProfile) => target;
 
 const reason = (expected: BindingError["reason"]) => (error: unknown) =>
   error instanceof BindingError && error.reason === expected;
@@ -86,7 +88,7 @@ test("only a move with both proofs keeps the Bot and its closed interval", async
     { profile: { name: "bora" }, previousNames: ["ada"], proof: "first" },
     { profile: { name: "ada" }, previousNames: [], proof: "other" },
   );
-  const moved = await directory.resolve(bot.botId, async () => a);
+  const moved = await directory.run(bot.botId, async () => a, readTarget);
   assert.equal(moved.profile.name, "bora");
   const history = await db.select().from(botBinding).where(eq(botBinding.botId, bot.botId));
   assert.equal(history.length, 2);
@@ -97,7 +99,7 @@ test("only a move with both proofs keeps the Bot and its closed interval", async
     proof: "first",
   });
   await assert.rejects(
-    directory.resolve(bot.botId, async () => a),
+    directory.run(bot.botId, async () => a, readTarget),
     reason("removed"),
   );
 });
@@ -113,16 +115,16 @@ test("offline, foreign and revoked homes never take ownership of an old link", a
   } = await directory.enroll(b);
   assert.ok(bot);
   const unexpected = t.mock.fn(async () => a);
-  await assert.rejects(directory.resolve("ada", unexpected), reason("unknown"));
+  await assert.rejects(directory.run("ada", unexpected, readTarget), reason("unknown"));
   await assert.rejects(
-    directory.resolve(bot.botId, async () => null),
+    directory.run(bot.botId, async () => null, readTarget),
     reason("unreachable"),
   );
   await assert.rejects(
-    directory.resolve(bot.botId, async () => a),
+    directory.run(bot.botId, async () => a, readTarget),
     reason("mismatch"),
   );
-  assert.deepEqual(await directory.resolve(bot.botId, async () => b), bot);
+  assert.deepEqual(await directory.run(bot.botId, async () => b, readTarget), bot);
   b.roster.profiles.pop();
   await directory.refresh(installationId, b);
   b.roster.profiles.push({ profile: { name: "ada" }, previousNames: [], proof: "first" });
@@ -131,13 +133,41 @@ test("offline, foreign and revoked homes never take ownership of an old link", a
   } = await directory.refresh(installationId, b);
   assert.ok(replacement);
   assert.notEqual(replacement.botId, bot.botId);
-  await assert.rejects(directory.resolve(bot.botId, unexpected), reason("removed"));
+  await assert.rejects(directory.run(bot.botId, unexpected, readTarget), reason("removed"));
   await db
     .update(hermesInstallation)
     .set({ revokedAt: new Date() })
     .where(eq(hermesInstallation.id, installationId));
-  await assert.rejects(directory.resolve(replacement.botId, unexpected), reason("removed"));
+  await assert.rejects(directory.run(replacement.botId, unexpected, readTarget), reason("removed"));
   assert.equal(unexpected.mock.callCount(), 0);
+});
+
+test("a reply belongs to the exact binding that ran it, even across a proven rename", async (t) => {
+  const { directory } = setup(t);
+  const a = home("a");
+  const {
+    bots: [, bot],
+  } = await directory.primary(a);
+  assert.ok(bot);
+  const connect = t.mock.fn(async () => a);
+  const execute = t.mock.fn(async (host: typeof a, target: BoundProfile) => {
+    assert.equal(host, a);
+    assert.deepEqual(target, bot);
+    a.roster.profiles.splice(1, 1, {
+      profile: { name: "bora" },
+      previousNames: ["ada"],
+      proof: "first",
+    });
+    const {
+      bots: [, moved],
+    } = await directory.primary(a);
+    assert.equal(moved?.botId, target.botId);
+    assert.notEqual(moved?.bindingId, target.bindingId);
+    return "late";
+  });
+  await assert.rejects(directory.run(bot.botId, connect, execute), reason("changed"));
+  assert.equal(connect.mock.callCount(), 1);
+  assert.equal(execute.mock.callCount(), 1);
 });
 
 test("replacement between snapshots never inherits a Bot and a copied root cannot replace the main Bot", async (t) => {
@@ -153,7 +183,7 @@ test("replacement between snapshots never inherits a Bot and a copied root canno
     proof: "fresh",
   });
   await assert.rejects(
-    directory.resolve(original.botId, async () => a),
+    directory.run(original.botId, async () => a, readTarget),
     reason("removed"),
   );
   a.roster.profiles.splice(0, 1, {
@@ -162,5 +192,5 @@ test("replacement between snapshots never inherits a Bot and a copied root canno
     proof: "copied",
   });
   await assert.rejects(directory.primary(a), reason("mismatch"));
-  assert.deepEqual(await directory.resolve(main.botId, async () => home("a")), main);
+  assert.deepEqual(await directory.run(main.botId, async () => home("a"), readTarget), main);
 });

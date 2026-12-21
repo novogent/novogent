@@ -12,6 +12,8 @@ type Installation = typeof hermesInstallation.$inferSelect;
 type Discovery = Pick<HermesHub, "discover">;
 
 export interface BoundProfile {
+  /** The current interval, replaced on a proven rename even though the Bot ID stays the same. */
+  bindingId: string;
   botId: string;
   installationId: string;
   main: boolean;
@@ -19,7 +21,9 @@ export interface BoundProfile {
 }
 
 export class BindingError extends Error {
-  constructor(readonly reason: "unknown" | "removed" | "unreachable" | "mismatch" | "duplicate") {
+  constructor(
+    readonly reason: "unknown" | "removed" | "unreachable" | "mismatch" | "duplicate" | "changed",
+  ) {
     super(`Bot binding ${reason}`);
   }
 }
@@ -68,10 +72,11 @@ async function reconcile(tx: Tx, home: Installation, roster: DiscoveredHome) {
     const sameName = old?.profile === profile.name;
     const continuing = old && (sameName || previousNames.includes(old.profile));
     const botId = continuing ? old.botId : `b~${randomBytes(16).toString("hex")}`;
+    const bindingId = old && sameName ? old.id : randomUUID();
     if (old && sameName) retained.add(old.id);
     else
       next.push({
-        id: randomUUID(),
+        id: bindingId,
         botId,
         installationId: home.id,
         profile: profile.name,
@@ -79,7 +84,7 @@ async function reconcile(tx: Tx, home: Installation, roster: DiscoveredHome) {
         main,
         boundAt: now,
       });
-    return { botId, installationId: home.id, profile, main };
+    return { bindingId, botId, installationId: home.id, profile, main };
   });
   const retired = current.filter((row) => !retained.has(row.id));
   // A replaced root requires explicit recovery, even if a copy carries the old install_id.
@@ -157,8 +162,12 @@ export class BotDirectory {
     }
   }
 
-  /** Match the requested owner before opening a transport, then verify the live profile again. */
-  async resolve(botId: string, connect: (installationId: string) => Promise<Discovery | null>) {
+  /** Use the same transport for verification and execution. A late reply cannot follow a new binding. */
+  async run<Home extends Discovery, Result>(
+    botId: string,
+    connect: (installationId: string) => Promise<Home | null>,
+    execute: (home: Home, target: BoundProfile) => Promise<Result>,
+  ): Promise<Result> {
     if (!COMPANY_BOT_ID.test(botId)) throw new BindingError("unknown");
     const rows = await this.db
       .select({
@@ -175,8 +184,22 @@ export class BotDirectory {
     const hub = await connect(active.installationId).catch(() => null);
     if (!hub) throw new BindingError("unreachable");
     const { bots } = await this.refresh(active.installationId, hub);
-    const result = bots.find((bot) => bot.botId === botId);
-    if (!result) throw new BindingError("removed");
+    const target = bots.find((bot) => bot.botId === botId);
+    if (!target) throw new BindingError("removed");
+    const result = await execute(hub, target);
+    // A turn can outlive a rename, deletion or revocation. Never replay a possibly completed write.
+    const [current] = await this.db
+      .select({ id: botBinding.id })
+      .from(botBinding)
+      .innerJoin(hermesInstallation, eq(botBinding.installationId, hermesInstallation.id))
+      .where(
+        and(
+          eq(botBinding.id, target.bindingId),
+          isNull(botBinding.retiredAt),
+          isNull(hermesInstallation.revokedAt),
+        ),
+      );
+    if (!current) throw new BindingError("changed");
     return result;
   }
 }
