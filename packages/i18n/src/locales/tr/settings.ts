@@ -146,7 +146,7 @@ export const settings: Catalog["settings"] = {
   backups: {
     title: "Yedekler",
     intro:
-      "Novogent, belirlediğin zamanlarda şirketin tamamını yedekler: her Bot’u konuşmaları, belleği, becerileri ve rutinleriyle, kişileri ve girişlerini, çalışma klasörünü ve belleğin veritabanını.",
+      "Novogent belirlediğin zamanlarda şirketin kayıtlarını, hesaplarını, çalışma klasörünü ve belleğini yedekler. Bağlı bilgisayarlardaki Bot’ları da konuşmaları ve rutinleriyle birlikte yedeğe alır.",
     unavailable:
       "Bu sunucu bir kurulum klasörü olmadan çalışıyor, bu yüzden yedek almıyor. Çalıştığı yerin veri klasörünü yedekle.",
     unavailableRestore:
@@ -198,6 +198,8 @@ export const settings: Catalog["settings"] = {
       database: "Novogent’in kayıtları okunamadı.",
       archive: "Yedek yazılamadı. Sunucudaki boş disk alanını kontrol et.",
     },
+    missingMachines:
+      "Son yedekte eşleştirilmiş bilgisayarlardan en az birinin verileri eksik. Şirketi geri yüklemeden önce bilgisayarları yeniden bağlayıp yedek al.",
     missingMemory:
       "Belleğin servisi çalışmadığı için belleğin veritabanı son yedekte yok. Ayarlar, Bellek durumunu gösterir.",
     missingHermesFiles: "Hermes son yedekte birkaç dosyayı dışarıda bıraktı; geri kalanı yedekte.",
@@ -206,6 +208,7 @@ export const settings: Catalog["settings"] = {
     kept: {
       title: "Sunucuda",
       footer: "Sunucuda {{location}} klasöründe. Her yer en yeni {{keep}} yedeği tutar.",
+      incomplete: "Eksik yedek",
       memory: "bellek dahil",
       beforeRestore: "geri yüklemeden önce alındı",
       download: "{{date}} tarihli yedeği indir",
@@ -275,7 +278,9 @@ export const settings: Catalog["settings"] = {
     restore: {
       title: "Geri yükleme",
       footer:
-        "Geri yükleme bu Novogent’teki her şeyi yedekle değiştirir: Bot’ları ve konuşmalarını, kişileri ve girişlerini, çalışma klasörünü ve belleği. Buradakiler önce yedeklenir, böylece geri yükleme geri alınabilir.",
+        "İşlemi geri alabilmen için Novogent önce bu sunucuyu yedekler. Geri yükleme şirket verilerini değiştirir ve herkesin oturumunu kapatır.",
+      pairing:
+        "Eşleştirilmiş her bilgisayarda Novogent masaüstü uygulamasını aç. Geri yüklenen yedekten o bilgisayara ait arşivi ve şirketten alacağın yeni bir eşleştirme kodunu kullan.",
       start: "Bir yedeği geri yükle",
       startHint: "Sunucudan, klasörden, depolamadan ya da bu cihazdaki bir dosyadan",
       noService: {
@@ -296,7 +301,7 @@ export const settings: Catalog["settings"] = {
       },
       restarting:
         "Yedek yerine konurken Novogent durdu. Geri geldiğinde bu sayfa kendiliğinden devam eder.",
-      done: "{{date}} tarihli yedek yerine kondu.",
+      done: "{{date}} tarihli yedek bu sunucuya geri yüklendi.",
       undo: "Geri almak için, ondan önce alınan yedeği ({{backup}}) aynı kurtarma anahtarıyla geri yükle.",
       changedUndo:
         "Yedeğin bir kısmı yerine kondu. Eski hâle dönmek için, ondan önce alınan yedeği ({{backup}}) aynı kurtarma anahtarıyla geri yükle.",
@@ -319,7 +324,7 @@ export const settings: Catalog["settings"] = {
         fetch:
           "Yedek depolamadan indirilemedi. S3 depolamaya kopyala bölümünü kontrol edip tekrar dene.",
         wrongKey: "Bu kurtarma anahtarı yedeği açmıyor.",
-        notABackup: "Bu dosya bir Novogent yedeği değil ya da bozuk.",
+        notABackup: "Novogent bu yedeği doğrulayamadı. Başka bir tam yedek seç.",
         undoPoint: "Buradakiler önce yedeklenemedi, bu yüzden hiçbir şey geri yüklenmedi.",
         hermesRefused:
           "Hermes yedeği reddetti ve hiçbir şeyi geri yüklemedi. Bu Novogent değişmedi.",
@@ -328,11 +333,16 @@ export const settings: Catalog["settings"] = {
       },
       sheet: {
         title: "Bir yedeği geri yükle",
-        description: "Bu Novogent’teki her şey, seçtiğin yedekle değiştirilir.",
+        description: "Seçtiğin yedek bu sunucudaki şirket verilerinin yerini alır.",
         backup: "Yedek",
         choose: "Bir yedek seç",
         loadFailed: "Yedekler şu an listelenemiyor.",
         none: "Burada henüz yedek yok. Bu cihazdan bir tane yükle.",
+        incomplete:
+          "Eksik yedekler şirketi geri yüklemek için kullanılamaz. Başka bir yedek seç ya da dosya yükle.",
+        unverified: "Doğrulanmadı",
+        checkOnOpen:
+          "Bu dosya henüz doğrulanmadı. Novogent verileri değiştirmeden önce dosyayı kurtarma anahtarınla kontrol eder.",
         places: {
           here: "Sunucuda",
           folder: "Klasörde",
@@ -351,14 +361,14 @@ export const settings: Catalog["settings"] = {
         key: "Kurtarma anahtarı",
         keyHint: "Yedekleri açarken kaydettiğin anahtar. AGE-SECRET-KEY-PQ-1 ile başlar.",
         warning:
-          "Bu Novogent’te şu an olanlar önce yedeklenir, sonra değiştirilir. Novogent yeniden başlar ve yedekteki hâliyle bir hesapla yeniden giriş yaparsın.",
+          "Novogent önce mevcut verileri yedekler, sonra değiştirir ve herkesin oturumunu kapatır. Yeniden başladığında yedekteki bir hesapla giriş yap.",
         run: "Geri yükle",
       },
     },
     moving: {
       title: "Başka bir bilgisayara taşıma",
       steps:
-        "Yeni bilgisayara Novogent’i kur ve orada Ayarlar, Yedekler’i aç. Geri yükleme altında bir yedek dosyası yükle ya da yedeklerinin olduğu klasörü veya depolamayı ayarla, sonra kurtarma anahtarıyla geri yükle. O bilgisayar bu şirket olur. Sonra bu sunucuyu kapat, Bot’lar iki yerde birden çalışmasın.",
+        "Tam bir yedek al. Bot’ların iki yerde birden çalışmaması için eski sunucuyu kapat. Yeni bilgisayara Novogent’i kur. Ayarlar’dan Yedekler’i açıp dosyayı yükle ya da yedeğin bulunduğu klasörü veya depoyu seç. Kurtarma anahtarınla yedeği geri yükle.",
     },
   },
   remoteAccess: {
@@ -635,6 +645,7 @@ export const settings: Catalog["settings"] = {
     disconnect: "Bağlantıyı duraklat",
     reconnect: "Yeniden bağlan",
     rotate: "Eşleştirme anahtarını değiştir",
+    recoveryId: "Yedekten geri yüklemek için bilgisayar kimliği",
     rotateWarning:
       "Kod oluşturduğunda mevcut anahtar hemen geçersiz olur. Bilgisayarın tekrar bağlanması için yeniden eşleştirmen gerekir.",
     revoke: "Erişimi kaldır",

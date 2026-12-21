@@ -16,10 +16,10 @@ Every `accounts` and `localModels` input includes `home` plus the fields listed 
 | `hermesSettings.set` | superadmin | `botId`, `key`, `value` | the target checks ownership and type. The company records the change and routes undo to the same Bot | [hermesSettings](../../../../../packages/api/src/routers/hermes-settings.ts) |
 | `secrets.request` / `.submit` | signed-in | request reference or values from a person | request details or action result | [secrets](../../../../../packages/api/src/routers/secrets.ts) |
 | `scans.request` / `.start` | signed-in | request reference or link selection | request details or scan progress | [scans](../../../../../packages/api/src/routers/scans.ts) |
-| `backups.status` / `.restorable` / `.previewSchedule` | superadmin | schedule or restore selection where needed | configuration, restore points or next runs | [backups](../../../../../packages/api/src/routers/backups.ts) |
+| `backups.status` / `.restorable` / `.previewSchedule` | superadmin | schedule or restore selection where needed | configuration, missing parts, restore coverage or next runs | [backups](../../../../../packages/api/src/routers/backups.ts) |
 | `backups.setFolder` / `.setKeep` / `.setSchedule` / `.setS3` | superadmin | folder, retention, schedule or destination | updated backup settings | [backups](../../../../../packages/api/src/routers/backups.ts) |
 | `backups.newKey` / `.turnOn` / `.turnOff` | superadmin | key or setup options where needed | recovery key or enabled state | [backups](../../../../../packages/api/src/routers/backups.ts) |
-| `backups.run` / `.restore` / `.followRestore` | superadmin | backup or restore selection | progress stream | [backups](../../../../../packages/api/src/routers/backups.ts) |
+| `backups.run` / `.restore` / `.followRestore` | superadmin | backup or restore selection | company progress, partial coverage or restore outcome | [backups](../../../../../packages/api/src/routers/backups.ts) |
 | `backups.upload.start` / `.chunk` / `.finish` / `.cancel` | superadmin | upload metadata, id or file chunk | upload state or receipt | [backups](../../../../../packages/api/src/routers/backups.ts) |
 | `healthCheck` | public | none | `"OK"` | none |
 | `privateData` | protected | none | message and session user | none (scaffold) |

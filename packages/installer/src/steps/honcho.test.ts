@@ -1,17 +1,31 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { Server } from "node:net";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
-import { readEnvFile } from "../state.ts";
+import { readEnvFile, writeEnvFile } from "../state.ts";
 import {
   HONCHO_COMPOSE,
   HONCHO_DIMENSIONS,
   HonchoError,
+  honchoAddress,
   honchoFiles,
   honchoProject,
   honchoSupported,
+  prepareHonchoRestore,
+  recoverHonchoRestore,
   setUpHoncho,
 } from "./honcho.ts";
 
@@ -79,4 +93,195 @@ test("preparing Honcho keeps its secrets owner-only and the same on every run, a
     setUpHoncho(home, { serverPort: 15831, model: null }),
     (error) => error instanceof HonchoError && error.problem === "noDocker",
   );
+});
+
+/** Exercise both sides of the Compose switch without running Docker or opening a socket. */
+function restoreFixture(t: TestContext) {
+  const home = mkdtempSync(join(tmpdir(), "honcho-restore-"));
+  const path = process.env.PATH;
+  const platform = Object.getOwnPropertyDescriptor(process, "platform");
+  assert.ok(platform);
+  t.after(() => {
+    Object.defineProperty(process, "platform", platform);
+    process.env.PATH = path;
+    rmSync(home, { recursive: true, force: true });
+  });
+  Object.defineProperty(process, "platform", { ...platform, value: "linux" });
+  const controls = { busy: false, unhealthy: false };
+  t.mock.method(
+    Server.prototype,
+    "listen",
+    function (this: Server, _options: unknown, ready: () => void) {
+      if (controls.busy) this.emit("error", new Error("Busy"));
+      else ready();
+      return this;
+    },
+  );
+  t.mock.method(Server.prototype, "close", function (this: Server, done: () => void) {
+    done();
+    return this;
+  });
+  const now = Date.now;
+  let elapsed = 0;
+  t.mock.method(Date, "now", () => now() + elapsed);
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (controls.unhealthy && url === "http://127.0.0.1:15836/health") {
+      elapsed += 6 * 60_000;
+      return new Response(null, { status: 503 });
+    }
+    return new Response(null);
+  });
+  const docker = join(home, "docker");
+  writeFileSync(
+    docker,
+    [
+      "#!/bin/sh",
+      'dir="${0%/*}"',
+      'echo "$@" >> "$dir/calls"',
+      'case " $* " in',
+      '  *" info "*) echo 27.0.0 ;;',
+      '  *" ps "*) if [ ! -f "$dir/idle" ]; then echo database; echo api; echo deriver; fi ;;',
+      '  *" pg_restore "*) /bin/cat >/dev/null; if [ -f "$dir/import-fails" ]; then echo private-output >&2; exit 1; fi ;;',
+      '  *" start "*) if [ -f "$dir/start-fails" ]; then exit 1; fi ;;',
+      "esac",
+      "exit 0",
+      "",
+    ].join("\n"),
+    { mode: 0o700 },
+  );
+  process.env.PATH = home;
+  const prior = honchoFiles(home);
+  mkdirSync(prior.folder, { mode: 0o700 });
+  writeFileSync(prior.compose, HONCHO_COMPOSE);
+  writeEnvFile(prior.env, { HONCHO_PORT: "15846", HONCHO_DB_PORT: "15847" });
+  const dump = join(home, "honcho.dump");
+  writeFileSync(dump, "PGDMP");
+  return {
+    home,
+    prior,
+    controls,
+    project: honchoProject(home),
+    calls: () => readFileSync(join(home, "calls"), "utf8").trim().split("\n"),
+    journal: join(prior.folder, "restore.json"),
+    restore: {
+      serverPort: 15831,
+      dump,
+      settings: {
+        HONCHO_PORT: "15836",
+        HONCHO_DB_PORT: "15837",
+        HONCHO_DB_PASSWORD: randomBytes(24).toString("base64url"),
+        HONCHO_JWT_SECRET: randomBytes(32).toString("base64url"),
+        NOVOGENT_MODEL_ADDRESS: "http://127.0.0.1:5831/memory-model/v1",
+      },
+    },
+  };
+}
+
+test("invalid settings or a missing dump cannot stop or overwrite the active project", async (t) => {
+  const f = restoreFixture(t);
+  for (const port of ["0", "65536", "1.5", "15836", "15831", "-1", "1e4"]) {
+    await assert.rejects(
+      prepareHonchoRestore(f.home, {
+        ...f.restore,
+        settings: { ...f.restore.settings, HONCHO_DB_PORT: port },
+      }),
+      (error) => error instanceof HonchoError && error.problem === "portsBusy",
+    );
+  }
+  await assert.rejects(
+    prepareHonchoRestore(f.home, { ...f.restore, dump: join(f.home, "missing") }),
+    HonchoError,
+  );
+  await assert.rejects(
+    prepareHonchoRestore(f.home, {
+      ...f.restore,
+      settings: { ...f.restore.settings, COMPOSE_FILE: "other" },
+    }),
+    HonchoError,
+  );
+  assert.equal(existsSync(join(f.home, "calls")), false);
+  await recoverHonchoRestore(f.home, "rollback");
+  await recoverHonchoRestore(f.home, "commit");
+  assert.equal(honchoAddress(f.home), "http://127.0.0.1:15846");
+});
+
+for (const failure of ["database", "timeout", "portsBusy"] as const) {
+  test(`a restore failure (${failure}) brings back only the previous services and keeps their data`, async (t) => {
+    const f = restoreFixture(t);
+    if (failure === "database") writeFileSync(join(f.home, "import-fails"), "");
+    f.controls.unhealthy = failure === "timeout";
+    f.controls.busy = failure === "portsBusy";
+    await assert.rejects(
+      prepareHonchoRestore(f.home, f.restore),
+      (error) =>
+        error instanceof HonchoError &&
+        error.problem === failure &&
+        !error.message.includes("private-output"),
+    );
+    const previous = f.calls().filter((call) => call.includes(`--project-name ${f.project} `));
+    assert.ok(previous.some((call) => call.endsWith(" stop database api deriver")));
+    assert.ok(previous.some((call) => call.endsWith(" start database api deriver")));
+    assert.ok(previous.every((call) => !call.includes(" down") && !call.includes("pg_restore")));
+    assert.equal(honchoProject(f.home), f.project);
+    assert.equal(honchoAddress(f.home), "http://127.0.0.1:15846");
+    assert.equal(existsSync(f.journal), false);
+  });
+}
+
+test("an interrupted rollback restarts the previous project without dropping the candidate twice", async (t) => {
+  const f = restoreFixture(t);
+  const prepared = await prepareHonchoRestore(f.home, f.restore);
+  writeFileSync(join(f.home, "start-fails"), "");
+  await assert.rejects(prepared.rollback(), HonchoError);
+  assert.ok(existsSync(f.journal));
+  rmSync(join(f.home, "start-fails"));
+  await recoverHonchoRestore(f.home, "rollback");
+  await prepared.rollback();
+  assert.equal(f.calls().filter((call) => call.includes(" down --volumes")).length, 1);
+  assert.equal(existsSync(f.journal), false);
+  assert.equal(honchoProject(f.home), f.project);
+});
+
+test("a healthy project is selected only at commit, retaining the previous generation on disk", async (t) => {
+  const f = restoreFixture(t);
+  const prepared = await prepareHonchoRestore(f.home, f.restore);
+  assert.equal(prepared.url, "http://127.0.0.1:15836");
+  assert.equal(honchoProject(f.home), f.project);
+  assert.equal(statSync(f.journal).mode & 0o777, 0o600);
+  assert.ok(!readFileSync(f.journal, "utf8").includes("HONCHO_"));
+  await assert.rejects(prepareHonchoRestore(f.home, f.restore), HonchoError);
+  await recoverHonchoRestore(f.home, "commit");
+  await prepared.commit();
+  const selected = honchoProject(f.home);
+  const files = honchoFiles(f.home);
+  assert.notEqual(selected, f.project);
+  assert.equal(honchoAddress(f.home), prepared.url);
+  assert.equal(
+    readEnvFile(files.env).NOVOGENT_MODEL_ADDRESS,
+    "http://127.0.0.1:15831/memory-model/v1",
+  );
+  assert.equal(statSync(files.env).mode & 0o777, 0o600);
+  assert.equal(statSync(join(f.prior.folder, "project")).mode & 0o777, 0o600);
+  assert.equal(readEnvFile(f.prior.env).HONCHO_PORT, "15846");
+  assert.ok(
+    f
+      .calls()
+      .some(
+        (call) => call.includes(`--project-name ${selected} `) && call.includes(" pg_restore "),
+      ),
+  );
+  assert.ok(f.calls().every((call) => !call.includes(" down")));
+  const second = await prepareHonchoRestore(f.home, f.restore);
+  await assert.rejects(prepared.rollback(), HonchoError);
+  await second.rollback();
+  assert.equal(honchoProject(f.home), selected);
+  assert.equal(honchoAddress(f.home), prepared.url);
+});
+
+test("a previously idle Honcho stays idle on rollback", async (t) => {
+  const f = restoreFixture(t);
+  writeFileSync(join(f.home, "idle"), "");
+  const prepared = await prepareHonchoRestore(f.home, f.restore);
+  await prepared.rollback();
+  assert.ok(f.calls().every((call) => !call.includes(" start ") && !call.includes(" stop ")));
 });

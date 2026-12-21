@@ -2,7 +2,7 @@ import { copyFileSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 import { BackupError } from "./errors";
-import { isBackupName, makeBackup, sidecarOf, type BackupStep } from "./make";
+import { isBackupName, makeBackup, sidecarOf, type BackupStep, type FindPeer } from "./make";
 import { deleteFromS3, listS3, uploadToS3 } from "./s3";
 import { backupProblemSchema, type LastBackup } from "./schemas";
 import { backupFiles, changeBackupSettings, readBackupSettings } from "./settings";
@@ -13,9 +13,17 @@ const KEEP_BEFORE_RESTORE = 3;
 /** The backups among `names` past the newest `keep`, and past the newest few taken before a restore. */
 export function beyondKeep(names: readonly string[], keep: number): string[] {
   const backups = names.filter(isBackupName).toSorted().toReversed();
-  const regular = backups.filter((name) => !name.endsWith("-before-restore.age"));
+  // A run with a missing machine must never evict a complete recovery point, even on S3.
+  const scheduled = backups.filter((name) => !name.endsWith("-before-restore.age"));
+  const regular = scheduled.filter((name) => !name.endsWith("-partial.age"));
+  const partial = scheduled.filter((name) => name.endsWith("-partial.age"));
   const beforeRestore = backups.filter((name) => name.endsWith("-before-restore.age"));
-  return [...regular.slice(keep), ...beforeRestore.slice(KEEP_BEFORE_RESTORE)];
+  return [
+    ...regular.slice(keep),
+    ...partial.slice(keep),
+    ...beforeRestore.filter((n) => !n.includes("-partial-")).slice(KEEP_BEFORE_RESTORE),
+    ...beforeRestore.filter((n) => n.includes("-partial-")).slice(KEEP_BEFORE_RESTORE),
+  ];
 }
 
 function pruneFolder(folder: string, keep: number): void {
@@ -48,7 +56,7 @@ export interface BackupRun {
  */
 export async function runBackup(
   home: string,
-  options: { step?: (step: BackupStep) => void; now?: Date } = {},
+  options: { peer?: FindPeer; step?: (step: BackupStep) => void; now?: Date } = {},
 ): Promise<BackupRun> {
   const settings = readBackupSettings(home);
   const at = (options.now ?? new Date()).toISOString();
@@ -59,6 +67,7 @@ export async function runBackup(
   try {
     made = await makeBackup(home, {
       recipient: settings.recipient,
+      peer: options.peer,
       ...(options.step ? { step: options.step } : {}),
       ...(options.now ? { now: options.now } : {}),
     });

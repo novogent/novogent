@@ -66,6 +66,7 @@ export {
   type TodoItem,
   type ToolArgs,
 } from "./events";
+export { profileDirectory } from "./discovery";
 export type { DiscoveredHome, DiscoveredProfile } from "./discovery";
 export { HermesHub, type HermesHubOptions } from "./hub";
 export {

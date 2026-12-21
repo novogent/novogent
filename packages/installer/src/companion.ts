@@ -1,20 +1,26 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, lstatSync, mkdirSync, readdirSync } from "node:fs";
+import { isAbsolute, join } from "node:path";
 
 import { z } from "zod";
 
 import { BackupError } from "./backup/errors";
+import { isRecoveryKey, recoveryKeyIn } from "./backup/keys";
+import { restoreCompanion } from "./backup/replacement";
 import { holdRunning } from "./backup/running";
+import { recoverSwitch } from "./backup/switch";
 import {
   companionKey,
   companionLayout,
   companionName,
   companionOrigin,
   pairedCompanion,
+  pendingReplacement,
+  recordReplacement,
 } from "./companion-config";
 import { checkSystem, chooseHome, settleHermes } from "./onboard";
 import { run } from "./run";
+import type { HermesChoice } from "./state";
 import { activate, installVersion } from "./steps/app";
 import { readyHome } from "./steps/hermes";
 import { nodeIn, settleNode } from "./steps/node";
@@ -87,6 +93,72 @@ export async function withCompanionLock(ui: Ui, companion: Companion, work: () =
   }
 }
 
+function emptyTarget({ layout, workspace }: Companion) {
+  return [layout.hermesHome, layout.hermesLocks, workspace].every(
+    (path) => !existsSync(path) || readdirSync(path).length === 0,
+  );
+}
+
+async function recoverHome(
+  ui: Ui,
+  companion: Companion,
+  choice: HermesChoice,
+  origin: string,
+  company: string,
+  pendingId?: string,
+) {
+  const { t } = ui;
+  const { layout, workspace, address } = companion;
+  const file = (
+    await ui.text(t("companion.backupFile"), {
+      validate: (value) => {
+        const path = value.trim();
+        try {
+          if (isAbsolute(path) && path.endsWith(".age") && lstatSync(path).isFile()) return;
+        } catch {
+          return t("companion.invalidFile");
+        }
+        return t("companion.invalidFile");
+      },
+    })
+  ).trim();
+  const installation =
+    pendingId ??
+    (
+      await ui.text(t("companion.installation"), {
+        validate: (value) =>
+          z.uuid().safeParse(value.trim()).success ? undefined : t("companion.invalidInstallation"),
+      })
+    ).trim();
+  const key = recoveryKeyIn(
+    await ui.secret(t("restore.askKey"), (value) =>
+      isRecoveryKey(recoveryKeyIn(value)) ? undefined : t("restore.notAKey"),
+    ),
+  );
+  if (!emptyTarget(companion)) throw new Stop(t("companion.incomplete"));
+  const target = { address, company, origin, installation };
+  return ui.task(t("companion.restoring"), async () => {
+    try {
+      recordReplacement(layout, { ...target, replacement: null });
+      const replacement = await restoreCompanion({
+        layout,
+        workspace,
+        choice,
+        file,
+        key,
+        company,
+        installation,
+      });
+      recordReplacement(layout, { ...target, replacement });
+      return replacement;
+    } catch (error) {
+      if (error instanceof BackupError && error.problem === "wrongKey")
+        throw new Stop(t("restore.wrongKey"));
+      throw new Stop(t("companion.restoreFailed"));
+    }
+  });
+}
+
 async function installCompanion(
   ui: Ui,
   flags: CompanionFlags,
@@ -97,20 +169,39 @@ async function installCompanion(
   const { layout, workspace, base, address } = companion;
   if (existsSync(join(layout.home, ".maintenance"))) throw new Stop(t("companion.recoveryFailed"));
   const existing = pairedCompanion(layout);
+  const pending = pendingReplacement(layout);
+  if (pending && (flags.readCode || !ui.attended)) throw new Stop(t("companion.retry"));
+  if (pending && pending.origin !== origin) throw new Stop(t("companion.foreign"));
+  if (pending && !pending.replacement) {
+    try {
+      recoverSwitch(layout.home);
+    } catch {
+      throw new Stop(t("companion.restoreFailed"));
+    }
+    if (!emptyTarget(companion)) throw new Stop(t("companion.incomplete"));
+  }
+  const recovering =
+    !!pending ||
+    (!existing &&
+      !flags.readCode &&
+      ui.attended &&
+      emptyTarget(companion) &&
+      (await ui.confirm(t("companion.restore"), false)));
   const ask = async () => {
     const split = (value: string) => codeParts.safeParse(value.trim().split("."));
     const code = flags.readCode
       ? flags.readCode()
-      : await ui.secret(t("companion.secret"), (value) =>
+      : await ui.secret(t(recovering ? "companion.renewCode" : "companion.secret"), (value) =>
           split(value).success ? undefined : t("companion.code"),
         );
     const parts = split(code);
     if (!parts.success) throw new Stop(t("companion.code"));
     const [company, grant] = parts.data;
-    if (existing && existing.company !== company) throw new Stop(t("companion.foreign"));
+    if ((existing && existing.company !== company) || (pending && pending.company !== company))
+      throw new Stop(t("companion.foreign"));
     return { company, grant };
   };
-  const renewing = existing ? await ask() : null;
+  let code = existing ? await ask() : null;
   const system = await checkSystem(ui);
   const services = servicesFor(system.service.manager);
   if (!services) throw new Stop(t("companion.unavailable"));
@@ -127,8 +218,20 @@ async function installCompanion(
   );
   const keepCurrent = existing && existsSync(layout.current);
   if (!keepCurrent) activate(layout, installed);
+  let replacement = pending?.replacement;
+  if (recovering) {
+    code ??= await ask();
+    replacement ??= await recoverHome(
+      ui,
+      companion,
+      choice,
+      origin,
+      code.company,
+      pending?.installation,
+    );
+  }
   await readyHome(ui, choice, workspace, layout.current);
-  const code = renewing ?? (await ask());
+  code ??= await ask();
   const result = await ui.task(t("companion.pairing"), async () => {
     const request = {
       ...code,
@@ -137,6 +240,7 @@ async function installCompanion(
       bin: choice.bin,
       agentDir: choice.agentDir,
       credential: randomBytes(32).toString("base64url"),
+      replacement,
     };
     const paired = await run(
       nodeIn(node.folder),
@@ -145,7 +249,7 @@ async function installCompanion(
     );
     return paired.ok;
   });
-  if (!result) throw new Stop(t("companion.failed"));
+  if (!result) throw new Stop(t(recovering ? "companion.retry" : "companion.failed"));
   if (keepCurrent) activate(layout, installed);
   await services.install(companionService(companion));
   await services.restart("server", layout);

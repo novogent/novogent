@@ -150,6 +150,12 @@ function Backups({ status }: { status: BackupStatus }) {
       />
     );
 
+  const missingMachines = status.last?.missing.includes("machines") ? (
+    <Notice tone="warning" role="status" icon={<TriangleAlert />}>
+      {t("settings.backups.missingMachines")}
+    </Notice>
+  ) : null;
+
   if (!status.on)
     return (
       <>
@@ -173,6 +179,7 @@ function Backups({ status }: { status: BackupStatus }) {
         >
           {t("settings.backups.off.body")}
         </EmptyState>
+        {missingMachines}
         {status.backups.length > 0 ? <Kept status={status} /> : null}
         <Restore status={status} />
         <Moving />
@@ -182,6 +189,7 @@ function Backups({ status }: { status: BackupStatus }) {
   return (
     <>
       <Now status={status} step={run.step ?? status.running} onRun={() => void run.start()} />
+      {missingMachines}
       <LastNotices status={status} problem={run.problem} />
       <Kept status={status} />
       <Restore status={status} />
@@ -318,6 +326,7 @@ function KeptRow({ backup }: { backup: KeptBackup }) {
   const date = useDate();
   const when = date(backup.at);
   const notes = [
+    ...(backup.complete ? [] : [t("settings.backups.kept.incomplete")]),
     fileSize(backup.size, i18n.language),
     ...(backup.memory ? [t("settings.backups.kept.memory")] : []),
     ...(backup.beforeRestore ? [t("settings.backups.kept.beforeRestore")] : []),
@@ -326,6 +335,7 @@ function KeptRow({ backup }: { backup: KeptBackup }) {
     <Row
       title={when}
       subtitle={notes.join(" · ")}
+      wrap={!backup.complete}
       trailing={
         <a
           href={`${SERVER_URL}/api/backups/${encodeURIComponent(backup.name)}`}

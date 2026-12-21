@@ -226,6 +226,18 @@ function MachinePanel({
         ) : (
           <>
             <p className="text-subhead text-pretty">{t("settings.machines.pairHelp")}</p>
+            {machine ? (
+              <div className="space-y-1">
+                <p className="text-footnote text-ink-2">{t("settings.machines.recoveryId")}</p>
+                <span
+                  id="machine-recovery-id"
+                  dir="ltr"
+                  className="font-mono text-subhead break-all select-all"
+                >
+                  {machine.id}
+                </span>
+              </div>
+            ) : null}
             <div className="rounded-xl bg-sunken p-4 text-center">
               <span
                 id="machine-code"

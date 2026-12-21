@@ -144,7 +144,7 @@ export const settings = {
   backups: {
     title: "Backups",
     intro:
-      "Novogent backs up the whole company on the schedule you set: each Bot with its conversations, memory, skills and routines, the people and their sign-ins, the working folder and memory’s database.",
+      "On your schedule, Novogent backs up the company’s records, accounts, working folder and memory, along with the Bots and their conversations and routines on each connected computer.",
     unavailable:
       "This server runs without an installation folder, so it makes no backups. Back up the data folder of the place it runs in.",
     unavailableRestore:
@@ -196,6 +196,8 @@ export const settings = {
       database: "Novogent’s records couldn’t be read.",
       archive: "The backup couldn’t be written. Check the free disk space on the server.",
     },
+    missingMachines:
+      "The last backup is missing data from one or more paired computers. Reconnect them and back up again before restoring the company.",
     missingMemory:
       "Memory’s database isn’t in the last backup because memory’s service wasn’t running. Settings, Memory shows it.",
     missingHermesFiles: "Hermes left a few files out of the last backup; the rest is in it.",
@@ -204,6 +206,7 @@ export const settings = {
     kept: {
       title: "On the server",
       footer: "In {{location}} on the server. Each place keeps the newest {{keep}}.",
+      incomplete: "Incomplete backup",
       memory: "with memory",
       beforeRestore: "taken before a restore",
       download: "Download the backup of {{date}}",
@@ -275,7 +278,9 @@ export const settings = {
     restore: {
       title: "Restore",
       footer:
-        "A restore replaces everything in this Novogent with the backup: the Bots and their conversations, the people and their sign-ins, the working folder and memory. What’s here is backed up first, so a restore can be undone.",
+        "Novogent backs up this server first so you can undo the restore. Restoring replaces company data and signs everyone out.",
+      pairing:
+        "On each paired computer, open the Novogent desktop app. Use that computer’s own archive from the restored backup and a new pairing code from the company.",
       start: "Restore a backup",
       startHint: "From the server, the folder, the storage or a file on this device",
       noService: {
@@ -296,7 +301,7 @@ export const settings = {
       },
       restarting:
         "Novogent is stopped while the backup goes in. This page carries on by itself when it’s back.",
-      done: "The backup of {{date}} is in place.",
+      done: "This server was restored from the backup of {{date}}.",
       undo: "To undo it, restore the backup taken before it ({{backup}}) with the same recovery key.",
       changedUndo:
         "Part of the backup is in place. To go back, restore the backup taken before it ({{backup}}) with the same recovery key.",
@@ -319,7 +324,7 @@ export const settings = {
         fetch:
           "The backup couldn’t be downloaded from the storage. Check Copy to S3 storage, then try again.",
         wrongKey: "This recovery key doesn’t open the backup.",
-        notABackup: "This file isn’t a Novogent backup, or it’s damaged.",
+        notABackup: "Novogent couldn’t verify this backup. Choose another complete backup.",
         undoPoint: "What’s here now couldn’t be backed up first, so nothing was restored.",
         hermesRefused:
           "Hermes refused the backup and restored nothing. This Novogent is unchanged.",
@@ -328,11 +333,16 @@ export const settings = {
       },
       sheet: {
         title: "Restore a backup",
-        description: "Everything in this Novogent is replaced by the backup you choose.",
+        description: "The backup you choose replaces the company data on this server.",
         backup: "Backup",
         choose: "Choose a backup",
         loadFailed: "Can’t list the backups right now.",
         none: "There’s no backup here yet. Upload one from this device.",
+        incomplete:
+          "Incomplete backups can’t restore the company. Choose another backup or upload a file.",
+        unverified: "Unverified",
+        checkOnOpen:
+          "This file hasn’t been verified. Novogent checks it with your recovery key before replacing any data.",
         places: {
           here: "On the server",
           folder: "In the folder",
@@ -354,14 +364,14 @@ export const settings = {
         keyHint:
           "The key you saved when backups were turned on. It starts with AGE-SECRET-KEY-PQ-1.",
         warning:
-          "What’s in this Novogent now is backed up first, then replaced. Novogent restarts, and you sign in again with an account as it was in the backup.",
+          "Novogent backs up the current data, replaces it and signs everyone out. After the restart, sign in with an account from the backup.",
         run: "Restore",
       },
     },
     moving: {
       title: "Moving to another computer",
       steps:
-        "Install Novogent on the new computer and open Settings, Backups there. Under Restore, upload a backup file, or set the folder or the storage your backups are in, and restore it with the recovery key. That computer becomes this company. Then turn this server off, so the Bots don’t run in two places.",
+        "Make a complete backup and turn off the old server so the Bots run in only one place. Install Novogent on the new computer. In Settings, open Backups and upload the file or choose its folder or storage. Restore it with your recovery key.",
     },
   },
   remoteAccess: {
@@ -634,6 +644,7 @@ export const settings = {
     disconnect: "Pause connection",
     reconnect: "Reconnect",
     rotate: "Replace pairing key",
+    recoveryId: "Computer ID for recovery from a backup",
     rotateWarning:
       "Creating a code immediately disables the current key. This computer must pair again before it can reconnect.",
     revoke: "Revoke access",

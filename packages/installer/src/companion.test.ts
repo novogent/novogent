@@ -18,7 +18,10 @@ import { companionService } from "./companion";
 import {
   companionLayout,
   companionOrigin,
+  companionRequest,
   pairedCompanion,
+  pendingReplacement,
+  recordReplacement,
   saveCompanion,
 } from "./companion-config";
 import { layoutOf } from "./layout";
@@ -98,6 +101,58 @@ test("companions have independent services and keep credentials out of definitio
         !definition.includes(record.origin),
     );
   }
+});
+
+test("a restored home requires its exact receipt until pairing succeeds", (t) => {
+  const { layout, address } = companionLayout(fixture(t), "studio");
+  const target = {
+    address,
+    origin: "https://team.example",
+    company: randomUUID(),
+    installation: randomUUID(),
+  };
+  const { installation: id, ...destination } = target;
+  const config = {
+    ...destination,
+    bin: "unused",
+    agentDir: "unused",
+    credential: randomBytes(32).toString("base64url"),
+  };
+  const paired = { ...config, identity: randomBytes(16).toString("hex") };
+  const binding = {
+    botId: "b~" + randomBytes(16).toString("hex"),
+    profile: "default",
+    previous: "10:20:30",
+    proof: "40:50:60",
+  };
+  const replacement = { id, bindings: [binding] };
+  const request = { ...config, grant: randomBytes(32).toString("base64url"), replacement };
+  assert.ok(companionRequest.safeParse(request).success);
+  assert.ok(!companionRequest.safeParse({ ...request, replacement: { id, bindings: [] } }).success);
+  assert.throws(() => saveCompanion(layout, paired, replacement));
+  recordReplacement(layout, { ...target, replacement: null });
+  assert.throws(() => saveCompanion(layout, paired));
+  assert.throws(() =>
+    recordReplacement(layout, { ...target, replacement: { ...replacement, id: randomUUID() } }),
+  );
+  recordReplacement(layout, { ...target, replacement });
+  const receipt = join(layout.home, ".replacement");
+  if (process.platform !== "win32") assert.equal(statSync(receipt).mode & 0o777, 0o600);
+  assert.deepEqual(JSON.parse(readFileSync(receipt, "utf8")), { ...target, replacement });
+  assert.throws(() => saveCompanion(layout, paired));
+  assert.throws(() => saveCompanion(layout, { ...paired, company: randomUUID() }, replacement));
+  assert.throws(() =>
+    saveCompanion(layout, { ...paired, origin: "https://other.example" }, replacement),
+  );
+  assert.throws(() =>
+    saveCompanion(layout, paired, { id, bindings: [{ ...binding, proof: binding.previous }] }),
+  );
+  assert.equal(pairedCompanion(layout), null);
+  assert.deepEqual(pendingReplacement(layout)?.replacement, replacement);
+  saveCompanion(layout, paired, replacement);
+  assert.equal(pendingReplacement(layout), null);
+  assert.deepEqual(Object.keys(pairedCompanion(layout) ?? {}).sort(), Object.keys(paired).sort());
+  assert.throws(() => recordReplacement(layout, { ...target, replacement: null }));
 });
 
 test("one physical companion has one service and cannot become a company or a nested companion", (t) => {

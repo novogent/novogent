@@ -1,4 +1,5 @@
 import { memberEventAllowed } from "./room-copy-actions";
+import { matchesCapture, receiveCapture, type CaptureSink } from "./recovery-stream";
 import {
   blocks,
   MEDIA_BACKLOG,
@@ -31,6 +32,7 @@ import { randomUUID } from "node:crypto";
 import { authoredSubmission, type Author, type DiscoveredHome } from "@novogent/hermes";
 import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { compareVersions } from "@novogent/installer";
+import { captureRequestSchema, type CaptureRequest } from "@novogent/installer/backup";
 import { createORPCClient, ORPCError } from "@orpc/client";
 import { RPCLink } from "@orpc/client/websocket";
 
@@ -62,6 +64,7 @@ export class RemoteHome {
   private busyInput = false;
   private readonly turns = new Map<string, { binding: string; sessions: Promise<string[]> }>();
   private active = 0;
+  private capturing = false;
   readonly session: PeerSession;
 
   static connected(
@@ -157,7 +160,7 @@ export class RemoteHome {
     command: PeerRequest,
     operation: string,
     caller?: AbortSignal,
-    download?: Download,
+    download?: Download | CaptureSink,
   ): Promise<PeerResult> {
     // oRPC sends an abort frame for a cancelled call. Closing the transport already ends all
     // calls, and trying to send that frame after a disconnect rejects outside the caller.
@@ -166,7 +169,8 @@ export class RemoteHome {
       ...(caller ? [caller] : []),
     ]);
     const signal = AbortSignal.any([this.signal, wire]);
-    if (signal.aborted || this.active >= PEER_CONCURRENCY) throw new BindingError("unreachable");
+    if (signal.aborted || (this.active >= PEER_CONCURRENCY && command.kind !== "captureAck"))
+      throw new BindingError("unreachable");
     this.active++;
     const cancelled = Promise.withResolvers<never>();
     const stop = () => cancelled.reject(new BindingError("unreachable"));
@@ -221,7 +225,7 @@ export class RemoteHome {
     command: PeerRequest,
     operation: string,
     signal: AbortSignal,
-    download?: Download,
+    download?: Download | CaptureSink,
   ): Promise<PeerResult> {
     const events = await this.client.run(
       { stamp: { ...this.session, operation }, command },
@@ -237,7 +241,27 @@ export class RemoteHome {
       const { stamp, result } = parsed.data;
       if (!sameSession(this.session, stamp) || stamp.operation !== operation)
         throw new BindingError("mismatch");
-      if (command.kind === "publish") {
+      if (command.kind === "capture") {
+        if (result.kind === "captureChunk" && typeof download === "function") {
+          const offset = await download(result.part);
+          await this.request(
+            { kind: "captureAck", capture: operation, offset },
+            randomUUID(),
+            signal,
+          );
+          continue;
+        }
+        if (result.kind !== "capture") throw new BindingError("mismatch");
+      } else if (command.kind === "captureAck") {
+        if (
+          result.kind !== "captureAck" ||
+          result.capture !== command.capture ||
+          result.offset !== command.offset
+        )
+          throw new BindingError("mismatch");
+      } else if (command.kind === "recoveryMark") {
+        if (result.kind !== "recoveryMark") throw new BindingError("mismatch");
+      } else if (command.kind === "publish") {
         const ids = new Set(command.members.map(({ botId }) => botId));
         if (
           result.kind !== "publish" ||
@@ -260,20 +284,12 @@ export class RemoteHome {
         if (result.kind !== "roster" || result.roster.identity !== this.session.installation)
           throw new BindingError("mismatch");
       } else {
-        if (
-          result.kind === "publish" ||
-          result.kind === "confirm" ||
-          result.kind === "pause" ||
-          result.kind === "counts" ||
-          result.kind === "probe" ||
-          result.kind === "roster" ||
-          !sameTarget(command.target, result.target)
-        )
+        if (!("target" in result) || !sameTarget(command.target, result.target))
           throw new BindingError("mismatch");
         if (
           result.kind === "chunk" &&
           (command.kind === "download" || command.kind === "chat" || command.kind === "ability") &&
-          download
+          download instanceof Download
         ) {
           download.append(result.part);
           continue;
@@ -778,6 +794,34 @@ export class RemoteHome {
   async confirm(signal: AbortSignal, admitted: boolean) {
     const reply = await this.request({ kind: "confirm", admitted }, randomUUID(), signal);
     if (reply.kind !== "confirm" || reply.admitted !== admitted) throw new BindingError("mismatch");
+  }
+
+  async recoveryMark(signal: AbortSignal): Promise<string> {
+    const reply = await this.request({ kind: "recoveryMark" }, randomUUID(), signal);
+    if (reply.kind !== "recoveryMark") throw new BindingError("mismatch");
+    return reply.mark;
+  }
+
+  async capture(request: CaptureRequest, file: string, signal: AbortSignal): Promise<void> {
+    if (this.capturing) throw new BindingError("duplicate");
+    const parsed = captureRequestSchema.safeParse(request);
+    if (!parsed.success || !matchesCapture(this.session, parsed.data))
+      throw new BindingError("mismatch");
+    this.capturing = true;
+    try {
+      await receiveCapture(file, AbortSignal.any([signal, this.signal]), async (write) => {
+        const reply = await this.request(
+          { kind: "capture", request: parsed.data },
+          randomUUID(),
+          signal,
+          write,
+        );
+        if (reply.kind !== "capture") throw new BindingError("mismatch");
+        return reply;
+      });
+    } finally {
+      this.capturing = false;
+    }
   }
 
   async budget(bot: BoundProfile, action: BudgetAction) {

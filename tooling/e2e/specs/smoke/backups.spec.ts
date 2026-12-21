@@ -51,7 +51,7 @@ test("turning backups on shows the key once and makes the first backup, which do
   await page.locator('#backup-recovery-key [role="switch"]').click(ACT);
   await confirm.click(ACT);
 
-  // The first backup copies the scratch installation's Hermes home, which Hermes prepares first.
+  // The installation record and the server's actual development home differ in smoke.
   const download = page.locator('a[href*="/api/backups/novogent-backup-"]').first();
   await expect(download).toBeVisible({ timeout: 240_000 });
   // "Back up now" returns once the backup ended.
@@ -161,10 +161,16 @@ test("the restore section says how to restore on a server nothing restarts, and 
   const status = (await rpc(stack, "backups/status", undefined, cookies)) as { restore?: unknown };
   expect(status.restore).toEqual({ way: "noService", running: null, last: null });
   const listed = (await rpc(stack, "backups/restorable", undefined, cookies)) as {
-    backups?: Array<{ place: string; name: string; beforeRestore: boolean }>;
+    backups?: Array<{
+      place: string;
+      name: string;
+      beforeRestore: boolean;
+      complete: boolean | null;
+    }>;
     unread?: string[];
   };
   expect(listed.unread).toEqual([]);
   expect(listed.backups?.[0]?.place).toBe("here");
+  expect(listed.backups?.[0]?.complete).toBe(true);
   expect(listed.backups?.[0]?.name).toMatch(/^novogent-backup-\d{4}-\d{2}-\d{2}-\d{6}\.age$/);
 });

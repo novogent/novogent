@@ -237,7 +237,7 @@ const awake = keepAwakeDesk(db, hermes, { log: (line) => console.log(line) });
 void awake.start().catch((error: unknown) => console.log(`keep awake: ${String(error)}`));
 // An installed server backs the installation up on the owner's schedule once they turned backups on.
 const stopBackups = ENV.NOVOGENT_HOME
-  ? scheduleBackups(ENV.NOVOGENT_HOME, (line) => console.log(line))
+  ? scheduleBackups(ENV.NOVOGENT_HOME, (line) => console.log(line), installations)
   : () => undefined;
 // A stop takes no new connection, lets the Bots' channel and Hermes go, then ends the live streams
 // the apps hold open, which they reopen on the next server; waiting for them would never end.

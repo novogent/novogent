@@ -1,0 +1,282 @@
+import { DatabaseSync } from "node:sqlite";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  createReadStream,
+  lstatSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
+import { lstat, mkdtemp, readdir, readlink, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, sep, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+
+import { PROFILE_NAME, profileDirectory, type HermesHub } from "@novogent/hermes";
+import { profileFolder } from "@novogent/hermes/install";
+import { MEMORY_PROVIDER, PLUGIN } from "@novogent/hermes/plugin-links";
+import { z } from "zod";
+
+import { inspectHome } from "../detect/hermes";
+import { backupHermes } from "../steps/hermes";
+import { sealArchive, openArchive } from "./archive";
+import { recoveryHomeSchema, type RecoveryHome } from "./ledger";
+
+export const linksSchema = z.record(
+  z.string().regex(PROFILE_NAME),
+  z.array(z.enum([PLUGIN, MEMORY_PROVIDER])),
+);
+export const captureRequestSchema = z.strictObject({
+  generation: z.uuid(),
+  company: z.uuid(),
+  recipient: z.string().min(1).max(8192),
+  home: recoveryHomeSchema,
+});
+export type CaptureRequest = z.infer<typeof captureRequestSchema>;
+export const digestSchema = z.string().regex(/^[0-9a-f]{64}$/);
+export const homePartSchema = z.strictObject({
+  home: recoveryHomeSchema,
+  digest: digestSchema.nullable(),
+});
+const sealedHome = z.strictObject({
+  request: captureRequestSchema,
+  source: z.string().min(1),
+  workspace: z.string().min(1),
+  links: linksSchema,
+  archive: digestSchema,
+  work: digestSchema,
+});
+
+export function invalidBackup(): never {
+  throw new Error("The backup does not match the company recovery point");
+}
+
+/** Which Bots link Novogent's plugin and memory provider; a zip cannot hold the links. */
+export function pluginLinks(home: string): z.infer<typeof linksSchema> {
+  const links: z.infer<typeof linksSchema> = {};
+  for (const profile of inspectHome(home).profiles) {
+    const plugins = join(profileFolder({ home }, profile), "plugins");
+    const held = ([PLUGIN, MEMORY_PROVIDER] as const).filter((plugin) => {
+      try {
+        return lstatSync(join(plugins, plugin)).isSymbolicLink();
+      } catch {
+        return false;
+      }
+    });
+    if (held.length > 0) links[profile] = held;
+  }
+  return links;
+}
+
+export async function fileDigest(file: string) {
+  if (!(await lstat(file)).isFile()) return invalidBackup();
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(file)) hash.update(chunk);
+  return hash.digest("hex");
+}
+
+// Hermes writes gateway_heartbeats into state.db even when no session has changed.
+// Read the committed rows, including WAL writes, in a single read transaction.
+function stateDigest(path: string) {
+  const db = new DatabaseSync(path, { readOnly: true });
+  const digest = createHash("sha256");
+  try {
+    db.exec("BEGIN");
+    const names = db
+      .prepare("SELECT name,sql FROM sqlite_schema WHERE type='table' ORDER BY name")
+      .all();
+    for (const { name, sql } of names) {
+      if (typeof name !== "string" || typeof sql !== "string") return invalidBackup();
+      digest.update(JSON.stringify([name, sql]));
+      // Virtual indexes are derived. Their backing tables are included in sqlite_schema.
+      if (name === "gateway_heartbeats" || /^CREATE VIRTUAL TABLE/i.test(sql)) continue;
+      const rows = db.prepare('SELECT * FROM "' + name.replaceAll('"', '""') + '"');
+      rows.setReadBigInts(true);
+      for (const row of rows.iterate()) {
+        digest.update(
+          JSON.stringify(row, (_key, value: unknown) =>
+            typeof value === "bigint" ? { integer: value.toString() } : value,
+          ),
+        );
+      }
+    }
+    return digest.digest("hex");
+  } finally {
+    db.close();
+  }
+}
+
+// Hermes snapshots SQLite online. Detect cross-store writes across that window, including
+// writes to a WAL. PID files, readers' shared memory, locks and logs are not durable state.
+async function treeDigest(root: string, hermes: boolean) {
+  const hash = createHash("sha256");
+  async function visit(relative: string) {
+    const path = join(root, relative);
+    const stat = await lstat(path, { bigint: true });
+    if (!hermes || !stat.isDirectory()) hash.update(JSON.stringify(relative));
+    if (stat.isDirectory()) {
+      for (const name of (await readdir(path)).sort()) {
+        if (hermes) {
+          const file = join(relative, name);
+          if (
+            [
+              "logs",
+              "cache",
+              "backups",
+              "gateway.pid",
+              "cron.pid",
+              "gateway_state.json",
+              "__pycache__",
+              "browser-profiles",
+              "hermes-agent",
+              ".git",
+            ].includes(name) ||
+            [
+              "installs",
+              "tools",
+              "models",
+              "runtimes",
+              "node",
+              "runtime",
+              join("novogent", "server.json"),
+              join("novogent", "api-hosts"),
+            ].includes(file) ||
+            (relative.endsWith("cron") &&
+              (name === "ticker_heartbeat" || name === "ticker_last_success")) ||
+            name.endsWith(".lock") ||
+            name.endsWith(".db-shm")
+          )
+            continue;
+          if (name === "gateway.heartbeat" && relative.split(sep).at(-1) === "state") continue;
+          if (name === "state.db-wal" && existsSync(join(path, "state.db"))) continue;
+          if (
+            name.endsWith(".db-wal") &&
+            !lstatSync(join(root, file), { throwIfNoEntry: false })?.size
+          )
+            continue;
+        }
+        await visit(join(relative, name));
+      }
+    } else if (stat.isSymbolicLink()) {
+      hash.update("link:" + JSON.stringify(await readlink(path)));
+    } else if (stat.isFile()) {
+      if (hermes && basename(path) === "state.db") hash.update(stateDigest(path));
+      else
+        hash.update(
+          hermes && !path.endsWith(".db-wal")
+            ? `${stat.ino}:${stat.size}:${stat.ctimeNs}:`
+            : await fileDigest(path),
+        );
+    } else if (!hermes) invalidBackup();
+  }
+  await visit("");
+  return hash.digest("hex");
+}
+
+export const workspaceDigest = (path: string) => treeDigest(path, false);
+export async function recoveryMark(home: string, workspace: string) {
+  const first = await treeDigest(realpathSync(home), true);
+  const second = await workspaceDigest(realpathSync(workspace));
+  return createHash("sha256").update(first).update(second).digest("hex");
+}
+
+function companionPaths(hub: HermesHub) {
+  if (!hub.install.home || !hub.workspace) return invalidBackup();
+  return { source: realpathSync(hub.install.home), workspace: realpathSync(hub.workspace) };
+}
+
+export async function companionMark(hub: HermesHub) {
+  const { source, workspace } = companionPaths(hub);
+  return recoveryMark(source, workspace);
+}
+
+/** Match the exact active set. Rebase directory proofs only for a verified, isolated import. */
+export async function directoryProofs(path: string, home: RecoveryHome, imported = false) {
+  const root = realpathSync(path);
+  const identity = join(root, "install_id");
+  if (!lstatSync(identity).isFile() || readFileSync(identity, "utf8").trim() !== home.identity)
+    invalidBackup();
+  const names = inspectHome(root).profiles.sort();
+  if (
+    !home.bindings.length ||
+    !isDeepStrictEqual(names, home.bindings.map((b) => b.profile).sort())
+  )
+    invalidBackup();
+  const proofs = new Map<string, string>();
+  for (const binding of home.bindings) {
+    const dir = await profileDirectory(root, binding.profile);
+    if (!dir || (!imported && dir.proof !== binding.proof)) return invalidBackup();
+    proofs.set(binding.profile, dir.proof);
+  }
+  return proofs;
+}
+
+/** Only ciphertext can cross the peer channel. No host paths are taken from the company. */
+export async function* captureCompanion(
+  hub: HermesHub,
+  request: CaptureRequest,
+  signal: AbortSignal,
+): AsyncGenerator<Buffer> {
+  const { source, workspace } = companionPaths(hub);
+  const { home, recipient } = captureRequestSchema.parse(request);
+  if (home.primary || home.version !== hub.install.version) invalidBackup();
+  signal.throwIfAborted();
+  await directoryProofs(source, home);
+  const staging = await mkdtemp(join(tmpdir(), "novogent-snapshot-"));
+  try {
+    const archive = join(staging, "hermes.zip");
+    const result = await backupHermes(
+      { bin: hub.install.bin, home: source, lockDir: hub.install.lockDir ?? null },
+      archive,
+    );
+    if (result !== "complete") invalidBackup();
+    signal.throwIfAborted();
+    const meta = sealedHome.parse({
+      request,
+      source,
+      workspace,
+      links: pluginLinks(source),
+      archive: await fileDigest(archive),
+      work: await workspaceDigest(workspace),
+    });
+    writeFileSync(join(staging, "home.json"), JSON.stringify(meta), { mode: 0o600 });
+    const output = join(staging, "home.age");
+    await sealArchive({
+      staging,
+      entries: ["home.json", "hermes.zip"],
+      workspace,
+      recipient,
+      output,
+    });
+    await directoryProofs(source, home);
+    for await (const bytes of createReadStream(output, { signal })) {
+      if (!Buffer.isBuffer(bytes)) return invalidBackup();
+      yield bytes;
+    }
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+}
+
+export const companionFile = (id: string) => `machine-${z.uuid().parse(id)}.age`;
+
+export async function openCompanion(folder: string, key: string, expected: CaptureRequest) {
+  const machine = join(folder, companionFile(expected.home.id));
+  const path = join(folder, expected.home.id);
+  if (lstatSync(path, { throwIfNoEntry: false })) invalidBackup();
+  await openArchive(machine, key, path);
+  const info = join(path, "home.json");
+  if (!lstatSync(info).isFile()) invalidBackup();
+  const data = sealedHome.parse(JSON.parse(readFileSync(info, "utf8")));
+  const archive = join(path, "hermes.zip");
+  const work = join(path, "workspace");
+  if (
+    !isDeepStrictEqual(data.request, expected) ||
+    !lstatSync(work).isDirectory() ||
+    data.archive !== (await fileDigest(archive)) ||
+    data.work !== (await workspaceDigest(work))
+  )
+    invalidBackup();
+  return { data, archive, work };
+}

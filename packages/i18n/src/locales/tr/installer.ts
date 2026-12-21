@@ -20,6 +20,21 @@ export const installer: Catalog["installer"] = {
     secret:
       "Şirketin Ayarlar > Sunucu ekranından tek kullanımlık eşleştirme kodunu alıp buraya gir.",
     code: "Eşleştirme kodunu tam olarak gir.",
+    restore:
+      "Kayıp bir Hermes kurulumunu şirket yedeğinden bu bilgisayara geri yüklemek ister misin?",
+    renewCode:
+      "Ayarlar > Sunucu ekranında kayıp kurulumun kodunu yenile ve buraya gir. Kod hangi şirkete bağlanacağını belirler.",
+    backupFile: "Şirket sahibinin bu bilgisayardaki .age yedek dosyasının tam yolunu gir.",
+    invalidFile: "Bu bilgisayarda bulunan bir .age dosyasının tam yolunu gir.",
+    installation: "Ayarlar > Sunucu ekranından kayıp kurulumun kimliğini kopyalayıp buraya gir.",
+    invalidInstallation: "Kurulum kimliğini kısa çizgilerle birlikte eksiksiz gir.",
+    restoring: "Seçilen Hermes kurulumu geri yükleniyor",
+    restoreFailed:
+      "Kurulum geri yüklenemedi. Yedeği, şirketi ve kurulum kimliğini kontrol et. Başka bir kurulumu geri yüklemek için yeni bir ad seç.",
+    incomplete:
+      "Bu klasörde veri var. Yedeği geri yüklemek için kullanılmamış bir adla yeniden başla.",
+    retry:
+      "Bu kurulum eşleştirme bekliyor. Kurulum ekranında aynı adı ve şirket adresini kullan. Ayarlar > Sunucu ekranında bu kurulumun kodunu yenile.",
     foreign: "Bu ad başka bir şirkete ait. Yeni bir ad seç.",
     busy: "Bu Hermes kurulumunda eşleştirme veya bakım sürüyor. İşlemin bitmesini bekle.",
     protected: "Bu klasörde ayrı Hermes kurulumları var. Novogent'i verilerini silmeden kaldır.",
@@ -462,6 +477,8 @@ export const installer: Catalog["installer"] = {
       archive: "Yedek dosyası yazılamadı. Boş disk alanını kontrol et.",
     },
     done: "Yedeklendi: {{file}} ({{size}})",
+    missingMachines:
+      "Bu yedekte en az bir Hermes kurulumunun verileri eksik. Ayarlar > Sunucu ekranında bağlantıları kontrol edip yeniden yedek al.",
     missingMemory: "Belleğin veritabanı bu yedekte yok: Honcho'su çalışmıyordu.",
     missingHermesFiles:
       "Hermes kendi bölümünden bazı dosyaları dışarıda bıraktı; geri kalanı yedekte.",

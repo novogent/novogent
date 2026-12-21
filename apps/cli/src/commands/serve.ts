@@ -1,3 +1,4 @@
+import { recoverInstalledRestore } from "@novogent/installer/backup";
 import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -128,6 +129,7 @@ function redirectOutput(file: string) {
 export async function serve(options: { home: string; log?: string }): Promise<void> {
   if (options.log) redirectOutput(options.log);
   const layout = layoutOf(options.home);
+  await recoverInstalledRestore(layout.home);
   const root = packageRoot();
   const pkg = packageParts(root);
   const env = serverEnvironment(layout, pkg, process.env);

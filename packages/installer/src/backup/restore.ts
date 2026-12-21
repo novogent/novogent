@@ -1,3 +1,4 @@
+import { recoveryLedger, resetRestoredTrust, checkLiveTrust } from "./ledger";
 import {
   chmodSync,
   copyFileSync,
@@ -5,30 +6,44 @@ import {
   existsSync,
   readdirSync,
   readFileSync,
-  renameSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  statfsSync,
+  symlinkSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import { dirname, join, isAbsolute, relative, sep } from "node:path";
 
-import { linkPlugin } from "@novogent/hermes/plugin-links";
+import { PLUGIN, linkPlugin } from "@novogent/hermes/plugin-links";
 
-import { layoutOf } from "../layout";
-import { parseEnv, readInstallation } from "../state";
-import { importHermes, isOwnHome } from "../steps/hermes";
-import { HonchoError, restoreHoncho, type HonchoProblem } from "../steps/honcho";
+import { layoutOf, type Layout } from "../layout";
+import { parseEnv, type HermesChoice, writeAtomic } from "../state";
+import { importHermes } from "../steps/hermes";
+import { prepareHonchoRestore, recoverHonchoRestore, type HonchoProblem } from "../steps/honcho";
 import { openArchive, WORKSPACE_ENTRY } from "./archive";
 import { BackupError } from "./errors";
-import { isRecoveryKey, keyIsWhole, recoveryKeyIn } from "./keys";
+import { isRecoveryKey, keyIsWhole, recoveryKeyIn, recoveryRecipient } from "./keys";
 import {
   databaseOf,
+  recoveryState,
   hermesHomeOf,
   manifestSchema,
+  integrityOf,
   PARTS,
-  requireCompanyDatabase,
   type BackupManifest,
 } from "./make";
+import {
+  companionFile,
+  directoryProofs,
+  fileDigest,
+  invalidBackup,
+  openCompanion,
+} from "./snapshot";
+import { recoverSwitch, switchGeneration } from "./switch";
 import { holdRunning } from "./running";
 import { backupFiles } from "./settings";
 
@@ -36,6 +51,7 @@ export interface OpenedBackup {
   /** Where it was opened, inside the installation's `backups/`; the restore removes it. */
   folder: string;
   manifest: BackupManifest;
+  machines: Map<string, Awaited<ReturnType<typeof openCompanion>>>;
 }
 
 /**
@@ -46,11 +62,12 @@ export async function openBackup(
   home: string,
   file: string,
   keyText: string,
+  only?: string,
 ): Promise<OpenedBackup> {
   const key = recoveryKeyIn(keyText);
   if (!isRecoveryKey(key) || !(await keyIsWhole(key)))
     throw new BackupError("wrongKey", "Not a recovery key");
-  const folder = join(backupFiles(home).folder, `.restore-${process.pid}-${Date.now()}`);
+  const folder = join(backupFiles(home).folder, `.restore-${randomUUID()}`);
   try {
     await openArchive(file, key, folder);
   } catch (error) {
@@ -61,11 +78,34 @@ export async function openBackup(
     throw new BackupError("notABackup", `Not a backup Novogent can open: ${message}`);
   }
   try {
+    if (!lstatSync(join(folder, PARTS.manifest)).isFile()) invalidBackup();
     const manifest = manifestSchema.parse(
       JSON.parse(readFileSync(join(folder, PARTS.manifest), "utf8")),
     );
-    requireCompanyDatabase(folder);
-    return { folder, manifest };
+    if ((await recoveryRecipient(key)) !== manifest.recipient) invalidBackup();
+    await verifySet(folder, manifest, only);
+    const target = only ? null : recoveryState(layoutOf(home));
+    if (!only && target) {
+      if (manifest.novogent !== target.version || manifest.hermes.version !== target.hermes.version)
+        invalidBackup();
+      checkLiveTrust(databaseOf(layoutOf(home)), join(folder, PARTS.database));
+      checkCapacity(dirname(hermesHomeOf(target)), join(folder, PARTS.hermes));
+      checkCapacity(dirname(databaseOf(layoutOf(home))), join(folder, PARTS.database));
+    }
+    const machines: OpenedBackup["machines"] = new Map();
+    for (const entry of manifest.machines) {
+      if (only && only !== entry.home.id) continue;
+      if (!manifest.primary) return invalidBackup();
+      const request = {
+        home: entry.home,
+        company: manifest.primary.id,
+        recipient: manifest.recipient,
+        generation: manifest.generation,
+      };
+      machines.set(entry.home.id, await openCompanion(folder, key, request));
+    }
+    if (only && !machines.has(only)) invalidBackup();
+    return { folder, manifest, machines };
   } catch {
     rmSync(folder, { recursive: true, force: true });
     throw new BackupError(
@@ -103,31 +143,94 @@ export function movePaths(hermesHome: string, moves: ReadonlyArray<[from: string
   }
 }
 
-/**
- * Hermes's import writes a `hermes -p <Bot>` script to `~/.local/bin` for every profile it brings,
- * which runs the Bot of the default Hermes home. For Novogent's own home that is another home, so
- * the scripts the import added are removed; one that was there before stays.
- */
-function aliasScripts(): { removeNew: (profiles: readonly string[]) => void } {
-  const folder = join(homedir(), ".local", "bin");
-  const list = () => new Set(existsSync(folder) ? readdirSync(folder) : []);
-  const before = list();
-  return {
-    removeNew(profiles) {
-      for (const profile of profiles) {
-        const name = process.platform === "win32" ? `${profile}.bat` : profile;
-        if (before.has(name)) continue;
-        const file = join(folder, name);
-        if (!existsSync(file)) continue;
-        if (
-          new RegExp(`\\bhermes\\S*\\s+-p\\s+${escape(profile)}\\b`).test(
-            readFileSync(file, "utf8"),
-          )
-        )
-          rmSync(file, { force: true });
-      }
-    },
-  };
+function checkCapacity(parent: string, source: string) {
+  const space = statfsSync(parent, { bigint: true });
+  if (space.bavail * space.bsize < lstatSync(source, { bigint: true }).size) invalidBackup();
+}
+
+async function verifySet(folder: string, manifest: BackupManifest, only?: string) {
+  const part = (name: string) => join(folder, name);
+  if (
+    !lstatSync(part(PARTS.novogent)).isDirectory() ||
+    !lstatSync(part(PARTS.secret)).isFile() ||
+    !readFileSync(part(PARTS.secret), "utf8").trim()
+  )
+    invalidBackup();
+  const ledger = recoveryLedger(part(PARTS.database));
+  if (
+    !isDeepStrictEqual(ledger.find((home) => home.primary) ?? null, manifest.primary) ||
+    !isDeepStrictEqual(
+      ledger.filter((home) => !home.primary),
+      manifest.machines.map((item) => item.home),
+    )
+  )
+    invalidBackup();
+  if (!only && (manifest.missing.length || !manifest.integrity.workspace)) invalidBackup();
+  const work = part(WORKSPACE_ENTRY);
+  if (existsSync(work) && !lstatSync(work).isDirectory()) invalidBackup();
+  if (
+    manifest.honcho &&
+    ![PARTS.honchoEnv, PARTS.honchoDump].every(
+      (name) => lstatSync(part(name)).isFile() && lstatSync(part(name)).size > 0,
+    )
+  )
+    invalidBackup();
+  if (
+    !isDeepStrictEqual(
+      manifest.integrity,
+      await integrityOf(folder, existsSync(work) ? work : null, manifest.honcho),
+    )
+  )
+    invalidBackup();
+  for (const entry of manifest.machines) {
+    if (only && entry.home.id !== only) continue;
+    if (!entry.digest || entry.digest !== (await fileDigest(part(companionFile(entry.home.id)))))
+      invalidBackup();
+  }
+}
+
+export async function stageImport(
+  choice: HermesChoice,
+  file: string,
+  staged: string,
+  moves: ReadonlyArray<[string, string]>,
+) {
+  const sandbox = mkdtempSync(join(dirname(staged), ".hermes-import-"));
+  try {
+    mkdirSync(staged, { mode: 0o700 });
+    const locks = join(sandbox, "locks");
+    mkdirSync(locks, { mode: 0o700 });
+    const result = await importHermes({ ...choice, home: staged, lockDir: locks }, file, sandbox);
+    if (result.outcome !== "complete")
+      throw new BackupError("hermes", "Hermes refused part of the backup");
+    // The launcher may bootstrap a runtime inside the scratch home. Only this
+    // computer's installed code may occupy these paths when the data moves.
+    for (const entry of ["hermes-agent", "installs"])
+      rmSync(join(staged, entry), { force: true, recursive: true });
+    movePaths(staged, moves);
+    // Keep the managed policy marker. Without it a disconnected gateway could start work.
+    rmSync(join(staged, "novogent", "server.json"), { force: true });
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true });
+  }
+}
+
+export async function activateLinks(
+  layout: Layout,
+  home: string,
+  links: BackupManifest["hermes"]["links"],
+) {
+  const main = join(home, "plugins", PLUGIN);
+  if (links.default?.includes(PLUGIN)) {
+    mkdirSync(dirname(main), { recursive: true, mode: 0o700 });
+    symlinkSync(
+      join(layout.current, "hermes-plugin"),
+      main,
+      process.platform === "win32" ? "junction" : "dir",
+    );
+  }
+  for (const [profile, plugins] of Object.entries(links))
+    for (const plugin of plugins) await linkPlugin({ home }, profile, plugin);
 }
 
 export type RestoreStep = "hermes" | "database" | "workspace" | "memory";
@@ -149,78 +252,131 @@ export interface RestoreResult {
 export async function restoreOpened(
   home: string,
   opened: OpenedBackup,
-  options: { step?: (step: RestoreStep) => void; now?: Date } = {},
+  options: {
+    step?: (step: RestoreStep) => void;
+    now?: Date;
+    afterMove?: (index: number) => void;
+  } = {},
 ): Promise<RestoreResult> {
   const layout = layoutOf(home);
-  const state = readInstallation(layout);
+  const state = recoveryState(layout);
   if (!state) throw new BackupError("notInstalled", `No installation at ${home}`);
   const { folder, manifest } = opened;
   const part = (path: string) => join(folder, path);
   const release = holdRunning(backupFiles(home).running);
+  const marker = commitPoint(home);
+  const token = randomUUID();
+  const changes: { live: string; staged: string | null; aside: string; retainRuntime?: boolean }[] =
+    [];
+  const aside = (path: string) => `${path}-before-restore-${token}`;
+  const target = (live: string, retainRuntime = false) => {
+    const staged = `${live}.import-${token}`;
+    if (lstatSync(staged, { throwIfNoEntry: false })) invalidBackup();
+    changes.push({ live, staged, aside: aside(live), retainRuntime });
+    return staged;
+  };
+  const omit = (live: string) => changes.push({ live, staged: null, aside: aside(live) });
+  let pending: ReturnType<typeof switchGeneration> | undefined;
+  let memory: Awaited<ReturnType<typeof prepareHonchoRestore>> | undefined;
+  let decided = false;
   try {
-    // The extracted database can change while the installation takes its undo backup.
-    requireCompanyDatabase(folder);
-    options.step?.("hermes");
+    await verifySet(folder, manifest);
+    const database = databaseOf(layout);
+    checkLiveTrust(database, part(PARTS.database));
     const hermesHome = hermesHomeOf(state);
-    const aliases = aliasScripts();
-    const imported = await importHermes(state.hermes, part(PARTS.hermes));
-    if (isOwnHome(state.hermes)) {
-      const profiles = join(hermesHome, "profiles");
-      aliases.removeNew(existsSync(profiles) ? readdirSync(profiles) : []);
-    }
-    if (imported.outcome === "refused") throw new BackupError("hermes", imported.lines);
-    const hermesNote = imported.outcome === "incomplete" ? imported.lines : null;
-    movePaths(hermesHome, [
+    const inside = relative(hermesHome, state.hermes.agentDir);
+    if (
+      !isAbsolute(inside) &&
+      inside !== ".." &&
+      !inside.startsWith(".." + sep) &&
+      !["hermes-agent", "installs"].includes(inside.split(sep)[0] ?? "")
+    )
+      throw new BackupError(
+        "hermes",
+        "Recover onto a separate Hermes data home before switching the installed code",
+      );
+    options.step?.("hermes");
+    const staged = target(hermesHome, true);
+    await stageImport(state.hermes, part(PARTS.hermes), staged, [
       [manifest.hermes.home, hermesHome],
       [manifest.workspace, state.workspace],
     ]);
-    for (const [profile, plugins] of Object.entries(manifest.hermes.links))
-      for (const plugin of plugins) await linkPlugin({ home: hermesHome }, profile, plugin);
-
+    const proofs = manifest.primary
+      ? await directoryProofs(staged, manifest.primary, true)
+      : new Map<string, string>();
     options.step?.("database");
-    const database = databaseOf(layout);
-    for (const sidecar of ["-wal", "-shm"]) rmSync(`${database}${sidecar}`, { force: true });
-    copyFileSync(part(PARTS.database), database);
-    copyFileSync(part(PARTS.secret), layout.secret);
-    chmodSync(layout.secret, 0o600);
-    if (existsSync(part(PARTS.ownerCode))) {
-      copyFileSync(part(PARTS.ownerCode), layout.ownerCode);
-      chmodSync(layout.ownerCode, 0o600);
-    }
-
-    let workspaceAside: string | null = null;
+    const next = target(database);
+    copyFileSync(part(PARTS.database), next);
+    chmodSync(next, 0o600);
+    resetRestoredTrust(next, manifest.primary, proofs);
+    for (const suffix of ["-wal", "-shm", "-journal"]) omit(database + suffix);
+    const secret = target(layout.secret);
+    copyFileSync(part(PARTS.secret), secret);
+    chmodSync(secret, 0o600);
+    omit(layout.ownerCode);
+    options.step?.("workspace");
+    const workspaceAside =
+      existsSync(state.workspace) && readdirSync(state.workspace).length
+        ? aside(state.workspace)
+        : null;
+    const work = target(state.workspace);
     if (existsSync(part(WORKSPACE_ENTRY))) {
-      options.step?.("workspace");
-      if (existsSync(state.workspace) && readdirSync(state.workspace).length > 0) {
-        const stamp = (options.now ?? new Date()).toISOString().replace(/[:.]/g, "-");
-        workspaceAside = `${state.workspace}-before-restore-${stamp}`;
-        renameSync(state.workspace, workspaceAside);
-      } else rmSync(state.workspace, { recursive: true, force: true });
-      try {
-        renameSync(part(WORKSPACE_ENTRY), state.workspace);
-      } catch {
-        // Another disk: copied instead of moved.
-        cpSync(part(WORKSPACE_ENTRY), state.workspace, { recursive: true });
-      }
-    }
-
-    let memory: RestoreResult["memory"] = "absent";
+      cpSync(part(WORKSPACE_ENTRY), work, {
+        recursive: true,
+        errorOnExist: true,
+        force: false,
+        verbatimSymlinks: true,
+      });
+    } else mkdirSync(work, { mode: 0o700 });
     if (manifest.honcho) {
       options.step?.("memory");
-      try {
-        await restoreHoncho(home, {
-          settings: parseEnv(readFileSync(part(PARTS.honchoEnv), "utf8")),
-          dump: part(PARTS.honchoDump),
-          serverPort: state.port,
-        });
-        memory = "restored";
-      } catch (error) {
-        memory = error instanceof HonchoError ? error.problem : "start";
-      }
+      memory = await prepareHonchoRestore(home, {
+        settings: parseEnv(readFileSync(part(PARTS.honchoEnv), "utf8")),
+        dump: part(PARTS.honchoDump),
+        serverPort: state.port,
+      });
     }
-    return { hermesNote, workspaceAside, memory };
+    pending = switchGeneration(home, changes, options.afterMove);
+    await activateLinks(layout, hermesHome, manifest.hermes.links);
+    if (manifest.primary) {
+      const adjusted = {
+        ...manifest.primary,
+        bindings: manifest.primary.bindings.map((b) => ({
+          ...b,
+          proof: proofs.get(b.profile) ?? "",
+        })),
+      };
+      await directoryProofs(hermesHome, adjusted);
+    }
+    if (memory) writeAtomic(marker, token, 0o600);
+    decided = !!memory;
+    pending.commit();
+    decided = true;
+    if (memory) {
+      await memory.commit();
+      rmSync(marker);
+    }
+    return { hermesNote: null, workspaceAside, memory: memory ? "restored" : "absent" };
+  } catch (error) {
+    if (!decided) {
+      pending?.rollback();
+      await memory?.rollback();
+      for (const { staged } of changes)
+        if (staged) rmSync(staged, { recursive: true, force: true });
+    }
+    throw error;
   } finally {
     rmSync(folder, { recursive: true, force: true });
     release();
   }
+}
+
+const commitPoint = (home: string) => join(backupFiles(home).folder, ".commit-memory");
+
+export async function recoverInstalledRestore(home: string) {
+  const marker = commitPoint(home);
+  const commit = existsSync(marker);
+  recoverSwitch(home, commit);
+  await recoverHonchoRestore(home, commit ? "commit" : "rollback");
+  if (commit) rmSync(marker);
 }

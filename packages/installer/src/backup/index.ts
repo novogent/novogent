@@ -2,9 +2,18 @@
 // or the `novogent` command, and restored from Settings or by `novogent restore`, on this computer or
 // another one.
 
+export {
+  captureRequestSchema,
+  captureCompanion,
+  companionMark,
+  type CaptureRequest,
+} from "./snapshot";
+export { listenForBackup, serverBackup } from "./handoff";
 export { BackupError } from "./errors";
 export { isRecoveryKey, makeRecoveryKey, recoveryKeyIn } from "./keys";
 export {
+  backupSummarySchema,
+  type FindPeer,
   canBackUp,
   hermesHomeOf,
   isBackupName,
@@ -16,6 +25,7 @@ export {
   type MadeBackup,
 } from "./make";
 export {
+  recoverInstalledRestore,
   movePaths,
   openBackup,
   restoreOpened,

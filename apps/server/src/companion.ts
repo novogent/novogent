@@ -5,6 +5,7 @@ import { startPeerWake } from "@novogent/api/company/wake-actions";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { HermesHub, hermesStatus } from "@novogent/hermes";
 import {
+  checkReplacement,
   companionLayout,
   companionRequest,
   markCompanionConnected,
@@ -30,6 +31,7 @@ async function serveCompanion() {
   const request = input ?? existing;
   if (!request || request.address !== address || (existing && request.company !== existing.company))
     return 1;
+  if (input) checkReplacement(layout, input, input.replacement);
   const hub = await HermesHub.fromEnv(
     {
       HERMES_BIN: request.bin,
@@ -44,13 +46,22 @@ async function serveCompanion() {
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);
   try {
-    const { identity } = await hub.discover();
+    const { identity, profiles } = await hub.discover();
     if (existing && existing.identity !== identity) return 1;
     if (input) {
-      const { grant, ...config } = input;
-      const link = await connectCompanion(config, hub, identity, stop.signal, grant);
+      const { grant, replacement, ...config } = input;
+      if (replacement) {
+        const bindings = new Map(replacement.bindings.map((row) => [row.profile, row.proof]));
+        if (
+          bindings.size !== replacement.bindings.length ||
+          bindings.size !== profiles.length ||
+          profiles.some((row) => bindings.get(row.profile.name) !== row.proof)
+        )
+          return 1;
+      }
+      const link = await connectCompanion(config, hub, identity, stop.signal, grant, replacement);
       try {
-        saveCompanion(layout, { ...config, identity });
+        saveCompanion(layout, { ...config, identity }, replacement);
       } finally {
         link.close();
         await link.closed;

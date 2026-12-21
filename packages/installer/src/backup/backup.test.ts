@@ -1,6 +1,15 @@
+import { listenForBackup, serverBackup } from "./handoff.ts";
+import { randomUUID } from "node:crypto";
+import { pipeline } from "node:stream/promises";
+import { HermesHub, profileDirectory } from "@novogent/hermes";
+import { recoveryLedger } from "./ledger.ts";
+import { recoveryMark, companionMark, captureCompanion, companionFile } from "./snapshot.ts";
+import { restoreCompanion } from "./replacement.ts";
 import assert from "node:assert/strict";
 import {
   chmodSync,
+  realpathSync,
+  createWriteStream,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -25,7 +34,7 @@ import { createTestDatabase } from "@novogent/db/testing";
 import { layoutOf } from "../layout.ts";
 import { readBackupSettings, changeBackupSettings } from "./settings.ts";
 import { sealArchive } from "./archive.ts";
-import { PARTS } from "./make.ts";
+import { PARTS, makeBackup, sidecarOf, type BackupPeer } from "./make.ts";
 import { BackupError } from "./errors.ts";
 import { makeRecoveryKey } from "./keys.ts";
 import { openBackup, restoreOpened } from "./restore.ts";
@@ -113,6 +122,207 @@ const companyIn = (file: string) => {
     database.close();
   }
 };
+
+test("a company restore and a replacement preserve namesakes without sharing jobs or trust", async (t) => {
+  const main = installation(t, "owner");
+  const other = installation(t, "second");
+  const target = installation(t, "clean");
+  const db = new DatabaseSync(main.layout.database);
+  async function add(machine: typeof main, primary: boolean, label: string) {
+    const id = randomUUID();
+    const identity = randomUUID().replaceAll("-", "");
+    writeFileSync(
+      join(machine.root, "hermes-bin"),
+      `#!/bin/sh
+set -e
+case "$1" in
+  backup) tar -C "$HERMES_HOME" --exclude plugins -cf "$3" . ;;
+  import) tar -C "$HERMES_HOME" -xf "$2" ;;
+  *) exit 2 ;;
+esac
+`,
+    );
+    writeFileSync(join(machine.hermes, "install_id"), identity);
+    db.prepare("INSERT INTO hermes_installation (id, identity, is_primary) VALUES (?, ?, ?)").run(
+      id,
+      identity,
+      Number(primary),
+    );
+    if (!primary)
+      db.prepare(
+        "INSERT INTO hermes_peer (installation_id,label,address,version,credential_digest,admitted_at,last_seen_at) VALUES (?, 'Second','previous','0.23.6',hex(randomblob(32)),1,1)",
+      ).run(id);
+    for (const name of ["bora", "default"]) {
+      const directory = await profileDirectory(realpathSync(machine.hermes), name);
+      assert.ok(directory);
+      const bot = "b~" + randomUUID().replaceAll("-", "");
+      db.prepare(
+        "INSERT INTO bot_binding(id,bot_id,installation_id,profile,proof,is_main) VALUES (?,?,?,?,?,?)",
+      ).run(randomUUID(), bot, id, name, directory.proof, Number(primary && name === "default"));
+      if (name === "default") continue;
+      writeFileSync(join(directory.path, "config.yaml"), "model: test\n");
+      for (const folder of ["cron", "sessions", "memories"]) {
+        mkdirSync(join(directory.path, folder));
+        writeFileSync(
+          join(directory.path, folder, "same.json"),
+          JSON.stringify([{ id: "same", owner: label }]),
+        );
+      }
+    }
+    return id;
+  }
+  const company = await add(main, true, "owner");
+  const installationId = await add(other, false, "second");
+  db.close();
+  copyFileSync(join(main.root, "hermes-bin"), join(target.root, "hermes-bin"));
+  const original = recoveryLedger(main.layout.database);
+  const remote = original.find((item) => !item.primary);
+  assert.ok(remote);
+  const install = {
+    home: other.hermes,
+    bin: join(other.root, "hermes-bin"),
+    agentDir: other.root,
+    version: "0.23.6",
+  };
+  const hub = new HermesHub({ install, cwd: other.workspace });
+  const connected: BackupPeer = {
+    recoveryMark: () => companionMark(hub),
+    capture: async (request, file, signal) => {
+      await pipeline(
+        captureCompanion(hub, request, signal),
+        createWriteStream(file, { flags: "wx", mode: 0o600 }),
+      );
+    },
+  };
+  const peer = (id: string) => (id === installationId ? connected : undefined);
+  const { key, recipient } = await makeRecoveryKey();
+  const partial = await makeBackup(main.home, { recipient, now: new Date(1000) });
+  assert.deepEqual(partial.manifest.missing, ["machines"]);
+  await assert.rejects(openBackup(target.home, partial.file, key), BackupError);
+  assert.equal(await serverBackup(main.home, null), null);
+  const close = listenForBackup(main.home, peer);
+  try {
+    changeBackupSettings(main.home, (settings) => ({ ...settings, recipient }));
+    const result = await serverBackup(main.home, null);
+    assert.ok(result?.kind === "run");
+    assert.deepEqual(result.last.missing, []);
+    const undo = await serverBackup(main.home, recipient);
+    assert.ok(undo?.kind === "undo" && undo.name.endsWith("-before-restore.age"));
+  } finally {
+    close();
+  }
+  const made = await makeBackup(main.home, { recipient, peer });
+  assert.deepEqual(made.manifest.missing, []);
+  assert.equal(readFileSync(sidecarOf(made.file), "utf8").includes(installationId), false);
+  const open = () => openBackup(target.home, made.file, key);
+  const damaged = await open();
+  writeFileSync(join(damaged.folder, companionFile(installationId)), "changed");
+  await assert.rejects(restoreOpened(target.home, damaged), /recovery point/);
+  const interrupted = await open();
+  await assert.rejects(
+    restoreOpened(target.home, interrupted, {
+      afterMove: () => {
+        throw new Error("interrupted");
+      },
+    }),
+    /interrupted/,
+  );
+  assert.equal(companyIn(target.layout.database), "clean");
+  assert.ok(!existsSync(join(target.hermes, "install_id")));
+  await restoreOpened(target.home, await open());
+  const restored = recoveryLedger(target.layout.database);
+  const identities = (homes: typeof restored) =>
+    homes.flatMap((home) => home.bindings.map((bot) => [home.id, bot.profile, bot.botId]));
+  assert.deepEqual(identities(restored), identities(original));
+  assert.deepEqual(
+    restored.find((home) => !home.primary),
+    remote,
+  );
+  const restoredDb = new DatabaseSync(target.layout.database, { readOnly: true });
+  assert.equal(
+    restoredDb
+      .prepare("SELECT count(*) n FROM hermes_peer WHERE paused=1 AND credential_digest IS NULL")
+      .get()?.n,
+    1,
+  );
+  restoredDb.close();
+  const layout = layoutOf(join(target.root, "companions", "hermes-replacement"), "companion");
+  mkdirSync(layout.home, { recursive: true, mode: 0o700 });
+  const workspace = join(layout.home, "workspace");
+  const input = {
+    layout,
+    workspace,
+    choice: {
+      ...install,
+      mode: "separate" as const,
+      home: layout.hermesHome,
+      lockDir: layout.hermesLocks,
+    },
+    file: made.file,
+    key,
+    company,
+    installation: installationId,
+  };
+  await assert.rejects(restoreCompanion({ ...input, company: randomUUID() }));
+  assert.ok(!existsSync(layout.hermesHome));
+  const proof = await restoreCompanion(input);
+  assert.equal(proof.id, installationId);
+  assert.deepEqual(
+    proof.bindings.map(({ previous, profile, botId, proof: next }) => {
+      assert.notEqual(previous, next);
+      return { profile, botId, proof: previous };
+    }),
+    remote.bindings,
+  );
+  await assert.rejects(restoreCompanion(input));
+  for (const [path, owner] of [
+    [target.hermes, "owner"],
+    [layout.hermesHome, "second"],
+    [other.hermes, "second"],
+  ] as const) {
+    for (const folder of ["cron", "sessions", "memories"]) {
+      const dir = join(path, "profiles", "bora", folder);
+      assert.deepEqual(readdirSync(dir), ["same.json"]);
+      assert.deepEqual(JSON.parse(readFileSync(join(dir, "same.json"), "utf8")), [
+        { id: "same", owner },
+      ]);
+    }
+  }
+  for (const [path, name] of [
+    [target.workspace, "owner"],
+    [workspace, "second"],
+  ] as const)
+    assert.equal(readFileSync(join(path, "notes", "plan.md"), "utf8"), "plan of " + name);
+  assert.deepEqual(recoveryLedger(target.layout.database), restored);
+});
+
+test("a gateway heartbeat cannot hide a new message in the same WAL", async (t) => {
+  const sample = installation(t, "heartbeat");
+  const file = join(sample.hermes, "state.db");
+  const db = new DatabaseSync(file);
+  try {
+    db.exec(
+      "PRAGMA journal_mode=WAL;CREATE TABLE gateway_heartbeats(pid INTEGER);CREATE TABLE messages(body TEXT)",
+    );
+    const mark = () => recoveryMark(sample.hermes, sample.workspace);
+    const before = await mark();
+    db.exec("INSERT INTO gateway_heartbeats VALUES(42)");
+    assert.equal(await mark(), before);
+    db.exec("INSERT INTO messages VALUES('message')");
+    assert.notEqual(await mark(), before);
+    await assert.rejects(
+      makeBackup(sample.home, {
+        recipient: (await makeRecoveryKey()).recipient,
+        step: (step) => {
+          if (step === "archive") writeFileSync(join(sample.workspace, "changed"), "new");
+        },
+      }),
+      BackupError,
+    );
+  } finally {
+    db.close();
+  }
+});
 
 test("a missing or malformed manifest never leaves decrypted data behind", async (t) => {
   const company = installation(t, "invalid");
@@ -223,6 +433,7 @@ test("retention keeps the newest backups and the last few taken before a restore
     "novogent-backup-2026-12-10-040000.age",
     "novogent-backup-2026-12-09-040000.age",
     "novogent-backup-2026-12-09-120000-before-restore.age",
+    "novogent-backup-2026-12-11-040000-partial.age",
     "notes.txt",
   ];
   assert.deepEqual(beyondKeep(names, 2), ["novogent-backup-2026-12-08-040000.age"]);
@@ -355,7 +566,7 @@ test("unbound Bot records prevent sealing a backup and applying a changed snapsh
     runBackup(company.home, { step: (step) => steps.push(step) }),
     (error) => error instanceof BackupError && error.problem === "database",
   );
-  assert.deepEqual(steps, ["hermes", "database"]);
+  assert.deepEqual(steps, ["database"], "inconsistent ownership stops even the first home backup");
   assert.deepEqual(readdirSync(backups), entries);
   assert.deepEqual(readFileSync(source), archive);
 });
@@ -370,7 +581,7 @@ test("an incompatible archive is refused before creating an undo or stopping a s
   const output = join(backups, name);
   const { folder, manifest } = await openBackup(company.home, output, key);
   t.after(() => rmSync(folder, { recursive: true, force: true }));
-  assert.equal(manifest.format, 2);
+  assert.equal(manifest.format, 3);
 
   for (const kind of ["earlier", "unbound", "missing", "incomplete"] as const) {
     const file = join(folder, PARTS.database);

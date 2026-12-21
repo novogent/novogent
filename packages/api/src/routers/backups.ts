@@ -140,7 +140,7 @@ export const backupsRouter = {
       const home = homeOf(context.installation);
       if (!readBackupSettings(home).recipient) throw errors.NO_KEY();
       changeBackupSettings(home, (settings) => ({ ...settings, on: true }));
-      startBackup(home, log);
+      startBackup(home, log, context.installations);
       return statusOf(home);
     }),
 
@@ -252,7 +252,7 @@ export const backupsRouter = {
       yield { type: "failed", problem: "notInstalled" } as const;
       return;
     }
-    yield* followBackup(context.installation, signal);
+    yield* followBackup(context.installation, signal, context.installations);
   }),
 
   /**

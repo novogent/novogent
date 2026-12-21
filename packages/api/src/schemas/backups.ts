@@ -41,6 +41,8 @@ export const keptBackupSchema = z.object({
   size: z.number().int().nonnegative(),
   /** Memory's database is in it. */
   memory: z.boolean(),
+  /** The summary lists no missing parts. Opening the archive still verifies its contents. */
+  complete: z.boolean(),
   /** A restore took it of the installation it replaced. */
   beforeRestore: z.boolean(),
 });
@@ -95,7 +97,7 @@ export const backupStatusSchema = z.object({
 });
 export type BackupStatus = z.infer<typeof backupStatusSchema>;
 
-/** A backup a restore can put in place, by its nearest copy. */
+/** A backup listed for restore, by its nearest copy. */
 export const restorableBackupSchema = z.object({
   place: z.enum(["here", "folder", "s3"]),
   name: z.string(),
@@ -105,11 +107,13 @@ export const restorableBackupSchema = z.object({
   size: z.number().int().nonnegative().nullable(),
   /** Whether memory's database is in it; null without a summary beside it. */
   memory: z.boolean().nullable(),
+  /** Null without a readable summary. A known incomplete backup cannot restore a company. */
+  complete: z.boolean().nullable(),
   beforeRestore: z.boolean(),
 });
 export type RestorableBackup = z.infer<typeof restorableBackupSchema>;
 
-/** Every backup a restore can take, newest first, and the places that did not answer. */
+/** Every listed backup, newest first, and the places that did not answer. */
 export const restorableSchema = z.object({
   backups: z.array(restorableBackupSchema),
   unread: z.array(z.enum(["folder", "s3"])),

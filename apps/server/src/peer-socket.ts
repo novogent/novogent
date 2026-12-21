@@ -30,7 +30,7 @@ export const destinationFor = (company: string, connection: string) =>
     .digest("hex");
 
 export function readFrame(data: unknown): unknown {
-  if (typeof data !== "string" || data.length > 4096) return null;
+  if (typeof data !== "string" || Buffer.byteLength(data) > PEER_LIMIT) return null;
   try {
     return JSON.parse(data);
   } catch {

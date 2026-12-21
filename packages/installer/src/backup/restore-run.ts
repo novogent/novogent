@@ -1,3 +1,4 @@
+import { serverBackup } from "./handoff";
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -13,14 +14,21 @@ import { serverService, servicesFor } from "../steps/service";
 import { BackupError } from "./errors";
 import {
   backupTimeOf,
+  recoveryState,
   isBackupName,
   makeBackup,
-  manifestSchema,
+  backupSummarySchema,
   sidecarOf,
   type BackupManifest,
   type MadeBackup,
 } from "./make";
-import { openBackup, restoreOpened, type OpenedBackup, type RestoreResult } from "./restore";
+import {
+  openBackup,
+  recoverInstalledRestore,
+  restoreOpened,
+  type OpenedBackup,
+  type RestoreResult,
+} from "./restore";
 import { alive } from "./running";
 import { downloadFromS3, listS3 } from "./s3";
 import {
@@ -99,6 +107,7 @@ export interface RestorableBackup {
   size: number | null;
   /** Whether memory's database is in it; null without a summary beside it. */
   memory: boolean | null;
+  complete: boolean | null;
   beforeRestore: boolean;
 }
 
@@ -107,10 +116,10 @@ function listed(
   name: string,
   file: string | null,
 ): RestorableBackup {
-  let manifest: BackupManifest | null = null;
+  let manifest: z.infer<typeof backupSummarySchema> | null = null;
   if (file)
     try {
-      manifest = manifestSchema.parse(JSON.parse(readFileSync(sidecarOf(file), "utf8")));
+      manifest = backupSummarySchema.parse(JSON.parse(readFileSync(sidecarOf(file), "utf8")));
     } catch {
       // A backup copied by hand has no summary beside it; its name says when it was made.
     }
@@ -120,6 +129,7 @@ function listed(
     at: manifest?.createdAt ?? (backupTimeOf(name) ?? new Date(0)).toISOString(),
     size: file ? statSync(file).size : null,
     memory: manifest?.honcho ?? null,
+    complete: name.includes("-partial") ? false : manifest ? manifest.missing.length === 0 : null,
     beforeRestore: name.endsWith("-before-restore.age"),
   };
 }
@@ -164,7 +174,7 @@ export async function restorableBackups(
 export interface RestoreReport {
   stage?: (stage: RestoreStage) => void;
   opened?: (manifest: BackupManifest) => void;
-  undoMade?: (made: MadeBackup) => void;
+  undoMade?: (made: Pick<MadeBackup, "name" | "file">) => void;
   /** Why memory's Honcho could not be put back; the rest of the restore stands. */
   memoryFailed?: (problem: HonchoProblem) => void;
 }
@@ -223,7 +233,7 @@ export async function runRestore(
   options: { serverWaitMs?: number } = {},
 ): Promise<RestoreEnd> {
   const layout = layoutOf(home);
-  const state = readInstallation(layout);
+  const state = recoveryState(layout);
   const failed = (
     problem: RestoreProblem,
     more: Partial<Extract<RestoreEnd, { outcome: "failed" }>> = {},
@@ -267,6 +277,7 @@ export async function runRestore(
   const start = async (): Promise<Extract<RestoreEnd, { outcome: "done" }>["server"]> => {
     stage("starting");
     try {
+      await recoverInstalledRestore(home);
       if (state.gatewayService) await startGatewayService(state.hermes);
       if (!services) return "startYourself";
       await services.install(serverService(layout));
@@ -301,9 +312,20 @@ export async function runRestore(
     report.opened?.(manifest);
 
     stage("undoPoint");
-    let undo: MadeBackup;
+    let undo: Pick<MadeBackup, "name" | "file">;
     try {
-      undo = await makeBackup(home, { recipient: manifest.recipient, label: "before-restore" });
+      const asked = await serverBackup(home, manifest.recipient);
+      if (asked?.kind === "undo")
+        undo = { name: asked.name, file: join(backupFiles(home).folder, asked.name) };
+      else {
+        const saved = await makeBackup(home, {
+          recipient: manifest.recipient,
+          label: "before-restore",
+        });
+        if (saved.manifest.missing.length)
+          throw new BackupError("archive", "The undo point is incomplete");
+        undo = saved;
+      }
     } catch (error) {
       rmSync(opened.folder, { recursive: true, force: true });
       const problem = backupProblemSchema.safeParse(error instanceof BackupError && error.problem);

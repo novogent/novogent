@@ -1,5 +1,6 @@
-import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { basename, isAbsolute, join, relative, sep } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import { z } from "zod";
 
@@ -27,12 +28,37 @@ export const companionConfig = z.strictObject({
   agentDir: z.string().min(1),
   credential: companionKey,
 });
-export const companionRequest = companionConfig.extend({ grant: companionKey });
+export const replacementProofSchema = z.strictObject({
+  id: z.uuid(),
+  bindings: z
+    .array(
+      z.strictObject({
+        botId: z.string().min(1),
+        profile: z.string().min(1),
+        proof: z.string().min(1),
+        previous: z.string().min(1),
+      }),
+    )
+    .min(1),
+});
+export type ReplacementProof = z.infer<typeof replacementProofSchema>;
+export const companionRequest = companionConfig.extend({
+  grant: companionKey,
+  replacement: replacementProofSchema.optional(),
+});
 const paired = companionConfig.extend({ identity: z.string().regex(/^[0-9a-f]{32}$/) });
 export type CompanionConfig = z.infer<typeof companionConfig>;
 export type PairedCompanion = z.infer<typeof paired>;
 
 export const connectionFile = (layout: Layout) => join(layout.home, ".connected");
+const recoveryFile = (layout: Layout) => join(layout.home, ".replacement");
+const recovery = z.strictObject({
+  company: z.uuid(),
+  address: companionName,
+  origin: companionOrigin,
+  installation: z.uuid(),
+  replacement: replacementProofSchema.nullable(),
+});
 
 /** The service writes this receipt only after the company accepts its saved credential. */
 export function markCompanionConnected(layout: Layout, identity: string): void {
@@ -94,6 +120,7 @@ export function companionLayout(
   for (const path of [
     join(layout.home, "companion.json"),
     join(layout.home, ".pairing"),
+    recoveryFile(layout),
     connectionFile(layout),
     join(layout.home, ".maintenance"),
     join(layout.hermesHome, "install_id"),
@@ -141,6 +168,67 @@ function ownsRecord(layout: Layout, address: string) {
   return layout.role === "companion" && basename(layout.home) === "hermes-" + address;
 }
 
+/** A null proof reserves the empty home before any restored data can be written. */
+export function pendingReplacement(layout: Layout) {
+  const file = recoveryFile(layout);
+  const stat = lstatSync(file, { throwIfNoEntry: false });
+  if (!stat) return null;
+  if (
+    !stat.isFile() ||
+    stat.nlink !== 1 ||
+    (process.platform !== "win32" && (stat.uid !== process.getuid?.() || (stat.mode & 0o077) !== 0))
+  )
+    throw new Error("Invalid recovery receipt");
+  let saved: z.infer<typeof recovery>;
+  try {
+    saved = recovery.parse(JSON.parse(readFileSync(file, "utf8")));
+  } catch {
+    throw new Error("Invalid recovery receipt");
+  }
+  if (
+    !ownsRecord(layout, saved.address) ||
+    (saved.replacement && saved.replacement.id !== saved.installation)
+  )
+    throw new Error("Invalid recovery destination");
+  return saved;
+}
+
+export function recordReplacement(layout: Layout, entry: z.infer<typeof recovery>) {
+  const valid = recovery.parse(entry);
+  const prior = pendingReplacement(layout);
+  if (
+    !ownsRecord(layout, valid.address) ||
+    pairedCompanion(layout) ||
+    (valid.replacement && (!prior || valid.replacement.id !== valid.installation)) ||
+    (prior &&
+      (prior.company !== valid.company ||
+        prior.origin !== valid.origin ||
+        prior.installation !== valid.installation ||
+        prior.replacement))
+  )
+    throw new Error("Cannot replace this installation");
+  writeAtomic(recoveryFile(layout), JSON.stringify(valid), 0o600);
+}
+
+/** Recheck the target before the first outbound request and again before committing its credential. */
+export function checkReplacement(
+  layout: Layout,
+  config: CompanionConfig,
+  proof?: ReplacementProof,
+) {
+  const saved = pendingReplacement(layout);
+  if (!saved && !proof) return;
+  if (
+    !saved?.replacement ||
+    !proof ||
+    saved.company !== config.company ||
+    saved.address !== config.address ||
+    saved.origin !== config.origin ||
+    !isDeepStrictEqual(saved.replacement, proof)
+  )
+    throw new Error("Recovery does not match the paired machine");
+}
+
 export function pairedCompanion(layout: Layout) {
   const path = join(layout.home, "companion.json");
   if (!existsSync(path)) return null;
@@ -150,7 +238,11 @@ export function pairedCompanion(layout: Layout) {
   return result.data;
 }
 
-export function saveCompanion(layout: Layout, entry: PairedCompanion) {
+export function saveCompanion(
+  layout: Layout,
+  entry: PairedCompanion,
+  replacement?: ReplacementProof,
+) {
   const valid = paired.safeParse(entry);
   if (!valid.success || !ownsRecord(layout, valid.data.address))
     throw new Error("Invalid companion record");
@@ -162,5 +254,7 @@ export function saveCompanion(layout: Layout, entry: PairedCompanion) {
       prior.address !== entry.address)
   )
     throw new Error("Cannot replace a paired installation");
+  checkReplacement(layout, valid.data, replacement);
   writeAtomic(join(layout.home, "companion.json"), JSON.stringify(valid.data) + "\n", 0o600);
+  if (replacement) rmSync(recoveryFile(layout));
 }

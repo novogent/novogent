@@ -25,7 +25,7 @@ export const s3TargetSchema = z.object({
 export type S3Target = z.infer<typeof s3TargetSchema>;
 
 /** A part of the installation a backup could not hold, which the owner is told about. */
-export const backupMissingSchema = z.enum(["memory", "hermesFiles"]);
+export const backupMissingSchema = z.enum(["memory", "hermesFiles", "machines"]);
 export type BackupMissing = z.infer<typeof backupMissingSchema>;
 
 /** Why a backup did not happen. */
@@ -56,7 +56,8 @@ export const lastBackupSchema = z.object({
 export type LastBackup = z.infer<typeof lastBackupSchema>;
 
 /** A backup's file name: when it was made, and a word for one made before a restore. */
-export const BACKUP_NAME = /^novogent-backup-(\d{4}-\d{2}-\d{2}-\d{6})(-before-restore)?\.age$/;
+export const BACKUP_NAME =
+  /^novogent-backup-(\d{4}-\d{2}-\d{2}-\d{6})(-partial)?(-before-restore)?\.age$/;
 
 /** A backup file a person sent from their device, by the id its upload got. */
 export const UPLOAD_ID = /^[0-9a-f]{24}$/;

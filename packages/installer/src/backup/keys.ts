@@ -23,6 +23,8 @@ export const keyIsWhole = (key: string): Promise<boolean> =>
     () => false,
   );
 
+export const recoveryRecipient = (key: string) => identityToRecipient(recoveryKeyIn(key));
+
 /** A new recovery key, which the owner keeps away from this computer, and its public half. */
 export async function makeRecoveryKey(): Promise<{ key: string; recipient: string }> {
   const key = await generateHybridIdentity();

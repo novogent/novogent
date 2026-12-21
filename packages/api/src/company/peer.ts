@@ -1,4 +1,11 @@
 import { watchRoomCopy } from "./room-copy-actions";
+import {
+  captureAck,
+  captureChunk,
+  captureEnd,
+  CaptureStream,
+  matchesCapture,
+} from "./recovery-stream";
 import { groupIdSchema } from "../schemas/groups";
 import { mediaView, mediaInput, mediaOutput } from "./media";
 import { MediaHost } from "./media-host";
@@ -49,6 +56,7 @@ import {
   setup,
   type HermesHub,
 } from "@novogent/hermes";
+import { captureCompanion, captureRequestSchema, companionMark } from "@novogent/installer/backup";
 import { eventIterator, ORPCError, os, type RouterClient } from "@orpc/server";
 import { z } from "zod";
 
@@ -99,6 +107,9 @@ const payload = fileSummary.pick({ size: true, hash: true });
 const header = payload.extend({ op: z.literal("open") });
 const abilityPart = transferCommand(header);
 export const peerRequest = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("capture"), request: captureRequestSchema }),
+  captureAck,
+  z.strictObject({ kind: z.literal("recoveryMark") }),
   z.strictObject({ kind: z.literal("media"), target, view: mediaView }),
   mediaWrite.extend({ frame: mediaInput }),
   z.strictObject({
@@ -155,11 +166,16 @@ export const peerRequest = z.discriminatedUnion("kind", [
 export type PeerRequest = z.infer<typeof peerRequest>;
 // Speech engines can spend two minutes on a recording after its final byte arrives.
 export function peerDeadline(command: PeerRequest) {
+  if (command.kind === "capture") return 60 * 60_000;
   return (
     PEER_TIMEOUT_MS + (command.kind === "ability" && command.part.op === "commit" ? 15_000 : 0)
   );
 }
 const outcome = z.discriminatedUnion("kind", [
+  captureChunk,
+  captureEnd,
+  captureAck,
+  z.strictObject({ kind: z.literal("recoveryMark"), mark: fileSummary.shape.hash }),
   z.strictObject({
     kind: z.literal("media"),
     target,
@@ -285,6 +301,9 @@ interface Receipt {
 
 /** One host per paired company and home. Receipts outlive an individual socket. */
 export class PeerHost {
+  // Reconnecting can replace the socket while Hermes is still finishing the previous backup.
+  private static readonly captures = new WeakMap<HermesHub, CaptureStream>();
+  private readonly capture: CaptureStream;
   private readonly media = new MediaHost();
   private readonly files = new OfferedFiles();
   private readonly abilities = new Transfers<z.infer<typeof header>>();
@@ -295,12 +314,16 @@ export class PeerHost {
   private active = 0;
   private watching = 0;
   private confirmed = false;
+  private admitted = false;
 
   constructor(
     private readonly hub: HermesHub,
     private readonly owner: Pick<PeerSession, "company" | "installation">,
-    private readonly enrollment?: { confirm: (admitted: boolean) => void },
-  ) {}
+    private readonly enrollment?: { pairing?: boolean; confirm: (admitted: boolean) => void },
+  ) {
+    this.capture = PeerHost.captures.get(hub) ?? new CaptureStream();
+    PeerHost.captures.set(hub, this.capture);
+  }
 
   async *presence(
     session: PeerSession,
@@ -345,7 +368,7 @@ export class PeerHost {
     if (streaming) {
       if (this.watching >= 256) throw new ORPCError("TOO_MANY_REQUESTS");
       this.watching++;
-    } else {
+    } else if (command.kind !== "captureAck") {
       if (this.active >= PEER_CONCURRENCY) throw new ORPCError("TOO_MANY_REQUESTS");
       this.active++;
     }
@@ -359,10 +382,35 @@ export class PeerHost {
       )
         throw new ORPCError("FORBIDDEN");
       if (command.kind === "confirm") {
-        if (command.admitted !== this.confirmed) throw new ORPCError("FORBIDDEN");
+        if (command.admitted !== this.confirmed || (command.admitted && this.enrollment?.pairing))
+          throw new ORPCError("FORBIDDEN");
         this.confirmed = true;
+        this.admitted = command.admitted;
         this.enrollment?.confirm(command.admitted);
         yield { kind: "confirm", admitted: command.admitted };
+        return;
+      }
+      // A pairing socket has passed the initial probe, but cannot export a home.
+      if (
+        !this.admitted &&
+        (command.kind === "capture" ||
+          command.kind === "captureAck" ||
+          command.kind === "recoveryMark")
+      )
+        throw new ORPCError("FORBIDDEN");
+      if (command.kind === "captureAck") {
+        this.capture.acknowledge(session.connection, command);
+        yield command;
+        return;
+      }
+      if (command.kind === "capture") {
+        if (!matchesCapture(session, command.request)) throw new ORPCError("FORBIDDEN");
+        yield* this.capture.send(
+          session.connection,
+          operation,
+          captureCompanion(this.hub, command.request, signal),
+          signal,
+        );
         return;
       }
       if (command.kind === "publish") {
@@ -384,7 +432,10 @@ export class PeerHost {
         return;
       }
       const home = await this.hub.discover(
-        command.kind === "probe" || command.kind === "counts" || command.kind === "pause"
+        command.kind === "probe" ||
+          command.kind === "counts" ||
+          command.kind === "pause" ||
+          command.kind === "recoveryMark"
           ? []
           : command.kind === "roster"
             ? command.expected
@@ -392,6 +443,12 @@ export class PeerHost {
       );
       signal.throwIfAborted();
       if (home.identity !== session.installation) throw new ORPCError("FORBIDDEN");
+      if (command.kind === "recoveryMark") {
+        const mark = await companionMark(this.hub);
+        signal.throwIfAborted();
+        yield { kind: "recoveryMark", mark };
+        return;
+      }
       if (command.kind === "pause") {
         const observed = await budget.reconcilePause(this.hub, session.company, command.desired);
         signal.throwIfAborted();
@@ -747,7 +804,7 @@ export class PeerHost {
       }
     } finally {
       if (streaming) this.watching--;
-      else this.active--;
+      else if (command.kind !== "captureAck") this.active--;
     }
   }
 }

@@ -1,11 +1,21 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
+
+import { z } from "zod";
 
 import { portFree } from "../detect/system";
 import { defaultHome } from "../layout";
 import { run, runStreaming, which, type RunResult } from "../run";
-import { readEnvFile, writeEnvFile } from "../state";
+import { readEnvFile, writeAtomic, writeEnvFile } from "../state";
 
 // Honcho, the memory service of ADR-026, run by Novogent in Docker on the machine it runs on. The
 // server's Settings, Memory and `novogent onboard` both set it up here; update and uninstall follow.
@@ -164,11 +174,40 @@ export async function detectDocker(): Promise<DockerState> {
   return /permission denied/i.test(`${info.stderr}\n${info.stdout}`) ? "denied" : "stopped";
 }
 
-/** Where an installation keeps its Honcho: the compose file and its settings, owner-only. */
-export function honchoFiles(home: string) {
-  const folder = join(home, "honcho");
-  return { folder, compose: join(folder, "compose.yaml"), env: join(folder, "honcho.env") };
+const generation = z.string().regex(/^[0-9a-f]{32}$/);
+const projectFile = (home: string) => join(home, "honcho", "project");
+const journalFile = (home: string) => join(home, "honcho", "restore.json");
+
+function readPrivate(file: string): string {
+  const stat = lstatSync(file);
+  if (!stat.isFile() || (stat.mode & 0o077) !== 0)
+    throw new HonchoError("database", "Honcho restore state is not private");
+  return readFileSync(file, "utf8");
 }
+
+function selected(home: string) {
+  const file = projectFile(home);
+  if (!existsSync(file)) return null;
+  const id = generation.safeParse(readPrivate(file).trim());
+  if (!id.success) throw new HonchoError("database", "Invalid Honcho project selection");
+  return id.data;
+}
+
+/** The original installation uses the root. A restore gets its own files and Compose volume. */
+function project(home: string, id = selected(home)) {
+  const base =
+    home === defaultHome({})
+      ? "novogent-honcho"
+      : `novogent-honcho-${createHash("sha256").update(home).digest("hex").slice(0, 6)}`;
+  const folder = join(home, "honcho", id ?? "");
+  const files = { folder, compose: join(folder, "compose.yaml"), env: join(folder, "honcho.env") };
+  return { files, name: id ? `${base}-${id}` : base };
+}
+
+type Project = ReturnType<typeof project>;
+
+/** Where an installation keeps its active Honcho settings. */
+export const honchoFiles = (home: string) => project(home).files;
 
 /** Whether Novogent set Honcho up in this installation. */
 export const honchoInstalled = (home: string): boolean => existsSync(honchoFiles(home).env);
@@ -177,10 +216,7 @@ export const honchoInstalled = (home: string): boolean => existsSync(honchoFiles
  * The Compose project: `novogent-honcho` for the default installation, with the same suffix as the
  * services for another one, so two installations on one machine never share containers.
  */
-export function honchoProject(home: string): string {
-  if (home === defaultHome({})) return "novogent-honcho";
-  return `novogent-honcho-${createHash("sha256").update(home).digest("hex").slice(0, 6)}`;
-}
+export const honchoProject = (home: string) => project(home).name;
 
 /** Honcho's ports beside the server's: 5836 and 5837 for 5831, after the webhook's 5835. */
 export const honchoPorts = (serverPort: number) => ({ api: serverPort + 5, db: serverPort + 6 });
@@ -195,12 +231,11 @@ export function honchoAdminKey(secret: string, now = new Date()): string {
 const SETTINGS_HEADER =
   "Honcho for Novogent's memory, written by Novogent; Settings, Memory and `novogent update` rewrite it.";
 
-function composeArgs(home: string, args: readonly string[]): string[] {
-  const files = honchoFiles(home);
+function composeArgs({ files, name }: Project, args: readonly string[]): string[] {
   return [
     "compose",
     "--project-name",
-    honchoProject(home),
+    name,
     "--project-directory",
     files.folder,
     "--file",
@@ -211,12 +246,9 @@ function composeArgs(home: string, args: readonly string[]): string[] {
   ];
 }
 
-function compose(home: string, args: readonly string[], timeoutMs: number): Promise<RunResult> {
-  return run(which("docker") ?? "docker", composeArgs(home, args), { timeoutMs });
+function compose(target: Project, args: readonly string[], timeoutMs: number): Promise<RunResult> {
+  return run(which("docker") ?? "docker", composeArgs(target, args), { timeoutMs });
 }
-
-const tail = (result: RunResult) =>
-  (result.stderr || result.stdout).trim().split("\n").slice(-5).join("\n");
 
 async function requireDocker(): Promise<void> {
   if (!honchoSupported()) throw new HonchoError("unsupported", "Not run here on this system");
@@ -268,7 +300,10 @@ async function waitForHealth(url: string, timeoutMs: number): Promise<boolean> {
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
     try {
-      const answer = await fetch(`${url}/health`, { signal: AbortSignal.timeout(3_000) });
+      const answer = await fetch(`${url}/health`, {
+        signal: AbortSignal.timeout(3_000),
+        redirect: "error",
+      });
       if (answer.ok) return true;
     } catch {
       // Not up yet: the database is made on the first start.
@@ -299,12 +334,13 @@ export async function setUpHoncho(
   await requireDocker();
   const settings = await writeFiles(home, setup.serverPort, setup.model);
   setup.step?.("download");
-  const pulled = await compose(home, ["pull", "--quiet"], 30 * 60_000);
-  if (!pulled.ok) throw new HonchoError("download", `compose pull: ${tail(pulled)}`);
+  const target = project(home);
+  const pulled = await compose(target, ["pull", "--quiet"], 30 * 60_000);
+  if (!pulled.ok) throw new HonchoError("download", "Could not download Honcho");
   if (!setup.model) return null;
   setup.step?.("start");
-  const started = await compose(home, ["up", "--detach", "--remove-orphans"], 5 * 60_000);
-  if (!started.ok) throw new HonchoError("start", `compose up: ${tail(started)}`);
+  const started = await compose(target, ["up", "--detach", "--remove-orphans"], 5 * 60_000);
+  if (!started.ok) throw new HonchoError("start", "Could not start Honcho");
   setup.step?.("wait");
   const url = `http://127.0.0.1:${settings.HONCHO_PORT}`;
   if (!(await waitForHealth(url, 5 * 60_000)))
@@ -337,7 +373,7 @@ export async function refreshHoncho(
 /** Whether Honcho's server runs; null when Novogent did not set one up here or Docker cannot say. */
 export async function honchoRunning(home: string): Promise<boolean | null> {
   if (!honchoInstalled(home) || (await detectDocker()) !== "ready") return null;
-  const listed = await compose(home, ["ps", "--status", "running", "--services"], 30_000);
+  const listed = await compose(project(home), ["ps", "--status", "running", "--services"], 30_000);
   if (!listed.ok) return null;
   return listed.stdout.split("\n").some((line) => line.trim() === "api");
 }
@@ -349,14 +385,14 @@ export async function honchoRunning(home: string): Promise<boolean | null> {
 export async function removeHoncho(home: string, purge: boolean): Promise<void> {
   if (!honchoInstalled(home)) return;
   if ((await detectDocker()) === "ready")
-    await compose(home, purge ? ["down", "--volumes"] : ["down"], 5 * 60_000);
+    await compose(project(home), purge ? ["down", "--volumes"] : ["down"], 5 * 60_000);
   if (purge) rmSync(honchoFiles(home).folder, { recursive: true, force: true });
 }
 
 /** The database tool's connection to Honcho's database, inside its own container. */
-function inDatabase(home: string, tool: string, args: readonly string[]): string[] {
-  const port = readEnvFile(honchoFiles(home).env).HONCHO_DB_PORT ?? "5837";
-  return composeArgs(home, [
+function inDatabase(target: Project, tool: string, args: readonly string[]): string[] {
+  const port = readEnvFile(target.files.env).HONCHO_DB_PORT ?? "5837";
+  return composeArgs(target, [
     "exec",
     "-T",
     "database",
@@ -377,11 +413,11 @@ function inDatabase(home: string, tool: string, args: readonly string[]): string
 export async function dumpHoncho(home: string, file: string): Promise<void> {
   const dumped = await runStreaming(
     which("docker") ?? "docker",
-    inDatabase(home, "pg_dump", ["--format=custom"]),
+    inDatabase(project(home), "pg_dump", ["--format=custom"]),
     { output: file },
     30 * 60_000,
   );
-  if (!dumped.ok) throw new HonchoError("database", `pg_dump: ${tail(dumped)}`);
+  if (!dumped.ok) throw new HonchoError("database", "Could not export Honcho's database");
 }
 
 export interface HonchoRestore {
@@ -394,51 +430,191 @@ export interface HonchoRestore {
   step?: (step: HonchoStep) => void;
 }
 
-/**
- * Puts a backed-up Honcho in place of this installation's: its settings (the secret its admin key
- * is signed with stays the same), a new database filled from the dump, and Honcho started on it.
- * The model address is moved to this server's port. Returns Honcho's address.
- */
-export async function restoreHoncho(home: string, restore: HonchoRestore): Promise<string> {
-  await requireDocker();
-  if (honchoInstalled(home)) await compose(home, ["down", "--volumes"], 5 * 60_000);
-  const ports = [restore.settings.HONCHO_PORT, restore.settings.HONCHO_DB_PORT].map(Number);
-  for (const port of ports)
-    if (!Number.isInteger(port) || !(await portFree(port)))
-      throw new HonchoError("portsBusy", `Port ${port} is taken`);
-  const settings = { ...restore.settings };
-  const model = settings.NOVOGENT_MODEL_ADDRESS ? URL.parse(settings.NOVOGENT_MODEL_ADDRESS) : null;
-  if (model) {
-    model.port = String(restore.serverPort);
-    settings.NOVOGENT_MODEL_ADDRESS = model.href.replace(/\/$/, "");
-  }
-  const files = honchoFiles(home);
-  mkdirSync(files.folder, { recursive: true, mode: 0o700 });
-  chmodSync(files.folder, 0o700);
-  writeFileSync(files.compose, HONCHO_COMPOSE, { mode: 0o644 });
-  writeEnvFile(files.env, settings, SETTINGS_HEADER);
+const portSchema = z
+  .string()
+  .regex(/^[1-9][0-9]{0,4}$/)
+  .refine((value) => Number(value) <= 65535);
+const privateValue = z.string().regex(/^[A-Za-z0-9_-]+$/);
+const settingsSchema = z.strictObject({
+  HONCHO_PORT: portSchema,
+  HONCHO_DB_PORT: portSchema,
+  HONCHO_DB_PASSWORD: privateValue,
+  HONCHO_JWT_SECRET: privateValue,
+  HONCHO_EMBEDDING_DIMENSIONS: z
+    .string()
+    .regex(/^[1-9][0-9]*$/)
+    .optional(),
+  NOVOGENT_MODEL_ADDRESS: z.string().optional(),
+  NOVOGENT_MODEL_KEY: privateValue.optional(),
+});
 
-  restore.step?.("download");
-  const pulled = await compose(home, ["pull", "--quiet"], 30 * 60_000);
-  if (!pulled.ok) throw new HonchoError("download", `compose pull: ${tail(pulled)}`);
-  restore.step?.("start");
-  const database = await compose(home, ["up", "--detach", "--wait", "database"], 5 * 60_000);
-  if (!database.ok) throw new HonchoError("start", `compose up database: ${tail(database)}`);
-  const docker = which("docker") ?? "docker";
-  const filled = await runStreaming(
-    docker,
-    inDatabase(home, "pg_restore", ["--no-owner", "--exit-on-error"]),
-    { input: restore.dump },
-    30 * 60_000,
-  );
-  if (!filled.ok) throw new HonchoError("database", `pg_restore: ${tail(filled)}`);
-  const started = await compose(home, ["up", "--detach", "--remove-orphans"], 5 * 60_000);
-  if (!started.ok) throw new HonchoError("start", `compose up: ${tail(started)}`);
-  restore.step?.("wait");
-  const url = `http://127.0.0.1:${settings.HONCHO_PORT}`;
-  if (!(await waitForHealth(url, 5 * 60_000)))
-    throw new HonchoError("timeout", `No answer from ${url}/health`);
-  return url;
+function restoreSettings({ settings, dump, serverPort }: HonchoRestore) {
+  const { HONCHO_PORT: api, HONCHO_DB_PORT: db } = settings;
+  if (
+    ![api, db, String(serverPort)].every((value) => portSchema.safeParse(value).success) ||
+    new Set([api, db, String(serverPort)]).size !== 3
+  )
+    throw new HonchoError("portsBusy", "Honcho needs two distinct ports beside the server");
+  const parsed = settingsSchema.safeParse(settings);
+  if (!parsed.success) throw new HonchoError("database", "Invalid Honcho settings");
+  const stat = lstatSync(dump, { throwIfNoEntry: false });
+  if (!stat?.isFile() || !stat.size)
+    throw new HonchoError("database", "Missing Honcho database dump");
+  // Only the local model route may receive the restored key.
+  return {
+    ...parsed.data,
+    NOVOGENT_MODEL_ADDRESS: `http://127.0.0.1:${serverPort}/memory-model/v1`,
+  };
+}
+
+const services = z.array(z.enum(["api", "database", "deriver"]));
+const journalSchema = z.strictObject({
+  previous: generation.nullable(),
+  next: generation,
+  running: services,
+  phase: z.enum(["staging", "stopping", "importing", "ready"]),
+});
+type Journal = z.infer<typeof journalSchema>;
+
+function record(home: string, journal: Journal) {
+  writeAtomic(journalFile(home), JSON.stringify(journal), 0o600);
+}
+
+async function runningServices(target: Project) {
+  if (!existsSync(target.files.env)) return [];
+  const result = await compose(target, ["ps", "--status", "running", "--services"], 30_000);
+  const names = services.safeParse(result.stdout.trim().split(/\s+/).filter(Boolean));
+  if (!result.ok || !names.success)
+    throw new HonchoError("start", "Could not check the current Honcho services");
+  return names.data;
+}
+
+async function finishRestore(home: string, decision: "commit" | "rollback", expected?: string) {
+  const file = journalFile(home);
+  if (!existsSync(file)) return;
+  let journal: Journal;
+  try {
+    journal = journalSchema.parse(JSON.parse(readPrivate(file)));
+  } catch {
+    throw new HonchoError("database", "Invalid Honcho restore journal");
+  }
+  const { previous, next, running, phase } = journal;
+  const active = selected(home);
+  if (
+    (expected && expected !== next) ||
+    previous === next ||
+    (active !== previous && !(decision === "commit" && active === next))
+  )
+    throw new HonchoError("database", "Honcho project changed during restore");
+  const candidate = project(home, next);
+  const folder = lstatSync(candidate.files.folder, { throwIfNoEntry: false });
+  if ((folder && !folder.isDirectory()) || (!folder && phase !== "staging"))
+    throw new HonchoError("database", "Invalid Honcho restore folder");
+  if (decision === "commit") {
+    if (
+      phase !== "ready" ||
+      !existsSync(candidate.files.env) ||
+      !existsSync(candidate.files.compose)
+    )
+      throw new HonchoError("database", "Honcho restore is incomplete");
+    // The previous project's settings, stopped containers and volume remain a recovery point.
+    writeAtomic(projectFile(home), next, 0o600);
+  } else {
+    if (phase !== "staging") {
+      await requireDocker();
+      if (phase !== "stopping") {
+        const removed = await compose(candidate, ["down", "--volumes"], 5 * 60_000);
+        if (!removed.ok)
+          throw new HonchoError("start", "Could not remove the failed Honcho project");
+        record(home, { ...journal, phase: "stopping" });
+      }
+      if (running.length) {
+        const prior = project(home, previous);
+        const resumed = await compose(prior, ["start", ...running], 5 * 60_000);
+        if (!resumed.ok)
+          throw new HonchoError("start", "Could not restart the previous Honcho project");
+        if (running.includes("api")) {
+          const port = portSchema.safeParse(readEnvFile(prior.files.env).HONCHO_PORT);
+          if (!port.success || !(await waitForHealth(`http://127.0.0.1:${port.data}`, 5 * 60_000)))
+            throw new HonchoError("timeout", "The previous Honcho did not answer");
+        }
+      }
+      record(home, { ...journal, phase: "staging" });
+    }
+    rmSync(candidate.files.folder, { recursive: true, force: true });
+  }
+  rmSync(file, { force: true });
+}
+
+/** Repeat the company restore's durable decision after a crash. */
+export async function recoverHonchoRestore(
+  home: string,
+  decision: "commit" | "rollback",
+): Promise<void> {
+  await finishRestore(home, decision);
+}
+
+/** Restore into a fresh project. Only a healthy candidate can become the installation's Honcho. */
+export async function prepareHonchoRestore(home: string, restore: HonchoRestore) {
+  const settings = restoreSettings(restore);
+  await requireDocker();
+  const root = join(home, "honcho");
+  mkdirSync(root, { recursive: true, mode: 0o700 });
+  if (!lstatSync(root).isDirectory() || existsSync(journalFile(home)))
+    throw new HonchoError("database", "Honcho cannot start another restore");
+  chmodSync(root, 0o700);
+  const previous = selected(home);
+  const prior = project(home, previous);
+  const next = randomBytes(16).toString("hex");
+  const candidate = project(home, next);
+  const { files } = candidate;
+  mkdirSync(files.folder, { mode: 0o700 });
+  const journal: Journal = { previous, next, running: [], phase: "staging" };
+  record(home, journal);
+  const rollback = () => finishRestore(home, "rollback", next);
+  try {
+    writeFileSync(files.compose, HONCHO_COMPOSE, { mode: 0o644 });
+    writeEnvFile(files.env, settings, SETTINGS_HEADER);
+    restore.step?.("download");
+    const pulled = await compose(candidate, ["pull", "--quiet"], 30 * 60_000);
+    if (!pulled.ok) throw new HonchoError("download", "Could not download Honcho");
+    restore.step?.("start");
+    journal.running = await runningServices(prior);
+    journal.phase = "stopping";
+    record(home, journal);
+    if (journal.running.length) {
+      const stopped = await compose(prior, ["stop", ...journal.running], 5 * 60_000);
+      if (!stopped.ok) throw new HonchoError("start", "Could not stop the previous Honcho project");
+    }
+    if (
+      !(await portFree(Number(settings.HONCHO_PORT))) ||
+      !(await portFree(Number(settings.HONCHO_DB_PORT)))
+    )
+      throw new HonchoError("portsBusy", "A Honcho port is taken");
+    journal.phase = "importing";
+    record(home, journal);
+    const database = await compose(candidate, ["up", "--detach", "--wait", "database"], 5 * 60_000);
+    if (!database.ok) throw new HonchoError("start", "Could not start the new Honcho database");
+    const filled = await runStreaming(
+      which("docker") ?? "docker",
+      inDatabase(candidate, "pg_restore", ["--no-owner", "--exit-on-error"]),
+      { input: restore.dump },
+      30 * 60_000,
+    );
+    if (!filled.ok) throw new HonchoError("database", "Could not restore the Honcho database");
+    const started = await compose(candidate, ["up", "--detach", "--wait"], 5 * 60_000);
+    if (!started.ok) throw new HonchoError("start", "Could not start the new Honcho project");
+    restore.step?.("wait");
+    const url = `http://127.0.0.1:${settings.HONCHO_PORT}`;
+    if (!(await waitForHealth(url, 5 * 60_000)))
+      throw new HonchoError("timeout", "The new Honcho did not answer");
+    record(home, { ...journal, phase: "ready" });
+    return { url, commit: () => finishRestore(home, "commit", next), rollback };
+  } catch (error) {
+    await rollback();
+    if (error instanceof HonchoError) throw error;
+    throw new HonchoError("database", "Could not prepare the new Honcho project");
+  }
 }
 
 /** The address of the Honcho Novogent set up here, for a status line; null when there is none. */

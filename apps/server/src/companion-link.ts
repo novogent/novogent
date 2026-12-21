@@ -3,7 +3,11 @@ import { once } from "node:events";
 
 import { PeerHost, peerRouter, peerSessionSchema } from "@novogent/api/company/peer";
 import type { HermesHub } from "@novogent/hermes";
-import { companionOrigin, type CompanionConfig } from "@novogent/installer/companion-config";
+import {
+  companionOrigin,
+  type CompanionConfig,
+  type ReplacementProof,
+} from "@novogent/installer/companion-config";
 import { RPCHandler } from "@orpc/server/ws";
 import { WebSocket } from "ws";
 
@@ -22,8 +26,10 @@ export async function connectCompanion(
   identity: string,
   signal: AbortSignal,
   grant?: string,
+  replacement?: ReplacementProof,
 ) {
   signal.throwIfAborted();
+  if (replacement && !grant) throw new Error("Recovery requires a new pairing code");
   const socket = new WebSocket(endpoint(config.origin), {
     followRedirects: false,
     rejectUnauthorized: true,
@@ -67,6 +73,7 @@ export async function connectCompanion(
     const admitted = Promise.withResolvers<boolean>();
     lifetime.signal.addEventListener("abort", () => admitted.resolve(false), { once: true });
     const host = new PeerHost(hub, session, {
+      pairing: !!grant,
       confirm: (active) => (active ? admitted.resolve(true) : ready.resolve()),
     });
     const handler = new RPCHandler(peerRouter);
@@ -75,7 +82,7 @@ export async function connectCompanion(
     socket.send(
       JSON.stringify({
         session,
-        proof: { address: config.address, credential: config.credential, grant },
+        proof: { address: config.address, credential: config.credential, grant, replacement },
       }),
     );
     const cancel = () => ready.reject(new Error("Pairing interrupted"));

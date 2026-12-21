@@ -8,6 +8,7 @@ import {
   isRecoveryKey,
   readBackupSettings,
   runBackup,
+  serverBackup,
   runRestore,
   type RestoreStage,
 } from "./backup";
@@ -378,9 +379,14 @@ export async function backupNow(ui: Ui, home: string): Promise<number> {
   }
   ui.intro(t("backup.title"));
   try {
-    const { last, notes } = await runBackup(home, {
-      step: (step) => ui.step(t(`backup.steps.${step}`)),
-    });
+    const asked = await serverBackup(home, null);
+    const { last, notes } =
+      asked?.kind === "run"
+        ? { last: asked.last, notes: [] }
+        : await runBackup(home, {
+            step: (step) => ui.step(t(`backup.steps.${step}`)),
+          });
+    if (last.missing.includes("machines")) ui.warn(t("backup.missingMachines"));
     if (last.missing.includes("memory")) ui.warn(t("backup.missingMemory"));
     if (last.missing.includes("hermesFiles")) ui.warn(t("backup.missingHermesFiles"));
     if (last.folder === "failed") ui.warn(t("backup.folderFailed"));

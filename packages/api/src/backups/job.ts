@@ -2,11 +2,14 @@ import {
   BackupError,
   backupProblemSchema,
   canBackUp,
+  listenForBackup,
+  type FindPeer,
   dueAt,
   readBackupSettings,
   runBackup,
 } from "@novogent/installer/backup";
 
+import type { CompanyHermes } from "../company/installations";
 import { streamFrom } from "../live/stream";
 import type { BackupEvent, BackupStep } from "../schemas/backups";
 
@@ -24,9 +27,21 @@ function tell(event: BackupEvent): void {
 /** The step the backup running now is at, or null. */
 export const runningStep = (): BackupStep | null => step;
 
-async function run(home: string, log: (line: string) => void): Promise<void> {
+function backupPeers(installations?: CompanyHermes): FindPeer {
+  return (id) => {
+    const owner = installations?.destination(id);
+    return owner && "capture" in owner ? owner : undefined;
+  };
+}
+
+async function run(
+  home: string,
+  log: (line: string) => void,
+  installations?: CompanyHermes,
+): Promise<void> {
   try {
     const { last, notes } = await runBackup(home, {
+      peer: backupPeers(installations),
       step: (next) => tell({ type: "step", step: next }),
     });
     for (const note of notes) log(`Backup copy failed: ${note}`);
@@ -39,10 +54,14 @@ async function run(home: string, log: (line: string) => void): Promise<void> {
 }
 
 /** Starts a backup unless one runs; marked running before the first await, so a second caller follows it. */
-export function startBackup(home: string, log: (line: string) => void): void {
+export function startBackup(
+  home: string,
+  log: (line: string) => void,
+  installations?: CompanyHermes,
+): void {
   if (step) return;
   tell({ type: "step", step: "hermes" });
-  void run(home, log);
+  void run(home, log, installations);
 }
 
 // @allow-console
@@ -55,11 +74,12 @@ const logError = (line: string) => console.error(line);
 export async function* followBackup(
   home: string,
   signal: AbortSignal | undefined,
+  installations?: CompanyHermes,
 ): AsyncGenerator<BackupEvent> {
   const events = streamFrom<BackupEvent>((listener) => {
     listeners.add(listener);
     if (step) listener({ type: "step", step });
-    else startBackup(home, logError);
+    else startBackup(home, logError, installations);
     return () => listeners.delete(listener);
   }, signal);
   for await (const event of events) {
@@ -82,12 +102,17 @@ export function nextBackup(home: string, now = new Date()): Date | null {
  * Checks every minute, the schedule's finest step, whether a backup is due and runs it; returns
  * the stop. A folder without an installation (a container's) schedules nothing.
  */
-export function scheduleBackups(home: string, log: (line: string) => void): () => void {
+export function scheduleBackups(
+  home: string,
+  log: (line: string) => void,
+  installations?: CompanyHermes,
+): () => void {
   if (!canBackUp(home)) return () => undefined;
+  const stop = installations ? listenForBackup(home, backupPeers(installations)) : undefined;
   const check = () => {
     try {
       const next = nextBackup(home);
-      if (next && next <= new Date()) startBackup(home, log);
+      if (next && next <= new Date()) startBackup(home, log, installations);
     } catch (error) {
       log(`Backup settings unreadable: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -98,6 +123,7 @@ export function scheduleBackups(home: string, log: (line: string) => void): () =
   first.unref();
   every.unref();
   return () => {
+    stop?.();
     clearTimeout(first);
     clearInterval(every);
   };

@@ -254,7 +254,12 @@ export function Restore({ status }: { status: BackupStatus }) {
     <>
       <ListGroup
         title={t("settings.backups.restore.title")}
-        footer={t("settings.backups.restore.footer")}
+        footer={
+          <>
+            {t("settings.backups.restore.footer")}
+            <span className="mt-1 block">{t("settings.backups.restore.pairing")}</span>
+          </>
+        }
       >
         {stage ? (
           <Row
@@ -398,7 +403,10 @@ function RestoreForm({
     ...backups.map((backup) => ({
       value: `${backup.place}:${backup.name}`,
       label: date(backup.at),
+      disabled: backup.complete === false,
       detail: [
+        ...(backup.complete === false ? [t("settings.backups.kept.incomplete")] : []),
+        ...(backup.complete === null ? [t("settings.backups.restore.sheet.unverified")] : []),
         t(`settings.backups.restore.sheet.places.${backup.place}`),
         ...(backup.size === null ? [] : [fileSize(backup.size, i18n.language)]),
         ...(backup.beforeRestore ? [t("settings.backups.kept.beforeRestore")] : []),
@@ -409,7 +417,7 @@ function RestoreForm({
   const source: RestoreSource | null =
     choice === UPLOADED && uploaded
       ? { place: "upload", id: uploaded.id }
-      : picked
+      : picked && picked.complete !== false && listed.isSuccess && !listed.isFetching
         ? { place: picked.place, name: picked.name }
         : null;
 
@@ -488,6 +496,15 @@ function RestoreForm({
             />
           )}
         </Field>
+        {picked?.complete === false ||
+        (!choice && backups.some((backup) => backup.complete === false)) ? (
+          <p className="text-footnote text-pretty text-ink-2">
+            {t("settings.backups.restore.sheet.incomplete")}
+          </p>
+        ) : null}
+        {choice === UPLOADED || picked?.complete === null ? (
+          <Notice role="status">{t("settings.backups.restore.sheet.checkOnOpen")}</Notice>
+        ) : null}
         {listed.data?.unread.map((place) => (
           <p key={place} className="text-footnote text-pretty text-ink-2">
             {t(`settings.backups.restore.sheet.unread.${place}`)}
@@ -554,7 +571,8 @@ function RestoreForm({
         }}
       />
       <Notice tone="warning" icon={<TriangleAlert />}>
-        {t("settings.backups.restore.sheet.warning")}
+        <p>{t("settings.backups.restore.sheet.warning")}</p>
+        <p className="mt-1">{t("settings.backups.restore.pairing")}</p>
       </Notice>
       {refusal && refusal !== "wrongKey" ? (
         <Notice tone="danger" icon={<CircleAlert />}>

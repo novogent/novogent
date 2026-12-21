@@ -106,9 +106,18 @@ export interface HermesImport {
 export async function importHermes(
   choice: Pick<HermesChoice, "bin" | "home" | "lockDir">,
   file: string,
+  sandbox: string,
 ): Promise<HermesImport> {
   const result = await run(choice.bin, ["import", file, "--force"], {
-    env: envOf(choice),
+    // Import also creates shell aliases and external provider files. Keep those
+    // writes inside the disposable staging area, away from the person's account.
+    env: {
+      ...envOf(choice),
+      HOME: sandbox,
+      USERPROFILE: sandbox,
+      XDG_CONFIG_HOME: join(sandbox, ".config"),
+      XDG_DATA_HOME: join(sandbox, ".local", "share"),
+    },
     timeoutMs: 60 * 60_000,
   });
   const lines = (result.stderr || result.stdout).trim().split("\n").slice(-8).join("\n");

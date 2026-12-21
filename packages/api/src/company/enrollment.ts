@@ -7,12 +7,17 @@ import { decision, operatingPolicy } from "@novogent/db/schema/company";
 import { workLink } from "@novogent/db/schema/goals";
 import {
   botBinding,
+  hermesDirectory,
   hermesInstallation,
   hermesPeer,
   hermesTrustEvent,
 } from "@novogent/db/schema/installations";
 import { orgMember } from "@novogent/db/schema/organization";
-import { companionKey } from "@novogent/installer/companion-config";
+import {
+  companionKey,
+  replacementProofSchema,
+  type ReplacementProof,
+} from "@novogent/installer/companion-config";
 import { ORPCError } from "@orpc/server";
 import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
@@ -24,15 +29,19 @@ import {
   type PairingRequest,
 } from "../schemas/enrollment";
 import { BindingError, registerPeer } from "./bindings";
+import { hostTarget } from "./callbacks";
 import type { CompanyHermes } from "./installations";
 import type { Tx } from "./policy";
 import type { RemoteHome } from "./remote";
 
-export const machineProof = z.strictObject({
-  address: machineLabel,
-  credential: companionKey,
-  grant: companionKey.optional(),
-});
+export const machineProof = z
+  .strictObject({
+    address: machineLabel,
+    credential: companionKey,
+    grant: companionKey.optional(),
+    replacement: replacementProofSchema.optional(),
+  })
+  .refine(({ replacement, grant }) => !replacement || grant !== undefined);
 type Proof = z.infer<typeof machineProof>;
 type Actor = { person: string; session: string };
 type Grant = {
@@ -96,6 +105,54 @@ async function primaryId(db: Database | Tx) {
   return root.id;
 }
 
+/** A restored directory begins a new interval. The old interval remains in history, and
+ * outstanding operations still refer to that closed interval. */
+async function recoverBindings(tx: Tx, { id, bindings }: ReplacementProof) {
+  const active = and(eq(botBinding.installationId, id), isNull(botBinding.retiredAt));
+  const rows = await tx.select().from(botBinding).where(active);
+  if (rows.length !== bindings.length || !rows.some((row) => row.profile === "default"))
+    throw new BindingError("mismatch");
+  const current = new Map(rows.map((row) => [row.botId, row]));
+  // The company may have committed just before the companion lost its pairing receipt.
+  // A new grant can retry that exact transition, never a mixture of two generations.
+  const applied = bindings.every((item) => current.get(item.botId)?.proof === item.proof);
+  const [first] = rows;
+  if (!first) throw new BindingError("mismatch");
+  const before = applied
+    ? await tx
+        .select()
+        .from(botBinding)
+        .where(and(eq(botBinding.installationId, id), eq(botBinding.retiredAt, first.boundAt)))
+    : rows;
+  const remaining = new Map(before.map((row) => [row.botId, row]));
+  const used = new Set(before.map((row) => row.proof));
+  const now = new Date();
+  const next = bindings.map(({ botId, profile, previous, proof }) => {
+    const row = current.get(botId);
+    const previousRow = remaining.get(botId);
+    if (
+      !row ||
+      !previousRow ||
+      row.main ||
+      row.profile !== profile ||
+      previousRow.profile !== profile ||
+      previousRow.proof !== previous ||
+      (applied && previousRow.retiredAt?.getTime() !== row.boundAt.getTime()) ||
+      used.has(proof) ||
+      !hostTarget.shape.proof.safeParse(proof).success
+    )
+      throw new BindingError("mismatch");
+    remaining.delete(botId);
+    used.add(proof);
+    return { ...row, id: randomUUID(), proof, boundAt: now };
+  });
+  if (!applied) {
+    await tx.update(botBinding).set({ retiredAt: now }).where(active);
+    await tx.insert(botBinding).values(next);
+  }
+  await tx.delete(hermesDirectory).where(eq(hermesDirectory.installationId, id));
+}
+
 /** Never orphan an assignment or hand it to another home just because a profile name matches. */
 async function retire(tx: Tx, id: string) {
   const bindings = await tx
@@ -154,6 +211,7 @@ async function retire(tx: Tx, id: string) {
 /** The server keeps only digests. Sign-out, rotation and a server restart all cancel pending proof. */
 export class Enrollment {
   private readonly grants = new Map<string, Grant>();
+  private readonly rotating = new Map<string, string>();
   private readonly links = new Map<string, Link>();
   private readonly checking = new Set<RemoteHome>();
   private closed = false;
@@ -188,6 +246,7 @@ export class Enrollment {
   close() {
     this.closed = true;
     this.grants.clear();
+    this.rotating.clear();
     for (const home of this.checking) home.close();
     for (const { home } of this.links.values()) home.close();
     this.links.clear();
@@ -196,23 +255,26 @@ export class Enrollment {
   async issue(owner: Session, request: PairingRequest) {
     const actor = actorOf(owner);
     const id = "id" in request ? request.id : undefined;
-    const company = await this.db.transaction(
+    const { company, previous } = await this.db.transaction(
       async (tx) => {
         await requireOwner(tx, actor);
-        const root = await primaryId(tx);
+        const company = await primaryId(tx);
+        let previous: string | null = null;
         if (id) {
-          await activePeer(tx, id);
+          previous = (await activePeer(tx, id)).peer.credentialDigest;
           await tx
             .update(hermesPeer)
             .set({ credentialDigest: null })
             .where(eq(hermesPeer.installationId, id));
         }
         await audit(tx, actor, id ? "rotate" : "grant", id ?? null);
-        return root;
+        return { company, previous };
       },
       { behavior: "immediate" },
     );
     this.invalidate(id, actor.person);
+    // Keep rejecting the old credential if the owner has to issue another rotation grant.
+    if (id && previous) this.rotating.set(id, previous);
     if (id) await this.drop(id);
     if (this.closed) throw new BindingError("unreachable");
     const secret = randomBytes(32).toString("base64url");
@@ -259,8 +321,10 @@ export class Enrollment {
     let consumed = false;
     this.checking.add(home);
     try {
-      if (this.closed || proof.credential === proof.grant || !machineProof.safeParse(proof).success)
+      const parsed = machineProof.safeParse(proof);
+      if (this.closed || proof.credential === proof.grant || !parsed.success)
         throw new BindingError("mismatch");
+      const { replacement, address } = parsed.data;
       if (key) {
         if (
           !grant ||
@@ -273,9 +337,12 @@ export class Enrollment {
         grant.used = true;
         consumed = true;
         await requireOwner(this.db, grant.actor);
+        if (replacement && (!("id" in grant.request) || grant.request.id !== replacement.id))
+          throw new BindingError("mismatch");
         if (
           "id" in grant.request &&
-          (await activePeer(this.db, grant.request.id)).identity !== installation
+          (this.rotating.get(grant.request.id) === hash ||
+            (await activePeer(this.db, grant.request.id)).identity !== installation)
         )
           throw new BindingError("mismatch");
       } else {
@@ -287,7 +354,7 @@ export class Enrollment {
         async (tx) => {
           if (company !== (await primaryId(tx))) throw new BindingError("mismatch");
           const description = {
-            address: proof.address,
+            address,
             version: home.session.hermes,
             lastSeenAt: new Date(),
           };
@@ -298,9 +365,18 @@ export class Enrollment {
               target = grant.request.id;
               const { identity } = await activePeer(tx, target);
               if (identity !== installation) throw new BindingError("mismatch");
+              if (replacement) {
+                if (replacement.id !== target) throw new BindingError("mismatch");
+                await recoverBindings(tx, replacement);
+              }
               await tx
                 .update(hermesPeer)
-                .set({ ...description, credentialDigest: hash, paused: false })
+                .set({
+                  ...description,
+                  credentialDigest: hash,
+                  paused: false,
+                  ...(replacement ? { admittedAt: null } : {}),
+                })
                 .where(eq(hermesPeer.installationId, target));
             } else {
               target = (await registerPeer(tx, installation)).id;
@@ -333,6 +409,7 @@ export class Enrollment {
       );
       home.signal.throwIfAborted();
       if (this.closed || this.links.has(id)) throw new BindingError("unreachable");
+      this.rotating.delete(id);
       this.links.set(id, { home, capabilities });
       home.signal.addEventListener(
         "abort",
@@ -463,8 +540,10 @@ export class Enrollment {
     if (action === "revoke" || action === "disconnect") {
       this.invalidate(id);
       // A general-purpose grant issued before removal cannot silently enroll the same home again.
-      if (action === "revoke")
+      if (action === "revoke") {
+        this.rotating.delete(id);
         for (const grant of this.grants.values()) grant.revoked.add(identity);
+      }
       await this.drop(id);
     }
     return { ok: true };

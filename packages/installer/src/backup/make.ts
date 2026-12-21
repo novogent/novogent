@@ -1,10 +1,12 @@
+import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import {
   cpSync,
   existsSync,
-  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -13,12 +15,9 @@ import {
 import { join } from "node:path";
 import { backup as backupDatabase, DatabaseSync } from "node:sqlite";
 
-import { UNBOUND_BOT } from "@novogent/db/binding-schema";
-import { profileFolder } from "@novogent/hermes/install";
-import { MEMORY_PROVIDER, PLUGIN } from "@novogent/hermes/plugin-links";
 import { z } from "zod";
 
-import { defaultHermesHome, inspectHome } from "../detect/hermes";
+import { defaultHermesHome } from "../detect/hermes";
 import { layoutOf, type Layout } from "../layout";
 import { readEnvFile, readInstallation, type InstallState } from "../state";
 import { backupHermes } from "../steps/hermes";
@@ -26,14 +25,40 @@ import { dumpHoncho, honchoFiles, honchoInstalled, honchoRunning } from "../step
 import { sealArchive } from "./archive";
 import { BackupError } from "./errors";
 import { holdRunning } from "./running";
-import { BACKUP_NAME, type BackupMissing } from "./schemas";
+import { backupMissingSchema, BACKUP_NAME, type BackupMissing } from "./schemas";
 import { backupFiles } from "./settings";
 
-const BACKUP_FORMAT = 2;
+import { recoveryHomeSchema, recoveryLedger } from "./ledger";
+import {
+  companionFile,
+  digestSchema,
+  directoryProofs,
+  fileDigest,
+  homePartSchema,
+  invalidBackup,
+  linksSchema,
+  pluginLinks,
+  recoveryMark,
+  workspaceDigest,
+  type CaptureRequest,
+} from "./snapshot";
 
-/** What a backup holds, written first in it and beside it (without anything secret). */
+const BACKUP_FORMAT = 3;
+
+/** Only the encrypted manifest carries machine identities and original paths. */
 export const manifestSchema = z.object({
   format: z.literal(BACKUP_FORMAT),
+  generation: z.uuid(),
+  primary: recoveryHomeSchema.nullable(),
+  machines: z.array(homePartSchema),
+  integrity: z.strictObject({
+    hermes: digestSchema,
+    database: digestSchema,
+    secret: digestSchema,
+    workspace: digestSchema.nullable(),
+    memory: digestSchema.nullable(),
+    tunnel: digestSchema.nullable(),
+  }),
   createdAt: z.iso.datetime(),
   novogent: z.string(),
   hermes: z.object({
@@ -41,7 +66,7 @@ export const manifestSchema = z.object({
     /** The Hermes home it was taken from, so its paths can be moved to the new one. */
     home: z.string(),
     /** The Bots whose Novogent plugin links Hermes's own backup leaves out. */
-    links: z.record(z.string(), z.array(z.enum([PLUGIN, MEMORY_PROVIDER]))),
+    links: linksSchema,
   }),
   /** The company's working folder where it was taken. */
   workspace: z.string(),
@@ -50,7 +75,7 @@ export const manifestSchema = z.object({
   honcho: z.boolean(),
   /** The public half of the recovery key it is encrypted to. */
   recipient: z.string(),
-  missing: z.array(z.enum(["memory", "hermesFiles"])),
+  missing: z.array(backupMissingSchema),
 });
 export type BackupManifest = z.infer<typeof manifestSchema>;
 
@@ -85,11 +110,11 @@ export function backupTimeOf(name: string): Date | null {
   return Number.isNaN(made.getTime()) ? null : made;
 }
 
-function backupName(now: Date, label?: "before-restore"): string {
+function backupName(now: Date, partial: boolean, label?: "before-restore"): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-  return `novogent-backup-${day}-${time}${label ? `-${label}` : ""}.age`;
+  return `novogent-backup-${day}-${time}${partial ? "-partial" : ""}${label ? `-${label}` : ""}.age`;
 }
 
 export type BackupStep = "hermes" | "database" | "memory" | "archive" | "folder" | "s3";
@@ -112,6 +137,24 @@ export const canBackUp = (home: string): boolean => readInstallation(layoutOf(ho
 export const hermesHomeOf = (state: InstallState): string =>
   state.hermes.home ?? defaultHermesHome();
 
+/** Use the same effective data paths for capture, validation, gateway control and cutover. */
+export function recoveryState(layout: Layout) {
+  const state = readInstallation(layout);
+  if (!state) return null;
+  const env = { ...readEnvFile(layout.env), ...process.env };
+  return {
+    ...state,
+    workspace: env.NOVOGENT_WORKSPACE || state.workspace,
+    hermes: {
+      ...state.hermes,
+      home: env.HERMES_HOME || state.hermes.home,
+      bin: env.HERMES_BIN || state.hermes.bin,
+      agentDir: env.HERMES_AGENT_DIR || state.hermes.agentDir,
+      lockDir: env.HERMES_GATEWAY_LOCK_DIR || state.hermes.lockDir,
+    },
+  };
+}
+
 /**
  * The database the installation's server uses, found as `novogent serve` finds it: the process's
  * own setting, then `novogent.env`, then the file in the installation's `data/`.
@@ -131,23 +174,6 @@ function secretOf(layout: Layout): string | null {
   return existsSync(layout.secret) ? readFileSync(layout.secret, "utf8").trim() : null;
 }
 
-/** Which Bots link Novogent's plugin and memory provider; a zip cannot hold the links. */
-function pluginLinks(home: string): BackupManifest["hermes"]["links"] {
-  const links: BackupManifest["hermes"]["links"] = {};
-  for (const profile of inspectHome(home).profiles) {
-    const plugins = join(profileFolder({ home }, profile), "plugins");
-    const held = ([PLUGIN, MEMORY_PROVIDER] as const).filter((plugin) => {
-      try {
-        return lstatSync(join(plugins, plugin)).isSymbolicLink();
-      } catch {
-        return false;
-      }
-    });
-    if (held.length > 0) links[profile] = held;
-  }
-  return links;
-}
-
 /** Copies Novogent's database while the server writes to it, through SQLite's own online backup. */
 export async function copyDatabase(from: string, to: string): Promise<void> {
   const database = new DatabaseSync(from, { readOnly: true });
@@ -158,21 +184,34 @@ export async function copyDatabase(from: string, to: string): Promise<void> {
   }
 }
 
-/** Check the actual snapshot both before sealing it and before stopping a running installation. */
-export function requireCompanyDatabase(folder: string): void {
-  const file = join(folder, PARTS.database);
-  if (!lstatSync(join(folder, PARTS.novogent)).isDirectory() || !lstatSync(file).isFile())
-    throw new Error("Missing company database");
-  const database = new DatabaseSync(file, { readOnly: true });
-  try {
-    if (database.prepare(UNBOUND_BOT).get())
-      throw new Error("The backup contains unbound Bot references");
-  } finally {
-    database.close();
-  }
+export interface BackupPeer {
+  capture(request: CaptureRequest, file: string, signal: AbortSignal): Promise<void>;
+  recoveryMark(signal: AbortSignal): Promise<string>;
+}
+export type FindPeer = (id: string) => BackupPeer | undefined;
+
+export const backupSummarySchema = manifestSchema.pick({
+  format: true,
+  createdAt: true,
+  novogent: true,
+  honcho: true,
+  missing: true,
+});
+
+export async function integrityOf(folder: string, workspace: string | null, honcho: boolean) {
+  const part = (name: string) => join(folder, name);
+  return {
+    hermes: await fileDigest(part(PARTS.hermes)),
+    database: await fileDigest(part(PARTS.database)),
+    secret: await fileDigest(part(PARTS.secret)),
+    workspace: workspace ? await workspaceDigest(workspace) : null,
+    memory: honcho ? await workspaceDigest(part(PARTS.honcho)) : null,
+    tunnel: existsSync(part(PARTS.tunnel)) ? await workspaceDigest(part(PARTS.tunnel)) : null,
+  };
 }
 
 export interface MakeOptions {
+  peer?: FindPeer;
   /** The public half of the recovery key. */
   recipient: string;
   step?: (step: BackupStep) => void;
@@ -189,22 +228,64 @@ export interface MakeOptions {
  */
 export async function makeBackup(home: string, options: MakeOptions): Promise<MadeBackup> {
   const layout = layoutOf(home);
-  const state = readInstallation(layout);
+  const state = recoveryState(layout);
   if (!state) throw new BackupError("notInstalled", `No installation at ${home}`);
   const files = backupFiles(home);
   mkdirSync(files.folder, { recursive: true, mode: 0o700 });
   const release = holdRunning(files.running);
   const now = options.now ?? new Date();
-  const name = backupName(now, options.label);
   const staging = join(files.folder, `.staging-${process.pid}-${now.getTime()}`);
-  const output = join(files.folder, name);
   try {
     mkdirSync(staging, { recursive: true, mode: 0o700 });
     const missing: BackupMissing[] = [];
     const hermesHome = hermesHomeOf(state);
-
+    const choice = { ...state.hermes, home: hermesHome };
+    const source = state.workspace;
+    if (!existsSync(source)) throw new BackupError("archive", "The working folder is unavailable");
+    const workspace = realpathSync(source);
+    const generation = randomUUID();
+    options.step?.("database");
+    let registry: ReturnType<typeof recoveryLedger>;
+    try {
+      registry = recoveryLedger(databaseOf(layout));
+    } catch {
+      throw new BackupError("database", "The company registry is inconsistent");
+    }
     options.step?.("hermes");
-    const hermes = await backupHermes(state.hermes, join(staging, PARTS.hermes));
+    const primary = registry.find((h) => h.primary) ?? null;
+    if (primary) await directoryProofs(hermesHome, primary);
+    const before = await recoveryMark(hermesHome, workspace);
+    const machines: BackupManifest["machines"] = [];
+    const checkpoints: Array<() => Promise<void>> = [];
+    for (const machine of registry) {
+      if (machine.primary) continue;
+      const item: BackupManifest["machines"][number] = { home: machine, digest: null };
+      machines.push(item);
+      const peer = options.peer?.(machine.id);
+      if (!peer || !primary || !machine.version || !machine.bindings.length) continue;
+      const file = join(staging, companionFile(machine.id));
+      try {
+        const mark = await peer.recoveryMark(AbortSignal.timeout(120_000));
+        await peer.capture(
+          { company: primary.id, generation, recipient: options.recipient, home: machine },
+          file,
+          AbortSignal.timeout(60 * 60_000),
+        );
+        item.digest = await fileDigest(file);
+        checkpoints.push(async () => {
+          if (
+            options.peer?.(machine.id) !== peer ||
+            (await peer.recoveryMark(AbortSignal.timeout(120_000))) !== mark
+          )
+            invalidBackup();
+        });
+      } catch {
+        rmSync(file, { force: true });
+      }
+    }
+    if (machines.some((machine) => !machine.digest)) missing.push("machines");
+
+    const hermes = await backupHermes(choice, join(staging, PARTS.hermes));
     if (hermes === "failed") throw new BackupError("hermes", "hermes backup failed");
     if (hermes === "partial") missing.push("hermesFiles");
 
@@ -212,7 +293,8 @@ export async function makeBackup(home: string, options: MakeOptions): Promise<Ma
     mkdirSync(join(staging, PARTS.novogent), { mode: 0o700 });
     try {
       await copyDatabase(databaseOf(layout), join(staging, PARTS.database));
-      requireCompanyDatabase(staging);
+      if (!isDeepStrictEqual(registry, recoveryLedger(join(staging, PARTS.database))))
+        invalidBackup();
       const secret = secretOf(layout);
       if (!secret) throw new Error("the installation has no secret");
       writeFileSync(join(staging, PARTS.secret), secret, { mode: 0o600 });
@@ -237,12 +319,20 @@ export async function makeBackup(home: string, options: MakeOptions): Promise<Ma
       }
     }
 
+    for (const verify of checkpoints) await verify();
+    if (before !== (await recoveryMark(hermesHome, workspace)))
+      throw new BackupError("busy", "Hermes changed while creating the recovery point");
+    if (primary) await directoryProofs(hermesHome, primary);
     const manifest: BackupManifest = {
+      generation,
+      primary,
+      machines,
+      integrity: await integrityOf(staging, workspace, honcho),
       format: BACKUP_FORMAT,
       createdAt: now.toISOString(),
       novogent: state.version,
       hermes: { version: state.hermes.version, home: hermesHome, links: pluginLinks(hermesHome) },
-      workspace: state.workspace,
+      workspace: source,
       port: state.port,
       honcho,
       recipient: options.recipient,
@@ -252,23 +342,33 @@ export async function makeBackup(home: string, options: MakeOptions): Promise<Ma
       mode: 0o600,
     });
 
+    const partial = missing.length > 0;
+    let stamp = now;
+    while (existsSync(join(files.folder, backupName(stamp, partial, options.label))))
+      stamp = new Date(stamp.getTime() + 1000);
+    const name = backupName(stamp, partial, options.label);
+    const output = join(files.folder, name);
     options.step?.("archive");
     const entries = readdirSync(staging).filter((entry) => entry !== PARTS.manifest);
     try {
       await sealArchive({
         staging,
         entries: [PARTS.manifest, ...entries],
-        workspace: existsSync(state.workspace) ? state.workspace : null,
+        workspace,
         recipient: options.recipient,
         output: `${output}.part`,
       });
+      if (manifest.integrity.workspace !== (await workspaceDigest(workspace))) invalidBackup();
+      if (existsSync(output)) throw new Error("A backup already exists at this time");
       renameSync(`${output}.part`, output);
     } catch (error) {
       rmSync(`${output}.part`, { force: true });
       throw new BackupError("archive", `Writing the backup: ${String(error)}`);
     }
     // Beside it, what it holds, for the list in Settings, which cannot open the backup itself.
-    writeFileSync(sidecarOf(output), JSON.stringify(manifest), { mode: 0o600 });
+    writeFileSync(sidecarOf(output), JSON.stringify(backupSummarySchema.parse(manifest)), {
+      mode: 0o600,
+    });
     return { file: output, name, size: statSync(output).size, manifest };
   } finally {
     rmSync(staging, { recursive: true, force: true });

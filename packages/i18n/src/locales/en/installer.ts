@@ -21,6 +21,20 @@ export const installer = {
     invalidOrigin: "Enter the company address alone. A remote connection requires HTTPS.",
     secret: "Enter the one-time pairing code from Settings > Server in your company.",
     code: "Enter the complete pairing code.",
+    restore: "Restore a lost Hermes installation from a company backup on this computer?",
+    renewCode:
+      "In Settings > Server, renew the code for the lost installation and enter it here. The code identifies the company.",
+    backupFile: "Enter the full path to the owner’s .age backup on this computer.",
+    invalidFile: "Enter the full path to an existing .age file.",
+    installation: "Copy the lost installation’s ID from Settings > Server and enter it here.",
+    invalidInstallation: "Enter the full installation ID, including the hyphens.",
+    restoring: "Restoring the selected Hermes installation",
+    restoreFailed:
+      "Couldn’t restore this installation. Check the backup, company and installation ID. Use a new name to change the target.",
+    incomplete:
+      "This folder already contains data. To restore the backup, start again with an unused name.",
+    retry:
+      "This installation is waiting for pairing. Open the installer, use the same name and company address, and renew the code for this installation in Settings > Server.",
     foreign: "This name belongs to another company. Choose a new name.",
     busy: "This Hermes installation is already being paired or maintained. Wait for it to finish.",
     protected:
@@ -465,6 +479,8 @@ export const installer = {
       archive: "The backup file couldn't be written. Check the free disk space.",
     },
     done: "Backed up: {{file}} ({{size}})",
+    missingMachines:
+      "This backup is missing data from one or more Hermes installations. Check their connections in Settings > Server and back up again.",
     missingMemory: "Memory's database isn't in this backup: its Honcho wasn't running.",
     missingHermesFiles: "Hermes left some files out of its part; the rest is in the backup.",
     folderFailed: "Copying into the backup folder failed.",

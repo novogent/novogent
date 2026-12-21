@@ -5,7 +5,7 @@ import {
   backupFiles,
   canBackUp,
   isBackupName,
-  manifestSchema,
+  backupSummarySchema,
   sidecarOf,
 } from "@novogent/installer/backup";
 
@@ -22,12 +22,13 @@ export function keptBackups(home: string): KeptBackup[] {
   for (const name of readdirSync(folder).filter(isBackupName)) {
     const file = join(folder, name);
     try {
-      const manifest = manifestSchema.parse(JSON.parse(readFileSync(sidecarOf(file), "utf8")));
+      const manifest = backupSummarySchema.parse(JSON.parse(readFileSync(sidecarOf(file), "utf8")));
       kept.push({
         name,
         at: manifest.createdAt,
         size: statSync(file).size,
         memory: manifest.honcho,
+        complete: manifest.missing.length === 0,
         beforeRestore: name.endsWith("-before-restore.age"),
       });
     } catch {

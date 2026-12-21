@@ -108,7 +108,7 @@ Before the trial or the installed server runs a migration, the database must eit
 
 - `@libsql/client` and `drizzle-kit` are pinned in the `packages/db` manifest instead of the workspace catalog; `drizzle-orm` and `drizzle-kit` are release candidates.
 - The `libsql` package is a dependency of `packages/db` and `apps/server` without a direct import in their source; prove its use or non-use before changing it.
-- No backup exists.
+- The [installed backup](../operations/architecture.md) checks the company database and the Hermes registry together. A server using an externally managed volume relies on the operator for that volume.
 
 ## Planned company-layer records
 
