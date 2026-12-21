@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
+import { budgetRule, COMPANY_BUDGET } from "@novogent/db/schema/budget";
 import { memoryModel as memoryModelTable } from "@novogent/db/schema/memory";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesApiError, type HermesApiRequest } from "@novogent/hermes";
 import { HONCHO_DIMENSIONS } from "@novogent/installer/honcho";
 
+import { recordPause } from "../company/pause";
 import {
   ensureModelRow,
   handleMemoryModelCall,
@@ -117,6 +119,29 @@ test("a call without the key, one relayed by a proxy and one with no model picke
   );
   assert.equal((await handleMemoryModelCall(call(row.key), options)).status, 503);
   assert.equal(fake.calls.length, 0);
+});
+
+test("memory checks the company pause and company limit before making a model call", async () => {
+  const { db } = store;
+  const row = await ensureModelRow(db);
+  await db.update(memoryModelTable).set({ chatService: "custom", chatModel: "gpt-test" });
+  const fake = fakeHermes();
+  const ask = () =>
+    handleMemoryModelCall(call(row.key), {
+      kind: "chat",
+      remote: "127.0.0.1",
+      db,
+      hermes: fake.hermes,
+    });
+  const system = { kind: "system", id: null } as const;
+  await recordPause(db, system, true, Date.now());
+  assert.equal((await ask()).status, 503);
+  assert.equal(fake.calls.length, 0);
+  await recordPause(db, system, false, Date.now());
+  await db.insert(budgetRule).values({ id: COMPANY_BUDGET, limitCents: 1, warnPercent: 80 });
+  for (let i = 0; i < 3; i++) assert.equal((await ask()).status, 200);
+  assert.equal((await ask()).status, 429);
+  assert.equal(fake.calls.length, 3);
 });
 
 test("a search model is kept only when it answers at Honcho's vector size", async () => {

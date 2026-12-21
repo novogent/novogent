@@ -385,6 +385,12 @@ function CompanyCard({
   const { days, today } = monthCalendar(state.month, now);
   const left = rule ? rule.limitCents - standing.spentCents : 0;
   const remaining = days - today;
+  const memory =
+    state.memorySpent > 0 ? (
+      <p className="text-footnote text-ink-2 tabular-nums">
+        {t("company.budget.memorySpent", { amount: money(Math.round(state.memorySpent * 100)) })}
+      </p>
+    ) : null;
   const stopped = state.bots.filter((bot) => bot.stoppedBy !== null).length;
   const first = closed
     ? !rule
@@ -449,6 +455,7 @@ function CompanyCard({
               </span>
             ) : null}
           </p>
+          {memory}
           {first ? <p className="mt-2 text-footnote text-pretty tabular-nums">{first}</p> : null}
           {pace ? (
             <p className="text-footnote text-pretty text-ink-2 tabular-nums">{pace}</p>
@@ -483,6 +490,7 @@ function CompanyCard({
         {ring}
       </div>
       <div className="mt-3.5 flex flex-col gap-1 text-footnote text-pretty tabular-nums compact:text-subhead">
+        {memory}
         {first ? <p>{first}</p> : null}
         {pace ? <p className="text-ink-2">{pace}</p> : null}
         {rule && !closed ? (

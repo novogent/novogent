@@ -78,6 +78,7 @@ const budgetMonthSchema = z.object({
   rules: z.array(budgetLimitRuleSchema),
   bots: z.array(botSpendSchema),
   teams: z.array(budgetTeamSchema),
+  memorySpent: z.number().nonnegative(),
   spent: z.number().nonnegative(),
   /** The budgets that told people they neared their limit in the month. */
   warned: z.array(z.object(scope)),
@@ -117,7 +118,7 @@ export const budgetStateSchema = budgetMonthSchema.extend({
   /**
    * The month before, closed: each Bot's spend in it, the budgets as they stood when it ended
    * (`stoppedBy` is the narrowest that stopped the Bot during it), and the teams as the chart
-   * stands now. Null when the server kept no Bot's spend of that month.
+   * stands now. Null when the server kept no spend for that month.
    */
   previous: budgetMonthSchema.nullable(),
 });

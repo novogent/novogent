@@ -16,6 +16,7 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
 import { activeBinding, BindingError } from "./bindings";
 import { controlBudget, type BudgetAction } from "./budget-actions";
 import { companyDirectory, type CompanySource } from "./installations";
+import { cents, companyTotal, currentSpend, memorySpend, readings } from "./meter";
 import { latestPause, recordPause, rootPauses, type RootState } from "./pause";
 import { companySpend } from "./usage";
 import { notifierFor } from "../push/notifier";
@@ -38,7 +39,6 @@ import {
   monthOf,
   monthSpend,
   monthStart,
-  storedReading,
   storedSpend,
   type MonthSpend,
   type UsageReading,
@@ -76,7 +76,6 @@ const NARROWEST: Record<BudgetStopper, number> = { bot: 0, team: 1, company: 2 }
 const inTeam = (lines: ReadonlyMap<string, string | null>, botId: string, lead: string) =>
   `bot:${botId}` === lead || leadsOf(lines, `bot:${botId}`).includes(lead);
 
-const cents = (dollars: number) => Math.round(dollars * 100);
 const PARK_REASON = "Waiting until the assigned Bot's budget allows more work.";
 const dollars = (amount: number) => `$${(amount / 100).toFixed(2)}`;
 const newId = () => randomBytes(12).toString("base64url");
@@ -239,6 +238,7 @@ export class BudgetDesk extends CompanyDesk {
   private queued: Promise<void> | null = null;
   private stopped = true;
   private missing = new Set<string>();
+  private lastMemory = 0;
   private readonly receipts = new Map<
     string,
     BudgetTarget & {
@@ -380,25 +380,12 @@ export class BudgetDesk extends CompanyDesk {
     if (moved) this.changed();
   }
 
-  /** This month's spend of every Bot read so far. */
-  private async spends(): Promise<Map<string, MonthSpend>> {
-    const month = monthOf(this.now());
-    const out = new Map<string, MonthSpend>();
-    for (const stored of await this.db.select().from(budgetReading)) {
-      const row = readings(stored);
-      if (!row) continue;
-      const baseline = row.month === month ? row.baseline : row.latest;
-      out.set(stored.botId, monthSpend(month, row.latest, baseline));
-    }
-    return out;
-  }
-
   /** The budgets, spend and stops, as the Budget screen shows them, and the month before. */
   async state(): Promise<Omit<BudgetState, "canEdit">> {
     const month = monthOf(this.now());
-    const [rules, spends, stops, warnedRows, lines, pause] = await Promise.all([
+    const [rules, { spends, memory }, stops, warnedRows, lines, pause] = await Promise.all([
       this.db.select().from(budgetRule).orderBy(asc(budgetRule.id)),
-      this.spends(),
+      currentSpend(this.db, month),
       activeStops(this.db),
       this.warnedIn(month),
       reportingLines(this.db),
@@ -425,6 +412,7 @@ export class BudgetDesk extends CompanyDesk {
       })),
       ...(await this.spendView(
         spends,
+        memory,
         stops.filter((row) => row.botId && confirmed.has(row.botId)),
         lines,
         rules,
@@ -465,7 +453,8 @@ export class BudgetDesk extends CompanyDesk {
       const kept = storedSpend(stored.previous);
       if (stored.month === month && kept?.month === before) spends.set(stored.botId, kept.spend);
     }
-    if (spends.size === 0) return null;
+    const memory = await memorySpend(this.db, before);
+    if (spends.size === 0 && memory === 0) return null;
     const [rules, stops, warnedRows] = await Promise.all([
       this.rulesAt(monthStart(month)),
       this.db
@@ -480,6 +469,7 @@ export class BudgetDesk extends CompanyDesk {
       rules: rules.map((rule) => ({ ...rule.scope, ...rule.values })),
       ...(await this.spendView(
         spends,
+        memory,
         stops,
         lines,
         rules.map((rule) => rule.scope),
@@ -521,10 +511,11 @@ export class BudgetDesk extends CompanyDesk {
    */
   private async spendView(
     spends: ReadonlyMap<string, MonthSpend>,
+    memory: number,
     stops: readonly { ruleId: string; botId: string | null }[],
     lines: ReadonlyMap<string, string | null>,
     rules: readonly { team: string | null }[],
-  ): Promise<Pick<BudgetMonth, "bots" | "teams" | "spent">> {
+  ): Promise<Pick<BudgetMonth, "bots" | "teams" | "spent" | "memorySpent">> {
     const stopper = new Map<string, { by: BudgetStopper; team: string | null }>();
     for (const stop of stops) {
       if (!stop.botId) continue;
@@ -550,7 +541,8 @@ export class BudgetDesk extends CompanyDesk {
         bots,
         rules.flatMap((rule) => (rule.team === null ? [] : [rule.team])),
       ),
-      spent: bots.reduce((sum, bot) => sum + bot.spent, 0),
+      memorySpent: memory,
+      spent: companyTotal(spends, memory),
     };
   }
 
@@ -722,7 +714,9 @@ export class BudgetDesk extends CompanyDesk {
     const at = this.now();
     const month = monthOf(at);
     const rules = await this.db.select().from(budgetRule);
-    const spends = await this.spends();
+    const { spends, total, memory } = await currentSpend(this.db, month);
+    if (memory !== this.lastMemory) this.changed();
+    this.lastMemory = memory;
     const bots = await hermes.bots();
     const lines = await reportingLines(this.db);
     const system: Actor = { kind: "system", id: null };
@@ -733,7 +727,11 @@ export class BudgetDesk extends CompanyDesk {
     for (const rule of rules) {
       const covered = coveredBy(rule, bots, lines);
       const complete = covered.every((id) => !this.missing.has(id));
-      const spent = cents(covered.reduce((sum, id) => sum + (spends.get(id)?.total ?? 0), 0));
+      const spent = cents(
+        rule.id === COMPANY_BUDGET
+          ? total
+          : covered.reduce((sum, id) => sum + (spends.get(id)?.total ?? 0), 0),
+      );
       const events = await this.db
         .select()
         .from(budgetEvent)
@@ -1044,14 +1042,4 @@ export function budgetDesk(
     desks.set(db, desk);
   }
   return desk;
-}
-
-/** A Bot's stored readings, or null when either is not a reading this desk writes. */
-function readings(
-  row: { month: string; baseline: unknown; latest: unknown } | undefined,
-): { month: string; baseline: UsageReading; latest: UsageReading } | null {
-  if (!row) return null;
-  const baseline = storedReading(row.baseline);
-  const latest = storedReading(row.latest);
-  return baseline && latest ? { month: row.month, baseline, latest } : null;
 }

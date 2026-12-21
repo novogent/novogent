@@ -8,6 +8,7 @@ import { orgMember } from "@novogent/db/schema/organization";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { asc, eq, sql } from "drizzle-orm";
 
+import { recordModelUsage } from "../memory/model";
 import { listAudit, undoChange } from "./audit";
 import { setBudgetInputSchema } from "../schemas/budget";
 import { BudgetDesk, type BudgetHermes } from "./budget";
@@ -207,6 +208,42 @@ test("a Bot's auxiliary calls count toward its budget, and alone can stop it", a
   const ada = (await desk.state()).bots.find((bot) => bot.botId === ADA_ID);
   assert.deepEqual([ada?.spent, ada?.stoppedBy], [1.05, "bot"]);
   assert.ok(fake.stopped.has(ADA_ID));
+});
+
+test("memory is billed to the company once and stays in the month it was used", async () => {
+  const now = { at: december(3) };
+  const fake = fakeHermes();
+  fake.spend.set(ADA_ID, 0.75);
+  const { desk } = deskFor(fake, now);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 90, warnPercent: 80 });
+  await desk.setRule(owner, company, { limitCents: 100, warnPercent: 80 });
+  await recordModelUsage(
+    store.db,
+    "chat",
+    { service: "test", model: "memory" },
+    {
+      input_tokens: 10,
+      output_tokens: 1,
+      cache_read_tokens: 0,
+      reasoning_tokens: 0,
+      cost_usd: 0.25,
+    },
+    now.at,
+  );
+  await desk.check();
+  await desk.check();
+  const current = await desk.state();
+  assert.equal(current.spent, 1);
+  assert.equal(current.memorySpent, 0.25);
+  assert.equal(current.bots.find((bot) => bot.botId === ADA_ID)?.spent, 0.75);
+  assert.equal(await desk.stoppedBy(ADA_ID), "company");
+  now.at = new Date(2027, 0, 1, 12).getTime();
+  await desk.check();
+  const next = await desk.state();
+  assert.equal(next.memorySpent, 0);
+  assert.equal(next.previous?.memorySpent, 0.25);
+  assert.equal(next.previous?.spent, 1);
+  assert.equal(await desk.stoppedBy(ADA_ID), null);
 });
 
 test("a stored reading of another shape restarts the month's count instead of failing", async () => {
