@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: done
 priority: normal
-owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+owner: null
 dependsOn:
   - yaj1wcs4
 plan: d2ggkyjt
@@ -32,6 +32,18 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-21T05:48:53.757Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T05:48:53.964Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Enforce company budgets and pause across installations
@@ -48,11 +60,11 @@ Send scoped stops to the relevant homes. Gate new company turns, tools, peer wor
 
 ## Acceptance criteria
 
-- [ ] Identical usage IDs on two homes count twice, while replay of a single charge counts once.
-- [ ] Missing usage is visible and cannot falsely release a limit or reset spend to zero.
-- [ ] A team stop affects all its homes and leaves an unrelated team working.
-- [ ] A disconnected home cannot start governed work on expired authority or be shown as stopped before confirmation.
-- [ ] Pause, restart, and resume preserve independent limits and produce one audit trail.
+- [x] Identical usage IDs on two homes count twice, while replay of a single charge counts once.
+- [x] Missing usage is visible and cannot falsely release a limit or reset spend to zero.
+- [x] A team stop affects all its homes and leaves an unrelated team working.
+- [x] A disconnected home cannot start governed work on expired authority or be shown as stopped before confirmation.
+- [x] Pause, restart, and resume preserve independent limits and produce one audit trail.
 
 ## Verification
 
@@ -60,6 +72,13 @@ Drive a priced fixture across a threshold with concurrent activity on two homes,
 
 ## Evidence
 
+- deec103, e85f6b4 and 759b8a5 combine home-scoped analytics snapshots, preserve a missing Bot's reading, count auxiliary calls and charge the company's own memory calls once. A replay, a lost day, an offline month boundary and a priced memory call all have regression coverage.
+- 7298625, 2def488, 308effa, 7fc12f3 and 4a01783 route holds, interruptions and releases by binding. Tests cover two equal profile names crossing one team limit, a separate local stop, identical card IDs and a release retried after reconnect. f5543bd, 50e328c, aadf165 and 10980e2 cover independent sentinels, a partition, two desk restarts, one event per decision and observed delivery.
+- 128 API tests, 3 server socket tests, 4 Hermes budget tests and 174 plugin tests passed. API, server, web, i18n and Hermes types, the schema check, the Hermes contract and the skill check passed. The isolated company-pause and usage browser run passed 3 tests. The budget run passed 7, including the unpriced model, a held routine for 150 seconds, a resumed run, team coverage and the warning and stop.
+- Local TLS with two real development homes, a disposable company and the fake model on 5734 returned matching concurrent readings for 16 distinct Bots with no gaps. A one-cent limit stopped only the secondary default. Its local file and receipt agreed, its live plugin refused a turn without a new model call, lifting the limit removed the file, and a one-shot local routine completed. The temporary credentials, publication and profile settings were retired or restored.
+
 ## Notes
 
 Report the maximum stale interval and any in-flight cost separately. Do not promise instantaneous cancellation across a network partition.
+
+Managed hooks grant one call and never cache offline permission. The callback timeout is five seconds. The budget desk polls 20 seconds after a completed check while a rule exists and 15 minutes otherwise. Collection, delivery and work already in progress can add time and cost. Hermes 1.0.7 skips some hooks as noted in ADR-024. Keep new homes pending until admission can protect those paths and the shared workspace. The TLS run used two homes on one Mac and a test-only admission. It does not establish support across physical machines or native clients.
