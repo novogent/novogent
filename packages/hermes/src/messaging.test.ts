@@ -41,6 +41,33 @@ const settled = async <T>(read: () => T, done: (value: T) => boolean): Promise<T
 
 const expiresAt = () => new Date(Date.now() + 10 * 60_000).toISOString();
 
+test("a cancelled setup cannot deliver its result to a namesake", async (t) => {
+  const { hub, applies } = fakeHub({
+    "POST /api/messaging/telegram/onboarding/start": [
+      { body: { pairing_id: "old", deep_link: "https://example.test/old" } },
+    ],
+    "POST /api/messaging/whatsapp/onboarding/start": [
+      { body: { pairing_id: "old", status: "connected" } },
+      { body: { pairing_id: "new", status: "waiting" } },
+    ],
+  });
+  const telegram = new TelegramSetups(hub);
+  const links = new WhatsAppLinks(hub);
+  t.after(() => {
+    telegram.close();
+    links.close();
+  });
+  const old = telegram.start("ada", "Ada");
+  telegram.cancel("ada");
+  links.start("ada", "bot");
+  links.cancel("ada");
+  links.start("ada", "bot");
+  await assert.rejects(old, /did not start/);
+  assert.equal(telegram.get("ada"), null);
+  assert.equal(applies(), 0);
+  assert.equal(links.get("ada")?.phase, "waiting");
+});
+
 test("a managed Hermes's refusal to save a Telegram bot is final; a bot not ready yet is looked at again", async (t) => {
   const telegram = (apply: Answer[]) =>
     fakeHub({

@@ -1,5 +1,5 @@
 import { profileName } from "../company/identity";
-import { messaging, type HermesHub } from "@novogent/hermes";
+import type { HermesHub } from "@novogent/hermes";
 
 import { readScanRequest, startScan, type ScanLook } from "../bot-calls";
 import { signedInProcedure } from "../index";
@@ -12,7 +12,7 @@ import { requestChat } from "./secrets";
  * screen that shows it does that, so a code nobody looks at any more ends.
  */
 function lookOf(hub: HermesHub): ScanLook {
-  const setups = messaging.channelSetups(hub);
+  const setups = hub.channelSetups;
   return (app, botId) => {
     if (app === "telegram") {
       const setup = setups.telegram.get(profileName(hub, botId));
@@ -63,6 +63,8 @@ export const scansRouter = {
         { botId: input.botId, topic: input.topic ?? null, origins: context.trustedOrigins },
         context.session.user,
       );
-      return startScan(context, chat, input.callId, lookOf(hub));
+      return startScan(context, chat, input.callId, async (target) =>
+        lookOf(await context.hermes(target)),
+      );
     }),
 };

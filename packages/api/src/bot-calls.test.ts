@@ -11,7 +11,7 @@ import { BOT_HUES } from "@novogent/tokens";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { HermesHub, messaging, type TranscriptRow } from "@novogent/hermes";
+import { HermesHub, type TranscriptRow } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 
 import {
@@ -693,7 +693,7 @@ test("a code a link shows reaches a Bot hidden, and a Bot asks for the scan inst
       return hub;
     },
   };
-  const setups = messaging.channelSetups(hub);
+  const setups = hub.channelSetups;
   await setups.telegram.start("ada", "Ada");
   try {
     const read = await runAction(
@@ -740,7 +740,7 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
     callId,
     {
       action: "messaging.whatsAppStart",
-      input: { botId: ada, mode: "spare" },
+      input: { botId: bora, mode: "spare" },
       reason: "So customers reach Ada",
     },
     true,
@@ -750,7 +750,7 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
     state: "open",
     action: "messaging.whatsAppStart",
     app: "whatsapp",
-    botId: ada,
+    botId: bora,
     mode: "spare",
     reason: "So customers reach Ada",
     following: false,
@@ -762,12 +762,15 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
   });
   let phase: "waiting" | "done" = "waiting";
   const account = { name: "Ada", phone: "905551112233" };
-  const look: ScanLook = () => ({
-    phase,
-    account: phase === "done" ? account : null,
-    username: null,
-    failure: null,
-  });
+  const look = async (target: string): Promise<ScanLook> => {
+    assert.equal(target, bora);
+    return () => ({
+      phase,
+      account: phase === "done" ? account : null,
+      username: null,
+      failure: null,
+    });
+  };
   assert.deepEqual(await startScan(signedIn(member), chat, callId, look, actions, 5), {
     outcome: "forbidden",
   });
@@ -776,7 +779,7 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
   assert.deepEqual(await startScan(signedIn(owner), chat, callId, look, actions, 5), {
     outcome: "started",
   });
-  assert.deepEqual(started, [{ botId: ada, mode: "spare", fresh: false }]);
+  assert.deepEqual(started, [{ botId: bora, mode: "spare", fresh: false }]);
   assert.deepEqual(await readScanRequest(chat, callId, member, actions), {
     ...open,
     allowed: false,
@@ -786,7 +789,7 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
   phase = "done";
   await until(() => told.length === 1);
   assert.match(told[0] ?? "", /^\[Novogent scan call-link done\]\n/);
-  assert.match(told[0] ?? "", new RegExp(`WhatsApp is linked to ${ada} as Ada, 905551112233`));
+  assert.match(told[0] ?? "", new RegExp(`WhatsApp is linked to ${bora} as Ada, 905551112233`));
   // Another server process reads how it ended from the chat's own row.
   const linked = {
     call: callId,

@@ -1,4 +1,5 @@
 import { HermesApi } from "./api";
+import { TelegramSetups, WhatsAppLinks } from "./messaging";
 import { AttachQueue } from "./attach-queue";
 import { BotConnection, type BotConnectionOptions } from "./connection";
 import { resolveHermesInstall, type HermesEnv, type HermesInstall } from "./install";
@@ -14,6 +15,10 @@ export interface HermesHubOptions extends Omit<
 
 /** One Hermes installation: one connection per Bot, created on first use. */
 export class HermesHub {
+  readonly channelSetups = {
+    telegram: new TelegramSetups(this),
+    whatsapp: new WhatsAppLinks(this),
+  };
   private readonly connections = new Map<string, BotConnection>();
   private proofs = new Map<string, string>();
   private closed = false;
@@ -78,6 +83,8 @@ export class HermesHub {
     const connection = this.connections.get(profile);
     this.connections.delete(profile);
     this.proofs.delete(profile);
+    this.channelSetups.telegram.cancel(profile);
+    this.channelSetups.whatsapp.cancel(profile);
     this.revision += 1;
     connection?.retire();
   }
@@ -123,6 +130,8 @@ export class HermesHub {
    */
   async close(): Promise<void> {
     this.closed = true;
+    this.channelSetups.telegram.close();
+    this.channelSetups.whatsapp.close();
     for (const connection of this.connections.values()) connection.retire();
     this.connections.clear();
     const host = this.apiHost;

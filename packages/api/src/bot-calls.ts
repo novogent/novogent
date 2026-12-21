@@ -1064,7 +1064,7 @@ const FOLLOW_MS = 2_000;
 // The links cards started that this process follows, by request, each by its latest start: a new
 // code retires the follower of the one before. Hermes stores the turn that says how one ended only
 // after the turn running there, so until then this process remembers the end.
-const following = new Map<string, symbol>();
+const following = new Map<string, () => ScanLink | null>();
 const endings = new Map<string, ScanEnd>();
 const starting = new Set<string>();
 
@@ -1141,22 +1141,21 @@ const endedPhase = (phase: ScanLink["phase"]): phase is ScanEnd["outcome"] =>
 function follow(
   chat: RequestChat,
   key: string,
-  run: symbol,
+  run: () => ScanLink | null,
   request: { call: string; app: ScanEnd["app"]; botId: string; by: string },
-  look: ScanLook,
   everyMs: number,
 ): void {
   const timer = setTimeout(() => {
     if (following.get(key) !== run) return;
     let link: ScanLink | null;
     try {
-      link = look(request.app, request.botId);
+      link = run();
     } catch {
       link = { phase: "failed", account: null, username: null, failure: "unknown" };
     }
     const phase = link?.phase ?? "expired";
     if (!endedPhase(phase)) {
-      follow(chat, key, run, request, look, everyMs);
+      follow(chat, key, run, request, everyMs);
       return;
     }
     following.delete(key);
@@ -1187,7 +1186,7 @@ export async function startScan(
   context: SignedInContext,
   chat: RequestChat,
   callId: string,
-  look: ScanLook,
+  resolveLook: (botId: string) => Promise<ScanLook>,
   actions: ReadonlyMap<string, Entry> = catalog(),
   everyMs = FOLLOW_MS,
 ): Promise<ScanStart> {
@@ -1202,7 +1201,7 @@ export async function startScan(
     const key = requestKey(chat, callId, stored.at);
     const app = SCAN_APPS[asked.named];
     // A second press while the link still runs changes nothing; one after it ended starts anew.
-    const running = following.has(key) ? look(app, asked.botId) : null;
+    const running = following.get(key)?.();
     if (running && !endedPhase(running.phase)) return { outcome: "started" };
     let failure: ScanEnd["failure"] = null;
     try {
@@ -1228,9 +1227,11 @@ export async function startScan(
       await tellEnd(chat, key, { ...end, account: null, username: null }, by, asked.botId);
       return { outcome: "ended" };
     }
-    const run = Symbol(key);
+    // A card may link another Bot. Only the requesting chat receives the outcome.
+    const look = await resolveLook(asked.botId);
+    const run = () => look(app, asked.botId);
     following.set(key, run);
-    follow(chat, key, run, { call: callId, app, botId: asked.botId, by }, look, everyMs);
+    follow(chat, key, run, { call: callId, app, botId: asked.botId, by }, everyMs);
     return { outcome: "started" };
   } finally {
     starting.delete(held);

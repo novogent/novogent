@@ -301,7 +301,7 @@ export const messagingRouter = {
       const others = platforms
         .filter((platform) => !NOT_LISTED.has(platform.id))
         .map((platform) => toPlatform(platform, gateway, canManage));
-      const setups = messaging.channelSetups(hub);
+      const setups = hub.channelSetups;
       const tg = setups.telegram.get(profile);
       const wa = setups.whatsapp.get(profile);
       const saved = Math.max(
@@ -329,7 +329,7 @@ export const messagingRouter = {
     .handler(async ({ input, context }) => {
       if (context.person?.superadmin !== true) return { telegram: null, whatsapp: null };
       const { hub, profile } = await channelOwner(context, input.botId);
-      const setups = messaging.channelSetups(hub);
+      const setups = hub.channelSetups;
       const telegram = setups.telegram.get(profile);
       const whatsapp = setups.whatsapp.get(profile, input.watching);
       return {
@@ -344,7 +344,7 @@ export const messagingRouter = {
     .output(telegramStartResultSchema)
     .handler(async ({ input, context }) => {
       const { hub, profile } = await channelOwner(context, input.botId);
-      const setups = messaging.channelSetups(hub);
+      const setups = hub.channelSetups;
       try {
         const setup = await setups.telegram.start(profile, input.name);
         return { ok: true as const, setup: toTelegramSetup(setup) };
@@ -362,7 +362,7 @@ export const messagingRouter = {
     .output(turnOffResultSchema)
     .handler(async ({ input, context }) => {
       const { hub, profile } = await channelOwner(context, input.botId);
-      messaging.channelSetups(hub).telegram.cancel(profile);
+      hub.channelSetups.telegram.cancel(profile);
       return { ok: true as const };
     }),
 
@@ -394,7 +394,7 @@ export const messagingRouter = {
     .output(whatsAppLinkSchema)
     .handler(async ({ input, context }) => {
       const { hub, profile } = await channelOwner(context, input.botId);
-      const setups = messaging.channelSetups(hub);
+      const setups = hub.channelSetups;
       return toWhatsAppLink(setups.whatsapp.start(profile, fromMode(input.mode), input.fresh));
     }),
 
@@ -404,7 +404,7 @@ export const messagingRouter = {
     .output(turnOffResultSchema)
     .handler(async ({ input, context }) => {
       const { hub, profile } = await channelOwner(context, input.botId);
-      messaging.channelSetups(hub).whatsapp.cancel(profile);
+      hub.channelSetups.whatsapp.cancel(profile);
       return { ok: true as const };
     }),
 
@@ -426,7 +426,7 @@ export const messagingRouter = {
     .output(turnOffResultSchema)
     .handler(async ({ input, context }) => {
       const { hub, profile } = await channelOwner(context, input.botId);
-      const setups = messaging.channelSetups(hub);
+      const setups = hub.channelSetups;
       if (input.channel === "telegram") setups.telegram.cancel(profile);
       else setups.whatsapp.cancel(profile);
       const { hotServed } = await messaging.turnOffChannel(hub, profile, input.channel);

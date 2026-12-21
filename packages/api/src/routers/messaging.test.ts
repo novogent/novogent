@@ -8,7 +8,7 @@ import { after, afterEach, beforeEach, test } from "node:test";
 import { createAuth, type Session } from "@novogent/auth";
 import { createInvitation } from "@novogent/auth/invitations";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import { HermesHub, messaging } from "@novogent/hermes";
+import { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -81,12 +81,7 @@ beforeEach(() => {
   auth = createAuth(env, store.db);
 });
 afterEach(() => {
-  for (const hub of hubs) {
-    const setups = messaging.channelSetups(hub);
-    setups.telegram.close();
-    setups.whatsapp.close();
-    hub.close();
-  }
+  for (const hub of hubs) hub.close();
   hubs = [];
   store.close();
 });

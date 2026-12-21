@@ -508,6 +508,7 @@ interface TelegramRecord extends TelegramSetup {
 /** The setups in flight on one Hermes, one per Bot; a new code replaces the Bot's earlier one. */
 export class TelegramSetups {
   private readonly records = new Map<string, TelegramRecord>();
+  private readonly starts = new Map<string, symbol>();
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly failures = new Map<string, number>();
   private readonly refusals = new Map<string, number>();
@@ -533,6 +534,9 @@ export class TelegramSetups {
   /** Gets a fresh code for the Bot; the bot will be called `name`. */
   async start(profile: string, name: string): Promise<TelegramSetup> {
     assertProfileName(profile);
+    if (this.closed) throw new TelegramStartError("unreachable");
+    const start = Symbol(profile);
+    this.starts.set(profile, start);
     let body: z.infer<typeof telegramStartSchema>;
     try {
       body = await this.hub.api.request("POST", "/api/messaging/telegram/onboarding/start", {
@@ -541,6 +545,7 @@ export class TelegramSetups {
         timeoutMs: SLOW_MS,
       });
     } catch (error) {
+      if (this.starts.get(profile) === start) this.starts.delete(profile);
       if (error instanceof HermesApiError) {
         throw new TelegramStartError(
           error.status === 502 || error.status === 503 ? "service" : "unknown",
@@ -549,6 +554,11 @@ export class TelegramSetups {
       throw new TelegramStartError(error instanceof z.ZodError ? "service" : "unreachable");
     }
     const previous = this.records.get(profile);
+    if (this.starts.get(profile) !== start) {
+      if (!this.closed) void this.release(body.pairing_id);
+      throw new TelegramStartError("unreachable");
+    }
+    this.starts.delete(profile);
     if (previous?.phase === "waiting") void this.release(previous.id);
     const expiresAt = Date.parse(body.expires_at ?? "");
     const record: TelegramRecord = {
@@ -576,6 +586,7 @@ export class TelegramSetups {
   /** Stops waiting (Hermes lets the code go), or puts a finished setup away. */
   cancel(profile: string): void {
     const record = this.records.get(profile);
+    this.starts.delete(profile);
     if (!record) return;
     this.records.delete(profile);
     clearTimeout(this.timers.get(profile));
@@ -587,6 +598,8 @@ export class TelegramSetups {
 
   close(): void {
     this.closed = true;
+    this.starts.clear();
+    this.records.clear();
     for (const timer of this.timers.values()) clearTimeout(timer);
     this.timers.clear();
   }
@@ -849,7 +862,7 @@ interface LinkRecord extends WhatsAppLink {
   /** When an earlier setup first held this one up. */
   waitingSince: number | null;
   seenAt: number;
-  attempt: number;
+  attempt: symbol;
 }
 
 const activeLink = (phase: WhatsAppPhase) =>
@@ -882,6 +895,7 @@ export class WhatsAppLinks {
   /** Shows a code for linking the Bot and sees it through. `fresh` puts an earlier link aside. */
   start(profile: string, mode: WhatsAppMode, fresh = false): WhatsAppLink {
     assertProfileName(profile);
+    if (this.closed) throw new Error("The Hermes installation is closed");
     const previous = this.records.get(profile);
     if (previous?.id && activeLink(previous.phase)) void this.release(previous.id);
     const record: LinkRecord = {
@@ -896,7 +910,7 @@ export class WhatsAppLinks {
       updatedAt: Date.now(),
       waitingSince: null,
       seenAt: Date.now(),
-      attempt: (previous?.attempt ?? 0) + 1,
+      attempt: Symbol(profile),
     };
     this.records.set(profile, record);
     this.blips.delete(profile);
@@ -916,6 +930,7 @@ export class WhatsAppLinks {
 
   close(): void {
     this.closed = true;
+    this.records.clear();
     for (const timer of this.timers.values()) clearTimeout(timer);
     this.timers.clear();
   }
@@ -924,12 +939,12 @@ export class WhatsAppLinks {
     return this.options.pollMs ?? LINK_POLL_MS;
   }
 
-  private current(profile: string, attempt: number): LinkRecord | null {
+  private current(profile: string, attempt: symbol): LinkRecord | null {
     const record = this.records.get(profile);
     return record && record.attempt === attempt ? record : null;
   }
 
-  private set(profile: string, attempt: number, change: Partial<LinkRecord>): LinkRecord | null {
+  private set(profile: string, attempt: symbol, change: Partial<LinkRecord>): LinkRecord | null {
     const record = this.current(profile, attempt);
     if (!record) return null;
     const next = { ...record, ...change, updatedAt: Date.now() };
@@ -945,7 +960,7 @@ export class WhatsAppLinks {
     this.timers.set(profile, timer);
   }
 
-  private async begin(profile: string, attempt: number, fresh: boolean): Promise<void> {
+  private async begin(profile: string, attempt: symbol, fresh: boolean): Promise<void> {
     const record = this.current(profile, attempt);
     if (!record) return;
     let body: z.infer<typeof whatsappSchema>;
@@ -985,7 +1000,7 @@ export class WhatsAppLinks {
     }
     // Cancelled (or started over) while Hermes was answering: let its bridge go.
     if (!this.current(profile, attempt)) {
-      void this.release(body.pairing_id);
+      if (!this.closed) void this.release(body.pairing_id);
       return;
     }
     this.advance(profile, attempt, body, fresh);
@@ -993,7 +1008,7 @@ export class WhatsAppLinks {
 
   private advance(
     profile: string,
-    attempt: number,
+    attempt: symbol,
     body: z.infer<typeof whatsappSchema>,
     fresh: boolean,
   ): void {
@@ -1013,7 +1028,7 @@ export class WhatsAppLinks {
     }
   }
 
-  private async tick(profile: string, attempt: number, fresh: boolean): Promise<void> {
+  private async tick(profile: string, attempt: symbol, fresh: boolean): Promise<void> {
     this.timers.delete(profile);
     const record = this.current(profile, attempt);
     if (!record?.id || !activeLink(record.phase)) return;
@@ -1047,7 +1062,7 @@ export class WhatsAppLinks {
   }
 
   /** Saves the link for the Bot and turns WhatsApp on. */
-  private async apply(profile: string, attempt: number, fresh: boolean): Promise<void> {
+  private async apply(profile: string, attempt: symbol, fresh: boolean): Promise<void> {
     const record = this.current(profile, attempt);
     if (!record?.id) return;
     let result: z.infer<typeof restartSchema>;
@@ -1140,22 +1155,4 @@ function view(record: LinkRecord): WhatsAppLink {
   return link.phase === "waiting" && link.expiresAt !== null && Date.now() >= link.expiresAt
     ? { ...link, phase: "expired" }
     : link;
-}
-
-// ---------------------------------------------------------------------------------------------
-// One set of setups per Hermes
-
-const setups = new WeakMap<HermesHub, { telegram: TelegramSetups; whatsapp: WhatsAppLinks }>();
-
-/** The Telegram setups and WhatsApp links in flight on this Hermes. */
-export function channelSetups(hub: HermesHub): {
-  telegram: TelegramSetups;
-  whatsapp: WhatsAppLinks;
-} {
-  let found = setups.get(hub);
-  if (!found) {
-    found = { telegram: new TelegramSetups(hub), whatsapp: new WhatsAppLinks(hub) };
-    setups.set(hub, found);
-  }
-  return found;
 }
