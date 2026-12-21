@@ -28,7 +28,10 @@ export const chatResult = z.discriminatedUnion("kind", [
 export type ChatAction = z.infer<typeof chatAction>;
 export type ChatResult = z.infer<typeof chatResult>;
 export function turnOf(request: ChatAction) {
-  if (request.kind === "answer" && request.action.op === "tell") return request.action;
+  if (request.kind === "answer" && request.action.op === "tell") {
+    const { author, topic } = request.action;
+    return author ? { author, topic } : null;
+  }
   if (request.kind === "voice" && request.action.part.op === "commit") return request.action;
   if (request.kind !== "message") return null;
   const prompt = promptOf(request.action);

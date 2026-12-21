@@ -1,10 +1,10 @@
-import { randomBytes } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { decision, type DecisionOption } from "@novogent/db/schema/company";
 import { goal, workLink } from "@novogent/db/schema/goals";
-import { kanban, type Author, type HermesApi, type HermesHub } from "@novogent/hermes";
+import { kanban, type Author } from "@novogent/hermes";
 import {
   and,
   asc,
@@ -24,10 +24,14 @@ import {
 } from "drizzle-orm";
 import { z } from "zod";
 
-import { botNames } from "../bot-record";
+import { companyDirectory, type CompanySource } from "./installations";
+import { BindingError } from "./bindings";
+import { runChat } from "./chat-dispatch";
+import { locateProfile } from "./profile-dispatch";
+import type { BoardAction, BoardResult } from "./board-actions";
+import { boardValue, onBoard, withCompanyCard } from "./company-board";
 import { notifierFor } from "../push/notifier";
-import { rosterWatch } from "../live/roster";
-import { sendToBotChat } from "../live/submit";
+
 import type { HistoryItem } from "../schemas/chat";
 import {
   decisionAmountSchema,
@@ -203,7 +207,7 @@ export class NotReversible extends Error {
   override name = "NotReversible";
 }
 
-const newId = () => randomBytes(12).toString("base64url");
+const newId = randomUUID;
 /** The kinds that wait for a person's answer. */
 const ANSWERED_KINDS: ReadonlySet<Row["kind"]> = new Set(["escalation", "draft", "takeover"]);
 const REVIEW_KINDS: ReadonlySet<Row["kind"]> = new Set(["review"]);
@@ -297,6 +301,7 @@ async function viewsOf(db: Reader, rows: Row[]): Promise<DecisionView[]> {
     status: row.status,
     bot: row.botId,
     cardId: row.cardId,
+    topic: row.topic,
     work: row.cardId ? (work.get(row.cardId) ?? null) : null,
     title: row.title,
     detail: row.detail,
@@ -662,29 +667,59 @@ function cardText(row: Row, original: Row | null, who: string | null): string {
 
 // ── The desk ────────────────────────────────────────────────────────────────
 
-/** What the desk reaches in the company's Hermes: its API host, the Bots' chats and their names. */
+type Origin = { topic?: string | null; sourceEvent?: string };
+type CardCall = (action: BoardAction) => Promise<BoardResult>;
+
 export interface DeskHermes {
-  api: Pick<HermesApi, "request">;
-  /**
-   * Starts a turn in the Bot's Bot Chat with `text`, after the turn running there now. `by` is the
-   * person whose decision the text brings: the turn then runs with that person's rights.
-   */
-  send(botId: string, text: string, by?: Author): Promise<void>;
-  /** The name people read for the Bot; a Bot the roster has not seen yet is read from Hermes. */
+  onCard<T>(
+    botId: string,
+    cardId: string,
+    run: (id: string, call: CardCall, profile: string) => Promise<T>,
+  ): Promise<T>;
+  send(
+    botId: string,
+    text: string,
+    by: Author | undefined,
+    topic: string | null,
+    decisionId: string,
+  ): Promise<void>;
   botName(botId: string): Promise<string | null>;
 }
 
-/** The desk's view of a running company Hermes. */
-export function deskHermes(hub: HermesHub): DeskHermes {
+function deskHermes(source: CompanySource): DeskHermes {
   return {
-    api: hub.api,
-    async send(botId, text, by) {
-      await sendToBotChat(hub, botId, text, by ? { onBehalfOf: by } : {});
+    onCard(botId, cardId, run) {
+      return withCompanyCard(source, cardId, async (home, id) => {
+        const target = await locateProfile(source, botId);
+        if (target.bot.installationId !== home.id) throw new BindingError("changed");
+        return run(
+          id,
+          async (action) => {
+            await target.verify();
+            const response = await onBoard(source, home, action, botId);
+            await target.verify();
+            return response;
+          },
+          target.bot.profile.name,
+        );
+      });
+    },
+    async send(botId, text, author, topic, decisionId) {
+      await runChat(source, botId, {
+        kind: "answer",
+        action: { op: "tell", topic, text, author, decisionId },
+      });
     },
     async botName(botId) {
-      return rosterWatch(hub).nameOf(botId) ?? (await botNames(hub, [botId])).get(botId) ?? null;
+      return (await companyDirectory(source)).bots.find((bot) => bot.id === botId)?.name ?? null;
     },
   };
+}
+
+async function applyToCard(call: CardCall, action: BoardAction) {
+  const response = await call(action);
+  if (response.op !== action.op) throw new BindingError("mismatch");
+  return response;
 }
 
 /** Timers hold at most this long; a later deadline is looked at again when it fires. */
@@ -752,10 +787,33 @@ export class DecisionDesk extends CompanyDesk {
     await this.schedule();
   }
 
+  private async saveEvent(row: typeof decision.$inferInsert) {
+    const [saved] = await this.db
+      .insert(decision)
+      .values(row)
+      .onConflictDoNothing({ target: [decision.botId, decision.sourceEvent] })
+      .returning({ id: decision.id });
+    if (saved) return { ...saved, fresh: true };
+    if (!row.botId || !row.sourceEvent) throw new BindingError("mismatch");
+    const [existing] = await this.db
+      .select()
+      .from(decision)
+      .where(and(eq(decision.botId, row.botId), eq(decision.sourceEvent, row.sourceEvent)));
+    if (
+      !existing ||
+      existing.kind !== row.kind ||
+      existing.title !== row.title ||
+      existing.cardId !== (row.cardId ?? null) ||
+      existing.topic !== (row.topic ?? null)
+    )
+      throw new BindingError("mismatch");
+    return { id: existing.id, fresh: false };
+  }
+
   // ── A Bot's calls ─────────────────────────────────────────────────────────
 
   /** Records a Bot's escalation, parks its card, tells people and returns what the Bot reads. */
-  async escalate(profile: string, args: EscalationArgs): Promise<Record<string, unknown>> {
+  async escalate(profile: string, args: EscalationArgs & Origin): Promise<Record<string, unknown>> {
     const options: DecisionOption[] = args.options.map((label, index) => ({
       id: String(index + 1),
       label,
@@ -770,6 +828,8 @@ export class DecisionDesk extends CompanyDesk {
       actorId: profile,
       botId: profile,
       cardId: args.card_id ?? null,
+      topic: args.topic ?? null,
+      sourceEvent: args.sourceEvent ?? null,
       title: args.title,
       detail: args.detail ?? null,
       level: 3,
@@ -783,8 +843,11 @@ export class DecisionDesk extends CompanyDesk {
       status: "pending",
       createdAt: new Date(now),
     };
-    await this.db.insert(decision).values(row);
-    const parked = args.card_id ? await this.park(args.card_id, args.title, deadline) : null;
+    const receipt = await this.saveEvent(row);
+    if (!receipt.fresh) return { id: receipt.id, recorded: true };
+    const parked = args.card_id
+      ? await this.park(profile, args.card_id, args.title, deadline)
+      : null;
     this.changed();
     void this.schedule();
     void this.tell(row.id);
@@ -813,11 +876,16 @@ export class DecisionDesk extends CompanyDesk {
    * out once: the first matching call after Send uses the draft up. Any other call waits as a
    * draft, the same one while an identical call already waits.
    */
-  async holdSend(profile: string, held: HeldSendArgs): Promise<Record<string, unknown>> {
+  async holdSend(
+    profile: string,
+    held: HeldSendArgs,
+    topic: string | null = null,
+  ): Promise<Record<string, unknown>> {
     const result = await this.db.transaction(
       async (tx) => {
         const mine = and(
           eq(decision.kind, "draft"),
+          topic === null ? isNull(decision.topic) : eq(decision.topic, topic),
           eq(decision.botId, profile),
           sql`${draftDigest} = ${held.digest}`,
         );
@@ -852,6 +920,7 @@ export class DecisionDesk extends CompanyDesk {
         await tx.insert(decision).values({
           id,
           kind: "draft",
+          topic,
           actorKind: "bot",
           actorId: profile,
           botId: profile,
@@ -877,16 +946,18 @@ export class DecisionDesk extends CompanyDesk {
   }
 
   /** Records a decision a Bot made itself. */
-  async record(profile: string, args: RecordArgs): Promise<Record<string, unknown>> {
+  async record(profile: string, args: RecordArgs & Origin): Promise<Record<string, unknown>> {
     const id = newId();
     const now = new Date(this.now());
-    await this.db.insert(decision).values({
+    const receipt = await this.saveEvent({
       id,
       kind: "decision",
       actorKind: "bot",
       actorId: profile,
       botId: profile,
       cardId: args.card_id ?? null,
+      topic: args.topic ?? null,
+      sourceEvent: args.sourceEvent ?? null,
       title: args.title,
       detail: args.detail ?? null,
       level: args.level ?? null,
@@ -898,8 +969,8 @@ export class DecisionDesk extends CompanyDesk {
       deliveredAt: now,
       createdAt: now,
     });
-    this.changed();
-    return { id, recorded: true, bot: profile };
+    if (receipt.fresh) this.changed();
+    return { id: receipt.id, recorded: true, bot: profile };
   }
 
   /**
@@ -907,7 +978,11 @@ export class DecisionDesk extends CompanyDesk {
    * returns what the Bot reads. A Bot has one request at a time: asking again while one waits
    * rewords that one.
    */
-  async askTakeover(profile: string, args: TakeoverArgs): Promise<Record<string, unknown>> {
+  async askTakeover(
+    profile: string,
+    args: TakeoverArgs,
+    topic: string | null = null,
+  ): Promise<Record<string, unknown>> {
     const now = new Date(this.now());
     const result = await this.db.transaction(
       async (tx) => {
@@ -928,6 +1003,7 @@ export class DecisionDesk extends CompanyDesk {
         await tx.insert(decision).values({
           id,
           kind: "takeover",
+          topic,
           actorKind: "bot",
           actorId: profile,
           botId: profile,
@@ -951,7 +1027,7 @@ export class DecisionDesk extends CompanyDesk {
   }
 
   /** Records options a Bot asks people to review one by one, tells them and returns what the Bot reads. */
-  async askReview(profile: string, args: ReviewArgs): Promise<Record<string, unknown>> {
+  async askReview(profile: string, args: ReviewArgs & Origin): Promise<Record<string, unknown>> {
     const options: DecisionOption[] = args.items.map((item, index) => ({
       id: String(index + 1),
       label: item.label,
@@ -961,13 +1037,15 @@ export class DecisionDesk extends CompanyDesk {
       if (item.detail) details[String(index + 1)] = item.detail;
     });
     const id = newId();
-    await this.db.insert(decision).values({
+    const receipt = await this.saveEvent({
       id,
       kind: "review",
       actorKind: "bot",
       actorId: profile,
       botId: profile,
       cardId: args.card_id ?? null,
+      topic: args.topic ?? null,
+      sourceEvent: args.sourceEvent ?? null,
       title: args.title,
       detail: args.detail ?? null,
       options,
@@ -976,6 +1054,7 @@ export class DecisionDesk extends CompanyDesk {
       status: "pending",
       createdAt: new Date(this.now()),
     });
+    if (!receipt.fresh) return { id: receipt.id, recorded: true };
     this.changed();
     void this.tell(id);
     return {
@@ -1074,17 +1153,22 @@ export class DecisionDesk extends CompanyDesk {
   }
 
   /** Parks the escalation's card until its answer; the deadline bounds the wait. */
-  private async park(cardId: string, title: string, deadline: Date): Promise<boolean> {
+  private async park(
+    botId: string,
+    cardId: string,
+    title: string,
+    deadline: Date,
+  ): Promise<boolean> {
     try {
       const hub = await this.hermes();
       const reason = `Waiting for a person's decision by ${deadline.toISOString()}: ${title}`;
-      const card = await kanban.schedule(hub.api, cardId, reason).catch(async (error: unknown) => {
-        // Hermes refuses to park a parked card; one another escalation holds stays held for this one.
-        const now = await kanban.readCard(hub.api, cardId);
-        if (now?.status === "scheduled") return now;
-        throw error;
+      return await hub.onCard(botId, cardId, async (id, call) => {
+        const result = await applyToCard(call, { op: "schedule", id, reason });
+        if (result.op !== "schedule") throw new BindingError("mismatch");
+        if ("value" in result.outcome) return result.outcome.value?.status === "scheduled";
+        const read = await applyToCard(call, { op: "readCard", id });
+        return read.op === "readCard" && boardValue(read.outcome)?.status === "scheduled";
       });
-      return card?.status === "scheduled";
     } catch (error) {
       this.options.log?.(`decisions: card ${cardId} was not parked (${String(error)})`);
       return false;
@@ -1148,6 +1232,7 @@ export class DecisionDesk extends CompanyDesk {
           actorId: actor.id,
           botId: row.botId,
           cardId: row.cardId,
+          topic: row.topic,
           title: row.title,
           options: row.options,
           choice: row.kind === "escalation" ? (input.choice ?? null) : null,
@@ -1320,17 +1405,36 @@ export class DecisionDesk extends CompanyDesk {
     const hub = await this.hermes();
     const card = row.cardId;
     if (card) {
-      await kanban.comment(hub.api, card, cardText(row, original ?? null, who), "novogent");
-      const now = await kanban.readCard(hub.api, card);
-      if (now?.status === "scheduled" && !(await cardHeld(this.db, row.botId, card, row.id)))
-        await kanban.makeReady(hub.api, card);
+      const botId = row.botId;
+      await hub.onCard(botId, card, async (id, call, profile) => {
+        const read = await applyToCard(call, { op: "readCardDetail", id });
+        if (read.op !== "readCardDetail") throw new BindingError("mismatch");
+        const detail = boardValue(read.outcome);
+        if (
+          !detail ||
+          detail.task.id !== id ||
+          (detail.task.assignee && detail.task.assignee !== profile)
+        )
+          throw new BindingError("changed");
+        const body = decisionMark(row.id) + "\n" + cardText(row, original ?? null, who);
+        if (!detail.comments.some((c) => c.author === "novogent" && c.body === body)) {
+          const comment = await applyToCard(call, { op: "comment", id, body, author: "novogent" });
+          if (comment.op !== "comment") throw new BindingError("mismatch");
+          boardValue(comment.outcome);
+        }
+        if (detail.task.status === "scheduled" && !(await cardHeld(this.db, botId, card, row.id))) {
+          const ready = await applyToCard(call, { op: "makeReady", id });
+          if (ready.op !== "makeReady" || !boardValue(ready.outcome))
+            throw new BindingError("mismatch");
+        }
+      });
     }
     // A person's decision starts the Bot's turn with that person's rights; a silence default has none.
     const by =
       row.settledByKind === "person" && row.settledBy
         ? { id: `person:${row.settledBy}`, name: who ?? "" }
         : undefined;
-    await hub.send(row.botId, turnText(row, original ?? null, who), by);
+    await hub.send(row.botId, turnText(row, original ?? null, who), by, row.topic, row.id);
     await this.db
       .update(decision)
       .set({ deliveredAt: new Date(this.now()) })
@@ -1343,13 +1447,12 @@ const desks = new WeakMap<Database, DecisionDesk>();
 
 /** The decision desk of the installation that owns `db`, made on first use. */
 export function decisionDesk(
-  db: Database,
-  hermes: () => Promise<HermesHub>,
+  { db, hermes, installations }: CompanySource,
   options?: { log?: (line: string) => void },
 ): DecisionDesk {
   let desk = desks.get(db);
   if (!desk) {
-    desk = new DecisionDesk(db, async () => deskHermes(await hermes()), options);
+    desk = new DecisionDesk(db, async () => deskHermes({ db, hermes, installations }), options);
     desks.set(db, desk);
   }
   return desk;

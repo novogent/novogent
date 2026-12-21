@@ -206,7 +206,7 @@ export function useDecisionWords() {
   }, [t, words, botName, language, me]);
 }
 
-/** Each Bot by its profile name, for the colour of its face. */
+/** Each Bot by its company ID, for the colour of its face. */
 function useBotsById(): ReadonlyMap<string, Bot> {
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   return useMemo(() => new Map((bots.data ?? []).map((bot) => [bot.id, bot])), [bots.data]);
@@ -276,10 +276,17 @@ function useReverse(view: Pick<DecisionView, "id" | "bot">) {
   return useMutation({
     mutationFn: (input: { choice?: string; note?: string }) =>
       client.company.reverse({ id: view.id, ...input }),
-    onSuccess: () => {
+    onSuccess: (reversed) => {
       void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
       refreshDecisionLists(queryClient);
-      toast(t("company.decisions.reversedToast", { bot: botName(view.bot) }));
+      toast(
+        t(
+          reversed.delivered ? "company.decisions.reversedToast" : "company.decisions.notDelivered",
+          {
+            bot: botName(reversed.bot),
+          },
+        ),
+      );
     },
     onError: () => toast.error(t("company.decisions.reverseFailed")),
   });
@@ -705,15 +712,40 @@ function Plate({ view, title }: { view: DecisionView; title: ReactNode }) {
   return (
     <DetailPlate
       face={<DecisionFace view={view} size={32} />}
-      by={by}
+      by={<span className="break-words whitespace-normal">{by}</span>}
       meta={[section, words.when(view.createdAt)].filter(Boolean).join(" · ")}
       pill={pill}
       waiting={state === "waiting"}
       chat={view.bot}
+      topic={view.topic}
     >
       {title}
       <DecisionSum view={view} />
     </DetailPlate>
+  );
+}
+
+/** Open the conversation in which the Bot raised the decision. */
+export function DecisionChat({
+  bot,
+  topic,
+  children,
+  className,
+}: {
+  bot: string;
+  topic?: string | null;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Link
+      to="/bots/$botId"
+      params={{ botId: bot }}
+      search={topic ? { topic } : {}}
+      className={className ?? "break-words whitespace-normal hover:underline"}
+    >
+      {children}
+    </Link>
   );
 }
 
@@ -729,6 +761,7 @@ export function DetailPlate({
   pill,
   waiting,
   chat,
+  topic,
   children,
 }: {
   face: ReactNode;
@@ -738,6 +771,7 @@ export function DetailPlate({
   waiting: boolean;
   /** The Bot whose chat the plate opens; none for an item no Bot brought. */
   chat: string | null;
+  topic?: string | null;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -758,14 +792,14 @@ export function DetailPlate({
           {pill}
         </span>
         {chat ? (
-          <Link
-            to="/bots/$botId"
-            params={{ botId: chat }}
+          <DecisionChat
+            bot={chat}
+            topic={topic}
             className="pressable inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-fill-3 px-3 text-footnote font-medium hover:bg-fill-2 max-sm:w-11 max-sm:px-0 compact:text-subhead pointer-coarse:h-11 [&_svg]:size-4"
           >
             <MessageSquare aria-hidden />
             <span className="max-sm:sr-only">{t("company.decisions.openChat")}</span>
-          </Link>
+          </DecisionChat>
         ) : null}
       </div>
       {children}
@@ -893,6 +927,7 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
           });
   const delivers =
     view.kind === "escalation" ||
+    view.kind === "draft" ||
     view.kind === "reversal" ||
     view.kind === "takeover" ||
     view.kind === "review";
@@ -918,7 +953,7 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
           <span className="text-footnote text-ink-2 compact:text-subhead">{by}</span>
         </span>
       </div>
-      {delivers && bot ? (
+      {delivers && view.status === "settled" && bot ? (
         <p
           id="decision-delivery"
           className="flex items-center gap-2 px-1 text-footnote compact:text-subhead"
@@ -1077,7 +1112,14 @@ export function useAnswer(view: Pick<DecisionView, "id" | "bot">) {
         answered,
       );
       refreshDecisionLists(queryClient);
-      toast(t("company.decisions.answeredToast", { bot: botName(view.bot) }));
+      toast(
+        t(
+          answered.delivered ? "company.decisions.answeredToast" : "company.decisions.notDelivered",
+          {
+            bot: botName(answered.bot),
+          },
+        ),
+      );
     },
     onError: (error) => {
       void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });

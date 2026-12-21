@@ -5,16 +5,19 @@ import { DEFAULT_BOT_HUE, hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { Markdown } from "@/components/chat/markdown";
+import { CompanyCardLink } from "@/components/company/card-link";
 import { Section } from "@/components/page";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/shell/menu";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
+import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
 
 /** A body longer than this starts folded, with a way to read it all. */
@@ -49,6 +52,7 @@ function useCardChange() {
  */
 export function HubCards({ hideWhenQuiet = false }: { hideWhenQuiet?: boolean }) {
   const { t } = useTranslation();
+  const botName = useBotNames();
   const cards = useQuery({ ...orpc.cards.list.queryOptions(), meta: { ownErrorState: true } });
   const list = cards.data?.cards ?? [];
   if (hideWhenQuiet && cards.data && list.length === 0 && cards.data.later === 0) return null;
@@ -69,7 +73,7 @@ export function HubCards({ hideWhenQuiet = false }: { hideWhenQuiet?: boolean })
         ) : (
           <ul className="space-y-3">
             {list.map((card) => (
-              <CardItem key={card.id} card={card} />
+              <CardItem key={card.id} card={card} author={botName(card.botId)} />
             ))}
           </ul>
         )}
@@ -83,7 +87,7 @@ export function HubCards({ hideWhenQuiet = false }: { hideWhenQuiet?: boolean })
   );
 }
 
-function CardItem({ card }: { card: BotCard }) {
+function CardItem({ card, author }: { card: BotCard; author: string }) {
   const { t } = useTranslation();
   const { roster } = useShell();
   const when = useWhen();
@@ -127,8 +131,14 @@ function CardItem({ card }: { card: BotCard }) {
   return (
     <li data-card={card.id} data-kind={card.kind} aria-labelledby={titleId} className="card p-4">
       <div className="flex items-center gap-2 text-footnote text-ink-2">
-        <BotFace botId={card.botId} hue={hue} size={24} />
-        <span className="min-w-0 truncate font-medium text-ink">{bot?.name ?? card.botId}</span>
+        <Link
+          to="/bots/$botId"
+          params={{ botId: card.botId }}
+          className="flex min-w-0 items-center gap-2 rounded-lg font-medium text-ink hover:underline pointer-coarse:min-h-11"
+        >
+          <BotFace botId={card.botId} hue={hue} size={24} />
+          <span className="break-words">{author}</span>
+        </Link>
         <span aria-hidden>·</span>
         <span className="shrink-0">{t(`company.cards.kind.${card.kind}`)}</span>
       </div>
@@ -170,6 +180,11 @@ function CardItem({ card }: { card: BotCard }) {
         >
           {open ? t("company.cards.less") : t("company.cards.more")}
         </Button>
+      ) : null}
+      {card.taskId ? (
+        <div className="mt-3">
+          <CompanyCardLink cardId={card.taskId} />
+        </div>
       ) : null}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <RateButton

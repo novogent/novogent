@@ -27,9 +27,9 @@ const HERMES_RETRY_MAX_MS = 30_000;
 
 /** Names each company record that changes, from the desk that keeps it. */
 function followCompany(context: Context, emit: Emit): () => void {
-  const { db, hermes } = context;
+  const { db } = context;
   const releases = [
-    decisionDesk(db, hermes).subscribe(() => emit({ type: "company", topic: "decisions" })),
+    decisionDesk(context).subscribe(() => emit({ type: "company", topic: "decisions" })),
     budgetDesk(context).subscribe(() => emit({ type: "company", topic: "budget" })),
     goalDesk(context).subscribe(() => emit({ type: "company", topic: "goals" })),
     organizationDesk(context).subscribe(() => emit({ type: "company", topic: "organization" })),

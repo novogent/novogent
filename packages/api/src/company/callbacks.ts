@@ -18,6 +18,7 @@ export const pluginRoute = z.discriminatedUnion("kind", [
 export type PluginRoute = z.infer<typeof pluginRoute>;
 
 export const pluginEnvelope = z.strictObject({
+  event_id: z.uuidv4().optional(),
   session: z.string().min(1).max(200).nullish(),
   session_title: z.string().max(300).nullish(),
   args: z.record(z.string(), z.unknown()).default({}),

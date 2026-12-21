@@ -1,3 +1,4 @@
+import { useMachineLabels } from "@/components/roster/machines";
 import type { DecisionView } from "@novogent/api/schemas/company";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -78,11 +79,12 @@ export function useAsker(botId: string | null, at: number | null) {
   const words = useRosterWords();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const bot = botId ? bots.data?.find((each) => each.id === botId) : undefined;
+  const labels = useMachineLabels(bots.data ?? []);
   const section = useBotSection(botId);
   const when = at === null ? null : words.time(at, Date.now());
   return {
     id: botId ?? "",
-    name: bot?.name ?? botId ?? t("common.loading"),
+    name: bot ? (labels.get(bot.id)?.botName ?? bot.name) : (botId ?? t("common.loading")),
     hue: hueForBot(bot ?? { id: botId ?? "" }),
     meta: [section, when].filter(Boolean).join(" · "),
   };

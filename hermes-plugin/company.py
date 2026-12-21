@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 # computer.py, sends.py and teammates.py reach the channel through this module, UNREACHABLE included.
-from .channel import UNREACHABLE, call_server
+from .channel import UNREACHABLE, call_server, decision_call
 
 # Hermes renders the sections of every plugin within 8000 characters in all and leaves out the one that
 # does not fit, so the caps here and in style.py add up to less (tests/test_prompt_budget.py).
@@ -476,16 +476,16 @@ def read_own_section(root: Path, name: str, bot_id: str) -> str:
     return section if isinstance(section, str) else ""
 
 
-def record_decision(args: dict, **_kwargs) -> str:
-    return json.dumps(call_server(_root(), "record_decision", _profile(), args))
+def record_decision(args: dict, session_id: str | None = None, **_kwargs) -> str:
+    return json.dumps(call_server(_root(), "record_decision", _profile(), args, session=session_id))
 
 
-def escalate(args: dict, **_kwargs) -> str:
-    return json.dumps(call_server(_root(), "escalate", _profile(), args))
+def escalate(args: dict, session_id: str | None = None, **_kwargs) -> str:
+    return json.dumps(call_server(_root(), "escalate", _profile(), args, session=session_id))
 
 
-def ask_review(args: dict, **_kwargs) -> str:
-    return json.dumps(call_server(_root(), "ask_review", _profile(), args))
+def ask_review(args: dict, session_id: str | None = None, **_kwargs) -> str:
+    return json.dumps(call_server(_root(), "ask_review", _profile(), args, session=session_id))
 
 
 def find_precedent(args: dict, **_kwargs) -> str:

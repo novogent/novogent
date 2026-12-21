@@ -9,8 +9,9 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest import mock
+from uuid import UUID
 
-from registrations import module
+from registrations import module, registrations
 
 company = module("company")
 TOKEN = "A" * 43
@@ -111,7 +112,63 @@ class CompanyTest(unittest.TestCase):
         path, authorization, body = server.calls[0]
         self.assertEqual(path, "/plugin/tools/record_decision")
         self.assertEqual(authorization, f"Bearer {TOKEN}")
-        self.assertEqual(body, {"profile": "ada", "args": {"title": "Chose a host"}})
+        self.assertEqual(UUID(body["event_id"]).version, 4)
+        self.assertEqual(
+            body, {"profile": "ada", "args": {"title": "Chose a host"}, "event_id": body["event_id"]}
+        )
+
+    def test_session_and_decision_identity_come_from_hermes(self):
+        server = Server()
+        self.addCleanup(server.close)
+        self.channel(server.origin)
+        (self.root / "novogent" / "held-sends.json").write_text(json.dumps({"hold": True}))
+        args = {"session_id": "forged", "session": "forged", "event_id": "forged", "tool_call_id": "forged"}
+        with mock.patch.object(company, "_root", return_value=self.root), mock.patch.object(
+            company, "_profile", return_value="ada"
+        ):
+            for name in ("record_decision", "escalate", "ask_review"):
+                getattr(company, name)(args, session_id="s1")
+            module("computer").ask_to_take_over(args, session_id="s1")
+            module("sends").gate(tool_name="a2a_call", args=args, session_id="s1")
+            company.record_decision(args)
+
+        self.assertEqual(
+            [path.rsplit("/", 1)[1] for path, _, _ in server.calls],
+            ["record_decision", "escalate", "ask_review", "ask_to_take_over", "hold_send", "record_decision"],
+        )
+        self.assertEqual([body.get("session") for _, _, body in server.calls], ["s1"] * 5 + [None])
+        for index, (_, _, body) in enumerate(server.calls):
+            if index in (3, 4):
+                self.assertNotIn("event_id", body)
+            else:
+                self.assertEqual(UUID(body["event_id"]).version, 4)
+
+    def test_only_a_replay_of_the_same_hermes_call_reuses_its_event(self):
+        self.assertIn(company.decision_call, registrations().middleware["tool_execution"])
+        server = Server()
+        self.addCleanup(server.close)
+        self.channel(server.origin)
+
+        def dispatch(name="escalate", session="s1", call="call-1", turn="t1"):
+            def execute(args):
+                return company.call_server(self.root, name, "ada", args, session=session)
+
+            company.decision_call(
+                tool_name=name, args={}, next_call=execute, session_id=session, turn_id=turn,
+                tool_call_id=call,
+            )
+            return server.calls[-1][2]["event_id"]
+
+        event = dispatch()
+        self.assertEqual(UUID(event).version, 4)
+        self.assertEqual(dispatch(), event)
+        self.assertNotEqual(dispatch(session="s2"), event)
+        self.assertNotEqual(dispatch(name="ask_review"), event)
+        self.assertNotEqual(dispatch(turn="t2"), event)
+        self.assertNotEqual(dispatch(call="call-2"), event)
+        self.assertNotEqual(dispatch(call=""), dispatch(call=""))
+        company.call_server(self.root, "escalate", "ada", {}, session="s1")
+        self.assertNotEqual(server.calls[-1][2]["event_id"], event)
 
     def test_a_call_names_its_session_when_it_has_one(self):
         server = Server()
@@ -194,7 +251,9 @@ class CompanyTest(unittest.TestCase):
         self.assertEqual(len(second.calls), 1)
         for server in (first, second):
             self.assertEqual(server.calls[0][0], "/plugin/tools/record_decision")
-            self.assertEqual(server.calls[0][2], {"profile": "ada", "args": {}})
+            body = server.calls[0][2]
+            self.assertEqual(UUID(body["event_id"]).version, 4)
+            self.assertEqual(body, {"profile": "ada", "args": {}, "event_id": body["event_id"]})
 
     def test_the_schema_needs_a_title_and_takes_nothing_else(self):
         parameters = company.RECORD_DECISION["parameters"]

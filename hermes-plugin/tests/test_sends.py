@@ -29,7 +29,7 @@ class Server:
         self.answer = {"ok": False, "error": error} if error else {"ok": True, "result": result}
         self.calls = []
 
-    def __call__(self, root, tool, profile, args):
+    def __call__(self, root, tool, profile, args, *, session):
         self.calls.append((tool, profile, args))
         return self.answer
 
@@ -66,6 +66,32 @@ class CheckTest(unittest.TestCase):
         self.hold(True)
         server = Server({"release": True})
         self.assertIsNone(sends.check(self.root, "iris", "a2a_call", CALL, server))
+
+    def test_a_lost_reply_from_the_destination_cannot_reuse_the_release(self):
+        self.hold(True)
+        releases = {("iris", "s1", sends.digest("a2a_call", CALL))}
+        delivered = []
+
+        def server(root, tool, profile, args, *, session):
+            self.assertEqual(tool, "hold_send")
+            key = (profile, session, args["digest"])
+            if key not in releases:
+                return {"ok": True, "result": {"held": True}}
+            releases.remove(key)
+            return {"ok": True, "result": {"release": True}}
+
+        def send(session):
+            verdict = sends.check(self.root, "iris", "a2a_call", CALL, server, session=session)
+            if verdict is not None:
+                return verdict
+            delivered.append(CALL.copy())
+            raise TimeoutError("The destination accepted the message but its reply was lost.")
+
+        self.assertEqual(send("s2")["action"], "block")
+        with self.assertRaises(TimeoutError):
+            send("s1")
+        self.assertEqual(send("s1")["action"], "block")
+        self.assertEqual(delivered, [CALL])
 
     def test_a_draft_that_cannot_be_recorded_is_not_sent(self):
         self.hold(True)

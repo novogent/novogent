@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { executeBoard } from "./board-actions";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
@@ -5,7 +7,7 @@ import { user } from "@novogent/db/schema/auth";
 import { decision } from "@novogent/db/schema/company";
 import { goal, workLink } from "@novogent/db/schema/goals";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import { HermesApiError } from "@novogent/hermes";
+import { HermesApiError, HermesHub } from "@novogent/hermes";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -42,28 +44,38 @@ function fakeHermes(options: { failSends?: number } = {}) {
   const requests: { method: string; path: string; body?: unknown }[] = [];
   let failSends = options.failSends ?? 0;
   const cards = new Map<string, string>([["card-7", "running"]]);
+  const hub = new HermesHub({ install: { home: "unused", bin: "unused", agentDir: "unused" } });
+  hub.api.request = async function request<T>(
+    method: string,
+    path: string,
+    request: { body?: unknown; schema: z.ZodType<T> },
+  ): Promise<T> {
+    requests.push({ method, path, body: request.body });
+    const id = /\/tasks\/([\w-]+)/.exec(path)?.[1] ?? "";
+    if (path.endsWith("/comments")) return request.schema.parse({ ok: true });
+    if (method === "PATCH") {
+      const status = z.object({ status: z.string() }).parse(request.body).status;
+      // As Hermes does: a parked card is not parked again.
+      if (status === "scheduled" && cards.get(id) === "scheduled")
+        throw new HermesApiError("status transition to 'scheduled' not valid", 409);
+      cards.set(id, status);
+    }
+    return request.schema.parse({
+      task: { id, title: "Renew", status: cards.get(id) ?? "ready", assignee: "ada" },
+      comments: requests
+        .filter((item) => item.path.endsWith("/" + id + "/comments"))
+        .map(({ body }, i) => ({
+          id: i,
+          created_at: 1,
+          ...z.object({ body: z.string(), author: z.string() }).parse(body),
+        })),
+      events: [],
+      links: { parents: [], children: [] },
+      link_tasks: [],
+    });
+  };
   const hermes: DeskHermes = {
-    api: {
-      async request<T>(
-        method: string,
-        path: string,
-        request: { body?: unknown; schema: z.ZodType<T> },
-      ): Promise<T> {
-        requests.push({ method, path, body: request.body });
-        const id = /\/tasks\/([\w-]+)/.exec(path)?.[1] ?? "";
-        if (path.endsWith("/comments")) return request.schema.parse({ ok: true });
-        if (method === "PATCH") {
-          const status = z.object({ status: z.string() }).parse(request.body).status;
-          // As Hermes does: a parked card is not parked again.
-          if (status === "scheduled" && cards.get(id) === "scheduled")
-            throw new HermesApiError("status transition to 'scheduled' not valid", 409);
-          cards.set(id, status);
-        }
-        return request.schema.parse({
-          task: { id, title: "Renew", status: cards.get(id) ?? "ready", assignee: "ada" },
-        });
-      },
-    },
+    onCard: (profile, id, run) => run(id, (action) => executeBoard(hub, profile, action), profile),
     async send(botId, text, by) {
       if (failSends > 0) {
         failSends -= 1;
@@ -201,7 +213,7 @@ test("a person's answer reaches the Bot Chat and the card once, and a second ans
   );
   const comment = requests.find((entry) => entry.path.endsWith("/comments"));
   assert.deepEqual(comment?.body, {
-    body: 'Decision on "Renew the hosting plan?": Renew for a year (by Deniz). Yearly is cheaper',
+    body: `[Novogent decision ${String(id)}]\nDecision on "Renew the hosting plan?": Renew for a year (by Deniz). Yearly is cheaper`,
     author: "novogent",
   });
   assert.equal(cards.get("card-7"), "ready");
@@ -214,6 +226,25 @@ test("a person's answer reaches the Bot Chat and the card once, and a second ans
   await theDesk.catchUp();
   await theDesk.idle();
   assert.equal(turns.length, 1, "a delivered answer is never delivered again");
+});
+
+test("a lost turn acknowledgement preserves the source and never repeats the card comment", async () => {
+  const { hermes, requests, turns } = fakeHermes({ failSends: 1 });
+  const company = desk(hermes, { at: Date.now() });
+  const args = { ...ESCALATION, sourceEvent: randomUUID(), card_id: "card-7" };
+  const [first, again] = await Promise.all([
+    company.escalate("ada", args),
+    company.escalate("ada", args),
+  ]);
+  assert.equal(first.id, again.id);
+  await company.answer({ kind: "person", id: "u1" }, { id: String(first.id), choice: "1" });
+  await company.idle();
+  assert.equal((await rowOf(String(first.id))).deliveredAt, null);
+  await company.catchUp();
+  await company.idle();
+  assert.equal(requests.filter((item) => item.path.endsWith("/comments")).length, 1);
+  assert.equal(turns.length, 1);
+  company.stop();
 });
 
 test("a card two escalations wait on is released by the last answer only", async () => {

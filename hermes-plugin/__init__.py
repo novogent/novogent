@@ -75,6 +75,7 @@ def register(ctx):
     ctx.register_hook("post_tool_call", readings.remember)
     ctx.register_hook("post_compaction", readings.moved)
     ctx.register_hook("pre_llm_call", readings.tell)
+    ctx.register_middleware("tool_execution", company.decision_call)
     ctx.register_middleware("llm_request", readings.watch)
     # A note that a summary takes out while the turn still runs goes back into the turn's requests.
     ctx.register_middleware("llm_request", notes.keep)

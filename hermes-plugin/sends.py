@@ -54,7 +54,9 @@ def digest(tool_name: str, args: dict) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def check(root: Path, profile: str, tool_name: str, args: dict, call) -> dict | None:
+def check(
+    root: Path, profile: str, tool_name: str, args: dict, call, *, session: str | None = None
+) -> dict | None:
     """The hook's verdict: nothing for a call that goes out, a block for one that waits."""
     if not is_send(tool_name, args) or not holds(root):
         return None
@@ -63,6 +65,7 @@ def check(root: Path, profile: str, tool_name: str, args: dict, call) -> dict | 
         "hold_send",
         profile,
         {"tool": tool_name, "args": args, "digest": digest(tool_name, args)},
+        session=session,
     )
     result = answer.get("result") if answer.get("ok") is True else None
     if not isinstance(result, dict):
@@ -76,10 +79,12 @@ def check(root: Path, profile: str, tool_name: str, args: dict, call) -> dict | 
     }
 
 
-def gate(tool_name: str = "", args: dict | None = None, **_kwargs):
+def gate(tool_name: str = "", args: dict | None = None, session_id: str | None = None, **_kwargs):
     """Hermes's `pre_tool_call`: holds a send to someone outside the company while the policy does."""
     from . import company
 
     if not isinstance(args, dict):
         args = {}
-    return check(company._root(), company._profile(), tool_name, args, company.call_server)
+    return check(
+        company._root(), company._profile(), tool_name, args, company.call_server, session=session_id
+    )

@@ -98,7 +98,7 @@ export function startCompany(options: {
   log: (line: string) => void;
 }): CompanyLayer {
   let channel: ToolChannel | null = null;
-  const desk = decisionDesk(options.db, options.hermes, { log: options.log });
+  const desk = decisionDesk(options, { log: options.log });
   void desk.start().catch((error: unknown) => {
     options.log(`company: decisions did not start (${String(error)})`);
   });

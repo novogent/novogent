@@ -1,3 +1,4 @@
+import { topicIdSchema } from "../schemas/topics";
 import { teammates, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 import { COMPANY_BOT_ID, PROFILE_NAME_PATTERN } from "../schemas/bot-id";
@@ -11,10 +12,12 @@ const delivery = z.strictObject({
   }),
 });
 export const teammateAction = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("origin"), session: z.string().min(1).max(200) }),
   z.strictObject({ op: z.literal("canonical"), session: z.string().min(1).max(512) }),
   z.strictObject({ op: z.literal("relay"), delivery }),
 ]);
 export const teammateResult = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("origin"), topic: topicIdSchema.nullable() }),
   z.strictObject({ op: z.literal("canonical"), main: z.boolean() }),
   z.strictObject({ op: z.literal("relay"), receipt: teammates.relayReceiptSchema.strict() }),
 ]);
@@ -28,6 +31,10 @@ export async function executeTeammate(
 ): Promise<TeammateResult> {
   const bot = hub.bot(profile);
   const { op } = action;
+  if (op === "origin") {
+    const topics = await bot.listTopics();
+    return { op, topic: topics.find((topic) => topic.id === action.session)?.id ?? null };
+  }
   if (op === "canonical") {
     const chat = await bot.openBotChat();
     return {

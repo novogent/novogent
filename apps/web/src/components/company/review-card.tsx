@@ -13,10 +13,9 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
-import { PLATE, useDecisionWords } from "@/components/company/decisions";
+import { DecisionChat, PLATE, useDecisionWords } from "@/components/company/decisions";
 import { refreshDecisionLists } from "@/components/company/live";
 import { ASK_TEXT, AskDone, useAsker } from "@/components/for-you/ask-card";
-import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
 
 type Draft = Record<string, { verdict: ReviewVerdict | null; note: string }>;
@@ -78,7 +77,6 @@ export function ReviewCard({
 }) {
   const { t } = useTranslation();
   const words = useDecisionWords();
-  const botName = useBotNames();
   const queryClient = useQueryClient();
   const hintId = useId();
   const decision = useQuery({
@@ -100,7 +98,11 @@ export function ReviewCard({
         answered,
       );
       refreshDecisionLists(queryClient);
-      toast(t("company.decisions.review.sent", { bot: botName(answered.bot) }));
+      toast(
+        t(answered.delivered ? "company.decisions.review.sent" : "company.decisions.notDelivered", {
+          bot: words.botName(answered.bot),
+        }),
+      );
     },
     onError: (error) => {
       void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
@@ -129,6 +131,12 @@ export function ReviewCard({
   const ready = complete(items, draft);
   const heading = view ? words.title(view) : (title ?? t("company.decisions.review.title"));
   const sum = view ? words.amount(view) : null;
+  const author =
+    view?.bot && initial ? (
+      <DecisionChat bot={view.bot} topic={view.topic}>
+        {words.botName(view.bot)}
+      </DecisionChat>
+    ) : null;
   const shared = {
     "data-event": "review",
     "data-decision": decisionId,
@@ -153,11 +161,16 @@ export function ReviewCard({
               {[words.state(view), words.amount(view)].filter(Boolean).join(" · ")}
             </Link>
           }
-          line={t("company.decisions.review.madeLine", {
-            approved: count("approve"),
-            changed: count("change"),
-            skipped: count("skip"),
-          })}
+          line={
+            <>
+              {author ? <>{author} · </> : null}
+              {t("company.decisions.review.madeLine", {
+                approved: count("approve"),
+                changed: count("change"),
+                skipped: count("skip"),
+              })}
+            </>
+          }
         >
           {items.length > 0 ? (
             <ol className="flex flex-col px-4 pb-3">
@@ -192,7 +205,9 @@ export function ReviewCard({
             <BotFace botId={asker.id} hue={asker.hue} size={28} state="waiting" />
           ) : null}
           {view?.bot ? (
-            <span className={cn("min-w-0 truncate", ASK_TEXT.name)}>{asker.name}</span>
+            <span className={cn("min-w-0 break-words", ASK_TEXT.name)}>
+              {author ?? words.botName(view.bot)}
+            </span>
           ) : null}
           <span className={cn("min-w-0 flex-1 truncate text-ink-2", ASK_TEXT.line)}>
             {view ? asker.meta : t("common.loading")}

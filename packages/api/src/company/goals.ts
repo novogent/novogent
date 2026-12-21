@@ -1,3 +1,4 @@
+import { BindingError } from "./bindings";
 import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
@@ -665,7 +666,12 @@ export class GoalDesk extends CompanyDesk {
     const card = await hermes
       .createCard({ title: args.title, body, assignee: args.assignee, goalMode: args.goal_mode })
       .catch((error: unknown) => {
-        throw new ToolRefusal(`Hermes's board refused the card: ${String(error)}`);
+        if (error instanceof BindingError) {
+          throw new ToolRefusal(
+            "The selected Bot's board cannot be reached. Check the board before asking again.",
+          );
+        }
+        throw new ToolRefusal("Hermes refused the card. Check the board before asking again.");
       });
     await this.db.insert(workLink).values({
       cardId: card.id,

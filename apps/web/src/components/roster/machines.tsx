@@ -1,3 +1,4 @@
+import type { Bot } from "@novogent/api/schemas/bots";
 import { foldText } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
@@ -18,11 +19,15 @@ export function useRosterMachine(botId: string) {
   return useContext(RosterMachines).get(botId);
 }
 
-/** Resolve labels against the whole roster so a search or a folded section never hides a collision. */
 export function useBotMachines() {
-  const { roster } = useShell();
+  const { rows } = useShell().roster;
+  const bots = useMemo(() => rows.map((row) => row.bot), [rows]);
+  return useMachineLabels(bots);
+}
+
+/** Resolve labels against all Bots so a search or a folded section never hides a collision. */
+export function useMachineLabels(bots: readonly Bot[]) {
   const { t, i18n } = useTranslation();
-  const { rows } = roster;
   const language = i18n.language;
   const seen = useMemo(
     () => new Intl.DateTimeFormat(language, { dateStyle: "short", timeStyle: "short" }),
@@ -32,7 +37,7 @@ export function useBotMachines() {
     const machines = new Map<string, { name: string; key: string; status: string | null }>();
     const taken = new Set<string>();
     const repeated = new Set<string>();
-    for (const { bot } of rows) {
+    for (const bot of bots) {
       const home = bot.machine;
       if (!home || machines.has(home.id)) continue;
       const name = home.primary
@@ -58,7 +63,7 @@ export function useBotMachines() {
     const ids = [...machines.keys()];
     let width = 6;
     while (new Set(ids.map((id) => id.slice(-width))).size < ids.length) width++;
-    for (const { bot } of rows) {
+    for (const bot of bots) {
       const home = bot.machine;
       if (!home) continue;
       const machine = machines.get(home.id);
@@ -69,7 +74,7 @@ export function useBotMachines() {
       result.set(bot.id, { label, status, botName: `${bot.name} · ${label}` });
     }
     return result;
-  }, [rows, seen, t]);
+  }, [bots, seen, t]);
 }
 
 /** A label beside a title keeps its own space even when the Bot's name is long. */

@@ -349,7 +349,7 @@ export const companyRouter = {
     .output(decisionViewSchema)
     .errors(DECISION_ERRORS)
     .handler(({ context, input, errors }) =>
-      decisionDesk(context.db, context.hermes)
+      decisionDesk(context)
         .answer(context.actor, input, context.person.superadmin === true)
         .catch((error: unknown) => refusal(error, errors)),
     ),
@@ -360,7 +360,7 @@ export const companyRouter = {
     .output(decisionViewSchema)
     .errors(DECISION_ERRORS)
     .handler(({ context, input, errors }) =>
-      decisionDesk(context.db, context.hermes)
+      decisionDesk(context)
         .answerReview(context.actor, input)
         .catch((error: unknown) => refusal(error, errors)),
     ),
@@ -374,7 +374,7 @@ export const companyRouter = {
     .output(decisionViewSchema)
     .errors(DECISION_ERRORS)
     .handler(({ context, input, errors }) =>
-      decisionDesk(context.db, context.hermes)
+      decisionDesk(context)
         .reverse(context.actor, input, context.person.superadmin === true)
         .catch((error: unknown) => refusal(error, errors)),
     ),

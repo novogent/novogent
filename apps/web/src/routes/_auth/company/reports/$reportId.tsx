@@ -3,9 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Markdown } from "@/components/chat/markdown";
+import { CompanyCardLink } from "@/components/company/card-link";
 import {
-  ReportCardLink,
-  ReportFace,
+  ReportAuthor,
   ReportsScreen,
   useReport,
   useReportsLive,
@@ -56,12 +56,12 @@ function ReportScreen({ reportId }: { reportId: string }) {
       ) : (
         <article id="report-body" aria-label={view.title} className="card px-4 pt-4 pb-5">
           <div className="flex min-h-11 items-center justify-between gap-3">
-            <ReportFace bot={bot} size={40} />
+            <ReportAuthor botId={view.botId} bot={bot} name={words.botName(view.botId)} size={40} />
             {bot ? (
               <ReadAloudButton
                 look="main"
                 botId={bot.id}
-                name={bot.name}
+                name={words.botName(view.botId)}
                 id={`report-${view.id}`}
                 text={view.body}
               />
@@ -71,7 +71,7 @@ function ReportScreen({ reportId }: { reportId: string }) {
             <Markdown text={view.body} />
             {view.cardId ? (
               <div className="mt-4">
-                <ReportCardLink cardId={view.cardId} />
+                <CompanyCardLink cardId={view.cardId} />
               </div>
             ) : null}
           </div>

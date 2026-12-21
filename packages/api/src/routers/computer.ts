@@ -173,7 +173,7 @@ export const computerRouter = {
         errors,
       );
       if (!ask || status.availability !== "available") return status;
-      await decisionDesk(context.db, context.hermes).takeoverTaken(ask.id, context.session.user.id);
+      await decisionDesk(context).takeoverTaken(ask.id, context.session.user.id);
       return { ...status, ask: await waitingTakeover(context.db, botId) };
     }),
 
@@ -196,10 +196,7 @@ export const computerRouter = {
         errors,
       );
       if (status.availability !== "available") return status;
-      await decisionDesk(context.db, context.hermes).handBack(
-        { kind: "person", id: context.session.user.id },
-        botId,
-      );
+      await decisionDesk(context).handBack({ kind: "person", id: context.session.user.id }, botId);
       return { ...status, ask: await waitingTakeover(context.db, botId) };
     }),
 

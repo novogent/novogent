@@ -54,19 +54,22 @@ ASK_TO_TAKE_OVER = {
 }
 
 
-def ask(root: Path, profile: str, args: dict, call, unreachable: str) -> dict:
+def ask(root: Path, profile: str, args: dict, call, unreachable: str, *, session: str | None = None) -> dict:
     """Records the request through the server's tool route; an unreachable server asks in the reply."""
-    answer = call(root, "ask_to_take_over", profile, args)
+    answer = call(root, "ask_to_take_over", profile, args, session=session)
     if answer.get("ok") is not True and answer.get("error") == unreachable:
         return {"ok": False, "error": UNASKED}
     return answer
 
 
-def ask_to_take_over(args: dict, **_kwargs) -> str:
+def ask_to_take_over(args: dict, session_id: str | None = None, **_kwargs) -> str:
     from . import company
 
     return json.dumps(
-        ask(company._root(), company._profile(), args, company.call_server, company.UNREACHABLE)
+        ask(
+            company._root(), company._profile(), args, company.call_server, company.UNREACHABLE,
+            session=session_id,
+        )
     )
 
 

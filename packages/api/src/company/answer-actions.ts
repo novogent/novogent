@@ -30,9 +30,10 @@ export const answerAction = z.discriminatedUnion("op", [
   }),
   z.strictObject({
     op: z.literal("tell"),
-    author: chatAuthor,
+    author: chatAuthor.optional(),
+    decisionId: z.uuid().optional(),
     topic: topicIdSchema.nullable(),
-    text: z.string().min(1).max(2000),
+    text: z.string().min(1).max(100_000),
   }),
   z.strictObject({ op: z.literal("forget"), patterns: z.array(z.string()).min(1) }),
 ]);
@@ -87,7 +88,13 @@ export async function executeAnswer(
     return { op };
   }
   if (op === "tell") {
-    await bot.send(action.text, { topic: action.topic, onBehalfOf: action.author, operation });
+    const queued = action.decisionId ? (await bot.open(action.topic)).running : undefined;
+    await bot.send(action.text, {
+      topic: action.topic,
+      onBehalfOf: action.author,
+      operation,
+      queued,
+    });
     return { op };
   }
   const ask = bot.openAsks().find((each) => each.id === action.askId);

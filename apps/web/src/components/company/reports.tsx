@@ -16,13 +16,14 @@ import { hueForBot } from "@novogent/tokens";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, SquareKanban } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { useBotOptions } from "@/components/bot-options";
 import { Markdown } from "@/components/chat/markdown";
+import { CompanyCardLink } from "@/components/company/card-link";
 import { useGoalNumber } from "@/components/company/goals";
 import { Page } from "@/components/page";
 import { useRosterWords } from "@/components/roster/words";
@@ -81,7 +82,7 @@ export function useReportWords() {
 }
 
 /** A Bot's face in its own hue, or an empty dot for a Bot the company no longer has. */
-export function ReportFace({ bot, size }: { bot: Bot | undefined; size: number }) {
+function ReportFace({ bot, size }: { bot: Bot | undefined; size: number }) {
   return bot ? (
     <span className="shrink-0">
       <BotFace botId={bot.id} hue={hueForBot(bot)} size={size} />
@@ -669,19 +670,27 @@ export function useReport(id: string) {
   };
 }
 
-/** The Kanban card a report is about, opening it on the board. */
-export function ReportCardLink({ cardId }: { cardId: string }) {
-  const { t } = useTranslation();
+/** The report keeps its author's company ID even while the roster loads. */
+export function ReportAuthor({
+  botId,
+  bot,
+  name,
+  size,
+}: {
+  botId: string;
+  bot: Bot | undefined;
+  name: string;
+  size: number;
+}) {
   return (
     <Link
-      to="/board/$cardId"
-      params={{ cardId }}
-      data-report-card={cardId}
-      className="flex h-12 items-center gap-2.5 rounded-xl bg-fill-1 px-3.5 text-body transition-colors hover:bg-fill-2 focus-visible:-outline-offset-2"
+      to="/bots/$botId"
+      params={{ botId }}
+      aria-label={name}
+      title={name}
+      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-face"
     >
-      <SquareKanban aria-hidden className="size-4.5 shrink-0 text-ink-2" />
-      <span className="min-w-0 flex-1 truncate">{t("company.reports.card", { id: cardId })}</span>
-      <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-3 rtl:-scale-x-100" />
+      <ReportFace bot={bot} size={size} />
     </Link>
   );
 }
@@ -779,7 +788,7 @@ function ReportArticle({ id, bots }: { id: string; bots: ReadonlyMap<string, Bot
       ) : (
         <article id="report-body" aria-labelledby={headingId}>
           <div className="flex flex-wrap items-start gap-x-3.5 gap-y-3">
-            <ReportFace bot={bot} size={48} />
+            <ReportAuthor botId={view.botId} bot={bot} name={words.botName(view.botId)} size={48} />
             <div className="min-w-[min(100%,14rem)] flex-1">
               <h2 id={headingId} className="font-heading text-headline text-balance break-words">
                 {view.title}
@@ -792,7 +801,7 @@ function ReportArticle({ id, bots }: { id: string; bots: ReadonlyMap<string, Bot
               <ReadAloudButton
                 look="main"
                 botId={bot.id}
-                name={bot.name}
+                name={words.botName(view.botId)}
                 id={`report-${view.id}`}
                 text={view.body}
               />
@@ -802,7 +811,7 @@ function ReportArticle({ id, bots }: { id: string; bots: ReadonlyMap<string, Bot
             <Markdown text={view.body} />
             {view.cardId ? (
               <div className="mt-4.5">
-                <ReportCardLink cardId={view.cardId} />
+                <CompanyCardLink cardId={view.cardId} />
               </div>
             ) : null}
           </div>

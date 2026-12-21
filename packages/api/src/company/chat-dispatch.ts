@@ -8,6 +8,8 @@ import { locateProfile } from "./profile-dispatch";
 
 const operationIds = new Map<string, string>();
 function operationFor(binding: string, request: ChatAction) {
+  if (request.kind === "answer" && request.action.op === "tell" && request.action.decisionId)
+    return request.action.decisionId;
   const prompt = request.kind === "message" ? promptOf(request.action) : null;
   if (!prompt?.clientId) return randomUUID();
   const key = JSON.stringify([

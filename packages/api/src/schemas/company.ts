@@ -441,6 +441,7 @@ export const decisionViewSchema = z.object({
   /** The Bot it concerns, by company ID. */
   bot: botIdSchema.nullable(),
   cardId: z.string().nullable(),
+  topic: z.string().nullable(),
   /**
    * The board task the decision holds, by its title and the goal it serves, when a Bot handed it
    * over with `assign_work`; null for a decision on no task or on a task Novogent did not record.

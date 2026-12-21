@@ -5,14 +5,19 @@ loopback address and token. This module has no package-relative imports, because
 provider loads it by file path from the synthetic namespace Hermes loads providers under.
 """
 
+import hashlib
 import json
 import re
 import urllib.error
 import urllib.request
+from contextvars import ContextVar
 from pathlib import Path
+from uuid import UUID, uuid4
 
 CHANNEL_FILE = "server.json"
 TIMEOUT_S = 15
+_DECISIONS = frozenset({"record_decision", "escalate", "ask_review"})
+_decision = ContextVar("novogent_decision", default=None)
 
 UNREACHABLE = (
     "Novogent's server cannot be reached right now, so nothing was recorded. Carry on with the "
@@ -28,6 +33,25 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _direct = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+
+
+def decision_call(tool_name, args, next_call, session_id="", turn_id="", tool_call_id="", **_kwargs):
+    """Hermes supplies the call ID to execution middleware only. Bind it for this dispatch."""
+    if tool_name not in _DECISIONS:
+        return next_call(args)
+    token = _decision.set((tool_name, session_id or None, turn_id, tool_call_id))
+    try:
+        return next_call(args)
+    finally:
+        _decision.reset(token)
+
+
+def _event_id(profile: str, name: str, session: str | None) -> str:
+    call = _decision.get()
+    if not call or call[:2] != (name, session or None) or not call[3]:
+        return str(uuid4())
+    identity = json.dumps([profile, *call], separators=(",", ":")).encode("utf-8")
+    return str(UUID(bytes=hashlib.sha256(identity).digest()[:16], version=4))
 
 
 def call_server(
@@ -59,6 +83,8 @@ def call_server(
     body = {"profile": profile, "args": args}
     if session:
         body["session"] = session
+    if route == "tools" and name in _DECISIONS:
+        body["event_id"] = _event_id(profile, name, session)
     if session_title:
         body["session_title"] = session_title
     request = urllib.request.Request(

@@ -14,7 +14,7 @@ import { ASK_BUTTON, ASK_TEXT, AskFrame, useAsker } from "@/components/for-you/a
 import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
 
-import { useAnswer } from "./decisions";
+import { DecisionChat, useAnswer } from "./decisions";
 import { refreshDecisionLists } from "./live";
 
 const codeOf = (error: unknown) =>
@@ -121,7 +121,17 @@ export function TakeoverCard({
             </span>
           )
         }
-        name={view?.bot ? name : t("computer.title")}
+        name={
+          view?.bot && initial ? (
+            <DecisionChat bot={view.bot} topic={view.topic}>
+              {name}
+            </DecisionChat>
+          ) : view?.bot ? (
+            name
+          ) : (
+            t("computer.title")
+          )
+        }
         meta={view ? asker.meta : t("common.loading")}
         kind="permission"
         text={step}

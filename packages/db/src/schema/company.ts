@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // The company layer's own records (ADR-024). Hermes keeps the work (Kanban, cron, sessions,
 // usage); these tables keep the company's policy, its decisions and the audit log that makes every
@@ -116,6 +116,8 @@ export const decision = sqliteTable(
     botId: text("bot_id"),
     /** The Kanban card it came from, when the work is a card. */
     cardId: text("card_id"),
+    topic: text("topic"),
+    sourceEvent: text("source_event"),
     /** The Bot's own words; empty when the server words it from `data` in each language. */
     title: text("title"),
     detail: text("detail"),
@@ -146,6 +148,7 @@ export const decision = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
   },
   (table) => [
+    uniqueIndex("decision_source_idx").on(table.botId, table.sourceEvent),
     index("decision_status_idx").on(table.status, table.deadline),
     index("decision_delivery_idx").on(table.status, table.deliveredAt),
     // The history and what was decided lately run by when each decision was settled.

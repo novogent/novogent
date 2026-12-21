@@ -538,7 +538,12 @@ function toolCall(
   channel: ToolChannel | null,
   name: string,
   body: unknown,
-  options: { token?: string | null; remote?: string; headers?: Record<string, string> } = {},
+  options: {
+    hub?: HermesHub;
+    token?: string | null;
+    remote?: string;
+    headers?: Record<string, string>;
+  } = {},
 ) {
   const token = options.token === undefined ? channel?.token : options.token;
   const request = new Request(`http://127.0.0.1:5731/plugin/tools/${name}`, {
@@ -561,7 +566,10 @@ function toolCall(
         viewNamed: () => assert.fail("Unexpected view"),
         server: {
           db: store.db,
-          hermes: () => Promise.reject(new Error("These calls never reach Hermes")),
+          hermes: () =>
+            options.hub
+              ? Promise.resolve(options.hub)
+              : Promise.reject(new Error("These calls never reach Hermes")),
           trustedOrigins: [],
         },
       },
@@ -797,15 +805,31 @@ test("hold_send answers through the channel with the draft's words and mark, and
 test("publish_report answers through the channel and the report is listed; a report without words is refused", async () => {
   const { hub } = await fakeHermes();
   const channel = await openToolChannel(hub, { port: 5745 });
-  const published = await toolCall(channel, "publish_report", {
-    profile: "ada",
-    args: {
-      title: "Night of 2 December",
-      body: "- One lesson",
-      kind: "nightly_review",
-      card_id: "t_night",
+  hub.api.request = async (method, path, request) => {
+    assert.equal(method, "GET");
+    assert.equal(path, "/api/plugins/kanban/tasks/t_night");
+    return request.schema.parse({
+      task: { id: "t_night", title: "Night", status: "running", assignee: "ada" },
+      comments: [],
+      events: [],
+      links: { parents: [], children: [] },
+      link_tasks: [],
+    });
+  };
+  const published = await toolCall(
+    channel,
+    "publish_report",
+    {
+      profile: "ada",
+      args: {
+        title: "Night of 2 December",
+        body: "- One lesson",
+        kind: "nightly_review",
+        card_id: "t_night",
+      },
     },
-  });
+    { hub },
+  );
   assert.equal(published.status, 200);
   const { result } = z
     .object({

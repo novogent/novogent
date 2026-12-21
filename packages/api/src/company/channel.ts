@@ -1,3 +1,4 @@
+import { runTeammateAction } from "./ability-dispatch";
 import { workerCardId } from "./company-board";
 import { currentAuthority } from "./delivery";
 import { confirmedSubmission, turnPerson } from "./turn";
@@ -317,11 +318,12 @@ async function executeCall(
   session: CallSession,
   origin: PluginOrigin,
   call: ReturnType<typeof parseCall>,
+  event?: string,
 ): Promise<Record<string, unknown>> {
   const { server } = services;
   switch (call.kind) {
     case "tool":
-      return { result: await runTool(server, bot, call.value, session, origin) };
+      return { result: await runTool(server, bot, call.value, session, origin, event) };
     case "memory":
       return runMemoryOp(server, bot, call.value, session.id, origin.caller);
     case "actions":
@@ -363,7 +365,10 @@ export async function executePlugin(
     throw error;
   }
   try {
-    return { ok: true, body: await executeCall(services, bot, session, origin, call) };
+    return {
+      ok: true,
+      body: await executeCall(services, bot, session, origin, call, input.event_id),
+    };
   } catch (error) {
     if (error instanceof ToolRefusal) return { ok: false, status: 422, error: error.message };
     throw error;
@@ -446,9 +451,18 @@ async function runTool(
   call: ToolCall,
   session: CallSession,
   { caller, signal }: PluginOrigin,
+  event?: string,
 ): Promise<Record<string, unknown>> {
   signal.throwIfAborted();
-  const desk = decisionDesk(options.db, options.hermes);
+  const desk = decisionDesk(options);
+  const origin = async (card?: string) => {
+    const card_id = card ? await workerCardId(options, profile, card) : undefined;
+    const result =
+      session.id && !card
+        ? await runTeammateAction(options, profile, { op: "origin", session: session.id }, signal)
+        : null;
+    return { card_id, topic: result?.op === "origin" ? result.topic : null, sourceEvent: event };
+  };
   switch (call.name) {
     case "check_authority":
       return { allowed: await currentAuthority(options, profile, call.args.revision) };
@@ -462,15 +476,15 @@ async function runTool(
     case "memory_consolidate":
       return runMemoryTool(options, profile, call, session);
     case "record_decision":
-      return desk.record(profile, call.args);
+      return desk.record(profile, { ...call.args, ...(await origin(call.args.card_id)) });
     case "escalate":
-      return desk.escalate(profile, call.args);
+      return desk.escalate(profile, { ...call.args, ...(await origin(call.args.card_id)) });
     case "report_metric":
       return goalDesk(options).report(profile, call.args);
     case "assign_work":
       return goalDesk(options).assign(profile, call.args);
     case "hold_send":
-      return desk.holdSend(profile, call.args);
+      return desk.holdSend(profile, call.args, (await origin()).topic);
     case "publish_report":
       return reportDesk(options.db).publish(
         profile,
@@ -479,11 +493,11 @@ async function runTool(
           : call.args,
       );
     case "ask_to_take_over":
-      return desk.askTakeover(profile, call.args);
+      return desk.askTakeover(profile, call.args, (await origin()).topic);
     case "ask_teammate":
       return askTeammate(options, profile, call.args, session.id, undefined, undefined, signal);
     case "ask_review":
-      return desk.askReview(profile, call.args);
+      return desk.askReview(profile, { ...call.args, ...(await origin(call.args.card_id)) });
     case "raise_card":
       return cardDesk(options).raise(profile, call.args);
     case "update_directory":

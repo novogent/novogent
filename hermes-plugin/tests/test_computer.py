@@ -47,17 +47,17 @@ class ComputerTest(unittest.TestCase):
     def test_a_request_goes_to_its_route_with_the_profile_and_comes_back_as_the_server_said(self):
         calls = []
 
-        def call(root, tool, profile, args):
-            calls.append((root, tool, profile, args))
+        def call(root, tool, profile, args, *, session):
+            calls.append((root, tool, profile, args, session))
             return {"ok": True, "result": {"id": "d1", "message": "End this turn now."}}
 
         root = Path("/nowhere")
         answer = computer.ask(root, "ada", {"step": "Sign in"}, call, channel.UNREACHABLE)
         self.assertEqual(answer, {"ok": True, "result": {"id": "d1", "message": "End this turn now."}})
-        self.assertEqual(calls, [(root, "ask_to_take_over", "ada", {"step": "Sign in"})])
+        self.assertEqual(calls, [(root, "ask_to_take_over", "ada", {"step": "Sign in"}, None)])
 
     def test_an_unreachable_server_tells_the_bot_to_ask_in_its_reply(self):
-        def call(*_args):
+        def call(*_args, session):
             return {"ok": False, "error": channel.UNREACHABLE}
 
         answer = computer.ask(Path("/nowhere"), "ada", {"step": "x"}, call, channel.UNREACHABLE)
@@ -65,7 +65,7 @@ class ComputerTest(unittest.TestCase):
         self.assertIn("nobody was asked", json.dumps(answer))
 
     def test_a_refusal_keeps_the_servers_words(self):
-        def call(*_args):
+        def call(*_args, session):
             return {"ok": False, "error": "step: missing"}
 
         answer = computer.ask(Path("/nowhere"), "ada", {}, call, channel.UNREACHABLE)

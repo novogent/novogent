@@ -1,3 +1,4 @@
+import { useBotNames } from "@/lib/use-bot-names";
 import type { Bot } from "@novogent/api/schemas/bots";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -12,14 +13,15 @@ import { BotFace } from "@/components/bot-face";
  */
 export function useBotOption(): (bot: Bot) => SelectOption<string> {
   const { t } = useTranslation();
+  const name = useBotNames();
   return useCallback(
     (bot) => ({
       value: bot.id,
-      label: bot.name,
+      label: name(bot.id) === bot.id ? bot.name : name(bot.id),
       detail: bot.description || (bot.isDefault ? t("bots.mainBot") : undefined),
       lead: <BotFace botId={bot.id} hue={hueForBot(bot)} size={24} still />,
     }),
-    [t],
+    [t, name],
   );
 }
 
