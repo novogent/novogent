@@ -218,9 +218,16 @@ const skillsConfigSchema = z.object({
 });
 
 /**
+ * Hermes's skill about itself: how a person runs Hermes from its terminal, desktop app and dashboard.
+ * A Bot's people use Novogent, so the skill would send them to screens and commands they never see.
+ */
+const HERMES_OWN_SKILL = "hermes-agent";
+
+/**
  * Puts one Bot on the company's know-how; folders and a skill folder a person set stay as they
  * are, and a Bot that stopped being the review Bot writes new skills into its own profile again. A
- * Bot that joins now starts with the skills meant for chosen Bots off.
+ * Bot that joins now starts with the skills meant for chosen Bots and Hermes's skill about itself
+ * off; a person turns them on again on its page.
  */
 export async function joinCompanySkills(
   hub: HermesHub,
@@ -259,8 +266,8 @@ export async function joinCompanySkills(
   )
     return;
   const joins = create !== folder && dirs.length === listed.length && !dirs.includes(folder);
-  const chosen = joins ? await skillsForChosenBots(folder) : [];
-  const disabled = [...new Set([...(config.skills?.disabled ?? []), ...chosen])];
+  const off = joins ? [...(await skillsForChosenBots(folder)), HERMES_OWN_SKILL] : [];
+  const disabled = [...new Set([...(config.skills?.disabled ?? []), ...off])];
   await hub.api.request("PUT", "/api/config", {
     profile,
     body: {
@@ -268,7 +275,7 @@ export async function joinCompanySkills(
         skills: {
           external_dirs: nextDirs,
           create_dir: nextCreate,
-          ...(chosen.length > 0 ? { disabled } : {}),
+          ...(off.length > 0 ? { disabled } : {}),
         },
       },
     },

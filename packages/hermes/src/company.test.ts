@@ -36,7 +36,15 @@ test("every Bot reads the company's know-how, and only the review Bot writes new
   for (const profile of ["ada", "bora", "cem", "dara"])
     await joinCompanySkills(company, profile, "ada");
   assert.deepEqual(writes, {
-    ada: { config: { skills: { external_dirs: ["/srv/team-skills"], create_dir: folder } } },
+    ada: {
+      config: {
+        skills: {
+          external_dirs: ["/srv/team-skills"],
+          create_dir: folder,
+          disabled: ["hermes-agent"],
+        },
+      },
+    },
     bora: { config: { skills: { external_dirs: [folder], create_dir: "" } } },
     dara: { config: { skills: { external_dirs: ["/srv/team-skills", folder], create_dir: "" } } },
   });
@@ -66,7 +74,7 @@ test("a Bot with Novogent's plugin keeps the guide in every conversation, beside
   });
 });
 
-test("a Bot that joins starts with the skills for chosen Bots off, and one already there keeps its own", async () => {
+test("a Bot that joins starts with the skills for chosen Bots and Hermes's own off, and one already there keeps its own", async () => {
   const workspace = join(home, "chosen");
   for (const name of ["pricing", "handover"]) {
     await mkdir(join(workspace, "skills", name), { recursive: true });
@@ -91,7 +99,11 @@ test("a Bot that joins starts with the skills for chosen Bots off, and one alrea
   assert.deepEqual(writes, {
     ada: {
       config: {
-        skills: { external_dirs: [folder], create_dir: "", disabled: ["arxiv", "pricing"] },
+        skills: {
+          external_dirs: [folder],
+          create_dir: "",
+          disabled: ["arxiv", "pricing", "hermes-agent"],
+        },
       },
     },
     bora: { config: { skills: { external_dirs: [folder], create_dir: "" } } },
