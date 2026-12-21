@@ -1,3 +1,4 @@
+import { followAccess } from "@novogent/auth/bot-access";
 import { followRequests, requestsChanged } from "../company/access-requests";
 import { pairing, type HermesHub } from "@novogent/hermes";
 import { eventIterator } from "@orpc/server";
@@ -40,6 +41,7 @@ function followCompany(context: Context, emit: Emit): () => void {
     cardDesk(context).subscribe(() => emit({ type: "company", topic: "cards" })),
     viewDesk(db).subscribe(() => emit({ type: "company", topic: "views" })),
     appDesk(db).subscribe(() => emit({ type: "company", topic: "apps" })),
+    followAccess(db, () => emit({ type: "company", topic: "access" })),
   ];
   return () => {
     for (const release of releases) release();

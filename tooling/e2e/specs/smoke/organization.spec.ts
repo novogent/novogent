@@ -70,6 +70,25 @@ async function chart(stack: StackUrls, cookies: readonly StateCookie[]): Promise
   return isRecord(read) && Array.isArray(read.members) ? (read.members as Member[]) : [];
 }
 
+const ALL = { message: true, share: true, assign: true, manage: true };
+type Rights = Record<keyof typeof ALL, boolean>;
+
+/** Who may do what with which Bot, and which Bot may write to which, as the server keeps it. */
+async function accessOf(stack: StackUrls, cookies: readonly StateCookie[]) {
+  const { grants, links } = (await rpc(stack, "botAccess/state", undefined, cookies)) as {
+    grants: { userId: string; botId: string; rights: Rights }[];
+    links: { from: string; to: string }[];
+  };
+  return {
+    rights: (userId: string, botId: string) => {
+      const held = grants.find((each) => each.userId === userId && each.botId === botId)?.rights;
+      return Object.entries(held ?? {}).flatMap(([right, on]) => (on ? [right] : []));
+    },
+    linked: (from: string, to: string) =>
+      links.some((each) => each.from === from && each.to === to),
+  };
+}
+
 async function find(
   stack: StackUrls,
   cookies: readonly StateCookie[],
@@ -371,6 +390,106 @@ test("the superadmin hands a team to a Bot, and the change log shows and undoes 
   } finally {
     await rpc(stack, "organization/set", { key: clerkKey, reportsTo: null }, cookies);
   }
+});
+
+test("the owner gives people Bots and links Bots from either end, and a member changes neither", async ({
+  page,
+  owner,
+  stack,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  const self = await find(stack, cookies, (each) => each.kind === "person" && each.superadmin);
+  const person = await find(stack, cookies, (each) => each.name === PERSON);
+  const clerkKey = `bot:${clerkId}`;
+  const adaKey = `bot:${fixtures.ada}`;
+  const lineBefore = (await find(stack, cookies, (each) => each.key === clerkKey)).reportsTo;
+  const before = await accessOf(stack, cookies);
+  const pair = (key: string) => sheet(page).locator(`[data-access-pair="${key}"]`);
+  const openAccess = async (key: string) => {
+    await open(page, key);
+    await detail(page, key).locator('[data-action="member-access"]').click();
+    await expect(sheet(page).locator(`[data-access-sheet="${key}"]`)).toBeVisible();
+  };
+  const switches = (key: string) => pair(key).getByRole("switch");
+
+  // From the person: the clerk to talk with and give work, and Ada to talk with.
+  await openChart(page);
+  await openAccess(person.key);
+  for (const [key, rights] of [
+    [clerkKey, [0, 2]],
+    [adaKey, [0]],
+  ] as const) {
+    await pair(key).locator("button[aria-expanded]").click();
+    for (const right of rights) {
+      await switches(key).nth(right).click();
+      await expect(switches(key).nth(right)).toBeChecked();
+      await expect(switches(key).nth(right)).not.toHaveAttribute("aria-busy", "true");
+    }
+  }
+  const given = await accessOf(stack, cookies);
+  expect(given.rights(person.ref, clerkId)).toEqual(["message", "assign"]);
+  expect(given.rights(person.ref, fixtures.ada)).toEqual(["message"]);
+  await page.keyboard.press("Escape");
+
+  // The same after a reload from the Bot's end, where the owner talks with the clerk too, and one
+  // direction of the link between the two Bots is switched while the other stays.
+  await page.reload();
+  await openAccess(clerkKey);
+  await pair(person.key).locator("button[aria-expanded]").click();
+  await expect(switches(person.key).nth(0)).toBeChecked();
+  await expect(switches(person.key).nth(1)).not.toBeChecked();
+  await expect(pair(self.key)).toBeVisible();
+  const way = (which: "to" | "from") =>
+    sheet(page)
+      .locator(`[data-links="${which}"] li`)
+      .filter({ hasText: "Ada" })
+      .getByRole("switch");
+  const wrote = before.linked(clerkId, fixtures.ada);
+  const heard = before.linked(fixtures.ada, clerkId);
+  await way("to").click();
+  await expect
+    .poll(async () => (await accessOf(stack, cookies)).linked(clerkId, fixtures.ada))
+    .toBe(!wrote);
+  expect((await accessOf(stack, cookies)).linked(fixtures.ada, clerkId)).toBe(heard);
+  expect((await find(stack, cookies, (each) => each.key === clerkKey)).reportsTo).toBe(lineBefore);
+  await page.keyboard.press("Escape");
+
+  await capture("organization-access", async (each) => {
+    await openChart(each);
+    await each.locator("#organization-access").scrollIntoViewIfNeeded();
+    await expect(each.locator(`[id="access-${person.key}"]`)).toContainText(`Clerk ${tag}`);
+  });
+  await capture("organization-access-sheet", async (each) => {
+    await openChart(each);
+    await open(each, clerkKey);
+    await detail(each, clerkKey).locator('[data-action="member-access"]').click();
+    const pairs = each.locator(`dialog[open] [data-access-pair="${person.key}"]`);
+    await pairs.locator("button[aria-expanded]").click();
+    await expect(pairs.getByRole("switch")).toHaveCount(4);
+  });
+
+  // The member sees exactly these two Bots and changes no access; a stale edit is refused.
+  const seen = (await chart(stack, member)).filter((each) => each.kind === "bot");
+  expect(seen.map((each) => each.ref).sort()).toEqual([clerkId, fixtures.ada].sort());
+  const grant = { userId: person.ref, botId: clerkId, rights: ALL, expected: ALL };
+  expect(await refusal(rpc(stack, "botAccess/set", grant, member))).toEqual([403, "FORBIDDEN"]);
+  expect(await refusal(rpc(stack, "botAccess/set", grant, cookies))).toEqual([409, "CONFLICT"]);
+
+  // Taken away in one step, the clerk is gone for the member; the change log brings back only that.
+  const held = { message: true, share: false, assign: true, manage: false };
+  const none = { message: false, share: false, assign: false, manage: false };
+  const taken = { userId: person.ref, botId: clerkId, rights: none, expected: held };
+  await rpc(stack, "botAccess/set", taken, cookies);
+  expect((await chart(stack, member)).some((each) => each.key === clerkKey)).toBe(false);
+  await page.goto("/settings/changes");
+  const latest = page.locator('main li[id^="change-"]').first();
+  await expect(latest).toContainText(PERSON, { timeout: 60_000 });
+  await latest.locator('[data-action="undo"]').click();
+  await expect
+    .poll(async () => (await accessOf(stack, cookies)).rights(person.ref, clerkId))
+    .toEqual(["message", "assign"]);
+  expect((await accessOf(stack, cookies)).rights(person.ref, fixtures.ada)).toEqual(["message"]);
 });
 
 test("a member reads the chart and cannot change it", async ({ browser, stack }, info) => {

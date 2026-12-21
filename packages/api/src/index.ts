@@ -118,6 +118,9 @@ const requireSignedIn = o.middleware(async ({ context, next }) => {
   return next({ context: { session: context.session } });
 });
 
+/** For what decides who may do what: an owner on their own device, never a Bot acting for one. */
+export const signedInOwnerProcedure = superadminProcedure.use(requireSignedIn);
+
 /** The name a change is signed with where Hermes keeps a name: the person's, or the Bot's profile. */
 export function signature(context: { person: Person | null; actor: CallerActor }): string {
   return context.actor.kind === "bot"

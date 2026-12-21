@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
+import { AccessList, AccessSheet, useAccessState } from "@/components/company/bot-access";
 import { RecentChanges } from "@/components/company/changes";
 import { ChartCanvas } from "@/components/company/chart-canvas";
 import {
@@ -28,8 +29,8 @@ export const Route = createFileRoute("/_auth/company/organization")({
   component: OrganizationScreen,
 });
 
-/** The changes the chart shows: who reports to whom, hand-overs, and who owns the installation. */
-const CHART_SUBJECTS = ["member", "handover", "owner"] as const;
+/** The changes the page shows: the chart's lines, hand-overs, owners and who works with which Bot. */
+const CHART_SUBJECTS = ["member", "handover", "owner", "botAccess", "botLink"] as const;
 
 /**
  * The organization (ADR-024): every person and Bot in one chart, each under the one it reports
@@ -55,6 +56,8 @@ function OrganizationScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<OrgMember | null>(null);
   const [handing, setHanding] = useState<OrgMember | null>(null);
+  const [granting, setGranting] = useState<OrgMember | null>(null);
+  const access = useAccessState(chart.data?.canEdit === true);
   const userId = session.data?.user.id;
 
   const view = useMemo<ChartView | null>(
@@ -87,6 +90,10 @@ function OrganizationScreen() {
     setSheetOpen(false);
     setHanding(member);
   };
+  const grant = (member: OrgMember) => {
+    setSheetOpen(false);
+    setGranting(member);
+  };
   const detail = (member: OrgMember, inSheet: boolean) =>
     view ? (
       <MemberDetail
@@ -96,6 +103,7 @@ function OrganizationScreen() {
         inSheet={inSheet}
         onChange={change}
         onHandOver={handOver}
+        onAccess={grant}
       />
     ) : null;
 
@@ -147,18 +155,24 @@ function OrganizationScreen() {
                   view={view}
                   picked={floating ? (current?.key ?? null) : undefined}
                   onPick={pick}
+                  access={access.data}
                 />
               </ChartCanvas>
               <p className="max-w-160 px-1 text-footnote text-pretty text-ink-2 compact:text-subhead">
                 {t("company.organization.footer")}
               </p>
-              <RecentChanges
-                id="organization-changes"
-                title={t("company.organization.recentChanges")}
-                link={t("company.changes.title")}
-                subjects={CHART_SUBJECTS}
-                footLink={false}
-              />
+              {view.chart.canEdit ? (
+                <>
+                  <AccessList view={view} onOpen={grant} />
+                  <RecentChanges
+                    id="organization-changes"
+                    title={t("company.organization.recentChanges")}
+                    link={t("company.changes.title")}
+                    subjects={CHART_SUBJECTS}
+                    footLink={false}
+                  />
+                </>
+              ) : null}
             </div>
           ) : (
             <>
@@ -166,6 +180,11 @@ function OrganizationScreen() {
               <p className="mx-1 mt-4 text-footnote text-pretty text-ink-2">
                 {t("company.organization.footerShort")}
               </p>
+              {view.chart.canEdit ? (
+                <div className="mt-6">
+                  <AccessList view={view} onOpen={grant} />
+                </div>
+              ) : null}
             </>
           )}
           {!floating && current ? (
@@ -177,6 +196,16 @@ function OrganizationScreen() {
             >
               {detail(current, true)}
             </Sheet>
+          ) : null}
+          {granting ? (
+            <AccessSheet
+              open
+              onOpenChange={(open) => {
+                if (!open) setGranting(null);
+              }}
+              view={view}
+              member={granting}
+            />
           ) : null}
           {editing ? (
             <MemberSheet

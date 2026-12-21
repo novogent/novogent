@@ -1,6 +1,6 @@
 import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
-import { botAccess } from "@novogent/db/schema/access";
+import { botAccess, botLink } from "@novogent/db/schema/access";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
 import { botBinding, hermesInstallation, hermesPeer } from "@novogent/db/schema/installations";
@@ -32,6 +32,20 @@ export const accessRecord = (botId: string, userId: string) => `${botId}:${userI
 export function accessOfRecord(record: string): { botId: string; userId: string } {
   const cut = record.indexOf(":");
   return { botId: record.slice(0, cut), userId: record.slice(cut + 1) };
+}
+
+/** The audit subject of a change to whether one Bot may write to another. */
+export const BOT_LINK = "botLink";
+
+export interface BotLink {
+  from: string;
+  to: string;
+}
+const linkRecord = ({ from, to }: BotLink) => `${from}:${to}`;
+
+export function linkOfRecord(record: string): BotLink {
+  const cut = record.indexOf(":");
+  return { from: record.slice(0, cut), to: record.slice(cut + 1) };
 }
 
 /** The person or the Bot a grant names is not an account or an active Bot of this company. */
@@ -100,6 +114,71 @@ export async function readAccess(
       },
     ]),
   );
+}
+
+/** Every grant that gives something, for each active Bot. */
+export async function readGrants(
+  db: Reader,
+): Promise<{ userId: string; botId: string; rights: BotRights }[]> {
+  const known = await readAccess(db, null);
+  const rows = await db.select().from(botAccess).orderBy(botAccess.userId, botAccess.botId);
+  return rows
+    .filter(({ botId }) => known.has(botId))
+    .map(({ userId, botId, message, share, assign, manage }) => ({
+      userId,
+      botId,
+      rights: { message, share, assign, manage },
+    }));
+}
+
+/** Which active Bot may write to which. */
+export async function readLinks(db: Reader): Promise<BotLink[]> {
+  const known = await readAccess(db, null);
+  const rows = await db
+    .select({ from: botLink.fromBot, to: botLink.toBot })
+    .from(botLink)
+    .orderBy(botLink.fromBot, botLink.toBot);
+  return rows.filter(({ from, to }) => known.has(from) && known.has(to));
+}
+
+/**
+ * Lets one Bot write to another, or stops it, with its audit entry, inside the caller's
+ * transaction. `expected` is what the caller saw. Returns the entry's id, or null when nothing
+ * changed.
+ */
+export async function writeLinkIn(
+  tx: Tx,
+  actor: Actor,
+  link: BotLink,
+  allowed: boolean,
+  {
+    expected,
+    undoes = null,
+    partOf = null,
+    now = Date.now(),
+  }: { expected?: boolean; undoes?: string | null; partOf?: string | null; now?: number } = {},
+): Promise<string | null> {
+  const { from, to } = link;
+  const known = await readAccess(tx, null);
+  if (from === to || !known.has(from) || !known.has(to)) throw new AccessTargetNotFound();
+  const here = and(eq(botLink.fromBot, from), eq(botLink.toBot, to));
+  const [row] = await tx.select({ from: botLink.fromBot }).from(botLink).where(here).limit(1);
+  const before = row !== undefined;
+  if (expected !== undefined && expected !== before) throw new AccessConflict();
+  if (before === allowed) return null;
+  const at = await entryMoment(tx, now);
+  if (allowed) await tx.insert(botLink).values({ fromBot: from, toBot: to, createdAt: at });
+  else await tx.delete(botLink).where(here);
+  return recordChange(tx, {
+    actor,
+    at,
+    subject: BOT_LINK,
+    subjectId: linkRecord(link),
+    before: { allowed: before },
+    after: { allowed },
+    undoes,
+    partOf,
+  });
 }
 
 /**
@@ -174,6 +253,8 @@ export async function grantMaker(
   if (wrote) accessChanged(db);
 }
 
+const SERVER: Actor = { kind: "system", id: null };
+
 /** The only account, while it is an owner's, and the active Bots nobody has decided on for it. */
 async function undecided(db: Reader): Promise<{ userId: string; botIds: string[] } | null> {
   const accounts = await db
@@ -197,7 +278,9 @@ async function undecided(db: Reader): Promise<{ userId: string; botIds: string[]
 /**
  * Gives the only account of a company, its owner, every right on each Bot it has not decided on
  * yet, so a workspace of one person works from its first chat. A Bot whose access that owner ever
- * changed is left as they set it, and once a second account exists nothing is given by itself.
+ * changed is left as they set it, and once a second account exists nothing is given by itself. The
+ * Bot also gets a link to and from each other Bot nobody decided on, as parts of the same change,
+ * so the Bots of one person work together until that person says otherwise.
  */
 export async function grantSoleOwner(db: Database): Promise<void> {
   // The roster read calls this often; only a new Bot takes the write lock.
@@ -205,13 +288,24 @@ export async function grantSoleOwner(db: Database): Promise<void> {
   await db.transaction(
     async (tx) => {
       const open = await undecided(tx);
-      for (const botId of open?.botIds ?? [])
-        await writeAccessIn(
-          tx,
-          { kind: "system", id: null },
-          { userId: open?.userId ?? "", botId },
-          ALL_RIGHTS,
-        );
+      if (!open) return;
+      const others = [...(await readAccess(tx, null)).keys()];
+      const rows = await tx
+        .selectDistinct({ record: auditEntry.subjectId })
+        .from(auditEntry)
+        .where(eq(auditEntry.subject, BOT_LINK));
+      const decided = new Set(rows.map(({ record }) => record));
+      for (const botId of open.botIds) {
+        const target = { userId: open.userId, botId };
+        const partOf = await writeAccessIn(tx, SERVER, target, ALL_RIGHTS);
+        for (const other of others)
+          for (const link of [
+            { from: botId, to: other },
+            { from: other, to: botId },
+          ])
+            if (other !== botId && !decided.has(linkRecord(link)))
+              await writeLinkIn(tx, SERVER, link, true, { partOf });
+      }
     },
     { behavior: "immediate" },
   );

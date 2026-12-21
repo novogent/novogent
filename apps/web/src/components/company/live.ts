@@ -33,6 +33,11 @@ export function useCompanyLive(): void {
       followLive(client, (signal, replayed) => {
         if (!replayed && (signal.type === "menu" || signal.type === "open"))
           void queryClient.invalidateQueries({ queryKey: orpc.settings.menu.key() });
+        // Any screen may show a Bot this person lost or gained; what no screen shows is forgotten.
+        if (!replayed && signal.type === "company" && signal.topic === "access") {
+          queryClient.removeQueries({ type: "inactive" });
+          void queryClient.invalidateQueries();
+        }
       }),
     [queryClient],
   );

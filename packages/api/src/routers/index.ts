@@ -2,6 +2,7 @@ import type { RouterClient } from "@orpc/server";
 
 import { protectedProcedure, publicProcedure } from "../index";
 import { accessRouter } from "./access";
+import { botAccessRouter } from "./bot-access";
 import { backupsRouter } from "./backups";
 import { actionsRouter } from "./actions";
 import { abilitiesRouter } from "./abilities";
@@ -52,6 +53,7 @@ import { workspacesRouter } from "./workspaces";
 
 const company = {
   access: accessRouter,
+  botAccess: botAccessRouter,
   backups: backupsRouter,
   actions: actionsRouter,
   abilities: abilitiesRouter,

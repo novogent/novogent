@@ -47,6 +47,7 @@ const ROOM = "the room's participants";
 
 export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   access: { status: anyone },
+  botAccess: { state: owner, set: owner, setLink: owner },
   backups: {
     status: owner,
     newKey: owner,

@@ -223,6 +223,7 @@ export const companyRouter = {
             "member",
             "owner",
             "botAccess",
+            "botLink",
             "instructions",
             "skill",
             "hermesSetting",
@@ -316,7 +317,11 @@ export const companyRouter = {
         organizationDesk(context).changedElsewhere();
         return { subject: "member" as const };
       }
-      if (undone.subject === "owner" || undone.subject === "botAccess") {
+      if (
+        undone.subject === "owner" ||
+        undone.subject === "botAccess" ||
+        undone.subject === "botLink"
+      ) {
         accessChanged(context.db);
         return { subject: undone.subject };
       }

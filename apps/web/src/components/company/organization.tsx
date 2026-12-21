@@ -1,3 +1,4 @@
+import type { AccessState } from "@novogent/api/schemas/bot-access";
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { BudgetState } from "@novogent/api/schemas/budget";
 import {
@@ -30,6 +31,7 @@ import { toast } from "sonner";
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
 import { ChoiceList } from "@/components/choice-list";
+import { linkDirection, LinkTag } from "@/components/company/bot-links";
 import { BudgetMeter, useMoney } from "@/components/company/budget";
 import { rereadMemories } from "@/components/memory/learned-facts";
 import { PersonMark } from "@/components/person-mark";
@@ -578,14 +580,23 @@ export function WideChart({
   view,
   picked,
   onPick,
+  access,
 }: {
   view: ChartView;
   picked: string | null | undefined;
   onPick: (member: OrgMember) => void;
+  /** With it, the cards of the Bots linked to a picked Bot say which way messages may go. */
+  access?: AccessState;
 }) {
   const { t } = useTranslation();
   const { spine, columns } = chartShape(view.chart);
   const joined = spine.length > 0;
+  const chosen = view.chart.members.find(({ key, kind }) => key === picked && kind === "bot");
+  const tag = (member: OrgMember) => {
+    const direction =
+      chosen && member.kind === "bot" ? linkDirection(access, chosen.ref, member.ref) : null;
+    return chosen && direction ? <LinkTag direction={direction} name={chosen.name} /> : null;
+  };
   const card = (member: OrgMember, role: CardRole, reports: number, className?: string) => (
     <WideCard
       view={view}
@@ -594,6 +605,7 @@ export function WideChart({
       reports={reports}
       picked={picked === undefined ? undefined : picked === member.key}
       onPick={onPick}
+      tag={tag(member)}
       className={className}
     />
   );
@@ -705,6 +717,7 @@ function WideCard({
   reports,
   picked,
   onPick,
+  tag,
   className,
 }: {
   view: ChartView;
@@ -715,6 +728,7 @@ function WideCard({
   /** Undefined where the card opens a sheet and is never the picked one. */
   picked: boolean | undefined;
   onPick: (member: OrgMember) => void;
+  tag: ReactNode;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -742,6 +756,7 @@ function WideCard({
         className,
       )}
     >
+      {tag}
       {role !== "top" && reports > 0 ? (
         <span
           aria-hidden
@@ -814,6 +829,7 @@ export function MemberDetail({
   inSheet = false,
   onChange,
   onHandOver,
+  onAccess,
 }: {
   view: ChartView;
   member: OrgMember;
@@ -822,6 +838,7 @@ export function MemberDetail({
   inSheet?: boolean;
   onChange: (member: OrgMember) => void;
   onHandOver: (member: OrgMember) => void;
+  onAccess: (member: OrgMember) => void;
 }) {
   const { t } = useTranslation();
   const words = useRosterWords();
@@ -965,6 +982,12 @@ export function MemberDetail({
                 <ArrowUpRight aria-hidden />
               </MainActionIcon>
             </Link>
+          ) : null}
+          {chart.canEdit ? (
+            <Button data-action="member-access" onClick={() => onAccess(member)}>
+              {t(member.kind === "bot" ? "company.access.openBot" : "company.access.openPerson")}
+              <span className="sr-only"> {member.name}</span>
+            </Button>
           ) : null}
           {chart.canEdit ? (
             <div className="flex gap-2">

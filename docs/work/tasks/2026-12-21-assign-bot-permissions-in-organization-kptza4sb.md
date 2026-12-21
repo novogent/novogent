@@ -1,6 +1,6 @@
 ---
 schemaVersion: 1
-status: ready
+status: done
 priority: high
 owner: null
 dependsOn:
@@ -26,6 +26,24 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-21T22:54:46.496Z
+    actor: claude-db49507c-cedd-402c-8828-2b1d105e029b
+    action: transition
+    from: ready
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T23:06:10.889Z
+    actor: claude-db49507c-cedd-402c-8828-2b1d105e029b
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T23:06:11.943Z
+    actor: claude-db49507c-cedd-402c-8828-2b1d105e029b
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Assign Bot permissions in Organization
@@ -42,11 +60,11 @@ Connect owner edits to the database, audit and undo. Show the sole owner's initi
 
 ## Acceptance criteria
 
-- [ ] The owner assigns one specialist to two people and a second Bot to one of them, then sees the same grants after reload from either endpoint.
-- [ ] Editing several outgoing Bot links leaves the reverse links and the primary reporting tree unchanged.
-- [ ] A member, a Bot acting for an owner, or a request naming a foreign endpoint cannot change grants.
-- [ ] Concurrent edits cannot silently replace a newer assignment or create duplicate, dangling or self links.
-- [ ] Removing a grant updates the server decision and records who changed what. A permitted undo restores only the selected grant after revalidation.
+- [x] The owner assigns one specialist to two people and a second Bot to one of them, then sees the same grants after reload from either endpoint.
+- [x] Editing several outgoing Bot links leaves the reverse links and the primary reporting tree unchanged.
+- [x] A member, a Bot acting for an owner, or a request naming a foreign endpoint cannot change grants.
+- [x] Concurrent edits cannot silently replace a newer assignment or create duplicate, dangling or self links.
+- [x] Removing a grant updates the server decision and records who changed what. A permitted undo restores only the selected grant after revalidation.
 
 ## Verification
 
@@ -54,7 +72,13 @@ Exercise `organization.spec.ts` from the real chart through save, reload and rem
 
 ## Evidence
 
-At `c52b74dd`, the organization schema and UI model a single `reportsTo` relation. The team and budget consumers follow that relation.
+Observed on 2026-12-22 on the working tree committed with this record:
+
+- `pnpm smoke organization`: 7 passed on the isolated stack with the development Hermes and the fake model. The new scenario gives one person two Bots from the person's end, reads the same rights after a reload from the Bot's end, switches one direction of a link and finds the way back and the reporting line unchanged, signs in as the member and finds exactly those two Bots, gets `FORBIDDEN` for the member's edit and `CONFLICT` for a stale one, takes one Bot away and brings only that grant back from the change log. The states were checked at 390 px in Turkish with the accessibility scan in light and dark; no evidence screenshots were taken.
+- API tests (`access`, `for-caller`, `bot-calls`, `company`, `invitations`): 68 passed. They cover a link to itself, to an unknown Bot and by a Bot acting for an owner, a member's edit, a conflict, and undo after revalidation. Grants and links name company Bot IDs, so equal profile names on two homes are different rows; no two-home run was made for this task.
+- `check-types` of api, server and web, `pnpm lint`, `pnpm validate`, `pnpm db:check` and `pnpm skills:check` passed. The migration adds the `bot_link` table; it was not applied to the development database.
+
+Links are stored and edited here; `oyac0jsj` enforces them on messages between Bots. iOS and Android have no such screen, an open gap until native work reopens.
 
 ## Notes
 

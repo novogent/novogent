@@ -1,0 +1,69 @@
+import {
+  accessChanged,
+  AccessConflict,
+  AccessTargetNotFound,
+  readGrants,
+  readLinks,
+  writeAccessIn,
+  writeLinkIn,
+} from "@novogent/auth/bot-access";
+import type { Database } from "@novogent/db";
+import type { Tx } from "@novogent/db/audit";
+
+import { signedInOwnerProcedure, superadminProcedure } from "../index";
+import {
+  accessStateSchema,
+  setAccessInputSchema,
+  setLinkInputSchema,
+  type AccessState,
+} from "../schemas/bot-access";
+
+// Who works with which Bot and which Bots write to each other (ADR-029), as Organization edits it.
+// An owner reads all of it; only an owner on their own device changes it.
+
+const state = async (db: Database): Promise<AccessState> => ({
+  grants: await readGrants(db),
+  links: await readLinks(db),
+});
+
+async function change(
+  db: Database,
+  errors: { NOT_FOUND: () => Error; CONFLICT: () => Error },
+  write: (tx: Tx) => Promise<string | null>,
+): Promise<AccessState> {
+  const wrote = await db.transaction(write, { behavior: "immediate" }).catch((error: unknown) => {
+    if (error instanceof AccessTargetNotFound) throw errors.NOT_FOUND();
+    if (error instanceof AccessConflict) throw errors.CONFLICT();
+    throw error;
+  });
+  if (wrote) accessChanged(db);
+  return state(db);
+}
+
+const ERRORS = { NOT_FOUND: {}, CONFLICT: { status: 409 } } as const;
+
+export const botAccessRouter = {
+  state: superadminProcedure.output(accessStateSchema).handler(({ context }) => state(context.db)),
+
+  /** Sets exactly what a person may do with a Bot; no right takes the Bot away from them. */
+  set: signedInOwnerProcedure
+    .input(setAccessInputSchema)
+    .output(accessStateSchema)
+    .errors(ERRORS)
+    .handler(({ context, input: { userId, botId, rights, expected }, errors }) =>
+      change(context.db, errors, (tx) =>
+        writeAccessIn(tx, context.actor, { userId, botId }, rights, { expected }),
+      ),
+    ),
+
+  /** Lets one Bot write to another, or stops it; the other direction stays as it is. */
+  setLink: signedInOwnerProcedure
+    .input(setLinkInputSchema)
+    .output(accessStateSchema)
+    .errors(ERRORS)
+    .handler(({ context, input: { from, to, allowed, expected }, errors }) =>
+      change(context.db, errors, (tx) =>
+        writeLinkIn(tx, context.actor, { from, to }, allowed, { expected }),
+      ),
+    ),
+};

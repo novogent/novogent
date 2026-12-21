@@ -218,6 +218,8 @@ export const botRightsSchema = z.object({
   manage: z.boolean(),
 });
 
+export type BotRights = z.infer<typeof botRightsSchema>;
+
 /** The rights in the order every screen lists them. */
 export const BOT_RIGHTS = botRightsSchema.keyof().options;
 
@@ -364,6 +366,14 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     person: z.string().nullable(),
     before: botRightsSchema,
     after: botRightsSchema,
+  }),
+  /** Whether one Bot may write to another. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("botLink"),
+    from: z.string(),
+    to: z.string(),
+    allowed: z.boolean(),
   }),
   /** A view Bots draw replies with, saved or removed; null before its first save or after removal. */
   z.object({
@@ -586,6 +596,8 @@ export const companyChangeSchema = z.object({
     "cards",
     "views",
     "apps",
+    /** Who may work with which Bot, or which Bots write to each other: any list can be another. */
+    "access",
   ]),
 });
 export type CompanyChange = z.infer<typeof companyChangeSchema>;

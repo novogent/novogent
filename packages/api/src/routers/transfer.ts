@@ -11,7 +11,7 @@ import {
   SettingsNeedHermes,
   SettingsNeedMapping,
 } from "../company/transfer";
-import { superadminProcedure } from "../index";
+import { signedInOwnerProcedure, superadminProcedure } from "../index";
 import { POLICY_MAX_CHARS } from "../schemas/company";
 import {
   setOwnerInputSchema,
@@ -86,7 +86,7 @@ export const transferRouter = {
    * Makes a person with an account an owner of the installation, or a member again; an owner may
    * step down too, while another owner remains. The change log's undo puts either back.
    */
-  setOwner: superadminProcedure
+  setOwner: signedInOwnerProcedure
     .input(setOwnerInputSchema)
     .output(z.object({ userId: z.string(), owner: z.boolean() }))
     .errors({ NOT_FOUND: {}, UNCHANGED: { status: 409 }, LAST_OWNER: { status: 409 } })

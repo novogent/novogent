@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { user } from "./auth";
 
@@ -35,5 +35,23 @@ export const botAccess = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.userId, table.botId] }),
     index("bot_access_bot_idx").on(table.botId),
+  ],
+);
+
+/**
+ * One Bot may write to another. A row is one direction: the way back needs its own. A reporting
+ * line gives no link. Every change is an audit entry with its undo.
+ */
+export const botLink = sqliteTable(
+  "bot_link",
+  {
+    fromBot: text("from_bot").notNull(),
+    toBot: text("to_bot").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.fromBot, table.toBot] }),
+    index("bot_link_to_idx").on(table.toBot),
+    check("bot_link_two_bots", sql`${table.fromBot} <> ${table.toBot}`),
   ],
 );

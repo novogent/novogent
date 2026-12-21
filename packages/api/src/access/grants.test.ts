@@ -9,16 +9,20 @@ import {
   grantSoleOwner,
   NO_RIGHTS,
   readAccess,
+  readLinks,
   writeAccessIn,
   type BotRights,
 } from "@novogent/auth/bot-access";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
+import { call } from "@orpc/server";
 
 import { listAudit, NotUndoable, undoChange } from "../company/audit";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
-import { testPerson } from "./access.fixtures";
+import type { Context } from "../context";
+import { botAccessRouter } from "../routers/bot-access";
+import { testGrant, testPerson } from "./access.fixtures";
 
 let store: TestDatabase;
 let hub: HermesHub;
@@ -81,4 +85,41 @@ test("an edit over a newer one is refused, and an undo puts back only its own gr
   await assert.rejects(undo(mert.id), NotUndoable);
   stop();
   assert.equal(heard, 0, "whoever commits the change tells the followers");
+});
+
+test("a link is one direction between two Bots, stays apart from the chart and is undone alone", async () => {
+  const session = await testPerson(store.db, "owner", { owner: true });
+  const mert = await testPerson(store.db, "mert");
+  await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
+  const [ada, bora] = [botIdOf(hub, "ada"), botIdOf(hub, "bora")];
+  const context = { db: store.db, hermes: async () => hub, session } as unknown as Context;
+  const asOwner = { context };
+  const link = { from: ada, to: bora, allowed: true, expected: false };
+  const { links } = await call(botAccessRouter.setLink, link, asOwner);
+  assert.deepEqual(links, [{ from: ada, to: bora }]);
+  await assert.rejects(call(botAccessRouter.setLink, link, asOwner), { code: "CONFLICT" });
+  for (const to of [ada, `b~${"f".repeat(32)}`])
+    await assert.rejects(call(botAccessRouter.setLink, { ...link, to }, asOwner));
+
+  const [entry] = (await listAudit(store.db, { limit: 1 })).entries;
+  assert.ok(entry?.subject === "botLink" && entry.allowed);
+  await testGrant(store.db, "owner", ada, "message");
+  const bot = { profile: ada, person: session.user };
+  const asBot = { context: { ...context, session: null, bot } as Context };
+  const off = { ...link, allowed: false, expected: true };
+  await assert.rejects(call(botAccessRouter.setLink, off, asBot));
+  await assert.rejects(undoChange(store.db, { kind: "bot", id: ada }, entry.id));
+  const asMember = { context: { ...context, session: mert } as Context };
+  await assert.rejects(call(botAccessRouter.state, undefined, asMember), { code: "FORBIDDEN" });
+  assert.equal((await readLinks(store.db)).length, 1);
+  assert.deepEqual(await undo(entry.id), { subject: "botLink" });
+  assert.deepEqual(await readLinks(store.db), []);
+});
+
+test("the Bots of a company of one may write to each other from the start", async () => {
+  await testPerson(store.db, "owner", { owner: true });
+  await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
+  assert.equal((await readLinks(store.db)).length, 6);
+  const { entries } = await listAudit(store.db, { limit: 20 });
+  assert.ok(entries.every(({ subject }) => subject === "botAccess"));
 });

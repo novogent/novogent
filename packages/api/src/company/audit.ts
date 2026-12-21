@@ -2,13 +2,17 @@ import {
   accessOfRecord,
   AccessTargetNotFound,
   BOT_ACCESS,
+  BOT_LINK,
+  linkOfRecord,
   NO_RIGHTS,
   writeAccessIn,
+  writeLinkIn,
   type BotRights,
 } from "@novogent/auth/bot-access";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
+import { ORPCError } from "@orpc/server";
 import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -84,6 +88,7 @@ const recordValues = (value: unknown) => appRecordValuesSchema.nullable().catch(
 const handOverValues = z.object({ from: z.string(), to: z.string() });
 const accessValues = (value: unknown): BotRights =>
   botRightsSchema.catch({ ...NO_RIGHTS }).parse(value);
+const linkValues = z.object({ allowed: z.boolean() });
 const settingValue = (value: unknown) => settingRecordSchema.safeParse(value).data?.value ?? null;
 
 /** The audit subject of a change to one setting of a Bot's Hermes config; the record is `<bot>:<key>`. */
@@ -266,6 +271,13 @@ export async function listAudit(
           after: accessValues(entry.after),
         };
       }
+      case BOT_LINK:
+        return {
+          ...base,
+          subject: "botLink",
+          ...linkOfRecord(entry.subjectId),
+          allowed: linkValues.safeParse(entry.after).data?.allowed === true,
+        };
       case "instructions":
         return {
           ...base,
@@ -388,6 +400,7 @@ export type UndoneChange =
   | { subject: "member" }
   | { subject: "owner" }
   | { subject: "botAccess" }
+  | { subject: "botLink" }
   | { subject: "view" }
   | { subject: "app"; name: string }
   | { subject: "appRecord" };
@@ -402,6 +415,11 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       const [entry] = await tx.select().from(auditEntry).where(eq(auditEntry.id, id)).limit(1);
       if (!entry || !(AUDIT_SUBJECTS as readonly string[]).includes(entry.subject))
         throw new EntryNotFound(id);
+      // Who may do what is an owner's own decision, on their own device (ADR-029).
+      if (actor.kind === "bot" && ["owner", BOT_ACCESS, BOT_LINK].includes(entry.subject))
+        throw new ORPCError("FORBIDDEN", {
+          message: "Only an owner on their own device does this.",
+        });
       const latest = await latestOf(tx, [entry]);
       if (latest.get(recordKey(entry)) !== entry.id) throw new NotUndoable(id);
       // Instructions, skills and Hermes settings live in Hermes, so their undo writes there first
@@ -455,6 +473,18 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           throw error;
         });
         return { subject: "botAccess" };
+      }
+      if (entry.subject === BOT_LINK) {
+        const back = linkValues.safeParse(entry.before);
+        if (!back.success) throw new NotUndoable(id);
+        const link = linkOfRecord(entry.subjectId);
+        await writeLinkIn(tx, actor, link, back.data.allowed, { undoes: entry.id }).catch(
+          (error: unknown) => {
+            if (error instanceof AccessTargetNotFound) throw new NotUndoable(id);
+            throw error;
+          },
+        );
+        return { subject: "botLink" };
       }
       if (entry.subject === "view") {
         await restoreViewIn(tx, actor, entry.subjectId, viewValues(entry.before), entry.id).catch(

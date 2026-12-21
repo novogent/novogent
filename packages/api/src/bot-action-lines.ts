@@ -17,6 +17,14 @@ type Lines<Router> = Router extends AnyProcedure
 export const ACTION_LINES: {
   [Area in keyof AppRouter]: { about: string; actions: Lines<AppRouter[Area]> };
 } = {
+  botAccess: {
+    about: "Which person may work with which Bot, and which Bots may write to each other.",
+    actions: {
+      state: "Read every person's rights on every Bot and the links between Bots.",
+      set: "Set what a person may do with a Bot.",
+      setLink: "Let one Bot write to another, or stop it.",
+    },
+  },
   access: {
     about: "Whether this installation lets new accounts in and needs the owner code.",
     actions: {
