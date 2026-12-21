@@ -26,6 +26,7 @@ import { basename, join, posix, win32 } from "node:path";
 
 import type { BrowserWindow, Dialog, Menu, Shell } from "electron";
 import { z } from "zod";
+import { insideFolder } from "./companies.ts";
 
 import type { OpenFileProblem, OpenFileResult } from "../shared/channels.ts";
 import type { Translate } from "./strings.ts";
@@ -599,6 +600,8 @@ export interface OpenFileHost {
   env: Record<string, string | undefined>;
   /** The configured Novogent origin. */
   server: string;
+  /** The verified local working directory, absent for remote sessions. */
+  workspace?: string;
   /** The app's temp area, where copies live. */
   temp: string;
   language: string;
@@ -744,7 +747,13 @@ export async function openFile(raw: unknown, host: OpenFileHost): Promise<OpenFi
     let executable = false;
     const candidate = localCandidate(request.serverPath, host.platform);
     // The server's path must name the listed file: the page cannot point the shell at another one.
-    if (candidate !== null && basename(candidate) === listedName) {
+    if (
+      candidate !== null &&
+      host.workspace &&
+      candidate === join(host.workspace, request.path) &&
+      basename(candidate) === listedName &&
+      insideFolder(host.workspace, candidate)
+    ) {
       const facts = await factsOf(candidate);
       if (isSameFile(facts, request)) {
         file = candidate;

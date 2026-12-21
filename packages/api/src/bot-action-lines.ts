@@ -23,6 +23,14 @@ export const ACTION_LINES: {
       status: "Read whether new people can sign up and whether the owner code is needed.",
     },
   },
+  workspaces: {
+    about: "Local workspaces on the same server, each with its own accounts and Bots.",
+    actions: {
+      list: "Show the workspaces this installation hosts.",
+      create: "Create a separate workspace for the owner.",
+      open: "Open another workspace in the app.",
+    },
+  },
   backups: {
     about:
       "The installation's backups: turn on or off, schedule, how many to keep, folder, run now, list what can be restored, restore one (the owner's recovery key comes through request_secret).",

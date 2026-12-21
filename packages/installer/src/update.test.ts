@@ -19,7 +19,9 @@ import { test, type TestContext } from "node:test";
 
 import { trialMigrations } from "@novogent/db/migrate";
 
-import { rollback } from "./manage.ts";
+import { rollback, uninstall } from "./manage.ts";
+import { changeAccess, AccessError } from "./access-change.ts";
+import { workspaceAddress, workspaceOrigin } from "./workspaces.ts";
 import { transferSingleHome, promoteTransfer } from "./single-home/transfer.ts";
 import { recoveryLedger } from "./backup/ledger.ts";
 import { layoutOf, type Layout } from "./layout.ts";
@@ -64,7 +66,11 @@ function writePackage(root: string, version: string, builtAt: string, trial?: st
   mkdirSync(join(root, "migrations"), { recursive: true });
   writeFileSync(
     join(root, "package.json"),
-    JSON.stringify({ name: "novogent", version, novogent: { commit: null, builtAt } }),
+    JSON.stringify({
+      name: "novogent",
+      version,
+      novogent: { commit: null, builtAt, workspaces: trial ? 1 : undefined },
+    }),
   );
   if (trial) writeFileSync(join(root, "server", "check-migrations.mjs"), trial);
 }
@@ -209,6 +215,93 @@ test("a clean trial switches to the new version and keeps the database as it was
       .map((row) => row.text),
     ["kept"],
   );
+});
+
+function addWorkspace(primary: Layout) {
+  const state = readInstallation(primary);
+  assert.ok(state);
+  const record = { id: "ws-" + "a".repeat(32), name: "Second", port: 5841 };
+  writeFileSync(
+    join(primary.home, "workspaces.json"),
+    JSON.stringify({ schema: 1, primary: "main", workspaces: [record] }),
+  );
+  const child = layoutOf(join(primary.home, "workspaces", record.id));
+  const workspace = join(child.home, "workspace");
+  for (const path of [child.hermesHome, workspace, join(child.home, "data")])
+    mkdirSync(path, { recursive: true });
+  writeState(child, {
+    ...state,
+    workspace,
+    port: record.port,
+    hermes: { ...state.hermes, home: child.hermesHome, lockDir: child.hermesLocks },
+  });
+  writeFileSync(child.secret, "x".repeat(40));
+  writeFileSync(child.ownerCode, "owner");
+  const database = new DatabaseSync(child.database);
+  database.exec("CREATE TABLE note (text TEXT); INSERT INTO note VALUES ('second');");
+  database.close();
+  return { child, record };
+}
+
+test("sibling access returns the shared port and refuses a hostname already in use before writing proxy files", async (t) => {
+  const { home, layout } = installation(t, "");
+  const { child, record } = addWorkspace(layout);
+  const input = {
+    step: <T>(_step: string, work: () => Promise<T>) => work(),
+    signIn: () => Promise.reject(new Error("unexpected login")),
+  };
+  const local = await changeAccess(child.home, { kind: "local" }, input);
+  assert.deepEqual(local.addresses, [workspaceOrigin(record.id, 5731)]);
+  const saved = readInstallation(child);
+  assert.ok(saved);
+  assert.equal(workspaceAddress(child, saved), local.addresses[0]);
+  const url = "https://studio.example.test";
+  await changeAccess(home, { kind: "proxy", url, remote: false }, input);
+  await assert.rejects(
+    changeAccess(child.home, { kind: "proxy", url: url + ":8443", remote: false }, input),
+    (error: unknown) => error instanceof AccessError && error.problem === "addressUsed",
+  );
+  assert.equal(existsSync(join(child.home, "proxy")), false);
+});
+
+test("every workspace is saved and tried before changing the one installed build", async (t) => {
+  const { home, layout, nextRoot } = installation(
+    t,
+    "console.log(JSON.stringify({applied:[],problems:[]}));",
+  );
+  const { child, record } = addWorkspace(layout);
+  const { ui, said } = await recordingUi();
+  assert.equal(await update(ui, home, nextRoot, false), 0, said.join("\n"));
+  assert.equal(readInstallation(child)?.version, "0.0.2");
+  const saved = join(
+    home,
+    "updates",
+    folderOf("0.0.2", "2026-12-10T00:00:00.000Z"),
+    "workspaces",
+    record.id,
+    "novogent.db",
+  );
+  assert.deepEqual(rowsOf({ ...child, database: saved }), ["second"]);
+  assert.deepEqual(rowsOf(layout), ["kept"]);
+  assert.equal(await rollback(ui, home), 1);
+  assert.equal(await uninstall(ui, home, true), 1);
+  assert.equal(realpathSync(layout.current), nextRoot);
+  assert.deepEqual(rowsOf(child), ["second"]);
+});
+
+test("a rejected trial in the second workspace leaves both on their original version", async (t) => {
+  const { home, layout, nextRoot, oldRoot } = installation(
+    t,
+    'console.log(JSON.stringify({applied:[],problems:process.argv[2].includes("workspaces") ? ["second failed"] : []}));',
+  );
+  const { child } = addWorkspace(layout);
+  const { ui, said } = await recordingUi();
+  assert.equal(await update(ui, home, nextRoot, false), 1);
+  assert.ok(said.includes("second failed"));
+  assert.equal(realpathSync(layout.current), oldRoot);
+  assert.equal(readInstallation(child)?.version, "0.0.1");
+  assert.deepEqual(rowsOf(layout), ["kept"]);
+  assert.deepEqual(rowsOf(child), ["second"]);
 });
 
 test("a trial that finds the migrated data unsound stops the update too", async (t) => {

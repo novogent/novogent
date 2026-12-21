@@ -11,7 +11,6 @@ import { LIVE_CLOSE as CLOSE } from "@novogent/api/schemas/computer";
 import { voiceSocketInSchema, type VoiceSocketIn } from "@novogent/api/schemas/voice";
 import type { WebSocket } from "ws";
 
-import { serverContext } from "./context";
 import { watchSocket, type SocketPerson } from "./sockets";
 
 export function relayMedia(
@@ -36,7 +35,7 @@ export function relayMedia(
     gone: () => finish(CLOSE.dropped, false),
     checked: check,
   });
-  const unbind = serverContext.installations?.followConnections(check);
+  const unbind = person.server.installations?.followConnections(check);
   let ended = false;
   function finish(code: number, clean: boolean) {
     if (ended) return;
@@ -87,7 +86,7 @@ export function relayMedia(
     pending.push(message);
   });
   const open = async () => {
-    const bound = await locateProfile(serverContext, botId);
+    const bound = await locateProfile(person.server, botId);
     if (ended) return;
     verify = bound.verify;
     const opened =

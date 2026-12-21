@@ -191,6 +191,7 @@ export const installer: Catalog["installer"] = {
   },
   access: {
     question: "İnsanlar Novogent'e nasıl ulaşacak?",
+    addressUsed: "Bu adresi başka bir çalışma alanı kullanıyor. Farklı bir sunucu adı seç.",
     invalidHostname: "novogent.ornek.com gibi bir alan adı ver, https:// olmadan.",
     local: {
       label: "Yalnızca bu bilgisayar",
@@ -425,6 +426,9 @@ export const installer: Catalog["installer"] = {
     noChanges: "Bu sürüm veritabanında bir şey değiştirmiyor",
     transferring: "Bot kimlikleri ve çalışma alanı kayıtları doğrulanıyor",
     transferred: "Çalışma alanı kayıtları ve Bot bağlantıları doğrulandı",
+    incompatible:
+      "Bu sürüm tüm çalışma alanlarını açamıyor. Çalışma alanlarını destekleyen bir sürüm seç.",
+    protected: "Bu kurulumda başka çalışma alanları var. Verileri koruyarak kaldır.",
     savedTransfer:
       "Bu sürüm için saklanan eski veritabanı var. Geri dönüş kaydının üzerine yazılmadı.",
     uncertain:

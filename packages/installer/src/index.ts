@@ -6,6 +6,17 @@
  */
 export type { AccessFlags, AccessKind } from "./access";
 export { isAccessKind } from "./access";
+export {
+  adoptWorkspaces,
+  readWorkspaces,
+  provisionWorkspace,
+  workspaceLayout,
+  workspaceOrigin,
+  workspaceSettings,
+  type WorkspaceSource,
+  type WorkspaceEntry,
+} from "./workspaces";
+export { serviceHome } from "./layout";
 export { pairCompanion } from "./companion";
 export { maintainCompanion } from "./companion-maintenance";
 export { compareVersions } from "./detect/system";

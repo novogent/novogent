@@ -1,6 +1,7 @@
-import { lstatSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { workspaceIdSchema } from "./workspace-schemas";
 
 /** Where one installation keeps everything of its own on the machine. */
 export interface Layout {
@@ -63,8 +64,19 @@ export function assertCompanyPath(path: string): void {
   }
 }
 
+/** Only generated workspace directories share the installation's code and service. */
+export function serviceHome(home: string): string {
+  const parent = dirname(home);
+  return basename(parent) === "workspaces" &&
+    workspaceIdSchema.safeParse(basename(home)).success &&
+    existsSync(join(dirname(parent), "workspaces.json"))
+    ? dirname(parent)
+    : home;
+}
+
 export function layoutOf(home: string, role: Layout["role"] = "company"): Layout {
   if (role === "company") assertCompanyPath(home);
+  const service = role === "company" ? serviceHome(home) : home;
   return {
     role,
     home,
@@ -73,7 +85,7 @@ export function layoutOf(home: string, role: Layout["role"] = "company"): Layout
     secret: join(home, "secret"),
     ownerCode: join(home, "owner-code"),
     versions: join(home, "versions"),
-    current: join(home, "current"),
+    current: join(service, "current"),
     database: join(home, "data", "novogent.db"),
     hermesHome: join(home, "hermes"),
     hermesLocks: join(home, "hermes-locks"),

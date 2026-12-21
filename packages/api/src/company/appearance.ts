@@ -28,12 +28,15 @@ const stored = async (db: Database) =>
  * How the company looks. A company that never had a colour gets a palette hue at random, kept from
  * then on, so two companies a person works for most likely differ before anyone picks one.
  */
-export async function readAppearance(db: Database): Promise<CompanyLook> {
+export async function readAppearance(db: Database, initialName?: string): Promise<CompanyLook> {
   const row = await stored(db);
   if (row) return row;
   const hue = BOT_HUES[randomInt(BOT_HUES.length)] ?? DEFAULT_BOT_HUE;
   // Two first reads at once keep whichever hue was written first.
-  await db.insert(companyAppearance).values({ id: APPEARANCE_ID, hue }).onConflictDoNothing();
+  await db
+    .insert(companyAppearance)
+    .values({ id: APPEARANCE_ID, hue, name: initialName })
+    .onConflictDoNothing();
   return (await stored(db)) ?? { name: null, hue, colour: null, logo: null };
 }
 

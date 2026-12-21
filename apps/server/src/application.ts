@@ -1,0 +1,294 @@
+import { getConnInfo } from "@hono/node-server/conninfo";
+import { pluginRoutes } from "./plugin-routes";
+import { APP_FRAME_ROUTE, serveAppFrame, workspaceFrameKey } from "@novogent/api/apps/frame";
+import { BACKUP_FILE_ROUTE, serveBackup } from "@novogent/api/backups/files";
+import { scheduleBackups } from "@novogent/api/backups/job";
+import { type CompanyLayer, startCompany } from "@novogent/api/company/start";
+import { viewDesk } from "@novogent/api/company/views";
+import { keepAwakeDesk } from "@novogent/api/keep-awake";
+import { BOT_IMAGE_ROUTE, serveBotImage } from "@novogent/api/bot-image";
+import { FOLDER_FILE_ROUTE, serveFolderFile } from "@novogent/api/files/raw";
+import {
+  handleMemoryModelCall,
+  MEMORY_CHAT_ROUTE,
+  MEMORY_EMBEDDINGS_ROUTE,
+} from "@novogent/api/memory/model";
+import { appRouter } from "@novogent/api/routers/index";
+import { forwardHook, HOOK_ROUTE } from "@novogent/api/routines/hook-route";
+import type { TemplateLinkPayload } from "@novogent/api/schemas/templates";
+import { TEMPLATE_ROUTE } from "@novogent/api/templates/link";
+import { sharedFiles } from "@novogent/api/templates/shares";
+import { NOVOGENT_VERSION } from "@novogent/api/version";
+import { trustedOriginsFor } from "@novogent/auth";
+import { APP_BRIDGE } from "@novogent/core/app-bridge";
+import { markdownReport } from "@novogent/core/markdown";
+import { applyMigrations, requireCompatibleStore } from "@novogent/db/migrate";
+import { OpenAPIHandler } from "@orpc/openapi/fetch";
+import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
+import { onError, ORPCError } from "@orpc/server";
+import { RPCHandler } from "@orpc/server/fetch";
+import { RPCHandler as SocketRPCHandler } from "@orpc/server/ws";
+import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { logger } from "hono/logger";
+
+import type { WorkspaceManager } from "@novogent/api/context";
+import { workspaceContext } from "./context";
+import { liveSocketRoute } from "./live-socket";
+import { screenRoute } from "./screen-relay";
+import { socketUpgrade } from "./sockets";
+import { voiceRoute } from "./voice-relay";
+import type { CoercedEnvSchema } from "./env";
+import { startPush } from "./push/start";
+import { createServices } from "./services";
+import { serveWebApp } from "./web-app";
+
+/** Logs a failed call. A missing Bot, group or topic is an answer the request line already shows. */
+function logFailure(error: unknown): void {
+  if (error instanceof ORPCError && error.code === "NOT_FOUND") return;
+  console.error(error);
+}
+
+export const apiHandler = new OpenAPIHandler(appRouter, {
+  plugins: [
+    new OpenAPIReferencePlugin({
+      schemaConverters: [new ZodToJsonSchemaConverter()],
+    }),
+  ],
+  interceptors: [onError(logFailure)],
+});
+
+export const rpcHandler = new RPCHandler(appRouter, {
+  // Clients treat a live stream silent for 20 s as dead (LIVE_SILENCE_MS in packages/core).
+  eventIteratorKeepAliveInterval: 5_000,
+  interceptors: [onError(logFailure)],
+});
+
+const liveSocketHandler = new SocketRPCHandler(appRouter, { interceptors: [onError(logFailure)] });
+
+export async function workspaceApplication(
+  ENV: CoercedEnvSchema,
+  write: (line: string) => void,
+  manager?: WorkspaceManager,
+) {
+  const services = createServices(ENV, write, () => !manager || manager.list().length > 0);
+  const { db, hermes, installations, signIn, log } = services;
+  const { serverContext, createContext } = workspaceContext(services);
+  try {
+    // An installed server brings its database to the schema it ships with before it answers anyone;
+    // development applies the schema with `drizzle-kit push` and sets no folder.
+    if (ENV.NOVOGENT_MIGRATIONS_DIR) await applyMigrations(db, ENV.NOVOGENT_MIGRATIONS_DIR);
+    else await requireCompatibleStore(db.$client);
+
+    const app = new Hono();
+
+    // A query can carry a one-time secret, such as a passkey sign-up ticket; the log keeps the path.
+    app.use(logger((line) => log(line.replace(/\?\S*/, ""))));
+    // Cloudflare, the default remote access, answers with its own HTML page in place of a 502 or 504
+    // from the server, so a client would lose the error's code; a 503 reaches the client as sent.
+    app.use(async (c, next) => {
+      await next();
+      if (c.res.status !== 502 && c.res.status !== 504) return;
+      const { body, headers } = c.res;
+      c.res = undefined;
+      c.res = new Response(body, { status: 503, headers });
+    });
+    app.use(
+      "/*",
+      cors({
+        // Browsers send an http(s) origin; the app schemes never reach CORS.
+        origin: trustedOriginsFor(ENV).filter((origin) => /^https?:\/\//.test(origin)),
+        allowMethods: ["GET", "POST", "OPTIONS"],
+        allowHeaders: ["Content-Type", "Authorization"],
+        credentials: true,
+      }),
+    );
+
+    app.on(["POST", "GET"], "/api/auth/*", async (c) => signIn.handler(c.req.raw));
+
+    // What an installer, a container's health check or a proxy asks to learn the server is up.
+    app.get("/api/health", (c) => c.json({ ok: true, version: NOVOGENT_VERSION }));
+
+    // Novogent's Hermes plugin calls the company tools here; it sits before the session middleware
+    // because a tool call carries the channel's token, not a person's session.
+    let company: CompanyLayer | null = null;
+    const plugins = {
+      server: serverContext,
+      markdown: markdownReport,
+      viewNamed: (name: string) => viewDesk(db).versionAt(name, Date.now()),
+    };
+    pluginRoutes(app, () => ({ channel: company?.channel() ?? null, services: plugins }));
+
+    // The memory service's model calls (ADR-026), with the key Settings, Memory shows the superadmin.
+    for (const [route, kind] of [
+      [MEMORY_CHAT_ROUTE, "chat"],
+      [MEMORY_EMBEDDINGS_ROUTE, "embedding"],
+    ] as const) {
+      app.post(route, (c) =>
+        handleMemoryModelCall(c.req.raw, {
+          kind,
+          remote: getConnInfo(c).remote.address,
+          db,
+          hermes,
+        }),
+      );
+    }
+
+    // A routine's webhook: a service outside the company calls it without a session, and Hermes starts
+    // the routine only for a call signed with the webhook's secret (ADR-013).
+    app.post(HOOK_ROUTE, (c) =>
+      forwardHook(c.req.raw, {
+        bot: c.req.param("bot"),
+        hook: c.req.param("hook"),
+        db,
+        installations,
+        hermes,
+      }),
+    );
+
+    // A Bot template shared by link, read by another Novogent without a session: the token is the key,
+    // it reads only what was shared, and a stopped share answers 404 like an unknown one.
+    app.get(TEMPLATE_ROUTE, async (c) => {
+      const files = await sharedFiles(db, c.req.param("token"));
+      c.header("cache-control", "no-store");
+      if (!files) return c.json({ error: "No such template" }, 404);
+      return c.json({ kind: "novogent-template", version: 1, files } satisfies TemplateLinkPayload);
+    });
+
+    // A reader, a player or a download of a working-folder file: plain GET with Range, which an
+    // <img>, <audio> or <video> element can point at; the session cookie signs it.
+    app.get(FOLDER_FILE_ROUTE, async (c) => {
+      const session = await signIn.getSession(c.req.raw.headers);
+      return serveFolderFile(c.req.raw, { signedIn: Boolean(session?.user), hermes });
+    });
+
+    // A backup kept on this server, downloaded by the owner; the session cookie signs it.
+    app.get(BACKUP_FILE_ROUTE, async (c) => {
+      const session = await signIn.getSession(c.req.raw.headers);
+      return serveBackup(c.req.param("name"), {
+        superadmin: session?.user.superadmin === true,
+        installation: ENV.NOVOGENT_HOME,
+      });
+    });
+
+    // A company app's built pages (ADR-028), loaded by its sandboxed frame with no cookie: the signed
+    // grant in the address is the key, and the page reaches the company only through its host.
+    app.on(["GET", "HEAD"], APP_FRAME_ROUTE, (c) =>
+      serveAppFrame(c.req.raw, {
+        db,
+        key: workspaceFrameKey(serverContext),
+        bridge: APP_BRIDGE,
+        ancestors: serverContext.trustedOrigins,
+      }),
+    );
+
+    // The picture a Bot wears instead of its drawn look, for an <img>; the session cookie signs it.
+    app.get(BOT_IMAGE_ROUTE, async (c) => {
+      const session = await signIn.getSession(c.req.raw.headers);
+      return serveBotImage(c.req.raw, {
+        signedIn: Boolean(session?.user),
+        installations,
+        botId: c.req.param("bot"),
+      });
+    });
+
+    app.use("/*", async (c, next) => {
+      const direct =
+        manager && localOwnerRequest(c.req.raw.headers, getConnInfo(c).remote.address, ENV);
+      const context = await createContext(c, direct ? manager : undefined);
+
+      const rpcResult = await rpcHandler.handle(c.req.raw, {
+        prefix: "/rpc",
+        context: context,
+      });
+
+      if (rpcResult.matched) {
+        return c.newResponse(rpcResult.response.body, rpcResult.response);
+      }
+
+      const apiResult = await apiHandler.handle(c.req.raw, {
+        prefix: "/api-reference",
+        context: context,
+      });
+
+      if (apiResult.matched) {
+        return c.newResponse(apiResult.response.body, apiResult.response);
+      }
+
+      await next();
+    });
+
+    if (ENV.NOVOGENT_WEB_DIR) serveWebApp(app, ENV.NOVOGENT_WEB_DIR);
+    else app.get("/", (c) => c.text("OK"));
+
+    const upgrade = socketUpgrade(
+      [screenRoute, voiceRoute, liveSocketRoute(liveSocketHandler)],
+      plugins,
+      signIn,
+      ENV.BETTER_AUTH_URL,
+    );
+    const awake = keepAwakeDesk(db, hermes, { log });
+    let push: ReturnType<typeof startPush> | undefined;
+    let keepingAwake: Promise<void> | undefined;
+    let stopBackups: (() => void) | undefined;
+
+    return {
+      env: ENV,
+      db,
+      fetch: app.fetch,
+      upgrade,
+      start(port: number) {
+        company = startCompany({
+          db,
+          installations,
+          hermes,
+          port,
+          takeChannel: ENV.NOVOGENT_TAKE_CHANNEL ?? false,
+          log,
+        });
+        push = startPush(services);
+        keepingAwake = awake.start().catch((error: unknown) => log(`keep awake: ${String(error)}`));
+        if (ENV.NOVOGENT_HOME) stopBackups = scheduleBackups(ENV.NOVOGENT_HOME, log, installations);
+      },
+      async close() {
+        installations.drain();
+        stopBackups?.();
+        const notifier = await push;
+        notifier?.stop();
+        await Promise.all([keepingAwake, notifier?.idle()]);
+        awake.stop();
+        await company?.stop().catch(() => undefined);
+        await installations.close().catch(() => undefined);
+        db.$client.close();
+      },
+    };
+  } catch (error) {
+    db.$client.close();
+    throw error;
+  }
+}
+
+function localOwnerRequest(headers: Headers, address: string | undefined, env: CoercedEnvSchema) {
+  const port = env.PORT ?? 5731;
+  if (address !== "127.0.0.1" && address !== "::1" && address !== "::ffff:127.0.0.1") return false;
+  const host = headers.get("host");
+  const devWeb =
+    env.NODE_ENV === "development" &&
+    host?.startsWith("localhost:") &&
+    env.CORS_ORIGIN === "http://" + host;
+  if (!devWeb && host !== "localhost:" + port && host !== "127.0.0.1:" + port) return false;
+  if (
+    headers.has("forwarded") ||
+    headers.has("x-forwarded-for") ||
+    headers.has("x-forwarded-host") ||
+    headers.has("x-forwarded-proto") ||
+    headers.has("x-real-ip") ||
+    headers.has("cf-connecting-ip")
+  )
+    return false;
+  const origin = headers.get("origin");
+  return !origin || origin === "http://" + host;
+}
+
+export type WorkspaceApplication = Awaited<ReturnType<typeof workspaceApplication>>;

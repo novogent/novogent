@@ -33,6 +33,7 @@ export const PICTURE_PRIVILEGES = { standard: true, secure: true } as const;
 export interface PictureCompany {
   server: string;
   local: boolean;
+  allows: (path: string) => boolean;
 }
 
 const notFound = () => new Response(null, { status: 404 });
@@ -53,7 +54,7 @@ export async function answerPicture(
   if (!path || !type || path.includes("\0") || !isAbsolute(path)) return notFound();
   const real = await realpath(path).catch(() => null);
   const info = real ? await stat(real).catch(() => null) : null;
-  if (!real || !info?.isFile() || info.size > MAX_BYTES) return notFound();
+  if (!real || !info?.isFile() || info.size > MAX_BYTES || !company.allows(real)) return notFound();
   const bytes = await readFile(real).catch(() => null);
   if (!bytes) return notFound();
   return new Response(new Uint8Array(bytes), {

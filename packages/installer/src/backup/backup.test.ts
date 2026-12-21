@@ -56,15 +56,23 @@ esac
 `;
 
 /** An installed Novogent with its own Hermes home, a database, a secret and a working folder. */
-function installation(t: TestContext, name: string) {
+function installation(t: TestContext, name: string, parent?: string) {
   const root = mkdtempSync(join(tmpdir(), `novogent-backup-${name}-`));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const home = join(root, "novogent");
-  const hermes = join(root, "hermes");
-  const workspace = join(root, "workspace");
+  const record = { id: "ws-" + "d".repeat(32), name, port: 5841 };
+  if (parent)
+    writeFileSync(
+      join(parent, "workspaces.json"),
+      JSON.stringify({ schema: 1, primary: "main", workspaces: [record] }),
+    );
+  const home = parent ? join(parent, "workspaces", record.id) : join(root, "novogent");
+  const hermes = join(parent ? home : root, "hermes");
+  const workspace = join(parent ? home : root, "workspace");
   const layout = layoutOf(home);
-  mkdirSync(join(layout.versions, "0.0.1"), { recursive: true });
-  symlinkSync(join(layout.versions, "0.0.1"), layout.current);
+  if (!parent) {
+    mkdirSync(join(layout.versions, "0.0.1"), { recursive: true });
+    symlinkSync(join(layout.versions, "0.0.1"), layout.current);
+  }
   mkdirSync(join(home, "data"), { recursive: true });
   const bin = join(root, "hermes-bin");
   writeFileSync(bin, FAKE_HERMES);
@@ -94,14 +102,14 @@ function installation(t: TestContext, name: string) {
     schema: 1,
     version: "0.0.1",
     language: "en",
-    port: 5731,
+    port: parent ? record.port : 5731,
     workspace,
     hermes: {
       mode: "separate",
       bin,
       agentDir: root,
       home: hermes,
-      lockDir: null,
+      lockDir: parent ? layout.hermesLocks : null,
       version: "0.23.6",
     },
     node: { source: "system", folder: "/usr/bin", version: "24.15.0" },
@@ -632,6 +640,29 @@ test("an incompatible archive is refused before creating an undo or stopping a s
       [folder],
     );
   }
+});
+
+test("restoring a sibling workspace leaves the installation's first database, files and keys intact", async (t) => {
+  const first = installation(t, "main");
+  const second = installation(t, "studio", first.home);
+  assert.equal(first.layout.current, second.layout.current);
+  const original = readFileSync(first.layout.secret, "utf8");
+  const { key, recipient } = await makeRecoveryKey();
+  changeBackupSettings(second.home, (now) => ({ ...now, on: true, recipient }));
+  const { last } = await runBackup(second.home);
+  assert.ok(last.name);
+  const db = new DatabaseSync(second.layout.database);
+  db.exec("update company set name = 'later'");
+  db.close();
+  writeFileSync(join(second.workspace, "notes", "plan.md"), "later");
+  const result = await runRestore(second.home, { place: "here", name: last.name }, key);
+  assert.equal(result.outcome, "done");
+  assert.equal(companyIn(first.layout.database), "main");
+  assert.equal(companyIn(second.layout.database), "studio");
+  assert.equal(readFileSync(join(first.workspace, "notes", "plan.md"), "utf8"), "plan of main");
+  assert.equal(readFileSync(join(second.workspace, "notes", "plan.md"), "utf8"), "plan of studio");
+  assert.ok(readFileSync(first.layout.secret, "utf8") === original);
+  assert.equal(lastRestore(first.home), null);
 });
 
 test("a restore with the wrong key ends before anything stops, and the right key leaves the backup that undoes it", async (t) => {

@@ -16,9 +16,8 @@ import { commitAccess } from "./access-change";
 import { defaultHermesHome, detectHermes, hermesHomeRoot, inspectHome } from "./detect/hermes";
 import { detectSystem, freePort } from "./detect/system";
 import { setupLink, waitForServer, waitsForOwner } from "./finish";
-import { layoutOf, type Layout } from "./layout";
+import { layoutOf, serviceHome, type Layout } from "./layout";
 import { hermesLines, homeLines, systemLines } from "./report";
-import { planOf } from "./server-env";
 import {
   readEnvFile,
   readOwnerCode,
@@ -34,6 +33,7 @@ import { honchoAddress, honchoRunning, refreshHoncho, removeHoncho } from "./ste
 import { serverService, servicesFor, type Part } from "./steps/service";
 import type { InstallerKey } from "./strings";
 import type { Ui } from "./ui";
+import { installedWorkspaces, readWorkspaces, workspaceAddress } from "./workspaces";
 
 /** The installation at `home`, or null after telling the person there is none. */
 export function installed(ui: Ui, home: string): { layout: Layout; state: InstallState } | null {
@@ -70,15 +70,17 @@ export async function doctor(ui: Ui, home: string): Promise<number> {
 async function reportInstall(ui: Ui, layout: Layout, state: InstallState) {
   const { t } = ui;
   const services = servicesFor(state.service);
+  const service = layoutOf(serviceHome(layout.home));
+  const url = workspaceAddress(layout, state);
   const lines = [
     t("status.version", { version: state.version, root: currentRoot(layout) ?? "-" }),
-    t("status.address", { url: planOf(state).url }),
+    t("status.address", { url }),
     t("status.access", { kind: t(`status.kinds.${state.access.kind}`) }),
     t("status.workspace", { path: state.workspace }),
     t("status.hermes", { bin: state.hermes.bin, home: state.hermes.home ?? defaultHermesHome() }),
   ];
   if (services) {
-    const server = await services.status("server", layout);
+    const server = await services.status("server", service);
     lines.push(t("status.server", { state: server.detail }));
     if (state.access.kind === "cloudflare" || state.access.kind === "cloudflare-token") {
       const tunnel = await services.status("tunnel", layout);
@@ -105,9 +107,9 @@ async function reportInstall(ui: Ui, layout: Layout, state: InstallState) {
   lines.push(
     health === null ? `✗ ${t("status.down")}` : `✓ ${t("status.up", { version: health })}`,
   );
-  const ownerCode = readOwnerCode(layout.ownerCode);
+  const ownerCode = service.home === layout.home && readOwnerCode(layout.ownerCode);
   if (ownerCode && health !== null && (await waitsForOwner(state.port)))
-    lines.push(t("status.ownerLink", { link: setupLink(planOf(state).url, ownerCode) }));
+    lines.push(t("status.ownerLink", { link: setupLink(url, ownerCode) }));
   ui.note(lines.join("\n"), t("status.title"));
 }
 
@@ -132,12 +134,12 @@ export async function control(
     ui.fail(ui.t("manage.noService"));
     return 1;
   }
-  const parts: Part[] = ["server"];
-  if (found.state.access.kind === "cloudflare" || found.state.access.kind === "cloudflare-token")
-    parts.push("tunnel");
-  for (const part of parts) await services[action](part, found.layout);
-  // A restart keeps the gateway and its turns; a stop ends Novogent's Bots too.
-  if (action === "stop") await stopGateway(ui, found.state);
+  await services[action]("server", found.layout);
+  for (const { layout, state } of [found, ...installedWorkspaces(found.layout, found.state)]) {
+    if (state.access.kind === "cloudflare" || state.access.kind === "cloudflare-token")
+      await services[action]("tunnel", layout);
+    if (action === "stop") await stopGateway(ui, state);
+  }
   const done = {
     start: "manage.started",
     stop: "manage.stopped",
@@ -224,7 +226,7 @@ export async function reloadPlugin(ui: Ui, state: InstallState): Promise<void> {
   const { t } = ui;
   const result = await ui.task(
     t("plugin.reloading"),
-    () => reloadNovogentPlugin(state.hermes.home),
+    () => reloadNovogentPlugin(state.hermes.home, state.hermes.lockDir),
     ({ reloaded, failed }) =>
       reloaded.length > 0
         ? t("plugin.reloaded", { count: reloaded.length })
@@ -317,10 +319,18 @@ export async function rollback(ui: Ui, home: string): Promise<number> {
     ui.fail(ui.t("rollback.incompatible"));
     return 1;
   }
+  const children = installedWorkspaces(layout, state);
+  const { version, folder, workspaces } = readPackage(root);
+  if (children.length && workspaces !== 1) {
+    ui.fail(ui.t("update.incompatible"));
+    return 1;
+  }
   activate(layout, root);
-  const { version, folder } = readPackage(root);
-  writeState(layout, { ...state, version, updatedAt: new Date().toISOString() });
-  return restartAndWait(ui, layout, state, ui.t("rollback.done", { folder }), reloadPlugin);
+  for (const target of [found, ...children])
+    writeState(target.layout, { ...target.state, version, updatedAt: new Date().toISOString() });
+  return restartAndWait(ui, layout, state, ui.t("rollback.done", { folder }), async () => {
+    for (const target of [found, ...children]) await reloadPlugin(ui, target.state);
+  });
 }
 
 /**
@@ -335,20 +345,25 @@ export async function uninstall(ui: Ui, home: string, purge: boolean): Promise<n
   const { layout, state } = found;
   const companions = join(layout.home, "companions");
   const canPurge = () => {
+    if (readWorkspaces(home, state.port).length) {
+      ui.fail(t("update.protected"));
+      return false;
+    }
     if (!existsSync(companions) || readdirSync(companions).length === 0) return true;
     ui.fail(t("companion.protected"));
     return false;
   };
   if (purge && !canPurge()) return 1;
   const services = servicesFor(state.service);
-  if (services) {
-    await services.uninstall("server", layout);
-    await services.uninstall("tunnel", layout);
+  const children = installedWorkspaces(layout, state);
+  if (services) await services.uninstall("server", layout);
+  // Before the versions go: the gateways run the plugin from the current one.
+  for (const target of [found, ...children]) {
+    if (services) await services.uninstall("tunnel", target.layout);
+    await stopGateway(ui, target.state);
+    await removeHoncho(target.layout.home, false);
+    await releaseAccess(target.state.access);
   }
-  // Before the versions go: the gateway runs the plugin from the current one.
-  await stopGateway(ui, state);
-  await removeHoncho(layout.home, false);
-  await releaseAccess(state.access);
   rmSync(layout.versions, { recursive: true, force: true });
   rmSync(layout.current, { force: true });
   rmSync(layout.node, { force: true });

@@ -7,13 +7,13 @@
 
 ## Context
 
-Each company runs its own Novogent server, often on a personal computer, installed by a non-technical owner with one command ([ADR-005](005-self-hosted-installation-per-company.md)). The server needs a small relational store for identity, Novogent's company-layer records and the audit log, with no separate database service to install, back up or upgrade.
+One Novogent server can run several workspaces on the same computer ([ADR-005](005-self-hosted-installation-per-company.md)). The server needs a small relational store for identity, Novogent's company-layer records and the audit log, with no separate database service to install, back up or upgrade.
 
 ## Decision
 
 - The company owns installation IDs, active profile bindings, and their history. Constrain active pairs and the single main Bot in the database. Retire a binding without reassigning historical references. Store only routing and reconciliation metadata for Hermes resources. Do not mount SQLite across machines.
 
-- Novogent's own records live in one SQLite database on the company's machine, accessed through the libSQL client and Drizzle ORM in `packages/db`.
+- Each workspace has a separate SQLite file and a dedicated libSQL client and Drizzle instance in `packages/db`. Never attach a second workspace to a connection. Adopting an installation registers the existing file in place, without rewriting rows or changing IDs. The server applies the same generated migrations to each database before serving its workspace.
 - The schema is TypeScript in `packages/db/src/schema/`; relations are declared with Drizzle's relations API; migrations are generated into `packages/db/src/migrations/` by drizzle-kit.
 - better-auth stores its tables in the same database through its Drizzle adapter, and its schema file is generated, never edited.
 - Data that Hermes owns is not stored here.

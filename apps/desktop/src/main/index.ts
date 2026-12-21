@@ -1,6 +1,6 @@
 /**
  * Novogent for macOS, Windows and Linux: a window onto each company's Novogent. The shell carries
- * no server and no Hermes; one server is one company, so the person adds each company's address
+ * no running server. Each workspace has an address the person can add
  * on the address page and the shell keeps one window per company, each on a session of its own.
  * The pages run sandboxed and isolated; the preload is all they reach. Around them the shell adds
  * what a browser tab cannot: the tray with what waits for the person in every company, the Dock
@@ -43,6 +43,8 @@ import {
   planOf,
   readInstallation,
   readOwnerCode,
+  readWorkspaces,
+  workspaceOrigin,
   setupLink,
   waitsForOwner,
   type InstallState,
@@ -77,6 +79,7 @@ import {
 import {
   companyLabel,
   followLocal,
+  insideFolder,
   frontCompany,
   isCompanyLook,
   markLocal,
@@ -84,6 +87,7 @@ import {
   removeStrayPartitions,
   withCompany,
   withoutCompany,
+  workspaceLink,
 } from "./companies.ts";
 import {
   appPath,
@@ -186,6 +190,8 @@ interface Slot {
   readonly id: string;
   readonly window: BrowserWindow;
   hiddenAt: number | null;
+  /** A direct visit to installation settings keeps the stored HTTPS origin for next launch. */
+  managementOrigin?: string;
   /** What the address page in this window shows, and the installer flow it runs as it opens. */
   setup: { mode: SetupMode; prefill: string; flow: InstallFlow | null };
   /** What waits for the person in this company, as its page last reported. */
@@ -209,7 +215,8 @@ const installs = new Map<string, InstallSession>();
 const companies = (): readonly Company[] => settings.read().companies;
 const companyOf = (id: string): Company | null =>
   companies().find((company) => company.id === id) ?? null;
-const serverOf = (slot: Slot): string | null => companyOf(slot.id)?.server ?? null;
+const serverOf = (slot: Slot): string | null =>
+  slot.managementOrigin ?? companyOf(slot.id)?.server ?? null;
 const live = (slot: Slot): boolean => !slot.window.isDestroyed();
 
 /** The company window whose page `contents` is; sign-in windows and anything else are none. */
@@ -605,6 +612,33 @@ function localInstall(): InstallState | null {
   }
 }
 
+function localWorkspaces(state: InstallState) {
+  try {
+    return readWorkspaces(localHome(app.isPackaged), state.port).map(({ id }) =>
+      workspaceOrigin(id, state.port),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function localFiles(id: string) {
+  const state = localInstall();
+  const company = companyOf(id);
+  if (!company || !state) return null;
+  const root = join(localHome(app.isPackaged), "workspaces");
+  if (company.local && company.server === localAddress(state))
+    return { workspace: state.workspace, allows: (file: string) => !insideFolder(root, file) };
+  if (!localWorkspaces(state).includes(company.server)) return null;
+  const home = join(root, new URL(company.server).hostname.split(".")[0] ?? "");
+  const workspace = join(home, "workspace");
+  return {
+    workspace,
+    allows: (file: string) =>
+      insideFolder(workspace, file) || insideFolder(join(home, "hermes"), file),
+  };
+}
+
 /** The `novogent` package the app carries, which its installer puts on this computer. */
 const bundledPackage = (): string =>
   app.isPackaged
@@ -688,12 +722,16 @@ function followLocalInstall(): void {
   const state = localInstall();
   if (!state) return;
   const before = companies();
-  const after = followLocal(before, localAddress(state));
+  const after = followLocal(before, localAddress(state), localWorkspaces(state));
   if (after === before) return;
   settings.update({ companies: [...after] });
-  const moved = after.find((company) => company.local);
-  const slot = moved ? slots.get(moved.id) : undefined;
-  if (moved && slot && live(slot)) loadCompany(slot, `${moved.server}/`);
+  for (const moved of after) {
+    if (before.some((company) => company === moved)) continue;
+    const slot = slots.get(moved.id);
+    if (!slot || !live(slot)) continue;
+    delete slot.managementOrigin;
+    loadCompany(slot, `${moved.server}/`);
+  }
 }
 
 /** This copy's updater: none in a development run or in a package the release channel does not serve. */
@@ -779,6 +817,7 @@ function connectTo(
     present(to);
     return { ok: true };
   }
+  delete slot.managementOrigin;
   const added = withCompany(companies(), slot.id, origin);
   settings.update({ companies: local ? markLocal(added, slot.id) : added, front: slot.id });
   // The first run's answer counts once its company connects; until then nothing changes.
@@ -936,8 +975,10 @@ function prepareSession(ses: Session, id: string | null): void {
   serveSetupPage(setupDirectory, ses);
   if (id !== null)
     servePictures(ses, () => {
-      const company = companyOf(id);
-      return company ? { server: company.server, local: company.local === true } : null;
+      const files = localFiles(id);
+      const slot = slots.get(id);
+      const server = slot && serverOf(slot);
+      return server && files ? { server, local: true, allows: files.allows } : null;
     });
   ses.setPermissionRequestHandler((contents, permission, callback, details) => {
     const slot = slotOf(contents);
@@ -1040,7 +1081,11 @@ function listen(): void {
     const answer: RoleAnswer = {
       role,
       version: app.getVersion(),
-      pictures: sender.role === "app" && companyOf(sender.slot.id)?.local === true,
+      installation:
+        sender.role === "app" &&
+        companyOf(sender.slot.id)?.local === true &&
+        localInstall() !== null,
+      pictures: sender.role === "app" && localFiles(sender.slot.id) !== null,
     };
     event.returnValue = answer;
     // Arrives once the preload has run, which listens for it before the page does.
@@ -1067,6 +1112,37 @@ function listen(): void {
   ipcMain.on(CHANNELS.openCompanyWindow, (event, raw: unknown) => {
     const sender = senderOf(event);
     if (sender.role === "app" && typeof raw === "string") openBeside(sender.slot, raw);
+  });
+
+  ipcMain.on(CHANNELS.manageWorkspaces, (event) => {
+    const sender = senderOf(event);
+    if (sender.role !== "app" || !companyOf(sender.slot.id)?.local) return;
+    const state = localInstall();
+    if (
+      !state ||
+      (sender.server !== localAddress(state) && sender.server !== sender.slot.managementOrigin)
+    )
+      return;
+    const origin = `http://localhost:${state.port}`;
+    sender.slot.managementOrigin = origin;
+    loadCompany(sender.slot, origin + "/settings/server#workspaces");
+  });
+
+  ipcMain.handle(CHANNELS.openWorkspace, (event, raw: unknown): boolean => {
+    const sender = senderOf(event);
+    if (sender.role !== "app") return false;
+    const url = workspaceLink(sender.server, raw);
+    if (!url) return false;
+    const known = companies().find((company) => company.server === url.origin);
+    if (known) {
+      const slot = slots.get(known.id) ?? openCompany(known, false);
+      if (url.hash) loadCompany(slot, url.href);
+      present(slot);
+    } else {
+      const slot = createSlot(randomUUID(), true);
+      connectTo(slot, url.origin, url.hash ? url.href : null, null);
+    }
+    return true;
   });
 
   ipcMain.on(CHANNELS.addCompany, (event) => {
@@ -1145,6 +1221,7 @@ function listen(): void {
       platform: process.platform,
       env: process.env,
       server: sender.server,
+      workspace: localFiles(sender.slot.id)?.workspace,
       temp: app.getPath("temp"),
       language: strings.language,
       t: strings.t,

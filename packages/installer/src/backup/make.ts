@@ -18,7 +18,7 @@ import { backup as backupDatabase, DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 
 import { defaultHermesHome } from "../detect/hermes";
-import { layoutOf, type Layout } from "../layout";
+import { layoutOf, serviceHome, type Layout } from "../layout";
 import { readEnvFile, readInstallation, type InstallState } from "../state";
 import { backupHermes } from "../steps/hermes";
 import { dumpHoncho, honchoFiles, honchoInstalled, honchoRunning } from "../steps/honcho";
@@ -137,11 +137,18 @@ export const canBackUp = (home: string): boolean => readInstallation(layoutOf(ho
 export const hermesHomeOf = (state: InstallState): string =>
   state.hermes.home ?? defaultHermesHome();
 
+/** Only the first workspace takes overrides from the service environment. */
+function recoveryEnv(layout: Layout) {
+  return serviceHome(layout.home) === layout.home
+    ? { ...readEnvFile(layout.env), ...process.env }
+    : {};
+}
+
 /** Use the same effective data paths for capture, validation, gateway control and cutover. */
 export function recoveryState(layout: Layout) {
   const state = readInstallation(layout);
   if (!state) return null;
-  const env = { ...readEnvFile(layout.env), ...process.env };
+  const env = recoveryEnv(layout);
   return {
     ...state,
     workspace: env.NOVOGENT_WORKSPACE || state.workspace,
@@ -160,7 +167,7 @@ export function recoveryState(layout: Layout) {
  * own setting, then `novogent.env`, then the file in the installation's `data/`.
  */
 export function databaseOf(layout: Layout): string {
-  const url = process.env.DATABASE_URL || readEnvFile(layout.env).DATABASE_URL;
+  const url = recoveryEnv(layout).DATABASE_URL;
   return url ? url.replace(/^file:/, "") : layout.database;
 }
 
@@ -169,7 +176,7 @@ export function databaseOf(layout: Layout): string {
  * it; null when the installation has none yet.
  */
 function secretOf(layout: Layout): string | null {
-  const set = process.env.BETTER_AUTH_SECRET || readEnvFile(layout.env).BETTER_AUTH_SECRET;
+  const set = recoveryEnv(layout).BETTER_AUTH_SECRET;
   if (set) return set;
   return existsSync(layout.secret) ? readFileSync(layout.secret, "utf8").trim() : null;
 }

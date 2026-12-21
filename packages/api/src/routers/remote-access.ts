@@ -4,6 +4,7 @@ import {
   loginWithLink,
   readAccess,
   restartLater,
+  serviceHome,
 } from "@novogent/installer/access";
 import { eventIterator } from "@orpc/server";
 
@@ -22,8 +23,8 @@ const STARTED_AT = new Date();
 // The restart waits this long after the change ends, so its last event reaches the person first.
 const RESTART_DELAY_MS = 1_000;
 
-/** One change at a time: each rewrites the server's settings and the tunnel's service. */
-let changing = false;
+/** Sibling address changes compete for the same hostnames and service restart. */
+const changing = new Set<string>();
 
 /** Says why a change failed in the person's words; the server's log keeps the tool's own. */
 function problemOf(error: unknown): AccessProblem {
@@ -41,11 +42,12 @@ async function* changeEvents(
   choice: AccessChoice,
   signal: AbortSignal | undefined,
 ): AsyncGenerator<AccessChangeEvent> {
-  if (!home || changing) {
+  if (!home || changing.has(serviceHome(home))) {
     yield { type: "failed", problem: home ? "busy" : "notInstalled" };
     return;
   }
-  changing = true;
+  const service = serviceHome(home);
+  changing.add(service);
 
   const queue: AccessChangeEvent[] = [];
   let ended = false;
@@ -88,7 +90,7 @@ async function* changeEvents(
     })
     .catch((error: unknown) => tell({ type: "failed", problem: problemOf(error) }))
     .finally(() => {
-      changing = false;
+      changing.delete(service);
       ended = true;
       wake?.();
     });

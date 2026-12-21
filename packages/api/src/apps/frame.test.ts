@@ -1,11 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { createTestDatabase } from "@novogent/db/testing";
+
 import { appPromptInputSchema } from "../schemas/apps";
-import { appFrameUrl, bridgeGrant, bridgeGrantHolds, frameKeyOf } from "./frame";
+import { appFrameUrl, bridgeGrant, bridgeGrantHolds, frameKeyOf, workspaceFrameKey } from "./frame";
 
 const app = { name: "notes", id: "app-1", bot: `b~${"a".repeat(32)}` };
 const viewer = { user: { id: "u1" }, session: { id: "s1" } };
+
+test("temporary frame grants belong to one database", (t) => {
+  const first = createTestDatabase();
+  t.after(() => first.close());
+  const second = createTestDatabase();
+  t.after(() => second.close());
+  const grant = bridgeGrant(workspaceFrameKey(first), app, viewer);
+  assert.ok(bridgeGrantHolds(workspaceFrameKey(first), app, viewer, grant));
+  assert.equal(bridgeGrantHolds(workspaceFrameKey(second), app, viewer, grant), false);
+});
 
 test("the bridge accepts only the granted version, Bot, viewer and sign-in until expiry", () => {
   const key = frameKeyOf(undefined);

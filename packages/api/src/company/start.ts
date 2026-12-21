@@ -99,11 +99,11 @@ export function startCompany(options: {
 }): CompanyLayer {
   let channel: ToolChannel | null = null;
   const desk = decisionDesk(options, { log: options.log });
-  void desk.start().catch((error: unknown) => {
+  const startingDecisions = desk.start().catch((error: unknown) => {
     options.log(`company: decisions did not start (${String(error)})`);
   });
   const budgets = budgetDesk(options, { log: options.log });
-  void budgets.start().catch((error: unknown) => {
+  const startingBudgets = budgets.start().catch((error: unknown) => {
     options.log(`company: budgets did not start (${String(error)})`);
   });
   const organization = organizationDesk(options, { log: options.log });
@@ -121,7 +121,7 @@ export function startCompany(options: {
     goals.subscribe(refresh),
     cards.subscribe(refresh),
   ];
-  void cards.start().catch((error: unknown) => {
+  const startingCards = cards.start().catch((error: unknown) => {
     options.log(`company: cards did not start (${String(error)})`);
   });
   const opening = (async () => {
@@ -227,12 +227,12 @@ export function startCompany(options: {
   return {
     channel: () => channel,
     async stop() {
+      await Promise.all([opening, startingDecisions, startingBudgets, startingCards]);
       desk.stop();
       chartWatch();
       for (const release of releases) release();
       budgets.stop();
       cards.stop();
-      await opening;
       await channel?.close();
     },
   };

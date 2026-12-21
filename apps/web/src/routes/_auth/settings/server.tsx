@@ -15,6 +15,7 @@ import { ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { homeSearch, modelSearch } from "@/components/settings/model-home";
 import { ServerHealth, useServerHome } from "@/components/settings/server-health";
 import { SettingsPage } from "@/components/settings/settings-page";
+import { Workspaces } from "@/components/settings/workspaces";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
@@ -78,6 +79,7 @@ function ServerScreen() {
   const owner = access.data?.superadmin === true;
   return (
     <SettingsPage title={t("settings.server.title")} intro={t("settings.server.intro")}>
+      {owner ? <Workspaces /> : null}
       {owner ? (
         <HomeChoice
           id="server-home"

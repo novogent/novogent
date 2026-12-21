@@ -6,12 +6,13 @@ import { join } from "node:path";
 import { z } from "zod";
 
 import { waitForServer } from "../finish";
-import { layoutOf } from "../layout";
+import { layoutOf, serviceHome } from "../layout";
 import { readInstallation, writeAtomic } from "../state";
 import { startGatewayService, stopGatewayOf } from "../steps/hermes";
 import type { HonchoProblem } from "../steps/honcho";
 import { serverService, servicesFor } from "../steps/service";
 import { BackupError } from "./errors";
+import { holdService } from "./running";
 import {
   backupTimeOf,
   recoveryState,
@@ -233,6 +234,7 @@ export async function runRestore(
   options: { serverWaitMs?: number } = {},
 ): Promise<RestoreEnd> {
   const layout = layoutOf(home);
+  const service = layoutOf(serviceHome(home));
   const state = recoveryState(layout);
   const failed = (
     problem: RestoreProblem,
@@ -271,8 +273,13 @@ export async function runRestore(
     keep({ end: result });
     return result;
   };
-  keep({});
-
+  let release: () => void;
+  try {
+    release = holdService(home);
+  } catch (error) {
+    if (error instanceof BackupError && error.problem === "busy") return end(failed("busy"));
+    throw error;
+  }
   const services = servicesFor(state.service);
   const start = async (): Promise<Extract<RestoreEnd, { outcome: "done" }>["server"]> => {
     stage("starting");
@@ -280,8 +287,8 @@ export async function runRestore(
       await recoverInstalledRestore(home);
       if (state.gatewayService) await startGatewayService(state.hermes);
       if (!services) return "startYourself";
-      await services.install(serverService(layout));
-      await services.restart("server", layout);
+      await services.install(serverService(service));
+      await services.restart("server", service);
       return (await waitForServer(state.port, options.serverWaitMs)) === null
         ? "notAnswering"
         : "started";
@@ -291,6 +298,7 @@ export async function runRestore(
   };
 
   try {
+    keep({});
     const { file, fetched } = await fileOf(home, source, stage);
     let opened: OpenedBackup;
     try {
@@ -341,7 +349,7 @@ export async function runRestore(
     let result: RestoreResult;
     let restoring = false;
     try {
-      if (services) await services.stop("server", layout);
+      if (services) await services.stop("server", service);
       await stopGatewayOf(state.hermes);
       restoring = true;
       result = await restoreOpened(home, opened, { step: stage });
@@ -379,6 +387,8 @@ export async function runRestore(
     if (error instanceof Stopped) return end(failed(error.problem, error.more));
     const words = error instanceof Error ? error.message : String(error);
     return end(failed("failed", { detail: words.trim() || null }));
+  } finally {
+    release();
   }
 }
 

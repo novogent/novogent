@@ -1,6 +1,7 @@
 import { hermesUpdater, type HermesHub } from "@novogent/hermes";
 import { restartLater } from "@novogent/installer/access";
-import { repairable, repairFromServer } from "@novogent/installer/repair";
+import { ORPCError } from "@orpc/server";
+import { repairable, repairFromServer, sharesRuntime } from "@novogent/installer/repair";
 
 import type { Context } from "./context";
 import { installationHome } from "./hermes-repair";
@@ -237,6 +238,7 @@ export async function* followUpdate(
     yield { type: "failed", problem: "notInstalled", message: null };
     return;
   }
+  if (!current && sharesRuntime(home)) throw new ORPCError("CONFLICT");
   const job: Update = current ?? {
     last: {
       type: "progress",
@@ -303,7 +305,12 @@ export async function updateInfo(context: UpdateContext): Promise<HermesUpdateIn
   const found = await hermesUpdater.readUpdate(await context.hermes());
   const home = installationHome(context.installation);
   const installed = home ? repairable(home) : false;
-  const way = found.can_apply === false ? "elsewhere" : installed ? "here" : "notInstalled";
+  const way =
+    found.can_apply === false || (home && sharesRuntime(home))
+      ? "elsewhere"
+      : installed
+        ? "here"
+        : "notInstalled";
   return {
     current: found.current_version?.trim() || null,
     available: found.update_available,

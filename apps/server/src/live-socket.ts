@@ -2,7 +2,6 @@ import type { Context } from "@novogent/api/context";
 import { LIVE_SOCKET_PATH } from "@novogent/api/schemas/live-socket";
 import type { RPCHandler } from "@orpc/server/ws";
 
-import { serverContext } from "./context";
 import { socketRoute, watchSocket } from "./sockets";
 
 /** The close a socket gets when its person's session ends; the app then signs in again. */
@@ -22,7 +21,7 @@ export function liveSocketRoute(handler: RPCHandler<Context>) {
         gone: () => browser.terminate(),
       });
       browser.on("close", unwatch);
-      void handler.upgrade(browser, { context: { ...serverContext, session: person.session } });
+      void handler.upgrade(browser, { context: { ...person.server, session: person.session } });
     },
   });
 }

@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { pageActionNames, runPageAction } from "../bot-calls";
 import { appDesk, AppHasNoBackend, AppNeedsOwner, AppNotFound, AppRefused } from "../apps/desk";
-import { appFrameUrl, bridgeGrant, bridgeGrantHolds, frameKeyOf } from "../apps/frame";
+import { appFrameUrl, bridgeGrant, bridgeGrantHolds, workspaceFrameKey } from "../apps/frame";
 import { RecordDesk, RecordMoved, RecordNotFound, RecordRefused } from "../apps/records";
 import type { Context } from "../context";
 import { protectedProcedure, signedInProcedure } from "../index";
@@ -37,10 +37,6 @@ import { botsRouter } from "./bots";
 
 const named = z.object({ name: appNameSchema });
 
-/** A grant key for a server built without one (tests), the same for the life of the process. */
-let ownKey: Buffer | null = null;
-const keyOf = (context: Context) => context.frameKey ?? (ownKey ??= frameKeyOf(undefined));
-
 /** A new publication or a new sign-in invalidates every earlier frame's authority. */
 async function frameVersion(context: Context, app: string, grant: string) {
   const row = await appDesk(context.db).current(app);
@@ -48,7 +44,7 @@ async function frameVersion(context: Context, app: string, grant: string) {
     !row ||
     context.bot ||
     !context.session ||
-    !bridgeGrantHolds(keyOf(context), row, context.session, grant)
+    !bridgeGrantHolds(workspaceFrameKey(context), row, context.session, grant)
   )
     throw new ORPCError("FORBIDDEN", { message: "Open the app again." });
   return row;
@@ -207,8 +203,8 @@ export const appsRouter = {
       if (!row) throw new ORPCError("NOT_FOUND", { message: "No app by that name is published." });
       return {
         version: row.id,
-        grant: bridgeGrant(keyOf(context), row, context.session),
-        url: appFrameUrl(keyOf(context), row.id),
+        grant: bridgeGrant(workspaceFrameKey(context), row, context.session),
+        url: appFrameUrl(workspaceFrameKey(context), row.id),
         title: row.title,
         bot: row.bot,
       };

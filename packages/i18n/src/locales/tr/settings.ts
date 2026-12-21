@@ -465,6 +465,7 @@ export const settings: Catalog["settings"] = {
       tailscaleMissing:
         "Tailscale bu bilgisayarda kurulu değil. tailscale.com’dan kurup bağla, sonra tekrar dene.",
       tailscaleStopped: "Tailscale kurulu ama bağlı değil. Bağla, sonra tekrar dene.",
+      addressUsed: "Bu adresi başka bir çalışma alanı kullanıyor. Farklı bir sunucu adı seç.",
       tailscaleServe:
         "Tailscale adresi açamadı. Tailnet için HTTPS’in Tailscale yönetim panelinde açılması gerekebilir.",
       failed: "Uzaktan erişim değiştirilemedi. Tekrar dene.",
@@ -595,6 +596,24 @@ export const settings: Catalog["settings"] = {
     behind_one: "{{count}} değişiklik geride",
     behind_other: "{{count}} değişiklik geride",
     updateUnknown: "Güncellemelere şu an bakılamadı.",
+  },
+  workspaces: {
+    title: "Bu sunucudaki diğer çalışma alanları",
+    refresh: "Çalışma alanlarını yenile",
+    loadFailed: "Çalışma alanları yüklenemedi. Listeyi yenilemeyi dene.",
+    empty: "Bu sunucuda yalnızca bu çalışma alanı var.",
+    name: "Yeni çalışma alanının adı",
+    hint: "Her çalışma alanının kendi hesapları, Bot’ları ve dosyaları var.",
+    invalid: "1 ile 80 karakter arasında bir ad gir.",
+    create: "Çalışma alanı oluştur",
+    creating: "Çalışma alanı oluşturuluyor…",
+    created: "{{name}} oluşturuldu.",
+    createFailed:
+      "Çalışma alanının oluşturulduğu doğrulanamadı. Tekrar denemeden önce listeyi kontrol et.",
+    open: "Aç",
+    openNamed: "{{name}} çalışma alanını aç",
+    openFailed: "Çalışma alanı açılamadı. Tekrar dene.",
+    unavailable: "Şu an kullanılamıyor. Tekrar kontrol etmek için listeyi yenile.",
   },
   machines: {
     title: "Hermes bilgisayarları",

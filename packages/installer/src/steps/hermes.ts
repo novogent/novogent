@@ -213,8 +213,11 @@ export interface PluginReloads {
  * plugin again (Hermes's `reload-plugins`), so its new hooks serve now instead of after the
  * gateway's next restart.
  */
-export async function reloadNovogentPlugin(home: string | null): Promise<PluginReloads> {
-  const install = { home: home ?? undefined };
+export async function reloadNovogentPlugin(
+  home: string | null,
+  lockDir?: string | null,
+): Promise<PluginReloads> {
+  const install = { home: home ?? undefined, lockDir: lockDir ?? undefined };
   const result: PluginReloads = { reloaded: [], absent: [], failed: [] };
   for (const profile of inspectHome(hermesRoot(install)).profiles) {
     // Hermes loads a plugin per profile home; a Bot without the link has nothing new to load.

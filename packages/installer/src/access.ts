@@ -19,6 +19,7 @@ import {
 } from "./steps/cloudflare";
 import type { Translate } from "./strings";
 import type { Ui } from "./ui";
+import { localOrigin, occupiedHosts } from "./workspaces";
 
 export type AccessKind = Access["kind"];
 
@@ -57,6 +58,7 @@ export interface AccessPlan {
 
 /** Why a way of access could not be set up; `detail` is the tool's own words, for a log. */
 export type AccessProblem =
+  | "addressUsed"
   | "hostname"
   | "token"
   | "proxyUrl"
@@ -143,7 +145,10 @@ async function cloudflared(context: AccessRun): Promise<string> {
  */
 export async function planAccess(choice: AccessChoice, context: AccessRun): Promise<AccessPlan> {
   const { layout, port } = context;
-  const local = `http://localhost:${port}`;
+  const local = localOrigin(layout, port);
+  const checkHost = (hostname: string) => {
+    if (occupiedHosts(layout).has(hostname.toLowerCase())) throw new AccessError("addressUsed");
+  };
 
   switch (choice.kind) {
     case "local":
@@ -159,6 +164,7 @@ export async function planAccess(choice: AccessChoice, context: AccessRun): Prom
         ...addresses.slice(1).map((entry) => `http://${entry.address}:${port}`),
         `http://${hostname().toLowerCase()}.local:${port}`,
       ];
+      for (const address of [url, ...trusted.slice(1)]) checkHost(new URL(address).hostname);
       return {
         access: { kind: "lan", address: url },
         host: "0.0.0.0",
@@ -171,6 +177,7 @@ export async function planAccess(choice: AccessChoice, context: AccessRun): Prom
     case "cloudflare": {
       if (!isHostname(choice.hostname)) throw new AccessError("hostname");
       const host = choice.hostname.trim().toLowerCase();
+      checkHost(host);
       const bin = await cloudflared(context);
       if (!existsSync(originCert()) && !((await context.signIn(bin)) && existsSync(originCert())))
         throw new AccessError("signIn");
@@ -206,6 +213,7 @@ export async function planAccess(choice: AccessChoice, context: AccessRun): Prom
       if (!isHostname(choice.hostname)) throw new AccessError("hostname");
       if (!isTunnelToken(choice.token)) throw new AccessError("token");
       const host = choice.hostname.trim().toLowerCase();
+      checkHost(host);
       const bin = await cloudflared(context);
       writeToken(layout, choice.token);
       return {
@@ -221,6 +229,7 @@ export async function planAccess(choice: AccessChoice, context: AccessRun): Prom
       const status = await detectTailscale();
       if (!status.installed) throw new AccessError("tailscaleMissing");
       if (!status.running || !status.dnsName) throw new AccessError("tailscaleStopped");
+      checkHost(status.dnsName);
       // Tailscale's own HTTPS proxy: it keeps serving across restarts and needs no service of ours.
       const served = await context.step("serve", () =>
         run("tailscale", ["serve", "--bg", "--https=443", `http://127.0.0.1:${port}`], {
@@ -242,6 +251,7 @@ export async function planAccess(choice: AccessChoice, context: AccessRun): Prom
     case "proxy": {
       const url = originOf(choice.url);
       if (!url) throw new AccessError("proxyUrl");
+      checkHost(new URL(url).hostname);
       const folder = join(layout.home, "proxy");
       mkdirSync(folder, { recursive: true });
       const target = choice.remote ? `<this-machine-address>:${port}` : `127.0.0.1:${port}`;
@@ -359,6 +369,7 @@ async function askChoice(
 }
 
 const PROBLEM_TEXT = {
+  addressUsed: "access.addressUsed",
   hostname: "access.invalidHostname",
   token: "access.cloudflareToken.invalid",
   proxyUrl: "access.proxy.invalid",

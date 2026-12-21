@@ -43,7 +43,7 @@ The result names each behavior's owner, real consumer path, Hermes rung, support
 - [ADR-002: Everything in Novogent's own name](../decisions/002-everything-in-novogents-own-name.md), Accepted.
 - [ADR-003: One TypeScript workspace with explicit runtime composition](../decisions/003-workspace-and-runtime-composition.md), Accepted.
 - [ADR-004: Minimum verification with audit records and undo](../decisions/004-minimum-verification-with-audit-and-undo.md), Accepted.
-- [ADR-005: One company server with one or more Hermes homes](../decisions/005-self-hosted-installation-per-company.md), Accepted.
+- [ADR-005: One server with a database and Hermes homes per workspace](../decisions/005-self-hosted-installation-per-company.md), Accepted.
 - [ADR-024: The company layer on Hermes](../decisions/024-company-layer-on-hermes.md), Accepted.
 - [ADR-026: Memory on Honcho](../decisions/026-memory-on-honcho.md), Accepted.
 - [ADR-027: Templates are files the main Bot adapts and one engine brings in](../decisions/027-templates-as-files-adapted-by-the-main-bot.md), Accepted.

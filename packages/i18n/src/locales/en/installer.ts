@@ -192,6 +192,7 @@ export const installer = {
   },
   access: {
     question: "How will people reach Novogent?",
+    addressUsed: "Another workspace uses this address. Choose a different hostname.",
     invalidHostname: "Give a host name such as novogent.example.com, without https://.",
     local: {
       label: "Only this computer",
@@ -426,6 +427,9 @@ export const installer = {
     noChanges: "This version changes nothing in the database",
     transferring: "Verifying Bot identities and workspace records",
     transferred: "Workspace records and Bot bindings verified",
+    incompatible: "This build cannot open all the workspaces. Choose a build that supports them.",
+    protected:
+      "This installation holds additional workspaces. Uninstall without deleting their data.",
     savedTransfer:
       "A previous database for this build already exists. Its recovery files were preserved.",
     uncertain:

@@ -6,6 +6,9 @@ Every `accounts` and `localModels` input includes `home` plus the fields listed 
 
 | Procedure | Builder | Input | Output | Owner it calls |
 | --- | --- | --- | --- | --- |
+| `workspaces.list` | signedIn | none | Registered workspaces and availability for a local owner of the first workspace, null elsewhere | [workspaces](../../../../../packages/api/src/routers/workspaces.ts) |
+| `workspaces.create` | signedIn, local installation owner | name | Newly provisioned workspace after migrations and callback binding | [installer](../../../../../packages/installer/src/workspaces.ts) |
+| `workspaces.open` | signedIn, local installation owner | id | Workspace address with a setup fragment only until the first signup | [workspace server](../../../../../apps/server/src/workspace-server.ts) |
 | `setup.state` / `.readiness` | protected | none | company setup state or readiness | [setup](../../../../../packages/api/src/routers/setup.ts) |
 | `setup.begin` | superadmin | language and starting purpose | begins the main Bot's conversation on a fresh installation, seeds only the choosing owner's untouched menu | [setup](../../../../../packages/api/src/routers/setup.ts) |
 | `settings.machines` / `.pairMachine` / `.manageMachine` | signed-in owner | none, label or installation ID, or an installation action | machine status, a one-use code or the result | [enrollment](../../../../../packages/api/src/company/enrollment.ts) |

@@ -1,7 +1,7 @@
 # ADR-020: Desktop shell with Electron
 
 > Status: Accepted
-> Date: 2026-12-20
+> Date: 2026-12-21
 > Basis: The desktop client is Electron. The desktop app supports everything, installing Novogent included, and that installation lives in a package the desktop app uses rather than only inside the app.
 > Evidence: Source review
 
@@ -11,6 +11,7 @@ Owners and team members who work at a computer want Novogent as an app: visible 
 
 ## Decision
 
+- A local installation can serve several workspaces. Keep a window and session per workspace address. The local installation shortcut opens the first workspace over loopback. Keep its saved HTTPS address for the next launch. Store only an origin when opening a workspace, never its first owner code.
 - A window, session partition, and sign-in belong to a company. Enrolled Hermes roots are resources inside that company. The shell selects a company first and resolves a notification target within it.
 
 - The desktop app is an Electron shell in `apps/desktop` that wraps the Novogent web app. Pages stay in `apps/web`; the shell adds the tray icon with the waiting count, a global shortcut for quick chat, native notifications and automatic updates.

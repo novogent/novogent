@@ -1,0 +1,255 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { once } from "node:events";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer, request } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { appFrameUrl, frameKeyOf } from "@novogent/api/apps/frame";
+import { layoutOf, readWorkspaces, workspaceOrigin } from "@novogent/installer";
+import { WebSocket } from "ws";
+import { z } from "zod";
+
+import { LIVE_SOCKET_PATH } from "@novogent/api/schemas/live-socket";
+import { workspaceSchema } from "@novogent/api/schemas/workspaces";
+import { startWorkspaceServer } from "./workspace-server";
+
+async function freePort() {
+  const probe = createServer().listen(0, "127.0.0.1");
+  await once(probe, "listening");
+  const info = probe.address();
+  assert.ok(info && typeof info === "object");
+  probe.close();
+  await once(probe, "close");
+  return info.port;
+}
+
+function post(
+  port: number,
+  host: string,
+  path: string,
+  cookie = "",
+  input: unknown = {},
+  headers: Record<string, string> = {},
+) {
+  const result = Promise.withResolvers<{ status: number; cookie: string; body: unknown }>();
+  const call = request(
+    {
+      hostname: "127.0.0.1",
+      port,
+      path,
+      method: "POST",
+      headers: {
+        host,
+        origin: "http://" + host,
+        cookie,
+        "content-type": "application/json",
+        ...headers,
+      },
+    },
+    (response) => {
+      let body = "";
+      response.setEncoding("utf8");
+      response.on("data", (chunk: string) => {
+        body += chunk;
+      });
+      response.on("end", () => {
+        const cookies = response.headers["set-cookie"] ?? [];
+        result.resolve({
+          status: response.statusCode ?? 0,
+          body:
+            body && response.headers["content-type"]?.includes("json") ? JSON.parse(body) : null,
+          cookie: cookies.map((one) => one.split(";")[0]).join("; "),
+        });
+      });
+    },
+  );
+  call.on("error", result.reject);
+  call.end(JSON.stringify(input));
+  return result.promise;
+}
+
+async function socketStatus(port: number, host: string, cookie: string) {
+  const result = Promise.withResolvers<number>();
+  const ws = new WebSocket(`ws://127.0.0.1:${port}${LIVE_SOCKET_PATH}`, {
+    headers: { Host: host, Cookie: cookie },
+    origin: "http://" + host,
+  });
+  ws.on("open", () => {
+    result.resolve(101);
+    ws.close();
+  });
+  ws.on("unexpected-response", (_, response) => {
+    response.resume();
+    result.resolve(response.statusCode ?? 0);
+    ws.terminate();
+  });
+  ws.on("error", result.reject);
+  return result.promise;
+}
+
+test("an installed company keeps its address, records and sessions beside a new workspace", async (t) => {
+  const home = mkdtempSync(join(tmpdir(), "novogent-workspaces-"));
+  const layout = layoutOf(home);
+  const port = await freePort();
+  const host = "localhost:" + port;
+  const root = "http://" + host;
+  const bin = join(home, "hermes.mjs");
+  mkdirSync(join(home, "data"));
+  mkdirSync(join(home, "workspace"));
+  mkdirSync(layout.hermesHome);
+  mkdirSync(join(layout.current, "hermes-plugin"), { recursive: true });
+  // This fixture never starts a gateway. Only the two home provisioning commands may succeed.
+  writeFileSync(
+    bin,
+    `#!/usr/bin/env node
+if (!["profile list","plugins enable novogent"].includes(process.argv.slice(2).join(" "))) process.exit(1);
+`,
+    { mode: 0o700 },
+  );
+  const env = {
+    NODE_ENV: "test" as const,
+    PORT: port,
+    BETTER_AUTH_URL: root,
+    CORS_ORIGIN: root,
+    BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+    NOVOGENT_OWNER_CODE: randomBytes(10).toString("hex"),
+    DATABASE_URL: "file:" + layout.database,
+    HERMES_BIN: bin,
+    HERMES_AGENT_DIR: home,
+    HERMES_HOME: layout.hermesHome,
+    HERMES_GATEWAY_LOCK_DIR: layout.hermesLocks,
+    NOVOGENT_WORKSPACE: join(home, "workspace"),
+    NOVOGENT_HOME: home,
+    NOVOGENT_MIGRATIONS_DIR: fileURLToPath(
+      new URL("../../../packages/db/src/migrations/", import.meta.url),
+    ),
+  };
+  const signUp = (address: string, ownerCode: string) =>
+    post(port, address, "/api/auth/sign-up/email", "", {
+      email: "owner@example.test",
+      name: "Test owner",
+      password: randomBytes(20).toString("hex"),
+      ownerCode,
+    });
+  let server = await startWorkspaceServer(env);
+  t.after(async () => {
+    await server.close();
+    rmSync(home, { recursive: true, force: true });
+  });
+  const primary = await signUp(host, env.NOVOGENT_OWNER_CODE);
+  assert.equal(primary.status, 200);
+  assert.ok(primary.cookie);
+  const status = "/api-reference/access/status";
+  const list = "/api-reference/workspaces/list";
+  const create = "/api-reference/workspaces/create";
+  const open = "/api-reference/workspaces/open";
+  const before = statSync(layout.database).ino;
+  await server.close();
+  // Reproduce an existing installation before it has a workspace directory.
+  rmSync(join(home, "workspaces.json"));
+  server = await startWorkspaceServer(env);
+  assert.equal(statSync(layout.database).ino, before);
+  assert.equal((await post(port, host, create, "", { name: "Studio" })).status, 401);
+  assert.equal((await post(port, "unknown.localhost:" + port, status, primary.cookie)).status, 421);
+  assert.equal(
+    (
+      await post(
+        port,
+        host,
+        create,
+        primary.cookie,
+        { name: "Studio" },
+        { "x-forwarded-for": "127.0.0.1" },
+      )
+    ).status,
+    403,
+  );
+  const created = await post(port, host, create, primary.cookie, { name: "Studio" });
+  assert.equal(created.status, 200);
+  const entry = workspaceSchema.parse(created.body);
+  const child = new URL(workspaceOrigin(entry.id, port)).host;
+  const childLayout = layoutOf(join(home, "workspaces", entry.id));
+  assert.ok(existsSync(childLayout.database));
+  assert.notEqual(statSync(childLayout.database).ino, before);
+  assert.ok(existsSync(childLayout.hermesLocks));
+  assert.ok(existsSync(join(childLayout.hermesHome, "plugins", "novogent")));
+  assert.equal((await post(port, child, list, primary.cookie)).status, 401);
+  assert.equal((await post(port, host, status, primary.cookie)).status, 200);
+  assert.equal(await socketStatus(port, child, primary.cookie), 401);
+  assert.equal(await socketStatus(port, host, primary.cookie), 101);
+  const setup = await post(port, host, open, primary.cookie, { id: entry.id });
+  const link = new URL(z.object({ url: z.url() }).parse(setup.body).url);
+  assert.equal(link.host, child);
+  const code = new URLSearchParams(link.hash.slice(1)).get("owner");
+  assert.ok(code && code !== env.NOVOGENT_OWNER_CODE);
+  const record = readWorkspaces(home, port)[0];
+  assert.ok(record);
+  const internal = "http://127.0.0.1:" + record.port;
+  assert.equal((await fetch(internal + "/api/health")).status, 200);
+  assert.equal((await fetch(internal + "/api/auth/get-session")).status, 421);
+  assert.equal(
+    (await fetch(internal + "/plugin/tools/check_authority", { method: "POST" })).status,
+    401,
+  );
+  const asset = appFrameUrl(frameKeyOf(env.BETTER_AUTH_SECRET), "example");
+  const frame = (address: string) =>
+    new Promise<number>((resolve, reject) => {
+      request(
+        { hostname: "127.0.0.1", port, path: asset, headers: { host: address } },
+        (response) => {
+          response.resume();
+          resolve(response.statusCode ?? 0);
+        },
+      )
+        .on("error", reject)
+        .end();
+    });
+  assert.equal(await frame(host), 404);
+  assert.equal(await frame(child), 403);
+  const second = await signUp(child, code);
+  assert.equal(second.status, 200);
+  assert.ok(second.cookie && second.cookie !== primary.cookie);
+  const look = "/api-reference/company/appearance";
+  assert.equal(
+    z.object({ name: z.string() }).parse((await post(port, child, look, second.cookie)).body).name,
+    "Studio",
+  );
+  assert.equal(
+    z.object({ name: z.null() }).parse((await post(port, host, look, primary.cookie)).body).name,
+    null,
+  );
+  assert.equal((await post(port, child, create, second.cookie, { name: "Other" })).status, 403);
+  assert.equal((await post(port, host, list, second.cookie)).status, 401);
+  await server.close();
+  // A restore retires its previous signup code before restarting the service.
+  rmSync(childLayout.ownerCode);
+  server = await startWorkspaceServer(env);
+  assert.deepEqual((await post(port, host, list, primary.cookie)).body, [entry]);
+  assert.deepEqual((await post(port, host, open, primary.cookie, { id: entry.id })).body, {
+    url: link.origin,
+  });
+  assert.equal(await socketStatus(port, child, second.cookie), 101);
+  assert.ok(readFileSync(childLayout.ownerCode, "utf8").trim() !== code);
+  assert.ok(!readFileSync(join(home, "workspaces.json"), "utf8").includes(code));
+  assert.deepEqual((await post(port, child, list, second.cookie)).body, null);
+  await server.close();
+  rmSync(childLayout.database);
+  server = await startWorkspaceServer(env);
+  assert.deepEqual((await post(port, host, list, primary.cookie)).body, [
+    { ...entry, available: false },
+  ]);
+  assert.equal((await post(port, child, status, second.cookie)).status, 421);
+  assert.equal(existsSync(childLayout.database), false);
+});

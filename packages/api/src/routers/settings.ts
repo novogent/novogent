@@ -201,7 +201,9 @@ export const settingsRouter = {
     .output(serverLogSchema)
     .handler(async ({ context, input, signal }) => {
       if (input.source === "server") {
-        const log = context.installation ? await serverLog(context.installation) : null;
+        const log =
+          context.recentLog?.() ??
+          (context.installation ? await serverLog(context.installation) : null);
         const lines = log && diagnosticLines(log);
         const needle = input.search.toLowerCase();
         return {

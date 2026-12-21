@@ -1,5 +1,7 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 
+import { join } from "node:path";
+import { serviceHome } from "../layout";
 import { BackupError } from "./errors";
 
 /** Whether a process with this id runs on this computer. */
@@ -12,6 +14,11 @@ export const alive = (pid: number): boolean => {
     return (error as NodeJS.ErrnoException).code === "EPERM";
   }
 };
+
+/** A restore, software update or workspace creation changes the shared service. */
+export function holdService(home: string) {
+  return holdRunning(join(serviceHome(home), ".service-change"));
+}
 
 /**
  * Marks a backup or a restore running in the installation, for the server's scheduled run, a press

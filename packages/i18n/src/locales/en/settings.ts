@@ -466,6 +466,7 @@ export const settings = {
       tailscaleMissing:
         "Tailscale isn’t installed on this computer. Install it from tailscale.com and connect it, then try again.",
       tailscaleStopped: "Tailscale is installed but not connected. Connect it, then try again.",
+      addressUsed: "Another workspace uses this address. Choose a different hostname.",
       tailscaleServe:
         "Tailscale didn’t open the address. HTTPS may need turning on for the tailnet in Tailscale’s admin console.",
       failed: "Remote access couldn’t be changed. Try again.",
@@ -595,6 +596,23 @@ export const settings = {
     behind_one: "{{count}} change behind",
     behind_other: "{{count}} changes behind",
     updateUnknown: "Couldn’t check for updates right now.",
+  },
+  workspaces: {
+    title: "Other workspaces on this server",
+    refresh: "Refresh workspaces",
+    loadFailed: "Couldn’t load the workspace list. Try refreshing it.",
+    empty: "This is the only workspace on this server.",
+    name: "New workspace name",
+    hint: "Each workspace has its own accounts, Bots and files.",
+    invalid: "Enter a name with 1 to 80 characters.",
+    create: "Create workspace",
+    creating: "Creating workspace…",
+    created: "Created {{name}}.",
+    createFailed: "Couldn’t confirm the new workspace. Check the list before trying again.",
+    open: "Open",
+    openNamed: "Open {{name}}",
+    openFailed: "Couldn’t open this workspace. Try again.",
+    unavailable: "Unavailable. Refresh the list to check again.",
   },
   machines: {
     title: "Hermes computers",

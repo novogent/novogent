@@ -14,7 +14,7 @@ Each person's menu follows them across devices in this workspace. Chats stays fi
 
 ## Layers
 
-Each workspace has its own server, database and main Bot. Use separate servers for personal and team work that must stay apart. The implementation uses `company` for this boundary. Its Bots can belong to different Hermes installations under [ADR-005](../../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md). The owner connects additional installations in Settings, Server. Bots keep their identity when another installation uses the same profile name. Work that requires an unavailable machine waits for it.
+A server can host multiple workspaces. Each has its own address, database, accounts, files and main Bot. The implementation uses `company` for this boundary. Its Bots can belong to different Hermes installations under [ADR-005](../../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md). The owner connects additional installations in Settings, Server. Bots keep their identity when another installation uses the same profile name. Work that requires an unavailable machine waits for it.
 
 | Layer     | What a person sees                                                                                                                                          |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |

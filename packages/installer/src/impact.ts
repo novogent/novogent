@@ -3,7 +3,7 @@ import { isAbsolute, join } from "node:path";
 
 import { companionLayout, companionName, pairedCompanion } from "./companion-config";
 import { inspectHome } from "./detect/hermes";
-import { layoutOf, type Layout } from "./layout";
+import { layoutOf, serviceHome, type Layout } from "./layout";
 import { readEnvFile, readState, type HermesChoice } from "./state";
 import { serviceName } from "./steps/service";
 import type { Translate } from "./strings";
@@ -41,6 +41,8 @@ function resources(layout: Layout, choice: Resources) {
 
 /** Local companions a company Hermes update could restart, even if they are offline. */
 export function sharedCompanions(home: string): string[] {
+  const rootHome = serviceHome(home);
+  if (rootHome !== home) return sharedCompanions(rootHome).length ? ["unknown"] : [];
   const affected = new Set<string>();
   try {
     const company = layoutOf(home);

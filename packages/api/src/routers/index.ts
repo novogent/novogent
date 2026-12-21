@@ -48,6 +48,7 @@ import { scansRouter } from "./scans";
 import { secretsRouter } from "./secrets";
 import { viewsRouter } from "./views";
 import { pagesRouter } from "./pages";
+import { workspacesRouter } from "./workspaces";
 
 const company = {
   access: accessRouter,
@@ -105,6 +106,7 @@ const company = {
   }),
 };
 const installation = {
+  workspaces: workspacesRouter,
   accounts: accountsRouter,
   localModels: localModelsRouter,
   settings: settingsRouter,

@@ -11,7 +11,7 @@ Novogent has four clients (web, iOS and iPadOS, Android, desktop), a server and 
 
 ## Decision
 
-- One company server composes the client API and company services. A host running Hermes may need a local server component for typed operations under ADR-007. It never starts another company database, sign-in authority, or company scheduler.
+- One server process shares the API definitions and builds a separate set of services for each workspace ([ADR-005](005-self-hosted-installation-per-company.md)). A host running Hermes may need a local server component for typed operations under ADR-007. It never starts another company database, sign-in authority, or company scheduler.
 
 Keep one pnpm workspace in TypeScript with Turborepo task orchestration. Manifests and the workspace catalog are the authority for package names, dependencies, runtimes and versions.
 

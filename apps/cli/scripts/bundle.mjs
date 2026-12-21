@@ -147,7 +147,7 @@ writeFileSync(
       ],
       engines: { node: `>=${minNode}` },
       dependencies,
-      novogent: { commit, builtAt: new Date().toISOString() },
+      novogent: { workspaces: 1, commit, builtAt: new Date().toISOString() },
     },
     null,
     2,

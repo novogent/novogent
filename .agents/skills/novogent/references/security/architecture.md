@@ -2,6 +2,10 @@
 
 Novogent runs on the company's own machine next to Hermes. Its trust boundaries are the network in front of the server, the signed-in person, the Bots that run tools on the host, and the outside services that carry notifications and the tunnel.
 
+## Workspace isolation
+
+The server dispatches known hosts before sign-in. Each workspace signs sessions and app frames with its own secret, has its own invitation and owner records, and accepts plugin callbacks only with its channel token. Local provisioning requires a direct loopback request by a signed-in owner of the first workspace. The holder of an existing workspace address must still sign in there. A shared service journal belongs to the machine. Settings shows the current workspace's own recent lines. Bots sharing an OS account can use that account's file permissions. Run mutually untrusted companies under separate OS accounts or machines.
+
 ## Network and server
 
 - [apps/server/src/index.ts](../../../../../apps/server/src/index.ts) listens on `PORT` (5731) at `HOST`; with `HOST` empty it takes every interface in development, so a phone on the LAN reaches the dev server, and loopback otherwise, where the tunnel connector runs on the same machine. The Hermes gateway accepts only loopback connections.

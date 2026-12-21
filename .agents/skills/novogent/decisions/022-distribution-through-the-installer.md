@@ -1,7 +1,7 @@
 # ADR-022: Distribution through the installer, with the npm name reserved in phase 7
 
 > Status: Accepted
-> Date: 2026-12-20
+> Date: 2026-12-21
 > Basis: The name is `novogent` everywhere, and Novogent reaches each company's machine through its installer.
 > Evidence: Source review
 
@@ -10,6 +10,8 @@
 The people who install Novogent are often not technical. Installation must be one command on Linux, macOS or Windows, set up Hermes, the server, the plugin and remote access, and leave everything else to the app. The product's name must be the same everywhere a person meets it.
 
 ## Decision
+
+- Install the server code, Node launcher and service once. [ADR-005](005-self-hosted-installation-per-company.md) assigns data and Hermes state to workspaces. A new build must support every registered workspace. Save and try each database before switching. Restore all saved databases and installation records if startup fails. Refuse an incompatible rollback or a purge that would destroy other workspaces.
 
 - Enrollment reuses the company server. Isolate root paths, locks, ports, service names, and plugin links per home. Before changing an executable, determine every affected installation and drain its active work. Verify each client and plugin before resuming. Keep the last consistent version and data available for rollback.
 

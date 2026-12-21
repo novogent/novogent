@@ -23,6 +23,18 @@ export function frameKeyOf(secret: string | undefined): Buffer {
     : randomBytes(32);
 }
 
+const temporaryKeys = new WeakMap<Database, Buffer>();
+
+/** Embedded callers without an installation secret still sign for exactly one workspace. */
+export function workspaceFrameKey({ db, frameKey }: { db: Database; frameKey?: Buffer }): Buffer {
+  if (frameKey) return frameKey;
+  const found = temporaryKeys.get(db);
+  if (found) return found;
+  const fresh = frameKeyOf(undefined);
+  temporaryKeys.set(db, fresh);
+  return fresh;
+}
+
 const macOf = (key: Buffer, scope: string, end: number) =>
   createHmac("sha256", key).update(`${scope}.${end}`).digest("base64url").slice(0, 32);
 

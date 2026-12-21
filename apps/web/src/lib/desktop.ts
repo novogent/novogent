@@ -162,6 +162,8 @@ export interface DesktopBridge {
   openCompanyWindow(id: string): void;
   /** Opens the address page for another company. */
   addCompany(): void;
+  manageWorkspaces: (() => void) | null;
+  openWorkspace(url: string): Promise<boolean>;
   /** Null where this app cannot open itself at login, as a development run on a Mac. */
   openAtLogin(): Promise<OpenAtLogin | null>;
   /** Returns what the system holds afterwards, unchanged when it refused. */
@@ -262,6 +264,14 @@ export const openCompanyWindow: ((id: string) => void) | null = bridge
 
 /** Opens the desktop app's address page for another company; null in a browser. */
 export const addCompany: (() => void) | null = bridge ? () => bridge.addCompany() : null;
+
+export const manageWorkspaces = bridge?.manageWorkspaces ?? null;
+
+/** A new workspace must open in its own session, even before its first sign-in. */
+export async function openWorkspace(url: string): Promise<void> {
+  if (!bridge) return window.location.assign(url);
+  if (!(await bridge.openWorkspace(url))) throw new Error("Cannot open workspace");
+}
 
 /** Reads and changes whether Novogent opens at login on this computer; null in a browser. */
 export const openAtLogin: Pick<DesktopBridge, "openAtLogin" | "setOpenAtLogin"> | null = bridge

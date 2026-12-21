@@ -80,6 +80,10 @@ if (answer?.role === "app") {
       switchCompany: (id: unknown) => ipcRenderer.send(CHANNELS.switchCompany, id),
       openCompanyWindow: (id: unknown) => ipcRenderer.send(CHANNELS.openCompanyWindow, id),
       addCompany: () => ipcRenderer.send(CHANNELS.addCompany),
+      manageWorkspaces: answer.installation
+        ? () => ipcRenderer.send(CHANNELS.manageWorkspaces)
+        : null,
+      openWorkspace: (url: unknown) => ipcRenderer.invoke(CHANNELS.openWorkspace, url),
       openAtLogin: () => ipcRenderer.invoke(CHANNELS.openAtLogin),
       setOpenAtLogin: (on: unknown) => ipcRenderer.invoke(CHANNELS.setOpenAtLogin, on),
       setCompanyLook: (look: unknown) => ipcRenderer.send(CHANNELS.companyLook, look),

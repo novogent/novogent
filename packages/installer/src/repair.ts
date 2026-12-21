@@ -11,6 +11,7 @@ import { readyHome, refreshGatewayService, reportGateway } from "./steps/hermes"
 import { settleNode } from "./steps/node";
 import { serverService, servicesFor } from "./steps/service";
 import { Stop, type Ui } from "./ui";
+import { sharesRuntime } from "./workspaces";
 
 /** How a repair ended. */
 export interface RepairResult {
@@ -43,7 +44,11 @@ export async function repair(
     if (!currentRoot(layout)) throw new Stop(t("repair.noVersion"));
     const warning = sharedHermesWarning(home, t);
     if (warning) throw new Stop(warning);
-    const hermes = await settleHermes(ui, { hermesBin: state.hermes.bin, skipBrowser: true });
+    const hermes = await settleHermes(
+      ui,
+      { hermesBin: state.hermes.bin, skipBrowser: true },
+      sharesRuntime(home),
+    );
     const node = await settleNode(ui, layout, hermes.bin);
     const choice: HermesChoice = {
       ...state.hermes,

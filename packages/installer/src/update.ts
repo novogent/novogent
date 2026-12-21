@@ -15,7 +15,7 @@ import { z } from "zod";
 
 import { BackupError } from "./backup/errors";
 import { copyDatabase, databaseOf } from "./backup/make";
-import { holdRunning } from "./backup/running";
+import { holdRunning, holdService } from "./backup/running";
 import { backupFiles } from "./backup/settings";
 import { waitForServer } from "./finish";
 import { sharedHermesWarning } from "./impact";
@@ -44,6 +44,7 @@ import { dumpHoncho, honchoInstalled, honchoRunning } from "./steps/honcho";
 import { settleNode } from "./steps/node";
 import { serverService, servicesFor, type Services } from "./steps/service";
 import type { Ui } from "./ui";
+import { installedWorkspaces } from "./workspaces";
 
 /**
  * The update the package at `source` brings to the installation at `home`: the version that runs
@@ -219,20 +220,28 @@ export async function update(
     ui.fail(t("update.older", { version: built.version, installed: from.version }));
     return 1;
   }
-  const files = backupFiles(home);
-  mkdirSync(files.folder, { recursive: true, mode: 0o700 });
-  let release: () => void;
+  const releases: (() => void)[] = [];
+  const lock = (directory: string) => {
+    const files = backupFiles(directory);
+    mkdirSync(files.folder, { recursive: true, mode: 0o700 });
+    releases.push(holdRunning(files.running));
+  };
   try {
-    release = holdRunning(files.running);
+    releases.push(holdService(home));
+    lock(home);
+    const workspaces = installedWorkspaces(layout, state);
+    if (workspaces.length && built.workspaces !== 1) {
+      ui.fail(t("update.incompatible"));
+      return 1;
+    }
+    for (const workspace of workspaces) lock(workspace.layout.home);
+    return await switchVersion(ui, layout, state, source, built, fromRoot, withHermes, workspaces);
   } catch (error) {
     if (!(error instanceof BackupError && error.problem === "busy")) throw error;
     ui.fail(t("update.busy"));
     return 1;
-  }
-  try {
-    return await switchVersion(ui, layout, state, source, built, fromRoot, withHermes);
   } finally {
-    release();
+    for (const release of releases.reverse()) release();
   }
 }
 
@@ -244,6 +253,7 @@ async function switchVersion(
   built: Build,
   fromRoot: string | null,
   withHermes: boolean,
+  workspaces: ReturnType<typeof installedWorkspaces>,
 ): Promise<number> {
   const { t } = ui;
   ui.intro(t("update.title"));
@@ -256,7 +266,17 @@ async function switchVersion(
   const node = await settleNode(ui, layout, state.hermes.bin);
   const database = databaseOf(layout);
   const hasDatabase = existsSync(database);
-  const needed = (hasDatabase ? 2 * statSync(database).size : 0) + VERSION_ROOM;
+  const siblings = workspaces.map(({ record, layout: child, state: before }) => ({
+    layout: child,
+    before,
+    undo: undoFiles(layout, join(built.folder, "workspaces", record.id)),
+    next: { ...before, node, version: built.version, updatedAt: new Date().toISOString() },
+    memorySaved: false,
+  }));
+  const needed =
+    (hasDatabase ? 2 * statSync(database).size : 0) +
+    VERSION_ROOM +
+    siblings.reduce((total, child) => total + 2 * statSync(child.layout.database).size, 0);
   const free = freeBytes(layout.home);
   if (free !== null && free < needed) {
     ui.fail(t("update.noRoom", { needed: sizeOf(needed), free: sizeOf(free) }));
@@ -352,6 +372,26 @@ async function switchVersion(
               ? t("update.tried", { count: result.applied })
               : t("update.noChanges"),
       );
+    for (const child of siblings) {
+      if (!trial.ok) break;
+      mkdirSync(child.undo.root, { recursive: true, mode: 0o700 });
+      await copyDatabase(child.layout.database, child.undo.database);
+      chmodSync(child.undo.database, 0o600);
+      const result = await tryMigrations(layout, root, child.undo);
+      if (!result.ok) {
+        trial = result;
+        break;
+      }
+      trial.ms += result.ms;
+      if (honchoInstalled(child.layout.home) && (await honchoRunning(child.layout.home)) === true) {
+        try {
+          await dumpHoncho(child.layout.home, child.undo.memory);
+          child.memorySaved = true;
+        } catch {
+          ui.warn(t("update.memoryNotSaved"));
+        }
+      }
+    }
   } catch (error) {
     trial = {
       ok: false,
@@ -388,6 +428,13 @@ async function switchVersion(
 
   let answered = false;
   let undoTransfer: (() => void) | undefined;
+  const restore = () => {
+    undoTransfer?.();
+    for (const child of siblings) {
+      if (services) putDatabaseBack(child.undo.database, child.layout.database);
+      writeState(child.layout, child.before);
+    }
+  };
   try {
     if (transfer) {
       undoTransfer = await promoteTransfer(transfer, database, undo.trial, undo.database);
@@ -395,6 +442,7 @@ async function switchVersion(
     }
     activate(layout, root);
     writeState(layout, next);
+    for (const child of siblings) writeState(child.layout, child.next);
     answered =
       !services ||
       (await startAndCheck(
@@ -405,6 +453,12 @@ async function switchVersion(
         built.version,
         START_TIMEOUT_MS + 2 * trial.ms,
       ));
+    if (services && answered) {
+      const checks = await Promise.all(
+        siblings.map((child) => waitForServer(child.next.port, 5000)),
+      );
+      answered = checks.every((version) => version === built.version);
+    }
   } catch (error) {
     ui.warn(
       transfer ? t("update.uncertain") : error instanceof Error ? error.message : String(error),
@@ -412,7 +466,7 @@ async function switchVersion(
   }
   if (!answered) {
     if (!services) {
-      undoTransfer?.();
+      restore();
       if (fromRoot) activate(layout, fromRoot);
       writeState(layout, state);
       dropNewVersion();
@@ -433,12 +487,18 @@ async function switchVersion(
         if (transfer) dropNewVersion();
         else rmSync(join(layout.versions, built.folder), { recursive: true, force: true });
       },
-      undoTransfer,
+      restore,
     );
   }
 
   if (services) {
     await reloadPlugin(ui, next);
+    for (const child of siblings) {
+      await reloadPlugin(ui, child.next);
+      if (child.memorySaved || !honchoInstalled(child.layout.home))
+        await refreshMemory(ui, child.layout, child.next);
+      else ui.warn(t("update.memoryKept"));
+    }
     if (memorySaved || !honchoInstalled(layout.home)) await refreshMemory(ui, layout, next);
     else ui.warn(t("update.memoryKept"));
   }

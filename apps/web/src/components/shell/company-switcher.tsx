@@ -1,7 +1,8 @@
 import { keyHint } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { ChevronsUpDown, Plus } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronsUpDown, PanelsTopLeft, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CompanyLogoMark, useCompanyLook } from "@/components/company/appearance";
@@ -10,11 +11,14 @@ import { NovogentMark } from "@/components/novogent-mark";
 import { applePlatform } from "@/components/palette/state";
 import {
   addCompany,
+  manageWorkspaces,
   openCompanyWindow,
   switchCompany,
   useDesktopCompanies,
   type DesktopCompany,
 } from "@/lib/desktop";
+
+import { orpc } from "@/utils/orpc";
 
 import { CountPill } from "./chats-badge";
 import { useRailPlace } from "./rail-item";
@@ -133,6 +137,11 @@ function CompanySwitcher({
   const { t } = useTranslation();
   const companies = useDesktopCompanies();
   const current = companies?.find((company) => company.current);
+  const access = useQuery({
+    ...orpc.access.status.queryOptions(),
+    enabled: !!manageWorkspaces,
+    meta: { ownErrorState: true },
+  });
   // Local, so the callbacks below keep the narrowing.
   const show = switchCompany;
   const beside = openCompanyWindow;
@@ -249,6 +258,15 @@ function CompanySwitcher({
               ))}
             </MenuSubContent>
           </MenuSub>
+        ) : null}
+        {manageWorkspaces && access.data?.superadmin ? (
+          <MenuItem
+            data-action="manage-workspaces"
+            icon={<PanelsTopLeft aria-hidden />}
+            onClick={manageWorkspaces}
+          >
+            {t("settings.workspaces.title")}
+          </MenuItem>
         ) : null}
         <MenuItem data-action="add-company" icon={<Plus aria-hidden />} onClick={add}>
           {t("shell.companies.add")}

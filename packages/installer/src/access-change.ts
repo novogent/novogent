@@ -10,11 +10,14 @@ import {
   type AccessRun,
 } from "./access";
 import { detectTailscale, lanAddresses, type TailscaleReport } from "./detect/network";
-import { layoutOf, type Layout } from "./layout";
-import { planOf, trustedOrigins, writeAccessEnv } from "./server-env";
+import { layoutOf, serviceHome, type Layout } from "./layout";
+import { trustedOrigins, writeAccessEnv } from "./server-env";
 import { readInstallation, writeState, type Access, type InstallState } from "./state";
 import { originCert } from "./steps/cloudflare";
 import { servicesFor } from "./steps/service";
+import { workspaceAddress } from "./workspaces";
+
+export { serviceHome } from "./layout";
 
 // The server's side of changing how people reach an installation (Settings, Remote access): the
 // same steps as `novogent connect`, with the answers from the app's form instead of questions.
@@ -73,12 +76,13 @@ export interface AccessOverview {
 
 /** The installation at `home`, or null where none is installed (a container, development). */
 export async function readAccess(home: string): Promise<AccessOverview | null> {
-  const state = readInstallation(layoutOf(home));
+  const layout = layoutOf(home);
+  const state = readInstallation(layout);
   if (!state) return null;
   const lan = lanAddresses()[0];
   return {
     access: state.access,
-    url: planOf(state).url,
+    url: workspaceAddress(layout, state),
     port: state.port,
     restarts: servicesFor(state.service) !== null,
     lan: lan ? `http://${lan.address}:${state.port}` : null,
@@ -104,7 +108,10 @@ export async function changeAccess(
   const plan = await planAccess(choice, { ...run, layout, port: state.port });
   signal?.throwIfAborted();
   await commitAccess(layout, state, plan);
-  const others = trustedOrigins(plan.trusted.join(","), plan.url, state.port).split(",");
+  const others =
+    serviceHome(home) === home
+      ? trustedOrigins(plan.trusted.join(","), plan.url, state.port).split(",").filter(Boolean)
+      : plan.trusted;
   return {
     plan,
     addresses: [plan.url, ...others],
@@ -118,7 +125,7 @@ export async function changeAccess(
  * Settles once that process started.
  */
 export function restartLater(home: string): Promise<void> {
-  const layout = layoutOf(home);
+  const layout = layoutOf(serviceHome(home));
   return new Promise((started, failed) => {
     const child = spawn(
       process.execPath,

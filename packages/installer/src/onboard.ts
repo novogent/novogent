@@ -124,6 +124,7 @@ const sameFile = (a: string, b: string) => {
 export async function settleHermes(
   ui: Ui,
   flags: Pick<OnboardFlags, "hermes" | "hermesBin" | "skipBrowser">,
+  sharedRuntime = false,
 ): Promise<HermesCandidate> {
   const { t } = ui;
   for (let round = 0; round < 3; round += 1) {
@@ -144,6 +145,8 @@ export async function settleHermes(
       throw new Stop(t("hermes.namedNoClient", { bin: named.bin }));
     const best = named ?? report.best;
     const usable = best && best.compatible && best.gatewayClient ? best : null;
+    if (sharedRuntime && (!usable || !named))
+      throw new Stop(t("hermes.stopped", { url: installerUrl() }));
     // With the named Hermes gone, another one is changed only when the person picks it.
     const otherHermes = Boolean(wanted) && !named;
 

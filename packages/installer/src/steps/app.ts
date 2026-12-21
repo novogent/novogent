@@ -25,7 +25,13 @@ import { npmCommand } from "./node";
 const manifestSchema = z.object({
   name: z.literal("novogent"),
   version: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.+-]*$/),
-  novogent: z.object({ commit: z.string().nullable(), builtAt: z.string() }).optional(),
+  novogent: z
+    .object({
+      workspaces: z.number().optional(),
+      commit: z.string().nullable(),
+      builtAt: z.string(),
+    })
+    .optional(),
 });
 
 /** The version and build a `novogent` package carries in its manifest. */
@@ -36,6 +42,7 @@ export function readPackage(root: string) {
   const builtAt = manifest.novogent?.builtAt ?? null;
   return {
     version: manifest.version,
+    workspaces: manifest.novogent?.workspaces ?? 0,
     commit: manifest.novogent?.commit ?? null,
     builtAt,
     /** The folder under `versions/`: two builds of one version (development) never share one. */

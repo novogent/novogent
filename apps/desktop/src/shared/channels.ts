@@ -20,6 +20,8 @@ export const CHANNELS = {
   switchCompany: "novogent:switch-company",
   openCompanyWindow: "novogent:open-company-window",
   addCompany: "novogent:add-company",
+  openWorkspace: "novogent:open-workspace",
+  manageWorkspaces: "novogent:manage-workspaces",
   openAtLogin: "novogent:open-at-login",
   setOpenAtLogin: "novogent:set-open-at-login",
   setupState: "novogent:setup-state",
@@ -46,6 +48,7 @@ export interface RoleAnswer {
   version: string;
   /** The app page shows this computer's Novogent, so a picture its chat names can be read here. */
   pictures: boolean;
+  installation: boolean;
 }
 
 /**
@@ -184,7 +187,9 @@ export function isRoleAnswer(value: unknown): value is RoleAnswer {
     "version" in value &&
     typeof value.version === "string" &&
     "pictures" in value &&
-    typeof value.pictures === "boolean"
+    typeof value.pictures === "boolean" &&
+    "installation" in value &&
+    typeof value.installation === "boolean"
   );
 }
 

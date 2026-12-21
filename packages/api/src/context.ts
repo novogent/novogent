@@ -3,6 +3,13 @@ import type { Database } from "@novogent/db";
 import type { HermesHub } from "@novogent/hermes";
 
 import type { CompanyHermes } from "./company/installations";
+import type { Workspace } from "./schemas/workspaces";
+
+export interface WorkspaceManager {
+  list(): Workspace[];
+  create(name: string): Promise<Workspace>;
+  open(id: string): Promise<string | null>;
+}
 
 /** A person with an account, as a sign-in session carries them. */
 export type Person = Session["user"];
@@ -17,6 +24,8 @@ export interface BotCaller {
 
 export type Context = {
   session: Session | null;
+  /** Only a direct request to the installation's first workspace may provision another. */
+  workspaces?: WorkspaceManager;
   /** Set only for a Bot's call; `session` is then null. */
   bot?: BotCaller;
   db: Database;
@@ -37,9 +46,11 @@ export type Context = {
    * installation in it (`install.json`), only the database and secrets.
    */
   installation?: string;
+  /** Only this workspace's recent lines when several companies share the service journal. */
+  recentLog?: () => string[] | undefined;
   /** The folder of ready-made templates; absent means the repository's own (`templates/`). */
   templatesDir?: string;
-  /** The key an app's frame address is signed with (ADR-028); absent, one is made for the process. */
+  /** The key an app's frame address is signed with (ADR-028); otherwise made per database. */
   frameKey?: Buffer;
 };
 

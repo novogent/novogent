@@ -11,6 +11,7 @@ import { NeedsAnswer, type Ui } from "./ui";
 // `novogent repair`, unattended, where every message becomes a line for the page.
 
 export { sharedCompanions } from "./impact";
+export { sharesRuntime } from "./workspaces";
 export type { RepairResult } from "./repair";
 
 /** One thing a repair shows: a message in the person's words, a program's own line, or a note. */

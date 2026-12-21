@@ -10,6 +10,7 @@ import {
   control,
   createTranslate,
   defaultHome,
+  serviceHome,
   doctor,
   logs,
   NeedsAnswer,
@@ -143,6 +144,14 @@ async function main(argv: string[]): Promise<number> {
     return isCommand(command) || command === "help" ? 0 : 2;
   }
   const home = values.home ?? defaultHome();
+  // A workspace uses the shared executable. Only the installation can replace or remove it.
+  if (
+    serviceHome(resolve(home)) !== resolve(home) &&
+    !["backup", "restore", "doctor"].includes(command)
+  ) {
+    process.stdout.write(help(t));
+    return 2;
+  }
   if (
     values.name !== undefined &&
     !["companion", "repair", "rollback", "uninstall", "update"].includes(command)

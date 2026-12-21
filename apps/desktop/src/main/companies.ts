@@ -1,6 +1,7 @@
-import { readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, rmSync, realpathSync } from "node:fs";
+import { isAbsolute, join, relative, sep } from "node:path";
 
+import { workspaceIdSchema, workspaceLinkSchema } from "@novogent/api/schemas/workspaces";
 import { isPicture } from "@novogent/api/schemas/picture";
 import { BOT_HUES } from "@novogent/tokens";
 
@@ -9,10 +10,7 @@ import { hostOf } from "./server-address.ts";
 import type { Company, Settings } from "./state.ts";
 
 /*
- * One Novogent server is one company, so a person who works for several companies adds each one's
- * address. Every company keeps its own session partition (cookies, storage, cache): a sign-in to
- * one never reaches another, even when two servers share a host and differ only in port, where
- * cookies alone would mix.
+ * Each workspace keeps its own session partition. Cookies alone would mix across ports.
  */
 
 const PARTITION_PREFIX = "company-";
@@ -20,6 +18,38 @@ const PARTITION_PREFIX = "company-";
 /** The persistent session partition a company's window and its sign-in windows use. */
 export function partitionOf(id: string): string {
   return `persist:${PARTITION_PREFIX}${id}`;
+}
+
+/** Files selected by a page must stay in the same workspace after following links. */
+export function insideFolder(root: string, file: string) {
+  try {
+    const path = relative(realpathSync(root), realpathSync(file));
+    return path !== ".." && !path.startsWith(".." + sep) && !isAbsolute(path);
+  } catch {
+    return false;
+  }
+}
+
+/** A workspace link can only open a sibling of the local server that issued it. */
+export function workspaceLink(sender: string, value: unknown): URL | null {
+  const parsed = workspaceLinkSchema.safeParse({ url: value });
+  if (!parsed.success) return null;
+  const from = new URL(sender);
+  if (from.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(from.hostname)) return null;
+  const to = new URL(parsed.data.url);
+  const id = workspaceIdSchema.safeParse(to.hostname.split(".")[0]);
+  if (
+    !id.success ||
+    to.hostname !== id.data + ".localhost" ||
+    to.port !== from.port ||
+    to.protocol !== "http:" ||
+    to.search ||
+    to.username ||
+    to.password
+  )
+    return null;
+  if (to.pathname === "/" && !to.hash) return to;
+  return to.pathname === "/login" && /^#owner=[A-Za-z0-9-]{1,100}$/.test(to.hash) ? to : null;
 }
 
 /** The list with `server` stored for `id`: a new company goes last, a known one keeps its place. */
@@ -41,10 +71,25 @@ export function markLocal(list: readonly Company[], id: string): Company[] {
  * reinstall can move its port and a new way in its address. Unchanged while another company of
  * the app is already at that address.
  */
-export function followLocal(list: readonly Company[], server: string): readonly Company[] {
-  if (list.some((company) => !company.local && company.server === server)) return list;
-  if (!list.some((company) => company.local && company.server !== server)) return list;
-  return list.map((company) => (company.local ? { ...company, server } : company));
+export function followLocal(
+  list: readonly Company[],
+  server: string,
+  workspaces: readonly string[] = [],
+): readonly Company[] {
+  let changed = false;
+  const next = list.map((company) => {
+    const url = new URL(company.server);
+    const target = company.local
+      ? server
+      : workspaces.find(
+          (origin) => url.protocol === "http:" && new URL(origin).hostname === url.hostname,
+        );
+    if (!target || target === company.server || list.some((other) => other.server === target))
+      return company;
+    changed = true;
+    return { ...company, server: target };
+  });
+  return changed ? next : list;
 }
 
 export function withoutCompany(list: readonly Company[], id: string): Company[] {

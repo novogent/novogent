@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 
 import { pictureAddress } from "../shared/channels.ts";
+import { insideFolder } from "./companies.ts";
 import { answerPicture } from "./pictures.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "novogent-pictures-"));
@@ -16,7 +17,7 @@ writeFileSync(shot, PNG);
 mkdirSync(join(folder, "album.png"));
 
 const SERVER = "https://company.example";
-const here = { server: SERVER, local: true };
+const here = { server: SERVER, local: true, allows: (path: string) => insideFolder(folder, path) };
 /** A request for `path` from `initiatorOrigin`; null for one the browser started itself. */
 const ask = (path: string, initiatorOrigin: string | null = SERVER) => ({
   url: pictureAddress(path),
@@ -32,8 +33,17 @@ test("this computer's company page gets a picture on this computer, typed by its
 });
 
 test("a company on another computer, another origin or the browser itself gets nothing", async () => {
-  assert.equal((await answerPicture(ask(shot), { server: SERVER, local: false })).status, 404);
+  assert.equal((await answerPicture(ask(shot), { ...here, local: false })).status, 404);
   assert.equal((await answerPicture(ask(shot), null)).status, 404);
+  assert.equal(
+    (
+      await answerPicture(ask(shot), {
+        ...here,
+        allows: (path) => insideFolder(join(folder, "album.png"), path),
+      })
+    ).status,
+    404,
+  );
   // A sign-in page in the company's session is another origin.
   assert.equal((await answerPicture(ask(shot, "https://accounts.example"), here)).status, 404);
   assert.equal((await answerPicture(ask(shot, null), here)).status, 404);

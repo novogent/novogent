@@ -24,6 +24,7 @@ import {
   removeStrayPartitions,
   withCompany,
   withoutCompany,
+  workspaceLink,
 } from "./companies.ts";
 import {
   appIcon,
@@ -519,6 +520,25 @@ test("this computer's Novogent follows its installation to a new port, unless an
   );
   assert.equal(followLocal(local, "https://north.example.com"), local);
   assert.equal(followLocal(both, "http://localhost:5831"), both, "an unmarked company stays");
+});
+
+test("only a local installation can open a workspace link on its own port", () => {
+  const origin = "http://localhost:5831";
+  const sibling = "http://ws-" + NORTH.replaceAll("-", "") + ".localhost:5831";
+  const before = withCompany([], NORTH, sibling.replace(":5831", ":5832"));
+  assert.deepEqual(followLocal(before, "https://north.example.com", [sibling]), [
+    { id: NORTH, server: sibling },
+  ]);
+  assert.equal(followLocal(before, origin), before);
+  assert.equal(workspaceLink(origin, sibling)?.origin, sibling);
+  assert.equal(workspaceLink(origin, sibling + "/login#owner=one-use")?.origin, sibling);
+  assert.equal(workspaceLink("https://north.example.com", sibling), null);
+  assert.equal(workspaceLink(origin, sibling.replace(":5831", ":5832")), null);
+  assert.equal(
+    workspaceLink(origin, sibling.replace(".localhost", ".localhost.example.com")),
+    null,
+  );
+  assert.equal(workspaceLink(origin, sibling + "/login?redirect=away"), null);
 });
 
 test("only the stored sessions of companies no longer in the app are removed", () => {

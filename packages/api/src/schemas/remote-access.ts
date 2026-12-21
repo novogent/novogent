@@ -85,6 +85,7 @@ export const accessProblemSchema = z.enum([
   "tailscaleMissing",
   "tailscaleStopped",
   "tailscaleServe",
+  "addressUsed",
   "failed",
 ]);
 export type AccessProblem = z.infer<typeof accessProblemSchema>;

@@ -1,13 +1,10 @@
 import type { PluginServices } from "@novogent/api/company/channel";
-import { Server, type IncomingMessage } from "node:http";
+import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 
-import { trustedOriginsFor } from "@novogent/auth";
-import type { ServerType } from "@hono/node-server";
+import type { SignIn } from "@novogent/auth";
 import { WebSocketServer, type WebSocket } from "ws";
 
-import { ENV } from "./env.server";
-import { signIn } from "./services";
 import { PEER_PATH, peerUpgrade } from "./peer-socket";
 
 // The sockets a browser opens on the server, each under its own path: the gate every one of them
@@ -18,13 +15,15 @@ const BROWSER_MAX_PAYLOAD = 1 << 20;
 const SESSION_CHECK_MS = 30_000;
 const PING_MS = 25_000;
 
-type SignInSession = NonNullable<Awaited<ReturnType<typeof signIn.getSession>>>;
+type SignInSession = NonNullable<Awaited<ReturnType<SignIn["getSession"]>>>;
 
 /** The person a socket was opened by, the headers that signed them in and their session. */
 export interface SocketPerson {
   userId: string;
   headers: Headers;
   session: SignInSession;
+  signIn: SignIn;
+  server: PluginServices["server"];
 }
 
 export interface SocketRoute<Target> {
@@ -70,22 +69,22 @@ function refuse(socket: Duplex, status: number, text: string) {
   socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
 }
 
-/** Mounts every socket route on the server's upgrade requests. */
-export function attachSockets(
-  server: ServerType,
+/** Rechecks the same workspace session for the entire life of a socket. */
+export function socketUpgrade(
   routes: MountedRoute[],
   plugins: PluginServices,
-): void {
-  if (!(server instanceof Server)) return;
-  const origins = new Set(trustedOriginsFor(ENV).filter((origin) => /^https?:\/\//.test(origin)));
-  const acceptPeer = peerUpgrade(plugins, new Set([...origins, ENV.BETTER_AUTH_URL]));
+  signIn: SignIn,
+  url: string,
+) {
+  const origins = new Set(plugins.server.trustedOrigins);
+  const acceptPeer = peerUpgrade(plugins, new Set([...origins, url]));
   const sockets = new WebSocketServer({
     noServer: true,
     maxPayload: BROWSER_MAX_PAYLOAD,
     perMessageDeflate: false,
   });
 
-  server.on("upgrade", (request: IncomingMessage, socket: Duplex, head: Buffer) => {
+  return (request: IncomingMessage, socket: Duplex, head: Buffer) => {
     if (request.url === PEER_PATH) return acceptPeer(request, socket, head);
     const url = new URL(request.url ?? "/", "http://socket.invalid");
     const route = routes.find((each) => url.pathname.startsWith(each.prefix));
@@ -111,12 +110,12 @@ export function attachSockets(
         if (!session?.user) return refuse(socket, 401, "Unauthorized");
         const userId = session.user.id;
         sockets.handleUpgrade(request, socket, head, (browser) => {
-          opened(browser, { userId, headers, session });
+          opened(browser, { userId, headers, session, signIn, server: plugins.server });
         });
       },
       () => refuse(socket, 503, "Service Unavailable"),
     );
-  });
+  };
 }
 
 /**
@@ -130,7 +129,7 @@ export function watchSocket(
   ends: { signedOut: () => void; gone: () => void; checked?: () => void },
 ): () => void {
   const session = setInterval(() => {
-    void signIn.getSession(person.headers).then((found) => {
+    void person.signIn.getSession(person.headers).then((found) => {
       if (
         found?.user.id !== person.userId ||
         found.session.id !== person.session.session.id ||
