@@ -108,16 +108,14 @@ export class PluginRelay {
         return unavailable();
       const order = ++this.sequence;
       const reply = Promise.withResolvers<PluginAnswer>();
-      const cancel = () => reply.resolve(unavailable());
+      const finish = (answer: PluginAnswer) => {
+        this.pending.delete(order);
+        reply.resolve(answer);
+      };
+      const cancel = () => finish(unavailable());
       const live = AbortSignal.any([signal, caller, AbortSignal.timeout(PLUGIN_DEADLINE_MS)]);
       live.addEventListener("abort", cancel, { once: true });
-      this.pending.set(order, {
-        target: call.target,
-        finish: (answer) => {
-          this.pending.delete(order);
-          reply.resolve(answer);
-        },
-      });
+      this.pending.set(order, { target: call.target, finish });
       try {
         emit({ kind: "call", order, invocation: call });
         return await reply.promise;

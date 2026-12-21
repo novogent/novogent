@@ -4,6 +4,51 @@ import { test } from "node:test";
 
 import { PluginRelay, type Invocation, type PluginAnswer } from "./callbacks";
 
+test("a disconnect retires matching local call IDs before a reply can reach either namesake", async () => {
+  const request: Invocation = {
+    target: { name: "ada", proof: "1:2:3" },
+    session: "s1",
+    route: { kind: "approval" },
+    args: { request: "r1", patterns: ["example"] },
+  };
+  const open = async () => {
+    const controller = new AbortController();
+    const operation = randomUUID();
+    const listener =
+      Promise.withResolvers<(call: Invocation, signal: AbortSignal) => Promise<PluginAnswer>>();
+    const relay = new PluginRelay(async (send) => {
+      listener.resolve(send);
+      return async () => {};
+    }, 1);
+    const stream = relay.subscribe(operation, controller.signal);
+    await stream.next();
+    const send = await listener.promise;
+    const pending = send(request, controller.signal);
+    assert.deepEqual((await stream.next()).value, { kind: "call", order: 1, invocation: request });
+    return { controller, operation, relay, stream, pending };
+  };
+  const lost = await open();
+  const live = await open();
+  const receipt = {
+    order: 1,
+    target: request.target,
+    answer: { ok: true as const, body: { kept: true } },
+  };
+  try {
+    lost.controller.abort();
+    assert.equal(lost.relay.answer(lost.operation, receipt), false);
+    assert.equal(live.relay.answer(lost.operation, receipt), false);
+    assert.equal(live.relay.answer(live.operation, receipt), true);
+    assert.deepEqual(await live.pending, receipt.answer);
+    const failed = await lost.pending;
+    assert.ok(!failed.ok && failed.status === 503);
+  } finally {
+    lost.controller.abort();
+    live.controller.abort();
+    await Promise.all([lost.stream.return(undefined), live.stream.return(undefined)]);
+  }
+});
+
 test("only the original stream and profile can settle a callback once", async () => {
   const operation = randomUUID();
   const controller = new AbortController();
