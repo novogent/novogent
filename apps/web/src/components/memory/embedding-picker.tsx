@@ -19,8 +19,6 @@ import { usePickerOptions } from "@/components/model/use-picker-options";
 import { ListSkeleton } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
-/** The main Bot, whose model options are the installation's connected model services. */
-const MAIN = "default";
 /** A list longer than this gets a search field. */
 const SEARCH_FROM = 8;
 /** A service's model list changes rarely; reopening the sheet reuses it for a while. */
@@ -34,15 +32,17 @@ type Problem = { kind: "refused" | "wrongSize"; model: string };
  * vector size memory uses before it is kept.
  */
 export function EmbeddingPicker({
+  botId,
   current,
   onDone,
 }: {
+  botId: string;
   current: ModelChoice | null;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const options = usePickerOptions(MAIN);
+  const options = usePickerOptions(botId);
   // A service whose sign-in expired lists no catalog until someone signs in again.
   const groups = (options.data?.groups ?? []).filter((group) => !group.signInExpired);
   const [service, setService] = useState<string | null>(null);

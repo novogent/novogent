@@ -7,11 +7,12 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 
 import { BotFace } from "@/components/bot-face";
-import { PlanFigures, PlanParts, useMainBot } from "@/components/company/company-plan";
+import { PlanFigures, PlanParts } from "@/components/company/company-plan";
 import { PLATE } from "@/components/company/decisions";
 import { Page } from "@/components/page";
 import { useWide } from "@/components/shell/browser";
 import { EmptyState, ListSkeleton, Loaded, LoadError } from "@/components/states";
+import { useMainBot } from "@/lib/use-main-bot";
 import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/company/templates")({

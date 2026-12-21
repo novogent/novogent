@@ -12,13 +12,10 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { useCopy } from "@/components/chat/use-copy";
 import { EmbeddingPicker } from "@/components/memory/embedding-picker";
 import { usePickerOptions } from "@/components/model/use-picker-options";
-import { ModelPicker } from "@/components/settings/model-picker";
+import { MainBotModels, ModelPicker } from "@/components/settings/model-picker";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { Loaded } from "@/components/states";
 import { orpc } from "@/utils/orpc";
-
-/** The main Bot, whose model options are the installation's connected model services. */
-const MAIN = "default";
 
 /** The models the memory service works with (ADR-026), picked by the superadmin. */
 export function MemoryModels() {
@@ -30,17 +27,21 @@ export function MemoryModels() {
         {t("memory.models.title")}
       </h2>
       <Loaded query={model} failed={t("memory.models.loadFailed")} rows={2}>
-        {(data) => <Models data={data} />}
+        {(data) => (
+          <MainBotModels rows={2}>
+            {(botId) => <Models key={botId} botId={botId} data={data} />}
+          </MainBotModels>
+        )}
       </Loaded>
     </section>
   );
 }
 
-function Models({ data }: { data: MemoryModel }) {
+function Models({ botId, data }: { botId: string; data: MemoryModel }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [picking, setPicking] = useState<"chat" | "embedding" | null>(null);
-  const options = usePickerOptions(MAIN);
+  const options = usePickerOptions(botId);
   const serviceName = (service: string) =>
     options.data?.groups.find((group) => group.service === service)?.name ?? service;
   const named = (choice: ModelChoice | null) =>
@@ -105,7 +106,7 @@ function Models({ data }: { data: MemoryModel }) {
         title={t("memory.models.embeddingPick")}
       >
         {picking === "embedding" ? (
-          <EmbeddingPicker current={data.embedding} onDone={() => setPicking(null)} />
+          <EmbeddingPicker botId={botId} current={data.embedding} onDone={() => setPicking(null)} />
         ) : null}
       </Sheet>
     </div>

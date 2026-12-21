@@ -17,7 +17,6 @@ import {
   PlanFigures,
   PlanParts,
   planStage,
-  useMainBot,
   usePlan,
 } from "@/components/company/company-plan";
 import { PLATE } from "@/components/company/decisions";
@@ -25,6 +24,7 @@ import { Page, Section } from "@/components/page";
 import { ListGroup, Row } from "@/components/settings/list";
 import { EmptyState, Loaded, Notice } from "@/components/states";
 import { StepList, type StepState } from "@/components/step-list";
+import { useMainBot } from "@/lib/use-main-bot";
 import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/company/plan")({

@@ -14,24 +14,23 @@ const FOLLOW_UPS_MS = [1500, 4000];
  * A Bot's model options for a picker while it is open, read again shortly after the first answer
  * so the models Hermes was still confirming join the same list instead of the next opening's.
  */
-export function usePickerOptions(botId: string, open = true) {
+export function usePickerOptions(botId: string) {
   const options = useQuery({
     ...orpc.models.options.queryOptions({ input: { botId } }),
-    enabled: open,
     meta: { ownErrorState: true },
     retry: 1,
   });
   const answered = options.data !== undefined;
   const { refetch } = options;
   useEffect(() => {
-    if (!open || !answered) return;
+    if (!answered) return;
     const timers = FOLLOW_UPS_MS.map((ms) =>
       setTimeout(() => void refetch({ cancelRefetch: false }), ms),
     );
     return () => {
       for (const timer of timers) clearTimeout(timer);
     };
-  }, [open, answered, refetch]);
+  }, [botId, answered, refetch]);
   return options;
 }
 

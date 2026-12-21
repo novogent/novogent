@@ -14,7 +14,7 @@ import { Section } from "@/components/page";
 import { useRoutineWords } from "@/components/routines/use-words";
 import { useRosterWords } from "@/components/roster/words";
 import { ListGroup, Row } from "@/components/settings/list";
-import { useShell } from "@/components/shell/shell-context";
+import { useMainBot } from "@/lib/use-main-bot";
 import { orpc } from "@/utils/orpc";
 
 // The company's plan and a ready-made company draw the same parts: who works there, what each
@@ -44,11 +44,6 @@ export const usePlan = (watch = false) =>
     refetchInterval: ({ state: { data } }) =>
       data?.steps ? 2000 : watch && data && data.appliedAt === null ? 8000 : false,
   });
-
-/** The main Bot, whom the plan's pages name and write to; null until the roster knows it. */
-export function useMainBot(): { id: string; name: string } | null {
-  return useShell().roster.rows.find((row) => row.bot.isDefault)?.bot ?? null;
-}
 
 /** The plan's row on the Company page: the plan where there is one, else what it starts from. */
 export function usePlanRow(): {
