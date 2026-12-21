@@ -63,6 +63,8 @@ export const pictureAddress = (path: string): string =>
 export interface OpenRequest {
   path: string;
   focus: boolean;
+  /** A tray or notification target may only reach the existing signed-in page. */
+  activeOnly?: boolean;
 }
 
 /** A notification button the person pressed: the page answers the decision with that option. */
@@ -193,7 +195,8 @@ export function isOpenRequest(value: unknown): value is OpenRequest {
     "path" in value &&
     typeof value.path === "string" &&
     "focus" in value &&
-    typeof value.focus === "boolean"
+    typeof value.focus === "boolean" &&
+    (!("activeOnly" in value) || typeof value.activeOnly === "boolean")
   );
 }
 

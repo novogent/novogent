@@ -1,3 +1,4 @@
+import { chatOnScreen } from "@/components/notifications/opening";
 import { LIST_WIDTH } from "@novogent/api/schemas/appearance";
 import {
   appShortcut,
@@ -18,7 +19,7 @@ import {
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { cn } from "@novogent/ui/lib/utils";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -70,12 +71,15 @@ import { WindowMenuButton } from "./title-bar";
 export function Shell({ children }: { children: ReactNode }) {
   const params = useParams({ strict: false });
   const selectedId = params.botId ?? null;
+  const viewing = useRouterState({
+    select: ({ location }) => chatOnScreen(location.pathname, location.searchStr),
+  });
   const visible = usePageVisible();
   const online = useOnline();
   const roster = useRoster({
     client,
     storage: browserStorage,
-    viewing: visible ? selectedId : null,
+    viewing: visible ? viewing : null,
     online,
   });
   const groups = useGroups({

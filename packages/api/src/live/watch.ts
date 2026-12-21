@@ -1,21 +1,16 @@
-import { readRosterProfile, type HermesHub } from "@novogent/hermes";
-
-import { runRoutineAction } from "../company/ability-dispatch";
-import { companyBot } from "../company/identity";
 import type { CompanySource } from "../company/installations";
-import { listRoutines, toRun } from "../routers/routines";
 import type { ChatEvent } from "../schemas/chat";
 import type { NoteFact } from "../schemas/notifications";
 import type { Roster } from "../schemas/roster";
 import type { Routine, RoutineList, RoutineRun } from "../schemas/routines";
-import { botLive } from "./bot-live";
-import { routineRow } from "./mapping";
-import { rosterWatch } from "./roster";
+import { companyWatch } from "./company-watch";
 
 /** Something to tell the person. An ask stays open under `key` until it is answered. */
 export type Moment =
   | {
       kind: "note";
+      /** Stable across subscriptions for a result that has no stored chat row. */
+      eventId?: string;
       fact: Exclude<NoteFact, { kind: "ask" | "decision" | "takeover" | "review" }>;
     }
   /**
@@ -33,22 +28,22 @@ export type Moment =
 export interface WatchSources {
   /** The roster's live view; the listener also receives the roster as it stands. */
   subscribeRoster(listener: (roster: Roster) => void): () => void;
-  /** A Bot Chat's live view, as `bots.events` serves it. */
-  liveOf(botId: string): {
-    subscribe(listener: (event: ChatEvent) => void): () => void;
-    snapshot(): ChatEvent[];
-  };
+  /** Opens with the Bot Chat snapshot and follows that binding until aborted or disconnected. */
+  followChat(
+    botId: string,
+    signal: AbortSignal,
+    receive: (event: ChatEvent) => void,
+    routinesChanged: () => void,
+  ): Promise<void>;
   /** Every Bot's routines as clients see them. */
-  routines(): Promise<{
+  routines(signal: AbortSignal): Promise<{
     listing: Pick<RoutineList, "routines" | "offline">;
     owners: ReadonlyMap<string, string>;
   }>;
   /** A routine's newest run with what the Bot wrote; null when it has none. */
-  latestRun(botId: string, routineId: string): Promise<RoutineRun | null>;
-  /** Calls back when Hermes says a Bot's routines changed (a run started or landed). */
-  onRoutinesChanged(botId: string, listener: () => void): () => void;
+  latestRun(botId: string, routineId: string, signal: AbortSignal): Promise<RoutineRun | null>;
   /** The routine a Bot Chat turn answered, by the name (or id) its stored row gives; null for none. */
-  turnRoutine(botId: string, userRowId: number): Promise<string | null>;
+  turnRoutine(botId: string, userRowId: number, signal: AbortSignal): Promise<string | null>;
 }
 
 /** How often the routines are read when Hermes says nothing. */
@@ -58,10 +53,13 @@ const ROUTINES_SOON_MS = 1_500;
 
 interface Followed {
   name: string;
-  /** A turn started while followed, or was running when following began. */
-  running: boolean;
+  profile: string;
+  home?: string;
+  startedAt?: number;
+  lastReply?: string;
+  routineActive: boolean;
   asks: Set<string>;
-  release: (() => void)[];
+  release?: () => void;
 }
 
 interface RoutineMemory {
@@ -69,6 +67,7 @@ interface RoutineMemory {
   lastAt: number | null;
   /** The current run of failures was told already. */
   failing: boolean;
+  lastRunId?: string;
 }
 
 /**
@@ -91,7 +90,7 @@ export class BotWatch {
   private routineTimer: ReturnType<typeof setTimeout> | null = null;
   private routineDue = Number.POSITIVE_INFINITY;
   private readingRoutines = false;
-  private stopped = false;
+  private readonly lifetime = new AbortController();
   private releaseRoster: (() => void) | null = null;
 
   constructor(
@@ -106,16 +105,16 @@ export class BotWatch {
   }
 
   stop(): void {
-    this.stopped = true;
+    this.lifetime.abort();
     this.releaseRoster?.();
-    for (const bot of this.followed.values()) for (const release of bot.release) release();
+    for (const bot of this.followed.values()) bot.release?.();
     this.followed.clear();
     if (this.routineTimer) clearTimeout(this.routineTimer);
   }
 
   /** Reads the routines now and waits for it; tests call it instead of waiting for the timer. */
   async lookAtRoutines(): Promise<void> {
-    if (this.readingRoutines || this.stopped) return;
+    if (this.readingRoutines || this.lifetime.signal.aborted) return;
     this.readingRoutines = true;
     try {
       await this.readRoutines();
@@ -129,43 +128,92 @@ export class BotWatch {
   // ── Bot Chats ─────────────────────────────────────────────────────────────
 
   private onRoster(roster: Roster): void {
-    // A roster that has not listed the Bots yet is not a roster without Bots.
-    if (this.stopped || roster.status !== "ready") return;
+    if (this.lifetime.signal.aborted) return;
+    if (roster.status !== "ready") {
+      // A roster that is not available is not a roster without Bots.
+      for (const bot of this.followed.values()) this.disconnect(bot);
+      return;
+    }
     const listed = new Set<string>();
     for (const entry of roster.bots) {
-      listed.add(entry.bot.id);
-      const known = this.followed.get(entry.bot.id);
-      if (known) known.name = entry.bot.name;
-      else this.follow(entry.bot.id, entry.bot.name);
+      const { id, name, machine, profileName } = entry.bot;
+      listed.add(id);
+      const home = machine?.id ?? roster.companyId;
+      let bot = this.followed.get(id);
+      if (!bot) {
+        bot = { name, home, profile: profileName, asks: new Set(), routineActive: false };
+        this.followed.set(id, bot);
+      }
+      bot.name = name;
+      if (bot.home !== home || bot.profile !== profileName) {
+        this.disconnect(bot);
+        bot.home = home;
+        bot.profile = profileName;
+      }
+      if (!entry.reachable || (machine && machine.state !== "online")) {
+        this.disconnect(bot);
+        continue;
+      }
+      const active = entry.elsewhere.some((work) => work.kind === "routine");
+      if (bot.routineActive !== active) this.routinesSoon(ROUTINES_SOON_MS);
+      bot.routineActive = active;
+      if (!bot.release) {
+        // An open ask survives a disconnect, but can be answered while this machine is away.
+        for (const ask of bot.asks) {
+          if (entry.live.asks.some((current) => current.id === ask)) continue;
+          bot.asks.delete(ask);
+          this.tell({ kind: "answered", key: askKey(id, ask) });
+        }
+        this.follow(id, bot);
+      }
     }
     for (const [id, bot] of this.followed) {
       if (listed.has(id)) continue;
-      for (const release of bot.release) release();
+      this.disconnect(bot);
       for (const ask of bot.asks) this.tell({ kind: "answered", key: askKey(id, ask) });
       this.followed.delete(id);
     }
   }
 
-  private follow(botId: string, name: string): void {
-    const bot: Followed = { name, running: false, asks: new Set(), release: [] };
-    this.followed.set(botId, bot);
-    const live = this.sources.liveOf(botId);
-    // Read and subscribed in one step, so no event falls between the two.
-    for (const event of live.snapshot()) this.onEvent(botId, bot, event);
-    bot.release.push(live.subscribe((event) => this.onEvent(botId, bot, event)));
-    bot.release.push(
-      this.sources.onRoutinesChanged(botId, () => this.routinesSoon(ROUTINES_SOON_MS)),
-    );
+  private disconnect(bot: Followed): void {
+    bot.release?.();
+    bot.release = undefined;
+    bot.startedAt = undefined;
+  }
+
+  private follow(botId: string, bot: Followed): void {
+    const controller = new AbortController();
+    const { signal } = controller;
+    bot.release = () => controller.abort();
+    const receive = (event: ChatEvent) => {
+      if (!signal.aborted) this.onEvent(botId, bot, event);
+    };
+    const changed = () => {
+      if (!signal.aborted) this.routinesSoon(ROUTINES_SOON_MS);
+    };
+    const reconnect = () => {
+      if (signal.aborted) return;
+      this.disconnect(bot);
+      // A chat stream can end independently of the installation's roster connection.
+      const timer = setTimeout(() => this.follow(botId, bot), 5_000);
+      timer.unref();
+      bot.release = () => clearTimeout(timer);
+    };
+    this.routinesSoon(0);
+    void this.sources.followChat(botId, signal, receive, changed).then(reconnect, reconnect);
   }
 
   private onEvent(botId: string, bot: Followed, event: ChatEvent): void {
     switch (event.type) {
+      case "sync":
+        if (!event.running) bot.startedAt = undefined;
+        return;
       case "turn.start":
-        bot.running = true;
+        bot.startedAt = event.at;
         return;
       case "turn.end": {
-        const wasRunning = bot.running;
-        bot.running = false;
+        const start = bot.startedAt;
+        bot.startedAt = undefined;
         // A stopped reply takes its questions with it, as the chat shows it.
         if (event.status === "interrupted") {
           for (const ask of bot.asks) this.tell({ kind: "answered", key: askKey(botId, ask) });
@@ -173,8 +221,12 @@ export class BotWatch {
         }
         // A turn that stopped or failed is the person's to see, not news; one never seen running
         // (an ending replayed to a late listener) is not either.
-        if (!wasRunning || event.status !== "complete") return;
-        void this.reply(botId, bot.name, event.text, event.userRowId, event.assistantRowId);
+        if (start === undefined || event.status !== "complete") return;
+        const row = event.assistantRowId ?? event.userRowId;
+        const key = row === undefined ? `turn:${botId}:${start}` : `row:${row}`;
+        if (bot.lastReply === key) return;
+        bot.lastReply = key;
+        void this.reply(botId, bot, event, row === undefined ? key : undefined);
         return;
       }
       case "ask.open":
@@ -198,7 +250,7 @@ export class BotWatch {
   // ── Routines ──────────────────────────────────────────────────────────────
 
   private routinesSoon(ms: number): void {
-    if (this.stopped || Date.now() + ms >= this.routineDue) return;
+    if (this.lifetime.signal.aborted || Date.now() + ms >= this.routineDue) return;
     if (this.routineTimer) clearTimeout(this.routineTimer);
     this.routineDue = Date.now() + ms;
     this.routineTimer = setTimeout(() => {
@@ -216,29 +268,32 @@ export class BotWatch {
    */
   private async reply(
     botId: string,
-    botName: string,
-    text: string,
-    userRowId: number | undefined,
-    assistantRowId: number | undefined,
+    bot: Followed,
+    { text, userRowId, assistantRowId }: Extract<ChatEvent, { type: "turn.end" }>,
+    eventId?: string,
   ): Promise<void> {
     const candidates = this.routineList.filter(
       (routine) => routine.botId === botId && routine.delivery.chat,
     );
     let routineId: string | undefined;
     if (userRowId !== undefined && candidates.length > 0) {
-      const named = await this.sources.turnRoutine(botId, userRowId).catch(() => null);
+      const named = await this.sources
+        .turnRoutine(botId, userRowId, this.lifetime.signal)
+        .catch(() => null);
       const matches = candidates.filter(
         (routine) => routine.name === named || routine.id === named,
       );
       if (matches.length === 1) routineId = matches[0]?.id;
     }
+    if (this.followed.get(botId) !== bot) return;
     const rowId = assistantRowId ?? userRowId;
     this.tell({
       kind: "note",
+      ...(eventId ? { eventId } : {}),
       fact: {
         kind: "reply",
         botId,
-        botName,
+        botName: bot.name,
         text,
         ...(routineId ? { routineId } : {}),
         ...(rowId !== undefined ? { rowId } : {}),
@@ -250,9 +305,10 @@ export class BotWatch {
     const {
       listing: { routines: list, offline },
       owners,
-    } = await this.sources.routines();
+    } = await this.sources.routines(this.lifetime.signal);
+    if (this.lifetime.signal.aborted) return;
     const missing = new Set(offline);
-    this.routineList = list;
+    this.routineList = [...list, ...this.routineList.filter((item) => missing.has(item.botId))];
     const first = !this.routinesSeen;
     if (first) for (const botId of missing) this.waitingAtStart.add(botId);
     const listed = new Set<string>();
@@ -271,11 +327,11 @@ export class BotWatch {
         };
         this.routineMemory.set(key, memory);
       }
-      if (at === null || at === memory.lastAt) continue;
-      memory.lastAt = at;
+      if (at === null || (memory.lastAt !== null && at <= memory.lastAt)) continue;
       const botName =
         this.followed.get(routine.botId)?.name ?? owners.get(routine.botId) ?? routine.botId;
-      await this.landed(routine, memory, botName);
+      if (await this.landed(routine, memory, botName)) memory.lastAt = at;
+      if (this.lifetime.signal.aborted) return;
     }
     // A disconnected Bot still owns its last run. Forget it only after a live listing omits it.
     for (const [key, memory] of this.routineMemory)
@@ -285,68 +341,47 @@ export class BotWatch {
     this.routinesSeen = true;
   }
 
-  private async landed(routine: Routine, memory: RoutineMemory, botName: string): Promise<void> {
+  /** Only advance past a local result once its home actually answered. */
+  private async landed(routine: Routine, memory: RoutineMemory, botName: string): Promise<boolean> {
     const about = { botId: routine.botId, botName, routineId: routine.id, routine: routine.name };
     if (routine.lastRun?.outcome === "failed" && routine.failing?.kind === "run") {
       if (!memory.failing) {
         this.tell({
           kind: "note",
+          eventId: JSON.stringify(["failure", routine.botId, routine.id, routine.lastRun.at]),
           fact: { kind: "routineFailed", ...about, reason: routine.failing.reason },
         });
       }
       memory.failing = true;
-      return;
+      return true;
     }
     memory.failing = false;
-    if (routine.lastRun?.outcome !== "ok") return;
+    if (routine.lastRun?.outcome !== "ok") return true;
     // A result delivered to the Bot Chat is told as the Bot's reply there; one sent to a messaging
     // platform already reached the person there.
-    if (routine.delivery.chat || routine.delivery.channels.length > 0) return;
-    const run = await this.sources.latestRun(routine.botId, routine.id).catch(() => null);
+    if (routine.delivery.chat || routine.delivery.channels.length > 0) return true;
+    const run = await this.sources
+      .latestRun(routine.botId, routine.id, this.lifetime.signal)
+      .catch(() => null);
+    if (this.lifetime.signal.aborted || !run || run.outcome === "running") return false;
+    if (memory.lastRunId === run.id) return true;
+    memory.lastRunId = run.id;
     // A quiet run (the Bot answered that it had nothing to report) says nothing.
-    if (!run || run.outcome !== "ok" || !run.output) return;
-    this.tell({ kind: "note", fact: { kind: "routine", ...about, text: run.output } });
+    if (run.outcome !== "ok" || !run.output) return true;
+    this.tell({
+      kind: "note",
+      eventId: JSON.stringify(["run", routine.botId, routine.id, run.id]),
+      fact: { kind: "routine", ...about, text: run.output },
+    });
+    return true;
   }
 }
 
 const askKey = (botId: string, askId: string) => `${botId}\n${askId}`;
 
-/** Watches the company's Hermes until stopped, telling `tell` what the people should hear. */
-export function watchHermes(
-  source: CompanySource,
-  hub: HermesHub,
-  tell: (moment: Moment) => void,
-): BotWatch {
-  const roster = rosterWatch(hub);
-  const watch = new BotWatch(
-    {
-      subscribeRoster(listener) {
-        const release = roster.subscribe(listener);
-        listener(roster.current());
-        return release;
-      },
-      liveOf: (botId) => botLive(hub, botId),
-      routines: () => listRoutines(source),
-      async latestRun(botId, routineId) {
-        const reply = await runRoutineAction(source, botId, { op: "runs", routineId, limit: 1 });
-        const run = reply.op === "runs" ? reply.value[0] : null;
-        return run ? toRun(run) : null;
-      },
-      onRoutinesChanged: (botId, listener) =>
-        companyBot(hub, botId).subscribe((event) => {
-          if (event.type === "changed" && event.what === "cron") listener();
-        }),
-      async turnRoutine(botId, userRowId) {
-        const bot = companyBot(hub, botId);
-        const chat = (await readRosterProfile(bot))?.canonical_session;
-        if (!chat) return null;
-        const page = await bot.transcript(chat.resolved_id ?? chat.id, { limit: 8 });
-        const row = page.rows.find((each) => each.row_id === userRowId);
-        return row ? (routineRow(row)?.name ?? null) : null;
-      },
-    },
-    tell,
-  );
+/** Follow every installation in this company, even when its primary is offline. */
+export function watchHermes(source: CompanySource, tell: (moment: Moment) => void): BotWatch {
+  const watch = new BotWatch(companyWatch(source), tell);
   watch.start();
   return watch;
 }

@@ -1,3 +1,6 @@
+import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
+import { TOPIC_ID_PATTERN } from "@novogent/api/schemas/topic-id";
+
 /**
  * The page a clicked notification asked for, as the service worker keeps it (public/push-worker.js,
  * `keepOpening`, under the same cache and key). The worker also tells an open window at once; a
@@ -6,41 +9,74 @@
  * opens its page once, by whichever way reaches the app first.
  */
 
-const CACHE = "novogent-opening";
+const CACHE = "novogent-opening-v2";
 const KEY = "/novogent-opening";
 /** A request older than this is from an earlier tap, not the one that brought the app forward. */
 const FRESH_MS = 2 * 60_000;
 
-const handled = new Set<string>();
-
-/** Only the app's own pages open from a notification. */
-const pageOf = (href: unknown): string | null =>
-  typeof href === "string" && href.startsWith("/") && !href.startsWith("//") ? href : null;
-
-/** Whether the tap `id` still has its page to open; true once, the first time it is asked. */
-export function firstOpening(id: string | undefined): boolean {
-  if (id === undefined) return true;
-  if (handled.has(id)) return false;
-  handled.add(id);
-  return true;
+/** A topic and a Bot's other pages do not show what is waiting in Bot Chat. */
+export function chatOnScreen(pathname: string, search: string): string | null {
+  const bot = /^\/bots\/([^/]+)\/?$/.exec(pathname)?.[1];
+  if (!bot || !COMPANY_BOT_ID.test(bot) || new URLSearchParams(search).has("topic")) return null;
+  return bot;
 }
 
-/** The page the last tap asked for and no window has opened yet, taken once; null when none waits. */
-export async function takeOpening(): Promise<string | null> {
-  if (typeof caches === "undefined") return null;
+/** Accept only destinations the notifier can produce. Never let a malformed topic fall back to Bot Chat. */
+function pageOf(href: unknown): string | null {
+  if (typeof href !== "string" || href.length > 512 || /[\s\\]/.test(href)) return null;
+  if (
+    href === "/company" ||
+    href === "/company/budget" ||
+    /^\/company\/decisions\/[\w-]{1,64}$/.test(href)
+  )
+    return href;
+  const match = /^\/bots\/([^/?#]+)(?:\/routines\/([\w.-]{1,80})|\?([^#]+))?$/.exec(href);
+  if (!match?.[1] || !COMPANY_BOT_ID.test(match[1])) return null;
+  if (match[2] === "." || match[2] === "..") return null;
+  if (!match[3]) return href;
+  const params = new URLSearchParams(match[3]);
+  const [row, topic] = [params.get("row"), params.get("topic")];
+  const count = [...params].length;
+  if (count !== Number(row !== null) + Number(topic !== null) || !count) return null;
+  if (row !== null && !/^\d{1,15}$/.test(row)) return null;
+  if (topic !== null && !TOPIC_ID_PATTERN.test(topic)) return null;
+  return href;
+}
+
+/** Signing out or turning notifications off discards both pending taps and delivered ids. */
+export async function forgetOpenings(): Promise<void> {
+  if (typeof caches !== "undefined") await caches.delete(CACHE).catch(() => false);
+}
+
+/** The message, pageshow and visibilitychange may race in several windows. Only one can delete the tap. */
+export async function takeOpening(
+  current: (device: string) => Promise<boolean>,
+  fallback?: unknown,
+): Promise<string | null> {
   try {
-    const cache = await caches.open(CACHE);
-    const kept = await cache.match(KEY);
-    if (!kept) return null;
-    await cache.delete(KEY);
-    const request: unknown = await kept.json();
+    let request = fallback;
+    if (request === undefined) {
+      if (typeof caches === "undefined") return null;
+      const cache = await caches.open(CACHE);
+      const kept = await cache.match(KEY);
+      if (!kept || !(await cache.delete(KEY))) return null;
+      request = await kept.json();
+    }
     if (typeof request !== "object" || request === null) return null;
     const id = Reflect.get(request, "id");
+    const device = Reflect.get(request, "device");
     const at = Reflect.get(request, "at");
     const href = pageOf(Reflect.get(request, "href"));
-    if (typeof id !== "string" || typeof at !== "number" || !href) return null;
-    if (Date.now() - at > FRESH_MS || !firstOpening(id)) return null;
-    return href;
+    if (!href || typeof id !== "string" || !id || typeof device !== "string" || !device)
+      return null;
+    if (
+      typeof at !== "number" ||
+      !Number.isSafeInteger(at) ||
+      at > Date.now() ||
+      Date.now() - at > FRESH_MS
+    )
+      return null;
+    return (await current(device)) ? href : null;
   } catch {
     return null;
   }

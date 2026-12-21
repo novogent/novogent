@@ -1,22 +1,42 @@
 // Notifications in Novogent's service worker, loaded into the worker the build generates
 // (vite.config.ts, workbox `importScripts`). The server writes every note in the device's
-// language and sends it as an encrypted push; this shows it and opens what it is about. Every push
-// is shown: browsers stop delivering to a worker that receives pushes and shows nothing.
+// language and sends it as an encrypted push. The device id belongs to one company and sign-in.
 
 /**
  * A note as the server sends it (packages/api/src/push/notifier.ts). A decision's note carries the
  * decision's id and its answer buttons.
- * @typedef {{ title?: unknown, body?: unknown, tag?: unknown, href?: unknown, id?: unknown,
+ * @typedef {{ title?: unknown, body?: unknown, tag?: unknown, href?: unknown, id?: unknown, device?: unknown,
  *   at?: unknown, ask?: unknown, silent?: unknown, decision?: unknown, actions?: unknown }} Note
  */
 
 /** @param {unknown} value */
 const text = (value) => (typeof value === "string" ? value : "");
 
-/** Only the app's own pages open from a note. @param {unknown} href */
-const pageOf = (href) => {
-  const path = text(href);
-  return path.startsWith("/") && !path.startsWith("//") ? path : "/";
+const openingCache = "novogent-opening-v2";
+
+// Before device-bound payloads, a kept tap could be taken by the next person to sign in.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.delete("novogent-opening").catch(() => false));
+});
+
+/** Recheck with the current cookie even if the notification arrived before sign-out. */
+const registered = async (device) => {
+  if (!device) return false;
+  try {
+    const response = await fetch(`${self.location.origin}/rpc/notifications/overview`, {
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+      redirect: "error",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ json: { device } }),
+    });
+    if (!response.ok) return false;
+    const current = (await response.json()).json?.device;
+    return current?.known === true && current.enabled === true;
+  } catch {
+    return false;
+  }
 };
 
 /** The answer buttons of a decision's note, as many as this browser shows. @param {unknown} value */
@@ -30,45 +50,78 @@ const actionsOf = (value) => {
     .map((each) => ({ action: each.action, title: each.title }));
 };
 
-self.addEventListener("push", (event) => {
-  /** @type {Note} */
-  let note = {};
+// Remember only delivery ids, through the longest push lifetime, even across a worker restart.
+const recentKey = "/novogent-deliveries";
+const lifetime = 24 * 60 * 60_000;
+let recent = new Map();
+let delivery = Promise.resolve();
+
+/** @param {Note} note */
+const show = async (note) => {
+  const device = text(note?.device);
+  const id = text(note?.id);
+  if (!id || !(await registered(device))) return;
+  const key = `${device}:${id}`;
+  let cache;
   try {
-    note = event.data ? event.data.json() : {};
+    cache = await caches.open(openingCache);
+    const saved = await cache.match(recentKey);
+    if (saved) recent = new Map(await saved.json());
   } catch {
-    // Not one of the server's notes: still shown, under the app's name.
+    // Private storage may be unavailable. Still deduplicate within this worker.
   }
+  for (const [sent, at] of recent) if (Date.now() - at > lifetime) recent.delete(sent);
+  if (recent.has(key)) return;
   const tag = text(note.tag);
   const decision = text(note.decision);
   const actions = decision ? actionsOf(note.actions) : [];
-  event.waitUntil(
-    self.registration.showNotification(text(note.title) || "Novogent", {
-      body: text(note.body),
-      ...(tag ? { tag, renotify: true } : {}),
-      silent: note.silent === true,
-      // A decision waits for the person, so its note stays until it is answered or dismissed.
-      requireInteraction: actions.length > 0,
-      timestamp: typeof note.at === "number" ? note.at : Date.now(),
-      icon: "/pwa-192x192.png",
-      ...(actions.length > 0 ? { actions } : {}),
-      data: { href: pageOf(note.href), id: text(note.id), ask: note.ask === true, decision },
-    }),
-  );
+  await self.registration.showNotification(text(note.title) || "Novogent", {
+    body: text(note.body),
+    ...(tag ? { tag, renotify: true } : {}),
+    silent: note.silent === true,
+    // A decision waits for the person, so its note stays until it is answered or dismissed.
+    requireInteraction: actions.length > 0,
+    timestamp: typeof note.at === "number" ? note.at : Date.now(),
+    icon: "/pwa-192x192.png",
+    ...(actions.length > 0 ? { actions } : {}),
+    data: {
+      href: text(note.href),
+      id,
+      device,
+      decision,
+      choices: actions.map((each) => each.action),
+    },
+  });
+  recent.set(key, Date.now());
+  await cache?.put(recentKey, new Response(JSON.stringify([...recent]))).catch(() => undefined);
+};
+
+self.addEventListener("push", (event) => {
+  let note;
+  try {
+    note = event.data?.json();
+  } catch {
+    return;
+  }
+  // Two deliveries may arrive before the first notification has been shown.
+  delivery = delivery.catch(() => undefined).then(() => show(note));
+  event.waitUntil(delivery);
 });
 
 /**
  * Answers a decision as the signed-in person, through the same procedure the app calls
  * (`company.answer`, oRPC's RPC form) on the server that serves this worker. Resolves whether the
  * server took the answer.
- * @param {string} id @param {string} choice
+ * @param {string} id @param {string} choice @param {string} notificationDevice
  */
-const answer = async (id, choice) => {
+const answer = async (id, choice, notificationDevice) => {
   try {
     const response = await fetch(`${self.location.origin}/rpc/company/answer`, {
       method: "POST",
       credentials: "include",
+      redirect: "error",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ json: { id, choice, via: "notification" } }),
+      body: JSON.stringify({ json: { id, choice, via: "notification", notificationDevice } }),
     });
     return response.ok;
   } catch {
@@ -81,51 +134,65 @@ const answer = async (id, choice) => {
  * (apps/web/src/components/notifications/opening.ts, which names the same cache and key). A
  * home-screen app on iOS may lose the message below while it wakes, and may open at its start page
  * whatever `openWindow` asked; the kept request takes it there all the same.
- * @param {string} id @param {string} href
  */
-const keepOpening = async (id, href) => {
+const keepOpening = async (request) => {
   try {
-    const cache = await caches.open("novogent-opening");
+    const cache = await caches.open(openingCache);
     await cache.put(
       "/novogent-opening",
-      new Response(JSON.stringify({ id, href, at: Date.now() }), {
+      new Response(JSON.stringify(request), {
         headers: { "content-type": "application/json" },
       }),
     );
+    return true;
   } catch {
-    // No cache storage: the message and openWindow still carry the page.
+    return false;
   }
 };
 
-/** Opens `href` in the app: an open window routes there itself, keeping what it holds. @param {string} href */
-const openPage = async (href) => {
-  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-  await keepOpening(id, href);
+/** Only the signed-in app resolves destinations. Never pass a push URL to openWindow or login. */
+const openPage = async (request) => {
+  const kept = await keepOpening(request);
   const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const app = windows.filter(
+    (client) =>
+      client.frameType === "top-level" && new URL(client.url).origin === self.location.origin,
+  );
   const open =
-    windows.find((client) => client.focused) ||
-    windows.find((client) => client.visibilityState === "visible") ||
-    windows[0];
-  if (!open) return self.clients.openWindow(href);
-  open.postMessage({ type: "novogent:open", href, id });
+    app.find((client) => client.focused) ||
+    app.find((client) => client.visibilityState === "visible") ||
+    app[0] ||
+    (await self.clients.openWindow("/"));
+  if (!open) return;
+  open.postMessage({ type: "novogent:open", fallback: kept ? undefined : request });
   // A home-screen app in the background on iOS refuses the focus; the tap brings it forward.
   return open.focus().catch(() => undefined);
 };
 
+const click = async (event) => {
+  const data = event.notification.data || {};
+  const device = text(data.device);
+  const href = text(data.href);
+  const id = text(data.id);
+  if (!href || !id || !(await registered(device))) return;
+  const decision = text(data.decision);
+  if (event.action) {
+    if (
+      !decision ||
+      href !== `/company/decisions/${encodeURIComponent(decision)}` ||
+      !Array.isArray(data.choices) ||
+      !data.choices.includes(event.action)
+    )
+      return;
+    if (await answer(decision, event.action, device)) return;
+    if (!(await registered(device))) return;
+  }
+  return openPage({ id, href, device, at: Date.now() });
+};
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const data = event.notification.data || {};
-  const href = pageOf(data.href);
-  const decision = text(data.decision);
-  // A button answers without opening the app; an answer the server refuses (already answered,
-  // signed out) opens the decision instead, where the person sees why.
-  if (decision && event.action) {
-    event.waitUntil(
-      answer(decision, event.action).then((taken) => (taken ? undefined : openPage(href))),
-    );
-    return;
-  }
-  event.waitUntil(openPage(href));
+  event.waitUntil(click(event));
 });
 
 // The push service replaced this browser's subscription: open windows sign up again with the new

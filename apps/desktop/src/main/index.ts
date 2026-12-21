@@ -67,7 +67,9 @@ import type { ConnectResult, SetupMode, SetupState } from "../shared/setup.ts";
 import {
   attentionCount,
   attentionSchema,
+  CompanyNotes,
   EMPTY_ATTENTION,
+  notePath,
   noteSchema,
   type Attention,
   type Note,
@@ -83,7 +85,14 @@ import {
   withCompany,
   withoutCompany,
 } from "./companies.ts";
-import { appPath, botChatPath, linkInArguments, parseDeepLink, SCHEME } from "./deep-link.ts";
+import {
+  appPath,
+  botChatPath,
+  linkCompany,
+  linkInArguments,
+  parseDeepLink,
+  SCHEME,
+} from "./deep-link.ts";
 import { systemLoginItem, type LoginItem, type LoginItemState } from "./login-item.ts";
 import {
   appIcon,
@@ -181,6 +190,7 @@ interface Slot {
   setup: { mode: SetupMode; prefill: string; flow: InstallFlow | null };
   /** What waits for the person in this company, as its page last reported. */
   attention: Attention;
+  readonly notes: CompanyNotes;
   /** How the company looks as its page last reported it. */
   look: CompanyLook | null;
   /**
@@ -303,6 +313,7 @@ function createSlot(id: string, visible: boolean): Slot {
     hiddenAt: visible ? null : Date.now(),
     setup: { mode: "first", prefill: "", flow: null },
     attention: EMPTY_ATTENTION,
+    notes: new CompanyNotes(),
     look: null,
     dark: null,
     language: null,
@@ -331,6 +342,7 @@ function createSlot(id: string, visible: boolean): Slot {
   });
   window.on("close", (event) => closeSlot(slot, event));
   window.on("closed", () => {
+    slot.notes.clear();
     installs.get(id)?.cancel();
     installs.delete(id);
     if (slots.get(id) === slot) slots.delete(id);
@@ -348,6 +360,7 @@ function createSlot(id: string, visible: boolean): Slot {
   // A proxy or tunnel in front of a company that is down answers with an error page of its own,
   // such as an empty 502 while a development server starts, and that page loads like any other.
   contents.on("did-navigate", (_event, url, code) => {
+    clearAttention(slot);
     const server = serverOf(slot);
     if (code >= 500 && server !== null && originOf(url) === server)
       showSetup(slot, "offline", "", window.isVisible());
@@ -562,6 +575,7 @@ function showSetup(
   bring = true,
   flow: InstallFlow | null = null,
 ): void {
+  clearAttention(slot);
   slot.setup = { mode, prefill, flow };
   void slot.window.loadURL(SETUP_URL);
   if (ready && bring) present(slot);
@@ -781,11 +795,6 @@ function removeCompany(id: string): void {
     companies: withoutCompany(companies(), id),
     front: front === id ? undefined : front,
   });
-  for (const [key, note] of notes) {
-    if (!key.startsWith(`${id}:`)) continue;
-    note.close();
-    notes.delete(key);
-  }
   const slot = slots.get(id);
   if (slot && live(slot)) slot.window.destroy();
   void session
@@ -966,28 +975,39 @@ function senderOf(event: IpcMainEvent | IpcMainInvokeEvent): Sender {
 /** At most this many notes a minute: pages cannot flood the notification centre. */
 const NOTES_PER_MINUTE = 12;
 const noteTimes: number[] = [];
-/** Shown notes by `<company id>:<what they are about>`. */
-const notes = new Map<string, Notification>();
 
-function showNote(slot: Slot, note: Note): void {
+function clearAttention(slot: Slot): void {
+  slot.notes.clear();
+  if (slot.attention === EMPTY_ATTENTION) return;
+  slot.attention = EMPTY_ATTENTION;
+  showAttention();
+}
+
+/** A notice belongs to the reporting page. Never carry it through a reload or sign-in. */
+function activePage(slot: Slot, server: string): boolean {
+  if (slots.get(slot.id) !== slot || !live(slot) || slot.attention === EMPTY_ATTENTION)
+    return false;
+  const contents = slot.window.webContents;
+  return (
+    serverOf(slot) === server && originOf(contents.getURL()) === server && !contents.isLoading()
+  );
+}
+
+function openFromAttention(slot: Slot, server: string, path: string): void {
+  if (!activePage(slot, server)) return;
+  present(slot);
+  slot.window.webContents.send(CHANNELS.open, { path, focus: false, activeOnly: true });
+}
+
+function showNote(slot: Slot, server: string, note: Note): void {
   // A page reports every change; a note is for when its window is not in front.
   const { window } = slot;
   const inFront = window.isVisible() && !window.isMinimized() && window.isFocused();
-  if (!Notification.isSupported() || inFront) return;
+  if (!Notification.isSupported() || inFront || slot.attention === EMPTY_ATTENTION) return;
   const now = Date.now();
   while (noteTimes.length > 0 && (noteTimes[0] ?? now) < now - 60_000) noteTimes.shift();
   if (noteTimes.length >= NOTES_PER_MINUTE) return;
-  noteTimes.push(now);
   const decision = "decision" in note ? note.decision : undefined;
-  // One note per Bot, a newer one replacing the one before; a decision and a budget keep their own.
-  const about =
-    "budget" in note
-      ? `budget:${note.budget.team ? `team:${note.budget.team}` : (note.budget.botId ?? "company")}`
-      : decision
-        ? `decision:${decision.id}`
-        : note.botId;
-  const key = `${slot.id}:${about}`;
-  notes.get(key)?.close();
   const actions = decision?.actions ?? [];
   const shown = new Notification({
     title: titleFor(slot, note.title),
@@ -998,47 +1018,19 @@ function showNote(slot: Slot, note: Note): void {
       : {}),
     ...(isMac ? {} : { icon: windowIcon() }),
   });
+  const take = slot.notes.register(note, shown);
+  if (!take) return;
+  noteTimes.push(now);
   shown.on("click", () => {
-    notes.delete(key);
-    const target = slots.get(slot.id);
-    if (!target || !live(target)) return;
-    openPath(
-      target,
-      "budget" in note
-        ? "/company/budget"
-        : decision
-          ? decisionPath(decision.id)
-          : botChatPath(note.botId),
-    );
+    if (take()) openFromAttention(slot, server, notePath(note));
   });
   shown.on("action", (details) => {
-    notes.delete(key);
     const action = decision ? actions[details.actionIndex] : undefined;
-    if (decision && action) answerFromNote(slot.id, decision.id, action.id);
+    if (decision && action && take() && activePage(slot, server))
+      window.webContents.send(CHANNELS.answer, { decision: decision.id, choice: action.id });
   });
-  shown.on("close", () => {
-    if (notes.get(key) === shown) notes.delete(key);
-  });
-  notes.set(key, shown);
+  shown.on("close", take);
   shown.show();
-}
-
-const decisionPath = (id: string) => `/company/decisions/${encodeURIComponent(id)}`;
-
-/**
- * A notification button answers through its company's page, signed in as the person, without
- * bringing the window forward; with no page of that company loaded the decision opens instead.
- */
-function answerFromNote(id: string, decision: string, choice: string): void {
-  const slot = slots.get(id);
-  if (!slot || !live(slot)) return;
-  const server = serverOf(slot);
-  const contents = slot.window.webContents;
-  if (server !== null && originOf(contents.getURL()) === server && !contents.isLoading()) {
-    contents.send(CHANNELS.answer, { decision, choice });
-    return;
-  }
-  openPath(slot, decisionPath(decision));
 }
 
 function listen(): void {
@@ -1097,6 +1089,7 @@ function listen(): void {
   ipcMain.on(CHANNELS.attention, (event, raw: unknown) => {
     const sender = senderOf(event);
     if (sender.role !== "app") return;
+    if (raw === null) return clearAttention(sender.slot);
     const parsed = attentionSchema.safeParse(raw);
     if (!parsed.success) return;
     sender.slot.attention = parsed.data;
@@ -1107,7 +1100,7 @@ function listen(): void {
     const sender = senderOf(event);
     if (sender.role !== "app") return;
     const parsed = noteSchema.safeParse(raw);
-    if (parsed.success) showNote(sender.slot, parsed.data);
+    if (parsed.success) showNote(sender.slot, sender.server, parsed.data);
   });
 
   ipcMain.on(CHANNELS.language, (event, raw: unknown) => {
@@ -1352,13 +1345,21 @@ function showAttention(): void {
           t: strings.t,
           quickChatAccelerator: QUICK_CHAT,
           actions: {
-            openBot: (companyId, botId) => {
+            openBot: (companyId, botId, topic) => {
               const slot = slots.get(companyId);
-              if (slot && live(slot)) openPath(slot, botChatPath(botId));
+              const server = companyOf(companyId)?.server;
+              if (
+                !slot ||
+                !server ||
+                list.find((company) => company.id === companyId)?.attention !== slot.attention
+              )
+                return;
+              openFromAttention(slot, server, botChatPath(botId, topic));
             },
             open: (companyId) => {
-              const slot = companyId ? slots.get(companyId) : undefined;
-              present(slot && live(slot) ? slot : frontSlot());
+              if (!companyId) return present(frontSlot());
+              const slot = slots.get(companyId);
+              if (slot && live(slot)) present(slot);
             },
             quickChat,
             quit: () => app.quit(),
@@ -1414,8 +1415,17 @@ function handleLink(raw: string): void {
   }
   const link = parseDeepLink(raw);
   if (!link) return;
-  if (link.kind === "connect") addCompany(link.address);
-  else openPath(frontSlot(), link.path);
+  if (link.kind === "connect") {
+    addCompany(link.address);
+    return;
+  }
+  const company = linkCompany(companies(), link.server);
+  if (!company) {
+    if (!companies().length) addCompany();
+    return;
+  }
+  const slot = slots.get(company.id);
+  if (slot && live(slot)) openPath(slot, link.path);
 }
 
 async function start(): Promise<void> {
@@ -1491,10 +1501,9 @@ if (!app.requestSingleInstanceLock()) {
     handleLink(url);
   });
   app.on("second-instance", (_event, argv) => {
-    if (!ready) return;
-    present(frontSlot());
     const link = linkInArguments(argv);
     if (link) handleLink(link);
+    else if (ready) present(frontSlot());
   });
   app.on("did-become-active", () => {
     for (const slot of slots.values())

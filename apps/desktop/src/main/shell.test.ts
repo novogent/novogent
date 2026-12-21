@@ -7,8 +7,15 @@ import { test } from "node:test";
 import { NOVOGENT_MARK } from "@novogent/tokens";
 import type { MenuItemConstructorOptions as Item } from "electron";
 
-import { isWake } from "../shared/channels.ts";
-import { attentionCount, attentionSchema, EMPTY_ATTENTION, noteSchema } from "./attention.ts";
+import { isOpenRequest, isWake } from "../shared/channels.ts";
+import {
+  attentionCount,
+  attentionSchema,
+  CompanyNotes,
+  EMPTY_ATTENTION,
+  notePath,
+  noteSchema,
+} from "./attention.ts";
 import {
   followLocal,
   frontCompany,
@@ -118,6 +125,51 @@ test("the attention a page reports is checked and trimmed before it reaches a na
   assert.equal(noteSchema.safeParse({ title: "Ada", body: "x" }).success, false);
 });
 
+test("each company keeps its own notices and rejects replay, replaced clicks and signed-out actions", () => {
+  const first = new CompanyNotes();
+  const second = new CompanyNotes();
+  const note = noteSchema.parse({
+    botId: ADA,
+    title: "Ada",
+    body: "Ready",
+    topic: "thread:4",
+    eventId: "step",
+  });
+  assert.equal(notePath(note), `/bots/${ADA}?topic=thread%3A4`);
+  assert.equal(noteSchema.safeParse({ ...note, topic: "../other" }).success, false);
+  assert.equal(noteSchema.safeParse({ ...note, server: "https://other.example" }).success, false);
+  assert.equal(isOpenRequest({ path: notePath(note), focus: false, activeOnly: true }), true);
+  assert.equal(isOpenRequest({ path: notePath(note), focus: false, activeOnly: 1 }), false);
+  let closed = 0;
+  const show = () => ({
+    close: () => {
+      closed++;
+    },
+  });
+  const old = first.register(note, show());
+  const other = second.register(note, show());
+  assert.ok(old && other);
+  assert.equal(first.register(note, show()), null);
+  const anotherTopic = first.register({ ...note, topic: "other" }, show());
+  assert.ok(anotherTopic);
+  assert.equal(closed, 0);
+  const next = first.register({ ...note, eventId: "next" }, show());
+  assert.ok(next);
+  assert.equal(closed, 1);
+  assert.equal(old(), false, "late callback cannot consume the replacement");
+  assert.equal(anotherTopic(), true);
+  assert.equal(anotherTopic(), false);
+  assert.equal(
+    first.register({ ...note, topic: "other" }, show()),
+    null,
+    "wake replay after click",
+  );
+  first.clear();
+  assert.equal(closed, 2);
+  assert.equal(next(), false, "after sign-out");
+  assert.equal(other(), true, "the other company's note survived");
+});
+
 test("the tray lists who needs the person, folds the rest and offers quick chat", async () => {
   const { t } = await createStrings("en");
   const waiting = Array.from({ length: TRAY_BOTS + 2 }, (_, index) =>
@@ -170,7 +222,7 @@ test("with several companies the tray counts them all and names each company's B
       label: "192.168.1.5:5732",
       attention: {
         waiting: [],
-        unread: [item(ADA, "Ada", "Done"), item(BORA, "Bora", "")],
+        unread: [{ ...item(ADA, "Ada", "Done"), topic: "thread:4" }, item(BORA, "Bora", "")],
         quickChat: { id: BORA, name: "Bora" },
       },
     },
@@ -181,7 +233,10 @@ test("with several companies the tray counts them all and names each company's B
     front: NORTH,
     t,
     quickChatAccelerator: "x",
-    actions: { ...trayActions, openBot: (company, bot) => opened.push(`${company}/${bot}`) },
+    actions: {
+      ...trayActions,
+      openBot: (company, bot, topic) => opened.push(`${company}/${bot}/${topic}`),
+    },
   });
   assert.deepEqual(
     template.map((entry) => entry.label ?? entry.type),
@@ -202,7 +257,7 @@ test("with several companies the tray counts them all and names each company's B
     ],
   );
   press(template.find((entry) => entry.label === "Ada: Done"));
-  assert.deepEqual(opened, [`${NORTH}/${ADA}`], "a Bot opens in its own company");
+  assert.deepEqual(opened, [`${NORTH}/${ADA}/thread:4`], "a topic opens in its own company");
 });
 
 const labelsOf = (items: Item[]): string[] => items.map((entry) => entry.label ?? "");

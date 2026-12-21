@@ -7,7 +7,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
 import { useState } from "react";
 
-import { turnOff as turnOffNotifications } from "@/components/notifications/device";
+import { leaveSession } from "@/lib/sign-out";
 import { PersonMark } from "@/components/person-mark";
 import { unwrap } from "@/components/security/queries";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
@@ -108,8 +108,7 @@ function SignOut() {
   const signOut = async () => {
     setState("busy");
     // Signed out, this browser stops getting the person's notifications.
-    await turnOffNotifications().catch(() => undefined);
-    const result = await authClient.signOut().catch(() => null);
+    const result = await leaveSession();
     if (!result || result.error) {
       setState("failed");
       return;

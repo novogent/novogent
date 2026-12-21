@@ -23,7 +23,7 @@ export const pushSubscriptionSchema = z.object({
 });
 export type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>;
 
-/** A device id as the server makes them from a push address. */
+/** A registration ID belongs to one device and one authenticated session. */
 export const deviceIdSchema = z
   .string()
   .min(8)

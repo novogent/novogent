@@ -15,7 +15,7 @@ export interface TrayCompany {
 }
 
 export interface TrayActions {
-  openBot(companyId: string, botId: string): void;
+  openBot(companyId: string, botId: string, topic?: string | null): void;
   /** Brings a company's window forward; null is the one in front (or the address page). */
   open(companyId: string | null): void;
   quickChat(): void;
@@ -65,7 +65,7 @@ export function trayTemplate(options: {
       bots.push({
         id: `bot:${company.id}:${item.id}`,
         label: item.line ? t("tray.line", { name: item.name, line: item.line }) : item.name,
-        click: () => actions.openBot(company.id, item.id),
+        click: () => actions.openBot(company.id, item.id, item.topic),
       });
     }
     if (rest > 0) {

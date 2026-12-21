@@ -350,7 +350,14 @@ export const companyRouter = {
     .errors(DECISION_ERRORS)
     .handler(({ context, input, errors }) =>
       decisionDesk(context)
-        .answer(context.actor, input, context.person.superadmin === true)
+        .answer(
+          context.actor,
+          input,
+          context.person.superadmin === true,
+          input.notificationDevice
+            ? { device: input.notificationDevice, sessionId: context.session?.session.id }
+            : undefined,
+        )
         .catch((error: unknown) => refusal(error, errors)),
     ),
 

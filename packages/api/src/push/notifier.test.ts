@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { afterEach, test } from "node:test";
 
 import { session, user } from "@novogent/db/schema/auth";
+import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { eq } from "drizzle-orm";
 
@@ -33,6 +34,10 @@ interface Sent {
 
 const stores: TestDatabase[] = [];
 const notifiers: Notifier[] = [];
+const ada = `b~${"a".repeat(32)}`;
+const bora = `b~${"b".repeat(32)}`;
+const cleo = `b~${"c".repeat(32)}`;
+const namesake = `b~${"d".repeat(32)}`;
 afterEach(() => {
   for (const notifier of notifiers.splice(0)) notifier.stop();
   for (const store of stores.splice(0)) store.close();
@@ -41,6 +46,9 @@ afterEach(() => {
 function setup(options: { realPush?: boolean } = {}) {
   const store = createTestDatabase();
   stores.push(store);
+  const devices = new Map<string, string>();
+  const tabs = new Map<string, string>();
+  let bound = false;
   const clock = { now: Date.UTC(2026, 10, 29, 12, 0) };
   const sent: Sent[] = [];
   const watching = { started: 0, stopped: 0, tell: null as ((moment: Moment) => void) | null };
@@ -77,6 +85,29 @@ function setup(options: { realPush?: boolean } = {}) {
   notifiers.push(notifier);
 
   async function person(name: string): Promise<string> {
+    if (!bound) {
+      await store.db.insert(hermesInstallation).values([
+        { id: "local", identity: "a".repeat(32), primary: true },
+        { id: "remote", identity: "b".repeat(32), primary: false },
+      ]);
+      const profiles = [
+        [ada, "ada"],
+        [bora, "bora"],
+        [cleo, "cleo"],
+        [namesake, "ada"],
+      ] as const;
+      await store.db.insert(botBinding).values(
+        profiles.map(([botId, profile], index) => ({
+          id: botId,
+          botId,
+          installationId: botId === namesake ? "remote" : "local",
+          profile,
+          main: false,
+          proof: `1:1:${index}`,
+        })),
+      );
+      bound = true;
+    }
     const id = `user-${randomBytes(6).toString("hex")}`;
     await store.db.insert(user).values({ id, name, email: `${id}@example.test` });
     return id;
@@ -95,16 +126,36 @@ function setup(options: { realPush?: boolean } = {}) {
     return id;
   }
 
-  async function device(userId: string, endpoint?: string): Promise<string> {
+  async function device(userId: string, endpoint?: string, signInId?: string): Promise<string> {
     clock.now += 1;
     const browser = testBrowser();
-    return notifier.register(userId, await signIn(userId), {
+    const sessionId = signInId ?? (await signIn(userId));
+    const id = await notifier.register(userId, sessionId, {
       subscription: browser.subscription(
         endpoint ?? `https://fcm.googleapis.com/fcm/send/${randomBytes(8).toString("hex")}`,
       ),
       language: "en",
       label: "Chrome · Android",
     });
+    devices.set(id, sessionId);
+    return id;
+  }
+
+  function sessionFor(id: string) {
+    const sessionId = devices.get(id);
+    assert.ok(sessionId);
+    return sessionId;
+  }
+
+  async function numbered(userId: string, message: PresenceInput) {
+    const key = `${userId}/${message.tab}`;
+    const sessionId =
+      "device" in message && message.device
+        ? sessionFor(message.device)
+        : (tabs.get(key) ?? (await signIn(userId)));
+    tabs.set(key, sessionId);
+    notifier.presenceReport(userId, sessionId, message);
+    await notifier.idle();
   }
 
   return {
@@ -115,6 +166,7 @@ function setup(options: { realPush?: boolean } = {}) {
     clock,
     person,
     signIn,
+    sessionFor,
     device,
     answer(next: number) {
       status = next;
@@ -125,22 +177,23 @@ function setup(options: { realPush?: boolean } = {}) {
     },
     async tab(userId: string, message: Unnumbered) {
       seq += 1;
-      notifier.presenceReport(userId, { ...message, seq });
-      await notifier.idle();
+      await numbered(userId, { ...message, seq });
     },
     /** A message numbered by the test, to send messages out of order. */
-    async numbered(userId: string, message: PresenceInput) {
-      notifier.presenceReport(userId, message);
-      await notifier.idle();
-    },
+    numbered,
     to: () => sent.map((each) => each.device),
     clear: () => sent.splice(0),
   };
 }
 
-const reply = (botId = "ada"): Moment => ({
+const reply = (botId = ada): Moment => ({
   kind: "note",
-  fact: { kind: "reply", botId, botName: botId.toUpperCase(), text: "Done" },
+  fact: {
+    kind: "reply",
+    botId,
+    botName: botId === ada || botId === namesake ? "ADA" : "BORA",
+    text: "Done",
+  },
 });
 const approval: Ask = {
   kind: "approval",
@@ -149,10 +202,10 @@ const approval: Ask = {
   target: "command",
   command: "ls",
 };
-const ask = (key = "ada\na1"): Moment => ({
+const ask = (key = `${ada}\na1`): Moment => ({
   kind: "ask",
   key,
-  fact: { kind: "ask", botId: "ada", botName: "ADA", ask: approval },
+  fact: { kind: "ask", botId: ada, botName: "ADA", ask: approval },
 });
 
 test("Hermes is watched only while some device is on", async () => {
@@ -204,25 +257,82 @@ test("a browser that signs up again keeps its device; a renewed subscription rep
   const endpoint = "https://fcm.googleapis.com/fcm/send/same";
   const first = await s.device(me, endpoint);
   await s.notifier.setDevice(me, first, { enabled: false });
-  const again = await s.device(me, endpoint);
+  const current = s.sessionFor(first);
+  const again = await s.device(me, endpoint, current);
   assert.equal(again, first);
-  const overview = await s.notifier.overview(me, again);
+  const overview = await s.notifier.overview(me, again, current);
   assert.deepEqual(
     overview.device,
     { known: true, enabled: false },
     "still off, as the person left it",
   );
-  const renewed = await s.notifier.register(me, await s.signIn(me), {
+  const renewed = await s.notifier.register(me, current, {
     subscription: testBrowser().subscription("https://fcm.googleapis.com/fcm/send/renewed"),
     previous: endpoint,
     language: "tr",
     label: "Chrome · Android",
   });
-  const after = await s.notifier.overview(me, renewed);
+  const after = await s.notifier.overview(me, renewed, current);
+  assert.deepEqual(after.device, { known: true, enabled: false });
   assert.deepEqual(
     after.devices.map((device) => device.id),
     [renewed],
   );
+});
+
+test("re-authentication rotates the registration, keeping only the same person's preferences", async () => {
+  const s = setup();
+  const me = await s.person("Me");
+  const other = await s.person("Other");
+  const endpoint = "https://push.example.com/device";
+  const first = await s.device(me, endpoint);
+  await s.notifier.setBot(me, ada, "off", first);
+  await s.notifier.setDevice(me, first, { enabled: false });
+  const sessionId = await s.signIn(me);
+  assert.deepEqual((await s.notifier.overview(me, first, sessionId)).device, {
+    known: false,
+    enabled: false,
+  });
+  await assert.rejects(s.device(other, endpoint, sessionId), NotificationsError);
+  const fresh = await s.device(me, endpoint, sessionId);
+  assert.notEqual(fresh, first);
+  assert.equal((await s.notifier.overview(me, fresh, s.sessionFor(first))).device.known, false);
+  const mine = await s.notifier.overview(me, fresh, sessionId);
+  assert.deepEqual(mine.device, { known: true, enabled: false });
+  assert.equal(mine.devices[0]?.bots?.bots[ada], "off");
+  const theirs = await s.device(other, endpoint);
+  assert.notEqual(theirs, fresh);
+  assert.deepEqual((await s.notifier.overview(me)).devices, []);
+  assert.equal((await s.notifier.overview(other)).devices[0]?.bots, null);
+  await s.hear(reply());
+  assert.deepEqual(s.to(), [theirs]);
+});
+
+test("held notices never move to replacement devices and a revoked session cannot hide a reply", async () => {
+  const s = setup();
+  const me = await s.person("Me");
+  const endpoint = "https://push.example.com/device";
+  const phone = await s.device(me, endpoint);
+  const laptop = await s.device(me);
+  await s.tab(me, { tab: "tab-laptop", device: laptop, active: false, here: true });
+  await s.hear(ask());
+  await s.hear(reply());
+  assert.deepEqual(s.to(), [laptop, laptop]);
+  await s.notifier.remove(me, phone);
+  const replacement = await s.device(me, endpoint);
+  s.clear();
+  await s.tab(me, { tab: "tab-laptop", gone: true });
+  assert.deepEqual(s.to(), []);
+  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: ada });
+  await s.store.db.delete(session).where(eq(session.id, s.sessionFor(laptop)));
+  await s.hear(reply());
+  assert.deepEqual(s.to(), [replacement]);
+  await s.store.db
+    .update(session)
+    .set({ expiresAt: new Date(s.clock.now) })
+    .where(eq(session.id, s.sessionFor(replacement)));
+  await s.hear(reply());
+  assert.deepEqual(s.to(), [replacement]);
 });
 
 test(`a person has at most ${MAX_DEVICES} devices; the next one makes room by dropping the oldest`, async () => {
@@ -253,17 +363,17 @@ test("nobody hears about the chat the person is looking at, nor where notificati
   const s = setup();
   const me = await s.person("Me");
   const laptop = await s.device(me);
-  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: "ada" });
-  await s.hear(reply("ada"));
+  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: ada });
+  await s.hear(reply(ada));
   assert.deepEqual(s.to(), []);
-  await s.tab(me, { tab: "tab-laptop", device: laptop, active: false, here: true, viewing: "ada" });
-  await s.hear(reply("ada"));
+  await s.tab(me, { tab: "tab-laptop", device: laptop, active: false, here: true, viewing: ada });
+  await s.hear(reply(ada));
   assert.deepEqual(s.to(), [], "open in front and untouched, as while watching a long reply");
-  await s.hear(reply("bora"));
+  await s.hear(reply(bora));
   assert.deepEqual(s.to(), [laptop], "another Bot's chat is news");
   s.clear();
   await s.tab(me, { tab: "tab-laptop", active: true, here: true });
-  await s.hear(reply("bora"));
+  await s.hear(reply(bora));
   assert.deepEqual(s.to(), [], "using a browser that has them off: it is seen there");
 });
 
@@ -271,12 +381,12 @@ test("a budget's note reaches the person even in that Bot's chat, which does not
   const s = setup();
   const me = await s.person("Me");
   const laptop = await s.device(me);
-  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: "ada" });
+  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: ada });
   await s.hear({
     kind: "note",
     fact: {
       kind: "budget",
-      botId: "ada",
+      botId: ada,
       botName: "Ada",
       team: "",
       teamName: "",
@@ -325,15 +435,15 @@ test("a report that arrives after its tab's goodbye is dropped, so a closed tab 
   const tab = "tab-laptop";
   await s.numbered(me, { tab, seq: 1, device: laptop, active: true, here: true });
   await s.numbered(me, { tab, seq: 3, gone: true });
-  await s.numbered(me, { tab, seq: 2, device: laptop, active: true, here: true, viewing: "ada" });
-  await s.hear(reply("ada"));
+  await s.numbered(me, { tab, seq: 2, device: laptop, active: true, here: true, viewing: ada });
+  await s.hear(reply(ada));
   assert.deepEqual(s.to(), [laptop], "the chat is no longer in front");
   s.clear();
-  await s.numbered(me, { tab, seq: 4, device: laptop, active: true, here: true, viewing: "ada" });
-  await s.hear(reply("ada"));
+  await s.numbered(me, { tab, seq: 4, device: laptop, active: true, here: true, viewing: ada });
+  await s.hear(reply(ada));
   assert.deepEqual(s.to(), [], "back from the back-forward cache, the tab counts again");
   await s.numbered(me, { tab, seq: 2, device: laptop, active: false, here: true });
-  await s.hear(reply("ada"));
+  await s.hear(reply(ada));
   assert.deepEqual(s.to(), [], "an older report does not replace a newer one");
 });
 
@@ -342,8 +452,8 @@ test("a note hidden by a chat on screen is told once that tab goes quiet without
   const me = await s.person("Me");
   const phone = await s.device(me);
   const laptop = await s.device(me);
-  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: "ada" });
-  await s.hear(reply("ada"));
+  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: ada });
+  await s.hear(reply(ada));
   assert.deepEqual(s.to(), []);
   s.clock.now += TAB_TTL_MS - 1_000;
   await s.notifier.settle();
@@ -360,15 +470,15 @@ test("a note hidden by a chat on screen is dropped once that tab is heard from: 
   const me = await s.person("Me");
   const laptop = await s.device(me);
   await s.device(me);
-  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: "ada" });
-  await s.hear(reply("ada"));
+  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: ada });
+  await s.hear(reply(ada));
   s.clock.now += 1_000;
   await s.tab(me, { tab: "tab-laptop", device: laptop, active: false, here: true });
   s.clock.now += TAB_TTL_MS + 1_000;
   await s.notifier.settle();
   assert.deepEqual(s.to(), []);
-  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: "ada" });
-  await s.hear(reply("ada"));
+  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: ada });
+  await s.hear(reply(ada));
   s.clock.now += 1_000;
   await s.tab(me, { tab: "tab-laptop", gone: true });
   s.clock.now += TAB_TTL_MS + 1_000;
@@ -394,7 +504,7 @@ test("a question waits while its chat is in front, goes where the person is once
   const me = await s.person("Me");
   const phone = await s.device(me);
   const laptop = await s.device(me);
-  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: "ada" });
+  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: ada });
   await s.hear(ask());
   assert.deepEqual(s.to(), [], "held while the chat is in front");
   await s.tab(me, { tab: "tab-laptop", device: laptop, active: false, here: true });
@@ -410,9 +520,9 @@ test("a question answered is never sent on", async () => {
   const me = await s.person("Me");
   const laptop = await s.device(me);
   await s.device(me);
-  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: "ada" });
+  await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true, viewing: ada });
   await s.hear(ask());
-  await s.hear({ kind: "answered", key: "ada\na1" });
+  await s.hear({ kind: "answered", key: `${ada}\na1` });
   await s.tab(me, { tab: "tab-laptop", gone: true });
   assert.deepEqual(s.to(), []);
 });
@@ -423,16 +533,76 @@ test("a note opens its own place: a reply at its stored row, a takeover at its r
   await s.device(me);
   await s.hear({
     kind: "note",
-    fact: { kind: "reply", botId: "ada", botName: "ADA", text: "Done", rowId: 42 },
+    fact: { kind: "reply", botId: ada, botName: "ADA", text: "Done", rowId: 42 },
   });
   await s.hear({
     kind: "ask",
     key: "takeover-d1",
-    fact: { kind: "takeover", botId: "ada", botName: "ADA", decisionId: "d1", step: "Sign in" },
+    fact: { kind: "takeover", botId: ada, botName: "ADA", decisionId: "d1", step: "Sign in" },
   });
   const [reply, takeover] = s.sent;
-  assert.equal(reply?.payload.href, "/bots/ada?row=42");
+  assert.equal(reply?.payload.href, `/bots/${ada}?row=42`);
   assert.equal(takeover?.payload.href, "/company/decisions/d1");
+});
+
+test("an open Bot Chat hides only its own reply, even after a namesake replays the same row", async () => {
+  const s = setup();
+  const me = await s.person("Me");
+  const phone = await s.device(me);
+  await s.tab(me, { tab: "tab-phone", active: true, here: true, device: phone, viewing: ada });
+  const row = (botId: string): Moment => ({
+    kind: "note",
+    fact: { kind: "reply", botId, botName: "Ada", text: "Done", rowId: 42 },
+  });
+  const takeover: Moment = {
+    kind: "ask",
+    key: "decision:d1",
+    fact: { kind: "takeover", botId: ada, botName: "Ada", decisionId: "d1", step: "Sign in" },
+  };
+  for (let i = 0; i < 2; i++) {
+    await s.hear(row(ada));
+    await s.hear(row(namesake));
+    await s.hear(takeover);
+  }
+  assert.deepEqual(
+    s.sent.map(({ payload }) => payload.href),
+    [`/bots/${namesake}?row=42`, "/company/decisions/d1"],
+  );
+  assert.equal(s.sent[0]?.payload.tag, `novogent-bot-${namesake}`);
+  assert.equal(s.sent[0]?.payload.device, phone);
+  assert.notEqual(s.sent[0]?.payload.id, s.sent[1]?.payload.id);
+});
+
+test("matching runs on two homes each reach every listener once, and a revoked home cannot block the other", async () => {
+  const s = setup();
+  const me = await s.person("Me");
+  const other = await s.person("Other");
+  const phone = await s.device(me);
+  const laptop = await s.device(other);
+  const run = (botId: string): Moment => ({
+    kind: "note",
+    eventId: "run-1",
+    fact: {
+      kind: "routine",
+      botId,
+      botName: "Ada",
+      routineId: "r1",
+      routine: "Brief",
+      text: "Done",
+    },
+  });
+  for (const id of [ada, namesake, ada, namesake]) await s.hear(run(id));
+  assert.deepEqual(s.to().sort(), [phone, laptop, phone, laptop].sort());
+  assert.equal(new Set(s.sent.map(({ payload }) => payload.id)).size, 4);
+  s.clear();
+  await s.store.db
+    .update(hermesInstallation)
+    .set({ revokedAt: new Date(s.clock.now) })
+    .where(eq(hermesInstallation.id, "remote"));
+  await s.hear(reply(namesake));
+  await s.hear(reply(ada));
+  assert.deepEqual(s.to().sort(), [phone, laptop].sort());
+  assert.ok(s.sent.every(({ payload }) => payload.href === `/bots/${ada}`));
 });
 
 test("every push wakes a phone; a question keeps for an hour, a reply for a day", async () => {
@@ -443,7 +613,7 @@ test("every push wakes a phone; a question keeps for an hour, a reply for a day"
   await s.hear(reply());
   const routine: NoteFact = {
     kind: "routine",
-    botId: "ada",
+    botId: ada,
     botName: "ADA",
     routineId: "r1",
     routine: "Brief",
@@ -455,10 +625,10 @@ test("every push wakes a phone; a question keeps for an hour, a reply for a day"
   assert.equal(question?.urgency, "high");
   assert.equal(question?.payload.ask, true);
   assert.equal(note?.ttl, 86_400);
-  assert.equal(note?.payload.href, "/bots/ada");
-  assert.equal(note?.payload.tag, "novogent-bot-ada");
+  assert.equal(note?.payload.href, `/bots/${ada}`);
+  assert.equal(note?.payload.tag, `novogent-bot-${ada}`);
   assert.equal(note?.payload.title, "ADA");
-  assert.equal(found?.payload.href, "/bots/ada/routines/r1");
+  assert.equal(found?.payload.href, `/bots/${ada}/routines/r1`);
 });
 
 test("a device its push service calls gone, or that refuses the key, is forgotten; a busy one is kept", async () => {
@@ -484,21 +654,21 @@ test("each person chooses for themselves: a Bot turned off, hidden text, quiet h
   const other = await s.person("Other");
   const mine = await s.device(me);
   const theirs = await s.device(other);
-  await s.notifier.setBot(me, "ada", "off");
-  await s.hear(reply("ada"));
+  await s.notifier.setBot(me, ada, "off");
+  await s.hear(reply(ada));
   assert.deepEqual(s.to(), [theirs]);
   s.clear();
   await s.notifier.update(me, {
     hideContent: true,
     quietHours: { start: 11 * 60, end: 13 * 60, timeZone: "UTC" },
   });
-  await s.hear(reply("bora"));
+  await s.hear(reply(bora));
   const sent = s.sent.find((each) => each.device === mine);
   assert.equal(sent?.payload.body, "reply hidden (en)");
   assert.equal(sent?.payload.silent, true, "noon is inside 11:00 to 13:00");
   assert.equal(s.sent.find((each) => each.device === theirs)?.payload.silent, undefined);
   const overview = await s.notifier.overview(me, mine);
-  assert.deepEqual(overview.bots, { default: "all", bots: { ada: "off" } });
+  assert.deepEqual(overview.bots, { default: "all", bots: { [ada]: "off" } });
   assert.deepEqual(overview.quietHours, { start: 660, end: 780, timeZone: "UTC" });
   assert.equal(overview.hideContent, true);
 });
@@ -508,13 +678,16 @@ test("a person who turns other Bots off hears only the Bots they chose, a later 
   const me = await s.person("Me");
   const phone = await s.device(me);
   await s.notifier.setBotDefault(me, "off");
-  await s.notifier.setBot(me, "ada", "all");
-  await s.hear(reply("bora"));
-  await s.hear(reply("cleo"));
+  await s.notifier.setBot(me, ada, "all");
+  await s.hear(reply(bora));
+  await s.hear(reply(cleo));
   assert.deepEqual(s.to(), [], "bora and a Bot made later follow the person's level for others");
-  await s.hear(reply("ada"));
+  await s.hear(reply(ada));
   assert.deepEqual(s.to(), [phone]);
-  assert.deepEqual((await s.notifier.overview(me)).bots, { default: "off", bots: { ada: "all" } });
+  assert.deepEqual((await s.notifier.overview(me)).bots, {
+    default: "off",
+    bots: { [ada]: "all" },
+  });
 });
 
 test("a device with its own Bot choices goes by them, starting from a copy of the person's", async () => {
@@ -522,14 +695,14 @@ test("a device with its own Bot choices goes by them, starting from a copy of th
   const me = await s.person("Me");
   const phone = await s.device(me);
   const laptop = await s.device(me);
-  await s.notifier.setBot(me, "ada", "needs");
+  await s.notifier.setBot(me, ada, "needs");
   await s.notifier.setDevice(me, phone, { ownBots: true });
   await s.notifier.setBotDefault(me, "off", phone);
-  await s.notifier.setBot(me, "bora", "all", phone);
-  await s.hear(reply("bora"));
+  await s.notifier.setBot(me, bora, "all", phone);
+  await s.hear(reply(bora));
   assert.deepEqual(s.to().sort(), [laptop, phone].sort());
   s.clear();
-  await s.hear(reply("cleo"));
+  await s.hear(reply(cleo));
   assert.deepEqual(s.to(), [laptop], "the phone hears no other Bot");
   s.clear();
   await s.hear(ask());
@@ -537,24 +710,24 @@ test("a device with its own Bot choices goes by them, starting from a copy of th
   const overview = await s.notifier.overview(me, phone);
   assert.deepEqual(overview.devices.find((each) => each.id === phone)?.bots, {
     default: "off",
-    bots: { ada: "needs", bora: "all" },
+    bots: { [ada]: "needs", [bora]: "all" },
   });
   assert.equal(overview.devices.find((each) => each.id === laptop)?.bots, null);
 
   s.clear();
   await s.notifier.setDevice(me, phone, { ownBots: false });
-  await s.hear(reply("cleo"));
+  await s.hear(reply(cleo));
   assert.deepEqual(s.to().sort(), [laptop, phone].sort(), "back to the person's choices");
   const stranger = await s.person("Stranger");
-  await assert.rejects(s.notifier.setBot(stranger, "ada", "off", phone), NotificationsError);
+  await assert.rejects(s.notifier.setBot(stranger, ada, "off", phone), NotificationsError);
 });
 
 test("a Bot set to what needs the person tells only its questions, and a muted routine keeps quiet", async () => {
   const s = setup();
   const me = await s.person("Me");
   const phone = await s.device(me);
-  await s.notifier.setBot(me, "ada", "needs");
-  await s.hear(reply("ada"));
+  await s.notifier.setBot(me, ada, "needs");
+  await s.hear(reply(ada));
   assert.deepEqual(s.to(), []);
   await s.hear(ask());
   assert.deepEqual(s.to(), [phone]);
@@ -563,14 +736,14 @@ test("a Bot set to what needs the person tells only its questions, and a muted r
     kind: "note",
     fact: {
       kind: "routine",
-      botId: "bora",
+      botId: bora,
       botName: "BORA",
       routineId,
       routine: "Brief",
       text: "x",
     },
   });
-  await s.notifier.setRoutine(me, "bora", "r1", true);
+  await s.notifier.setRoutine(me, bora, "r1", true);
   await s.hear(found("r1"));
   assert.deepEqual(s.to(), []);
   await s.hear(found("r2"));
@@ -579,13 +752,13 @@ test("a Bot set to what needs the person tells only its questions, and a muted r
   // A routine that delivers to the Bot Chat: its result is the Bot's reply there.
   await s.hear({
     kind: "note",
-    fact: { kind: "reply", botId: "bora", botName: "BORA", text: "Brief", routineId: "r1" },
+    fact: { kind: "reply", botId: bora, botName: "BORA", text: "Brief", routineId: "r1" },
   });
   assert.deepEqual(s.to(), []);
   assert.deepEqual((await s.notifier.overview(me)).mutedRoutines, [
-    { botId: "bora", routineId: "r1" },
+    { botId: bora, routineId: "r1" },
   ]);
-  await s.notifier.setRoutine(me, "bora", "r1", false);
+  await s.notifier.setRoutine(me, bora, "r1", false);
   assert.deepEqual((await s.notifier.overview(me)).mutedRoutines, []);
 });
 
@@ -609,7 +782,7 @@ test("a note travels encrypted through the real Web Push transport to a push ser
     const s = setup({ realPush: true });
     const me = await s.person("Me");
     const browser = testBrowser();
-    await s.notifier.register(me, await s.signIn(me), {
+    const device = await s.notifier.register(me, await s.signIn(me), {
       subscription: browser.subscription(`${service.url}/push/me`),
       language: "tr",
       label: "Firefox · Linux",
@@ -620,6 +793,7 @@ test("a note travels encrypted through the real Web Push transport to a push ser
     assert.equal(push.headers.ttl, "86400");
     assert.equal(push.headers.urgency, "high");
     const payload = JSON.parse(browser.read(push.body));
+    assert.equal(payload.device, device);
     assert.equal(payload.title, "ADA");
     assert.equal(payload.body, "reply (tr)");
   } finally {
@@ -656,7 +830,7 @@ test("a request for the owner is told to the owner only", async () => {
   await s.device(member);
   const fact: Extract<NoteFact, { kind: "decision" }> = {
     kind: "decision",
-    botId: "ada",
+    botId: ada,
     botName: "Ada",
     decisionId: "d1",
     title: "Install the Invoice skill for Member",

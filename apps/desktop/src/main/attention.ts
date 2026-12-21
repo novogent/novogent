@@ -1,6 +1,10 @@
 import { BOT_NAME_MAX, botIdSchema } from "@novogent/api/schemas/bots";
 import { budgetScopeSchema } from "@novogent/api/schemas/budget";
+import { topicIdSchema } from "@novogent/api/schemas/topics";
+import type { Notification } from "electron";
 import { z } from "zod";
+
+import { botChatPath } from "./deep-link.ts";
 
 /**
  * Text from the page goes into native menus and notifications: one line, no control characters,
@@ -19,7 +23,7 @@ const line = (max: number) =>
     });
 
 const botSchema = z.object({ id: botIdSchema, name: line(BOT_NAME_MAX).pipe(z.string().min(1)) });
-const itemSchema = botSchema.extend({ line: line(120) });
+const itemSchema = botSchema.extend({ line: line(120), topic: topicIdSchema.nullish() });
 
 /**
  * What waits for the person, as the company's Novogent reports it from its roster: Bots that wait
@@ -44,12 +48,14 @@ const noteBase = {
   title: line(BOT_NAME_MAX).pipe(z.string().min(1)),
   body: line(240),
   silent: z.boolean().optional(),
+  eventId: z.string().min(1).max(512).optional(),
 };
 
 export const noteSchema = z.union([
-  z.object({
+  z.strictObject({
     ...noteBase,
     botId: botIdSchema,
+    topic: topicIdSchema.nullish(),
     /**
      * A decision waiting for the person: its id and up to two answer buttons (the recommendation
      * and one other option), which answer it without opening the window.
@@ -69,9 +75,47 @@ export const noteSchema = z.union([
       .optional(),
   }),
   /** A budget told people or stopped Bots: a Bot's (`botId`), a team's (`team`) or the company's. */
-  z.object({ ...noteBase, budget: budgetScopeSchema }),
+  z.strictObject({ ...noteBase, budget: budgetScopeSchema }),
 ]);
 export type Note = z.infer<typeof noteSchema>;
+
+/** The page is constructed from validated fields, never a renderer-supplied URL. */
+export function notePath(note: Note): string {
+  if ("budget" in note) return "/company/budget";
+  if (note.decision) return `/company/decisions/${encodeURIComponent(note.decision.id)}`;
+  return botChatPath(note.botId, note.topic);
+}
+
+/** One window's notices. Replacement and sign-out invalidate old operating-system callbacks. */
+export class CompanyNotes {
+  private readonly active = new Map<string, Pick<Notification, "close">>();
+  private readonly recent = new Set<string>();
+
+  register(note: Note, shown: Pick<Notification, "close">) {
+    const key =
+      "budget" in note
+        ? `budget:${note.budget.team ? `team:${note.budget.team}` : (note.budget.botId ?? "company")}`
+        : notePath(note);
+    if (note.eventId) {
+      const event = JSON.stringify([key, note.eventId]);
+      if (this.recent.has(event)) return null;
+      this.recent.add(event);
+      // Remember only bounded event identities across wake and roster replay, never preview text.
+      if (this.recent.size > 512) this.recent.delete(this.recent.values().next().value!);
+    }
+    const previous = this.active.get(key);
+    this.active.set(key, shown);
+    previous?.close();
+    return () => this.active.get(key) === shown && this.active.delete(key);
+  }
+
+  clear(): void {
+    const shown = [...this.active.values()];
+    this.active.clear();
+    this.recent.clear();
+    for (const note of shown) note.close();
+  }
+}
 
 /** The Bots in need, waiting ones first, each once. */
 export function attentionItems(attention: Attention): AttentionItem[] {

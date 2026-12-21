@@ -39,7 +39,11 @@ export const notificationsRouter = {
     .input(z.object({ device: deviceIdSchema.optional() }))
     .output(notificationsOverviewSchema)
     .handler(({ context, input }) =>
-      notifierFor(context.db).overview(context.person.id, input.device),
+      notifierFor(context.db).overview(
+        context.person.id,
+        input.device,
+        context.session?.session.id,
+      ),
     ),
 
   /** Signs this browser up, or refreshes it (new keys, language or name); returns its device id. */
@@ -146,7 +150,11 @@ export const notificationsRouter = {
     .input(presenceInputSchema)
     .output(okSchema)
     .handler(({ context, input }) => {
-      notifierFor(context.db).presenceReport(context.session.user.id, input);
+      notifierFor(context.db).presenceReport(
+        context.session.user.id,
+        context.session.session.id,
+        input,
+      );
       return { ok: true };
     }),
 };

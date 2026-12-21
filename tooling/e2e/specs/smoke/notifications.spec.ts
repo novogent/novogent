@@ -111,7 +111,16 @@ test("turned on in Settings, this browser gets a finished reply from the server,
       href: expect.stringMatching(new RegExp(`^/bots/${fixtures.bora}\\?row=\\d+$`)),
       tag: `novogent-bot-${fixtures.bora}`,
     });
-    const href = String((payload as { href: unknown }).href);
+    if (
+      typeof payload !== "object" ||
+      payload === null ||
+      !("href" in payload) ||
+      !("device" in payload) ||
+      typeof payload.href !== "string" ||
+      typeof payload.device !== "string"
+    )
+      throw new Error("Unbound push");
+    const { href, device } = payload;
 
     await capture("settings-on", async (each) => {
       await each.context().grantPermissions(["notifications"]);
@@ -119,19 +128,19 @@ test("turned on in Settings, this browser gets a finished reply from the server,
       await turnOn(each);
     });
 
-    await deviceSwitch(page).click();
-    await expect(deviceSwitch(page)).toHaveAttribute("aria-checked", "false", { timeout: 30_000 });
-
     // A tap on the note: the worker keeps the page it asks for, and the app, opening at its start
     // page as a home-screen app on iOS may, takes it there and lands on the reply itself.
     await say(page, fixtures.bora, `After the note ${randomBytes(3).toString("hex")}`);
-    await page.evaluate(async (target) => {
-      const cache = await caches.open("novogent-opening");
-      await cache.put(
-        "/novogent-opening",
-        new Response(JSON.stringify({ id: "tap-1", href: target, at: Date.now() })),
-      );
-    }, href);
+    await page.evaluate(
+      async ({ target, device }) => {
+        const cache = await caches.open("novogent-opening-v2");
+        await cache.put(
+          "/novogent-opening",
+          new Response(JSON.stringify({ id: "tap-1", href: target, device, at: Date.now() })),
+        );
+      },
+      { target: href, device },
+    );
     await page.goto("/");
     await expect(page, "the chat opens, and the address lets the row go").toHaveURL(
       new RegExp(`/bots/${fixtures.bora}$`),
@@ -141,6 +150,9 @@ test("turned on in Settings, this browser gets a finished reply from the server,
       page.locator('[role="log"] [data-entry]:focus'),
       "the reply the note was about takes the focus, not the chat's last message",
     ).toContainText("A long reply", { timeout: 30_000 });
+    await openSettings(page);
+    await deviceSwitch(page).click();
+    await expect(deviceSwitch(page)).toHaveAttribute("aria-checked", "false", { timeout: 30_000 });
   } finally {
     await service.close();
   }
@@ -212,14 +224,11 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
     // hours around now.
     await hide.click();
     await expect(hide).toHaveAttribute("aria-checked", "false");
-    const myDevice = await page.evaluate(() =>
-      window.localStorage.getItem("novogent:notifications:device"),
-    );
     const deviceRows = page.locator('[id^="notifications-device-"]');
     await expect(deviceRows).toHaveCount(2);
-    const ids = await deviceRows.evaluateAll((rows) => rows.map((row) => row.id));
-    const otherRow = ids.find((id) => id !== `notifications-device-${myDevice}`);
-    await page.locator(`#${otherRow}`).click();
+    const current = deviceRows.filter({ hasText: "This device" });
+    await expect(current).toHaveCount(1);
+    await deviceRows.filter({ hasNotText: "This device" }).click();
     const otherSwitch = page.locator('#device-notifications-on [role="switch"]');
     await expect(otherSwitch).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
     await otherSwitch.click();
@@ -281,7 +290,7 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
 
     // This browser gets its own Bot choices, a copy of the person's, then hears no other Bot.
     await openSettings(page);
-    await page.locator(`#notifications-device-${myDevice}`).click();
+    await current.click();
     const own = page.locator('#device-notifications-own [role="switch"]');
     await expect(own).toHaveAttribute("aria-checked", "false", { timeout: 30_000 });
     await own.click();
@@ -478,7 +487,9 @@ test("after the first reply lands, the app offers notifications once", async ({ 
   await capture("offer", async (each) => {
     await say(each, fixtures.ada, `Offer check ${randomBytes(3).toString("hex")}`);
     // On to the Bot's page inside the app: the offer belongs to the frame, whatever page is open.
-    await each.locator(`a[href="/bots/${fixtures.ada}/about"]`).first().click();
+    const about = each.locator(`header a[href$="/bots/${fixtures.ada}/about"]`);
+    await expect(about).toBeVisible({ timeout: 30_000 });
+    await about.click({ timeout: 30_000 });
     await expect(each).toHaveURL(new RegExp(`/bots/${fixtures.ada}/about$`));
     await expect(each.locator('section[role="dialog"] button[name="allow"]')).toBeVisible({
       timeout: 60_000,

@@ -214,6 +214,19 @@ test(
         .object({ ok: z.literal(true), result: z.object({ allowed: z.boolean() }) })
         .parse(await response.json()).result.allowed;
     };
+    second.bot("default").listTopics = async () => [
+      {
+        id: "s1",
+        title: "Decision",
+        preview: null,
+        lastReply: null,
+        at: null,
+        messages: 0,
+        running: true,
+        pinned: false,
+        archived: false,
+      },
+    ];
     const valid = { title: "Shared a decision", level: 2 };
     assert.equal(
       (await submit(first, "record_decision", valid, { person: owner.user.id })).status,
@@ -241,6 +254,7 @@ test(
     assert.ok(binding);
     assert.equal(rows[0]?.botId, binding.botId);
     assert.equal(rows[0]?.actorKind, "bot");
+    assert.equal(rows[0]?.topic, "s1");
     const workspace = async (root: string) =>
       z
         .object({ shared: z.boolean() })

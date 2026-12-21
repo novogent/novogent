@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { appPath, botChatPath, linkInArguments, parseDeepLink } from "./deep-link.ts";
+import { appPath, botChatPath, linkCompany, linkInArguments, parseDeepLink } from "./deep-link.ts";
 import {
   frameNavigation,
   mainNavigation,
@@ -147,4 +147,30 @@ test("novogent:// links open paths of the web app or fill the address page", () 
   );
   assert.equal(botChatPath(BOT), chat);
   assert.throws(() => botChatPath("ada"));
+});
+
+test("a topic link selects one saved company by origin, including its port", () => {
+  const first = { id: "first", server: "http://localhost:5731" };
+  const second = { id: "second", server: "http://localhost:5732" };
+  const companies = [first, second];
+  const chat = `novogent://bots/${BOT}`;
+  const raw = `${chat}?server=http%3A%2F%2Flocalhost%3A5732&topic=topic%3A7&text=hello`;
+  const link = parseDeepLink(raw);
+  assert.ok(link?.kind === "open");
+  assert.equal(link.path, `/bots/${BOT}?topic=topic%3A7&text=hello`);
+  assert.equal(linkCompany(companies, link.server)?.id, "second");
+  assert.equal(linkCompany([first], link.server), undefined, "removed company");
+  assert.equal(linkCompany(companies), undefined, "no implicit choice between companies");
+  assert.equal(linkCompany([first]), first);
+  assert.equal(botChatPath(BOT, "topic:7"), `/bots/${BOT}?topic=topic%3A7`);
+  assert.throws(() => botChatPath(BOT, "../other"));
+  for (const search of [
+    "topic=",
+    "topic=one&topic=two",
+    "topic=..%2Fother",
+    "server=",
+    "server=https://wrong.example/path",
+    "server=https://a.test&server=https://b.test",
+  ])
+    assert.equal(parseDeepLink(`${chat}?${search}`), null, search);
 });

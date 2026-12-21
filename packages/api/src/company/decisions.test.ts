@@ -191,6 +191,21 @@ test("a decision on a handed-over task names the task and the goal it serves", a
   assert.deepEqual(view?.work, { title: "Renew the hosting", goal: "Keep the site up" });
 });
 
+test("a stale notification cannot settle a pending decision", async () => {
+  const { hermes, turns } = fakeHermes();
+  const waiting = desk(hermes, { at: Date.UTC(2026, 11, 1, 9) });
+  const { id } = await waiting.escalate("ada", ESCALATION);
+  await assert.rejects(
+    waiting.answer({ kind: "person", id: "u1" }, { id: String(id), choice: "1" }, true, {
+      device: "removed",
+      sessionId: "expired",
+    }),
+    { code: "FORBIDDEN" },
+  );
+  assert.equal((await rowOf(String(id))).status, "pending");
+  assert.equal(turns.length, 0);
+});
+
 test("a person's answer reaches the Bot Chat and the card once, and a second answer is refused", async () => {
   const now = { at: Date.UTC(2026, 11, 1, 9) };
   const { hermes, turns, requests, cards } = fakeHermes();

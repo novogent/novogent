@@ -1,6 +1,10 @@
 import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
 import { botIdSchema } from "@novogent/api/schemas/bots";
 import { memberKeySchema } from "@novogent/api/schemas/company";
+import { topicIdSchema } from "@novogent/api/schemas/topics";
+
+import { isAllowedOrigin } from "./server-address.ts";
+import type { Company } from "./state.ts";
 
 /**
  * The scheme the operating system hands to Novogent: `novogent://bots/<id>` (with `?text=` the chat
@@ -10,7 +14,7 @@ export const SCHEME = "novogent";
 
 export type DeepLink =
   /** A page of the company's Novogent, as a path of the web app. */
-  | { kind: "open"; path: string }
+  | { kind: "open"; path: string; server?: string }
   /** An address to fill into the address page; the person still presses Connect. */
   | { kind: "connect"; address: string };
 
@@ -37,6 +41,9 @@ export function appPath(path: string): string | null {
   if (bot && !/^\/bots\/(new|from-link)$/i.test(page)) {
     if (!COMPANY_BOT_ID.test(bot[1] ?? "")) return null;
     if (url.searchParams.getAll("with").some((id) => !COMPANY_BOT_ID.test(id))) return null;
+    const topics = url.searchParams.getAll("topic");
+    if (topics.length > 1 || (topics.length && !topicIdSchema.safeParse(topics[0]).success))
+      return null;
   }
   if (
     /^\/(board|routines)$/i.test(page) &&
@@ -51,14 +58,27 @@ export function appPath(path: string): string | null {
 export function parseDeepLink(raw: string): DeepLink | null {
   if (raw.length > MAX_LINK || !URL.canParse(raw)) return null;
   const url = new URL(raw);
-  if (url.protocol !== `${SCHEME}:`) return null;
+  if (url.protocol !== `${SCHEME}:` || url.username || url.password || url.port) return null;
+  const servers = url.searchParams.getAll("server");
+  if (servers.length > 1) return null;
   if (url.host === "connect") {
-    const address = url.searchParams.get("server")?.trim();
+    const address = servers[0]?.trim();
     return address ? { kind: "connect", address } : null;
+  }
+  const server = servers[0];
+  if (server !== undefined) {
+    if (!isAllowedOrigin(server)) return null;
+    url.searchParams.delete("server");
   }
   // `novogent://bots/<id>` has host "bots". `novogent:///bots/<id>` has an empty host.
   const path = appPath(`/${url.host}${url.pathname}`.replace(/^\/\//, "/") + url.search);
-  return path ? { kind: "open", path } : null;
+  return path ? { kind: "open", path, ...(server ? { server } : {}) } : null;
+}
+
+/** A server in a link selects an existing partition. With several companies it is required. */
+export function linkCompany(companies: readonly Company[], server?: string): Company | undefined {
+  if (server !== undefined) return companies.find((company) => company.server === server);
+  return companies.length === 1 ? companies[0] : undefined;
 }
 
 /** The first `novogent://` link among command-line arguments (Windows and Linux hand links over so). */
@@ -67,6 +87,7 @@ export function linkInArguments(argv: readonly string[]): string | null {
 }
 
 /** The path of a Bot's chat in the web app. */
-export function botChatPath(botId: string): string {
-  return `/bots/${botIdSchema.parse(botId)}`;
+export function botChatPath(botId: string, topic?: string | null): string {
+  const path = `/bots/${botIdSchema.parse(botId)}`;
+  return topic == null ? path : `${path}?topic=${encodeURIComponent(topicIdSchema.parse(topic))}`;
 }

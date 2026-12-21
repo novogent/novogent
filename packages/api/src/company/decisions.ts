@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
-import { user } from "@novogent/db/schema/auth";
+import { session, user } from "@novogent/db/schema/auth";
+import { notificationDevice } from "@novogent/db/schema/notifications";
+import { ORPCError } from "@orpc/server";
 import { decision, type DecisionOption } from "@novogent/db/schema/company";
 import { goal, workLink } from "@novogent/db/schema/goals";
 import { kanban, type Author } from "@novogent/hermes";
@@ -11,6 +13,7 @@ import {
   count,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   isNotNull,
@@ -1098,10 +1101,31 @@ export class DecisionDesk extends CompanyDesk {
     id: string,
     kinds: ReadonlySet<Row["kind"]>,
     fields: (row: Row) => Pick<typeof decision.$inferInsert, "choice" | "note" | "data">,
+    registration?: { device: string; sessionId: string | undefined },
   ): Promise<DecisionView> {
     const settled = await this.db.transaction(
       async (tx) => {
         const [row] = await tx.select().from(decision).where(eq(decision.id, id)).limit(1);
+        if (registration) {
+          if (actor.kind !== "person" || !registration.sessionId) throw new ORPCError("FORBIDDEN");
+          // Signing out or revoking the device must win even between the worker's check and tap.
+          const [current] = await tx
+            .select({ id: notificationDevice.id })
+            .from(notificationDevice)
+            .innerJoin(session, eq(session.id, notificationDevice.sessionId))
+            .where(
+              and(
+                eq(notificationDevice.id, registration.device),
+                eq(notificationDevice.enabled, true),
+                eq(notificationDevice.userId, actor.id),
+                eq(session.userId, actor.id),
+                eq(session.id, registration.sessionId),
+                gt(session.expiresAt, new Date(this.now())),
+              ),
+            )
+            .limit(1);
+          if (!current) throw new ORPCError("FORBIDDEN");
+        }
         if (!row || !kinds.has(row.kind)) throw new DecisionNotFound(id);
         if (row.status !== "pending") throw new AlreadySettled(id);
         await tx
@@ -1185,15 +1209,24 @@ export class DecisionDesk extends CompanyDesk {
     actor: Exclude<Actor, { kind: "system" }>,
     input: { id: string; choice: string; note?: string },
     owner = false,
+    registration?: { device: string; sessionId: string | undefined },
   ): Promise<DecisionView> {
-    return this.settle(actor, input.id, ANSWERED_KINDS, (row) => {
-      if (forOwner(row) && !owner) throw new OwnerOnly(input.id);
-      // A takeover is done only by handing the computer back (`handBack`); its card declines it.
-      const allowed =
-        row.kind === "takeover" ? input.choice === "declined" : labelOf(row, input.choice) !== null;
-      if (!allowed) throw new BadChoice(input.choice);
-      return { choice: input.choice, note: input.note || null };
-    });
+    return this.settle(
+      actor,
+      input.id,
+      ANSWERED_KINDS,
+      (row) => {
+        if (forOwner(row) && !owner) throw new OwnerOnly(input.id);
+        // A takeover is done only by handing the computer back (`handBack`); its card declines it.
+        const allowed =
+          row.kind === "takeover"
+            ? input.choice === "declined"
+            : labelOf(row, input.choice) !== null;
+        if (!allowed) throw new BadChoice(input.choice);
+        return { choice: input.choice, note: input.note || null };
+      },
+      registration,
+    );
   }
 
   /**

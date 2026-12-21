@@ -37,6 +37,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { refreshDecisionLists } from "@/components/company/live";
 import { useRosterWords } from "@/components/roster/words";
+import { sessionQuery } from "@/lib/session";
 import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
 
@@ -85,6 +86,7 @@ interface DesktopItem {
   id: string;
   name: string;
   line: string;
+  topic?: string | null;
 }
 
 /**
@@ -123,16 +125,19 @@ export interface DesktopBridge {
    * and the page cannot read; null elsewhere, and absent in an app from before it.
    */
   readonly pictureAddress?: ((path: string) => string) | null;
-  setAttention(attention: {
-    waiting: DesktopItem[];
-    unread: DesktopItem[];
-    /** The Bot quick chat opens: the company's main Bot, which takes the work nobody keeps. */
-    quickChat: { id: string; name: string } | null;
-  }): void;
+  setAttention(
+    attention: null | {
+      waiting: DesktopItem[];
+      unread: DesktopItem[];
+      /** The Bot quick chat opens: the company's main Bot, which takes the work nobody keeps. */
+      quickChat: { id: string; name: string } | null;
+    },
+  ): void;
   notify(
-    note: { title: string; body: string; silent?: boolean } & (
+    note: { title: string; body: string; silent?: boolean; eventId?: string } & (
       | {
           botId: string;
+          topic?: string | null;
           /** A decision waiting for the person, with up to two answer buttons. */
           decision?: { id: string; actions: { id: string; label: string }[] };
         }
@@ -184,7 +189,9 @@ export interface DesktopBridge {
    */
   installUpdate(): Promise<boolean>;
   /** Returns the stop. */
-  onOpen(listener: (request: { path: string; focus: boolean }) => void): () => void;
+  onOpen(
+    listener: (request: { path: string; focus: boolean; activeOnly?: boolean }) => void,
+  ): () => void;
   /**
    * The window came back after `awayMs` hidden or minimized, or the computer woke from sleep: some
    * desktops never tell the page itself. Returns the stop.
@@ -322,6 +329,8 @@ export function useDesktopShell(roster: RosterState): void {
   });
   const choices = overview.data ?? (overview.isError ? UNREAD_CHOICES : undefined);
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const sessionId = useQuery({ ...sessionQuery, enabled: false }).data?.session.id;
   /** Each Bot's need at the last report, and the time and words of the last reply counted. */
   const told = useRef<{
     needs: Map<string, Need | null>;
@@ -333,8 +342,10 @@ export function useDesktopShell(roster: RosterState): void {
   const known = (roster.status !== "loading" || roster.rows.length > 0) && choices !== undefined;
   const settled = roster.status !== "loading";
 
+  useEffect(() => () => bridge?.setAttention(null), [sessionId]);
+
   useEffect(() => {
-    if (!bridge || !known || !choices) return;
+    if (!bridge || !sessionId || !known || !choices) return;
     const hide = choices.hideContent;
     const lineOf = (line: RosterSubtitle): string =>
       (hide && line.kind === "message"
@@ -390,9 +401,17 @@ export function useDesktopShell(roster: RosterState): void {
       }
       if (!levelHears(levelOf(choices.bots, row.id), need === "waiting" ? "ask" : "reply"))
         continue;
-      bridge.notify({ botId: row.id, title: row.bot.name, body: lineOf(row.subtitle), silent });
+      const eventId =
+        row.subtitle.kind === "ask" ? `ask:${row.subtitle.ask.id}` : `reply:${row.at}`;
+      bridge.notify({
+        botId: row.id,
+        eventId,
+        title: row.bot.name,
+        body: lineOf(row.subtitle),
+        silent,
+      });
     }
-  }, [known, settled, roster.rows, words, choices, t]);
+  }, [known, settled, roster.rows, words, choices, t, sessionId]);
 
   useDesktopDecisions(choices);
   useDesktopBudget(choices);
@@ -411,16 +430,45 @@ export function useDesktopShell(roster: RosterState): void {
     if (hue !== undefined) bridge?.setCompanyLook({ name, hue, colour, logo });
   }, [name, hue, colour, logo]);
 
-  useEffect(
-    () =>
-      bridge?.onOpen(({ path, focus }) => {
-        const stays = router.state.location.pathname === path;
-        const left = stays ? null : document.getElementById("composer");
-        router.history.push(path);
-        if (focus) focusComposer(left);
-      }),
-    [router],
-  );
+  useEffect(() => {
+    if (!bridge) return;
+    let active = true;
+    // The device may have been signed out from another window while this computer slept.
+    const stillSignedIn = async () => {
+      if (!sessionId) return false;
+      const current = await queryClient
+        .fetchQuery({ ...sessionQuery, staleTime: 0, retry: false })
+        .catch(() => undefined);
+      if (!active || current === undefined) return false;
+      if (current?.session.id === sessionId) return true;
+      bridge.setAttention(null);
+      return false;
+    };
+    const stopOpen = bridge.onOpen(async ({ path, focus, activeOnly }) => {
+      if (activeOnly && !(await stillSignedIn())) return;
+      const stays = router.state.location.pathname === path;
+      const left = stays ? null : document.getElementById("composer");
+      router.history.push(path);
+      if (focus) focusComposer(left);
+    });
+    const stopAnswer = bridge.onAnswer(async ({ decision, choice }) => {
+      if (!(await stillSignedIn())) return;
+      try {
+        await client.company.answer({ id: decision, choice, via: "notification" });
+        if (!active) return;
+        refreshDecisionLists(queryClient);
+        void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
+      } catch {
+        if (await stillSignedIn())
+          router.history.push(`/company/decisions/${encodeURIComponent(decision)}`);
+      }
+    });
+    return () => {
+      active = false;
+      stopOpen();
+      stopAnswer();
+    };
+  }, [queryClient, router, sessionId]);
 }
 
 /**
@@ -482,6 +530,7 @@ function useDesktopBudget(
         body: text.body.slice(0, LINE_MAX),
         silent,
         budget: { botId, team },
+        eventId: `${data.month}:${event}:${standing.rule.limitCents}:${standing.rule.warnPercent}`,
       });
     }
   }, [state.data, choices, botName, t, i18n.resolvedLanguage, i18n.language]);
@@ -500,8 +549,6 @@ function useDesktopDecisions(
   // Named as the Decisions screens name them: a Bot made a moment ago may still carry its profile
   // name in the roster, which a hidden window does not refresh.
   const botName = useBotNames();
-  const router = useRouter();
-  const queryClient = useQueryClient();
   const pending = useQuery({
     ...orpc.company.waiting.queryOptions(),
     enabled: bridge !== undefined,
@@ -540,7 +587,15 @@ function useDesktopDecisions(
           { hideContent: choices.hideContent },
         );
         // Opening it goes to the Bot's chat, where its card takes the verdicts.
-        if (text) bridge.notify({ botId: view.bot, title: text.title, body: text.body, silent });
+        if (text)
+          bridge.notify({
+            botId: view.bot,
+            topic: view.topic,
+            eventId: view.id,
+            title: text.title,
+            body: text.body,
+            silent,
+          });
         continue;
       }
       if (view.kind === "takeover") {
@@ -556,7 +611,15 @@ function useDesktopDecisions(
           { hideContent: choices.hideContent },
         );
         // Opening it goes to the Bot's chat, where its card takes the computer over.
-        if (text) bridge.notify({ botId: view.bot, title: text.title, body: text.body, silent });
+        if (text)
+          bridge.notify({
+            botId: view.bot,
+            topic: view.topic,
+            eventId: view.id,
+            title: text.title,
+            body: text.body,
+            silent,
+          });
         continue;
       }
       const recommended = view.options.find((option) => option.id === view.recommendation);
@@ -577,6 +640,7 @@ function useDesktopDecisions(
       if (!text) continue;
       bridge.notify({
         botId: view.bot,
+        eventId: view.id,
         title: text.title,
         body: text.body.slice(0, LINE_MAX),
         silent,
@@ -584,21 +648,4 @@ function useDesktopDecisions(
       });
     }
   }, [pending.data, choices, botName, t]);
-
-  useEffect(
-    () =>
-      bridge?.onAnswer(({ decision, choice }) => {
-        client.company
-          .answer({ id: decision, choice, via: "notification" })
-          .then(() => {
-            refreshDecisionLists(queryClient);
-            void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
-          })
-          .catch(() => {
-            // Already answered, or the server refused: the decision shows why.
-            router.history.push(`/company/decisions/${encodeURIComponent(decision)}`);
-          });
-      }),
-    [queryClient, router],
-  );
 }

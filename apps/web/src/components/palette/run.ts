@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { useLanguage, useTextSize } from "@/components/settings/preferences";
 import { useShell } from "@/components/shell/shell-context";
 import { useTheme } from "@/components/theme-provider";
-import { authClient } from "@/lib/auth-client";
+import { leaveSession } from "@/lib/sign-out";
 import { client } from "@/utils/orpc";
 
 import { openShortcuts } from "./state";
@@ -118,17 +118,14 @@ export function useRunTarget(): (target: Exclude<PaletteTarget, { kind: "retry" 
         case "shortcuts":
           return openShortcuts();
         case "signOut":
-          void authClient
-            .signOut()
-            .catch(() => null)
-            .then(async (result) => {
-              if (!result || result.error) {
-                toast.error(t("palette.signOutFailed"));
-                return;
-              }
-              queryClient.clear();
-              await navigate({ to: "/login", replace: true });
-            });
+          void leaveSession().then(async (result) => {
+            if (!result || result.error) {
+              toast.error(t("palette.signOutFailed"));
+              return;
+            }
+            queryClient.clear();
+            await navigate({ to: "/login", replace: true });
+          });
           return;
       }
     },

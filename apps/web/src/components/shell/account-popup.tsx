@@ -19,11 +19,10 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import type { DeferredPopupProps } from "@/components/deferred-popup";
-import { turnOff as turnOffNotifications } from "@/components/notifications/device";
+import { leaveSession } from "@/lib/sign-out";
 import { PersonMark } from "@/components/person-mark";
 import { useLanguage, useTextSize } from "@/components/settings/preferences";
 import { useTheme } from "@/components/theme-provider";
-import { authClient } from "@/lib/auth-client";
 
 const THEME_ICONS: Record<Theme, LucideIcon> = { light: Sun, dark: Moon, system: Monitor };
 
@@ -211,8 +210,7 @@ function SignOut() {
   const queryClient = useQueryClient();
   const signOut = async () => {
     // Signed out, this browser stops getting the person's notifications.
-    await turnOffNotifications().catch(() => undefined);
-    const result = await authClient.signOut().catch(() => null);
+    const result = await leaveSession();
     if (!result || result.error) {
       toast.error(t("settings.signOutFailed"));
       return;

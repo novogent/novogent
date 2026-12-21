@@ -39,7 +39,7 @@ if (answer?.role === "app") {
   ipcRenderer.on(CHANNELS.open, (_event, request: unknown) => {
     if (!isOpenRequest(request)) return;
     if (listener) listener(request);
-    else waiting = request;
+    else if (!request.activeOnly) waiting = request;
   });
   // The shell sends the companies once the page loads and again on every change; a listener that
   // comes later starts from the last list.
@@ -66,7 +66,10 @@ if (answer?.role === "app") {
       version: answer.version,
       // Only on this computer's Novogent: the address of a picture on this computer, for an <img>.
       pictureAddress: answer.pictures ? (path: string) => pictureAddress(String(path)) : null,
-      setAttention: (attention: unknown) => ipcRenderer.send(CHANNELS.attention, attention),
+      setAttention: (attention: unknown) => {
+        if (attention === null) waiting = null;
+        ipcRenderer.send(CHANNELS.attention, attention);
+      },
       notify: (note: unknown) => ipcRenderer.send(CHANNELS.notify, note),
       setLanguage: (language: unknown) => ipcRenderer.send(CHANNELS.language, language),
       setTheme: (theme: unknown) => ipcRenderer.send(CHANNELS.theme, theme),

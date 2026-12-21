@@ -8,7 +8,7 @@ import { ENV } from "../env.server";
 import { db, hermes, installations } from "../services";
 
 /**
- * Starts the installation's notifications with the server: the watcher on the company's Hermes
+ * Starts the installation's notifications with the server: one watcher across the company's homes
  * (while some device is signed up) and delivery straight from this server to each push service.
  * Notes are written here, in each device's own language, from the same strings every client uses.
  */

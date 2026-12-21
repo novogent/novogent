@@ -3,6 +3,7 @@ export const TAB_TTL_MS = 50_000;
 
 interface Tab {
   userId: string;
+  sessionId: string;
   tab: string;
   /** The notification device the tab's browser signed up as; none while it has them off. */
   device: string | null;
@@ -42,13 +43,14 @@ export class PresenceBoard {
   constructor(private readonly now: () => number = Date.now) {}
 
   /** Takes a tab's report; false when it arrives after a later message from that tab. */
-  report(userId: string, report: TabReport): boolean {
+  report(userId: string, sessionId: string, report: TabReport): boolean {
     const key = `${userId}\n${report.tab}`;
     if (report.seq <= this.lastSeq(key)) return false;
     this.left.delete(key);
     const active = report.active;
     this.tabs.set(key, {
       userId,
+      sessionId,
       tab: report.tab,
       device: report.device ?? null,
       active,
@@ -59,6 +61,11 @@ export class PresenceBoard {
       at: this.now(),
     });
     return true;
+  }
+
+  /** A closed session is no longer evidence that the person saw a note. */
+  forget(userId: string, tab: string): void {
+    this.tabs.delete(`${userId}\n${tab}`);
   }
 
   gone(userId: string, tab: string, seq: number): void {

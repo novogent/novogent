@@ -17,8 +17,8 @@ const LEVELS = ["all", "needs", "off"] as const;
  * A device that receives a person's notifications. `transport` says how they reach it: `web-push`
  * (a browser or the installed web app, through its maker's push service; `endpoint` is the push
  * address and `p256dh`/`auth` the browser's keys). A later transport (the native apps' push
- * service) adds its own value and leaves the keys empty. The id is derived from the endpoint, so
- * a browser that signs up again keeps its row.
+ * service) adds its own value and leaves the keys empty. The registration ID survives refreshes
+ * in one session and changes on reassignment so an old notification loses its destination.
  */
 export const notificationDevice = sqliteTable(
   "notification_device",

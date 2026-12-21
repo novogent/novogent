@@ -517,6 +517,7 @@ export const answerInputSchema = z.object({
   choice: z.string().min(1).max(16),
   note: z.string().trim().max(1000).optional(),
   via: z.enum(["notification", "app"]).default("app"),
+  notificationDevice: z.uuid().optional(),
 });
 
 /** A person's verdict on every option of a waiting review; a change says what to change. */

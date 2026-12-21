@@ -4,6 +4,8 @@ import { useSyncExternalStore } from "react";
 
 import { client } from "@/utils/orpc";
 
+import { forgetOpenings } from "./opening";
+
 // Notifications on this browser. The server notices what the Bots do and sends each note as a push
 // (packages/api/src/push), so they arrive with every tab closed; here the browser signs up with its
 // push service, tells the server, and keeps that up to date. The app asks once in its own words
@@ -63,8 +65,8 @@ export interface DeviceState {
   problem?: Problem;
 }
 
-const CHOICE_KEY = "novogent:notifications";
-const DEVICE_KEY = "novogent:notifications:device";
+const CHOICE_KEY = "novogent:notifications:v2";
+const DEVICE_KEY = "novogent:notifications:v2:device";
 
 function read(key: string): string | undefined {
   try {
@@ -93,12 +95,27 @@ let state: DeviceState = {
   device: read(DEVICE_KEY),
 };
 const listeners = new Set<() => void>();
+let generation = 0;
 
 function update(change: Partial<DeviceState>): void {
   state = { ...state, ...change };
   if ("choice" in change) write(CHOICE_KEY, state.choice);
   if ("device" in change) write(DEVICE_KEY, state.device);
   for (const listener of listeners) listener();
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== DEVICE_KEY && event.key !== CHOICE_KEY && event.key !== null) return;
+    generation++;
+    const choice = read(CHOICE_KEY);
+    state = {
+      choice: choice === "on" || choice === "off" ? choice : undefined,
+      permission: permissionNow(),
+      device: read(DEVICE_KEY),
+    };
+    for (const listener of listeners) listener();
+  });
 }
 
 function subscribe(listener: () => void): () => void {
@@ -118,6 +135,13 @@ export const onDeviceChange = subscribe;
 /** Notifications go out to this browser: allowed by the system, and turned on here. */
 export const isOn = (current: DeviceState = state) =>
   current.permission === "granted" && current.choice === "on";
+
+/** A tap belongs to the current sign-in only while the server still knows this device. */
+export async function currentDevice(device: string): Promise<boolean> {
+  if (!isOn() || device !== state.device) return false;
+  const current = await client.notifications.overview({ device });
+  return isOn() && device === state.device && current.device.known && current.device.enabled;
+}
 
 /** Whether to offer them: never chosen, and the browser would still ask. */
 export const shouldOffer = (current: DeviceState = state) =>
@@ -158,11 +182,24 @@ function madeFor(subscription: PushSubscription, key: string): boolean {
 }
 
 /** Signs this browser up with its push service and with the server; `enable` also turns it on there. */
-async function signUp(language: NoteLanguage, enable: boolean, label: string): Promise<void> {
+async function signUp(
+  language: NoteLanguage,
+  enable: boolean,
+  label: string,
+  attempt: number,
+): Promise<void> {
   const registration = await worker();
-  const { publicKey } = await server(() =>
+  const { publicKey, devices } = await server(() =>
     client.notifications.overview(state.device ? { device: state.device } : {}),
   );
+  if (attempt !== generation) throw new NoPush();
+  // A fresh sign-in to confirm identity can move this person's existing device. A removed
+  // device or one from a different account must be turned on explicitly.
+  if (!enable && !devices.some((device) => device.id === state.device)) {
+    update({ choice: "off", device: undefined });
+    await forgetOpenings();
+    return;
+  }
   let subscription: PushSubscription | null;
   try {
     subscription = await registration.pushManager.getSubscription();
@@ -182,6 +219,7 @@ async function signUp(language: NoteLanguage, enable: boolean, label: string): P
   const p256dh = json.keys?.p256dh;
   const auth = json.keys?.auth;
   if (!endpoint || !p256dh || !auth) throw new NoPush();
+  if (attempt !== generation) throw new NoPush();
   const { device } = await server(() =>
     client.notifications.register({
       subscription: { endpoint, keys: { p256dh, auth } },
@@ -190,6 +228,11 @@ async function signUp(language: NoteLanguage, enable: boolean, label: string): P
     }),
   );
   if (enable) await server(() => client.notifications.setDevice({ device, enabled: true }));
+  if (attempt !== generation) {
+    if (state.choice === "off")
+      await client.notifications.remove({ device }).catch(() => undefined);
+    throw new NoPush();
+  }
   update({ device });
 }
 
@@ -199,6 +242,7 @@ async function signUp(language: NoteLanguage, enable: boolean, label: string): P
  */
 export async function turnOn(language: NoteLanguage, label: string): Promise<boolean> {
   if (support !== "push") return false;
+  const attempt = ++generation;
   update({ problem: undefined });
   let permission = Notification.permission;
   if (permission === "default") {
@@ -211,9 +255,10 @@ export async function turnOn(language: NoteLanguage, label: string): Promise<boo
     return false;
   }
   try {
-    await signUp(language, true, label);
+    await signUp(language, true, label, attempt);
   } catch (error) {
-    update({ problem: error instanceof Unreachable ? "unreachable" : "no-push" });
+    if (attempt === generation)
+      update({ problem: error instanceof Unreachable ? "unreachable" : "no-push" });
     return false;
   }
   update({ choice: "on" });
@@ -222,11 +267,15 @@ export async function turnOn(language: NoteLanguage, label: string): Promise<boo
 
 /** Turns them off here: the server forgets this browser and the push service lets go of it. */
 export async function turnOff(): Promise<void> {
+  generation++;
   const { device } = state;
   update({ choice: "off", device: undefined, problem: undefined });
+  await forgetOpenings();
   if (device) await client.notifications.remove({ device }).catch(() => undefined);
   if (support !== "push") return;
   const registration = await worker().catch(() => null);
+  const notes = await registration?.getNotifications?.().catch(() => []);
+  for (const note of notes ?? []) note.close();
   const subscription = await registration?.pushManager.getSubscription().catch(() => null);
   await subscription?.unsubscribe().catch(() => false);
 }
@@ -241,7 +290,7 @@ export async function syncDevice(language: NoteLanguage, label: string): Promise
   update({ permission: permissionNow() });
   if (!isOn()) return;
   try {
-    await signUp(language, false, label);
+    await signUp(language, false, label, generation);
   } catch {
     // The server or the push service is away: the next load tries again.
   }

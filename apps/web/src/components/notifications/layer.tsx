@@ -1,4 +1,9 @@
-import { startedWaiting, type RosterState, type WaitingCard } from "@novogent/core";
+import {
+  startedWaiting,
+  type PresenceTracker,
+  type RosterState,
+  type WaitingCard,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
@@ -7,22 +12,15 @@ import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 
-import { noteLanguageOf, shouldOffer, syncDevice, turnOff } from "./device";
+import { currentDevice, noteLanguageOf, shouldOffer, syncDevice, turnOff } from "./device";
 import { NotificationOffer, type OfferBot } from "./offer";
-import { firstOpening, takeOpening } from "./opening";
-import { isOpenMessage, startPresence } from "./presence";
+import { chatOnScreen, takeOpening } from "./opening";
+import { startPresence } from "./presence";
 
 /** A toast about a Bot that needs the person stays this long. */
 const TOAST_MS = 5_000;
 /** The offer waits this long after a reply lands, so the reply is read first. */
 const OFFER_DELAY_MS = 1_200;
-
-/** The Bot whose chat is on screen: `/bots/<id>`, not its page or another screen. */
-function chatOnScreen(pathname: string): string | null {
-  const match = /^\/bots\/([^/]+)\/?$/.exec(pathname);
-  const id = match?.[1] ? decodeURIComponent(match[1]) : null;
-  return id && id !== "new" ? id : null;
-}
 
 /**
  * Notifications in the app frame, mounted once: keeps this browser signed up, tells the server
@@ -34,8 +32,10 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const navigate = useNavigate();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const viewing = chatOnScreen(pathname);
+  const viewing = useRouterState({
+    select: ({ location }) => chatOnScreen(location.pathname, location.searchStr),
+  });
+  const tracker = useRef<PresenceTracker | null>(null);
   const language = noteLanguageOf(i18n.language);
   const unknownDevice = t("notifications.settings.unknownDevice");
 
@@ -43,33 +43,47 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
     void syncDevice(language, unknownDevice);
   }, [language, unknownDevice]);
 
-  useEffect(() => startPresence().setViewing(viewing), [viewing]);
+  useEffect(() => {
+    const { presence, stop } = startPresence();
+    tracker.current = presence;
+    return () => {
+      tracker.current = null;
+      stop();
+    };
+  }, []);
+  useEffect(() => tracker.current?.setViewing(viewing), [viewing]);
   const replying = roster.rows.some(
     (row) => row.id === viewing && (row.face === "thinking" || row.face === "working"),
   );
-  useEffect(() => startPresence().setReplying(replying), [replying]);
+  useEffect(() => tracker.current?.setReplying(replying), [replying]);
 
   // A clicked notification opens its page in this window, told by the worker or kept for the app
   // to find as it comes to the front; a renewed subscription signs up again.
   useEffect(() => {
     const worker = navigator.serviceWorker;
     if (!worker) return;
-    const kept = () => {
-      if (document.visibilityState !== "visible") return;
-      void takeOpening().then((href) => {
-        if (href) router.history.push(href);
+    let active = true;
+    const open = (fallback?: unknown) => {
+      void takeOpening(currentDevice, fallback).then((href) => {
+        if (!active || !href) return;
+        tracker.current?.touch();
+        if (router.state.location.href !== href) router.history.push(href);
       });
     };
+    const kept = () => {
+      if (document.visibilityState === "visible") open();
+    };
     const onMessage = (event: MessageEvent<unknown>) => {
-      if (isOpenMessage(event.data)) {
-        if (!firstOpening(event.data.id)) return;
-        window.focus();
-        router.history.push(event.data.href);
-      } else if (
-        typeof event.data === "object" &&
-        event.data !== null &&
-        Reflect.get(event.data, "type") === "novogent:resubscribe"
-      ) {
+      if (
+        event.origin !== window.location.origin ||
+        typeof event.data !== "object" ||
+        event.data === null
+      )
+        return;
+      const type = Reflect.get(event.data, "type");
+      if (type === "novogent:open") {
+        open(Reflect.get(event.data, "fallback"));
+      } else if (type === "novogent:resubscribe") {
         void syncDevice(language, unknownDevice);
       }
     };
@@ -79,13 +93,15 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
     window.addEventListener("pageshow", kept);
     kept();
     return () => {
+      active = false;
       worker.removeEventListener("message", onMessage);
       document.removeEventListener("visibilitychange", kept);
       window.removeEventListener("pageshow", kept);
     };
   }, [router, language, unknownDevice]);
 
-  useNeedToasts(roster.waiting, viewing, (card) => {
+  const ready = roster.status === "ready" && roster.connected;
+  useNeedToasts(ready ? roster : null, viewing, (card) => {
     const name = card.bot.name;
     const kind = card.need.kind;
     const text =
@@ -105,7 +121,7 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
     });
   });
 
-  useAppBadge(roster.unreadCount + roster.waiting.length);
+  useAppBadge(ready ? roster.unreadCount + roster.waiting.length : null);
 
   const offer = useOffer(roster);
   if (!offer.bot) return null;
@@ -126,26 +142,46 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
 
 /** Calls `announce` for each Bot that starts waiting on the person, other than the one on screen. */
 function useNeedToasts(
-  waiting: WaitingCard[],
+  roster: RosterState | null,
   viewing: string | null,
   announce: (card: WaitingCard) => void,
 ) {
   const seen = useRef<Set<string> | null>(null);
   const latest = useRef(announce);
   latest.current = announce;
+  useEffect(
+    () => () => {
+      for (const id of seen.current ?? []) toast.dismiss(`needs-${id}`);
+    },
+    [],
+  );
   useEffect(() => {
-    const { now, fresh } = startedWaiting(seen.current, waiting, viewing);
-    seen.current = now;
+    const { now, fresh } = startedWaiting(seen.current, roster?.waiting ?? [], viewing);
+    // A disconnected machine can temporarily hide an ask. Its return is not another ask.
+    for (const row of roster?.rows ?? []) {
+      if (row.face === "offline" && seen.current?.has(row.id)) now.add(row.id);
+    }
+    for (const id of seen.current ?? []) {
+      if (!now.has(id)) toast.dismiss(`needs-${id}`);
+    }
+    seen.current = roster ? now : null;
     if (document.visibilityState !== "visible") return;
     for (const card of fresh) latest.current(card);
-  }, [waiting, viewing]);
+  }, [roster, viewing]);
 }
 
 /** The number on the installed app's icon, where the browser offers one. */
-function useAppBadge(count: number) {
+function useAppBadge(count: number | null) {
+  useEffect(
+    () => () => {
+      if ("clearAppBadge" in navigator && !("novogentDesktop" in window))
+        navigator.clearAppBadge().catch(() => undefined);
+    },
+    [],
+  );
   useEffect(() => {
     // The desktop app keeps its own badge from the same roster.
-    if (!("setAppBadge" in navigator) || "novogentDesktop" in window) return;
+    if (count === null || !("setAppBadge" in navigator) || "novogentDesktop" in window) return;
     const done = count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
     done.catch(() => undefined);
   }, [count]);

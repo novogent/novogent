@@ -1,8 +1,8 @@
 import type { CompanySource } from "../company/installations";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
-import { user } from "@novogent/db/schema/auth";
+import { session, user } from "@novogent/db/schema/auth";
 import {
   notificationBot,
   notificationDevice,
@@ -12,8 +12,9 @@ import {
   pushKey,
 } from "@novogent/db/schema/notifications";
 
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, gt, inArray } from "drizzle-orm";
 
+import { activeBinding, BindingError } from "../company/bindings";
 import { watchHermes, type Moment } from "../live/watch";
 import {
   inQuietHours,
@@ -98,28 +99,47 @@ const TTL_S = { ask: 60 * 60, note: 24 * 60 * 60 };
 const SWEEP_MS = 15_000;
 const KEY_ROW = "vapid";
 
-/** A question told and not yet answered: per person, which devices heard it, and whether all did. */
+/** A question stays open for the original listeners until the Bot reports an answer. */
 interface OpenAsk {
-  fact: NoteFact;
-  heard: Map<string, { told: Set<string>; everyone: boolean }>;
+  notice: Notice;
+  heard: Map<string, { remaining: Set<string>; reached: boolean }>;
 }
 
 /** A note told only where the person was, away from the app, for the other devices once they leave. */
 interface Held {
-  fact: NoteFact;
-  told: Set<string>;
+  notice: Notice;
+  remaining: Set<string>;
   at: number;
 }
 
 /** A note nobody heard because these tabs showed its chat, until one of them is heard from again. */
-interface Hidden {
-  fact: NoteFact;
+interface Hidden extends Held {
   tabs: string[];
-  at: number;
 }
 
-const deviceIdOf = (endpoint: string) =>
-  createHash("sha256").update(endpoint).digest("base64url").slice(0, 22);
+interface Notice {
+  fact: NoteFact;
+  id: string;
+}
+
+/** Repeated text is not an event identifier. Two hosts may issue identical row and run IDs. */
+function eventOf(moment: Exclude<Moment, { kind: "answered" }>): string | undefined {
+  const { fact } = moment;
+  const source =
+    moment.kind === "ask"
+      ? moment.key
+      : (moment.eventId ?? (fact.kind === "reply" ? fact.rowId : undefined));
+  if (source === undefined) return undefined;
+  const routine = fact.kind === "routine" || fact.kind === "routineFailed" ? fact.routineId : null;
+  return JSON.stringify([fact.botId, fact.kind, routine, source]);
+}
+
+const registeredSession = (now: number) =>
+  and(
+    eq(session.id, notificationDevice.sessionId),
+    eq(session.userId, notificationDevice.userId),
+    gt(session.expiresAt, new Date(now)),
+  );
 
 /**
  * A push address the server may post to: an https push service by name. A literal IP, a bare or
@@ -164,11 +184,16 @@ const tagOf = (fact: NoteFact) => {
 };
 
 /**
- * The chat whose screen shows the note's news, so a person looking at it hears nothing more; a
- * budget's news and a card show in no chat, so they are told even to the person in that Bot's chat.
+ * The main chat only shows its own replies, questions and results. A decision can originate
+ * in a separate topic and opens its own page, even while the main chat is in front.
  */
 const shownIn = (fact: NoteFact) =>
-  fact.kind === "budget" || fact.kind === "card" ? "" : fact.botId;
+  fact.kind === "reply" ||
+  fact.kind === "ask" ||
+  fact.kind === "routine" ||
+  fact.kind === "routineFailed"
+    ? fact.botId
+    : "";
 
 /** Where opening the note goes: the page of what it is about, a reply's own place in its chat. */
 const hrefOf = (fact: NoteFact) => {
@@ -204,6 +229,7 @@ export class Notifier {
   private readonly now: () => number;
   private readonly deliver: Deliver;
   private readonly asks = new Map<string, OpenAsk>();
+  private readonly received = new Map<string, number>();
   private readonly held = new Map<string, Map<string, Held>>();
   private readonly hidden = new Map<string, Map<string, Hidden>>();
   private readonly wasHere = new Map<string, boolean>();
@@ -253,14 +279,20 @@ export class Notifier {
 
   // ── The person's choices ──────────────────────────────────────────────────
 
-  async overview(userId: string, deviceId?: string): Promise<NotificationsOverview> {
+  async overview(
+    userId: string,
+    deviceId?: string,
+    sessionId?: string,
+  ): Promise<NotificationsOverview> {
     const { db } = this.options;
     const [devices, setting, bots, deviceBots, routines, keys] = await Promise.all([
       db
-        .select()
+        .select({ device: notificationDevice })
         .from(notificationDevice)
+        .innerJoin(session, registeredSession(this.now()))
         .where(eq(notificationDevice.userId, userId))
-        .orderBy(asc(notificationDevice.createdAt)),
+        .orderBy(asc(notificationDevice.createdAt))
+        .then((rows) => rows.map((row) => row.device)),
       this.settingOf(userId),
       db.select().from(notificationBot).where(eq(notificationBot.userId, userId)),
       db
@@ -278,7 +310,9 @@ export class Notifier {
         .where(eq(notificationRoutine.userId, userId)),
       this.vapid(),
     ]);
-    const current = devices.find((device) => device.id === deviceId);
+    const current = devices.find(
+      (device) => device.id === deviceId && device.sessionId === sessionId,
+    );
     return {
       publicKey: keys.publicKey,
       device: { known: Boolean(current), enabled: current?.enabled ?? false },
@@ -287,7 +321,7 @@ export class Notifier {
         label: device.label,
         enabled: device.enabled,
         createdAt: device.createdAt.getTime(),
-        current: device.id === deviceId,
+        current: device.id === current?.id,
         bots:
           device.botDefault === null
             ? null
@@ -312,8 +346,8 @@ export class Notifier {
 
   /**
    * Signs a browser up for this person under the sign-in it calls with (`sessionId`), in place of
-   * the subscription it renewed (`previous`). A device already known keeps whether it is on and
-   * moves to this sign-in; the person's oldest device makes room past {@link MAX_DEVICES}.
+   * the subscription it renewed (`previous`). Only the same sign-in may refresh a registration.
+   * Another sign-in gets a fresh ID so its worker cannot open a stale notification.
    */
   async register(
     userId: string,
@@ -332,41 +366,101 @@ export class Notifier {
     )
       throw new NotificationsError("BAD_SUBSCRIPTION");
     const { db } = this.options;
-    const id = deviceIdOf(endpoint);
-    const replaced = input.previous ? deviceIdOf(input.previous) : null;
-    if (replaced && replaced !== id) {
-      await db
-        .delete(notificationDevice)
-        .where(and(eq(notificationDevice.id, replaced), eq(notificationDevice.userId, userId)));
-    }
-    const fields = {
-      userId,
-      sessionId,
-      endpoint,
-      p256dh: keys.p256dh,
-      auth: keys.auth,
-      language: input.language,
-      label: input.label,
-    };
-    await db
-      .insert(notificationDevice)
-      .values({ id, transport: "web-push", createdAt: new Date(this.now()), ...fields })
-      .onConflictDoUpdate({ target: notificationDevice.id, set: fields });
-    const devices = await db
-      .select({ id: notificationDevice.id })
-      .from(notificationDevice)
-      .where(eq(notificationDevice.userId, userId))
-      .orderBy(asc(notificationDevice.createdAt));
-    const others = devices.filter((device) => device.id !== id);
-    const over = others.length - (MAX_DEVICES - 1);
-    if (over > 0) {
-      await db.delete(notificationDevice).where(
-        inArray(
-          notificationDevice.id,
-          others.slice(0, over).map((device) => device.id),
-        ),
+    const id = await db.transaction(async (tx) => {
+      const now = this.now();
+      const [owner] = await tx
+        .select({ id: session.id })
+        .from(session)
+        .where(
+          and(
+            eq(session.id, sessionId),
+            eq(session.userId, userId),
+            gt(session.expiresAt, new Date(now)),
+          ),
+        );
+      if (!owner) throw new NotificationsError("BAD_SUBSCRIPTION");
+      const current = await tx
+        .select()
+        .from(notificationDevice)
+        .where(
+          inArray(
+            notificationDevice.endpoint,
+            input.previous ? [endpoint, input.previous] : [endpoint],
+          ),
+        );
+      const prior = current.find((device) => device.endpoint === endpoint);
+      const renewed = current.find(
+        (device) =>
+          device.endpoint !== endpoint &&
+          device.userId === userId &&
+          device.sessionId === sessionId,
       );
-    }
+      const fields = {
+        p256dh: keys.p256dh,
+        auth: keys.auth,
+        language: input.language,
+        label: input.label,
+      };
+      if (prior?.userId === userId && prior.sessionId === sessionId) {
+        if (renewed)
+          await tx.delete(notificationDevice).where(eq(notificationDevice.id, renewed.id));
+        await tx
+          .update(notificationDevice)
+          .set({
+            ...fields,
+            updatedAt: new Date(Math.max(now, prior.updatedAt.getTime() + 1)),
+          })
+          .where(eq(notificationDevice.id, prior.id));
+        return prior.id;
+      }
+      // Reauthentication keeps the person's own choices, never their queued alerts.
+      const choices = prior?.userId === userId ? prior : renewed;
+      const bots = choices?.botDefault
+        ? await tx
+            .select({
+              botId: notificationDeviceBot.botId,
+              level: notificationDeviceBot.level,
+            })
+            .from(notificationDeviceBot)
+            .where(eq(notificationDeviceBot.deviceId, choices.id))
+        : [];
+      if (renewed) await tx.delete(notificationDevice).where(eq(notificationDevice.id, renewed.id));
+      if (prior) await tx.delete(notificationDevice).where(eq(notificationDevice.id, prior.id));
+      const next = randomUUID();
+      await tx.insert(notificationDevice).values({
+        id: next,
+        userId,
+        sessionId,
+        endpoint,
+        transport: "web-push",
+        enabled: choices?.enabled,
+        botDefault: choices?.botDefault,
+        createdAt: choices?.createdAt ?? new Date(now),
+        updatedAt: new Date(now),
+        ...fields,
+      });
+      if (bots.length)
+        await tx
+          .insert(notificationDeviceBot)
+          .values(bots.map((bot) => ({ ...bot, deviceId: next })));
+      const devices = await tx
+        .select({ id: notificationDevice.id })
+        .from(notificationDevice)
+        .where(eq(notificationDevice.userId, userId))
+        .orderBy(asc(notificationDevice.createdAt));
+      const over = devices.length - MAX_DEVICES;
+      if (over > 0)
+        await tx.delete(notificationDevice).where(
+          inArray(
+            notificationDevice.id,
+            devices
+              .filter((device) => device.id !== next)
+              .slice(0, over)
+              .map((device) => device.id),
+          ),
+        );
+      return next;
+    });
     void this.reconcile();
     return id;
   }
@@ -523,11 +617,35 @@ export class Notifier {
 
   // ── Where the person is ───────────────────────────────────────────────────
 
-  presenceReport(userId: string, input: PresenceInput): void {
-    if ("gone" in input) this.presence.gone(userId, input.tab, input.seq);
-    // Back in the app: what came meanwhile is there to see.
-    else if (this.presence.report(userId, input) && input.active) this.held.delete(userId);
-    void this.settle();
+  presenceReport(userId: string, sessionId: string, input: PresenceInput): void {
+    const tab = `${sessionId}\n${input.tab}`;
+    void this.enqueue(async () => {
+      if ("gone" in input) this.presence.gone(userId, tab, input.seq);
+      else if (!this.presence.report(userId, sessionId, { ...input, tab })) return;
+      await this.refreshPresence(userId);
+      // Back in the app: what came meanwhile is there to see.
+      if (!("gone" in input) && input.active && this.presence.isLive(userId, tab))
+        this.held.delete(userId);
+      await this.settleOne(userId);
+    });
+  }
+
+  /** Presence cannot outlive a session or follow a browser to a different registration. */
+  private async refreshPresence(userId: string) {
+    const tabs = this.presence.live(userId);
+    if (!tabs.length) return;
+    const rows = await this.options.db
+      .select({ id: session.id, device: notificationDevice.id })
+      .from(session)
+      .leftJoin(notificationDevice, eq(notificationDevice.sessionId, session.id))
+      .where(and(eq(session.userId, userId), gt(session.expiresAt, new Date(this.now()))));
+    for (const tab of tabs) {
+      if (
+        !rows.some((row) => row.id === tab.sessionId && (!tab.device || row.device === tab.device))
+      ) {
+        this.presence.forget(userId, tab.tab);
+      }
+    }
   }
 
   /**
@@ -537,6 +655,7 @@ export class Notifier {
    */
   settle(): Promise<void> {
     return this.enqueue(async () => {
+      this.forgetExpired();
       const people = new Set([
         ...this.wasHere.keys(),
         ...this.presence.people(),
@@ -544,7 +663,10 @@ export class Notifier {
       ]);
       for (const ask of this.asks.values())
         for (const userId of ask.heard.keys()) people.add(userId);
-      for (const userId of people) await this.settleOne(userId);
+      for (const userId of people) {
+        await this.refreshPresence(userId);
+        await this.settleOne(userId);
+      }
     });
   }
 
@@ -552,35 +674,30 @@ export class Notifier {
     await this.unhide(userId);
     for (const ask of this.asks.values()) {
       const heard = ask.heard.get(userId);
-      if (!heard || heard.everyone || heard.told.size > 0) continue;
-      const devices = await this.hearingOf(ask.fact, userId);
-      const audience = this.presence.audience(userId, ask.fact.botId, devices);
+      if (!heard || heard.reached || !heard.remaining.size) continue;
+      const { fact } = ask.notice;
+      const devices = await this.hearingOf(fact, userId, heard.remaining);
+      const audience = this.presence.audience(userId, shownIn(fact), devices);
       if (!audience) continue;
-      await this.send(ask.fact, userId, audience.to, true);
-      for (const id of audience.to) heard.told.add(id);
-      heard.everyone = audience.everyone;
+      await this.send(ask.notice, userId, audience.to, true);
+      for (const id of audience.to) heard.remaining.delete(id);
+      heard.reached = audience.to.length > 0 || audience.everyone;
+      if (audience.everyone) heard.remaining.clear();
     }
     const here = this.presence.isHere(userId);
     if (this.wasHere.get(userId) && !here) {
       for (const ask of this.asks.values()) {
         const heard = ask.heard.get(userId);
-        if (!heard || heard.everyone) continue;
-        heard.everyone = true;
-        const devices = await this.hearingOf(ask.fact, userId);
-        const rest = devices.filter((id) => !heard.told.has(id));
-        await this.send(ask.fact, userId, rest, true);
-        for (const id of rest) heard.told.add(id);
+        if (!heard?.remaining.size) continue;
+        const rest = await this.hearingOf(ask.notice.fact, userId, heard.remaining);
+        heard.remaining.clear();
+        await this.send(ask.notice, userId, rest, true);
       }
       const fresh = this.now() - TTL_S.note * 1000;
       for (const held of this.held.get(userId)?.values() ?? []) {
         if (held.at <= fresh) continue;
-        const devices = await this.hearingOf(held.fact, userId);
-        await this.send(
-          held.fact,
-          userId,
-          devices.filter((id) => !held.told.has(id)),
-          false,
-        );
+        const devices = await this.hearingOf(held.notice.fact, userId, held.remaining);
+        await this.send(held.notice, userId, devices, false);
       }
       this.held.delete(userId);
     }
@@ -590,29 +707,49 @@ export class Notifier {
 
   // ── Telling ───────────────────────────────────────────────────────────────
 
+  /** Keep replay protection for as long as a delivery could still reach its device. */
+  private forgetExpired() {
+    const cutoff = this.now() - TTL_S.note * 1000;
+    for (const [id, at] of this.received) {
+      if (at > cutoff) break;
+      this.received.delete(id);
+    }
+  }
+
   /** What the watcher noticed, told to everyone who wants it, where they are. */
   hear(moment: Moment): Promise<void> {
     return this.enqueue(async () => {
+      if (this.stopped) return;
       if (moment.kind === "answered") {
         this.asks.delete(moment.key);
         return;
       }
       const fact = moment.fact;
       const ask = moment.kind === "ask";
+      if (ask && this.asks.has(moment.key)) return;
+      this.forgetExpired();
+      const event = eventOf(moment);
+      if (event && this.received.has(event)) return;
       const listeners = await this.listenersOf(fact);
-      const open: OpenAsk | null = ask ? { fact, heard: new Map() } : null;
-      if (open && moment.kind === "ask") this.asks.set(moment.key, open);
+      if (!listeners.size) return;
+      if (event) this.received.set(event, this.now());
+      const notice = { fact, id: event ?? randomUUID() };
+      const open: OpenAsk | null = ask ? { notice, heard: new Map() } : null;
+      if (open && ask) this.asks.set(moment.key, open);
       for (const [userId, devices] of listeners) {
+        await this.refreshPresence(userId);
         const audience = this.presence.audience(userId, shownIn(fact), devices);
+        const remaining = new Set(devices.filter((id) => !audience?.to.includes(id)));
         open?.heard.set(userId, {
-          told: new Set(audience?.to ?? []),
-          everyone: audience?.everyone ?? false,
+          remaining,
+          reached: Boolean(audience?.to.length),
         });
         if (!ask) {
-          this.hold(userId, fact, audience);
-          this.hide(userId, fact, audience);
+          const held = { notice, remaining, at: this.now() };
+          this.hold(userId, held, audience);
+          this.hide(userId, held, audience);
         }
-        if (audience) await this.send(fact, userId, audience.to, ask);
+        if (audience) await this.send(notice, userId, audience.to, ask);
       }
     });
   }
@@ -620,13 +757,14 @@ export class Notifier {
   /** Kept for the devices the person is not at, while they are at one but not in the app. */
   private hold(
     userId: string,
-    fact: NoteFact,
+    held: Held,
     audience: { to: string[]; everyone: boolean } | null,
   ): void {
     const mine = this.held.get(userId) ?? new Map<string, Held>();
+    const { fact } = held.notice;
     mine.delete(tagOf(fact));
-    if (audience && !audience.everyone && !this.presence.isActive(userId)) {
-      mine.set(tagOf(fact), { fact, told: new Set(audience.to), at: this.now() });
+    if (audience && !audience.everyone && held.remaining.size && !this.presence.isActive(userId)) {
+      mine.set(tagOf(fact), held);
     }
     if (mine.size > 0) this.held.set(userId, mine);
     else this.held.delete(userId);
@@ -635,14 +773,15 @@ export class Notifier {
   /** Kept while the tabs that showed its chat may have closed without saying goodbye. */
   private hide(
     userId: string,
-    fact: NoteFact,
+    held: Held,
     audience: { to: string[]; everyone: boolean } | null,
   ): void {
     const mine = this.hidden.get(userId) ?? new Map<string, Hidden>();
+    const { fact } = held.notice;
     mine.delete(tagOf(fact));
     if (!audience) {
       const tabs = this.presence.viewers(userId, shownIn(fact));
-      mine.set(tagOf(fact), { fact, tabs, at: this.now() });
+      mine.set(tagOf(fact), { ...held, tabs });
     }
     if (mine.size > 0) this.hidden.set(userId, mine);
     else this.hidden.delete(userId);
@@ -663,86 +802,113 @@ export class Notifier {
       else if (!tabs.some((tab) => this.presence.isLive(userId, tab))) {
         mine.delete(tag);
         if (kept.at <= fresh) continue;
-        const devices = await this.hearingOf(kept.fact, userId);
-        const audience = this.presence.audience(userId, shownIn(kept.fact), devices);
+        const devices = await this.hearingOf(kept.notice.fact, userId, kept.remaining);
+        const audience = this.presence.audience(userId, shownIn(kept.notice.fact), devices);
         if (!audience) continue;
-        this.hold(userId, kept.fact, audience);
-        await this.send(kept.fact, userId, audience.to, false);
+        for (const id of audience.to) kept.remaining.delete(id);
+        this.hold(userId, kept, audience);
+        await this.send(kept.notice, userId, audience.to, false);
       }
     }
     if (mine.size === 0) this.hidden.delete(userId);
   }
 
-  private async send(fact: NoteFact, userId: string, to: string[], ask: boolean): Promise<void> {
+  private async send(notice: Notice, userId: string, to: string[], ask: boolean): Promise<void> {
     if (to.length === 0 || this.stopped) return;
+    const { fact } = notice;
     const { db } = this.options;
-    const [devices, setting] = await Promise.all([
-      db
-        .select()
-        .from(notificationDevice)
-        .where(and(eq(notificationDevice.userId, userId), inArray(notificationDevice.id, to))),
-      this.settingOf(userId),
-    ]);
+    if (fact.botId) {
+      try {
+        await activeBinding(db, fact.botId);
+      } catch (error) {
+        if (error instanceof BindingError) return;
+        throw error;
+      }
+    } else if (fact.kind !== "budget") return;
+    const setting = await this.settingOf(userId);
+    if (!this.options.deliver) await this.vapid();
     const at = this.now();
+    const devices = await db
+      .select({ device: notificationDevice })
+      .from(notificationDevice)
+      .innerJoin(session, registeredSession(at))
+      .where(
+        and(
+          eq(notificationDevice.userId, userId),
+          eq(notificationDevice.enabled, true),
+          inArray(notificationDevice.id, to),
+        ),
+      );
+    if (this.stopped) return;
     const silent = inQuietHours(setting.quietHours, at);
     await Promise.all(
-      devices
-        .filter((device) => device.enabled)
-        .map(async (device) => {
-          const text = this.options.compose(fact, device.language, {
-            hideContent: setting.hideContent,
-          });
-          if (!text) return;
-          const decision = fact.kind === "decision" ? fact.decisionId : null;
-          const payload = JSON.stringify({
-            title: text.title,
-            body: text.body,
-            tag: tagOf(fact),
-            href: hrefOf(fact),
-            id: randomBytes(9).toString("base64url"),
-            at,
-            ...(ask ? { ask: true } : {}),
-            ...(silent ? { silent: true } : {}),
-            // The service worker answers from a button without opening the app.
-            ...(decision && text.actions?.length
-              ? {
-                  decision,
-                  actions: text.actions.map((action) => ({
-                    action: action.id,
-                    title: action.label,
-                  })),
-                }
-              : {}),
-          });
-          // Every note is about something the person set going: worth waking a phone for.
-          const result = await this.deliver(device, payload, {
-            ttl: ask && !decision ? TTL_S.ask : TTL_S.note,
-            urgency: "high",
-          });
-          await this.afterSend(device, result);
-        }),
+      devices.map(async ({ device }) => {
+        const text = this.options.compose(fact, device.language, {
+          hideContent: setting.hideContent,
+        });
+        if (!text) return;
+        const decision = fact.kind === "decision" ? fact.decisionId : null;
+        const payload = JSON.stringify({
+          title: text.title,
+          body: text.body,
+          tag: tagOf(fact),
+          href: hrefOf(fact),
+          id: createHash("sha256")
+            .update(device.id)
+            .update("\0")
+            .update(notice.id)
+            .digest("base64url"),
+          device: device.id,
+          at,
+          ...(ask ? { ask: true } : {}),
+          ...(silent ? { silent: true } : {}),
+          // The service worker answers from a button without opening the app.
+          ...(decision && text.actions?.length
+            ? {
+                decision,
+                actions: text.actions.map((action) => ({
+                  action: action.id,
+                  title: action.label,
+                })),
+              }
+            : {}),
+        });
+        // Every note is about something the person set going: worth waking a phone for.
+        const result = await this.deliver(device, payload, {
+          ttl: ask && !decision ? TTL_S.ask : TTL_S.note,
+          urgency: "high",
+        }).catch(() => ({ status: 0, gone: false }));
+        await this.afterSend(device, result);
+      }),
     );
   }
 
   /** A device the push service says is gone, or that refuses this installation's key, is forgotten. */
-  private async afterSend(device: StoredDevice, result: PushResult): Promise<void> {
+  private async afterSend(
+    device: typeof notificationDevice.$inferSelect,
+    result: PushResult,
+  ): Promise<void> {
     if (this.stopped) return;
-    const host = new URL(device.endpoint).host;
     if (result.gone || result.status === 401 || result.status === 403) {
       // A refused signature can be this installation's subject or key rather than the device's.
       if (!result.gone) {
         this.options.log?.(
-          `notifications: ${host} refused the push signature (${result.status}); the device is forgotten until its app signs up again`,
+          `notifications: push signature refused (${result.status}), forgetting the device until it registers again`,
         );
       }
-      await this.options.db.delete(notificationDevice).where(eq(notificationDevice.id, device.id));
+      await this.options.db
+        .delete(notificationDevice)
+        .where(
+          and(
+            eq(notificationDevice.id, device.id),
+            eq(notificationDevice.updatedAt, device.updatedAt),
+          ),
+        );
       void this.reconcile();
       return;
     }
     if (result.status < 200 || result.status >= 300) {
-      this.options.log?.(
-        `notifications: a push to ${host} failed (${result.status || "unreachable"})`,
-      );
+      this.options.log?.(`notifications: a push failed (${result.status || "unreachable"})`);
     }
   }
 
@@ -767,6 +933,7 @@ export class Notifier {
           botDefault: notificationDevice.botDefault,
         })
         .from(notificationDevice)
+        .innerJoin(session, registeredSession(this.now()))
         .where(
           and(
             eq(notificationDevice.enabled, true),
@@ -826,8 +993,14 @@ export class Notifier {
   }
 
   /** The person's devices that are on and hear `fact`. */
-  private async hearingOf(fact: NoteFact, userId: string): Promise<string[]> {
-    return (await this.listenersOf(fact, userId)).get(userId) ?? [];
+  private async hearingOf(
+    fact: NoteFact,
+    userId: string,
+    remaining: ReadonlySet<string>,
+  ): Promise<string[]> {
+    return (
+      (await this.listenersOf(fact, userId)).get(userId)?.filter((id) => remaining.has(id)) ?? []
+    );
   }
 
   private async settingOf(userId: string): Promise<{
@@ -888,6 +1061,7 @@ export class Notifier {
     const [any] = await this.options.db
       .select({ id: notificationDevice.id })
       .from(notificationDevice)
+      .innerJoin(session, registeredSession(this.now()))
       .where(eq(notificationDevice.enabled, true))
       .limit(1)
       .catch(() => []);
@@ -910,19 +1084,19 @@ export class Notifier {
     try {
       const watcher = this.options.watch
         ? await this.options.watch(tell)
-        : watchHermes(this.options, await this.options.hermes(), tell);
+        : watchHermes(this.options, tell);
       if (this.stopped) watcher.stop();
       else this.watcher = watcher;
-    } catch (error) {
+    } catch {
       // Hermes is away: the next sweep tries again.
-      this.options.log?.(`notifications: cannot watch Hermes yet (${String(error)})`);
+      this.options.log?.("notifications: cannot watch Hermes yet");
     }
   }
 
   /** Runs one change at a time, so a note and a presence report never interleave. */
   private enqueue(work: () => Promise<void>): Promise<void> {
-    const next = this.queue.then(work).catch((error: unknown) => {
-      this.options.log?.(`notifications: ${String(error)}`);
+    const next = this.queue.then(work).catch(() => {
+      this.options.log?.("notifications: could not process a notification or presence change");
     });
     this.queue = next;
     return next;

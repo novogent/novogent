@@ -10,15 +10,33 @@ import { BotWatch, type Moment, type WatchSources } from "./watch";
 // The watcher fed by stand-ins for the roster, each Bot Chat's live view and the routines, the
 // same views the screens read; each test says what Hermes reported and reads what was told.
 
-function rosterOf(bots: { id: string; name: string }[]): Roster {
+interface Member {
+  id: string;
+  name: string;
+  profileName?: string;
+  home?: string;
+  offline?: boolean;
+  asks?: Ask[];
+}
+
+function rosterOf(bots: Member[]): Roster {
   return {
     status: "ready",
     canSort: true,
     sections: [],
-    bots: bots.map(({ id, name }) => ({
+    bots: bots.map(({ id, name, profileName, home, offline, asks }) => ({
       bot: {
         id,
-        profileName: id,
+        profileName: profileName ?? id,
+        machine: home
+          ? {
+              id: home,
+              label: null,
+              primary: false,
+              state: offline ? "offline" : "online",
+              lastSeenAt: null,
+            }
+          : undefined,
         name,
         description: "",
         hue: null,
@@ -29,11 +47,11 @@ function rosterOf(bots: { id: string; name: string }[]): Roster {
         avatar: plainLook(),
         image: null,
       },
-      live: { running: false, activity: null, asks: [], ended: null },
+      live: { running: false, activity: null, asks: asks ?? [], ended: null },
       elsewhere: [],
       last: null,
       sectionId: null,
-      reachable: true,
+      reachable: !offline,
     })),
   };
 }
@@ -69,7 +87,7 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
   let routines: Routine[] = [];
   let offline: string[] = [];
   const runs = new Map<string, RoutineRun>();
-  const turnRoutines = new Map<number, string>();
+  const turnRoutines = new Map<string, string>();
   const sources: WatchSources = {
     subscribeRoster(listener) {
       rosterListener = listener;
@@ -77,24 +95,32 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
         rosterListener = null;
       };
     },
-    liveOf: (botId) => ({
-      snapshot: () => initial.snapshot?.[botId] ?? [],
-      subscribe(listener) {
-        liveListeners.set(botId, listener);
-        return () => liveListeners.delete(botId);
-      },
-    }),
+    followChat(botId, signal, listener) {
+      assert.equal(liveListeners.has(botId), false);
+      liveListeners.set(botId, listener);
+      for (const event of initial.snapshot?.[botId] ?? []) listener(event);
+      return new Promise<void>((resolve) => {
+        signal.addEventListener(
+          "abort",
+          () => {
+            liveListeners.delete(botId);
+            resolve();
+          },
+          { once: true },
+        );
+      });
+    },
     routines: async () => ({ listing: { routines, offline }, owners: new Map([["bora", "Bora"]]) }),
     latestRun: async (botId, id) => runs.get(`${botId}/${id}`) ?? null,
-    onRoutinesChanged: () => () => undefined,
-    turnRoutine: async (_botId, userRowId) => turnRoutines.get(userRowId) ?? null,
+    turnRoutine: async (botId, userRowId) => turnRoutines.get(`${botId}/${userRowId}`) ?? null,
   };
   const watch = new BotWatch(sources, (moment) => told.push(moment), 60 * 60_000);
   watch.start();
   return {
     told,
     watch,
-    roster(bots: { id: string; name: string }[]) {
+    liveListeners,
+    roster(bots: Member[]) {
       rosterListener?.(rosterOf(bots));
     },
     event(botId: string, event: ChatEvent) {
@@ -109,8 +135,8 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
     setRun(botId: string, id: string, run: RoutineRun) {
       runs.set(`${botId}/${id}`, run);
     },
-    setTurnRoutine(userRowId: number, name: string) {
-      turnRoutines.set(userRowId, name);
+    setTurnRoutine(botId: string, userRowId: number, name: string) {
+      turnRoutines.set(`${botId}/${userRowId}`, name);
     },
   };
 }
@@ -141,7 +167,11 @@ test("a reply that finishes is told under the Bot's name with what it wrote", ()
   w.event("ada", { type: "text", text: "Done." });
   w.event("ada", end("Done."));
   assert.deepEqual(w.told, [
-    { kind: "note", fact: { kind: "reply", botId: "ada", botName: "Ada", text: "Done." } },
+    {
+      kind: "note",
+      eventId: "turn:ada:1",
+      fact: { kind: "reply", botId: "ada", botName: "Ada", text: "Done." },
+    },
   ]);
   w.watch.stop();
 });
@@ -151,7 +181,7 @@ test("a reply a routine's result started is told with that routine, and another 
   w.roster([{ id: "ada", name: "Ada" }]);
   w.setRoutines([routine({ id: "r1", delivery: { chat: true, channels: [] } })]);
   await w.watch.lookAtRoutines();
-  w.setTurnRoutine(7, "Morning brief");
+  w.setTurnRoutine("ada", 7, "Morning brief");
   w.event("ada", start);
   w.event("ada", end("Brief done.", "complete", 7));
   w.event("ada", start);
@@ -285,7 +315,117 @@ test("a renamed Bot is told by its new name", () => {
   w.watch.stop();
 });
 
+const local = { id: `b~${"1".repeat(32)}`, profileName: "default", name: "Ada" };
+const remote = {
+  ...local,
+  id: `b~${"2".repeat(32)}`,
+  home: "00000000-0000-4000-8000-000000000002",
+};
+
+test("a reconnect drops the retired listener and does not replay a namesake’s turn or ask", () => {
+  const w = setup();
+  w.roster([local, remote]);
+  const stale = w.liveListeners.get(remote.id);
+  assert.ok(stale);
+  w.event(remote.id, start);
+  w.event(remote.id, end("Same reply"));
+  w.event(remote.id, { type: "ask.open", ask: approval });
+  w.roster([local, { ...remote, offline: true }]);
+  assert.deepEqual([...w.liveListeners.keys()], [local.id]);
+  w.event(local.id, start);
+  w.event(local.id, end("Same reply"));
+  w.roster([local, { ...remote, asks: [approval] }]);
+  stale({ type: "turn.start", at: 2 });
+  stale(end("Retired"));
+  w.event(remote.id, { type: "ask.open", ask: approval });
+  w.event(remote.id, start);
+  w.event(remote.id, end("Same reply"));
+  w.event(remote.id, { type: "turn.start", at: 3 });
+  w.event(remote.id, end("Same reply"));
+  w.roster([local, { ...remote, offline: true }]);
+  w.roster([local, remote]);
+  assert.deepEqual(
+    w.told.map((moment) => (moment.kind === "note" ? moment.eventId : [moment.kind, moment.key])),
+    [
+      `turn:${remote.id}:1`,
+      ["ask", `${remote.id}\nask-1`],
+      `turn:${local.id}:1`,
+      `turn:${remote.id}:3`,
+      ["answered", `${remote.id}\nask-1`],
+    ],
+  );
+  w.watch.stop();
+  assert.equal(w.liveListeners.size, 0);
+});
+
+test("identical row numbers use each Bot’s own routine history, even after an offline listing", async () => {
+  const w = setup();
+  w.roster([local, remote]);
+  const job = (botId: string) =>
+    routine({ botId, id: "shared", delivery: { chat: true, channels: [] } });
+  w.setRoutines([job(local.id), job(remote.id)]);
+  await w.watch.lookAtRoutines();
+  w.setRoutines([job(local.id)], [remote.id]);
+  await w.watch.lookAtRoutines();
+  w.setTurnRoutine(remote.id, 7, "Morning brief");
+  for (const { id } of [remote, local]) {
+    w.event(id, start);
+    w.event(id, end("Same reply", "complete", 7));
+  }
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(
+    w.told.map(
+      (moment) =>
+        moment.kind === "note" &&
+        moment.fact.kind === "reply" && [
+          moment.fact.botId,
+          moment.fact.rowId,
+          moment.fact.routineId,
+        ],
+    ),
+    [
+      [remote.id, 7, "shared"],
+      [local.id, 7, undefined],
+    ],
+  );
+  w.watch.stop();
+});
+
 const landed = (at: number, outcome: "ok" | "failed") => ({ lastRun: { at, outcome } });
+
+test("a run unavailable between the listing and the result is told once after reconnect", async () => {
+  const w = setup();
+  const job = (at: number) => routine({ id: "shared", botId: remote.id, ...landed(at, "ok") });
+  w.setRoutines([job(1)]);
+  await w.watch.lookAtRoutines();
+  w.setRoutines([job(2)]);
+  await w.watch.lookAtRoutines();
+  w.setRoutines([], [remote.id]);
+  await w.watch.lookAtRoutines();
+  assert.equal(w.told.length, 0);
+  w.setRun(remote.id, "shared", {
+    id: "run-2",
+    startedAt: 1,
+    endedAt: 2,
+    outcome: "ok",
+    output: "Result",
+    reason: null,
+    decisions: [],
+  });
+  w.setRoutines([job(2)]);
+  await w.watch.lookAtRoutines();
+  w.setRoutines([job(1)]);
+  await w.watch.lookAtRoutines();
+  w.setRoutines([job(2)]);
+  await w.watch.lookAtRoutines();
+  assert.equal(w.told.length, 1);
+  const [note] = w.told;
+  assert.ok(note?.kind === "note" && note.fact.kind === "routine");
+  assert.equal(note.eventId, JSON.stringify(["run", remote.id, "shared", "run-2"]));
+  assert.equal(note.fact.botId, remote.id);
+  w.watch.stop();
+});
 
 test("a missing home neither replays a run on reconnect nor hides a namesake's new run", async () => {
   const w = setup();
@@ -342,6 +482,7 @@ test("routines: runs before the first look are old news; a new one with words is
   assert.deepEqual(w.told, [
     {
       kind: "note",
+      eventId: '["run","ada","r1","run-2"]',
       fact: {
         kind: "routine",
         botId: "ada",
@@ -422,6 +563,7 @@ test("routines: a failing routine is told once per run of failures", async () =>
   const [first] = fails;
   assert.ok(first?.kind === "note" && first.fact.kind === "routineFailed");
   assert.equal(first.fact.reason, "The model is out of credit");
+  assert.equal(first.eventId, '["failure","ada","r1",2]');
   w.watch.stop();
 });
 
