@@ -199,6 +199,19 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
     await page.goto(`/waiting?open=decision:${id}`);
     await expect(page.locator("#for-you")).toContainText(SIGN_IN, { timeout: 60_000 });
 
+    // Hermes runs a Bot's computer on Linux hosts only; elsewhere the card says nobody can take it
+    // over, and every step that needs the computer stays unreached.
+    if ((await computerNow(stack, cookies)).supported !== true) {
+      await openChat(page);
+      await expect(card(page, "unavailable")).toContainText(SIGN_IN, { timeout: 60_000 });
+      unreached(
+        info,
+        "takeover-card-off",
+        "Hermes runs a Bot's computer on Linux hosts only, and this run's development Hermes is on another",
+      );
+      return;
+    }
+
     // In the chat, where the Bot asked: the card offers to turn the computer on first.
     await openChat(page);
     await expect(card(page, "off")).toBeVisible({ timeout: 60_000 });
