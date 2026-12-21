@@ -29,6 +29,19 @@ export function readAnswerMark(text: string): { id: string; rest: string } | nul
   return found?.[1] ? { id: found[1], rest: text.slice(found[0].length) } : null;
 }
 
+// Hermes runs the server's turns that queue while a Bot works as one turn and stores them as one
+// row, joined by a blank line (`_join` in its `gateway/session_queue_batch.py`).
+const FIRST_MARK = /^\[Novogent (?:decision|answer|secret|scan) /;
+const LATER_MARK = /\n\n(?=\[Novogent (?:decision|answer|secret|scan) )/;
+
+/**
+ * The server's turns a stored row holds, in order: one per mark when the row opens with a mark,
+ * the whole text otherwise. A person's message opens with their name, so it is never split.
+ */
+export function markedTurns(text: string): string[] {
+  return FIRST_MARK.test(text) ? text.split(LATER_MARK) : [text];
+}
+
 // A Bot's request a person answers on a card in its chat (a secret they type, a code they scan)
 // ends in a turn that tells the Bot how it went. That turn starts with two lines: the mark (the
 // kind, the request by its tool call's id, the outcome), then the detail as one line of JSON, so

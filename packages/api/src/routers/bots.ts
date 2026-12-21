@@ -11,7 +11,7 @@ import { budgetDesk, PAUSED_ERROR } from "../company/budget";
 import { attachEscalations } from "../company/decisions";
 import { protectedProcedure, signedInProcedure } from "../index";
 import { botLive, refreshBotInfo } from "../live/bot-live";
-import { toHistoryItem, withDeliverables } from "../live/mapping";
+import { toHistoryItems, withDeliverables } from "../live/mapping";
 import { streamFrom } from "../live/stream";
 import { BUSY, submitWhenFree } from "../live/submit";
 import { lookoutDesk, NoSuchNote } from "../lookout/desk";
@@ -34,7 +34,6 @@ import {
   UNAVAILABLE_COMMANDS,
   uploadSchema,
   type ChatEvent,
-  type HistoryItem,
 } from "../schemas/chat";
 import { botFolder } from "../schemas/files";
 import { lookoutNoteIdSchema, splitNoteQuote } from "../schemas/lookout";
@@ -384,7 +383,7 @@ export const botsRouter = {
       const items = await attachEscalations(
         context.db,
         input.botId,
-        page.rows.map(toHistoryItem).filter((item): item is HistoryItem => item !== null),
+        page.rows.flatMap(toHistoryItems),
       );
       return {
         items: await Promise.all(

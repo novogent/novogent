@@ -10,7 +10,7 @@ import type {
   GroupsEvent,
   GroupStatus,
 } from "../schemas/groups";
-import { toChatEvent, toHistoryItem } from "./mapping";
+import { toChatEvent, toHistoryItems } from "./mapping";
 
 // The server's live views of group chats. Hermes pushes `groups.changed` to the main Bot's
 // connection when a room's log, tasks or live status move; a view then reads `groups.state` and
@@ -218,9 +218,7 @@ export async function readSteps(
         copies.set(botId, copy);
         for (const turn of await groups.memberTurns(bot, copy)) {
           if (!tasks.has(turn.task)) continue;
-          const steps = turn.rows
-            .map((row, index) => toHistoryItem(row, index))
-            .filter((item): item is HistoryItem => item?.kind === "step");
+          const steps = turn.rows.flatMap(toHistoryItems).filter((item) => item.kind === "step");
           found.set(turn.task, steps);
         }
       } catch {

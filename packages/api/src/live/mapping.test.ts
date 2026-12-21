@@ -5,7 +5,14 @@ import { normalizeEvent, type TranscriptRow } from "@novogent/hermes";
 
 import { scanMark, secretMark } from "../company/decision-mark";
 import { voiceNoteName, voiceNoteText } from "../voice-note";
-import { readUserText, scanEndOf, secretAnswerOf, toChatEvent, toHistoryItem } from "./mapping";
+import {
+  readUserText,
+  scanEndOf,
+  secretAnswerOf,
+  toChatEvent,
+  toHistoryItem,
+  toHistoryItems,
+} from "./mapping";
 
 test("a stored message shows the person's words, its pictures and files, not Hermes's notes", () => {
   const stored =
@@ -201,6 +208,37 @@ test("a taken-back answer reads as the chat's event; plain words that look alike
   );
   assert.ok(typed?.kind === "message");
   assert.equal(typed.via, undefined);
+});
+
+test("server turns Hermes ran as one read as one event each; a person's message that quotes a mark stays one message", () => {
+  const joined = toHistoryItems(
+    {
+      role: "user",
+      row_id: 11,
+      content:
+        "[Novogent decision d1]\nDeniz answered your escalation\n\n[Novogent answer a1]\nDeniz takes back the answer",
+    },
+    3,
+  );
+  assert.deepEqual(
+    joined.map((item) => (item.kind === "message" ? [item.id, item.via, item.text] : item.kind)),
+    [
+      ["11", "decision", "Deniz answered your escalation"],
+      ["11-1", "answer", "Deniz takes back the answer"],
+    ],
+  );
+  const quoted = toHistoryItems(
+    {
+      role: "user",
+      row_id: 12,
+      content: "[Ayşe Demir] Look\n\n[Novogent answer a1]\nnot mine",
+      display_metadata: { submission_id: "person:u1/abc" },
+    },
+    4,
+  );
+  assert.equal(quoted.length, 1);
+  assert.ok(quoted[0]?.kind === "message");
+  assert.equal(quoted[0].via, undefined);
 });
 
 test("the turn that tells a Bot how a person's secret went reads as the chat's event, without its words; the mark a person types stays their message", () => {

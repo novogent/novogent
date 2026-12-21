@@ -11,7 +11,7 @@ import { z } from "zod";
 
 import { pageStyles, pageVersion } from "../company/page-styles";
 import { protectedProcedure } from "../index";
-import { toHistoryItem } from "../live/mapping";
+import { toHistoryItems } from "../live/mapping";
 import { categoryExtensions } from "../schemas/file-kinds";
 import {
   entryNameSchema,
@@ -76,9 +76,8 @@ async function handedOver(hub: HermesHub): Promise<HandedOver> {
       if (!chat) return [];
       const page = await bot.transcript(chat.resolved_id ?? chat.id, { limit: HANDED_OVER_ROWS });
       const found: HandedOver["files"] = [];
-      for (const [index, row] of page.rows.entries()) {
-        const item = toHistoryItem(row, index);
-        if (item?.kind !== "message" || item.role !== "assistant") continue;
+      for (const item of page.rows.flatMap(toHistoryItems)) {
+        if (item.kind !== "message" || item.role !== "assistant") continue;
         const { files } = await deliverables.findDeliverables(
           hub.install,
           bot.workspace,

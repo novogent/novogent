@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 
 import {
+  markedTurns,
   readAnswerMark,
   readDecisionMark,
   readScanMark,
@@ -509,7 +510,23 @@ export async function withDeliverables(
   return files.length ? { ...item, text, files } : item;
 }
 
-/** A stored transcript row as a history item; null for rows the chat does not show. */
+/**
+ * A stored transcript row as the history items it holds: one per server turn Hermes joined into
+ * it (`markedTurns`), one or none for any other row.
+ */
+export function toHistoryItems(row: TranscriptRow, index: number): HistoryItem[] {
+  const turns = row.role === "user" ? markedTurns(personParts(rowText(row))) : [];
+  if (turns.length < 2) {
+    const item = toHistoryItem(row, index);
+    return item ? [item] : [];
+  }
+  return turns.flatMap((text, turn) => {
+    const item = toHistoryItem({ ...row, text }, index);
+    return item ? [turn ? { ...item, id: `${item.id}-${turn}` } : item] : [];
+  });
+}
+
+/** A stored transcript row as one history item; null for rows the chat does not show. */
 export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem | null {
   let row = stored;
   const id = row.row_id != null ? String(row.row_id) : `row-${index}`;
