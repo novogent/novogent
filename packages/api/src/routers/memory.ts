@@ -1,3 +1,4 @@
+import { BindingError } from "../company/bindings";
 import { companyBot, profileName } from "../company/identity";
 import { HermesApiError, NoSuchBot, learning, memory, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
@@ -61,7 +62,12 @@ export async function fromHermes<T>(
   try {
     return await run(await context.hermes(botId));
   } catch (error) {
-    if (error instanceof NoSuchBot || error instanceof ORPCError || error instanceof z.ZodError)
+    if (
+      error instanceof BindingError ||
+      error instanceof NoSuchBot ||
+      error instanceof ORPCError ||
+      error instanceof z.ZodError
+    )
       throw error;
     if (error instanceof HermesApiError) {
       throw new ORPCError(error.status === 404 ? "NOT_FOUND" : "BAD_GATEWAY", { cause: error });

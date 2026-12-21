@@ -13,6 +13,7 @@ import { call, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { runAction } from "../bot-calls";
+import { BindingError } from "../company/bindings";
 import { ToolRefusal } from "../company/desk";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
@@ -375,6 +376,26 @@ test("a Bot Hermes does not know is NOT_FOUND, and a Hermes that cannot start is
     call(appRouter.memory.list, { botId: unknown.ada }, { context: context(null) }),
     refusedWith("UNAUTHORIZED"),
   );
+});
+
+test("memory refuses a stale or mismatched Bot before opening its files", async () => {
+  const owner = await signUp();
+  const botId = `b~${"0".repeat(32)}`;
+  for (const [reason, code] of [
+    ["unknown", "NOT_FOUND"],
+    ["removed", "GONE"],
+    ["mismatch", "CONFLICT"],
+    ["unreachable", "SERVICE_UNAVAILABLE"],
+  ] as const) {
+    const hermes = (target?: string) => {
+      assert.equal(target, botId);
+      return Promise.reject(new BindingError(reason));
+    };
+    await assert.rejects(
+      call(appRouter.memory.forgetAll, { botId }, { context: { ...context(owner), hermes } }),
+      refusedWith(code),
+    );
+  }
 });
 
 test("memory.forgetAll resets both files of that Bot only", async () => {
