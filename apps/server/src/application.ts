@@ -23,7 +23,7 @@ import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { trustedOriginsFor } from "@novogent/auth";
 import { APP_BRIDGE } from "@novogent/core/app-bridge";
 import { markdownReport } from "@novogent/core/markdown";
-import { applyMigrations, requireCompatibleStore } from "@novogent/db/migrate";
+import { requireCompatibleStore, startMigrations } from "@novogent/db/migrate";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { onError, ORPCError } from "@orpc/server";
@@ -79,8 +79,10 @@ export async function workspaceApplication(
   try {
     // An installed server brings its database to the schema it ships with before it answers anyone;
     // development applies the schema with `drizzle-kit push` and sets no folder.
-    if (ENV.NOVOGENT_MIGRATIONS_DIR) await applyMigrations(db, ENV.NOVOGENT_MIGRATIONS_DIR);
-    else await requireCompatibleStore(db.$client);
+    if (ENV.NOVOGENT_MIGRATIONS_DIR) {
+      const saved = await startMigrations(db, ENV.NOVOGENT_MIGRATIONS_DIR);
+      if (saved) log(`The database as it was before this version is kept at ${saved}`);
+    } else await requireCompatibleStore(db.$client);
 
     const app = new Hono();
 

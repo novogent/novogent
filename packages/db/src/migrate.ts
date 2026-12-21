@@ -1,6 +1,9 @@
+import { chmodSync, renameSync, rmSync } from "node:fs";
+
 import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
+import { readMigrationFiles } from "drizzle-orm/migrator";
 
 import { UNBOUND_BOT } from "./binding-schema";
 import type { Database } from "./index";
@@ -51,6 +54,62 @@ export async function requireCompatibleStore(client: Client): Promise<void> {
       );
     }
   }
+}
+
+/** The file the database is kept in; null for one in memory or on another machine. */
+async function fileOf(client: Client): Promise<string | null> {
+  if (client.protocol !== "file") return null;
+  const { rows } = await client.execute("PRAGMA database_list");
+  const file = rows.find((row) => row.name === "main")?.file;
+  return typeof file === "string" && file !== "" ? file : null;
+}
+
+/** Where a start keeps the database as it was before its last migration. */
+export const savedCopyOf = (file: string): string => `${file}.before-update`;
+
+/**
+ * Brings the database a server is about to answer from to its own schema. A database that has
+ * migrations left to run is copied first and they run on a second copy, so one that fails or leaves
+ * the data unsound stops the start with the database untouched, and an image without the installer's
+ * undo (a container) still leaves the last version's data at `savedCopyOf`. Returns that copy, or
+ * null when there was nothing to save.
+ */
+export async function startMigrations(db: Database, folder: string): Promise<string | null> {
+  const client = db.$client;
+  await requireCompatibleStore(client);
+  const done = new Set(await appliedNames(client));
+  const file = await fileOf(client);
+  const left = readMigrationFiles({ migrationsFolder: folder }).some(({ name }) => !done.has(name));
+  if (!left || done.size === 0 || !file) {
+    await applyMigrations(db, folder);
+    return null;
+  }
+  const saved = savedCopyOf(file);
+  const fresh = `${saved}.new`;
+  const trial = `${file}.trial`;
+  const drop = (path: string) => {
+    for (const suffix of ["", "-wal", "-shm", "-journal"])
+      rmSync(`${path}${suffix}`, { force: true });
+  };
+  drop(fresh);
+  drop(trial);
+  try {
+    for (const copy of [fresh, trial]) {
+      await client.execute({ sql: "VACUUM INTO ?", args: [copy] });
+      chmodSync(copy, 0o600);
+    }
+    const { problems } = await trialMigrations(trial, folder);
+    if (problems.length > 0)
+      throw new Error(
+        `This version's migrations leave the database unsound: ${problems.slice(0, 5).join("; ")}`,
+      );
+    renameSync(fresh, saved);
+  } finally {
+    drop(trial);
+    drop(fresh);
+  }
+  await applyMigrations(db, folder);
+  return saved;
 }
 
 async function appliedNames(client: Client): Promise<string[]> {

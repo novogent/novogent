@@ -65,7 +65,10 @@ export function pendingUpdate(home: string, source: string): { from: string; to:
 
 /** Room an update needs beside the database's two copies: the new version's own packages. */
 const VERSION_ROOM = 512 * 1024 * 1024;
-/** How long the new version has to answer, beyond what its migrations took on the copy. */
+/**
+ * How long the new version has to answer, beyond what its migrations took on the copy; its start
+ * copies the database and tries them once more before it runs them.
+ */
 const START_TIMEOUT_MS = 90_000;
 /** A version that answers is asked again after this long, so one that falls over at once counts as failed. */
 const STEADY_MS = 5_000;
@@ -451,7 +454,7 @@ async function switchVersion(
         layout,
         state.port,
         built.version,
-        START_TIMEOUT_MS + 2 * trial.ms,
+        START_TIMEOUT_MS + 4 * trial.ms,
       ));
     if (services && answered) {
       const checks = await Promise.all(

@@ -111,7 +111,17 @@ With a Cloudflare Tunnel: create a tunnel in the Cloudflare dashboard (Zero Trus
 
 A model account that Hermes signs in to only from a terminal runs inside the container: `docker compose exec novogent <the command the app shows>`.
 
-Update with `git pull` and `docker compose up -d --build`; the volume keeps the company.
+Update in this order, because the new version changes the database at its first start:
+
+```bash
+docker compose stop
+docker run --rm --volumes-from "$(docker compose ps -aq novogent)" -v "$HOME":/backup debian:trixie-slim \
+  tar -czf /backup/novogent-data.tar.gz -C /opt data
+git pull
+docker compose up -d --build
+```
+
+The archive, `novogent-data.tar.gz` in your home folder, holds the company's data and secrets, so keep it private and outside this repository. Novogent also tries the changes on a copy of its database first and keeps the database as it was at `/opt/data/.novogent/data/novogent.db.before-update`, replaced at each update that changes it. If the trial fails, the server does not start and the database stays as it was: start the earlier version again. To go back after an update, stop the container, put that copy in place of `novogent.db`, delete `novogent.db-wal` and `novogent.db-shm`, and start the earlier version. The copy holds only Novogent's own records; Hermes's data comes back from the archive.
 
 ## Coolify
 
@@ -120,7 +130,7 @@ Update with `git pull` and `docker compose up -d --build`; the volume keeps the 
 3. Deploy. Coolify gives the service a domain (change it on the service before the first deploy if you want your own) and passes it to Novogent as `NOVOGENT_URL`.
 4. The owner code is `SERVICE_PASSWORD_OWNER` in the resource's environment variables. Open `https://<domain>/login`, enter it and create the owner account.
 
-Coolify's proxy serves the address over HTTPS, so passkeys and notifications work. The data lives in the `novogent-data` volume.
+Coolify's proxy serves the address over HTTPS, so passkeys and notifications work. The data lives in the `novogent-data` volume. Stop the service and back that volume up before you deploy a new version; what the first start then does with the database is described under [Docker Compose](#docker-compose).
 
 ## Memory (Honcho)
 

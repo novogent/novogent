@@ -1,5 +1,15 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -8,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { createClient } from "@libsql/client";
 
 import { createDb } from "./index.ts";
-import { applyMigrations, trialMigrations } from "./migrate.ts";
+import { applyMigrations, savedCopyOf, startMigrations, trialMigrations } from "./migrate.ts";
 
 const committed = join(dirname(fileURLToPath(import.meta.url)), "migrations");
 
@@ -50,6 +60,49 @@ test("a migration that fails throws and leaves the database as it was", async (t
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'trial_marker'",
   );
   assert.equal(marker.rows.length, 0, "the failed batch rolled back");
+});
+
+test("a start keeps the database as it was before a migration, and one that fails its trial changes nothing", async (t) => {
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), "novogent-start-")));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, "novogent.db");
+  const db = createDb({ DATABASE_URL: `file:${file}` });
+  t.after(() => db.$client.close());
+  const tables = async (path: string) => {
+    const client = createClient({ url: `file:${path}` });
+    const { rows } = await client.execute(
+      "SELECT name FROM sqlite_master WHERE name GLOB 'next_*'",
+    );
+    client.close();
+    return rows.map((row) => row.name);
+  };
+  assert.equal(await startMigrations(db, committed), null, "a new database has nothing to keep");
+  assert.equal(await startMigrations(db, committed), null, "nor has one that is up to date");
+  assert.equal(existsSync(savedCopyOf(file)), false);
+
+  const next = join(folder, "migrations");
+  cpSync(committed, next, { recursive: true });
+  const add = (name: string, sql: string) => {
+    mkdirSync(join(next, name));
+    writeFileSync(join(next, name, "migration.sql"), sql);
+  };
+  add("29991231000000_one", "CREATE TABLE next_one (id integer);");
+  const saved = await startMigrations(db, next);
+  assert.equal(saved, savedCopyOf(file));
+  assert.deepEqual(await tables(file), ["next_one"]);
+  assert.deepEqual(await tables(savedCopyOf(file)), []);
+
+  add(
+    "29991231000001_two",
+    "CREATE TABLE next_two (id integer);\n--> statement-breakpoint\nDROP TABLE missing;",
+  );
+  await assert.rejects(startMigrations(db, next));
+  assert.deepEqual(await tables(file), ["next_one"]);
+  assert.deepEqual(await tables(savedCopyOf(file)), [], "a failed start keeps the earlier copy");
+  assert.deepEqual(
+    readdirSync(folder).filter((name) => /trial|\.new/.test(name)),
+    [],
+  );
 });
 
 test("trial and startup refuse a populated pre-binding store before changing it", async (t) => {
