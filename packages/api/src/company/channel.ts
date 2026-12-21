@@ -323,7 +323,7 @@ async function executeCall(
     case "tool":
       return { result: await runTool(server, bot, call.value, session, origin) };
     case "memory":
-      return runMemoryOp(server, bot, call.value, session.id);
+      return runMemoryOp(server, bot, call.value, session.id, origin.caller);
     case "actions":
       await recordActions(server.db, bot, call.value);
       return {};
@@ -485,7 +485,7 @@ async function runTool(
     case "ask_review":
       return desk.askReview(profile, call.args);
     case "raise_card":
-      return cardDesk(options.db, options.hermes).raise(profile, call.args);
+      return cardDesk(options).raise(profile, call.args);
     case "update_directory":
       return organizationDesk(options).keep(profile, call.args);
     case "find_novogent_action":

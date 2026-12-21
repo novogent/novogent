@@ -10,7 +10,7 @@ import {
   fakeModelScript,
   fakeModelSource,
 } from "@novogent/scripts/src/dev-hermes.mjs";
-import { devHermesHome, devHermesLocks, repository } from "../paths.ts";
+import { devHermesHome, devHermesLocks, devHermesVariant, repository } from "../paths.ts";
 import { scratchInstallation } from "./installation.ts";
 import {
   freePort,
@@ -59,7 +59,7 @@ const bin = (packageDir: string, name: string) =>
   resolve(repository, packageDir, "node_modules/.bin", name);
 
 export function requireDevHermes(): number {
-  return developmentHome().port;
+  return developmentHome(devHermesVariant).port;
 }
 
 /** Runs a one-shot command of the stack to completion, failing with its log on a non-zero exit. */
@@ -78,7 +78,7 @@ async function runToCompletion(options: Parameters<typeof startProcess>[0]): Pro
  * web app; the fake model stays up (`FAKE_MODEL_IDLE_S`).
  */
 export async function startStack(options: StackOptions): Promise<Stack> {
-  const { port: modelPort } = developmentHome();
+  const { port: modelPort } = developmentHome(devHermesVariant);
   mkdirSync(devHermesLocks, { recursive: true, mode: 0o700 });
   const started: StartedProcess[] = [];
   const temp = mkdtempSync(join(tmpdir(), "novogent-smoke-"));

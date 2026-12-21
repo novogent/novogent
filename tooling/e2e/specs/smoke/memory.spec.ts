@@ -31,11 +31,18 @@ const FACT = `Invoices for ${tag} go out on Fridays. [[scenario: recall ${tag}]]
 function devHoncho(): { url: string; key: string } | null {
   try {
     const parsed: unknown = JSON.parse(
-      readFileSync(join(repository, ".dev/honcho/connection.json"), "utf8"),
+      readFileSync(
+        process.env.NOVOGENT_SMOKE_HONCHO_FILE ?? join(repository, ".dev/honcho/connection.json"),
+        "utf8",
+      ),
     );
     if (typeof parsed !== "object" || parsed === null) return null;
     const { url, key } = parsed as Record<string, unknown>;
-    return typeof url === "string" && typeof key === "string" ? { url, key } : null;
+    return typeof url === "string" &&
+      /^http:\/\/127\.0\.0\.1:\d+$/.test(url) &&
+      typeof key === "string"
+      ? { url, key }
+      : null;
   } catch {
     return null;
   }

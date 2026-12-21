@@ -2,12 +2,10 @@ import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { botCard } from "@novogent/db/schema/cards";
-import { kanban, type HermesHub } from "@novogent/hermes";
+import { kanban } from "@novogent/hermes";
 import { and, desc, eq, gt, inArray, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 
-import { botNames } from "../bot-record";
-import { rosterWatch } from "../live/roster";
 import { notifierFor } from "../push/notifier";
 import {
   CARD_POSTPONE_MAX_MS,
@@ -17,8 +15,13 @@ import {
   type CardList,
   type CardRating,
 } from "../schemas/cards";
+import { BindingError } from "./bindings";
+import { CardGone, CardRefused } from "./board";
+import { boardValue, onBoard, withCompanyCard, workerCardId } from "./company-board";
 import { CompanyDesk, ToolRefusal } from "./desk";
 import { writePromptFile } from "./files";
+import { verifyTargets } from "./identity";
+import { companyDirectory, type CompanySource } from "./installations";
 
 // Cards Bots raise for the company's people (`raise_card`): the morning brief, follow-ups and
 // deadlines. People rate, postpone or finish them; each Bot reads its ratings back in its prompt
@@ -67,8 +70,8 @@ export class CardTimeRefused extends Error {}
 
 /** What the card desk needs from the company's Hermes. */
 export interface CardHermes {
-  /** Writes the ratings every Bot reads, as one rendered section per Bot. */
-  publishRatings(content: string): Promise<void>;
+  withTask<T>(botId: string, native: string, save: (taskId: string) => Promise<T>): Promise<T>;
+  publishRatings(ratings: Record<string, string>): Promise<void>;
   botName(botId: string): Promise<string | null>;
 }
 
@@ -180,10 +183,23 @@ export class CardDesk extends CompanyDesk {
    * the Bot's own for a brief, any Bot's otherwise, because the morning brief and the memory Bot
    * read the same conversations. A new brief retires the Bot's earlier one.
    */
-  async raise(profile: string, args: RaiseCardArgs): Promise<Record<string, unknown>> {
+  async raise(botId: string, args: RaiseCardArgs): Promise<Record<string, unknown>> {
     const now = this.now();
     const showAt = args.show_at ? Math.max(Date.parse(args.show_at), now) : now;
     if (showAt - now > SHOW_LATER_MAX_MS) throw new ToolRefusal("show_at: at most a year from now");
+    const save = (taskId: string | null) => this.record(botId, args, taskId, now, showAt);
+    if (!args.card_id) return save(null);
+    const hermes = await this.hermes();
+    return hermes.withTask(botId, args.card_id, save);
+  }
+
+  private async record(
+    botId: string,
+    args: RaiseCardArgs,
+    taskId: string | null,
+    now: number,
+    showAt: number,
+  ) {
     const open = await this.db
       .select({ id: botCard.id, botId: botCard.botId, title: botCard.title })
       .from(botCard)
@@ -191,7 +207,7 @@ export class CardDesk extends CompanyDesk {
         and(
           eq(botCard.kind, args.kind),
           isNull(botCard.doneAt),
-          args.kind === "brief" ? eq(botCard.botId, profile) : undefined,
+          args.kind === "brief" ? eq(botCard.botId, botId) : undefined,
         ),
       );
     const same = open.find(
@@ -202,7 +218,7 @@ export class CardDesk extends CompanyDesk {
         raised: false,
         id: same.id,
         message:
-          same.botId === profile
+          same.botId === botId
             ? "You already raised this card and it is still open; it stays as it is."
             : "Another Bot already raised this card and it is still open; it stays as it is.",
       };
@@ -212,18 +228,16 @@ export class CardDesk extends CompanyDesk {
         await tx
           .update(botCard)
           .set({ doneAt: new Date(now) })
-          .where(
-            and(eq(botCard.botId, profile), eq(botCard.kind, "brief"), isNull(botCard.doneAt)),
-          );
+          .where(and(eq(botCard.botId, botId), eq(botCard.kind, "brief"), isNull(botCard.doneAt)));
       await tx.insert(botCard).values({
         id,
-        botId: profile,
+        botId,
         kind: args.kind,
         title: args.title,
         body: args.body,
         dueAt: args.due_at ? new Date(Date.parse(args.due_at)) : null,
         showAt: new Date(showAt),
-        taskId: args.card_id ?? null,
+        taskId,
         createdAt: new Date(now),
       });
     });
@@ -324,7 +338,7 @@ export class CardDesk extends CompanyDesk {
   async publishRatings(): Promise<void> {
     const ratings = await this.ratings();
     const hermes = await this.hermes().catch(() => null);
-    await hermes?.publishRatings(JSON.stringify(ratings, null, 2)).catch(() => undefined);
+    await hermes?.publishRatings(ratings).catch(() => undefined);
   }
 
   private async update(id: string, values: Partial<typeof botCard.$inferInsert>): Promise<Row> {
@@ -417,22 +431,47 @@ export class CardDesk extends CompanyDesk {
   }
 }
 
-/** The card desk's view of a running company Hermes. */
-export function cardHermes(hub: HermesHub): CardHermes {
+export function cardHermes(source: CompanySource): CardHermes {
+  let directory: ReturnType<typeof companyDirectory> | undefined;
   return {
-    publishRatings: (content) => writePromptFile(hub, "card-ratings.json", content),
+    async withTask(botId, native, save) {
+      try {
+        const taskId = await workerCardId(source, botId, native);
+        return await withCompanyCard(source, taskId, async (home, id) => {
+          if (id !== native) throw new CardRefused(taskId);
+          const result = await onBoard(source, home, { op: "readCard", id }, botId);
+          if (result.op !== "readCard") throw new BindingError("mismatch");
+          const card = boardValue(result.outcome);
+          if (!card || card.id !== id) throw new CardGone(taskId);
+          return save(taskId);
+        });
+      } catch (error) {
+        if (error instanceof CardGone || error instanceof CardRefused)
+          throw new ToolRefusal("card_id: no matching card is available on this board.");
+        throw error;
+      }
+    },
+    async publishRatings(ratings) {
+      // The company publisher sends each companion its own sections.
+      const hub = await source.hermes();
+      const members = new Set((await verifyTargets(hub)).map((bot) => bot.botId));
+      const local = Object.fromEntries(Object.entries(ratings).filter(([id]) => members.has(id)));
+      await writePromptFile(hub, "card-ratings.json", JSON.stringify(local, null, 2));
+    },
     botName: async (botId) =>
-      rosterWatch(hub).nameOf(botId) ?? (await botNames(hub, [botId])).get(botId) ?? null,
+      (await (directory ??= companyDirectory(source))).bots.find((bot) => bot.id === botId)?.name ??
+      null,
   };
 }
 
 const desks = new WeakMap<Database, CardDesk>();
 
 /** The card desk of the installation that owns `db`, made on first use. */
-export function cardDesk(db: Database, hermes: () => Promise<HermesHub>): CardDesk {
+export function cardDesk({ db, hermes, installations }: CompanySource): CardDesk {
   let desk = desks.get(db);
   if (!desk) {
-    desk = new CardDesk(db, async () => cardHermes(await hermes()));
+    const source = { db, hermes, ...(installations ? { installations } : {}) };
+    desk = new CardDesk(db, async () => cardHermes(source));
     desks.set(db, desk);
   }
   return desk;

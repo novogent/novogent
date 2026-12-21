@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,12 +7,13 @@ import { test, type TestContext } from "node:test";
 
 import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase } from "@novogent/db/testing";
-import { HermesHub, NoSuchBot, type HermesApiRequest } from "@novogent/hermes";
+import { HermesHub, NoSuchBot, routines, type HermesApiRequest } from "@novogent/hermes";
 import { peerOf, sessionOf } from "@novogent/memory";
 
 import { ToolRefusal } from "../company/desk";
 import { botIdOf, profileName } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
+import { CompanyHermes } from "../company/installations";
 import { memoryOp, runMemoryOp, runMemoryTool } from "./channel";
 import { readMemoryRow } from "./runtime";
 import { connectMemory, disconnectMemory, joinMemory, MEMORY_BOT } from "./setup";
@@ -21,10 +23,12 @@ function space(workspace: string) {
   return { workspace, key: `e30.${claims}.sig` };
 }
 
-async function fixture(t: TestContext) {
+async function fixture(t: TestContext, interrupt = false) {
   const store = createTestDatabase();
   const home = await mkdtemp(join(tmpdir(), "novogent-memory-"));
-  const hub = new HermesHub({ install: { home, agentDir: home, bin: join(home, "unused") } });
+  const hub = new HermesHub({
+    install: { home, agentDir: home, bin: join(home, "unused"), version: "1.0.7" },
+  });
   t.after(async () => {
     await hub.close();
     store.close();
@@ -36,13 +40,27 @@ async function fixture(t: TestContext) {
   await bindTestProfiles(db, hub, names);
   await db.insert(user).values({ id: "u1", name: "Deniz", email: "deniz@example.test" });
   const configured: string[] = [];
-  const reviews: unknown[] = [];
+  const reviews: routines.CronJob[] = [];
   const time = Math.floor(Date.now() / 1000);
   hub.api.request = async <T>(method: string, path: string, request: HermesApiRequest<T>) => {
-    if (path === "/api/cron/jobs" && method === "GET") return request.schema.parse([]);
+    if (path === "/api/cron/jobs" && method === "GET") return request.schema.parse(reviews);
     if (path === "/api/cron/jobs" && method === "POST") {
-      reviews.push(request.body);
-      return request.schema.parse({ id: "review", profile: request.profile });
+      assert.ok(request.body && typeof request.body === "object");
+      const job = routines.cronJobSchema.parse({
+        ...request.body,
+        id: "review",
+        profile: request.profile,
+        enabled: true,
+        schedule: undefined,
+      });
+      reviews.push(job);
+      return request.schema.parse(job);
+    }
+    if (path === "/api/cron/jobs/review/pause" || path === "/api/cron/jobs/review/resume") {
+      const job = reviews.find(({ profile }) => profile === request.profile);
+      assert.ok(job);
+      job.enabled = path.endsWith("/resume");
+      return request.schema.parse(job);
     }
     if (path === "/api/config" && request.profile) {
       configured.push(request.profile);
@@ -62,12 +80,28 @@ async function fixture(t: TestContext) {
   });
   const context = { db, hermes: async () => hub };
   const input = { url: "http://honcho.test", company: space("shared"), private: space("private") };
-  const create = async (name: string) => {
+  const create: Parameters<typeof connectMemory>[3] = async (name, progress) => {
+    if (progress.resumeId) {
+      assert.equal(botIdOf(hub, name), progress.resumeId);
+      return progress.resumeId;
+    }
     const current = (await hub.discover()).profiles.map(({ profile }) => profile.name);
     assert.ok(!current.includes(name));
     await bindTestProfiles(db, hub, [...current, name]);
-    return botIdOf(hub, name);
+    const id = botIdOf(hub, name);
+    await progress.created(id);
+    if (interrupt) throw new Error("Interrupted after binding");
+    return id;
   };
+  if (interrupt) {
+    await assert.rejects(connectMemory(context, "u1", input, create), /Interrupted after binding/);
+    const pending = await readMemoryRow(db);
+    assert.ok(pending?.keeperProfile && pending.memoryBot);
+    assert.equal(pending.enabled, false);
+    assert.equal(pending.memoryBot, botIdOf(hub, pending.keeperProfile));
+    assert.equal(configured.length, 0);
+    assert.equal(reviews.length, 0);
+  }
   const result = await connectMemory(context, "u1", input, create);
   const keeper = (await readMemoryRow(db))?.memoryBot;
   assert.ok(keeper);
@@ -95,7 +129,7 @@ test("the saved keeper is a company Bot, even when another profile took its name
   assert.deepEqual(result.failed, [botIdOf(hub, "ada")]);
   assert.deepEqual(configured.sort(), [...names, name].sort());
   assert.deepEqual(JSON.parse(await readFile(join(home, "novogent", "memory.json"), "utf8")), {
-    memory_bot: name,
+    memory_bot: keeper,
   });
   assert.partialDeepStrictEqual(reviews, [{ deliver: `bot-chat:${name}` }]);
   await joinMemory(context, botIdOf(hub, "default"));
@@ -103,6 +137,7 @@ test("the saved keeper is a company Bot, even when another profile took its name
   await assert.rejects(joinMemory(context, "default"), NoSuchBot);
   await connectMemory(context, "u1", input, async () => assert.fail("keeper already exists"));
   assert.equal((await readMemoryRow(context.db))?.memoryBot, keeper);
+  assert.equal(reviews.length, 1);
 
   await bindTestProfiles(context.db, hub, names);
   await bindTestProfiles(context.db, hub, [...names, name]);
@@ -119,14 +154,88 @@ test("the saved keeper is a company Bot, even when another profile took its name
   assert.deepEqual((await disconnectMemory(context)).failed, [botIdOf(hub, "ada")]);
 });
 
+test("resuming setup keeps one verified keeper and one primary review across homes", async (t) => {
+  const { context: local, hub, keeper, input, create, reviews, home } = await fixture(t, true);
+  assert.equal((await readMemoryRow(local.db))?.keeperProfile, null);
+  assert.equal((await hub.discover()).profiles.length, 4);
+  const company = new CompanyHermes(local.db, async () => hub);
+  const context = { db: local.db, hermes: company.resolve, installations: company };
+  const companion = join(home, "companion");
+  await mkdir(join(companion, "plugins", "novogent", "memory"), { recursive: true });
+  const names = ["default", "ada", profileName(hub, keeper)];
+  const commands: { name: string; body: unknown }[] = [];
+  const makeCompanion = () => {
+    const peer = new HermesHub({
+      install: {
+        home: companion,
+        agentDir: companion,
+        bin: join(companion, "unused"),
+        version: "1.0.7",
+      },
+    });
+    peer.discover = async () => ({
+      identity: "b".repeat(32),
+      profiles: names.map((name) => ({
+        profile: { name, is_default: name === "default" },
+        previousNames: [],
+        proof: name,
+      })),
+    });
+    peer.api.request = async (_method, path, request) => {
+      assert.equal(path, "/api/config");
+      assert.ok(request.profile);
+      commands.push({ name: request.profile, body: request.body });
+      return request.schema.parse({ ok: true });
+    };
+    return peer;
+  };
+  try {
+    const peer = makeCompanion();
+    const installation = await company.attach(async () => peer);
+    const refused = botIdOf(hub, "ada");
+    const others = names.map((name) => botIdOf(peer, name));
+    const connect = () => connectMemory(context, "u1", input, create);
+    const changes = await Promise.all([connect(), connect()]);
+    for (const change of changes) assert.deepEqual(change.failed, [refused]);
+    assert.equal((await readMemoryRow(local.db))?.memoryBot, keeper);
+    assert.equal(reviews.length, 1);
+    assert.equal(reviews[0]?.profile, profileName(hub, keeper));
+    assert.deepEqual(commands.map(({ name }) => name).sort(), [...names, ...names].sort());
+    for (const { body } of commands)
+      assert.deepEqual(body, { config: { memory: { provider: "novogent-memory" } } });
+    commands.length = 0;
+    await company.disconnect(installation);
+    assert.deepEqual((await disconnectMemory(context)).failed, [refused, ...others].sort());
+    assert.equal(reviews[0]?.enabled, false);
+    assert.equal(commands.length, 0);
+    await company.attach(async () => makeCompanion(), installation);
+    assert.deepEqual((await disconnectMemory(context)).failed, [refused]);
+    assert.deepEqual(commands.map(({ name }) => name).sort(), [...names].sort());
+    for (const { body } of commands)
+      assert.deepEqual(body, { config: { memory: { provider: "" } } });
+    assert.equal((await readMemoryRow(local.db))?.enabled, false);
+    assert.deepEqual((await connect()).failed, [refused]);
+    assert.equal(reviews.length, 1);
+    assert.equal(reviews[0]?.enabled, true);
+  } finally {
+    await company.close();
+  }
+});
+
 test("session sync and review separate equal local IDs and map the teammate author", async (t) => {
   const { context, hub, keeper, messages, names, time } = await fixture(t);
   const ada = botIdOf(hub, "ada");
   const sender = botIdOf(hub, "default");
   const call = memoryOp.parse({
     op: "turn",
-    args: { user: "Question", assistant: "Answer", author: { id: "bot:default", is_bot: true } },
+    args: {
+      event_id: randomUUID(),
+      user: "Question",
+      assistant: "Answer",
+      author: { id: "bot:default", is_bot: true },
+    },
   });
+  await runMemoryOp(context, ada, call, "s1");
   await runMemoryOp(context, ada, call, "s1");
   assert.equal(messages.length, 1);
   assert.ok(messages[0]?.path.endsWith(`/sessions/${sessionOf(`${ada}:s1`)}/messages`));
@@ -138,7 +247,12 @@ test("session sync and review separate equal local IDs and map the teammate auth
   });
   const impostor = memoryOp.parse({
     op: "turn",
-    args: { user: "Question", assistant: "Answer", author: { id: `bot:${sender}`, is_bot: true } },
+    args: {
+      event_id: randomUUID(),
+      user: "Question",
+      assistant: "Answer",
+      author: { id: `bot:${sender}`, is_bot: true },
+    },
   });
   await runMemoryOp(context, ada, impostor, "s1");
   assert.match(JSON.stringify(messages[1]?.body), /"peer_id":"guest-[0-9a-f]{8}"/);

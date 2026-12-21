@@ -25,16 +25,14 @@ export const cardsRouter = {
   /** The cards showing now, the brief first, and how many wait for a later time. */
   list: protectedProcedure
     .output(cardListSchema)
-    .handler(({ context }) => cardDesk(context.db, context.hermes).list()),
+    .handler(({ context }) => cardDesk(context).list()),
 
   /** Rates a card helpful or not, or takes the rating back; the Bot reads it from its next turn on. */
   rate: personProcedure
     .input(rateCardInputSchema)
     .output(botCardSchema)
     .handler(({ context, input }) =>
-      cardDesk(context.db, context.hermes)
-        .rate(input.id, input.rating, context.person.id)
-        .catch(refusal),
+      cardDesk(context).rate(input.id, input.rating, context.person.id).catch(refusal),
     ),
 
   /** Hides a card until `until`, when it shows and is announced again. */
@@ -42,9 +40,7 @@ export const cardsRouter = {
     .input(postponeCardInputSchema)
     .output(botCardSchema)
     .handler(({ context, input }) =>
-      cardDesk(context.db, context.hermes)
-        .postpone(input.id, input.until, context.person.id)
-        .catch(refusal),
+      cardDesk(context).postpone(input.id, input.until, context.person.id).catch(refusal),
     ),
 
   /** Marks a card done; it leaves the Hub. */
@@ -52,14 +48,12 @@ export const cardsRouter = {
     .input(cardRefInputSchema)
     .output(botCardSchema)
     .handler(({ context, input }) =>
-      cardDesk(context.db, context.hermes).done(input.id, context.person.id).catch(refusal),
+      cardDesk(context).done(input.id, context.person.id).catch(refusal),
     ),
 
   /** Undoes a done or a postpone: the card shows again now. */
   restore: protectedProcedure
     .input(cardRefInputSchema)
     .output(botCardSchema)
-    .handler(({ context, input }) =>
-      cardDesk(context.db, context.hermes).restore(input.id).catch(refusal),
-    ),
+    .handler(({ context, input }) => cardDesk(context).restore(input.id).catch(refusal)),
 };

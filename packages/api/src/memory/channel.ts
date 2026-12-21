@@ -1,6 +1,15 @@
-import type { Database } from "@novogent/db";
-import { NoSuchBot, unlabelled } from "@novogent/hermes";
+import { createHash } from "node:crypto";
+import { memoryReceipt } from "@novogent/db/schema/memory";
+import { teammateReceipt } from "@novogent/db/schema/installations";
+import { eq } from "drizzle-orm";
+import { activeBinding, BindingError } from "../company/bindings";
+import { directoryParts, type CompanySource as Options } from "../company/installations";
+import { relayDigest, teammateMessage } from "../company/teammate-message";
+import { seatBotId } from "../live/group-live";
+import { COMPANY_BOT_ID } from "../schemas/bot-id";
+import { groups, NoSuchBot, unlabelled } from "@novogent/hermes";
 import {
+  groupOfTitle,
   MemoryRefusal,
   MemoryUnavailable,
   memoryKey,
@@ -12,8 +21,7 @@ import {
 import { z } from "zod";
 
 import { ToolRefusal } from "../company/desk";
-import { botIdOf } from "../company/identity";
-import type { Context } from "../context";
+
 import { readNote } from "../lookout/mark";
 import { botSession, memoryOf, verifyMemoryTarget } from "./runtime";
 import { recordMemoryWrite } from "./writes";
@@ -56,6 +64,7 @@ export const memoryOp = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("turn"),
     args: z.object({
+      event_id: z.uuidv4(),
       session_title: titleSchema,
       platform: z.string().max(60).nullish(),
       author: authorSchema,
@@ -66,6 +75,7 @@ export const memoryOp = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("mirror"),
     args: z.object({
+      event_id: z.uuidv4(),
       action: z.enum(["add", "replace", "remove"]),
       target: z.enum(["memory", "user"]),
       content: z.string().max(20_000),
@@ -120,7 +130,31 @@ type MemoryToolCall = z.infer<(typeof memoryToolCalls)[number]>;
 /** How far back the memory Bot's review looks when it does not say. */
 const REVIEW_DAYS = 1;
 
-type Options = { db: Database; hermes: Context["hermes"] };
+/** A session title is not proof of membership in the owner's room. */
+async function checkedSession(
+  options: Options,
+  botId: string,
+  session: CallSession,
+): Promise<CallSession> {
+  const roomId = groupOfTitle(session.title);
+  if (!roomId) return session;
+  const { installationId, primary } = await activeBinding(options.db, botId);
+  const state = await groups.roomState(await options.hermes(), roomId).catch(() => null);
+  if (
+    state &&
+    state.room.room_id === roomId &&
+    state.room.disbanded_at == null &&
+    state.room.members.some(
+      (seat) =>
+        seatBotId(seat) === botId &&
+        (primary
+          ? seat.target?.kind !== "peer"
+          : seat.target?.kind === "peer" && seat.target.peer_id === installationId),
+    )
+  )
+    return session;
+  return { id: session.id, title: null };
+}
 
 async function connected(options: Options) {
   const memory = await memoryOf(options);
@@ -134,14 +168,18 @@ export async function runMemoryTool(
   options: Options,
   botId: string,
   call: MemoryToolCall,
-  session: CallSession,
+  raw: CallSession,
 ): Promise<Record<string, unknown>> {
   const memory = await connected(options);
+  const session = await checkedSession(options, botId, {
+    ...raw,
+    id: raw.id ? botSession(botId, raw.id) : null,
+  });
   const actor = { kind: "bot" as const, id: botId };
   try {
     if ("memory" in call.args) {
       const explicit = parseMemoryKey(call.args.memory);
-      if (explicit) await verifyMemoryTarget(options.hermes, explicit);
+      if (explicit) await verifyMemoryTarget(options, explicit);
     }
     switch (call.name) {
       case "memory_search": {
@@ -206,7 +244,8 @@ export async function runMemoryTool(
         return { consolidating: await memory.consolidate(botId, session, call.args.memory) };
     }
   } catch (error) {
-    if (error instanceof NoSuchBot) throw new ToolRefusal("No active Bot owns that memory.");
+    if (error instanceof NoSuchBot || error instanceof BindingError)
+      throw new ToolRefusal("No active Bot owns that memory.");
     if (error instanceof MemoryRefusal) throw new ToolRefusal(error.message);
     if (error instanceof MemoryUnavailable)
       throw new ToolRefusal("Memory cannot be reached right now; carry on and try again later.");
@@ -233,22 +272,63 @@ function writerKey(peer: string): string {
   return ref ? memoryKey(ref) : peer;
 }
 
-/** Hermes relays teammates as local profiles. Only the sending installation can identify them. */
 async function turnAuthor(
-  hermes: Context["hermes"],
+  options: Options,
   botId: string,
   author: TurnAuthor | null,
+  words: string,
+  caller?: () => Promise<{ id: string } | null>,
 ): Promise<TurnAuthor | null> {
-  if (!author?.id.startsWith("bot:")) return author;
-  if (author.is_bot) {
-    const hub = await hermes(botId);
-    try {
-      return { ...author, id: `bot:${botIdOf(hub, author.id.slice(4))}` };
-    } catch (error) {
-      if (!(error instanceof NoSuchBot)) throw error;
+  if (!author) return null;
+  const { installationId } = await activeBinding(options.db, botId);
+  if (author.is_bot && author.id.startsWith("bot:")) {
+    const profile = author.id.slice(4);
+    if (COMPANY_BOT_ID.test(profile)) {
+      const message = teammateMessage(words);
+      if (message?.bot === profile) {
+        const [proof] = await options.db
+          .select()
+          .from(teammateReceipt)
+          .where(eq(teammateReceipt.digest, relayDigest(profile, botId, words)));
+        if (proof) return author;
+      }
+    } else {
+      const home = (await directoryParts(options)).find(
+        (part) => part.current && part.id === installationId,
+      );
+      const sender = home?.bots.find((bot) => bot.profileName === profile);
+      if (sender) return { ...author, id: `bot:${sender.id}` };
     }
   }
-  return { ...author, id: `guest:${author.id}` };
+  if (author.id.startsWith("person:") && !author.is_bot && caller) {
+    const person = await caller().catch(() => null);
+    if (person && author.id === `person:${person.id}`) return author;
+  }
+  return { ...author, id: `guest:${installationId}:${author.id}` };
+}
+
+async function once(options: Options, bot: string, event: string, write: () => Promise<void>) {
+  const digest = createHash("sha256")
+    .update(JSON.stringify([bot, event]))
+    .digest("hex");
+  const [claim] = await options.db
+    .insert(memoryReceipt)
+    .values({ digest, applied: false })
+    .onConflictDoNothing()
+    .returning();
+  if (!claim) {
+    const [receipt] = await options.db
+      .select()
+      .from(memoryReceipt)
+      .where(eq(memoryReceipt.digest, digest));
+    if (!receipt?.applied) throw new ToolRefusal("Memory has not confirmed this event.");
+    return;
+  }
+  await write();
+  await options.db
+    .update(memoryReceipt)
+    .set({ applied: true })
+    .where(eq(memoryReceipt.digest, digest));
 }
 
 export async function runMemoryOp(
@@ -256,17 +336,24 @@ export async function runMemoryOp(
   botId: string,
   call: MemoryOp,
   sessionId: string | null,
+  caller?: () => Promise<{ id: string } | null>,
 ): Promise<Record<string, unknown>> {
   const memory = await memoryOf(options);
   if (!memory) return { context: "" };
   try {
-    const session = {
+    const session = await checkedSession(options, botId, {
       id: sessionId ? botSession(botId, sessionId) : null,
       title: "session_title" in call.args ? (call.args.session_title ?? null) : null,
-    };
+    });
     const author =
       "author" in call.args
-        ? await turnAuthor(options.hermes, botId, call.args.author ?? null)
+        ? await turnAuthor(
+            options,
+            botId,
+            call.args.author ?? null,
+            "user" in call.args ? call.args.user : call.args.query,
+            caller,
+          )
         : null;
     switch (call.op) {
       case "cards":
@@ -283,25 +370,32 @@ export async function runMemoryOp(
           ),
         };
       case "turn":
-        await memory.syncTurn({
-          profile: botId,
-          session,
-          author,
-          user: ownWords(call.args.user, call.args.author),
-          assistant: call.args.assistant,
-        });
+        await once(options, botId, call.args.event_id, () =>
+          memory.syncTurn({
+            profile: botId,
+            session,
+            author,
+            user: ownWords(call.args.user, call.args.author),
+            assistant: call.args.assistant,
+          }),
+        );
         return {};
       case "mirror":
         // A note the Bot added to Hermes's built-in memory also becomes a fact of its own memory,
         // so other Bots' searches and the memory Bot see it. The note itself stays Hermes's, edited
         // on the built-in memory screen, so neither a record nor a replace or remove follows here.
         if (call.args.action === "add" && call.args.content.trim())
-          await memory.save({ kind: "bot", profile: botId }, call.args.content);
+          await once(options, botId, call.args.event_id, async () => {
+            await memory.save({ kind: "bot", profile: botId }, call.args.content);
+          });
         return {};
     }
   } catch (error) {
-    if (error instanceof MemoryUnavailable || error instanceof MemoryRefusal)
+    if (error instanceof MemoryUnavailable || error instanceof MemoryRefusal) {
+      if (call.op === "turn" || call.op === "mirror")
+        throw new ToolRefusal("Memory could not confirm the write.");
       return { context: "" };
+    }
     throw error;
   }
 }

@@ -1,3 +1,4 @@
+import { developmentPaths } from "@novogent/scripts/src/dev-hermes.mjs";
 import { readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,11 +9,12 @@ export const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../.
 /** Every output of a smoke or perf run lives under the ignored repository cache. */
 export const cacheDir = resolve(repository, ".cache/smoke");
 
-/** The development Hermes home `pnpm dev:setup-hermes` creates; the only Hermes the harness uses. */
-export const devHermesHome = resolve(repository, ".dev/hermes");
-
-/** The development Hermes's own machine registry, so it never joins the one of the Hermes this machine runs. */
-export const devHermesLocks = resolve(repository, ".dev/locks");
+/** Only a checked fixture may receive a smoke run that changes every profile. */
+export const devHermesVariant =
+  process.env.NOVOGENT_SMOKE_HERMES === "second" ? "second" : "primary";
+const development = developmentPaths(repository, devHermesVariant);
+export const devHermesHome = development.home;
+export const devHermesLocks = development.locks;
 
 const RUN_RETENTION_MS = 24 * 60 * 60 * 1000;
 

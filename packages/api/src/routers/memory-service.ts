@@ -1,3 +1,4 @@
+import type { CompanySource } from "../company/installations";
 import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
@@ -102,7 +103,7 @@ type Person = { id: string; superadmin?: boolean | null };
 
 /** The memory a key names, when this person may open it; anything else is `NOT_FOUND`. */
 async function openable(
-  context: Pick<Context, "hermes"> & { person: Person | null },
+  context: CompanySource & { person: Person | null },
   key: string,
 ): Promise<MemoryRef> {
   const { person } = context;
@@ -110,13 +111,13 @@ async function openable(
   if (!ref) throw new ORPCError("NOT_FOUND");
   if (ref.kind === "person" && ref.userId !== person?.id && person?.superadmin !== true)
     throw new ORPCError("NOT_FOUND");
-  await verifyMemoryTarget(context.hermes, ref);
+  await verifyMemoryTarget(context, ref);
   return ref;
 }
 
 /** The connected service, or the client's `MEMORY_OFF`; its failures become errors a client acts on. */
 async function withMemory<T>(
-  context: Pick<Context, "db" | "hermes">,
+  context: CompanySource,
   off: () => Error,
   run: (memory: MemoryService) => Promise<T>,
 ): Promise<T> {
@@ -190,18 +191,20 @@ const memoryInput = z.object({ memory: memoryKeySchema });
 const written = z.object({ id: z.string(), change: z.string() });
 const factInput = memoryInput.extend({ id: z.string().min(1).max(100) });
 
-function makeKeeper(
-  context: Pick<Context, "db" | "hermes">,
-  keeper: Pick<BotDraftInput, "name" | "role" | "hue">,
-) {
-  return async (profileName: string) => {
-    const saved = await makeBot(context, {
-      home: "primary",
-      ...keeper,
-      profileName,
-      soul: KEEPER_SOUL,
-      template: null,
-    });
+function makeKeeper(context: CompanySource, keeper: Pick<BotDraftInput, "name" | "role" | "hue">) {
+  return async (profileName: string, progress: NonNullable<Parameters<typeof makeBot>[3]>) => {
+    const saved = await makeBot(
+      context,
+      {
+        home: "primary",
+        ...keeper,
+        profileName,
+        soul: KEEPER_SOUL,
+        template: null,
+      },
+      undefined,
+      progress,
+    );
     return saved.bot.id;
   };
 }

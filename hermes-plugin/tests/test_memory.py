@@ -11,6 +11,7 @@ import urllib.error
 import urllib.parse
 from pathlib import Path
 from unittest import mock
+from uuid import UUID
 
 from agent.memory_manager import MemoryManager
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
@@ -29,6 +30,7 @@ memory = load_memory()
 TOKEN = "A" * 43
 BOT_TOOLS = ["memory_search", "memory_save", "memory_update", "memory_forget", "memory_ask"]
 KEEPER_TOOLS = ["memory_sessions", "memory_read_session", "memory_consolidate"]
+KEEPER_ID = "b~" + "1" * 32
 
 
 class Server:
@@ -62,12 +64,13 @@ class MemoryTest(unittest.TestCase):
         )
         self.home = self.root / "profiles" / "ada"
         self.home.mkdir(parents=True)
+        self.workspace(KEEPER_ID)
 
     def provider(self, opener, *, profile="ada", context="primary", title="Bot Chat"):
         provider = memory.NovogentMemoryProvider(opener=opener)
         provider.initialize(
             "s1",
-            hermes_home=str(self.root / "profiles" / profile),
+            hermes_home=str(self.root if profile == "default" else self.root / "profiles" / profile),
             platform="novogent",
             agent_identity=profile,
             agent_context=context,
@@ -76,8 +79,12 @@ class MemoryTest(unittest.TestCase):
         self.addCleanup(provider.shutdown)
         return provider
 
-    def memory_bot(self, profile):
-        (self.root / "novogent" / "memory.json").write_text(json.dumps({"memory_bot": profile}))
+    def workspace(self, keeper_id):
+        bindings = {"ada": "b~" + "2" * 32, "memory-keeper": keeper_id, "default": "b~" + "3" * 32}
+        (self.root / "novogent" / "workspace.json").write_text(json.dumps({"botIds": bindings, "root": None}))
+
+    def memory_bot(self, bot_id):
+        (self.root / "novogent" / "memory.json").write_text(json.dumps({"memory_bot": bot_id}))
 
     def test_hermes_loads_the_provider_linked_into_a_profile(self):
         # As the server links it: plugins/novogent-memory -> hermes-plugin/memory, loaded by Hermes under
@@ -154,6 +161,7 @@ class MemoryTest(unittest.TestCase):
             {
                 "profile": "ada",
                 "args": {
+                    "event_id": mock.ANY,
                     "session_title": "Bot Chat",
                     "platform": "novogent",
                     "author": {"id": "bot:bora", "name": "Bora", "is_bot": True},
@@ -170,7 +178,7 @@ class MemoryTest(unittest.TestCase):
         for provider in (self.provider(server, context="cron"), self.provider(server, context="subagent")):
             provider.sync_turn("Run the report.", "Done.", session_id="s1")
             provider.shutdown()
-        self.memory_bot("memory-keeper")
+        self.memory_bot(KEEPER_ID)
         keeper = self.provider(server, profile="memory-keeper")
         keeper.sync_turn("Review the day.", "Saved three facts.", session_id="s1")
         keeper.shutdown()
@@ -190,6 +198,7 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(
             mirrors[0]["body"]["args"],
             {
+                "event_id": mock.ANY,
                 "action": "replace",
                 "target": "user",
                 "content": "Ayla prefers mornings.",
@@ -197,6 +206,27 @@ class MemoryTest(unittest.TestCase):
             },
         )
         self.assertIsNone(mirrors[1]["body"]["args"]["previous"])
+
+    def test_each_queued_write_keeps_its_own_uuid_when_delivered_again(self):
+        server = Server()
+        provider = self.provider(server)
+        # Hold the writer so the same queued records can be delivered twice.
+        with mock.patch.object(memory, "spawn_context_thread") as spawn:
+            for _ in range(2):
+                provider.sync_turn("Check this.", "Checked.")
+                provider.on_memory_write("add", "memory", "Remember this.")
+        writes = spawn.call_args.kwargs["args"][0]
+        batch = [writes.get_nowait() for _ in range(4)]
+        ids = [args["event_id"] for _, args, _ in batch]
+        self.assertEqual(len(set(ids)), 4)
+        for value in ids:
+            self.assertEqual(UUID(value).version, 4)
+            self.assertEqual(str(UUID(value)), value)
+        for item in batch + batch:
+            writes.put_nowait(item)
+        writes.put_nowait(None)
+        provider._write_all(writes)
+        self.assertEqual([call["body"]["args"]["event_id"] for call in server.calls[1:]], ids + ids)
 
     def test_a_switched_session_is_the_one_later_calls_name(self):
         server = Server()
@@ -234,7 +264,7 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(answer, {"ok": False, "error": memory.UNAVAILABLE})
 
     def test_the_memory_bot_alone_has_the_review_tools(self):
-        self.memory_bot("memory-keeper")
+        self.memory_bot(KEEPER_ID)
         server = Server()
         keeper = self.provider(server, profile="memory-keeper")
         self.assertEqual([tool["name"] for tool in keeper.get_tool_schemas()], BOT_TOOLS + KEEPER_TOOLS)
@@ -245,6 +275,36 @@ class MemoryTest(unittest.TestCase):
         answer = json.loads(ada.handle_tool_call("memory_sessions", {}))
         self.assertFalse(answer["ok"])
         self.assertEqual(server.to("/plugin/tools/memory_sessions"), [])
+
+    def test_keeper_requires_the_local_binding_and_loses_access_on_replacement(self):
+        server = Server()
+        self.memory_bot("memory-keeper")
+        provider = self.provider(server, profile="memory-keeper")
+        self.assertEqual([tool["name"] for tool in provider.get_tool_schemas()], BOT_TOOLS)
+        self.memory_bot(KEEPER_ID)
+        self.assertEqual([tool["name"] for tool in provider.get_tool_schemas()], BOT_TOOLS + KEEPER_TOOLS)
+        other = "b~" + "4" * 32
+        self.workspace(other)
+        self.assertFalse(json.loads(provider.handle_tool_call("memory_sessions", {}))["ok"])
+        self.memory_bot(other)
+        self.assertFalse(json.loads(provider.handle_tool_call("memory_sessions", {}))["ok"])
+        self.assertEqual(server.to("/plugin/tools/memory_sessions"), [])
+
+    def test_the_bound_home_owns_the_channel_even_when_the_process_uses_another_root(self):
+        server = Server()
+        with tempfile.TemporaryDirectory() as other, mock.patch.dict(os.environ, {"HERMES_HOME": other}):
+            token = set_hermes_home_override(str(self.home))
+            self.addCleanup(reset_hermes_home_override, token)
+            self.assertTrue(memory.NovogentMemoryProvider().is_available())
+            bound = self.provider(server, profile="default")
+            bound.prefetch("What is due?")
+            self.assertEqual(server.to("/plugin/memory/recall")[0]["body"]["profile"], "default")
+            for identity in (None, "memory-keeper"):
+                provider = memory.NovogentMemoryProvider(opener=server)
+                provider.initialize("s1", hermes_home=str(self.home), agent_identity=identity)
+                self.assertEqual([tool["name"] for tool in provider.get_tool_schemas()], BOT_TOOLS)
+                self.assertFalse(provider.is_available())
+            self.assertEqual(len(server.to("/plugin/memory/cards")), 1)
 
     def test_hermes_memory_manager_routes_turns_recall_and_tools_to_the_provider(self):
         # The manager serves only calls from the profile it bound, named by the home override.

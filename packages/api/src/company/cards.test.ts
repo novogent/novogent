@@ -1,12 +1,28 @@
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { user } from "@novogent/db/schema/auth";
 import { botCard } from "@novogent/db/schema/cards";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { company } from "@novogent/hermes";
 import { eq } from "drizzle-orm";
 
-import { CardDesk, CardTimeRefused, raiseCardArgs, type CardHermes } from "./cards";
+import { BindingError } from "./bindings";
+import {
+  cardDesk,
+  CardDesk,
+  cardHermes,
+  CardNotFound,
+  CardTimeRefused,
+  raiseCardArgs,
+  type CardHermes,
+} from "./cards";
+import { companyCard } from "./company-board";
+import { ToolRefusal } from "./desk";
+import { enrollmentFixture } from "./enrollment.fixtures";
 
 // Cards through the desk the plugin's raise_card and the cards router call: what shows, what waits,
 // what a person's rating and postponing tell the Bot, and what the desk refuses.
@@ -24,8 +40,9 @@ beforeEach(async () => {
   at = Date.UTC(2026, 11, 2, 7, 0);
   published = {};
   const hermes: CardHermes = {
+    withTask: async () => assert.fail("Unexpected linked task"),
     publishRatings: async (content) => {
-      published = JSON.parse(content);
+      published = content;
     },
     botName: async (botId) => botId,
   };
@@ -139,6 +156,87 @@ test("a deadline needs its date, and a follow-up held back shows at its time", a
   assert.deepEqual(await desk.list(), { cards: [], later: 1 });
   at += 2 * HOUR;
   assert.equal((await desk.list()).cards.length, 1);
+});
+
+test("a reminder keeps its own board and Bot across namesakes, duplicate replies and disconnects", async (t) => {
+  const { db, owner, installations, connect, roster, second } = await enrollmentFixture(t);
+  const first = await installations.resolve();
+  const root = await mkdtemp(join(tmpdir(), "novogent-card-ratings-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  first.install.home = root;
+  const discover = second.discover;
+  second.discover = async () => {
+    const home = await discover();
+    return {
+      ...home,
+      profiles: home.profiles.map((item) => ({
+        ...item,
+        profile: { ...item.profile, display_name: "Remote reviewer" },
+      })),
+    };
+  };
+  const link = connect();
+  await installations.attachRemote(link);
+  const [a, b] = await roster();
+  assert.ok(a && b && a.id !== b.id && a.profileName === b.profileName);
+  const source = { db, installations, hermes: installations.resolve };
+  const cards = cardDesk(source);
+  const id = "shared-id";
+  const calls: string[] = [];
+  let remoteId = id;
+  for (const [hub, title] of [
+    [first, "Local"],
+    [second, "Remote"],
+  ] as const) {
+    hub.api.request = async (method, path, input) => {
+      assert.equal(method, "GET");
+      assert.equal(path, "/api/plugins/kanban/tasks/" + id);
+      calls.push(title);
+      return input.schema.parse({
+        task: { id: hub === second ? remoteId : id, title, status: "ready", assignee: "default" },
+        comments: [],
+        events: [],
+        links: { parents: [], children: [] },
+        link_tasks: [],
+      });
+    };
+  }
+  const remind = (botId: string, title: string) =>
+    cards.raise(botId, raiseCardArgs.parse({ kind: "follow_up", title, card_id: id }));
+  await remind(a.id, "Local review");
+  calls.length = 0;
+  const [made, repeat] = await Promise.all([
+    remind(b.id, "Remote review"),
+    remind(b.id, "Remote review"),
+  ]);
+  assert.equal(made.id, repeat.id);
+  assert.deepEqual([made.raised, repeat.raised].sort(), [false, true]);
+  const reminders = (await cards.list()).cards;
+  assert.equal(reminders.length, 2);
+  const local = reminders.find((card) => card.botId === a.id);
+  const remote = reminders.find((card) => card.botId === b.id);
+  assert.ok(local && local.taskId === id);
+  assert.ok(remote?.taskId && remote.taskId !== id);
+  assert.equal((await companyCard(source, remote.taskId)).title, "Remote");
+  assert.ok(calls.every((title) => title === "Remote"));
+  assert.equal(await cardHermes(source).botName(b.id), "Remote reviewer");
+
+  await cards.rate(local.id, "helpful", owner.user.id);
+  await cards.rate(remote.id, "helpful", owner.user.id);
+  const sections = await cards.ratings();
+  assert.match(sections[b.id] ?? "", /Remote review/);
+  const saved = await readFile(company.companyFilePath(first, "card-ratings.json"), "utf8");
+  assert.deepEqual(JSON.parse(saved), { [a.id]: sections[a.id] });
+  assert.equal((await cards.done(remote.id, owner.user.id)).taskId, remote.taskId);
+  await assert.rejects(cards.done(remote.id, owner.user.id), CardNotFound);
+  assert.equal((await cards.restore(remote.id)).taskId, remote.taskId);
+
+  remoteId = "different";
+  await assert.rejects(remind(b.id, "Wrong task"), ToolRefusal);
+  link.close();
+  await assert.rejects(remind(b.id, "Offline"), BindingError);
+  assert.ok(calls.every((title) => title === "Remote"));
+  assert.equal((await cards.list()).cards.length, 2);
 });
 
 test("a rating and repeated postponing reach the Bot's section, and done or postponed undoes", async () => {

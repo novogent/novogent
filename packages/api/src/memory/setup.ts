@@ -1,9 +1,7 @@
-import type { CompanySource } from "../company/installations";
-import { runProfile } from "../company/profile-dispatch";
 import { randomBytes } from "node:crypto";
 
 import { memoryService, memorySpace } from "@novogent/db/schema/memory";
-import { novogentPlugin, routines, type HermesHub } from "@novogent/hermes";
+import { routines, type HermesHub } from "@novogent/hermes";
 import {
   DEFAULT_RECALL_TOKENS,
   Honcho,
@@ -15,8 +13,11 @@ import {
 import { eq } from "drizzle-orm";
 
 import { freshBots } from "../bot-record";
+import { BindingError } from "../company/bindings";
 import { profileName } from "../company/identity";
-import type { Context } from "../context";
+import { directoryParts, type CompanySource } from "../company/installations";
+import { runProfile } from "../company/profile-dispatch";
+import type { makeBot } from "../company/provision";
 import {
   COMPANY_SPACE,
   MEMORY_ROW,
@@ -36,6 +37,25 @@ const REVIEW_SCHEDULE = "0 3 * * *";
 const REVIEW_NAME = "Memory review";
 /** How many Bots one change works on at once; each is a Hermes call. */
 const AT_ONCE = 4;
+type MakeKeeper = (
+  profile: string,
+  progress: NonNullable<Parameters<typeof makeBot>[3]>,
+) => Promise<string>;
+
+// Two settings requests must never provision competing keepers or race a review's first creation.
+const changes = new WeakMap<CompanySource["db"], Promise<void>>();
+async function changeMemory<T>(source: CompanySource, run: () => Promise<T>): Promise<T> {
+  const previous = changes.get(source.db);
+  const gate = Promise.withResolvers<void>();
+  changes.set(source.db, gate.promise);
+  await previous;
+  try {
+    return await run();
+  } finally {
+    if (changes.get(source.db) === gate.promise) changes.delete(source.db);
+    gate.resolve();
+  }
+}
 
 /**
  * The memory Bot's instructions: who it is, and room for what the company adds on its Bot page. Its
@@ -61,21 +81,35 @@ export class MemorySpaceConflict extends Error {
   override name = "MemorySpaceConflict";
 }
 
-/** Only Hermes receives profile names. Report each failed change under its company ID. */
-async function setProviders(hub: HermesHub, on: boolean): Promise<string[]> {
-  const bots = await freshBots(hub);
-  const failed: string[] = [];
+/** Saved rosters identify failed changes. Only verified bindings receive a provider command. */
+async function setProviders(source: CompanySource, on: boolean, keeper: string | null) {
+  const parts = await directoryParts(source);
+  const bots = parts.flatMap(({ current, bots }) => bots.map(({ id }) => ({ id, current })));
+  const failed = new Set<string>();
   let next = 0;
   const worker = async () => {
     while (next < bots.length) {
-      const bot = bots[next++]!;
-      await novogentPlugin
-        .setMemoryProvider(hub, profileName(hub, bot.id), on)
-        .catch(() => failed.push(bot.id));
+      const { id, current } = bots[next++]!;
+      if (!current) failed.add(id);
+      else await runProfile(source, id, { op: "memory", on }).catch(() => failed.add(id));
     }
   };
   await Promise.all(Array.from({ length: Math.min(AT_ONCE, bots.length) }, worker));
-  return failed;
+  if (keeper) {
+    try {
+      const primary = parts.find((part) => part.primary);
+      if (!primary?.current) throw new BindingError("unreachable");
+      const hub = await source.hermes();
+      if (!on) await writeMemoryFile(hub, null).catch(() => failed.add(keeper));
+      if (!primary.bots.some((bot) => bot.id === keeper) || (await source.hermes(keeper)) !== hub)
+        throw new BindingError("changed");
+      await ensureReview(hub, keeper, on);
+    } catch {
+      failed.add(keeper);
+    }
+  }
+  if (parts.some((part) => !part.complete)) throw new BindingError("unreachable");
+  return { failed: [...failed].sort() };
 }
 
 /** An enabled company memory provider must be installed before the Bot can be declared ready. */
@@ -89,7 +123,9 @@ async function ensureReview(hub: HermesHub, botId: string, on: boolean): Promise
   const profile = profileName(hub, botId);
   const jobs = new routines.HermesRoutines(hub.api);
   const name = routines.taggedName(profile, REVIEW_NAME);
-  const existing = (await jobs.list(profile)).find((job) => job.name === name);
+  const existing = (await jobs.list(profile)).find(
+    (job) => job.name === name || job.prompt === REVIEW_PROMPT,
+  );
   if (existing) {
     if (existing.enabled !== on) await jobs.setEnabled(profile, existing.id, on);
     return;
@@ -135,12 +171,21 @@ async function checkSpace(url: string, workspace: string, key: string): Promise<
  * before anything is saved; keys from the same address and workspace are reused when left out.
  * Gives every Bot the provider and makes the memory Bot through `makeKeeper` when there is none.
  */
-export async function connectMemory(
-  context: Pick<Context, "db" | "hermes">,
+export function connectMemory(
+  context: CompanySource,
   person: string,
   input: ConnectInput,
-  makeKeeper: (profile: string) => Promise<string>,
+  makeKeeper: MakeKeeper,
 ): Promise<{ failed: string[] }> {
+  return changeMemory(context, () => configureMemory(context, person, input, makeKeeper));
+}
+
+async function configureMemory(
+  context: CompanySource,
+  person: string,
+  input: ConnectInput,
+  makeKeeper: MakeKeeper,
+) {
   const url = input.url.trim().replace(/\/+$/, "");
   const previous = await readMemoryRow(context.db);
   const previousSpaces = await readMemorySpaces(context.db);
@@ -169,11 +214,25 @@ export async function connectMemory(
     checkSpace(url, privateWorkspace, privateKey),
   ]);
 
+  const hub = await context.hermes();
+  const bots = await freshBots(hub);
+  const savedKeeper = bots.find((bot) => bot.id === previous?.memoryBot);
+  const pending = previous?.keeperProfile;
+  if (pending && previous?.memoryBot && savedKeeper?.profileName !== pending)
+    throw new BindingError("changed");
+  const keeperProfile =
+    pending ??
+    (savedKeeper
+      ? null
+      : bots.some((bot) => bot.profileName === MEMORY_BOT)
+        ? `${MEMORY_BOT}-${randomBytes(6).toString("hex")}`
+        : MEMORY_BOT);
   const values = {
-    enabled: true,
+    enabled: !keeperProfile && previous?.enabled === true,
     url,
     recallTokens: previous?.recallTokens ?? DEFAULT_RECALL_TOKENS,
-    memoryBot: previous?.memoryBot ?? null,
+    memoryBot: savedKeeper?.id ?? null,
+    keeperProfile,
     connectedBy: person,
     connectedAt: new Date(),
   };
@@ -202,26 +261,34 @@ export async function connectMemory(
     await save(PRIVATE_SPACE, "private", privateWorkspace, privateKey);
   });
 
-  const hub = await context.hermes();
-  const bots = await freshBots(hub);
-  // Neither the old profile name nor a copy of the keeper's instructions grants review access.
-  let keeper = bots.find((bot) => bot.id === values.memoryBot)?.id;
-  if (!keeper) {
-    const name = bots.some((bot) => bot.profileName === MEMORY_BOT)
-      ? `${MEMORY_BOT}-${randomBytes(2).toString("hex")}`
-      : MEMORY_BOT;
-    keeper = await makeKeeper(name);
-    if (profileName(hub, keeper) !== name || bots.some((bot) => bot.id === keeper))
-      throw new Error("The new memory Bot has no matching binding");
+  let keeper = values.memoryBot;
+  if (keeperProfile) {
+    // Provision verifies its receipt before reporting the ID, even after losing the first response.
+    const made = await makeKeeper(keeperProfile, {
+      resumeId: keeper ?? undefined,
+      created: async (id) => {
+        if (profileName(hub, id) !== keeperProfile || keeper) throw new BindingError("changed");
+        await context.db
+          .update(memoryService)
+          .set({ memoryBot: id })
+          .where(eq(memoryService.id, MEMORY_ROW));
+        keeper = id;
+      },
+    });
+    if (made !== keeper || profileName(hub, made) !== keeperProfile)
+      throw new BindingError("changed");
     await context.db
       .update(memoryService)
-      .set({ memoryBot: keeper })
+      .set({ keeperProfile: null })
       .where(eq(memoryService.id, MEMORY_ROW));
   }
+  if (!keeper) throw new BindingError("changed");
   await writeMemoryFile(hub, keeper);
-  const failed = await setProviders(hub, true);
-  await ensureReview(hub, keeper, true).catch(() => failed.push(keeper));
-  return { failed };
+  await context.db
+    .update(memoryService)
+    .set({ enabled: true })
+    .where(eq(memoryService.id, MEMORY_ROW));
+  return setProviders(context, true, keeper);
 }
 
 /**
@@ -230,11 +297,11 @@ export async function connectMemory(
  * The admin key is not stored.
  */
 export async function connectLocalMemory(
-  context: Pick<Context, "db" | "hermes">,
+  context: CompanySource,
   person: string,
   url: string,
   adminKey: string,
-  makeKeeper: (profile: string) => Promise<string>,
+  makeKeeper: MakeKeeper,
 ): Promise<{ failed: string[] }> {
   const base = url.trim().replace(/\/+$/, "");
   const suffix = randomBytes(6).toString("hex");
@@ -272,18 +339,16 @@ export async function connectLocalMemory(
  * Turns memory off: every Bot goes back to Hermes's built-in memory and the memory Bot's review
  * stops. Honcho keeps everything, and the rows keep the workspaces for the next time it is on.
  */
-export async function disconnectMemory(
-  context: Pick<Context, "db" | "hermes">,
-): Promise<{ failed: string[] }> {
-  const row = await readMemoryRow(context.db);
-  if (!row?.enabled) return { failed: [] };
-  await context.db
-    .update(memoryService)
-    .set({ enabled: false })
-    .where(eq(memoryService.id, MEMORY_ROW));
-  const hub = await context.hermes();
-  const failed = await setProviders(hub, false);
-  const keeper = row.memoryBot;
-  if (keeper) await ensureReview(hub, keeper, false).catch(() => failed.push(keeper));
-  return { failed };
+export function disconnectMemory(context: CompanySource): Promise<{ failed: string[] }> {
+  return changeMemory(context, async () => {
+    const row = await readMemoryRow(context.db);
+    if (!row) return { failed: [] };
+    if (row.enabled)
+      await context.db
+        .update(memoryService)
+        .set({ enabled: false })
+        .where(eq(memoryService.id, MEMORY_ROW));
+    // A previous attempt may have missed an offline machine. The same operation repairs it.
+    return setProviders(context, false, row.keeperProfile ? null : row.memoryBot);
+  });
 }

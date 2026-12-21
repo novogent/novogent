@@ -38,8 +38,16 @@ export const memoryService = sqliteTable("memory_service", {
     .notNull(),
   /** The memory Bot's company ID; null until it is made. */
   memoryBot: text("memory_bot"),
+  /** Only a provisioning receipt can resume this pending keeper. */
+  keeperProfile: text("keeper_profile"),
   connectedBy: text("connected_by").references(() => user.id, { onDelete: "set null" }),
   connectedAt: integer("connected_at", { mode: "timestamp_ms" }).default(now).notNull(),
+});
+
+/** Claim each provider event once before a write whose answer can be lost. */
+export const memoryReceipt = sqliteTable("memory_receipt", {
+  digest: text("digest").primaryKey(),
+  applied: integer("applied", { mode: "boolean" }).notNull(),
 });
 
 /**

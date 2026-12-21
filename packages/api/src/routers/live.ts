@@ -35,7 +35,7 @@ function followCompany(context: Context, emit: Emit): () => void {
     organizationDesk(context).subscribe(() => emit({ type: "company", topic: "organization" })),
     reportDesk(db).subscribe(() => emit({ type: "company", topic: "reports" })),
     boardDesk(context).subscribe(() => emit({ type: "company", topic: "board" })),
-    cardDesk(db, hermes).subscribe(() => emit({ type: "company", topic: "cards" })),
+    cardDesk(context).subscribe(() => emit({ type: "company", topic: "cards" })),
     viewDesk(db).subscribe(() => emit({ type: "company", topic: "views" })),
     appDesk(db).subscribe(() => emit({ type: "company", topic: "apps" })),
   ];

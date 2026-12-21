@@ -16,13 +16,14 @@ import queue
 import threading
 from pathlib import Path
 from typing import Any, Optional
+from uuid import uuid4
 
 from agent.memory_provider import MemoryProvider, spawn_context_thread
 
 logger = logging.getLogger(__name__)
 
 NAME = "novogent-memory"
-# Written by the server: {"memory_bot": "<profile>"}; no file or no key means no memory Bot.
+# The server publishes the keeper's company Bot ID in this installation.
 MEMORY_FILE = "memory.json"
 CARDS_TIMEOUT_S = 3
 RECALL_TIMEOUT_S = 4
@@ -38,17 +39,18 @@ UNAVAILABLE = (
 )
 
 
-def _load_channel():
+def _load_module(name):
     # Hermes imports this package under a synthetic namespace, where a relative import cannot reach
     # the plugin's own modules; every install links this directory from inside hermes-plugin/.
-    path = Path(__file__).resolve().parent.parent / "channel.py"
-    spec = importlib.util.spec_from_file_location("novogent_memory_channel", path)
+    path = Path(__file__).resolve().parent.parent / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"novogent_memory_{name}", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-channel = _load_channel()
+channel = _load_module("channel")
+files = _load_module("files")
 
 
 def _memory(description: str, *, reading: bool, memory_bot: bool) -> dict:
@@ -237,13 +239,13 @@ def _context(answer: dict) -> str:
 
 
 def read_memory_bot(root: Path) -> Optional[str]:
-    """The memory Bot's profile as the server wrote it; None when the installation has none."""
+    """The memory Bot's company ID, or None when this installation has no keeper."""
     try:
         data = json.loads((root / "novogent" / MEMORY_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    profile = data.get("memory_bot") if isinstance(data, dict) else None
-    return _text(profile)
+    keeper = data.get("memory_bot") if isinstance(data, dict) else None
+    return keeper if isinstance(keeper, str) else None
 
 
 class NovogentMemoryProvider(MemoryProvider):
@@ -253,12 +255,12 @@ class NovogentMemoryProvider(MemoryProvider):
         # A stand-in for the HTTP call in tests; None uses the channel's direct opener.
         self._opener = opener
         self._root: Optional[Path] = None
-        self._profile = "default"
+        self._profile: Optional[str] = None
+        self._bot_id = ""
         self._session_id = ""
         self._session_title: Optional[str] = None
         self._platform: Optional[str] = None
         self._primary = True
-        self._memory_bot = False
         self._cards = ""
         self._author: Optional[dict[str, Any]] = None
         self._writes: Optional[queue.Queue] = None
@@ -271,30 +273,36 @@ class NovogentMemoryProvider(MemoryProvider):
         return NAME
 
     def is_available(self) -> bool:
-        from hermes_constants import get_default_hermes_root
+        from hermes_constants import get_default_hermes_root, get_hermes_home
 
-        return (get_default_hermes_root() / "novogent" / channel.CHANNEL_FILE).is_file()
+        root = get_default_hermes_root(home=get_hermes_home()) if self._profile is None else self._root
+        return root is not None and (root / "novogent" / channel.CHANNEL_FILE).is_file()
 
     def unavailable_reason(self) -> str:
         return "The Novogent server has not connected this Hermes yet (no novogent/server.json in the Hermes root)."
 
     def initialize(self, session_id: str, **kwargs) -> None:
-        from hermes_constants import get_default_hermes_root
+        from hermes_constants import get_default_hermes_root, profile_layout_name
 
+        if self._profile is not None:
+            return
         home = kwargs.get("hermes_home")
-        self._root = get_default_hermes_root(home=home) if home else get_default_hermes_root()
-        identity = _text(kwargs.get("agent_identity"))
-        if identity is None:
-            from hermes_cli.profiles import current_profile_name
-
-            identity = current_profile_name("default") or "default"
-        self._profile = identity
+        self._profile = _text(kwargs.get("agent_identity")) or ""
+        if not home or not self._profile:
+            return
+        root = get_default_hermes_root(home=home)
+        if self._profile == "default":
+            if Path(home).resolve() != root.resolve():
+                return
+        elif profile_layout_name(Path(home)) != self._profile:
+            return
+        self._root = root
+        self._bot_id, _ = files.workspace_for(root, self._profile)
         self._session_id = session_id or ""
         self._session_title = _text(kwargs.get("session_title"))
         self._platform = _text(kwargs.get("platform"))
         context = _text(kwargs.get("agent_context")) or "primary"
         self._primary = context == "primary"
-        self._memory_bot = read_memory_bot(self._root) == self._profile
         # A fork never shows the cards: Hermes keeps its prompt and recall off.
         if context != "subagent":
             answer = self._call(
@@ -308,6 +316,15 @@ class NovogentMemoryProvider(MemoryProvider):
 
     def system_prompt_block(self) -> str:
         return self._cards
+
+    @property
+    def _memory_bot(self) -> bool:
+        if self._root is None or not self._bot_id:
+            return False
+        if read_memory_bot(self._root) != self._bot_id:
+            return False
+        bot_id, _ = files.workspace_for(self._root, self._profile)
+        return self._bot_id == bot_id
 
     def on_turn_start(self, turn_number: int, message: str, **kwargs) -> None:
         # Hermes calls this right before prefetch() on the same turn, with the turn's own author.
@@ -391,7 +408,7 @@ class NovogentMemoryProvider(MemoryProvider):
         # Hermes routes tool calls by the list it reads before initialize() and shows the model the
         # list it reads after, so before initialize every tool is listed; handle_tool_call refuses
         # the memory Bot's own tools to any other Bot.
-        if self._root is None or self._memory_bot:
+        if self._profile is None or self._memory_bot:
             return [dict(tool) for tool in MEMORY_BOT_TOOLS]
         return [dict(tool) for tool in TOOLS]
 
@@ -468,7 +485,7 @@ class NovogentMemoryProvider(MemoryProvider):
                 self._writer.start()
             writes = self._writes
         try:
-            writes.put_nowait((op, args, session))
+            writes.put_nowait((op, {**args, "event_id": str(uuid4())}, session))
         except queue.Full:
             logger.debug("novogent-memory: %s dropped, %d writes already wait for the server", op, MAX_PENDING_WRITES)
 

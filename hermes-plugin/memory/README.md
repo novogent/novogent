@@ -14,15 +14,17 @@ Every call is a POST to the server's loopback address from `novogent/server.json
 | ------------------------------ | ----------------------- | ------------------------------------------------------------------------------- |
 | `initialize` (3 s)             | `/plugin/memory/cards`  | `session_title`, `platform`; the answer's `context` is the system prompt block  |
 | before each turn (4 s)         | `/plugin/memory/recall` | `query`, `session_title`, `author`; the answer's `context` is the turn's recall |
-| after each turn, in background | `/plugin/memory/turn`   | `session_title`, `platform`, `author`, `user`, `assistant`                      |
-| a built-in memory write        | `/plugin/memory/mirror` | `action`, `target`, `content`, `previous`                                       |
+| after each turn, in background | `/plugin/memory/turn`   | `event_id`, `session_title`, `platform`, `author`, `user`, `assistant`          |
+| a built-in memory write        | `/plugin/memory/mirror` | `event_id`, `action`, `target`, `content`, `previous`                           |
 | a memory tool                  | `/plugin/tools/<tool>`  | the tool's arguments; the body also carries `session_title`                     |
+
+The local channel authenticates the profile. The company server checks its binding and qualifies sessions by Bot ID. A queued write keeps the same `event_id` through delivery. The company records a digest before writing to Honcho and refuses to repeat an unconfirmed write.
 
 `author` is `{"id", "name", "is_bot"}` from Hermes's turn author, or null for a turn without one. A turn is not sent from cron, fork or flush runs, nor by the memory Bot.
 
 ## Tools
 
-Every Bot has `memory_search`, `memory_save`, `memory_update`, `memory_forget` and `memory_ask`. A memory is named `own`, `team` (the Bot's nearest team) or `team:<lead>` (any team it is in), `group` or `company`, and to read also `all` or `below` (the teams under the Bot). Which teams a Bot is in follows the organization chart and can change mid-session, so the names are not an enum: the server checks each and refuses an unknown one with the names the Bot may use. The memory Bot, named by `novogent/memory.json` (`{"memory_bot": "<profile>"}`), also has `memory_sessions`, `memory_read_session` and `memory_consolidate`, and may name any memory: `bot:<profile>`, `team:<lead>`, `group:<room id>` or `person:<user id>`.
+Every Bot has `memory_search`, `memory_save`, `memory_update`, `memory_forget` and `memory_ask`. A memory is named `own`, `team` (the Bot's nearest team) or `team:<lead>` (any team it is in), `group` or `company`, and to read also `all` or `below` (the teams under the Bot). Which teams a Bot is in follows the organization chart and can change mid-session, so the names are not an enum: the server checks each and refuses an unknown one with the names the Bot may use. The memory Bot, named by `novogent/memory.json` (`{"memory_bot": "<company Bot ID>"}`), also has `memory_sessions`, `memory_read_session` and `memory_consolidate`, and may name any memory: `bot:<company Bot ID>`, `team:<lead>`, `group:<room id>` or `person:<user id>`.
 
 ## When the server does not answer
 

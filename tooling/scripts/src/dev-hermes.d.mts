@@ -5,6 +5,11 @@ export interface DevelopmentHome {
   outside: string;
   port: number;
 }
+export function developmentPaths(
+  root: string,
+  variant?: "primary" | "second",
+  company?: string,
+): Omit<DevelopmentHome, "port">;
 export function developmentHome(variant?: "primary" | "second", profile?: string): DevelopmentHome;
 export const fakeModelScript: string;
 export function fakeModelSource(): string;

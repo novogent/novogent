@@ -131,7 +131,7 @@ async function deliver(source: CompanySource, change?: PolicyChange): Promise<Po
     ? await Promise.all([
         organizationDesk(source).sections(source.candidate),
         goalDesk(source).rendered(),
-        cardDesk(db, source.hermes).ratings(),
+        cardDesk(source).ratings(),
       ])
     : null;
 

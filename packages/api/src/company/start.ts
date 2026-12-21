@@ -109,7 +109,7 @@ export function startCompany(options: {
   const organization = organizationDesk(options, { log: options.log });
   // A team budget covers the chart as it stands, so a changed reporting line applies at once.
   const chartWatch = organization.subscribe(() => void budgets.applyNow());
-  const cards = cardDesk(options.db, options.hermes);
+  const cards = cardDesk(options);
   const goals = goalDesk(options, { log: options.log });
   const refresh = () => {
     void publishCompany(options).catch(() =>

@@ -13,11 +13,10 @@ import {
   type TeamPlace,
 } from "@novogent/memory";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 
-import { freshBots } from "../bot-record";
-import type { Context } from "../context";
-import { bindingOf, profileName } from "../company/identity";
+import { companyDirectory, directoryParts, type CompanySource } from "../company/installations";
+import { runMemoryAction } from "../company/ability-dispatch";
+import { locateProfile } from "../company/profile-dispatch";
 import {
   reportingLines,
   standingLines,
@@ -60,51 +59,33 @@ export function ownSpaces(rows: MemorySpaceRow[]): {
   return company && priv ? { company, private: priv } : null;
 }
 
-const hermesSessionSchema = z.object({
-  sessions: z.array(
-    z
-      .object({
-        id: z.string(),
-        title: z.string().nullish(),
-        source: z.string().nullish(),
-        last_active: z.number().nullish(),
-        message_count: z.number().nullish(),
-      })
-      .loose(),
-  ),
-});
-
 /** Prevent an explicit Bot or team key from opening a memory outside this company. */
-export async function verifyMemoryTarget(hermes: Context["hermes"], ref: MemoryRef): Promise<void> {
+export async function verifyMemoryTarget(source: CompanySource, ref: MemoryRef): Promise<void> {
   const id =
     ref.kind === "bot"
       ? ref.profile
       : ref.kind === "team" && ref.lead.startsWith("bot:")
         ? ref.lead.slice(4)
         : null;
-  if (id) bindingOf(await hermes(id), id);
+  if (id) await locateProfile(source, id);
 }
 
 /** Hermes session IDs can repeat across Bots. Review and sync must qualify them identically. */
 export const botSession = (botId: string, sessionId: string) => `${botId}:${sessionId}`;
 
 /** Sessions with turns since `after` across every Bot but the memory Bot, from Hermes's own lists. */
-function sessionsFrom(hermes: () => Promise<HermesHub>, memoryBot: string | null): SessionSource {
+function sessionsFrom(source: CompanySource, memoryBot: string | null): SessionSource {
   return async (after) => {
-    const hub = await hermes();
-    const bots = await freshBots(hub);
+    const bots = (await directoryParts(source))
+      .filter((part) => part.current)
+      .flatMap((part) => part.bots);
     const since = after.getTime() / 1000;
     const found: ActiveSession[] = [];
     for (const bot of bots) {
       if (bot.id === memoryBot) continue;
-      const { sessions } = await hub.api
-        .request("GET", "/api/sessions", {
-          profile: profileName(hub, bot.id),
-          query: { order: "recent", limit: 100, exclude_sources: "cron" },
-          schema: hermesSessionSchema,
-        })
-        .catch(() => ({ sessions: [] }));
-      for (const row of sessions) {
+      const result = await runMemoryAction(source, bot.id, { op: "sessions" }).catch(() => null);
+      if (result?.op !== "sessions") continue;
+      for (const row of result.sessions) {
         if (!row.last_active || row.last_active < since) break;
         found.push({
           session: sessionOf(botSession(bot.id, row.id)),
@@ -124,12 +105,13 @@ function sessionsFrom(hermes: () => Promise<HermesHub>, memoryBot: string | null
  * call, so a changed line moves what a Bot reads at its next turn. A line to someone who left reads
  * as no line, as on the chart.
  */
-function placesFrom(db: Pick<Database, "select">, hermes: () => Promise<HermesHub>): PlaceSource {
+function placesFrom(source: CompanySource): PlaceSource {
+  const { db } = source;
   return async (botId) => {
     const [lines, people, bots] = await Promise.all([
       reportingLines(db),
       db.select({ id: user.id, name: user.name }).from(user),
-      hermes().then((hub) => freshBots(hub)),
+      companyDirectory(source).then(({ bots }) => bots),
     ]);
     const names = new Map(people.map((person) => [`person:${person.id}`, person.name]));
     const botNames = new Map(bots.map((bot) => [`bot:${bot.id}`, bot.name]));
@@ -157,10 +139,7 @@ const services = new WeakMap<
  * The memory service while memory is on, else null. One service per connection, so the sessions it
  * already made in Honcho are remembered across calls.
  */
-export async function memoryOf(context: {
-  db: Pick<Database, "select">;
-  hermes: () => Promise<HermesHub>;
-}): Promise<MemoryService | null> {
+export async function memoryOf(context: CompanySource): Promise<MemoryService | null> {
   const [row, spaces] = await Promise.all([
     readMemoryRow(context.db),
     readMemorySpaces(context.db),
@@ -194,8 +173,8 @@ export async function memoryOf(context: {
       recallTokens: row.recallTokens,
       teamLearning: row.teamLearning,
     },
-    sessionsFrom(context.hermes, row.memoryBot),
-    placesFrom(context.db, context.hermes),
+    sessionsFrom(context, row.memoryBot),
+    placesFrom(context),
   );
   services.set(context.db, { signature, service });
   return service;
@@ -206,6 +185,6 @@ export async function writeMemoryFile(hub: HermesHub, memoryBot: string | null):
   await company.writeCompanyFile(
     hub,
     "memory.json",
-    `${JSON.stringify({ memory_bot: memoryBot ? profileName(hub, memoryBot) : null })}\n`,
+    `${JSON.stringify({ memory_bot: memoryBot })}\n`,
   );
 }
