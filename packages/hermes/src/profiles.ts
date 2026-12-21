@@ -423,7 +423,7 @@ export async function deleteProfile(hub: HermesHub, name: string): Promise<void>
     schema: okSchema,
     timeoutMs: LONG_MS,
   });
-  hub.bot(name).close();
+  hub.retire(name);
 }
 
 /**

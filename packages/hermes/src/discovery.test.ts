@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
+import { NoSuchBot } from "./connection";
 import { verifyHome } from "./discovery";
+import { HermesHub } from "./hub";
 import { profilesListSchema } from "./schemas";
 
 async function setup(t: TestContext) {
@@ -35,6 +37,24 @@ test("a rename keeps directory proof while a namesake receives different proof",
   await mkdir(dir("ada"));
   const replacement = await verifyHome({ home }, list("ada"));
   assert.notEqual(before.profiles[1]?.proof, replacement.profiles[1]?.proof);
+});
+
+test("a replacement retires the old handle even if the gateway never listed the gap", async (t) => {
+  const { home, dir, list } = await setup(t);
+  const hub = new HermesHub({ install: { home, bin: "unused", agentDir: home } });
+  t.after(() => hub.close());
+  const primary = hub.bot("default");
+  t.mock.method(primary, "call", async () => list("ada"));
+  await hub.discover();
+  const old = hub.bot("ada");
+  await hub.discover();
+  assert.equal(hub.bot("ada"), old);
+  await rename(dir("ada"), dir("old"));
+  await mkdir(dir("ada"));
+  await hub.discover();
+  assert.notEqual(hub.bot("ada"), old);
+  await assert.rejects(old.openBotChat(), NoSuchBot);
+  assert.equal(hub.bot("default"), primary);
 });
 
 test("discovery refuses another installation, malformed rows and links", async (t) => {

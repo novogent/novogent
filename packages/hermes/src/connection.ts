@@ -49,7 +49,7 @@ import {
   type GatewayGrant,
   type RawServerRequest,
 } from "./gateway-module";
-import { hermesProcessEnv, type HermesInstall } from "./install";
+import { hermesProcessEnv, profileFolder, type HermesInstall } from "./install";
 import { assertProfileName } from "./profile-name";
 import { relayReceiptSchema, type RelayReceipt, type TeammateDelivery } from "./teammates";
 import {
@@ -256,6 +256,7 @@ export class NoSuchBot extends Error {}
 export class BotConnection {
   readonly profile: string;
   private readonly options: BotConnectionOptions;
+  private retired = false;
   private client: GatewayClient | null = null;
   private starting: Promise<GatewayClient> | null = null;
   private botChat: Promise<BotChat> | null = null;
@@ -1168,9 +1169,22 @@ export class BotConnection {
     return (await this.openBotChat()).sessionId;
   }
 
+  /** A closed socket can reconnect. A removed Bot must never attach to a namesake. */
+  retire(): void {
+    this.retired = true;
+    this.close();
+    for (const settle of this.sideWaits.values()) settle(null);
+    this.listeners.clear();
+  }
+
+  private requireActive(): void {
+    if (this.retired) throw new NoSuchBot("The profile binding was removed");
+  }
+
   close(): void {
-    this.client?.kill("novogent: connection closed");
+    const client = this.client;
     this.client = null;
+    client?.kill("novogent: connection closed");
     this.starting = null;
     this.botChat = null;
     this.chatSessionId = null;
@@ -1415,8 +1429,14 @@ export class BotConnection {
     timeoutMs?: number,
   ): Promise<T> {
     return this.gateway()
-      .then((gw) => gw.request(method, params, timeoutMs))
-      .then((result) => schema.parse(result))
+      .then((gw) => {
+        this.requireActive();
+        return gw.request(method, params, timeoutMs);
+      })
+      .then((result) => {
+        this.requireActive();
+        return schema.parse(result);
+      })
       .catch((error: unknown) => {
         // A chat deleted outside this server (Hermes's own apps, its retention, its command line)
         // ends with no event, only with calls that name it refused.
@@ -1436,8 +1456,9 @@ export class BotConnection {
     this.topics.delete(sessionId);
   }
 
-  private gateway(): Promise<GatewayClient> {
-    if (this.client) return Promise.resolve(this.client);
+  private async gateway(): Promise<GatewayClient> {
+    this.requireActive();
+    if (this.client) return this.client;
     this.starting ??= this.startClient().catch((error: unknown) => {
       this.starting = null;
       throw error;
@@ -1530,6 +1551,7 @@ export class BotConnection {
 
   private async startClient(): Promise<GatewayClient> {
     const GatewayClientClass = await loadGatewayClient(this.options.install.agentDir);
+    this.requireActive();
     const gw = new GatewayClientClass({
       connect: (start, recover) => this.attach(start, recover),
       terminalConnectFailure: (error) => {
@@ -1552,6 +1574,7 @@ export class BotConnection {
       onLifecycle: (line) => this.log(line),
     });
     gw.on("event", (raw) => {
+      if (this.client !== gw) return;
       if (raw.session_id) {
         const stamp = generationStamp.safeParse(raw.payload);
         const held = this.generations.get(raw.session_id) ?? 0;
@@ -1582,10 +1605,12 @@ export class BotConnection {
       const event = normalizeEvent(raw);
       if (event) this.onEvent(event);
     });
-    gw.on("request", (request) => this.onRequest(request));
+    gw.on("request", (request) => {
+      if (this.client === gw) this.onRequest(request);
+    });
+    this.client = gw;
     gw.start();
     gw.drain();
-    this.client = gw;
     return gw;
   }
 
@@ -1594,6 +1619,7 @@ export class BotConnection {
     try {
       return await this.options.attaches.run(this.profile, () => this.runAttach(start, recover));
     } catch (error) {
+      this.requireActive();
       // Asked outside the queue: the main Bot's own attach may be waiting in it.
       const gone =
         this.profile !== "default" && !(await this.options.listed(this.profile).catch(() => true));
@@ -1603,6 +1629,7 @@ export class BotConnection {
   }
 
   private async runAttach(start: boolean, recover: boolean): Promise<GatewayGrant> {
+    this.requireActive();
     const flags = start ? ["--start"] : recover ? ["--recover"] : [];
     const { install } = this.options;
     let stdout: string;
@@ -1620,6 +1647,10 @@ export class BotConnection {
       });
     }
     const grant = attachGrantSchema.parse(JSON.parse(stdout));
+    const expected = await realpath(profileFolder(install, this.profile));
+    this.requireActive();
+    if (grant.endpoint.profile_id !== expected)
+      throw new NoSuchBot("Hermes returned a grant for another profile");
     return {
       url: grant.url,
       protocols: grant.protocols,

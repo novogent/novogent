@@ -15,6 +15,9 @@ export interface HermesHubOptions extends Omit<
 /** One Hermes installation: one connection per Bot, created on first use. */
 export class HermesHub {
   private readonly connections = new Map<string, BotConnection>();
+  private proofs = new Map<string, string>();
+  private closed = false;
+  private revision = 0;
   private readonly attaches = new AttachQueue();
   private apiHost: HermesApi | null = null;
 
@@ -37,6 +40,7 @@ export class HermesHub {
   }
 
   bot(profile: string): BotConnection {
+    if (this.closed) throw new Error("The Hermes installation is closed");
     let connection = this.connections.get(profile);
     if (!connection) {
       connection = new BotConnection({
@@ -58,8 +62,18 @@ export class HermesHub {
     this.attaches.prefer(profile);
   }
 
+  /** Break retained references before the profile name can be used again. */
+  retire(profile: string): void {
+    const connection = this.connections.get(profile);
+    this.connections.delete(profile);
+    this.proofs.delete(profile);
+    this.revision += 1;
+    connection?.retire();
+  }
+
   /** The company Hermes's HTTP API, started on first use and owned by this hub. */
   get api(): HermesApi {
+    if (this.closed) throw new Error("The Hermes installation is closed");
     this.apiHost ??= new HermesApi({
       install: this.options.install,
       log: this.options.log,
@@ -74,12 +88,20 @@ export class HermesHub {
   }
 
   async discover(): Promise<DiscoveredHome> {
+    const revision = this.revision;
     const listing = await this.bot("default").call(
       "profiles.list",
       { include_sessions: true },
       profilesListSchema,
     );
-    return verifyHome(this.install, listing);
+    const home = await verifyHome(this.install, listing);
+    if (this.closed || revision !== this.revision) throw new Error("Superseded Hermes discovery");
+    const proofs = new Map(home.profiles.map(({ profile, proof }) => [profile.name, proof]));
+    for (const [name, before] of this.proofs) {
+      if (before !== proofs.get(name)) this.retire(name);
+    }
+    this.proofs = proofs;
+    return home;
   }
 
   /**
@@ -87,7 +109,8 @@ export class HermesHub {
    * host; resolves once the host has ended.
    */
   async close(): Promise<void> {
-    for (const connection of this.connections.values()) connection.close();
+    this.closed = true;
+    for (const connection of this.connections.values()) connection.retire();
     this.connections.clear();
     const host = this.apiHost;
     this.apiHost = null;

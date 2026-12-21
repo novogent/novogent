@@ -9,7 +9,15 @@ import {
   requireContractModel,
   type DevelopmentHome,
 } from "@novogent/scripts/src/dev-hermes.mjs";
-import { folder, groups, HermesHub, hermesSettings, novogentPlugin, plugins } from "../src/index";
+import {
+  folder,
+  groups,
+  HermesHub,
+  hermesSettings,
+  NoSuchBot,
+  novogentPlugin,
+  plugins,
+} from "../src/index";
 import { installIdSchema } from "../src/schemas";
 
 const first = developmentHome();
@@ -109,6 +117,11 @@ try {
   const reopened = await b.bot("ada").openBotChat();
   assert.ok(before && before === reopened.storedSessionId, "Reopening changed Bot Chat");
   await Promise.all([checkHistory(a, one, two), checkHistory(b, two, one)]);
+  const previous = b.bot("ada");
+  b.retire("ada");
+  await assert.rejects(previous.openBotChat(), NoSuchBot);
+  assert.notEqual(b.bot("ada"), previous);
+  assert.ok((await b.bot("ada").openBotChat()).storedSessionId === before);
   console.log(
     "two homes: distinct gateways, CLI, plugin, files, replies and histories after reconnect",
   );
