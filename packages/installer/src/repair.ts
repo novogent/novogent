@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 
 import { waitForServer } from "./finish";
+import { sharedHermesWarning } from "./impact";
 import { installed } from "./manage";
 import { settleHermes } from "./onboard";
 import { writeHermesEnv } from "./server-env";
@@ -40,6 +41,8 @@ export async function repair(
   ui.intro(t("repair.title"));
   try {
     if (!currentRoot(layout)) throw new Stop(t("repair.noVersion"));
+    const warning = sharedHermesWarning(home, t);
+    if (warning) throw new Stop(warning);
     const hermes = await settleHermes(ui, { hermesBin: state.hermes.bin, skipBrowser: true });
     const node = await settleNode(ui, layout, hermes.bin);
     const choice: HermesChoice = {

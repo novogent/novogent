@@ -17,25 +17,26 @@ import { BackupError } from "./backup/errors";
 import { copyDatabase, databaseOf } from "./backup/make";
 import { holdRunning } from "./backup/running";
 import { backupFiles } from "./backup/settings";
-import { compareVersions } from "./detect/system";
 import { waitForServer } from "./finish";
+import { sharedHermesWarning } from "./impact";
 import { layoutOf, packageParts, type Layout } from "./layout";
 import { installed, refreshMemory, reloadPlugin, sizeOf } from "./manage";
 import { run } from "./run";
 import { readInstallation, writeState, type InstallState } from "./state";
-import { activate, currentRoot, installVersion, pruneVersions, readPackage } from "./steps/app";
+import {
+  activate,
+  compareBuilds,
+  currentRoot,
+  installVersion,
+  pruneVersions,
+  readPackage,
+  type Build,
+} from "./steps/app";
 import { updateHermes } from "./steps/hermes";
 import { dumpHoncho, honchoInstalled, honchoRunning } from "./steps/honcho";
 import { settleNode } from "./steps/node";
 import { serverService, servicesFor, type Services } from "./steps/service";
 import type { Ui } from "./ui";
-
-type Build = ReturnType<typeof readPackage>;
-
-/** Orders two builds of the `novogent` package, by version and then by when each was built. */
-function compareBuilds(a: Build, b: Build): number {
-  return compareVersions(a.version, b.version) || (a.builtAt ?? "").localeCompare(b.builtAt ?? "");
-}
 
 /**
  * The update the package at `source` brings to the installation at `home`: the version that runs
@@ -185,6 +186,13 @@ export async function update(
   const found = installed(ui, home);
   if (!found) return 1;
   const { layout, state } = found;
+  if (withHermes) {
+    const warning = sharedHermesWarning(home, t);
+    if (warning) {
+      ui.fail(warning);
+      return 1;
+    }
+  }
   const built = readPackage(source);
   const fromRoot = currentRoot(layout);
   const from = fromRoot ? readPackage(fromRoot) : null;

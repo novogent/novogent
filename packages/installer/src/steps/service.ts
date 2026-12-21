@@ -27,6 +27,7 @@ export interface ServiceSpec {
   /** The program and its arguments; the first is an absolute path. */
   command: string[];
   layout: Layout;
+  workingDirectory?: string;
 }
 
 export interface ServiceStatus {
@@ -70,6 +71,8 @@ export const serverService = (layout: Layout): ServiceSpec => ({
  */
 export function serviceName(part: Part, layout: Layout): string {
   const base = part === "server" ? "novogent" : "novogent-tunnel";
+  if (layout.role === "companion")
+    return `${base}-companion-${createHash("sha256").update(layout.home).digest("hex").slice(0, 32)}`;
   if (layout.home === defaultHome({})) return base;
   return `${base}-${createHash("sha256").update(layout.home).digest("hex").slice(0, 6)}`;
 }
@@ -90,7 +93,7 @@ const systemdUnitDir = () =>
 
 const systemd: Services = {
   manager: "systemd",
-  render: ({ part, command, layout }) =>
+  render: ({ part, command, layout, workingDirectory = layout.home }) =>
     [
       "[Unit]",
       `Description=Novogent ${part === "server" ? "server" : "tunnel"} (${layout.home})`,
@@ -100,7 +103,7 @@ const systemd: Services = {
       "[Service]",
       "Type=simple",
       `ExecStart=${command.map(quoteSystemd).join(" ")}`,
-      `WorkingDirectory=${quoteSystemd(layout.home)}`,
+      `WorkingDirectory=${quoteSystemd(workingDirectory)}`,
       "Restart=on-failure",
       "RestartSec=3",
       // A stop signals the server alone. Hermes's gateway, which the server's Hermes client starts
@@ -193,7 +196,7 @@ async function bootout(part: Part, layout: Layout) {
 
 const launchd: Services = {
   manager: "launchd",
-  render: ({ part, command, layout }) =>
+  render: ({ part, command, layout, workingDirectory = layout.home }) =>
     [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
@@ -204,7 +207,7 @@ const launchd: Services = {
       "  <array>",
       ...command.map((arg) => `    <string>${escapeXml(arg)}</string>`),
       "  </array>",
-      `  <key>WorkingDirectory</key><string>${escapeXml(layout.home)}</string>`,
+      `  <key>WorkingDirectory</key><string>${escapeXml(workingDirectory)}</string>`,
       "  <key>RunAtLoad</key><true/>",
       "  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>",
       "  <key>ThrottleInterval</key><integer>5</integer>",
@@ -254,9 +257,11 @@ const taskName = (part: Part, layout: Layout) => `Novogent\\${serviceName(part, 
 // file: `serve --log` for the server, cloudflared's `--logfile` for the tunnel. Restart-on-failure
 // needs the task's XML settings and is not set yet.
 const withLogFile = ({ part, command, layout }: ServiceSpec) =>
-  part === "server"
-    ? [...command, "--log", logFile(part, layout)]
-    : [...command.slice(0, 2), "--logfile", logFile(part, layout), ...command.slice(2)];
+  layout.role === "companion"
+    ? command
+    : part === "server"
+      ? [...command, "--log", logFile(part, layout)]
+      : [...command.slice(0, 2), "--logfile", logFile(part, layout), ...command.slice(2)];
 
 const schtasks: Services = {
   manager: "schtasks",

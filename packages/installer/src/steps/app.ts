@@ -15,6 +15,7 @@ import { isAbsolute, join, relative, sep } from "node:path";
 
 import { z } from "zod";
 
+import { compareVersions } from "../detect/system";
 import type { Layout } from "../layout";
 import { packageParts } from "../layout";
 import { run, type RunResult } from "../run";
@@ -23,7 +24,7 @@ import { npmCommand } from "./node";
 
 const manifestSchema = z.object({
   name: z.literal("novogent"),
-  version: z.string().min(1),
+  version: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.+-]*$/),
   novogent: z.object({ commit: z.string().nullable(), builtAt: z.string() }).optional(),
 });
 
@@ -44,14 +45,24 @@ export function readPackage(root: string) {
   };
 }
 
+export type Build = ReturnType<typeof readPackage>;
+
+/** Orders two builds of the `novogent` package, by version and then by when each was built. */
+export function compareBuilds(a: Build, b: Build): number {
+  return compareVersions(a.version, b.version) || (a.builtAt ?? "").localeCompare(b.builtAt ?? "");
+}
+
 /** npm of the Node the installation settled on. */
 function npm(node: Pick<NodeChoice, "folder">, args: string[]): Promise<RunResult> {
   const command = npmCommand(node, args);
   return run(command.command, command.args, { env: command.env, timeoutMs: 600_000 });
 }
 
-const installedRoot = (layout: Layout, folder: string) =>
-  join(layout.versions, folder, "node_modules", "novogent");
+export function installedRoot(layout: Layout, folder: string) {
+  if (!manifestSchema.shape.version.safeParse(folder).success)
+    throw new Error("Invalid installation version");
+  return join(layout.versions, folder, "node_modules", "novogent");
+}
 
 /** The package `current` points at, or null before the first install. */
 export function currentRoot(layout: Layout): string | null {
@@ -93,6 +104,7 @@ export async function installVersion(
   // The same build again (a rerun of onboard): the installed copy, possibly the running one, stays.
   if (existsSync(join(target, "package.json")) && readPackage(target).builtAt === builtAt)
     return target;
+  if (activeVersion(layout) === folder) throw new Error("Cannot replace the active version");
   const work = mkdtempSync(join(tmpdir(), "novogent-pack-"));
   try {
     const packed = await npm(node, ["pack", source, "--pack-destination", work, "--silent"]);

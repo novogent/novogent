@@ -10,6 +10,7 @@ import { NeedsAnswer, type Ui } from "./ui";
 // The server's side of repairing its own connection to Hermes (Settings, Server): the steps of
 // `novogent repair`, unattended, where every message becomes a line for the page.
 
+export { sharedCompanions } from "./impact";
 export type { RepairResult } from "./repair";
 
 /** One thing a repair shows: a message in the person's words, a program's own line, or a note. */

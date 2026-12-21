@@ -22,6 +22,28 @@ export const installer = {
     secret: "Enter the one-time pairing code from Settings > Server in your company.",
     code: "Enter the complete pairing code.",
     foreign: "This name belongs to another company. Choose a new name.",
+    busy: "This Hermes installation is already being paired or maintained. Wait for it to finish.",
+    protected:
+      "This folder contains separate Hermes installations. Remove Novogent without deleting its data.",
+    options:
+      "You can maintain this connection without updating Hermes or deleting its data. Omit --hermes and --purge.",
+    missing:
+      "No paired installation was found under that name. Check the name or pair Hermes again.",
+    incompatible:
+      "This installation needs Hermes {{min}} or later and its gateway client. Check the installed version on this computer.",
+    working:
+      "Couldn’t confirm that the Bots are idle. Check Hermes and wait for any active work to finish.",
+    older:
+      "This package is older than the installed version. Use rollback with the same installation name.",
+    affected: "This change affects {{bots}} on {{name}}.",
+    maintained: "{{name}} reconnected to the company on Novogent {{version}}.",
+    removed:
+      "Connection service and installed versions removed. The Hermes home, pairing and workspace are intact.",
+    maintenanceFailed:
+      "Maintenance failed. Check this installation’s files and company connection before trying again.",
+    recovered: "The previous version was restored. Run the command again to retry the change.",
+    recoveryFailed:
+      "Recovery could not finish. Check Hermes and the company connection, then run repair with the same name.",
     unavailable: "This computer cannot run a background service.",
     pairing: "Checking the company and Hermes installation",
     failed:
@@ -103,6 +125,9 @@ export const installer = {
   hermes: {
     title: "Hermes",
     looking: "Looking for Hermes",
+    shared:
+      "Stopped because changing Hermes could interrupt work on {{names}}. Check which installations share Hermes before updating or repairing it.",
+    unknown: "an unidentified local installation",
     found_one: "Found {{count}} Hermes",
     found_other: "Found {{count}} Hermes installs",
     oldQuestion: "Hermes {{version}} is older than {{min}}. What should happen?",

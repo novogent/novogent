@@ -7,8 +7,10 @@
 export type { AccessFlags, AccessKind } from "./access";
 export { isAccessKind } from "./access";
 export { pairCompanion } from "./companion";
+export { maintainCompanion } from "./companion-maintenance";
 export { compareVersions } from "./detect/system";
 export { setupLink, waitForServer, waitsForOwner } from "./finish";
+export { sharedCompanions } from "./impact";
 export {
   DEFAULT_PORT,
   defaultHome,

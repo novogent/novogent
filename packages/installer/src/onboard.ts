@@ -24,7 +24,7 @@ import {
   type SystemReport,
 } from "./detect/system";
 import { waitForServer, waitsForOwner } from "./finish";
-import { DEFAULT_PORT, defaultWorkspace, layoutOf, type Layout } from "./layout";
+import { assertCompanyPath, DEFAULT_PORT, defaultWorkspace, layoutOf, type Layout } from "./layout";
 import { homeLines, hermesLines, systemLines } from "./report";
 import { writeServerEnv } from "./server-env";
 import { run } from "./run";
@@ -232,7 +232,10 @@ export async function chooseHome(
           ],
           initial,
         );
-  if (mode === "existing" && existing.gateway.alive) ui.info(t("home.sharedGateway"));
+  if (mode === "existing") {
+    assertCompanyPath(existingPath);
+    if (existing.gateway.alive) ui.info(t("home.sharedGateway"));
+  }
   return {
     mode,
     bin: hermes.bin,
@@ -251,6 +254,7 @@ async function chooseWorkspace(ui: Ui, flags: OnboardFlags, previous?: string): 
     validate: (value) => (isAbsolute(value.trim()) ? undefined : t("workspace.absolute")),
   });
   const folder = resolve(answer.trim());
+  assertCompanyPath(folder);
   const repository = insideGitRepository(folder);
   if (repository) ui.warn(t("workspace.inRepository", { repository }));
   mkdirSync(folder, { recursive: true });

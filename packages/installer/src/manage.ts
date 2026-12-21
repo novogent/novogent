@@ -324,6 +324,13 @@ export async function uninstall(ui: Ui, home: string, purge: boolean): Promise<n
   const found = installed(ui, home);
   if (!found) return 1;
   const { layout, state } = found;
+  const companions = join(layout.home, "companions");
+  const canPurge = () => {
+    if (!existsSync(companions) || readdirSync(companions).length === 0) return true;
+    ui.fail(t("companion.protected"));
+    return false;
+  };
+  if (purge && !canPurge()) return 1;
   const services = servicesFor(state.service);
   if (services) {
     await services.uninstall("server", layout);
@@ -343,6 +350,7 @@ export async function uninstall(ui: Ui, home: string, purge: boolean): Promise<n
       (await ui.confirm(t("uninstall.purgeQuestion", { home: layout.home }), false));
     if (confirmed) {
       await removeHoncho(layout.home, true);
+      if (!canPurge()) return 1;
       rmSync(layout.home, { recursive: true, force: true });
     }
   }

@@ -21,6 +21,27 @@ export const installer: Catalog["installer"] = {
       "Şirketin Ayarlar > Sunucu ekranından tek kullanımlık eşleştirme kodunu alıp buraya gir.",
     code: "Eşleştirme kodunu tam olarak gir.",
     foreign: "Bu ad başka bir şirkete ait. Yeni bir ad seç.",
+    busy: "Bu Hermes kurulumunda eşleştirme veya bakım sürüyor. İşlemin bitmesini bekle.",
+    protected: "Bu klasörde ayrı Hermes kurulumları var. Novogent'i verilerini silmeden kaldır.",
+    options:
+      "Bu bağlantının bakımı için Hermes'i güncellemek veya verilerini silmek gerekmez. --hermes ve --purge seçeneklerini kaldır.",
+    missing:
+      "Bu adla eşleşmiş bir kurulum bulunamadı. Adı kontrol et veya Hermes'i tekrar eşleştir.",
+    incompatible:
+      "Bu kurulum için en az Hermes {{min}} ve ağ geçidi istemcisi gerekiyor. Bilgisayarda kurulu sürümü kontrol et.",
+    working:
+      "Botların boşta olduğu doğrulanamadı. Hermes'i kontrol et ve devam eden işlerin bitmesini bekle.",
+    older: "Bu paket kurulu sürümden eski. Aynı kurulum adıyla önceki sürüme dön.",
+    affected: "{{name}} kurulumunda değişiklikten etkilenen Botlar ({{bots}}).",
+    maintained: "{{name}}, Novogent {{version}} ile şirkete yeniden bağlandı.",
+    removed:
+      "Bağlantı servisi ve kurulu sürümler kaldırıldı. Hermes klasörü, eşleştirme ve çalışma alanı korundu.",
+    maintenanceFailed:
+      "Bakım tamamlanamadı. Tekrar denemeden önce bu kurulumun dosyalarını ve şirket bağlantısını kontrol et.",
+    recovered:
+      "Önceki sürüm geri yüklendi. Değişikliği tekrar denemek için komutu yeniden çalıştır.",
+    recoveryFailed:
+      "Kurtarma tamamlanamadı. Hermes'i ve şirket bağlantısını kontrol edip aynı kurulum adıyla onarımı çalıştır.",
     unavailable: "Bu bilgisayarda arka plan hizmeti kurulamıyor.",
     pairing: "Şirket ve Hermes kimlikleri doğrulanıyor",
     failed: "Bağlantı doğrulanamadı. Adresi kontrol et ve şirket sahibinden yeni bir kod al.",
@@ -101,6 +122,9 @@ export const installer: Catalog["installer"] = {
   hermes: {
     title: "Hermes",
     looking: "Hermes aranıyor",
+    shared:
+      "Hermes değişikliği şu kurulumlarda işleri kesintiye uğratabileceği için işlem durduruldu ({{names}}). Güncelleme veya onarımdan önce hangi kurulumların aynı Hermes'i kullandığını kontrol et.",
+    unknown: "tanımlanamayan bir yerel kurulum",
     found_one: "{{count}} Hermes bulundu",
     found_other: "{{count}} Hermes kurulumu bulundu",
     oldQuestion: "Hermes {{version}}, {{min}} sürümünden eski. Ne yapılsın?",

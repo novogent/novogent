@@ -16,6 +16,7 @@ import { relinkPlugins } from "@novogent/hermes/plugin-links";
 import { z } from "zod";
 
 import { inspectHome } from "../detect/hermes";
+import { assertCompanyPath } from "../layout";
 import { run } from "../run";
 import type { HermesChoice } from "../state";
 import type { Ui } from "../ui";
@@ -143,8 +144,10 @@ export async function prepareHome(choice: HermesChoice, cwd: string): Promise<vo
 export async function installPlugin(
   choice: HermesChoice,
   source: string,
+  cwd?: string,
 ): Promise<"linked" | "kept-folder"> {
   const link = join(hermesRoot({ home: choice.home ?? undefined }), "plugins", "novogent");
+  if (choice.mode === "existing") assertCompanyPath(dirname(link));
   mkdirSync(dirname(link), { recursive: true });
   let state: "absent" | "link" | "folder" = "absent";
   try {
@@ -161,6 +164,7 @@ export async function installPlugin(
     symlinkSync(source, link, process.platform === "win32" ? "junction" : "dir");
   const result = await run(choice.bin, ["plugins", "enable", "novogent"], {
     env: envOf(choice),
+    cwd,
     timeoutMs: 120_000,
   });
   if (!result.ok)
@@ -182,7 +186,7 @@ export async function readyHome(ui: Ui, choice: HermesChoice, workspace: string,
   );
   const plugin = await ui.task(
     t("plugin.enabling"),
-    () => installPlugin(choice, join(current, "hermes-plugin")),
+    () => installPlugin(choice, join(current, "hermes-plugin"), workspace),
     (result) => (result === "linked" ? t("plugin.enabled") : t("plugin.keptFolder")),
   );
   if (plugin === "kept-folder") ui.warn(t("plugin.keptFolderNote"));

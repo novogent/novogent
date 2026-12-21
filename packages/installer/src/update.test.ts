@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { layoutOf, type Layout } from "./layout.ts";
+import { repair } from "./repair.ts";
 import { readInstallation, writeState, type InstallState } from "./state.ts";
 import { createTranslate } from "./strings.ts";
 import type { Ui } from "./ui.ts";
@@ -129,6 +130,24 @@ const rowsOf = (layout: Layout) => {
     database.close();
   }
 };
+
+test("repair and update --hermes stop before side effects if isolation is uncertain", async (t) => {
+  const { home, layout, oldRoot, nextRoot } = installation(t, "");
+  mkdirSync(join(home, "companions", "hermes-unverified"), { recursive: true });
+  const { ui, said } = await recordingUi();
+  const unexpected = () => Promise.reject(new Error("Unexpected maintenance"));
+  ui.task = unexpected;
+  ui.attach = unexpected;
+  const warning = ui.t("hermes.shared", { names: ui.t("hermes.unknown") });
+  assert.equal(await update(ui, home, nextRoot, true), 1);
+  assert.deepEqual(said, [warning]);
+  said.length = 0;
+  assert.equal(await repair(ui, home, { restart: true }), null);
+  assert.ok(said.includes(warning));
+  assert.equal(existsSync(join(home, "backups")), false);
+  assert.equal(realpathSync(layout.current), realpathSync(oldRoot));
+  assert.equal(await update(ui, home, oldRoot, false), 0);
+});
 
 test("an update offers only a newer build, and refuses the same one and an older one", async (t) => {
   const { home, nextRoot, oldRoot } = installation(t, "");

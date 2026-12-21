@@ -14,6 +14,7 @@ import {
   logs,
   NeedsAnswer,
   pairCompanion,
+  maintainCompanion,
   quickTunnel,
   readPackage,
   repair,
@@ -91,18 +92,18 @@ function help(t: Translate): string {
     ["onboard", t("help.onboard")],
     ["companion [--url <origin>] [--name <name>] [--stdin]", t("help.companion")],
     ["doctor", t("help.doctor")],
-    ["repair", t("help.repair")],
+    ["repair [--name <name>]", t("help.repair")],
     ["status", t("help.status")],
     ["start | stop | restart", t("help.control")],
     ["logs [-f] [--tunnel]", t("help.logs")],
-    ["update [--hermes]", t("help.update")],
-    ["rollback", t("help.rollback")],
+    ["update [--hermes | --name <name>]", t("help.update")],
+    ["rollback [--name <name>]", t("help.rollback")],
     ["backup", t("help.backup")],
     ["restore <file> [--key-file <path>]", t("help.restore")],
     ["connect [--access <kind>]", t("help.connect")],
     ["tunnel --quick", t("help.quick")],
     ["serve", t("help.serve")],
-    ["uninstall [--purge]", t("help.uninstall")],
+    ["uninstall [--purge | --name <name>]", t("help.uninstall")],
   ];
   const width = Math.max(...rows.map(([name]) => name.length));
   return [
@@ -142,6 +143,13 @@ async function main(argv: string[]): Promise<number> {
     return isCommand(command) || command === "help" ? 0 : 2;
   }
   const home = values.home ?? defaultHome();
+  if (
+    values.name !== undefined &&
+    !["companion", "repair", "rollback", "uninstall", "update"].includes(command)
+  ) {
+    process.stdout.write(help(t));
+    return 2;
+  }
   if (command === "serve") {
     await serve({ home, ...(values.log ? { log: values.log } : {}) });
     return -1;
@@ -157,6 +165,21 @@ async function main(argv: string[]): Promise<number> {
     ...(values["overwrite-dns"] !== undefined ? { overwriteDns: values["overwrite-dns"] } : {}),
   };
   try {
+    if (
+      values.name !== undefined &&
+      (command === "update" ||
+        command === "repair" ||
+        command === "rollback" ||
+        command === "uninstall")
+    )
+      return await maintainCompanion(ui, {
+        home,
+        address: values.name,
+        source: packageRoot(),
+        action: command,
+        purge: values.purge ?? false,
+        withHermes: values.hermes !== undefined || positionals.includes("--hermes"),
+      });
     switch (command) {
       case "onboard":
         return await onboard(ui, {

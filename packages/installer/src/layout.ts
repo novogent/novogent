@@ -1,8 +1,10 @@
+import { lstatSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 /** Where one installation keeps everything of its own on the machine. */
 export interface Layout {
+  role: "company" | "companion";
   /** `NOVOGENT_HOME`: `~/.novogent`, `%LOCALAPPDATA%\Novogent` on Windows. */
   home: string;
   /** The installer's record of the choices it made (`install.json`). */
@@ -40,8 +42,31 @@ export function defaultHome(env: NodeJS.ProcessEnv = process.env): string {
   return join(homedir(), ".novogent");
 }
 
-export function layoutOf(home: string): Layout {
+/** Resolve aliases even when the installer has yet to create the last few directories. */
+export function physicalPath(path: string): string {
+  let folder = resolve(path);
+  const missing: string[] = [];
+  while (!lstatSync(folder, { throwIfNoEntry: false })) {
+    const parent = dirname(folder);
+    if (folder === parent) throw new Error("Installation root is unavailable");
+    missing.unshift(basename(folder));
+    folder = parent;
+  }
+  return join(realpathSync(folder), ...missing);
+}
+
+/** A company install, workspace or another companion cannot occupy a companion's tree. */
+export function assertCompanyPath(path: string): void {
+  for (let folder = physicalPath(path); folder !== dirname(folder); folder = dirname(folder)) {
+    if (basename(dirname(folder)) === "companions" && basename(folder).startsWith("hermes-"))
+      throw new Error("Folder reserved for a Hermes companion");
+  }
+}
+
+export function layoutOf(home: string, role: Layout["role"] = "company"): Layout {
+  if (role === "company") assertCompanyPath(home);
   return {
+    role,
     home,
     state: join(home, "install.json"),
     env: join(home, "novogent.env"),

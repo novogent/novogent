@@ -6,6 +6,9 @@ import { test, type TestContext } from "node:test";
 
 import { GATEWAY_CLIENT_PATH } from "@novogent/hermes/install";
 
+import { holdRunning } from "./backup/running.ts";
+import { pairCompanion } from "./companion.ts";
+import { companionLayout } from "./companion-config.ts";
 import { settleHermes } from "./onboard.ts";
 import { createTranslate } from "./strings.ts";
 import { Stop, type Ui } from "./ui.ts";
@@ -102,4 +105,22 @@ test("a named Hermes that does not run stops the install and changes no other He
     },
   );
   assert.deepEqual(attached, [], "no update and no installer ran");
+});
+
+test("a competing pair stops before changing the home or requesting a code", async (t) => {
+  const home = mkdtempSync(join(tmpdir(), "novogent-pair-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const { layout } = companionLayout(home, "studio");
+  mkdirSync(layout.home, { recursive: true });
+  const release = holdRunning(join(layout.home, ".pairing"));
+  const { ui, attached } = await unattendedUi();
+  try {
+    await assert.rejects(
+      pairCompanion(ui, { home, source: home, origin: "https://team.example", address: "studio" }),
+      (error: unknown) => error instanceof Stop && error.message === ui.t("companion.busy"),
+    );
+    assert.deepEqual(attached, []);
+  } finally {
+    release();
+  }
 });
