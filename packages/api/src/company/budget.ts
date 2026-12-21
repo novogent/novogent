@@ -233,6 +233,7 @@ export class BudgetDesk extends CompanyDesk {
   private running: Promise<void> | null = null;
   private queued: Promise<void> | null = null;
   private stopped = true;
+  private missing = new Set<string>();
   /** The company-wide pause as last seen, so a change tells open screens once. */
   private pauseSeen: string | undefined;
 
@@ -311,11 +312,23 @@ export class BudgetDesk extends CompanyDesk {
       (await this.db.select().from(budgetReading)).map((row) => [row.botId, row]),
     );
     let moved = false;
+    const missing = new Set<string>();
     for (const botId of bots) {
       const usage = await hermes.usage(botId).catch(() => null);
-      if (!usage) continue;
-      const now: UsageReading = { at, ...usage };
       const row = readings(stored.get(botId));
+      // A partial reply can omit billed days. It does not establish a lower charge.
+      if (
+        !usage ||
+        (row?.month === month &&
+          Object.entries(row.latest.byDay).some(
+            ([day, cost]) =>
+              day.startsWith(`${month}-`) && cost > 0 && usage.byDay[day] === undefined,
+          ))
+      ) {
+        missing.add(botId);
+        continue;
+      }
+      const now: UsageReading = { at, ...usage };
       const baseline = baselineFor(month, row, now);
       // The month that closes keeps its spend: the readings that measured it are replaced now.
       const closed =
@@ -339,6 +352,9 @@ export class BudgetDesk extends CompanyDesk {
           },
         });
     }
+    if (missing.size !== this.missing.size || [...missing].some((id) => !this.missing.has(id)))
+      moved = true;
+    this.missing = missing;
     if (moved) this.changed();
   }
 
@@ -369,6 +385,7 @@ export class BudgetDesk extends CompanyDesk {
     const warned = new Set(warnedRows);
     return {
       month,
+      missing: [...this.missing],
       paused,
       rules: rules.map((rule) => ({
         botId: rule.botId,
@@ -639,13 +656,14 @@ export class BudgetDesk extends CompanyDesk {
     const bots = await hermes.bots();
     const lines = await reportingLines(this.db);
     const system: Actor = { kind: "system", id: null };
-    // A new month starts every budget at zero, so last month's stops end.
+    // A month boundary alone cannot prove that the new month is under budget.
     for (const stop of await activeStops(this.db)) {
-      if (stop.month !== month || !rules.some((rule) => rule.id === stop.ruleId))
+      if (!rules.some((rule) => rule.id === stop.ruleId))
         await this.lift(hermes, stop, "lifted", system);
     }
     for (const rule of rules) {
       const covered = coveredBy(rule, bots, lines);
+      const complete = covered.every((id) => !this.missing.has(id));
       const spent = cents(covered.reduce((sum, id) => sum + (spends.get(id)?.total ?? 0), 0));
       const events = await this.db
         .select()
@@ -679,7 +697,7 @@ export class BudgetDesk extends CompanyDesk {
           stoppedAny = true;
         }
         if (stoppedAny) await this.tell(hermes, rule, "stopped", spent);
-      } else {
+      } else if (complete) {
         for (const stop of stops) await this.lift(hermes, stop, "lifted", system);
       }
     }
@@ -804,7 +822,7 @@ export class BudgetDesk extends CompanyDesk {
       id: newId(),
       ruleId: stop.ruleId,
       botId: stop.botId,
-      month: stop.month,
+      month: kind === "resumed" ? monthOf(this.now()) : stop.month,
       kind,
       spentCents: stop.spentCents,
       limitCents: rule?.limitCents ?? stop.limitCents,

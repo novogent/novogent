@@ -492,6 +492,7 @@ export const company: Catalog["company"] = {
   },
   budget: {
     title: "Bütçe",
+    missing: "{{bots}} için güncel harcama okunamadı. Toplama yalnızca son bilinen tutarlar dahil.",
     intro: "Bot’ların harcadığı ve her Bot’u sınırında durduran aylık bütçeler.",
     wideIntro: "{{month}}, şu ana kadar · harcama, her modelin fiyatından yapılan tahmindir",
     wideIntroLast: "{{month}}, tamamı · harcama, her modelin fiyatından yapılan tahmindir",

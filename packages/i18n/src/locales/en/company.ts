@@ -490,6 +490,7 @@ export const company = {
   },
   budget: {
     title: "Budget",
+    missing: "Spend is incomplete. Only the last known amounts are included for {{bots}}.",
     intro: "What the Bots spent, and the monthly budgets that stop each Bot at its limit.",
     wideIntro: "{{month}}, so far · spend is estimated from each model’s price",
     wideIntroLast: "All of {{month}} · spend is estimated from each model’s price",

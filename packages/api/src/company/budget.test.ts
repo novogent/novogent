@@ -394,6 +394,45 @@ test("a team budget stops every Bot under its lead in the chart, and a Bot moved
   );
 });
 
+test("a missing reading keeps a limit in force across a month change until Hermes reports", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(30) };
+  const { desk } = deskFor(fake, now);
+  fake.spend.set(ADA_ID, 2);
+  await desk.setRule(owner, bot(ADA_ID), { limitCents: 150, warnPercent: 80 });
+  assert.equal(await desk.stoppedBy(ADA_ID), "bot");
+  const usage = fake.hermes.usage;
+  fake.hermes.usage = async (id) => {
+    if (id === ADA_ID) throw new Error("offline");
+    return usage(id);
+  };
+  await desk.check();
+  assert.equal((await desk.state()).spent, 2);
+  now.at = new Date(2027, 0, 1, 1).getTime();
+  await desk.check();
+  assert.equal(await desk.stoppedBy(ADA_ID), "bot");
+  assert.deepEqual((await desk.state()).missing, [ADA_ID]);
+  fake.hermes.usage = usage;
+  await desk.check();
+  assert.equal(await desk.stoppedBy(ADA_ID), null);
+  assert.deepEqual((await desk.state()).missing, []);
+});
+
+test("a company cannot lose an existing stop because one Bot has an incomplete reading", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  fake.spend.set(ADA_ID, 2);
+  await desk.setRule(owner, company, { limitCents: 150, warnPercent: 80 });
+  const usage = fake.hermes.usage;
+  fake.hermes.usage = async (id) =>
+    id === ADA_ID ? { byDay: {}, byModel: {}, unpriced: {}, auxiliary: 0 } : usage(id);
+  await desk.check();
+  assert.equal((await desk.state()).spent, 2);
+  assert.equal(await desk.stoppedBy(BORA_ID), "company");
+  assert.deepEqual((await desk.state()).missing, [ADA_ID]);
+});
+
 test("a new month lifts last month's stops and counts from zero", async () => {
   const fake = fakeHermes();
   const now = { at: december(30) };

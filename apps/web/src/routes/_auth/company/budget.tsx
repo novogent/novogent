@@ -36,6 +36,7 @@ import { PersonMark } from "@/components/person-mark";
 import { useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
+import { useBotNames } from "@/lib/use-bot-names";
 import { useNumbers } from "@/lib/use-numbers";
 import { orpc } from "@/utils/orpc";
 
@@ -84,6 +85,7 @@ const teamRowId = (lead: string) => `budget-team-${lead.replace(":", "-")}`;
  */
 function BudgetScreen() {
   const { t } = useTranslation();
+  const botName = useBotNames();
   const wide = useWide();
   const state = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
   const [period, setPeriod] = useState<Period>("now");
@@ -143,6 +145,15 @@ function BudgetScreen() {
       ) : (
         <>
           <PausedNotice className={wide ? "mb-4" : "mb-3"} />
+          {period === "now" && state.data.missing.length > 0 ? (
+            <p
+              id="budget-missing"
+              role="status"
+              className="mb-3 px-4 text-footnote text-pretty text-ink-2"
+            >
+              {t("company.budget.missing", { bots: state.data.missing.map(botName).join(", ") })}
+            </p>
+          ) : null}
           <Segmented<Period>
             legend={t("company.budget.period")}
             value={period}
