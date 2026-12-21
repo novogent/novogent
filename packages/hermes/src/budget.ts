@@ -17,6 +17,30 @@ export const BUDGET_STOP_FILE = "budget-stop.json";
 const SENTINEL = "ESTOP";
 /** Marks a sentinel as Novogent's, so lifting a stop never removes one a person wrote. */
 const SENTINEL_BY = "novogent-budget";
+const budgetSentinel = z.object({ owner: z.literal(SENTINEL_BY) });
+
+async function createSentinel(path: string, body: object) {
+  try {
+    await writeFile(path, `${JSON.stringify(body, null, 2)}\n`, { flag: "wx", mode: 0o600 });
+    return true;
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "EEXIST") return false;
+    throw error;
+  }
+}
+
+async function ownedByBudget(path: string) {
+  try {
+    return budgetSentinel.safeParse(JSON.parse(await readFile(path, "utf8"))).success;
+  } catch (error) {
+    if (
+      error instanceof SyntaxError ||
+      (error instanceof Error && "code" in error && error.code === "ENOENT")
+    )
+      return false;
+    throw error;
+  }
+}
 
 const profilesSchema = z.object({
   profiles: z.array(
@@ -54,12 +78,10 @@ export async function stopBot(
     `${JSON.stringify({ reason, at }, null, 2)}\n`,
   );
   if (shared) return { sentinel: false };
-  // The body `hermes pause` writes; Hermes reads only whether the file exists.
-  await writeFile(
-    join(home, SENTINEL),
-    `${JSON.stringify({ engaged_at: at, reason: `${SENTINEL_BY}: ${reason}` }, null, 2)}\n`,
-  );
-  return { sentinel: true };
+  const path = join(home, SENTINEL);
+  // A manual stop can end independently. Hold routines directly when it owns the sentinel.
+  const created = await createSentinel(path, { engaged_at: at, reason, owner: SENTINEL_BY });
+  return { sentinel: created || (await ownedByBudget(path)) };
 }
 
 /** Lifts a Bot's budget stop: the refusal file and the sentinel Novogent wrote, nothing else. */
@@ -68,8 +90,7 @@ export async function resumeBot(hub: HermesHub, profile: string): Promise<void> 
   await rm(join(home, "novogent", BUDGET_STOP_FILE), { force: true });
   if (shared) return;
   const sentinel = join(home, SENTINEL);
-  const body = await readFile(sentinel, "utf8").catch(() => null);
-  if (body?.includes(SENTINEL_BY)) await rm(sentinel, { force: true });
+  if (await ownedByBudget(sentinel)) await rm(sentinel, { force: true });
 }
 
 // The company-wide pause is the sentinel in the root every profile shares: Hermes reads a profile's
@@ -132,14 +153,12 @@ export async function companyPause(hub: HermesHub): Promise<CompanyPause | null>
  * as it is when the company is already paused, so the pause keeps its first moment and author.
  */
 export async function pauseCompany(hub: HermesHub, by: string | null): Promise<boolean> {
-  if (await companyPause(hub)) return false;
   const body = {
     engaged_at: new Date().toISOString(),
     reason: "paused from Novogent",
     ...(by ? { by } : {}),
   };
-  await writeFile(join(await rootHome(hub), SENTINEL), `${JSON.stringify(body, null, 2)}\n`);
-  return true;
+  return createSentinel(join(await rootHome(hub), SENTINEL), body);
 }
 
 /**
