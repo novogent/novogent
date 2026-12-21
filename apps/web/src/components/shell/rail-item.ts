@@ -66,4 +66,4 @@ export const RAIL_COUNT =
  * turns to dark with lime figures, and Chats' unread dot to dark, since white reads poorly on lime.
  */
 export const railCurrent =
-  "bg-highlight font-medium text-highlight-ink hover:bg-highlight hover:text-highlight-ink [&_svg]:text-highlight-ink [&_[data-count]]:bg-highlight-ink [&_[data-count]]:text-highlight [&_[data-chats-badge]]:bg-highlight-ink";
+  "bg-highlight font-medium text-highlight-ink hover:bg-highlight hover:text-highlight-ink data-popup-open:bg-highlight [&_svg]:text-highlight-ink [&_[data-count]]:bg-highlight-ink [&_[data-count]]:text-highlight [&_[data-chats-badge]]:bg-highlight-ink";
