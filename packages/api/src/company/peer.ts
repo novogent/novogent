@@ -1,3 +1,5 @@
+import { usageWindowSchema, usageLineSchema } from "../schemas/budget";
+import { botUsageSchema } from "./spend";
 import { publication, published, publishAt } from "./publication";
 import { CARD_PAGE_ROWS, cardPage, cardResult, cardRows } from "./card-rows";
 import { confirmedSubmission } from "./turn";
@@ -8,7 +10,7 @@ import {
   hostTarget as target,
   type PluginRelay,
 } from "./callbacks";
-import { installIdSchema, profiles, setup, type HermesHub } from "@novogent/hermes";
+import { botModels, installIdSchema, profiles, setup, type HermesHub } from "@novogent/hermes";
 import { eventIterator, ORPCError, os, type RouterClient } from "@orpc/server";
 import { z } from "zod";
 
@@ -47,7 +49,11 @@ const roster = z
   );
 const sessionId = z.string().min(1).max(200);
 const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
+const spend = z.strictObject({ kind: z.literal("spend"), target });
+const usage = z.strictObject({ kind: z.literal("usage"), target, days: usageWindowSchema });
 const request = z.discriminatedUnion("kind", [
+  spend,
+  usage,
   publication,
   cardQuery,
   z.strictObject({ kind: z.literal("turn"), target, session: sessionId }),
@@ -76,6 +82,13 @@ const request = z.discriminatedUnion("kind", [
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
   published,
+  spend.extend({ value: botUsageSchema }),
+  usage.extend({
+    value: z.strictObject({
+      days: z.array(usageLineSchema.extend({ day: z.iso.date() })),
+      routes: z.array(usageLineSchema.extend({ model: z.string(), service: z.string() })),
+    }),
+  }),
   z.strictObject({
     kind: z.literal("counts"),
     total: z.int().nonnegative(),
@@ -221,6 +234,21 @@ export class PeerHost {
       const { target: bot } = command;
       if (!home.profiles.some((row) => row.profile.name === bot.name && row.proof === bot.proof))
         throw new ORPCError("CONFLICT");
+      if (command.kind === "spend" || command.kind === "usage") {
+        const result =
+          command.kind === "spend"
+            ? { ...command, value: await botModels.botUsage(this.hub, bot.name) }
+            : { ...command, value: await botModels.usageHistory(this.hub, bot.name, command.days) };
+        const after = await this.hub.discover([bot.name]);
+        signal.throwIfAborted();
+        if (
+          after.identity !== session.installation ||
+          !after.profiles.some((row) => row.profile.name === bot.name && row.proof === bot.proof)
+        )
+          throw new ORPCError("CONFLICT");
+        yield result;
+        return;
+      }
       if (command.kind === "receipt") {
         const saved = this.receipts.get(command.write);
         if (saved && !sameTarget(saved.target, bot)) throw new ORPCError("CONFLICT");

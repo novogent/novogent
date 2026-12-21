@@ -12,13 +12,13 @@ export interface UsageReading extends botModels.BotUsage {
 }
 
 const amounts = z.record(z.string(), z.number().nonnegative());
-const readingSchema = z.object({
-  at: z.number(),
+export const botUsageSchema = z.strictObject({
   byDay: amounts,
   byModel: amounts,
   unpriced: z.record(z.string(), amounts),
   auxiliary: z.number().nonnegative(),
 });
+const readingSchema = botUsageSchema.extend({ at: z.number() });
 
 /**
  * A reading the database holds, or null when it is not one (written by another shape of this

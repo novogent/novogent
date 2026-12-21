@@ -51,9 +51,9 @@ export const setupRouter = {
     const main = companyMain(parts.find((part) => part.primary && part.current)?.bots ?? []);
     if (!main) throw new Error("Cannot identify the main Bot");
     const homes = await Promise.all(
-      parts.map(async ({ id, primary, bots, current }) => {
-        const home = primary ? hub : id && context.installations?.destination(id);
-        if (!current || !home) return { bots, counts: null };
+      parts.map(async ({ source, bots }) => {
+        if (!source) return { bots, counts: null };
+        const { home } = source;
         const read =
           "conversationCounts" in home ? home.conversationCounts() : setup.conversationCounts(home);
         return { bots, counts: await read.catch(() => null) };

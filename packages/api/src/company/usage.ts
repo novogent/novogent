@@ -1,9 +1,54 @@
 import { botModels, type HermesHub } from "@novogent/hermes";
 
 import type { UsageHistory, UsageLine, UsageWindow } from "../schemas/budget";
-import { discoverBots } from "./identity";
+import { BindingError, type BoundProfile } from "./bindings";
+import { directoryParts, type CompanySource } from "./installations";
+import type { RemoteHome } from "./remote";
+import { verifyTargets } from "./identity";
 
 type Line = UsageLine;
+
+// Hermes reports cumulative snapshots. Replace each Bot's reading on every pass, never append
+// a second charge when a connection repeats a response. An offline Bot is present with no reading.
+async function measurements<T>(
+  context: CompanySource,
+  read: (home: HermesHub | RemoteHome, bot: BoundProfile) => Promise<T>,
+) {
+  const parts = await directoryParts(context);
+  const rows = await Promise.all(
+    parts.map(async ({ source, bots, complete }) => {
+      if (!complete) throw new BindingError("unreachable");
+      const values = new Map<string, T | null>(bots.map((bot) => [bot.id, null]));
+      if (!source) return values;
+      const { home } = source;
+      // Leave room on the companion channel for approvals and policy updates while reading usage.
+      for (let i = 0; i < source.bots.length; i += 4) {
+        await Promise.all(
+          source.bots.slice(i, i + 4).map(async (bot) => {
+            const value = await read(home, bot).catch(() => null);
+            values.set(bot.botId, value);
+          }),
+        );
+      }
+      if ("signal" in home) {
+        if (home.signal.aborted) for (const key of values.keys()) values.set(key, null);
+      } else {
+        const current = await verifyTargets(home).catch(() => []);
+        const verified = new Set(current.map((bot) => bot.bindingId));
+        for (const bot of source.bots)
+          if (!verified.has(bot.bindingId)) values.set(bot.botId, null);
+      }
+      return values;
+    }),
+  );
+  return new Map(rows.flatMap((row) => [...row]));
+}
+
+export function companySpend(context: CompanySource) {
+  return measurements(context, (home, bot) =>
+    "spend" in home ? home.spend(bot) : botModels.botUsage(home, bot.profile.name),
+  );
+}
 
 const empty = (): Line => ({
   cost: 0,
@@ -44,15 +89,21 @@ export interface MemoryUsageRow {
  * per day, model service, model and Bot.
  */
 export async function companyUsage(
-  hub: HermesHub,
+  context: CompanySource,
   days: UsageWindow,
   now = Date.now(),
   memory: readonly MemoryUsageRow[] = [],
 ): Promise<UsageHistory> {
-  const bots = await discoverBots(hub);
   const [read, names] = await Promise.all([
-    Promise.allSettled(bots.map(({ profile }) => botModels.usageHistory(hub, profile.name, days))),
-    botModels.serviceNames(hub).catch(() => ({}) as Record<string, string>),
+    measurements(context, (home, bot) =>
+      "usage" in home
+        ? home.usage(bot, days)
+        : botModels.usageHistory(home, bot.profile.name, days),
+    ),
+    context
+      .hermes()
+      .then((hub) => botModels.serviceNames(hub))
+      .catch((): Record<string, string> => ({})),
   ]);
   const total = empty();
   const byDay = new Map<string, Line>();
@@ -62,14 +113,13 @@ export async function companyUsage(
   const byBot: (Line & { botId: string })[] = [];
   const missing: string[] = [];
   let unpriced = false;
-  for (const [index, { botId }] of bots.entries()) {
-    const result = read[index];
-    if (!result || result.status === "rejected") {
+  for (const [botId, result] of read) {
+    if (!result) {
       missing.push(botId);
       continue;
     }
     const bot = { botId, ...empty() };
-    for (const route of result.value.routes) {
+    for (const route of result.routes) {
       add(total, route);
       add(bot, route);
       const service = byService.get(route.service) ?? empty();
@@ -82,7 +132,7 @@ export async function companyUsage(
       if (route.calls > 0 && route.cost === 0) unpriced = true;
     }
     // Hermes's window reaches back to the same hour, so its first day may fall outside ours.
-    for (const day of result.value.days) {
+    for (const day of result.days) {
       const line = byDay.get(day.day);
       if (line) add(line, day);
     }

@@ -82,6 +82,24 @@ function home(
   return new RemoteHome(link, client, () => undefined);
 }
 
+test("usage replies must match the requested window, profile proof and operation exactly once", async () => {
+  for (const defect of ["window", "proof", "duplicate"]) {
+    const remote = home(async function* ({ stamp }, command) {
+      assert.ok(command.kind === "usage");
+      const result = { ...command, value: { days: [], routes: [] } };
+      if (defect === "window") result.days = 30;
+      if (defect === "proof") result.target = { ...command.target, proof: "2:3:4" };
+      yield { stamp, result };
+      if (defect === "duplicate") yield { stamp, result };
+    });
+    try {
+      await assert.rejects(remote.usage(bot, 7), reason("mismatch"));
+    } finally {
+      remote.close();
+    }
+  }
+});
+
 test("a policy acknowledgement cannot name another revision or a Bot outside the destination", async () => {
   const request = publication.parse({
     kind: "publish",
@@ -366,12 +384,12 @@ test("a dropped acknowledgement is reconciled on the same binding without anothe
     );
   const id = await company.attachRemote(connect());
   const bots = await company.remoteRoster(id);
-  const target = bots?.find((row) => row.profileName === "ada");
+  const target = bots?.bots.find((row) => row.profile.name === "ada");
   assert.ok(target);
-  await assert.rejects(company.setRemoteBusyInput(target.id, "queue"), reason("unreachable"));
+  await assert.rejects(company.setRemoteBusyInput(target.botId, "queue"), reason("unreachable"));
   await company.disconnect(id);
   await company.attachRemote(connect(), id);
-  assert.equal(await company.setRemoteBusyInput(target.id, "queue"), true);
+  assert.equal(await company.setRemoteBusyInput(target.botId, "queue"), true);
   assert.equal(writes.length, 1);
   assert.deepEqual(receipts, writes);
 });

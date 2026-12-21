@@ -7,7 +7,7 @@ import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { compareVersions } from "@novogent/installer";
 import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 
-import { freshBots, toBot } from "../bot-record";
+import { toBot } from "../bot-record";
 import type { BusyInput } from "../schemas/bots";
 import { Enrollment } from "./enrollment";
 import type { RemoteHome } from "./remote";
@@ -182,7 +182,7 @@ export class CompanyHermes {
     if (!home) return null;
     const { bots } = await directoryOf(this.db).refresh(id, home, home.signal);
     if (this.closed || this.remotes.get(id) !== home) throw new BindingError("unreachable");
-    return bots.map(toBot);
+    return { home, bots };
   }
 
   /** A dropped write remains unresolved until the same home supplies its receipt or current value. */
@@ -273,7 +273,7 @@ async function rosterReaders(context: CompanySource) {
   const members = await companyHomes(context.db);
   const readPrimary = async () => {
     if ("error" in primary) throw primary.error;
-    return freshBots(primary.hub);
+    return { home: primary.hub, bots: await verifyTargets(primary.hub) };
   };
   return [
     { id: members.find((home) => home.primary)?.id, primary: true, read: readPrimary },
@@ -288,7 +288,7 @@ async function rosterReaders(context: CompanySource) {
           if (!target) throw new BindingError("mismatch");
           const hub = await context.hermes(target);
           if (installationOf(hub) !== id) throw new BindingError("mismatch");
-          return freshBots(hub);
+          return { home: hub, bots: await verifyTargets(hub) };
         },
       })),
   ];
@@ -325,7 +325,7 @@ export function companyHomes(db: Database) {
 export async function companyBots(context: CompanySource) {
   const sources = await rosterReaders(context);
   const rosters = await Promise.all(sources.map((source) => source.read()));
-  return rosters.flat();
+  return rosters.flatMap(({ bots }) => bots.map(toBot));
 }
 
 /** A missing roster cannot delete company members. Never use a saved entry to execute a call. */
@@ -334,12 +334,14 @@ export async function directoryParts(context: CompanySource) {
   return Promise.all(
     sources.map(async ({ id, primary, read }) => {
       try {
-        return { id, primary, bots: await read(), current: true, complete: true };
+        const source = await read();
+        return { id, primary, source, bots: source.bots.map(toBot), current: true, complete: true };
       } catch {
         const known = id ? await savedRoster(context.db, id) : null;
         return {
           id,
           primary,
+          source: null,
           bots: known?.bots.map(toBot) ?? [],
           current: false,
           complete: known !== null,

@@ -12,7 +12,6 @@ import {
   usageHistorySchema,
   usageInputSchema,
 } from "../schemas/budget";
-import { fromHermes } from "./memory";
 
 export const budgetRouter = {
   /**
@@ -34,7 +33,7 @@ export const budgetRouter = {
     .output(usageHistorySchema)
     .handler(async ({ context, input }) => {
       const memory = await memoryUsageOver(context.db, input.days);
-      return fromHermes(context, (hub) => companyUsage(hub, input.days, Date.now(), memory));
+      return companyUsage(context, input.days, Date.now(), memory);
     }),
 
   /**

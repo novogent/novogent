@@ -5,9 +5,12 @@ import { createTestDatabase } from "@novogent/db/testing";
 import { HermesApiError, HermesHub } from "@novogent/hermes";
 import type { z } from "zod";
 
+import { call } from "@orpc/server";
+import { appRouter } from "../routers";
+import { enrollmentFixture } from "./enrollment.fixtures";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
-import { companyUsage } from "./usage";
+import { companyUsage, companySpend } from "./usage";
 
 const NOW = new Date(2026, 11, 3, 15).getTime();
 
@@ -67,12 +70,65 @@ async function fakeHub(t: TestContext) {
     if (answer === undefined) throw new HermesApiError("no such profile", 404);
     return request.schema.parse(answer);
   };
-  return hub;
+  return { hub, context: { db: store.db, hermes: async () => hub } };
 }
 
+test("usage counts each namesake once and names a missing home", async (t) => {
+  const { db, owner, installations, connect, second, roster } = await enrollmentFixture(t);
+  const primary = await installations.resolve();
+  const id = await installations.attachRemote(connect());
+  const context = {
+    db,
+    session: owner,
+    installations,
+    hermes: installations.resolve,
+    trustedOrigins: [],
+  };
+  const [first, other] = await roster();
+  assert.ok(first && other);
+  for (const hub of [primary, second]) {
+    const row = { estimated_cost: 0.25, api_calls: 1, input_tokens: 8 };
+    Object.assign(hub.api, {
+      request: async (_method: string, path: string, options: { profile?: string }) => {
+        if (path === "/api/model/options") return { providers: [] };
+        assert.equal(options.profile, "default");
+        if (path === "/api/analytics/usage")
+          return { daily: [{ ...row, day: "2026-12-03" }], by_task: [{ estimated_cost: 0.1 }] };
+        if (path === "/api/analytics/models")
+          return {
+            models: [
+              { ...row, model: "test", provider: "custom" },
+              { model: "free", provider: "included", api_calls: 2 },
+            ],
+          };
+        throw new Error("Unexpected route");
+      },
+    });
+  }
+  const read = () => call(appRouter.budget.usage, { days: 7 }, { context });
+  const snapshots = await companySpend(context);
+  assert.equal(snapshots.size, 2);
+  assert.equal(snapshots.get(first.id)?.auxiliary, 0.1);
+  assert.equal(snapshots.get(other.id)?.byDay["2026-12-03"], 0.25);
+  assert.deepEqual(await companySpend(context), snapshots);
+  const all = await read();
+  assert.equal(all.total.cost, 0.5);
+  assert.equal(all.total.calls, 6);
+  assert.equal(all.unpriced, true);
+  assert.deepEqual(all.byBot.map((row) => row.botId).sort(), [first.id, other.id].sort());
+  assert.deepEqual(await read(), all);
+  await installations.disconnect(id);
+  assert.equal((await companySpend(context)).get(other.id), null);
+  const partial = await read();
+  assert.equal(partial.total.cost, 0.25);
+  assert.deepEqual(partial.missing, [other.id]);
+  await installations.attachRemote(connect(), id);
+  assert.deepEqual(await read(), all);
+});
+
 test("usage sums each call's cost per service, model and Bot over every day of the window", async (t) => {
-  const hub = await fakeHub(t);
-  const usage = await companyUsage(hub, 7, NOW);
+  const { hub, context } = await fakeHub(t);
+  const usage = await companyUsage(context, 7, NOW);
   assert.equal(usage.byDay.length, 7);
   assert.deepEqual(
     [usage.byDay[0]?.day, usage.byDay.at(-1)?.day],
@@ -98,15 +154,15 @@ test("usage sums each call's cost per service, model and Bot over every day of t
 });
 
 test("the memory service's own calls join the total, their service and model, and show as Memory", async (t) => {
-  const hub = await fakeHub(t);
+  const { context } = await fakeHub(t);
   const line = {
     cost: 0.01,
     tokens: { input: 50, output: 10, cacheRead: 0, reasoning: 0 },
     calls: 2,
   };
   const memory = [{ day: "2026-12-03", service: "openrouter", model: "embed-small", line }];
-  const without = await companyUsage(hub, 7, NOW);
-  const usage = await companyUsage(hub, 7, NOW, memory);
+  const without = await companyUsage(context, 7, NOW);
+  const usage = await companyUsage(context, 7, NOW, memory);
   assert.equal(usage.total.calls, without.total.calls + 2);
   assert.deepEqual(usage.memory, line);
   assert.equal(usage.byService.find((each) => each.service === "openrouter")?.calls, 4);
