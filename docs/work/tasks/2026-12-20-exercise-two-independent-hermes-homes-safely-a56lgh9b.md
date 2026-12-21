@@ -1,6 +1,6 @@
 ---
 schemaVersion: 1
-status: ready
+status: done
 priority: normal
 owner: null
 dependsOn:
@@ -26,6 +26,24 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-20T23:48:24.007Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: ready
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T00:12:24.230Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T00:12:24.499Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Exercise two independent Hermes homes safely
@@ -42,10 +60,10 @@ Check the installed release stamp, served methods, and source for each side. Pro
 
 ## Acceptance criteria
 
-- [ ] A missing, shared, symlinked-out, or real home fails before any Hermes action.
-- [ ] A caller can distinguish both homes with the same profile name and identify the destination from the result.
-- [ ] Each required transport has a version, a tested capability or named gap, and an owner for any missing path.
-- [ ] The harness can drop and restore one connection without interrupting the other.
+- [x] A missing, shared, symlinked-out, or real home fails before any Hermes action.
+- [x] A caller can distinguish both homes with the same profile name and identify the destination from the result.
+- [x] Each required transport has a version, a tested capability or named gap, and an owner for any missing path.
+- [x] The harness can drop and restore one connection without interrupting the other.
 
 ## Verification
 
@@ -53,6 +71,11 @@ Run `pnpm hermes:contract` against the development setup and exercise the new tw
 
 ## Evidence
 
+- Both `pnpm hermes:contract` and `pnpm hermes:contract:multi` passed with the local fake model. Two Hermes 1.0.7 homes reported distinct installation identities through the gateway and HTTP. The CLI, profile lists, plugin health and group capabilities responded independently. The same file path and same Bot name produced different contents and replies. The first turn completed while the second connection was closed. Reopening the second recovered its own Bot Chat.
+- Two disposable fixture tests covered path and model refusals. Seven installation and plugin tests covered version and missing capability handling. Two Python action tests covered local callback behavior. The Hermes, API and e2e package type checks and dependency check passed.
+
 ## Notes
 
 Hermes 1.0.7 documents direct peers in `user-guide/bot-mode.md` and the client roster in `user-guide/multi-connection-desktop.md`. Neither proves which methods a Novogent server can call. Do not change the installed Hermes or start a real gateway.
+
+The installed peer methods and Bot Mode docs describe paired messaging. The desktop roster and the catalog search did not establish remote management. Both exercised processes ran on one machine. Remote pairing belongs to d5qi6dvp, transport to 9vwa5slu, authenticated callbacks to 9ikn3398 and peer long runs and gateway membership to 1i1ic9ri. No cross-machine result is claimed.
