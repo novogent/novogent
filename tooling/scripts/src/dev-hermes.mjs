@@ -111,6 +111,15 @@ export function inspectDevelopmentHome(root, variant, { creating = false, profil
   for (const dir of configs) {
     const file = join(dir, "config.yaml");
     literalPath(dir, creating);
+    if (variant === "second" && dir !== home) {
+      const plugin = join(dir, "plugins", "novogent");
+      literalPath(dirname(plugin), true);
+      if (
+        lstatSync(plugin, { throwIfNoEntry: false }) &&
+        realpathSync(plugin) !== join(root, "hermes-plugin")
+      )
+        throw new Error("Untrusted development profile plugin");
+    }
     if (creating && !lstatSync(file, { throwIfNoEntry: false })) {
       if (existsSync(dir) && readdirSync(dir).length)
         throw new Error("Unconfigured development home is not empty");

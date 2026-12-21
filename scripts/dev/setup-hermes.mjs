@@ -110,18 +110,21 @@ if (existsSync(authFile)) {
 // new API host (the server's restart), and the plugin is enabled for the installation's own profile.
 const pluginLink = join(home, "plugins", "novogent");
 const pluginSource = join(root, "hermes-plugin");
-let linked = true;
-try {
-  lstatSync(pluginLink);
-} catch {
-  linked = false;
+function enablePlugin(link, source, profile) {
+  if (!lstatSync(link, { throwIfNoEntry: false })) {
+    mkdirSync(dirname(link), { recursive: true });
+    if (process.platform === "win32") symlinkSync(source, link, "junction");
+    else symlinkSync(relative(dirname(link), source), link, "dir");
+  }
+  if (profile) hermes("-p", profile, "plugins", "enable", "novogent", "--no-allow-tool-override");
+  else hermes("plugins", "enable", "novogent");
 }
-if (!linked) {
-  mkdirSync(dirname(pluginLink), { recursive: true });
-  if (process.platform === "win32") symlinkSync(pluginSource, pluginLink, "junction");
-  else symlinkSync(relative(dirname(pluginLink), pluginSource), pluginLink, "dir");
+enablePlugin(pluginLink, pluginSource);
+if (second) {
+  // A companion must enforce the company policy on every profile before the first turn.
+  for (const name of bots)
+    enablePlugin(join(profilesDir, name, "plugins", "novogent"), pluginLink, name);
 }
-hermes("plugins", "enable", "novogent");
 
 // Hermes 1.0 has no connection catalog: a Bot installs a connection from the address and key
 // names its manage_connections call carries. A home set up earlier still holds the catalog this

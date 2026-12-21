@@ -56,6 +56,18 @@ test("two development roots use distinct local paths and only the fake provider"
   assert.throws(check, /local fake model/);
 });
 
+test("a companion cannot enable a profile plugin outside the development checkout", (t) => {
+  const { second, check } = fixture(t);
+  const plugins = join(second.home, "profiles/ada/plugins");
+  mkdirSync(plugins);
+  const link = join(plugins, "novogent");
+  symlinkSync(second.outside, link, "junction");
+  assert.throws(check, /Untrusted development profile plugin/);
+  rmSync(link);
+  symlinkSync(join(second.home, "plugins/novogent"), link, "junction");
+  assert.equal(check().port, 5734);
+});
+
 test("missing and aliased paths are refused before setup can start Hermes", (t) => {
   const { primary, second, check } = fixture(t);
   for (const key of ["workspace", "locks", "home"]) {
