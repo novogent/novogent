@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
@@ -116,6 +116,23 @@ test("a local card number cannot hold the same number on another installation", 
     .where(eq(budgetEvent.kind, "stopped"));
   assert.equal(await cardHeld(db, other.id, card), true);
   assert.equal(await cardHeld(db, first.id, card, "waiting"), false);
+});
+
+test("a separate pause on a companion leaves primary groups and unrelated Bots working", async (t) => {
+  const { desk, first, other, roots, flags, rule, context, id } = await setup(t);
+  const remote = roots[1];
+  assert.ok(remote);
+  await writeFile(join(remote, "ESTOP"), "manual", { flag: "wx" });
+  assert.equal(await desk.isPaused(), false);
+  assert.equal(await desk.canStart(first.id), true);
+  assert.equal(await desk.canStart(other.id), false);
+  assert.equal((await desk.state()).pauseDelivery.independent, 1);
+  await rule(other.id, null, 40);
+  assert.deepEqual(flags(), [false, true]);
+  await context.installations.disconnect(id);
+  await rule(other.id, null, null);
+  assert.equal(await desk.stoppedBy(other.id), "bot");
+  assert.equal(await desk.canStart(first.id), true);
 });
 
 test("a company pause survives a partition and desk restart and leaves a narrower stop intact", async (t) => {

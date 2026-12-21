@@ -18,7 +18,7 @@ import { activeBinding, BindingError } from "./bindings";
 import { controlBudget, type BudgetAction } from "./budget-actions";
 import { companyDirectory, type CompanySource } from "./installations";
 import { cents, companyTotal, currentSpend, memorySpend, readings } from "./meter";
-import { latestPause, recordPause, rootPauses, type RootState } from "./pause";
+import { latestPause, recordPause, rootPauses, type PauseTarget, type RootState } from "./pause";
 import { companySpend } from "./usage";
 import { notifierFor } from "../push/notifier";
 import {
@@ -102,7 +102,7 @@ export interface BudgetHermes {
   enabledRoutines(botId: string): Promise<string[]>;
   setRoutine(botId: string, id: string, enabled: boolean): Promise<void>;
   botName(botId: string): Promise<string | null>;
-  pauses(desired: boolean | null, botId?: string): Promise<RootState[]>;
+  pauses(desired: boolean | null, scope?: PauseTarget): Promise<RootState[]>;
 }
 
 /** The Bots a rule covers among `bots`: every one, the rule's Bot, or the team's. */
@@ -176,7 +176,7 @@ export function budgetHermes(context: CompanySource): BudgetHermes {
     },
     botName: async (botId) =>
       (await companyDirectory(context)).bots.find((bot) => bot.id === botId)?.name ?? null,
-    pauses: (desired, botId) => rootPauses(context, desired, botId),
+    pauses: (desired, scope) => rootPauses(context, desired, scope),
   };
 }
 
@@ -597,9 +597,13 @@ export class BudgetDesk extends CompanyDesk {
 
   /** A release is effective only after the destination has reconciled its held work. */
   async canStart(botId: string) {
-    if ((await this.isPaused(botId)) || (await this.stoppedBy(botId))) return false;
-    const [pending] = await this.db
-      .select({ id: budgetEvent.id })
+    return !(await this.isPaused(botId)) && !(await this.stoppedBy(botId));
+  }
+
+  /** Direct sends and plugin authority must agree while a release is still in transit. */
+  async stoppedBy(botId: string): Promise<BudgetStopper | null> {
+    const pending = await this.db
+      .select({ ruleId: budgetEvent.ruleId })
       .from(budgetEvent)
       .where(
         and(
@@ -607,14 +611,10 @@ export class BudgetDesk extends CompanyDesk {
           inArray(budgetEvent.kind, ["resumed", "lifted"]),
           isNotNull(budgetEvent.data),
         ),
-      )
-      .limit(1);
-    return !pending;
-  }
-
-  /** The narrowest budget that stops the Bot now, or null when none does. */
-  async stoppedBy(botId: string): Promise<BudgetStopper | null> {
-    const by = (await activeStops(this.db, botId)).map((stop) => stopperOf(stop.ruleId));
+      );
+    const by = [...(await activeStops(this.db, botId)), ...pending].map((stop) =>
+      stopperOf(stop.ruleId),
+    );
     return by.sort((a, b) => NARROWEST[a] - NARROWEST[b])[0] ?? null;
   }
 
@@ -624,10 +624,8 @@ export class BudgetDesk extends CompanyDesk {
   async isPaused(botId?: string): Promise<boolean> {
     const decision = await latestPause(this.db);
     if (decision?.paused) return true;
-    const roots = await (await this.hermes()).pauses(null, botId);
-    return roots.some(
-      (state) => state === "paused" || state === "independent" || (decision && state !== "running"),
-    );
+    const roots = await (await this.hermes()).pauses(null, botId ? { botId } : "primary");
+    return roots.length !== 1 || roots[0] !== "running";
   }
 
   pauseAll(actor: Actor) {

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type Session } from "@novogent/auth";
@@ -24,10 +27,15 @@ const env = {
 } as const;
 
 let store: TestDatabase;
-beforeEach(() => {
+let home: string;
+beforeEach(async () => {
+  home = await mkdtemp(join(tmpdir(), "novogent-chat-"));
   store = createTestDatabase();
 });
-afterEach(() => store.close());
+afterEach(async () => {
+  store.close();
+  await rm(home, { recursive: true, force: true });
+});
 
 async function owner(): Promise<Session> {
   const auth = createAuth(env, store.db);
@@ -55,7 +63,13 @@ async function owner(): Promise<Session> {
 type Export = (topic: string | null, format: string, redact: boolean) => Promise<string>;
 
 async function chatHub() {
-  const hub = new HermesHub({ install: { home: "unused", agentDir: "unused", bin: "unused" } });
+  const hub = new HermesHub({ install: { home, agentDir: "unused", bin: "unused" } });
+  Object.assign(hub.api, {
+    request: async (_method: string, path: string) => {
+      assert.equal(path, "/api/profiles");
+      return { profiles: [{ name: "default", is_default: true, path: home }] };
+    },
+  });
   await bindTestProfiles(store.db, hub, ["default", "ada"]);
   return hub;
 }

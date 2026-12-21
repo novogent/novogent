@@ -30,19 +30,27 @@ export function recordPause(db: Database, actor: Actor, paused: boolean, at: num
   );
 }
 
+export type PauseTarget = "primary" | { botId: string };
 export type RootState = "paused" | "running" | "independent" | "pending" | "failed";
 
 /** A read never changes a sentinel. Only a saved decision can be sent for reconciliation. */
 export async function rootPauses(
   context: CompanySource,
   desired: boolean | null,
-  botId?: string,
+  scope?: PauseTarget,
 ): Promise<RootState[]> {
-  const primary = await context.hermes().catch(() => null);
+  const binding =
+    scope && scope !== "primary" ? await activeBinding(context.db, scope.botId) : null;
+  const primary =
+    !binding || binding.primary
+      ? await context
+          .hermes(scope && scope !== "primary" ? scope.botId : undefined)
+          .catch(() => null)
+      : null;
   const homes = await companyHomes(context.db);
   const company = homes.find((home) => home.primary)?.id;
   if (!company) return ["pending"];
-  const target = botId ? (await activeBinding(context.db, botId)).installationId : null;
+  const target = scope === "primary" ? company : binding?.installationId;
   const selected = target ? homes.filter((home) => home.id === target) : homes;
   if (!selected.length) throw new BindingError("unknown");
   return Promise.all(
