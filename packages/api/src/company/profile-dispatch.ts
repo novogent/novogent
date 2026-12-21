@@ -19,7 +19,7 @@ export async function showProfile(source: CompanySource, binding: BoundProfile) 
 }
 
 export function profileChanged(source: CompanySource) {
-  organizationDesk(source).rosterChanged();
+  organizationDesk(source).changedElsewhere();
   void companyRoster(source).refresh();
 }
 

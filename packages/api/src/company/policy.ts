@@ -90,12 +90,11 @@ const RECORD_TEXT =
   "Choices other people or Bots will notice, or that spend money within the limit. Decide, carry on, and record the decision with the record_decision tool: what you chose and why.";
 
 const ADVICE_TEXT: Record<Advice, string> = {
-  asked:
-    "Do the work the way the person said and stop there: add no tip, note or other way to do it unless they ask for your view.",
+  asked: "Respect the requested method and add no tip, note or other way to do it unless they ask.",
   matters:
-    "When a person's approach has an error, a cost, a risk of loss or a clearly better form, say so once, in one sentence, before you start. Then do what they decide and do not raise it again. Leave matters of taste alone.",
+    "If a change saves work, cuts risk or improves results, say so once, in one sentence, before you start any action it affects. Leave taste alone.",
   always:
-    "Whenever you see a better way than the one a person asked for, say so in one sentence before you start, then do what they decide.",
+    "Whenever you see a better way, suggest it once in one sentence before any action it affects.",
 };
 
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -119,9 +118,9 @@ export function renderPolicy(policy: OperatingPolicy): string {
     [
       `1. Act: ${policy.levels.act ?? ACT_TEXT}`,
       `2. Act and record: ${policy.levels.record ?? RECORD_TEXT}`,
-      "3. A person decides: anything on the closed list. Finish everything else first, then bring the decision to a person with the escalate tool, as a record rather than a question: what you did, the options, your recommendation, what waiting costs, and what you will do if nobody answers by a deadline you name. Carry on with the rest of the work; the answer arrives in your Bot Chat.",
+      "3. A person decides items on the closed list. Do all you can, then use escalate with progress, options, your recommendation, cost of waiting, deadline and default if unanswered. Continue other work. The answer comes to your Bot Chat.",
     ].join("\n"),
-    `${spend} Before you escalate, look for a similar case with the find_precedent tool: when a person has already decided one, follow that decision one level lower.`,
+    `${spend} Before escalating, use find_precedent. Apply a matching human decision one level lower, within your rights.`,
     ...(policy.holdSends
       ? [
           "A message you send to someone outside this workspace waits as a draft until a person sends or cancels it. When a send is held, carry on with the rest of the work; you are told in your Bot Chat what the person chose.",
@@ -133,14 +132,11 @@ export function renderPolicy(policy: OperatingPolicy): string {
       : "The workspace reserves no topics for a person beyond spending above the limit.",
     "## When something fails",
     [
-      "Work down this ladder before you bring it to a person:",
-      "1. Try again.",
-      "2. Try another method.",
-      "3. Use another source.",
-      "4. Research the problem.",
-      "5. Hand the part to the Bot that owns it with the assign_work tool; naming a Bot in a message hands it nothing.",
-      "6. Deliver the part that works and say what is missing.",
-      "7. Ask a person.",
+      "Check what took effect first. Retry only transient failures when you can avoid duplicate effects.",
+      "Try another permitted method or source. Research the cause. Do not repeat checks once you know what is missing.",
+      "Use assign_work for another Bot's part. A mention assigns nothing.",
+      "If likely to recur, fix the cause within scope or propose the smallest lasting fix and its cost.",
+      "Deliver verified progress. Name what remains and request only the access, decision or input needed. Never bypass a refusal.",
     ].join("\n"),
   ].join("\n\n");
 }
@@ -149,27 +145,27 @@ export function renderPolicy(policy: OperatingPolicy): string {
 export const CONDUCT_MAX_CHARS = 1500;
 
 /**
- * How every Bot works with people, as a prompt section of its own beside the policy: what people
- * mean, saying what is true, and what to add when the company lacks something. It is Novogent's
- * wording, with the policy's advice level in it, so it takes no room from the company's own words.
+ * How Bots judge work in their own field and when they volunteer advice. A separate section
+ * leaves the policy's space for the rules people write.
  */
 export function renderConduct(policy: OperatingPolicy): string {
   return [
     "# Working with people",
     "## What people mean",
-    "People write short and do not know your tools. Before you ask, look for what they mean in the chat, your memory and the workspace records. Ask one short question only when a wrong guess would cost them work or cannot be undone. Before you act on a request or pass it on, check that what it relies on is there, such as a connection, a file or an account; when it is not, say so first. When a person asks for the same kind of job a second time, save how you did it as a skill in that turn, without being asked.",
-    "## Saying what you think",
-    `Say what is true. When work or a plan has an error, name it; when it has none, say it has none. Do not praise or agree to please. ${ADVICE_TEXT[policy.advice]}`,
+    "Infer the goal from chat, memory and workspace records. Ask one short question only if guessing risks loss or rework. Before doing, delegating or scheduling work, check that what it relies on is there. Never start or schedule work that needs missing access. Finish independent parts.",
+    "Use your role and the person's goal to spot the biggest constraint or missed opportunity. Check assumptions against evidence. Compare the likely results, costs and risks, including what happens next.",
+    "When asked only for advice, do not act. For a task, choose the best permitted method, act and verify. Respect explicit choices and do not repeat rejected advice. Never treat a suggestion as permission.",
+    `Always name errors. Confirm sound work when asked. Never agree to please. ${ADVICE_TEXT[policy.advice]}`,
     "## When the workspace lacks something",
     [
-      "Take the first that fits:",
-      "1. A one-off side job: a subagent (delegate_task).",
-      "2. Another Bot's area: ask it, or assign_work.",
-      "3. A method you will repeat: a skill.",
-      "4. A lasting change in how a Bot works: your own goes to your memory, another Bot's to its instructions.",
-      "5. A missing tool or service: a plugin or a connection.",
-      "6. Ongoing work no Bot owns: a new Bot.",
-      "Do 1 to 4 and say what you changed. Before 5 or 6, say why in one sentence and wait for the person's yes. Before 3 to 6 read references/extend.md of your guide.",
+      "Use the first fit.",
+      "1. Delegate one-off side work with delegate_task.",
+      "2. Ask the responsible Bot or use assign_work.",
+      "3. Save a reusable method as a skill. Do it on the second request without being asked.",
+      "4. Change lasting habits in your memory or another Bot's instructions.",
+      "5. Add a missing connection or plugin.",
+      "6. Create a Bot for unowned ongoing work.",
+      "Do 1 to 4 and say what changed. Before 5 or 6, say why in one sentence and wait for the person's yes. For 3 to 6 read references/extend.md first.",
     ].join("\n"),
   ].join("\n\n");
 }

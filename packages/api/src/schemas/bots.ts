@@ -92,7 +92,7 @@ export const ANSWER_RULES_MAX = 1200;
 export const answerStyleSchema = z.strictObject({
   /** Null: the tone the instructions give. */
   tone: z.enum(ANSWER_TONES).nullable(),
-  /** Null: as long as the question needs. */
+  /** Null keeps replies brief by default and allows detail when needed. */
   length: z.enum(ANSWER_LENGTHS).nullable(),
   rules: z.string().trim().max(ANSWER_RULES_MAX),
 });

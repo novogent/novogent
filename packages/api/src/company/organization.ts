@@ -7,6 +7,7 @@ import { z } from "zod";
 import { companyDirectory, type CompanySource } from "./installations";
 import { activeBinding, BindingError } from "./bindings";
 import { companyMain } from "../schemas/bot-id";
+import { BOT_ROLE_MAX } from "../schemas/bots";
 import { isPicture } from "../schemas/picture";
 import {
   MEMBER_KEEPS_MAX,
@@ -109,9 +110,8 @@ const MAIN_BOT_TEXT =
   "You are the company's main Bot: people bring you the work nobody keeps yet. Hand each part to the Bot or team lead that keeps it (Who keeps what) with assign_work, do yourself what nobody keeps, and tell the person who does what.";
 
 /**
- * Each Bot's place in the organization, in English for that Bot: whom it reports to, who reports
- * to it, so it knows whose team it leads, and whether it is the `main` Bot. A Bot with none of
- * these gets no section.
+ * The Bot's current role and reporting lines. Its personal instructions can omit the role
+ * or still describe an earlier job.
  */
 export function renderRoles(
   members: readonly OrgMember[],
@@ -126,11 +126,14 @@ export function renderRoles(
     const reports = members
       .filter((member) => member.reportsTo === bot.key)
       .sort((a, b) => a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
-    if (!isMain && !lead && reports.length === 0) continue;
+    if (!bot.title && !isMain && !lead && reports.length === 0) continue;
     const shown = reports.slice(0, ROLE_REPORTS_SHOWN).map(someone);
     if (reports.length > shown.length) shown.push(`${reports.length - shown.length} more`);
     const text = [
       "## Your place in the company",
+      ...(bot.title
+        ? [`Your assigned role is ${JSON.stringify(clip(bot.title, BOT_ROLE_MAX))}.`]
+        : []),
       ...(isMain ? [MAIN_BOT_TEXT] : []),
       lead ? `You report to ${someone(lead)}.` : "You report to nobody in the organization chart.",
       ...(shown.length > 0 ? [`Reporting to you: ${shown.join("; ")}.`] : []),
@@ -510,19 +513,14 @@ export class OrganizationDesk extends CompanyDesk {
       });
   }
 
-  /** A Bot was added, renamed, described anew or deleted, so the directory and places may change. */
-  rosterChanged(): void {
-    this.republish();
-  }
-
   /** Resolves once the prompt file writes started so far are done. */
   settled(): Promise<void> {
     return this.publishing;
   }
 
   /**
-   * Tells open screens the chart changed after a write made elsewhere (an undo, a hand-over), and
-   * writes the files again.
+   * Roster edits, handovers and undos change the chart outside this desk. Notify subscribers
+   * so companion homes receive the same changes as the local prompt files.
    */
   changedElsewhere(): void {
     this.changed();

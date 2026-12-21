@@ -16,12 +16,21 @@ class StyleTest(unittest.TestCase):
         self.assertIn(style.LENGTHS["short"], text)
         self.assertTrue(text.endswith(f"{style.RULES_HEAD}\n\nNo tables."))
 
-    def test_with_nothing_chosen_only_the_language_is_said(self):
-        for stored in (None, {}, {"tone": "", "length": "", "rules": " "}, {"tone": "gone"}, "odd"):
+    def test_an_unset_or_unknown_style_stays_brief_in_the_persons_language(self):
+        for stored in (
+            None, {}, {"tone": "", "length": "", "rules": " "}, {"tone": "gone", "length": "gone"}, "odd"
+        ):
             text = style.render(stored)
             self.assertIn(style.LANGUAGE, text)
+            self.assertIn(style.DEFAULT_LENGTH, text)
             self.assertNotIn(style.RULES_HEAD, text)
             self.assertFalse(any(tone in text for tone in style.TONES.values()))
+
+    def test_an_explicit_length_replaces_the_default_without_losing_the_persons_rules(self):
+        text = style.render({"length": "detailed", "rules": "Use examples."})
+        self.assertIn(style.LENGTHS["detailed"], text)
+        self.assertNotIn(style.DEFAULT_LENGTH, text)
+        self.assertTrue(text.endswith("Use examples."))
 
     def test_the_names_and_the_limit_are_the_ones_the_api_takes(self):
         schema = SCHEMA.read_text(encoding="utf-8")

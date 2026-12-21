@@ -31,15 +31,16 @@ TONES = {
         "and explain your reasoning."
     ),
     "direct": (
-        "Be direct and candid: give one clear recommendation first, say plainly when something is a "
+        "Be direct and candid. When advising, lead with your choice, say plainly when something is a "
         "bad idea, and hedge only when the uncertainty is real."
     ),
 }
+DEFAULT_LENGTH = (
+    "Use up to three short sentences unless asked for detail or more is essential. "
+    "Aim for 50 words or fewer. If you need permission, state the benefit in the question."
+)
 LENGTHS = {
-    "short": (
-        "Keep answers short: a sentence or a few lines, with the detail left out until the person asks "
-        "for it. Never leave out an error, a risk or a cost."
-    ),
+    "short": "Keep answers short. Leave supporting detail out until the person asks for it.",
     "detailed": (
         "Answer in full: the answer first, then the reasoning, the steps and an example where one "
         "helps. A simple question still gets a short answer."
@@ -47,8 +48,10 @@ LENGTHS = {
 }
 
 HEAD = (
-    "## How you answer\n\nThis covers what you say to people in chats and messages. A document, a file "
-    "or a form follows what its reader needs."
+    "## How you answer\n\nIn messages, lead with the result in plain words. When advising, give one "
+    "best next step and its benefit. Use supported figures. Label estimates. State material costs, "
+    "risks and failures. Give only the requested output in the exact format. Work corrections into "
+    "it where possible. Skip generic tips. Write deliverables for their readers."
 )
 LANGUAGE = "Answer each person in the language they write to you in, unless a rule below names another."
 RULES_HEAD = (
@@ -63,9 +66,10 @@ def _own(style, key: str) -> str:
 
 
 def render(style) -> str:
-    """The section for a stored style; with nothing chosen it still says which language to answer in."""
+    """Keep the default brief without writing a length preference into the Bot's profile."""
     rules = _own(style, "rules")[:RULES_MAX_CHARS]
-    voice = [TONES.get(_own(style, "tone"), ""), LENGTHS.get(_own(style, "length"), ""), LANGUAGE]
+    length = LENGTHS.get(_own(style, "length"), DEFAULT_LENGTH)
+    voice = [TONES.get(_own(style, "tone"), ""), length, LANGUAGE]
     return "\n\n".join(
         [
             HEAD,

@@ -77,16 +77,13 @@ def ask_to_take_over(args: dict, session_id: str | None = None, **_kwargs) -> st
 # while the Bot is attached to an outside browser, which is not on this machine's screen.
 SCREEN_TOOLS = frozenset({"browser_exec", "browser_vault", "computer_use"})
 
-OFF = (
-    "Your computer is off, so this did not run: it would have used the screen of the person at the "
-    "machine Novogent runs on. Say in your reply what you were about to do; a person can turn your "
-    "computer on from its page in Novogent."
+SCREEN_BLOCKED = (
+    "This did not run because it would use the person's desktop. Leave it locked. Try a permitted "
+    "way without a screen. If you need your own screen, check computer.status in Novogent and "
+    "use the operating policy to resolve what is missing."
 )
-UNSTARTED = (
-    "Your computer could not be turned on, so this did not run: it would have used the screen of "
-    "the person at the machine Novogent runs on. {reason} Say in your reply what you were about to "
-    "do; a person can set up or turn on your computer from its page in Novogent."
-)
+OFF = f"Your computer is off. {SCREEN_BLOCKED}"
+UNSTARTED = "Your computer could not start. {reason} " + SCREEN_BLOCKED
 
 
 class HermesScreen:

@@ -122,7 +122,7 @@ class OwnScreenTest(unittest.TestCase):
         self.assertIsNone(computer.screen_verdict("terminal", Screen()))
         self.assertEqual(screen.started, 0)
 
-    def test_with_its_computer_turned_off_the_bot_is_told_to_ask_for_it(self):
+    def test_an_off_computer_blocks_the_call_without_overriding_the_start_setting(self):
         screen = Screen(starts=False)
         self.assertEqual(
             computer.screen_verdict("computer_use", screen),

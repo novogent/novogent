@@ -32,14 +32,16 @@ class PromptBudgetTest(unittest.TestCase):
         self.assertLessEqual(len(format_system_prompt_sections(full)), MAX_SYSTEM_PROMPT_SECTIONS_TOTAL_CHARS)
 
     def test_the_longest_way_of_answering_fits_its_section(self):
-        longest = style.render(
-            {
-                "tone": max(style.TONES, key=lambda name: len(style.TONES[name])),
-                "length": max(style.LENGTHS, key=lambda name: len(style.LENGTHS[name])),
-                "rules": "x" * style.RULES_MAX_CHARS,
-            }
-        )
-        self.assertLessEqual(len(longest), style.MAX_CHARS)
+        for length in (None, *style.LENGTHS):
+            with self.subTest(length=length):
+                text = style.render(
+                    {
+                        "tone": max(style.TONES, key=lambda name: len(style.TONES[name])),
+                        "length": length,
+                        "rules": "x" * style.RULES_MAX_CHARS,
+                    }
+                )
+                self.assertLessEqual(len(text), style.MAX_CHARS)
 
 
 if __name__ == "__main__":

@@ -248,6 +248,7 @@ test("each Bot's place follows the chart: whom it reports to, whose team it lead
     place[adaId],
     [
       "## Your place in the company",
+      `Your assigned role is "Writes the company's copy".`,
       "You report to Deniz, a person.",
       `Reporting to you: bora (@${boraId}), a Bot; Ece, a person: Designer.`,
       "You lead their team: people bring the team's work to you, and you hand it to the Bots who report to you with assign_work.",
@@ -264,11 +265,13 @@ test("each Bot's place follows the chart: whom it reports to, whose team it lead
   );
   assert.doesNotMatch(place[boraId] ?? "", /assign_work/, "a Bot nobody reports to leads no work");
 
-  // A Bot with no line either way gets no section, unless it is the main Bot.
+  // A specialist keeps its role even without a reporting line or a team.
   const chart = await desk.chart(false);
   const unlined = chart.members.map((member) => ({ ...member, reportsTo: null }));
-  assert.deepEqual(renderRoles(unlined, null), {});
-  assert.deepEqual(Object.keys(renderRoles(unlined, mainId)), [mainId]);
+  const alone = renderRoles(unlined, null);
+  assert.match(alone[adaId] ?? "", /Writes the company's copy/);
+  assert.equal(alone[boraId], undefined);
+  assert.deepEqual(Object.keys(renderRoles(unlined, mainId)), [adaId, mainId]);
 });
 
 test("while Hermes cannot be reached the chart keeps verified Bots and reporting lines", async () => {

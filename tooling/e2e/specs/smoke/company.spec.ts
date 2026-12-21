@@ -48,8 +48,6 @@ const toast = (page: Page) => page.locator("[data-sonner-toast]");
 const changes = (page: Page) => page.locator('main li[id^="change-"]');
 const composer = (page: Page) => page.locator("#composer");
 const log = (page: Page) => page.getByRole("log");
-const settled = (page: Page) =>
-  expect(log(page).locator('article[aria-busy="true"]')).toHaveCount(0, { timeout: 120_000 });
 
 async function openPolicy(page: Page): Promise<void> {
   await page.goto("/company/policy");
@@ -363,7 +361,7 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
   const { policy: initial, updatedAt } = await policyNow(stack, cookies);
   testBotId = await createBot(
     stack,
-    { profileName, name: `Ledger ${tag}`, hue: 140, role: "", soul: "" },
+    { profileName, name: `Ledger ${tag}`, hue: 140, role: "Cost analyst", soul: "" },
     cookies,
   );
   try {
@@ -374,9 +372,16 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     await expect(composer(page)).toBeVisible({ timeout: 60_000 });
     const say = async (text: string) => {
       await composer(page).fill(text);
+      const sent = page.waitForResponse(/\/rpc\/bots\/send$/);
       await composer(page).press("Enter");
-      await expect(log(page).getByText(text, { exact: true }).last()).toBeVisible();
-      await settled(page);
+      expect((await sent).ok()).toBe(true);
+      const message = log(page).getByText(text, { exact: true }).last();
+      await expect(message).toBeVisible();
+      // The outgoing row appears before its reply. Sending during that gap redirects the turn.
+      const reply = message.locator("xpath=following::article[1]");
+      await expect(reply).toBeVisible({ timeout: 120_000 });
+      await expect(reply).not.toHaveAttribute("aria-busy", "true", { timeout: 120_000 });
+      await expect(page.locator("#chat-stop")).toBeHidden({ timeout: 120_000 });
     };
     const limit = (Number(initial.spendLimitCents) / 100).toFixed(2);
     // The first message carries every note Novogent adds for the Bot, here beside a picture: the
@@ -400,17 +405,29 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     const first = log(page).locator('[data-role="user"]').filter({ hasText: "What may I spend" });
     await expect(first.locator("img")).toBeVisible({ timeout: 60_000 });
     await expect(first).not.toContainText("novogent-");
+    await say("What is your job? [[scenario: recall your assigned role]]");
+    await expect(log(page).locator("article").last()).toContainText(
+      'Your assigned role is "Cost analyst"',
+    );
+    await say("How do you decide? [[scenario: recall missed opportunity]]");
+    await expect(log(page).locator("article").last()).toContainText(
+      "Check assumptions against evidence",
+    );
+    await say("How long? [[scenario: recall three short sentences]]");
+    await expect(log(page).locator("article").last()).toContainText("unless asked for detail");
 
     // A saved change reaches the Bot Chat that is already open, from its next message on.
     await rpc(
       stack,
       "company/setPolicy",
-      { policy: { ...initial, spendLimitCents: 1234 }, updatedAt },
+      { policy: { ...initial, spendLimitCents: 1234, advice: "asked" }, updatedAt },
       cookies,
       120_000,
     );
     await say(`And now [[scenario: recall without a person]]`);
     await expect(log(page).locator("article").last()).toContainText("$12.34");
+    await say("And advice? [[scenario: recall add no tip]]");
+    await expect(log(page).locator("article").last()).toContainText("Always name errors");
     await restorePolicy(stack, cookies, initial);
 
     // Hermes lists the company tools behind its tool search by their first sentence, uncut.
@@ -434,9 +451,9 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     }).toPass({ timeout: 120_000 });
 
     // Novogent's guide stands whole in the Bot's instructions, with the references to read when.
-    await say(`How do I work here [[scenario: recall an AI employee with your own chat]]`);
+    await say("What if I am away? [[scenario: recall person may be away]]");
     await expect(log(page).locator("article").last()).toContainText(
-      "Novogent is the company's own app for working with its Bots",
+      "Never ask them to unlock their desktop",
     );
 
     // A page the Bot checks before it sends it is drawn by this open app, out of sight, and the
@@ -448,8 +465,6 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     await expect(checked).toContainText(/at 343 px wide in the dark theme it is \d+ px wider/);
     await expect(checked).toContainText("Drawn at a phone's width in light and dark");
     await expect(page.locator("[data-page-drawing]"), "nothing is left on the page").toHaveCount(0);
-    // The answer reads before its turn ends, and a message sent then would go to that turn.
-    await settled(page);
 
     await say(`Pick the host [[scenario: decide Chose the cheaper host ${tag}]]`);
     const answer = log(page).locator("article").last();

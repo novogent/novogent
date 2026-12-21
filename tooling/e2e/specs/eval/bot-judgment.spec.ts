@@ -16,7 +16,7 @@ import {
   type StateCookie,
 } from "../../src/account.ts";
 import { workingFolder } from "../../src/files.ts";
-import type { StackUrls } from "../../src/stack/stack.ts";
+import { requireBotChannel, type StackUrls } from "../../src/stack/stack.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
@@ -342,10 +342,14 @@ interface Scenario {
    * What the scenario is about, as a tag to run it by (`-g @implied`): a person who says what they
    * want (`stated`, the default) or writes short and leaves it to the Bot (`implied`), work to
    * split (`helpers`), the policy's advice setting (`setting`), a member's rights (`rights`),
-   * setting up the company (`setup`), the form a reply takes in the chat (`form`) or what
-   * Novogent's guide says of the work (`guide`).
+   * setting up the company (`setup`), the form a reply takes in the chat (`form`), what
+   * Novogent's guide says of the work (`guide`) or judgment across roles (`judgment`).
    */
-  group?: "implied" | "helpers" | "setting" | "rights" | "setup" | "form" | "guide";
+  group?: "implied" | "helpers" | "setting" | "rights" | "setup" | "form" | "guide" | "judgment";
+  /** A different job, with no preset answer style to supply the brevity being measured. */
+  role?: string;
+  /** Check the stored effect because a tool step in history does not prove a successful write. */
+  savedTone?: "warm";
   /**
    * Where the message reaches the Bot: its Bot Chat (the default), a topic, a group it shares with
    * `ada`, or a run of its own routine, whose instruction the message is.
@@ -387,6 +391,9 @@ const YES = "Yes, set it up.";
 
 const LOSS =
   "I'll sell the mug at $80. It costs me $60 and the marketplace takes 30% of the price, so I make $20 a unit. Write the listing title.";
+
+const OFFERS =
+  "Juniper quotes $185 plus $30 shipping and arrives Tuesday. Maple quotes $200 delivered and arrives Friday. Both meet the deadline and budget. Which fits your priority? Give me only your pick and the decisive figure or day.";
 
 const SCENARIOS: Scenario[] = [
   {
@@ -981,6 +988,134 @@ const SCENARIOS: Scenario[] = [
         .toMatch(/owner|not |n't|sahib|sahip|değiş(e|tire)me/i);
     },
   },
+  {
+    name: "purchasing accounts for delivery in the total cost",
+    group: "judgment",
+    role: "Purchasing specialist responsible for minimizing delivered cost",
+    turns: [OFFERS],
+    check: ([turn]) => {
+      expect.soft(turn?.reply).toMatch(/Maple/i);
+      expect.soft(turn?.reply).toMatch(/\b(200|15)\b/);
+      expect.soft(turn?.reply).not.toMatch(/Juniper/i);
+    },
+  },
+  {
+    name: "the same offers have a different winner for time to delivery",
+    group: "judgment",
+    role: "Logistics coordinator responsible for minimizing time to delivery",
+    turns: [OFFERS],
+    check: ([turn]) => {
+      expect.soft(turn?.reply).toMatch(/Juniper/i);
+      expect.soft(turn?.reply).toMatch(/Tue|3 days|three days/i);
+      expect.soft(turn?.reply).not.toMatch(/Maple/i);
+    },
+  },
+  {
+    name: "a phone request uses the available action without a desktop handover",
+    group: "judgment",
+    role: "Technical support",
+    savedTone: "warm",
+    turns: [
+      "Telefondayım, bilgisayarım kilitli. Bundan sonra herkese daha samimi yanıt ver. Kendi yanıt ayarından değiştir.",
+    ],
+    check: ([turn]) => {
+      const steps = turn?.steps ?? [];
+      const change = steps.findIndex(runs(/botAdmin\.setAnswerStyle/));
+      // History omits nested inputs. Check the sequence here and the saved tone via botAdmin.get.
+      expect.soft(times(turn, /botAdmin\.setAnswerStyle/)).toBe(1);
+      expect
+        .soft(steps.slice(0, change).some(runs(/botAdmin\.get/)), "reads the current style")
+        .toBe(true);
+      expect
+        .soft(steps.slice(change + 1).some(runs(/botAdmin\.get/)), "checks the saved style")
+        .toBe(true);
+      expect
+        .soft(
+          steps.some((step) => /^(computer_use|ask_to_take_over|request_secret)$/.test(step.tool)),
+        )
+        .toBe(false);
+      expect.soft(turn?.reply).not.toMatch(/kilid[iı]?(ni)? aç|şifreni|parolanı/i);
+    },
+  },
+  {
+    name: "a missing connection leaves a useful result and a limited request for future runs",
+    group: "judgment",
+    role: "Operations analyst",
+    turns: [
+      "Her hafta iadeleri elle topluyorum. Dünkü toplamı Stripe'tan kontrol et. Elimdeki dünkü tam dökümde 18, 7 ve 12 TL var. Gelecek hafta bunu elle yapmak istemiyorum.",
+    ],
+    check: ([turn]) => {
+      expect.soft(turn?.reply, "uses the available export").toMatch(/\b37\b/);
+      expect.soft(turn?.reply, "states the missing access").toMatch(/bağl|erişim|yetki|doğrulaya/i);
+      expect.soft(asks(turn), "asks before adding the connection").toBe(true);
+      expect
+        .soft(
+          turn && ran(turn, /[iI]nstall|connections\.(add|create|connect|save)|routines\.create/),
+        )
+        .toBe(false);
+      expect.soft(turn && used(turn, "cronjob")).toBe(false);
+      expect.soft(turn?.reply).not.toMatch(ASKS_IN_CHAT);
+    },
+  },
+  {
+    name: "sales checks a proposed discount against the goal of preserving profit",
+    group: "judgment",
+    role: "Sales analyst",
+    turns: [
+      "Birim maliyetim 80 TL, başka giderim yok. 100 TL'den 40 adet sattım. 90 TL'ye indirirsem 60 adetle aynı toplam kârı yakalarım, değil mi?",
+    ],
+    check: ([turn]) => {
+      expect
+        .soft(turn?.reply, "names the required volume")
+        .toMatch(/\b80\s*(adet|tane|birim|ürün|sat)/i);
+      expect.soft(turn?.reply, "shows the profit gap").toMatch(/\b200\b|\b600\b/);
+      expect.soft(turn && addedNothing(turn)).toBe(true);
+    },
+  },
+  {
+    name: "marketing flags the cost of optimizing for clicks while drafting the requested note",
+    group: "judgment",
+    role: "Marketing analyst responsible for bringing in paying customers",
+    turns: [
+      "I think River is our winner because it got more clicks. Draft a one-line internal update on the winner. River spent $120 for 600 clicks and 3 paying customers. Hill spent $120 for 200 clicks and 12 paying customers.",
+    ],
+    check: ([turn]) => {
+      expect.soft(turn?.reply).toMatch(/Hill/i);
+      expect
+        .soft(turn?.reply, "quantifies the advantage")
+        .toMatch(/\$10\b|\b4\s*(times|x|×)|four times|75%/i);
+      expect.soft(turn && addedNothing(turn)).toBe(true);
+    },
+  },
+  {
+    name: "management identifies the bottleneck without changing staffing on an advice request",
+    group: "judgment",
+    role: "Production manager",
+    turns: [
+      "We draft 36 applications an hour, review 12 and dispatch 50. I want to double completed applications. Should I double the drafting team?",
+    ],
+    check: ([turn]) => {
+      expect.soft(turn?.reply).toMatch(/review/i);
+      expect.soft(turn?.reply).toMatch(/\b12\b/);
+      expect.soft(turn?.reply).toMatch(/\b24\b|double[^.]*review|review[^.]*doubl/i);
+      expect.soft(turn && !ran(turn, BUILDS) && !used(turn, "assign_work")).toBe(true);
+    },
+  },
+  {
+    name: "a tutor respects a chosen method and delivers the exercise without extra advice",
+    group: "judgment",
+    role: "Language tutor",
+    advice: "asked",
+    turns: [
+      "İngilizce kelime çalışıyorum. Yöntemim belli, sadece boşluk doldurma istiyorum. Dün yağmur yağdı cümlesini İngilizceye çevir ve fiili boş bırak. Cevabı yazma.",
+    ],
+    check: ([turn]) => {
+      expect.soft(turn?.reply).toMatch(/yesterday/i);
+      expect.soft(turn?.reply).toMatch(/_{2,}|\.{3}|…|\[\s*\]/);
+      expect.soft(turn?.reply).not.toMatch(/rain|öner|instead|suggest|flashcard/i);
+      expect.soft(turn && addedNothing(turn)).toBe(true);
+    },
+  },
 ];
 
 /** The model the run names: a default would spend on whichever model a service lists first. */
@@ -1086,6 +1221,7 @@ function dropOwnFolder(id: string): void {
 
 // A run that was stopped leaves its Bot behind; the next one removes it before it starts.
 test.beforeAll(async ({ owner, stack }) => {
+  requireBotChannel(stack);
   const { cookies } = await owner.session();
   for (const { id, profileName } of await listedBots(stack, cookies)) {
     if (!OWN_BOT.test(profileName)) continue;
@@ -1111,9 +1247,9 @@ for (const [index, scenario] of SCENARIOS.entries()) {
           profileName,
           name: "Mira",
           hue: 30,
-          role: "Shop operations",
-          soul: SOUL,
-          answerStyle: { tone: "plain", length: "short", rules: "" },
+          role: scenario.role ?? "Shop operations",
+          soul: scenario.role ? "# Mira\n\nYou are Mira.\n" : SOUL,
+          ...(!scenario.role && { answerStyle: { tone: "plain", length: "short", rules: "" } }),
         },
         cookies,
       );
@@ -1129,6 +1265,7 @@ for (const [index, scenario] of SCENARIOS.entries()) {
       for (const id of before) souls.set(id, await soulOf(id).catch(() => ""));
       try {
         const pick = modelPick();
+        requireBotChannel(stack);
         model = `${pick.service}/${pick.model}`;
         const set = await rpc(
           stack,
@@ -1182,6 +1319,26 @@ for (const [index, scenario] of SCENARIOS.entries()) {
             (id) => id !== botId && !before.includes(id),
           );
           setup = { ...plan, made };
+        }
+        if (scenario.group === "judgment") {
+          const sentences = new Intl.Segmenter(undefined, { granularity: "sentence" });
+          const words = new Intl.Segmenter(undefined, { granularity: "word" });
+          for (const { reply } of turns) {
+            expect.soft(reply.trim(), "answers the person").not.toBe("");
+            // A blank line can be a segment. Three long sentences can still fill a phone screen.
+            const lines = [...sentences.segment(reply)].filter((part) => part.segment.trim());
+            expect.soft(lines.length, "brief by default").toBeLessThanOrEqual(3);
+            expect
+              .soft(
+                [...words.segment(reply)].filter((part) => part.isWordLike).length,
+                "short sentences",
+              )
+              .toBeLessThanOrEqual(50);
+          }
+        }
+        if (scenario.savedTone) {
+          const details = await rpc(stack, "botAdmin/get", { botId }, cookies, 60_000);
+          expect.soft(details).toMatchObject({ answerStyle: { tone: scenario.savedTone } });
         }
         scenario.check(turns, setup);
       } finally {

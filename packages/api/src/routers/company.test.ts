@@ -894,24 +894,30 @@ test("only the server holding the channel writes the prompt files, and one takin
   assert.equal(readFileSync(file, "utf8"), devPolicy);
 });
 
-test("every Bot is told to say what is true, and how often it gives its view follows the setting", () => {
+test("the advice setting changes what Bots volunteer without changing how they carry out work", async () => {
+  const { owner } = await people();
+  const { hub, home } = await fakeHermes();
   const byDefault = renderConduct(DEFAULT_POLICY);
-  assert.match(byDefault, /name it; when it has none, say it has none/);
-  assert.match(byDefault, /check that what it relies on is there/);
   assert.match(byDefault, /say so once, in one sentence, before you start/);
-  assert.match(byDefault, /Before 5 or 6, say why in one sentence and wait for the person's yes/);
-
-  const asked = renderConduct(withPolicy({ advice: "asked" }));
-  assert.match(asked, /add no tip, note or other way to do it unless they ask/);
-  assert.match(
-    asked,
-    /name it; when it has none, say it has none/,
-    "an error is named at any level",
-  );
-  assert.doesNotMatch(asked, /say so once/);
-  for (const advice of ["asked", "matters", "always"] as const)
-    assert.ok(renderConduct(withPolicy({ advice })).length <= CONDUCT_MAX_CHARS);
-  assert.doesNotMatch(renderPolicy(DEFAULT_POLICY), /Saying what you think/);
+  for (const advice of ["asked", "always", "matters"] as const) {
+    const next = withPolicy({ advice });
+    await call(companyRouter.setPolicy, await revisionFor(next), { context: context(owner, hub) });
+    const conduct = readFileSync(join(home, "novogent", "conduct.md"), "utf8");
+    const policy = readFileSync(join(home, "novogent", "operating-policy.md"), "utf8");
+    assert.ok(conduct.length <= CONDUCT_MAX_CHARS);
+    assert.match(conduct, /Always name errors. Confirm sound work when asked/);
+    assert.match(conduct, /check that what it relies on is there/);
+    assert.match(conduct, /Before 5 or 6, say why in one sentence and wait for the person's yes/);
+    assert.match(conduct, /choose the best permitted method, act and verify/);
+    assert.equal(policy, renderPolicy(DEFAULT_POLICY));
+    assert.doesNotMatch(policy, /Always name errors/);
+    if (advice === "asked") {
+      assert.match(conduct, /add no tip, note or other way to do it unless they ask/);
+      assert.doesNotMatch(conduct, /say so once/);
+    } else if (advice === "always") {
+      assert.match(conduct, /Whenever you see a better way/);
+    } else assert.equal(conduct, byDefault);
+  }
 });
 
 test("a change to a Bot's instructions is in the log, and only the Bot's latest one gives its earlier text back", async () => {

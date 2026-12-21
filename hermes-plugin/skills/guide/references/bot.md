@@ -80,7 +80,7 @@ Leave to the operating policy what goes to a person. Write "when the policy leav
 This is a setting of its own (`answerStyle`, in `set_up_bot` `answer_style`), so a person changes it on the Bot's page without touching the instructions. Every Bot already answers each person in the language they write in.
 
 - `tone`: `warm`, `plain`, `playful`, `thoughtful`, `direct`, or null for the tone its instructions give. Someone who writes to customers is warm; someone who reports figures is plain.
-- `length`: `short`, `detailed`, or null for as long as the question needs.
+- `length`: `short`, `detailed`, or null to keep replies brief by default and expand when needed.
 - `rules`: up to 1200 characters on format, language and what to avoid, such as "Start with the result. No tables." Leave it empty unless people asked for something; these rules hold over everything else it is told about its answers.
 
 ## Routines
