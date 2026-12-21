@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
   cpSync,
@@ -11,12 +10,11 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { createRequire } from "node:module";
 import { createServer as createHttpServer } from "node:http";
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { _electron, type ElectronApplication, type Page, type TestInfo } from "@playwright/test";
+import type { ElectronApplication, Page, TestInfo } from "@playwright/test";
 
 import {
   createBot,
@@ -53,10 +51,18 @@ import {
   sha256Text,
   storedNotesKeyHash,
 } from "../../src/notes-connection.ts";
-import { cacheDir, devHermesHome, repository } from "../../src/paths.ts";
+import { cacheDir, devHermesHome } from "../../src/paths.ts";
 import { evidenceStamp, stampPng } from "../../src/stamp.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
-import { type DesktopSession, openDesktopSession } from "./session.ts";
+import type { DesktopSession } from "./session.ts";
+import {
+  appDir,
+  desktopLauncher,
+  opened,
+  prepareDesktop,
+  serveCompanyManifest,
+  signInDesktop,
+} from "./launcher.ts";
 
 const fixtures = useDevelopmentBots();
 
@@ -69,8 +75,6 @@ const ONE_PIXEL_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 /** A company's logo as its page reports it to the shell. */
 const LOGO = `data:image/png;base64,${ONE_PIXEL_PNG}`;
-const appDir = resolve(repository, "apps/desktop");
-const electronBinary: unknown = createRequire(resolve(appDir, "package.json"))("electron");
 const widths = [1280, 768, 390] as const;
 const HEIGHT = 760;
 
@@ -98,6 +102,7 @@ declare global {
 }
 
 let session: DesktopSession;
+let launch: ReturnType<typeof desktopLauncher>;
 const scratch: string[] = [];
 /**
  * Every launch's XDG config folder: links to this computer's own entries, so GTK, fonts and
@@ -118,8 +123,8 @@ const ownsAutostart = process.platform === "linux";
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
-  execFileSync("pnpm", ["--filter", "desktop", "build"], { cwd: repository, stdio: "pipe" });
-  session = await openDesktopSession();
+  session = await prepareDesktop();
+  launch = desktopLauncher(session, configHome);
 });
 
 test.afterAll(async () => {
@@ -132,35 +137,6 @@ function userDataDir(settings?: object): string {
   scratch.push(directory);
   if (settings) writeFileSync(join(directory, "desktop.json"), JSON.stringify(settings));
   return directory;
-}
-
-/** Starts the app on `userData` with the system language `language`; links to the browser are recorded. */
-async function launch(
-  userData: string,
-  language: Language,
-  switches: string[] = [],
-): Promise<ElectronApplication> {
-  if (typeof electronBinary !== "string") throw new Error("apps/desktop has no Electron binary.");
-  const locale = language === "tr" ? "tr_TR" : "en_US";
-  const app = await _electron.launch({
-    executablePath: electronBinary,
-    args: [appDir, `--user-data-dir=${userData}`, ...switches],
-    env: {
-      ...session.env,
-      XDG_CONFIG_HOME: configHome,
-      LANGUAGE: `${locale}:${language}`,
-      LANG: `${locale}.UTF-8`,
-    },
-    timeout: 60_000,
-  });
-  await app.evaluate(({ shell }) => {
-    const opened: string[] = [];
-    Object.assign(globalThis, { novogentOpened: opened });
-    shell.openExternal = async (url: string) => {
-      opened.push(url);
-    };
-  });
-  return app;
 }
 
 /** Exercise the shell's close and reopen path. Closing the last window quits Linux. */
@@ -186,9 +162,6 @@ async function hideCompany(app: ElectronApplication, page: Page) {
     await handle.dispose();
   };
 }
-
-const opened = (app: ElectronApplication) =>
-  app.evaluate(() => [...((globalThis as { novogentOpened?: string[] }).novogentOpened ?? [])]);
 
 const setTheme = (app: ElectronApplication, theme: Theme) =>
   app.evaluate(({ nativeTheme }, next) => {
@@ -476,13 +449,7 @@ test("only the signed-in owner can pair a Hermes in the desktop window", async (
     );
     try {
       const page = await app.firstWindow();
-      await page.locator('button[name="browser"]').click();
-      await expect(page.locator("#desktop-code")).toBeVisible({ timeout: 30_000 });
-      await expect.poll(async () => (await opened(app)).length).toBe(1);
-      const [approval = ""] = await opened(app);
-      const code = new URL(approval).searchParams.get("user_code");
-      if (!code) throw new Error("Missing desktop approval");
-      await answerDesktopCode(stack, cookies, code, true);
+      await signInDesktop(app, page, stack, cookies);
       await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
         timeout: 60_000,
       });
@@ -2421,11 +2388,7 @@ test("a second company opens in a window and session of its own, and the tray, m
   const secondBotId = "b~00000000000000000000000000000001";
   const standIn = createHttpServer((request, response) => {
     cookies.push(request.headers.cookie ?? "");
-    if (request.url === "/manifest.webmanifest") {
-      response.writeHead(200, { "content-type": "application/manifest+json" });
-      response.end(JSON.stringify({ name: "Novogent" }));
-      return;
-    }
+    if (serveCompanyManifest(request, response)) return;
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>North</title></head>
 <body><main><h1>Second company</h1></main><script>
@@ -2814,11 +2777,7 @@ test("a company whose tunnel answers an error while its server starts opens by i
       response.writeHead(502).end();
       return;
     }
-    if (request.url === "/manifest.webmanifest") {
-      response.writeHead(200, { "content-type": "application/manifest+json" });
-      response.end(JSON.stringify({ name: "Novogent" }));
-      return;
-    }
+    if (serveCompanyManifest(request, response)) return;
     response.writeHead(200, { "content-type": "text/html" });
     response.end('<!doctype html><title>Novogent</title><p id="up">up</p>');
   });
@@ -2852,11 +2811,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.mode === "navigate") event.respondWith(caches.match("/"));
 });`;
   const company = createHttpServer((request, response) => {
-    if (request.url === "/manifest.webmanifest") {
-      response.writeHead(200, { "content-type": "application/manifest+json" });
-      response.end(JSON.stringify({ name: "Novogent" }));
-      return;
-    }
+    if (serveCompanyManifest(request, response)) return;
     if (request.url === "/sw.js") {
       response.writeHead(200, { "content-type": "text/javascript" });
       response.end(worker);

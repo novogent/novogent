@@ -38,6 +38,7 @@ export interface Stack extends StackUrls {
    * up after the run, one the harness started until it has had no call for half an hour.
    */
   readonly fakeModel: "reused" | "started";
+  restartServer(): Promise<void>;
   stop(): Promise<void>;
 }
 
@@ -161,7 +162,7 @@ export async function startStack(options: StackOptions): Promise<Stack> {
     const server = `http://localhost:${serverPort}`;
     const web = `http://localhost:${webPort}`;
 
-    const serverProcess = startProcess({
+    const serverOptions = {
       name: "server",
       command: bin("apps/server", "tsx"),
       args: ["src/index.ts"],
@@ -182,13 +183,23 @@ export async function startStack(options: StackOptions): Promise<Stack> {
         NOVOGENT_TAKE_CHANNEL: "true",
       },
       logDir: options.logDir,
-    });
-    started.push(serverProcess);
-    await waitForHttp(
-      `${server}/`,
-      serverProcess,
-      async (response) => response.ok && (await response.text()) === "OK",
-    );
+    };
+    const serve = async () => {
+      const current = startProcess(serverOptions);
+      started.push(current);
+      await waitForHttp(
+        `${server}/`,
+        current,
+        async (response) => response.ok && (await response.text()) === "OK",
+      );
+      return current;
+    };
+    let serverProcess = await serve();
+    const restartServer = async () => {
+      await stopProcess(serverProcess);
+      started.splice(started.indexOf(serverProcess), 1);
+      serverProcess = await serve();
+    };
 
     const webEnv = { ...base, VITE_SERVER_URL: server };
     const vite = bin("apps/web", "vite");
@@ -232,7 +243,7 @@ export async function startStack(options: StackOptions): Promise<Stack> {
       async (response) => response.ok && (await response.text()).includes('id="app"'),
     );
 
-    return { web, server, ownerCode, workspace, fakeModel, stop };
+    return { web, server, ownerCode, workspace, fakeModel, restartServer, stop };
   } catch (error) {
     await stop();
     throw error;

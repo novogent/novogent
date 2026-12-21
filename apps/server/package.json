@@ -35,6 +35,7 @@
   },
   "devDependencies": {
     "@novogent/config": "workspace:*",
+    "@novogent/scripts": "workspace:*",
     "@types/node": "catalog:",
     "@types/ws": "catalog:",
     "tsdown": "^0.23.7",
