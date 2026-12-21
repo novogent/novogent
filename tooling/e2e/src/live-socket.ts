@@ -8,13 +8,35 @@ const EVENT = 3;
 const ABORT = 4;
 
 interface Message {
-  i: number;
+  i: string;
   t?: number;
   p?: { u?: string };
 }
 
 const isCallOf = (message: Message, path: string): boolean =>
   message.t === undefined && message.p?.u === `/${path.replaceAll(".", "/")}`;
+
+/** Count real subscriptions across socket replacements without intercepting a disconnect. */
+export function countLiveCalls(page: Page, path: string): () => number {
+  let calls = 0;
+  page.on("websocket", (socket) => {
+    if (!LIVE_SOCKET.test(socket.url())) return;
+    socket.on("framesent", ({ payload }) => {
+      const message: unknown = JSON.parse(String(payload));
+      if (isMessage(message) && isCallOf(message, path)) calls++;
+    });
+  });
+  return () => calls;
+}
+
+function isMessage(value: unknown): value is Message {
+  if (!value || typeof value !== "object" || !("i" in value) || typeof value.i !== "string")
+    return false;
+  if ("t" in value && typeof value.t !== "number") return false;
+  if (!("p" in value)) return true;
+  const data = value.p;
+  return !!data && typeof data === "object" && (!("u" in data) || typeof data.u === "string");
+}
 
 /** What the page's calls of a stream meet: the server, no answer, or a socket that closes. */
 export type LiveStreamCourse = "pass" | "hold" | "refuse";
@@ -33,9 +55,10 @@ export async function steerLiveStream(
   let current = course;
   await page.routeWebSocket(LIVE_SOCKET, (socket) => {
     const server = socket.connectToServer();
-    const held = new Set<number>();
+    const held = new Set<string>();
     socket.onMessage((raw) => {
-      const message = JSON.parse(String(raw)) as Message;
+      const message: unknown = JSON.parse(String(raw));
+      if (!isMessage(message)) throw new Error("Unrecognized live socket frame");
       if (isCallOf(message, path) && current === "refuse") {
         void socket.close();
         void server.close();
@@ -66,9 +89,10 @@ export async function scriptLiveStream(
 ): Promise<void> {
   await page.routeWebSocket(LIVE_SOCKET, (socket) => {
     const server = socket.connectToServer();
-    const scripted = new Set<number>();
+    const scripted = new Set<string>();
     socket.onMessage((raw) => {
-      const message = JSON.parse(String(raw)) as Message;
+      const message: unknown = JSON.parse(String(raw));
+      if (!isMessage(message)) throw new Error("Unrecognized live socket frame");
       if (isCallOf(message, path)) {
         scripted.add(message.i);
         socket.send(

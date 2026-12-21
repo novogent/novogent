@@ -176,6 +176,7 @@ const signInWindows = new WeakSet<WebContents>();
 interface Slot {
   readonly id: string;
   readonly window: BrowserWindow;
+  hiddenAt: number | null;
   /** What the address page in this window shows, and the installer flow it runs as it opens. */
   setup: { mode: SetupMode; prefill: string; flow: InstallFlow | null };
   /** What waits for the person in this company, as its page last reported. */
@@ -299,6 +300,7 @@ function createSlot(id: string, visible: boolean): Slot {
   const slot: Slot = {
     id,
     window,
+    hiddenAt: visible ? null : Date.now(),
     setup: { mode: "first", prefill: "", flow: null },
     attention: EMPTY_ATTENTION,
     look: null,
@@ -318,7 +320,10 @@ function createSlot(id: string, visible: boolean): Slot {
   });
   if (!visible && place?.maximized) window.once("show", () => window.maximize());
   rememberBounds(slot);
-  tellWhenBack(window);
+  window.on("hide", () => markAway(slot));
+  window.on("minimize", () => markAway(slot));
+  window.on("show", () => tellWhenBack(slot));
+  window.on("restore", () => tellWhenBack(slot));
   window.on("focus", () => markFront(slot));
   window.on("page-title-updated", (event, title) => {
     event.preventDefault();
@@ -369,8 +374,8 @@ function closeSlot(slot: Slot, event: Electron.Event): void {
   }
   if (!companyOf(slot.id)) return;
   event.preventDefault();
-  if (!window.isFullScreen()) return window.hide();
-  window.once("leave-full-screen", () => window.hide());
+  if (!window.isFullScreen()) return hideSlot(slot);
+  window.once("leave-full-screen", () => hideSlot(slot));
   window.setFullScreen(false);
 }
 
@@ -391,22 +396,21 @@ function retitle(): void {
   }
 }
 
-/** Tells the page when its window comes back from hidden or minimized, and for how long it was away. */
-function tellWhenBack(window: BrowserWindow): void {
-  let hiddenAt: number | null = null;
-  const away = () => {
-    hiddenAt ??= Date.now();
-  };
-  const back = () => {
-    if (hiddenAt === null) return;
-    const wake: Wake = { reason: "shown", awayMs: Date.now() - hiddenAt };
-    hiddenAt = null;
-    window.webContents.send(CHANNELS.wake, wake);
-  };
-  window.on("hide", away);
-  window.on("minimize", away);
-  window.on("show", back);
-  window.on("restore", back);
+// A programmatic hide and show can change visibility on macOS without either window event.
+function markAway(slot: Slot) {
+  slot.hiddenAt ??= Date.now();
+}
+
+function hideSlot(slot: Slot) {
+  markAway(slot);
+  slot.window.hide();
+}
+
+function tellWhenBack(slot: Slot) {
+  if (slot.hiddenAt === null) return;
+  const wake: Wake = { reason: "shown", awayMs: Date.now() - slot.hiddenAt };
+  slot.hiddenAt = null;
+  slot.window.webContents.send(CHANNELS.wake, wake);
 }
 
 /**
@@ -495,6 +499,7 @@ function present(slot: Slot): void {
   const { window } = slot;
   if (window.isMinimized()) window.restore();
   window.show();
+  tellWhenBack(slot);
   window.focus();
   if (isMac) app.focus({ steal: true });
   markFront(slot);
@@ -519,7 +524,7 @@ function switchCompany(from: Slot, id: string): void {
     else if (to.window.isMaximized()) to.window.unmaximize();
   }
   present(to);
-  window.hide();
+  hideSlot(from);
 }
 
 /**
@@ -827,8 +832,11 @@ function quickChat(): void {
   if (window.isVisible() && window.isFocused()) {
     const url = window.webContents.getURL();
     if (originOf(url) === serverOf(slot) && URL.canParse(url) && new URL(url).pathname === path) {
-      if (isMac) app.hide();
-      else window.minimize();
+      if (isMac) {
+        for (const open of slots.values())
+          if (live(open) && open.window.isVisible()) markAway(open);
+        app.hide();
+      } else window.minimize();
       return;
     }
   }
@@ -1487,6 +1495,10 @@ if (!app.requestSingleInstanceLock()) {
     present(frontSlot());
     const link = linkInArguments(argv);
     if (link) handleLink(link);
+  });
+  app.on("did-become-active", () => {
+    for (const slot of slots.values())
+      if (live(slot) && slot.window.isVisible()) tellWhenBack(slot);
   });
   app.on("activate", () => {
     if (ready) present(frontSlot());

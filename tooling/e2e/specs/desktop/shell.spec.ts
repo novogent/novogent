@@ -39,6 +39,7 @@ import {
 import { evidenceRun, STAMP_KEYWORD, unreached } from "../../src/capture.ts";
 import { createdChat } from "../../src/chat.ts";
 import { choose, selectNamed } from "../../src/controls.ts";
+import { countLiveCalls } from "../../src/live-socket.ts";
 import { fakeMicRecording, fakeMicSwitches } from "../../src/fake-mic.ts";
 import { sha256Of, uploadThroughDrops, workingFolder, writeRandomFile } from "../../src/files.ts";
 import { giveFakeVoice } from "../../src/fake-voice.ts";
@@ -87,6 +88,9 @@ declare global {
       openInBrowser(path: string): void;
       showMenu(at: unknown): void;
       onOpen(listener: (request: unknown) => void): () => void;
+      onWake(
+        listener: (event: { reason: "shown"; awayMs: number } | { reason: "resumed" }) => void,
+      ): () => void;
     };
   }
 }
@@ -155,6 +159,22 @@ async function launch(
     };
   });
   return app;
+}
+
+/** Exercise the shell's close and reopen path. Closing the last window quits Linux. */
+async function hideCompany(app: ElectronApplication, page: Page) {
+  const handle = await app.browserWindow(page);
+  const visible = () => handle.evaluate((window) => window.isVisible());
+  await expect.poll(visible).toBe(true);
+  if (process.platform === "linux") await handle.evaluate((window) => window.hide());
+  else await handle.evaluate((window) => window.close());
+  await expect.poll(visible).toBe(false);
+  return async () => {
+    expect(await visible()).toBe(false);
+    await app.evaluate(({ app }) => app.emit("activate"));
+    await expect.poll(visible).toBe(true);
+    await handle.dispose();
+  };
 }
 
 const opened = (app: ElectronApplication) =>
@@ -1098,6 +1118,7 @@ test("a reply goes on while the window is offline or hidden, and shows once when
   await rpc(stack, "bots/stop", { botId: fixtures.ada }, cookies);
   shell = await launch(shellData, "en");
   const page = await shell.firstWindow();
+  const subscriptions = countLiveCalls(page, "bots.events");
   await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
     timeout: 60_000,
   });
@@ -1119,19 +1140,21 @@ test("a reply goes on while the window is offline or hidden, and shows once when
   await expect(offline).toBeHidden({ timeout: 10_000 });
   await expect(live, "the reply still being written comes back live").toHaveCount(1);
 
-  // Hidden long enough for the reply to end out of sight; back in view, the stream starts over.
-  const hide = (hidden: boolean) =>
-    shell?.evaluate(({ BrowserWindow }, next) => {
-      const window = BrowserWindow.getAllWindows()[0];
-      if (next) window?.hide();
-      else window?.show();
-    }, hidden);
-  // The headless compositor never tells the page its window was hidden; the shell does.
-  await hide(true);
+  await page.evaluate(() => {
+    if (!window.novogentDesktop) throw new Error("Missing desktop bridge");
+    window.novogentDesktop.onWake((event) => {
+      if (event.reason === "shown") document.body.dataset.wakeAfter = String(event.awayMs);
+    });
+  });
+  const reopen = await hideCompany(shell, page);
   await page.waitForTimeout(16_000);
-  const reopened = page.waitForRequest(/\/rpc\/bots\/events/, { timeout: 10_000 });
-  await hide(false);
-  await reopened;
+  const beforeShow = subscriptions();
+  expect(beforeShow).toBeGreaterThan(0);
+  await reopen();
+  await expect
+    .poll(() => page.evaluate(() => Number(document.body.dataset.wakeAfter ?? 0)))
+    .toBeGreaterThanOrEqual(15000);
+  await expect.poll(subscriptions, { timeout: 10_000 }).toBeGreaterThan(beforeShow);
   await expect(live).toHaveCount(0, { timeout: 120_000 });
   await expect(log.getByText(message, { exact: true })).toHaveCount(1);
   const after = (needle: string) =>
@@ -1431,15 +1454,7 @@ test("a call in the window goes on while the window is hidden, and voice notes g
     await page.locator("#chat-call").click();
     const surface = page.locator("dialog[data-phase]");
     await expect(surface).toBeVisible();
-    // The headless compositor never tells the page its window was hidden; the shell does, and
-    // after 15 s away the page's live streams start over when the window is back.
-    const hide = (hidden: boolean) =>
-      shell?.evaluate(({ BrowserWindow }, next) => {
-        const window = BrowserWindow.getAllWindows()[0];
-        if (next) window?.hide();
-        else window?.show();
-      }, hidden);
-    await hide(true);
+    const reopen = await hideCompany(shell, page);
     await expect
       .poll(() => said.length, {
         message: "Hermes heard the turn and the answer is said while the window is hidden",
@@ -1447,7 +1462,7 @@ test("a call in the window goes on while the window is hidden, and voice notes g
       })
       .toBeGreaterThan(0);
     await page.waitForTimeout(16_000);
-    await hide(false);
+    await reopen();
     await expect(surface, "the call is still on when the window is back").toBeVisible();
     await surface.locator('[data-call-control="end"]').click();
     await expect(surface).toHaveCount(0, { timeout: 30_000 });
