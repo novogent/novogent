@@ -6,7 +6,7 @@ import { budgetRule } from "@novogent/db/schema/budget";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import type { HermesHub } from "@novogent/hermes";
 
-import { listAudit } from "./audit";
+import { listAudit, NotUndoable } from "./audit";
 import { writeRuleIn } from "./budget";
 import { handOver, NothingToHandOver, undoHandOver } from "./handover";
 import { botIdOf } from "./identity";
@@ -127,6 +127,26 @@ test("a hand-over moves the reports and the budget, seats the new lead, and undo
     [key("ada")],
   );
 });
+
+for (const change of ["reassign", "cycle"]) {
+  test(`undo preserves a later change to the reporting tree (${change}) and restores the other lines`, async () => {
+    const { hermes, key } = await hubWith(["ada", "bora", "cem", "dora"]);
+    const context = { db: store.db, hermes };
+    await line(key("bora"), key("ada"));
+    await line(key("cem"), key("ada"));
+    await handOver(context, owner, { from: key("ada"), to: key("dora") });
+    const [entry] = (await listAudit(store.db, { limit: 10 })).entries;
+    assert.ok(entry?.subject === "handover");
+    if (change === "reassign") await line(key("bora"), "person:u1");
+    else await line(key("ada"), key("bora"));
+
+    assert.deepEqual(await undoHandOver(context, owner, entry.id), { left: 1 });
+    const lines = await reportingLines(store.db);
+    assert.equal(lines.get(key("bora")), change === "reassign" ? "person:u1" : key("dora"));
+    assert.equal(lines.get(key("cem")), key("ada"));
+    await assert.rejects(undoHandOver(context, owner, entry.id), NotUndoable);
+  });
+}
 
 test("a lead above the team keeps its place, and a member with nothing to hand over is refused", async () => {
   const { hermes, key } = await hubWith(["ada", "bora"]);

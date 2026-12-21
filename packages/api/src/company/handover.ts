@@ -2,7 +2,6 @@ import type { Database } from "@novogent/db";
 import { budgetRule } from "@novogent/db/schema/budget";
 import { auditEntry } from "@novogent/db/schema/company";
 import { orgMember } from "@novogent/db/schema/organization";
-import type { HermesHub } from "@novogent/hermes";
 import { MemoryUnavailable } from "@novogent/memory";
 import { asc, eq, sql } from "drizzle-orm";
 
@@ -11,6 +10,7 @@ import { MemoryChangeNotUndoable, recordMemoryWrite, undoMemoryWrite } from "../
 import { budgetValuesSchema, memberValuesSchema } from "../schemas/company";
 import { EntryNotFound, latestOf, NotUndoable } from "./audit";
 import { budgetDesk, ruleIdOf, scopeOfRule, writeRuleIn } from "./budget";
+import type { CompanySource as Context } from "./installations";
 import {
   leadsOf,
   MemberNotFound,
@@ -31,8 +31,6 @@ export const HANDOVER_SUBJECT = "handover";
 export class NothingToHandOver extends Error {
   override name = "NothingToHandOver";
 }
-
-type Context = { db: Database; hermes: () => Promise<HermesHub> };
 
 const teamRule = (lead: string) => ruleIdOf({ botId: null, team: lead });
 
@@ -171,14 +169,13 @@ export async function undoHandOver(
   now = Date.now(),
 ): Promise<{ left: number }> {
   const { db } = context;
-  const [entry] = await db.select().from(auditEntry).where(eq(auditEntry.id, id)).limit(1);
-  if (!entry || entry.subject !== HANDOVER_SUBJECT) throw new EntryNotFound(id);
-  const latest = await latestOf(db, [entry]);
-  if ([...latest.values()][0] !== entry.id) throw new NotUndoable(id);
-  const parts = (await partsOf(db, entry.id)).reverse();
-
   const undo = await db.transaction(
     async (tx) => {
+      const [entry] = await tx.select().from(auditEntry).where(eq(auditEntry.id, id)).limit(1);
+      if (!entry || entry.subject !== HANDOVER_SUBJECT) throw new EntryNotFound(id);
+      const latest = await latestOf(tx, [entry]);
+      if ([...latest.values()][0] !== entry.id) throw new NotUndoable(id);
+      const parts = (await partsOf(tx, entry.id)).reverse();
       const at = await entryMoment(tx, now);
       const undo = await recordChange(tx, {
         actor,
@@ -203,16 +200,22 @@ export async function undoHandOver(
             reportsTo: null,
             keeps: null,
           };
-          await writeMemberIn(tx, actor, part.subjectId, back, options);
+          try {
+            await writeMemberIn(tx, actor, part.subjectId, back, options);
+          } catch (error) {
+            if (!(error instanceof MemberNotFound || error instanceof ReportingCycle)) throw error;
+            skipped++;
+          }
         } else if (part.subject === "budget") {
           const back = budgetValuesSchema.nullable().catch(null).parse(part.before);
           await writeRuleIn(tx, actor, scopeOfRule(part.subjectId), back, options);
         }
       }
-      return { undo, skipped };
+      return { undo, skipped, parts };
     },
     { behavior: "immediate" },
   );
+  const { parts } = undo;
   organizationDesk(context).changedElsewhere();
   if (parts.some((part) => part.subject === "budget"))
     await budgetDesk(db, context.hermes).applyNow();
