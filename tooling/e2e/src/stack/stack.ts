@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -61,6 +61,26 @@ const bin = (packageDir: string, name: string) =>
 
 export function requireDevHermes(): number {
   return developmentHome(devHermesVariant).port;
+}
+
+/** A running web app does not prove that the plugin answers to this test server. */
+export function requireBotChannel(stack: StackUrls): void {
+  const path = join(devHermesHome, "novogent", "server.json");
+  try {
+    if (realpathSync(path) === path) {
+      const channel: unknown = JSON.parse(readFileSync(path, "utf8"));
+      if (
+        channel &&
+        typeof channel === "object" &&
+        "url" in channel &&
+        channel.url === stack.server.replace("localhost", "127.0.0.1")
+      )
+        return;
+    }
+  } catch {
+    // Never print the contents of the channel file, even on a parse error.
+  }
+  throw new Error("The smoke server does not hold the development Bot channel");
 }
 
 /** Runs a one-shot command of the stack to completion, failing with its log on a non-zero exit. */

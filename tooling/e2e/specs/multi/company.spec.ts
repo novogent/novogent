@@ -1,16 +1,37 @@
 import { fork } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { writeFileSync } from "node:fs";
+import { lstatSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { listedBots, botByProfile, createOwner, newCredentials, rpc } from "../../src/account.ts";
 import { browserKeys, fakePushManager, pushService, turnOnNotes } from "../../src/push.ts";
-import { startStack, type Stack } from "../../src/stack/stack.ts";
-import { devHermesVariant, repository, runPaths } from "../../src/paths.ts";
+import { requireBotChannel, startStack, type Stack } from "../../src/stack/stack.ts";
+import { devHermesHome, devHermesVariant, repository, runPaths } from "../../src/paths.ts";
 import { expect, test as base } from "../../src/test.ts";
 import { desktopControl } from "./desktop.ts";
+
+// The plugin keeps checking this company's revision even after its last peer leaves.
+// Only retire the test's own marker after the disposable server stops.
+async function stopCompany(stack: Stack, marker: string) {
+  let owned;
+  try {
+    owned = lstatSync(marker, { throwIfNoEntry: false });
+    if (owned) {
+      requireBotChannel(stack);
+      if (!owned.isFile() || realpathSync(marker) !== marker)
+        throw new Error("Unexpected primary policy marker");
+    }
+  } finally {
+    await stack.stop();
+  }
+  if (!owned) return;
+  const current = lstatSync(marker);
+  if (current.ino !== owned.ino || current.dev !== owned.dev)
+    throw new Error("The primary policy marker changed during shutdown");
+  unlinkSync(marker);
+}
 
 // This worker owns the server process so it can restart just its disposable company.
 const test = base.extend<Record<never, never>, { stack: Stack }>({
@@ -18,6 +39,9 @@ const test = base.extend<Record<never, never>, { stack: Stack }>({
     // oxlint-disable-next-line no-empty-pattern -- Playwright reads fixture dependencies from this pattern.
     async ({}, use) => {
       const run = runPaths();
+      const marker = join(devHermesHome, "novogent", "authority.json");
+      if (devHermesVariant !== "primary" || lstatSync(marker, { throwIfNoEntry: false }))
+        throw new Error("The primary smoke root must be free");
       const stack = await startStack({
         webMode: "dev",
         logDir: run.logs,
@@ -26,7 +50,7 @@ const test = base.extend<Record<never, never>, { stack: Stack }>({
       try {
         await use(stack);
       } finally {
-        await stack.stop();
+        await stopCompany(stack, marker);
       }
     },
     { scope: "worker" },
@@ -51,7 +75,6 @@ function field(value: unknown, key = "id") {
 }
 
 function companion() {
-  if (devHermesVariant !== "primary") throw new Error("The primary smoke root must be free");
   const child = fork("scripts/smoke-companion.ts", [], {
     cwd: join(repository, "apps", "server"),
     execArgv: ["--import", "tsx"],
@@ -126,6 +149,7 @@ test("namesakes share a goal, survive a lost connection and retire one installat
     const code = await page.locator("#machine-code").textContent();
     await page.keyboard.press("Escape");
     await expect(page.locator("#machine-code")).toHaveCount(0);
+    requireBotChannel(stack);
     await host.request({ code, origin: stack.server.replace("localhost", "127.0.0.1") });
     const machine = (await machines()).find((item) => item.label === label);
     const installation = field(machine);

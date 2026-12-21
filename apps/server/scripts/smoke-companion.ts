@@ -14,7 +14,7 @@ import {
 import { dirname, join } from "node:path";
 import { once } from "node:events";
 
-import { HermesHub } from "@novogent/hermes";
+import { HermesHub, learning } from "@novogent/hermes";
 import { companionConfig, companionKey } from "@novogent/installer/companion-config";
 import { developmentHome, requireContractModel } from "@novogent/scripts/src/dev-hermes.mjs";
 import { z } from "zod";
@@ -98,6 +98,20 @@ async function invoke(input: z.infer<typeof tool>) {
 }
 let active: Awaited<ReturnType<typeof connectCompanion>> | undefined;
 let begun = false;
+// A lost IPC connection can end the child before asynchronous shutdown finishes.
+// Restore the parked files synchronously even on that exit path.
+process.once("exit", () => {
+  const endpoint = join(promptDir, "server.json");
+  if (begun && existsSync(endpoint) && lstatSync(endpoint).isFile()) {
+    const owner = z
+      .object({ pid: z.number() })
+      .safeParse(JSON.parse(readFileSync(endpoint, "utf8")));
+    if (owner.success && owner.data.pid === process.pid) rmSync(endpoint);
+  }
+  if (begun) for (const path of scripts) rmSync(join(promptDir, path), { force: true });
+  for (const [path, parked] of prior) renameSync(parked, path);
+  rmSync(saved, { recursive: true });
+});
 try {
   for (const path of [...configs, ...scripts.map((name) => join(promptDir, name))]) {
     if (!existsSync(path)) continue;
@@ -108,6 +122,9 @@ try {
     if (configs.includes(path)) copyFileSync(parked, path);
   }
   begun = true;
+  // The billing check measures one chat call. A periodic review of earlier
+  // turns would add a second call to the same Bot's usage.
+  await learning.setLearningSettings(hub.api, "ada", { review: false });
   const { identity } = await hub.discover();
   process.send("ready");
   const receive = async (): Promise<unknown> => {
@@ -162,7 +179,7 @@ try {
       await active?.closed;
       active = undefined;
     }
-    process.send("ok");
+    if (process.connected) process.send("ok");
   }
 } catch (error) {
   if (!lifetime.signal.aborted) {
@@ -173,8 +190,5 @@ try {
   lifetime.abort();
   await active?.closed;
   await hub.close();
-  if (begun) for (const path of scripts) rmSync(join(promptDir, path), { force: true });
-  for (const [path, parked] of prior) renameSync(parked, path);
-  rmSync(saved, { recursive: true });
   if (process.connected) process.disconnect?.();
 }
