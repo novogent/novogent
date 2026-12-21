@@ -1,10 +1,10 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: blocked
 priority: normal
-owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+owner: null
 dependsOn: []
-reason: null
+reason: The identity change in xnwojfhr requires an authorized environment that preserves the running development company. Every remaining task depends on it.
 history:
   - at: 2026-12-20T23:26:03.849Z
     actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
@@ -36,6 +36,18 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-21T01:39:54.988Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T01:39:55.314Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: blocked
+    reason: The identity change in xnwojfhr requires an authorized environment that preserves the running development company. Every remaining task depends on it.
 ---
 
 # Run one company across multiple Hermes installations
@@ -111,8 +123,13 @@ Each task owns its API, consumers, translations, tests, and reference updates. R
 
 ## Evidence
 
-Planning evidence only. Source review on 2026-12-20 found one hub in `apps/server/src/services.ts`, one installation per hub in `packages/hermes/src/hub.ts`, and a profile name as the public Bot ID in `packages/api/src/bot-record.ts`. The installed Hermes release stamp and repository tag identify 1.0.7. The entry-point mapping covers 416 indexed procedures under 49 router keys. No multi-machine behavior has been verified by this review.
+- e0a46c8 amended the architecture decisions. The entry-point review (7a5d262) traced 417 procedures under 49 keys, including `apps.backend` added after the planning snapshot. 294380e and 2260761 established the two-home development contract. The first three tasks are complete.
+- The identity task xnwojfhr is partial. An isolated SQLite database and two local Hermes 1.0.7 installations kept distinct identities and Bot Chats across reconnects. Public requests and links still use profile names. No integrated company journey has run across machines. Desktop, iOS and Android lack that proof.
+
+The initial review on 2026-12-20 found one hub in `apps/server/src/services.ts`, one installation per hub in `packages/hermes/src/hub.ts`, and a profile name as the public Bot ID in `packages/api/src/bot-record.ts`. The installed Hermes release stamp and repository tag identify 1.0.7. At planning time the entry-point mapping covered 416 indexed procedures under 49 router keys. No multi-machine behavior has been verified by this review.
 
 ## Notes
 
-The proposed decisions take effect only when accepted through the first architecture task. The [existing company boundary](../../../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md) governs until amended. The installed Hermes guide covers cross-machine work in `user-guide/bot-mode.md` under `hermes peer`. Peer messaging alone cannot supply the company roster, all management operations, or company authorization. A company must never need an open desktop app to keep its Bots working.
+The amended [company boundary](../../../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md) governs implementation. The installed Hermes guide covers cross-machine work in `user-guide/bot-mode.md` under `hermes peer`. Peer messaging alone cannot supply the company roster, all management operations, or company authorization. A company must never need an open desktop app to keep its Bots working.
+
+Resume at [the public identity change](../tasks/2026-12-20-give-bots-stable-identities-across-hermes-homes-xnwojfhr.md). The watched development store contains unbound references. Preserve it and obtain authorization for an isolated worktree or a coordinated server switch to a fresh database. Use the latest hashes to move the plan from blocked to ready and then in progress, then do the same for xnwojfhr. Its remaining criteria gate all 24 later tasks. Keep the integrated acceptance criteria open until verified through the product.
