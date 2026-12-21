@@ -44,11 +44,7 @@ export const scansRouter = {
     .output(scanRequestSchema)
     .handler(async ({ context, input }) => {
       const person = context.session.user;
-      const chat = requestChat(
-        await context.hermes(input.botId),
-        { botId: input.botId, topic: input.topic ?? null, origins: context.trustedOrigins },
-        person,
-      );
+      const chat = await requestChat(context, input, person);
       return readScanRequest(chat, input.callId, person);
     }),
 
@@ -57,12 +53,7 @@ export const scansRouter = {
     .input(cardAnswerInputSchema)
     .output(scanStartSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      const chat = requestChat(
-        hub,
-        { botId: input.botId, topic: input.topic ?? null, origins: context.trustedOrigins },
-        context.session.user,
-      );
+      const chat = await requestChat(context, input, context.session.user);
       return startScan(context, chat, input, async (target) =>
         lookOf(await context.hermes(target)),
       );

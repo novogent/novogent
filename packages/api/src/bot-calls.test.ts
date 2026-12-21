@@ -780,7 +780,11 @@ test("a reused tool id cannot move a typed value to another target or Bot", asyn
   const chat = request("NOTES_KEY");
   const revision = revisionOf(await readSecretRequest(chat, callId, member, actions));
   const answer = { callId, revision, values: { value: randomBytes(12).toString("hex") } };
-  for (const other of [request("NEW_KEY"), { ...chat, key: `${bora}/${callId}` }]) {
+  for (const other of [
+    { ...chat, connection: randomUUID() },
+    request("NEW_KEY"),
+    { ...chat, key: `${bora}/${callId}` },
+  ]) {
     await assert.rejects(
       answerSecret(signedIn(member), other, answer, actions),
       refusedAs("CONFLICT", /current request/),

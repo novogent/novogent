@@ -1,3 +1,4 @@
+import { CARD_PAGE_ROWS, cardPage, cardResult, cardRows } from "./card-rows";
 import { confirmedSubmission } from "./turn";
 import { replyFiles } from "./replies";
 import {
@@ -75,12 +76,15 @@ const roster = z
       new Set(rows.map((row) => row.proof)).size === rows.length,
   );
 const sessionId = z.string().min(1).max(200);
+const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
 const request = z.discriminatedUnion("kind", [
+  cardQuery,
   z.strictObject({ kind: z.literal("turn"), target, session: sessionId }),
   z.strictObject({
     kind: z.literal("submit"),
     target,
     topic: sessionId.nullable(),
+    answer: z.boolean(),
     text: z.string().min(1).max(200_000),
     author: z.strictObject({
       id: z.string().regex(/^person:[^/\s]{1,200}$/),
@@ -99,6 +103,7 @@ const request = z.discriminatedUnion("kind", [
 ]);
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
+  cardQuery.extend({ page: cardResult }),
   z.strictObject({
     kind: z.literal("turn"),
     target,
@@ -240,6 +245,15 @@ export class PeerHost {
       }
       const connection = this.hub.bot(bot.name);
       switch (command.kind) {
+        case "cardRows": {
+          const page = await connection.history({
+            limit: CARD_PAGE_ROWS,
+            topic: command.topic,
+            ...(command.cursor ? { cursor: command.cursor } : {}),
+          });
+          yield { ...command, page: cardRows(page, command.callId) };
+          return;
+        }
         case "turn": {
           const submission = await confirmedSubmission(connection, command.session);
           yield { kind: "turn", target: bot, session: command.session, submission };
@@ -249,7 +263,9 @@ export class PeerHost {
           const chat = await connection.open(command.topic);
           signal.throwIfAborted();
           const sent = await connection.send(command.text, {
-            author: command.author,
+            ...(command.answer
+              ? { onBehalfOf: command.author, queued: chat.running }
+              : { author: command.author }),
             topic: command.topic,
             operation,
           });

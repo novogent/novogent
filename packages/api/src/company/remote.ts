@@ -207,12 +207,32 @@ export class RemoteHome {
   }
 
   /** Only a submission issued on this socket can prove a person's authority here. */
+  async cardRows(
+    bot: BoundProfile,
+    topic: string | null,
+    callId: string,
+    cursor: string | null = null,
+  ) {
+    const result = await this.request(
+      { kind: "cardRows", target: destination(bot), topic, callId, cursor },
+      randomUUID(),
+    );
+    if (
+      result.kind !== "cardRows" ||
+      result.topic !== topic ||
+      result.callId !== callId ||
+      result.cursor !== cursor
+    )
+      throw new BindingError("mismatch");
+    return result.page;
+  }
+
   async submit(
     bot: BoundProfile,
     author: Author,
     text: string,
     topic: string | null,
-    signal?: AbortSignal,
+    options: { answer?: boolean; signal?: AbortSignal } = {},
   ) {
     const operation = randomUUID();
     const submission = authoredSubmission(author, operation);
@@ -224,9 +244,16 @@ export class RemoteHome {
     }
     try {
       const result = await this.request(
-        { kind: "submit", target: destination(bot), author, text, topic },
+        {
+          kind: "submit",
+          target: destination(bot),
+          author,
+          text,
+          topic,
+          answer: options.answer ?? false,
+        },
         operation,
-        signal,
+        options.signal,
       );
       if (result.kind !== "submit") throw new BindingError("mismatch");
       sessions.resolve(result.stored ? [result.session, result.stored] : [result.session]);

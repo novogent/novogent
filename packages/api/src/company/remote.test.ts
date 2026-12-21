@@ -1,3 +1,4 @@
+import { secretMark } from "./decision-mark";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -110,6 +111,76 @@ test("a host exports only presentation fields for the verified installation", as
   } finally {
     remote.close();
     await hub.close();
+  }
+});
+
+test("a companion sends only the requested card and its mark from the stated topic", async () => {
+  const hub = new HermesHub({
+    install: { home: "unused", agentDir: "unused", bin: "unused", version: session.hermes },
+  });
+  hub.discover = async () => list().roster;
+  const connection = hub.bot(bot.profile.name);
+  const mark = secretMark({ call: "shared", outcome: "done", by: "Owner", labels: ["Key"] });
+  connection.history = async (input) => {
+    assert.equal(input?.topic, "room");
+    assert.equal(input?.cursor, "older");
+    return {
+      rows: [
+        { role: "user", text: "unrelated" },
+        { role: "tool", tool_call_id: "shared", name: "other", text: "not a request" },
+        { role: "tool", tool_call_id: "other", name: "request_secret" },
+        {
+          role: "tool",
+          tool_call_id: "shared",
+          name: "tool_call",
+          args: { calls: [{ name: "request_secret", arguments: { action: "test" } }] },
+          row_id: 9,
+          timestamp: 12,
+          text: "unrelated output",
+        },
+        { role: "user", text: mark + "\nprivate result" },
+      ],
+      nextCursor: "oldest",
+    };
+  };
+  const lifetime = new AbortController();
+  const host = new PeerHost(hub, session);
+  const client = createRouterClient(peerRouter, {
+    context: { session, host, lifetime: lifetime.signal },
+  });
+  const remote = new RemoteHome(session, client, () => lifetime.abort());
+  try {
+    assert.deepEqual(await remote.cardRows(bot, "room", "shared", "older"), {
+      rows: [
+        {
+          role: "tool",
+          name: "request_secret",
+          args: { action: "test" },
+          tool_call_id: "shared",
+          row_id: 9,
+          timestamp: 12,
+        },
+        { role: "user", text: mark },
+      ],
+      nextCursor: "oldest",
+    });
+  } finally {
+    remote.close();
+    await hub.close();
+  }
+});
+
+test("a card page from another topic or call is rejected even on the right connection", async () => {
+  for (const change of [{ topic: "wrong" }, { callId: "different" }, { cursor: "stale" }]) {
+    const remote = home(async function* ({ stamp }, command) {
+      if (command.kind === "cardRows")
+        yield { stamp, result: { ...command, ...change, page: { rows: [], nextCursor: null } } };
+    });
+    try {
+      await assert.rejects(remote.cardRows(bot, null, "shared"), reason("mismatch"));
+    } finally {
+      remote.close();
+    }
   }
 });
 

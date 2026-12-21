@@ -157,6 +157,21 @@ export class CompanyHermes {
     return hub;
   };
 
+  async remoteBinding(botId: string) {
+    if (!this.remotes.size) return null;
+    const binding = await activeBinding(this.db, botId);
+    const home = this.remotes.get(binding.installationId);
+    if (!home) return null;
+    const { bots } = await directoryOf(this.db).refresh(binding.installationId, home, home.signal);
+    if (this.closed || this.remotes.get(binding.installationId) !== home)
+      throw new BindingError("unreachable");
+    const bot = bots.find(
+      (candidate) => candidate.botId === botId && candidate.bindingId === binding.bindingId,
+    );
+    if (!bot) throw new BindingError("changed");
+    return { bot, home };
+  }
+
   async remoteRoster(id: string) {
     const home = this.remotes.get(id);
     if (!home) return null;

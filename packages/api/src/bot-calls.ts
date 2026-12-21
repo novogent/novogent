@@ -696,6 +696,8 @@ export function requestSecret(
 export interface RequestChat {
   /** What tells this chat from every other, for the requests answered in it. */
   key: string;
+  /** A replacement socket must issue its own card before it can accept values. */
+  connection?: string;
   /** One page of the chat's stored rows, the newest page first. */
   read(cursor?: string): Promise<TranscriptPage>;
   /**
@@ -775,13 +777,22 @@ const requestKey = (chat: RequestChat, callId: string, stored?: StoredCall<unkno
 // Providers can reuse a tool call ID. Never apply values from an older card to a different
 // action, target or chat. Eviction or a server restart requires reading the card again.
 const revisions = new Map<string, string>();
+function viewerKey(
+  chat: RequestChat,
+  callId: string,
+  stored: StoredCall<unknown, unknown>,
+  person: Person,
+) {
+  return JSON.stringify([requestKey(chat, callId, stored), chat.connection, person.id]);
+}
+
 function cardRevision(
   chat: RequestChat,
   callId: string,
   stored: StoredCall<unknown, unknown>,
   person: Person,
 ) {
-  const key = requestKey(chat, callId, stored) + "/" + person.id;
+  const key = viewerKey(chat, callId, stored, person);
   const current = revisions.get(key);
   if (current) return current;
   const revision = randomUUID();
@@ -800,7 +811,7 @@ function consumeRevision(
   person: Person,
   expected: string,
 ) {
-  const key = requestKey(chat, callId, stored) + "/" + person.id;
+  const key = viewerKey(chat, callId, stored, person);
   if (!expected || revisions.get(key) !== expected)
     throw new ORPCError("CONFLICT", { message: "Read the current request before answering it." });
   revisions.delete(key);
