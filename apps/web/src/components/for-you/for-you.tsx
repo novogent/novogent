@@ -1,5 +1,6 @@
 import type { AnswerView } from "@novogent/api/schemas/chat";
 import type { DecisionView } from "@novogent/api/schemas/company";
+import type { BlockedCard } from "@novogent/api/schemas/hub";
 import {
   budgetStanding,
   COMPANY_SCOPE,
@@ -14,13 +15,14 @@ import { FilterPills } from "@novogent/ui/components/filter-pills";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
-import { ChevronRight, CircleAlert } from "lucide-react";
+import { ChevronRight, CircleAlert, KanbanSquare } from "lucide-react";
 import { useId, useState } from "react";
 
 import { RequestCard, useRequestAnswer } from "@/components/access/request-card";
 import { useBotOf } from "@/components/connections/bot-subpage";
 import { BotFace } from "@/components/bot-face";
 import { AskBody, askHeading, askLabel, Buttons, useTakeBack } from "@/components/chat/ask-card";
+import { CardAnswer, useBlockedLine } from "@/components/company/blocked-card";
 import { useMoney } from "@/components/company/budget";
 import {
   DecisionDetail,
@@ -37,7 +39,6 @@ import {
 import { PlatformBadge } from "@/components/messaging/glyph";
 import { useMessagingWords } from "@/components/messaging/parts";
 import { Page, Section } from "@/components/page";
-import { needKind } from "@/components/roster/row";
 import { useWaitingAsk, useWaitingEntries, type WaitingEntry } from "@/components/roster/waiting";
 import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
@@ -46,21 +47,10 @@ import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states
 import { authClient } from "@/lib/auth-client";
 import { orpc } from "@/utils/orpc";
 
-import { ASK_BUTTON, ASK_KINDS, decisionKind, type AskKind } from "./ask-card";
-import { useForYou } from "./use-for-you";
+import { ASK_BUTTON, ASK_KINDS, type AskKind } from "./ask-card";
+import { DECISION, useWaitItems, type Waits } from "./use-for-you";
 
 type Filter = "all" | AskKind;
-
-/**
- * One thing waiting for the person, by what answers it: a company decision, a Bot's ask in its
- * chat, or a person asking to message a Bot. `open` turns false once it is answered here, and the
- * row keeps its place until the page is left.
- */
-type Waits = { key: string; kind: AskKind; at: number; open: boolean } & (
-  | { type: "decision"; view: DecisionView }
-  | { type: "ask"; entry: WaitingEntry }
-  | { type: "request"; request: ShownRequest }
-);
 
 /** What the address opens: one of the list's items, or a decision answered today by its id. */
 type Opened = Waits | { type: "decision"; key: string; id: string; view?: DecisionView };
@@ -72,14 +62,13 @@ type Answered =
 
 type OnAnswered = ReturnType<typeof useWaitingEntries>["answered"];
 
-const DECISION = "decision:";
-
 /**
  * For you (the phone's second tab, and a rail page from 900 px): everything only the person can
  * settle, newest first under the count of what is still theirs, then what they answered today.
  * In the wide frame the list stands beside the open item and filters by what each asks (approval,
  * a question, permission); on a phone each item opens as a page of its own with Back to the list.
- * `open` names the open item: `decision:<id>`, `ask:<bot>:<ask>` or `request:<bot>:<platform>:<id>`.
+ * `open` names the open item: `decision:<id>`, `ask:<bot>:<ask>`, `card:<id>` or
+ * `request:<bot>:<platform>:<id>`.
  * A warning follows while the company's spending nears its budget; when nothing waits the Bots
  * look back happy.
  */
@@ -87,38 +76,10 @@ export function ForYouScreen({ open }: { open?: string }) {
   const { t } = useTranslation();
   const wide = useWide();
   const { roster } = useShell();
-  const { decisions, pending, waiting, requests, count } = useForYou();
-  const asks = useWaitingEntries(waiting);
+  const { decisions, board, count, asks, items } = useWaitItems();
   const [filter, setFilter] = useState<Filter>("all");
   const busy = decisions.isPending || roster.status === "loading";
-  const askedAt = (botId: string) => roster.rows.find((row) => row.id === botId)?.at ?? 0;
 
-  const items: Waits[] = [
-    ...pending.map((view): Waits => ({
-      key: `${DECISION}${view.id}`,
-      type: "decision",
-      kind: decisionKind(view),
-      at: view.createdAt,
-      open: true,
-      view,
-    })),
-    ...asks.entries.map((entry): Waits => ({
-      key: `ask:${entry.card.bot.id}:${entry.card.ask.id}`,
-      type: "ask",
-      kind: needKind(entry.card.need),
-      at: askedAt(entry.card.bot.id),
-      open: entry.done === null,
-      entry,
-    })),
-    ...requests.map((request): Waits => ({
-      key: `request:${request.botId}:${request.platform}:${request.requestId}`,
-      type: "request",
-      kind: "permission",
-      at: request.at,
-      open: !request.allowed,
-      request,
-    })),
-  ].sort((a, b) => b.at - a.at);
   // An ask answered here stays in the list as answered, so today's answers leave it out.
   const kept = new Set(asks.entries.flatMap((entry) => entry.done?.answer ?? []));
   const answered = useAnsweredToday(kept);
@@ -182,6 +143,11 @@ export function ForYouScreen({ open }: { open?: string }) {
             message={t("company.hub.waitingError")}
             onRetry={() => void decisions.refetch()}
           />
+        ) : null}
+        {board.data && !board.data.boardRead ? (
+          <Notice role="status" id="for-you-board-unread">
+            {t("company.hub.boardUnread")}
+          </Notice>
         ) : null}
         {busy && items.length === 0 ? (
           <ListSkeleton rows={3} />
@@ -498,18 +464,29 @@ function WaitFace({ item, size }: { item: Waits; size: 36 | 40 }) {
       ? item.entry.card.bot.id
       : item.type === "request"
         ? item.request.botId
-        : "";
+        : item.type === "card"
+          ? (item.card.botId ?? "")
+          : "";
   const bot = useBotOf(botId);
   if (item.type === "decision")
     return <DecisionFace view={item.view} size={size} waiting={item.open} />;
   return (
     <span className={cn("relative shrink-0", size === 40 ? "size-10" : "size-9")}>
-      <BotFace
-        botId={botId}
-        hue={item.type === "ask" ? hueForBot(item.entry.card.bot) : bot.hue}
-        size={size}
-        state={item.open ? "waiting" : "done"}
-      />
+      {botId ? (
+        <BotFace
+          botId={botId}
+          hue={item.type === "ask" ? hueForBot(item.entry.card.bot) : bot.hue}
+          size={size}
+          state={item.open ? "waiting" : "done"}
+        />
+      ) : (
+        <span
+          aria-hidden
+          className="grid size-full place-items-center rounded-full bg-fill-1 text-ink-2 [&_svg]:size-4.5"
+        >
+          <KanbanSquare />
+        </span>
+      )}
       {item.type === "request" ? (
         <span className="absolute -start-1 -bottom-0.5">
           <PlatformBadge platform={item.request.platform} size={size === 40 ? 16 : 15} />
@@ -530,6 +507,7 @@ function useWaitWords() {
   const decision = useDecisionWords();
   const time = useRosterWords().time;
   const messaging = useMessagingWords();
+  const blockedLine = useBlockedLine();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const parts = (...items: (string | null)[]) => items.filter(Boolean).join(" · ");
   return (item: Waits): { title: string; amount?: string | null; line: string } => {
@@ -553,6 +531,14 @@ function useWaitWords() {
           : parts(card.bot.name, t("shell.forYou.answered.answered")),
       };
     }
+    if (item.type === "card")
+      return {
+        title: item.card.title,
+        line: blockedLine(
+          item.card,
+          bots.data?.find((bot) => bot.id === item.card.botId),
+        ),
+      };
     const { request } = item;
     const name = bots.data?.find((bot) => bot.id === request.botId)?.name ?? request.botId;
     return {
@@ -565,8 +551,9 @@ function useWaitWords() {
 }
 
 /**
- * The open item: a decision as the Decisions page draws it, a Bot's ask or a person's request
- * under the ink plate with its answers. `titled` leaves the title to the page on a phone.
+ * The open item: a decision as the Decisions page draws it, a Bot's ask, a blocked card or a
+ * person's request under the ink plate with its answers. `titled` leaves the title to the page on
+ * a phone.
  */
 function OpenItem({
   item,
@@ -583,7 +570,64 @@ function OpenItem({
     );
   if (item.type === "ask")
     return <OpenAsk entry={item.entry} titled={titled} onAnswered={onAnswered} />;
+  if (item.type === "card") return <OpenCard card={item.card} titled={titled} />;
   return <OpenRequest request={item.request} titled={titled} />;
+}
+
+/**
+ * A card a Bot blocked on a person, under the plate: the Bot, what kind of help it needs and since
+ * when, the way to its page on the board, then what it needs in the Bot's words and the answer.
+ */
+function OpenCard({ card, titled }: { card: BlockedCard; titled: boolean }) {
+  const { t } = useTranslation();
+  const time = useRosterWords().time;
+  const bot = useBotOf(card.botId ?? "");
+  const known = card.botId ? { name: bot.name } : undefined;
+  return (
+    <article
+      aria-label={card.title}
+      id={`for-you-card-${card.id}`}
+      data-kind={card.kind}
+      className={DETAIL_CARD}
+    >
+      <DetailPlate
+        face={
+          card.botId ? (
+            <BotFace botId={card.botId} hue={bot.hue} size={32} state="waiting" />
+          ) : (
+            <span
+              aria-hidden
+              className="grid size-8 place-items-center rounded-full bg-fill-1 text-ink-2 [&_svg]:size-4"
+            >
+              <KanbanSquare />
+            </span>
+          )
+        }
+        by={known?.name ?? t("company.hub.card.nobody")}
+        meta={[
+          t(`company.hub.card.kind.${card.kind}`),
+          card.since === null ? null : time(card.since, Date.now()),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        pill={t("botState.waiting")}
+        waiting
+        chat={null}
+      >
+        {titled ? <PlateTitle>{card.title}</PlateTitle> : null}
+      </DetailPlate>
+      <div className="px-3 pb-1">
+        <CardAnswer card={card} bot={known} />
+        <Link
+          to="/board/$cardId"
+          params={{ cardId: card.id }}
+          className={cn(buttonVariants({ variant: "accent", size: "sm" }), "-ms-3 mt-2")}
+        >
+          {t("shell.forYou.card.open")}
+        </Link>
+      </div>
+    </article>
+  );
 }
 
 function OpenDecision({
@@ -732,19 +776,21 @@ function PhoneWait({
   item,
   onAnswered,
 }: {
-  item: Extract<Waits, { type: "ask" | "request" }>;
+  item: Extract<Waits, { type: "ask" | "card" | "request" }>;
   onAnswered: OnAnswered;
 }) {
   const { t } = useTranslation();
   const messaging = useMessagingWords();
-  const bot = useBotOf(item.type === "ask" ? item.entry.card.bot.id : item.request.botId);
+  const bot = useBotOf(item.type === "request" ? item.request.botId : "");
   const title =
     item.type === "ask"
       ? askHeading(item.entry.card.ask, item.entry.card.bot.name, t)
-      : t("shell.forYou.request.title", {
-          person: messaging.person(item.request),
-          name: bot.name,
-        });
+      : item.type === "card"
+        ? item.card.title
+        : t("shell.forYou.request.title", {
+            person: messaging.person(item.request),
+            name: bot.name,
+          });
   return (
     <Page title={title} back={{ to: "/waiting" }}>
       <OpenItem item={item} titled={false} onAnswered={onAnswered} />

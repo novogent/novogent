@@ -21,7 +21,14 @@ import { HonchoError, restoreHoncho, type HonchoProblem } from "../steps/honcho"
 import { openArchive, WORKSPACE_ENTRY } from "./archive";
 import { BackupError } from "./errors";
 import { isRecoveryKey, keyIsWhole, recoveryKeyIn } from "./keys";
-import { databaseOf, hermesHomeOf, manifestSchema, PARTS, type BackupManifest } from "./make";
+import {
+  databaseOf,
+  hermesHomeOf,
+  manifestSchema,
+  PARTS,
+  requireCompanyDatabase,
+  type BackupManifest,
+} from "./make";
 import { holdRunning } from "./running";
 import { backupFiles } from "./settings";
 
@@ -57,10 +64,14 @@ export async function openBackup(
     const manifest = manifestSchema.parse(
       JSON.parse(readFileSync(join(folder, PARTS.manifest), "utf8")),
     );
+    requireCompanyDatabase(folder);
     return { folder, manifest };
   } catch {
     rmSync(folder, { recursive: true, force: true });
-    throw new BackupError("notABackup", "The backup holds no manifest Novogent reads");
+    throw new BackupError(
+      "notABackup",
+      "The backup needs a compatible manifest and company database",
+    );
   }
 }
 

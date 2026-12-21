@@ -13,6 +13,7 @@ import {
 import { join } from "node:path";
 import { backup as backupDatabase, DatabaseSync } from "node:sqlite";
 
+import { BINDING_SCHEMA_CHECK } from "@novogent/db/binding-schema";
 import { profileFolder } from "@novogent/hermes/install";
 import { MEMORY_PROVIDER, PLUGIN } from "@novogent/hermes/plugin-links";
 import { z } from "zod";
@@ -28,9 +29,11 @@ import { holdRunning } from "./running";
 import { BACKUP_NAME, type BackupMissing } from "./schemas";
 import { backupFiles } from "./settings";
 
+const BACKUP_FORMAT = 2;
+
 /** What a backup holds, written first in it and beside it (without anything secret). */
 export const manifestSchema = z.object({
-  format: z.literal(1),
+  format: z.literal(BACKUP_FORMAT),
   createdAt: z.iso.datetime(),
   novogent: z.string(),
   hermes: z.object({
@@ -155,6 +158,19 @@ export async function copyDatabase(from: string, to: string): Promise<void> {
   }
 }
 
+/** Check the actual snapshot both before sealing it and before stopping a running installation. */
+export function requireCompanyDatabase(folder: string): void {
+  const file = join(folder, PARTS.database);
+  if (!lstatSync(join(folder, PARTS.novogent)).isDirectory() || !lstatSync(file).isFile())
+    throw new Error("Missing company database");
+  const database = new DatabaseSync(file, { readOnly: true });
+  try {
+    database.prepare(BINDING_SCHEMA_CHECK).get();
+  } finally {
+    database.close();
+  }
+}
+
 export interface MakeOptions {
   /** The public half of the recovery key. */
   recipient: string;
@@ -195,6 +211,7 @@ export async function makeBackup(home: string, options: MakeOptions): Promise<Ma
     mkdirSync(join(staging, PARTS.novogent), { mode: 0o700 });
     try {
       await copyDatabase(databaseOf(layout), join(staging, PARTS.database));
+      requireCompanyDatabase(staging);
       const secret = secretOf(layout);
       if (!secret) throw new Error("the installation has no secret");
       writeFileSync(join(staging, PARTS.secret), secret, { mode: 0o600 });
@@ -220,7 +237,7 @@ export async function makeBackup(home: string, options: MakeOptions): Promise<Ma
     }
 
     const manifest: BackupManifest = {
-      format: 1,
+      format: BACKUP_FORMAT,
       createdAt: now.toISOString(),
       novogent: state.version,
       hermes: { version: state.hermes.version, home: hermesHome, links: pluginLinks(hermesHome) },

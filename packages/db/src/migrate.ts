@@ -2,6 +2,7 @@ import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 
+import { BINDING_SCHEMA_CHECK } from "./binding-schema";
 import type { Database } from "./index";
 
 /**
@@ -34,7 +35,10 @@ async function requireCompatibleStore(client: Client): Promise<void> {
   const installations = tables.has("hermes_installation");
   const bindings = tables.has("bot_binding");
   if (installations !== bindings) throw new Error("Incomplete Hermes installation registry");
-  if (installations) return;
+  if (installations) {
+    await client.execute(BINDING_SCHEMA_CHECK);
+    return;
+  }
   for (const table of tables) {
     const quoted = table.replaceAll('"', '""');
     const result = await client.execute(`SELECT 1 FROM "${quoted}" LIMIT 1`);

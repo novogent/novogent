@@ -24,6 +24,9 @@ export const shell: Catalog["shell"] = {
       ifAllowed: "İzin verirsen",
       body: "{{person}}, {{platform}} üzerinden {{name}} Bot’una yazabilir; istediğin zaman geri alırsın. Şimdi değil dersen istek bir kenara konur ve bir saat içinde kendiliğinden düşer.",
     },
+    card: {
+      open: "Görevi aç",
+    },
     answered: {
       title: "Bugün cevapladıkların",
       approved: "Onayladın",

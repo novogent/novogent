@@ -1849,12 +1849,12 @@ test("a goal and its project are set in the window, the Hub and the week's score
     await expect(card).toContainText(project, { timeout: 30_000 });
     await shoot(shell, page, info, "company-goals", "en", { widths: [1280] });
 
-    // Company opens on the Hub: what waits, what runs now and how the goal is going.
+    // Company opens on the Hub: the month's spend, where the Bots stand and how the goal is going.
     await page.locator('[data-rail] a[href="/company"]').click();
-    await expect(page.locator("section#hub-waiting")).toHaveAttribute("aria-busy", "false", {
+    await expect(page.locator("section#hub-now")).toHaveAttribute("aria-busy", "false", {
       timeout: 60_000,
     });
-    await expect(page.locator("section#hub-now")).toBeVisible();
+    await expect(page.locator("a#company-spend")).toBeVisible();
     const going = page.locator(`section#hub-going a[data-goal="${goalId}"]`);
     await expect(going).toContainText(title, { timeout: 30_000 });
     await expect(going).toContainText("1,500");

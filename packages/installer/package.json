@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@novogent/auth": "workspace:*",
+    "@novogent/db": "workspace:*",
     "@novogent/hermes": "workspace:*",
     "@novogent/i18n": "workspace:*",
     "age-encryption": "catalog:",

@@ -1012,6 +1012,9 @@ importers:
       '@novogent/auth':
         specifier: workspace:*
         version: link:../auth
+      '@novogent/db':
+        specifier: workspace:*
+        version: link:../db
       '@novogent/hermes':
         specifier: workspace:*
         version: link:../hermes

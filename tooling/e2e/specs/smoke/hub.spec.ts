@@ -148,14 +148,20 @@ test("a company without goals is led from the Hub to its first goal", async ({
   await page.goto("/");
   await page.locator('[data-rail] a[href="/company"]').click();
   await expect(page.locator("#hub-going-empty")).toBeVisible({ timeout: 60_000 });
-  await expect(waiting(page)).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
-  const quiet = await page.locator("#hub-waiting-empty").count();
-  if (quiet === 1) await expect(page.locator("#hub-now-empty")).toBeVisible();
+  // From 900 px what waits lives on For you in the rail, so the Hub leads with the month.
+  await expect(waiting(page)).toHaveCount(0);
+  await expect(page.locator("a#company-spend")).toBeVisible();
+  await expect(page.locator("section#hub-now")).toHaveAttribute("aria-busy", "false", {
+    timeout: 60_000,
+  });
+  await expect(page.locator('section#hub-now [data-tally="working"]')).toBeVisible();
+  if ((await page.locator("section#hub-now [data-bot]").count()) === 0)
+    await expect(page.locator("#hub-now-empty")).toBeVisible();
   else
     unreached(
       info,
-      "hub-waiting-empty",
-      "the development Hermes shared with this run has something waiting on a person",
+      "hub-now-empty",
+      "the development Hermes shared with this run has a Bot at work",
     );
   await capture("hub-empty", async (each) => {
     await openHub(each);
@@ -170,7 +176,7 @@ test("a company without goals is led from the Hub to its first goal", async ({
   await expect(page, "the sheet clears the link's request").not.toHaveURL(/add=/);
 });
 
-test("what waits shows in the Hub and is answered in place; a Bot's answered question closes with Undo", async ({
+test("what waits is answered in place in a phone's Hub, and a card a Bot blocked on For you; a Bot's answered question closes with Undo", async ({
   page,
   owner,
   stack,
@@ -188,36 +194,53 @@ test("what waits shows in the Hub and is answered in place; a Bot's answered que
   await expect.poll(() => cardNow(card).status, { timeout: 120_000 }).toBe("blocked");
   await send(stack, cookies, "[[scenario: question]]");
 
+  // From 900 px the blocked card waits on For you beside the rest, and is answered there by
+  // keyboard: a comment in the person's name, then ready.
+  const row = page
+    .locator("#for-you [data-waits]")
+    .filter({ hasText: `Cover for the catalogue ${tag}` });
+  await page.goto("/waiting");
+  await expect(row).toBeVisible({ timeout: 60_000 });
+  await row.locator("a").click();
+  const opened = page.locator(`#for-you-card-${card}`);
+  await expect(opened).toContainText(need, { timeout: 60_000 });
+  await capture("for-you-card", async (each) => {
+    await each.goto(`/waiting?open=card:${card}`);
+    await expect(each.locator(`#for-you-card-${card}`)).toContainText(need, { timeout: 60_000 });
+  });
+  const answer = `The blue one ${tag}`;
+  await opened.locator('textarea[name="card-answer"]').fill(answer);
+  await opened.locator('button[data-action="answer-card"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(toast(page).last()).toBeVisible({ timeout: 30_000 });
+  await expect(row).toHaveCount(0, { timeout: 30_000 });
+  const after = cardNow(card);
+  expect(after.status, "the answer sends the card back").toBe("ready");
+  expect(after.comments.map((each) => each.body)).toContain(answer);
+  expect(after.comments.find((each) => each.body === answer)?.author).not.toBe("novogent");
+
+  // On a phone the Hub answers the rest in place.
+  const wide = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
   await openHub(page);
   const escalation = waiting(page).locator(
     `[data-event="escalation"][data-decision="${decision}"]`,
   );
-  const blocked = waiting(page).locator(`li#hub-card-${card}`);
   const ask = waiting(page).locator(`[data-waiting="${BOT}"] section[data-ask="question"]`);
   await expect(escalation).toHaveAttribute("data-state", "waiting", { timeout: 60_000 });
-  await expect(blocked).toContainText(need, { timeout: 60_000 });
   await expect(ask).toBeVisible({ timeout: 60_000 });
   await capture("hub-waiting", async (each) => {
+    await each.setViewportSize({ width: 390, height: 844 });
     await openHub(each);
-    await expect(waiting(each).locator(`li#hub-card-${card}`)).toBeVisible({ timeout: 60_000 });
+    await expect(
+      waiting(each).locator(`[data-event="escalation"][data-decision="${decision}"]`),
+    ).toBeVisible({ timeout: 60_000 });
   });
 
   // The escalation is answered in place and leaves the list.
   await escalation.locator('button[name="answer"][value="1"]').click();
   await expect(toast(page).last()).toBeVisible({ timeout: 30_000 });
   await expect(escalation).toHaveCount(0, { timeout: 30_000 });
-
-  // The card is answered in place by keyboard: a comment in the person's name, then ready.
-  const answer = `The blue one ${tag}`;
-  await blocked.locator('textarea[name="card-answer"]').fill(answer);
-  await blocked.locator('button[data-action="answer-card"]').focus();
-  await page.keyboard.press("Enter");
-  await expect(toast(page).last()).toBeVisible({ timeout: 30_000 });
-  await expect(blocked).toHaveCount(0, { timeout: 30_000 });
-  const after = cardNow(card);
-  expect(after.status, "the answer sends the card back").toBe("ready");
-  expect(after.comments.map((each) => each.body)).toContain(answer);
-  expect(after.comments.find((each) => each.body === answer)?.author).not.toBe("novogent");
 
   // The Bot's question is answered in place: one choice sends it, and the card closes where it
   // stood with Undo, which tells the Bot to ask again; the chat shows that as an event.
@@ -235,9 +258,8 @@ test("what waits shows in the Hub and is answered in place; a Bot's answered que
     timeout: 60_000,
   });
   await openHub(page);
-  await expect(waiting(page).locator(`[data-waiting="${BOT}"]`)).toHaveCount(0, {
-    timeout: 30_000,
-  });
+  await expect(page.locator(`[data-waiting="${BOT}"]`)).toHaveCount(0, { timeout: 30_000 });
+  if (wide) await page.setViewportSize(wide);
 });
 
 test("a Bot at work shows under Now, and a goal under Going with its week and target", async ({

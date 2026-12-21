@@ -17,7 +17,7 @@ import {
 import { Field, Input, Textarea } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   Archive,
@@ -34,11 +34,12 @@ import { toast } from "sonner";
 import { BotFace } from "@/components/bot-face";
 import { useBotOptions } from "@/components/bot-options";
 import { Sheet } from "@/components/bot-page/sheet";
+import { useAnswerCard } from "@/components/company/blocked-card";
 import { Page } from "@/components/page";
 import { PersonMark } from "@/components/person-mark";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
+import { orpc } from "@/utils/orpc";
 
 import { useBoardLive } from "./live";
 import { BlockSheet, errorCode, MoveItems, useCardChange, useMoveCard } from "./moves";
@@ -452,33 +453,11 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
  */
 function Waiting({ card, bot }: { card: CardView; bot: Bot | undefined }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const fieldId = useId();
   const [answering, setAnswering] = useState(false);
   const [text, setText] = useState("");
   const reason = card.history.findLast((event) => event.kind === "blocked")?.detail ?? null;
-  const reread = () => {
-    void queryClient.invalidateQueries({ queryKey: orpc.board.key() });
-    void queryClient.invalidateQueries({ queryKey: orpc.hub.board.key() });
-  };
-  const answer = useMutation({
-    mutationFn: (value: string) => client.hub.answerCard({ id: card.id, text: value }),
-    onSuccess: () => {
-      reread();
-      setAnswering(false);
-      setText("");
-      toast.success(
-        bot ? t("board.card.answered", { bot: bot.name }) : t("board.card.answeredNobody"),
-      );
-    },
-    onError: (error) => {
-      const code = errorCode(error);
-      if (code === "CARD_MOVED" || code === "NOT_FOUND") {
-        reread();
-        toast(t("board.card.answerMoved"));
-      } else toast.error(t("board.card.answerFailed"));
-    },
-  });
+  const answer = useAnswerCard(card.id, bot);
   const value = text.trim();
   return (
     <Notice
@@ -505,7 +484,13 @@ function Waiting({ card, bot }: { card: CardView; bot: Bot | undefined }) {
           className="mt-2.5 space-y-2"
           onSubmit={(event) => {
             event.preventDefault();
-            if (value && !answer.isPending) answer.mutate(value);
+            if (value && !answer.isPending)
+              answer.mutate(value, {
+                onSuccess: () => {
+                  setAnswering(false);
+                  setText("");
+                },
+              });
           }}
         >
           <label htmlFor={fieldId} className="sr-only">

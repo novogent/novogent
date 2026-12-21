@@ -22,6 +22,9 @@ export const shell = {
       ifAllowed: "If you allow it",
       body: "{{person}} can message {{name}} on {{platform}}, and you can take it back whenever you like. Not now sets the request aside, and it runs out on its own within the hour.",
     },
+    card: {
+      open: "Open the task",
+    },
     answered: {
       title: "Answered today",
       approved: "You approved",

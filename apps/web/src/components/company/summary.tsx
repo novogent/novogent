@@ -1,13 +1,15 @@
 import { budgetStanding, COMPANY_SCOPE } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
+import { hueForBot } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { BotFace } from "@/components/bot-face";
 import { BudgetMeter, useMoney, useMonthName } from "@/components/company/budget";
-import { StackedFaces, useAtWork, type useHubBoard } from "@/components/company/hub";
+import { useShell } from "@/components/shell/shell-context";
 import { useBotNames } from "@/lib/use-bot-names";
 import { orpc } from "@/utils/orpc";
 
@@ -63,15 +65,17 @@ function BudgetFigure({
   const { standing, rule } = data;
   return (
     <>
-      <span className="flex items-baseline justify-between gap-3">
-        <span className="text-footnote text-ink-2 compact:text-subhead">
-          {month ? t("company.summary.soFar", { month }) : t("company.summary.label")}
+      {size === "phone" ? (
+        <span className="mb-0.5 flex items-baseline justify-between gap-3">
+          <span className="text-footnote text-ink-2 compact:text-subhead">
+            {month ? t("company.summary.soFar", { month }) : t("company.summary.label")}
+          </span>
+          <span className="text-caption text-ink-3 compact:text-footnote">
+            {t("company.budgetRow")}
+          </span>
         </span>
-        <span className="text-caption text-ink-3 compact:text-footnote">
-          {t("company.budgetRow")}
-        </span>
-      </span>
-      <span className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+      ) : null}
+      <span className="flex flex-wrap items-baseline gap-x-1.5">
         {standing ? (
           <span
             className={cn(
@@ -184,132 +188,54 @@ export function CompanySummary() {
   );
 }
 
-/** One of the wide frame's figures: what it counts, the number with its unit, and a line below. */
-function WideFigure({
-  id,
-  to,
-  label,
-  value,
-  unit,
-  children,
-}: {
-  id: string;
-  to: "/company/decisions" | "/company/goals" | "/";
-  label: string;
-  value: number | undefined;
-  unit: string;
-  children: ReactNode;
-}) {
-  return (
-    <Link
-      id={id}
-      to={to}
-      className="pressable flex min-w-0 flex-col card px-4.5 py-4 hover:bg-elevated-hover"
-    >
-      <span className="text-footnote text-ink-2 compact:text-subhead">{label}</span>
-      <span className="mt-0.5 flex items-baseline gap-1.5">
-        {value === undefined ? (
-          <Pending className="my-1 h-7 w-8" />
-        ) : (
-          <span className="font-heading text-large tabular-nums">{value}</span>
-        )}
-        <span className="text-footnote text-ink-2 compact:text-subhead">{unit}</span>
-      </span>
-      <span className="min-h-3 flex-1" />
-      {children}
-    </Link>
-  );
-}
-
 /**
- * The month at the head of the Company page in the wide frame, as four figures: the spend against
- * the budget and who spent most, the decisions waiting with whose they are, the open goals with
- * how many rose, and the Bots at work now.
+ * The month's spend in the wide frame, on its own card: the figure against the budget with the
+ * share it tells everyone at, then the Bot that spent the most. The card opens the Budget screen.
  */
-export function CompanyFigures({ board }: { board: ReturnType<typeof useHubBoard> }) {
+export function SpendCard() {
   const { t } = useTranslation();
   const money = useMoney();
   const botName = useBotNames();
   const month = useMonth();
-  const working = useAtWork(board);
-  const pendingBots = [
-    ...new Set((month.pending ?? []).flatMap((view) => (view.bot ? [view.bot] : []))),
-  ];
-  const workingIds = working.map((row) => row.id);
-  const names = (ids: readonly string[]) => ids.slice(0, 3).map(botName).join(", ");
+  const name = useMonthName(month.budget.data?.month);
+  const top = month.top && month.top.spent > 0 ? month.top : null;
+  const { roster } = useShell();
+  const topBot = top ? roster.rows.find((row) => row.id === top.botId)?.bot : undefined;
 
   return (
-    <section
-      id="company-summary"
-      aria-label={t("company.summary.label")}
-      className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-3"
+    <Link
+      id="company-spend"
+      to="/company/budget"
+      className="pressable flex min-w-0 flex-col card px-4.5 pt-4 pb-3.5 hover:bg-elevated-hover"
     >
-      <Link
-        to="/company/budget"
-        id="company-summary-budget"
-        className="pressable flex min-w-0 flex-col card px-4.5 py-4 hover:bg-elevated-hover"
-      >
-        <BudgetFigure
-          data={month}
-          size="wide"
-          caption={(percent) =>
-            month.top && month.top.spent > 0
-              ? t("company.summary.spentTop", {
-                  percent,
-                  bot: botName(month.top.botId),
-                  spent: money(Math.round(month.top.spent * 100)),
-                })
-              : t("company.summary.spent", { percent })
-          }
-        />
-      </Link>
-      <WideFigure
-        id="company-summary-decisions"
-        to="/company/decisions"
-        label={t("company.summary.waiting")}
-        value={month.pending?.length}
-        unit={t("company.summary.decisionsUnit", { count: month.pending?.length ?? 0 })}
-      >
-        {pendingBots.length > 0 ? (
-          <span className="flex min-w-0 items-center gap-2">
-            <StackedFaces ids={pendingBots} max={3} />
-            <span className="truncate text-caption text-ink-3 compact:text-footnote">
-              {names(pendingBots)}
-            </span>
+      <span className="mb-1.5 flex min-h-8 items-center gap-2.5">
+        <span className="min-w-0 flex-1 font-heading text-body compact:text-title">
+          {name ? t("company.summary.monthSpend", { month: name }) : t("company.summary.label")}
+        </span>
+        <span
+          aria-hidden
+          className="grid size-8 flex-none place-items-center rounded-full bg-fill-1"
+        >
+          <ChevronRight className="size-4 rtl:-scale-x-100" strokeWidth={1.8} />
+        </span>
+      </span>
+      <BudgetFigure
+        data={month}
+        size="wide"
+        caption={(percent) => t("company.summary.spent", { percent })}
+      />
+      <span className="min-h-3 flex-1" />
+      {top ? (
+        <span className="mt-3 flex items-center gap-2.5 pt-3 hairline-t">
+          <BotFace botId={top.botId} hue={topBot ? hueForBot(topBot) : undefined} size={24} />
+          <span className="min-w-0 flex-1 truncate text-footnote text-ink-2 compact:text-subhead">
+            {t("company.summary.topSpender", { bot: botName(top.botId) })}
           </span>
-        ) : null}
-      </WideFigure>
-      <WideFigure
-        id="company-summary-goals"
-        to="/company/goals"
-        label={t("company.summary.openGoals")}
-        value={month.open?.length}
-        unit={t("company.summary.goalsUnit", { count: month.open?.length ?? 0 })}
-      >
-        {month.rising > 0 ? (
-          <span className="flex items-center gap-1 text-caption text-ink-3 compact:text-footnote">
-            <ArrowUpRight aria-hidden strokeWidth={2} className="size-3.5 flex-none text-ink" />
-            {t("company.summary.higher", { count: month.rising })}
+          <span className="font-heading text-subhead tabular-nums compact:text-title">
+            {money(Math.round(top.spent * 100))}
           </span>
-        ) : null}
-      </WideFigure>
-      <WideFigure
-        id="company-summary-working"
-        to="/"
-        label={t("company.summary.working")}
-        value={working.length}
-        unit={t("company.summary.botsUnit", { count: working.length })}
-      >
-        {workingIds.length > 0 ? (
-          <span className="flex min-w-0 items-center gap-2">
-            <StackedFaces ids={workingIds} max={3} />
-            <span className="flex min-w-0 items-center gap-1.5 text-caption text-ink-3 compact:text-footnote">
-              <span aria-hidden className="size-1.75 flex-none rounded-full bg-success" />
-              <span className="truncate">{names(workingIds)}</span>
-            </span>
-          </span>
-        ) : null}
-      </WideFigure>
-    </section>
+        </span>
+      ) : null}
+    </Link>
   );
 }

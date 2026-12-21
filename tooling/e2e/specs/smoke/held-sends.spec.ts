@@ -357,19 +357,23 @@ test("a held send waits as a draft; a cancelled one never goes out and a sent on
   const again = await waitingDraft(stack, cookies, first, [held.id]);
   expect(received, "a sent draft lets its call out only once").toEqual([first]);
 
-  // It waits in the Hub too, with its words, and is cancelled there in place.
+  // It waits in a phone's Hub too, with its words, and is cancelled there in place.
   const inHub = (each: Page) =>
     each.locator(`section#hub-waiting [data-event="draft"][data-decision="${again.id}"]`);
+  const wide = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/company");
   await expect(inHub(page)).toHaveAttribute("data-state", "waiting", { timeout: 60_000 });
   await expect(inHub(page).locator("blockquote")).toHaveText(first);
   await capture("hub-draft", async (each) => {
+    await each.setViewportSize({ width: 390, height: 844 });
     await each.goto("/company");
     await expect(inHub(each)).toHaveAttribute("data-state", "waiting", { timeout: 60_000 });
   });
   await inHub(page).locator('button[name="answer"][value="cancel"]').click();
   await expect(toast(page).last()).toBeVisible({ timeout: 30_000 });
   await expect(inHub(page)).toHaveCount(0, { timeout: 30_000 });
+  if (wide) await page.setViewportSize(wide);
   await delivered(stack, cookies, again.id);
   expect((await draftNow(stack, cookies, again.id)).choice).toBe("cancel");
 });

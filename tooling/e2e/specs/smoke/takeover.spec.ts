@@ -186,13 +186,18 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
       "a request has no answer buttons: taking over needs the app",
     ).toBeUndefined();
 
-    // The Hub waits on it with the Bot's words.
+    // A phone's Hub waits on it with the Bot's words; from 900 px For you does.
+    const wide = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/company");
     const hubCard = page.locator(
       `#hub-waiting section[data-event="takeover"][data-decision="${id}"]`,
     );
     await expect(hubCard).toBeVisible({ timeout: 60_000 });
     await expect(hubCard).toContainText(SIGN_IN);
+    if (wide) await page.setViewportSize(wide);
+    await page.goto(`/waiting?open=decision:${id}`);
+    await expect(page.locator("#for-you")).toContainText(SIGN_IN, { timeout: 60_000 });
 
     // In the chat, where the Bot asked: the card offers to turn the computer on first.
     await openChat(page);
@@ -203,13 +208,9 @@ test("a Bot's login step reaches the person, who takes the computer over, does i
       await openChat(each);
       await expect(card(each, "off")).toBeVisible({ timeout: 60_000 });
     });
-    await capture("takeover-hub", async (each) => {
-      await each.goto("/company");
-      await expect(each.locator('#hub-waiting section[data-event="takeover"]').first()).toBeVisible(
-        {
-          timeout: 60_000,
-        },
-      );
+    await capture("takeover-for-you", async (each) => {
+      await each.goto(`/waiting?open=decision:${id}`);
+      await expect(each.locator("main")).toContainText(SIGN_IN, { timeout: 60_000 });
     });
 
     // From the keyboard: turn on and take over opens the computer in this page's control, with

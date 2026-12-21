@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -18,6 +19,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test, type TestContext } from "node:test";
+
+import { createTestDatabase } from "@novogent/db/testing";
 
 import { layoutOf } from "../layout.ts";
 import { readBackupSettings, changeBackupSettings } from "./settings.ts";
@@ -65,6 +68,12 @@ function installation(t: TestContext, name: string) {
     `skills:\n  external_dirs: [${workspace}/skills]\nhosted_rooms:\n  profiles:\n    bora: ${hermes}/profiles/bora\n`,
   );
   writeFileSync(layout.secret, `secret-${name}`, { mode: 0o600 });
+  const store = createTestDatabase();
+  try {
+    copyFileSync(store.url.slice("file:".length), layout.database);
+  } finally {
+    store.close();
+  }
   const database = new DatabaseSync(layout.database);
   database.exec("create table company (name text)");
   database.prepare("insert into company values (?)").run(name);
@@ -309,6 +318,62 @@ test("a backup goes to S3 storage under its prefix, and refused keys say why", a
     checkS3({ ...target, bucket: "someone-else" }),
     (error) => error instanceof S3Error && error.status === 403 && error.code === "AccessDenied",
   );
+});
+
+test("a pre-binding archive is refused before creating an undo or stopping a service", async (t) => {
+  const company = installation(t, "active");
+  const { key, recipient } = await makeRecoveryKey();
+  changeBackupSettings(company.home, (now) => ({ ...now, on: true, recipient }));
+  const { last } = await runBackup(company.home);
+  const name = last.name ?? "";
+  const backups = join(company.home, "backups");
+  const output = join(backups, name);
+  const { folder, manifest } = await openBackup(company.home, output, key);
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  assert.equal(manifest.format, 2);
+
+  for (const kind of ["earlier", "missing", "incomplete"] as const) {
+    if (kind === "earlier") {
+      writeFileSync(join(folder, PARTS.manifest), JSON.stringify({ ...manifest, format: 1 }));
+    } else {
+      writeFileSync(join(folder, PARTS.manifest), JSON.stringify(manifest));
+      const snapshot = new DatabaseSync(join(folder, PARTS.database));
+      try {
+        snapshot.exec(
+          kind === "missing" ? "drop table bot_binding" : "create table bot_binding (id text)",
+        );
+      } finally {
+        snapshot.close();
+      }
+    }
+    await sealArchive({
+      staging: folder,
+      entries: [PARTS.manifest, PARTS.novogent, PARTS.hermes],
+      workspace: null,
+      recipient,
+      output,
+    });
+    const archive = readFileSync(output);
+    const stages: string[] = [];
+    const result = await runRestore(company.home, { place: "here", name }, key, {
+      stage: (stage) => stages.push(stage),
+    });
+    assert.deepEqual(result.outcome === "failed" && [result.problem, result.changed, result.undo], [
+      "notABackup",
+      false,
+      null,
+    ]);
+    assert.deepEqual(stages, ["opening"]);
+    assert.equal(companyIn(company.layout.database), "active");
+    assert.ok(!existsSync(join(company.root, "gateway-calls")));
+    assert.deepEqual(readFileSync(output), archive);
+    assert.deepEqual(
+      readdirSync(backups)
+        .filter((entry) => entry.startsWith(".restore-"))
+        .map((entry) => join(backups, entry)),
+      [folder],
+    );
+  }
 });
 
 test("a restore with the wrong key ends before anything stops, and the right key leaves the backup that undoes it", async (t) => {

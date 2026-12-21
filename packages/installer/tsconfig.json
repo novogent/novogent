@@ -9,5 +9,10 @@
     "allowImportingTsExtensions": true
   },
   "include": ["src/**/*.ts"],
-  "references": [{ "path": "../auth" }, { "path": "../hermes" }, { "path": "../i18n" }]
+  "references": [
+    { "path": "../auth" },
+    { "path": "../db" },
+    { "path": "../hermes" },
+    { "path": "../i18n" }
+  ]
 }
