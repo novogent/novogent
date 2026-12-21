@@ -136,8 +136,11 @@ test("a chat's snapshots are listed, and how the files differ from one reads fil
     { ...chat, checkpoint: OLD },
     { context: context(owner, hub) },
   );
+  assert.ok(diff.ok && diff.version);
+  assert.match(diff.version, /^[0-9a-f]{64}$/);
   assert.deepEqual(diff, {
     ok: true,
+    version: diff.version,
     cut: false,
     files: [
       {
@@ -184,8 +187,10 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
   const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
   const member = await signUp("Member", token);
   let running = false;
+  let changes = DIFF;
   const { hub, calls, botId } = await fakeHub({
     "rollback.list": () => LISTED,
+    "rollback.diff": () => ({ stat: "2 files changed", diff: changes }),
     "rollback.restore": (params) => {
       if (running && !params.file_path)
         throw Object.assign(new Error("session busy"), { code: 4009 });
@@ -201,9 +206,47 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
     },
   });
 
+  const before = await call(
+    appRouter.checkpoints.diff,
+    { botId, checkpoint: OLD },
+    { context: context(member, hub) },
+  );
+  assert.ok(before.ok && before.version);
+  const version = before.version;
+  const apply = (file?: string, topic?: string) =>
+    call(
+      appRouter.checkpoints.restore,
+      { botId, version, checkpoint: OLD, ...(topic ? { topic } : {}), ...(file ? { file } : {}) },
+      { context: context(member, hub) },
+    );
+  for (const name of ["*.md", "draft.md", "../notes.md", "unreviewed.md"]) {
+    assert.deepEqual(await apply(name), { ok: false, reason: "unsafe", detail: null });
+  }
+  assert.deepEqual(await apply("notes.md", "another-topic"), {
+    ok: false,
+    reason: "stale",
+    detail: null,
+  });
+  changes = DIFF.replace("+new line", "+even newer line");
+  assert.deepEqual(await apply(), { ok: false, reason: "stale", detail: null });
+  for (const unsafe of [
+    DIFF + "a".repeat(4000),
+    DIFF.replaceAll("notes.md", "*.md"),
+    DIFF.replaceAll("notes.md", "../notes.md"),
+    DIFF.replaceAll("notes.md", ".env"),
+    DIFF.replace("100644", "100644\nnew file mode 120000"),
+  ]) {
+    changes = unsafe;
+    assert.deepEqual(await apply(), { ok: false, reason: "unsafe", detail: null });
+  }
+  assert.equal(
+    calls.some(({ method }) => method === "rollback.restore"),
+    false,
+  );
+  changes = DIFF;
   const all = await call(
     appRouter.checkpoints.restore,
-    { botId, checkpoint: OLD },
+    { botId, version, checkpoint: OLD },
     { context: context(member, hub) },
   );
   assert.deepEqual(all, { ok: true, kept: ["hand.md"], rewound: true });
@@ -215,13 +258,13 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
   running = true;
   const one = await call(
     appRouter.checkpoints.restore,
-    { botId, checkpoint: OLD, file: "notes.md" },
+    { botId, version, checkpoint: OLD, file: "notes.md" },
     { context: context(owner, hub) },
   );
   assert.deepEqual(one, { ok: true, kept: [], rewound: false });
   const busy = await call(
     appRouter.checkpoints.restore,
-    { botId, checkpoint: OLD },
+    { botId, version, checkpoint: OLD },
     { context: context(owner, hub) },
   );
   assert.deepEqual(busy, { ok: false, reason: "busy", detail: "session busy" });
@@ -229,7 +272,7 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
   calls.length = 0;
   const gone = await call(
     appRouter.checkpoints.restore,
-    { botId, checkpoint: "c".repeat(40) },
+    { botId, version, checkpoint: "c".repeat(40) },
     { context: context(owner, hub) },
   );
   assert.deepEqual(gone, { ok: false, reason: "gone", detail: null });

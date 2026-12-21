@@ -1,9 +1,11 @@
-import { companyBot } from "../company/identity";
+import { bindingOf, companyBot } from "../company/identity";
+import { BindingError } from "../company/bindings";
+import type { CompanySource } from "../company/installations";
+import { inspectSnapshot, type SnapshotAction } from "../files/snapshots";
 import { randomUUID } from "node:crypto";
 
 import { user } from "@novogent/db/schema/auth";
 import { fileRestore } from "@novogent/db/schema/restores";
-import { checkpoints, type HermesHub } from "@novogent/hermes";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
@@ -19,10 +21,24 @@ import {
 } from "../schemas/checkpoints";
 import { pinChatSchema } from "../schemas/pins";
 
-/** The snapshot of the chat's working folder Hermes keeps under this id, if it still keeps it. */
-async function keptCheckpoint(hub: HermesHub, botId: string, topic: string | null, id: string) {
-  const listed = await checkpoints.listCheckpoints(companyBot(hub, botId), topic);
-  return listed.checkpoints.find((each) => each.id === id) ?? null;
+async function snapshot(
+  context: CompanySource,
+  botId: string,
+  action: SnapshotAction,
+  signal?: AbortSignal,
+) {
+  const remote = await context.installations?.remoteBinding(botId);
+  if (remote) {
+    const result = await remote.home.snapshot(remote.bot, action, signal);
+    const current = await context.installations?.remoteBinding(botId);
+    if (current?.home !== remote.home || current.bot.bindingId !== remote.bot.bindingId)
+      throw new BindingError("changed");
+    return { result, hub: null };
+  }
+  const hub = await context.hermes(botId);
+  const scope = bindingOf(hub, botId).bindingId;
+  const result = await inspectSnapshot(companyBot(hub, botId), scope, action, signal);
+  return { result, hub };
 }
 
 const chatOf = (botId: string, topic: string | null | undefined) =>
@@ -40,9 +56,15 @@ export const checkpointsRouter = {
   list: protectedProcedure
     .input(pinChatSchema)
     .output(checkpointListSchema)
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      return checkpoints.listCheckpoints(companyBot(hub, input.botId), input.topic ?? null);
+    .handler(async ({ context, input, signal }) => {
+      const { result } = await snapshot(
+        context,
+        input.botId,
+        { op: "list", topic: input.topic ?? null },
+        signal,
+      );
+      if (result.op !== "list") throw new BindingError("mismatch");
+      return result.value;
     }),
 
   /** The restores made in the chat, oldest first, with who made each. */
@@ -70,18 +92,15 @@ export const checkpointsRouter = {
   diff: protectedProcedure
     .input(checkpointInputSchema)
     .output(checkpointDiffSchema)
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      const topic = input.topic ?? null;
-      // Hermes answers an id it no longer keeps with an empty difference, not with an error.
-      if (!(await keptCheckpoint(hub, input.botId, topic, input.checkpoint)))
-        return { ok: false as const, reason: "gone" as const };
-      const diff = await checkpoints.checkpointDiff(
-        companyBot(hub, input.botId),
-        input.checkpoint,
-        topic,
+    .handler(async ({ context, input, signal }) => {
+      const { result } = await snapshot(
+        context,
+        input.botId,
+        { op: "diff", topic: input.topic ?? null, checkpoint: input.checkpoint },
+        signal,
       );
-      return { ok: true as const, ...diff };
+      if (result.op !== "diff") throw new BindingError("mismatch");
+      return result.value;
     }),
 
   /**
@@ -91,31 +110,30 @@ export const checkpointsRouter = {
   restore: personProcedure
     .input(restoreInputSchema)
     .output(restoreResultSchema)
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
+    .handler(async ({ context, input, signal }) => {
+      const { botId, checkpoint, version } = input;
       const topic = input.topic ?? null;
-      const kept = await keptCheckpoint(hub, input.botId, topic, input.checkpoint);
-      if (!kept) return { ok: false as const, reason: "gone" as const, detail: null };
       const file = input.file ?? null;
-      const restored = await checkpoints
-        .restoreCheckpoint(companyBot(hub, input.botId), input.checkpoint, file, topic)
-        .catch((error: unknown) => {
-          if (error instanceof checkpoints.RestoreRefused)
-            return { reason: error.reason, detail: error.message || null };
-          throw error;
-        });
-      if ("reason" in restored) return { ok: false as const, ...restored };
+      const { result, hub } = await snapshot(
+        context,
+        botId,
+        { op: "restore", topic, checkpoint, version, ...(file ? { file } : {}) },
+        signal,
+      );
+      if (result.op !== "restore") throw new BindingError("mismatch");
+      if (!result.value.ok) return result.value;
+      if (result.at === null) throw new BindingError("mismatch");
       await context.db.insert(fileRestore).values({
         id: randomUUID(),
         botId: input.botId,
         topic,
         checkpoint: input.checkpoint,
-        checkpointAt: new Date(kept.at),
+        checkpointAt: new Date(result.at),
         file,
         restoredBy: context.person.id,
       });
       // The record, and a history Hermes may have rewound, reach every app following the chat.
-      botLive(hub, input.botId, topic).refreshed();
-      return { ok: true as const, kept: restored.kept, rewound: restored.rewound };
+      if (hub) botLive(hub, input.botId, topic).refreshed();
+      return result.value;
     }),
 };

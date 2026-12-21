@@ -103,9 +103,11 @@ function RestoreSheet({
     }),
   );
   const run = async (file?: string) => {
+    if (!diff.data?.ok || !diff.data.version) return;
+    const version = diff.data.version;
     setRefusal(null);
     const result = await restore
-      .mutateAsync({ ...chat, checkpoint: checkpoint.id, ...(file ? { file } : {}) })
+      .mutateAsync({ ...chat, version, checkpoint: checkpoint.id, ...(file ? { file } : {}) })
       .catch(() => null);
     if (!result) {
       setRefusal({ ok: false, reason: "refused", detail: null });
@@ -113,6 +115,7 @@ function RestoreSheet({
     }
     if (!result.ok) {
       setRefusal(result);
+      if (result.reason === "stale") await diff.refetch();
       return;
     }
     toast.success(
@@ -124,6 +127,7 @@ function RestoreSheet({
     onOpenChange(false);
   };
   const files = diff.data?.ok ? diff.data.files : [];
+  const unsafe = diff.data?.ok && !diff.data.version;
   const gone = diff.data?.ok === false || refusal?.reason === "gone";
   return (
     <Sheet
@@ -139,7 +143,7 @@ function RestoreSheet({
               variant="primary"
               size="lg"
               data-restore="all"
-              disabled={snapshots.running || restore.isPending}
+              disabled={unsafe || snapshots.running || restore.isPending}
               busy={restore.isPending && restore.variables?.file === undefined}
               onClick={() => void run()}
             >
@@ -172,12 +176,12 @@ function RestoreSheet({
                 key={file.path}
                 file={file}
                 busy={restore.isPending && restore.variables?.file === file.path}
-                disabled={restore.isPending}
+                disabled={unsafe || restore.isPending}
                 onRestore={() => void run(file.path)}
               />
             ))}
-            {diff.data?.ok && diff.data.cut ? (
-              <p className="text-footnote text-pretty text-ink-2">{t("chat.restore.cut")}</p>
+            {unsafe ? (
+              <p className="text-footnote text-pretty text-ink-2">{t("chat.restore.unsafe")}</p>
             ) : null}
           </>
         )}

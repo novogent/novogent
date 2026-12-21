@@ -1,3 +1,4 @@
+import type { SnapshotAction } from "../files/snapshots";
 import { Download, type FileQuery } from "../files/downloads";
 import { transferAttachment } from "../files/attachments";
 import type { Publication } from "./publication";
@@ -235,6 +236,17 @@ export class RemoteHome {
     signal.throwIfAborted();
     if (!final || this.signal.aborted) throw new BindingError("unreachable");
     return final;
+  }
+
+  async snapshot(bot: BoundProfile, action: SnapshotAction, signal?: AbortSignal) {
+    const reply = await this.request(
+      { kind: "snapshot", target: destination(bot), action },
+      randomUUID(),
+      signal,
+    );
+    if (reply.kind !== "snapshot" || reply.result.op !== action.op)
+      throw new BindingError("mismatch");
+    return reply.result;
   }
 
   async download(bot: BoundProfile, query: FileQuery, signal?: AbortSignal) {

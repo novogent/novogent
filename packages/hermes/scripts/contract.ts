@@ -532,13 +532,26 @@ if (!snapList.enabled)
 const snapshot =
   snapList.checkpoints.find((each) => !each.beforeRestore) ??
   (await snapFail("the working folder has no snapshot from before the rewrite"));
-const snapDiff = await checkpoints.checkpointDiff(snapTalk, snapshot.id, snapTopic.id);
+const review = () => checkpoints.checkpointDiff(snapTalk, snapshot.id, snapTopic.id, profile);
+const snapDiff = await review();
 if (!snapDiff.files.some((file) => file.path === notesPath && !file.created && file.added > 0))
   await snapFail(`the snapshot's difference lacks ${notesPath}: ${JSON.stringify(snapDiff.files)}`);
-await checkpoints.restoreCheckpoint(snapTalk, snapshot.id, notesPath, snapTopic.id);
+const selected = {
+  scope: profile,
+  version: snapDiff.version ?? (await snapFail("unsafe snapshot")),
+};
+await checkpoints.restoreCheckpoint(snapTalk, snapshot.id, notesPath, snapTopic.id, selected);
 if (readFileSync(notes, "utf8") !== notesBefore)
   await snapFail("restoring the file left it changed");
-const whole = await checkpoints.restoreCheckpoint(snapTalk, snapshot.id, null, snapTopic.id);
+const repeated = await checkpoints
+  .restoreCheckpoint(snapTalk, snapshot.id, notesPath, snapTopic.id, selected)
+  .catch((error: unknown) => error);
+if (!(repeated instanceof checkpoints.RestoreRefused))
+  await snapFail("a stale restore was accepted");
+const whole = await checkpoints.restoreCheckpoint(snapTalk, snapshot.id, null, snapTopic.id, {
+  scope: profile,
+  version: (await review()).version ?? (await snapFail("unsafe whole snapshot")),
+});
 if (readFileSync(notes, "utf8") !== notesBefore) await snapFail("restoring every file changed it");
 if (
   !(await checkpoints.listCheckpoints(snapTalk, snapTopic.id)).checkpoints.some(

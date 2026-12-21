@@ -1,3 +1,4 @@
+import { inspectSnapshot, snapshotAction, snapshotResult } from "../files/snapshots";
 import { OfferedFiles, chunks, dataChunk, fileQuery, fileSummary } from "../files/downloads";
 import { Attachments, attachmentCommand, attachmentReceipt } from "../files/attachments";
 import { usageWindowSchema, usageLineSchema } from "../schemas/budget";
@@ -62,6 +63,7 @@ const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
 const spend = z.strictObject({ kind: z.literal("spend"), target });
 const usage = z.strictObject({ kind: z.literal("usage"), target, days: usageWindowSchema });
 const request = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("snapshot"), target, action: snapshotAction }),
   z.strictObject({ kind: z.literal("download"), target, query: fileQuery }),
   z.strictObject({ kind: z.literal("attach"), target, part: attachmentCommand }),
   spend,
@@ -95,6 +97,7 @@ const request = z.discriminatedUnion("kind", [
 ]);
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("snapshot"), target, result: snapshotResult }),
   z.strictObject({ kind: z.literal("chunk"), target, part: dataChunk }),
   z.strictObject({ kind: z.literal("download"), target, summary: fileSummary }),
   z.strictObject({ kind: z.literal("attach"), target, receipt: attachmentReceipt }),
@@ -285,13 +288,7 @@ export class PeerHost {
       const { target: bot } = command;
       if (!home.profiles.some((row) => row.profile.name === bot.name && row.proof === bot.proof))
         throw new ORPCError("CONFLICT");
-      if (command.kind === "download") {
-        const { summary, bytes } = await this.files.read(
-          this.hub,
-          this.hub.bot(bot.name),
-          fileSource(session, bot),
-          command.query,
-        );
+      const verify = async () => {
         const after = await this.hub.discover([bot.name]);
         signal.throwIfAborted();
         if (
@@ -299,6 +296,26 @@ export class PeerHost {
           !after.profiles.some((row) => row.profile.name === bot.name && row.proof === bot.proof)
         )
           throw new ORPCError("CONFLICT");
+      };
+      if (command.kind === "snapshot") {
+        const result = await inspectSnapshot(
+          this.hub.bot(bot.name),
+          fileSource(session, bot),
+          command.action,
+          signal,
+        );
+        await verify();
+        yield { kind: command.kind, target: bot, result };
+        return;
+      }
+      if (command.kind === "download") {
+        const { summary, bytes } = await this.files.read(
+          this.hub,
+          this.hub.bot(bot.name),
+          fileSource(session, bot),
+          command.query,
+        );
+        await verify();
         for (const part of chunks(bytes)) {
           signal.throwIfAborted();
           yield { kind: "chunk", target: bot, part };
@@ -327,13 +344,7 @@ export class PeerHost {
                     ...command,
                     value: await botModels.usageHistory(this.hub, bot.name, command.days),
                   };
-        const after = await this.hub.discover([bot.name]);
-        signal.throwIfAborted();
-        if (
-          after.identity !== session.installation ||
-          !after.profiles.some((row) => row.profile.name === bot.name && row.proof === bot.proof)
-        )
-          throw new ORPCError("CONFLICT");
+        await verify();
         yield result;
         return;
       }

@@ -53,6 +53,7 @@ const diffLineSchema = z.object({
 export type DiffLine = z.infer<typeof diffLineSchema>;
 
 /** How the working folder differs now from a snapshot, file by file. */
+const reviewedVersion = z.string().regex(/^[0-9a-f]{64}$/);
 export const checkpointDiffSchema = z.discriminatedUnion("ok", [
   z.object({
     ok: z.literal(true),
@@ -68,6 +69,7 @@ export const checkpointDiffSchema = z.discriminatedUnion("ok", [
     ),
     /** Hermes cut the difference short: the last file may show only part of its lines. */
     cut: z.boolean(),
+    version: reviewedVersion.nullable(),
   }),
   /** Hermes no longer keeps the snapshot. */
   z.object({ ok: z.literal(false), reason: z.literal("gone") }),
@@ -75,6 +77,7 @@ export const checkpointDiffSchema = z.discriminatedUnion("ok", [
 export type CheckpointDiff = z.infer<typeof checkpointDiffSchema>;
 
 export const restoreInputSchema = checkpointInputSchema.extend({
+  version: reviewedVersion,
   /** One file to put back; absent for every file the Bot changed. */
   file: checkpointFileSchema.optional(),
 });
@@ -94,7 +97,7 @@ export const restoreResultSchema = z.discriminatedUnion("ok", [
   }),
   z.object({
     ok: z.literal(false),
-    reason: z.enum(["gone", "busy", "held", "refused"]),
+    reason: z.enum(["gone", "busy", "held", "refused", "stale", "unsafe"]),
     detail: z.string().nullable(),
   }),
 ]);
