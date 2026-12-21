@@ -136,7 +136,7 @@ test("a message written while a question waits takes its place, without a Stoppe
   });
 });
 
-test("ask first can be switched off for this chat from the chat's menu, and back from the composer", async ({
+test("ask first can be switched off for this chat from the chat's menu, and back from the composer; beside the side panel its chip folds into the plus", async ({
   page,
   capture,
 }) => {
@@ -160,6 +160,21 @@ test("ask first can be switched off for this chat from the chat's menu, and back
       timeout: 60_000,
     });
   });
+  // Beside the side panel the box has no room for the chip: "+" carries its dot instead, Send keeps
+  // only its arrow and the row stays inside the box.
+  await page.setViewportSize({ width: 1200, height: 800 });
+  const panel = page.locator('[data-tool="panel"]');
+  const dot = page.locator('[data-composer="add"] > span');
+  await panel.click();
+  await expect(dot).toBeVisible();
+  await expect(chip).toBeHidden();
+  await expect(
+    page.locator("#chat-send-menu").locator("..").locator('button[type="submit"] svg'),
+  ).toBeVisible();
+  const row = page.locator('[data-composer="add"]').locator("..");
+  expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await panel.click();
+  await expect(dot).toBeHidden();
   await chip.click();
   await page.locator('[data-ask="on"]').click();
   await expect(chip).toHaveCount(0, { timeout: 30_000 });

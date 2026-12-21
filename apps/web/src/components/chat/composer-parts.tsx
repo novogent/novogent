@@ -16,12 +16,27 @@ export const FIELD_LINE_PX = 24;
 /** The pill's field pads 10 px above and below its line to stand 44 px tall beside its buttons. */
 export const FIELD_PAD_PX = { stacked: 0, pill: 20 } as const;
 
+/**
+ * How the wide box's row gives way as the box narrows (a chat beside its side panel, a split pane),
+ * whatever the window's width: under 30rem the chips keep only their icon, under 24rem Send and Stop
+ * keep only theirs, under 22rem the chips fold into "+", which carries a dot for what they showed,
+ * and under 19rem the context ring goes. Each width is the row's measured need in rem.
+ */
+export const ROOM = {
+  chipWords: "@max-[30rem]/composer:sr-only",
+  sendWords: "@max-[24rem]/composer:sr-only",
+  sendIcon: "hidden @max-[24rem]/composer:block",
+  chips: "contents @max-[22rem]/composer:hidden",
+  chipsDot: "hidden @max-[22rem]/composer:block",
+  meter: "contents @max-[19rem]/composer:hidden",
+} as const;
+
 /** The composer's box; the phone's pill rounds fully while it holds one line and nothing else. */
 export function composerBox(layout: ComposerLayout, tall: boolean, working: boolean): string {
   return cn(
     "relative flex flex-col bg-elevated ring-1 ring-transparent ring-inset focus-within:ring-line-strong",
     layout === "stacked"
-      ? "gap-3 rounded-3xl pt-3.5 pe-3 pb-3 ps-4.5"
+      ? "@container/composer gap-3 rounded-3xl pt-3.5 pe-3 pb-3 ps-4.5"
       : cn("p-2 shadow-float", tall ? "gap-2 rounded-3xl" : "rounded-full"),
     working && "chat-rim",
   );
@@ -68,8 +83,8 @@ export const SEND_MENU =
   "pressable flex h-full flex-none items-center rounded-e-full ps-2.5 pe-3 data-popup-open:bg-bg/15 [&_svg]:size-4";
 
 /**
- * The wide composer's black pill: Send, then a divider and `menu` (the chevron with the ways to
- * send). `way` names what Send does now when it is not a plain send.
+ * The wide composer's black pill: Send (an arrow in a narrow box, `ROOM`), then a divider and `menu`
+ * (the chevron with the ways to send). `way` names what Send does now when it is not a plain send.
  */
 export function SendPill({
   disabled,
@@ -95,7 +110,8 @@ export function SendPill({
           menu ? "pe-3.5" : "rounded-e-full pe-4.5",
         )}
       >
-        {t("chat.send")}
+        <ArrowUp aria-hidden strokeWidth={2.25} className={cn("size-5", ROOM.sendIcon)} />
+        <span className={ROOM.sendWords}>{t("chat.send")}</span>
         {way ? <span className="sr-only">: {way}</span> : null}
       </button>
       {menu ? (
@@ -155,7 +171,7 @@ export function StopButton({
       className="pressable flex h-11 flex-none items-center gap-2 rounded-full bg-ink ps-4 pe-4.5 text-subhead font-medium text-bg compact:text-title"
     >
       <Square aria-hidden className="size-3 fill-current" />
-      {t("chat.stop")}
+      <span className={ROOM.sendWords}>{t("chat.stop")}</span>
     </button>
   ) : (
     <button

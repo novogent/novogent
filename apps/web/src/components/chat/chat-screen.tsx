@@ -1094,14 +1094,11 @@ export function ChatScreen({
                   <AskFirstItems state={askFirst.data ?? null} name={name} onChange={setAskFirst} />
                 </>
               }
-              // On a phone the "+" carries the dot for asking off too, as it has no room for the chip.
-              addDot={
-                (connections?.waiting ?? false) ||
-                (!wide && askFirst.data !== undefined && askFirst.data !== "on")
-              }
+              addDot={connections?.waiting ?? false}
               chips={
                 <AskFirstChip state={askFirst.data ?? null} name={name} onChange={setAskFirst} />
               }
+              chipsDot={askFirst.data !== undefined && askFirst.data !== "on"}
               meter={
                 <ContextMeter
                   botId={botId}

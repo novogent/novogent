@@ -17,6 +17,8 @@ import {
 } from "@/components/shell/menu";
 import { orpc } from "@/utils/orpc";
 
+import { ROOM } from "./composer-parts";
+
 const chip =
   "pressable relative inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-footnote text-ink hover:bg-fill-2 data-popup-open:bg-fill-2 pointer-coarse:h-11 [&_svg]:size-4";
 
@@ -82,7 +84,7 @@ export function AskFirstChip({
       <MenuTrigger data-chip="ask-first" data-asks={state} className={chip}>
         <ShieldOff aria-hidden className="shrink-0 text-warning" />
         <span className="sr-only">{t("chat.composer.askFirst.label")}: </span>
-        <span className="max-sm:sr-only">{t("asks.stopAsking.chip")}</span>
+        <span className={ROOM.chipWords}>{t("asks.stopAsking.chip")}</span>
       </MenuTrigger>
       <MenuContent side="top" align="start" className="max-w-80">
         <AskFirstItems state={state} name={name} onChange={onChange} />

@@ -53,6 +53,7 @@ import {
   FIELD_LINE_PX,
   FIELD_LINES,
   FIELD_PAD_PX,
+  ROOM,
   SEND_MENU,
   SendDisc,
   SendPill,
@@ -113,6 +114,8 @@ export interface ComposerProps {
   addDot?: boolean;
   /** Drawn after the tools of a wide box: a state worth seeing at once (asking first is off). */
   chips?: ReactNode;
+  /** The chips show something: "+" carries a dot wherever they have no room (`ROOM`, the pill). */
+  chipsDot?: boolean;
   /** The microphone that turns speech into text. */
   accessory?: ReactNode;
   /** Drawn before the microphone: how full the chat is. */
@@ -369,10 +372,13 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         className={composerTool(props.layout, "raised")}
       >
         <Plus aria-hidden strokeWidth={1.85} />
-        {props.addDot ? (
+        {props.addDot || props.chipsDot ? (
           <span
             aria-hidden
-            className="absolute end-1 top-1 size-2.5 rounded-full bg-warning ring-2 ring-elevated"
+            className={cn(
+              "absolute end-1 top-1 size-2.5 rounded-full bg-warning ring-2 ring-elevated",
+              !props.addDot && stacked && ROOM.chipsDot,
+            )}
           />
         ) : null}
       </MenuTrigger>
@@ -588,9 +594,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               >
                 <Paperclip aria-hidden strokeWidth={1.85} />
               </button>
-              {editing ? null : props.chips}
+              {editing ? null : <span className={ROOM.chips}>{props.chips}</span>}
               <span className="flex-1" />
-              {editing ? null : props.meter}
+              {editing ? null : <span className={ROOM.meter}>{props.meter}</span>}
               {editing ? null : props.accessory}
               {showStop ? (
                 <StopButton id={stopId} layout="stacked" label={t("chat.stop")} onStop={onStop} />
