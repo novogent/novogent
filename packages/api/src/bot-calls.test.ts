@@ -1,3 +1,4 @@
+import { confirmedSubmission, rowsToNewestMessage, turnAuthor, turnPerson } from "./company/turn";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -21,11 +22,8 @@ import {
   notForBots,
   readScanRequest,
   readSecretRequest,
-  rowsToNewestMessage,
   runAction,
   startScan,
-  turnAuthor,
-  turnPerson,
   type RequestChat,
   type ScanLook,
 } from "./bot-calls";
@@ -406,13 +404,14 @@ const said = (id: number, by: Person, key: string): TranscriptRow => ({
 
 /** The person of a call from a chat whose turn Hermes says `running` started, over its `rows`. */
 const personOf = (running: string | null, rows: TranscriptRow[]) =>
-  turnPerson(
-    store.db,
-    async () => ({
-      runningSubmission: () => Promise.resolve(running),
-      transcript: () => Promise.resolve({ rows, nextCursor: null }),
-    }),
-    "s1",
+  turnPerson(store.db, () =>
+    confirmedSubmission(
+      {
+        runningSubmission: () => Promise.resolve(running),
+        transcript: () => Promise.resolve({ rows, nextCursor: null }),
+      },
+      "s1",
+    ),
   );
 
 test("a call acts for the person whose message started the turn that runs", async () => {
@@ -436,6 +435,22 @@ test("a call whose turn names no author acts for no person", async () => {
   const joined = [...rows, { role: "user", row_id: 3 }];
   assert.equal(await personOf(`person:${owner.id}/a`, joined), null, "another message joined it");
   assert.equal(await personOf("person:gone/a", [said(1, { ...owner, id: "gone" }, "a")]), null);
+});
+
+test("a turn replaced during transcript verification cannot lend its author to the next one", async () => {
+  const { owner } = await people();
+  let active: string | null = `person:${owner.id}/a`;
+  const proof = await confirmedSubmission(
+    {
+      runningSubmission: async () => active,
+      transcript: async () => {
+        active = null;
+        return { rows: [said(1, owner, "a")], nextCursor: null };
+      },
+    },
+    "s1",
+  );
+  assert.equal(proof, null);
 });
 
 test("a turn of many tool calls still finds the person whose message started it", async () => {

@@ -1,9 +1,10 @@
+import { confirmedSubmission, turnPerson } from "./turn";
+import { pluginEnvelope, type Invocation, type PluginAnswer, type PluginRoute } from "./callbacks";
 import { botIdOf, companyBot, discoverBots } from "./identity";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile, stat, unlink, utimes } from "node:fs/promises";
 
-import type { Database } from "@novogent/db";
-import { company, submissionAuthor, type HermesHub } from "@novogent/hermes";
+import { company, type HermesHub } from "@novogent/hermes";
 import type { CallSession } from "@novogent/memory";
 import { z } from "zod";
 
@@ -16,9 +17,8 @@ import {
   requestSecretArgs,
   runAction,
   runActionArgs,
-  turnPerson,
 } from "../bot-calls";
-import type { ServerContext } from "../context";
+import type { Person, ServerContext } from "../context";
 import { profileNameSchema } from "../schemas/bots";
 import type { PageProof } from "../schemas/pages";
 import {
@@ -39,7 +39,14 @@ import { tiePromptFiles } from "./files";
 import { assignArgs, goalDesk, reportArgs } from "./goals";
 import { directoryArgs, organizationDesk } from "./organization";
 import { pageProofs, type PageProofs } from "./page-proofs";
-import { checkReply, replyArgs, type ReplyMarkdown, type ViewNamed } from "./replies";
+import {
+  checkReply,
+  replyArgs,
+  replyFiles,
+  type ReplyFiles,
+  type ReplyMarkdown,
+  type ViewNamed,
+} from "./replies";
 import { publishArgs, reportDesk } from "./reports";
 import { askTeammate, teammateArgs } from "./teammates";
 import {
@@ -92,15 +99,7 @@ const TOOL_NAMES: ReadonlySet<string> = new Set(
   toolCall.options.map((each) => each.shape.name.value),
 );
 
-const callSchema = z.strictObject({
-  /** The calling Bot, as Hermes names the profile the turn runs for. */
-  profile: profileNameSchema,
-  /** The calling turn's session, as Hermes names it to the tool. */
-  session: z.string().max(200).nullish(),
-  /** That session's title; a group member's room session names its group in it. */
-  session_title: z.string().max(300).nullish(),
-  args: z.record(z.string(), z.unknown()).default({}),
-});
+const callSchema = pluginEnvelope.extend({ profile: profileNameSchema });
 
 /** The server's end of the channel: the token it writes while it holds `server.json`. */
 export interface ToolChannel {
@@ -138,6 +137,8 @@ export async function openToolChannel(
     onHold?: () => Promise<void>;
     log?: (line: string) => void;
     checkMs?: number;
+    /** A companion proves its local profile. Only the company maps a proof to a Bot. */
+    companion?: string;
   },
 ): Promise<ToolChannel> {
   const log = options.log ?? (() => {});
@@ -208,9 +209,18 @@ export async function openToolChannel(
       const active = async () =>
         (await holderOf(path))?.token === grant && !closed && holds && token === grant;
       if (!(await active())) throw new Error("Inactive channel");
-      await discoverBots(hub);
+      let source: string;
+      if (options.companion) {
+        const home = await hub.discover([profile]);
+        const found = home.profiles.find((item) => item.profile.name === profile);
+        if (home.identity !== options.companion || !found) throw new Error("Unknown profile");
+        source = found.proof;
+      } else {
+        await discoverBots(hub);
+        source = botIdOf(hub, profile);
+      }
       if (!(await active())) throw new Error("Inactive channel");
-      return botIdOf(hub, profile);
+      return source;
     },
     check,
     async close() {
@@ -262,150 +272,152 @@ function refuseCaller(
   return null;
 }
 
-/**
- * A plugin call through the tool route's checks, in order: the caller (`refuseCaller`), a name the
- * route does not serve (`missing`, a 404), then the envelope and its arguments read by `schema`
- * from what `input` makes of them. Returns the refusal to answer with, or the call.
- */
-async function readCall<T>(
-  request: Request,
-  options: { remote: string | undefined; channel: ToolChannel | null },
-  read: {
-    schema: z.ZodType<T>;
-    input?: (args: Record<string, unknown>) => unknown;
-    missing?: string;
-  },
-): Promise<Response | { call: z.infer<typeof callSchema>; botId: string; args: T }> {
-  const refused = refuseCaller(request, options);
-  if (refused) return refused;
-  if (read.missing) return answer(404, { ok: false, error: read.missing });
-  const grant = options.channel?.token;
-  const body = callSchema.safeParse(await request.json().catch(() => null));
-  if (!body.success) return answer(422, { ok: false, error: problem(body.error) });
-  const args = read.schema.safeParse(read.input ? read.input(body.data.args) : body.data.args);
-  if (!args.success) return answer(422, { ok: false, error: problem(args.error) });
-  const botId = await options.channel?.identify(body.data.profile).catch(() => null);
-  if (grant !== options.channel?.token || !options.channel?.holding())
-    return answer(401, { ok: false, error: "The Novogent token is out of date." });
-  if (!botId) return answer(403, { ok: false, error: "Unknown Bot on this installation." });
-  return { call: body.data, botId, args: args.data };
+export interface PluginServices {
+  server: ServerContext;
+  markdown: (text: string) => ReplyMarkdown;
+  viewNamed: ViewNamed;
+  proofs?: PageProofs;
 }
 
-/**
- * Answers one call of Novogent's memory provider around a turn (`MEMORY_ROUTE`), with the tool
- * route's checks. Memory that is off or unreachable answers with nothing to add.
- */
-export async function handleMemoryCall(
-  request: Request,
-  options: {
-    op: string;
-    remote: string | undefined;
-    channel: ToolChannel | null;
-    db: Database;
-    hermes: ServerContext["hermes"];
-  },
-): Promise<Response> {
-  const read = await readCall(request, options, {
-    schema: memoryOp,
-    input: (args) => ({ op: options.op, args }),
-    missing: MEMORY_OPS.has(options.op) ? undefined : `No memory call named ${options.op}.`,
-  });
-  if (read instanceof Response) return read;
-  const result = await runMemoryOp(options, read.botId, read.args, read.call.session ?? null);
-  return answer(200, { ok: true, ...result });
+export interface PluginOrigin {
+  signal: AbortSignal;
+  caller: () => Promise<Person | null>;
+  files: () => Promise<ReplyFiles>;
 }
 
-/** Keeps one batch of a Bot's tool calls from the plugin's hook, with the tool route's checks. */
-export async function handleActionRecord(
-  request: Request,
-  options: { remote: string | undefined; channel: ToolChannel | null; db: Database },
-): Promise<Response> {
-  const read = await readCall(request, options, { schema: actionArgs });
-  if (read instanceof Response) return read;
-  await recordActions(options.db, read.botId, read.args);
-  return answer(200, { ok: true });
+export type PluginEndpoint = { channel: ToolChannel | null } & (
+  | { services: PluginServices }
+  | { forward: (call: Invocation, signal: AbortSignal) => Promise<PluginAnswer> }
+);
+
+function parseCall(route: PluginRoute, args: Record<string, unknown>) {
+  switch (route.kind) {
+    case "tool":
+      return { kind: route.kind, value: toolCall.parse({ name: route.name, args }) };
+    case "memory":
+      return { kind: route.kind, value: memoryOp.parse({ op: route.op, args }) };
+    case "actions":
+      return { kind: route.kind, value: actionArgs.parse(args) };
+    case "approval":
+      return { kind: route.kind, value: approvalArgs.parse(args) };
+    case "reply":
+      return { kind: route.kind, value: replyArgs.parse(args) };
+  }
 }
 
-/** Attaches the patterns an `always` approval kept to the answer, with the tool route's checks. */
-export async function handleApprovalRecord(
-  request: Request,
-  options: { remote: string | undefined; channel: ToolChannel | null; db: Database },
-): Promise<Response> {
-  const read = await readCall(request, options, { schema: approvalArgs });
-  if (read instanceof Response) return read;
-  const kept = await keepAnswerPatterns(options.db, read.botId, read.args.patterns);
-  return answer(200, { ok: true, kept });
+async function executeCall(
+  services: PluginServices,
+  bot: string,
+  session: CallSession,
+  origin: PluginOrigin,
+  call: ReturnType<typeof parseCall>,
+): Promise<Record<string, unknown>> {
+  const { server } = services;
+  switch (call.kind) {
+    case "tool":
+      return { result: await runTool(server, bot, call.value, session, origin) };
+    case "memory":
+      return runMemoryOp(server, bot, call.value, session.id);
+    case "actions":
+      await recordActions(server.db, bot, call.value);
+      return {};
+    case "approval":
+      return { kept: await keepAnswerPatterns(server.db, bot, call.value.patterns) };
+    case "reply": {
+      const draw = async (proof: PageProof) => {
+        const person = await origin.caller();
+        return person ? (services.proofs ?? pageProofs).draw(person.id, proof) : null;
+      };
+      return {
+        ...(await checkReply(await origin.files(), bot, call.value.text, {
+          markdown: services.markdown,
+          viewNamed: services.viewNamed,
+          draw: call.value.draw ? draw : null,
+        })),
+      };
+    }
+  }
 }
 
-/**
- * Answers how a Bot's reply comes out in the chat, with the tool route's checks: its last one before
- * a turn, or with `draw` one it has not sent, whose pages are drawn first by an open app of the
- * person who started the turn (`PageProofs`). A routine, a card or a group has no such person.
- */
-export async function handleReplyCheck(
-  request: Request,
-  options: {
-    remote: string | undefined;
-    channel: ToolChannel | null;
-    hermes: ServerContext["hermes"];
-    markdown: (text: string) => ReplyMarkdown;
-    viewNamed: ViewNamed;
-    proofs?: PageProofs;
-  },
-): Promise<Response> {
-  const read = await readCall(request, options, { schema: replyArgs });
-  if (read instanceof Response) return read;
-  const { session } = read.call;
-  const hub = await options.hermes(read.botId);
-  const draw = async (proof: PageProof) => {
-    const running = session
-      ? await companyBot(hub, read.botId)
-          .runningSubmission(session)
-          .catch(() => null)
-      : null;
-    const person = submissionAuthor(running)?.slice("person:".length);
-    return person ? (options.proofs ?? pageProofs).draw(person, proof) : null;
-  };
-  const checked = await checkReply(hub, read.botId, read.args.text, {
-    markdown: options.markdown,
-    viewNamed: options.viewNamed,
-    draw: read.args.draw ? draw : null,
-  });
-  return answer(200, { ok: true, ...checked });
-}
+type Envelope = z.infer<typeof pluginEnvelope> & { route: PluginRoute };
 
-/**
- * Answers one plugin tool call. Only a request from this machine, not relayed by a proxy, that
- * carries the channel's token reaches a tool; anything else is refused before the body is read.
- */
-export async function handleToolCall(
-  request: Request,
-  options: {
-    name: string;
-    remote: string | undefined;
-    channel: ToolChannel | null;
-    /** What every procedure a Bot runs gets besides its caller. */
-    server: ServerContext;
-  },
-): Promise<Response> {
-  const { name } = options;
-  const read = await readCall(request, options, {
-    schema: toolCall,
-    input: (args) => ({ name, args }),
-    missing: TOOL_NAMES.has(name) ? undefined : `No tool named ${name}.`,
-  });
-  if (read instanceof Response) return read;
-
+/** Both transports run the same validators, procedures and audit writers. */
+export async function executePlugin(
+  services: PluginServices,
+  bot: string,
+  origin: PluginOrigin,
+  input: Envelope,
+): Promise<PluginAnswer> {
+  const session = { id: input.session ?? null, title: input.session_title ?? null };
+  let call: ReturnType<typeof parseCall>;
   try {
-    const result = await runTool(options.server, read.botId, read.args, {
-      id: read.call.session ?? null,
-      title: read.call.session_title ?? null,
-    });
-    return answer(200, { ok: true, result });
+    call = parseCall(input.route, input.args);
   } catch (error) {
-    if (error instanceof ToolRefusal) return answer(422, { ok: false, error: error.message });
+    if (error instanceof z.ZodError) return { ok: false, status: 422, error: problem(error) };
     throw error;
   }
+  try {
+    return { ok: true, body: await executeCall(services, bot, session, origin, call) };
+  } catch (error) {
+    if (error instanceof ToolRefusal) return { ok: false, status: 422, error: error.message };
+    throw error;
+  }
+}
+
+/** No HTTP header, grant or claimed company identity is part of a forwarded call. */
+export async function handlePluginCall(
+  request: Request,
+  route: PluginRoute,
+  options: PluginEndpoint & { remote: string | undefined },
+): Promise<Response> {
+  const refused = refuseCaller(request, options);
+  if (refused) return refused;
+  const { channel } = options;
+  if (route.kind === "tool" && !TOOL_NAMES.has(route.name))
+    return answer(404, { ok: false, error: `No tool named ${route.name}.` });
+  if (route.kind === "memory" && !MEMORY_OPS.has(route.op))
+    return answer(404, { ok: false, error: `No memory call named ${route.op}.` });
+  const grant = channel?.token;
+  const body = callSchema.safeParse(await request.json().catch(() => null));
+  if (!body.success) return answer(422, { ok: false, error: problem(body.error) });
+  const { profile, ...fields } = body.data;
+  const source = await channel?.identify(profile).catch(() => null);
+  if (!channel?.holding() || grant !== channel.token)
+    return answer(401, { ok: false, error: "The Novogent token is out of date." });
+  if (!source) return answer(403, { ok: false, error: "Unknown Bot on this installation." });
+  const input = { ...fields, route };
+  let result: PluginAnswer;
+  if ("forward" in options) {
+    try {
+      parseCall(route, fields.args);
+    } catch (error) {
+      if (error instanceof z.ZodError) return answer(422, { ok: false, error: problem(error) });
+      throw error;
+    }
+    result = await options.forward(
+      { ...input, target: { name: profile, proof: source } },
+      request.signal,
+    );
+  } else {
+    const { db, hermes } = options.services.server;
+    const origin = {
+      signal: request.signal,
+      caller: () =>
+        turnPerson(db, async () =>
+          fields.session
+            ? confirmedSubmission(companyBot(await hermes(source), source), fields.session)
+            : null,
+        ),
+      files: async () => {
+        const hub = await hermes(source);
+        return replyFiles(hub, companyBot(hub, source));
+      },
+    };
+    result = await executePlugin(options.services, source, origin, input);
+  }
+  return result.ok
+    ? answer(200, { ...result.body, ok: true })
+    : answer(result.status, { ok: false, error: result.error });
 }
 
 /** A refusal that names the fields, so the Bot can correct its call. */
@@ -427,14 +439,10 @@ async function runTool(
   profile: string,
   call: ToolCall,
   session: CallSession,
+  { caller, signal }: PluginOrigin,
 ): Promise<Record<string, unknown>> {
+  signal.throwIfAborted();
   const desk = decisionDesk(options.db, options.hermes);
-  const caller = () =>
-    turnPerson(
-      options.db,
-      async () => companyBot(await options.hermes(profile), profile),
-      session.id,
-    );
   switch (call.name) {
     case "memory_search":
     case "memory_save":
@@ -470,7 +478,7 @@ async function runTool(
     case "find_novogent_action":
       return findActions(call.args);
     case "run_novogent_action":
-      return runAction(options, { profile, person: await caller() }, call.args);
+      return runAction(options, { profile, person: await caller() }, call.args, signal);
     case "request_secret":
       return requestSecret({ person: await caller() }, call.args);
     case "request_scan":

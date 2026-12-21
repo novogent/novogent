@@ -351,6 +351,19 @@ export class Enrollment {
     }
   }
 
+  async admitted(id: string, home: RemoteHome) {
+    const { peer, identity } = await activePeer(this.db, id);
+    if (
+      this.closed ||
+      home.signal.aborted ||
+      this.links.get(id)?.home !== home ||
+      identity !== home.session.installation ||
+      peer.paused
+    )
+      throw new BindingError("unreachable");
+    return peer.admittedAt !== null;
+  }
+
   async list(owner: Session): Promise<Machine[]> {
     await requireOwner(this.db, actorOf(owner));
     const local = await this.company.resolve().catch(() => null);

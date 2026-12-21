@@ -1,3 +1,4 @@
+import { companionRelay } from "./plugin-routes";
 import { once } from "node:events";
 
 import { PeerHost, peerRouter, peerSessionSchema } from "@novogent/api/company/peer";
@@ -31,16 +32,18 @@ export async function connectCompanion(
     handshakeTimeout: 10_000,
   });
   const lifetime = new AbortController();
+  const relay = grant ? undefined : companionRelay(hub, identity);
   const stop = () => socket.terminate();
   socket.on("error", stop);
   signal.addEventListener("abort", stop, { once: true });
-  const closed = new Promise<void>((done) =>
+  const disconnected = new Promise<void>((done) =>
     socket.once("close", () => {
       lifetime.abort();
       signal.removeEventListener("abort", stop);
       done();
     }),
   );
+  const closed = disconnected.then(() => relay?.closed());
   const deadline = AbortSignal.any([signal, lifetime.signal, AbortSignal.timeout(20_000)]);
   try {
     const [data, binary] = await once(socket, "message", { signal: deadline });
@@ -63,7 +66,7 @@ export async function connectCompanion(
     const ready = Promise.withResolvers<void>();
     const host = new PeerHost(hub, session, { confirm: ready.resolve });
     const handler = new RPCHandler(peerRouter);
-    await handler.upgrade(socket, { context: { host, session, lifetime: lifetime.signal } });
+    await handler.upgrade(socket, { context: { host, session, lifetime: lifetime.signal, relay } });
     deadline.throwIfAborted();
     socket.send(
       JSON.stringify({

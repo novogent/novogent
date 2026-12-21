@@ -1,17 +1,52 @@
-import { profileName, discoverBots } from "./identity";
+import { turnPerson } from "./turn";
+import { activeBinding, BindingError } from "./bindings";
+import type { RemoteHome } from "./remote";
+import { profileName, discoverBots, directoryOf } from "./identity";
 
 import type { Database } from "@novogent/db";
 import { accounts, audio, company, routines, type HermesHub } from "@novogent/hermes";
 
 import { budgetDesk } from "./budget";
 import { cardDesk } from "./cards";
-import { openToolChannel, type ToolChannel } from "./channel";
+import { executePlugin, openToolChannel, type PluginServices, type ToolChannel } from "./channel";
 import { decisionDesk } from "./decisions";
 import { workspaceFile, writePromptFile } from "./files";
 import { goalDesk } from "./goals";
 import { organizationDesk, type OrganizationFile } from "./organization";
 import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./reports";
+
+/** Only a linked and admitted installation can start a callback stream. */
+export async function startCompanion(services: PluginServices, id: string, home: RemoteHome) {
+  const { db, installations } = services.server;
+  if (!installations || !(await installations.enrollment.admitted(id, home))) return;
+  await installations.attachRemote(home, id);
+  await home.listen(async (call) => {
+    const { bots } = await directoryOf(db).refresh(id, home, home.signal);
+    const bot = bots.find(
+      (item) => item.profile.name === call.target.name && item.proof === call.target.proof,
+    );
+    if (!bot || !(await installations.enrollment.admitted(id, home))) {
+      return { ok: false, status: 403, error: "Unknown Bot on this installation." };
+    }
+    const session = call.session;
+    const origin = {
+      signal: home.signal,
+      caller: async () => {
+        const person = await turnPerson(db, async () =>
+          session ? home.submission(bot, session) : null,
+        );
+        const binding = await activeBinding(db, bot.botId);
+        if (binding.bindingId !== bot.bindingId) throw new BindingError("changed");
+        home.signal.throwIfAborted();
+        return person;
+      },
+      files: async () => home.replyFiles(bot),
+    };
+    home.signal.throwIfAborted();
+    return executePlugin(services, bot.botId, origin, call);
+  });
+}
 
 /** The company layer while the server runs: the plugin's channel, once it is open. */
 export interface CompanyLayer {
@@ -34,7 +69,7 @@ export interface CompanyLayer {
  */
 export function startCompany(options: {
   db: Database;
-  hermes: () => Promise<HermesHub>;
+  hermes: (botId?: string) => Promise<HermesHub>;
   port: number;
   takeChannel?: boolean;
   log: (line: string) => void;

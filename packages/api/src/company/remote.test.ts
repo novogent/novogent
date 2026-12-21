@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 
 import { createTestDatabase } from "@novogent/db/testing";
-import { HermesHub } from "@novogent/hermes";
+import { authoredSubmission, HermesHub } from "@novogent/hermes";
 import { AsyncIteratorClass, createRouterClient } from "@orpc/server";
 
 import { NOVOGENT_VERSION } from "../version";
@@ -60,6 +60,12 @@ function home(
   link = session,
 ) {
   const client: PeerClient = {
+    callbacks: async () => {
+      throw new Error("Unexpected subscription");
+    },
+    settle: async () => {
+      throw new Error("Unexpected response");
+    },
     run: async ({ stamp, command }) => {
       const source = replies({ stamp, result: list() }, command);
       return new AsyncIteratorClass(
@@ -104,6 +110,53 @@ test("a host exports only presentation fields for the verified installation", as
   } finally {
     remote.close();
     await hub.close();
+  }
+});
+
+test("matching local sessions cannot borrow a submission from another binding or socket", async () => {
+  const author = { id: "person:test", name: "Owner" };
+  let submission: string | null = null;
+  const connect = () =>
+    home(
+      async function* ({ stamp }, command) {
+        if (command.kind === "submit") {
+          submission = authoredSubmission(command.author, stamp.operation);
+          yield {
+            stamp,
+            result: {
+              kind: "submit",
+              target: command.target,
+              session: "s1",
+              stored: "stored",
+              queued: false,
+              admission: null,
+            },
+          };
+        } else if (command.kind === "turn") {
+          yield {
+            stamp,
+            result: { kind: "turn", target: command.target, session: command.session, submission },
+          };
+        }
+      },
+      { ...session, connection: randomUUID() },
+    );
+  const first = connect();
+  const other = connect();
+  try {
+    await first.submit(bot, author, "Choose a colour", null);
+    assert.ok(submission);
+    assert.equal(await first.submission(bot, "s1"), submission);
+    assert.equal(await first.submission(bot, "stored"), submission);
+    assert.equal(await first.submission(bot, "s2"), null);
+    assert.equal(await first.submission({ ...bot, bindingId: randomUUID() }, "s1"), null);
+    assert.equal(await other.submission(bot, "s1"), null);
+    first.close();
+    assert.equal(await other.submission(bot, "s1"), null);
+    await assert.rejects(first.submission(bot, "s1"), reason("unreachable"));
+  } finally {
+    first.close();
+    other.close();
   }
 });
 

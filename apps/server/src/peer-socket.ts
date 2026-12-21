@@ -1,8 +1,10 @@
+import type { PluginServices } from "@novogent/api/company/channel";
+import { startCompanion } from "@novogent/api/company/start";
 import { createHash, randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 
-import { machineProof, type Enrollment } from "@novogent/api/company/enrollment";
+import { machineProof } from "@novogent/api/company/enrollment";
 import { PEER_CONCURRENCY, peerSessionSchema } from "@novogent/api/company/peer";
 import { RemoteHome } from "@novogent/api/company/remote";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
@@ -56,7 +58,9 @@ class ClientSocket extends EventTarget {
   }
 }
 
-async function link(socket: WebSocket, auth: Enrollment, stopHandshake: () => void) {
+async function link(socket: WebSocket, plugins: PluginServices, stopHandshake: () => void) {
+  const auth = plugins.server.installations?.enrollment;
+  if (!auth) return socket.terminate();
   const company = await auth.companyId();
   if (socket.readyState !== WebSocket.OPEN) return;
   const connection = randomUUID();
@@ -78,10 +82,12 @@ async function link(socket: WebSocket, auth: Enrollment, stopHandshake: () => vo
   const { session, proof } = parsed.data;
   if (session.company !== company || session.connection !== connection) return socket.terminate();
   const home = RemoteHome.connected(session, new ClientSocket(socket));
-  await auth.accept(home, proof);
+  const id = await auth.accept(home, proof);
   await home.confirm(AbortSignal.timeout(5000));
   if (home.signal.aborted) return;
   stopHandshake();
+  if (!proof.grant) await startCompanion(plugins, id, home);
+  if (home.signal.aborted) return;
   let alive = true;
   socket.on("pong", () => {
     alive = true;
@@ -119,7 +125,7 @@ function allowed(request: IncomingMessage, origins: ReadonlySet<string>) {
 }
 
 /** Only an existing HTTPS proxy on this host or a direct loopback companion can enter here. */
-export function peerUpgrade(auth: Enrollment, origins: ReadonlySet<string>) {
+export function peerUpgrade(plugins: PluginServices, origins: ReadonlySet<string>) {
   const server = new WebSocketServer({
     noServer: true,
     clientTracking: false,
@@ -142,7 +148,7 @@ export function peerUpgrade(auth: Enrollment, origins: ReadonlySet<string>) {
       };
       client.once("close", finish);
       client.on("error", () => client.terminate());
-      void link(client, auth, finish).catch(() => client.terminate());
+      void link(client, plugins, finish).catch(() => client.terminate());
     });
   };
 }

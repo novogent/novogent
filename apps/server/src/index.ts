@@ -1,16 +1,5 @@
 import { getConnInfo } from "@hono/node-server/conninfo";
-import {
-  ACTION_ROUTE,
-  APPROVAL_ROUTE,
-  handleActionRecord,
-  handleApprovalRecord,
-  handleMemoryCall,
-  handleReplyCheck,
-  handleToolCall,
-  MEMORY_ROUTE,
-  REPLY_ROUTE,
-  TOOL_ROUTE,
-} from "@novogent/api/company/channel";
+import { pluginRoutes } from "./plugin-routes";
 import { APP_FRAME_ROUTE, frameKeyOf, serveAppFrame } from "@novogent/api/apps/frame";
 import { BACKUP_FILE_ROUTE, serveBackup } from "@novogent/api/backups/files";
 import { scheduleBackups } from "@novogent/api/backups/job";
@@ -91,24 +80,12 @@ app.get("/api/health", (c) => c.json({ ok: true, version: NOVOGENT_VERSION }));
 // Novogent's Hermes plugin calls the company tools here; it sits before the session middleware
 // because a tool call carries the channel's token, not a person's session.
 let company: CompanyLayer | null = null;
-app.post(TOOL_ROUTE, (c) =>
-  handleToolCall(c.req.raw, {
-    name: c.req.param("name"),
-    remote: getConnInfo(c).remote.address,
-    channel: company?.channel() ?? null,
-    server: serverContext,
-  }),
-);
-// Novogent's memory provider calls here around each Bot turn (ADR-026), with the same token.
-app.post(MEMORY_ROUTE, (c) =>
-  handleMemoryCall(c.req.raw, {
-    op: c.req.param("op"),
-    remote: getConnInfo(c).remote.address,
-    channel: company?.channel() ?? null,
-    db,
-    hermes,
-  }),
-);
+const plugins = {
+  server: serverContext,
+  markdown: markdownReport,
+  viewNamed: (name: string) => viewDesk(db).versionAt(name, Date.now()),
+};
+pluginRoutes(app, () => ({ channel: company?.channel() ?? null, services: plugins }));
 
 // The memory service's model calls (ADR-026), with the key Settings, Memory shows the superadmin.
 for (const [route, kind] of [
@@ -119,36 +96,6 @@ for (const [route, kind] of [
     handleMemoryModelCall(c.req.raw, { kind, remote: getConnInfo(c).remote.address, db, hermes }),
   );
 }
-
-// The plugin's hook sends each Bot's tool calls here in batches, with the same token.
-app.post(ACTION_ROUTE, (c) =>
-  handleActionRecord(c.req.raw, {
-    remote: getConnInfo(c).remote.address,
-    channel: company?.channel() ?? null,
-    db,
-  }),
-);
-
-// The plugin's hook sends here the patterns a person's `always` approval kept, so it can be taken back.
-app.post(APPROVAL_ROUTE, (c) =>
-  handleApprovalRecord(c.req.raw, {
-    remote: getConnInfo(c).remote.address,
-    channel: company?.channel() ?? null,
-    db,
-  }),
-);
-
-// The plugin's hook asks here, before a Bot's turn, how its last reply came out; the chat's Markdown
-// is read by core's parser, the one every client draws a reply with.
-app.post(REPLY_ROUTE, (c) =>
-  handleReplyCheck(c.req.raw, {
-    remote: getConnInfo(c).remote.address,
-    channel: company?.channel() ?? null,
-    hermes,
-    markdown: markdownReport,
-    viewNamed: (name) => viewDesk(db).versionAt(name, Date.now()),
-  }),
-);
 
 // A routine's webhook: a service outside the company calls it without a session, and Hermes starts
 // the routine only for a call signed with the webhook's secret (ADR-013).
@@ -276,7 +223,7 @@ const server = serve(
   },
 );
 
-attachSockets(server, [screenRoute, voiceRoute, liveSocketRoute(liveSocketHandler)]);
+attachSockets(server, [screenRoute, voiceRoute, liveSocketRoute(liveSocketHandler)], plugins);
 void startPush();
 // The owner's choice of keeping this computer awake while Bots work.
 const awake = keepAwakeDesk(db, hermes, { log: (line) => console.log(line) });

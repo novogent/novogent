@@ -1,6 +1,8 @@
+import type { ReplyFiles } from "./replies";
+import { unavailable, type Invocation, type PluginAnswer } from "./callbacks";
 import { randomUUID } from "node:crypto";
 
-import type { DiscoveredHome } from "@novogent/hermes";
+import { authoredSubmission, type Author, type DiscoveredHome } from "@novogent/hermes";
 import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { compareVersions } from "@novogent/installer";
 import { createORPCClient } from "@orpc/client";
@@ -12,6 +14,7 @@ import {
   PEER_CONCURRENCY,
   PEER_TIMEOUT_MS,
   peerEvent,
+  pluginEvent,
   peerSessionSchema,
   sameSession,
   sameTarget,
@@ -27,6 +30,7 @@ const destination = ({ profile, proof }: BoundProfile) => ({ name: profile.name,
 export class RemoteHome {
   private readonly lifetime = new AbortController();
   private busyInput = false;
+  private readonly turns = new Map<string, { binding: string; sessions: Promise<string[]> }>();
   private active = 0;
   readonly session: PeerSession;
 
@@ -60,8 +64,63 @@ export class RemoteHome {
 
   close() {
     if (this.signal.aborted) return;
+    this.turns.clear();
     this.lifetime.abort(new BindingError("unreachable"));
     this.shutdown();
+  }
+
+  /** Start only after admission. Each event can run once and only on this connection. */
+  async listen(execute: (call: Invocation) => Promise<PluginAnswer>) {
+    const ready = Promise.withResolvers<void>();
+    const fail = () => {
+      ready.reject(new BindingError("unreachable"));
+      this.close();
+    };
+    this.signal.throwIfAborted();
+    this.signal.addEventListener("abort", fail, { once: true });
+    const timer = setTimeout(fail, PEER_TIMEOUT_MS);
+    const stamp = { ...this.session, operation: randomUUID() };
+    const receive = async () => {
+      const events = await this.client.callbacks(stamp);
+      let expected = 0;
+      let active = 0;
+      for await (const raw of events) {
+        this.signal.throwIfAborted();
+        const { stamp: received, event } = pluginEvent.parse(raw);
+        if (!sameSession(this.session, received) || received.operation !== stamp.operation)
+          throw new BindingError("mismatch");
+        if (event.kind === "ready") {
+          if (expected !== 0) throw new BindingError("duplicate");
+          expected = 1;
+          ready.resolve();
+          continue;
+        }
+        if (event.order !== expected++ || active >= PEER_CONCURRENCY)
+          throw new BindingError("mismatch");
+        active++;
+        const { order, invocation } = event;
+        const settle = async () => {
+          const answer = await execute(invocation).catch(unavailable);
+          this.signal.throwIfAborted();
+          await this.client.settle({
+            stamp,
+            receipt: { order, target: invocation.target, answer },
+          });
+        };
+        void settle()
+          .catch(fail)
+          .finally(() => {
+            active--;
+          });
+      }
+    };
+    void receive().then(fail, fail);
+    try {
+      await ready.promise;
+    } finally {
+      clearTimeout(timer);
+      this.signal.removeEventListener("abort", fail);
+    }
   }
 
   private async request(
@@ -145,6 +204,73 @@ export class RemoteHome {
     signal.throwIfAborted();
     if (!final || this.signal.aborted) throw new BindingError("unreachable");
     return final;
+  }
+
+  /** Only a submission issued on this socket can prove a person's authority here. */
+  async submit(
+    bot: BoundProfile,
+    author: Author,
+    text: string,
+    topic: string | null,
+    signal?: AbortSignal,
+  ) {
+    const operation = randomUUID();
+    const submission = authoredSubmission(author, operation);
+    const sessions = Promise.withResolvers<string[]>();
+    this.turns.set(submission, { binding: bot.bindingId, sessions: sessions.promise });
+    if (this.turns.size > 512) {
+      const oldest = this.turns.keys().next();
+      if (!oldest.done) this.turns.delete(oldest.value);
+    }
+    try {
+      const result = await this.request(
+        { kind: "submit", target: destination(bot), author, text, topic },
+        operation,
+        signal,
+      );
+      if (result.kind !== "submit") throw new BindingError("mismatch");
+      sessions.resolve(result.stored ? [result.session, result.stored] : [result.session]);
+      return { sessionId: result.session, admissionId: result.admission, queued: result.queued };
+    } catch (error) {
+      this.turns.delete(submission);
+      sessions.resolve([]);
+      throw error;
+    }
+  }
+
+  async submission(bot: BoundProfile, session: string) {
+    const result = await this.request(
+      { kind: "turn", target: destination(bot), session },
+      randomUUID(),
+    );
+    if (result.kind !== "turn" || result.session !== session) throw new BindingError("mismatch");
+    if (!result.submission) return null;
+    const grant = this.turns.get(result.submission);
+    if (!grant || grant.binding !== bot.bindingId || !(await grant.sessions).includes(session))
+      return null;
+    this.signal.throwIfAborted();
+    return result.submission;
+  }
+
+  replyFiles(bot: BoundProfile): ReplyFiles {
+    const target = destination(bot);
+    return {
+      shown: async (text) => {
+        const result = await this.request({ kind: "shown", target, text }, randomUUID());
+        if (result.kind !== "shown") throw new BindingError("mismatch");
+        return { text: result.text, unserved: result.unserved };
+      },
+      shows: async (file) => {
+        const result = await this.request({ kind: "shows", target, file }, randomUUID());
+        if (result.kind !== "shows") throw new BindingError("mismatch");
+        return result.visible;
+      },
+      page: async (file) => {
+        const result = await this.request({ kind: "page", target, file }, randomUUID());
+        if (result.kind !== "page") throw new BindingError("mismatch");
+        return result.text;
+      },
+    };
   }
 
   async confirm(signal: AbortSignal) {

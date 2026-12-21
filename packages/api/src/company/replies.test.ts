@@ -1,3 +1,4 @@
+import { user } from "@novogent/db/schema/auth";
 import { botIdOf } from "./identity";
 import { createTestDatabase } from "@novogent/db/testing";
 import { bindTestProfiles } from "./identity.fixtures";
@@ -10,7 +11,7 @@ import { after, before, test } from "node:test";
 import type { HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
-import { handleReplyCheck, type ToolChannel } from "./channel";
+import { handlePluginCall, type ToolChannel } from "./channel";
 import { pageChecks } from "./page-checks";
 import { PageProofs } from "./page-proofs";
 import type { ReplyMarkdown } from "./replies";
@@ -32,6 +33,7 @@ before(async () => {
   await mkdir(workspace, { recursive: true });
   open = hub();
   await bindTestProfiles(store.db, open, ["default", "ada"]);
+  await store.db.insert(user).values({ id: "u1", name: "Owner", email: "owner@example.test" });
   ada = botIdOf(open, "ada");
   await writeFile(join(workspace, "board.html"), "<p>Board</p>");
 });
@@ -52,6 +54,10 @@ const hub = () =>
     bot: () => ({
       workspace,
       runningSubmission: async (session: string) => (session === "s1" ? active : null),
+      transcript: async () => ({
+        rows: [{ role: "user", display_metadata: { submission_id: "person:u1/a" } }],
+        nextCursor: null,
+      }),
     }),
   }) as unknown as HermesHub;
 
@@ -80,7 +86,7 @@ function check(
   }: { token?: string; proofs?: PageProofs; running?: string | null } = {},
 ) {
   active = running;
-  return handleReplyCheck(
+  return handlePluginCall(
     new Request("http://127.0.0.1:5731/plugin/replies/check", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
@@ -90,13 +96,16 @@ function check(
         args: proofs ? { text, draw: true } : { text },
       }),
     }),
+    { kind: "reply" },
     {
       remote: "127.0.0.1",
       channel,
-      hermes: () => Promise.resolve(open),
-      markdown: () => markdown,
-      viewNamed,
-      proofs,
+      services: {
+        server: { db: store.db, hermes: () => Promise.resolve(open), trustedOrigins: [] },
+        markdown: () => markdown,
+        viewNamed,
+        proofs,
+      },
     },
   );
 }

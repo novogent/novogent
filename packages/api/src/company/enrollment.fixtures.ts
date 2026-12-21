@@ -96,6 +96,7 @@ export async function enrollmentFixture(t: TestContext) {
   return {
     db,
     owner,
+    installations,
     authority,
     connect,
     issue,

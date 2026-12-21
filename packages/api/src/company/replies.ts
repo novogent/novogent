@@ -1,5 +1,4 @@
-import { companyBot } from "./identity";
-import { deliverables, type HermesHub } from "@novogent/hermes";
+import { deliverables, type BotConnection, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import type { DrawnPage, PageFindings, PageProof } from "../schemas/pages";
@@ -66,13 +65,34 @@ function drawingLine(drawn: string[], undrawn: string[]): string | undefined {
   return lines.length > 0 ? lines.join(" ") : undefined;
 }
 
+export interface ReplyFiles {
+  shown(text: string): Promise<{ text: string; unserved: string[] }>;
+  shows(file: string): Promise<boolean>;
+  page(file: string): Promise<string | null>;
+}
+
+export function replyFiles(hub: HermesHub, bot: BotConnection): ReplyFiles {
+  const { workspace } = bot;
+  return {
+    shown: async (text) => {
+      const shown = await deliverables.findDeliverables(hub.install, workspace, text);
+      return { text: shown.text, unserved: shown.unserved };
+    },
+    shows: (file) => deliverables.previewShows(hub.install, workspace, file),
+    page: async (file) => {
+      const preview = await deliverables.readPreview(hub.install, workspace, file);
+      return preview.kind === "page" ? preview.text : null;
+    },
+  };
+}
+
 /**
  * One English line for each part of `text` the chat cannot show, in the order a reader meets them,
  * then one for each page that shows with a fault. A fault is what people's screens measured of a
  * reply they saw, or with `draw` what an open app measures of one that is not sent yet.
  */
 export async function checkReply(
-  hub: HermesHub,
+  files: ReplyFiles,
   profile: string,
   text: string,
   {
@@ -104,23 +124,22 @@ export async function checkReply(
     (findings ? drawn : undrawn).push(label);
     return findings ? pageChecks.proved(profile, asked.page, findings) : null;
   };
-  const { workspace } = companyBot(hub, profile);
-  const shown = await deliverables.findDeliverables(hub.install, workspace, text);
+  const shown = await files.shown(text);
   const read = markdown(shown.text);
   const previews: string[] = [];
   const faults: string[] = [];
   for (const file of read.previews) {
-    if (!(await deliverables.previewShows(hub.install, workspace, file))) {
+    if (!(await files.shows(file))) {
       previews.push(file);
       continue;
     }
     const fault = await faultOf(file, { kind: "file", id: file }, async () => {
-      const preview = await deliverables.readPreview(hub.install, workspace, file);
-      if (preview.kind !== "page") return null;
-      const version = pageVersion(preview.text);
+      const text = await files.page(file);
+      if (text === null) return null;
+      const version = pageVersion(text);
       return {
         page: { kind: "file", path: file, version },
-        proof: { page: preview.text, css: await pageStyles(preview.text), data: null },
+        proof: { page: text, css: await pageStyles(text), data: null },
       };
     });
     if (fault) faults.push(`::preview{file="${file}"} shows, but ${fault}. Correct the file.`);

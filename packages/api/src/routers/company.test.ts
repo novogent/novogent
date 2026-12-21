@@ -25,7 +25,7 @@ import { call, ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { handleToolCall, openToolChannel, type ToolChannel } from "../company/channel";
+import { handlePluginCall, openToolChannel, type ToolChannel } from "../company/channel";
 import { NotUndoable } from "../company/audit";
 import { writePromptFile } from "../company/files";
 import { botIdOf } from "../company/identity";
@@ -531,16 +531,23 @@ function toolCall(
     },
     body: JSON.stringify(body),
   });
-  return handleToolCall(request, {
-    name,
-    remote: options.remote ?? "127.0.0.1",
-    channel,
-    server: {
-      db: store.db,
-      hermes: () => Promise.reject(new Error("These calls never reach Hermes")),
-      trustedOrigins: [],
+  return handlePluginCall(
+    request,
+    { kind: "tool", name },
+    {
+      remote: options.remote ?? "127.0.0.1",
+      channel,
+      services: {
+        markdown: () => assert.fail("Unexpected reply"),
+        viewNamed: () => assert.fail("Unexpected view"),
+        server: {
+          db: store.db,
+          hermes: () => Promise.reject(new Error("These calls never reach Hermes")),
+          trustedOrigins: [],
+        },
+      },
     },
-  });
+  );
 }
 
 test("the channel file is the server's alone, and only a call from this machine with its token reaches a tool", async () => {

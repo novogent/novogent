@@ -1,3 +1,4 @@
+import type { PluginServices } from "@novogent/api/company/channel";
 import { Server, type IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 
@@ -6,7 +7,7 @@ import type { ServerType } from "@hono/node-server";
 import { WebSocketServer, type WebSocket } from "ws";
 
 import { ENV } from "./env.server";
-import { installations, signIn } from "./services";
+import { signIn } from "./services";
 import { PEER_PATH, peerUpgrade } from "./peer-socket";
 
 // The sockets a browser opens on the server, each under its own path: the gate every one of them
@@ -67,13 +68,14 @@ function refuse(socket: Duplex, status: number, text: string) {
 }
 
 /** Mounts every socket route on the server's upgrade requests. */
-export function attachSockets(server: ServerType, routes: MountedRoute[]): void {
+export function attachSockets(
+  server: ServerType,
+  routes: MountedRoute[],
+  plugins: PluginServices,
+): void {
   if (!(server instanceof Server)) return;
   const origins = new Set(trustedOriginsFor(ENV).filter((origin) => /^https?:\/\//.test(origin)));
-  const acceptPeer = peerUpgrade(
-    installations.enrollment,
-    new Set([...origins, ENV.BETTER_AUTH_URL]),
-  );
+  const acceptPeer = peerUpgrade(plugins, new Set([...origins, ENV.BETTER_AUTH_URL]));
   const sockets = new WebSocketServer({
     noServer: true,
     maxPayload: BROWSER_MAX_PAYLOAD,

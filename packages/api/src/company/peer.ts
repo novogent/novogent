@@ -1,3 +1,11 @@
+import { confirmedSubmission } from "./turn";
+import { replyFiles } from "./replies";
+import {
+  callbackEvent,
+  callbackReceipt,
+  hostTarget as target,
+  type PluginRelay,
+} from "./callbacks";
 import { hermesProfileSchema, installIdSchema, profiles, type HermesHub } from "@novogent/hermes";
 import { eventIterator, ORPCError, os, type RouterClient } from "@orpc/server";
 import { z } from "zod";
@@ -23,8 +31,7 @@ export type PeerSession = z.infer<typeof peerSessionSchema>;
 export const PEER_CONCURRENCY = 16;
 export const PEER_TIMEOUT_MS = 120_000;
 const stamp = peerSessionSchema.extend({ operation: z.uuid() });
-const proof = z.string().regex(/^[0-9]+:[0-9]+:[0-9]+$/);
-const target = z.strictObject({ name: profileNameSchema, proof });
+const proof = target.shape.proof;
 
 // The gateway also has paths, session references and third-party metadata. None may cross homes.
 const presentation = z.object({
@@ -67,7 +74,22 @@ const roster = z
       new Set(rows.map((row) => row.profile.name)).size === rows.length &&
       new Set(rows.map((row) => row.proof)).size === rows.length,
   );
+const sessionId = z.string().min(1).max(200);
 const request = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("turn"), target, session: sessionId }),
+  z.strictObject({
+    kind: z.literal("submit"),
+    target,
+    topic: sessionId.nullable(),
+    text: z.string().min(1).max(200_000),
+    author: z.strictObject({
+      id: z.string().regex(/^person:[^/\s]{1,200}$/),
+      name: z.string().max(200),
+    }),
+  }),
+  z.strictObject({ kind: z.literal("shown"), target, text: z.string().max(200_000) }),
+  z.strictObject({ kind: z.literal("shows"), target, file: z.string().max(4096) }),
+  z.strictObject({ kind: z.literal("page"), target, file: z.string().max(4096) }),
   z.strictObject({ kind: z.literal("probe") }),
   z.strictObject({ kind: z.literal("confirm") }),
   z.strictObject({ kind: z.literal("roster"), expected: z.array(profileNameSchema) }),
@@ -77,6 +99,28 @@ const request = z.discriminatedUnion("kind", [
 ]);
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("turn"),
+    target,
+    session: sessionId,
+    submission: z.string().max(512).nullable(),
+  }),
+  z.strictObject({
+    kind: z.literal("submit"),
+    target,
+    session: sessionId,
+    stored: sessionId.nullable(),
+    admission: z.string().nullable(),
+    queued: z.boolean(),
+  }),
+  z.strictObject({
+    kind: z.literal("shown"),
+    target,
+    text: z.string().max(200_000),
+    unserved: z.array(z.string()),
+  }),
+  z.strictObject({ kind: z.literal("shows"), target, visible: z.boolean() }),
+  z.strictObject({ kind: z.literal("page"), target, text: z.string().nullable() }),
   z.strictObject({ kind: z.literal("confirm") }),
   z.strictObject({
     kind: z.literal("probe"),
@@ -126,6 +170,7 @@ export class PeerHost {
   private readonly receipts = new Map<string, Receipt>();
   private readonly writing = new Set<string>();
   private active = 0;
+  private confirmed = false;
 
   constructor(
     private readonly hub: HermesHub,
@@ -149,9 +194,15 @@ export class PeerHost {
     this.active++;
     try {
       signal.throwIfAborted();
-      if (this.enrollment && command.kind !== "probe" && command.kind !== "confirm")
+      if (
+        this.enrollment &&
+        !this.confirmed &&
+        command.kind !== "probe" &&
+        command.kind !== "confirm"
+      )
         throw new ORPCError("FORBIDDEN");
       if (command.kind === "confirm") {
+        this.confirmed = true;
         this.enrollment?.confirm();
         yield { kind: "confirm" };
         return;
@@ -188,6 +239,52 @@ export class PeerHost {
         return;
       }
       const connection = this.hub.bot(bot.name);
+      switch (command.kind) {
+        case "turn": {
+          const submission = await confirmedSubmission(connection, command.session);
+          yield { kind: "turn", target: bot, session: command.session, submission };
+          return;
+        }
+        case "submit": {
+          const chat = await connection.open(command.topic);
+          signal.throwIfAborted();
+          const sent = await connection.send(command.text, {
+            author: command.author,
+            topic: command.topic,
+            operation,
+          });
+          yield {
+            kind: "submit",
+            target: bot,
+            session: sent.sessionId,
+            stored: sent.sessionId === chat.sessionId ? chat.storedSessionId : null,
+            admission: sent.admissionId,
+            queued: sent.queued,
+          };
+          return;
+        }
+        case "shown":
+          yield {
+            kind: "shown",
+            target: bot,
+            ...(await replyFiles(this.hub, connection).shown(command.text)),
+          };
+          return;
+        case "shows":
+          yield {
+            kind: "shows",
+            target: bot,
+            visible: await replyFiles(this.hub, connection).shows(command.file),
+          };
+          return;
+        case "page":
+          yield {
+            kind: "page",
+            target: bot,
+            text: await replyFiles(this.hub, connection).page(command.file),
+          };
+          return;
+      }
       const read = () => connection.readProfile(() => profiles.readBusyInput(this.hub, bot.name));
       if (command.kind === "read") {
         yield { kind: "read", target: bot, mode: await read() };
@@ -230,13 +327,41 @@ export class PeerHost {
 }
 
 interface PeerContext {
+  relay?: PluginRelay;
   session: PeerSession;
   host: PeerHost;
   lifetime: AbortSignal;
 }
 
+export const pluginEvent = z.strictObject({ stamp, event: callbackEvent });
+
 // Mounted on the authenticated server-to-server socket only, outside the app and Bot routers.
 export const peerRouter = {
+  callbacks: os
+    .$context<PeerContext>()
+    .input(stamp)
+    .output(eventIterator(pluginEvent))
+    .handler(async function* ({ context, input, signal }) {
+      if (!context.relay || !sameSession(context.session, input)) throw new ORPCError("FORBIDDEN");
+      const live = signal ? AbortSignal.any([signal, context.lifetime]) : context.lifetime;
+      try {
+        for await (const event of context.relay.subscribe(input.operation, live)) {
+          live.throwIfAborted();
+          yield { stamp: input, event };
+        }
+      } catch {
+        throw new ORPCError("SERVICE_UNAVAILABLE");
+      }
+    }),
+  settle: os
+    .$context<PeerContext>()
+    .input(z.strictObject({ stamp, receipt: callbackReceipt }))
+    .output(z.boolean())
+    .handler(({ context, input }) => {
+      if (!context.relay || !sameSession(context.session, input.stamp) || context.lifetime.aborted)
+        throw new ORPCError("FORBIDDEN");
+      return context.relay.answer(input.stamp.operation, input.receipt);
+    }),
   run: os
     .$context<PeerContext>()
     .input(z.strictObject({ stamp, command: request }))

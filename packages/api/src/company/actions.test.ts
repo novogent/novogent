@@ -5,7 +5,7 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 
 import { BOT_ACTION_DAYS } from "../schemas/actions";
 import { listActions } from "./actions";
-import { handleActionRecord, type ToolChannel } from "./channel";
+import { handlePluginCall, type ToolChannel } from "./channel";
 
 let store: TestDatabase;
 beforeEach(() => {
@@ -24,13 +24,26 @@ const channel: ToolChannel = {
 
 /** A batch as the plugin's hook sends it, from this machine with the channel's token by default. */
 function send(body: unknown, token = channel.token) {
-  return handleActionRecord(
+  return handlePluginCall(
     new Request("http://127.0.0.1:5731/plugin/actions/record", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
       body: JSON.stringify(body),
     }),
-    { remote: "127.0.0.1", channel, db: store.db },
+    { kind: "actions" },
+    {
+      remote: "127.0.0.1",
+      channel,
+      services: {
+        server: {
+          db: store.db,
+          hermes: () => assert.fail("Unexpected Hermes call"),
+          trustedOrigins: [],
+        },
+        markdown: () => assert.fail("Unexpected reply"),
+        viewNamed: () => assert.fail("Unexpected view"),
+      },
+    },
   );
 }
 

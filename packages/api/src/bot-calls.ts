@@ -1,12 +1,5 @@
 import { botIdSchema } from "./schemas/bots";
-import { user } from "@novogent/db/schema/auth";
-import {
-  storedToolCall,
-  submissionAuthor,
-  type BotConnection,
-  type TranscriptPage,
-  type TranscriptRow,
-} from "@novogent/hermes";
+import { storedToolCall, type TranscriptPage, type TranscriptRow } from "@novogent/hermes";
 import {
   call,
   isProcedure,
@@ -17,7 +10,6 @@ import {
   type AnyProcedure,
   type AnyRouter,
 } from "@orpc/server";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { ACTION_LINES, READ_FIRST } from "./bot-action-lines";
@@ -381,76 +373,6 @@ export const runActionArgs = z.object({
 });
 
 /**
- * The account id of the person whose message started the running turn: `running` is the submission
- * Hermes names as that turn's start, and it counts only while it is also the newest message row's.
- * The newest row alone names whoever wrote before a hidden turn, whose row Hermes leaves out. Null
- * for that turn, a routine, a card, another Bot, a messaging app, and once another message joined.
- */
-export function turnAuthor(rows: readonly TranscriptRow[], running: string | null): string | null {
-  const latest = rows
-    .filter((row) => row.role === "user")
-    .sort((a, b) => (a.row_id ?? 0) - (b.row_id ?? 0))
-    .at(-1);
-  const meta = z.object({ submission_id: z.string() }).safeParse(latest?.display_metadata);
-  const author =
-    meta.success && meta.data.submission_id === running ? submissionAuthor(running) : null;
-  return author ? author.slice("person:".length) : null;
-}
-
-/** How far back the turn's message is looked for: pages of the transcript's newest rows. */
-const TURN_PAGES = 20;
-const TURN_PAGE_ROWS = 100;
-
-/**
- * The transcript's rows from the newest back to the page holding the newest message. A turn of many
- * tool calls puts its message far behind the newest rows, so one page of them would miss it.
- */
-export async function rowsToNewestMessage(
-  read: (cursor?: string) => Promise<TranscriptPage>,
-): Promise<TranscriptRow[]> {
-  const rows: TranscriptRow[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < TURN_PAGES; page += 1) {
-    const got = await read(cursor);
-    rows.push(...got.rows);
-    if (got.rows.some((row) => row.role === "user") || !got.nextCursor) break;
-    cursor = got.nextCursor;
-  }
-  return rows;
-}
-
-/** What `turnPerson` reads of a Bot's connection to Hermes. */
-type TurnChat = Pick<BotConnection, "runningSubmission" | "transcript">;
-
-/**
- * The person whose message started the turn `session` runs now; null when none did, and whenever
- * that cannot be established: an unread chat, or a session that is no chat people write in.
- */
-export async function turnPerson(
-  db: ServerContext["db"],
-  connection: () => Promise<TurnChat>,
-  session: string | null,
-): Promise<Person | null> {
-  if (!session) return null;
-  let id: string | null;
-  try {
-    const bot = await connection();
-    // Asked first, as the call arrives: a call no person's turn made ends here, nothing read.
-    const running = await bot.runningSubmission(session);
-    if (!running || !submissionAuthor(running)) return null;
-    const rows = await rowsToNewestMessage((cursor) =>
-      bot.transcript(session, { limit: TURN_PAGE_ROWS, ...(cursor ? { cursor } : {}) }),
-    );
-    id = turnAuthor(rows, running);
-  } catch {
-    return null;
-  }
-  if (!id) return null;
-  const [found] = await db.select().from(user).where(eq(user.id, id));
-  return found ?? null;
-}
-
-/**
  * Runs one action as the calling Bot, with the authority of the person whose message started its
  * turn, or of no person; its changes are recorded under the Bot. A refusal names what to change.
  */
@@ -458,6 +380,7 @@ export async function runAction(
   server: ServerContext,
   caller: { profile: string; person: Person | null },
   args: z.infer<typeof runActionArgs>,
+  lifetime?: AbortSignal,
 ): Promise<Record<string, unknown>> {
   const entry = catalog().get(args.action);
   if (!entry)
@@ -475,7 +398,9 @@ export async function runAction(
     );
   const { person } = caller;
   const context: Context = { ...server, session: null, bot: caller };
-  const signal = AbortSignal.timeout(RUN_MS);
+  lifetime?.throwIfAborted();
+  const deadline = AbortSignal.timeout(RUN_MS);
+  const signal = lifetime ? AbortSignal.any([lifetime, deadline]) : deadline;
   let result: unknown;
   try {
     result = await call(entry.procedure, args.input ?? (entry.action.input ? {} : undefined), {
