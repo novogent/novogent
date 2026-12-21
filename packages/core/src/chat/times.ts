@@ -71,6 +71,15 @@ export function messageClock(at: number, locale: string): string {
   );
 }
 
+/** From one clock time to another, never broken over two lines; one time when both read the same. */
+export function clockRange(from: number, to: number, locale: string): string {
+  // Over midnight `formatRange` would write both dates out.
+  const range = sameDay(new Date(from), new Date(to))
+    ? new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).formatRange(from, to)
+    : `${messageClock(from, locale)}–${messageClock(to, locale)}`;
+  return range.replace(/\s*–\s*/, "\u00a0–\u00a0");
+}
+
 /** A future moment as a person reads it: the clock today, else the weekday and clock. */
 export function untilTime(at: number, now: number, locale: string): string {
   const date = new Date(at);

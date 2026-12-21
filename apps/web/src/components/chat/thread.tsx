@@ -198,7 +198,6 @@ export const Thread = memo(function Thread({
                 key={entry.id}
                 entry={entry}
                 review={review}
-                timed={before?.kind !== "time"}
                 ctx={ctx}
                 latest={review !== undefined && review.id === latestReply}
                 dimmed={dimmed}

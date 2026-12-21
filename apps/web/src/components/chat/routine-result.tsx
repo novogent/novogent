@@ -1,4 +1,10 @@
-import { messageClock, routineHue, runOfResult, type TimelineEntry } from "@novogent/core";
+import {
+  clockRange,
+  messageClock,
+  routineHue,
+  runOfResult,
+  type TimelineEntry,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -9,6 +15,7 @@ import { useRunAgain, waitingOn } from "@/components/routines/run-detail";
 
 import { usePanelRun, useChatRuns } from "./panel-run";
 import { ResultPeek } from "./result-peek";
+import { RunClock } from "./run-clock";
 import { TurnView, type TurnContext } from "./turn";
 import { useChatWords } from "./words";
 
@@ -17,7 +24,8 @@ type Turn = Extract<TimelineEntry, { kind: "turn" }>;
 
 /**
  * A routine's result in its Bot's chat, as one card: its name beside a short stripe in the
- * routine's own colour, the top of the result as the Bot wrote it, and what it waits on the person for.
+ * routine's own colour, when it ran in words and on a small clock, the top of the result as the
+ * Bot wrote it, and what it waits on the person for.
  * Pressed anywhere, it opens the whole run beside the chat. For a routine the Bot reviews, the
  * Bot's review sits inside the card rather than as a message of its own; a failed run offers to run
  * it again, and a result the Bot never read can be quoted into the message being written, so the
@@ -26,15 +34,12 @@ type Turn = Extract<TimelineEntry, { kind: "turn" }>;
 export function RoutineResult({
   entry,
   review,
-  timed,
   ctx,
   latest,
   dimmed,
 }: {
   entry: Result;
   review: Turn | undefined;
-  /** False right under a time header, which already says when. */
-  timed: boolean;
   ctx: TurnContext;
   latest: boolean;
   dimmed: boolean;
@@ -51,10 +56,15 @@ export function RoutineResult({
   const waiting = waitingOn(run);
   const at = run ? (run.endedAt ?? run.startedAt ?? entry.at) : entry.at;
   const time = at === null ? null : messageClock(at, i18n.language);
-  const took =
+  const from =
     run?.startedAt != null && run.endedAt != null && run.endedAt > run.startedAt
-      ? t("chat.run.took", { duration: duration((run.endedAt - run.startedAt) / 1000) })
+      ? run.startedAt
       : null;
+  const ran =
+    from !== null && at !== null
+      ? `${clockRange(from, at, i18n.language)} · ${duration((at - from) / 1000)}`
+      : time;
+  const color = failed ? undefined : `var(--ng-data-${routineHue(entry.name)})`;
   const line = failed
     ? run.reason
       ? t("chat.run.reason", { reason: run.reason })
@@ -93,30 +103,23 @@ export function RoutineResult({
         <span
           aria-hidden
           data-routine-stripe={failed ? "failed" : "ok"}
-          style={
-            failed ? undefined : { backgroundColor: `var(--ng-data-${routineHue(entry.name)})` }
-          }
+          style={{ backgroundColor: color }}
           className={cn("my-0.5 w-0.75 flex-none self-stretch rounded-full", failed && "bg-danger")}
         />
         <div className="min-w-0 flex-1">
           <h3 id={titleId} className="line-clamp-2 font-heading text-title break-words">
             {entry.name}
           </h3>
-          <p className="truncate text-footnote text-ink-2 tabular-nums">
+          <p className="text-footnote text-pretty text-ink-2 tabular-nums">
             {failed ? (
               <span className="font-medium text-danger">{t("chat.run.failed")}</span>
             ) : null}
-            {failed && took ? " · " : null}
-            {took ?? (failed ? null : t("chat.run.kind"))}
+            {failed && ran ? " · " : null}
+            {ran ?? (failed ? null : t("chat.run.kind"))}
           </p>
         </div>
-        {timed && at !== null ? (
-          <time
-            dateTime={new Date(at).toISOString()}
-            className="flex-none self-start text-footnote text-ink-2 tabular-nums"
-          >
-            {time}
-          </time>
+        {at !== null ? (
+          <RunClock from={from} to={at} color={color} className={cn(failed && "text-danger")} />
         ) : null}
       </header>
 

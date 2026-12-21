@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { dayKind, needsTimeHeader, timeHeader } from "./times.ts";
+import { clockRange, dayKind, needsTimeHeader, timeHeader } from "./times.ts";
 
 const at = (y: number, m: number, d: number, h = 12, min = 0) =>
   new Date(y, m - 1, d, h, min).getTime();
@@ -25,4 +25,11 @@ test("days read as today, yesterday, a weekday, then a date", () => {
     yesterday: "Yesterday",
   });
   assert.deepEqual(header, { day: "Today", time: "14:05" });
+});
+
+test("a range reads as two clock times, without dates over midnight, and as one within a minute", () => {
+  const range = (from: number, to: number) => clockRange(from, to, "tr").replaceAll("\u00a0", " ");
+  assert.equal(range(at(2026, 11, 28, 8, 3), at(2026, 11, 28, 8, 5)), "08:03 – 08:05");
+  assert.equal(range(at(2026, 11, 27, 23, 52), at(2026, 11, 28, 0, 6)), "23:52 – 00:06");
+  assert.equal(range(at(2026, 11, 28, 8, 3), at(2026, 11, 28, 8, 3) + 20_000), "08:03");
 });
