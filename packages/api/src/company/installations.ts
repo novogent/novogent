@@ -8,7 +8,7 @@ import { compareVersions } from "@novogent/installer";
 import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 
 import { toBot } from "../bot-record";
-import type { BusyInput } from "../schemas/bots";
+import type { Bot, BusyInput } from "../schemas/bots";
 import { Enrollment } from "./enrollment";
 import type { RemoteHome } from "./remote";
 import type { Context } from "../context";
@@ -264,23 +264,35 @@ export class CompanyHermes {
 
 export type CompanySource = Pick<Context, "db" | "hermes" | "installations">;
 
-async function rosterReaders(context: CompanySource) {
-  // The first resolution enrolls the primary. Keep its failure scoped to its own reader.
-  const primary = await context.hermes().then(
+export async function rosterReaders(context: CompanySource) {
+  const opening = context.hermes().then(
     (hub) => ({ hub }),
     (error: unknown) => ({ error }),
   );
-  const members = await companyHomes(context.db);
-  const readPrimary = async () => {
-    if ("error" in primary) throw primary.error;
-    return { home: primary.hub, bots: await verifyTargets(primary.hub) };
-  };
+  let members = await companyHomes(context.db);
+  // Only the very first connection has to enroll before the company can name its primary.
+  if (!members.length) {
+    await opening;
+    members = await companyHomes(context.db);
+  }
+  const main = members.find((home) => home.primary);
   return [
-    { id: members.find((home) => home.primary)?.id, primary: true, read: readPrimary },
+    {
+      id: main?.id,
+      label: null,
+      primary: true,
+      read: async () => {
+        const primary = await opening;
+        if ("error" in primary) throw primary.error;
+        if (main && installationOf(primary.hub) !== main.id) throw new BindingError("mismatch");
+        return { home: primary.hub, bots: await verifyTargets(primary.hub) };
+      },
+    },
     ...members
       .filter((home) => !home.primary)
-      .map(({ id, target }) => ({
+      .map(({ id, target, label }) => ({
         id,
+        label,
         primary: false,
         read: async () => {
           const remote = await context.installations?.remoteRoster(id);
@@ -300,6 +312,7 @@ export function companyHomes(db: Database) {
       id: hermesInstallation.id,
       primary: hermesInstallation.primary,
       identity: hermesInstallation.identity,
+      label: hermesPeer.label,
       target: botBinding.botId,
     })
     .from(hermesInstallation)
@@ -319,6 +332,65 @@ export function companyHomes(db: Database) {
       ),
     )
     .orderBy(hermesInstallation.enrolledAt, hermesInstallation.id);
+}
+
+export type RosterReader = Awaited<ReturnType<typeof rosterReaders>>[number];
+
+export function machineFor(
+  { id, label, primary }: Pick<RosterReader, "id" | "label" | "primary">,
+  state: NonNullable<Bot["machine"]>["state"],
+  lastSeenAt: number | null,
+) {
+  return id ? { id, label, primary, state, lastSeenAt } : undefined;
+}
+
+// Only the first healthy home gates a display read. The live feed supplies later results.
+// A transfer or a readiness check still uses companyBots, which requires complete coverage.
+export async function visibleBots(context: CompanySource): Promise<Bot[]> {
+  const sources = await rosterReaders(context);
+  const results = new Map<RosterReader, Bot[] | null>();
+  const first = Promise.withResolvers<void>();
+  let next = 0;
+  async function visit() {
+    for (;;) {
+      const reader = sources[next++];
+      if (!reader) return;
+      try {
+        const { bots } = await reader.read();
+        results.set(reader, bots.map(toBot));
+        first.resolve();
+      } catch {
+        results.set(reader, null);
+      }
+    }
+  }
+  const done = Promise.all(Array.from({ length: Math.min(sources.length, 5) }, visit));
+  await Promise.race([first.promise, done]);
+  const known = await Promise.all(
+    sources.map((source) =>
+      source.id && !results.get(source) ? savedRoster(context.db, source.id) : null,
+    ),
+  );
+  const roster = sources.flatMap((reader, index) => {
+    const saved = known[index];
+    const current = results.get(reader);
+    const bots = current ?? saved?.bots.map(toBot) ?? [];
+    const disconnected =
+      !reader.primary &&
+      reader.id &&
+      context.installations &&
+      !context.installations.destination(reader.id);
+    const state = disconnected || current === null ? "offline" : current ? "online" : "checking";
+    if (sources.length === 1 && current) return current;
+    const machine = machineFor(
+      reader,
+      state,
+      current ? Date.now() : (saved?.recordedAt.getTime() ?? null),
+    );
+    return bots.map((bot) => ({ ...bot, machine }));
+  });
+  if (!roster.length && ![...results.values()].some(Boolean)) throw new BindingError("unreachable");
+  return roster;
 }
 
 /** An aggregate requiring complete coverage fails explicitly if any enrolled home is offline. */

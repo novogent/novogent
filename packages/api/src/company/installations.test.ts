@@ -4,7 +4,7 @@ import { test, type TestContext } from "node:test";
 import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesHub, type DiscoveredHome } from "@novogent/hermes";
-import { call, ORPCError } from "@orpc/server";
+import { call } from "@orpc/server";
 
 import { appRouter } from "../routers/index";
 import { enrollmentFixture } from "./enrollment.fixtures";
@@ -48,6 +48,7 @@ async function setup(t: TestContext) {
     bot: { profile: a, person: null },
     trustedOrigins: [],
     hermes: company.resolve,
+    installations: company,
   };
   const list = () => call(appRouter.bots.list, undefined, { context });
   return { company, first, second, id, a, b, list };
@@ -79,10 +80,13 @@ test("reconnect checks the installation and a missing home cannot empty the rost
   assert.ok(!second.isCurrent(retired));
   assert.ok(first.isCurrent(original));
   await assert.rejects(company.resolve(b), reason("unreachable"));
-  await assert.rejects(
-    list(),
-    (e: unknown) => e instanceof ORPCError && e.code === "SERVICE_UNAVAILABLE",
-  );
+  const partial = await list();
+  assert.equal(partial.length, 4);
+  assert.equal(partial.find((bot) => bot.id === a)?.machine?.state, "online");
+  const cached = partial.find((bot) => bot.id === b);
+  assert.equal(cached?.machine?.id, id);
+  assert.equal(cached?.machine?.state, "offline");
+  assert.ok(cached?.machine?.lastSeenAt);
   assert.equal(await company.resolve(a), first);
   await assert.rejects(
     company.attach(async () => home("c"), id),
@@ -96,6 +100,7 @@ test("reconnect checks the installation and a missing home cannot empty the rost
   assert.equal(await company.attach(async () => restored, id), id);
   assert.equal(await company.resolve(b), restored);
   assert.equal(installationOf(restored), id);
+  assert.equal((await list()).filter((bot) => bot.id === b).length, 1);
   await company.close();
   assert.ok(!first.isCurrent(original));
   await assert.rejects(company.resolve(), reason("unreachable"));
@@ -223,6 +228,37 @@ test("draining a company stops reconnects before waiting for its workers", async
     reason("unreachable"),
   );
 });
+
+test(
+  "a slow primary cannot delay two healthy homes or swap namesakes",
+  { timeout: 5000 },
+  async (t) => {
+    const { company, first, list, a, b } = await setup(t);
+    const third = home("c");
+    await company.attach(async () => third);
+    const c = botIdOf(third, "ada");
+    const release = Promise.withResolvers<void>();
+    const original = first.discover;
+    first.discover = async () => {
+      await release.promise;
+      return original();
+    };
+    try {
+      const roster = await list();
+      const namesakes = roster.filter((bot) => bot.profileName === "ada");
+      assert.deepEqual(
+        namesakes.map((bot) => bot.id),
+        [a, b, c],
+      );
+      assert.equal(namesakes[0]?.machine?.state, "checking");
+      assert.equal(new Set(namesakes.map((bot) => bot.machine?.id)).size, 3);
+      assert.ok(namesakes.some((item) => item.machine?.state === "online"));
+      assert.equal(roster.filter((item) => item.isDefault).length, 1);
+    } finally {
+      release.resolve();
+    }
+  },
+);
 
 test("slow discovery on one home does not hold a healthy sibling or publish a stale connection", async (t) => {
   const { company, first, second, id, a, b } = await setup(t);

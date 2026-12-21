@@ -121,8 +121,11 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
       (error: unknown) => error instanceof BindingError && error.reason === "mismatch",
     );
     await company.disconnect(installationId);
+    const offline = await call(appRouter.bots.list, undefined, { context });
+    assert.equal(offline.find((bot) => bot.id === two)?.machine?.state, "offline");
+    assert.equal(offline.find((bot) => bot.isDefault)?.machine?.state, "online");
     await assert.rejects(
-      call(appRouter.bots.list, undefined, { context }),
+      call(appRouter.bots.history, { botId: two }, { context }),
       (error: unknown) => error instanceof ORPCError && error.code === "SERVICE_UNAVAILABLE",
     );
     if (!ids) {

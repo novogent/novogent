@@ -94,8 +94,11 @@ export async function checkPeer(
     }
     await company.disconnect(id);
     assert.ok(home.signal.aborted);
+    const offline = await list();
+    assert.equal(offline.find((bot) => bot.id === botId)?.machine?.state, "offline");
+    assert.equal(offline.find((bot) => bot.isDefault)?.machine?.state, "online");
     await assert.rejects(
-      list(),
+      call(appRouter.bots.history, { botId }, { context }),
       (error: unknown) => error instanceof ORPCError && error.code === "SERVICE_UNAVAILABLE",
     );
     console.log(

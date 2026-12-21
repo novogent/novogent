@@ -1,3 +1,4 @@
+import { machineSchema } from "./enrollment";
 import {
   ANTENNA_BOUNCE,
   ANTENNA_SIZE,
@@ -181,7 +182,15 @@ export type BotAvatar = z.infer<typeof botAvatarSchema>;
 /** The look a ready-made Bot comes with; its colour is the hue it is given. */
 export const templateLookSchema = lookFields.omit({ color: true }).superRefine(tuneFits);
 
+export const botMachineSchema = machineSchema
+  .pick({ id: true, label: true, primary: true, lastSeenAt: true })
+  .extend({
+    state: z.enum(["checking", "online", "offline"]),
+  });
+
 export const botSchema = z.object({
+  /** A presentation hint. Only the server's binding chooses a Bot's destination. */
+  machine: botMachineSchema.optional(),
   id: botIdSchema,
   /** Local to one installation. Used for profile creation and the technical details screen. */
   profileName: profileNameSchema,

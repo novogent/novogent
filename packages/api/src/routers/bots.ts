@@ -8,7 +8,7 @@ import { audio, ChatNotExported, folder, profiles, type HermesHub } from "@novog
 import { ORPCError, eventIterator } from "@orpc/server";
 import { z } from "zod";
 
-import { companyBots } from "../company/installations";
+import { visibleBots } from "../company/installations";
 import { AnswerNotUndoable, listAnswers, recordAnswer, undoAnswer } from "../company/answers";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
 import { attachEscalations } from "../company/decisions";
@@ -360,7 +360,7 @@ async function sendAgain(
 export const botsRouter = {
   /** All active homes, primary first. Never substitute one roster for a missing home. */
   list: protectedProcedure.output(z.array(botSchema)).handler(async ({ context }) => {
-    return companyBots(context);
+    return visibleBots(context);
   }),
 
   /** A page of the chat's stored history, oldest first; `cursor` reads the page before it. */
