@@ -23,6 +23,34 @@ export const hermesInstallation = sqliteTable(
   ],
 );
 
+/** Pairing establishes trust. Only a separate readiness check may admit this home to the roster. */
+export const hermesPeer = sqliteTable("hermes_peer", {
+  installationId: text("installation_id")
+    .primaryKey()
+    .references(() => hermesInstallation.id),
+  label: text("label").notNull(),
+  address: text("address").notNull(),
+  version: text("version").notNull(),
+  credentialDigest: text("credential_digest"),
+  paused: integer("paused", { mode: "boolean" }).notNull().default(false),
+  admittedAt: integer("admitted_at", { mode: "timestamp_ms" }),
+  lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export const hermesTrustEvent = sqliteTable(
+  "hermes_trust_event",
+  {
+    id: text("id").primaryKey(),
+    installationId: text("installation_id").references(() => hermesInstallation.id),
+    actorId: text("actor_id").notNull(),
+    action: text("action", {
+      enum: ["grant", "pair", "rotate", "rename", "disconnect", "reconnect", "revoke"],
+    }).notNull(),
+    at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (t) => [index("hermes_trust_history_idx").on(t.installationId, t.at)],
+);
+
 /**
  * One interval of system-observed ownership. A proven rename closes the old row and opens
  * another under the same Bot ID. Reusing the name starts a different Bot's history.
@@ -60,9 +88,17 @@ export const botBinding = sqliteTable(
 );
 
 export const installationRelations = defineRelationsPart(
-  { hermesInstallation, botBinding },
+  { hermesInstallation, botBinding, hermesPeer, hermesTrustEvent },
   (r) => ({
     hermesInstallation: {
+      peer: r.one.hermesPeer({
+        from: r.hermesInstallation.id,
+        to: r.hermesPeer.installationId,
+      }),
+      events: r.many.hermesTrustEvent({
+        from: r.hermesInstallation.id,
+        to: r.hermesTrustEvent.installationId,
+      }),
       bindings: r.many.botBinding({
         from: r.hermesInstallation.id,
         to: r.botBinding.installationId,
