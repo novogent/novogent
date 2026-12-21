@@ -9,6 +9,7 @@ import { desktopSignIn } from "./desktop";
 import { plainHostsFor, signInOriginsFor, trustedOriginsFor, type AuthConfig } from "./origins";
 import { passkeys } from "./passkeys";
 import { passwordFallback } from "./password";
+import { signInLimits } from "./rate-limit";
 
 export { trustedOriginsFor, type AuthConfig };
 
@@ -31,6 +32,7 @@ export function createAuth(
       schema,
     }),
     trustedOrigins: trustedOriginsFor(env),
+    rateLimit: { enabled: env.NODE_ENV === "production", customStorage: signInLimits(database) },
     emailAndPassword: { enabled: true },
     user: {
       additionalFields: {

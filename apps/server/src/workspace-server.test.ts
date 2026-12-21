@@ -119,7 +119,7 @@ if (!["profile list","plugins enable novogent"].includes(process.argv.slice(2).j
     { mode: 0o700 },
   );
   const env = {
-    NODE_ENV: "test" as const,
+    NODE_ENV: "production" as const,
     PORT: port,
     BETTER_AUTH_URL: root,
     CORS_ORIGIN: root,
@@ -218,6 +218,12 @@ if (!["profile list","plugins enable novogent"].includes(process.argv.slice(2).j
     });
   assert.equal(await frame(host), 404);
   assert.equal(await frame(child), 403);
+  // A burst against the primary must still be throttled without blocking a sibling's first signup.
+  const signupPath = "/api/auth/sign-up/email";
+  const burst = await Promise.all(
+    Array.from({ length: 4 }, () => post(port, host, signupPath, "", {})),
+  );
+  assert.deepEqual(burst.map((result) => result.status).sort(), [403, 403, 403, 429]);
   const second = await signUp(child, code);
   assert.equal(second.status, 200);
   assert.ok(second.cookie && second.cookie !== primary.cookie);
