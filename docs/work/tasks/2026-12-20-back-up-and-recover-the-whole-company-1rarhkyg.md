@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: ready
+status: in_progress
 priority: normal
-owner: null
+owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
 dependsOn:
   - zm07g8nr
   - ob824j3r
@@ -32,6 +32,12 @@ history:
     action: transition
     from: draft
     to: ready
+    reason: null
+  - at: 2026-12-21T13:24:50.767Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: ready
+    to: in_progress
     reason: null
 ---
 

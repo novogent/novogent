@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: done
 priority: normal
-owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+owner: null
 dependsOn:
   - 27qemtdb
   - p2mnrhms
@@ -35,6 +35,18 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-21T13:24:50.022Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T13:24:50.451Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Apply templates and transfer company settings across machines
@@ -51,10 +63,10 @@ Preview placement and missing requirements before applying. Keep one application
 
 ## Acceptance criteria
 
-- [ ] An unchanged single-home template and a distributed template create the intended Bots, views, and routines exactly once.
-- [ ] An unavailable or incompatible destination is identified before its dependent steps run.
-- [ ] A restart after partial application resumes without duplicating profiles or misrouting existing references.
-- [ ] A transfer to a company with different machine identities requires explicit mapping and preserves the single owner.
+- [x] An unchanged single-home template and a distributed template create the intended Bots, views, and routines exactly once.
+- [x] An unavailable or incompatible destination is identified before its dependent steps run.
+- [x] A restart after partial application resumes without duplicating profiles or misrouting existing references.
+- [x] A transfer to a company with different machine identities requires explicit mapping and preserves the single owner.
 
 ## Verification
 
@@ -62,6 +74,11 @@ Apply a bundled company with the fake model. Interrupt after a remote Bot is cre
 
 ## Evidence
 
+- Six browser scenarios passed across the bundled company plan, template and settings transfer suites, including explicit mapping and ownership reversal. The API run passed 80 tests. Web and API types and the skill checks passed.
+- A local TLS run with two Hermes 1.0.7 homes and the fake model interrupted a distributed agency role immediately after profile creation. The other home had no such role. The placement check rejected moving it, reported the offline destination and let the same home finish after reconnection. Replaying left one profile, one view and one routine. A share from that profile was readable and revocation removed access.
+
 ## Notes
 
 Keep template files free of installation-specific defaults. The product's company plans are distinct from the repository's work records.
+
+Implemented in a5cd5775 and cbbfa585. The first TLS trial exposed an unfinished plugin setup. A retry now verifies the pending receipt before enabling the plugin. The successful trial ran the notification service against a private database. Test profiles and jobs were removed. Both Hermes homes ran on the same Mac. Web placement follows the company plan and Bot creation screens. No mobile runtime or real provider was exercised.
