@@ -1,3 +1,4 @@
+import { sectionCatalog } from "../company/filing";
 import type { Database } from "@novogent/db";
 import { sectionPlacement, type HermesHub } from "@novogent/hermes";
 
@@ -81,16 +82,14 @@ class CompanyRoster {
   private current(): Roster {
     const all = [...this.parts.values()];
     const main = all.find((p) => p.reader.primary);
-    const sections = new Map(main?.sections.map((section) => [section.id, section]));
+
     const bots = all.flatMap((part) => {
       const machine =
         all.length > 1 || part.state !== "online"
           ? machineFor(part.reader, part.state, part.updated)
           : undefined;
       return part.rows.map((row) => {
-        const { sectionId, bot } = row;
-        if (sectionId && bot.section && !sections.has(sectionId))
-          sections.set(sectionId, { id: sectionId, name: bot.section });
+        const { bot } = row;
         return machine ? { ...row, bot: { ...bot, machine } } : row;
       });
     });
@@ -106,7 +105,12 @@ class CompanyRoster {
       companyId: main?.reader.id,
       status,
       bots,
-      sections: [...sections.values()],
+      sections: sectionCatalog(
+        main?.sections ?? [],
+        bots.map(({ sectionId, bot }) =>
+          sectionId && bot.section ? { id: sectionId, name: bot.section } : null,
+        ),
+      ),
       canSort: main?.state === "online" && main.canSort,
     };
   }

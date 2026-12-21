@@ -1,3 +1,4 @@
+import { rosterAction, rosterResult, rosterOperation } from "./filing";
 import { followPresence, presenceFrame, presenceMembers } from "./presence";
 import { inspectSnapshot, snapshotAction, snapshotResult } from "../files/snapshots";
 import { OfferedFiles, chunks, dataChunk, fileQuery, fileSummary } from "../files/downloads";
@@ -64,6 +65,7 @@ const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
 const spend = z.strictObject({ kind: z.literal("spend"), target });
 const usage = z.strictObject({ kind: z.literal("usage"), target, days: usageWindowSchema });
 const request = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("filing"), target, action: rosterAction }),
   z.strictObject({ kind: z.literal("snapshot"), target, action: snapshotAction }),
   z.strictObject({ kind: z.literal("download"), target, query: fileQuery }),
   z.strictObject({ kind: z.literal("attach"), target, part: attachmentCommand }),
@@ -98,6 +100,7 @@ const request = z.discriminatedUnion("kind", [
 ]);
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("filing"), target, result: rosterResult }),
   z.strictObject({ kind: z.literal("snapshot"), target, result: snapshotResult }),
   z.strictObject({ kind: z.literal("chunk"), target, part: dataChunk }),
   z.strictObject({ kind: z.literal("download"), target, summary: fileSummary }),
@@ -313,6 +316,12 @@ export class PeerHost {
         )
           throw new ORPCError("CONFLICT");
       };
+      if (command.kind === "filing") {
+        const result = await rosterOperation(this.hub, bot.name, command.action);
+        await verify();
+        yield { kind: command.kind, target: bot, result };
+        return;
+      }
       if (command.kind === "snapshot") {
         const result = await inspectSnapshot(
           this.hub.bot(bot.name),

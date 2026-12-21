@@ -1,5 +1,7 @@
 import { companyRoster } from "../live/company-roster";
-import { discoverBots, profileName } from "../company/identity";
+import { activeBinding, BindingError } from "../company/bindings";
+import { rosterReaders, type CompanySource } from "../company/installations";
+import { RemoteHome } from "../company/remote";
 import {
   ProfileWriteConflict,
   ProfileWritesUnavailable,
@@ -10,7 +12,8 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { protectedProcedure } from "../index";
-import { rosterWatch } from "../live/roster";
+import { withTimeout } from "../live/roster";
+import { changeSections } from "../live/sections";
 import { botIdSchema } from "../schemas/bots";
 import {
   ROSTER_SEARCH_MAX,
@@ -28,9 +31,12 @@ const okSchema = z.object({ ok: z.boolean() });
 const botIdsSchema = z.array(botIdSchema).max(1000);
 
 /** Hermes's refusals of a section write, as the client's translated errors know them. */
-async function sectionWrite<T>(run: () => Promise<T>): Promise<T> {
+async function sectionWrite<T>(
+  context: CompanySource,
+  run: Parameters<typeof changeSections<T>>[1],
+): Promise<T> {
   try {
-    return await run();
+    return await changeSections(context, run);
   } catch (error) {
     if (error instanceof ProfileWritesUnavailable) {
       throw new ORPCError("NOT_IMPLEMENTED", { message: "This Hermes does not take sections." });
@@ -71,6 +77,65 @@ function toChatMatch(botId: string, hit: ChatSearchHit): ChatMatch {
   };
 }
 
+async function searchRoster(context: CompanySource, query: string, signal?: AbortSignal) {
+  const sources = await rosterReaders(context);
+  const hits: ChatMatch[] = [];
+  let partial = false;
+  const controller = new AbortController();
+  const running = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+  async function search(reader: (typeof sources)[number]) {
+    const { home, bots } = await reader.read();
+    const queue = bots.values();
+    const scan = async () => {
+      for (const bot of queue) {
+        running.throwIfAborted();
+        try {
+          const result =
+            home instanceof RemoteHome
+              ? await home.filing(bot, { op: "search", query }, running)
+              : ({
+                  op: "search",
+                  hits: await searchChats(home.api, bot.profile.name, query),
+                } as const);
+          if (
+            result.op !== "search" ||
+            (await activeBinding(context.db, bot.botId)).bindingId !== bot.bindingId
+          )
+            throw new BindingError("changed");
+          if (!running.aborted) hits.push(...result.hits.map((hit) => toChatMatch(bot.botId, hit)));
+        } catch {
+          partial = true;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, bots.length) }, scan));
+  }
+  const queue = sources.values();
+  const worker = async () => {
+    for (const reader of queue) {
+      if (running.aborted) return;
+      try {
+        await search(reader);
+      } catch {
+        partial = true;
+      }
+    }
+  };
+  try {
+    await withTimeout(
+      Promise.all(Array.from({ length: Math.min(sources.length, 5) }, worker)),
+      3500,
+    );
+  } catch {
+    partial = true;
+  } finally {
+    controller.abort();
+  }
+  signal?.throwIfAborted();
+  const matches = hits.sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, ROSTER_SEARCH_MAX);
+  return { matches, partial };
+}
+
 export const rosterRouter = {
   /** Reads the Bots again now (after a Bot was made, or when the app comes back to the front). */
   refresh: protectedProcedure.output(okSchema).handler(async ({ context }) => {
@@ -82,23 +147,7 @@ export const rosterRouter = {
   search: protectedProcedure
     .input(rosterSearchInputSchema)
     .output(rosterSearchSchema)
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const known = rosterWatch(hub).botIds();
-      const ids = known.length > 0 ? known : (await discoverBots(hub)).map((row) => row.botId);
-      const found = await Promise.allSettled(
-        ids.map(async (id) =>
-          (await searchChats(hub.api, profileName(hub, id), input.query)).map((hit) =>
-            toChatMatch(id, hit),
-          ),
-        ),
-      );
-      const matches = found
-        .flatMap((result) => (result.status === "fulfilled" ? result.value : []))
-        .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
-        .slice(0, ROSTER_SEARCH_MAX);
-      return { matches, partial: found.some((result) => result.status === "rejected") };
-    }),
+    .handler(({ context, input, signal }) => searchRoster(context, input.query, signal)),
 
   sections: {
     /** A new section at the end of the list, with these Bots in it. */
@@ -106,16 +155,16 @@ export const rosterRouter = {
       .input(z.object({ name: sectionNameSchema, botIds: botIdsSchema.default([]) }))
       .output(sectionSchema)
       .handler(async ({ context, input }) => {
-        const watch = rosterWatch(await context.hermes());
-        return sectionWrite(() => watch.createSection(input.name, input.botIds));
+        return sectionWrite(context, (sections) =>
+          sections.createSection(input.name, input.botIds),
+        );
       }),
 
     rename: protectedProcedure
       .input(z.object({ id: sectionIdSchema, name: sectionNameSchema }))
       .output(okSchema)
       .handler(async ({ context, input }) => {
-        const watch = rosterWatch(await context.hermes());
-        await sectionWrite(() => watch.renameSection(input.id, input.name));
+        await sectionWrite(context, (sections) => sections.renameSection(input.id, input.name));
         return { ok: true };
       }),
 
@@ -124,16 +173,16 @@ export const rosterRouter = {
       .input(z.object({ id: sectionIdSchema }))
       .output(z.object({ undo: sectionUndoSchema.nullable() }))
       .handler(async ({ context, input }) => {
-        const watch = rosterWatch(await context.hermes());
-        return { undo: await sectionWrite(() => watch.deleteSection(input.id)) };
+        return {
+          undo: await sectionWrite(context, (sections) => sections.deleteSection(input.id)),
+        };
       }),
 
     restore: protectedProcedure
       .input(sectionUndoSchema)
       .output(okSchema)
       .handler(async ({ context, input }) => {
-        const watch = rosterWatch(await context.hermes());
-        await sectionWrite(() => watch.restoreSection(input));
+        await sectionWrite(context, (sections) => sections.restoreSection(input));
         return { ok: true };
       }),
 
@@ -142,8 +191,9 @@ export const rosterRouter = {
       .input(z.object({ botIds: botIdsSchema.min(1), sectionId: sectionIdSchema.nullable() }))
       .output(okSchema)
       .handler(async ({ context, input }) => {
-        const watch = rosterWatch(await context.hermes());
-        const known = await sectionWrite(() => watch.fileBots(input.botIds, input.sectionId));
+        const known = await sectionWrite(context, (sections) =>
+          sections.fileBots(input.botIds, input.sectionId),
+        );
         if (!known) throw new ORPCError("NOT_FOUND", { message: "No such section." });
         return { ok: true };
       }),

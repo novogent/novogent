@@ -1,20 +1,16 @@
-import { botIdOf, companyBot, discoverBots, profileName } from "../company/identity";
+import { sectionCatalog } from "../company/filing";
+import { botIdOf, discoverBots } from "../company/identity";
 import type { BoundProfile } from "../company/bindings";
 import {
   activeSessions,
   groups as hermesGroups,
-  placementRecords,
-  profiles,
-  ProfileWritesUnavailable,
   readRosterProfile,
   routines as hermesRoutines,
   sectionList,
-  sectionListRecords,
   sectionPlacement,
   type ActiveSession,
   type HermesHub,
   type RosterProfile,
-  type SectionRef,
 } from "@novogent/hermes";
 
 import { toBot } from "../bot-record";
@@ -30,7 +26,6 @@ import type {
   RosterLive,
   RosterWork,
   Section,
-  SectionUndo,
 } from "../schemas/roster";
 import { connectionLive } from "./bot-live";
 
@@ -218,7 +213,7 @@ export function workOf(input: {
   return work.sort((a, b) => Number(b.waiting) - Number(a.waiting));
 }
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`Hermes did not answer within ${ms} ms`)), ms);
     promise.then(
@@ -255,7 +250,6 @@ export class RosterWatch {
   private emitTimer: ReturnType<typeof setTimeout> | null = null;
   private changedTimer: ReturnType<typeof setTimeout> | null = null;
   private lastSent = "";
-  private writes: Promise<unknown> = Promise.resolve();
   /** Routine names by run session id, and how often each unnamed run was looked up. */
   private readonly routines = new Map<string, RunRoutine>();
   private readonly routineTries = new Map<string, number>();
@@ -346,84 +340,9 @@ export class RosterWatch {
     return entry?.profile ? toBot({ ...entry.listed, profile: entry.profile }).name : null;
   }
 
-  /** The ids of the Bots on the roster, for searches across them. */
-  botIds(): string[] {
-    return [...this.entries.keys()];
-  }
-
-  // ── Sections ──────────────────────────────────────────────────────────────
-
-  /** A new section at the end of the list, with these Bots filed on it. */
-  createSection(name: string, botIds: string[]): Promise<Section> {
-    const section: SectionRef = { id: newSectionId(), name };
-    return this.write([botIdOf(this.hub, "default"), ...botIds], async () => {
-      await this.writeList((list) => [...list.filter((s) => s.id !== section.id), section]);
-      await this.place(botIds, section);
-      return section;
-    });
-  }
-
-  /** A new name; the members carry it too, so other apps see the rename. */
-  renameSection(id: string, name: string): Promise<void> {
-    const members = this.membersOf(id);
-    return this.write([botIdOf(this.hub, "default"), ...members], async () => {
-      await this.writeList((list) => list.map((s) => (s.id === id ? { id, name } : s)));
-      await this.place(members, { id, name });
-    });
-  }
-
-  /** The section goes and its Bots go back to the top of the roster. Returns what undoes it. */
-  deleteSection(id: string): Promise<SectionUndo | null> {
-    const list = this.sections();
-    const index = list.findIndex((s) => s.id === id);
-    const section = list[index];
-    if (!section) return Promise.resolve(null);
-    const members = this.membersOf(id);
-    return this.write([botIdOf(this.hub, "default"), ...members], async () => {
-      await this.writeList((now) => now.filter((s) => s.id !== id));
-      await this.place(members, null);
-      return { section, index, botIds: members };
-    });
-  }
-
-  /** Puts a deleted section back where it was, with the Bots not filed elsewhere since. */
-  restoreSection(undo: SectionUndo): Promise<void> {
-    const free = undo.botIds.filter((id) => {
-      const entry = this.entries.get(id);
-      return entry && !(entry.profile && sectionPlacement(entry.profile));
-    });
-    return this.write([botIdOf(this.hub, "default"), ...undo.botIds], async () => {
-      await this.writeList((now) => {
-        const next = now.filter((s) => s.id !== undo.section.id);
-        next.splice(Math.min(undo.index, next.length), 0, undo.section);
-        return next;
-      });
-      await this.place(free, undo.section);
-    });
-  }
-
-  /** Files Bots on a section, or takes them off any (null). Returns false for an unknown section. */
-  async fileBots(botIds: string[], sectionId: string | null): Promise<boolean> {
-    const section = sectionId ? this.sections().find((s) => s.id === sectionId) : null;
-    if (sectionId && !section) return false;
-    const moving = botIds.filter((id) => {
-      const entry = this.entries.get(id);
-      return (
-        entry &&
-        (entry.profile ? (sectionPlacement(entry.profile)?.id ?? null) : null) !== sectionId
-      );
-    });
-    await this.write([botIdOf(this.hub, "default"), ...botIds], async () => {
-      // A section another app made joins Novogent's list once something is filed here.
-      const stored = sectionList(this.entries.get(botIdOf(this.hub, "default"))?.profile ?? null);
-      if (section && !stored.some((s) => s.id === section.id)) {
-        await this.writeList((list) =>
-          list.some((s) => s.id === section.id) ? list : [...list, section],
-        );
-      }
-      await this.place(moving, section ?? null);
-    });
-    return true;
+  disableSorting() {
+    this.canSort = false;
+    this.emitSoon();
   }
 
   // ── Reading ───────────────────────────────────────────────────────────────
@@ -776,77 +695,16 @@ export class RosterWatch {
    * Sections in order: Novogent's list on the main profile, then any section only its Bots know of
    * (made in another app). A section takes the name its Bots carry when they all agree on one.
    */
-  private sections(
-    stored = this.companion
+  private sections(): Section[] {
+    const stored = this.companion
       ? []
-      : sectionList(this.entries.get(botIdOf(this.hub, "default"))?.profile ?? null),
-  ): Section[] {
-    const names = new Map<string, Set<string>>();
-    for (const entry of this.entries.values()) {
-      const placement = entry.profile ? sectionPlacement(entry.profile) : null;
-      if (!placement?.name) continue;
-      names.set(placement.id, (names.get(placement.id) ?? new Set()).add(placement.name));
-    }
-    const agreed = (id: string) => {
-      const set = names.get(id);
-      return set?.size === 1 ? [...set][0] : undefined;
-    };
-    const list = stored.map((s) => ({ id: s.id, name: agreed(s.id) ?? s.name }));
-    const listed = new Set(list.map((s) => s.id));
-    for (const [id, set] of names) {
-      const name = [...set][0];
-      if (!listed.has(id) && name && /^[A-Za-z0-9_-]{1,64}$/.test(id)) list.push({ id, name });
-    }
-    return list;
-  }
-
-  private membersOf(sectionId: string): string[] {
-    return [...this.entries.values()]
-      .filter((entry) => entry.profile && sectionPlacement(entry.profile)?.id === sectionId)
-      .map((entry) => entry.id);
-  }
-
-  // ── Writing ───────────────────────────────────────────────────────────────
-
-  /** Runs section writes one at a time, then reads the touched profiles again and sends the roster. */
-  private write<T>(touched: string[], run: () => Promise<T>): Promise<T> {
-    const next = this.writes.then(async () => {
-      await discoverBots(this.hub);
-      for (const id of touched) profileName(this.hub, id);
-      try {
-        return await run();
-      } catch (error) {
-        if (error instanceof ProfileWritesUnavailable) this.canSort = false;
-        throw error;
-      } finally {
-        await this.reread(touched);
-        this.emitSoon();
-      }
-    });
-    this.writes = next.catch(() => undefined);
-    return next;
-  }
-
-  /** Writes ui_meta records on one profile through the owner of their compare-and-swap. */
-  private async configure(
-    id: string,
-    records: (row: Parameters<typeof sectionPlacement>[0]) => Record<string, unknown>,
-  ): Promise<void> {
-    const { look } = await profiles.configureProfile(this.hub, profileName(this.hub, id), {
-      uiMeta: records,
-    });
-    if (look === "unavailable")
-      throw new ProfileWritesUnavailable("Hermes does not take ui_meta writes");
-  }
-
-  private writeList(change: (list: SectionRef[]) => SectionRef[]): Promise<void> {
-    return this.configure(botIdOf(this.hub, "default"), (row) =>
-      sectionListRecords(row, (stored) => change(this.sections(stored))),
+      : sectionList(this.entries.get(botIdOf(this.hub, "default"))?.profile ?? null);
+    return sectionCatalog(
+      stored,
+      [...this.entries.values()].map((entry) =>
+        sectionPlacement(entry.profile ?? entry.listed.profile),
+      ),
     );
-  }
-
-  private async place(botIds: string[], section: SectionRef | null): Promise<void> {
-    for (const id of botIds) await this.configure(id, (row) => placementRecords(row, section));
   }
 
   /** A stored chat read begun after a reply was seen ending carries that reply, so its end counts. */
@@ -859,29 +717,6 @@ export class RosterWatch {
     if (first || readAtRest(entry.live, askedAt))
       entry.last = lastOf(profile?.canonical_session, entry.movedAt);
   }
-
-  private async reread(ids: string[]): Promise<void> {
-    await Promise.all(
-      [...new Set(ids)].map(async (id) => {
-        const entry = this.entries.get(id);
-        if (!entry) return;
-        const askedAt = Date.now();
-        const profile = await withTimeout(
-          readRosterProfile(companyBot(this.hub, id)),
-          CALL_TIMEOUT_MS,
-        ).catch(() => undefined);
-        if (profile === undefined) {
-          entry.stale = true;
-          return;
-        }
-        this.keep(entry, profile, askedAt);
-      }),
-    );
-  }
-}
-
-function newSectionId(): string {
-  return `sec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
 const watches = new WeakMap<HermesHub, RosterWatch>();

@@ -1,3 +1,4 @@
+import type { RosterAction } from "./filing";
 import { toBot } from "../bot-record";
 import type { RosterBot } from "../schemas/roster";
 import type { SnapshotAction } from "../files/snapshots";
@@ -279,6 +280,17 @@ export class RemoteHome {
       pending.clear();
     }
     throw new BindingError("unreachable");
+  }
+
+  async filing(bot: BoundProfile, action: RosterAction, signal?: AbortSignal) {
+    const reply = await this.request(
+      { kind: "filing", target: destination(bot), action },
+      randomUUID(),
+      signal,
+    );
+    if (reply.kind !== "filing" || reply.result.op !== action.op)
+      throw new BindingError("mismatch");
+    return reply.result;
   }
 
   async snapshot(bot: BoundProfile, action: SnapshotAction, signal?: AbortSignal) {
