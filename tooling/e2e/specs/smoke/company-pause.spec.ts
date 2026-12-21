@@ -1,25 +1,15 @@
-import { execFileSync } from "node:child_process";
-
 import type { Page } from "@playwright/test";
 
 import { Refused, rpc } from "../../src/account.ts";
-import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
 
-// The company-wide pause (ADR-024) on the development Hermes. Pause all writes Hermes's stop into
-// the root home, which holds every Bot of the development home while it lasts, so the spec keeps
-// that window short and resumes in afterAll whatever happened: through the API, then Hermes's own
-// command. Elements are found by id, name and data attributes, never by translated text.
+// The root home is shared. Only the company that placed the stop may lift it.
 
 test.describe.configure({ mode: "serial", timeout: 240_000 });
 
-const hermesEnv = {
-  ...process.env,
-  HERMES_HOME: devHermesHome,
-  HERMES_GATEWAY_LOCK_DIR: devHermesLocks,
-};
+const acknowledged = { total: 1, confirmed: 1, pending: 0, failed: 0, independent: 0 };
 
 const notice = (page: Page) => page.locator("[data-paused]");
 const pauseAll = (page: Page) => page.locator('[data-action="pause-all"]');
@@ -29,12 +19,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 test.afterAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  await rpc(stack, "budget/resumeAll", undefined, cookies).catch(() => undefined);
-  try {
-    execFileSync("hermes", ["resume"], { env: hermesEnv, stdio: "ignore", timeout: 60_000 });
-  } catch {
-    // Not paused, or the API above already lifted it.
-  }
+  await rpc(stack, "budget/resumeAll", undefined, cookies);
 });
 
 test("Pause all holds every Bot until someone resumes, shown on the Budget page, the menu and a chat", async ({
@@ -58,6 +43,7 @@ test("Pause all holds every Bot until someone resumes, shown on the Budget page,
   expect(isRecord(state) && isRecord(state.paused) ? state.paused.by : null).toMatchObject({
     kind: "person",
   });
+  expect(isRecord(state) ? state.pauseDelivery : null).toEqual(acknowledged);
 
   // The server refuses a message to any Bot while the company is paused.
   const refused = await rpc(
@@ -100,6 +86,7 @@ test("Pause all holds every Bot until someone resumes, shown on the Budget page,
   await expect(notice(page)).toHaveCount(0, { timeout: 30_000 });
   const after = await rpc(stack, "budget/state", undefined, cookies);
   expect(isRecord(after) ? after.paused : undefined).toBeNull();
+  expect(isRecord(after) ? after.pauseDelivery : null).toEqual(acknowledged);
 
   await page.goto("/company/budget");
   await expect(pauseAll(page)).toBeVisible({ timeout: 60_000 });
