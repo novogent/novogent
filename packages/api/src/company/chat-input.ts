@@ -1,0 +1,68 @@
+import { z } from "zod";
+import { botIdSchema, busyInputSchema } from "../schemas/bots";
+import { topicIdSchema } from "../schemas/topics";
+import { lookoutNoteIdSchema } from "../schemas/lookout";
+
+export const botInput = z.object({ botId: botIdSchema });
+/** A chat of the Bot: its Bot Chat, or the topic `topic` names. */
+export const chatInput = botInput.extend({ topic: topicIdSchema.nullish() });
+/**
+ * What `bots.upload` staged for a message: `images` by their place in Hermes's image cache, and
+ * `files` as their `@file:` references, which Hermes reads from the text.
+ */
+export const stagedFiles = {
+  images: z
+    .array(z.object({ path: z.string().min(1).max(4096), mime: z.string().max(255) }))
+    .max(10)
+    .optional(),
+  files: z
+    .array(
+      z
+        .string()
+        .regex(/^@file:\S/)
+        .max(4096),
+    )
+    .max(10)
+    .optional(),
+};
+
+export const chatAuthor = z.strictObject({
+  id: z.string().regex(/^person:[^/\s]{1,200}$/),
+  name: z.string().max(200),
+});
+
+export const sendInput = chatInput.extend({
+  text: z.string().trim().max(100_000),
+  ...stagedFiles,
+  /** Said on a call: a spoken turn, never folded into a running reply (see `SubmitOptions`). */
+  voice: z
+    .object({
+      context: z.string().max(6000).optional(),
+      interrupted: z.boolean().optional(),
+    })
+    .optional(),
+  /** What the message does while a reply is written; without it, the Bot's own choice. */
+  how: busyInputSchema.optional(),
+  /** The app's own id for the message, which the chat's `said` event carries back. */
+  clientId: z.string().min(1).max(100).optional(),
+  /**
+   * Sent by a live preview in a reply (Hermes's widget prompt): a real turn with no message
+   * of the person shown, at most 500 characters as Hermes caps it.
+   */
+  hidden: z.boolean().optional(),
+  /** A lookout note of the sender's in this chat, which the Bot reads as background. */
+  note: lookoutNoteIdSchema.optional(),
+});
+export const sentSchema = z.object({
+  mode: z.enum(["sent", "redirected", "steered", "instead", "queued"]),
+  id: z.string().optional(),
+});
+export type Sent = z.infer<typeof sentSchema>;
+
+/** A queued message of the person's (`id`, Hermes's admission id) and the sending app's own id. */
+export const queuedInput = chatInput.extend({
+  id: z.string().min(1).max(200),
+  clientId: z.string().min(1).max(100).optional(),
+});
+/** `taken` is false when the message already began its turn, and stands as it was sent. */
+export const requeuedSchema = z.object({ taken: z.boolean(), sent: sentSchema.optional() });

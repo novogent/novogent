@@ -19,7 +19,7 @@ import { z } from "zod";
 
 import { BindingError } from "../company/bindings";
 import { readUserText, toHistoryItems } from "../live/mapping";
-import { deliverableSchema, type Upload } from "../schemas/chat";
+import { deliverableSchema, type ChatEvent, type HistoryItem, type Upload } from "../schemas/chat";
 import { CHUNK_BYTES, chunkText, digest } from "./attachments";
 
 const published = deliverableSchema
@@ -124,7 +124,16 @@ interface Grant {
   source: string;
   path: string;
   version: string;
-  door: "deliverable" | "attachment" | "image";
+  door: "deliverable" | "attachment" | "image" | "audio";
+}
+
+// vision_analyze also shows the local image path in the step's arguments.
+function publicStep<
+  T extends Extract<HistoryItem, { kind: "step" }> | Extract<ChatEvent, { type: "step.start" }>,
+>(step: T): T {
+  if (typeof step.args?.image_url !== "string" || !isAbsolute(step.args.image_url)) return step;
+  const { image_url: _, ...args } = step.args;
+  return { ...step, args };
 }
 
 function body(
@@ -140,12 +149,20 @@ function body(
 export class OfferedFiles {
   private readonly grants = new Map<string, Grant>();
 
-  private remember(key: string, grant: Grant) {
-    this.grants.set(key, grant);
+  private async issue(
+    source: string,
+    path: string,
+    door: Grant["door"],
+    key: string = randomUUID(),
+  ) {
+    const version = await revision(path).catch(() => null);
+    if (!version) return null;
+    this.grants.set(key, { source, path, version, door });
     if (this.grants.size > 4096) {
       const oldest = this.grants.keys().next().value;
       if (oldest) this.grants.delete(oldest);
     }
+    return key;
   }
 
   async staged(source: string, upload: Upload, bot: BotConnection) {
@@ -153,14 +170,62 @@ export class OfferedFiles {
       upload.kind === "image" ? upload.path : readUserText(upload.ref).attachments[0]?.path;
     const named = path && stagedPath(bot, path);
     if (!named) return;
-    const version = await revision(named).catch(() => null);
-    if (version)
-      this.remember(JSON.stringify([source, path]), {
-        source,
-        path: named,
-        version,
-        door: upload.kind === "image" ? "image" : "attachment",
-      });
+    await this.issue(
+      source,
+      named,
+      upload.kind === "image" ? "image" : "attachment",
+      JSON.stringify([source, path]),
+    );
+  }
+
+  private async reference(source: string, bot: BotConnection, path: string, door: Grant["door"]) {
+    const named =
+      door === "image" && bot.workspace && isFolderPath(path)
+        ? join(bot.workspace, path)
+        : stagedPath(bot, path);
+    // Keep an expired card in the transcript without disclosing whether a named path exists.
+    return (named && (await this.issue(source, named, door))) ?? randomUUID();
+  }
+
+  async history(source: string, bot: BotConnection, items: HistoryItem[]): Promise<HistoryItem[]> {
+    return Promise.all(
+      items.map(async (item): Promise<HistoryItem> => {
+        if (item.kind === "step") {
+          const step = publicStep(item);
+          return step.image
+            ? { ...step, image: await this.reference(source, bot, step.image, "image") }
+            : step;
+        }
+        if (item.kind !== "message" || (!item.attachments && !item.files)) return item;
+        const message = { ...item };
+        if (item.attachments) {
+          message.attachments = await Promise.all(
+            item.attachments.map(async ({ name, kind, path }) => ({
+              name,
+              kind,
+              path: await this.reference(source, bot, path, kind === "file" ? "attachment" : kind),
+            })),
+          );
+        }
+        if (item.files) {
+          message.files = await Promise.all(
+            item.files.map(async ({ name, kind, size, path }) => ({
+              name,
+              kind,
+              size,
+              path: await this.reference(source, bot, path, "deliverable"),
+            })),
+          );
+        }
+        return message;
+      }),
+    );
+  }
+
+  async event(source: string, bot: BotConnection, event: ChatEvent): Promise<ChatEvent> {
+    if (event.type === "step.start") return publicStep(event);
+    if (event.type !== "step.end" || !event.image) return event;
+    return { ...event, image: await this.reference(source, bot, event.image, "image") };
   }
 
   async read(hub: HermesHub, bot: BotConnection, source: string, query: FileQuery) {
@@ -178,11 +243,8 @@ export class OfferedFiles {
     if (query.door === "handed") {
       const listed: z.infer<typeof handed> = [];
       for (const { path, name, kind, size, at } of await offers(hub, bot)) {
-        const version = await revision(path).catch(() => null);
-        if (!version) continue;
-        const id = randomUUID();
-        this.remember(id, { source, path, version, door: "deliverable" });
-        listed.push({ name, kind, size, at, path: id });
+        const id = await this.issue(source, path, "deliverable");
+        if (id) listed.push({ name, kind, size, at, path: id });
       }
       return body("handed", "", Buffer.from(JSON.stringify(listed)));
     }
@@ -251,10 +313,14 @@ export class Download {
     this.parts.push(bytes);
     this.size += bytes.length;
   }
-  finish(query: FileQuery, receipt: z.infer<typeof fileSummary>) {
+  complete(receipt: { size: number; hash: string }): Buffer {
     const bytes = Buffer.concat(this.parts);
     if (this.size !== receipt.size || digest(bytes) !== receipt.hash)
       throw new BindingError("mismatch");
+    return bytes;
+  }
+  finish(query: FileQuery, receipt: z.infer<typeof fileSummary>) {
+    const bytes = this.complete(receipt);
     const { type, name, mime } = receipt;
     if (type === "missing") throw new deliverables.DeliverableRefused("no matching grant");
     if (type === "archive" || query.door === "archive") {

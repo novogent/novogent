@@ -5,7 +5,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { personProcedure, protectedProcedure } from "../index";
-import { botIdSchema } from "../schemas/bots";
+
 import { chatPinSchema, PIN_TEXT_MAX, pinChatSchema, pinInputSchema } from "../schemas/pins";
 
 /**
@@ -13,6 +13,11 @@ import { chatPinSchema, PIN_TEXT_MAX, pinChatSchema, pinInputSchema } from "../s
  * keeps no pins, so they are Novogent's records, shared by every account as the chat itself is; the
  * newest pin comes first.
  */
+const inChat = (input: z.infer<typeof pinChatSchema>) =>
+  and(
+    eq(chatPin.botId, input.botId),
+    input.topic ? eq(chatPin.topic, input.topic) : isNull(chatPin.topic),
+  );
 export const pinsRouter = {
   list: protectedProcedure
     .input(pinChatSchema)
@@ -22,12 +27,7 @@ export const pinsRouter = {
         .select({ pin: chatPin, name: user.name })
         .from(chatPin)
         .leftJoin(user, eq(user.id, chatPin.pinnedBy))
-        .where(
-          and(
-            eq(chatPin.botId, input.botId),
-            input.topic ? eq(chatPin.topic, input.topic) : isNull(chatPin.topic),
-          ),
-        )
+        .where(inChat(input))
         .orderBy(desc(chatPin.createdAt));
       return rows.map(({ pin, name }) => ({
         rowId: pin.rowId,
@@ -61,13 +61,11 @@ export const pinsRouter = {
     }),
 
   remove: protectedProcedure
-    .input(z.object({ botId: botIdSchema, rowId: z.number().int().nonnegative() }))
+    .input(pinChatSchema.extend({ rowId: pinInputSchema.shape.rowId }))
     .output(z.object({ ok: z.boolean() }))
     .handler(async ({ context, input }) => {
       await activeBinding(context.db, input.botId);
-      await context.db
-        .delete(chatPin)
-        .where(and(eq(chatPin.botId, input.botId), eq(chatPin.rowId, input.rowId)));
+      await context.db.delete(chatPin).where(and(inChat(input), eq(chatPin.rowId, input.rowId)));
       return { ok: true };
     }),
 };

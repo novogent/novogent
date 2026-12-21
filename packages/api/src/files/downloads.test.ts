@@ -5,12 +5,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
 import { enrollmentFixture } from "../company/enrollment.fixtures";
+import { readUserText, withDeliverables } from "../live/mapping";
 import { appRouter } from "../routers";
+import type { HistoryItem } from "../schemas/chat";
+import { voiceNoteText } from "../voice-note";
 import { CHUNK_BYTES, digest } from "./attachments";
-import { Download, chunks } from "./downloads";
+import { Download, OfferedFiles, chunks, type FileDoor } from "./downloads";
 
 test("the Files list separates namesakes, serves only grants from the issuing home and marks partial reads", async (t) => {
   const { db, owner, installations, connect, second, roster } = await enrollmentFixture(t);
@@ -156,6 +160,94 @@ test("a workspace-relative attachment stays on the companion and expires when re
   await assert.rejects(read(), { code: "NOT_FOUND" });
 });
 
+test("reopening chat grants only its own attachments, recordings, cards and step images", async (t) => {
+  const home = await mkdtemp(join(tmpdir(), "novogent-chat-files-"));
+  t.after(() => rm(home, { recursive: true, force: true }));
+  const cwd = join(home, "work");
+  const hub = new HermesHub({ install: { home, agentDir: "unused", bin: "unused" }, cwd });
+  const bot = hub.bot("default");
+  const attachment = ".hermes/attachments/notes.txt";
+  const recording = join(home, "attachments", "note.ogg");
+  const picture = join(cwd, "chart.png");
+  const reply = join(cwd, "reply.txt");
+  await mkdir(join(cwd, ".hermes", "attachments"), { recursive: true });
+  await mkdir(join(home, "attachments"));
+  await writeFile(join(cwd, attachment), "notes");
+  await writeFile(recording, "recording");
+  await writeFile(picture, Buffer.from("89504e470d0a1a0a", "hex"));
+  await writeFile(reply, "report");
+
+  const args = { image_url: picture, detail: "high" };
+  const items: HistoryItem[] = [
+    {
+      kind: "message",
+      id: "sent",
+      rowId: 1,
+      role: "user",
+      at: 1,
+      ...readUserText(`Sent @file:${attachment} @file:chart.png`),
+    },
+    {
+      kind: "message",
+      id: "voice",
+      rowId: 2,
+      role: "user",
+      at: 2,
+      ...readUserText(voiceNoteText("Words", recording)),
+    },
+    await withDeliverables(
+      {
+        kind: "message",
+        id: "reply",
+        rowId: 3,
+        role: "assistant",
+        at: 3,
+        text: `Done\nMEDIA:${reply}`,
+      },
+      hub.install,
+      bot,
+    ),
+    { kind: "step", tool: "vision_analyze", at: 4, id: "view", ok: true, image: picture, args },
+  ];
+  const start = { type: "step.start", id: "view", at: 4, tool: "vision_analyze", args } as const;
+  const end = { type: "step.end", id: "view", ok: true, image: picture } as const;
+  const original = structuredClone({ items, start, end });
+  const grants = new OfferedFiles();
+  const read = async (path: string, door: FileDoor, source = "chat") =>
+    (await grants.read(hub, bot, source, { door, path })).summary.type;
+  const history = await grants.history("chat", bot, items);
+  const opened = await grants.event("chat", bot, start);
+  const closed = await grants.event("chat", bot, end);
+  assert.deepEqual({ items, start, end }, original);
+  const published = JSON.stringify({ history, opened, closed });
+  assert.ok(!published.includes(home) && !published.includes(attachment));
+  assert.deepEqual(opened, { ...start, args: { detail: "high" } });
+  assert.ok(closed.type === "step.end" && closed.image);
+  const [sent, voice, response, step] = history;
+  assert.ok(sent?.kind === "message" && voice?.kind === "message" && response?.kind === "message");
+  assert.ok(step?.kind === "step" && step.image);
+  const [file, image] = sent.attachments ?? [];
+  const audio = voice.attachments?.[0];
+  const card = response.files?.[0];
+  assert.ok(file && image && audio && card);
+  assert.ok(!("folderPath" in card));
+  assert.equal(await read(file.path, "attachment"), "attachment");
+  assert.equal(await read(image.path, "image"), "image");
+  assert.equal(await read(audio.path, "audio"), "audio");
+  assert.equal(await read(card.path, "deliverable"), "deliverable");
+  assert.equal(await read(step.image, "image"), "image");
+  assert.equal(await read(closed.image, "image"), "image");
+  assert.equal(await read(card.path, "deliverable", "other"), "missing");
+  assert.equal(await read(audio.path, "attachment"), "missing");
+  assert.equal(await read(step.image, "deliverable"), "missing");
+  assert.equal(await read(picture, "image"), "missing");
+  await writeFile(reply, "new report");
+  assert.equal(await read(card.path, "deliverable"), "missing");
+  const reopened = (await grants.history("chat", bot, items))[2];
+  assert.ok(reopened?.kind === "message" && reopened.files?.[0]);
+  assert.equal(await read(reopened.files[0].path, "deliverable"), "deliverable");
+});
+
 test("incomplete or modified downloads and a content type from another door are refused", () => {
   const data = Buffer.from("one");
   const [part] = chunks(data);
@@ -169,9 +261,12 @@ test("incomplete or modified downloads and a content type from another door are 
   } as const;
   const query = { door: "deliverable", path: "item" } as const;
   const download = new Download();
+  assert.throws(() => download.complete(receipt));
   assert.throws(() => download.finish(query, receipt));
   assert.throws(() => download.append({ ...part, offset: 1 }));
   download.append(part);
+  assert.deepEqual(download.complete(receipt), data);
+  assert.throws(() => download.complete({ size: data.length, hash: digest(Buffer.from("two")) }));
   assert.throws(() => download.append(part));
   assert.throws(() => download.finish(query, { ...receipt, hash: digest(Buffer.from("two")) }));
   assert.throws(() => download.finish(query, { ...receipt, mime: "text/html" }));

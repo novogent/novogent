@@ -41,8 +41,14 @@ function remember(
 }
 
 /** Resolve a past event against the intervals of this home, never today's namesake. */
-export async function ownersAt(hub: HermesHub, names: Set<string>) {
-  const { directory, installationId } = indexOf(hub);
+export function ownersAt(hub: HermesHub, names: Set<string>) {
+  return historicalOwners(indexOf(hub), names);
+}
+
+async function historicalOwners(
+  { directory, installationId }: Pick<Index, "directory" | "installationId">,
+  names: Set<string>,
+) {
   const rows = names.size ? await directory.history(installationId, [...names]) : [];
   return (name: string, timeMs: number | null): string | undefined =>
     timeMs === null
@@ -56,7 +62,7 @@ export async function ownersAt(hub: HermesHub, names: Set<string>) {
 }
 
 /** A transcript can outlive a binding. Only attribute a name inside its verified interval. */
-export async function attributeHistory(hub: HermesHub, items: HistoryItem[]) {
+export async function attributeHistory(db: Database, installationId: string, items: HistoryItem[]) {
   const names = new Set<string>();
   for (const item of items) {
     if (item.kind !== "message") continue;
@@ -64,7 +70,7 @@ export async function attributeHistory(hub: HermesHub, items: HistoryItem[]) {
     for (const event of item.board ?? []) if (event.bot) names.add(event.bot);
   }
   if (!names.size) return items;
-  const lookup = await ownersAt(hub, names);
+  const lookup = await historicalOwners({ directory: directoryOf(db), installationId }, names);
   for (const item of items) {
     if (item.kind !== "message") continue;
     const at = item.at === null ? null : item.at < 1e12 ? item.at * 1000 : item.at;

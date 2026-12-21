@@ -82,6 +82,7 @@ test("a person pins a message once, everyone sees who pinned it, and unpinning r
 
   // A topic is a chat of its own: its pins are listed there, never in the Bot Chat.
   await call(pins.add, { ...message, rowId: 9, topic: "20261204_101500_abc123" }, ctx);
+  await call(pins.remove, { botId: ada, rowId: 9 }, ctx);
   const inTopic = await call(pins.list, { botId: ada, topic: "20261204_101500_abc123" }, ctx);
   assert.deepEqual(
     inTopic.map((pin) => pin.rowId),

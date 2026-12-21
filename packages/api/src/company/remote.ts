@@ -1,3 +1,5 @@
+import { chatResult, turnOf, type ChatAction } from "./chat-actions";
+import { chatEventSchema } from "../schemas/chat";
 import type { ProfileAction } from "./profile-actions";
 import type { SettingAction } from "./setting-actions";
 import type { ModelAction } from "./model-host";
@@ -163,14 +165,16 @@ export class RemoteHome {
     } catch (error) {
       if (error instanceof BindingError) throw error;
       if (
-        (command.kind === "archive" || command.kind === "profile") &&
+        (command.kind === "archive" || command.kind === "profile" || command.kind === "chat") &&
         error instanceof ORPCError &&
         (error.code === "CONFLICT" ||
           error.code === "PRECONDITION_FAILED" ||
           error.code === "BAD_REQUEST" ||
+          error.code === "NOT_FOUND" ||
+          error.code === "NOT_TAKEN" ||
           error.code === "FORBIDDEN")
       )
-        throw new ORPCError(error.code);
+        throw new ORPCError(error.code, error.code === "NOT_TAKEN" ? { status: 409 } : {});
       throw new BindingError("unreachable");
     } finally {
       signal.removeEventListener("abort", stop);
@@ -231,7 +235,11 @@ export class RemoteHome {
           !sameTarget(command.target, result.target)
         )
           throw new BindingError("mismatch");
-        if (result.kind === "chunk" && command.kind === "download" && download) {
+        if (
+          result.kind === "chunk" &&
+          (command.kind === "download" || command.kind === "chat") &&
+          download
+        ) {
           download.append(result.part);
           continue;
         }
@@ -312,6 +320,68 @@ export class RemoteHome {
     )
       throw new BindingError("mismatch");
     return reply.result;
+  }
+
+  async *followChat(bot: BoundProfile, topic: string | null, signal: AbortSignal) {
+    const target = destination(bot);
+    const stamp = { ...this.session, operation: randomUUID() };
+    this.signal.throwIfAborted();
+    const events = await this.client.run(
+      { stamp, command: { kind: "watch", target, topic } },
+      { signal },
+    );
+    let data = new Download();
+    for await (const raw of events) {
+      this.signal.throwIfAborted();
+      signal.throwIfAborted();
+      const frame = peerEvent.safeParse(raw);
+      if (
+        !frame.success ||
+        !sameSession(frame.data.stamp, this.session) ||
+        frame.data.stamp.operation !== stamp.operation
+      )
+        throw new BindingError("mismatch");
+      const { result } = frame.data;
+      if (
+        (result.kind !== "chunk" && result.kind !== "watch") ||
+        !sameTarget(target, result.target)
+      )
+        throw new BindingError("mismatch");
+      if (result.kind === "chunk") {
+        data.append(result.part);
+        continue;
+      }
+      if (result.topic !== topic) throw new BindingError("mismatch");
+      const event = chatEventSchema.safeParse(JSON.parse(data.complete(result.summary).toString()));
+      if (!event.success || event.data.type === "lookout") throw new BindingError("mismatch");
+      data = new Download();
+      yield event.data;
+    }
+    if (!signal.aborted) throw new BindingError("unreachable");
+  }
+
+  async chat(bot: BoundProfile, request: ChatAction, operation: string, signal?: AbortSignal) {
+    const turn = turnOf(request);
+    const read = async () => {
+      const data = new Download();
+      const result = await this.request(
+        { kind: "chat", target: destination(bot), request },
+        operation,
+        signal,
+        data,
+      );
+      if (result.kind !== "chat" || Boolean(result.sessions.length) !== Boolean(turn))
+        throw new BindingError("mismatch");
+      const parsed = chatResult.safeParse(JSON.parse(data.complete(result.summary).toString()));
+      if (
+        !parsed.success ||
+        parsed.data.kind !== request.kind ||
+        parsed.data.result.op !== request.action.op
+      )
+        throw new BindingError("mismatch");
+      return { value: parsed.data, sessions: result.sessions };
+    };
+    return turn ? this.withTurn(bot, turn.author, operation, read) : (await read()).value;
   }
 
   async profile(bot: BoundProfile, action: ProfileAction, signal?: AbortSignal) {
@@ -449,14 +519,7 @@ export class RemoteHome {
     options: { answer?: boolean; signal?: AbortSignal } = {},
   ) {
     const operation = randomUUID();
-    const submission = authoredSubmission(author, operation);
-    const sessions = Promise.withResolvers<string[]>();
-    this.turns.set(submission, { binding: bot.bindingId, sessions: sessions.promise });
-    if (this.turns.size > 512) {
-      const oldest = this.turns.keys().next();
-      if (!oldest.done) this.turns.delete(oldest.value);
-    }
-    try {
+    return this.withTurn(bot, author, operation, async () => {
       const result = await this.request(
         {
           kind: "submit",
@@ -470,10 +533,31 @@ export class RemoteHome {
         options.signal,
       );
       if (result.kind !== "submit") throw new BindingError("mismatch");
-      sessions.resolve(result.stored ? [result.session, result.stored] : [result.session]);
-      return { sessionId: result.session, admissionId: result.admission, queued: result.queued };
+      return {
+        sessions: result.stored ? [result.session, result.stored] : [result.session],
+        value: { sessionId: result.session, admissionId: result.admission, queued: result.queued },
+      };
+    });
+  }
+  private async withTurn<T>(
+    bot: BoundProfile,
+    author: Author,
+    operation: string,
+    run: () => Promise<{ sessions: string[]; value: T }>,
+  ) {
+    const submission = authoredSubmission(author, operation);
+    const sessions = Promise.withResolvers<string[]>();
+    this.turns.set(submission, { binding: bot.bindingId, sessions: sessions.promise });
+    if (this.turns.size > 512) {
+      const oldest = this.turns.keys().next();
+      if (!oldest.done) this.turns.delete(oldest.value);
+    }
+    try {
+      const result = await run();
+      sessions.resolve(result.sessions);
+      return result.value;
     } catch (error) {
-      this.turns.delete(submission);
+      if (this.turns.get(submission)?.sessions === sessions.promise) this.turns.delete(submission);
       sessions.resolve([]);
       throw error;
     }

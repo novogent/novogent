@@ -1,3 +1,9 @@
+import { chatAction, chatResult, executeChat, turnOf } from "./chat-actions";
+import { connectionLive } from "../live/bot-live";
+import { streamFrom } from "../live/stream";
+import { chatEventSchema, type ChatEvent } from "../schemas/chat";
+import { topicIdSchema } from "../schemas/topics";
+import { digest } from "../files/attachments";
 import {
   atProfile,
   profileAction,
@@ -76,6 +82,7 @@ const sessionId = z.string().min(1).max(200);
 const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
 const spend = z.strictObject({ kind: z.literal("spend"), target });
 const usage = z.strictObject({ kind: z.literal("usage"), target, days: usageWindowSchema });
+const payload = fileSummary.pick({ size: true, hash: true });
 export const peerRequest = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("modelService"),
@@ -83,6 +90,8 @@ export const peerRequest = z.discriminatedUnion("kind", [
     principal: z.uuid(),
     action: modelAction,
   }),
+  z.strictObject({ kind: z.literal("chat"), target, request: chatAction }),
+  z.strictObject({ kind: z.literal("watch"), target, topic: topicIdSchema.nullable() }),
   z.strictObject({ kind: z.literal("profile"), target, action: profileAction }),
   z.strictObject({ kind: z.literal("archive"), target, part: archiveCommand }),
   z.strictObject({ kind: z.literal("settings"), target, action: settingAction }),
@@ -123,6 +132,18 @@ export const peerRequest = z.discriminatedUnion("kind", [
 export type PeerRequest = z.infer<typeof peerRequest>;
 const outcome = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("modelService"), target, result: modelAnswer }),
+  z.strictObject({
+    kind: z.literal("chat"),
+    target,
+    summary: payload,
+    sessions: z.array(sessionId).max(2),
+  }),
+  z.strictObject({
+    kind: z.literal("watch"),
+    target,
+    topic: topicIdSchema.nullable(),
+    summary: payload,
+  }),
   z.strictObject({ kind: z.literal("profile"), target, result: profileResult }),
   z.strictObject({ kind: z.literal("archive"), target, receipt: archiveReceipt }),
   z.strictObject({ kind: z.literal("settings"), target, result: settingResult }),
@@ -228,6 +249,7 @@ export class PeerHost {
   private readonly receipts = new Map<string, Receipt>();
   private readonly writing = new Set<string>();
   private active = 0;
+  private watching = 0;
   private confirmed = false;
 
   constructor(
@@ -274,8 +296,13 @@ export class PeerHost {
       session.hermes !== this.hub.install.version
     )
       throw new ORPCError("FORBIDDEN");
-    if (this.active >= PEER_CONCURRENCY) throw new ORPCError("TOO_MANY_REQUESTS");
-    this.active++;
+    if (command.kind === "watch") {
+      if (this.watching >= 256) throw new ORPCError("TOO_MANY_REQUESTS");
+      this.watching++;
+    } else {
+      if (this.active >= PEER_CONCURRENCY) throw new ORPCError("TOO_MANY_REQUESTS");
+      this.active++;
+    }
     try {
       signal.throwIfAborted();
       if (
@@ -344,6 +371,55 @@ export class PeerHost {
         )
           throw new ORPCError("CONFLICT");
       };
+      if (command.kind === "watch" || command.kind === "chat") {
+        const connection = this.hub.bot(bot.name);
+        const source = fileSource(session, bot);
+        const stampPayload = function* (
+          bytes: Buffer,
+        ): Generator<PeerResult, { size: number; hash: string }> {
+          for (const part of chunks(bytes)) {
+            signal.throwIfAborted();
+            yield { kind: "chunk", target: bot, part };
+          }
+          return { size: bytes.length, hash: digest(bytes) };
+        };
+        if (command.kind === "watch") {
+          this.hub.prefer(bot.name);
+          const { topic } = command;
+          const live = connectionLive(this.hub, connection, topic);
+          await live.start();
+          await verify();
+          void live.refreshInfo();
+          for await (const event of streamFrom<ChatEvent>(
+            (listener) => live.subscribe(listener),
+            signal,
+            live.snapshot(),
+          )) {
+            if (event.type === "lookout") continue;
+            const offered = await this.files.event(source, connection, event);
+            if (!this.hub.isCurrent(connection)) throw new ORPCError("CONFLICT");
+            const summary = yield* stampPayload(
+              Buffer.from(JSON.stringify(chatEventSchema.parse(offered))),
+            );
+            yield { kind: "watch", target: bot, topic, summary };
+          }
+          return;
+        }
+        const turn = turnOf(command.request);
+        const chat = turn ? await connection.open(turn.topic ?? null) : null;
+        signal.throwIfAborted();
+        const reply = await executeChat(this.hub, bot.name, command.request, operation, source);
+        if (reply.kind === "history" && reply.result.op === "history") {
+          reply.result.items = await this.files.history(source, connection, reply.result.items);
+        }
+        await verify();
+        const sessions = chat
+          ? [chat.sessionId, ...(chat.storedSessionId ? [chat.storedSessionId] : [])]
+          : [];
+        const summary = yield* stampPayload(Buffer.from(JSON.stringify(chatResult.parse(reply))));
+        yield { kind: "chat", target: bot, summary, sessions };
+        return;
+      }
       if (command.kind === "modelService") {
         if (bot.name !== "default") throw new ORPCError("FORBIDDEN");
         const result = await executeModel(this.hub, command.action, {
@@ -553,7 +629,8 @@ export class PeerHost {
         this.writing.delete(bot.proof);
       }
     } finally {
-      this.active--;
+      if (command.kind === "watch") this.watching--;
+      else this.active--;
     }
   }
 }
@@ -619,7 +696,7 @@ export const peerRouter = {
       if (!sameSession(input.stamp, context.session)) throw new ORPCError("FORBIDDEN");
       const live = AbortSignal.any([
         context.lifetime,
-        AbortSignal.timeout(PEER_TIMEOUT_MS),
+        ...(input.command.kind === "watch" ? [] : [AbortSignal.timeout(PEER_TIMEOUT_MS)]),
         ...(signal ? [signal] : []),
       ]);
       try {

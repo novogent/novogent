@@ -66,10 +66,38 @@ export async function checkPeer(
     const bots = await list();
     assert.equal(bots.filter((bot) => bot.profileName === "ada").length, 2);
     assert.ok(bots.some((bot) => bot.profileName === "ada" && bot.id === botId && !bot.isDefault));
-    await assert.rejects(
-      call(appRouter.bots.history, { botId }, { context }),
-      (error: unknown) => error instanceof ORPCError && error.code === "NOT_IMPLEMENTED",
-    );
+    const watching = new AbortController();
+    const signal = AbortSignal.any([watching.signal, AbortSignal.timeout(30_000)]);
+    try {
+      const open = async () => {
+        const events = await call(appRouter.bots.events, { botId }, { context, signal });
+        const first = await events.next();
+        assert.equal(first.done, false);
+        assert.equal(first.value?.type, "sync");
+        return events;
+      };
+      const [one, two] = await Promise.all([open(), open()]);
+      const [a, b] = await Promise.all(
+        [0, 1].map(() => call(appRouter.bots.history, { botId }, { context, signal })),
+      );
+      assert.ok(a && b);
+      assert.deepEqual(
+        a.items.map((item) => item.kind),
+        b.items.map((item) => item.kind),
+      );
+      const connection = remote.bot("ada");
+      const [left, right] = await Promise.all([connection.open(null), connection.open(null)]);
+      assert.equal(left.sessionId, right.sessionId);
+      const topics = await call(appRouter.topics.list, { botId }, { context, signal });
+      assert.deepEqual(
+        topics.map((topic) => topic.id).sort(),
+        (await connection.listTopics({ archived: false })).map((topic) => topic.id).sort(),
+      );
+      watching.abort();
+      await Promise.all([one.return?.(), two.return?.()]);
+    } finally {
+      watching.abort();
+    }
     const options = await call(appRouter.models.options, { botId }, { context });
     const fake = options.groups.find((service) => service.service === "novogent-fake");
     assert.ok(fake?.models.some(({ id }) => id === "novogent-fake-free"));
@@ -105,7 +133,7 @@ export async function checkPeer(
       (error: unknown) => error instanceof ORPCError && error.code === "SERVICE_UNAVAILABLE",
     );
     console.log(
-      "peer: verified roster, isolated setting, unsupported method and disconnect across a loopback socket",
+      "peer: verified roster, isolated setting, paired chat streams, history, topics and disconnect across a loopback socket",
     );
   } finally {
     lifetime.abort();

@@ -1,14 +1,19 @@
-import { companyBot, profileName } from "./identity";
 import { randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { auditEntry } from "@novogent/db/schema/company";
-import type { Ask, AskAnswer, HermesHub } from "@novogent/hermes";
+import type { Ask, AskAnswer } from "@novogent/hermes";
 import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import { z } from "zod";
 
+import { botIdSchema } from "../schemas/bots";
 import { approvalChoiceSchema, type AnswerView } from "../schemas/chat";
+import { acceptsAnswer } from "./answer-actions";
+import { BindingError } from "./bindings";
+import { runChat, runChatAt } from "./chat-dispatch";
 import { answerMark } from "./decision-mark";
+import type { CompanySource } from "./installations";
+import { locateProfile } from "./profile-dispatch";
 
 /**
  * A person's answer to a Bot's ask is kept in the audit table under its own subject, apart from
@@ -24,7 +29,7 @@ const approvalSubject = (botId: string, request: string) =>
   JSON.stringify(["approval", botId, request]);
 
 const answerRecordSchema = z.object({
-  botId: z.string(),
+  botId: botIdSchema,
   /** The topic it was asked in, by session id; null for the Bot Chat. */
   topic: z.string().nullable(),
   kind: z.enum(["approval", "question", "value"]),
@@ -126,6 +131,70 @@ export async function recordAnswer(
   };
 }
 
+// Two simultaneous replies must not create two audit rows for the same approval callback.
+const responding = new Set<string>();
+
+export async function respondToAsk(
+  source: CompanySource,
+  personId: string,
+  input: { botId: string; askId: string; answer: AskAnswer },
+  signal?: AbortSignal,
+) {
+  const { botId, askId, answer } = input;
+  const target = await locateProfile(source, botId);
+  const peek = await runChatAt(target, { kind: "answer", action: { op: "peek", askId } }, signal);
+  if (peek.kind !== "answer" || peek.result.op !== "peek") throw new BindingError("mismatch");
+  const pending = peek.result.pending;
+  const missed = { answered: false, answer: null };
+  if (!pending) return missed;
+  const { ask, topic, approvalId, handle } = pending;
+  if (ask.id !== askId || (topic !== null && topic !== ask.sessionId)) {
+    throw new BindingError("mismatch");
+  }
+  if (!acceptsAnswer(ask, answer) || responding.has(handle)) return missed;
+  responding.add(handle);
+  try {
+    const kept =
+      answer.kind === "dismiss"
+        ? null
+        : await recordAnswer(source.db, personId, {
+            botId,
+            topic,
+            approvalId,
+            ask,
+            answer,
+          });
+    let answered = false;
+    try {
+      await target.verify();
+      const reply = await runChatAt(
+        target,
+        {
+          kind: "answer",
+          action: {
+            op: "respond",
+            askId,
+            sessionId: ask.sessionId,
+            topic,
+            approvalId,
+            handle,
+            answer,
+          },
+        },
+        signal,
+      );
+      if (reply.kind !== "answer" || reply.result.op !== "respond")
+        throw new BindingError("mismatch");
+      answered = reply.result.answered;
+      return { answered, answer: answered ? (kept?.id ?? null) : null };
+    } finally {
+      if (!answered) await kept?.forget();
+    }
+  } finally {
+    responding.delete(handle);
+  }
+}
+
 /** A late or repeated hook cannot change another answer, even in the same chat. */
 export async function keepAnswerPatterns(
   db: Database,
@@ -210,18 +279,17 @@ function takeBackText(record: AnswerRecord, who: string): string {
   return `${who} refused "${record.asked ?? "the step"}" earlier and now allows it. If it is still needed, run it again; approve it when you are asked.`;
 }
 
-const allowlistSchema = z.object({ command_allowlist: z.array(z.string()).nullish() });
-
 /**
  * Takes a person's answer back as its kind allows (see `undoOf`) and records the take-back, which
  * names the answer it undoes. Only the person who answered may.
  */
 export async function undoAnswer(
-  db: Database,
-  hub: HermesHub,
+  source: CompanySource,
   person: { id: string; name: string },
   id: string,
+  signal?: AbortSignal,
 ): Promise<AnswerView> {
+  const { db } = source;
   const [row] = await db
     .select()
     .from(auditEntry)
@@ -231,6 +299,7 @@ export async function undoAnswer(
   if (
     !row ||
     !record.success ||
+    row.actorKind !== "person" ||
     row.actorId !== person.id ||
     row.undoes !== null ||
     row.undoneBy !== null
@@ -248,10 +317,12 @@ export async function undoAnswer(
   if (claimed.length === 0) throw new AnswerNotUndoable(id);
   const release = () =>
     db.update(auditEntry).set({ undoneBy: null }).where(eq(auditEntry.id, row.id));
-  await takeBack(hub, person, row.id, record.data, undo).catch(async (error: unknown) => {
-    await release();
-    throw error;
-  });
+  await takeBack(source, person, row.id, record.data, undo, signal).catch(
+    async (error: unknown) => {
+      await release();
+      throw error;
+    },
+  );
   await db.insert(auditEntry).values({
     id: back,
     actorKind: "person",
@@ -268,32 +339,30 @@ export async function undoAnswer(
 
 /** Tells the Bot an answer is taken back, or takes an `always` approval off its allowlist. */
 async function takeBack(
-  hub: HermesHub,
+  source: CompanySource,
   person: { id: string; name: string },
   id: string,
   record: AnswerRecord,
   undo: "tell" | "forget",
+  signal?: AbortSignal,
 ): Promise<void> {
   const { botId, topic, patterns } = record;
-  if (undo === "forget") {
-    const config = await hub.api.request("GET", "/api/config", {
-      profile: profileName(hub, botId),
-      schema: allowlistSchema,
-    });
-    const gone = new Set(patterns);
-    await hub.api.request("PUT", "/api/config", {
-      profile: profileName(hub, botId),
-      body: {
-        config: {
-          command_allowlist: (config.command_allowlist ?? []).filter((each) => !gone.has(each)),
-        },
-      },
-      schema: z.object({ ok: z.literal(true) }),
-    });
-    return;
-  }
-  await companyBot(hub, botId).send(`${answerMark(id)}\n${takeBackText(record, person.name)}`, {
-    topic,
-    onBehalfOf: { id: `person:${person.id}`, name: person.name },
-  });
+  const reply = await runChat(
+    source,
+    botId,
+    {
+      kind: "answer",
+      action:
+        undo === "forget"
+          ? { op: "forget", patterns: patterns ?? [] }
+          : {
+              op: "tell",
+              topic,
+              text: `${answerMark(id)}\n${takeBackText(record, person.name)}`,
+              author: { id: `person:${person.id}`, name: person.name },
+            },
+    },
+    signal,
+  );
+  if (reply.kind !== "answer" || reply.result.op !== undo) throw new BindingError("mismatch");
 }

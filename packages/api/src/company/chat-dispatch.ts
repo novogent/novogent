@@ -1,0 +1,72 @@
+import { promptOf, type MessageAction } from "./message-actions";
+import { randomUUID } from "node:crypto";
+
+import { BindingError } from "./bindings";
+import { executeChat, type ChatAction, type ChatResult } from "./chat-actions";
+import type { CompanySource } from "./installations";
+import { locateProfile } from "./profile-dispatch";
+
+const operationIds = new Map<string, string>();
+function operationFor(binding: string, request: ChatAction) {
+  const prompt = request.kind === "message" ? promptOf(request.action) : null;
+  if (!prompt?.clientId) return randomUUID();
+  const key = JSON.stringify([
+    binding,
+    prompt.topic ?? null,
+    prompt.author.id,
+    prompt.clientId,
+    request.action.op,
+    "id" in prompt ? prompt.id : null,
+  ]);
+  const saved = operationIds.get(key);
+  if (saved) return saved;
+  const operation = randomUUID();
+  operationIds.set(key, operation);
+  if (operationIds.size > 4096) {
+    const oldest = operationIds.keys().next();
+    if (!oldest.done) operationIds.delete(oldest.value);
+  }
+  return operation;
+}
+
+export async function runMessage(
+  source: CompanySource,
+  id: string,
+  action: MessageAction,
+  signal?: AbortSignal,
+) {
+  const reply = await runChat(source, id, { kind: "message", action }, signal);
+  if (reply.kind !== "message") throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runChat(
+  source: CompanySource,
+  id: string,
+  request: ChatAction,
+  signal?: AbortSignal,
+) {
+  return runChatAt(await locateProfile(source, id), request, signal);
+}
+export async function runChatAt(
+  target: Awaited<ReturnType<typeof locateProfile>>,
+  request: ChatAction,
+  signal?: AbortSignal,
+): Promise<ChatResult & { installationId: string }> {
+  signal?.throwIfAborted();
+  const operation = operationFor(target.bot.bindingId, request);
+  const reply =
+    target.kind === "remote"
+      ? await target.home.chat(target.bot, request, operation, signal)
+      : await executeChat(
+          target.hub,
+          target.bot.profile.name,
+          request,
+          operation,
+          target.bot.bindingId,
+        );
+  if (reply.kind !== request.kind || reply.result.op !== request.action.op)
+    throw new BindingError("mismatch");
+  await target.verify();
+  return { ...reply, installationId: target.bot.installationId };
+}

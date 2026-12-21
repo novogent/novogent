@@ -27,6 +27,7 @@ import {
   type PendingMessage,
   type Receipt,
 } from "../chat";
+import { messageId, retryMessage, type OutgoingMessage } from "../chat/message-id.ts";
 import { bySomeoneElse, type Reader } from "../chat/timeline";
 import { sendStopOf } from "../company/budget";
 import { isNotFound, keepLive } from "../live";
@@ -170,7 +171,6 @@ export function useBotChat({
   const goneRef = useRef(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [historyTry, setHistoryTry] = useState(0);
-  const sendCounter = useRef(0);
   const onEventRef = useRef(onEvent);
   onEventRef.current = onEvent;
   const readerRef = useRef(reader);
@@ -178,7 +178,7 @@ export function useBotChat({
   const stateRef = useRef(state);
   stateRef.current = state;
   // What a failed message carried, so a retry sends the same message.
-  const outbox = useRef(new Map<string, { text: string; files: StagedFile[] } & SendOptions>());
+  const outbox = useRef(new Map<string, OutgoingMessage>());
 
   // A turn's end and a refresh each read the history; only the newest read may land, so a slow
   // earlier read cannot replace a page that already holds a newer reply.
@@ -305,12 +305,10 @@ export function useBotChat({
     [client, botId, topic],
   );
 
-  const send = useCallback(
-    async (text: string, files: StagedFile[] = [], options: SendOptions = {}) => {
+  const submit = useCallback(
+    async (id: string, text: string, files: StagedFile[], options: SendOptions) => {
       const trimmed = text.trim();
       if (!trimmed && files.length === 0) return;
-      sendCounter.current += 1;
-      const id = `${Date.now()}-${sendCounter.current}`;
       // The chat shows a note's quote apart from the words, as the stored message will.
       const quoted = options.note ? splitNoteQuote(trimmed) : null;
       dispatch({
@@ -329,16 +327,23 @@ export function useBotChat({
     [deliver],
   );
 
+  const send = useCallback(
+    (text: string, files: StagedFile[] = [], options: SendOptions = {}) =>
+      submit(messageId(), text, files, options),
+    [submit],
+  );
+
   const retry = useCallback(
     async (pendingId: string) => {
-      const kept = outbox.current.get(pendingId);
       const message = stateRef.current.pending.find((each) => each.id === pendingId);
       if (!message) return;
+      const next = retryMessage(message, outbox.current.get(pendingId));
+      if (!next) return;
       dispatch({ type: "withdraw", id: pendingId });
-      const { text, files, ...options } = kept ?? { text: message.text, files: [] };
-      await send(text, files, options);
+      const { id, text, files, ...options } = next;
+      await submit(id, text, files, options);
     },
-    [send],
+    [submit],
   );
 
   const withdraw = useCallback(
@@ -386,7 +391,6 @@ export function useBotChat({
         }
         // It left the queue, and the reply declined it: it waits to be sent again.
         const words = text(message);
-        outbox.current.set(pendingId, { text: words, files: [] });
         dispatch({ type: "sendFailed", id: pendingId, notTaken: true, text: words });
         return null;
       });
@@ -434,8 +438,7 @@ export function useBotChat({
 
   const resend = useCallback(
     async (rowId: number, text: string) => {
-      sendCounter.current += 1;
-      const id = `${Date.now()}-${sendCounter.current}`;
+      const id = messageId();
       dispatch({ type: "rewound", rowId, id, text, at: Date.now() });
       try {
         await client.bots.resend({ botId, topic, rowId, text, clientId: id });
@@ -482,8 +485,7 @@ export function useBotChat({
     async (name: string, arg: string) => {
       const result = await client.bots.command({ botId, topic, name, arg });
       if (result.action === "show" && result.text) {
-        sendCounter.current += 1;
-        const id = `command-${Date.now()}-${sendCounter.current}`;
+        const id = `command-${messageId()}`;
         const question = `/${name}${arg ? ` ${arg}` : ""}`;
         dispatch({ type: "asideAsked", id, kind: "command", question, at: Date.now() });
         dispatch({ type: "asideAnswered", id, text: result.text });

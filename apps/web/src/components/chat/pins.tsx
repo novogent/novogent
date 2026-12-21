@@ -55,7 +55,7 @@ export function useChatPins(botId: string, topic: string | null) {
           toast(t("chat.pins.pinned"), {
             action: {
               label: t("chat.pins.undo"),
-              onClick: () => void remove({ botId, rowId: target.rowId }),
+              onClick: () => void remove({ botId, topic, rowId: target.rowId }),
             },
           }),
         () => toast.error(t("chat.pins.failed")),
@@ -64,14 +64,14 @@ export function useChatPins(botId: string, topic: string | null) {
   );
   const unpin = useCallback(
     (target: PinTarget) =>
-      remove({ botId, rowId: target.rowId }).then(
+      remove({ botId, topic, rowId: target.rowId }).then(
         () =>
           toast(t("chat.pins.unpinned"), {
             action: { label: t("chat.pins.undo"), onClick: () => void pin(target, false) },
           }),
         () => toast.error(t("chat.pins.failed")),
       ),
-    [remove, pin, botId, t],
+    [remove, pin, botId, topic, t],
   );
   const toggle = useCallback(
     (target: PinTarget) => void (pinned.has(target.rowId) ? unpin(target) : pin(target, true)),

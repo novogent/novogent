@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 
 import { useDownload } from "@/components/files/shared";
 import { VoiceNote } from "@/components/voice/voice-note";
@@ -105,7 +106,8 @@ function Reactions({
 const attached =
   "inline-flex h-11 max-w-full items-center gap-2 rounded-xl bg-fill-1 px-3 text-footnote";
 
-// Hermes can also stage an attachment in the chat's own workspace on a companion.
+// A companion returns a file grant scoped to the current connection.
+const chatGrant = z.uuid();
 const STAGED = /^(?:\/|[A-Za-z]:[\\/]|\.hermes\/attachments\/)/;
 
 /**
@@ -118,9 +120,10 @@ function AttachedFile({ botId, name, path }: { botId: string; name: string; path
   const download = useChatFileDownload(botId);
   const folderDownload = useDownload();
   const busy = download.isPending || folderDownload.isPending;
-  const file: PanelFile = STAGED.test(path)
-    ? { kind: "chat", door: "attachment", path, name, size: null }
-    : { kind: "folder", path };
+  const file: PanelFile =
+    STAGED.test(path) || chatGrant.safeParse(path).success
+      ? { kind: "chat", door: "attachment", path, name, size: null }
+      : { kind: "folder", path };
   return (
     <button
       type="button"

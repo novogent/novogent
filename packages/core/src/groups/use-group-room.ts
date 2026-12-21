@@ -2,6 +2,7 @@ import type { AppRouterClient } from "@novogent/api/routers/index";
 import type { GroupAnswers } from "@novogent/api/schemas/groups";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
+import { messageId } from "../chat/message-id.ts";
 import { isNotFound, keepLive } from "../live.ts";
 import { outgoingText, type Mentionable } from "./mentions.ts";
 import { initialRoomState, roomReducer, type RoomState } from "./room.ts";
@@ -33,10 +34,6 @@ export interface GroupRoom extends RoomState {
   loadOlder: () => Promise<void>;
   retryHistory: () => void;
 }
-
-/** A message id the server takes as the idempotency key of a send. */
-const messageId = () =>
-  `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12).padEnd(10, "0")}`;
 
 /**
  * One group chat for any React client: its conversation, the live stream with reconnect, each

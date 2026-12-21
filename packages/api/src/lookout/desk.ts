@@ -1,11 +1,13 @@
-import { companyBot } from "../company/identity";
+import type { CompanySource } from "../company/installations";
+import { runMessage } from "../company/chat-dispatch";
+import { BindingError } from "../company/bindings";
 import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { userAppearance } from "@novogent/db/schema/appearance";
 import { user } from "@novogent/db/schema/auth";
 import { LOOKOUT_STATES, lookoutNote } from "@novogent/db/schema/lookout";
-import type { HermesHub } from "@novogent/hermes";
+
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import type { ChatEvent } from "../schemas/chat";
@@ -97,8 +99,12 @@ export class LookoutDesk {
     const key = chatKey(botId, topic);
     if (this.followed.has(key)) return;
     this.followed.add(key);
+    live.observe(this.observeTurn(botId, topic));
+  }
+
+  observeTurn(botId: string, topic: string | null) {
     let turn: Turn | null = null;
-    live.observe((event) => {
+    return (event: ChatEvent) => {
       if (event.type === "turn.start") turn = { by: event.by?.id ?? null, at: event.at, steps: 0 };
       else if (event.type === "step.end" && turn) turn.steps += 1;
       else if (event.type === "turn.end") {
@@ -107,7 +113,7 @@ export class LookoutDesk {
         if (ended && event.status === "complete")
           void this.afterWork(botId, topic, ended).catch(() => undefined);
       }
-    });
+    };
   }
 
   /** Hears the person's note in a chat change: a new note, or null when none shows any more. */
@@ -164,7 +170,13 @@ export class LookoutDesk {
     const person = await this.person(userId);
     if (!person?.on) return;
     const history = await this.history(userId);
-    if (!due(history, now)) return;
+    // Another viewer can finish the same turn while this one reads the person's history.
+    if (
+      !due(history, now) ||
+      this.checking.has(key) ||
+      now - (this.checkedAt.get(key) ?? 0) < CHECK_GAP_MS
+    )
+      return;
     this.checking.add(key);
     this.checkedAt.set(key, now);
     try {
@@ -372,17 +384,25 @@ function due(history: Row[], now: number): boolean {
   return now - last.at.getTime() >= gap;
 }
 
-const desks = new WeakMap<HermesHub, LookoutDesk>();
+const desks = new WeakMap<Database, LookoutDesk>();
 
-/** The lookout of the installation that owns `hub`, made on first use. */
-export function lookoutDesk(db: Database, hub: HermesHub): LookoutDesk {
-  let desk = desks.get(hub);
+export function lookoutDesk(source: CompanySource): LookoutDesk {
+  const { db, hermes, installations } = source;
+  let desk = desks.get(db);
   if (!desk) {
     desk = new LookoutDesk({
       db,
-      ask: (botId, topic, text) => companyBot(hub, botId).sideAnswer(text, topic),
+      ask: async (botId, topic, text) => {
+        const result = await runMessage({ db, hermes, installations }, botId, {
+          op: "lookout",
+          topic,
+          text,
+        });
+        if (result.op !== "lookout") throw new BindingError("mismatch");
+        return result.text;
+      },
     });
-    desks.set(hub, desk);
+    desks.set(db, desk);
   }
   return desk;
 }

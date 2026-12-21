@@ -177,6 +177,30 @@ const busyContext = (session: Session, hub: HermesHub): Context => ({
   trustedOrigins: [],
 });
 
+test("a repeated submission cannot queue twice, replace different text or cancel again", async () => {
+  const { hub, botId, did } = await busyBot();
+  const context = busyContext(await owner(), hub);
+  const input = { botId, clientId: "same-tab", text: "first", how: "queue" } as const;
+  const send = () => call(appRouter.bots.send, input, { context });
+  const [first, again] = await Promise.all([send(), send()]);
+  assert.deepEqual(first, again);
+  assert.deepEqual(await send(), first);
+  await assert.rejects(
+    call(appRouter.bots.send, { ...input, text: "changed" }, { context }),
+    refused("CONFLICT"),
+  );
+  const edit = () =>
+    call(
+      appRouter.bots.editQueued,
+      { botId, clientId: input.clientId, id: "a9", text: "edited" },
+      { context },
+    );
+  const edited = await edit();
+  assert.ok(edited.taken);
+  assert.deepEqual(await edit(), edited);
+  assert.deepEqual(did, ["send first (queued)", "cancel a9", "send edited (queued)"]);
+});
+
 test("a person edits their queued message or sends it into the reply now; one that began stays, another person's is not theirs", async () => {
   const session = await owner();
   const me = { id: `person:${session.user.id}`, name: session.user.name };

@@ -1,7 +1,8 @@
-import { companyBot } from "../company/identity";
-import { ChatBusy, NoSuchMessage, TopicTitleTaken } from "@novogent/hermes";
+import { NoSuchTopic } from "@novogent/hermes";
 import { z } from "zod";
 
+import { BindingError } from "../company/bindings";
+import { runChat } from "../company/chat-dispatch";
 import { protectedProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import { topicIdSchema, topicSchema, topicTitleSchema } from "../schemas/topics";
@@ -12,13 +13,9 @@ const ok = z.object({ ok: z.boolean() });
 /** The title is the main chat's, or another topic of the Bot has it. */
 const titleTaken = { TITLE_TAKEN: { status: 409 } } as const;
 
-async function named<T>(write: () => Promise<T>, taken: () => Error): Promise<T> {
-  try {
-    return await write();
-  } catch (error) {
-    if (error instanceof TopicTitleTaken) throw taken();
-    throw error;
-  }
+function changed(outcome: "OK" | "NO_SUCH_TOPIC") {
+  if (outcome === "NO_SUCH_TOPIC") throw new NoSuchTopic();
+  return { ok: true };
 }
 
 /**
@@ -30,12 +27,15 @@ export const topicsRouter = {
   list: protectedProcedure
     .input(botInput.extend({ archived: z.boolean().default(false) }))
     .output(z.array(topicSchema))
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      const topics = await companyBot(hub, input.botId).listTopics({ archived: input.archived });
-      return topics.sort(
-        (a, b) => Number(b.pinned) - Number(a.pinned) || (b.at ?? 0) - (a.at ?? 0),
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runChat(
+        context,
+        input.botId,
+        { kind: "topic", action: { op: "list", archived: input.archived } },
+        signal,
       );
+      if (reply.kind !== "topic" || reply.result.op !== "list") throw new BindingError("mismatch");
+      return reply.result.topics;
     }),
 
   /** Starts a topic; a title another topic has opens that topic instead. */
@@ -43,12 +43,17 @@ export const topicsRouter = {
     .input(botInput.extend({ title: topicTitleSchema.optional() }))
     .output(topicSchema)
     .errors(titleTaken)
-    .handler(async ({ context, input, errors }) => {
-      const bot = companyBot(await context.hermes(input.botId), input.botId);
-      return named(
-        () => bot.createTopic(input.title),
-        () => errors.TITLE_TAKEN(),
+    .handler(async ({ context, input, errors, signal }) => {
+      const reply = await runChat(
+        context,
+        input.botId,
+        { kind: "topic", action: { op: "create", title: input.title } },
+        signal,
       );
+      if (reply.kind !== "topic" || reply.result.op !== "create")
+        throw new BindingError("mismatch");
+      if (reply.result.outcome === "TITLE_TAKEN") throw errors.TITLE_TAKEN();
+      return reply.result.outcome;
     }),
 
   /**
@@ -59,50 +64,66 @@ export const topicsRouter = {
     .input(botInput.extend({ topic: topicIdSchema.optional(), rowId: z.number().int().positive() }))
     .output(topicSchema)
     .errors({ NO_SUCH_MESSAGE: { status: 404 }, CHAT_BUSY: { status: 409 } })
-    .handler(async ({ context, input, errors }) => {
-      const bot = companyBot(await context.hermes(input.botId), input.botId);
-      try {
-        return await bot.branchTopic(input.topic ?? null, input.rowId);
-      } catch (error) {
-        if (error instanceof NoSuchMessage) throw errors.NO_SUCH_MESSAGE();
-        if (error instanceof ChatBusy) throw errors.CHAT_BUSY();
-        throw error;
-      }
+    .handler(async ({ context, input, errors, signal }) => {
+      const reply = await runChat(
+        context,
+        input.botId,
+        { kind: "topic", action: { op: "branch", topic: input.topic, rowId: input.rowId } },
+        signal,
+      );
+      if (reply.kind !== "topic" || reply.result.op !== "branch")
+        throw new BindingError("mismatch");
+      const { outcome } = reply.result;
+      if (outcome === "NO_SUCH_MESSAGE") throw errors.NO_SUCH_MESSAGE();
+      if (outcome === "CHAT_BUSY") throw errors.CHAT_BUSY();
+      if (outcome === "NO_SUCH_TOPIC") throw new NoSuchTopic();
+      return outcome;
     }),
 
   rename: protectedProcedure
     .input(topicInput.extend({ title: topicTitleSchema }))
     .output(ok)
     .errors(titleTaken)
-    .handler(async ({ context, input, errors }) => {
-      const bot = companyBot(await context.hermes(input.botId), input.botId);
-      await named(
-        () => bot.renameTopic(input.topic, input.title),
-        () => errors.TITLE_TAKEN(),
+    .handler(async ({ context, input, errors, signal }) => {
+      const reply = await runChat(
+        context,
+        input.botId,
+        { kind: "topic", action: { op: "rename", topic: input.topic, title: input.title } },
+        signal,
       );
-      return { ok: true };
+      if (reply.kind !== "topic" || reply.result.op !== "rename")
+        throw new BindingError("mismatch");
+      if (reply.result.outcome === "TITLE_TAKEN") throw errors.TITLE_TAKEN();
+      return changed(reply.result.outcome);
     }),
 
   /** Archives a topic, or brings an archived one back; its history stays in Hermes either way. */
   archive: protectedProcedure
     .input(topicInput.extend({ archived: z.boolean() }))
     .output(ok)
-    .handler(async ({ context, input }) => {
-      await companyBot(await context.hermes(input.botId), input.botId).archiveTopic(
-        input.topic,
-        input.archived,
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runChat(
+        context,
+        input.botId,
+        { kind: "topic", action: { op: "archive", topic: input.topic, archived: input.archived } },
+        signal,
       );
-      return { ok: true };
+      if (reply.kind !== "topic" || reply.result.op !== "archive")
+        throw new BindingError("mismatch");
+      return changed(reply.result.outcome);
     }),
 
   pin: protectedProcedure
     .input(topicInput.extend({ pinned: z.boolean() }))
     .output(ok)
-    .handler(async ({ context, input }) => {
-      await companyBot(await context.hermes(input.botId), input.botId).pinTopic(
-        input.topic,
-        input.pinned,
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runChat(
+        context,
+        input.botId,
+        { kind: "topic", action: { op: "pin", topic: input.topic, pinned: input.pinned } },
+        signal,
       );
-      return { ok: true };
+      if (reply.kind !== "topic" || reply.result.op !== "pin") throw new BindingError("mismatch");
+      return changed(reply.result.outcome);
     }),
 };

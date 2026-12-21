@@ -30,11 +30,7 @@ export const lookoutRouter = {
     .input(lookoutChatSchema)
     .output(lookoutNoteSchema.nullable())
     .handler(async ({ context, input }) =>
-      lookoutDesk(context.db, await context.hermes()).current(
-        context.session.user.id,
-        input.botId,
-        input.topic ?? null,
-      ),
+      lookoutDesk(context).current(context.session.user.id, input.botId, input.topic ?? null),
     ),
 
   /** Opens a note to the explanation the check wrote with it; the note keeps showing, opened. */
@@ -42,9 +38,7 @@ export const lookoutRouter = {
     .input(noteInput)
     .output(lookoutNoteSchema)
     .handler(async ({ context, input }) =>
-      lookoutDesk(context.db, await context.hermes())
-        .open(context.session.user.id, input.id)
-        .catch(refusal),
+      lookoutDesk(context).open(context.session.user.id, input.id).catch(refusal),
     ),
 
   /**
@@ -56,7 +50,7 @@ export const lookoutRouter = {
     .output(lookoutNoteSchema)
     .errors({ NOT_EXPLAINED: { status: 502 } })
     .handler(async ({ context, input, errors }) => {
-      const note = await lookoutDesk(context.db, await context.hermes())
+      const note = await lookoutDesk(context)
         .explain(context.session.user.id, input.id, input.depth)
         .catch(refusal);
       if (!note) throw errors.NOT_EXPLAINED();
@@ -68,7 +62,7 @@ export const lookoutRouter = {
     .input(noteInput.extend({ answer: lookoutAnswerSchema }))
     .output(z.object({ ok: z.literal(true) }))
     .handler(async ({ context, input }) => {
-      await lookoutDesk(context.db, await context.hermes())
+      await lookoutDesk(context)
         .answer(context.session.user.id, input.id, input.answer)
         .catch(refusal);
       return { ok: true as const };

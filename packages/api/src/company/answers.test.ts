@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test } from "node:test";
+import { randomUUID } from "node:crypto";
+import { afterEach, beforeEach, test, type TestContext } from "node:test";
 
 import { user } from "@novogent/db/schema/auth";
+import { auditEntry } from "@novogent/db/schema/company";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import type { Ask, HermesHub } from "@novogent/hermes";
+import { HermesHub, type Ask, type AskAnswer, type SubmitOptions } from "@novogent/hermes";
+import { z } from "zod";
 
 import {
   AnswerNotUndoable,
   keepAnswerPatterns,
   listAnswers,
   recordAnswer,
+  respondToAsk,
   undoAnswer,
 } from "./answers";
 import { readAnswerMark } from "./decision-mark";
@@ -31,31 +35,42 @@ afterEach(() => store.close());
 
 const deniz = { id: "u1", name: "Deniz" };
 
-async function fakeHub() {
+async function fakeHub(t: TestContext) {
   const sent: { profile: string; text: string; topic: string | null | undefined }[] = [];
   const allowlist = { ada: ["rm -rf", "git push --force"] };
-  const hub = {
-    bot: (profile: string) => ({
-      send: async (text: string, options: { topic?: string | null }) => {
-        sent.push({ profile, text, topic: options.topic });
-      },
-    }),
-    api: {
-      request: async (
-        method: string,
-        _path: string,
-        options: { body?: unknown; profile?: string },
-      ) => {
-        assert.equal(options.profile, "ada");
-        if (method === "GET") return { command_allowlist: allowlist.ada };
-        const body = options.body as { config: { command_allowlist: string[] } };
-        allowlist.ada = body.config.command_allowlist;
-        return { ok: true };
-      },
-    },
-  } as unknown as HermesHub;
+  const hub = new HermesHub({ install: { home: "unused", bin: "unused", agentDir: "unused" } });
+  t.after(() => hub.close());
   await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
-  return { hub, sent, allowlist, ada: botIdOf(hub, "ada"), bora: botIdOf(hub, "bora") };
+  const ada = botIdOf(hub, "ada");
+  const bot = hub.bot("ada");
+  t.mock.method(bot, "send", async (text: string, options: SubmitOptions) => {
+    assert.deepEqual(options.onBehalfOf, { id: "person:u1", name: deniz.name });
+    assert.ok(z.uuid().safeParse(options.operation).success);
+    sent.push({ profile: bot.profile, text, topic: options.topic });
+  });
+  t.mock.method(
+    hub.api,
+    "request",
+    async (method: string, path: string, options: { body?: unknown; profile?: string }) => {
+      assert.equal(options.profile, "ada");
+      assert.equal(path, "/api/config");
+      if (method === "GET") return { command_allowlist: allowlist.ada };
+      assert.equal(method, "PUT");
+      const body = z
+        .object({ config: z.object({ command_allowlist: z.array(z.string()) }) })
+        .parse(options.body);
+      allowlist.ada = body.config.command_allowlist;
+      return { ok: true };
+    },
+  );
+  const source = {
+    db: store.db,
+    hermes: async (id?: string) => {
+      assert.equal(id, ada);
+      return hub;
+    },
+  };
+  return { source, bot, sent, allowlist, ada, bora: botIdOf(hub, "bora") };
 }
 
 const question: Ask = {
@@ -73,8 +88,59 @@ const approval = (id: string): Ask => ({
   command: "rm -rf build",
 });
 
-test("a question's answer is listed and taken back by telling the Bot in the chat it was asked in", async () => {
-  const { hub, sent, ada } = await fakeHub();
+test("a value reaches the Bot once and never enters the company's audit", async (t) => {
+  const { source, bot, ada } = await fakeHub(t);
+  const ask: Ask = { kind: "code", sessionId: "s1", id: "code1" };
+  const value = randomUUID();
+  t.mock.method(bot, "openAsks", () => [ask]);
+  const sent = t.mock.method(bot, "respond", async (id: string, answer: AskAnswer) => {
+    assert.equal(id, ask.id);
+    assert.ok(answer.kind === "value" && answer.value === value);
+    return true;
+  });
+  const submit = () =>
+    respondToAsk(source, deniz.id, {
+      botId: ada,
+      askId: ask.id,
+      answer: { kind: "value", value },
+    });
+  const replies = await Promise.all([submit(), submit()]);
+  assert.equal(replies.filter((reply) => reply.answered).length, 1);
+  assert.equal(sent.mock.callCount(), 1);
+  const rows = await store.db.select().from(auditEntry);
+  assert.equal(rows.length, 1);
+  assert.ok(!JSON.stringify(rows).includes(value));
+  const [listed] = await listAnswers(store.db, deniz.id, 0);
+  assert.equal(listed?.id, replies.find((reply) => reply.answered)?.answer);
+  assert.deepEqual(
+    [listed?.botId, listed?.kind, listed?.said, listed?.undo],
+    [ada, "value", null, null],
+  );
+});
+
+test("a settled ask leaves no tentative audit row and a dismissal creates none", async (t) => {
+  const { source, bot, ada } = await fakeHub(t);
+  let ask: Ask = approval("p1");
+  t.mock.method(bot, "openAsks", () => [ask]);
+  t.mock.method(bot, "respond", async () => ask.id === "p2");
+  const refused = await respondToAsk(source, deniz.id, {
+    botId: ada,
+    askId: ask.id,
+    answer: { kind: "approval", choice: "once" },
+  });
+  assert.deepEqual(refused, { answered: false, answer: null });
+  ask = approval("p2");
+  const dismissed = await respondToAsk(source, deniz.id, {
+    botId: ada,
+    askId: ask.id,
+    answer: { kind: "dismiss" },
+  });
+  assert.deepEqual(dismissed, { answered: true, answer: null });
+  assert.deepEqual(await listAnswers(store.db, deniz.id, 0), []);
+});
+
+test("a question's answer is listed and taken back by telling the Bot in the chat it was asked in", async (t) => {
+  const { source, sent, ada } = await fakeHub(t);
   const kept = await recordAnswer(store.db, "u1", {
     botId: ada,
     topic: "t1",
@@ -87,12 +153,9 @@ test("a question's answer is listed and taken back by telling the Bot in the cha
     { asked: "How many days?", said: "30", undo: "tell" },
   );
   assert.deepEqual(await listAnswers(store.db, "u2", 0), []);
-  await assert.rejects(
-    undoAnswer(store.db, hub, { id: "u2", name: "Ece" }, kept.id),
-    AnswerNotUndoable,
-  );
+  await assert.rejects(undoAnswer(source, { id: "u2", name: "Ece" }, kept.id), AnswerNotUndoable);
 
-  const back = await undoAnswer(store.db, hub, deniz, kept.id);
+  const back = await undoAnswer(source, deniz, kept.id);
   assert.equal(back.undone, true);
   assert.equal(sent.length, 1);
   assert.equal(sent[0]?.profile, "ada");
@@ -102,11 +165,11 @@ test("a question's answer is listed and taken back by telling the Bot in the cha
   assert.match(mark?.rest ?? "", /takes back the answer "30" to your question "How many days\?"/);
   // Once back, it is listed as such and cannot be taken back twice.
   assert.equal((await listAnswers(store.db, "u1", 0))[0]?.undone, true);
-  await assert.rejects(undoAnswer(store.db, hub, deniz, kept.id), AnswerNotUndoable);
+  await assert.rejects(undoAnswer(source, deniz, kept.id), AnswerNotUndoable);
 });
 
-test("an always approval leaves the Bot's allowlist once Hermes named its patterns; a once approval cannot come back", async () => {
-  const { hub, allowlist, sent, ada, bora } = await fakeHub();
+test("an always approval leaves the Bot's allowlist once Hermes named its patterns; a once approval cannot come back", async (t) => {
+  const { source, allowlist, sent, ada, bora } = await fakeHub(t);
   const always = await recordAnswer(store.db, "u1", {
     botId: ada,
     topic: null,
@@ -119,7 +182,7 @@ test("an always approval leaves the Bot's allowlist once Hermes named its patter
   assert.equal(await keepAnswerPatterns(store.db, bora, report), false);
   assert.equal(await keepAnswerPatterns(store.db, ada, report), true);
   assert.equal((await listAnswers(store.db, "u1", 0))[0]?.undo, "forget");
-  await undoAnswer(store.db, hub, deniz, always.id);
+  await undoAnswer(source, deniz, always.id);
   assert.deepEqual(allowlist.ada, ["git push --force"]);
   assert.equal(sent.length, 0);
 
@@ -129,11 +192,11 @@ test("an always approval leaves the Bot's allowlist once Hermes named its patter
     ask: approval("p2"),
     answer: { kind: "approval", choice: "once" },
   });
-  await assert.rejects(undoAnswer(store.db, hub, deniz, once.id), AnswerNotUndoable);
+  await assert.rejects(undoAnswer(source, deniz, once.id), AnswerNotUndoable);
 });
 
-test("approval callbacks match a single request on one Bot despite parallel answers and replays", async () => {
-  const { ada, bora } = await fakeHub();
+test("approval callbacks match a single request on one Bot despite parallel answers and replays", async (t) => {
+  const { ada, bora } = await fakeHub(t);
   const add = (botId: string, approvalId: string) =>
     recordAnswer(store.db, "u1", {
       botId,
