@@ -1,6 +1,4 @@
-// Core's tests load this module at runtime without a bundler, so it imports no relative module (a
-// sibling comes by the package's own name); a Bot id here repeats the profile-name pattern of
-// `BOT_ID_PATTERN` in ./bot-id.
+import { botIdSchema } from "@novogent/api/schemas/bots";
 import { pictureSchema } from "@novogent/api/schemas/picture";
 import { BOT_HUES } from "@novogent/tokens";
 import { z } from "zod";
@@ -35,12 +33,6 @@ const closedListItemSchema = z.union([
   z.object({ id: z.string().regex(OWN_TOPIC), text: ownText, on: z.boolean() }),
 ]);
 
-/** A Bot named in the policy, by its Hermes profile name. */
-const policyBot = z
-  .string()
-  .regex(/^[a-z0-9][a-z0-9_-]{0,63}$/, "A Bot id is a Hermes profile name")
-  .nullable();
-
 /**
  * The company's operating policy (plan 5.4) as people edit it. Every built-in topic appears once,
  * switched on or off; the company's own topics follow it.
@@ -66,7 +58,7 @@ export const operatingPolicySchema = z.object({
   holdSends: z.boolean(),
   advice: adviceSchema,
   /** The Bot that runs the weekly and nightly reviews (the learning loop); null when none does. */
-  reviewBot: policyBot,
+  reviewBot: botIdSchema.nullable(),
 });
 export type OperatingPolicy = z.infer<typeof operatingPolicySchema>;
 export type PolicyField = keyof OperatingPolicy;
@@ -183,12 +175,15 @@ export const projectValuesSchema = z.object({
 });
 export type ProjectValues = z.infer<typeof projectValuesSchema>;
 
-/** A person (`person:<user id>`) or a Bot (`bot:<profile>`) in the organization. */
+/** Organization references belong to the same Bot ID namespace as policy and audit records. */
 export const memberKeySchema = z
   .string()
-  .regex(
-    /^(person:[A-Za-z0-9_-]{1,64}|bot:[a-z0-9][a-z0-9_-]{0,63})$/,
-    "A member is person:<user id> or bot:<profile>",
+  .refine(
+    (key) =>
+      key.startsWith("bot:")
+        ? botIdSchema.safeParse(key.slice(4)).success
+        : /^person:[A-Za-z0-9_-]{1,64}$/.test(key),
+    "A member is person:<user id> or bot:<bot id>",
   );
 /** A person's title in the organization. */
 export const memberTitleSchema = z.string().trim().min(1).max(80);
@@ -261,7 +256,7 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
   z.object({
     ...auditEntryBase,
     subject: z.literal("instructions"),
-    botId: z.string(),
+    botId: botIdSchema,
     parts: z.array(z.enum(["soul", "answerStyle"])),
   }),
   /** A skill written, changed or removed; the texts stay in the log and are not listed. */
@@ -269,7 +264,7 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     ...auditEntryBase,
     subject: z.literal("skill"),
     /** The Bot whose skill it is; null for the company's. */
-    botId: z.string().nullable(),
+    botId: botIdSchema.nullable(),
     skill: z.string(),
     kind: z.enum(["created", "changed", "removed"]),
   }),
@@ -277,7 +272,7 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
   z.object({
     ...auditEntryBase,
     subject: z.literal("hermesSetting"),
-    botId: z.string(),
+    botId: botIdSchema,
     key: z.string(),
     before: z.unknown(),
     after: z.unknown(),
@@ -285,8 +280,8 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
   z.object({
     ...auditEntryBase,
     subject: z.literal("budget"),
-    /** The Bot the budget limits, by profile name; null for the company's and a team's. */
-    botId: z.string().nullable(),
+    /** The Bot the budget limits, by company ID; null for the company's and a team's. */
+    botId: botIdSchema.nullable(),
     /** The member whose team the budget limits; null for the company's and a Bot's. */
     team: z.string().nullable(),
     /** A person's name for a team led by a person, by member key; a Bot's comes from the roster. */
@@ -443,8 +438,8 @@ export const decisionViewSchema = z.object({
   id: z.string(),
   kind: z.enum(DECISION_KINDS),
   status: z.enum(["pending", "settled"]),
-  /** The Bot it concerns, by profile name. */
-  bot: z.string().nullable(),
+  /** The Bot it concerns, by company ID. */
+  bot: botIdSchema.nullable(),
   cardId: z.string().nullable(),
   /**
    * The board task the decision holds, by its title and the goal it serves, when a Bot handed it
@@ -490,7 +485,7 @@ export const decisionsInputSchema = z.object({
   status: z.enum(["pending", "settled"]).optional(),
   /** Words every listed decision holds in its title, detail or note: the precedent search. */
   query: z.string().trim().max(200).optional(),
-  bot: z.string().max(64).optional(),
+  bot: botIdSchema.optional(),
   cursor: z.string().max(200).optional(),
   limit: z.number().int().min(1).max(100).default(30),
 });

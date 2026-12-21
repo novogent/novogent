@@ -6,6 +6,7 @@ import {
   BOT_ROLE_MAX,
   BOT_SOUL_MAX,
   newProfileNameSchema,
+  profileNameSchema,
   templateLookSchema,
 } from "./bots";
 import {
@@ -149,7 +150,7 @@ export const OWN_PLAN = "own-plan";
 const planBotId = newProfileNameSchema.refine((id) => id !== PLAN_MAIN && id !== PLAN_OWNER, {
   message: "main and owner already stand for the main Bot and the owner",
 });
-const planMember = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
+const planMember = profileNameSchema;
 
 /**
  * A Bot of a company template. A field left out comes from its role; the instructions are the file

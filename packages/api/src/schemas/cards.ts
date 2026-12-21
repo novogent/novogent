@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { botIdSchema } from "./bots.ts";
+
 /** The morning brief, something a person should come back to, or a date coming up. */
 export const cardKindSchema = z.enum(["brief", "follow_up", "deadline"]);
 export type CardKind = z.infer<typeof cardKindSchema>;
@@ -12,7 +14,7 @@ export const cardIdSchema = z.string().regex(/^[\w-]{1,64}$/);
 /** A card a Bot raised for the company's people; times are epoch ms. */
 export const botCardSchema = z.object({
   id: cardIdSchema,
-  botId: z.string(),
+  botId: botIdSchema,
   kind: cardKindSchema,
   title: z.string(),
   /** Markdown, as the Bot wrote it. */

@@ -1,7 +1,6 @@
-import { groups, type BotEvent, type HermesHub } from "@novogent/hermes";
+import { groups, PROFILE_NAME, type BotEvent, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
-import { BOT_ID_PATTERN } from "../schemas/bot-id";
 import type { ChatEvent, HistoryItem } from "../schemas/chat";
 import type {
   Group,
@@ -37,7 +36,7 @@ type BotOf = (memberId: string | null | undefined) => string | undefined;
 function botsOf(room: groups.HermesRoom): BotOf {
   const byMember = new Map(
     room.members
-      .filter((member) => BOT_ID_PATTERN.test(member.profile))
+      .filter((member) => PROFILE_NAME.test(member.profile))
       .map((member) => [member.member_id, member.profile]),
   );
   return (memberId) => (memberId ? byMember.get(memberId) : undefined);
@@ -50,7 +49,7 @@ export function toGroupInfo(room: groups.HermesRoom): GroupInfo {
     id: room.room_id,
     name: room.name,
     members: room.members.flatMap((member) =>
-      BOT_ID_PATTERN.test(member.profile)
+      PROFILE_NAME.test(member.profile)
         ? [
             {
               botId: member.profile,

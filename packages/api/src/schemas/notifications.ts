@@ -88,7 +88,7 @@ export type BotNotifyLevel = z.infer<typeof botNotifyLevelSchema>;
 /** Bot choices: the level of each Bot chosen for, and `default` for every other Bot. */
 export const botChoicesSchema = z.object({
   default: botNotifyLevelSchema,
-  bots: z.record(z.string(), botNotifyLevelSchema),
+  bots: z.record(botIdSchema, botNotifyLevelSchema),
 });
 export type BotChoices = z.infer<typeof botChoicesSchema>;
 
@@ -119,7 +119,7 @@ export const notificationsOverviewSchema = z.object({
   /** The person's Bot choices, which every device without its own follows. */
   bots: botChoicesSchema,
   /** Routines whose results this person muted. */
-  mutedRoutines: z.array(z.object({ botId: z.string(), routineId: z.string() })),
+  mutedRoutines: z.array(z.object({ botId: botIdSchema, routineId: z.string() })),
 });
 export type NotificationsOverview = z.infer<typeof notificationsOverviewSchema>;
 

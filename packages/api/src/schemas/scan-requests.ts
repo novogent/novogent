@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { botIdSchema } from "./bots.ts";
+
 import {
   channelIdSchema,
   TELEGRAM_START_ERRORS,
@@ -71,7 +73,7 @@ export const scanRequestSchema = z.discriminatedUnion("state", [
     /** The messaging app the action links. */
     app: channelIdSchema,
     /** The Bot the link is for. */
-    botId: z.string(),
+    botId: botIdSchema,
     /** WhatsApp: which kind of number; null for Telegram. */
     mode: whatsAppModeSchema.nullable(),
     /** The Bot's line on what the link is for. */

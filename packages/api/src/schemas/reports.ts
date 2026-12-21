@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { botIdSchema } from "./bots.ts";
+
 import { goalIdSchema, measurementSchema } from "./goals";
 
 /** The weekly review, the nightly review, or any other report a Bot publishes. */
@@ -16,7 +18,7 @@ export const reportIdSchema = z.string().regex(/^[\w-]{1,64}$/);
 export const reportSummarySchema = z.object({
   id: reportIdSchema,
   kind: reportKindSchema,
-  botId: z.string(),
+  botId: botIdSchema,
   title: z.string(),
   /**
    * The start of its body as Markdown, at most 1,000 characters, from which a client reads its
@@ -65,7 +67,7 @@ export const reportsStateSchema = z.object({
   scorecards: z.array(scorecardWeekSchema),
   reports: z.array(reportSummarySchema),
   /** The Bot that runs the weekly and nightly reviews; null when none does. */
-  reviewBot: z.string().nullable(),
+  reviewBot: botIdSchema.nullable(),
 });
 export type ReportsState = z.infer<typeof reportsStateSchema>;
 

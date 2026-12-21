@@ -149,7 +149,7 @@ export const usageHistorySchema = z.object({
   /** `name` is Hermes's name for the service; empty when Hermes recorded none. */
   byService: z.array(usageLineSchema.extend({ service: z.string(), name: z.string() })),
   byModel: z.array(usageLineSchema.extend({ model: z.string(), service: z.string() })),
-  byBot: z.array(usageLineSchema.extend({ botId: z.string() })),
+  byBot: z.array(usageLineSchema.extend({ botId: botIdSchema })),
   /** The memory service's own model calls, which no Bot makes (ADR-026). */
   memory: usageLineSchema,
   /** Some calls cost nothing to Hermes: a plan that includes them, or a model without a price. */

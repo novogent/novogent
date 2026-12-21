@@ -21,8 +21,8 @@ import { z } from "zod";
 import { BOT_ID_PATTERN } from "./bot-id.ts";
 import { botPictureSchema } from "./picture.ts";
 
-export const botIdSchema = z.string().regex(BOT_ID_PATTERN, "A Bot id is a Hermes profile name");
-const profileNameSchema = z.string().regex(BOT_ID_PATTERN, "Invalid Hermes profile name");
+export const botIdSchema = z.string().regex(BOT_ID_PATTERN, "Invalid Bot ID");
+export const profileNameSchema = z.string().regex(BOT_ID_PATTERN, "Invalid Hermes profile name");
 
 /**
  * Names Hermes refuses for a new profile, or that collide with a `hermes` subcommand when Hermes
