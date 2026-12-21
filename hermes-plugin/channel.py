@@ -6,6 +6,7 @@ provider loads it by file path from the synthetic namespace Hermes loads provide
 """
 
 import json
+import re
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -18,9 +19,15 @@ UNREACHABLE = (
     "rest of your work and say in your reply that the record is missing."
 )
 
-# 127.0.0.1 is called directly: a proxy from the environment would relay it, and the server refuses
-# a relayed call.
-_direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Only the origin in this root's server.json may receive its grant."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
+
+
+_direct = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
 
 def call_server(
@@ -43,7 +50,11 @@ def call_server(
         url, token = channel["url"], channel["token"]
     except (OSError, ValueError, KeyError, TypeError):
         return {"ok": False, "error": UNREACHABLE}
-    if not isinstance(url, str) or not url.startswith("http://127.0.0.1:"):
+    origin = re.fullmatch(r"http://127\.0\.0\.1:([1-9][0-9]{0,4})", url) if isinstance(url, str) else None
+    if not origin or int(origin[1]) > 65535:
+        return {"ok": False, "error": UNREACHABLE}
+    # openToolChannel writes 32 random bytes as unpadded base64url.
+    if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
         return {"ok": False, "error": UNREACHABLE}
     body = {"profile": profile, "args": args}
     if session:
@@ -60,12 +71,15 @@ def call_server(
         with opener(request, timeout=timeout) as response:
             return json.loads(response.read())
     except urllib.error.HTTPError as error:
-        try:
-            answer = json.loads(error.read())
-            if isinstance(answer, dict) and isinstance(answer.get("error"), str):
-                return {"ok": False, "error": answer["error"]}
-        except ValueError:
-            pass
-        return {"ok": False, "error": f"Novogent refused the call ({error.code})."}
+        with error:
+            if 300 <= error.code < 400:
+                return {"ok": False, "error": UNREACHABLE}
+            try:
+                answer = json.loads(error.read())
+                if isinstance(answer, dict) and isinstance(answer.get("error"), str):
+                    return {"ok": False, "error": answer["error"]}
+            except ValueError:
+                pass
+            return {"ok": False, "error": f"Novogent refused the call ({error.code})."}
     except (urllib.error.URLError, OSError, ValueError):
         return {"ok": False, "error": UNREACHABLE}

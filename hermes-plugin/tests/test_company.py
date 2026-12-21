@@ -1,31 +1,45 @@
 """The company files and the company tools' channel, against a real HTTP server on 127.0.0.1."""
 
 import json
+import os
+import runpy
 import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from unittest import mock
 
 from registrations import module
 
 company = module("company")
-TOKEN = "t0k3n"
+TOKEN = "A" * 43
+OTHER = "B" * 42 + "A"
 
 
 class Server:
     """Answers the tool route as the Novogent server does, recording each call."""
 
-    def __init__(self):
+    def __init__(self, token=TOKEN):
         self.calls = []
+        self.redirect = None
         server = self
 
         class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                server.calls.append((self.path, self.headers.get("authorization"), None))
+                self._answer(405, {"ok": False})
+
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["content-length"])))
                 server.calls.append((self.path, self.headers.get("authorization"), body))
-                if self.headers.get("authorization") != f"Bearer {TOKEN}":
+                if self.headers.get("authorization") != f"Bearer {token}":
                     self._answer(401, {"ok": False, "error": "The Novogent token is missing or out of date."})
+                elif server.redirect:
+                    code, location = server.redirect
+                    self.send_response(code)
+                    self.send_header("Location", location)
+                    self.end_headers()
                 else:
                     self._answer(200, {"ok": True, "result": {"id": "d1", "recorded": True}})
 
@@ -42,6 +56,7 @@ class Server:
 
         self.http = HTTPServer(("127.0.0.1", 0), Handler)
         self.port = self.http.server_address[1]
+        self.origin = f"http://127.0.0.1:{self.port}"
         threading.Thread(target=self.http.serve_forever, daemon=True).start()
 
     def close(self):
@@ -51,11 +66,18 @@ class Server:
 
 class CompanyTest(unittest.TestCase):
     def setUp(self):
-        self.root = Path(tempfile.mkdtemp())
-        (self.root / "novogent").mkdir()
+        self.root = self.new_root()
 
-    def channel(self, url, token=TOKEN):
-        (self.root / "novogent" / "server.json").write_text(json.dumps({"url": url, "token": token}))
+    def new_root(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        (root / "novogent").mkdir()
+        return root
+
+    def channel(self, url, token=TOKEN, root=None):
+        file = (root or self.root) / "novogent" / "server.json"
+        file.write_text(json.dumps({"url": url, "token": token}))
 
     def test_a_file_for_every_bot_is_empty_before_the_server_wrote_it(self):
         self.assertEqual(company.read_text(self.root, company.POLICY_FILE), "")
@@ -101,7 +123,7 @@ class CompanyTest(unittest.TestCase):
     def test_a_refused_call_carries_the_servers_words(self):
         server = Server()
         self.addCleanup(server.close)
-        self.channel(f"http://127.0.0.1:{server.port}", token="old")
+        self.channel(server.origin, token=OTHER)
         answer = company.call_server(self.root, "record_decision", "ada", {"title": "x"})
         self.assertEqual(answer, {"ok": False, "error": "The Novogent token is missing or out of date."})
 
@@ -115,14 +137,64 @@ class CompanyTest(unittest.TestCase):
         answer = company.call_server(self.root, "record_decision", "ada", {"title": "x"})
         self.assertEqual(answer, {"ok": False, "error": company.UNREACHABLE})
 
-    def test_a_channel_that_is_not_this_machine_is_never_called(self):
-        self.channel("http://203.0.113.9:5731")
-        calls = []
-        answer = company.call_server(
-            self.root, "record_decision", "ada", {"title": "x"}, opener=lambda *a, **k: calls.append(a)
-        )
-        self.assertEqual(answer, {"ok": False, "error": company.UNREACHABLE})
-        self.assertEqual(calls, [])
+    def test_only_the_exact_loopback_origin_and_a_valid_grant_reach_the_opener(self):
+        def unexpected(*_args, **_kwargs):
+            self.fail("An invalid channel reached the HTTP client")
+
+        def refused():
+            answer = company.call_server(self.root, "record_decision", "ada", {}, opener=unexpected)
+            self.assertEqual(answer, {"ok": False, "error": company.UNREACHABLE})
+
+        base = "http://127.0.0.1:"
+        for origin in (
+            None, "http://203.0.113.9:5731", "http://localhost:5731", "https://127.0.0.1:5731",
+            base, base + "0", base + "-1", base + "05731", base + "65536", base + "１２",
+            base + "5731@other.invalid", base + "5731/", base + "5731/path",
+            base + "5731?query", base + "5731#fragment", base + "5731\n",
+        ):
+            with self.subTest(origin=origin):
+                self.channel(origin)
+                refused()
+        url = base + "5731"
+        (self.root / "novogent" / "server.json").write_text(json.dumps({"url": url}))
+        refused()
+        for token in (None, 42, "", TOKEN[:-1], TOKEN + "A", TOKEN[:-1] + " ", TOKEN[:-1] + "+", TOKEN + "\n"):
+            self.channel(url, token)
+            refused()
+
+    def test_a_redirect_never_reaches_another_channel(self):
+        owner = Server()
+        self.addCleanup(owner.close)
+        other = Server(OTHER)
+        self.addCleanup(other.close)
+        self.channel(owner.origin)
+        for code in (301, 302, 303, 307, 308):
+            with self.subTest(code=code):
+                owner.redirect = (code, other.origin + "/plugin/tools/record_decision")
+                answer = company.call_server(self.root, "record_decision", "ada", {})
+                self.assertEqual(answer, {"ok": False, "error": company.UNREACHABLE})
+                self.assertEqual(len(other.calls), 0)
+        self.assertEqual(len(owner.calls), 5)
+
+    def test_two_roots_with_the_same_profile_use_only_their_own_server_even_with_a_proxy(self):
+        first = Server()
+        self.addCleanup(first.close)
+        second = Server(OTHER)
+        self.addCleanup(second.close)
+        other_root = self.new_root()
+        self.channel(first.origin)
+        self.channel(second.origin, OTHER, other_root)
+        # urllib reads the proxy settings when the plugin loads its opener.
+        with mock.patch.dict(os.environ, {"http_proxy": second.origin, "no_proxy": ""}):
+            call = runpy.run_path(module("channel").__file__)["call_server"]
+            for root in (self.root, other_root, self.root):
+                answer = call(root, "record_decision", "ada", {})
+                self.assertTrue(answer["ok"])
+        self.assertEqual(len(first.calls), 2)
+        self.assertEqual(len(second.calls), 1)
+        for server in (first, second):
+            self.assertEqual(server.calls[0][0], "/plugin/tools/record_decision")
+            self.assertEqual(server.calls[0][2], {"profile": "ada", "args": {}})
 
     def test_the_schema_needs_a_title_and_takes_nothing_else(self):
         parameters = company.RECORD_DECISION["parameters"]

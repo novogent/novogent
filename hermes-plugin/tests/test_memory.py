@@ -26,6 +26,7 @@ def load_memory():
 
 
 memory = load_memory()
+TOKEN = "A" * 43
 BOT_TOOLS = ["memory_search", "memory_save", "memory_update", "memory_forget", "memory_ask"]
 KEEPER_TOOLS = ["memory_sessions", "memory_read_session", "memory_consolidate"]
 
@@ -57,7 +58,7 @@ class MemoryTest(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp())
         (self.root / "novogent").mkdir()
         (self.root / "novogent" / "server.json").write_text(
-            json.dumps({"url": "http://127.0.0.1:5731", "token": "t0k3n"})
+            json.dumps({"url": "http://127.0.0.1:5731", "token": TOKEN})
         )
         self.home = self.root / "profiles" / "ada"
         self.home.mkdir(parents=True)
@@ -106,7 +107,7 @@ class MemoryTest(unittest.TestCase):
             {"profile": "ada", "args": {"session_title": "Bot Chat", "platform": "novogent"}, "session": "s1"},
         )
         self.assertEqual(call["timeout"], memory.CARDS_TIMEOUT_S)
-        self.assertEqual(call["auth"], "Bearer t0k3n")
+        self.assertEqual(call["auth"], f"Bearer {TOKEN}")
 
     def test_no_cards_from_a_server_that_does_not_answer(self):
         self.assertEqual(self.provider(unreachable).system_prompt_block(), "")
