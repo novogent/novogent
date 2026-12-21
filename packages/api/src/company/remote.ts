@@ -1,3 +1,4 @@
+import { Download, type FileQuery } from "../files/downloads";
 import { transferAttachment } from "../files/attachments";
 import type { Publication } from "./publication";
 import type { ReplyFiles } from "./replies";
@@ -131,6 +132,7 @@ export class RemoteHome {
     command: PeerRequest,
     operation: string,
     caller?: AbortSignal,
+    download?: Download,
   ): Promise<PeerResult> {
     // oRPC sends an abort frame for a cancelled call. Closing the transport already ends all
     // calls, and trying to send that frame after a disconnect rejects outside the caller.
@@ -145,7 +147,10 @@ export class RemoteHome {
     const stop = () => cancelled.reject(new BindingError("unreachable"));
     signal.addEventListener("abort", stop, { once: true });
     try {
-      return await Promise.race([this.receive(command, operation, wire), cancelled.promise]);
+      return await Promise.race([
+        this.receive(command, operation, wire, download),
+        cancelled.promise,
+      ]);
     } catch (error) {
       if (error instanceof BindingError) throw error;
       throw new BindingError("unreachable");
@@ -159,6 +164,7 @@ export class RemoteHome {
     command: PeerRequest,
     operation: string,
     signal: AbortSignal,
+    download?: Download,
   ): Promise<PeerResult> {
     const events = await this.client.run(
       { stamp: { ...this.session, operation }, command },
@@ -207,6 +213,10 @@ export class RemoteHome {
           !sameTarget(command.target, result.target)
         )
           throw new BindingError("mismatch");
+        if (result.kind === "chunk" && command.kind === "download" && download) {
+          download.append(result.part);
+          continue;
+        }
         if (result.kind === "before" && command.kind === "set" && !started) {
           started = true;
           continue;
@@ -227,7 +237,18 @@ export class RemoteHome {
     return final;
   }
 
-  /** Only a submission issued on this socket can prove a person's authority here. */
+  async download(bot: BoundProfile, query: FileQuery, signal?: AbortSignal) {
+    const data = new Download();
+    const result = await this.request(
+      { kind: "download", target: destination(bot), query },
+      randomUUID(),
+      signal,
+      data,
+    );
+    if (result.kind !== "download") throw new BindingError("mismatch");
+    return data.finish(query, result.summary);
+  }
+
   async upload(
     bot: BoundProfile,
     bytes: Uint8Array,
@@ -265,6 +286,7 @@ export class RemoteHome {
     return result.page;
   }
 
+  /** Only a submission issued on this socket can prove a person's authority here. */
   async submit(
     bot: BoundProfile,
     author: Author,

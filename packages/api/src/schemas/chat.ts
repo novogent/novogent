@@ -412,7 +412,7 @@ export const attachmentSchema = z.object({
   /** A voice note is `audio`: its recording plays through `files.audio`. */
   kind: z.enum(["image", "file", "audio"]),
   name: z.string(),
-  /** Relative to the working folder for a file kept there; absolute for one Hermes staged. */
+  /** Hermes stages attachments under the profile or the working folder's .hermes/attachments/. */
   path: z.string(),
 });
 export type Attachment = z.infer<typeof attachmentSchema>;

@@ -1,3 +1,4 @@
+import { OfferedFiles, chunks, dataChunk, fileQuery, fileSummary } from "../files/downloads";
 import { Attachments, attachmentCommand, attachmentReceipt } from "../files/attachments";
 import { usageWindowSchema, usageLineSchema } from "../schemas/budget";
 import { budgetAction, budgetResult, controlBudget } from "./budget-actions";
@@ -61,6 +62,7 @@ const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
 const spend = z.strictObject({ kind: z.literal("spend"), target });
 const usage = z.strictObject({ kind: z.literal("usage"), target, days: usageWindowSchema });
 const request = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("download"), target, query: fileQuery }),
   z.strictObject({ kind: z.literal("attach"), target, part: attachmentCommand }),
   spend,
   usage,
@@ -93,6 +95,8 @@ const request = z.discriminatedUnion("kind", [
 ]);
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("chunk"), target, part: dataChunk }),
+  z.strictObject({ kind: z.literal("download"), target, summary: fileSummary }),
   z.strictObject({ kind: z.literal("attach"), target, receipt: attachmentReceipt }),
   published,
   z.strictObject({
@@ -160,6 +164,8 @@ const outcome = z.discriminatedUnion("kind", [
 export const peerEvent = z.strictObject({ stamp, result: outcome });
 export type PeerResult = z.infer<typeof outcome>;
 type Target = z.infer<typeof target>;
+const fileSource = (session: PeerSession, target: Target) =>
+  JSON.stringify([session.connection, target.name, target.proof]);
 
 export function sameSession(a: PeerSession, b: PeerSession): boolean {
   return (
@@ -182,6 +188,7 @@ interface Receipt {
 
 /** One host per paired company and home. Receipts outlive an individual socket. */
 export class PeerHost {
+  private readonly files = new OfferedFiles();
   private readonly attachments = new Attachments();
   private readonly receipts = new Map<string, Receipt>();
   private readonly writing = new Set<string>();
@@ -199,8 +206,9 @@ export class PeerHost {
     command: Extract<PeerRequest, { kind: "attach" }>,
   ) {
     const { target, part } = command;
-    const source = JSON.stringify([session.connection, target.name, target.proof]);
+    const source = fileSource(session, target);
     const receipt = await this.attachments.receive(source, part, () => this.hub.bot(target.name));
+    if (receipt.upload) await this.files.staged(source, receipt.upload, this.hub.bot(target.name));
     return { kind: command.kind, target, receipt };
   }
 
@@ -277,6 +285,27 @@ export class PeerHost {
       const { target: bot } = command;
       if (!home.profiles.some((row) => row.profile.name === bot.name && row.proof === bot.proof))
         throw new ORPCError("CONFLICT");
+      if (command.kind === "download") {
+        const { summary, bytes } = await this.files.read(
+          this.hub,
+          this.hub.bot(bot.name),
+          fileSource(session, bot),
+          command.query,
+        );
+        const after = await this.hub.discover([bot.name]);
+        signal.throwIfAborted();
+        if (
+          after.identity !== session.installation ||
+          !after.profiles.some((row) => row.profile.name === bot.name && row.proof === bot.proof)
+        )
+          throw new ORPCError("CONFLICT");
+        for (const part of chunks(bytes)) {
+          signal.throwIfAborted();
+          yield { kind: "chunk", target: bot, part };
+        }
+        yield { kind: "download", target: bot, summary };
+        return;
+      }
       if (
         command.kind === "attach" ||
         command.kind === "spend" ||

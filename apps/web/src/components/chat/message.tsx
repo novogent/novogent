@@ -105,9 +105,8 @@ function Reactions({
 const attached =
   "inline-flex h-11 max-w-full items-center gap-2 rounded-xl bg-fill-1 px-3 text-footnote";
 
-// A path relative to the working folder names a file kept there (`bots.upload`); an absolute one,
-// a file Hermes staged.
-const STAGED = /^(?:\/|[A-Za-z]:[\\/])/;
+// Hermes can also stage an attachment in the chat's own workspace on a companion.
+const STAGED = /^(?:\/|[A-Za-z]:[\\/]|\.hermes\/attachments\/)/;
 
 /**
  * A file the person sent with a message: in a Bot's chat it opens in the panel (the side panel when

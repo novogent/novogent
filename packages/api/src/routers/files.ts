@@ -1,18 +1,13 @@
-import { companyBot, discoverBots } from "../company/identity";
-import {
-  ImageRefused,
-  deliverables,
-  folder,
-  readImage,
-  readRosterProfile,
-  type HermesHub,
-} from "@novogent/hermes";
+import { companyBot } from "../company/identity";
+import { BindingError } from "../company/bindings";
+import { directoryParts, type CompanySource } from "../company/installations";
+import { offers, readOffered, refused, type FileDoor } from "../files/downloads";
+import { folder } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { pageStyles, pageVersion } from "../company/page-styles";
 import { protectedProcedure } from "../index";
-import { toHistoryItems } from "../live/mapping";
 import { categoryExtensions } from "../schemas/file-kinds";
 import {
   entryNameSchema,
@@ -63,36 +58,82 @@ async function inFolder<T>(run: () => Promise<T>): Promise<T> {
 
 const join = (parent: string, name: string) => (parent ? `${parent}/${name}` : name);
 
-/** How many replies of each Bot Chat are searched for the files they handed over. */
-const HANDED_OVER_ROWS = 300;
-
-/** The files Bots handed over in their Bot Chats' recent replies, newest first. */
-async function handedOver(hub: HermesHub): Promise<HandedOver> {
-  const bots = await discoverBots(hub);
-  const read = await Promise.allSettled(
-    bots.map(async ({ botId }) => {
-      const bot = companyBot(hub, botId);
-      // The roster's own row names the Bot Chat without opening one for a Bot that has none.
-      const chat = (await readRosterProfile(bot))?.canonical_session;
-      if (!chat) return [];
-      const page = await bot.transcript(chat.resolved_id ?? chat.id, { limit: HANDED_OVER_ROWS });
-      const found: HandedOver["files"] = [];
-      for (const item of page.rows.flatMap(toHistoryItems)) {
-        if (item.kind !== "message" || item.role !== "assistant") continue;
-        const { files } = await deliverables.findDeliverables(hub.install, bot, item.text);
-        for (const file of files) {
-          found.push({ botId, ...file, at: item.at === null ? null : Math.round(item.at * 1000) });
-        }
+async function handedOver(context: CompanySource, signal?: AbortSignal): Promise<HandedOver> {
+  const parts = await directoryParts(context);
+  const files: HandedOver["files"] = [];
+  let partial = false;
+  await Promise.all(
+    parts.map(async ({ source, primary }) => {
+      if (!source) {
+        partial = true;
+        return;
       }
-      return found;
+      const { home, bots } = source;
+      for (let i = 0; i < bots.length; i += 4) {
+        signal?.throwIfAborted();
+        await Promise.all(
+          bots.slice(i, i + 4).map(async (bot) => {
+            const botId = bot.botId;
+            try {
+              if ("signal" in home) {
+                const result = await home.download(bot, { door: "handed" }, signal);
+                if (result.kind !== "handed") throw new BindingError("mismatch");
+                for (const file of result.files) files.push({ ...file, botId });
+              } else {
+                const found = await offers(home, companyBot(home, botId));
+                for (const { folderPath, ...file } of found)
+                  files.push({ ...file, botId, ...(primary && folderPath ? { folderPath } : {}) });
+              }
+            } catch {
+              partial = true;
+            }
+          }),
+        );
+      }
     }),
   );
-  const seen = new Set<string>();
-  const files = read
-    .flatMap((result) => (result.status === "fulfilled" ? result.value : []))
-    .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
-    .filter((file) => !seen.has(file.path) && Boolean(seen.add(file.path)));
-  return { files, partial: read.some((result) => result.status === "rejected") };
+  signal?.throwIfAborted();
+  files.sort((a, b) => (b.at ?? 0) - (a.at ?? 0) || a.botId.localeCompare(b.botId));
+  return { files, partial };
+}
+
+async function download(
+  context: CompanySource,
+  { botId, path }: z.infer<typeof imageInputSchema>,
+  door: FileDoor,
+  signal?: AbortSignal,
+) {
+  try {
+    const remote = await context.installations?.remoteBinding(botId);
+    if (remote) {
+      const file = await remote.home.download(remote.bot, { door, path }, signal);
+      const current = await context.installations?.remoteBinding(botId);
+      if (current?.home !== remote.home || current.bot.bindingId !== remote.bot.bindingId)
+        throw new BindingError("changed");
+      return file;
+    }
+    const hub = await context.hermes(botId);
+    const file = await readOffered(hub, companyBot(hub, botId), door, path);
+    if (file.kind === "file" && file.file.folderPath && hub !== (await context.hermes())) {
+      const { folderPath: _, ...local } = file.file;
+      return { kind: "file", file: local } as const;
+    }
+    return file;
+  } catch (error) {
+    if (refused(error)) throw new ORPCError("NOT_FOUND");
+    throw error;
+  }
+}
+
+function fileProcedure(door: Exclude<FileDoor, "preview">) {
+  return protectedProcedure
+    .input(imageInputSchema)
+    .output(z.instanceof(File))
+    .handler(async ({ context, input, signal }) => {
+      const file = await download(context, input, door, signal);
+      if (file.kind !== door) throw new BindingError("mismatch");
+      return new File([file.bytes], file.name, { type: file.mime });
+    });
 }
 
 export const filesRouter = {
@@ -258,8 +299,8 @@ export const filesRouter = {
     }),
 
   /** The files Bots handed over in their Bot Chats, newest first. */
-  handedOver: protectedProcedure.output(handedOverSchema).handler(async ({ context }) => {
-    return handedOver(await context.hermes());
+  handedOver: protectedProcedure.output(handedOverSchema).handler(async ({ context, signal }) => {
+    return handedOver(context, signal);
   }),
 
   /**
@@ -325,103 +366,21 @@ export const filesRouter = {
       }),
   },
 
-  /**
-   * A picture a Bot's step produced or a person attached, read from where Hermes keeps such files
-   * (`readImage` refuses every other path).
-   */
-  image: protectedProcedure
-    .input(imageInputSchema)
-    .output(z.instanceof(File))
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      try {
-        const image = await readImage(hub.install, companyBot(hub, input.botId), input.path);
-        return new File([image.bytes], image.name, { type: image.mime });
-      } catch (error) {
-        if (error instanceof ImageRefused)
-          throw new ORPCError("NOT_FOUND", { message: "No such picture." });
-        throw error;
-      }
-    }),
-
-  /**
-   * The file a reply's preview line names: a page's text to draw in a closed frame, or any other
-   * file to hand over. A relative name is read from the Bot's working folder.
-   */
+  image: fileProcedure("image"),
+  attachment: fileProcedure("attachment"),
+  deliverable: fileProcedure("deliverable"),
+  audio: fileProcedure("audio"),
   preview: protectedProcedure
     .input(imageInputSchema)
     .output(previewSchema)
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      const preview = await found("No such file.", () =>
-        deliverables.readPreview(hub.install, companyBot(hub, input.botId), input.path),
-      );
+    .handler(async ({ context, input, signal }) => {
+      const preview = await download(context, input, "preview", signal);
       if (preview.kind === "file") return preview;
+      if (preview.kind !== "page") throw new BindingError("mismatch");
       return {
         ...preview,
         version: pageVersion(preview.text),
         css: await pageStyles(preview.text),
       };
     }),
-
-  /**
-   * A file a Bot's reply handed over, as a download: always `application/octet-stream`, so a page
-   * or picture a Bot wrote never opens as this app's own content (`readDeliverable` refuses every
-   * path it would not have listed).
-   */
-  deliverable: protectedProcedure
-    .input(imageInputSchema)
-    .output(z.instanceof(File))
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      const file = await found("No such file.", () =>
-        deliverables.readDeliverable(hub.install, companyBot(hub, input.botId), input.path),
-      );
-      return new File([file.bytes], file.name, { type: "application/octet-stream" });
-    }),
-
-  /**
-   * A file a person sent with a message, read from where Hermes staged it (`readAttachment` refuses
-   * every other path), as a download typed `application/octet-stream` like `deliverable`.
-   */
-  attachment: protectedProcedure
-    .input(imageInputSchema)
-    .output(z.instanceof(File))
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      const file = await found("No such file.", () =>
-        deliverables.readAttachment(hub.install, companyBot(hub, input.botId), input.path),
-      );
-      return new File([file.bytes], file.name, { type: "application/octet-stream" });
-    }),
-
-  /**
-   * A voice note to play in the chat, the person's or one a Bot's reply handed over, typed as the
-   * recording it is (`readRecording` refuses anything else), so nothing plays or opens as this
-   * app's own content.
-   */
-  audio: protectedProcedure
-    .input(imageInputSchema)
-    .output(z.instanceof(File))
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      const file = await found("No such recording.", () =>
-        deliverables.readRecording(hub.install, companyBot(hub, input.botId), input.path),
-      );
-      return new File([file.bytes], file.name, { type: file.type });
-    }),
 };
-
-const isMissing = (error: unknown) =>
-  error instanceof Error && "code" in error && error.code === "ENOENT";
-
-/** Runs a read of a Bot's file; a path the reader refused, or one that is gone, is NOT_FOUND. */
-async function found<T>(message: string, read: () => Promise<T>): Promise<T> {
-  try {
-    return await read();
-  } catch (error) {
-    if (error instanceof deliverables.DeliverableRefused || isMissing(error))
-      throw new ORPCError("NOT_FOUND", { message });
-    throw error;
-  }
-}
