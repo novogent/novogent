@@ -26,6 +26,7 @@ import {
   type ReadinessItem,
   type ReadinessItemId,
 } from "../schemas/setup";
+import { companyBots } from "./installations";
 import { isNewCompany, readCompanyFacts } from "./setup";
 
 // How ready the installation is, one item per capability. Every item reads the procedure or module
@@ -577,9 +578,9 @@ function forMember(item: ReadinessItem): ReadinessItem {
 /** How ready the installation is, every item read at once. */
 export async function readReadiness(context: ReadinessContext): Promise<Readiness> {
   const hub = once(() => context.hermes());
-  const bots = once(async () => freshBots(await hub()));
+  const bots = once(() => companyBots(context));
   const main = once(async () => {
-    const listed = await bots();
+    const listed = await freshBots(await hub());
     const found = companyMain(listed);
     if (!found) throw new Error("Cannot identify the main Bot");
     return found;

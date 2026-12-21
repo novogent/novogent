@@ -6,6 +6,8 @@ import { setup, type Author, type HermesHub } from "@novogent/hermes";
 
 import { primaryProfile } from "../bot-record";
 import { sendToBotChat } from "../live/submit";
+import { savedRoster } from "./bindings";
+import { companyHomes } from "./installations";
 import { readPolicy } from "./policy";
 
 /** What says whether a company has anything set up beyond its main Bot. */
@@ -91,9 +93,16 @@ export async function readCompanyFacts(
   ]);
   const main = primaryProfile(listed);
   if (!main) return null;
+  let bots = listed.length;
+  for (const home of await companyHomes(db)) {
+    if (home.primary) continue;
+    const known = await savedRoster(db, home.id);
+    if (!known) return null;
+    bots += known.bots.length;
+  }
   return {
     main: main.botId,
-    bots: listed.length,
+    bots,
     mainChats: counts ? (counts.byBot[main.profile.name] ?? 0) : null,
     goals: goals.length,
     members: members.length,

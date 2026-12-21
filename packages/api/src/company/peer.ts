@@ -8,7 +8,7 @@ import {
   hostTarget as target,
   type PluginRelay,
 } from "./callbacks";
-import { installIdSchema, profiles, type HermesHub } from "@novogent/hermes";
+import { installIdSchema, profiles, setup, type HermesHub } from "@novogent/hermes";
 import { eventIterator, ORPCError, os, type RouterClient } from "@orpc/server";
 import { z } from "zod";
 
@@ -65,6 +65,7 @@ const request = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("shown"), target, text: z.string().max(200_000) }),
   z.strictObject({ kind: z.literal("shows"), target, file: z.string().max(4096) }),
   z.strictObject({ kind: z.literal("page"), target, file: z.string().max(4096) }),
+  z.strictObject({ kind: z.literal("counts") }),
   z.strictObject({ kind: z.literal("probe") }),
   z.strictObject({ kind: z.literal("confirm") }),
   z.strictObject({ kind: z.literal("roster"), expected: z.array(profileNameSchema) }),
@@ -75,6 +76,11 @@ const request = z.discriminatedUnion("kind", [
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
   published,
+  z.strictObject({
+    kind: z.literal("counts"),
+    total: z.int().nonnegative(),
+    byBot: z.record(profileNameSchema, z.int().nonnegative()),
+  }),
   cardQuery.extend({ page: cardResult }),
   z.strictObject({
     kind: z.literal("turn"),
@@ -190,7 +196,7 @@ export class PeerHost {
         return;
       }
       const home = await this.hub.discover(
-        command.kind === "probe"
+        command.kind === "probe" || command.kind === "counts"
           ? []
           : command.kind === "roster"
             ? command.expected
@@ -198,6 +204,12 @@ export class PeerHost {
       );
       signal.throwIfAborted();
       if (home.identity !== session.installation) throw new ORPCError("FORBIDDEN");
+      if (command.kind === "counts") {
+        const counts = await setup.conversationCounts(this.hub);
+        signal.throwIfAborted();
+        yield { kind: "counts", ...counts };
+        return;
+      }
       if (command.kind === "probe") {
         yield { kind: "probe", identity: home.identity, capabilities: ["roster", "busyInput"] };
         return;

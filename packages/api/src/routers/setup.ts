@@ -1,8 +1,8 @@
-import type { BoundProfile } from "../company/bindings";
-import { discoverBots } from "../company/identity";
+import { directoryParts } from "../company/installations";
+import { companyMain } from "../schemas/bot-id";
+import type { Bot } from "../schemas/bots";
 import { setup } from "@novogent/hermes";
 
-import { primaryProfile, toBot } from "../bot-record";
 import { readReadiness } from "../company/readiness";
 import { beginSetup } from "../company/setup";
 import { protectedProcedure, superadminProcedure } from "../index";
@@ -19,19 +19,23 @@ import {
  * each, then by id so the order holds between reads.
  */
 export function setupBots(
-  listed: readonly Pick<BoundProfile, "botId" | "profile" | "main">[],
-  chatsByBot: Readonly<Record<string, number>>,
+  homes: readonly { bots: Bot[]; counts: { byBot: Record<string, number> } | null }[],
 ): SetupState["bots"] {
-  return listed
-    .map((row) => ({
-      id: row.botId,
-      chats: chatsByBot[row.profile.name] ?? 0,
-      main: row.main,
-      order: row.profile.name,
-    }))
+  return homes
+    .flatMap(({ bots, counts }) =>
+      bots.map(({ id, profileName, isDefault }) => ({
+        id,
+        chats: counts?.byBot[profileName] ?? 0,
+        main: isDefault,
+        order: profileName,
+      })),
+    )
     .sort(
       (a, b) =>
-        Number(b.main) - Number(a.main) || b.chats - a.chats || a.order.localeCompare(b.order),
+        Number(b.main) - Number(a.main) ||
+        b.chats - a.chats ||
+        a.order.localeCompare(b.order) ||
+        a.id.localeCompare(b.id),
     )
     .map(({ id, chats }) => ({ id, chats }));
 }
@@ -43,19 +47,27 @@ export const setupRouter = {
    */
   state: protectedProcedure.output(setupStateSchema).handler(async ({ context }) => {
     const hub = await context.hermes();
-    const [listed, model, counts] = await Promise.all([
-      discoverBots(hub),
-      setup.modelReadiness(hub),
-      setup.conversationCounts(hub).catch(() => null),
-    ]);
-    const listedMain = primaryProfile(listed);
-    if (!listedMain) throw new Error("Cannot identify the main Bot");
+    const [parts, model] = await Promise.all([directoryParts(context), setup.modelReadiness(hub)]);
+    const main = companyMain(parts.find((part) => part.primary && part.current)?.bots ?? []);
+    if (!main) throw new Error("Cannot identify the main Bot");
+    const homes = await Promise.all(
+      parts.map(async ({ id, primary, bots, current }) => {
+        const home = primary ? hub : id && context.installations?.destination(id);
+        if (!current || !home) return { bots, counts: null };
+        const read =
+          "conversationCounts" in home ? home.conversationCounts() : setup.conversationCounts(home);
+        return { bots, counts: await read.catch(() => null) };
+      }),
+    );
     return {
       canSetUp: context.person?.superadmin === true,
       model,
-      main: toBot(listedMain),
-      bots: setupBots(listed, counts?.byBot ?? {}),
-      chats: counts ? counts.total : null,
+      main,
+      bots: setupBots(homes),
+      chats: homes.reduce<number | null>(
+        (sum, { counts }) => (sum === null || !counts ? null : sum + counts.total),
+        0,
+      ),
     };
   }),
 

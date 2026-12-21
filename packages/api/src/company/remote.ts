@@ -182,6 +182,8 @@ export class RemoteHome {
           throw new BindingError("mismatch");
       } else if (command.kind === "confirm") {
         if (result.kind !== "confirm") throw new BindingError("mismatch");
+      } else if (command.kind === "counts") {
+        if (result.kind !== "counts") throw new BindingError("mismatch");
       } else if (command.kind === "probe") {
         if (result.kind !== "probe" || result.identity !== this.session.installation)
           throw new BindingError("mismatch");
@@ -192,6 +194,7 @@ export class RemoteHome {
         if (
           result.kind === "publish" ||
           result.kind === "confirm" ||
+          result.kind === "counts" ||
           result.kind === "probe" ||
           result.kind === "roster" ||
           !sameTarget(command.target, result.target)
@@ -314,6 +317,12 @@ export class RemoteHome {
   async confirm(signal: AbortSignal) {
     const reply = await this.request({ kind: "confirm" }, randomUUID(), signal);
     if (reply.kind !== "confirm") throw new BindingError("mismatch");
+  }
+
+  async conversationCounts() {
+    const reply = await this.request({ kind: "counts" }, randomUUID());
+    if (reply.kind !== "counts") throw new BindingError("mismatch");
+    return { total: reply.total, byBot: reply.byBot };
   }
 
   async probe(signal: AbortSignal) {

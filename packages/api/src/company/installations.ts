@@ -276,11 +276,12 @@ async function rosterReaders(context: CompanySource) {
     return freshBots(primary.hub);
   };
   return [
-    { id: members.find((home) => home.primary)?.id, read: readPrimary },
+    { id: members.find((home) => home.primary)?.id, primary: true, read: readPrimary },
     ...members
       .filter((home) => !home.primary)
       .map(({ id, target }) => ({
         id,
+        primary: false,
         read: async () => {
           const remote = await context.installations?.remoteRoster(id);
           if (remote) return remote;
@@ -328,18 +329,28 @@ export async function companyBots(context: CompanySource) {
 }
 
 /** A missing roster cannot delete company members. Never use a saved entry to execute a call. */
-export async function companyDirectory(context: CompanySource) {
+export async function directoryParts(context: CompanySource) {
   const sources = await rosterReaders(context);
-  const rosters = await Promise.all(
-    sources.map(async ({ id, read }) => {
+  return Promise.all(
+    sources.map(async ({ id, primary, read }) => {
       try {
-        return { bots: await read(), current: true, complete: true };
+        return { id, primary, bots: await read(), current: true, complete: true };
       } catch {
         const known = id ? await savedRoster(context.db, id) : null;
-        return { bots: known?.bots.map(toBot) ?? [], current: false, complete: known !== null };
+        return {
+          id,
+          primary,
+          bots: known?.bots.map(toBot) ?? [],
+          current: false,
+          complete: known !== null,
+        };
       }
     }),
   );
+}
+
+export async function companyDirectory(context: CompanySource) {
+  const rosters = await directoryParts(context);
   return {
     bots: rosters.flatMap((part) => part.bots),
     current: rosters.every((part) => part.current),
