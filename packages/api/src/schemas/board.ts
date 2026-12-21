@@ -28,6 +28,7 @@ export const boardCardSchema = z.object({
   status: cardStatusSchema,
   /** The company Bot assigned to this card, or null when unassigned. */
   botId: botIdSchema.nullable(),
+  transferTo: botIdSchema.optional(),
   /** The Bot keeps working on it, turn after turn, until a judge finds it done. */
   goalMode: z.boolean(),
   commentCount: z.number().int(),
@@ -43,6 +44,7 @@ export const boardCardSchema = z.object({
 export type BoardCard = z.infer<typeof boardCardSchema>;
 
 export const boardSchema = z.object({
+  offline: z.array(z.uuid()),
   columns: z.array(z.object({ status: boardColumnSchema, cards: z.array(boardCardSchema) })),
 });
 export type Board = z.infer<typeof boardSchema>;
@@ -77,6 +79,7 @@ export type CardEvent = z.infer<typeof cardEventSchema>;
 
 /** A card with what to do, what came of it, its comments, its history and its links. */
 export const cardViewSchema = boardCardSchema.extend({
+  historyIncomplete: z.literal(true).optional(),
   body: z.string(),
   /** What its Bot reported when it finished. */
   result: z.string().nullable(),

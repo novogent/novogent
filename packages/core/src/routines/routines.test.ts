@@ -279,7 +279,14 @@ test("quiet runs and failures in a row fold into one line each; the newest failu
 });
 
 test("the Bot page's note: none yet, not running, failing, how many are on, or paused", () => {
-  const list = (routines: Routine[], running = true) => ({ routines, scheduler: { running } });
+  const list = (routines: Routine[], running = true) => ({
+    routines,
+    scheduler: { running },
+    offline: [],
+  });
+  assert.deepEqual(routinesNote({ ...list([], false), offline: [routine().botId] }), {
+    kind: "offline",
+  });
   assert.deepEqual(routinesNote(list([])), { kind: "none" });
   assert.deepEqual(routinesNote(list([routine({ status: "done" })])), { kind: "none" });
   assert.deepEqual(routinesNote(list([routine()], false)), { kind: "notRunning" });

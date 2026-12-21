@@ -1,8 +1,7 @@
-"""The tool a Bot uses to ask a teammate from one of its topics.
+"""Ask a teammate in a topic or across Hermes installations.
 
-Hermes gives ``message_agent`` only to a Bot's Bot Chat. In a topic, ``ask_teammate`` asks the
-Novogent server, which hands the question to the teammate's Bot Chat through Hermes's own teammate
-delivery and answers with the reply. Remove it when Hermes offers ``message_agent`` in every session.
+The server resolves the company Bot ID, sends one Hermes relay delivery and follows
+its receipt. Same-home questions in Bot Chat use Hermes's native message_agent.
 """
 
 import json
@@ -14,8 +13,8 @@ TIMEOUT_S = 330
 ASK_TEAMMATE = {
     "name": "ask_teammate",
     "description": (
-        "Ask another Bot a question and wait for its answer, outside your Bot Chat only. In "
-        "your Bot Chat, use message_agent. The question shows in the "
+        "Ask a Bot on another machine a question, or ask from a topic. For a teammate on "
+        "this machine in your Bot Chat use message_agent. The question shows in the "
         "teammate's Bot Chat as your message, and its reply comes back here as this tool's result. "
         "Ask one clear question with the context it needs; do not ask the same teammate again "
         "while it is still working on your question."
@@ -25,7 +24,7 @@ ASK_TEAMMATE = {
         "properties": {
             "teammate": {
                 "type": "string",
-                "description": "The teammate's name or @handle.",
+                "description": "The company Bot ID from bots.list. A unique name or @handle also works.",
                 "maxLength": 80,
             },
             "message": {

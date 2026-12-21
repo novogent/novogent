@@ -117,6 +117,7 @@ test(
     const check = async () => {
       const session = await connect();
       await session.closed;
+      assert.equal(await session.admitted, false);
       assert.equal((await db.select().from(hermesPeer))[0]?.admittedAt, null);
       assert.equal(installations.destination(machine.id), undefined);
       assert.equal(existsSync(join(home, "novogent", "server.json")), false);
@@ -198,6 +199,8 @@ test(
         method: "POST",
         headers: { "content-type": "application/json", authorization: "Bearer " + grant.token },
         body: JSON.stringify({ profile: "default", session: "s1", args, ...extra }),
+      }).catch((cause: unknown) => {
+        throw new Error(`Loopback callback failed during ${name}`, { cause });
       });
     const first = await open();
     const readRevision = async () =>
@@ -220,6 +223,7 @@ test(
     const search = await submit(first, "find_novogent_action", { words: "company.setAppearance" });
     assert.equal(search.status, 200);
     assert.ok((await db.select().from(hermesPeer))[0]?.admittedAt);
+    assert.equal(await first.link.admitted, true);
     assert.equal((await machines())[1]?.state, "online");
     assert.match(await search.text(), /company\.setAppearance/);
     const change = await submit(first, "run_novogent_action", {
@@ -272,6 +276,7 @@ test(
       { hold: true },
     );
     const again = await open();
+    assert.equal(await again.link.admitted, true);
     assert.equal(await allowed(again, old.revision), false);
     const current = await readRevision();
     assert.notEqual(current.revision, old.revision);

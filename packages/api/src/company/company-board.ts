@@ -1,0 +1,540 @@
+import { randomBytes, randomUUID } from "node:crypto";
+
+import { kanban } from "@novogent/hermes";
+import {
+  boardRoute,
+  workLink,
+  type CardHandoff,
+  type CardLocation,
+} from "@novogent/db/schema/goals";
+import { ORPCError } from "@orpc/server";
+import { and, eq } from "drizzle-orm";
+import {
+  BOARD_COLUMNS,
+  cardStatusSchema,
+  type Board,
+  type BoardCard,
+  type CardView,
+} from "../schemas/board";
+import { runBoardAction } from "./ability-dispatch";
+import { activeBinding, BindingError } from "./bindings";
+import { boardDesk, CardGone, CardRefused, presentCard, stepBefore, toCard } from "./board";
+import type { BoardAction, BoardResult } from "./board-actions";
+import { directoryOf, historicalOwners } from "./identity";
+import { companyHomes, type CompanySource } from "./installations";
+import { locateProfile } from "./profile-dispatch";
+
+type Route = typeof boardRoute.$inferSelect;
+type Home = Awaited<ReturnType<typeof companyHomes>>[number];
+
+export function boardValue<T>(outcome: { value: T } | { error: string }): T {
+  if ("value" in outcome) return outcome.value;
+  if (outcome.error === "NOT_FOUND") throw new CardGone("");
+  if (outcome.error === "REFUSED") throw new CardRefused("");
+  throw new ORPCError("SERVICE_UNAVAILABLE");
+}
+
+export async function onBoard(
+  source: CompanySource,
+  home: Home,
+  action: BoardAction,
+  botId?: string,
+): Promise<BoardResult> {
+  const id = botId ?? home.target;
+  if (!id || (await activeBinding(source.db, id)).installationId !== home.id)
+    throw new BindingError("mismatch");
+  return runBoardAction(source, id, action);
+}
+
+async function homeOf(source: CompanySource, id?: string) {
+  const home = (await companyHomes(source.db)).find((row) => (id ? row.id === id : row.primary));
+  if (!home) throw new BindingError("unreachable");
+  return home;
+}
+
+async function findRoute(source: CompanySource, id: string) {
+  const [row] = await source.db.select().from(boardRoute).where(eq(boardRoute.id, id));
+  if (row) return row;
+  if (!kanban.CARD_ID.test(id)) throw new CardGone(id);
+  const primary = await homeOf(source);
+  const current = await onBoard(source, primary, { op: "readCard", id });
+  if (current.op !== "readCard" || boardValue(current.outcome)?.id !== id) throw new CardGone(id);
+  return registerCard(source, primary, id);
+}
+
+/** Never resolve a company reference by trying a local card of the same name on another board. */
+export async function registerCard(
+  source: CompanySource,
+  home: Home,
+  cardId: string,
+): Promise<Route> {
+  const location = and(eq(boardRoute.installationId, home.id), eq(boardRoute.cardId, cardId));
+  const [existing] = await source.db.select().from(boardRoute).where(location);
+  if (existing) return existing;
+  const id = home.primary ? cardId : "c~" + randomBytes(16).toString("hex");
+  await source.db
+    .insert(boardRoute)
+    .values({ id, installationId: home.id, cardId })
+    .onConflictDoNothing();
+  const [route] = await source.db.select().from(boardRoute).where(location);
+  if (!route) throw new CardRefused(cardId);
+  return route;
+}
+
+/** A worker or a plugin names a card only within the installation that authenticated it. */
+export async function workerCardId(source: CompanySource, botId: string, native: string) {
+  if (!kanban.CARD_ID.test(native)) throw new CardGone(native);
+  const binding = await activeBinding(source.db, botId);
+  const home = await homeOf(source, binding.installationId);
+  const { index, hidden } = await boardRouteSnapshot(source);
+  const key = home.id + "/" + native;
+  if (hidden.has(key)) throw new CardGone(native);
+  const current = index.get(key);
+  if (current) {
+    if (current.handoff) throw new CardRefused(native);
+    return current.id;
+  }
+  const result = await onBoard(source, home, { op: "readCardDetail", id: native }, botId);
+  if (result.op !== "readCardDetail") throw new BindingError("mismatch");
+  const item = boardValue(result.outcome)?.task;
+  if (!item || item.id !== native) throw new CardGone(native);
+  const fresh = await boardRouteSnapshot(source);
+  if (
+    fresh.hidden.has(key) ||
+    fresh.index.get(key)?.handoff ||
+    (item.idempotency_key && fresh.pending.has(item.idempotency_key))
+  )
+    throw new CardRefused(native);
+  return (await registerCard(source, home, native)).id;
+}
+
+async function detailAt(source: CompanySource, where: CardLocation) {
+  const home = await homeOf(source, where.installationId);
+  const out = await onBoard(source, home, { op: "readCardDetail", id: where.cardId });
+  if (out.op !== "readCardDetail") throw new BindingError("mismatch");
+  const detail = boardValue(out.outcome);
+  if (!detail) throw new CardGone(where.cardId);
+  if (detail.task.id !== where.cardId) throw new BindingError("mismatch");
+  return { home, detail };
+}
+async function viewAt(source: CompanySource, where: CardLocation) {
+  const { home, detail } = await detailAt(source, where);
+  const names = new Set<string>();
+  const assignee = detail.task.assignee;
+  if (assignee) names.add(assignee);
+  let at: number | undefined;
+  for (const event of detail.events) {
+    const profile = event.payload?.assignee;
+    if (event.kind !== "assigned" || typeof profile !== "string") continue;
+    names.add(profile);
+    if (profile === assignee) at = Math.max(at ?? 0, event.created_at);
+  }
+  const owner = await historicalOwners(
+    { directory: directoryOf(source.db), installationId: home.id },
+    names,
+  );
+  const card = presentCard(detail, owner, at);
+  for (const link of card.links) link.id = (await registerCard(source, home, link.id)).id;
+  return card;
+}
+export async function companyCard(source: CompanySource, id: string): Promise<CardView> {
+  const row = await findRoute(source, id);
+  const current = await viewAt(source, row);
+  if (row.handoff) {
+    current.transferTo = row.handoff.botId;
+    current.status = "scheduled";
+    current.botId = null;
+  }
+  const sources = await Promise.allSettled(
+    row.previous.map((previous) => viewAt(source, previous)),
+  );
+  const earlier = sources.flatMap((result) =>
+    result.status === "fulfilled" ? [result.value] : [],
+  );
+  if (earlier.length !== sources.length) current.historyIncomplete = true;
+  current.id = id;
+  current.history = earlier.flatMap((item) => item.history).concat(current.history);
+  current.comments = earlier.flatMap((item) => item.comments).concat(current.comments);
+  // Numeric history IDs are only unique on one native board.
+  if (row.previous.length) {
+    current.comments.forEach((comment, index) => {
+      comment.id = index + 1;
+    });
+    current.history.forEach((event, index) => {
+      event.id = index + 1;
+    });
+  }
+  current.commentCount = current.comments.length;
+  return current;
+}
+
+export async function createCompanyCard(
+  source: CompanySource,
+  input: { botId: string | null; title: string; body: string; goalMode: boolean },
+) {
+  const { botId, ...fields } = input;
+  const home = await homeOf(
+    source,
+    botId ? (await activeBinding(source.db, botId)).installationId : undefined,
+  );
+  const answer = await onBoard(
+    source,
+    home,
+    { op: "createCard", ...fields, assign: !!botId },
+    botId ?? undefined,
+  );
+  if (answer.op !== "createCard") throw new BindingError("mismatch");
+  const card = boardValue(answer.outcome);
+  const ref = await registerCard(source, home, card.id);
+  boardDesk(source).changed();
+  if (card.status === "ready")
+    await onBoard(source, home, { op: "dispatchNow" }).catch(() => undefined);
+  return companyCard(source, ref.id);
+}
+
+const changes = new WeakMap<CompanySource["db"], Map<string, Promise<void>>>();
+async function serialize<T>(source: CompanySource, id: string, run: () => Promise<T>): Promise<T> {
+  const keys = changes.get(source.db) ?? new Map<string, Promise<void>>();
+  changes.set(source.db, keys);
+  const previous = keys.get(id);
+  const gate = Promise.withResolvers<void>();
+  keys.set(id, gate.promise);
+  await previous;
+  try {
+    return await run();
+  } finally {
+    if (keys.get(id) === gate.promise) keys.delete(id);
+    gate.resolve();
+    boardDesk(source).changed();
+  }
+}
+
+export function withCompanyCard<T>(
+  source: CompanySource,
+  id: string,
+  run: (home: Home, cardId: string) => Promise<T>,
+): Promise<T> {
+  return serialize(source, id, async () => {
+    const row = await findRoute(source, id);
+    if (row.handoff) throw new CardRefused(id);
+    return run(await homeOf(source, row.installationId), row.cardId);
+  });
+}
+
+type Patch = Extract<BoardAction, { op: "updateCard" }>["patch"];
+
+async function update(source: CompanySource, home: Home, id: string, patch: Patch, botId?: string) {
+  const result = await onBoard(source, home, { op: "updateCard", id, patch }, botId);
+  if (result.op !== "updateCard") throw new BindingError("mismatch");
+  const item = boardValue(result.outcome);
+  if (!item) throw new CardGone(id);
+  if (item.id !== id) throw new BindingError("mismatch");
+  return item;
+}
+
+async function refreshed(source: CompanySource, id: string, home: Home, nudge = false) {
+  const card = await companyCard(source, id);
+  if (nudge && card.status === "ready")
+    await onBoard(source, home, { op: "dispatchNow" }).catch(() => undefined);
+  return card;
+}
+
+export function moveCard(
+  source: CompanySource,
+  input: { id: string; to: NonNullable<Patch["status"]>; reason?: string },
+  person: string,
+) {
+  return withCompanyCard(source, input.id, async (home, id) => {
+    const before = await companyCard(source, input.id);
+    const step = stepBefore(before.status, input.to);
+    if (step) await update(source, home, id, { status: step });
+    const reason = input.reason?.trim() || undefined;
+    await update(source, home, id, {
+      status: input.to,
+      ...((input.to === "blocked" || input.to === "scheduled") && reason
+        ? { blockReason: reason }
+        : {}),
+      ...(input.to === "done"
+        ? { result: reason ?? before.result, summary: `Marked done on the board by ${person}.` }
+        : {}),
+    });
+    return refreshed(source, input.id, home, true);
+  });
+}
+
+export function commentCard(
+  source: CompanySource,
+  input: { id: string; text: string },
+  author: string,
+) {
+  return withCompanyCard(source, input.id, async (home, id) => {
+    const reply = await onBoard(source, home, { op: "comment", id, body: input.text, author });
+    if (reply.op !== "comment") throw new BindingError("mismatch");
+    boardValue(reply.outcome);
+    return companyCard(source, input.id);
+  });
+}
+
+export function editCard(
+  source: CompanySource,
+  input: { id: string; title?: string; body?: string },
+) {
+  return withCompanyCard(source, input.id, async (home, id) => {
+    await update(source, home, id, { title: input.title, body: input.body });
+    return companyCard(source, input.id);
+  });
+}
+
+async function checkpoint(source: CompanySource, row: Route, handoff: CardHandoff) {
+  const [next] = await source.db
+    .update(boardRoute)
+    .set({ handoff, revision: row.revision + 1 })
+    .where(and(eq(boardRoute.id, row.id), eq(boardRoute.revision, row.revision)))
+    .returning();
+  if (!next) throw new CardRefused(row.id);
+  return next;
+}
+
+function transferable(detail: kanban.CardDetail) {
+  return (
+    !detail.links.parents.length &&
+    !detail.links.children.length &&
+    !detail.task.scheduled_until &&
+    !detail.task.project_id &&
+    ["ready", "todo", "blocked", "scheduled"].includes(detail.task.status)
+  );
+}
+
+/** A retry recovers an unacknowledged create by key. Only the archived source permits assignment. */
+async function handOver(source: CompanySource, initial: Route, to: Home, botId: string) {
+  const target = await locateProfile(source, botId);
+  if (target.bot.installationId !== to.id) throw new BindingError("mismatch");
+  const { home, detail } = await detailAt(source, initial);
+  const old = detail.task;
+  if (!initial.handoff && !transferable(detail)) throw new CardRefused(initial.id);
+  let handoff = initial.handoff ?? {
+    operation: randomUUID(),
+    botId,
+    installationId: to.id,
+    status: old.status,
+    stagedId: null,
+  };
+  if (handoff.botId !== botId || handoff.installationId !== to.id)
+    throw new CardRefused(initial.id);
+  let row = initial.handoff ? initial : await checkpoint(source, initial, handoff);
+  if (old.status !== "archived") {
+    if (!transferable(detail)) throw new CardRefused(row.id);
+    // Hermes refuses unassignment in the claim transaction if a worker raced this read.
+    if (old.assignee || old.status !== "scheduled") {
+      const parked = await update(source, home, row.cardId, {
+        assign: false,
+        status: "scheduled",
+        blockReason: "Moving to another board.",
+      });
+      if (parked.status !== "scheduled" || parked.assignee) throw new CardRefused(row.id);
+    }
+  } else if (!handoff.stagedId) throw new CardRefused(row.id);
+
+  if (!handoff.stagedId) {
+    const reply = await onBoard(
+      source,
+      to,
+      {
+        op: "createCard",
+        title: old.title,
+        body: old.body ?? "",
+        assign: false,
+        goalMode: old.goal_mode === true,
+        priority: old.priority ?? undefined,
+        idempotencyKey: handoff.operation,
+      },
+      botId,
+    );
+    if (reply.op !== "createCard") throw new BindingError("mismatch");
+    const staged = boardValue(reply.outcome);
+    if (staged.assignee || staged.idempotency_key !== handoff.operation)
+      throw new CardRefused(row.id);
+    handoff = { ...handoff, stagedId: staged.id };
+    row = await checkpoint(source, row, handoff);
+  }
+  const id = handoff.stagedId;
+  if (!id) throw new CardRefused(row.id);
+  const destination = { installationId: to.id, cardId: id };
+  const { detail: copy } = await detailAt(source, destination);
+  if (
+    copy.task.idempotency_key !== handoff.operation ||
+    copy.task.title !== old.title ||
+    (copy.task.body ?? "") !== (old.body ?? "") ||
+    !!copy.task.goal_mode !== !!old.goal_mode ||
+    copy.links.parents.length ||
+    copy.links.children.length ||
+    copy.task.status === "archived"
+  )
+    throw new CardRefused(row.id);
+  const original = await detailAt(source, row);
+  const prior = original.detail.task;
+  if (prior.status !== "archived") {
+    if (
+      !transferable(original.detail) ||
+      prior.status !== "scheduled" ||
+      prior.assignee ||
+      copy.task.assignee ||
+      prior.title !== old.title ||
+      prior.body !== old.body
+    )
+      throw new CardRefused(row.id);
+    await update(source, home, row.cardId, { status: "archived" });
+  }
+  if ((await detailAt(source, row)).detail.task.status !== "archived")
+    throw new CardRefused(row.id);
+  const name = (await target.verify()).profile.name;
+  if (!copy.task.assignee) {
+    const status = cardStatusSchema.exclude(["running"]).parse(handoff.status);
+    if (copy.task.status !== status) {
+      const reason = original.detail.events.findLast(
+        (event) => event.kind === status && event.payload?.reason !== "Moving to another board.",
+      )?.payload?.reason;
+      const prepared = await update(source, to, id, {
+        status,
+        blockReason: typeof reason === "string" ? reason : undefined,
+      });
+      if (prepared.status !== status || prepared.assignee) throw new CardRefused(row.id);
+    }
+    await update(source, to, id, { assign: true }, botId);
+  }
+  const confirmed = await detailAt(source, destination);
+  if (
+    confirmed.detail.task.assignee !== name ||
+    confirmed.detail.task.idempotency_key !== handoff.operation
+  )
+    throw new CardRefused(row.id);
+  await target.verify();
+  await source.db.transaction(
+    async (tx) => {
+      const [saved] = await tx
+        .update(boardRoute)
+        .set({
+          ...destination,
+          handoff: null,
+          revision: row.revision + 1,
+          previous: [...row.previous, { installationId: home.id, cardId: row.cardId }],
+        })
+        .where(and(eq(boardRoute.id, row.id), eq(boardRoute.revision, row.revision)))
+        .returning();
+      if (!saved) throw new CardRefused(row.id);
+      await tx.update(workLink).set({ assignee: botId }).where(eq(workLink.cardId, row.id));
+    },
+    { behavior: "immediate" },
+  );
+  return refreshed(source, row.id, to, true);
+}
+
+export function assignCard(source: CompanySource, input: { id: string; botId: string | null }) {
+  const { botId, id } = input;
+  return serialize(source, id, async () => {
+    const destination = botId ? (await activeBinding(source.db, botId)).installationId : null;
+    const row = await findRoute(source, id);
+    if (row.handoff && row.handoff.botId !== botId) throw new CardRefused(id);
+    if (botId && destination && destination !== row.installationId)
+      return handOver(source, row, await homeOf(source, destination), botId);
+    const home = await homeOf(source, row.installationId);
+    await update(source, home, row.cardId, { assign: !!botId }, botId ?? undefined);
+    if (botId)
+      await source.db.update(workLink).set({ assignee: botId }).where(eq(workLink.cardId, id));
+    return refreshed(source, id, home, true);
+  });
+}
+
+export async function boardRouteSnapshot(source: CompanySource) {
+  const routes = await source.db.select().from(boardRoute);
+  const hidden = new Set(
+    routes
+      .flatMap((route) => [
+        ...route.previous,
+        ...(route.handoff?.stagedId
+          ? [{ installationId: route.handoff.installationId, cardId: route.handoff.stagedId }]
+          : []),
+      ])
+      .map((p) => p.installationId + "/" + p.cardId),
+  );
+  const pending = new Set(routes.flatMap((row) => (row.handoff ? [row.handoff.operation] : [])));
+  const index = new Map(routes.map((row) => [row.installationId + "/" + row.cardId, row]));
+  return { hidden, pending, index };
+}
+
+async function boards(source: CompanySource, includeArchived: boolean) {
+  const homes = await companyHomes(source.db);
+  const parts = await Promise.all(
+    homes.map(async (home) => {
+      try {
+        const result = await onBoard(source, home, {
+          op: includeArchived ? "listCards" : "readBoard",
+        });
+        const rows =
+          result.op === "listCards"
+            ? boardValue(result.outcome)
+            : result.op === "readBoard"
+              ? boardValue(result.outcome).columns.flatMap((column) => column.cards)
+              : null;
+        if (!rows) throw new BindingError("mismatch");
+        const names = new Set(rows.flatMap((row) => (row.assignee ? [row.assignee] : [])));
+        const owner = await historicalOwners(
+          { directory: directoryOf(source.db), installationId: home.id },
+          names,
+        );
+        const { hidden, pending, index } = await boardRouteSnapshot(source);
+        const cards: BoardCard[] = [];
+        for (const row of rows) {
+          const key = home.id + "/" + row.id;
+          if (hidden.has(key) || (row.idempotency_key && pending.has(row.idempotency_key)))
+            continue;
+          const route = index.get(key) ?? (await registerCard(source, home, row.id));
+          const card = { ...toCard(owner, row), id: route.id };
+          if (route.handoff) {
+            card.status = "scheduled";
+            card.botId = null;
+            card.transferTo = route.handoff.botId;
+          }
+          cards.push(card);
+        }
+        // Archived sources no longer appear in the native list. Retain the retry on the company board.
+        for (const route of index.values()) {
+          if (
+            route.installationId !== home.id ||
+            !route.handoff ||
+            cards.some((card) => card.id === route.id)
+          )
+            continue;
+          const missing = await companyCard(source, route.id).catch(() => null);
+          if (missing?.transferTo) cards.push(missing);
+        }
+        return { id: home.id, cards };
+      } catch {
+        return { id: home.id, cards: null };
+      }
+    }),
+  );
+  return {
+    cards: [
+      ...new Map(parts.flatMap((part) => part.cards ?? []).map((card) => [card.id, card])).values(),
+    ],
+    offline: parts.flatMap((part) => (part.cards ? [] : [part.id])),
+  };
+}
+
+export async function companyWork(source: CompanySource) {
+  const { cards, offline } = await boards(source, true);
+  if (!cards.length && offline.length) throw new BindingError("unreachable");
+  return cards.map(({ id, status }) => ({ id, status }));
+}
+
+export async function companyBoard(source: CompanySource): Promise<Board> {
+  const { cards, offline } = await boards(source, false);
+  return {
+    offline,
+    columns: BOARD_COLUMNS.map((status) => ({
+      status,
+      cards: cards.filter((card) => card.status === status),
+    })),
+  };
+}

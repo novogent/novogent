@@ -20,6 +20,11 @@ export function useCardChange(id: string) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   return {
+    recheck: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: orpc.board.card.queryKey({ input: { id } }) }),
+        queryClient.invalidateQueries({ queryKey: orpc.board.list.key() }),
+      ]),
     settle: (card: CardView) => {
       queryClient.setQueryData(orpc.board.card.queryKey({ input: { id } }), card);
       void queryClient.invalidateQueries({ queryKey: orpc.board.list.key() });
@@ -45,10 +50,12 @@ export function useMoveCard() {
         await queryClient.cancelQueries({ queryKey: listKey });
         const before = queryClient.getQueryData<Board>(listKey);
         if (before) queryClient.setQueryData(listKey, moveOnBoard(before, input.id, input.to));
-        return { before };
+        return { before, optimistic: queryClient.getQueryData<Board>(listKey) };
       },
       onError: (error, _input, context) => {
-        if (context?.before) queryClient.setQueryData(listKey, context.before);
+        // A board refresh may already have restored another computer's cards.
+        if (context?.before && queryClient.getQueryData<Board>(listKey) === context.optimistic)
+          queryClient.setQueryData(listKey, context.before);
         toast.error(
           errorCode(error) === "CARD_REFUSED" ? t("board.card.refused") : t("board.card.failed"),
         );
@@ -60,7 +67,15 @@ export function useMoveCard() {
     }),
   );
 
+  // A transfer can start while a menu, a sheet or an undo toast is still open.
+  const transferring = (id: string) => {
+    const detail = queryClient.getQueryData<CardView>(orpc.board.card.queryKey({ input: { id } }));
+    const board = queryClient.getQueryData<Board>(listKey);
+    const listed = board?.columns.flatMap((column) => column.cards).find((card) => card.id === id);
+    return (listed ?? detail)?.transferTo;
+  };
   const move = (card: { id: string; status: CardStatus }, to: CardMove, reason?: string) => {
+    if (transferring(card.id)) return;
     const before = card.status;
     mutation.mutate(
       { id: card.id, to, ...(reason ? { reason } : {}) },
@@ -68,7 +83,10 @@ export function useMoveCard() {
         onSuccess: (next) => {
           const undo = {
             label: t("board.card.undo"),
-            onClick: () => mutation.mutate({ id: card.id, to: restoreTarget(before) }),
+            onClick: () => {
+              if (!transferring(card.id))
+                mutation.mutate({ id: card.id, to: restoreTarget(before) });
+            },
           };
           toast.success(
             to === "archived"

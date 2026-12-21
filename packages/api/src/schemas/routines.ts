@@ -170,6 +170,7 @@ export type Scheduler = z.infer<typeof schedulerSchema>;
 
 export const routineListSchema = z.object({
   routines: z.array(routineSchema),
+  offline: z.array(botIdSchema),
   scheduler: schedulerSchema,
 });
 export type RoutineList = z.infer<typeof routineListSchema>;
@@ -343,5 +344,5 @@ export type SaveHookInput = z.input<typeof saveHookInputSchema>;
 
 export const savedHookSchema = routineHookSchema.extend({
   /** A secret made here, shown this once; null when none was made. */
-  secret: z.string().nullable(),
+  secret: secret(z.string().nullable()),
 });

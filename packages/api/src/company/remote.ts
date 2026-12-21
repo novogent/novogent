@@ -1,3 +1,4 @@
+import { memberEventAllowed } from "./room-copy-actions";
 import {
   blocks,
   MEDIA_BACKLOG,
@@ -475,12 +476,12 @@ export class RemoteHome {
     };
   }
 
-  async *followChat(bot: BoundProfile, topic: string | null, signal: AbortSignal) {
+  async *followChat(bot: BoundProfile, topic: string | null, signal: AbortSignal, room?: string) {
     const target = destination(bot);
     const stamp = { ...this.session, operation: randomUUID() };
     this.signal.throwIfAborted();
     const events = await this.client.run(
-      { stamp, command: { kind: "watch", target, topic } },
+      { stamp, command: { kind: "watch", target, topic, room } },
       { signal },
     );
     let data = new Download();
@@ -504,13 +505,18 @@ export class RemoteHome {
         data.append(result.part);
         continue;
       }
-      if (result.topic !== topic) throw new BindingError("mismatch");
+      if (result.topic !== topic || result.room !== room) throw new BindingError("mismatch");
       const event = chatEventSchema.safeParse(JSON.parse(data.complete(result.summary).toString()));
-      if (!event.success || event.data.type === "lookout") throw new BindingError("mismatch");
+      if (
+        !event.success ||
+        event.data.type === "lookout" ||
+        (room && !memberEventAllowed(event.data))
+      )
+        throw new BindingError("mismatch");
       data = new Download();
       yield event.data;
     }
-    if (!signal.aborted) throw new BindingError("unreachable");
+    if (!room && !signal.aborted) throw new BindingError("unreachable");
   }
 
   async chat(bot: BoundProfile, request: ChatAction, operation: string, signal?: AbortSignal) {
@@ -769,9 +775,9 @@ export class RemoteHome {
     };
   }
 
-  async confirm(signal: AbortSignal) {
-    const reply = await this.request({ kind: "confirm" }, randomUUID(), signal);
-    if (reply.kind !== "confirm") throw new BindingError("mismatch");
+  async confirm(signal: AbortSignal, admitted: boolean) {
+    const reply = await this.request({ kind: "confirm", admitted }, randomUUID(), signal);
+    if (reply.kind !== "confirm" || reply.admitted !== admitted) throw new BindingError("mismatch");
   }
 
   async budget(bot: BoundProfile, action: BudgetAction) {

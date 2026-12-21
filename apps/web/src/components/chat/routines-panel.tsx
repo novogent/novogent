@@ -1,5 +1,5 @@
 import type { ListedRun, Routine } from "@novogent/api/schemas/routines";
-import { readableLine } from "@novogent/core";
+import { readableLine, routineKey } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -53,6 +53,7 @@ export function RoutinesPanel({
     meta: { ownErrorState: true },
   });
   const routines = list.data?.routines ?? [];
+  const offline = list.data?.offline.includes(botId);
   const latest = (runs.data ?? []).slice(0, RUNS_SHOWN);
 
   return (
@@ -69,6 +70,10 @@ export function RoutinesPanel({
             message={t("routines.loadError")}
             onRetry={() => void list.refetch()}
           />
+        ) : offline ? (
+          <p role="status" className="px-1 text-footnote text-ink-2">
+            {t("routines.tile.offline")}
+          </p>
         ) : (
           <ul className="flex flex-col gap-px">
             {routines.length === 0 ? (
@@ -77,7 +82,7 @@ export function RoutinesPanel({
               </li>
             ) : null}
             {routines.map((routine) => (
-              <li key={routine.id}>
+              <li key={routineKey(routine.botId, routine.id)}>
                 <RoutineRow routine={routine} />
               </li>
             ))}
@@ -97,36 +102,38 @@ export function RoutinesPanel({
         )}
       </section>
 
-      <section aria-labelledby="routines-panel-runs">
-        <h3 id="routines-panel-runs" className={heading}>
-          {t("chat.routinesPanel.runs")}
-        </h3>
-        {runs.isPending ? (
-          <ListSkeleton rows={3} />
-        ) : runs.isError ? (
-          <LoadError
-            botId={botId}
-            message={t("routines.runs.loadError")}
-            onRetry={() => void runs.refetch()}
-          />
-        ) : latest.length === 0 ? (
-          <p className="px-1 text-footnote text-ink-3">{t("chat.routinesPanel.noRuns")}</p>
-        ) : (
-          <ul className="flex flex-col gap-px">
-            {latest.map((run) => (
-              <li key={run.id}>
-                <RunRow run={run} onOpen={onRun} />
+      {offline && !latest.length ? null : (
+        <section aria-labelledby="routines-panel-runs">
+          <h3 id="routines-panel-runs" className={heading}>
+            {t("chat.routinesPanel.runs")}
+          </h3>
+          {runs.isPending ? (
+            <ListSkeleton rows={3} />
+          ) : runs.isError ? (
+            <LoadError
+              botId={botId}
+              message={t("routines.runs.loadError")}
+              onRetry={() => void runs.refetch()}
+            />
+          ) : latest.length === 0 ? (
+            <p className="px-1 text-footnote text-ink-3">{t("chat.routinesPanel.noRuns")}</p>
+          ) : (
+            <ul className="flex flex-col gap-px">
+              {latest.map((run) => (
+                <li key={`${routineKey(run.botId, run.routineId)}:${run.id}`}>
+                  <RunRow run={run} onOpen={onRun} />
+                </li>
+              ))}
+              <li>
+                <Link to="/routines" search={{ view: "runs" }} className={row}>
+                  <span className="min-w-0 flex-1 truncate">{t("chat.routinesPanel.allRuns")}</span>
+                  <ChevronRight aria-hidden className="size-4 flex-none" strokeWidth={1.85} />
+                </Link>
               </li>
-            ))}
-            <li>
-              <Link to="/routines" search={{ view: "runs" }} className={row}>
-                <span className="min-w-0 flex-1 truncate">{t("chat.routinesPanel.allRuns")}</span>
-                <ChevronRight aria-hidden className="size-4 flex-none" strokeWidth={1.85} />
-              </Link>
-            </li>
-          </ul>
-        )}
-      </section>
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }
@@ -196,7 +203,13 @@ function RunRow({ run, onOpen }: { run: ListedRun; onOpen: (run: PanelRun) => vo
       type="button"
       data-routines-panel="run"
       onClick={() =>
-        onOpen({ key: `run-${run.botId}-${run.id}`, name: run.routine, at, text: run.output, run })
+        onOpen({
+          key: `run-${routineKey(run.botId, run.routineId)}:${run.id}`,
+          name: run.routine,
+          at,
+          text: run.output,
+          run,
+        })
       }
       className={twoLines}
     >

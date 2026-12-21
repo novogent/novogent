@@ -1,3 +1,5 @@
+import { companyMain } from "@novogent/api/schemas/bot-id";
+import type { Bot } from "@novogent/api/schemas/bots";
 import type { SecurityAudit } from "@novogent/api/schemas/health";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
@@ -6,19 +8,47 @@ import { ScrollText } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
+import { homeOf, useHomeChoice } from "@/components/roster/home-choice";
 import { useFormat } from "@/components/settings/format";
 import { LinkRow, ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
+import { homeSearch } from "@/components/settings/model-home";
+import { useShell } from "@/components/shell/shell-context";
+import { LoadError } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
 /** How often the page reads the audit again while Hermes runs it. */
 const AUDIT_POLL_MS = 2_000;
+
+/** The primary's repair and Novogent log still work when its Hermes cannot supply a roster. */
+export function useServerHome(home: string) {
+  const { roster } = useShell();
+  const choice = useHomeChoice(home);
+  const primary = home === "primary";
+  const options = new Map(choice.options);
+  const main = options.get("primary");
+  if (main?.disabled) options.set("primary", { value: main.value, label: main.label });
+  const bots = roster.rows.map(({ bot }) => bot).filter((bot) => homeOf(bot) === home);
+  return {
+    primary,
+    bots,
+    defaultBot: primary ? companyMain(bots) : bots.find((bot) => bot.profileName === "default"),
+    choice: {
+      ...choice,
+      options,
+      selected: options.get(home),
+      visible: !primary || options.size > 1,
+    },
+  };
+}
+
+type HealthProps = { home: string; bots: readonly Bot[] };
 
 /**
  * Why the server misbehaves, for the owner: the logs, the problems in each Bot's settings, with a way
  * back for a Bot that runs in Codex instead of Hermes, and Hermes's security check of the packages it
  * runs on, with what it found.
  */
-export function ServerHealth() {
+export function ServerHealth({ home, bots }: HealthProps) {
   const { t } = useTranslation();
   return (
     <>
@@ -26,17 +56,20 @@ export function ServerHealth() {
         <LinkRow
           id="server-logs"
           to="/settings/logs"
+          search={homeSearch(home)}
           icon={
             <Tile>
               <ScrollText />
             </Tile>
           }
           title={t("settings.health.logs")}
-          subtitle={t("settings.health.logsLine")}
+          subtitle={t(
+            home === "primary" ? "settings.health.logsLine" : "settings.health.hermesLogs",
+          )}
         />
       </ListGroup>
-      <ConfigIssues />
-      <SecurityCheck />
+      <ConfigIssues home={home} bots={bots} />
+      <SecurityCheck home={home} />
     </>
   );
 }
@@ -54,26 +87,35 @@ function Graded({ tone, children }: { tone: "bad" | "warn"; children: ReactNode 
   );
 }
 
-function ConfigIssues() {
+function ConfigIssues({ home, bots }: HealthProps) {
   const { t } = useTranslation();
+  const options = orpc.settings.configIssues.queryOptions({ input: { home } });
   const issues = useQuery({
-    ...orpc.settings.configIssues.queryOptions(),
+    ...options,
     retry: 1,
     meta: { ownErrorState: true },
   });
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const nameOf = (botId: string) => bots.data?.find((bot) => bot.id === botId)?.name ?? botId;
+  const names = new Map(bots.map((bot) => [bot.id, bot.name]));
   const queryClient = useQueryClient();
   const leave = useMutation({
     mutationFn: (botId: string) => client.settings.leaveCodex({ botId }),
-    onSuccess: (next, botId) => {
-      queryClient.setQueryData(orpc.settings.configIssues.queryKey(), next);
-      toast.success(t("settings.health.codexLeft", { name: nameOf(botId) }));
-    },
-    onError: () => void toast.error(t("settings.health.codexFailed")),
+    onSuccess: (next) => queryClient.setQueryData(options.queryKey, next),
   });
   const found = issues.data?.issues ?? [];
   const inCodex = issues.data?.inCodex ?? [];
+  if (
+    issues.isError ||
+    issues.isPaused ||
+    found.some(({ botId }) => !names.has(botId)) ||
+    inCodex.some((botId) => !names.has(botId))
+  ) {
+    return (
+      <LoadError
+        message={t("settings.health.issuesFailed")}
+        onRetry={() => void issues.refetch()}
+      />
+    );
+  }
   const count = found.length + inCodex.length;
   return (
     <ListGroup
@@ -82,8 +124,6 @@ function ConfigIssues() {
     >
       {issues.isPending ? (
         <Row title={t("settings.server.checking")} />
-      ) : issues.isError ? (
-        <Row title={t("settings.health.issuesFailed")} wrap />
       ) : count === 0 ? (
         <Row title={t("settings.health.issuesNone")} wrap />
       ) : (
@@ -93,7 +133,7 @@ function ConfigIssues() {
               key={`codex:${botId}`}
               id={`in-codex-${botId}`}
               title={
-                <Graded tone="bad">{`${t("settings.health.error")} · ${nameOf(botId)}`}</Graded>
+                <Graded tone="bad">{`${t("settings.health.error")} · ${names.get(botId)}`}</Graded>
               }
               subtitle={t("settings.health.codex")}
               wrap
@@ -101,10 +141,18 @@ function ConfigIssues() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  aria-label={t("settings.health.codexLeaveFor", { name: nameOf(botId) })}
+                  aria-label={t("settings.health.codexLeaveFor", { name: names.get(botId) })}
                   busy={leave.isPending && leave.variables === botId}
                   disabled={leave.isPending}
-                  onClick={() => leave.mutate(botId)}
+                  onClick={() =>
+                    leave.mutate(botId, {
+                      onSuccess: () =>
+                        void toast.success(
+                          t("settings.health.codexLeft", { name: names.get(botId) }),
+                        ),
+                      onError: () => void toast.error(t("settings.health.codexFailed")),
+                    })
+                  }
                 >
                   {t("settings.health.codexLeave")}
                 </Button>
@@ -116,7 +164,7 @@ function ConfigIssues() {
               key={`${issue.botId}:${index}`}
               title={
                 <Graded tone={issue.severity === "error" ? "bad" : "warn"}>
-                  {`${t(`settings.health.${issue.severity}`)} · ${nameOf(issue.botId)}`}
+                  {`${t(`settings.health.${issue.severity}`)} · ${names.get(issue.botId)}`}
                 </Graded>
               }
             >
@@ -130,21 +178,24 @@ function ConfigIssues() {
   );
 }
 
-function SecurityCheck() {
+function SecurityCheck({ home }: { home: string }) {
   const { t } = useTranslation();
   const format = useFormat();
   const queryClient = useQueryClient();
+  const options = orpc.settings.securityAudit.queryOptions({ input: { home } });
   const audit = useQuery({
-    ...orpc.settings.securityAudit.queryOptions(),
+    ...options,
     retry: 1,
     refetchInterval: (query) => (query.state.data?.state === "running" ? AUDIT_POLL_MS : false),
     meta: { ownErrorState: true },
   });
   const run = useMutation({
-    mutationFn: () => client.settings.runSecurityAudit(),
-    onSuccess: (next) => queryClient.setQueryData(orpc.settings.securityAudit.queryKey(), next),
-    onError: () => void toast.error(t("settings.health.auditStartFailed")),
+    mutationFn: () => client.settings.runSecurityAudit({ home }),
+    onSuccess: (next) => queryClient.setQueryData(options.queryKey, next),
   });
+  if (audit.isError || audit.isPaused) {
+    return <LoadError message={t("settings.loadError")} onRetry={() => void audit.refetch()} />;
+  }
   const last: SecurityAudit | undefined = audit.data;
   const running = last?.state === "running" || run.isPending;
   const when = (at: number | null) =>
@@ -155,9 +206,7 @@ function SecurityCheck() {
           time: format.time(new Date(at)),
         });
   const summary = !last
-    ? audit.isError
-      ? t("settings.loadError")
-      : t("settings.server.checking")
+    ? t("settings.server.checking")
     : last.state === "never"
       ? t("settings.health.auditNever")
       : last.state === "running"
@@ -184,7 +233,11 @@ function SecurityCheck() {
             data-audit="run"
             busy={running}
             disabled={!last}
-            onClick={() => run.mutate()}
+            onClick={() =>
+              run.mutate(undefined, {
+                onError: () => void toast.error(t("settings.health.auditStartFailed")),
+              })
+            }
           >
             {t("settings.health.auditRun")}
           </Button>

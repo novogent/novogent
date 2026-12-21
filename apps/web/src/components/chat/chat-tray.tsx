@@ -7,6 +7,7 @@ import { ListTodo, Target, Users, type LucideIcon } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 
 import { useBoardLive } from "@/components/board/live";
+import { useShell } from "@/components/shell/shell-context";
 import { orpc } from "@/utils/orpc";
 
 import { LookoutIcon, LookoutPanel, type TrayNote } from "./lookout-note";
@@ -45,6 +46,10 @@ export function ChatTray({
     ...orpc.organization.chart.queryOptions(),
     meta: { ownErrorState: true },
   });
+  const { roster } = useShell();
+  const bot = roster.rows.find((row) => row.id === botId)?.bot;
+  const unavailable =
+    bot && board.data?.offline.some((id) => !bot.machine || bot.machine.id === id);
   const tasks = useMemo(() => (board.data ? botTasks(board.data, botId) : []), [board.data, botId]);
   const goals = useMemo(
     () => (goalsState.data ? botGoals(goalsState.data.goals, botId) : []),
@@ -64,7 +69,7 @@ export function ChatTray({
   const parts: Part[] = [
     ...(note ? (["note"] as const) : []),
     ...(!main && (team.lead || team.members.length > 0) ? (["team"] as const) : []),
-    ...(tasks.length > 0 ? (["tasks"] as const) : []),
+    ...(tasks.length > 0 || unavailable ? (["tasks"] as const) : []),
     ...(goals.length > 0 ? (["goals"] as const) : []),
   ];
   if (parts.length === 0) return null;
@@ -144,6 +149,9 @@ export function ChatTray({
         </ul>
       ) : shown === "tasks" ? (
         <ul id={panelId} className="flex flex-col gap-px pt-1">
+          {unavailable ? (
+            <li className="px-2.5 py-2 text-footnote text-ink-2">{t("board.offline")}</li>
+          ) : null}
           {tasks.map((task) => (
             <li key={task.id}>
               <Link
@@ -235,7 +243,13 @@ export function ChatTray({
             )
           : null}
         {parts.includes("tasks")
-          ? chip("tasks", ListTodo, t("chat.tasks.count", { count: tasks.length }))
+          ? chip(
+              "tasks",
+              ListTodo,
+              unavailable
+                ? t("board.tasksUnavailable")
+                : t("chat.tasks.count", { count: tasks.length }),
+            )
           : null}
         {parts.includes("goals")
           ? chip("goals", Target, t("chat.tray.goals", { count: goals.length }))

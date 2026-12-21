@@ -1,3 +1,4 @@
+import { workerCardId } from "../company/company-board";
 import { sectionCatalog } from "../company/filing";
 import type { Database } from "@novogent/db";
 import { sectionPlacement, type HermesHub } from "@novogent/hermes";
@@ -226,6 +227,29 @@ class CompanyRoster {
         part.state = "online";
         this.emit();
       };
+      let revision = 0;
+      const project = async (rows: RosterBot[], sections: Section[], canSort: boolean) => {
+        const frame = ++revision;
+        if (!rows.some((row) => row.elsewhere.some((work) => work.kind === "task" && work.card))) {
+          publish(rows, sections, canSort);
+          return;
+        }
+        const mapped = await Promise.all(
+          rows.map(async (row) => ({
+            ...row,
+            elsewhere: await Promise.all(
+              row.elsewhere.map(async (work) => {
+                if (work.kind !== "task" || !work.card) return work;
+                const id = await workerCardId(this.context, row.bot.id, work.card.id).catch(
+                  () => null,
+                );
+                return { ...work, card: id ? { ...work.card, id } : null };
+              }),
+            ),
+          })),
+        );
+        if (frame === revision) publish(mapped, sections, canSort);
+      };
       if (home instanceof RemoteHome) {
         if (!reader.id) throw new Error("Missing installation");
         const intervals = await directoryOf(this.context.db).history(
@@ -261,14 +285,14 @@ class CompanyRoster {
           true,
         );
         void home
-          .followRoster(bots, since, stop.signal, (rows) => publish(rows, [], true))
+          .followRoster(bots, since, stop.signal, (rows) => void project(rows, [], true))
           .catch(lost);
       } else {
         const watch = rosterWatch(home);
         const receive = (next: Roster) => {
           if (!valid()) return;
           if (next.status === "unreachable") return this.offline(part);
-          if (next.status === "ready") publish(next.bots, next.sections, next.canSort);
+          if (next.status === "ready") void project(next.bots, next.sections, next.canSort);
         };
         part.release = watch.subscribe(receive);
         const now = watch.current();

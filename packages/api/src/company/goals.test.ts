@@ -4,11 +4,18 @@ import { afterEach, beforeEach, test } from "node:test";
 import { user } from "@novogent/db/schema/auth";
 import { goalMeasurement, workLink } from "@novogent/db/schema/goals";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import type { kanban } from "@novogent/hermes";
 
+import { botFolder } from "../schemas/files";
 import { listAudit, undoChange } from "./audit";
 import { ToolRefusal } from "./desk";
-import { GOALS_MAX_CHARS, GoalDesk, renderGoals, weekStart, type GoalHermes } from "./goals";
+import {
+  GOALS_MAX_CHARS,
+  GoalDesk,
+  renderGoals,
+  reportArgs,
+  weekStart,
+  type GoalHermes,
+} from "./goals";
 import type { Actor } from "./policy";
 
 let store: TestDatabase;
@@ -28,9 +35,9 @@ const THURSDAY = new Date(2026, 11, 3, 12).getTime();
 const DAY = 24 * 60 * 60 * 1000;
 
 /** The company's Hermes as the goal desk reaches it, keeping the cards and what was published. */
-function fakeHermes(options: { bots?: string[]; down?: boolean } = {}) {
+function fakeHermes(options: { bots?: string[]; down?: boolean; ids?: string[] } = {}) {
   const bots = options.bots ?? [MAIN_ID, ADA_ID, BORA_ID];
-  const cards: (kanban.KanbanCard & { goalMode: boolean })[] = [];
+  const cards: (Parameters<GoalHermes["createCard"]>[0] & { id: string; status: string })[] = [];
   const published: string[] = [];
   const hermes: GoalHermes = {
     bots: async () => {
@@ -40,13 +47,9 @@ function fakeHermes(options: { bots?: string[]; down?: boolean } = {}) {
     cards: async () => cards,
     createCard: async (card) => {
       const made = {
-        id: `t_${cards.length + 1}`,
-        title: card.title,
-        body: card.body,
-        assignee: card.assignee,
+        ...card,
+        id: options.ids?.[cards.length] ?? `t_${cards.length + 1}`,
         status: "ready",
-        goal_mode: card.goalMode,
-        goalMode: card.goalMode,
       };
       cards.push(made);
       return made;
@@ -233,6 +236,8 @@ test("a Bot's assign_work puts a goal-mode card for another Bot with the goal an
   assert.match(card?.body ?? "", /serves the company goal "Monthly revenue": target 10,000 USD/);
   assert.match(card?.body ?? "", /4,000 this week/);
   assert.match(card?.body ?? "", /part of the project "Open the online store"/);
+  assert.ok(card?.body.includes(projectId));
+  assert.ok(card?.body.includes(`Use ${id} for report_metric`));
   assert.ok(card?.body?.includes(`Handed over by Ada (${ADA_ID})`));
 
   const [link] = await store.db.select().from(workLink);
@@ -268,6 +273,40 @@ test("a Bot's assign_work puts a goal-mode card for another Bot with the goal an
   assert.match(fake.cards[2]?.body ?? "", /not linked to a company goal/);
 });
 
+test("a remote assignment keeps its project, Bot and source file when another board goes offline", async () => {
+  const remote = `c~${"1".repeat(32)}`;
+  const fake = fakeHermes({ ids: ["t_1", remote] });
+  const { desk } = deskFor(fake, { at: THURSDAY });
+  const goal = await desk.saveGoal(owner, revenue);
+  const project = await desk.saveProject(owner, { goalId: goal, title: "Sales" });
+  const work = { title: "Report", body: "Read this week's revenue.", goal_mode: true, project };
+  await desk.assign(BORA_ID, { ...work, assignee: ADA_ID });
+  const result = await desk.assign(ADA_ID, { ...work, assignee: BORA_ID });
+  assert.equal(result.card_id, remote);
+  const source_file = `${botFolder(BORA_ID)}/revenue.md`;
+  const metric = reportArgs.parse({ goal, value: 42, source_file });
+  await desk.report(BORA_ID, metric);
+  await assert.rejects(desk.report("default", metric), ToolRefusal);
+  assert.equal(
+    reportArgs.safeParse({ ...metric, source_file: "bots/default/revenue.md" }).success,
+    false,
+  );
+  fake.hermes.cards = async () => [{ id: remote, status: "archived" }];
+  const state = await desk.state();
+  assert.equal(state.boardRead, true);
+  const [view] = state.goals;
+  const linked = view?.projects[0]?.work;
+  assert.equal(linked?.find((item) => item.cardId === "t_1")?.status, null);
+  const card = linked?.find((item) => item.cardId === remote);
+  assert.equal(card?.status, "archived");
+  assert.equal(card?.assignee, BORA_ID);
+  assert.equal(card?.assignedBy, ADA_ID);
+  const measured = (await desk.scorecard(state.weekStart)).lines[0]?.thisWeek;
+  assert.deepEqual(measured?.by, { kind: "bot", id: BORA_ID });
+  assert.equal(measured?.sourceFile, source_file);
+  assert.equal((await store.db.select().from(goalMeasurement)).length, 1);
+});
+
 test("assign_work refuses itself, an unknown Bot or goal, a project of another goal, and a Hermes that is down", async () => {
   const now = { at: THURSDAY };
   const fake = fakeHermes();
@@ -283,6 +322,7 @@ test("assign_work refuses itself, an unknown Bot or goal, a project of another g
     );
 
   await refused({ ...work, assignee: ADA_ID }, /hands work to another Bot/);
+  await assert.rejects(desk.assign("default", { ...work, assignee: ADA_ID }), ToolRefusal);
   await refused(
     { ...work, assignee: UNKNOWN_ID },
     new RegExp(

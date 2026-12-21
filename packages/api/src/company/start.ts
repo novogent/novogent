@@ -6,7 +6,7 @@ import type { RemoteHome } from "./remote";
 import { discoverBots, directoryOf } from "./identity";
 
 import type { Database } from "@novogent/db";
-import { accounts, audio, company, routines, type HermesHub } from "@novogent/hermes";
+import { accounts, audio, company, type HermesHub } from "@novogent/hermes";
 
 import { budgetDesk, budgetHermes } from "./budget";
 import { cardDesk } from "./cards";
@@ -16,7 +16,7 @@ import { workspaceFile, writePromptFile } from "./files";
 import { goalDesk } from "./goals";
 import { organizationDesk, type OrganizationFile } from "./organization";
 import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
-import { rewordReviews } from "./reports";
+import { rewordReviews } from "./review-prompts";
 
 /** Hold callbacks until this connection has acknowledged the current policy and budget. */
 export async function startCompanion(services: PluginServices, id: string, home: RemoteHome) {
@@ -110,7 +110,7 @@ export function startCompany(options: {
   // A team budget covers the chart as it stands, so a changed reporting line applies at once.
   const chartWatch = organization.subscribe(() => void budgets.applyNow());
   const cards = cardDesk(options.db, options.hermes);
-  const goals = goalDesk(options.db, options.hermes, { log: options.log });
+  const goals = goalDesk(options, { log: options.log });
   const refresh = () => {
     void publishCompany(options).catch(() =>
       options.log("company: could not refresh Hermes instructions"),
@@ -156,7 +156,7 @@ export function startCompany(options: {
           );
         // The review routines are synced only when the review Bot changes, so a reworded
         // instruction reaches the routines already set up here.
-        await rewordReviews(new routines.HermesRoutines(hub.api)).catch((error: unknown) => {
+        await rewordReviews(options).catch((error: unknown) => {
           options.log(`company: the review routines were not reworded (${String(error)})`);
         });
         // A Bot made outside Novogent, or before this default, would go on into paid extra usage.

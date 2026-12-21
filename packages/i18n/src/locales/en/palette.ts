@@ -99,6 +99,7 @@ export const palette = {
     routines: "Routines didn’t load. Try again",
     messages: "The chats couldn’t be searched. Try again",
   },
+  partialRoutines: "Some Bots’ routines couldn’t be searched.",
   partial: "Some Bots couldn’t be searched.",
   none: "No results for “{{query}}”",
   noneHint: "Try another word, or a Bot’s name.",

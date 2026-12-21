@@ -1,5 +1,5 @@
 import type { Database } from "@novogent/db";
-import { HermesApiError, kanban, type HermesHub } from "@novogent/hermes";
+import { kanban, type HermesHub } from "@novogent/hermes";
 
 import {
   BOARD_COLUMNS,
@@ -11,14 +11,10 @@ import {
   type CardView,
 } from "../schemas/board";
 import { CompanyDesk } from "./desk";
-import { ownersAt, profileName } from "./identity";
+import { ownersAt } from "./identity";
+import { companyHomes, type CompanySource } from "./installations";
 
-// The Board (ADR-024) is Hermes's Kanban board: Hermes keeps the cards, their history and who
-// works on them, and its dispatcher hands a ready card to its Bot. This module reads and changes
-// the board through Hermes and stores nothing.
-
-const assigneeOf = (hub: HermesHub, botId: string | null) =>
-  botId === null ? null : profileName(hub, botId);
+// The per-home roster reads the native board. Company routes combine these projections.
 
 /** A card the board no longer has. */
 export class CardGone extends Error {
@@ -38,7 +34,7 @@ const statusOf = (value: string): CardStatus => cardStatusSchema.catch("todo").p
 
 type OwnerAt = Awaited<ReturnType<typeof ownersAt>>;
 
-function toCard(owner: OwnerAt, card: kanban.BoardCard, assignedAt?: number): BoardCard {
+export function toCard(owner: OwnerAt, card: kanban.BoardCard, assignedAt?: number): BoardCard {
   return {
     id: card.id,
     title: card.title,
@@ -63,6 +59,7 @@ export async function readBoard(hub: HermesHub, currentOwner?: OwnerAt): Promise
   const owner = currentOwner ?? (await ownersAt(hub, names));
   const byName = new Map(board.columns.map((column) => [column.name, column.cards]));
   return {
+    offline: [],
     columns: BOARD_COLUMNS.map((status) => ({
       status,
       cards: (byName.get(status) ?? []).map((card) => toCard(owner, card)),
@@ -123,21 +120,11 @@ function toEvent(owner: OwnerAt, event: kanban.CardDetail["events"][number]): Ca
   }
 }
 
-/** One card with everything its page shows. */
-export async function readCard(hub: HermesHub, id: string): Promise<CardView> {
-  const detail = await kanban.readCardDetail(hub.api, id);
-  if (!detail) throw new CardGone(id);
-  const names = new Set<string>();
-  if (detail.task.assignee) names.add(detail.task.assignee);
-  let assignedAt: number | undefined;
-  for (const event of detail.events) {
-    if (event.kind !== "assigned") continue;
-    const profile = text(event.payload?.assignee);
-    if (!profile) continue;
-    names.add(profile);
-    if (profile === detail.task.assignee) assignedAt = Math.max(assignedAt ?? 0, event.created_at);
-  }
-  const owner = await ownersAt(hub, names);
+export function presentCard(
+  detail: kanban.CardDetail,
+  owner: OwnerAt,
+  assignedAt?: number,
+): CardView {
   const parents = new Set(detail.links.parents);
   return {
     ...toCard(owner, detail.task, assignedAt),
@@ -159,111 +146,14 @@ export async function readCard(hub: HermesHub, id: string): Promise<CardView> {
   };
 }
 
-/** Runs a board write, turning Hermes's refusals into the errors the router names. */
-async function write<T>(run: () => Promise<T>): Promise<T> {
-  try {
-    return await run();
-  } catch (error) {
-    if (error instanceof HermesApiError && error.status === 404) throw new CardGone("");
-    if (error instanceof HermesApiError && (error.status === 409 || error.status === 400)) {
-      throw new CardRefused(error.message);
-    }
-    throw error;
-  }
-}
-
-/** Nudges the dispatcher; a card it misses now still starts on its next tick. */
-const nudge = (hub: HermesHub) => kanban.dispatchNow(hub.api).catch(() => {});
-
-/** Opens a card; one for a Bot is ready at once and the dispatcher is nudged to start it. */
-export async function createCard(
-  hub: HermesHub,
-  input: { title: string; body: string; botId: string | null; goalMode: boolean },
-): Promise<CardView> {
-  const card = await kanban.createCard(hub.api, {
-    title: input.title,
-    body: input.body,
-    assignee: assigneeOf(hub, input.botId),
-    goalMode: input.goalMode,
-  });
-  if (card.status === "ready") await nudge(hub);
-  return readCard(hub, card.id);
-}
-
 /**
  * The column Hermes must see a card in before it takes a move there: it parks (`scheduled`) only
  * an open card and completes (`done`) only one that is up next, running, blocked or in review.
  */
-function stepBefore(from: string, to: string): string | null {
+export function stepBefore(from: string, to: string): "todo" | "ready" | null {
   if (to === "scheduled" && ["archived", "done", "triage"].includes(from)) return "todo";
   if (to === "done" && ["archived", "todo", "triage", "scheduled"].includes(from)) return "ready";
   return null;
-}
-
-/**
- * Moves a card as a person does on the board; a card moved to `ready` starts at once. A card the
- * person marks done keeps what its Bot reported unless the person writes what came of it, and
- * Hermes records the person in the closing summary. Hermes still refuses a card whose parents are
- * open.
- */
-export async function moveCard(
-  hub: HermesHub,
-  input: { id: string; to: string; reason?: string },
-  person: string,
-): Promise<CardView> {
-  const before = await readCard(hub, input.id);
-  const step = stepBefore(before.status, input.to);
-  if (step) await write(() => kanban.updateCard(hub.api, input.id, { status: step }));
-  const reason = input.reason?.trim() || undefined;
-  await write(() =>
-    kanban.updateCard(hub.api, input.id, {
-      status: input.to,
-      ...((input.to === "blocked" || input.to === "scheduled") && reason
-        ? { blockReason: reason }
-        : {}),
-      ...(input.to === "done"
-        ? {
-            result: reason ?? before.result,
-            summary: `Marked done on the board by ${person}.`,
-          }
-        : {}),
-    }),
-  );
-  const card = await readCard(hub, input.id);
-  if (card.status === "ready") await nudge(hub);
-  return card;
-}
-
-/** Gives a card to another Bot, or to nobody. */
-export async function assignCard(
-  hub: HermesHub,
-  input: { id: string; botId: string | null },
-): Promise<CardView> {
-  await write(() =>
-    kanban.updateCard(hub.api, input.id, { assignee: assigneeOf(hub, input.botId) }),
-  );
-  const card = await readCard(hub, input.id);
-  if (card.status === "ready") await nudge(hub);
-  return card;
-}
-
-/** Comments in the person's name; the card's Bot reads comments when it next works on it. */
-export async function commentCard(
-  hub: HermesHub,
-  input: { id: string; text: string },
-  author: string,
-): Promise<CardView> {
-  await write(() => kanban.comment(hub.api, input.id, input.text, author));
-  return readCard(hub, input.id);
-}
-
-/** Changes what a card is called or what it asks for. */
-export async function editCard(
-  hub: HermesHub,
-  input: { id: string; title?: string; body?: string },
-): Promise<CardView> {
-  await write(() => kanban.updateCard(hub.api, input.id, { title: input.title, body: input.body }));
-  return readCard(hub, input.id);
 }
 
 /**
@@ -274,12 +164,17 @@ export class BoardDesk extends CompanyDesk {
   private stop: (() => void) | null = null;
   private listening = 0;
 
-  constructor(private readonly hermes: () => Promise<HermesHub>) {
+  constructor(private readonly source: CompanySource) {
     super();
   }
 
+  /** Company writes can refresh listeners before the owning board sends another event. */
+  override changed(): void {
+    super.changed();
+  }
+
   override subscribe(listener: () => void): () => void {
-    const release = super.subscribe(listener);
+    const release = super.subscribe(() => listener());
     this.listening += 1;
     if (this.listening === 1) this.follow();
     let released = false;
@@ -296,13 +191,34 @@ export class BoardDesk extends CompanyDesk {
   }
 
   private follow(): void {
+    const { db, hermes, installations } = this.source;
     let stopped = false;
     let unfollow: (() => void) | null = null;
     let retry: ReturnType<typeof setTimeout> | null = null;
+    let interval: ReturnType<typeof setInterval> | undefined;
+    let revision = 0;
+    // Companions have no board event socket on the company server. Invalidate once per
+    // company while any companion is connected, without reading a board on the server.
+    const companions = async (changed: boolean) => {
+      if (!installations) return;
+      const current = ++revision;
+      clearInterval(interval);
+      const homes = await companyHomes(db).catch(() => []);
+      if (stopped || current !== revision) return;
+      if (homes.some((home) => !home.primary && installations.destination(home.id))) {
+        interval = setInterval(() => this.changed(), 15_000);
+        interval.unref?.();
+      }
+      if (changed) this.changed();
+    };
+    const disconnect = installations?.followConnections(() => void companions(true));
     const start = () => {
-      this.hermes().then(
+      hermes().then(
         (hub) => {
-          if (!stopped) unfollow = kanban.followBoard(hub.api, () => this.changed());
+          if (stopped) return;
+          unfollow = kanban.followBoard(hub.api, () => {
+            if (!stopped) this.changed();
+          });
         },
         () => {
           // No Hermes yet: the screens show the board as unreachable until it comes back.
@@ -314,9 +230,12 @@ export class BoardDesk extends CompanyDesk {
     };
     this.stop = () => {
       stopped = true;
+      disconnect?.();
+      clearInterval(interval);
       if (retry) clearTimeout(retry);
       unfollow?.();
     };
+    void companions(false);
     start();
   }
 }
@@ -324,10 +243,10 @@ export class BoardDesk extends CompanyDesk {
 const desks = new WeakMap<Database, BoardDesk>();
 
 /** The server's one board desk, keyed like every company desk by the server's database. */
-export function boardDesk(db: Database, hermes: () => Promise<HermesHub>): BoardDesk {
+export function boardDesk({ db, hermes, installations }: CompanySource): BoardDesk {
   let desk = desks.get(db);
   if (!desk) {
-    desk = new BoardDesk(hermes);
+    desk = new BoardDesk({ db, hermes, installations });
     desks.set(db, desk);
   }
   return desk;

@@ -330,8 +330,10 @@ export class BotDirectory {
   }
 
   async history(installationId: string, names: string[]) {
+    const ids = names.filter((name) => COMPANY_BOT_ID.test(name));
     return this.db
       .select({
+        installationId: botBinding.installationId,
         profile: botBinding.profile,
         botId: botBinding.botId,
         start: botBinding.boundAt,
@@ -339,7 +341,10 @@ export class BotDirectory {
       })
       .from(botBinding)
       .where(
-        and(eq(botBinding.installationId, installationId), inArray(botBinding.profile, names)),
+        or(
+          and(eq(botBinding.installationId, installationId), inArray(botBinding.profile, names)),
+          ids.length ? inArray(botBinding.botId, ids) : undefined,
+        ),
       );
   }
 

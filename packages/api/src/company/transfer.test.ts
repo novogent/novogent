@@ -68,7 +68,7 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
     },
     null,
   );
-  const goals = goalDesk(from.db, source);
+  const goals = goalDesk({ db: from.db, hermes: source });
   const orders = await goals.saveGoal(owner, {
     title: "Orders",
     target: 100,

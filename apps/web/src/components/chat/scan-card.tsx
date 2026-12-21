@@ -17,6 +17,7 @@ import { BotFace } from "@/components/bot-face";
 import { AskDone, useAsker } from "@/components/for-you/ask-card";
 import {
   CHANNEL_NAMES,
+  channelIssue,
   LinkSteps,
   Live,
   OpenLink,
@@ -24,6 +25,8 @@ import {
   useNow,
 } from "@/components/messaging/parts";
 import { CodeFrame } from "@/components/messaging/qr-code";
+import { useBotMachines } from "@/components/roster/machines";
+import { LoadError } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
 import { Buttons } from "./ask-card";
@@ -52,6 +55,9 @@ export function ScanEndLine({
         name: by ?? t("chat.wake.scan.someone"),
         app: CHANNEL_NAMES[end.app],
       })}
+      {end.outcome === "failed" && end.app === "whatsapp" && end.failure === "elsewhere" ? (
+        <span className="block">{t("messaging.whatsapp.failure.elsewhere")}</span>
+      ) : null}
     </RequestEndLine>
   );
 }
@@ -69,15 +75,13 @@ type Shown = Exclude<ScanCardView, { kind: "hidden" }>;
  * link with their own sign-in, and the card reads the code live from the messaging setups, so the
  * code is on their screen only; the server follows the link and tells the Bot how it ended.
  */
-export function ScanCard({
-  botId,
-  topic,
-  callId,
-}: {
-  botId: string;
-  topic: string | null;
-  callId: string;
-}) {
+export function ScanCard(props: { botId: string; topic: string | null; callId: string }) {
+  return (
+    <ScanRequestCard key={JSON.stringify([props.botId, props.topic, props.callId])} {...props} />
+  );
+}
+
+function ScanRequestCard({ botId, topic, callId }: Parameters<typeof ScanCard>[0]) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const asker = useAsker(botId, null);
@@ -94,13 +98,16 @@ export function ScanCard({
     meta: { ownErrorState: true },
   });
   const open = request.data?.state === "open" ? request.data : null;
-  const linked = useAsker(open?.botId ?? null, null);
+  const target = useAsker(open?.botId ?? null, null);
+  const machine = useBotMachines().get(target.id);
+  const linked = machine ? { ...target, name: machine.botName } : target;
   const setupsInput = { botId: open?.botId ?? botId, watching: true };
   // An owner's screen reads the code as the messaging pages do; reading it keeps a WhatsApp code
   // alive. A link that ended needs no reading until the person starts another.
+  const reading = open !== null && open.allowed && (open.following || open.ended === null);
   const setups = useQuery({
     ...orpc.messaging.setups.queryOptions({ input: setupsInput }),
-    enabled: open !== null && open.allowed && (open.following || open.ended === null),
+    enabled: reading,
     refetchInterval: (query) =>
       open?.following ||
       whatsAppActive(query.state.data?.whatsapp) ||
@@ -111,20 +118,18 @@ export function ScanCard({
   });
   const [started, setStarted] = useState<ScanStart["outcome"] | null>(null);
   const start = useMutation({
-    mutationFn: async (revision: string) => {
-      const result = await client.scans.start({ ...input, revision });
-      // The link read before this one would show until the next read: drop it, then learn that
-      // the server follows the new one.
+    mutationFn: (revision: string) => client.scans.start({ ...input, revision }),
+    retry: false,
+    onSuccess: (result) => setStarted(result.outcome),
+    onError: (error) => {
+      toast.error(t(channelIssue(error) ?? "asks.scan.failed"));
+    },
+    onSettled: async () => {
+      // Even if the reply was lost, a new link may have replaced the old code.
       queryClient.removeQueries({
         queryKey: orpc.messaging.setups.queryKey({ input: setupsInput }),
       });
       await queryClient.refetchQueries({ queryKey: requestKey });
-      return result;
-    },
-    onSuccess: (result) => setStarted(result.outcome),
-    onError: () => {
-      void request.refetch();
-      toast.error(t("asks.scan.failed"));
     },
   });
   const ticking =
@@ -132,6 +137,16 @@ export function ScanCard({
     whatsAppActive(setups.data?.whatsapp) ||
     telegramActive(setups.data?.telegram);
   const now = useNow(ticking);
+  if (request.isError || (reading && setups.isError)) {
+    const unread = request.isError ? request : setups;
+    return (
+      <LoadError
+        botId={linked.id || botId}
+        message={t(channelIssue(unread.error) ?? "messaging.setupUnavailable")}
+        onRetry={() => void unread.refetch()}
+      />
+    );
+  }
   const view = scanCardView(request.data, setups.data, started, now);
   if (view.kind === "hidden") return null;
 
@@ -175,6 +190,7 @@ export function ScanCard({
         reason={view.reason}
       >
         <ScanBody
+          key={linked.id}
           view={view}
           now={now}
           bot={linked}

@@ -600,7 +600,7 @@ test("on a wide screen another Bot's chat opens beside this one, answers on its 
     await each.locator("#chat-menu").click();
     await each.locator('[data-item="beside"]').click();
     await each.locator(`[data-beside="${fixtures.ada}"]`).click();
-    await expect(each).toHaveURL(new RegExp(`with=${fixtures.ada}`));
+    await expect(each).toHaveURL((url) => url.searchParams.get("with") === fixtures.ada);
     await expect(each.locator("#composer-beside")).toBeVisible({ timeout: 60_000 });
   };
   await settleChat(page, fixtures.bora);

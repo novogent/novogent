@@ -289,8 +289,9 @@ export function routineRow(
 }
 
 // How a teammate's message reaches a Bot Chat: Novogent's `ask_teammate` signs it
-// `Message from <Name> (@<profile>): `, Hermes's `message_agent` puts a glyph before the name.
-const TEAMMATE_SIGNATURE = /^Message from (?:(?!\): )[^\n])+? \(@([a-z0-9][a-z0-9_-]{0,63})\): /;
+// `Message from <Name> (@<profile or company Bot ID>): `, Hermes's `message_agent` puts a glyph before the name.
+const TEAMMATE_SIGNATURE =
+  /^Message from (?:(?!\): )[^\n])+? \(@(b~[a-f0-9]{32}|[a-z0-9][a-z0-9_-]{0,63})\): /;
 const NO_REPLY_NEEDED = /^\[no reply needed\]\s*/;
 
 /** A teammate's message in a Bot Chat: the Bot that wrote it and its words; null for any other text. */

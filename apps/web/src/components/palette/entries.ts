@@ -4,6 +4,7 @@ import {
   describeWhen,
   paletteCatalog,
   prepareRankable,
+  routineKey,
   seekParam,
   type BotScreen,
   type PaletteCommand,
@@ -308,7 +309,7 @@ export function usePaletteEntries({
             : describeWhen(routine.schedule, { say, locale: language }, routine.timezone);
       return [
         {
-          id: `routine:${routine.id}`,
+          id: `routine:${routineKey(routine.botId, routine.id)}`,
           section: "routines",
           title: routine.name,
           subtitle: t("palette.routine.line", { bot: row.bot.name, when }),
@@ -391,10 +392,14 @@ export function usePaletteEntries({
             : "ready",
   };
 
+  const partial: Partial<Record<PaletteSection, string>> = {};
+  if (current && messages.data?.partial) partial.messages = t("palette.partial");
+  if (trimmed && routines.data?.offline.length) partial.routines = t("palette.partialRoutines");
+
   return {
     prepared,
     states,
-    partial: current && messages.data?.partial === true,
+    partial,
     retry: (section: PaletteSection) => {
       if (section === "bots") roster.retry();
       else if (section === "routines") void routines.refetch();

@@ -1,5 +1,5 @@
 import type { BudgetStanding, RosterRow } from "@novogent/core";
-import { fallbackToolTitle, toolFamilyKey } from "@novogent/core";
+import { fallbackToolTitle, routineKey, toolFamilyKey } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import {
@@ -274,13 +274,18 @@ function Routines({ botId }: { botId: string }) {
         </div>
       ) : !routines ? (
         <Quiet>{t("bots.summary.loadFailed")}</Quiet>
+      ) : list.data?.offline.includes(botId) ? (
+        <Quiet>{t("routines.tile.offline")}</Quiet>
       ) : routines.length === 0 ? (
         <Quiet>{t("bots.summary.noRoutines")}</Quiet>
       ) : (
         <ul>
           {routines.map((routine) => (
             // The line between two routines starts after the tile, at the words.
-            <li key={routine.id} className="group flex h-13 items-center gap-3">
+            <li
+              key={routineKey(routine.botId, routine.id)}
+              className="group flex h-13 items-center gap-3"
+            >
               <span
                 aria-hidden
                 className="grid size-8 flex-none place-items-center rounded-lg bg-fill-1"

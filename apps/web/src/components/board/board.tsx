@@ -27,7 +27,7 @@ import { orpc } from "@/utils/orpc";
 
 import { CARD_PANEL, CardPanel } from "./card-page";
 import { BoardDrag, useCardDrag, useColumnDrop } from "./drag";
-import { useBoardLive } from "./live";
+import { useBoardBots, useBoardLive } from "./live";
 import { BlockSheet, MoveItems, useMoveCard } from "./moves";
 import { NewCardSheet } from "./new-card";
 import {
@@ -63,6 +63,9 @@ interface Around {
 
 type Column = { status: BoardColumn; cards: BoardCard[] };
 
+/** A transfer stays findable under its intended Bot until the assignment is confirmed. */
+const targetOf = (card: BoardCard) => card.transferTo ?? card.botId;
+
 /** The columns with only the cards whose title, summary, Bot or reason holds the searched words. */
 function matching(columns: Column[], searched: string, around: Around): Column[] {
   if (!searched) return columns;
@@ -71,7 +74,7 @@ function matching(columns: Column[], searched: string, around: Around): Column[]
       [
         card.title,
         card.summary,
-        card.botId ? around.bots.get(card.botId)?.name : null,
+        around.bots.get(targetOf(card) ?? "")?.name,
         around.reasons.get(card.id),
       ]
         .filter(Boolean)
@@ -104,10 +107,18 @@ function Reason({ text, size }: { text: string; size: "wide" | "phone" }) {
 
 /** What a card shows besides its title: its Bot, why it is blocked and when it last moved. */
 function useCardFacts(card: BoardCard, around: Around) {
+  const { t } = useTranslation();
   const when = useWhen();
+  const target = targetOf(card);
+  const bot = target ? around.bots.get(target) : undefined;
   return {
-    bot: card.botId ? around.bots.get(card.botId) : undefined,
-    reason: card.status === "blocked" ? around.reasons.get(card.id) : undefined,
+    bot,
+    name: bot?.name ?? (target ? t("board.unknownBot") : t("board.onNobody")),
+    reason: card.transferTo
+      ? t("board.card.transferPending")
+      : card.status === "blocked"
+        ? around.reasons.get(card.id)
+        : undefined,
     time: when.card(card),
   };
 }
@@ -122,7 +133,7 @@ function CardItem({
   className: string;
   children: ReactNode;
 }) {
-  const drag = useCardDrag(card.id, card.status);
+  const drag = useCardDrag(card);
   return (
     <li
       ref={drag.ref}
@@ -156,7 +167,7 @@ function WideCard({
 }) {
   const { t } = useTranslation();
   const [menu, setMenu] = useState(false);
-  const { bot, reason, time } = useCardFacts(card, around);
+  const { bot, name, reason, time } = useCardFacts(card, around);
   return (
     <CardItem card={card} className="group/card relative rounded-xl">
       <Link
@@ -176,7 +187,7 @@ function WideCard({
         <span className="flex items-center gap-1.75 pe-6.5">
           <CardFace bot={bot} size={22} status={card.status} />
           <span className="min-w-0 flex-1 truncate text-footnote text-ink-2 compact:text-subhead">
-            {bot?.name ?? card.botId ?? t("board.onNobody")}
+            {name}
           </span>
           {card.status === "blocked" ? (
             <TriangleAlert
@@ -211,23 +222,25 @@ function WideCard({
           {time ? <span className="tabular-nums">{time}</span> : null}
         </span>
       </Link>
-      <Menu open={menu} onOpenChange={setMenu}>
-        <MenuTrigger
-          data-card-menu={card.id}
-          aria-label={t("board.cardMenu", { title: card.title })}
-          title={t("board.cardMenu", { title: card.title })}
-          className={cn(
-            iconButtonVariants({ size: "sm" }),
-            "absolute end-1.5 top-1.5",
-            "opacity-0 transition-opacity duration-150 group-hover/card:opacity-100 group-focus-within/card:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100 pointer-coarse:opacity-100",
-          )}
-        >
-          <Ellipsis aria-hidden strokeWidth={2.4} />
-        </MenuTrigger>
-        <MenuContent align="end">
-          <MoveItems status={card.status} onPick={(to) => onPick(card, to)} />
-        </MenuContent>
-      </Menu>
+      {card.transferTo ? null : (
+        <Menu open={menu} onOpenChange={setMenu}>
+          <MenuTrigger
+            data-card-menu={card.id}
+            aria-label={t("board.cardMenu", { title: card.title })}
+            title={t("board.cardMenu", { title: card.title })}
+            className={cn(
+              iconButtonVariants({ size: "sm" }),
+              "absolute end-1.5 top-1.5",
+              "opacity-0 transition-opacity duration-150 group-hover/card:opacity-100 group-focus-within/card:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100 pointer-coarse:opacity-100",
+            )}
+          >
+            <Ellipsis aria-hidden strokeWidth={2.4} />
+          </MenuTrigger>
+          <MenuContent align="end">
+            <MoveItems status={card.status} onPick={(to) => onPick(card, to)} />
+          </MenuContent>
+        </Menu>
+      )}
     </CardItem>
   );
 }
@@ -359,14 +372,16 @@ function WideBoard({
   const lanes = useOpenAtWork(true);
   const cards = columns.flatMap((column) => column.cards);
   const counts = new Map<string, number>();
-  for (const card of cards)
-    if (card.botId) counts.set(card.botId, (counts.get(card.botId) ?? 0) + 1);
+  for (const card of cards) {
+    const target = targetOf(card);
+    if (target) counts.set(target, (counts.get(target) ?? 0) + 1);
+  }
   const chosen = search.bot;
   const ids = [...counts.keys()];
   if (chosen && !counts.has(chosen)) ids.push(chosen);
   const known = [...around.bots.values()].filter((bot) => ids.includes(bot.id));
   const options = [
-    // A profile name is never empty, so "" is All.
+    // A Bot ID is never empty, so "" is All.
     { value: "", label: t("board.all"), count: cards.length },
     ...known.map((bot) => ({
       value: bot.id,
@@ -382,12 +397,12 @@ function WideBoard({
     })),
     ...ids
       .filter((id) => !around.bots.has(id))
-      .map((id) => ({ value: id, label: id, count: counts.get(id) ?? 0 })),
+      .map((id) => ({ value: id, label: t("board.unknownBot"), count: counts.get(id) ?? 0 })),
   ];
   const shown = chosen
     ? columns.map((column) => ({
         ...column,
-        cards: column.cards.filter((card) => card.botId === chosen),
+        cards: column.cards.filter((card) => targetOf(card) === chosen),
       }))
     : columns;
   return (
@@ -424,7 +439,7 @@ function WideBoard({
  */
 function PhoneCard({ card, around }: { card: BoardCard; around: Around }) {
   const { t } = useTranslation();
-  const { bot, reason, time } = useCardFacts(card, around);
+  const { bot, name, reason, time } = useCardFacts(card, around);
   return (
     <CardItem card={card} className="rounded-3xl">
       <Link
@@ -438,7 +453,7 @@ function PhoneCard({ card, around }: { card: BoardCard; around: Around }) {
         <span className="flex items-center gap-2">
           <CardFace bot={bot} size={28} status={card.status} />
           <span className="min-w-0 flex-1 truncate text-footnote">
-            <span className="font-medium">{bot?.name ?? card.botId ?? t("board.onNobody")}</span>
+            <span className="font-medium">{name}</span>
             {bot?.section ? <span className="text-ink-3"> · {bot.section}</span> : null}
           </span>
           {time ? (
@@ -597,11 +612,11 @@ export function BoardScreen({
   const wide = useWide();
   const title = useWorkTitle(t("board.title"));
   const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  const team = useBoardBots();
   // What the blocked cards wait for; the board shows them without it when it cannot be read.
   const hub = useQuery({ ...orpc.hub.board.queryOptions(), meta: { ownErrorState: true } });
   const [adding, setAdding] = useState(false);
-  const [blocking, setBlocking] = useState<BoardCard | null>(null);
+  const [blockingId, setBlockingId] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const { move } = useMoveCard();
   useBoardLive();
@@ -613,8 +628,10 @@ export function BoardScreen({
 
   const columns: Column[] = board.data?.columns ?? [];
   const size = board.isSuccess ? boardSize(board.data) : 0;
+  const partial = board.isSuccess && board.data.offline.length > 0;
+  const showActions = size > 0 || partial;
   const around: Around = {
-    bots: new Map((bots.data ?? []).map((bot) => [bot.id, bot])),
+    bots: new Map(team.bots.map((bot) => [bot.id, bot])),
     reasons: new Map(
       (hub.data?.blocked ?? []).flatMap((card) => (card.reason ? [[card.id, card.reason]] : [])),
     ),
@@ -626,22 +643,30 @@ export function BoardScreen({
   const inFound = (status: BoardColumn) =>
     found.find((column) => column.status === status)?.cards.length ?? 0;
 
-  const pick: Pick = (card, to) => (to === "blocked" ? setBlocking(card) : move(card, to));
+  const blocking = blockingId
+    ? columns.flatMap((column) => column.cards).find((card) => card.id === blockingId)
+    : undefined;
+  const pick: Pick = (card, to) => {
+    if (card.transferTo) return;
+    if (to === "blocked") setBlockingId(card.id);
+    else move(card, to);
+  };
   const dropped = (id: string, to: BoardColumn) => {
     const card = columns.flatMap((column) => column.cards).find((each) => each.id === id);
     if (card && to !== "running" && to !== "review") pick(card, to);
   };
 
   const intro = () => {
-    if (size === 0) return t("board.intro");
+    if (size === 0 || partial) return t("board.intro");
     const chosen = wide && search.bot;
     if (chosen) {
       const shown = columns
         .flatMap((column) => column.cards)
-        .filter((card) => card.botId === chosen).length;
-      return [around.bots.get(chosen)?.name ?? chosen, t("board.count", { count: shown })].join(
-        " · ",
-      );
+        .filter((card) => targetOf(card) === chosen).length;
+      return [
+        around.bots.get(chosen)?.name ?? t("board.unknownBot"),
+        t("board.count", { count: shown }),
+      ].join(" · ");
     }
     const running = wide ? inColumn("running") : 0;
     const waiting = inColumn("blocked");
@@ -675,12 +700,14 @@ export function BoardScreen({
       field={cardSearch.field}
       search={cardSearch.search}
       aside={
-        wide && size > 0 ? (
+        wide && showActions ? (
           <div className="flex items-center gap-4">
-            <span className="flex h-11 items-center gap-1.75 text-caption text-ink-3 compact:text-footnote">
-              <span aria-hidden className="size-1.75 animate-pulse rounded-full bg-success" />
-              {t("board.live")}
-            </span>
+            {partial ? null : (
+              <span className="flex h-11 items-center gap-1.75 text-caption text-ink-3 compact:text-footnote">
+                <span aria-hidden className="size-1.75 animate-pulse rounded-full bg-success" />
+                {t("board.live")}
+              </span>
+            )}
             <MainAction
               data-action="add-card"
               icon={<Plus aria-hidden />}
@@ -692,7 +719,7 @@ export function BoardScreen({
         ) : undefined
       }
       actions={
-        !wide && size > 0 ? (
+        !wide && showActions ? (
           <IconButton
             variant="primary"
             size="lg"
@@ -705,6 +732,22 @@ export function BoardScreen({
         ) : undefined
       }
     >
+      {partial ? (
+        <Notice
+          id="board-offline"
+          role="status"
+          tone="warning"
+          className="mb-4 shrink-0"
+          icon={<TriangleAlert strokeWidth={2} />}
+          action={
+            <Button size="sm" variant="accent" onClick={() => void board.refetch()}>
+              {t("common.retry")}
+            </Button>
+          }
+        >
+          {t("board.offline")}
+        </Notice>
+      ) : null}
       {board.isPending ? (
         <ListSkeleton label={t("common.loading")} rows={4} />
       ) : board.isError ? (
@@ -715,7 +758,7 @@ export function BoardScreen({
             onRetry={() => void board.refetch()}
           />
         </div>
-      ) : size === 0 ? (
+      ) : size === 0 && partial ? null : size === 0 ? (
         <EmptyState
           id="board-empty"
           action={
@@ -735,12 +778,12 @@ export function BoardScreen({
         <BoardDrag onMove={dropped} onActive={setDragging}>
           {/* The frame leaves 24 px under the Work switch; the board draws its pills 14 px under it. */}
           <div className={wide ? "flex min-h-0 flex-1 flex-col gap-4.5" : "-mt-2.5 space-y-3"}>
-            {bots.isError ? (
+            {team.isError ? (
               <Notice
                 id="board-partial"
                 role="status"
                 action={
-                  <Button size="sm" variant="accent" onClick={() => void bots.refetch()}>
+                  <Button size="sm" variant="accent" onClick={() => void team.refetch()}>
                     {t("common.retry")}
                   </Button>
                 }
@@ -777,19 +820,15 @@ export function BoardScreen({
         </BoardDrag>
       )}
       {adding ? (
-        <NewCardSheet
-          open
-          onOpenChange={(open) => !open && setAdding(false)}
-          bots={bots.data ?? []}
-        />
+        <NewCardSheet open onOpenChange={(open) => !open && setAdding(false)} bots={team.bots} />
       ) : null}
-      {blocking ? (
+      {blocking && !blocking.transferTo ? (
         <BlockSheet
           title={blocking.title}
-          onOpenChange={(open) => !open && setBlocking(null)}
+          onOpenChange={(open) => !open && setBlockingId(null)}
           onBlock={(reason) => {
             move(blocking, "blocked", reason);
-            setBlocking(null);
+            setBlockingId(null);
           }}
         />
       ) : null}

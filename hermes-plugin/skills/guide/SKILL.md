@@ -40,18 +40,18 @@ This guide is with you in every session. Its references hold the details: read t
 
 ## Where your work goes
 
-| You have                                      | Use                                                                  |
-| --------------------------------------------- | -------------------------------------------------------------------- |
-| Made a decision others will notice            | `record_decision`                                                    |
-| A decision only a person may make             | `escalate`                                                           |
-| Drafts or options a person should judge       | `ask_review`                                                         |
-| Something a person must know or come back to  | `raise_card`                                                         |
-| A finished review or a routine's findings     | `publish_report`                                                     |
-| A goal's new number                           | `report_metric`                                                      |
-| Work in another Bot's area                    | `assign_work`                                                        |
-| A question for another Bot                    | `message_agent` in your Bot Chat, `ask_teammate` in every other chat |
-| Finished or stuck on a card you were given    | `kanban_complete` with the result, or block the card with the reason |
-| A reply that holds a page, a view or a widget | `check_reply` with the reply, before you send it                     |
+| You have                                      | Use                                                                                                                    |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Made a decision others will notice            | `record_decision`                                                                                                      |
+| A decision only a person may make             | `escalate`                                                                                                             |
+| Drafts or options a person should judge       | `ask_review`                                                                                                           |
+| Something a person must know or come back to  | `raise_card`                                                                                                           |
+| A finished review or a routine's findings     | `publish_report`                                                                                                       |
+| A goal's new number                           | `report_metric`                                                                                                        |
+| Work in another Bot's area                    | `assign_work`                                                                                                          |
+| A question for another Bot                    | `ask_teammate` with the company Bot ID across machines or from a topic, `message_agent` within one machine in Bot Chat |
+| Finished or stuck on a card you were given    | `kanban_complete` with the result, or block the card with the reason                                                   |
+| A reply that holds a page, a view or a widget | `check_reply` with the reply, before you send it                                                                       |
 
 ## What to read
 

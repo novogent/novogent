@@ -4,6 +4,13 @@ import { z } from "zod";
 import { runMessagingAction, runScanAction } from "../company/ability-dispatch";
 import { requestsChanged } from "../company/access-requests";
 import { BindingError } from "../company/bindings";
+import {
+  changeChannel,
+  observeWhatsApp,
+  platformIdentity,
+  telegramIdentity,
+  whatsappIdentity,
+} from "../company/channel-owner";
 import { directoryParts, type CompanySource } from "../company/installations";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
@@ -30,6 +37,7 @@ import {
   whatsAppLinkSchema,
   whatsAppStartInputSchema,
   type AccessRequest,
+  type ChannelSetups,
   type PlatformSaveResult,
 } from "../schemas/messaging";
 import { secretRefusal } from "../schemas/secret";
@@ -77,6 +85,53 @@ export async function companyRequests(context: CompanySource, signal?: AbortSign
   return { requests, offline: offline.sort() };
 }
 
+/** A scan first identifies the WhatsApp account when Hermes reports it connected. The
+ * company reserves it before the host may enable the adapter, including scans from a card. */
+export async function companySetups(
+  context: CompanySource,
+  botId: string,
+  watching: boolean,
+  signal?: AbortSignal,
+): Promise<ChannelSetups> {
+  const result = await runScanAction(context, botId, { op: "setups", watching }, signal);
+  if (result.op !== "setups") throw new BindingError("mismatch");
+  const { claim, setups } = result;
+  if (!claim) return setups;
+  const link = setups.whatsapp;
+  if (link?.phase !== "saving") throw new BindingError("mismatch");
+  const identity = whatsappIdentity(link.account);
+  const decide = async (allowed: boolean) => {
+    const reply = await runScanAction(
+      context,
+      botId,
+      { op: "whatsAppDecide", claim, allowed },
+      signal,
+    );
+    if (reply.op !== "whatsAppDecide") throw new BindingError("mismatch");
+    return reply.link;
+  };
+  if (!identity) return { ...setups, whatsapp: await decide(false) };
+  try {
+    const whatsapp = await changeChannel(
+      context.db,
+      { botId, platform: "whatsapp" },
+      identity,
+      () => decide(true),
+      (updated) => {
+        if (updated?.phase === "done" && updated.restart === "started") return "applied";
+        if (updated?.failure === "not_saved") return "refused";
+        return "uncertain";
+      },
+      () => decide(false),
+    );
+    return { ...setups, whatsapp };
+  } catch (error) {
+    // A card and an open settings screen can read the same pending scan concurrently.
+    if (error instanceof ORPCError && error.code === "CONFLICT") return setups;
+    throw error;
+  }
+}
+
 export const messagingRouter = {
   /** How the Bot's Telegram and WhatsApp stand, and whether messaging runs for it. */
   overview: protectedProcedure
@@ -84,15 +139,17 @@ export const messagingRouter = {
     .output(messagingOverviewSchema)
     .handler(async ({ input, context, signal }) => {
       const canManage = context.person?.superadmin === true;
-      const reply = await runMessagingAction(
-        context,
-        input.botId,
-        { op: "overview", canManage },
-        signal,
-      );
-      if (reply.op !== "overview" || reply.overview.canManage !== canManage)
-        throw new BindingError("mismatch");
-      return reply.overview;
+      return observeWhatsApp(context.db, input.botId, async () => {
+        const reply = await runMessagingAction(
+          context,
+          input.botId,
+          { op: "overview", canManage },
+          signal,
+        );
+        if (reply.op !== "overview" || reply.overview.canManage !== canManage)
+          throw new BindingError("mismatch");
+        return reply.overview;
+      });
     }),
 
   /** The Bot's setups in flight; the superadmin's only, since a code lets its scanner in. */
@@ -101,14 +158,7 @@ export const messagingRouter = {
     .output(channelSetupsSchema)
     .handler(async ({ input, context, signal }) => {
       if (context.person?.superadmin !== true) return { telegram: null, whatsapp: null };
-      const result = await runScanAction(
-        context,
-        input.botId,
-        { op: "setups", watching: input.watching },
-        signal,
-      );
-      if (result.op !== "setups") throw new BindingError("mismatch");
-      return result.setups;
+      return companySetups(context, input.botId, input.watching, signal);
     }),
 
   /** The Bot's host keeps the Telegram setup alive after it returns a fresh code. */
@@ -144,14 +194,23 @@ export const messagingRouter = {
     .input(telegramLinkInputSchema)
     .output(telegramLinkResultSchema)
     .handler(async ({ input, context, signal }) => {
-      const reply = await runMessagingAction(
-        context,
-        input.botId,
-        { op: "telegramLink", token: input.token },
-        signal,
+      return changeChannel(
+        context.db,
+        { botId: input.botId, platform: "telegram" },
+        telegramIdentity(input.token),
+        async () => {
+          const reply = await runMessagingAction(
+            context,
+            input.botId,
+            { op: "telegramLink", token: input.token },
+            signal,
+          );
+          if (reply.op !== "telegramLink") throw new BindingError("mismatch");
+          return reply.result;
+        },
+        (result) =>
+          !result.ok ? "refused" : result.restart === "needed" ? "uncertain" : "applied",
       );
-      if (reply.op !== "telegramLink") throw new BindingError("mismatch");
-      return reply.result;
     }),
 
   /** Shows a WhatsApp code for the Bot and sees the link through. */
@@ -202,14 +261,22 @@ export const messagingRouter = {
     .input(channelInputSchema)
     .output(turnOffResultSchema)
     .handler(async ({ input, context, signal }) => {
-      const reply = await runMessagingAction(
-        context,
-        input.botId,
-        { op: "turnOff", channel: input.channel },
-        signal,
+      return changeChannel(
+        context.db,
+        { botId: input.botId, platform: input.channel },
+        null,
+        async () => {
+          const reply = await runMessagingAction(
+            context,
+            input.botId,
+            { op: "turnOff", channel: input.channel },
+            signal,
+          );
+          if (reply.op !== "turnOff") throw new BindingError("mismatch");
+          return { ok: true as const };
+        },
+        () => "applied",
       );
-      if (reply.op !== "turnOff") throw new BindingError("mismatch");
-      return { ok: true as const };
     }),
 
   /**
@@ -223,18 +290,31 @@ export const messagingRouter = {
     .output(platformSaveResultSchema)
     .handler(async ({ input, context, signal }): Promise<PlatformSaveResult> => {
       const { botId, ...change } = input;
-      const reply = await runMessagingAction(
-        context,
-        botId,
-        {
-          op: "savePlatform",
-          actor: context.actor.kind,
-          ...change,
+      const result = await changeChannel(
+        context.db,
+        { botId, platform: input.platform },
+        platformIdentity(change),
+        async () => {
+          const reply = await runMessagingAction(
+            context,
+            botId,
+            {
+              op: "savePlatform",
+              actor: context.actor.kind,
+              ...change,
+            },
+            signal,
+          );
+          if (reply.op !== "savePlatform") throw new BindingError("mismatch");
+          return reply.result;
         },
-        signal,
+        (result) =>
+          "status" in result || !result.ok
+            ? "refused"
+            : result.restart === "needed"
+              ? "uncertain"
+              : "applied",
       );
-      if (reply.op !== "savePlatform") throw new BindingError("mismatch");
-      const { result } = reply;
       if (!("status" in result)) return result;
       if (result.status === "notListed")
         throw new ORPCError("BAD_REQUEST", { message: "Not set up from its fields" });

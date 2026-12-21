@@ -1,8 +1,9 @@
+import { CARD_ID } from "./card-id.ts";
 import { botIdSchema } from "./bots";
 import { z } from "zod";
 
 /** Hermes's card ids are short words; anything else never reaches a route. */
-export const cardIdSchema = z.string().regex(/^[\w-]{1,128}$/);
+export const cardIdSchema = z.string().regex(CARD_ID);
 
 /**
  * A Kanban card a Bot blocked on a person: it needs an answer, something no agent can do, the end of

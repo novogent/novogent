@@ -1,3 +1,4 @@
+import { installationChoiceSchema } from "./enrollment";
 import { z } from "zod";
 
 import { botIdSchema } from "@novogent/api/schemas/bots";
@@ -240,6 +241,8 @@ export const appSummarySchema = z.object({
   iconMask: z.string(),
   pages: z.array(appPageSchema),
   bot: botIdSchema,
+  sourceInstallationId: z.uuid(),
+  backendInstallationId: z.uuid().nullable(),
   folder: z.string(),
   version: z.string(),
   at: z.number(),
@@ -257,11 +260,19 @@ export type AppSummary = z.infer<typeof appSummarySchema>;
 
 /** When each version of an app took over, oldest first; a removal is a version too. */
 export const appHistorySchema = z.array(
-  z.object({ id: z.string(), at: z.number(), removed: z.boolean(), by: actorSchema }),
+  z.object({
+    id: z.string(),
+    at: z.number(),
+    removed: z.boolean(),
+    by: actorSchema,
+    sourceInstallationId: z.uuid(),
+    backendInstallationId: z.uuid().nullable(),
+  }),
 );
 export type AppHistory = z.infer<typeof appHistorySchema>;
 
 export const publishAppInputSchema = z.object({
+  home: installationChoiceSchema.optional(),
   /** The app's folder inside the working folder, holding `novogent-app.json`. */
   folder: appFolderSchema,
 });
@@ -272,9 +283,14 @@ export const publishedAppSchema = z.object({
   changed: z.boolean(),
 });
 
+const grant = z.string().min(1).max(64);
+const bridge = { app: appNameSchema, grant };
+
 /** What a screen needs to open an app: the address of its page and what it shows. */
 export const openAppSchema = z.object({
   version: z.string(),
+  /** The signed-in host keeps this grant. The sandbox only receives the static file URL. */
+  grant,
   /** The frame's address on the server, relative to its origin; it holds for at least 12 hours. */
   url: z.string(),
   title: z.string(),
@@ -283,10 +299,16 @@ export const openAppSchema = z.object({
 export type OpenApp = z.infer<typeof openAppSchema>;
 
 /** An action an app's page asks the host to run, as the person looking at it. */
-export const appCallInputSchema = z.object({
-  app: appNameSchema,
+export const appCallInputSchema = z.strictObject({
+  ...bridge,
   action: z.string().min(1).max(80),
   input: z.unknown().optional(),
+});
+
+/** Only the published version selects the recipient of a hidden prompt. */
+export const appPromptInputSchema = z.strictObject({
+  ...bridge,
+  prompt: z.string().trim().min(1).max(APP_PROMPT_MAX),
 });
 
 /** A path below the server part's address. */
@@ -298,6 +320,8 @@ export const appBackendPathSchema = z
 /** A request an app's page or a Bot makes to the app's server part, as the person it is made for. */
 export const appBackendInputSchema = z.object({
   app: appNameSchema,
+  /** Required on the bridge. Direct calls use the caller's own authority. */
+  grant: grant.optional(),
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]).default("GET"),
   path: appBackendPathSchema.default(""),
   query: z.record(z.string().max(100), z.string().max(2000)).optional(),
@@ -359,7 +383,8 @@ export const appProblemInputSchema = z.object({
   kind: z.enum(["error", "call"]),
   message: z.string().trim().min(1).max(APP_PROBLEM_MAX),
 });
-export const reportAppProblemsInputSchema = z.object({
+export const reportAppProblemsInputSchema = z.strictObject({
+  ...bridge,
   version: z.string().min(1).max(64),
   problems: z.array(appProblemInputSchema).min(1).max(APP_PROBLEMS_PER_REPORT),
 });

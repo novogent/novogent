@@ -146,6 +146,7 @@ test("bora starts with no routines; the gallery sets up a reminder, and its card
   await added.getByRole("switch").focus();
   await page.keyboard.press("Space");
   await expect(added.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  // Reload on optimistic feedback, before waiting for a response. The write must survive.
   await page.reload();
   await expect(cardNamed(page, name).getByRole("switch"), "Hermes keeps it paused").toHaveAttribute(
     "aria-checked",
@@ -162,13 +163,20 @@ test("bora starts with no routines; the gallery sets up a reminder, and its card
 
   // A switch Hermes refuses goes back to how it was.
   await page.route(SET_ON, (route) => route.abort("connectionrefused"));
+  const attempted = page.waitForRequest(SET_ON);
   await cardNamed(page, name).getByRole("switch").click();
+  await attempted;
   await expect(cardNamed(page, name).getByRole("switch")).toHaveAttribute("aria-checked", "false", {
     timeout: 30_000,
   });
+  await expect(cardNamed(page, name).getByRole("switch")).not.toHaveAttribute("aria-busy", "true");
   await page.unroute(SET_ON);
   await cardNamed(page, name).getByRole("switch").focus();
+  const resumed = page.waitForResponse(SET_ON);
   await page.keyboard.press("Space");
+  await expect(cardNamed(page, name).getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  expect((await resumed).ok()).toBe(true);
+  await page.reload();
   await expect(cardNamed(page, name).getByRole("switch")).toHaveAttribute("aria-checked", "true");
 
   unreached(
@@ -242,10 +250,15 @@ test("a routine's page runs it now and shows what it found, then edits it and de
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await capture("routine-detail", openDetail);
 
-    // Its results go quiet for this person, and the choice is kept. The choice sits with how
-    // results arrive, which the routine's tile opens.
+    // A routine starts with needs-only notices. Both personal choices persist across visits.
     const notify = (each: Page, value: "needs" | "every") =>
       sheet(each).locator(`#routine-notify input[value="${value}"]`);
+    await page.locator("[data-action=result]").click();
+    await expect(notify(page, "needs")).toBeChecked({ timeout: 30_000 });
+    const every = page.waitForResponse(/\/rpc\/notifications\/setRoutine/);
+    await sheet(page).locator('#routine-notify label:has(> input[value="every"])').click();
+    expect((await every).ok()).toBe(true);
+    await openDetail(page);
     await page.locator("[data-action=result]").click();
     await expect(notify(page, "every")).toBeChecked({ timeout: 30_000 });
     const muted = page.waitForResponse(/\/rpc\/notifications\/setRoutine/);
@@ -419,7 +432,10 @@ test("the routines show bones while loading, an error whose retry recovers, and 
     const stopped = async (each: Page) => {
       await each.route(LIST, async (route) => {
         const response = await route.fetch();
-        const body = (await response.json()) as { json: { scheduler: { running: boolean } } };
+        const body = (await response.json()) as {
+          json: { scheduler: { running: boolean }; offline: string[] };
+        };
+        expect(body.json.offline).toEqual([]);
         body.json.scheduler.running = false;
         await route.fulfill({ response, json: body });
       });
@@ -459,7 +475,9 @@ test("every Bot's routines on one page, the Bot chooser for a new one, and the B
   const made = await make(stack, cookies, `Smoke all ${tag()}`);
   const openAll = async (each: Page) => {
     await each.goto("/routines");
-    await expect(each.locator(`main [data-routine="${made.id}"]`)).toBeVisible({
+    await expect(
+      each.locator(`main [data-bot="${fixtures.bora}"][data-routine="${made.id}"]`),
+    ).toBeVisible({
       timeout: 60_000,
     });
   };
@@ -538,6 +556,29 @@ test("every Bot's routines on a calendar: next week lists the run ahead, and a m
     await capture("routines-calendar-month", openMonth);
     await pick(page, "day");
     await expect(page).toHaveURL(/span=day/);
+
+    // Two Bots share a job ID while a third computer can't report its routines.
+    await page.route(/\/rpc\/routines\/all/, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as {
+        json: { routines: (Made & { botId: string })[]; offline: string[] };
+      };
+      const original = body.json.routines.find(
+        (r) => r.botId === fixtures.bora && r.id === made.id,
+      );
+      if (!original) throw new Error("Missing calendar routine");
+      body.json.routines = [original, { ...original, botId: fixtures.ada }];
+      body.json.offline = [fixtures.main];
+      await route.fulfill({ response, json: body });
+    });
+    await openWeek(page);
+    await expect(
+      page
+        .locator(`main [data-calendar-day] a[href="/bots/${fixtures.ada}/routines/${made.id}"]`)
+        .first(),
+    ).toBeVisible();
+    await expect(page.locator("#routines-unavailable")).toBeVisible();
+    await expect(page.locator("#routines-stopped")).toHaveCount(0);
   } finally {
     await cleanUp(stack, cookies);
   }
@@ -553,6 +594,7 @@ test("a routine set up in chat runs at its time, and its result shows in the Bot
   const name = `Smoke soon ${tag()}`;
   const log = page.getByRole("log");
   type Listed = Made & {
+    botId: string;
     status: string;
     lastRun: { at: number; outcome: string | null } | null;
     delivery: { chat: boolean; channels: string[] };
@@ -574,7 +616,9 @@ test("a routine set up in chat runs at its time, and its result shows in the Bot
     ).toBeVisible({ timeout: 90_000 });
     await expect.poll(async () => (await find())?.status ?? null, { timeout: 60_000 }).toBe("on");
     const made = await find();
-    expect(made?.delivery.chat, "the routine's page says its results come to this chat").toBe(true);
+    if (!made) throw new Error("Missing scheduled routine");
+    expect(made.botId).toBe(fixtures.bora);
+    expect(made.delivery.chat, "the routine's page says its results come to this chat").toBe(true);
     const listed = (await rpc(
       stack,
       "routines/list",
@@ -583,7 +627,9 @@ test("a routine set up in chat runs at its time, and its result shows in the Bot
       60_000,
     )) as {
       scheduler: { running: boolean };
+      offline: string[];
     };
+    expect(listed.offline).toEqual([]);
     expect(listed.scheduler.running, "Hermes's scheduler runs on the development Hermes").toBe(
       true,
     );
@@ -599,10 +645,10 @@ test("a routine set up in chat runs at its time, and its result shows in the Bot
           ? stored.jobs
           : [];
       const job = list.find(
-        (each) => typeof each === "object" && each !== null && "name" in each && each.name === name,
+        (each) => typeof each === "object" && each !== null && "id" in each && each.id === made.id,
       );
       await info.attach("job", {
-        body: JSON.stringify(job ?? null, null, 2),
+        body: JSON.stringify({ present: Boolean(job), chat: made.delivery.chat }),
         contentType: "application/json",
       });
     }
@@ -614,22 +660,59 @@ test("a routine set up in chat runs at its time, and its result shows in the Bot
         intervals: [5_000],
       })
       .toBe("ok");
-    // Hermes writes the result into the chat as a note, with no turn: the open chat shows it
-    // under the routine's name, and so does the chat read again.
-    const marker = log.locator('[data-wake="routine"]').filter({ hasText: name });
-    await expect(marker, "the result arrives in the open chat").toBeVisible({ timeout: 30_000 });
-    const result = log.locator("article").filter({ hasText: "Fake reply" }).last();
-    await expect(result).toBeVisible();
+    // Hermes writes the result into the chat as a note. The card must contain this run's
+    // reply, even when the chat already holds replies from earlier smoke runs.
+    const result = log.locator(`article[data-routine-result="${name}"]`);
+    const summary = result.getByRole("button").filter({ hasText: "Fake reply" });
+    await expect(result, "the result arrives in the open chat").toBeVisible({ timeout: 30_000 });
+    await expect(summary).toBeVisible();
+    const runs = (await rpc(
+      stack,
+      "routines/recentRuns",
+      { botId: made.botId },
+      cookies,
+      60_000,
+    )) as {
+      botId: string;
+      routineId: string;
+      routine: string;
+      outcome: string;
+      output: string | null;
+    }[];
+    expect(
+      runs.some(
+        (run) =>
+          run.botId === made.botId &&
+          run.routineId === made.id &&
+          run.routine === name &&
+          run.outcome === "ok" &&
+          run.output?.includes("Fake reply"),
+      ),
+      "the successful run belongs to the routine in this Bot's chat",
+    ).toBe(true);
     await page.reload();
-    await expect(marker.first(), "the result stays in the Bot's chat").toBeVisible({
+    await expect(result.first(), "the result stays in the Bot's chat").toBeVisible({
       timeout: 60_000,
     });
-    await info.attach("history", {
-      body: JSON.stringify(
-        await rpc(stack, "bots/history", { botId: fixtures.bora, limit: 6 }, cookies),
+    await expect(summary.first()).toBeVisible();
+    const history = (await rpc(
+      stack,
+      "bots/history",
+      { botId: made.botId, limit: 6 },
+      cookies,
+    )) as {
+      items: { kind: string; via?: string; routine?: string; text?: string }[];
+    };
+    expect(
+      history.items.some(
+        (item) =>
+          item.kind === "message" &&
+          item.via === "routine" &&
+          item.routine === name &&
+          item.text?.includes("Fake reply"),
       ),
-      contentType: "application/json",
-    });
+      "the stored chat received the result from this routine",
+    ).toBe(true);
   } finally {
     await cleanUp(stack, cookies);
   }

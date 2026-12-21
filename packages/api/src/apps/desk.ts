@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server";
 import { createHash, randomBytes } from "node:crypto";
 import { extname } from "node:path";
 
@@ -10,20 +11,20 @@ import {
   type StoredAppFile,
   type StoredAppProblem,
 } from "@novogent/db/schema/apps";
-import { appBackends, folder, type HermesHub } from "@novogent/hermes";
+import { appBackends, type HermesHub } from "@novogent/hermes";
 import { asc, desc, eq, inArray, sql } from "drizzle-orm";
-import type { z } from "zod";
 
+import { unpackSource } from "../company/app-source-actions";
 import { iconMask } from "../company/page-styles";
 import { CompanyDesk } from "../company/desk";
-import { discoverBots } from "../company/identity";
+import { installationOf, verifyTargets } from "../company/identity";
+import { runAppSourceAction } from "../company/ability-dispatch";
+import { activeBinding } from "../company/bindings";
+import { companyHomes, type CompanySource } from "../company/installations";
+import { locateProfile } from "../company/profile-dispatch";
 import { entryMoment, recordChange, type Actor, type Tx } from "../company/policy";
 import {
-  APP_BACKEND_LIMITS,
-  APP_BUILD_LIMITS,
   APP_MANIFEST,
-  APP_MANIFEST_MAX,
-  appManifestSchema,
   type AppBuildProblem,
   type AppHistory,
   type AppManifest,
@@ -31,7 +32,9 @@ import {
   type AppSummary,
 } from "../schemas/apps";
 import type { AppValues } from "../schemas/company";
-import { jsonSchemaProblem } from "../schemas/views";
+import { AppRefused } from "./refusal";
+
+export { AppRefused } from "./refusal";
 
 // Company apps (ADR-028). A publish reads the app's folder in the working folder (its manifest and
 // its build) and keeps both as a new version, so what people open never changes under them while a
@@ -40,11 +43,6 @@ import { jsonSchemaProblem } from "../schemas/views";
 /** An app the caller names that is not published, or was removed. */
 export class AppNotFound extends Error {
   override name = "AppNotFound";
-}
-
-/** A publish the folder cannot make, in words the Bot acts on. */
-export class AppRefused extends Error {
-  override name = "AppRefused";
 }
 
 /** A publish that would change the code Hermes runs for an app, asked for by someone not an owner. */
@@ -62,13 +60,6 @@ type VersionContent = Omit<VersionRow, "id" | "name" | "at" | "removed" | "actor
 
 /** The icon an app gets when its manifest names one Lucide does not have. */
 const FALLBACK_ICON = "app-window";
-/** Built files a browser never asks for, kept out of the version. */
-const SKIPPED = /\.map$/i;
-/** What Python leaves beside a server part it ran, kept out of the version. */
-const SKIPPED_BACKEND = /(?:^|\/)__pycache__\/|\.py[co]$/i;
-/** The names Novogent writes beside a server part's files in its Hermes plugin. */
-const RESERVED_BACKEND = new Set(["manifest.json", "novogent_entry.py"]);
-
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".htm": "text/html; charset=utf-8",
@@ -115,6 +106,8 @@ const sameContent = (a: VersionContent, b: VersionContent) =>
     a.icon,
     a.pages,
     a.bot,
+    a.sourceInstallationId,
+    a.backendInstallationId,
     a.folder,
     a.actions,
     a.network,
@@ -128,6 +121,8 @@ const sameContent = (a: VersionContent, b: VersionContent) =>
     b.icon,
     b.pages,
     b.bot,
+    b.sourceInstallationId,
+    b.backendInstallationId,
     b.folder,
     b.actions,
     b.network,
@@ -193,6 +188,8 @@ export async function writeAppIn(
     icon: content.icon,
     pages: content.pages,
     bot: content.bot,
+    sourceInstallationId: content.sourceInstallationId,
+    backendInstallationId: content.backendInstallationId,
     folder: content.folder,
     actions: content.actions,
     network: content.network,
@@ -238,98 +235,6 @@ export async function restoreAppIn(
   await writeAppIn(tx, actor, name, row, { undoes });
 }
 
-/** The zod issues of a manifest as lines a Bot fixes it from. */
-const issuesOf = (error: z.ZodError) =>
-  error.issues
-    .slice(0, 5)
-    .map((issue) => {
-      const path = issue.path.map(String).join(".");
-      return path ? `${path}: ${issue.message}` : issue.message;
-    })
-    .join("; ");
-
-/** Reads and checks `novogent-app.json` in `folderPath`. */
-async function readManifest(hub: HermesHub, folderPath: string): Promise<AppManifest> {
-  let bytes: Buffer;
-  try {
-    bytes = await folder.readSmall(hub.api, `${folderPath}/${APP_MANIFEST}`, APP_MANIFEST_MAX);
-  } catch (error) {
-    if (error instanceof folder.FolderRefused)
-      throw new AppRefused(
-        error.reason === "too-large"
-          ? `${APP_MANIFEST} is larger than ${APP_MANIFEST_MAX / 1024} KB.`
-          : error.reason === "missing"
-            ? `${folderPath} has no ${APP_MANIFEST}. Write one first: the guide's apps reference shows it.`
-            : `${folderPath} is not a folder inside the working folder.`,
-      );
-    throw error;
-  }
-  let json: unknown;
-  try {
-    json = JSON.parse(bytes.toString("utf8"));
-  } catch (error) {
-    throw new AppRefused(
-      `${APP_MANIFEST} is not JSON: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
-  const manifest = appManifestSchema.safeParse(json);
-  if (!manifest.success) throw new AppRefused(`${APP_MANIFEST}: ${issuesOf(manifest.error)}`);
-  return manifest.data;
-}
-
-/** Reads the build, refusing one that is missing, without `index.html` or too large. */
-async function readBuild(hub: HermesHub, path: string) {
-  try {
-    const files = (await folder.readTree(hub.api, path, APP_BUILD_LIMITS)).filter(
-      (file) => !SKIPPED.test(file.path),
-    );
-    if (!files.some((file) => file.path === "index.html"))
-      throw new AppRefused(`${path} has no index.html. Build the app first.`);
-    return files;
-  } catch (error) {
-    if (error instanceof folder.FolderRefused)
-      throw new AppRefused(
-        error.reason === "too-large"
-          ? `${path} holds more than an app's build may: ${APP_BUILD_LIMITS.files} files, ` +
-              `${APP_BUILD_LIMITS.fileBytes / 1024 / 1024} MB a file, ` +
-              `${APP_BUILD_LIMITS.totalBytes / 1024 / 1024} MB in all. Publish the build folder only.`
-          : error.reason === "missing"
-            ? `${path} does not exist. Build the app first (its manifest names "build").`
-            : `${path} is not a folder inside the working folder.`,
-      );
-    throw error;
-  }
-}
-
-/** Reads the server part, refusing one that is missing, without `app.py` or too large. */
-async function readBackend(hub: HermesHub, path: string) {
-  try {
-    const files = (await folder.readTree(hub.api, path, APP_BACKEND_LIMITS)).filter(
-      (file) => !SKIPPED_BACKEND.test(file.path),
-    );
-    if (!files.some((file) => file.path === appBackends.APP_BACKEND_ENTRY))
-      throw new AppRefused(
-        `${path} has no ${appBackends.APP_BACKEND_ENTRY}, the file that defines the server part's router.`,
-      );
-    const reserved = files.find((file) => RESERVED_BACKEND.has(file.path));
-    if (reserved)
-      throw new AppRefused(`${path}/${reserved.path}: Novogent writes this name; rename the file.`);
-    return files;
-  } catch (error) {
-    if (error instanceof folder.FolderRefused)
-      throw new AppRefused(
-        error.reason === "too-large"
-          ? `${path} holds more than a server part may: ${APP_BACKEND_LIMITS.files} files, ` +
-              `${APP_BACKEND_LIMITS.fileBytes / 1024 / 1024} MB a file, ` +
-              `${APP_BACKEND_LIMITS.totalBytes / 1024 / 1024} MB in all.`
-          : error.reason === "missing"
-            ? `${path} does not exist, though the manifest names it as "backend".`
-            : `${path} is not a folder inside the working folder.`,
-      );
-    throw error;
-  }
-}
-
 /** What in `index.html` would load from the server's root instead of the app's own folder. */
 function rootedReferences(page: string): string[] {
   return [...page.matchAll(/\b(?:src|href)\s*=\s*["'](\/(?!\/)[^"']*)["']/gi)].map(
@@ -372,21 +277,29 @@ function buildProblems(
   return problems;
 }
 
-/** The Bot an app's prompts reach: the manifest's, the publishing Bot, or the main Bot. */
-async function botOf(hub: HermesHub, manifest: AppManifest, actor: Actor): Promise<string> {
-  const bots = await discoverBots(hub);
+async function publication(source: CompanySource, actor: Actor, folder: string, home?: string) {
+  const homes = await companyHomes(source.db);
+  const main = homes.find((row) => row.primary);
+  if (!main) throw new ORPCError("SERVICE_UNAVAILABLE");
   const publisher = actor.kind === "bot" ? actor.id : null;
-  if (publisher !== null && !bots.some((bot) => bot.botId === publisher))
-    throw new AppRefused("The publishing Bot is no longer available.");
-  if (manifest.bot) {
-    if (!bots.some((bot) => bot.botId === manifest.bot))
-      throw new AppRefused(`${APP_MANIFEST}: bot "${manifest.bot}" is not a Bot of this company.`);
-    return manifest.bot;
-  }
-  if (publisher !== null) return publisher;
-  const main = bots.find((bot) => bot.main);
-  if (!main) throw new AppRefused("The company's main Bot is unavailable.");
-  return main.botId;
+  const by = publisher ? await activeBinding(source.db, publisher).catch(() => null) : null;
+  if (publisher && !by) throw new AppRefused("The publishing Bot is no longer available.");
+  const selected = home === "primary" ? main.id : (home ?? by?.installationId ?? main.id);
+  const target = homes.find((row) => row.id === selected)?.target;
+  if (!target) throw new AppRefused("The selected installation is unavailable.");
+  if (by && by.installationId !== selected)
+    throw new AppRefused("A Bot can publish only from its own installation.");
+  if (selected === main.id) await verifyTargets(await source.hermes());
+  const id = publisher ?? target;
+  const build = await runAppSourceAction(source, id, { op: "pack", folder });
+  if (!build.ok && build.reason === "unavailable") throw new ORPCError("SERVICE_UNAVAILABLE");
+  const files = unpackSource(build);
+  const bot = files.manifest.bot ?? id;
+  const verified = await locateProfile(source, bot).catch(() => null);
+  if (!verified || verified.bot.installationId !== selected)
+    throw new AppRefused(`${APP_MANIFEST}: bot is not on the selected installation.`);
+  await verified.verify();
+  return { ...files, bot, selected, main: main.id };
 }
 
 const summaryOf = (row: VersionRow, by: AppSummary["by"]): AppSummary => {
@@ -400,6 +313,8 @@ const summaryOf = (row: VersionRow, by: AppSummary["by"]): AppSummary => {
     iconMask: iconMask(row.icon) ?? iconMask(FALLBACK_ICON) ?? "",
     pages: row.pages,
     bot: row.bot,
+    sourceInstallationId: row.sourceInstallationId,
+    backendInstallationId: row.backendInstallationId,
     folder: row.folder,
     version: row.id,
     at: row.at.getTime(),
@@ -498,6 +413,8 @@ export class AppDesk extends CompanyDesk {
     const rows = await this.db
       .select({
         id: appVersion.id,
+        sourceInstallationId: appVersion.sourceInstallationId,
+        backendInstallationId: appVersion.backendInstallationId,
         at: appVersion.at,
         removed: appVersion.removed,
         actorKind: appVersion.actorKind,
@@ -511,6 +428,8 @@ export class AppDesk extends CompanyDesk {
       id: row.id,
       at: row.at.getTime(),
       removed: row.removed,
+      sourceInstallationId: row.sourceInstallationId,
+      backendInstallationId: row.backendInstallationId,
       by: this.byOf(row, names),
     }));
   }
@@ -541,22 +460,18 @@ export class AppDesk extends CompanyDesk {
    * server part needs `owner`, and Hermes runs the new part before the version is kept.
    */
   async publish(
-    hub: HermesHub,
+    source: CompanySource,
     actor: Actor,
     folderPath: string,
     callable: readonly string[],
-    { owner = false }: { owner?: boolean } = {},
+    { owner = false, home }: { owner?: boolean; home?: string } = {},
   ): Promise<{ app: AppSummary; changed: boolean }> {
-    const manifest = await readManifest(hub, folderPath);
-    const built = await readBuild(hub, `${folderPath}/${manifest.build}`);
-    const server = manifest.backend
-      ? await readBackend(hub, `${folderPath}/${manifest.backend}`)
-      : [];
-    for (const [name, collection] of Object.entries(manifest.collections)) {
-      const problem = collection.schema ? jsonSchemaProblem(collection.schema) : null;
-      if (problem) throw new AppRefused(`${APP_MANIFEST}: collections.${name}.schema: ${problem}`);
-    }
-    const bot = await botOf(hub, manifest, actor);
+    const { manifest, built, server, bot, selected, main } = await publication(
+      source,
+      actor,
+      folderPath,
+      home,
+    );
     const index = built.find((file) => file.path === "index.html")?.bytes.toString("utf8") ?? "";
     const iconFound = iconMask(manifest.icon) !== null;
     const blobs = new Map<string, Buffer>();
@@ -579,15 +494,20 @@ export class AppDesk extends CompanyDesk {
       );
     // Hermes changes first: a refusal leaves the current version as it is, and a version kept
     // after Hermes took the part is brought in line again by the next call.
-    if (newBackend && server.length > 0)
-      await this.install(hub, manifest.name, manifest.title, digest, server);
-    if (newBackend && server.length === 0) await this.uninstall(hub, manifest.name);
+    if (newBackend) {
+      const hub = await source.hermes();
+      if (installationOf(hub) !== main) throw new ORPCError("SERVICE_UNAVAILABLE");
+      if (server.length) await this.install(hub, manifest.name, manifest.title, digest, server);
+      else await this.uninstall(hub, manifest.name);
+    }
     const content: VersionContent = {
       title: manifest.title,
       description: manifest.description,
       icon: iconFound ? manifest.icon : FALLBACK_ICON,
       pages: manifest.pages,
       bot,
+      sourceInstallationId: selected,
+      backendInstallationId: server.length ? main : null,
       folder: folderPath,
       actions: manifest.actions,
       network: manifest.network,
@@ -603,6 +523,9 @@ export class AppDesk extends CompanyDesk {
     };
     const entry = await this.db.transaction(
       async (tx) => {
+        const latest = await latestRow(tx, manifest.name);
+        if ((latest && !latest.removed ? latest.id : undefined) !== current?.id)
+          throw new ORPCError("CONFLICT");
         const known = new Set(
           (
             await tx
@@ -700,11 +623,21 @@ export class AppDesk extends CompanyDesk {
       body?: unknown;
     },
     caller: AppBackendCaller,
+    expectedVersion?: string,
   ): Promise<{ status: number; body: unknown }> {
     const row = await this.current(name);
     if (!row) throw new AppNotFound(name);
+    if (expectedVersion !== undefined && row.id !== expectedVersion)
+      throw new ORPCError("FORBIDDEN");
     if (Object.keys(row.backend).length === 0) throw new AppHasNoBackend(name);
+    if (row.backendInstallationId !== installationOf(hub))
+      throw new ORPCError("SERVICE_UNAVAILABLE");
     if (this.running.get(name) !== backendDigest(row.backend)) await this.syncBackend(hub, name);
+    if (
+      this.running.get(name) !== backendDigest(row.backend) ||
+      (await this.current(name))?.id !== row.id
+    )
+      throw new ORPCError("SERVICE_UNAVAILABLE");
     const where = `${request.method} /${request.path}`;
     try {
       const answer = await appBackends.callAppBackend(hub, name, { ...request, caller });

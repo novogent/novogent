@@ -21,7 +21,7 @@ export const reportsRouter = {
     .handler(async ({ context, input }) => {
       const { policy, updatedAt } = await readPolicy(context.db);
       return {
-        scorecards: await goalDesk(context.db, context.hermes).scorecardWeeks(),
+        scorecards: await goalDesk(context).scorecardWeeks(),
         reports: await reportDesk(context.db).list(input.limit),
         reviewBot: policy.reviewBot,
         policyUpdatedAt: updatedAt?.getTime() ?? null,
@@ -44,6 +44,6 @@ export const reportsRouter = {
     .input(scorecardInputSchema)
     .output(scorecardSchema)
     .handler(({ context, input }) =>
-      goalDesk(context.db, context.hermes).scorecard(weekStart(input.weekStart ?? Date.now())),
+      goalDesk(context).scorecard(weekStart(input.weekStart ?? Date.now())),
     ),
 };

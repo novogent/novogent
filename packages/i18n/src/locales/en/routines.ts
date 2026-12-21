@@ -23,9 +23,11 @@ export const routines = {
     "Pick something for {{name}} to do on its own: a morning briefing, a reminder, the news on a topic. The results land in the chat.",
   allEmptyTitle: "No routines yet",
   allEmptyBody: "Pick a Bot to give it something to do on its own.",
+  offline_one: "Can’t read routines for {{count}} Bot",
+  offline_other: "Can’t read routines for {{count}} Bots",
   stopped: {
-    title: "Routines are not running",
-    body: "Hermes’s scheduler on this server has stopped, so no routine runs on time. Ask whoever looks after the server to start Hermes again. Routines pick up from there.",
+    title: "A scheduler has stopped",
+    body: "Routines on that computer won’t run on time. Ask whoever looks after it to restart Hermes.",
   },
   card: {
     on: "On",
@@ -349,6 +351,7 @@ export const routines = {
     dayRuns: "{{day}}: {{runs}}",
   },
   tile: {
+    offline: "Bot unreachable",
     label: "Routines",
     none: "None yet",
     on: "{{count}} on",

@@ -90,19 +90,20 @@ const runMessagesSchema = z.object({
 });
 
 /** One run of a job: when it ran, how it ended and the reply that was its result. */
-export interface CronRun {
-  id: string;
-  startedAt: number | null;
-  endedAt: number | null;
-  running: boolean;
-  endReason: string | null;
+export const cronRunSchema = z.strictObject({
+  id: runRowSchema.shape.id,
+  startedAt: z.number().nullable(),
+  endedAt: z.number().nullable(),
+  running: z.boolean(),
+  endReason: z.string().nullable(),
   /** The last thing the Bot wrote in the run; null when it wrote nothing (or the run is not a chat). */
-  output: string | null;
+  output: z.string().nullable(),
   /** Hermes's reason when the run's own turn failed. */
-  turnError: string | null;
+  turnError: z.string().nullable(),
   /** Hermes's one-line title or preview, for runs that are not chats (script-only jobs). */
-  summary: string | null;
-}
+  summary: z.string().nullable(),
+});
+export type CronRun = z.infer<typeof cronRunSchema>;
 
 const blueprintFieldSchema = z.object({
   name: z.string().min(1),
@@ -247,9 +248,14 @@ export class HermesRoutines {
       body: { blueprint, values },
       schema: cronJobSchema,
     });
+    // Never update or roll back a namesake when Hermes answered for a different profile.
+    if (created.profile !== profile) throw new RoutineNotFoundError();
     if (Object.keys(then).length === 0) return created;
     try {
-      return await this.update(profile, created.id, then);
+      const updated = await this.update(profile, created.id, then);
+      if (updated.profile !== profile || updated.id !== created.id)
+        throw new RoutineNotFoundError();
+      return updated;
     } catch (error) {
       await this.remove(profile, created.id).catch(() => undefined);
       throw error;

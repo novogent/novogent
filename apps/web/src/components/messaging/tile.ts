@@ -18,7 +18,7 @@ export function useMessagingTile(bot: Bot): BotTileView {
     meta: { ownErrorState: true },
   });
   const label = t("messaging.tile.label");
-  if (overview.isError) return { label, note: t("messaging.tile.error") };
+  if (overview.isError || setups.isError) return { label, note: t("messaging.tile.error") };
   if (!overview.data) return { label };
   const note = messagingTileNote(overview.data, setups.data);
   return { label, note: t(note.key), live: note.live };

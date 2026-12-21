@@ -90,7 +90,7 @@ export async function importSettings(
   file: SettingsFile,
   log: (line: string) => void,
 ): Promise<SettingsImport> {
-  const { db, hermes } = source;
+  const { db } = source;
   const { updatedAt } = await readPolicy(db);
   const listed = await companyBots(source).catch(() => {
     throw new SettingsNeedHermes();
@@ -116,7 +116,7 @@ export async function importSettings(
   if (change.entry) await publishCompany(source, change);
   const organization = organizationDesk(source);
 
-  const goals = goalDesk(db, hermes, { log });
+  const goals = goalDesk(source, { log });
   const active = await db.select().from(goal).where(isNull(goal.archivedAt));
   let goalsAdded = 0;
   let projectsAdded = 0;

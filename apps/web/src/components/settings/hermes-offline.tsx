@@ -1,3 +1,4 @@
+import type { MaintenanceRisk } from "@novogent/api/schemas/settings";
 import type { HermesRepairEvent } from "@novogent/api/schemas/settings";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
@@ -160,11 +161,26 @@ export function RepairProgress({ repair }: { repair: ReturnType<typeof useRepair
  * and for the company's owner on an installation the repair of the connection, with Hermes's own
  * words on the cause and the repair's steps as they run.
  */
+export function MaintenanceWarning({ risk }: { risk: MaintenanceRisk }) {
+  const { t } = useTranslation();
+  const names = risk
+    .map(({ machine, bots }) => {
+      const name = machine ?? t("settings.unknownMachine");
+      return bots.length ? `${name} (${bots.join(", ")})` : name;
+    })
+    .join(", ");
+  return (
+    <p className="text-footnote text-pretty text-ink-2">
+      {t("settings.maintenanceRisk", { names })}
+    </p>
+  );
+}
+
 export function HermesOffline({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation();
   const repair = useRepair();
   const found = useHermesReach(!repair.running).data;
-  const repairable = found?.repairable === true && !found.reachable;
+  const repairable = found?.repairable === true && !found.reachable && !found.risk?.length;
   const busy = repair.running || found?.repairing === true;
 
   return (
@@ -183,6 +199,7 @@ export function HermesOffline({ onRetry }: { onRetry: () => void }) {
           </pre>
         </details>
       ) : null}
+      {found?.risk?.length ? <MaintenanceWarning risk={found.risk} /> : null}
       <RepairProgress repair={repair} />
       <div className="flex flex-wrap gap-2">
         {repairable || busy ? (

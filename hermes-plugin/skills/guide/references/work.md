@@ -26,7 +26,7 @@ What happens to what you record, hand over and finish, and where people see it.
 
 - Give work with `assign_work`. The Bot writes its result in the card, and the board tells the chat you handed it over from; do not ask it to message you the result.
 - On a card you were given, finish with `kanban_complete` and put the result in its summary, or block it with the reason. That is your report; the Bot that gave you the card hears it from the board.
-- Ask a question with `message_agent` in your Bot Chat and with `ask_teammate` anywhere else: one question with the context it needs. A message to a Bot shows in its Bot Chat, which people read too, so send few and never a string of corrections; correct your own work instead.
+- Use `ask_teammate` with the company Bot ID from `bots.list` across machines or from a topic. In Bot Chat use `message_agent` for a teammate on your machine. Ask one question with the context it needs. A message to a Bot shows in its Bot Chat, which people read too, so send few and never a string of corrections; correct your own work instead.
 - A comment on a card is read when the card's Bot next opens it. To reach a Bot now, ask it.
 - Report a result only after the tool that produced it has answered, and quote what it returned.
 - When the work needs a skill, a rule, a plugin or a Bot the company does not have, `references/extend.md` says which to add and how.

@@ -1,13 +1,23 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
 import type { Session } from "@novogent/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesApiError, hermesUpdater, type HermesHub } from "@novogent/hermes";
+import type { InstallState } from "@novogent/installer";
 import { call, ORPCError } from "@orpc/server";
 
 import type { Context } from "./context";
-import { updateHermes } from "./hermes-update";
+import {
+  cancelUpdate,
+  followUpdate,
+  stopWorkForUpdate,
+  updateHermes,
+  updateInfo,
+} from "./hermes-update";
 import { appRouter } from "./routers/index";
 import type { HermesUpdateEvent } from "./schemas/settings";
 
@@ -181,6 +191,113 @@ test("stopping the work and cancelling name the run; a choice Hermes moved past 
   assert.equal(await hermesUpdater.stopWorkAndUpdate(moved, ACTION), false);
   assert.equal(await hermesUpdater.cancelUpdate(moved, ACTION), false);
   await assert.rejects(hermesUpdater.cancelUpdate(hermes({ refuseChoices: 500 }).hub, ACTION));
+});
+
+function installation(folder: string) {
+  mkdirSync(join(folder, "current"), { recursive: true });
+  const state: InstallState = {
+    schema: 1,
+    version: "0.0.1",
+    language: "en",
+    port: 5841,
+    workspace: join(folder, "workspace"),
+    hermes: {
+      mode: "separate",
+      bin: join(folder, "unused"),
+      agentDir: join(folder, "unused"),
+      home: join(folder, "hermes"),
+      lockDir: join(folder, "hermes-locks"),
+      version: null,
+    },
+    node: { source: "system", folder, version: "24.0.0" },
+    access: { kind: "local" },
+    service: "none",
+    gatewayService: false,
+    installedAt: "2026-12-01",
+    updatedAt: "2026-12-01",
+  };
+  writeFileSync(join(folder, "install.json"), JSON.stringify(state));
+  return folder;
+}
+
+test("starts, followers and choices stay with their installation and original update", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "novogent-updates-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const first = installation(join(root, "first"));
+  const second = installation(join(root, "second"));
+  const alias = join(root, "alias");
+  symlinkSync(first, alias, process.platform === "win32" ? "junction" : "dir");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const check = { update_available: true, can_apply: true };
+  const a = hermes({ check, start: started, runs: [{ running: false, cancelled: true }] });
+  const otherAction = "b".repeat(32);
+  const b = hermes({
+    check,
+    start: { ...started, action_id: otherAction },
+    runs: [{ running: false, exit_code: 1, lines: ["Second stopped"] }],
+  });
+  const here = { installation: first, hermes: async () => a.hub };
+  const there = { installation: second, hermes: async () => b.hub };
+  const options = { start: true, language: "en" } as const;
+  const opening = Promise.withResolvers<HermesHub>();
+  const owner = followUpdate({ ...here, hermes: () => opening.promise }, options, undefined);
+  const initial = await owner.next();
+  assert.ok(
+    !initial.done && initial.value.type === "progress" && initial.value.phase === "starting",
+  );
+  const same = followUpdate({ ...here, installation: alias }, options, undefined);
+  assert.deepEqual(await same.next(), initial);
+  assert.equal((await updateInfo(here)).updating, true);
+  assert.equal((await updateInfo(there)).updating, false);
+  const absent = followUpdate(there, { ...options, start: false }, undefined);
+  assert.equal((await absent.next()).done, true);
+  assert.equal(await cancelUpdate(there), false);
+  assert.equal(await stopWorkForUpdate(there), false);
+
+  const cancel = cancelUpdate(here);
+  const separate = followUpdate(there, options, undefined);
+  assert.deepEqual(await separate.next(), initial);
+  assert.equal(await stopWorkForUpdate(there), true);
+  opening.resolve(a.hub);
+  assert.equal(await cancel, true);
+  assert.equal(await cancelUpdate({ ...here, hermes: there.hermes }), false);
+  assert.deepEqual(
+    a.calls.filter((call) => call.body).map((call) => call.body),
+    [{}, { action_id: ACTION }],
+  );
+  assert.deepEqual(
+    b.calls.filter((call) => call.body).map((call) => call.body),
+    [{}, { escalate: true, action_id: otherAction }],
+  );
+
+  const checking = Promise.withResolvers<void>();
+  const delayed = Promise.withResolvers<HermesHub>();
+  const stale = cancelUpdate({
+    ...here,
+    hermes: () => {
+      checking.resolve();
+      return delayed.promise;
+    },
+  });
+  await checking.promise;
+  t.mock.timers.tick(1_500);
+  assert.deepEqual((await owner.next()).value, { type: "cancelled" });
+  assert.deepEqual((await same.next()).value, { type: "cancelled" });
+  assert.deepEqual((await separate.next()).value, {
+    type: "failed",
+    problem: "failed",
+    message: "Second stopped",
+  });
+  for (const stream of [owner, same, separate]) assert.equal((await stream.next()).done, true);
+  assert.equal((await updateInfo(here)).updating, false);
+  const replacement = followUpdate(here, options, undefined);
+  assert.deepEqual(await replacement.next(), initial);
+  delayed.resolve(a.hub);
+  assert.equal(await stale, false);
+  assert.equal(a.calls.filter(({ path }) => path.endsWith("/cancel")).length, 1);
+  t.mock.timers.tick(1_500);
+  assert.deepEqual((await replacement.next()).value, { type: "cancelled" });
+  assert.equal((await replacement.next()).done, true);
 });
 
 let store: TestDatabase;

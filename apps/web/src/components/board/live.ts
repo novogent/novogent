@@ -1,8 +1,20 @@
 import { useBoardTicks } from "@novogent/core";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
+import { useBotMachines } from "@/components/roster/machines";
 import { client, orpc } from "@/utils/orpc";
+
+/** Use the same names on cards, filters and assignment choices. */
+export function useBoardBots() {
+  const query = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  const machines = useBotMachines();
+  const bots = (query.data ?? []).map((bot) => {
+    const machine = machines.get(bot.id);
+    return machine ? { ...bot, name: machine.botName } : bot;
+  });
+  return { bots, isError: query.isError, refetch: query.refetch };
+}
 
 // Its own module so the card page follows the board without loading the board screen and its
 // drag library.

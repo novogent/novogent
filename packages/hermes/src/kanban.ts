@@ -10,7 +10,7 @@ import { assertProfileName } from "./profile-name";
 const BASE = "/api/plugins/kanban";
 
 /** A card as the routes return it, with the fields the company layer reads. */
-const cardSchema = z.object({
+export const cardSchema = z.object({
   id: z.string(),
   title: z.string(),
   body: z.string().nullish(),
@@ -19,6 +19,8 @@ const cardSchema = z.object({
   goal_mode: z.boolean().nullish(),
   block_kind: z.string().nullish(),
   project_id: z.string().nullish(),
+  idempotency_key: z.string().nullish(),
+  scheduled_until: z.number().nullish(),
   created_at: z.number().nullish(),
 });
 export type KanbanCard = z.infer<typeof cardSchema>;
@@ -121,6 +123,8 @@ export async function createCard(
     assignee: string | null;
     goalMode: boolean;
     priority?: number;
+    /** A retry can recover a non-archived card already created on this board. */
+    idempotencyKey?: string;
   },
 ): Promise<KanbanCard> {
   if (card.assignee !== null) assertProfileName(card.assignee);
@@ -131,6 +135,7 @@ export async function createCard(
       ...(card.assignee === null ? {} : { assignee: card.assignee }),
       goal_mode: card.goalMode,
       ...(card.priority === undefined ? {} : { priority: card.priority }),
+      ...(card.idempotencyKey === undefined ? {} : { idempotency_key: card.idempotencyKey }),
     },
     schema: cardAnswer,
   });
@@ -139,7 +144,7 @@ export async function createCard(
 }
 
 /** A card as the board lists it, with the rollups Hermes adds per card. */
-const boardCardSchema = cardSchema.extend({
+export const boardCardSchema = cardSchema.extend({
   priority: z.number().nullish(),
   started_at: z.number().nullish(),
   completed_at: z.number().nullish(),
@@ -197,7 +202,7 @@ const historySchema = z.object({
   created_at: z.number(),
 });
 
-const cardDetailSchema = z.object({
+export const cardDetailSchema = z.object({
   task: boardCardSchema,
   comments: z.array(commentSchema),
   events: z.array(historySchema),
@@ -362,7 +367,7 @@ export async function blockedOnPerson(api: Pick<HermesApi, "request">): Promise<
   );
 }
 
-const workerSchema = z.object({
+export const workerSchema = z.object({
   task_id: z.string(),
   task_title: z.string().nullish(),
   task_assignee: z.string().nullish(),

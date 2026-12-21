@@ -101,6 +101,7 @@ export const palette: Catalog["palette"] = {
     routines: "Rutinler yüklenemedi. Tekrar dene",
     messages: "Sohbetlerde aranamadı. Tekrar dene",
   },
+  partialRoutines: "Bazı Bot’ların rutinlerinde arama yapılamadı.",
   partial: "Bazı Bot’ların sohbetlerinde aranamadı.",
   none: "“{{query}}” için sonuç yok",
   noneHint: "Başka bir kelime ya da bir Bot’un adını dene.",

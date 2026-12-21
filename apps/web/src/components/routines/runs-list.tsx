@@ -1,6 +1,6 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { ListedRun } from "@novogent/api/schemas/routines";
-import { dayKey, readableLine, timeHeader } from "@novogent/core";
+import { dayKey, readableLine, routineKey, timeHeader } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Segmented } from "@novogent/ui/components/segmented";
@@ -75,13 +75,7 @@ export function RunsList({ bots }: { bots: Bot[] }) {
 
   if (runs.isPending) return <ListSkeleton rows={4} />;
   if (runs.isError) {
-    return (
-      <LoadError
-        botId="default"
-        message={t("routines.runs.loadError")}
-        onRetry={() => void runs.refetch()}
-      />
-    );
+    return <LoadError message={t("routines.runs.loadError")} onRetry={() => void runs.refetch()} />;
   }
   const all = runs.data;
   const needs = all.filter((run) => waitingOn(run) > 0);
@@ -148,7 +142,10 @@ export function RunsList({ bots }: { bots: Bot[] }) {
                 const run = row.kind === "run" ? row.run : row.runs[0];
                 if (!run) return null;
                 return (
-                  <li key={`${run.botId}-${run.id}`} className="not-first:separator-t">
+                  <li
+                    key={`${routineKey(run.botId, run.routineId)}:${run.id}`}
+                    className="not-first:separator-t"
+                  >
                     <RunRow
                       row={row}
                       run={run}

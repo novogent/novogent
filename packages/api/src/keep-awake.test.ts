@@ -5,7 +5,13 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import type { HermesHub } from "@novogent/hermes";
 import type { Wakefulness } from "@novogent/installer/keep-awake";
 
-import { keepAwakeDesk, readKeepAwake, writeKeepAwake } from "./keep-awake";
+import {
+  KeepAwakeDesk,
+  keepAwakeDesk,
+  keepAwakeState,
+  readKeepAwake,
+  writeKeepAwake,
+} from "./keep-awake";
 
 // The server's hold on its computer against a Hermes whose `/api/status` says whether a turn is in
 // flight on the gateway (`gateway_busy`, Hermes 1.0.5), with the operating system's tool replaced
@@ -85,4 +91,26 @@ test("where keeping awake does not apply, the desk holds nothing whatever the ch
   await desk.refresh();
   assert.deepEqual(asked, []);
   assert.equal(desk.holding(), false);
+  assert.deepEqual(await keepAwakeState(store.db, hermes), {
+    mode: "always",
+    applies: false,
+    holding: false,
+  });
+});
+
+test("a slower mode read cannot reinstate a hold the owner has turned off", async () => {
+  const { asked, hermes, hold } = setup();
+  const saved = Promise.withResolvers<"always">();
+  let reads = 0;
+  const desk = new KeepAwakeDesk(async () => (++reads === 1 ? saved.promise : "off"), hermes, {
+    hold,
+    applies: true,
+  });
+  const starting = desk.start();
+  await desk.refresh();
+  saved.resolve("always");
+  await starting;
+  assert.deepEqual(asked, [false]);
+  assert.equal(desk.holding(), false);
+  desk.stop();
 });

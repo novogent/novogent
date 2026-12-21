@@ -29,7 +29,19 @@ export const serverStatusSchema = z.object({
 });
 export type ServerStatus = z.infer<typeof serverStatusSchema>;
 
+const maintenanceRiskSchema = z
+  .array(
+    z.strictObject({
+      machine: z.string().nullable(),
+      bots: z.array(z.string()),
+      unknown: z.boolean(),
+    }),
+  )
+  .optional();
+export type MaintenanceRisk = NonNullable<z.infer<typeof maintenanceRiskSchema>>;
+
 export const hermesUpdateSchema = z.object({
+  risk: maintenanceRiskSchema,
   /** The installed Hermes version, as Hermes names it. */
   current: z.string().nullable(),
   available: z.boolean(),
@@ -97,6 +109,7 @@ export type HermesUpdateEvent = z.infer<typeof hermesUpdateEventSchema>;
 
 /** Whether the server reaches the company's Hermes, for the owner who can repair it. */
 export const hermesReachSchema = z.object({
+  risk: maintenanceRiskSchema,
   reachable: z.boolean(),
   /** Hermes's own words on why not (technical, English), or null when it gave none. */
   reason: z.string().nullable(),

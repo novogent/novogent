@@ -110,7 +110,9 @@ test("a publish keeps the build as a version, the same build adds nothing, and a
     PAGE.replace("./app.js", "/app.js"),
   );
   const desk = appDesk(store.db);
-  const first = await desk.publish(hub, ada, "apps/notes", ["board.list"]);
+  const first = await desk.publish({ db: store.db, hermes: async () => hub }, ada, "apps/notes", [
+    "board.list",
+  ]);
   assert.equal(first.changed, true);
   assert.equal(first.app.bot, ada.id);
   assert.equal(first.app.by.id, ada.id);
@@ -121,7 +123,14 @@ test("a publish keeps the build as a version, the same build adds nothing, and a
     first.app.problems.map((problem) => problem.file),
     ["index.html", "novogent-app.json"],
   );
-  assert.equal((await desk.publish(hub, ada, "apps/notes", ["board.list"])).changed, false);
+  assert.equal(
+    (
+      await desk.publish({ db: store.db, hermes: async () => hub }, ada, "apps/notes", [
+        "board.list",
+      ])
+    ).changed,
+    false,
+  );
 
   await desk.remove(hub, { kind: "person", id: "u1" }, "notes");
   assert.deepEqual(await desk.list(), []);
@@ -153,7 +162,12 @@ test("the manifest names a company Bot, and a replacement profile never takes ov
   const target = botIdOf(hub, "bora");
   notesApp({ bot: target });
   const desk = appDesk(store.db);
-  const { app } = await desk.publish(hub, ada, "apps/notes", []);
+  const { app } = await desk.publish(
+    { db: store.db, hermes: async () => hub },
+    ada,
+    "apps/notes",
+    [],
+  );
   assert.equal(app.by.id, ada.id);
   assert.equal(app.bot, target);
 
@@ -169,7 +183,12 @@ test("the manifest names a company Bot, and a replacement profile never takes ov
   assert.equal((await call(appRouter.apps.open, { name: "notes" }, { context })).bot, target);
   notesApp({ bot: ada.id });
   await assert.rejects(
-    desk.publish(hub, { kind: "bot", id: target }, "apps/notes", []),
+    desk.publish(
+      { db: store.db, hermes: async () => hub },
+      { kind: "bot", id: target },
+      "apps/notes",
+      [],
+    ),
     AppRefused,
   );
   assert.equal((await desk.history("notes")).length, 1);
@@ -177,29 +196,41 @@ test("the manifest names a company Bot, and a replacement profile never takes ov
 
 test("a folder without a manifest, a build or a manifest it can read is refused in words a Bot acts on", async () => {
   const desk = appDesk(store.db);
-  await assert.rejects(desk.publish(hub, ada, "apps/notes", []), (error: unknown) => {
-    assert.ok(error instanceof AppRefused);
-    assert.match(error.message, /has no novogent-app\.json/);
-    return true;
-  });
+  await assert.rejects(
+    desk.publish({ db: store.db, hermes: async () => hub }, ada, "apps/notes", []),
+    (error: unknown) => {
+      assert.ok(error instanceof AppRefused);
+      assert.match(error.message, /has no novogent-app\.json/);
+      return true;
+    },
+  );
   write("apps/notes/novogent-app.json", JSON.stringify({ name: "notes", title: "Notes" }));
-  await assert.rejects(desk.publish(hub, ada, "apps/notes", []), /does not exist/);
+  await assert.rejects(
+    desk.publish({ db: store.db, hermes: async () => hub }, ada, "apps/notes", []),
+    /does not exist/,
+  );
   write(
     "apps/notes/novogent-app.json",
     JSON.stringify({ name: "notes", title: "Notes", colour: 1 }),
   );
-  await assert.rejects(desk.publish(hub, ada, "apps/notes", []), /novogent-app\.json: /);
+  await assert.rejects(
+    desk.publish({ db: store.db, hermes: async () => hub }, ada, "apps/notes", []),
+    /novogent-app\.json: /,
+  );
   // A page is a path below the app's address, never one that leaves it.
   write(
     "apps/notes/novogent-app.json",
     JSON.stringify({ name: "notes", title: "Notes", pages: [{ path: "../board", title: "B" }] }),
   );
-  await assert.rejects(desk.publish(hub, ada, "apps/notes", []), /pages\.0\.path/);
+  await assert.rejects(
+    desk.publish({ db: store.db, hermes: async () => hub }, ada, "apps/notes", []),
+    /pages\.0\.path/,
+  );
 });
 
 test("a record written against an old revision is refused, and an undo puts the record back", async () => {
   notesApp();
-  await appDesk(store.db).publish(hub, ada, "apps/notes", []);
+  await appDesk(store.db).publish({ db: store.db, hermes: async () => hub }, ada, "apps/notes", []);
   const records = new RecordDesk(store.db);
   const place = { app: "notes", collection: "notes" };
   const made = await records.put(ada, { ...place, id: "n1", data: { text: "first" } });
@@ -226,7 +257,12 @@ test("a record written against an old revision is refused, and an undo puts the 
 
 test("the frame serves its version with the bridge first in the page, and refuses an address it did not sign", async () => {
   notesApp();
-  const { app } = await appDesk(store.db).publish(hub, ada, "apps/notes", []);
+  const { app } = await appDesk(store.db).publish(
+    { db: store.db, hermes: async () => hub },
+    ada,
+    "apps/notes",
+    [],
+  );
   const key = frameKeyOf("a server secret");
   const url = appFrameUrl(key, app.version);
   const deps = { db: store.db, key, bridge: "window.bridged = 1;", ancestors: [env.CORS_ORIGIN] };
@@ -250,7 +286,7 @@ test("the frame serves its version with the bridge first in the page, and refuse
 
 test("an app's page runs only the actions its manifest names, and never one only an owner runs", async () => {
   notesApp({ actions: ["company.*"] });
-  await appDesk(store.db).publish(hub, ada, "apps/notes", []);
+  await appDesk(store.db).publish({ db: store.db, hermes: async () => hub }, ada, "apps/notes", []);
   const session = await owner();
   const context: Context = {
     session,
@@ -259,16 +295,17 @@ test("an app's page runs only the actions its manifest names, and never one only
     hermes: () => Promise.resolve(hub),
   };
   const refused = (error: unknown) => error instanceof ORPCError && error.code === "FORBIDDEN";
+  const { grant } = await call(appRouter.apps.open, { name: "notes" }, { context });
 
   await assert.rejects(
-    call(appRouter.apps.call, { app: "notes", action: "board.list" }, { context }),
+    call(appRouter.apps.call, { app: "notes", grant, action: "board.list" }, { context }),
     refused,
   );
   // Declared by its area, yet only an owner undoes a change, and the page acts as nobody's owner.
   await assert.rejects(
     call(
       appRouter.apps.call,
-      { app: "notes", action: "company.undo", input: { id: "x" } },
+      { app: "notes", grant, action: "company.undo", input: { id: "x" } },
       { context },
     ),
     refused,
@@ -278,6 +315,7 @@ test("an app's page runs only the actions its manifest names, and never one only
     appRouter.apps.call,
     {
       app: "notes",
+      grant,
       action: "apps.records.put",
       input: { app: "other", collection: "notes", data: { text: "hello" } },
     },

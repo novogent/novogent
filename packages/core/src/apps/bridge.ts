@@ -132,7 +132,7 @@ const PROBLEMS_PER_OPEN = 20;
 /** How long problems gather before they are reported together. */
 const PROBLEM_BATCH_MS = 2_000;
 
-type AppClient = Pick<AppRouterClient, "apps" | "bots">;
+type AppClient = Pick<AppRouterClient, "apps">;
 
 /**
  * The host's half of the bridge for one opened app: it greets the page, runs its calls through
@@ -145,7 +145,7 @@ export function createAppHost({
   person,
   locale,
   page: opened,
-  post,
+  post: deliver,
   navigate,
   openPage,
   storage,
@@ -166,8 +166,14 @@ export function createAppHost({
   fonts: () => Promise<PageFontFace[]>;
 }) {
   let theme: FrameTheme | null = null;
+  const bridge = { app: app.name, grant: app.grant };
+  let closed = false;
+  const post = (message: AppHostMessage) => {
+    if (!closed) deliver(message);
+  };
   // The page the app shows, which the address follows; one the address moves to is handed over.
   let page = opened;
+  let ready = false;
   let greeted = false;
   let lastPrompt = 0;
   let reported = 0;
@@ -180,10 +186,10 @@ export function createAppHost({
     const problems = batch;
     batch = [];
     if (problems.length > 0)
-      void client.apps.report({ version: app.version, problems }).catch(() => undefined);
+      void client.apps.report({ ...bridge, version: app.version, problems }).catch(() => undefined);
   };
   const problem = (kind: "error" | "call", message: string) => {
-    if (reported >= PROBLEMS_PER_OPEN) return;
+    if (closed || reported >= PROBLEMS_PER_OPEN) return;
     reported += 1;
     batch.push({ kind, message: message.trim().slice(0, 500) || "Unknown error" });
     if (batch.length >= 10) flush();
@@ -210,7 +216,7 @@ export function createAppHost({
 
   const run = async (id: number, action: string, input: unknown) => {
     try {
-      const value = await client.apps.call({ app: app.name, action, input });
+      const value = await client.apps.call({ ...bridge, action, input });
       post({ type: "novogent:result", id, ok: true, value: value.result });
     } catch (error) {
       const code =
@@ -225,7 +231,7 @@ export function createAppHost({
   const backend = async (message: Extract<AppMessage, { type: "novogent:backend" }>) => {
     const where = `${message.method} /${message.path}`;
     const request = appBackendInputSchema.safeParse({
-      app: app.name,
+      ...bridge,
       method: message.method.toUpperCase(),
       path: message.path.replace(/^\/+/, ""),
       query: message.query ?? undefined,
@@ -256,11 +262,7 @@ export function createAppHost({
     if (wait > 0) return fail(id, "TOO_MANY_REQUESTS", `Wait ${wait} ms before the next prompt.`);
     lastPrompt = Date.now();
     try {
-      await client.bots.send({
-        botId: app.bot,
-        text: `[app ${app.name}] ${text}`,
-        hidden: true,
-      });
+      await client.apps.prompt({ ...bridge, prompt: text });
       post({ type: "novogent:result", id, ok: true, value: null });
     } catch (error) {
       fail(id, "UNDELIVERED", error instanceof Error ? error.message : String(error));
@@ -281,10 +283,13 @@ export function createAppHost({
   return {
     /** Takes a message the frame posted; anything the bridge does not send is dropped. */
     receive(data: unknown): void {
+      if (closed) return;
       const message = readAppMessage(data);
-      if (!message) return;
+      if (!message || (!ready && message.type !== "novogent:ready")) return;
       switch (message.type) {
         case "novogent:ready":
+          if (ready) return;
+          ready = true;
           void greet();
           return;
         case "novogent:call":
@@ -324,6 +329,7 @@ export function createAppHost({
     setTheme(next: FrameTheme): void {
       theme = next;
       if (greeted) post({ type: "novogent:theme", theme: next });
+      else if (ready) void greet();
     },
     /** Hands the page the app's page Novogent's address moved to, unless the app shows it already. */
     setPage(next: string): void {
@@ -333,6 +339,7 @@ export function createAppHost({
     },
     /** Reports what gathered before the app closes. */
     close(): void {
+      closed = true;
       if (timer) clearTimeout(timer);
       flush();
     },

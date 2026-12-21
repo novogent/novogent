@@ -31,7 +31,16 @@ test("the roster, lead, pending work and history keep the original Bot after its
   for (const invalid of [
     { ...member, member_id: "ada" },
     { ...member, profile: "bora" },
-    { ...member, target: { kind: "peer" as const, profile: "ada" } },
+    {
+      ...member,
+      target: {
+        kind: "peer" as const,
+        profile: "ada",
+        peer_id: "another",
+        installation_id: "install:" + "1".repeat(32),
+        capability_digest: "2".repeat(64),
+      },
+    },
   ]) {
     assert.equal(await activeMembers(hub, { ...room, members: [invalid, other] }), false);
   }

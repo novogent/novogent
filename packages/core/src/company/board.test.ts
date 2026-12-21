@@ -21,6 +21,7 @@ const card = (id: string, status: Board["columns"][number]["status"]) => ({
 
 // The API lists every column in Hermes's workflow order, empty ones too.
 const board: Board = {
+  offline: [],
   columns: [
     { status: "triage", cards: [] },
     { status: "todo", cards: [card("t-1", "todo")] },
@@ -47,6 +48,21 @@ test("a moved card heads the column it went to until Hermes answers, and an arch
   assert.equal(boardSize(moved), 4);
   assert.equal(boardSize(moveOnBoard(board, "t-3", "archived")), 3);
   assert.equal(moveOnBoard(board, "t-gone", "done"), board);
+
+  const id = "c~0123456789abcdef0123456789abcdef";
+  const partial: Board = {
+    offline: ["00000000-0000-4000-8000-000000000001"],
+    columns: board.columns.map((column) =>
+      column.status === "todo" ? { ...column, cards: [...column.cards, card(id, "todo")] } : column,
+    ),
+  };
+  const changed = moveOnBoard(partial, id, "done");
+  assert.deepEqual(changed.offline, partial.offline);
+  assert.deepEqual(of(changed, "todo"), [["t-1", "todo"]]);
+  assert.deepEqual(of(changed, "done"), [
+    [id, "done"],
+    ["t-2", "done"],
+  ]);
 });
 
 test("a card offers the moves Hermes allows from where it stands, and an undone archive never restarts work by itself", () => {
@@ -67,6 +83,7 @@ test("a card offers the moves Hermes allows from where it stands, and an undone 
 test("a Bot's tasks are its cards not done yet, waiting on a person before the ones not started", () => {
   const other = { ...card("t-5", "running"), botId: "bora" };
   const withOther: Board = {
+    ...board,
     columns: board.columns.map((column) =>
       column.status === "running" ? { ...column, cards: [other] } : column,
     ),
@@ -81,6 +98,7 @@ test("a Bot's tasks are its cards not done yet, waiting on a person before the o
 test("today's work counts the tasks done since midnight against those and the open ones", () => {
   const now = new Date(2026, 11, 17, 15).getTime();
   const today: Board = {
+    ...board,
     columns: board.columns.map((column) =>
       column.status === "done"
         ? {
@@ -101,7 +119,10 @@ test("today's work counts the tasks done since midnight against those and the op
     ["t-3", "t-4", "t-1"],
   );
   assert.equal(
-    todaysWork({ columns: board.columns.map((column) => ({ ...column, cards: [] })) }, now),
+    todaysWork(
+      { ...board, columns: board.columns.map((column) => ({ ...column, cards: [] })) },
+      now,
+    ),
     null,
   );
 });

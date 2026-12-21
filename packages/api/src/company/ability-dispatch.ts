@@ -1,3 +1,15 @@
+import type { WakeAction, WakeResult } from "./wake-actions";
+
+import type { HealthAction, HealthResult } from "./health-actions";
+import type { AppSourceAction, AppSourceResult } from "./app-source-actions";
+
+import type { BoardAction, BoardResult } from "./board-actions";
+import type { RoomCopyAction, RoomCopyResult } from "./room-copy-actions";
+
+import type { RoomAction, RoomResult } from "./room-actions";
+import type { HookAction, HookResult } from "./hook-actions";
+import type { RoutineAction, RoutineResult } from "./routine-actions";
+import type { TeammateAction, TeammateResult } from "./teammate-actions";
 import type { MessagingAction, MessagingResult } from "./messaging-actions";
 import { NoSuchBot } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
@@ -34,6 +46,19 @@ async function atBot(
       ? await target.home.ability(target.bot, request, signal)
       : await executeAbility(target.hub, target.bot.profile.name, request);
   await target.verify();
+  if (reply.kind === "routine") {
+    const result = reply.result;
+    const jobs =
+      result.op === "list"
+        ? result.value.jobs
+        : result.op === "recentRuns"
+          ? result.value
+          : result.op !== "error" && "job" in result.value
+            ? [result.value]
+            : [];
+    if (jobs.some(({ job }) => job.profile !== target.bot.profile.name))
+      throw new BindingError("mismatch");
+  }
   return reply;
 }
 
@@ -104,6 +129,109 @@ export async function runMessagingAction(
   const reply = await atBot(source, id, { kind: "messaging", action }, signal);
   if (reply.kind !== "messaging" || reply.result.op !== action.op)
     throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runTeammateAction(
+  source: CompanySource,
+  id: string,
+  action: TeammateAction,
+  signal?: AbortSignal,
+): Promise<TeammateResult> {
+  const reply = await atBot(source, id, { kind: "teammate", action }, signal);
+  if (reply.kind !== "teammate" || reply.result.op !== action.op)
+    throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runRoutineAction(
+  source: CompanySource,
+  id: string,
+  action: RoutineAction,
+  signal?: AbortSignal,
+): Promise<RoutineResult> {
+  const reply = await atBot(source, id, { kind: "routine", action }, signal);
+  if (reply.kind !== "routine" || (reply.result.op !== "error" && reply.result.op !== action.op))
+    throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runHookAction(
+  source: CompanySource,
+  id: string,
+  action: HookAction,
+  signal?: AbortSignal,
+): Promise<HookResult> {
+  const reply = await atBot(source, id, { kind: "hook", action }, signal);
+  if (reply.kind !== "hook" || reply.result.op !== action.op) throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runRoomAction(
+  source: CompanySource,
+  id: string,
+  action: RoomAction,
+  signal?: AbortSignal,
+): Promise<RoomResult> {
+  const reply = await atBot(source, id, { kind: "room", action }, signal);
+  if (reply.kind !== "room" || reply.result.op !== action.op) throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runRoomCopyAction(
+  source: CompanySource,
+  id: string,
+  action: RoomCopyAction,
+  signal?: AbortSignal,
+): Promise<RoomCopyResult> {
+  const reply = await atBot(source, id, { kind: "roomCopy", action }, signal);
+  if (reply.kind !== "roomCopy" || reply.result.op !== action.op)
+    throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runBoardAction(
+  source: CompanySource,
+  id: string,
+  action: BoardAction,
+  signal?: AbortSignal,
+): Promise<BoardResult> {
+  const reply = await atBot(source, id, { kind: "board", action }, signal);
+  if (reply.kind !== "board" || reply.result.op !== action.op) throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runAppSourceAction(
+  source: CompanySource,
+  id: string,
+  action: AppSourceAction,
+  signal?: AbortSignal,
+): Promise<AppSourceResult> {
+  const reply = await atBot(source, id, { kind: "appSource", action }, signal);
+  if (reply.kind !== "appSource" || reply.result.op !== action.op)
+    throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runHealthAction(
+  source: CompanySource,
+  id: string,
+  action: HealthAction,
+  signal?: AbortSignal,
+): Promise<HealthResult> {
+  const reply = await atBot(source, id, { kind: "health", action }, signal);
+  if (reply.kind !== "health" || reply.result.op !== action.op) throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runWakeAction(
+  source: CompanySource,
+  id: string,
+  action: WakeAction,
+  signal?: AbortSignal,
+): Promise<WakeResult> {
+  const reply = await atBot(source, id, { kind: "wake", action }, signal);
+  if (reply.kind !== "wake" || reply.result.op !== action.op) throw new BindingError("mismatch");
   return reply.result;
 }
 

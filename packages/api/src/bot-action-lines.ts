@@ -709,6 +709,7 @@ export const ACTION_LINES: {
       problems: "Read the errors people's screens met in an app's current version.",
       open: "Open an app on a person's screen.",
       call: "Run an action for an app's page on a person's screen.",
+      prompt: "Send a prompt from an open app to its own Bot.",
       report: "Report errors an app's page met on a person's screen.",
       records: {
         list: "List the records an app keeps in one collection, such as its customers or orders.",

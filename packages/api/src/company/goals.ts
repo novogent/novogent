@@ -2,13 +2,11 @@ import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { goal, goalMeasurement, project, workLink } from "@novogent/db/schema/goals";
-import { kanban, type HermesHub } from "@novogent/hermes";
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
-import { botNames } from "../bot-record";
-import { rosterWatch } from "../live/roster";
 import { botIdSchema } from "../schemas/bots";
+import { BOTS_FOLDER } from "../schemas/files";
 import {
   goalIdSchema,
   goalNumberSchema,
@@ -24,9 +22,10 @@ import {
   type WorkItem,
 } from "../schemas/goals";
 import type { Scorecard, ScorecardLine } from "../schemas/reports";
+import { companyWork, createCompanyCard } from "./company-board";
 import { CompanyDesk, ToolRefusal } from "./desk";
 import { writePromptFile } from "./files";
-import { discoverBots, profileName } from "./identity";
+import { companyDirectory, type CompanySource } from "./installations";
 import { entryMoment, recordChange, type Actor, type Tx } from "./policy";
 
 // Goals and projects (ADR-024): what the company works toward. People set them; Bots read a goal's
@@ -66,10 +65,9 @@ function weekFrom(start: number, weeks: number): number {
 /** How many weeks back the Reports screen offers a scorecard for. */
 const SCORECARD_WEEKS = 8;
 
-type WorkStatus = Pick<kanban.KanbanCard, "id" | "status">;
-const workStatus = ({ id, status }: kanban.KanbanCard): WorkStatus => ({ id, status });
+type WorkStatus = { id: string; status: string };
 
-/** What the goal desk reaches in the company's Hermes. */
+/** The goal desk only sees company Bot and card IDs, including on archived work. */
 export interface GoalHermes {
   bots(): Promise<string[]>;
   /** Every card on the board, for the status of the work linked to a goal. */
@@ -85,21 +83,23 @@ export interface GoalHermes {
   botName(botId: string): Promise<string | null>;
 }
 
-/** The goal desk's view of a running company Hermes. */
-export function goalHermes(hub: HermesHub): GoalHermes {
+/** One desk operation uses the same directory for the assignee and the sender's display name. */
+export function goalHermes(source: CompanySource): GoalHermes {
+  let directory: ReturnType<typeof companyDirectory> | undefined;
+  const roster = () => (directory ??= companyDirectory(source));
   return {
-    bots: async () => (await discoverBots(hub)).map((row) => row.botId),
-    cards: async () => (await kanban.listCards(hub.api)).map(workStatus),
-    createCard: async (card) =>
-      workStatus(
-        await kanban.createCard(hub.api, {
-          ...card,
-          assignee: profileName(hub, card.assignee),
-        }),
-      ),
-    publish: (content) => writePromptFile(hub, "goals.md", content),
-    botName: async (botId) =>
-      rosterWatch(hub).nameOf(botId) ?? (await botNames(hub, [botId])).get(botId) ?? null,
+    bots: async () => {
+      const { bots, complete } = await roster();
+      if (!bots.length && !complete) throw new Error("Company directory unavailable");
+      return bots.map((bot) => bot.id);
+    },
+    cards: () => companyWork(source),
+    createCard: async ({ assignee, ...card }) => {
+      const { id, status } = await createCompanyCard(source, { ...card, botId: assignee });
+      return { id, status };
+    },
+    publish: async (content) => writePromptFile(await source.hermes(), "goals.md", content),
+    botName: async (botId) => (await roster()).bots.find((bot) => bot.id === botId)?.name ?? null,
   };
 }
 
@@ -232,7 +232,10 @@ export function renderGoals(
 export const reportArgs = z.object({
   goal: goalIdSchema,
   value: goalNumberSchema,
-  source_file: sourceFileSchema,
+  source_file: sourceFileSchema.refine((path) => {
+    const [folder, botId, file] = path.split("/");
+    return folder !== BOTS_FOLDER || (!!file && botIdSchema.safeParse(botId).success);
+  }, "Name Bot files under bots/<company Bot ID>/"),
   note: z.string().trim().max(500).optional(),
 });
 export type ReportArgs = z.infer<typeof reportArgs>;
@@ -568,6 +571,7 @@ export class GoalDesk extends CompanyDesk {
 
   /** `report_metric`: records a goal's value as the Bot read it from a file. */
   async report(botId: string, args: ReportArgs): Promise<Record<string, unknown>> {
+    if (!botIdSchema.safeParse(botId).success) throw new ToolRefusal("Unknown reporting Bot.");
     const [row] = await this.db
       .select()
       .from(goal)
@@ -605,6 +609,7 @@ export class GoalDesk extends CompanyDesk {
    * it off, with the goal and project the work serves written into its body, and links it to them.
    */
   async assign(botId: string, args: AssignArgs): Promise<Record<string, unknown>> {
+    if (!botIdSchema.safeParse(botId).success) throw new ToolRefusal("Unknown assigning Bot.");
     if (args.assignee === botId)
       throw new ToolRefusal(
         "assign_work hands work to another Bot. Do your own part yourself, or name the Bot that owns the work.",
@@ -649,7 +654,8 @@ export class GoalDesk extends CompanyDesk {
     const why = target
       ? [
           `This work serves the company goal "${target.title}": target ${plain(target.target)} ${target.unit}${target.sourceFile ? `, read from ${target.sourceFile}` : ""}${weeks?.thisWeek ? `, ${plain(weeks.thisWeek.value)} this week` : ""}.`,
-          ...(item ? [`It is part of the project "${item.title}".`] : []),
+          ...(item ? [`It is part of the project "${item.title}" (${item.id}).`] : []),
+          `Use ${target.id} for report_metric. Read shared files through files.readText in run_novogent_action.`,
         ].join(" ")
       : "This work is not linked to a company goal.";
     const body =
@@ -678,22 +684,22 @@ export class GoalDesk extends CompanyDesk {
       goal_mode: args.goal_mode,
       goal: target?.title ?? null,
       project: item?.title ?? null,
-      message: `The card is on the board for ${args.assignee}; Hermes's dispatcher starts its worker on its next pass.`,
+      message: `The card is on the board for ${args.assignee}. Its current status is ${card.status}.`,
     };
   }
 }
 
 const desks = new WeakMap<Database, GoalDesk>();
 
-/** The goal desk of the installation that owns `db`, made on first use. */
+/** The desk is company-wide. A request or a candidate connection must not outlive its operation. */
 export function goalDesk(
-  db: Database,
-  hermes: () => Promise<HermesHub>,
+  { db, hermes, installations }: CompanySource,
   options: { log?: (line: string) => void } = {},
 ): GoalDesk {
   let desk = desks.get(db);
   if (!desk) {
-    desk = new GoalDesk(db, async () => goalHermes(await hermes()), options);
+    const source = { db, hermes, ...(installations ? { installations } : {}) };
+    desk = new GoalDesk(db, async () => goalHermes(source), options);
     desks.set(db, desk);
   }
   return desk;

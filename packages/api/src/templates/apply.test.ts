@@ -62,7 +62,7 @@ afterEach(async () => {
   try {
     // Both queues read the database and write into this test's Hermes home.
     await organizationDesk(context).settled();
-    await goalDesk(store.db, context.hermes).publish();
+    await goalDesk({ db: store.db, hermes: context.hermes }).publish();
   } finally {
     await hub.close();
     store.close();

@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:net";
 import { promisify } from "node:util";
 
 import { z } from "zod";
@@ -52,13 +54,15 @@ export function hookName(profile: string, jobId: string): string {
   return name;
 }
 
+const routes = z.record(z.string(), z.unknown()).transform(Object.keys).nullish();
 const webhookConfigSchema = z
   .object({
     enabled: z.boolean().nullish(),
     host: z.string().nullish(),
     port: z.coerce.number().int().nullish(),
+    routes,
     extra: z
-      .object({ host: z.string().nullish(), port: z.coerce.number().int().nullish() })
+      .object({ host: z.string().nullish(), port: z.coerce.number().int().nullish(), routes })
       .partial()
       .nullish(),
   })
@@ -75,6 +79,8 @@ export interface Listener {
   port: number;
   /** Whether the config names a host and port; Hermes binds every interface on 8644 otherwise. */
   pinned: boolean;
+  /** Static routes take precedence over subscriptions in Hermes. */
+  staticRoutes: string[];
 }
 
 export async function readListener(hub: HermesHub): Promise<Listener> {
@@ -88,19 +94,55 @@ export async function readListener(hub: HermesHub): Promise<Listener> {
   const port = webhook.extra?.port ?? webhook.port ?? null;
   return {
     enabled: webhook.enabled === true,
-    host: !host || host === "0.0.0.0" || host === "::" ? LOOPBACK : host,
+    host: host ?? "",
     port: port ?? HERMES_PORT,
     pinned: host !== null && port !== null,
+    staticRoutes: webhook.extra?.routes ?? webhook.routes ?? [],
   };
 }
 
 const healthSchema = z.object({ status: z.literal("ok"), platform: z.literal("webhook") });
+const runtimeSchema = z.object({
+  gateway_running: z.boolean(),
+  gateway_platforms: z
+    .object({
+      webhook: z
+        .object({ state: z.string().nullish(), listener_base: z.string().nullish() })
+        .nullish(),
+    })
+    .nullish(),
+});
+
+function localHost(host: string) {
+  if (host === "::1") return "::1";
+  if (host === LOOPBACK || host === "localhost") return LOOPBACK;
+  return null;
+}
+
+/** Health alone proves nothing about ownership. Hermes stamps this base only after a real bind. */
+export async function listenerAddress(hub: HermesHub, known?: Listener): Promise<string | null> {
+  const listener = known ?? (await readListener(hub));
+  const { host, port } = listener;
+  const local = localHost(host);
+  if (!listener.enabled || !listener.pinned || !local || port < 1 || port > 65535) return null;
+  const status = await hub.api.request("GET", "/api/status", {
+    profile: ROOT,
+    schema: runtimeSchema,
+  });
+  const runtime = status.gateway_platforms?.webhook;
+  if (!status.gateway_running || runtime?.state !== "connected") return null;
+  if (runtime.listener_base !== `http://${hostPart(host)}:${port}`) return null;
+  return `http://${hostPart(local)}:${port}`;
+}
 
 /** Whether the listener answers its health check now. */
-export async function listening(listener: Listener): Promise<boolean> {
+export async function listening(hub: HermesHub, listener: Listener): Promise<boolean> {
+  const address = await listenerAddress(hub, listener);
+  if (!address) return false;
   try {
-    const response = await fetch(`http://${hostPart(listener.host)}:${listener.port}/health`, {
+    const response = await fetch(`${address}/health`, {
       signal: AbortSignal.timeout(2000),
+      redirect: "error",
     });
     return response.ok && healthSchema.safeParse(await response.json()).success;
   } catch {
@@ -109,7 +151,7 @@ export async function listening(listener: Listener): Promise<boolean> {
 }
 
 /** An IPv6 literal goes in brackets in a URL. */
-export const hostPart = (host: string) => (host.includes(":") ? `[${host}]` : host);
+const hostPart = (host: string) => (host.includes(":") ? `[${host}]` : host);
 
 const enableSchema = z.object({
   restart_started: z.boolean().nullish(),
@@ -119,36 +161,75 @@ const enableSchema = z.object({
 /** What turning the listener on did: it answers, it is starting, or messaging must restart first. */
 export type Opening = "listening" | "starting" | "waiting";
 
-/**
- * Turns Hermes's webhook listener on for this machine only (127.0.0.1 at `port`, unless the company
- * set its own host and port) and has the messaging gateway start it. Hermes restarts the gateway only
- * when no Bot is in the middle of something; otherwise it starts on the next restart.
- */
+const opening = new WeakMap<HermesHub, Promise<Opening>>();
+// The gateway may wait for a busy Bot before binding. Don't assign its port to a sibling meanwhile.
+const reserved = new Map<number, WeakRef<HermesHub>>();
+
+async function reserve(hub: HermesHub, host: string, preferred: number) {
+  for (const [port, owner] of reserved) {
+    const home = owner.deref();
+    if (!home || home === hub) reserved.delete(port);
+  }
+  const server = createServer((socket) => socket.destroy());
+  const bind = async (port: number) => {
+    server.listen({ host, port, exclusive: true });
+    await once(server, "listening");
+  };
+  try {
+    await bind(reserved.has(preferred) ? 0 : preferred);
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error && error.code === "EADDRINUSE")) throw error;
+    await bind(0);
+  }
+  const address = server.address();
+  if (!address || typeof address === "string" || reserved.has(address.port)) {
+    server.close();
+    throw new HookRefused();
+  }
+  reserved.set(address.port, new WeakRef(hub));
+  return { port: address.port, release: () => server.close() };
+}
+
+/** One listener for all profiles in a home. A different home can run on the same machine. */
 export async function openListener(
   hub: HermesHub,
   profile: string,
   port: number = LISTENER_PORT,
 ): Promise<Opening> {
   assertProfileName(profile);
-  let listener = await readListener(hub);
-  if (listener.enabled && (await listening(listener))) return "listening";
-  if (!listener.pinned) {
-    await hub.api.request("PUT", "/api/config", {
-      profile: ROOT,
-      body: {
-        config: { platforms: { webhook: { extra: { host: LOOPBACK, port } } } },
-      },
-      schema: z.object({ ok: z.literal(true) }),
-    });
-    listener = await readListener(hub);
+  const active = opening.get(hub);
+  if (active) return active;
+  const work = enable(hub, port).finally(() => opening.delete(hub));
+  opening.set(hub, work);
+  return work;
+}
+
+async function enable(hub: HermesHub, preferred: number): Promise<Opening> {
+  const listener = await readListener(hub);
+  if (await listening(hub, listener)) return "listening";
+  const host = listener.pinned ? localHost(listener.host) : LOOPBACK;
+  if (!host) throw new HookRefused();
+  const claim = await reserve(hub, host, listener.pinned ? listener.port : preferred);
+  try {
+    if (!listener.pinned || listener.port !== claim.port) {
+      await hub.api.request("PUT", "/api/config", {
+        profile: ROOT,
+        body: { config: { platforms: { webhook: { extra: { host, port: claim.port } } } } },
+        schema: z.object({ ok: z.literal(true) }),
+      });
+      const saved = await readListener(hub);
+      if (saved.host !== host || saved.port !== claim.port) throw new HookRefused();
+    }
+  } finally {
+    claim.release();
   }
-  if (!(await readGateway(hub, profile)).running) {
+  if (!(await readGateway(hub, ROOT)).running) {
     await hub.api.request("PUT", "/api/config", {
       profile: ROOT,
       body: { config: { platforms: { webhook: { enabled: true } } } },
       schema: z.object({ ok: z.literal(true) }),
     });
-    return (await startGateway(hub, profile)) ? "starting" : "waiting";
+    return (await startGateway(hub, ROOT)) ? "starting" : "waiting";
   }
   const result = await hub.api.request("POST", "/api/webhooks/enable", {
     profile: ROOT,
@@ -159,6 +240,8 @@ export async function openListener(
 
 const subscriptionSchema = z.object({
   name: z.string(),
+  description: z.string().nullish(),
+  secret_set: z.boolean().nullish(),
   events: z.array(z.string()).nullish(),
   signature: z.string().nullish(),
   enabled: z.boolean().nullish(),
@@ -174,8 +257,8 @@ export interface RoutineHook {
   events: string[];
 }
 
-const signerOf = (signature: string | null | undefined): Signer =>
-  SIGNERS.find((signer) => TO_HERMES[signer] === signature) ?? "standard";
+const description = (profile: string, jobId: string) =>
+  `Starts routine ${jobId} of ${profile} (Novogent)`;
 
 /** The webhook of a Bot's routine, or null when it has none. */
 export async function readHook(
@@ -190,10 +273,13 @@ export async function readHook(
   });
   const row = subscriptions.find((subscription) => subscription.name === name);
   if (!row) return null;
+  const signer = SIGNERS.find((value) => TO_HERMES[value] === row.signature);
+  if (!signer || !row.secret_set || row.description !== description(profile, jobId))
+    throw new HookRefused();
   return {
     name,
     on: row.enabled !== false,
-    signer: signerOf(row.signature),
+    signer,
     events: row.events ?? [],
   };
 }
@@ -204,6 +290,11 @@ export interface HookFields {
   events: readonly string[];
   /** A new secret; omitted keeps the one the route has. */
   secret?: string;
+}
+
+/** Hermes accepts this sentinel on loopback. A public company address always requires a signature. */
+export function assertSigningSecret(value?: string) {
+  if (value === "INSECURE_NO_AUTH") throw new HookRefused();
 }
 
 /**
@@ -218,6 +309,7 @@ export async function saveHook(
   fields: HookFields,
 ): Promise<void> {
   const name = hookName(profile, jobId);
+  assertSigningSecret(fields.secret);
   const args = [
     "webhook",
     "subscribe",
@@ -229,9 +321,9 @@ export async function saveHook(
     "--signature",
     TO_HERMES[fields.signer],
     "--description",
-    `Starts routine ${jobId} of ${profile} (Novogent)`,
+    description(profile, jobId),
     ...(fields.events.length ? ["--events", fields.events.join(",")] : []),
-    ...(fields.secret ? ["--secret", fields.secret] : []),
+    ...(fields.secret ? [`--secret=${fields.secret}`] : []),
   ];
   let stdout: string;
   try {
@@ -240,17 +332,12 @@ export async function saveHook(
       timeout: 60_000,
       maxBuffer: 1 << 20,
     }));
-  } catch (error) {
-    // The child's error names the whole command line, secret included: only its output goes on.
-    const output = error instanceof Error && "stdout" in error ? String(error.stdout) : "";
-    throw new HookRefused(refusalIn(output) ?? "hermes webhook subscribe failed");
+  } catch {
+    // Neither the failed command line nor the child's output may leave this process.
+    throw new HookRefused();
   }
-  const refusal = refusalIn(stdout);
-  if (refusal) throw new HookRefused(refusal);
+  if (/^Error:/m.test(stdout)) throw new HookRefused();
 }
-
-/** The CLI's own refusal line, which never carries the secret. */
-const refusalIn = (output: string) => /^Error: (.+)$/m.exec(output)?.[1] ?? null;
 
 /** Hermes refused the subscription, for instance because the routine is gone. */
 export class HookRefused extends Error {
@@ -272,6 +359,7 @@ export async function setHookOn(
 
 /** Removes the routine's webhook; one that is already gone counts as removed. */
 export async function removeHook(hub: HermesHub, profile: string, jobId: string): Promise<void> {
+  if (!(await readHook(hub, profile, jobId))) return;
   try {
     await hub.api.request("DELETE", `/api/webhooks/${hookName(profile, jobId)}`, {
       profile: ROOT,

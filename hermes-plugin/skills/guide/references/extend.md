@@ -28,7 +28,7 @@ Use `delegate_task`. The subagent knows nothing of your chat, so give it the goa
 
 ## Another Bot
 
-Your company facts list what each Bot keeps. A question goes with `message_agent` in your Bot Chat or `ask_teammate` elsewhere; a job goes with `assign_work`. If the Bot lacks something for the job, improve that Bot (its skills or instructions) before you think of making another.
+Your company facts list what each Bot keeps. Use `ask_teammate` with the company Bot ID for a question across machines or from a topic. In Bot Chat use `message_agent` for a teammate on your machine. Give a job with `assign_work`. If the Bot lacks something for the job, improve that Bot (its skills or instructions) before you think of making another.
 
 ## A skill
 

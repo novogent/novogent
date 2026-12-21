@@ -3,6 +3,7 @@ import { restartLater } from "@novogent/installer/access";
 import { repairable, repairFromServer } from "@novogent/installer/repair";
 
 import type { Context } from "./context";
+import { installationHome } from "./hermes-repair";
 import { streamFrom } from "./live/stream";
 import type { HermesUpdateEvent, HermesUpdateInfo } from "./schemas/settings";
 
@@ -24,14 +25,16 @@ const KEPT = 60;
 const RESTART_DELAY_MS = 1_000;
 const RUN_HEADER = "=== hermes-update started";
 
-/** The running update: its action once Hermes started it, and what it showed last. */
-let current: { actionId: string | null; last: HermesUpdateEvent | null } | null = null;
-const listeners = new Set<(event: HermesUpdateEvent) => void>();
+type UpdateContext = Pick<Context, "hermes" | "installation">;
+type Action = { hub: HermesHub; actionId: string };
 
-function tell(event: HermesUpdateEvent): void {
-  if (current) current.last = event;
-  for (const listener of listeners) listener(event);
+interface Update {
+  action: PromiseWithResolvers<Action | null>;
+  last: HermesUpdateEvent;
+  listeners: Set<(event: HermesUpdateEvent) => void>;
 }
+
+const updates = new Map<string, Update>();
 
 // @allow-console
 const logError = (line: string) => console.error(line);
@@ -157,7 +160,7 @@ export async function updateHermes(
  * gateway service and the server's settings follow it), then restarts the server, which loads the
  * new Hermes's own gateway client.
  */
-function fitter(hub: HermesHub, home: string, language: Language) {
+function fitter(hub: HermesHub, home: string, language: Language, tell: (event: Progress) => void) {
   return async (version: string | null, note: string | null): Promise<Ending> => {
     const shown: string[] = [];
     const progress = (): Progress => ({
@@ -188,21 +191,33 @@ function fitter(hub: HermesHub, home: string, language: Language) {
   };
 }
 
-async function run(hub: HermesHub, home: string, language: Language): Promise<void> {
+async function run(
+  context: UpdateContext,
+  home: string,
+  language: Language,
+  job: Update,
+): Promise<void> {
+  const tell = (event: HermesUpdateEvent) => {
+    job.last = event;
+    for (const listener of job.listeners) listener(event);
+  };
   let end: Ending;
   try {
+    const hub = await context.hermes();
+    if (installationHome(context.installation) !== home) {
+      throw new Error("The installation changed before the update started.");
+    }
     end = await updateHermes(hub, tell, {
-      fit: fitter(hub, home, language),
-      onAction: (actionId) => {
-        if (current) current.actionId = actionId;
-      },
+      fit: fitter(hub, home, language, tell),
+      onAction: (actionId) => job.action.resolve({ hub, actionId }),
     });
   } catch (error) {
     const words = error instanceof Error ? error.message : String(error);
     logError(`Updating Hermes failed: ${words}`);
     end = { type: "failed", problem: "failed", message: words };
   }
-  current = null;
+  job.action.resolve(null);
+  updates.delete(home);
   tell(end);
 }
 
@@ -211,65 +226,83 @@ async function run(hub: HermesHub, home: string, language: Language): Promise<vo
  * none runs. A person who leaves stops only the following: the update goes on.
  */
 export async function* followUpdate(
-  context: Pick<Context, "hermes" | "installation">,
+  context: UpdateContext,
   options: { language: Language; start: boolean },
   signal: AbortSignal | undefined,
 ): AsyncGenerator<HermesUpdateEvent> {
-  const home = context.installation;
+  const home = installationHome(context.installation);
+  const current = home ? updates.get(home) : undefined;
   if (!current && !options.start) return;
-  if (!current && (!home || !repairable(home))) {
+  if (!home || (!current && !repairable(home))) {
     yield { type: "failed", problem: "notInstalled", message: null };
     return;
   }
-  const hub = current ? null : await context.hermes();
-  const events = streamFrom<HermesUpdateEvent>(
-    (listener) => {
-      listeners.add(listener);
-      if (!current && hub && home) {
-        const starting: Progress = {
-          type: "progress",
-          phase: "starting",
-          lines: [],
-          working: [],
-          waitLeftS: null,
-          canCancel: false,
-          canStopWork: false,
-        };
-        current = { actionId: null, last: starting };
-        listener(starting);
-        void run(hub, home, options.language);
-      }
-      return () => listeners.delete(listener);
+  const job: Update = current ?? {
+    last: {
+      type: "progress",
+      phase: "starting",
+      lines: [],
+      working: [],
+      waitLeftS: null,
+      canCancel: false,
+      canStopWork: false,
     },
-    signal,
-    current?.last ? [current.last] : [],
-  );
+    action: Promise.withResolvers<Action | null>(),
+    listeners: new Set(),
+  };
+  const events = streamFrom<HermesUpdateEvent>((listener) => {
+    job.listeners.add(listener);
+    listener(job.last);
+    if (!current) {
+      // Reserve before connecting, so concurrent starts and choices refer to this run.
+      updates.set(home, job);
+      void run(context, home, options.language, job);
+    }
+    return () => job.listeners.delete(listener);
+  }, signal);
   for await (const event of events) {
     yield event;
     if (event.type !== "progress") return;
   }
 }
 
+async function choose(
+  context: UpdateContext,
+  apply: (hub: HermesHub, actionId: string) => Promise<boolean>,
+): Promise<boolean> {
+  const home = installationHome(context.installation);
+  if (!home) return false;
+  const job = updates.get(home);
+  if (!job) return false;
+  const action = await job.action.promise;
+  if (!action) return false;
+  const hub = await context.hermes();
+  if (
+    hub !== action.hub ||
+    installationHome(context.installation) !== home ||
+    updates.get(home) !== job ||
+    job.last.type !== "progress" ||
+    job.last.phase === "fitting"
+  )
+    return false;
+  return apply(hub, action.actionId);
+}
+
 /** Stops the work the running update waits for, so it goes ahead now; false when none waits. */
-export async function stopWorkForUpdate(context: Pick<Context, "hermes">): Promise<boolean> {
-  const actionId = current?.actionId;
-  if (!actionId) return false;
-  return hermesUpdater.stopWorkAndUpdate(await context.hermes(), actionId);
+export function stopWorkForUpdate(context: UpdateContext): Promise<boolean> {
+  return choose(context, hermesUpdater.stopWorkAndUpdate);
 }
 
 /** Cancels the running update before it changes anything; false when that is past. */
-export async function cancelUpdate(context: Pick<Context, "hermes">): Promise<boolean> {
-  const actionId = current?.actionId;
-  if (!actionId) return false;
-  return hermesUpdater.cancelUpdate(await context.hermes(), actionId);
+export function cancelUpdate(context: UpdateContext): Promise<boolean> {
+  return choose(context, hermesUpdater.cancelUpdate);
 }
 
 /** Whether a newer Hermes exists, who updates it and whether an update runs now. */
-export async function updateInfo(
-  context: Pick<Context, "hermes" | "installation">,
-): Promise<HermesUpdateInfo> {
+export async function updateInfo(context: UpdateContext): Promise<HermesUpdateInfo> {
   const found = await hermesUpdater.readUpdate(await context.hermes());
-  const installed = context.installation ? repairable(context.installation) : false;
+  const home = installationHome(context.installation);
+  const installed = home ? repairable(home) : false;
   const way = found.can_apply === false ? "elsewhere" : installed ? "here" : "notInstalled";
   return {
     current: found.current_version?.trim() || null,
@@ -277,6 +310,6 @@ export async function updateInfo(
     behind: typeof found.behind === "number" && found.behind > 0 ? found.behind : null,
     way,
     hermesSays: way === "elsewhere" ? found.message?.trim() || null : null,
-    updating: current !== null,
+    updating: home !== undefined && updates.has(home),
   };
 }

@@ -1,18 +1,15 @@
-import { ownersAt } from "./identity";
-import { kanban, type HermesApi, type HermesHub } from "@novogent/hermes";
-
 import type { BlockedCard, HubBoard } from "../schemas/hub";
-
-// The Hub (ADR-024) reads and never stores: decisions, goals and the Bots' live state come from
-// their own procedures, and this module adds what only Hermes's board knows.
-
-type BoardApi = Pick<HermesApi, "request">;
-
-/** A card the board no longer has. */
-export class CardNotFound extends Error {}
-
-/** A card that is no longer blocked: another person answered it, or its Bot moved on. */
-export class CardMoved extends Error {}
+import { BindingError } from "./bindings";
+import { CardGone, CardRefused } from "./board";
+import {
+  boardRouteSnapshot,
+  boardValue,
+  onBoard,
+  registerCard,
+  withCompanyCard,
+} from "./company-board";
+import { directoryOf, historicalOwners } from "./identity";
+import { companyHomes, type CompanySource } from "./installations";
 
 const ms = (seconds: number | null | undefined) =>
   typeof seconds === "number" ? seconds * 1000 : null;
@@ -20,38 +17,79 @@ const ms = (seconds: number | null | undefined) =>
 const kindOf = (value: string | null | undefined): BlockedCard["kind"] =>
   value === "needs_input" || value === "capability" || value === "transient" ? value : "other";
 
-/** The cards blocked on a person and the cards Bots work on now. */
-export async function readBoard(hub: HermesHub): Promise<HubBoard> {
-  const { api } = hub;
-  const [blocked, workers] = await Promise.all([
-    kanban.blockedOnPerson(api),
-    kanban.activeWorkers(api),
+async function readHome(
+  source: CompanySource,
+  home: Awaited<ReturnType<typeof companyHomes>>[number],
+): Promise<HubBoard> {
+  const [asks, active] = await Promise.all([
+    onBoard(source, home, { op: "blockedOnPerson" }).catch(() => null),
+    onBoard(source, home, { op: "activeWorkers" }).catch(() => null),
   ]);
+  const blocked =
+    asks?.op === "blockedOnPerson" && "value" in asks.outcome ? asks.outcome.value : null;
+  const workers =
+    active?.op === "activeWorkers" && "value" in active.outcome ? active.outcome.value : null;
   const names = new Set<string>();
-  for (const { card } of blocked) if (card.assignee) names.add(card.assignee);
-  for (const worker of workers) {
+  for (const { card } of blocked ?? []) if (card.assignee) names.add(card.assignee);
+  for (const worker of workers ?? []) {
     const name = worker.task_assignee ?? worker.profile;
     if (name) names.add(name);
   }
-  const owner = await ownersAt(hub, names);
+  const owner = await historicalOwners(
+    { directory: directoryOf(source.db), installationId: home.id },
+    names,
+  );
   const assigned = (name: string | null | undefined, at: number | null | undefined) =>
     name ? (owner(name, ms(at)) ?? null) : null;
-  return {
-    blocked: blocked.map(({ card, reason, since }) => ({
-      id: card.id,
+  const board: HubBoard = {
+    blocked: [],
+    working: [],
+    boardRead: blocked !== null && workers !== null,
+  };
+  const { hidden, pending, index } = await boardRouteSnapshot(source);
+  const reference = async (id: string) => {
+    const key = home.id + "/" + id;
+    if (hidden.has(key)) return null;
+    const route = index.get(key) ?? (await registerCard(source, home, id).catch(() => null));
+    if (!route) board.boardRead = false;
+    return route?.id;
+  };
+  for (const { card, reason, since } of blocked ?? []) {
+    if (card.idempotency_key && pending.has(card.idempotency_key)) continue;
+    const id = await reference(card.id);
+    if (!id) continue;
+    board.blocked.push({
+      id,
       title: card.title,
       botId: assigned(card.assignee, since),
       kind: kindOf(card.block_kind),
       reason,
       since: ms(since),
-    })),
-    working: workers.map((worker) => ({
-      id: worker.task_id,
+    });
+  }
+  for (const worker of workers ?? []) {
+    const id = await reference(worker.task_id);
+    if (!id) continue;
+    board.working.push({
+      id,
       title: worker.task_title ?? "",
       botId: assigned(worker.task_assignee ?? worker.profile, worker.started_at),
       startedAt: ms(worker.started_at),
-    })),
-    boardRead: true,
+    });
+  }
+  return board;
+}
+
+/** A missing home or worker feed leaves the remaining cards visible. */
+export async function readBoard(source: CompanySource): Promise<HubBoard> {
+  const homes = await companyHomes(source.db);
+  const parts = await Promise.all(homes.map((home) => readHome(source, home).catch(() => null)));
+  return {
+    blocked: parts
+      .flatMap((part) => part?.blocked ?? [])
+      .sort((a, b) => (b.since ?? 0) - (a.since ?? 0)),
+    working: parts.flatMap((part) => part?.working ?? []),
+    boardRead: parts.length > 0 && parts.every((part) => part?.boardRead),
   };
 }
 
@@ -60,14 +98,25 @@ export async function readBoard(hub: HermesHub): Promise<HubBoard> {
  * card's worker reads when it wakes, and Hermes unblocks the card back to where it left off.
  */
 export async function answerCard(
-  api: BoardApi,
+  source: CompanySource,
   input: { id: string; text: string },
   author: string,
 ): Promise<{ id: string }> {
-  const card = await kanban.readCard(api, input.id);
-  if (!card) throw new CardNotFound(input.id);
-  if (card.status !== "blocked") throw new CardMoved(input.id);
-  await kanban.comment(api, card.id, input.text, author);
-  await kanban.makeReady(api, card.id);
-  return { id: card.id };
+  return withCompanyCard(source, input.id, async (home, id) => {
+    const read = await onBoard(source, home, { op: "readCard", id });
+    if (read.op !== "readCard") throw new BindingError("mismatch");
+    const card = boardValue(read.outcome);
+    if (!card) throw new CardGone(input.id);
+    if (card.id !== id) throw new BindingError("mismatch");
+    if (card.status !== "blocked") throw new CardRefused(input.id);
+    const comment = await onBoard(source, home, { op: "comment", id, body: input.text, author });
+    if (comment.op !== "comment") throw new BindingError("mismatch");
+    boardValue(comment.outcome);
+    const release = await onBoard(source, home, { op: "makeReady", id });
+    if (release.op !== "makeReady") throw new BindingError("mismatch");
+    const released = boardValue(release.outcome);
+    if (!released) throw new CardGone(input.id);
+    if (released.id !== id) throw new BindingError("mismatch");
+    return { id: input.id };
+  });
 }

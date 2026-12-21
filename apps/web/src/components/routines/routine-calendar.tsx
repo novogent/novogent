@@ -5,6 +5,7 @@ import {
   calendarOf,
   dayKey,
   dayStart,
+  routineKey,
   spanDays,
   stepSpan,
   weekOrder,
@@ -63,7 +64,9 @@ export function RoutineCalendar({
   const from = days[0]?.start ?? dayStart(day);
   const to = dayStart(addDays(last, 1));
   const { runs, repeats } = calendarOf(routines, from, to, now);
-  const routineOf = new Map(routines.map((routine) => [routine.id, routine]));
+  const routineOf = new Map(
+    routines.map((routine) => [routineKey(routine.botId, routine.id), routine]),
+  );
 
   const byDay = new Map<string, CalendarRun[]>();
   for (const run of runs) {
@@ -331,18 +334,20 @@ function DayRuns({
       ) : (
         <ul className="card overflow-hidden">
           {repeats.map((repeat) => {
-            const routine = routineOf.get(repeat.routineId);
+            const key = routineKey(repeat.botId, repeat.routineId);
+            const routine = routineOf.get(key);
             return row(
-              `repeat-${repeat.routineId}`,
+              `repeat-${key}`,
               routine,
               t("routines.calendar.allDay"),
               routine ? `${botOf(routine.botId).name} · ${scheduleOf(routine)}` : "",
             );
           })}
           {runs.map((run) => {
-            const routine = routineOf.get(run.routineId);
+            const key = routineKey(run.botId, run.routineId);
+            const routine = routineOf.get(key);
             return row(
-              `${run.routineId}-${run.at}`,
+              `${key}-${run.at}`,
               routine,
               time.format(run.at),
               routine ? botOf(routine.botId).name : "",

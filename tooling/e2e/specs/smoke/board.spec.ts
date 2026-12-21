@@ -33,6 +33,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 async function cardCount(stack: StackUrls, cookies: readonly StateCookie[]): Promise<number> {
   const board = await rpc(stack, "board/list", undefined, cookies, 60_000);
   if (!isRecord(board) || !Array.isArray(board.columns)) throw new Error("No board.");
+  expect(board.offline).toEqual([]);
   return board.columns.reduce(
     (sum: number, column: unknown) =>
       sum + (isRecord(column) && Array.isArray(column.cards) ? column.cards.length : 0),
@@ -41,13 +42,19 @@ async function cardCount(stack: StackUrls, cookies: readonly StateCookie[]): Pro
 }
 
 const tile = (page: Page, id: string, status?: string) =>
-  page.locator(`#board ${status ? `section[data-column="${status}"] ` : ""}#card-${id}`);
+  page.locator(`#board ${status ? `section[data-column="${status}"] ` : ""}[id="card-${id}"]`);
 /** A column a card drops on: its lane in the wide frame, its pill over the one column on a phone. */
 const column = (page: Page, status: string) =>
   page.locator(`#board section[data-column="${status}"], [data-filter="${status}"]`);
 const standing = (page: Page) => page.locator("#card-standing [data-status]");
 const history = (page: Page, kind: string) => page.locator(`#card-history li[data-kind="${kind}"]`);
 const toast = (page: Page) => page.locator("[data-sonner-toast]");
+
+/** The board moves a card optimistically. Check Hermes's reply before the next gesture. */
+async function moveResponse(page: Page): Promise<unknown> {
+  const response = await page.waitForResponse(/\/rpc\/board\/move/);
+  return response.json();
+}
 
 async function moveTo(page: Page, to: string): Promise<void> {
   await page.locator('[data-action="move-card"]').click();
@@ -61,7 +68,7 @@ async function assign(page: Page, botId: string): Promise<void> {
 
 /** Picks a card up with the mouse, moving it a little as a hand does, and holds it. */
 async function pickUp(page: Page, id: string): Promise<void> {
-  const card = page.locator(`#card-${id}`);
+  const card = tile(page, id);
   await card.scrollIntoViewIfNeeded();
   const from = await card.boundingBox();
   if (!from) throw new Error("The card is not on screen.");
@@ -70,13 +77,18 @@ async function pickUp(page: Page, id: string): Promise<void> {
   await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2, { steps: 4 });
 }
 
-/** Carries a card over a column in small steps; `drop` lets go, otherwise it stays held there. */
-async function drag(page: Page, id: string, column: string, drop = true): Promise<void> {
+/** Carries a card over a column in small steps and holds it there. */
+async function drag(page: Page, id: string, column: string): Promise<void> {
   await pickUp(page, id);
   const target = await page.locator(`#board section[data-column="${column}"]`).boundingBox();
   if (!target) throw new Error("The column is not on screen.");
   await page.mouse.move(target.x + target.width / 2, target.y + 60, { steps: 16 });
-  if (drop) await page.mouse.up();
+}
+
+/** A new drag can start only once the previous drop has finished animating. */
+async function release(page: Page): Promise<void> {
+  await page.mouse.up();
+  await expect(page.locator("#board section[data-drop]")).toHaveCount(0);
 }
 
 test.afterAll(async ({ stack, owner }) => {
@@ -131,7 +143,7 @@ test("a card opened in the app goes to its Bot, which picks it up and finishes i
   await sheet.locator('textarea[name="body"]').fill("Write two lines for the launch post.");
   await choose(page, selectNamed(sheet, "bot"), fixtures.bora);
   await sheet.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/board\/[\w-]+$/, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/board\/(?:[\w-]{1,128}|c~[a-f0-9]{32})$/, { timeout: 60_000 });
   const id = new URL(page.url()).pathname.split("/").at(-1) ?? "";
   made.push(id);
 
@@ -284,7 +296,7 @@ test("a card is dragged between columns Hermes allows, refused elsewhere, and mo
   await expect(tile(page, id, start)).toHaveCount(1, { timeout: 60_000 });
 
   // Held over a column, the card lights the columns Hermes would take it in and fades the rest.
-  await drag(page, id, "scheduled", false);
+  await drag(page, id, "scheduled");
   await expect(page.locator('section[data-column="scheduled"]')).toHaveAttribute(
     "data-drop",
     "over",
@@ -293,30 +305,52 @@ test("a card is dragged between columns Hermes allows, refused elsewhere, and mo
     "data-drop",
     "refuses",
   );
-  await page.mouse.up();
+  const parked = moveResponse(page);
+  await release(page);
+  expect(await parked).toMatchObject({ json: { id, status: "scheduled" } });
   await expect(tile(page, id, "scheduled"), "the drop moved the card").toHaveCount(1, {
     timeout: 30_000,
   });
   await expect(page, "letting go does not open the card").toHaveURL(/\/board$/);
+  const undone = moveResponse(page);
   await toast(page).last().locator("button").click();
+  expect(await undone).toMatchObject({ json: { id, status: start } });
   await expect(tile(page, id, start), "the toast undid the move").toHaveCount(1, {
     timeout: 30_000,
   });
 
   // Only Hermes's dispatcher starts work, so a drop on In progress leaves the card where it was.
   await drag(page, id, "running");
+  await expect(column(page, "running")).toHaveAttribute("data-drop", "refuses");
+  await expect(page.locator('#board section[data-drop="over"]')).toHaveCount(0);
+  await release(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(tile(page, id, start)).toHaveCount(1);
-  await expect(page.locator(`section[data-column="running"] #card-${id}`)).toHaveCount(0);
+  await expect(tile(page, id, "running")).toHaveCount(0);
 
   // A drop on Needs you asks what the card waits for.
   await drag(page, id, "blocked");
+  await expect(column(page, "blocked")).toHaveAttribute("data-drop", "over");
+  await release(page);
   const sheet = page.getByRole("dialog");
-  await sheet.locator("input").fill("Waiting for the price list");
+  const reason = "Waiting for the price list";
+  await sheet.locator("input").fill(reason);
+  const blocked = moveResponse(page);
   await sheet.locator('button[type="submit"]').click();
+  expect(await blocked).toMatchObject({
+    json: {
+      id,
+      status: "blocked",
+      history: expect.arrayContaining([
+        expect.objectContaining({ kind: "blocked", detail: reason }),
+      ]),
+    },
+  });
+  await expect(sheet).toHaveCount(0);
   await expect(tile(page, id, "blocked")).toHaveCount(1, { timeout: 30_000 });
 
   // The card's menu moves it without a pointer: Tab from the card to its menu, Enter, a move.
-  await page.locator(`#card-${id}`).focus();
+  await tile(page, id).focus();
   await page.keyboard.press("Tab");
   await expect(page.locator(`[data-card-menu="${id}"]`)).toBeFocused();
   await page.keyboard.press("Enter");
@@ -381,6 +415,7 @@ test("a sideways swipe over a column's cards scrolls the wide board, and a long 
 });
 
 test("the board shows its loading, error, offline and partial states, and a card it lacks says it is gone", async ({
+  page: wide,
   capture,
 }) => {
   await capture(
@@ -422,6 +457,63 @@ test("the board shows its loading, error, offline and partial states, and a card
     await page.goto("/board/t_00000000");
     await expect(page.locator("#card-gone")).toBeVisible({ timeout: 60_000 });
   });
+
+  // One board is down. The other two still have independent cards and links.
+  const local = {
+    id: "t_11223344",
+    title: "Check the outline",
+    status: "ready",
+    botId: fixtures.ada,
+    goalMode: false,
+    commentCount: 0,
+    progress: null,
+    summary: null,
+    createdAt: null,
+    startedAt: null,
+    completedAt: null,
+  };
+  const remote = {
+    ...local,
+    id: "c~0123456789abcdef0123456789abcdef",
+    title: "Publish the outline",
+    botId: fixtures.bora,
+  };
+  await wide.setViewportSize({ width: 1440, height: 900 });
+  await wide.route(LIST, (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          offline: ["00000000-0000-4000-8000-000000000001"],
+          columns: [{ status: "ready", cards: [local, remote] }],
+        },
+      },
+    }),
+  );
+  await wide.route(/\/rpc\/board\/card/, (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          ...remote,
+          body: "",
+          result: null,
+          comments: [],
+          history: [],
+          links: [{ id: local.id, title: local.title, status: local.status, relation: "waitsOn" }],
+        },
+      },
+    }),
+  );
+  await wide.goto("/board");
+  await expect(wide.locator("#board-offline")).toBeVisible();
+  await expect(tile(wide, local.id)).toBeVisible();
+  await tile(wide, remote.id).click();
+  await expect(wide.locator("#card-title")).toHaveText(remote.title);
+  expect(new URL(wide.url()).searchParams.get("card")).toBe(remote.id);
+  await expect(wide.locator(`#card-panel a[href="/board/${remote.id}"]`)).toBeVisible();
+  await expect(wide.locator("#card-links a")).toHaveAttribute(
+    "href",
+    new RegExp(`[?&]card=${local.id}(?:&|$)`),
+  );
 });
 
 test("a Bot's tasks not done yet show in a line above its composer that opens to each task", async ({

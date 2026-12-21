@@ -67,6 +67,7 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
   const liveListeners = new Map<string, (event: ChatEvent) => void>();
   let rosterListener: ((roster: Roster) => void) | null = null;
   let routines: Routine[] = [];
+  let offline: string[] = [];
   const runs = new Map<string, RoutineRun>();
   const turnRoutines = new Map<number, string>();
   const sources: WatchSources = {
@@ -83,7 +84,7 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
         return () => liveListeners.delete(botId);
       },
     }),
-    routines: async () => routines,
+    routines: async () => ({ listing: { routines, offline }, owners: new Map([["bora", "Bora"]]) }),
     latestRun: async (botId, id) => runs.get(`${botId}/${id}`) ?? null,
     onRoutinesChanged: () => () => undefined,
     turnRoutine: async (_botId, userRowId) => turnRoutines.get(userRowId) ?? null,
@@ -101,8 +102,9 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
       assert.ok(listener, `${botId} is followed`);
       listener(event);
     },
-    setRoutines(next: Routine[]) {
+    setRoutines(next: Routine[], unavailable: string[] = []) {
       routines = next;
+      offline = unavailable;
     },
     setRun(botId: string, id: string, run: RoutineRun) {
       runs.set(`${botId}/${id}`, run);
@@ -284,6 +286,40 @@ test("a renamed Bot is told by its new name", () => {
 });
 
 const landed = (at: number, outcome: "ok" | "failed") => ({ lastRun: { at, outcome } });
+
+test("a missing home neither replays a run on reconnect nor hides a namesake's new run", async () => {
+  const w = setup();
+  const item = (botId: string, at: number) => routine({ botId, id: "shared", ...landed(at, "ok") });
+  for (const id of ["ada", "bora"]) {
+    w.setRun(id, "shared", {
+      id: "same",
+      startedAt: 1,
+      endedAt: 2,
+      outcome: "ok",
+      output: id,
+      reason: null,
+      decisions: [],
+    });
+  }
+  w.setRoutines([item("ada", 1)], ["bora"]);
+  await w.watch.lookAtRoutines();
+  w.setRoutines([item("ada", 2), item("bora", 1)]);
+  await w.watch.lookAtRoutines();
+  w.setRoutines([item("bora", 2)], ["ada"]);
+  await w.watch.lookAtRoutines();
+  w.setRoutines([item("ada", 2), item("bora", 2)]);
+  await w.watch.lookAtRoutines();
+  assert.deepEqual(
+    w.told.map(
+      (moment) => moment.kind === "note" && moment.fact.kind === "routine" && moment.fact.text,
+    ),
+    ["ada", "bora"],
+  );
+  const second = w.told[1];
+  assert.ok(second?.kind === "note" && second.fact.kind === "routine");
+  assert.equal(second.fact.botName, "Bora");
+  w.watch.stop();
+});
 
 test("routines: runs before the first look are old news; a new one with words is told by name", async () => {
   const w = setup();

@@ -1,5 +1,5 @@
 import type { Routine } from "@novogent/api/schemas/routines";
-import { groupDays, groupRoutines } from "@novogent/core";
+import { groupDays, groupRoutines, routineKey } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
@@ -96,7 +96,7 @@ export function RoutineList({
             >
               {group.routines.map((routine) => (
                 <Row
-                  key={`${routine.botId}-${routine.id}`}
+                  key={routineKey(routine.botId, routine.id)}
                   routine={routine}
                   bot={botOf(routine.botId)}
                   showBot={showBot}
@@ -210,6 +210,7 @@ function Row({
 
   return (
     <li
+      data-bot={routine.botId}
       data-routine={routine.id}
       data-current={current || undefined}
       className={cn(

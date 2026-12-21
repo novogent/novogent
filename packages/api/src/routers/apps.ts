@@ -1,10 +1,10 @@
 import { appBackends, folder } from "@novogent/hermes";
-import { ORPCError } from "@orpc/server";
+import { call, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { pageActionNames, runPageAction } from "../bot-calls";
 import { appDesk, AppHasNoBackend, AppNeedsOwner, AppNotFound, AppRefused } from "../apps/desk";
-import { appFrameUrl, frameKeyOf } from "../apps/frame";
+import { appFrameUrl, bridgeGrant, bridgeGrantHolds, frameKeyOf } from "../apps/frame";
 import { RecordDesk, RecordMoved, RecordNotFound, RecordRefused } from "../apps/records";
 import type { Context } from "../context";
 import { protectedProcedure, signedInProcedure } from "../index";
@@ -15,6 +15,7 @@ import {
   appHistorySchema,
   appNameSchema,
   appProblemSchema,
+  appPromptInputSchema,
   appRecordInputSchema,
   appRecordSchema,
   appRecordsInputSchema,
@@ -26,6 +27,7 @@ import {
   putAppRecordInputSchema,
   reportAppProblemsInputSchema,
 } from "../schemas/apps";
+import { botsRouter } from "./bots";
 
 // Company apps (ADR-028): web projects Bots publish from the working folder, opened from the rail in
 // a frame that reaches the company only through `apps.call`, as the person looking at it. Every
@@ -38,6 +40,19 @@ const named = z.object({ name: appNameSchema });
 /** A grant key for a server built without one (tests), the same for the life of the process. */
 let ownKey: Buffer | null = null;
 const keyOf = (context: Context) => context.frameKey ?? (ownKey ??= frameKeyOf(undefined));
+
+/** A new publication or a new sign-in invalidates every earlier frame's authority. */
+async function frameVersion(context: Context, app: string, grant: string) {
+  const row = await appDesk(context.db).current(app);
+  if (
+    !row ||
+    context.bot ||
+    !context.session ||
+    !bridgeGrantHolds(keyOf(context), row, context.session, grant)
+  )
+    throw new ORPCError("FORBIDDEN", { message: "Open the app again." });
+  return row;
+}
 
 /** Runs `work`, answering an app that is not published as `NOT_FOUND`. */
 async function published<T>(work: () => Promise<T>): Promise<T> {
@@ -106,11 +121,11 @@ export const appsRouter = {
     .handler(async ({ context, input }) => {
       try {
         return await appDesk(context.db).publish(
-          await context.hermes(),
+          context,
           context.actor,
           input.folder,
           pageActionNames(),
-          { owner: context.person?.superadmin === true },
+          { owner: context.person?.superadmin === true, home: input.home },
         );
       } catch (error) {
         if (error instanceof AppRefused)
@@ -149,6 +164,10 @@ export const appsRouter = {
     .output(appBackendAnswerSchema)
     .handler(async ({ context, input }) => {
       const person = context.person;
+      const version =
+        input.grant === undefined
+          ? undefined
+          : (await frameVersion(context, input.app, input.grant)).id;
       try {
         return await published(async () =>
           appDesk(context.db).callBackend(
@@ -161,6 +180,7 @@ export const appsRouter = {
                 : null,
               bot: context.actor.kind === "bot" ? context.actor.id : null,
             },
+            version,
           ),
         );
       } catch (error) {
@@ -187,6 +207,7 @@ export const appsRouter = {
       if (!row) throw new ORPCError("NOT_FOUND", { message: "No app by that name is published." });
       return {
         version: row.id,
+        grant: bridgeGrant(keyOf(context), row, context.session),
         url: appFrameUrl(keyOf(context), row.id),
         title: row.title,
         bot: row.bot,
@@ -201,8 +222,7 @@ export const appsRouter = {
     .input(appCallInputSchema)
     .output(z.object({ result: z.unknown() }))
     .handler(async ({ context, input }) => {
-      const row = await appDesk(context.db).current(input.app);
-      if (!row) throw new ORPCError("NOT_FOUND", { message: "No app by that name is published." });
+      const row = await frameVersion(context, input.app, input.grant);
       const own = input.action.startsWith("apps.records.");
       if (!own && !declared(row.actions, input.action))
         throw new ORPCError("FORBIDDEN", {
@@ -214,11 +234,27 @@ export const appsRouter = {
       return { result: await runPageAction(context, input.action, args) };
     }),
 
+  /** Sends a hidden prompt as the viewer, only to the Bot named by this published version. */
+  prompt: signedInProcedure
+    .input(appPromptInputSchema)
+    .output(z.object({ ok: z.literal(true) }))
+    .handler(async ({ context, input, signal }) => {
+      const row = await frameVersion(context, input.app, input.grant);
+      await call(
+        botsRouter.send,
+        { botId: row.bot, text: `[app ${row.name}] ${input.prompt}`, hidden: true },
+        { context, signal, path: ["bots", "send"] },
+      );
+      return { ok: true as const };
+    }),
+
   /** Keeps what went wrong while a person used a version, for its Bot to read with `apps.problems`. */
   report: signedInProcedure
     .input(reportAppProblemsInputSchema)
     .output(z.object({ ok: z.literal(true) }))
     .handler(async ({ context, input }) => {
+      const row = await frameVersion(context, input.app, input.grant);
+      if (row.id !== input.version) throw new ORPCError("FORBIDDEN");
       await published(() => appDesk(context.db).report(input.version, input.problems));
       return { ok: true as const };
     }),

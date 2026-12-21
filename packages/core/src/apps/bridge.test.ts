@@ -12,6 +12,7 @@ const theme: FrameTheme = {
     Object.keys(FRAME_COLORS).map((name) => [name, "white"]),
   ) as FrameTheme["colors"],
 };
+const grant = "host-only";
 
 test("the bridge reads its own messages and drops anything else a page posts", () => {
   assert.deepEqual(readAppMessage('{"type":"novogent:call","id":1,"action":"board.list"}'), {
@@ -29,7 +30,7 @@ test("the host runs the page's calls as its app, greets it with the theme and re
   const posted: AppHostMessage[] = [];
   const calls: unknown[] = [];
   const sent: unknown[] = [];
-  const served: { app: string; method: string; path: string; body: unknown }[] = [];
+  const served: { app: string; grant: string; method: string; path: string; body: unknown }[] = [];
   const host = createAppHost({
     client: {
       apps: {
@@ -42,15 +43,14 @@ test("the host runs the page's calls as its app, greets it with the theme and re
           return { status: 201, body: { id: 7 } };
         },
         report: async () => ({ ok: true as const }),
-      },
-      bots: {
-        send: async (input: unknown) => {
+        prompt: async (input: unknown) => {
           sent.push(input);
-          return {};
+          throw new Error("Offline");
         },
       },
     } as unknown as Parameters<typeof createAppHost>[0]["client"],
     app: {
+      grant,
       name: "notes",
       title: "Notes",
       version: "app-1",
@@ -67,6 +67,8 @@ test("the host runs the page's calls as its app, greets it with the theme and re
     fonts: async () => [],
   });
   host.setTheme(theme);
+  host.receive({ type: "novogent:call", id: 0, action: "board.list" });
+  assert.equal(calls.length, 0);
   host.receive({ type: "novogent:ready" });
   host.receive({ type: "novogent:call", id: 1, action: "board.list", input: { limit: 5 } });
   host.receive({ type: "novogent:send", id: 2, prompt: "x".repeat(441) });
@@ -82,8 +84,8 @@ test("the host runs the page's calls as its app, greets it with the theme and re
 
   // The server part is reached as the app's own, and a request its schema refuses never leaves.
   assert.deepEqual(
-    served.map(({ app, method, path, body }) => ({ app, method, path, body })),
-    [{ app: "notes", method: "POST", path: "orders", body: { n: 1 } }],
+    served.map(({ app, grant, method, path, body }) => ({ app, grant, method, path, body })),
+    [{ app: "notes", grant, method: "POST", path: "orders", body: { n: 1 } }],
   );
   const result = (id: number) =>
     posted.find((message) => message.type === "novogent:result" && message.id === id);
@@ -95,7 +97,7 @@ test("the host runs the page's calls as its app, greets it with the theme and re
   });
   const refused = result(4);
   assert.ok(refused?.type === "novogent:result" && !refused.ok);
-  assert.deepEqual(calls, [{ app: "notes", action: "board.list", input: { limit: 5 } }]);
+  assert.deepEqual(calls, [{ app: "notes", grant, action: "board.list", input: { limit: 5 } }]);
   assert.equal(sent.length, 0);
   assert.ok(posted.some((message) => message.type === "novogent:hello"));
   assert.deepEqual(
@@ -110,13 +112,30 @@ test("the host runs the page's calls as its app, greets it with the theme and re
       { type: "novogent:result", id: 1, ok: true, value: ["card"] },
     ],
   );
+  host.receive({ type: "novogent:send", id: 5, prompt: " Ask ", botId: "other", grant: "other" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(sent, [{ app: "notes", grant, prompt: "Ask" }]);
+  assert.deepEqual(result(5), {
+    type: "novogent:result",
+    id: 5,
+    ok: false,
+    error: { code: "UNDELIVERED", message: "Offline" },
+  });
+  assert.ok(!JSON.stringify(posted).includes(grant));
+
+  host.receive({ type: "novogent:call", id: 6, action: "board.list" });
   host.close();
+  host.receive({ type: "novogent:call", id: 7, action: "board.list" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(calls.length, 2);
+  assert.equal(result(6), undefined);
+  assert.equal(result(7), undefined);
 });
 
 test("the host keeps the app's page and Novogent's address in step and refuses a path outside the pattern", async () => {
   const posted: AppHostMessage[] = [];
   const moved: [string, boolean][] = [];
-  const reported: { problems: { message: string }[] }[] = [];
+  const reported: { grant: string; app: string; problems: { message: string }[] }[] = [];
   const host = createAppHost({
     client: {
       apps: {
@@ -127,6 +146,7 @@ test("the host keeps the app's page and Novogent's address in step and refuses a
       },
     } as unknown as Parameters<typeof createAppHost>[0]["client"],
     app: {
+      grant,
       name: "notes",
       title: "Notes",
       version: "app-1",
@@ -142,8 +162,8 @@ test("the host keeps the app's page and Novogent's address in step and refuses a
     storage: { read: () => ({}), write: () => undefined },
     fonts: async () => [],
   });
-  host.setTheme(theme);
   host.receive({ type: "novogent:ready" });
+  host.setTheme(theme);
   await new Promise((resolve) => setTimeout(resolve, 0));
   // The app shows a page: the address follows, and the address arriving there is not handed back.
   host.receive({ type: "novogent:page", page: "orders/42", replace: true });
@@ -161,4 +181,6 @@ test("the host keeps the app's page and Novogent's address in step and refuses a
     [{ type: "novogent:page", page: "" }],
   );
   assert.match(reported[0]?.problems[0]?.message ?? "", /^openPage\("\.\.\/settings"\)/);
+  assert.equal(reported[0]?.grant, grant);
+  assert.equal(reported[0]?.app, "notes");
 });

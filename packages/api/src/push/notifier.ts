@@ -1,3 +1,4 @@
+import type { CompanySource } from "../company/installations";
 import { createHash, randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
@@ -10,7 +11,7 @@ import {
   notificationSetting,
   pushKey,
 } from "@novogent/db/schema/notifications";
-import type { HermesHub } from "@novogent/hermes";
+
 import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { watchHermes, type Moment } from "../live/watch";
@@ -67,7 +68,8 @@ export type Deliver = (
 
 export interface NotifierOptions {
   db: Database;
-  hermes: () => Promise<HermesHub>;
+  hermes: CompanySource["hermes"];
+  installations?: CompanySource["installations"];
   compose: ComposeNote;
   /** The contact push services may reach the installation at: its https address or a mailto. */
   subject: string;
@@ -908,7 +910,7 @@ export class Notifier {
     try {
       const watcher = this.options.watch
         ? await this.options.watch(tell)
-        : watchHermes(await this.options.hermes(), tell);
+        : watchHermes(this.options, await this.options.hermes(), tell);
       if (this.stopped) watcher.stop();
       else this.watcher = watcher;
     } catch (error) {

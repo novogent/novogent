@@ -8,6 +8,7 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import type { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
+import { enrollmentFixture } from "../company/enrollment.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
@@ -211,11 +212,96 @@ test("a person who is not the owner is refused before Hermes, and an unreachable
   const offline = {
     context: context(owner, () => Promise.reject(new Error("Hermes is not running"))),
   };
-  await assert.rejects(call(appRouter.settings.serverLog, read, offline), /Hermes is not running/);
+  await assert.rejects(
+    call(appRouter.settings.serverLog, read, offline),
+    refused("SERVICE_UNAVAILABLE"),
+  );
   assert.deepEqual(
     await call(appRouter.settings.serverLog, { source: "server", search: "" }, offline),
     { lines: null },
   );
+});
+
+test("the selected home owns status, settings, log lines and audit even with two default Bots", async (t) => {
+  const { db, owner, installations, connect, roster, second } = await enrollmentFixture(t);
+  const primary = await installations.resolve();
+  const home = await installations.attachRemote(connect());
+  const [first, other] = await roster();
+  assert.ok(first && other && first.id !== other.id);
+  const asOwner = {
+    context: {
+      db,
+      session: owner,
+      installations,
+      hermes: installations.resolve,
+      trustedOrigins: [],
+    },
+  };
+  const settings = appRouter.settings;
+  const selected = { home };
+  const botId = other.id;
+  const log = { source: "agent", botId, level: "all", search: "" } as const;
+  const primaryReads: string[] = [];
+  primary.api.request = async (method, path, input) => {
+    primaryReads.push(method + " " + path);
+    return input.schema.parse({ version: "1.0.7", gateway_running: true });
+  };
+  let runtime = "codex_app_server";
+  let audits = 0;
+  second.api.request = async (method, path, input) => {
+    switch (path) {
+      case "/api/status":
+        return input.schema.parse({ version: "1.0.8", gateway_running: false });
+      case "/api/config/issues":
+        assert.equal(input.query?.profile, "default");
+        return input.schema.parse({ issues: [{ severity: "warning", message: "Companion" }] });
+      case "/api/config/raw":
+        assert.equal(input.query?.profile, "default");
+        return input.schema.parse({ yaml: "model:\n  openai_runtime: " + runtime });
+      case "/api/config":
+        assert.equal(method, "PUT");
+        assert.equal(input.profile, "default");
+        assert.deepEqual(input.body, { config: { model: { openai_runtime: "auto" } } });
+        runtime = "auto";
+        return input.schema.parse({ ok: true });
+      case "/api/logs":
+        assert.equal(input.query?.profile, "default");
+        return input.schema.parse({ lines: ["Companion", "token=placeholder"] });
+      case "/api/actions/security-audit/status":
+        return input.schema.parse({ running: audits > 0 });
+      case "/api/ops/security-audit":
+        assert.equal(method, "POST");
+        audits++;
+        return input.schema.parse({});
+      default:
+        throw new Error("Unexpected health request");
+    }
+  };
+
+  assert.equal((await call(settings.server, undefined, asOwner)).hermesVersion, "1.0.7");
+  assert.equal((await call(settings.server, selected, asOwner)).hermesVersion, "1.0.8");
+  const issues = [{ botId, severity: "warning", message: "Companion", hint: null }];
+  assert.deepEqual(await call(settings.configIssues, selected, asOwner), {
+    inCodex: [botId],
+    issues,
+  });
+  assert.deepEqual(await call(settings.leaveCodex, { botId }, asOwner), { inCodex: [], issues });
+  assert.deepEqual(await call(settings.serverLog, log, asOwner), {
+    lines: ["Companion", "[redacted]"],
+  });
+  assert.deepEqual(await call(settings.securityAudit, selected, asOwner), { state: "never" });
+  assert.equal((await call(settings.runSecurityAudit, selected, asOwner)).state, "running");
+  assert.equal((await call(settings.runSecurityAudit, selected, asOwner)).state, "running");
+  assert.equal(audits, 1);
+
+  await installations.disconnect(home);
+  const offline = refused("SERVICE_UNAVAILABLE");
+  await assert.rejects(call(settings.server, selected, asOwner), offline);
+  await assert.rejects(call(settings.serverLog, log, asOwner), offline);
+  await assert.rejects(call(settings.configIssues, selected, asOwner), offline);
+  await assert.rejects(call(settings.leaveCodex, { botId }, asOwner), offline);
+  await assert.rejects(call(settings.runSecurityAudit, selected, asOwner), offline);
+  assert.deepEqual(primaryReads, ["GET /api/status"]);
 });
 
 test("the owner chooses when the server keeps its computer awake, and a member cannot", async () => {

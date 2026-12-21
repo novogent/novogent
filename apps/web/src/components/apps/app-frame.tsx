@@ -4,7 +4,7 @@ import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { LoadError } from "@/components/states";
 import { authClient } from "@/lib/auth-client";
@@ -64,16 +64,24 @@ export function AppFrame({
   const { t } = useTranslation();
   const router = useRouter();
   const locale = useFrameLocale();
-  const person = authClient.useSession().data?.user;
+  const session = authClient.useSession().data;
+  const personId = session?.user.id;
+  const personName = session?.user.name;
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const theme = useFrameTheme(box);
   const open = useQuery({
-    ...orpc.apps.open.queryOptions({ input: { name: app.name } }),
+    queryKey: [
+      ...orpc.apps.open.queryKey({ input: { name: app.name } }),
+      app.version,
+      session?.session.id,
+    ],
+    queryFn: () => client.apps.open({ name: app.name }),
+    enabled: !!session,
     staleTime: OPEN_FOR_MS,
     meta: { ownErrorState: true },
   });
-  const opened = open.data && open.data.version === app.version ? open.data : null;
+  const opened = session && open.data?.version === app.version ? open.data : null;
   // The scheme and page a version loads with; later ones reach it through the bridge, not a reload.
   const [start, setStart] = useState<{
     version: string;
@@ -87,14 +95,23 @@ export function AppFrame({
   const pageRef = useRef(page);
   pageRef.current = page;
 
-  useEffect(() => {
-    if (!opened || !person) return;
-    const post = (message: AppHostMessage) =>
-      frame.current?.contentWindow?.postMessage(message, "*");
+  const frameKey =
+    !open.isError && opened && start?.version === opened.version
+      ? JSON.stringify([opened.grant, locale, personId, personName])
+      : null;
+  useLayoutEffect(() => {
+    const element = frame.current;
+    const child = element?.contentWindow;
+    if (!frameKey || !opened || !element || !child || !personId || personName === undefined) return;
+    const current = () => frame.current === element && element.contentWindow === child;
+    let port: MessagePort | undefined;
+    const post = (message: AppHostMessage) => {
+      if (current()) port?.postMessage(message);
+    };
     const host = createAppHost({
       client,
       app: { ...opened, name: app.name },
-      person: { id: person.id, name: person.name },
+      person: { id: personId, name: personName },
       locale,
       page: pageRef.current,
       post,
@@ -107,30 +124,47 @@ export function AppFrame({
               replace,
             })
           : router.navigate({ to: "/apps/$app", params: { app: app.name }, replace })),
-      storage: deviceStorage(storageKey(person.id, app.name)),
+      storage: deviceStorage(storageKey(personId, app.name)),
       // The fonts of Novogent's own screens, which the template's kit sets its text and titles in.
       fonts: () => pageFontFaces(["Inter", "Roundo", "Geist Mono"]),
     });
     hostRef.current = host;
-    // The frame's origin is opaque, so only its window tells its messages from another page's.
+    // Accept one port from this sandbox. Keep both requests and replies on that document's port.
     const onMessage = (event: MessageEvent) => {
-      if (frame.current && event.source === frame.current.contentWindow) host.receive(event.data);
+      if (
+        !current() ||
+        !event.isTrusted ||
+        event.source !== child ||
+        event.origin !== "null" ||
+        event.data?.type !== "novogent:ready" ||
+        event.ports.length !== 1
+      )
+        return;
+      const channel = event.ports[0];
+      if (!channel) return;
+      window.removeEventListener("message", onMessage);
+      port = channel;
+      channel.onmessage = (request) => {
+        if (current()) host.receive(request.data);
+      };
+      host.receive(event.data);
     };
     window.addEventListener("message", onMessage);
     return () => {
       window.removeEventListener("message", onMessage);
+      port?.close();
       host.close();
       hostRef.current = null;
     };
-  }, [opened, person, app.name, locale, router]);
+  }, [frameKey, opened, personId, personName, app.name, locale, router]);
 
   useEffect(() => {
     if (theme) hostRef.current?.setTheme(theme);
-  }, [theme, opened, person]);
+  }, [theme, frameKey]);
 
   useEffect(() => {
     hostRef.current?.setPage(page);
-  }, [page, opened, person]);
+  }, [page, frameKey]);
 
   return (
     <div
@@ -143,10 +177,10 @@ export function AppFrame({
         <div className="flex h-full items-center justify-center p-4">
           <LoadError message={t("apps.openFailed")} onRetry={() => void open.refetch()} />
         </div>
-      ) : opened && start?.version === opened.version ? (
+      ) : frameKey && opened && start ? (
         <iframe
           ref={frame}
-          key={opened.version}
+          key={frameKey}
           title={app.title}
           src={`${SERVER_URL}${opened.url}?scheme=${start.scheme}&page=${encodeURIComponent(start.page)}`}
           sandbox={APP_SANDBOX}

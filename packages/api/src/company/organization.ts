@@ -55,7 +55,7 @@ export const DIRECTORY_MAX_CHARS = 2000;
 
 const DIRECTORY_HEAD = [
   "## Who keeps what",
-  "What each Bot keeps for the company. Before you look for one of these or start it again, ask the Bot that keeps it: with message_agent in your Bot Chat, or with ask_teammate in a topic. When what you keep changes, update your own entry with update_directory.",
+  "What each Bot keeps for the company. Before you look for one of these or start it again, ask the Bot that keeps it: with ask_teammate and its company ID across machines or in a topic. Use message_agent for a teammate on your machine in Bot Chat. When what you keep changes, update your own entry with update_directory.",
   "",
 ].join("\n");
 

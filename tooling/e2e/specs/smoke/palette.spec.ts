@@ -204,7 +204,9 @@ test("a search finds Bots, commands, pages, routines and chat passages, and a pa
 
     // A routine by what it does, and the passage of the chat with the searched word marked.
     await field(page).fill(word);
-    await expect(option(page, `routine:${made.id}`)).toBeVisible({ timeout: 30_000 });
+    await expect(option(page, `routine:${fixtures.ada}:${made.id}`)).toBeVisible({
+      timeout: 30_000,
+    });
     const passage = option(page, `message:${fixtures.ada}`);
     // Hermes's HTTP API starts on the first search.
     await expect(passage.locator("mark").first()).toHaveText(word, { timeout: 90_000 });
@@ -244,10 +246,24 @@ test("a search finds Bots, commands, pages, routines and chat passages, and a pa
     await page.keyboard.press("Shift");
     expect(await page.evaluate(() => CSS.highlights.has("palette-seek"))).toBe(false);
 
-    // The routine opens on its own page.
+    // Another Bot has the same routine ID, while the main Bot is unavailable.
+    await page.route(ROUTINES, (route) =>
+      route.fulfill({
+        json: {
+          json: {
+            routines: [made, { ...made, botId: fixtures.bora }],
+            scheduler: { running: true },
+            offline: [fixtures.main],
+          },
+        },
+      }),
+    );
+    await openHome(page);
     await openPalette(page);
     await field(page).fill(name);
-    await option(page, `routine:${made.id}`).click();
+    await expect(option(page, `routine:${fixtures.bora}:${made.id}`)).toBeVisible();
+    await expect(dialog(page).getByRole("group").getByRole("status")).toBeVisible();
+    await option(page, `routine:${fixtures.ada}:${made.id}`).click();
     await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}/routines/${made.id}$`));
   } finally {
     await rpc(stack, "routines/remove", { botId: fixtures.ada, routineId: made.id }, cookies);

@@ -54,6 +54,8 @@ export function useChannelSetups({
   const [failed, setFailed] = useState(false);
   const [wake, setWake] = useState(0);
   const latest = useRef<ChannelSetups | null>(null);
+  const writing = useRef(false);
+  const revision = useRef(0);
   const done = useRef(onDone);
   done.current = onDone;
 
@@ -72,14 +74,17 @@ export function useChannelSetups({
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || writing.current) return;
+    const observed = revision.current;
     let stopped = false;
+    const stale = () => stopped || observed !== revision.current;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let blips = 0;
     const look = async () => {
+      if (stale()) return;
       try {
         const next = await client.messaging.setups({ botId, watching: true });
-        if (stopped) return;
+        if (stale()) return;
         blips = 0;
         setFailed(false);
         accept(next);
@@ -87,9 +92,9 @@ export function useChannelSetups({
           timer = setTimeout(() => void look(), POLL_MS);
         }
       } catch {
-        if (stopped) return;
+        if (stale()) return;
         blips += 1;
-        setFailed(latest.current === null);
+        setFailed(true);
         timer = setTimeout(() => void look(), Math.min(BLIP_MAX_MS, POLL_MS * 2 ** blips));
       }
     };
@@ -104,7 +109,7 @@ export function useChannelSetups({
   useEffect(
     () => () => {
       const link = latest.current?.whatsapp;
-      if (link && whatsAppActive(link) && link.phase !== "saving") {
+      if (!writing.current && link && whatsAppActive(link) && link.phase !== "saving") {
         void client.messaging.whatsAppCancel({ botId }).catch(() => undefined);
       }
     },
@@ -113,10 +118,32 @@ export function useChannelSetups({
 
   const refresh = useCallback(() => setWake((n) => n + 1), []);
 
-  const startTelegram = useCallback(
-    async (name: string) => {
-      setTelegramAsking({ phase: "asking" });
+  // A read started before this change cannot confirm it. If the reply is lost, the only retry
+  // offered is to read the setup again. Never replay the start or cancellation.
+  const change = useCallback(
+    async (write: () => Promise<void>) => {
+      if (!enabled || writing.current || failed) return;
+      writing.current = true;
+      revision.current++;
       try {
+        await write();
+        refresh();
+      } catch {
+        latest.current = null;
+        setSetups(null);
+        setTelegramAsking(null);
+        setFailed(true);
+      } finally {
+        writing.current = false;
+      }
+    },
+    [enabled, failed, refresh],
+  );
+
+  const startTelegram = useCallback(
+    (name: string) =>
+      change(async () => {
+        setTelegramAsking({ phase: "asking" });
         const result = await client.messaging.telegramStart({ botId, name });
         if (!result.ok) {
           setTelegramAsking({ phase: "refused", reason: result.reason });
@@ -124,59 +151,52 @@ export function useChannelSetups({
         }
         setTelegramAsking(null);
         accept({ telegram: result.setup, whatsapp: latest.current?.whatsapp ?? null });
-        refresh();
-      } catch {
-        setTelegramAsking({ phase: "refused", reason: "unreachable" });
-      }
-    },
-    [client, botId, accept, refresh],
+      }),
+    [client, botId, accept, change],
   );
 
   const cancelTelegram = useCallback(() => {
-    setTelegramAsking(null);
-    if (latest.current?.telegram) {
-      accept({ telegram: null, whatsapp: latest.current.whatsapp });
-    }
-    void client.messaging.telegramCancel({ botId }).catch(() => undefined);
-  }, [client, botId, accept]);
+    void change(async () => {
+      setTelegramAsking(null);
+      await client.messaging.telegramCancel({ botId });
+      accept({ telegram: null, whatsapp: latest.current?.whatsapp ?? null });
+    });
+  }, [client, botId, accept, change]);
 
   const startWhatsApp = useCallback(
-    async (mode: WhatsAppMode, fresh = false) => {
-      const starting: WhatsAppLink = {
-        phase: "starting",
-        mode,
-        qr: null,
-        expiresAt: null,
-        account: null,
-        failure: null,
-        restart: null,
-      };
-      accept({ telegram: latest.current?.telegram ?? null, whatsapp: starting });
-      try {
+    (mode: WhatsAppMode, fresh = false) =>
+      change(async () => {
+        const starting: WhatsAppLink = {
+          phase: "starting",
+          mode,
+          qr: null,
+          expiresAt: null,
+          account: null,
+          failure: null,
+          restart: null,
+        };
+        accept({ telegram: latest.current?.telegram ?? null, whatsapp: starting });
         const link = await client.messaging.whatsAppStart({ botId, mode, fresh });
         accept({ telegram: latest.current?.telegram ?? null, whatsapp: link });
-        refresh();
-      } catch {
-        // The server holds no link, so reading it again would wipe this failure off the screen.
-        accept({
-          telegram: latest.current?.telegram ?? null,
-          whatsapp: { ...starting, phase: "failed", failure: "unreachable" },
-        });
-      }
-    },
-    [client, botId, accept, refresh],
+      }),
+    [client, botId, accept, change],
   );
 
   const cancelWhatsApp = useCallback(() => {
-    if (latest.current?.whatsapp) accept({ telegram: latest.current.telegram, whatsapp: null });
-    void client.messaging.whatsAppCancel({ botId }).catch(() => undefined);
-  }, [client, botId, accept]);
+    void change(async () => {
+      await client.messaging.whatsAppCancel({ botId });
+      accept({ telegram: latest.current?.telegram ?? null, whatsapp: null });
+    });
+  }, [client, botId, accept, change]);
 
   const now = Date.now();
-  const shown = setups && {
-    telegram: setups.telegram && effectiveTelegram(setups.telegram, now),
-    whatsapp: setups.whatsapp && effectiveWhatsApp(setups.whatsapp, now),
-  };
+  const shown =
+    enabled && !failed && setups
+      ? {
+          telegram: setups.telegram && effectiveTelegram(setups.telegram, now),
+          whatsapp: setups.whatsapp && effectiveWhatsApp(setups.whatsapp, now),
+        }
+      : null;
 
   return {
     setups: shown,

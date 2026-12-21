@@ -1,19 +1,20 @@
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 
 import { z } from "zod";
 
 import type { BotConnection } from "./connection";
 import type { HermesHub } from "./hub";
 import { hermesProcessEnv } from "./install";
-import { assertProfileName } from "./profile-name";
-import { transcriptRowSchema, type TranscriptRow } from "./schemas";
+import { assertProfileName, PROFILE_NAME } from "./profile-name";
+import { installIdSchema, transcriptRowSchema, type TranscriptRow } from "./schemas";
 
-// Group chats are Hermes's hosted rooms (`groups.*` on the shared gateway, served at 0.23.4). A room
+// Group chats are Hermes's hosted rooms (`groups.*` on the shared gateway, served at 1.0.7). A room
 // lives in the store of the profile whose connection created it; Novogent makes every room on the
 // main Bot's connection, so one `groups.list` there lists them all. A connection bound to one
 // profile seats only that profile and the ones its `hosted_rooms.profiles` config names, so a
-// room's members get an entry there before the room is made (`seatMembers`). Each member answers in
+// room's local members get an entry there before the room is made (`seatMembers`). A remote member
+// lends its own profile through a gateway-issued RoomLink grant. Each member answers in
 // its own hidden session titled `Group: <room id>` in its own profile (its own memory and tools);
 // the room's log holds only what was said, and that copy holds each turn's steps.
 
@@ -30,16 +31,215 @@ export const ROOM_MAX_TEXT_BYTES = 64 * 1024;
 /** The longest `groups.log` page Hermes serves. */
 export const ROOM_LOG_PAGE = 500;
 
-const roomMemberSchema = z.object({
-  member_id: z.string(),
-  profile: z.string(),
-  handle: z.string(),
-  display_name: z.string().nullish(),
-  target: z.object({ kind: z.enum(["local", "peer"]), profile: z.string() }).nullish(),
+const identifier = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
+const profileName = z.string().regex(PROFILE_NAME);
+const gatewayId = z
+  .string()
+  .refine(
+    (value) =>
+      value.startsWith("install:") &&
+      installIdSchema.safeParse(value.slice("install:".length)).success,
+  );
+const digest = z.string().regex(/^[0-9a-f]{64}$/);
+const epoch = z.int().positive();
+const transport = z.enum(["tls", "loopback"]);
+const endpoint = z
+  .strictObject({
+    available: z.literal(true),
+    url: z.string(),
+    transport_security: transport,
+  })
+  .refine(({ url, transport_security }) => {
+    // Keep the advertised bytes. Never turn a URL with credentials, a query or a fragment into
+    // another URL by stripping them. Only loopback allows cleartext in Hermes.
+    if (
+      !/^https?:\/\/[^/]/i.test(url) ||
+      !URL.canParse(url) ||
+      /[?#\\\s]/.test(url) ||
+      url.endsWith("/")
+    )
+      return false;
+    const parsed = new URL(url);
+    if (parsed.username || parsed.password || !parsed.hostname) return false;
+    if (transport_security === "tls") return parsed.protocol === "https:";
+    const host = parsed.hostname.replace(/\.$/, "");
+    return (
+      parsed.protocol === "http:" &&
+      (host === "localhost" ||
+        host.endsWith(".localhost") ||
+        host === "[::1]" ||
+        /^127\.\d+\.\d+\.\d+$/.test(host))
+    );
+  });
+
+export const peerTargetSchema = z.strictObject({
+  kind: z.literal("peer"),
+  peer_id: identifier,
+  installation_id: gatewayId,
+  profile: profileName,
+  capability_digest: digest,
 });
+const memberTarget = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("local"), profile: profileName }),
+  peerTargetSchema,
+]);
+
+/** The direct, text-only catalog the canonical gateway lends for this profile. */
+export const peerCatalogSchema = z.strictObject({
+  installation_id: gatewayId,
+  protocol_versions: z.tuple([z.literal(2)]),
+  link_modes: z.tuple([z.literal("direct")]),
+  persistent_process: z.literal(true),
+  text: z.literal(true),
+  attachments: z.literal(false),
+  execution_policy: z.strictObject({
+    version: z.literal(1),
+    target_profile: profileName,
+    enabled_toolsets: z
+      .array(identifier)
+      .min(1)
+      .max(128)
+      .refine((tools) => tools.includes("bot_room") && new Set(tools).size === tools.length),
+    approval_mode: z.enum(["manual", "smart"]),
+    max_iterations: z.int().positive(),
+    policy_digest: digest,
+  }),
+  endpoint,
+  catalog_digest: digest,
+});
+export type PeerCatalog = z.infer<typeof peerCatalogSchema>;
+
+const advertised = z.strictObject({ catalog: peerCatalogSchema, endpoint });
+const roomLink = z.discriminatedUnion("enabled", [
+  advertised.extend({ enabled: z.literal(true), profile: profileName }),
+  z.strictObject({
+    enabled: z.literal(false),
+    reason: z.enum([
+      "api_server_required",
+      "durable_run_storage_required",
+      "gateway_roomlink_secret_unavailable",
+      "execution_policy_unsupported",
+      "endpoint_required",
+    ]),
+  }),
+]);
+export const roomLinkCapabilitiesSchema = z
+  .strictObject({
+    protocol_version: z.literal(2),
+    driver: z.boolean(),
+    persistent_process: z.boolean(),
+    authority_gateway_id: gatewayId,
+    room_link: roomLink,
+    methods: z.array(z.string()),
+    features: z.array(z.string()),
+    max_log_limit: z.int().positive(),
+    seatable_profiles: z.array(z.string()),
+  })
+  .refine(
+    ({ room_link: link, authority_gateway_id }) =>
+      !link.enabled ||
+      (link.catalog.installation_id === authority_gateway_id &&
+        link.catalog.execution_policy.target_profile === link.profile &&
+        isDeepStrictEqual(link.endpoint, link.catalog.endpoint)),
+  );
+export type RoomLinkCapabilities = z.infer<typeof roomLinkCapabilitiesSchema>;
+
+const DAY = 86_400;
+const MAX_HORIZON = 30 * DAY;
+const coordinates = z.strictObject({
+  room_id: identifier,
+  member_id: identifier,
+  home_install_id: gatewayId,
+  authority_gateway_id: gatewayId,
+  authority_epoch: epoch,
+});
+export const peerScopeSchema = coordinates
+  .extend({
+    ttl_seconds: z.number().min(60).max(DAY).optional(),
+    status_ttl_seconds: z.number().max(MAX_HORIZON).optional(),
+  })
+  .refine(
+    (scope) =>
+      scope.home_install_id === scope.authority_gateway_id &&
+      (scope.status_ttl_seconds === undefined ||
+        scope.status_ttl_seconds >= (scope.ttl_seconds ?? 3600)),
+  );
+export type PeerScope = z.infer<typeof peerScopeSchema>;
+
+const token = z
+  .string()
+  .max(16 * 1024)
+  .regex(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/);
+const claims = coordinates.extend({
+  version: z.literal(2),
+  grant_id: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,255}$/),
+  target_install_id: gatewayId,
+  target_profile: profileName,
+  execution_policy_digest: digest,
+  permissions: z.tuple([
+    z.literal("approve"),
+    z.literal("dispatch"),
+    z.literal("status"),
+    z.literal("stop"),
+  ]),
+  issued_at: z.number(),
+  expires_at: z.number(),
+  status_expires_at: z.number().optional(),
+});
+
+/** Inspect timing and coordinates only. The issuing gateway authenticates the grant at the probe. */
+function inspectGrant(grant: string, operation: "dispatch" | "status") {
+  if (!token.safeParse(grant).success) return;
+  try {
+    const bytes = Buffer.from(grant.slice(0, grant.indexOf(".")), "base64url");
+    const value = claims.parse(JSON.parse(bytes.toString("utf8")));
+    const now = Date.now() / 1000;
+    const horizon = value.status_expires_at ?? value.expires_at;
+    if (
+      value.home_install_id !== value.authority_gateway_id ||
+      value.issued_at >= value.expires_at ||
+      value.expires_at > value.issued_at + DAY ||
+      value.expires_at > horizon ||
+      horizon > value.issued_at + MAX_HORIZON ||
+      now < value.issued_at - 30 ||
+      now >= (operation === "dispatch" ? value.expires_at : horizon)
+    )
+      return;
+    return value;
+  } catch {
+    return;
+  }
+}
+
+export const peerInviteSchema = advertised
+  .extend({ grant: token, target_profile: profileName })
+  .refine(({ grant, target_profile, catalog, endpoint }) => {
+    const scope = inspectGrant(grant, "dispatch");
+    return (
+      scope &&
+      scope.target_profile === target_profile &&
+      scope.target_install_id === catalog.installation_id &&
+      catalog.execution_policy.target_profile === target_profile &&
+      catalog.execution_policy.policy_digest === scope.execution_policy_digest &&
+      isDeepStrictEqual(endpoint, catalog.endpoint)
+    );
+  });
+export type PeerInvite = z.infer<typeof peerInviteSchema>;
+
+const roomMemberSchema = z
+  .object({
+    member_id: z.string(),
+    profile: z.string(),
+    handle: z.string(),
+    display_name: z.string().nullish(),
+    target: memberTarget.nullish(),
+  })
+  .refine((row) => !row.target || row.target.profile === row.profile);
 
 const roomSchema = z.object({
   room_id: z.string(),
+  authority_gateway_id: gatewayId.optional(),
+  authority_epoch: epoch.optional(),
   name: z.string(),
   members: z.array(roomMemberSchema),
   created_at: z.number(),
@@ -48,6 +248,7 @@ const roomSchema = z.object({
   disbanded_at: z.number().nullish(),
 });
 export type HermesRoom = z.infer<typeof roomSchema>;
+const createdRoom = roomSchema.required({ authority_gateway_id: true, authority_epoch: true });
 
 const actorSchema = z.object({
   kind: z.string(),
@@ -123,6 +324,15 @@ const stateSchema = z.object({
       blocked: z.boolean().nullish(),
       pending_actions: z.array(pendingActionSchema).nullish(),
       member_activity: z.array(activitySchema).nullish(),
+      peer_routes: z
+        .array(
+          z.strictObject({
+            room_id: identifier,
+            member_id: identifier,
+            status: z.enum(["ready", "unavailable", "needs_reauthorization"]),
+          }),
+        )
+        .optional(),
       last_error: z.string().nullish(),
       max_continues: z.number().nullish(),
     })
@@ -185,6 +395,183 @@ const owner = (hub: HermesHub): BotConnection => hub.bot(ROOM_OWNER);
 /** What this Hermes can do with rooms on the owner's connection; `driver` false: no turns run. */
 export function roomCapabilities(hub: HermesHub): Promise<RoomCapabilities> {
   return refusing(() => owner(hub).call("groups.capabilities", {}, capabilitiesSchema));
+}
+
+const peerReason = z.enum([
+  "gone",
+  "invalid_params",
+  "permission_denied",
+  "profile_mismatch",
+  "room_link_unavailable",
+  "runtime_coordination_required",
+  "invalid_room_grant",
+  "room_reauthorization_required",
+  "room_disbanding_retry",
+  "peer_target_mismatch",
+  "peer_target_unsupported",
+  "peer_unreachable",
+]);
+
+/** A gateway exception can quote a bearer grant. Only its known refusal code can leave here. */
+async function peerCall<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await refusing(call);
+  } catch (error) {
+    const reason = peerReason.safeParse(error instanceof RoomRefusal ? error.reason : null);
+    throw new RoomRefusal(
+      reason.success
+        ? reason.data
+        : error instanceof z.ZodError
+          ? "peer_target_mismatch"
+          : "peer_unreachable",
+      null,
+    );
+  }
+}
+
+export async function roomLinkCapabilities(
+  hub: HermesHub,
+  profile: string,
+): Promise<RoomLinkCapabilities> {
+  if (!profileName.safeParse(profile).success) throw new RoomRefusal("profile_mismatch", null);
+  const result = await peerCall(() =>
+    hub.bot(profile).call("groups.capabilities", { profile }, roomLinkCapabilitiesSchema),
+  );
+  if (result.room_link.enabled && result.room_link.profile !== profile)
+    throw new RoomRefusal("profile_mismatch", null);
+  return result;
+}
+
+/** Mint at the member, scoped to the room owner's current epoch. The grant stays between servers. */
+export async function invitePeer(
+  hub: HermesHub,
+  profile: string,
+  scope: PeerScope,
+  expectedDigest?: string,
+): Promise<PeerInvite> {
+  const request = peerScopeSchema.safeParse(scope);
+  if (!request.success) throw new RoomRefusal("invalid_params", null);
+  const caps = await roomLinkCapabilities(hub, profile);
+  const link = caps.room_link;
+  if (!link.enabled || !caps.methods.includes("groups.peer.invite"))
+    throw new RoomRefusal("room_link_unavailable", null);
+  if (expectedDigest !== undefined && link.catalog.catalog_digest !== expectedDigest)
+    throw new RoomRefusal("peer_target_mismatch", null);
+  if (
+    request.data.status_ttl_seconds !== undefined &&
+    !caps.features.includes("peer_renewal_horizon")
+  )
+    throw new RoomRefusal("peer_target_unsupported", null);
+  const invitation = await peerCall(() =>
+    hub.bot(profile).call("groups.peer.invite", { ...request.data, profile }, peerInviteSchema),
+  );
+  const issued = inspectGrant(invitation.grant, "dispatch");
+  if (!issued || !isDeepStrictEqual(issuedCoordinates(issued), issuedCoordinates(request.data)))
+    throw new RoomRefusal("invalid_room_grant", null);
+  const ttl = request.data.ttl_seconds ?? 3600;
+  if (
+    issued.expires_at !== issued.issued_at + ttl ||
+    (issued.status_expires_at ?? issued.expires_at) !==
+      issued.issued_at + (request.data.status_ttl_seconds ?? ttl)
+  )
+    throw new RoomRefusal("invalid_room_grant", null);
+  if (!isDeepStrictEqual(invitation.catalog, link.catalog))
+    throw new RoomRefusal("peer_target_mismatch", null);
+  return invitation;
+}
+
+function issuedCoordinates({
+  room_id,
+  member_id,
+  home_install_id,
+  authority_gateway_id,
+  authority_epoch,
+}: PeerScope) {
+  return { room_id, member_id, home_install_id, authority_gateway_id, authority_epoch };
+}
+
+/** A status grant can still revoke this member's entire scope after dispatch access expires. */
+export async function revokePeer(
+  hub: HermesHub,
+  profile: string,
+  grant: string,
+  scope?: PeerScope,
+): Promise<void> {
+  const issued = inspectGrant(grant, "status");
+  if (
+    !issued ||
+    issued.target_profile !== profile ||
+    (scope && !isDeepStrictEqual(issuedCoordinates(scope), issuedCoordinates(issued)))
+  )
+    throw new RoomRefusal("invalid_room_grant", null);
+  const caps = await roomLinkCapabilities(hub, profile);
+  if (caps.authority_gateway_id !== issued.target_install_id)
+    throw new RoomRefusal("peer_target_mismatch", null);
+  await peerCall(() =>
+    hub
+      .bot(profile)
+      .call("groups.peer.revoke", { profile, grant }, z.strictObject({ revoked: z.literal(true) })),
+  );
+}
+
+const registered = z.strictObject({
+  registered: z.literal(true),
+  mode: z.literal("direct"),
+  transport_security: transport,
+  target_install_id: gatewayId,
+  target_profile: profileName,
+});
+
+/** Only the owner may register a grant. Hermes verifies the pinned catalog digest and probes the
+ * signed grant at that catalog's endpoint before installing the route. */
+export async function registerPeer(
+  hub: HermesHub,
+  roomId: string,
+  memberId: string,
+  invite: PeerInvite,
+  expectedTarget?: z.infer<typeof peerTargetSchema>,
+): Promise<void> {
+  const checked = peerInviteSchema.safeParse(invite);
+  if (!checked.success) throw new RoomRefusal("invalid_room_grant", null);
+  const { grant, catalog, target_profile } = checked.data;
+  const issued = inspectGrant(grant, "dispatch");
+  if (!issued || issued.room_id !== roomId || issued.member_id !== memberId)
+    throw new RoomRefusal("invalid_room_grant", null);
+  const { room } = await peerCall(() => roomState(hub, roomId));
+  const member = room.members.find((row) => row.member_id === memberId);
+  const target = member?.target;
+  if (room.disbanded_at != null) throw new RoomRefusal("gone", null);
+  if (
+    room.room_id !== roomId ||
+    room.authority_gateway_id !== issued.authority_gateway_id ||
+    room.authority_epoch !== issued.authority_epoch ||
+    target?.kind !== "peer" ||
+    (expectedTarget && !isDeepStrictEqual(target, expectedTarget)) ||
+    target.profile !== target_profile ||
+    target.installation_id !== catalog.installation_id ||
+    target.capability_digest !== catalog.catalog_digest
+  )
+    throw new RoomRefusal("peer_target_mismatch", null);
+  const result = await peerCall(() =>
+    owner(hub).call(
+      "groups.peer.register",
+      {
+        room_id: roomId,
+        member_id: memberId,
+        grant,
+        target_profile,
+        target_url: catalog.endpoint.url,
+        catalog,
+      },
+      registered,
+    ),
+  );
+  if (
+    result.target_install_id !== target.installation_id ||
+    result.target_profile !== target_profile ||
+    result.transport_security !== catalog.endpoint.transport_security
+  )
+    throw new RoomRefusal("peer_target_mismatch", null);
 }
 
 const profileHomesSchema = z.object({
@@ -271,6 +658,7 @@ export interface NewRoomMember {
   /** The permanent seat in the room log, independent of the profile name used for execution. */
   memberId: string;
   profile: string;
+  target?: z.infer<typeof memberTarget>;
   handle: string;
   name: string;
 }
@@ -279,34 +667,64 @@ export interface NewRoomMember {
 export async function createRoom(
   hub: HermesHub,
   input: { roomId: string; name: string; members: NewRoomMember[] },
-): Promise<HermesRoom> {
-  for (const member of input.members) assertProfileName(member.profile);
-  await seatMembers(
-    hub,
-    input.members.map((member) => member.profile),
-  );
+): Promise<z.infer<typeof createdRoom>> {
+  if (!identifier.safeParse(input.roomId).success) throw new RoomRefusal("invalid_params", null);
+  const members = input.members.map((member) => {
+    assertProfileName(member.profile);
+    const target = memberTarget.optional().safeParse(member.target);
+    if (!target.success || (target.data && target.data.profile !== member.profile))
+      throw new RoomRefusal("peer_target_mismatch", null);
+    return {
+      member_id: member.memberId,
+      profile: member.profile,
+      handle: member.handle,
+      display_name: member.name,
+      ...(target.data ? { target: target.data } : {}),
+    };
+  });
+  const local = members.filter((member) => member.target?.kind !== "peer");
+  if (local.length)
+    await seatMembers(
+      hub,
+      local.map((member) => member.profile),
+    );
   const { room } = await refusing(() =>
     owner(hub).call(
       "groups.create",
       {
         room_id: input.roomId,
         name: input.name,
-        members: input.members.map((member) => ({
-          member_id: member.memberId,
-          profile: member.profile,
-          handle: member.handle,
-          display_name: member.name,
-        })),
+        members,
       },
-      z.object({ room: roomSchema }),
+      z.object({ room: createdRoom }),
     ),
   );
+  if (
+    room.room_id !== input.roomId ||
+    room.members.length !== members.length ||
+    members.some((member) => {
+      const saved = room.members.find((row) => row.member_id === member.member_id);
+      return (
+        !saved ||
+        saved.profile !== member.profile ||
+        (member.target?.kind === "peer"
+          ? !isDeepStrictEqual(saved.target, member.target)
+          : saved.target?.kind === "peer")
+      );
+    })
+  )
+    throw new RoomRefusal("peer_target_mismatch", null);
   return room;
 }
 
 /** The room with its settings and, while Hermes runs it, who works, what waits and what failed. */
-export function roomState(hub: HermesHub, roomId: string): Promise<HermesRoomState> {
-  return reading(() => owner(hub).call("groups.state", { room_id: roomId }, stateSchema));
+export function roomState(
+  hub: HermesHub,
+  roomId: string,
+  includeDisbanded = false,
+): Promise<HermesRoomState> {
+  const params = { room_id: roomId, ...(includeDisbanded ? { include_disbanded: true } : {}) };
+  return reading(() => owner(hub).call("groups.state", params, stateSchema));
 }
 
 /** Log entries after `sinceSeq`, oldest first; `cursor` is where the next read starts. */
@@ -330,6 +748,38 @@ export async function roomLog(
     latestSeq: page.latest_seq ?? last,
     more: page.has_more ?? false,
   };
+}
+
+const routingWrites = new WeakMap<HermesHub, Map<string, Promise<boolean>>>();
+
+/**
+ * Keep the settings read and the write in order, even when checking the roster takes longer for
+ * Setup than for Send. A failed setup must not broadcast a waiting message under the old settings.
+ * Stop, approvals and other rooms never wait here.
+ */
+export async function withRoomRouting<T>(
+  hub: HermesHub,
+  roomId: string,
+  operation: "setup" | "send",
+  run: () => Promise<T>,
+): Promise<T> {
+  const rooms = routingWrites.get(hub) ?? new Map<string, Promise<boolean>>();
+  routingWrites.set(hub, rooms);
+  const previous = rooms.get(roomId) ?? Promise.resolve(true);
+  const write = previous.then((confirmed) => {
+    if (!confirmed && operation === "send") throw new RoomRefusal("routing_unconfirmed", null);
+    return run();
+  });
+  const confirmed = write.then(
+    () => true,
+    () => (operation === "setup" ? false : previous),
+  );
+  rooms.set(roomId, confirmed);
+  try {
+    return await write;
+  } finally {
+    if (rooms.get(roomId) === confirmed) rooms.delete(roomId);
+  }
 }
 
 /**
@@ -468,6 +918,7 @@ export async function setRoomContext(
     lead: string | null;
   },
 ): Promise<void> {
+  const lead = input.routing === "lead" ? (input.lead ?? "") : "";
   await refusing(() =>
     owner(hub).call(
       "groups.context",
@@ -477,16 +928,30 @@ export async function setRoomContext(
         purpose: input.purpose,
         notes: input.notes,
         routing: input.routing,
-        lead_member_id: input.routing === "lead" ? (input.lead ?? "") : "",
+        lead_member_id: lead,
       },
-      z.unknown(),
+      z.object({
+        context: z.object({ routing: z.literal(input.routing), lead_member_id: z.literal(lead) }),
+      }),
     ),
   );
 }
 
 /** Ends the room for good; its members' Bots and their own chats stay. */
 export async function disbandRoom(hub: HermesHub, roomId: string): Promise<void> {
-  await refusing(() => owner(hub).call("groups.disband", { room_id: roomId }, z.unknown()));
+  await refusing(() =>
+    owner(hub).call(
+      "groups.disband",
+      { room_id: roomId },
+      z.object({
+        tombstone: z.object({
+          room_id: z.literal(roomId),
+          disbanded_at: z.number(),
+          idempotent: z.boolean(),
+        }),
+      }),
+    ),
+  );
 }
 
 /** The title of a member's own copy of a room, where its turns run. */

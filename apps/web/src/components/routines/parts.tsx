@@ -1,4 +1,4 @@
-import type { Routine } from "@novogent/api/schemas/routines";
+import type { Routine, RoutineList } from "@novogent/api/schemas/routines";
 import type { GalleryKey } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 
 import { PausedNotice } from "@/components/company/pause";
+import { useBotMachines } from "@/components/roster/machines";
+import { useShell } from "@/components/shell/shell-context";
 import { Notice } from "@/components/states";
 
 const PRESET_ICONS: Record<GalleryKey | "own", LucideIcon> = {
@@ -50,20 +52,39 @@ export function Glyph({
   );
 }
 
-/**
- * What holds every routine, over a list of routines or one routine: the company's pause, which a
- * member resumes here, and Hermes's scheduler stopped on the server.
- */
-export function RoutinesHeld({ running }: { running: boolean }) {
+/** A missing Bot leaves its scheduler's state unknown. */
+export function RoutinesHeld({ list }: { list: RoutineList }) {
   return (
     <>
       <PausedNotice />
-      {running ? null : <SchedulerStopped />}
+      {list.offline.length ? <RoutinesUnavailable ids={list.offline} /> : null}
+      {list.scheduler.running ? null : <SchedulerStopped />}
     </>
   );
 }
 
-/** Hermes's scheduler has stopped: nothing runs on time until the operator starts it again. */
+function RoutinesUnavailable({ ids }: { ids: string[] }) {
+  const { t } = useTranslation();
+  const { roster } = useShell();
+  const machines = useBotMachines();
+  const missing = new Set(ids);
+  const names = roster.rows
+    .filter((row) => missing.has(row.id))
+    .map((row) => machines.get(row.id)?.botName ?? row.bot.name);
+  return (
+    <section role="status" aria-labelledby="routines-unavailable">
+      <Notice tone="warning" icon={<TriangleAlert strokeWidth={2} />}>
+        <h2 id="routines-unavailable" className="font-semibold">
+          {t("routines.offline", { count: ids.length })}
+        </h2>
+        {names.length ? (
+          <p className="mt-0.5 text-footnote text-ink-2">{names.join(", ")}</p>
+        ) : null}
+      </Notice>
+    </section>
+  );
+}
+
 function SchedulerStopped() {
   const { t } = useTranslation();
   return (

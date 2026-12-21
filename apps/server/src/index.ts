@@ -100,7 +100,13 @@ for (const [route, kind] of [
 // A routine's webhook: a service outside the company calls it without a session, and Hermes starts
 // the routine only for a call signed with the webhook's secret (ADR-013).
 app.post(HOOK_ROUTE, (c) =>
-  forwardHook(c.req.raw, { bot: c.req.param("bot"), hook: c.req.param("hook"), hermes }),
+  forwardHook(c.req.raw, {
+    bot: c.req.param("bot"),
+    hook: c.req.param("hook"),
+    db,
+    installations,
+    hermes,
+  }),
 );
 
 // A Bot template shared by link, read by another Novogent without a session: the token is the key,

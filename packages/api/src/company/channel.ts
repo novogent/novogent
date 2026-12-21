@@ -1,3 +1,4 @@
+import { workerCardId } from "./company-board";
 import { currentAuthority } from "./delivery";
 import { confirmedSubmission, turnPerson } from "./turn";
 import { pluginEnvelope, type Invocation, type PluginAnswer, type PluginRoute } from "./callbacks";
@@ -465,17 +466,22 @@ async function runTool(
     case "escalate":
       return desk.escalate(profile, call.args);
     case "report_metric":
-      return goalDesk(options.db, options.hermes).report(profile, call.args);
+      return goalDesk(options).report(profile, call.args);
     case "assign_work":
-      return goalDesk(options.db, options.hermes).assign(profile, call.args);
+      return goalDesk(options).assign(profile, call.args);
     case "hold_send":
       return desk.holdSend(profile, call.args);
     case "publish_report":
-      return reportDesk(options.db).publish(profile, call.args);
+      return reportDesk(options.db).publish(
+        profile,
+        call.args.card_id
+          ? { ...call.args, card_id: await workerCardId(options, profile, call.args.card_id) }
+          : call.args,
+      );
     case "ask_to_take_over":
       return desk.askTakeover(profile, call.args);
     case "ask_teammate":
-      return askTeammate(options.hermes, profile, call.args, session.id);
+      return askTeammate(options, profile, call.args, session.id, undefined, undefined, signal);
     case "ask_review":
       return desk.askReview(profile, call.args);
     case "raise_card":

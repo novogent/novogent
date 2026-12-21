@@ -1,19 +1,17 @@
 import { ORPCError } from "@orpc/server";
 
-import { answerCard, CardMoved, CardNotFound, readBoard } from "../company/hub";
+import { CardGone, CardRefused } from "../company/board";
+import { answerCard, readBoard } from "../company/hub";
 import { protectedProcedure, signedInProcedure } from "../index";
 import { answerCardInputSchema, blockedCardSchema, hubBoardSchema } from "../schemas/hub";
-import { fromHermes } from "./memory";
 
 export const hubRouter = {
-  /** The cards blocked on a person and the cards Bots work on now, from Hermes's board. */
-  board: protectedProcedure.output(hubBoardSchema).handler(({ context }) =>
-    context
-      .hermes()
-      .then(readBoard)
-      // The Hub still shows decisions, asks and goals while the board is away.
-      .catch(() => ({ blocked: [], working: [], boardRead: false })),
-  ),
+  /** The cards blocked on a person and the work under way across the company's boards. */
+  board: protectedProcedure
+    .output(hubBoardSchema)
+    .handler(({ context }) =>
+      readBoard(context).catch(() => ({ blocked: [], working: [], boardRead: false })),
+    ),
 
   /** Answers a card blocked on a person in their name and sends the card back to its Bot. */
   answerCard: signedInProcedure
@@ -21,12 +19,10 @@ export const hubRouter = {
     .output(blockedCardSchema.pick({ id: true }))
     .errors({ CARD_MOVED: { status: 409 } })
     .handler(({ context, input, errors }) =>
-      fromHermes(context, (hub) =>
-        answerCard(hub.api, input, context.session.user.name).catch((error: unknown) => {
-          if (error instanceof CardNotFound) throw new ORPCError("NOT_FOUND");
-          if (error instanceof CardMoved) throw errors.CARD_MOVED();
-          throw error;
-        }),
-      ),
+      answerCard(context, input, context.session.user.name).catch((error: unknown) => {
+        if (error instanceof CardGone) throw new ORPCError("NOT_FOUND");
+        if (error instanceof CardRefused) throw errors.CARD_MOVED();
+        throw error;
+      }),
     ),
 };

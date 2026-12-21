@@ -1,0 +1,39 @@
+import { teammates, type HermesHub } from "@novogent/hermes";
+import { z } from "zod";
+import { COMPANY_BOT_ID, PROFILE_NAME_PATTERN } from "../schemas/bot-id";
+
+const delivery = z.strictObject({
+  id: z.string().regex(/^[0-9a-f]{32}$/),
+  message: z.string().min(1).max(9000),
+  from: z.strictObject({
+    profile: z.union([z.string().regex(PROFILE_NAME_PATTERN), z.string().regex(COMPANY_BOT_ID)]),
+    handle: z.string().min(1).max(500),
+  }),
+});
+export const teammateAction = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("canonical"), session: z.string().min(1).max(512) }),
+  z.strictObject({ op: z.literal("relay"), delivery }),
+]);
+export const teammateResult = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("canonical"), main: z.boolean() }),
+  z.strictObject({ op: z.literal("relay"), receipt: teammates.relayReceiptSchema.strict() }),
+]);
+export type TeammateAction = z.infer<typeof teammateAction>;
+export type TeammateResult = z.infer<typeof teammateResult>;
+
+export async function executeTeammate(
+  hub: HermesHub,
+  profile: string,
+  action: TeammateAction,
+): Promise<TeammateResult> {
+  const bot = hub.bot(profile);
+  const { op } = action;
+  if (op === "canonical") {
+    const chat = await bot.openBotChat();
+    return {
+      op,
+      main: action.session === chat.sessionId || action.session === chat.storedSessionId,
+    };
+  }
+  return { op, receipt: await bot.relayDelivery(action.delivery) };
+}

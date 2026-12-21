@@ -5,7 +5,7 @@ import { noteText } from "@novogent/core/notifications";
 import { createI18n } from "@novogent/i18n";
 
 import { ENV } from "../env.server";
-import { db, hermes } from "../services";
+import { db, hermes, installations } from "../services";
 
 /**
  * Starts the installation's notifications with the server: the watcher on the company's Hermes
@@ -30,6 +30,7 @@ export async function startPush(): Promise<void> {
   startNotifications({
     db,
     hermes,
+    installations,
     compose: (fact, language, options) =>
       noteText(fact, (key, values) => words[language].t(key, values ?? {}), {
         ...options,

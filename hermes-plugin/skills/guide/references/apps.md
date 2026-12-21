@@ -16,6 +16,8 @@ Copy the template folder whole into a folder of the working folder, such as `app
 4. Publish with `apps.publish` (run_novogent_action) and the folder's path, such as `{"folder": "apps/customer-list"}`.
 5. Read the answer's `problems` and fix each, then build and publish again until there are none.
 
+Publish from your own machine's working folder. App names are company-wide. Updating an existing name creates a version that records its source machine. An owner can publish a server part from that folder. It runs on the main machine and sees only its local keys.
+
 A publish copies the manifest and the build into Novogent, so changing the folder afterwards changes nothing people see until the next publish. Publishing the same build again adds nothing.
 
 ## The manifest
@@ -49,7 +51,7 @@ A publish copies the manifest and the build into Novogent, so changing the folde
 - `title` (up to 40 characters) is what the menu shows, in the people's language; `description` (up to 280) says what it is for.
 - `icon`: a Lucide icon's name.
 - `pages`: up to 10 pages of the app besides its home, each a `path` (letters, digits and `_~.-`, segments joined by `/`) and a `title` (up to 40 characters, in the people's language). While the app is open, the menu lists them under its name (on a phone, in a row above the app), and each opens at `/apps/<name>/<path>`. The app's name in the menu opens its home. Leave `pages` out for an app of one screen.
-- `bot`: the company ID from `bots.list` of the Bot the app's prompts reach. Leave it out and they reach you, the Bot that publishes it.
+- `bot`: the company ID from `bots.list` of a Bot on your machine. Leave it out to receive the prompts yourself. An offline Bot gives `UNDELIVERED`, even when another machine has a Bot with the same name.
 - `build`: the folder holding `index.html`, `dist` unless you name another.
 - `actions`: the Novogent actions the app calls besides its own records, by name or a whole area (`board.*`). Find them with `find_novogent_action`. An app runs an action with the rights of the person using it; actions only an owner may run are never open to an app.
 - `collections`: the kinds of records the app keeps, each with an optional JSON Schema every record must meet.

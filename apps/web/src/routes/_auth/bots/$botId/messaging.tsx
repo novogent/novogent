@@ -11,12 +11,13 @@ import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { ChannelList, PlatformList } from "@/components/messaging/channel-list";
 import { Connected } from "@/components/messaging/connected";
 import { GatewayNotice, RestartNotice } from "@/components/messaging/notices";
-import { CHANNEL_NAMES } from "@/components/messaging/parts";
+import { CHANNEL_NAMES, channelIssue } from "@/components/messaging/parts";
 import { RequestsUnavailable } from "@/components/messaging/people";
 import { PlatformScreen } from "@/components/messaging/platform";
 import { TelegramScreen } from "@/components/messaging/telegram";
 import { WhatsAppScreen } from "@/components/messaging/whatsapp";
-import { ListSkeleton, LoadError } from "@/components/states";
+import { useBotMachines } from "@/components/roster/machines";
+import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
 /** `channel`: Telegram's or WhatsApp's guided setup; `platform`: another platform's settings. */
@@ -30,15 +31,20 @@ export const Route = createFileRoute("/_auth/bots/$botId/messaging")({
     const platform = platformIdSchema.safeParse(search.platform);
     return platform.success ? { platform: platform.data } : {};
   },
-  component: MessagingScreen,
+  component: MessagingRoute,
 });
 
-function MessagingScreen() {
+function MessagingRoute() {
   const { botId } = Route.useParams();
+  return <MessagingScreen key={botId} botId={botId} />;
+}
+
+function MessagingScreen({ botId }: { botId: string }) {
   const { channel, platform: platformId } = Route.useSearch();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { name, hue } = useBotOf(botId);
+  const targetName = useBotMachines().get(botId)?.botName ?? name;
   const waitingTitle = useId();
 
   const overview = useQuery({
@@ -49,7 +55,9 @@ function MessagingScreen() {
   const canManage = overview.data?.canManage === true;
   const reread = () => {
     void queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
-    void queryClient.invalidateQueries({ queryKey: orpc.messaging.setups.key() });
+    void queryClient.invalidateQueries({
+      queryKey: orpc.messaging.setups.key({ input: { botId } }),
+    });
   };
   const setups = useChannelSetups({ client, botId, enabled: canManage, onDone: reread });
   const waiting = useWaitingRequests(botId);
@@ -58,7 +66,7 @@ function MessagingScreen() {
     meta: { ownErrorState: true },
     enabled: canManage,
   });
-  const allowed = people.data?.allowed ?? [];
+  const allowed = people.isError ? [] : (people.data?.allowed ?? []);
   // Someone let in joins the list of who can write.
   const access = {
     ...waiting,
@@ -75,7 +83,7 @@ function MessagingScreen() {
       return (
         <LoadError
           botId={botId}
-          message={t("messaging.loadError")}
+          message={t(channelIssue(overview.error) ?? "messaging.loadError")}
           onRetry={() => void overview.refetch()}
         />
       );
@@ -86,9 +94,21 @@ function MessagingScreen() {
       <>
         <GatewayNotice botId={botId} name={name} overview={data} />
         <RestartNotice botId={botId} overview={data} />
+        {canManage && people.isError ? (
+          <Notice role="status">{t("messaging.people.loadError", { name: targetName })}</Notice>
+        ) : null}
       </>
     );
     if (channel) {
+      if (canManage && setups.failed)
+        return (
+          <LoadError
+            botId={botId}
+            message={t("messaging.setupUnavailable")}
+            onRetry={setups.refresh}
+          />
+        );
+      if (canManage && !setups.setups) return <ListSkeleton rows={2} />;
       const connected = (
         <Connected
           botId={botId}
@@ -114,6 +134,7 @@ function MessagingScreen() {
         <>
           {notices}
           <PlatformScreen
+            key={platform.id}
             bot={{ id: botId, name, hue }}
             platform={platform}
             canManage={canManage}
@@ -126,6 +147,9 @@ function MessagingScreen() {
     return (
       <>
         {notices}
+        {canManage && setups.failed ? (
+          <Notice role="status">{t("messaging.setupUnavailable")}</Notice>
+        ) : null}
         <ChannelList botId={botId} name={name} overview={data} setups={setups.setups} />
         <PlatformList botId={botId} platforms={data.platforms} />
         {canManage && access.status === "unreachable" ? <RequestsUnavailable name={name} /> : null}
@@ -156,7 +180,7 @@ function MessagingScreen() {
           : (overview.data?.platforms.find((one) => one.id === platformId)?.name ??
             t("messaging.title"))
       }
-      intro={<p>{t("messaging.intro", { name })}</p>}
+      intro={<p>{t("messaging.intro", { name: targetName })}</p>}
       back={channel || platformId ? { to: "/bots/$botId/messaging", params: { botId } } : undefined}
     >
       {body()}

@@ -1,3 +1,5 @@
+import { watchRoomCopy } from "./room-copy-actions";
+import { groupIdSchema } from "../schemas/groups";
 import { mediaView, mediaInput, mediaOutput } from "./media";
 import { MediaHost } from "./media-host";
 import { companionCard } from "./connection-actions";
@@ -107,7 +109,12 @@ export const peerRequest = z.discriminatedUnion("kind", [
   }),
   z.strictObject({ kind: z.literal("ability"), target, part: abilityPart }),
   z.strictObject({ kind: z.literal("chat"), target, request: chatAction }),
-  z.strictObject({ kind: z.literal("watch"), target, topic: topicIdSchema.nullable() }),
+  z.strictObject({
+    kind: z.literal("watch"),
+    target,
+    topic: topicIdSchema.nullable(),
+    room: groupIdSchema.optional(),
+  }),
   z.strictObject({ kind: z.literal("profile"), target, action: profileAction }),
   z.strictObject({ kind: z.literal("archive"), target, part: archiveCommand }),
   z.strictObject({ kind: z.literal("settings"), target, action: settingAction }),
@@ -139,7 +146,7 @@ export const peerRequest = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("pause"), desired: z.boolean().nullable() }),
   z.strictObject({ kind: z.literal("counts") }),
   z.strictObject({ kind: z.literal("probe") }),
-  z.strictObject({ kind: z.literal("confirm") }),
+  z.strictObject({ kind: z.literal("confirm"), admitted: z.boolean() }),
   z.strictObject({ kind: z.literal("roster"), expected: z.array(profileNameSchema) }),
   z.strictObject({ kind: z.literal("read"), target }),
   z.strictObject({ kind: z.literal("set"), target, mode: busyInputSchema }),
@@ -176,6 +183,7 @@ const outcome = z.discriminatedUnion("kind", [
     kind: z.literal("watch"),
     target,
     topic: topicIdSchema.nullable(),
+    room: groupIdSchema.optional(),
     summary: payload,
   }),
   z.strictObject({ kind: z.literal("profile"), target, result: profileResult }),
@@ -229,7 +237,7 @@ const outcome = z.discriminatedUnion("kind", [
   }),
   z.strictObject({ kind: z.literal("shows"), target, visible: z.boolean() }),
   z.strictObject({ kind: z.literal("page"), target, text: z.string().nullable() }),
-  z.strictObject({ kind: z.literal("confirm") }),
+  z.strictObject({ kind: z.literal("confirm"), admitted: z.boolean() }),
   z.strictObject({
     kind: z.literal("probe"),
     identity: installIdSchema,
@@ -291,7 +299,7 @@ export class PeerHost {
   constructor(
     private readonly hub: HermesHub,
     private readonly owner: Pick<PeerSession, "company" | "installation">,
-    private readonly enrollment?: { confirm: () => void },
+    private readonly enrollment?: { confirm: (admitted: boolean) => void },
   ) {}
 
   async *presence(
@@ -351,9 +359,10 @@ export class PeerHost {
       )
         throw new ORPCError("FORBIDDEN");
       if (command.kind === "confirm") {
+        if (command.admitted !== this.confirmed) throw new ORPCError("FORBIDDEN");
         this.confirmed = true;
-        this.enrollment?.confirm();
-        yield { kind: "confirm" };
+        this.enrollment?.confirm(command.admitted);
+        yield { kind: "confirm", admitted: command.admitted };
         return;
       }
       if (command.kind === "publish") {
@@ -480,6 +489,17 @@ export class PeerHost {
         if (command.kind === "watch") {
           this.hub.prefer(bot.name);
           const { topic } = command;
+          if (command.room) {
+            if (topic !== null) throw new ORPCError("BAD_REQUEST");
+            for await (const event of watchRoomCopy(this.hub, bot.name, command.room, signal)) {
+              if (!this.hub.isCurrent(connection)) throw new ORPCError("CONFLICT");
+              const summary = yield* stampPayload(
+                Buffer.from(JSON.stringify(chatEventSchema.parse(event))),
+              );
+              yield { kind: "watch", target: bot, topic, room: command.room, summary };
+            }
+            return;
+          }
           const live = connectionLive(this.hub, connection, topic);
           await live.start();
           await verify();

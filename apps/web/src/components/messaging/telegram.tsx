@@ -12,6 +12,7 @@ import { Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
 import {
+  channelIssue,
   Heading,
   LinkSteps,
   Live,
@@ -129,7 +130,12 @@ function TokenLink({ botId, name }: { botId: string; name: string }) {
   const hint = useId();
   const [open, setOpen] = useState(false);
   const [token, setToken] = useState("");
-  const [problem, setProblem] = useState<"invalid" | "refused" | "failed" | null>(null);
+  const [problem, setProblem] = useState<
+    | "messaging.telegram.tokenInvalid"
+    | "messaging.telegram.tokenRefused"
+    | "messaging.telegram.tokenFailed"
+    | ReturnType<typeof channelIssue>
+  >(null);
   const [saving, setSaving] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -148,9 +154,10 @@ function TokenLink({ botId, name }: { botId: string; name: string }) {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (saving) return;
     const parsed = telegramTokenSchema.safeParse(token);
     if (!parsed.success) {
-      setProblem("invalid");
+      setProblem("messaging.telegram.tokenInvalid");
       return;
     }
     setSaving(true);
@@ -158,28 +165,23 @@ function TokenLink({ botId, name }: { botId: string; name: string }) {
     try {
       const result = await client.messaging.telegramLink({ botId, token: parsed.data });
       if (!result.ok) {
-        setProblem("refused");
+        setProblem("messaging.telegram.tokenRefused");
         return;
       }
       setToken("");
       setOpen(false);
-      toast(t("messaging.telegram.tokenSaved", { name }));
+      toast(
+        result.restart === "needed"
+          ? t("messaging.restart.body")
+          : t("messaging.telegram.tokenSaved", { name }),
+      );
       await queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
-    } catch {
-      setProblem("failed");
+    } catch (error) {
+      setProblem(channelIssue(error, true) ?? "messaging.telegram.tokenFailed");
     } finally {
       setSaving(false);
     }
   };
-
-  const message =
-    problem === "invalid"
-      ? t("messaging.telegram.tokenInvalid")
-      : problem === "refused"
-        ? t("messaging.telegram.tokenRefused")
-        : problem === "failed"
-          ? t("messaging.telegram.tokenFailed")
-          : null;
 
   return (
     <form onSubmit={(event) => void submit(event)} className="mt-6 animate-fade card p-4 text-left">
@@ -198,14 +200,18 @@ function TokenLink({ botId, name }: { botId: string; name: string }) {
           setProblem(null);
         }}
         aria-describedby={hint}
-        aria-invalid={problem === "invalid" || problem === "refused" || undefined}
+        aria-invalid={
+          problem === "messaging.telegram.tokenInvalid" ||
+          problem === "messaging.telegram.tokenRefused" ||
+          undefined
+        }
         className="mt-2 bg-elevated ring-[0.5px] ring-line-strong"
       />
       <p id={hint} className="mt-2 text-footnote text-pretty text-ink-2">
-        {message ? (
+        {problem ? (
           <span role="alert" className="flex gap-1.5 text-ink">
             <CircleAlert className="mt-px size-4 shrink-0 text-danger" aria-hidden />
-            {message}
+            {t(problem)}
           </span>
         ) : (
           t("messaging.telegram.tokenHint")

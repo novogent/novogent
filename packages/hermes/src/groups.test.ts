@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ROOM_THREAD, threadFor } from "./groups.ts";
+import {
+  ROOM_THREAD,
+  RoomRefusal,
+  roomState,
+  sendToRoom,
+  setRoomContext,
+  threadFor,
+  withRoomRouting,
+} from "./groups.ts";
+import { HermesHub } from "./hub.ts";
 
 const room = (routing: string | null) => ({
   room: {
@@ -36,4 +45,69 @@ test("a message naming a member or everyone stays in the conversation, whatever 
   assert.equal(threadFor(room("lead"), "thanks @ada.", "e-5"), "topic-e-5");
   assert.equal(threadFor(room("auto"), "@everyone one line each", "e-3"), ROOM_THREAD);
   assert.equal(threadFor(room("lead"), "ask @someone-else", "e-4"), "topic-e-4");
+});
+
+test("a message sent during lead setup reads the confirmed lead and opens exactly one topic", async () => {
+  const hub = new HermesHub({
+    install: { bin: "/nonexistent", agentDir: "/nonexistent", home: "/nonexistent" },
+  });
+  const waitForRoster = Promise.withResolvers<void>();
+  const calls: string[] = [];
+  let routing = "everyone";
+  hub.bot("default").call = async (method, params, schema) => {
+    calls.push(method);
+    if (method === "groups.context") {
+      assert.equal(params.lead_member_id, "m-ada");
+      assert.equal(params.routing, "lead");
+      routing = "lead";
+      return schema.parse({ context: room(routing).context });
+    }
+    if (method === "groups.state") return schema.parse(room(routing));
+    assert.equal(method, "groups.send");
+    assert.deepEqual(params, {
+      room_id: "g-1",
+      event_id: "e-12345678",
+      payload: { text: "Who takes the invoices?", thread_id: "topic-e-12345678" },
+    });
+    return schema.parse({ event: { seq: 2 } });
+  };
+  const save = withRoomRouting(hub, "g-1", "setup", async () => {
+    await waitForRoster.promise;
+    await setRoomContext(hub, "g-1", {
+      eventId: "e-settings",
+      purpose: "",
+      notes: "",
+      lead: "m-ada",
+      routing: "lead",
+    });
+  });
+  const sent = withRoomRouting(hub, "g-1", "send", async () =>
+    sendToRoom(hub, await roomState(hub, "g-1"), {
+      eventId: "e-12345678",
+      text: "Who takes the invoices?",
+    }),
+  );
+  await withRoomRouting(hub, "g-2", "send", async () => calls.push("other room"));
+  assert.deepEqual(calls, ["other room"]);
+  waitForRoster.resolve();
+  await save;
+  assert.deepEqual(await sent, { seq: 2 });
+  assert.deepEqual(calls, ["other room", "groups.context", "groups.state", "groups.send"]);
+});
+
+test("a refused lead change blocks waiting sends without blocking a fresh setup", async () => {
+  const hub = new HermesHub({
+    install: { bin: "/nonexistent", agentDir: "/nonexistent", home: "/nonexistent" },
+  });
+  const save = withRoomRouting(hub, "g-1", "setup", async () => {
+    throw new RoomRefusal("invalid_params", null);
+  });
+  const send = () => withRoomRouting(hub, "g-1", "send", async () => "sent");
+  await Promise.all([
+    assert.rejects(save, { reason: "invalid_params" }),
+    assert.rejects(send(), { reason: "routing_unconfirmed" }),
+    assert.rejects(send(), { reason: "routing_unconfirmed" }),
+  ]);
+  await withRoomRouting(hub, "g-1", "setup", async () => undefined);
+  assert.equal(await send(), "sent");
 });

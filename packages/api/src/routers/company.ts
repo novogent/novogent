@@ -308,7 +308,7 @@ export const companyRouter = {
         return { subject: undone.subject };
       }
       if (undone.subject === "goal" || undone.subject === "project") {
-        goalDesk(context.db, context.hermes).settled();
+        goalDesk(context).settled();
         return { subject: undone.subject };
       }
       const applied = undone.change.entry ? await publishCompany(context, undone.change) : null;

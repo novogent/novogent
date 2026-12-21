@@ -3,6 +3,7 @@ import type { BotFaceState } from "@novogent/tokens";
 import {
   channelStatus,
   countdown,
+  errorCode,
   personName,
   type ChannelSetupsState,
   type ChannelStatus,
@@ -38,6 +39,22 @@ export const CHANNEL_NAMES: Record<ChannelId, string> = {
   telegram: "Telegram",
   whatsapp: "WhatsApp",
 };
+
+/** Show only known channel failures. A provider error may contain a credential. */
+export function channelIssue(error: unknown, account = false) {
+  switch (errorCode(error)) {
+    case "CONFLICT":
+      return account ? "messaging.accountConflict" : "messaging.changed";
+    case "SERVICE_UNAVAILABLE":
+    case "BAD_GATEWAY":
+    case "GATEWAY_TIMEOUT":
+    case "NOT_IMPLEMENTED":
+    case "GONE":
+      return "messaging.unavailable";
+    default:
+      return null;
+  }
+}
 
 const PHONE = "(pointer: coarse) and (max-width: 899px)";
 
@@ -263,7 +280,7 @@ export function CheckChannel({
         className="min-h-5 max-w-80 text-center text-footnote text-pretty text-ink-2"
       >
         {check.isError
-          ? t("messaging.check.failed")
+          ? t(channelIssue(check.error) ?? "messaging.check.failed")
           : check.data
             ? t(`messaging.check.${check.data.verdict}`, { name })
             : null}

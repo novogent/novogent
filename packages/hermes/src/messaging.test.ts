@@ -155,6 +155,11 @@ test("a WhatsApp link an administrator's lock refuses is not saved; one still co
   const refused = new WhatsAppLinks(locked.hub, { pollMs: 10 });
   t.after(() => refused.close());
   refused.start("bora", "bot");
+  const pending = await settled(() => refused.pendingClaim("bora"), Boolean);
+  assert.ok(pending);
+  assert.equal(locked.applies(), 0);
+  assert.ok(!JSON.stringify(refused.get("bora")).includes(pending));
+  await refused.decide("bora", pending, true);
   const failed = await settled(
     () => refused.get("bora"),
     (link) => !running(link?.phase),
@@ -174,10 +179,40 @@ test("a WhatsApp link an administrator's lock refuses is not saved; one still co
   const linked = new WhatsAppLinks(connecting.hub, { pollMs: 10 });
   t.after(() => linked.close());
   linked.start("bora", "bot");
+  const approved = await settled(() => linked.pendingClaim("bora"), Boolean);
+  assert.ok(approved);
+  assert.equal(await linked.decide("bora", pending, true), null, "another home has no authority");
+  assert.equal(connecting.applies(), 0);
+  await linked.decide("bora", approved, true);
+  assert.equal(await linked.decide("bora", approved, true), null, "a claim can only be used once");
   const done = await settled(
     () => linked.get("bora"),
     (link) => !running(link?.phase),
   );
   assert.equal(done?.phase, "done");
   assert.equal(connecting.applies(), 2);
+});
+
+test("a previous approval cannot enable a replacement link or one declined by the company", async (t) => {
+  const { hub, applies } = fakeHub({
+    "POST /api/messaging/whatsapp/onboarding/start": [
+      { body: { pairing_id: "first", status: "connected", account_phone: String(Date.now()) } },
+      {
+        body: { pairing_id: "second", status: "connected", account_phone: String(Date.now() + 1) },
+      },
+    ],
+  });
+  const links = new WhatsAppLinks(hub);
+  t.after(() => links.close());
+  links.start("ada", "bot");
+  const first = await settled(() => links.pendingClaim("ada"), Boolean);
+  assert.ok(first);
+  links.cancel("ada");
+  links.start("ada", "bot");
+  const second = await settled(() => links.pendingClaim("ada"), Boolean);
+  assert.ok(second);
+  assert.equal(await links.decide("ada", first, true), null);
+  assert.equal((await links.decide("ada", second, false))?.failure, "elsewhere");
+  assert.equal(await links.decide("ada", second, true), null);
+  assert.equal(applies(), 0);
 });

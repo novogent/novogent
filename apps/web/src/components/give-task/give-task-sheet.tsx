@@ -50,6 +50,7 @@ import { FILE_ICONS } from "@/components/files/icons";
 import { errorCode } from "@/components/files/shared";
 import { Keys } from "@/components/palette/keys";
 import { applePlatform } from "@/components/palette/state";
+import { useBotMachines } from "@/components/roster/machines";
 import { useRosterWords } from "@/components/roster/words";
 import { useFailureText, useRoutineWords } from "@/components/routines/use-words";
 import { useShell } from "@/components/shell/shell-context";
@@ -222,6 +223,7 @@ function GiveTask({ close }: { close: () => void }) {
     setAttached([]);
   };
 
+  const machines = useBotMachines();
   const rows = roster.rows;
   const main = mainRosterRow(rows);
   const members = chart.data?.members ?? [];
@@ -235,7 +237,12 @@ function GiveTask({ close }: { close: () => void }) {
   const pickedRow = rows.find((row) => row.id === botId) ?? null;
   const needsTarget = !pickedRow && (picked !== null || rows.length > 0 || when !== "now");
   const choosing = pickedRow !== null && handsOn(pickedRow);
-  const nameOf = (id: string | null) => rows.find((row) => row.id === id)?.bot.name ?? "";
+  const nameOf = (id: string | null) =>
+    id
+      ? (machines.get(id)?.botName ??
+        rows.find((row) => row.id === id)?.bot.name ??
+        t("board.unknownBot"))
+      : "";
   const busy = uploading || card.isPending || routine.isPending;
 
   // A file dropped anywhere on the sheet is given with the task, never opened by the browser.
@@ -383,7 +390,7 @@ function GiveTask({ close }: { close: () => void }) {
   };
 
   const whoNote = (row: RosterRow, chooses: boolean) => {
-    if (chooses) return t("shell.give.choosesNote", { name: row.bot.name });
+    if (chooses) return t("shell.give.choosesNote", { name: nameOf(row.id) });
     const role = row.bot.description || (row.bot.isDefault ? t("bots.mainBot") : "");
     const state =
       row.face === "offline"
@@ -601,8 +608,8 @@ function GiveTask({ close }: { close: () => void }) {
                   state={option.row.face}
                 />
                 {option.chooses
-                  ? t("shell.give.chooses", { name: option.row.bot.name })
-                  : option.row.bot.name}
+                  ? t("shell.give.chooses", { name: nameOf(option.row.id) })
+                  : nameOf(option.row.id)}
               </label>
             ))}
           </div>

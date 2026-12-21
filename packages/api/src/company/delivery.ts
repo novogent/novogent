@@ -130,7 +130,7 @@ async function deliver(source: CompanySource, change?: PolicyChange): Promise<Po
   const shared = managed
     ? await Promise.all([
         organizationDesk(source).sections(source.candidate),
-        goalDesk(db, source.hermes).rendered(),
+        goalDesk(source).rendered(),
         cardDesk(db, source.hermes).ratings(),
       ])
     : null;

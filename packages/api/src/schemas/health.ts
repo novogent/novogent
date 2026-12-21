@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 import { botIdSchema } from "./bots";
+import { installationChoiceSchema } from "./enrollment";
+
+/** Existing company status checks ask about the primary. */
+export const healthInputSchema = z.object({ home: installationChoiceSchema }).optional();
 
 /** Where a log comes from: one of Hermes's logs, or Novogent's own server. */
 export const logSourceSchema = z.enum(["agent", "errors", "gateway", "mcp", "update", "server"]);
@@ -49,14 +53,14 @@ export type AuditSeverity = z.infer<typeof auditSeveritySchema>;
 
 /** Hermes's audit of the packages it runs on; `at` is when the run started. */
 export const securityAuditSchema = z.discriminatedUnion("state", [
-  z.object({ state: z.literal("never") }),
-  z.object({ state: z.literal("running"), at: z.number().nullable() }),
-  z.object({
+  z.strictObject({ state: z.literal("never") }),
+  z.strictObject({ state: z.literal("running"), at: z.number().nullable() }),
+  z.strictObject({
     state: z.literal("done"),
     at: z.number().nullable(),
     components: z.number().int().nonnegative(),
     findings: z.array(
-      z.object({
+      z.strictObject({
         severity: auditSeveritySchema,
         package: z.string(),
         version: z.string(),
@@ -67,7 +71,11 @@ export const securityAuditSchema = z.discriminatedUnion("state", [
       }),
     ),
   }),
-  z.object({ state: z.literal("failed"), at: z.number().nullable(), output: z.array(z.string()) }),
+  z.strictObject({
+    state: z.literal("failed"),
+    at: z.number().nullable(),
+    output: z.array(z.string()),
+  }),
 ]);
 export type SecurityAudit = z.infer<typeof securityAuditSchema>;
 

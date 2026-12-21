@@ -1,3 +1,5 @@
+import { enrollmentFixture } from "./enrollment.fixtures";
+import { recordPause } from "./pause";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
@@ -9,6 +11,16 @@ import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { askTeammate } from "./teammates";
 
+function running(hub: HermesHub) {
+  hub.api.request = async (method, path, input) => {
+    assert.equal(method, "GET");
+    assert.equal(path, "/api/profiles");
+    return input.schema.parse({
+      profiles: [{ name: "default", path: "/nonexistent", is_default: true }],
+    });
+  };
+}
+
 /** A hub that serves no gateway: the Bots, the Bot Chat and the delivery are stood in for. */
 async function hub(t: TestContext, namesakes = false) {
   const store = createTestDatabase();
@@ -16,6 +28,7 @@ async function hub(t: TestContext, namesakes = false) {
   const hermes = new HermesHub({
     install: { bin: "/nonexistent", agentDir: "/nonexistent", home: "/nonexistent" },
   });
+  running(hermes);
   const names = ["default", "ada", "bora"];
   if (namesakes) names.push("other");
   await bindTestProfiles(store.db, hermes, names);
@@ -42,7 +55,7 @@ async function hub(t: TestContext, namesakes = false) {
     return Promise.resolve({ status: "settled", reply: "Tuesday." });
   };
   return {
-    hermes: () => Promise.resolve(hermes),
+    hermes: { db: store.db, hermes: () => Promise.resolve(hermes) },
     delivered,
     ada: botIdOf(hermes, "ada"),
     bora: botIdOf(hermes, "bora"),
@@ -108,4 +121,34 @@ test("a fourth question to the same teammate from one chat within half an hour i
   );
   await ask(31 * 60_000);
   assert.equal(delivered.length, 4);
+});
+
+test("a name shared across homes requires its company ID and only its owner reads the question", async (t) => {
+  const { db, installations, connect, roster, second } = await enrollmentFixture(t);
+  const first = await installations.resolve();
+  running(first);
+  running(second);
+  const home = await installations.attachRemote(connect());
+  const [a, b] = await roster();
+  assert.ok(a && b && a.id !== b.id);
+  const source = { db, hermes: installations.resolve, installations };
+  const question = (teammate: string, session = "main") =>
+    askTeammate(source, a.id, { teammate, message: "Tomorrow?" }, session, 1000);
+  first.bot("default").relayDelivery = () => assert.fail("wrong home");
+  const deliveries = new Set<string>();
+  second.bot("default").relayDelivery = async (delivery) => {
+    assert.equal(delivery.from.profile, a.id);
+    assert.ok(delivery.message.includes(`(@${a.id})`));
+    deliveries.add(delivery.id);
+    return { status: "settled", reply: "Yes." };
+  };
+  await assert.rejects(question("@default"), /Several Bots/);
+  for (const session of ["main", "topic"])
+    assert.deepEqual(await question("@" + b.id, session), { teammate: b.id, reply: "Yes." });
+  assert.equal(deliveries.size, 2);
+  await recordPause(db, { kind: "bot", id: a.id }, true, Date.now());
+  await assert.rejects(question(b.id), /on hold/);
+  await installations.disconnect(home);
+  await assert.rejects(question(b.id));
+  assert.equal(deliveries.size, 2);
 });

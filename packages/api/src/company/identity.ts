@@ -45,7 +45,7 @@ export function ownersAt(hub: HermesHub, names: Set<string>) {
   return historicalOwners(indexOf(hub), names);
 }
 
-async function historicalOwners(
+export async function historicalOwners(
   { directory, installationId }: Pick<Index, "directory" | "installationId">,
   names: Set<string>,
 ) {
@@ -55,7 +55,8 @@ async function historicalOwners(
       ? undefined
       : rows.find(
           (row) =>
-            row.profile === name &&
+            (row.botId === name ||
+              (row.installationId === installationId && row.profile === name)) &&
             row.start.getTime() <= timeMs &&
             (!row.end || row.end.getTime() > timeMs),
         )?.botId;

@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 import { routines as hermesRoutines } from "@novogent/hermes";
+import { call } from "@orpc/server";
 
+import { enrollmentFixture } from "../company/enrollment.fixtures";
 import {
   blueprintValues,
   deliverTo,
   pinFields,
+  routinesRouter,
   toHermesSchedule,
   toPreset,
   toRoutine,
@@ -404,4 +407,173 @@ test("a result mode becomes Hermes's delivery: the Bot Chat only for a routine t
   assert.equal(deliverTo("ada", [], "list"), "local");
   assert.equal(deliverTo("ada", ["telegram", "telegram"], "card"), "telegram");
   assert.equal(deliverTo("ada", ["telegram"], "review"), "bot-chat:ada,telegram");
+});
+
+async function namesakes(t: TestContext) {
+  const { db, owner, installations, connect, roster, second } = await enrollmentFixture(t);
+  const primary = await installations.resolve();
+  const home = await installations.attachRemote(connect());
+  const [first, other] = await roster();
+  assert.ok(first && other && first.id !== other.id);
+  const context = {
+    db,
+    session: owner,
+    installations,
+    hermes: installations.resolve,
+    trustedOrigins: [],
+  };
+  const writes: string[] = [];
+  let running = true;
+  for (const [hub, label, at] of [
+    [primary, "First", 1],
+    [second, "Second", 2],
+  ] as const) {
+    let active = true;
+    let removed = false;
+    const current = () =>
+      job({ profile: "default", id: "shared", name: label, deliver: "local", enabled: active });
+    hub.api.request = async (method, path, input) => {
+      if (path === "/api/status")
+        return input.schema.parse({ version: "1.0.7", gateway_running: running });
+      assert.equal(input.profile ?? input.query?.profile, "default");
+      if (method !== "GET") writes.push(label + " " + method + " " + path);
+      switch (path) {
+        case "/api/cron/jobs":
+          return input.schema.parse(removed ? [] : [current()]);
+        case "/api/webhooks":
+          return input.schema.parse({
+            subscriptions: [
+              {
+                name: "default-shared",
+                description: "Starts routine shared of default (Novogent)",
+                signature: "github",
+                secret_set: true,
+                enabled: true,
+                events: [],
+              },
+            ],
+          });
+        case "/api/cron/jobs/shared/runs":
+          return input.schema.parse({
+            runs: [{ id: "same", preview: label, started_at: at, ended_at: at + 1 }],
+          });
+        case "/api/cron/jobs/shared/pause":
+          active = false;
+          return input.schema.parse(current());
+        case "/api/cron/jobs/shared":
+          if (method === "DELETE") removed = true;
+          return input.schema.parse(current());
+        case "/api/cron/jobs/shared/trigger":
+        case "/api/webhooks/default-shared":
+          return input.schema.parse({ ok: true });
+        default:
+          throw new Error("Unexpected routine request");
+      }
+    };
+  }
+  const target = { botId: other.id, routineId: "shared" };
+  const all = () => call(routinesRouter.all, undefined, { context });
+  return {
+    context,
+    home,
+    first,
+    other,
+    writes,
+    target,
+    all,
+    connect,
+    scheduler(on: boolean) {
+      running = on;
+    },
+  };
+}
+
+test("the same job and run IDs on two homes retain their own results, history and writes", async (t) => {
+  const { context, first, other, writes, target, all } = await namesakes(t);
+  const changed = await call(routinesRouter.update, { ...target, result: "list" }, { context });
+  assert.equal(changed.botId, other.id);
+  assert.equal(changed.result, "list");
+  await call(routinesRouter.setOn, { ...target, on: false }, { context });
+  const listed = await all();
+  assert.deepEqual(listed.offline, []);
+  assert.equal(listed.scheduler.running, true);
+  assert.deepEqual(
+    listed.routines.map((item) => [item.botId, item.id, item.result, item.status]),
+    [
+      [first.id, "shared", "card", "on"],
+      [other.id, "shared", "list", "paused"],
+    ],
+  );
+  const recent = await call(routinesRouter.recentRuns, {}, { context });
+  assert.deepEqual(
+    recent.map((item) => [item.botId, item.routineId, item.id, item.output, item.result]),
+    [
+      [other.id, "shared", "same", "Second", "list"],
+      [first.id, "shared", "same", "First", "card"],
+    ],
+  );
+  assert.deepEqual(
+    await call(routinesRouter.recentRuns, { limit: 1 }, { context }),
+    recent.slice(0, 1),
+  );
+  const runs = await call(routinesRouter.runs, target, { context });
+  assert.deepEqual(
+    runs.map((run) => run.output),
+    ["Second"],
+  );
+  await call(routinesRouter.runNow, target, { context });
+  await call(routinesRouter.remove, target, { context });
+  assert.deepEqual(writes, [
+    "Second PUT /api/cron/jobs/shared",
+    "Second POST /api/cron/jobs/shared/pause",
+    "Second POST /api/cron/jobs/shared/trigger",
+    "Second DELETE /api/cron/jobs/shared",
+    "Second DELETE /api/webhooks/default-shared",
+  ]);
+  assert.deepEqual(
+    (await all()).routines.map((item) => item.botId),
+    [first.id],
+  );
+  await assert.rejects(call(routinesRouter.runNow, target, { context }), { code: "NOT_FOUND" });
+  assert.equal(writes.length, 5);
+});
+
+test("an offline scheduler leaves the other home visible and never replays a run on reconnect", async (t) => {
+  const { context, home, first, other, writes, target, all, connect, scheduler } =
+    await namesakes(t);
+  await context.installations.disconnect(home);
+  const listed = await all();
+  assert.deepEqual(listed.offline, [other.id]);
+  assert.equal(listed.scheduler.running, true);
+  scheduler(false);
+  const mixed = await all();
+  assert.equal(mixed.scheduler.running, false);
+  assert.deepEqual(mixed.offline, [other.id]);
+  scheduler(true);
+  assert.deepEqual(
+    listed.routines.map((item) => item.botId),
+    [first.id],
+  );
+  assert.deepEqual(await call(routinesRouter.list, { botId: other.id }, { context }), {
+    routines: [],
+    scheduler: { running: true },
+    offline: [other.id],
+  });
+  const recent = await call(routinesRouter.recentRuns, {}, { context });
+  assert.deepEqual(
+    recent.map((item) => item.botId),
+    [first.id],
+  );
+  await assert.rejects(call(routinesRouter.runNow, target, { context }), {
+    code: "SERVICE_UNAVAILABLE",
+  });
+  await context.installations.attachRemote(connect(), home);
+  const restored = await all();
+  assert.deepEqual(restored.offline, []);
+  assert.equal(restored.scheduler.running, true);
+  assert.deepEqual(
+    restored.routines.map((item) => item.botId),
+    [first.id, other.id],
+  );
+  assert.deepEqual(writes, []);
 });

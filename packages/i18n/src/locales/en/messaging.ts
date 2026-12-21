@@ -2,6 +2,12 @@ export const messaging = {
   title: "Messaging",
   intro: "Text {{name}} from Telegram, WhatsApp or another messaging app, with the same memory.",
   loadError: "Couldn’t load messaging. Check that Hermes is running, then try again.",
+  accountConflict:
+    "Another Bot may already use this account, or someone is changing the connection. Check the other Bot’s channels before linking it here.",
+  changed: "The channel may have changed. Check its current settings before making another change.",
+  unavailable:
+    "Can’t reach messaging on this Bot’s computer. Check the channel when the computer reconnects.",
+  setupUnavailable: "Can’t confirm the connection. Check its status before starting another setup.",
   ownerOnly: "Only the company owner can set this up.",
   tile: {
     label: "Messaging",
@@ -34,7 +40,7 @@ export const messaging = {
     body: "Hermes’s messaging is off.",
     turnOn: "Turn on",
     confirmTitle: "Turn on messaging?",
-    confirmBody: "Hermes starts its messaging for every Bot on this server.",
+    confirmBody: "Hermes starts messaging for all Bots on the same computer.",
     working: "Turning on…",
     failed: "Messaging didn’t come on. Try again in a moment.",
     askOwner: "Ask the company owner to turn it on.",
@@ -44,7 +50,8 @@ export const messaging = {
     body: "The change is saved. Messaging picks it up when it restarts.",
     action: "Restart now",
     confirmTitle: "Restart messaging?",
-    confirmBody: "Bots stop what they’re doing in messaging apps, then carry on with new messages.",
+    confirmBody:
+      "Bots on the same computer pause their messaging work. They resume when new messages arrive.",
     working: "Restarting…",
     failed: "Messaging didn’t restart. Try again.",
   },
@@ -102,7 +109,7 @@ export const messaging = {
     telegram: "{{name}} stops answering there. You can set it up again any time.",
     whatsapp:
       "{{name}} stops answering there. To unlink it fully, remove it under Linked devices in WhatsApp.",
-    restartNote: "Messaging restarts, so Bots stop what they’re doing in messaging apps.",
+    restartNote: "Restarting messaging interrupts the Bots on the same computer.",
     confirm: "Turn off",
     working: "Turning off…",
     done: "{{name}} is off {{channel}}",
@@ -166,14 +173,13 @@ export const messaging = {
     note: "{{name}} answers there with the same memory.",
     tokenOpen: "Already have a bot from BotFather?",
     tokenLabel: "Bot token",
-    tokenHint:
-      "BotFather gives it when you make a bot. It goes to Hermes only and isn’t shown again.",
+    tokenHint: "BotFather gives you this token when you make a bot. Novogent won’t show it again.",
     tokenInvalid: "That doesn’t look like a bot token. Copy it again from BotFather.",
     tokenRefused: "Hermes didn’t take that token. Copy it again from BotFather.",
     tokenSave: "Connect this bot",
     tokenSaving: "Connecting…",
     tokenSaved: "{{name}} uses your bot now. New people wait for your OK.",
-    tokenFailed: "Couldn’t save the bot. Try again.",
+    tokenFailed: "Couldn’t confirm the connection. Check Telegram before connecting again.",
   },
   whatsapp: {
     introTitle: "Text {{name}} on WhatsApp",
@@ -194,7 +200,7 @@ export const messaging = {
     ownPhone: "On this phone? Open Novogent on a computer and scan from there.",
     waiting: "Waiting for WhatsApp",
     saving: "Linking {{name}}",
-    savingAs: "Linked to {{account}}. Just a moment.",
+    savingAs: "Checking the connection to {{account}}…",
     savingBody: "This takes a few seconds.",
     doneTitle: "{{name}} is on WhatsApp",
     doneSpareAt: "Text {{number}} to talk to it. You’ll approve new people here.",
@@ -205,7 +211,8 @@ export const messaging = {
     failure: {
       install: "Hermes couldn’t get WhatsApp ready. Check its internet connection, then try again.",
       logged_out: "WhatsApp turned the link down. Try again with a fresh code.",
-      elsewhere: "WhatsApp setup was started again somewhere else.",
+      elsewhere:
+        "Couldn’t confirm this number. Another Bot may already use it, or setup may have changed elsewhere. Check your WhatsApp connections before linking again.",
       passkey: "This WhatsApp account asks for a passkey, which this setup can’t do.",
       busy: "WhatsApp is on for {{name}}. Turn it off first, then link again.",
       not_saved: "Hermes couldn’t save WhatsApp. Try again.",

@@ -1,4 +1,4 @@
-import { groupRoutines } from "@novogent/core";
+import { groupRoutines, routineKey } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
@@ -66,9 +66,11 @@ export function BotRoutines({
   }
 
   const routines = list.data?.routines ?? [];
-  const any = list.isSuccess && routines.length > 0;
+  const offline = list.data?.offline.includes(botId);
+  const any = list.isSuccess && !offline && routines.length > 0;
   const first = groupRoutines(routines, now, i18n.language)[0]?.routines[0];
-  const open = routineId === undefined ? first : routines.find((r) => r.id === routineId);
+  const open =
+    routineId === undefined ? first : routines.find((r) => r.botId === botId && r.id === routineId);
   const add = t("routines.newRoutine");
 
   return (
@@ -111,8 +113,8 @@ export function BotRoutines({
         />
       ) : (
         <div className="space-y-4">
-          <RoutinesHeld running={list.data.scheduler.running} />
-          {routines.length === 0 ? (
+          <RoutinesHeld list={list.data} />
+          {offline ? null : routines.length === 0 ? (
             <section className="flex flex-col items-center gap-3 px-2 pt-10 pb-6 text-center">
               <BotFace botId={botId} hue={bot.hue} size={96} />
               <h2 className="mt-2 text-title">{t("routines.emptyTitle")}</h2>
@@ -141,7 +143,7 @@ export function BotRoutines({
               />
               {open ? (
                 <RoutinePane
-                  key={open.id}
+                  key={routineKey(open.botId, open.id)}
                   routine={open}
                   named
                   onDeleted={() =>
@@ -168,7 +170,15 @@ export function BotRoutines({
           )}
         </div>
       )}
-      <NewRoutineSheet botId={botId} botName={bot.name} open={adding} onOpenChange={setAdding} />
+      {list.isSuccess && !offline ? (
+        <NewRoutineSheet
+          key={botId}
+          botId={botId}
+          botName={bot.name}
+          open={adding}
+          onOpenChange={setAdding}
+        />
+      ) : null}
     </Page>
   );
 }

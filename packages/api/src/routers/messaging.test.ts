@@ -435,10 +435,23 @@ test("a pasted bot token goes to Hermes only and never comes back", async () => 
     clear_env: ["TELEGRAM_ALLOWED_USERS"],
     profile: "bora",
   });
-  assert.deepEqual(await call(appRouter.messaging.telegramLink, { botId: main, token }, as), {
-    ok: false,
-    reason: "refused",
-  });
+  const rotated = `123456789:${randomBytes(24).toString("base64url")}`;
+  await assert.rejects(
+    call(appRouter.messaging.telegramLink, { botId: main, token: rotated }, as),
+    refusedWith("CONFLICT"),
+  );
+  assert.equal(
+    requests().filter((r) => r.key === "PUT /api/messaging/platforms/telegram").length,
+    1,
+  );
+  const other = `987654321:${randomBytes(24).toString("base64url")}`;
+  assert.deepEqual(
+    await call(appRouter.messaging.telegramLink, { botId: main, token: other }, as),
+    {
+      ok: false,
+      reason: "refused",
+    },
+  );
   await assert.rejects(
     call(appRouter.messaging.telegramLink, { botId: bora, token: "not a token" }, as),
     refusedWith("BAD_REQUEST"),

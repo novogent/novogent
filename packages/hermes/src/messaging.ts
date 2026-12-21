@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { z } from "zod";
 
 import { HermesApiError } from "./api";
@@ -292,7 +294,7 @@ export class ChannelValueRefused extends Error {
   }
 }
 
-const updatedSchema = z.object({ ok: z.boolean(), hot_served: z.boolean().nullish() });
+const updatedSchema = z.object({ ok: z.literal(true), hot_served: z.boolean().nullish() });
 
 /**
  * Writes a platform's switch and settings into the profile; `enabled` left out keeps it as it is.
@@ -392,10 +394,14 @@ export async function startGateway(hub: HermesHub, profile: string): Promise<boo
 
 /** Restarts the messaging gateway now; Hermes interrupts work in progress to do it. */
 export async function restartGateway(hub: HermesHub, profile: string): Promise<void> {
-  await hub.api.request("POST", "/api/gateway/restart", { profile, schema: actionSchema });
+  await hub.api.request("POST", "/api/gateway/restart", {
+    profile,
+    schema: z.object({ ok: z.literal(true) }),
+  });
 }
 
 const restartSchema = z.object({
+  ok: z.literal(true),
   restart_started: z.boolean().nullish(),
   needs_restart: z.boolean().nullish(),
 });
@@ -859,6 +865,7 @@ export function whatsappFailure(error: string | null | undefined): WhatsAppFailu
 
 interface LinkRecord extends WhatsAppLink {
   id: string | null;
+  claim: string | null;
   /** When an earlier setup first held this one up. */
   waitingSince: number | null;
   seenAt: number;
@@ -897,9 +904,11 @@ export class WhatsAppLinks {
     assertProfileName(profile);
     if (this.closed) throw new Error("The Hermes installation is closed");
     const previous = this.records.get(profile);
-    if (previous?.id && activeLink(previous.phase)) void this.release(previous.id);
+    if (previous?.id && (activeLink(previous.phase) || previous.claim))
+      void this.release(previous.id);
     const record: LinkRecord = {
       id: null,
+      claim: null,
       phase: "starting",
       mode,
       qr: null,
@@ -925,7 +934,28 @@ export class WhatsAppLinks {
     this.timers.delete(profile);
     this.blips.delete(profile);
     this.records.delete(profile);
-    if (record?.id && activeLink(record.phase)) void this.release(record.id);
+    if (record?.id && (activeLink(record.phase) || record.claim)) void this.release(record.id);
+  }
+
+  /** A one-use handle for this scan. The Hermes pairing ID never crosses machines. */
+  pendingClaim(profile: string): string | null {
+    return this.records.get(profile)?.claim ?? null;
+  }
+
+  async decide(profile: string, claim: string, allowed: boolean): Promise<WhatsAppLink | null> {
+    const record = this.records.get(profile);
+    if (!record?.id || record.claim !== claim || record.phase !== "saving") return null;
+    record.claim = null;
+    clearTimeout(this.timers.get(profile));
+    this.timers.delete(profile);
+    if (allowed) {
+      await this.apply(profile, record.attempt);
+    } else {
+      this.set(profile, record.attempt, { phase: "failed", failure: "elsewhere" });
+      await this.release(record.id);
+    }
+    const current = this.current(profile, record.attempt);
+    return current ? view(current) : null;
   }
 
   close(): void {
@@ -1003,15 +1033,10 @@ export class WhatsAppLinks {
       if (!this.closed) void this.release(body.pairing_id);
       return;
     }
-    this.advance(profile, attempt, body, fresh);
+    this.advance(profile, attempt, body);
   }
 
-  private advance(
-    profile: string,
-    attempt: symbol,
-    body: z.infer<typeof whatsappSchema>,
-    fresh: boolean,
-  ): void {
+  private advance(profile: string, attempt: symbol, body: z.infer<typeof whatsappSchema>): void {
     const before = this.current(profile, attempt);
     if (!before) return;
     const expiresAt = Date.parse(body.expires_at ?? "");
@@ -1022,13 +1047,27 @@ export class WhatsAppLinks {
     };
     this.blips.delete(profile);
     const next = this.set(profile, attempt, { ...base, ...linkChange(body, before) });
-    if (next?.phase === "saving") void this.apply(profile, attempt, fresh);
-    else if (next && activeLink(next.phase)) {
-      this.schedule(profile, this.pollMs, () => this.tick(profile, attempt, fresh));
+    if (next?.phase === "saving") {
+      if (!next.account?.phone) {
+        void this.apply(profile, attempt);
+        return;
+      }
+      // The scan is the first point at which Hermes knows the linked number. Wait for the
+      // company server to reserve it before switching on the receiving adapter.
+      const claim = randomUUID();
+      next.claim = claim;
+      this.schedule(profile, SAVE_WAIT_MS, async () => {
+        const held = this.current(profile, attempt);
+        if (held?.claim !== claim || !held.id) return;
+        this.set(profile, attempt, { claim: null, phase: "failed", failure: "unreachable" });
+        await this.release(held.id);
+      });
+    } else if (next && activeLink(next.phase)) {
+      this.schedule(profile, this.pollMs, () => this.tick(profile, attempt));
     }
   }
 
-  private async tick(profile: string, attempt: symbol, fresh: boolean): Promise<void> {
+  private async tick(profile: string, attempt: symbol): Promise<void> {
     this.timers.delete(profile);
     const record = this.current(profile, attempt);
     if (!record?.id || !activeLink(record.phase)) return;
@@ -1054,15 +1093,15 @@ export class WhatsAppLinks {
       const blips = (this.blips.get(profile) ?? 0) + 1;
       this.blips.set(profile, blips);
       this.schedule(profile, Math.min(this.pollMs * 2 ** blips, 15_000), () =>
-        this.tick(profile, attempt, fresh),
+        this.tick(profile, attempt),
       );
       return;
     }
-    this.advance(profile, attempt, body, fresh);
+    this.advance(profile, attempt, body);
   }
 
   /** Saves the link for the Bot and turns WhatsApp on. */
-  private async apply(profile: string, attempt: symbol, fresh: boolean): Promise<void> {
+  private async apply(profile: string, attempt: symbol): Promise<void> {
     const record = this.current(profile, attempt);
     if (!record?.id) return;
     let result: z.infer<typeof restartSchema>;
@@ -1079,13 +1118,13 @@ export class WhatsAppLinks {
       if (refusedWith(error, 409) && !error.managed) {
         // Still flushing the linked device: look again in a moment, for a minute at most.
         if (Date.now() - record.updatedAt < SAVE_WAIT_MS) {
-          this.schedule(profile, this.pollMs, () => this.apply(profile, attempt, fresh));
+          this.schedule(profile, this.pollMs, () => this.apply(profile, attempt));
           return;
         }
       }
       this.set(profile, attempt, {
         phase: "failed",
-        failure: error instanceof HermesApiError ? "not_saved" : "unreachable",
+        failure: refusedWith(error, 400, 409, 422) ? "not_saved" : "unreachable",
       });
       return;
     }
@@ -1151,7 +1190,14 @@ export function linkChange(
 }
 
 function view(record: LinkRecord): WhatsAppLink {
-  const { id: _id, waitingSince: _since, seenAt: _seen, attempt: _attempt, ...link } = record;
+  const {
+    id: _id,
+    claim: _claim,
+    waitingSince: _since,
+    seenAt: _seen,
+    attempt: _attempt,
+    ...link
+  } = record;
   return link.phase === "waiting" && link.expiresAt !== null && Date.now() >= link.expiresAt
     ? { ...link, phase: "expired" }
     : link;

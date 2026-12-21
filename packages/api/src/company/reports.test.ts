@@ -1,21 +1,18 @@
+import { rewordReviews } from "./review-prompts";
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test, type TestContext } from "node:test";
 
 import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import type { routines } from "@novogent/hermes";
+import { HermesHub, type routines } from "@novogent/hermes";
+import { z } from "zod";
 
 import { toRoutine } from "../routers/routines";
+import { enrollmentFixture } from "./enrollment.fixtures";
+import { botIdOf } from "./identity";
+import { bindTestProfiles } from "./identity.fixtures";
 import { GoalDesk, weekStart, type GoalHermes } from "./goals";
-import {
-  publishArgs,
-  REVIEWS,
-  ReportDesk,
-  reviewOf,
-  rewordReviews,
-  syncReviews,
-  type ReviewRoutines,
-} from "./reports";
+import { publishArgs, REVIEWS, ReportDesk, reviewOf, syncReviews } from "./reports";
 
 let store: TestDatabase;
 beforeEach(async () => {
@@ -30,13 +27,28 @@ const DAY = 24 * 60 * 60 * 1000;
 
 type Job = routines.CronJob;
 
-/** Hermes's cron as the review sync reaches it: every profile's jobs, and what was done to them. */
-function cron(jobs: Job[]) {
+/** The same profile-scoped HTTP contract as the execution host. No gateway is started. */
+function cron(hub: HermesHub, jobs: Job[]) {
   const done: string[] = [];
   let next = 1;
-  const store: ReviewRoutines = {
-    list: async () => jobs.map((job) => ({ ...job })),
-    create: async (profile, fields) => {
+  hub.api.request = async (method, path, input) => {
+    if (path === "/api/status")
+      return input.schema.parse({ version: "1.0.7", gateway_running: true });
+    const profile = input.profile ?? input.query?.profile;
+    assert.ok(typeof profile === "string" && profile !== "all");
+    if (path.startsWith("/api/webhooks/")) return input.schema.parse({ ok: true });
+    if (path === "/api/cron/jobs") {
+      if (method === "GET")
+        return input.schema.parse(jobs.filter((job) => job.profile === profile));
+      assert.equal(method, "POST");
+      const fields = z
+        .strictObject({
+          name: z.string(),
+          prompt: z.string(),
+          schedule: z.string(),
+          deliver: z.string(),
+        })
+        .parse(input.body);
       const job: Job = {
         id: `j${next++}`,
         profile,
@@ -47,38 +59,55 @@ function cron(jobs: Job[]) {
       };
       jobs.push(job);
       done.push(`create ${profile} ${fields.name} ${fields.schedule} ${fields.deliver}`);
-      return job;
-    },
-    update: async (profile, id, fields) => {
-      const job = jobs.find((each) => each.id === id && each.profile === profile);
-      assert.ok(job, `no job ${id} for ${profile}`);
-      if (fields.prompt !== undefined) job.prompt = fields.prompt;
-      done.push(`update ${profile} ${id}`);
-      return job;
-    },
-    remove: async (profile, id) => {
-      jobs.splice(
-        jobs.findIndex((each) => each.id === id && each.profile === profile),
-        1,
-      );
-      done.push(`remove ${profile} ${id}`);
-    },
+      return input.schema.parse(job);
+    }
+    const job = jobs.find(
+      (candidate) => candidate.profile === profile && path === `/api/cron/jobs/${candidate.id}`,
+    );
+    assert.ok(job);
+    if (method === "DELETE") {
+      jobs.splice(jobs.indexOf(job), 1);
+      done.push(`remove ${profile} ${job.id}`);
+      return input.schema.parse({ ok: true });
+    }
+    assert.equal(method, "PUT");
+    const { updates } = z
+      .strictObject({ updates: z.strictObject({ prompt: z.string() }) })
+      .parse(input.body);
+    job.prompt = updates.prompt;
+    done.push(`update ${profile} ${job.id}`);
+    return input.schema.parse(job);
   };
-  return { store, jobs, done };
+  return { jobs, done };
+}
+
+async function reviews(t: TestContext, jobs: Job[]) {
+  const hub = new HermesHub({
+    install: { home: "unused", bin: "unused", agentDir: "unused", version: "1.0.7" },
+  });
+  t.after(() => hub.close());
+  const names = ["default", "ada", "bora"];
+  await bindTestProfiles(store.db, hub, names);
+  const members = names.map((name) => ({ name, botId: botIdOf(hub, name) }));
+  return {
+    ...cron(hub, jobs),
+    source: { db: store.db, hermes: async () => hub },
+    sync: (name: string | null) => syncReviews(hub, members, name ? botIdOf(hub, name) : null),
+  };
 }
 
 const weekly = REVIEWS.find((review) => review.kind === "weekly_review")!;
 const nightly = REVIEWS.find((review) => review.kind === "nightly_review")!;
 const brief = REVIEWS.find((review) => review.kind === "morning_brief")!;
 
-test("the reviews move to the Bot the company picks: made there, taken off every other Bot", async () => {
-  const hermes = cron([
+test("the reviews move to the Bot the company picks: made there, taken off every other Bot", async (t) => {
+  const hermes = await reviews(t, [
     { id: "a1", profile: "ada", name: "[bot:ada] Weekly review", prompt: weekly.prompt },
     { id: "a2", profile: "ada", name: "[bot:ada] Nightly review", prompt: nightly.prompt },
     // A person's own routine with the same name is not Novogent's review.
     { id: "a3", profile: "ada", name: "[bot:ada] Weekly review", prompt: "Count the orders." },
   ]);
-  await syncReviews(hermes.store, "bora");
+  await hermes.sync("bora");
   assert.deepEqual(hermes.done, [
     "remove ada a1",
     "remove ada a2",
@@ -97,10 +126,10 @@ test("the reviews move to the Bot the company picks: made there, taken off every
   );
 
   hermes.done.length = 0;
-  await syncReviews(hermes.store, "bora");
+  await hermes.sync("bora");
   assert.deepEqual(hermes.done, [], "a second sync changes nothing");
 
-  await syncReviews(hermes.store, null);
+  await hermes.sync(null);
   assert.deepEqual(
     hermes.jobs.map((job) => job.id),
     ["a3"],
@@ -108,8 +137,8 @@ test("the reviews move to the Bot the company picks: made there, taken off every
   );
 });
 
-test("a review a person rescheduled keeps its schedule; a reworded instruction and a second copy are put right", async () => {
-  const hermes = cron([
+test("a review a person rescheduled keeps its schedule; a reworded instruction and a second copy are put right", async (t) => {
+  const hermes = await reviews(t, [
     {
       id: "b1",
       profile: "bora",
@@ -121,15 +150,15 @@ test("a review a person rescheduled keeps its schedule; a reworded instruction a
     { id: "b3", profile: "bora", name: "[bot:bora] Nightly review", prompt: nightly.prompt },
     { id: "b4", profile: "bora", name: "[bot:bora] Morning brief", prompt: brief.prompt },
   ]);
-  await syncReviews(hermes.store, "bora");
+  await hermes.sync("bora");
   assert.deepEqual(hermes.done, ["remove bora b2", "update bora b1"]);
   const kept = hermes.jobs.find((job) => job.id === "b1");
   assert.equal(kept?.prompt, weekly.prompt);
   assert.equal(kept?.schedule?.expr, "0 17 * * 5", "the person's schedule stays");
 });
 
-test("a reworded instruction reaches a review routine on any Bot at start, and nothing is made or removed", async () => {
-  const hermes = cron([
+test("a reworded instruction reaches a review routine on any Bot at start, and nothing is made or removed", async (t) => {
+  const hermes = await reviews(t, [
     {
       id: "c1",
       profile: "ada",
@@ -139,9 +168,32 @@ test("a reworded instruction reaches a review routine on any Bot at start, and n
     { id: "c2", profile: "ada", name: "[bot:ada] Weekly review", prompt: weekly.prompt },
     { id: "c3", profile: "bora", name: "[bot:bora] Count", prompt: "Count the orders." },
   ]);
-  await rewordReviews(hermes.store);
+  await rewordReviews(hermes.source);
   assert.deepEqual(hermes.done, ["update ada c1"]);
   assert.equal(hermes.jobs.find((job) => job.id === "c1")?.prompt, brief.prompt);
+});
+
+test("two default profiles with matching job IDs only keep reviews on the selected owner", async (t) => {
+  const { db, installations, connect, second, roster } = await enrollmentFixture(t);
+  const first = await installations.resolve();
+  await installations.attachRemote(connect());
+  const [local, remote] = await roster();
+  assert.ok(local && remote);
+  const same = { profile: "default", id: "shared" };
+  const here = cron(first, [{ ...same, prompt: "Own routine" }]);
+  const there = cron(second, [
+    { ...same, prompt: weekly.prompt.split("\n")[0] + "\nOld instructions." },
+  ]);
+  await rewordReviews({ db, installations, hermes: installations.resolve });
+  assert.deepEqual(here.done, []);
+  assert.deepEqual(there.done, ["update default shared"]);
+  const members = [{ name: "default", botId: remote.id }];
+  await syncReviews(first, [{ name: "default", botId: local.id }], null);
+  await syncReviews(second, members, remote.id);
+  await syncReviews(second, members, remote.id);
+  assert.deepEqual(here.done, []);
+  assert.deepEqual(there.jobs.map(reviewOf), ["weekly_review", "nightly_review", "morning_brief"]);
+  assert.equal(there.done.length, 3);
 });
 
 test("a published report is listed newest first and read back with its body", async () => {
@@ -196,8 +248,9 @@ test("publish_report refuses an empty title or body, a kind it does not know and
   assert.equal(publishArgs.safeParse({ title: "x", body: "y", card_id: "../t1" }).success, false);
 });
 
+const reporter = `b~${"a".repeat(32)}`;
 const noHermes: GoalHermes = {
-  bots: async () => ["ada"],
+  bots: async () => [reporter],
   cards: async () => [],
   createCard: async () => {
     throw new Error("not used");
@@ -219,7 +272,7 @@ test("a week's scorecard has each goal's value that week and the week before, an
     { title: "Customers", target: 50, unit: "customers", sourceFile: null },
   );
   const report = (goal: string, value: number) =>
-    desk.report("ada", { goal, value, source_file: "finance/revenue.md" });
+    desk.report(reporter, { goal, value, source_file: "finance/revenue.md" });
 
   at = THURSDAY - 14 * DAY;
   await report(revenue, 2_000);

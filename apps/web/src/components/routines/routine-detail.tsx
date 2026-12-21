@@ -1,3 +1,4 @@
+import { routineKey } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { buttonVariants } from "@novogent/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
@@ -25,10 +26,10 @@ export function RoutineDetail({ botId, routineId }: { botId: string; routineId: 
     refetchInterval: (query) => listRefresh(query.state.data),
     meta: { ownErrorState: true },
   });
-  const routine = list.data?.routines.find((r) => r.id === routineId);
+  const routine = list.data?.routines.find((r) => r.botId === botId && r.id === routineId);
   const back = { to: "/bots/$botId/routines", params: { botId } } as const;
 
-  if (list.isPending || list.isError || !routine) {
+  if (list.isPending || list.isError || !routine || list.data.offline.includes(botId)) {
     return (
       <Page title={t("routines.title")} back={back}>
         {list.isPending ? (
@@ -39,6 +40,8 @@ export function RoutineDetail({ botId, routineId }: { botId: string; routineId: 
             message={t("routines.loadError")}
             onRetry={() => void list.refetch()}
           />
+        ) : list.data.offline.includes(botId) ? (
+          <RoutinesHeld list={list.data} />
         ) : (
           <EmptyState
             role="status"
@@ -57,8 +60,9 @@ export function RoutineDetail({ botId, routineId }: { botId: string; routineId: 
   return (
     <Page title={words.name(routine)} back={back}>
       <div className="space-y-4">
-        <RoutinesHeld running={list.data.scheduler.running} />
+        <RoutinesHeld list={list.data} />
         <RoutinePane
+          key={routineKey(botId, routineId)}
           routine={routine}
           named={false}
           onDeleted={() => void navigate({ ...back, replace: true })}

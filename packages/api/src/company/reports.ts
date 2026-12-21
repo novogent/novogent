@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { report } from "@novogent/db/schema/reports";
-import { kanban, routines as hermesRoutines } from "@novogent/hermes";
+import { kanban, routines, type HermesHub } from "@novogent/hermes";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -12,7 +12,9 @@ import {
   type ReportView,
   type ReviewKind,
 } from "../schemas/reports";
+import { BindingError } from "./bindings";
 import { CompanyDesk } from "./desk";
+import { EVERY_DAY, executeRoutine } from "./routine-actions";
 
 // Reports (ADR-024): what Bots publish with `publish_report`, and the two reviews Novogent sets up
 // as Hermes cron jobs on the Bot the company picks (plan 5.4's learning loop). The weekly
@@ -42,13 +44,17 @@ const MARK: Record<ReviewKind, string> = {
 export const REVIEWS: readonly {
   kind: ReviewKind;
   name: string;
-  schedule: string;
+  hour: number;
+  minute: number;
+  days?: number[];
   prompt: string;
 }[] = [
   {
     kind: "weekly_review",
     name: "Weekly review",
-    schedule: "0 8 * * 1",
+    hour: 8,
+    minute: 0,
+    days: [1],
     prompt: [
       MARK.weekly_review,
       'Write the company\'s review of the past week for its people, and publish it with the publish_report tool with kind "weekly_review".',
@@ -60,7 +66,8 @@ export const REVIEWS: readonly {
   {
     kind: "nightly_review",
     name: "Nightly review",
-    schedule: "30 23 * * *",
+    hour: 23,
+    minute: 30,
     prompt: [
       MARK.nightly_review,
       "Look back over today's work in the company and turn what was learned into skills, so every later session starts with it.",
@@ -74,7 +81,8 @@ export const REVIEWS: readonly {
   {
     kind: "morning_brief",
     name: "Morning brief",
-    schedule: "0 8 * * *",
+    hour: 8,
+    minute: 0,
     prompt: [
       MARK.morning_brief,
       "Prepare this morning's brief for the company's people and raise it with the raise_card tool with kind \"brief\".",
@@ -102,53 +110,54 @@ export function namedReview(job: { prompt?: string | null; name?: string | null 
     : null;
 }
 
-/** What the review sync reaches in the company's Hermes cron. */
-export type ReviewRoutines = Pick<
-  hermesRoutines.HermesRoutines,
-  "list" | "create" | "update" | "remove"
->;
-
-/**
- * Keeps Novogent's two reviews on `reviewBot` and on no other Bot: removes them elsewhere, creates
- * a missing one, and brings an instruction Novogent has since reworded up to date. A person's own
- * schedule for a review is kept.
+/** Publication has verified this home's complete roster, including a companion awaiting admission.
+ * Reconcile marked routines only within that roster. A person's own schedule stays intact.
  */
 export async function syncReviews(
-  routines: ReviewRoutines,
+  hub: HermesHub,
+  members: readonly { name: string; botId: string }[],
   reviewBot: string | null,
 ): Promise<void> {
-  const jobs = (await routines.list()).filter((job) => reviewOf(job) !== null);
-  const kept = new Map<ReviewKind, (typeof jobs)[number]>();
-  for (const job of jobs) {
-    const kind = reviewOf(job);
-    if (kind && job.profile === reviewBot && !kept.has(kind)) kept.set(kind, job);
-    else await routines.remove(job.profile, job.id);
+  const owner = members.find((member) => member.botId === reviewBot);
+  if (reviewBot && !owner) throw new BindingError("mismatch");
+  const kept = new Map<ReviewKind, { id: string; prompt?: string | null }>();
+  // Admission reconciles stored jobs even when the gateway scheduler is not running.
+  const jobs = new routines.HermesRoutines(hub.api);
+  for (const member of members) {
+    for (const job of await jobs.list(member.name)) {
+      const kind = reviewOf(job);
+      if (!kind) continue;
+      if (member.botId === reviewBot && !kept.has(kind)) kept.set(kind, job);
+      else {
+        const removed = await executeRoutine(hub, member.name, { op: "remove", routineId: job.id });
+        if (removed.op !== "remove") throw new BindingError("unreachable");
+      }
+    }
   }
-  if (!reviewBot) return;
+  if (!owner) return;
   for (const review of REVIEWS) {
     const job = kept.get(review.kind);
-    if (!job)
-      await routines.create(reviewBot, {
-        name: hermesRoutines.taggedName(reviewBot, review.name),
-        prompt: review.prompt,
-        schedule: review.schedule,
-        deliver: "local",
-      });
-    else if (job.prompt !== review.prompt)
-      await routines.update(reviewBot, job.id, { prompt: review.prompt });
-  }
-}
-
-/**
- * Brings every routine that carries a review's mark up to Novogent's current wording, on whichever
- * Bot it runs, keeping its schedule. It creates and removes nothing, so a server whose policy names
- * another review Bot (a test stack on the same Hermes) moves no routine.
- */
-export async function rewordReviews(routines: Pick<ReviewRoutines, "list" | "update">) {
-  for (const job of await routines.list()) {
-    const review = REVIEWS.find((each) => each.kind === reviewOf(job));
-    if (review && job.prompt !== review.prompt)
-      await routines.update(job.profile, job.id, { prompt: review.prompt });
+    if (job?.prompt === review.prompt) continue;
+    const result = await executeRoutine(
+      hub,
+      owner.name,
+      job
+        ? { op: "update", routineId: job.id, instruction: review.prompt }
+        : {
+            op: "create",
+            name: review.name,
+            from: { kind: "own", instruction: review.prompt },
+            when: {
+              kind: "time",
+              hour: review.hour,
+              minute: review.minute,
+              days: review.days ?? EVERY_DAY,
+            },
+            channels: [],
+            result: "card",
+          },
+    );
+    if (result.op === "error") throw new BindingError("unreachable");
   }
 }
 

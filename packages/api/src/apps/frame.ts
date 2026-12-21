@@ -23,22 +23,48 @@ export function frameKeyOf(secret: string | undefined): Buffer {
     : randomBytes(32);
 }
 
-const macOf = (key: Buffer, version: string, end: number) =>
-  createHmac("sha256", key).update(`${version}.${end}`).digest("base64url").slice(0, 32);
+const macOf = (key: Buffer, scope: string, end: number) =>
+  createHmac("sha256", key).update(`${scope}.${end}`).digest("base64url").slice(0, 32);
+
+function grantFor(key: Buffer, scope: string, now: number): string {
+  const end = (Math.floor(now / 1000 / GRANT_STEP_S) + 2) * GRANT_STEP_S;
+  return `${end}.${macOf(key, scope, end)}`;
+}
 
 /** The frame's address for `version`, relative to the server, held until at least 12 hours on. */
 export function appFrameUrl(key: Buffer, version: string, now = Date.now()): string {
-  const end = (Math.floor(now / 1000 / GRANT_STEP_S) + 2) * GRANT_STEP_S;
-  return `${PREFIX}${encodeURIComponent(version)}/${end}.${macOf(key, version, end)}/`;
+  return `${PREFIX}${encodeURIComponent(version)}/${grantFor(key, `asset:${version}`, now)}/`;
 }
 
-function grantHolds(key: Buffer, version: string, grant: string, now: number): boolean {
+function grantHolds(key: Buffer, scope: string, grant: string, now: number): boolean {
+  if (!/^[1-9]\d{0,14}\.[a-zA-Z0-9_-]{32}$/.test(grant)) return false;
   const [end = "", mac = ""] = grant.split(".");
   const until = Number(end);
-  if (!Number.isSafeInteger(until) || until * 1000 < now) return false;
-  const expected = Buffer.from(macOf(key, version, until));
+  if (!Number.isSafeInteger(until) || until * 1000 <= now) return false;
+  const expected = Buffer.from(macOf(key, scope, until));
   const given = Buffer.from(mac);
   return expected.length === given.length && timingSafeEqual(expected, given);
+}
+
+type Version = { name: string; id: string; bot: string };
+type Viewer = { user: { id: string }; session: { id: string } };
+
+const bridgeScope = (row: Version, viewer: Viewer) =>
+  JSON.stringify(["bridge", row.name, row.id, row.bot, viewer.user.id, viewer.session.id]);
+
+/** Only the signed-in host receives the bridge grant. A static file URL cannot authorize calls. */
+export function bridgeGrant(key: Buffer, row: Version, viewer: Viewer, now = Date.now()): string {
+  return grantFor(key, bridgeScope(row, viewer), now);
+}
+
+export function bridgeGrantHolds(
+  key: Buffer,
+  row: Version,
+  viewer: Viewer,
+  grant: string,
+  now = Date.now(),
+): boolean {
+  return grantHolds(key, bridgeScope(row, viewer), grant, now);
 }
 
 const SANDBOX =
@@ -113,7 +139,7 @@ export async function serveAppFrame(
   } catch {
     return plain(400, "Bad address.");
   }
-  if (!grantHolds(deps.key, version, grant, deps.now ?? Date.now()))
+  if (!grantHolds(deps.key, `asset:${version}`, grant, deps.now ?? Date.now()))
     return plain(403, "This address has expired. Open the app again.");
   const desk = appDesk(deps.db);
   const row = await desk.version(version);

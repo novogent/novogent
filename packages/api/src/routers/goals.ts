@@ -24,7 +24,7 @@ export const goalsRouter = {
   /** Every goal that is not archived: its target, this week's and last week's value, its projects and work. */
   state: protectedProcedure
     .output(goalsStateSchema)
-    .handler(({ context }) => goalDesk(context.db, context.hermes).state()),
+    .handler(({ context }) => goalDesk(context).state()),
 
   /** Creates a goal, or changes the one `id` names. */
   save: protectedProcedure
@@ -32,7 +32,7 @@ export const goalsRouter = {
     .output(savedSchema)
     .errors({ NOT_FOUND: {} })
     .handler(async ({ context, input, errors }) => {
-      const desk = goalDesk(context.db, context.hermes);
+      const desk = goalDesk(context);
       const id = await desk
         .saveGoal(context.actor, input)
         .catch((error: unknown) => missing(error, () => errors.NOT_FOUND()));
@@ -45,7 +45,7 @@ export const goalsRouter = {
     .output(goalsStateSchema)
     .errors({ NOT_FOUND: {} })
     .handler(async ({ context, input, errors }) => {
-      const desk = goalDesk(context.db, context.hermes);
+      const desk = goalDesk(context);
       await desk
         .archiveGoal(context.actor, input.id)
         .catch((error: unknown) => missing(error, () => errors.NOT_FOUND()));
@@ -58,7 +58,7 @@ export const goalsRouter = {
     .output(savedSchema)
     .errors({ NOT_FOUND: {} })
     .handler(async ({ context, input, errors }) => {
-      const desk = goalDesk(context.db, context.hermes);
+      const desk = goalDesk(context);
       const id = await desk
         .saveProject(context.actor, input)
         .catch((error: unknown) => missing(error, () => errors.NOT_FOUND()));
@@ -70,7 +70,7 @@ export const goalsRouter = {
     .output(goalsStateSchema)
     .errors({ NOT_FOUND: {} })
     .handler(async ({ context, input, errors }) => {
-      const desk = goalDesk(context.db, context.hermes);
+      const desk = goalDesk(context);
       await desk
         .archiveProject(context.actor, input.id)
         .catch((error: unknown) => missing(error, () => errors.NOT_FOUND()));

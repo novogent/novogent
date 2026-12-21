@@ -83,10 +83,13 @@ async function link(socket: WebSocket, plugins: PluginServices, stopHandshake: (
   if (session.company !== company || session.connection !== connection) return socket.terminate();
   const home = RemoteHome.connected(session, new ClientSocket(socket));
   const id = await auth.accept(home, proof);
-  await home.confirm(AbortSignal.timeout(5000));
+  await home.confirm(AbortSignal.timeout(5000), false);
   if (home.signal.aborted) return;
   stopHandshake();
-  if (!proof.grant) await startCompanion(plugins, id, home);
+  if (!proof.grant) {
+    await startCompanion(plugins, id, home);
+    if (!home.signal.aborted) await home.confirm(AbortSignal.timeout(5000), true);
+  }
   if (home.signal.aborted) return;
   let alive = true;
   socket.on("pong", () => {

@@ -12,7 +12,14 @@ import { ListGroup, Row } from "@/components/settings/list";
 import { Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
-import { CheckChannel, OpenLink, SetupHero, StatusPill, type ScreenBot } from "./parts";
+import {
+  channelIssue,
+  CheckChannel,
+  OpenLink,
+  SetupHero,
+  StatusPill,
+  type ScreenBot,
+} from "./parts";
 import { People } from "./people";
 
 /**
@@ -123,8 +130,8 @@ function PlatformRows({
           platform: platform.name,
         }),
       );
-    } catch {
-      toast.error(t("messaging.platform.switchFailed"));
+    } catch (error) {
+      toast.error(t(channelIssue(error) ?? "messaging.platform.switchFailed"));
     } finally {
       setBusy(false);
     }
@@ -198,7 +205,11 @@ function PlatformSettings({ botId, platform }: { botId: string; platform: Platfo
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(() => startDraft(platform.fields));
-  const [refused, setRefused] = useState<{ field: string | null; message: string } | null>(null);
+  const [refused, setRefused] = useState<{
+    field: string | null;
+    message: string;
+    lang?: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const first = platform.state === "off" && !platform.configured;
   const change = changeOf(platform.fields, draft);
@@ -225,7 +236,7 @@ function PlatformSettings({ botId, platform }: { botId: string; platform: Platfo
         ...change,
       });
       if (!result.ok) {
-        setRefused({ field: result.field, message: result.message });
+        setRefused({ field: result.field, message: result.message, lang: "en" });
         return;
       }
       await queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
@@ -236,8 +247,11 @@ function PlatformSettings({ botId, platform }: { botId: string; platform: Platfo
           document.querySelector<HTMLButtonElement>("[data-restart]")?.focus(),
         );
       }
-    } catch {
-      setRefused({ field: null, message: t("messaging.platform.failed") });
+    } catch (error) {
+      setRefused({
+        field: null,
+        message: t(channelIssue(error, true) ?? "messaging.platform.failed"),
+      });
     } finally {
       setBusy(false);
     }
@@ -295,7 +309,11 @@ function PlatformSettings({ botId, platform }: { botId: string; platform: Platfo
         </details>
       ) : null}
       {formError ? (
-        <p role="alert" lang="en" className="px-4 text-footnote text-pretty text-danger">
+        <p
+          role="alert"
+          lang={formError.lang}
+          className="px-4 text-footnote text-pretty text-danger"
+        >
           {formError.message}
         </p>
       ) : null}

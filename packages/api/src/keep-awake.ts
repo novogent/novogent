@@ -4,12 +4,14 @@ import { hermesStatus, type HermesHub } from "@novogent/hermes";
 import { keepAwakeApplies, wakefulness, type Wakefulness } from "@novogent/installer/keep-awake";
 import { eq } from "drizzle-orm";
 
+import type { KeepAwake } from "./schemas/health";
+
 // Hermes offers no sleep prevention of its own for a server (its desktop app holds Electron's), so
 // the Novogent server holds the operating system's: while a Bot works it asks Hermes's status
 // whether a turn is in flight on the gateway, which counts every Bot it serves, routines included.
 
 const SERVER = "server";
-const DEFAULT_MODE: KeepAwakeMode = "working";
+export const DEFAULT_KEEP_AWAKE_MODE: KeepAwakeMode = "working";
 /** How often "while Bots work" asks Hermes; an idle timer is minutes long, so a start is caught. */
 const WORKING_POLL_MS = 15_000;
 
@@ -19,7 +21,7 @@ export async function readKeepAwake(db: Database): Promise<KeepAwakeMode> {
     .from(serverSetting)
     .where(eq(serverSetting.id, SERVER))
     .limit(1);
-  return row?.keepAwake ?? DEFAULT_MODE;
+  return row?.keepAwake ?? DEFAULT_KEEP_AWAKE_MODE;
 }
 
 export async function writeKeepAwake(
@@ -33,32 +35,50 @@ export async function writeKeepAwake(
     .onConflictDoUpdate({ target: serverSetting.id, set: { keepAwake: mode, updatedBy: by } });
 }
 
-/** The server's one hold on its computer, following the owner's choice and the Bots' work. */
-class KeepAwakeDesk {
-  private mode: KeepAwakeMode = DEFAULT_MODE;
+export interface KeepAwakeOptions {
+  log?: (line: string) => void;
+  hold?: Wakefulness;
+  applies?: boolean;
+}
+
+/** One machine's hold. Only its local gateway and saved choice can change it. */
+export class KeepAwakeDesk {
+  private readonly hold: Wakefulness;
+  private readonly applies: boolean;
   private running = false;
   private timer: NodeJS.Timeout | null = null;
   /** Each pass's number; a pass that a newer one overtook drops its answer. */
   private pass = 0;
 
   constructor(
-    private readonly db: Database,
+    private readonly readMode: () => Promise<KeepAwakeMode>,
     private readonly hermes: () => Promise<HermesHub>,
-    private readonly hold: Wakefulness,
-    private readonly applies: boolean,
-  ) {}
+    options: KeepAwakeOptions,
+  ) {
+    this.hold = options.hold ?? wakefulness({ log: options.log });
+    this.applies = options.applies ?? keepAwakeApplies();
+  }
 
   /** Starts following the choice; in a container the computer is not this server's to hold. */
   async start(): Promise<void> {
-    if (!this.applies) return;
+    if (!this.applies || this.running) return;
     this.running = true;
     await this.refresh();
   }
 
   /** Reads the choice again and applies it now, as after the owner changed it. */
   async refresh(): Promise<void> {
-    this.mode = await readKeepAwake(this.db);
-    await this.apply();
+    if (!this.running) return;
+    const pass = ++this.pass;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    const mode = await this.readMode().catch((error: unknown) => {
+      if (pass === this.pass) this.hold.set(false);
+      throw error;
+    });
+    if (pass !== this.pass) return;
+    if (mode === "working") await this.poll(pass);
+    else this.hold.set(mode === "always");
   }
 
   stop(): void {
@@ -73,19 +93,15 @@ class KeepAwakeDesk {
     return this.hold.holding();
   }
 
-  private async apply(): Promise<void> {
-    const pass = ++this.pass;
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-    if (!this.running) return;
-    if (this.mode !== "working") {
-      this.hold.set(this.mode === "always");
-      return;
-    }
+  async state(): Promise<KeepAwake> {
+    return { mode: await this.readMode(), applies: this.applies, holding: this.holding() };
+  }
+
+  private async poll(pass: number): Promise<void> {
     const working = await this.working();
     if (pass !== this.pass) return;
     this.hold.set(working);
-    this.timer = setTimeout(() => void this.apply(), WORKING_POLL_MS);
+    this.timer = setTimeout(() => void this.poll(pass), WORKING_POLL_MS);
     this.timer.unref();
   }
 
@@ -105,16 +121,11 @@ const desks = new WeakMap<Database, KeepAwakeDesk>();
 export function keepAwakeDesk(
   db: Database,
   hermes: () => Promise<HermesHub>,
-  options: { log?: (line: string) => void; hold?: Wakefulness; applies?: boolean } = {},
+  options: KeepAwakeOptions = {},
 ): KeepAwakeDesk {
   let desk = desks.get(db);
   if (!desk) {
-    desk = new KeepAwakeDesk(
-      db,
-      hermes,
-      options.hold ?? wakefulness({ log: options.log }),
-      options.applies ?? keepAwakeApplies(),
-    );
+    desk = new KeepAwakeDesk(() => readKeepAwake(db), hermes, options);
     desks.set(db, desk);
   }
   return desk;
@@ -124,10 +135,6 @@ export function keepAwakeDesk(
 export async function keepAwakeState(
   db: Database,
   hermes: () => Promise<HermesHub>,
-): Promise<{ mode: KeepAwakeMode; applies: boolean; holding: boolean }> {
-  return {
-    mode: await readKeepAwake(db),
-    applies: keepAwakeApplies(),
-    holding: keepAwakeDesk(db, hermes).holding(),
-  };
+): Promise<KeepAwake> {
+  return keepAwakeDesk(db, hermes).state();
 }

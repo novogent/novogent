@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { Routine } from "@novogent/api/schemas/routines";
 
 import { calendarOf, dayKey, nextRun, routineRuns, spanDays, stepSpan } from "./calendar.ts";
+import { routineKey } from "./groups.ts";
 
 const now = Date.UTC(2026, 11, 2, 9, 0); // Wednesday 2 Dec 2026, 09:00 UTC (12:00 in Istanbul)
 const weekStart = Date.UTC(2026, 10, 30); // Monday 30 Nov 2026
@@ -50,6 +51,9 @@ test("an hourly routine lists each run; one more often than hourly is one line",
     nextRunAt: Date.UTC(2026, 11, 2, 9, 15),
   });
   const { runs, repeats } = calendarOf([every15, every3h], weekStart, weekEnd, now);
+  const shared = calendarOf([every3h, { ...every3h, botId: "bora" }], weekStart, weekEnd, now);
+  assert.equal(shared.runs.length, runs.length * 2);
+  assert.equal(new Set(shared.runs.map((run) => routineKey(run.botId, run.routineId))).size, 2);
   assert.equal(
     runs.every((run) => run.routineId === "r1"),
     true,

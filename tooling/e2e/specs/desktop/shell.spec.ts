@@ -1266,7 +1266,10 @@ test("a routine set up in the window's chat runs on time, and its result arrives
     ).toBeVisible({ timeout: 90_000 });
     // Hermes's scheduler checks every minute; the result is written into the chat with no turn.
     await expect(
-      log.locator('[data-wake="routine"]').filter({ hasText: name }),
+      log
+        .locator(`article[data-routine-result="${name}"]`)
+        .getByRole("button")
+        .filter({ hasText: "Fake reply" }),
       "the routine's result arrives in the open chat",
     ).toBeVisible({ timeout: 200_000 });
   } finally {
@@ -2036,7 +2039,7 @@ test("a card opened for a Bot moves on the Board in the window as the Bot works 
       throw new Error("board/create answered no card");
     id = String(created.id);
     const tile = (status: string) =>
-      page.locator(`#board section[data-column="${status}"] #card-${id}`);
+      page.locator(`#board section[data-column="${status}"] [id="card-${id}"]`);
     await expect(tile("running"), "the Bot picked the card up").toBeVisible({ timeout: 90_000 });
     await expect(tile("done"), "the Bot finished the card").toBeVisible({ timeout: 90_000 });
     await shoot(shell, page, info, "board-done", "en", { widths: [1280] });
@@ -2380,7 +2383,7 @@ test("in the window: a link brings text to a chat, a message is pinned, two chat
     await page.locator("#chat-menu").click();
     await page.locator('[data-item="beside"]').click();
     await page.locator(`[data-beside="${fixtures.ada}"]`).click();
-    await expect(page).toHaveURL(new RegExp(`with=${fixtures.ada}`));
+    await expect(page).toHaveURL((url) => url.searchParams.get("with") === fixtures.ada);
     await expect(page.locator("#composer-beside")).toBeVisible({ timeout: 60_000 });
     await page.locator("[data-close-beside]").click();
     await expect(page.locator("#composer-beside")).toHaveCount(0);

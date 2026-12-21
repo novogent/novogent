@@ -26,6 +26,8 @@ export function useRoutinesTile(bot: Bot): BotTileView {
   if (!list.data) return { label };
   const note = routinesNote(list.data, Boolean(budget.data?.paused));
   switch (note.kind) {
+    case "offline":
+      return { label, note: t("routines.tile.offline") };
     case "none":
       return { label, note: t("routines.tile.none") };
     case "notRunning":

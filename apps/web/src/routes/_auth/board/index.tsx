@@ -1,5 +1,6 @@
 import type { BoardColumn } from "@novogent/api/schemas/board";
 import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
+import { CARD_ID } from "@novogent/api/schemas/card-id";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { BoardScreen, type BoardSearch } from "@/components/board/board";
@@ -19,7 +20,6 @@ const COLUMNS: Record<BoardColumn, true> = {
 };
 const isColumn = (value: unknown): value is BoardColumn =>
   typeof value === "string" && Object.hasOwn(COLUMNS, value);
-const CARD_ID = /^[\w-]{1,128}$/;
 const matching = (value: unknown, pattern: RegExp) =>
   typeof value === "string" && pattern.test(value) ? value : undefined;
 

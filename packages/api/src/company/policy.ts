@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { auditEntry, decision, operatingPolicy } from "@novogent/db/schema/company";
-import { company, routines, type HermesHub } from "@novogent/hermes";
+import { company, type HermesHub } from "@novogent/hermes";
 import { desc, eq } from "drizzle-orm";
 
 import {
@@ -399,7 +399,7 @@ export async function applyHomePolicy(
     await each(company.setEveryFileSnapshots(hub, change.after.fileSnapshots));
   if (change.fields.includes("reviewBot")) {
     const reviewer = members.find((item) => item.botId === change.after.reviewBot)?.name ?? null;
-    await each(syncReviews(new routines.HermesRoutines(hub.api), reviewer).then(() => []));
+    await each(syncReviews(hub, members, change.after.reviewBot).then(() => []));
     await each(company.keepCompanySkills(hub, reviewer));
   }
   if ((prompts || sectionsChanged) && written) await each(company.refreshEveryPrompt(hub));

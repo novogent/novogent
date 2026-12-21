@@ -14,8 +14,8 @@ import type { Density } from "./row";
 
 /**
  * Today's work over the Bots: the open tasks on the board by name, the ones worked on first, and
- * how many are done since midnight out of all of today's, opening the board. Nothing while the
- * board is empty, loading or out of reach.
+ * how many are done since midnight out of all of today's, opening the board. A partial list
+ * shows what is known without claiming a company-wide total.
  */
 export function TodayWork({ density }: { density: Density }) {
   const { t } = useTranslation();
@@ -26,14 +26,16 @@ export function TodayWork({ density }: { density: Density }) {
     () => (board.data ? todaysWork(board.data, roster.now) : null),
     [board.data, roster.now],
   );
-  if (!work) return null;
+  const partial = board.data && board.data.offline.length > 0;
+  if (!work && !partial) return null;
   const roomy = density === "roomy";
-  const line =
-    work.open.length > 0
-      ? work.open
-          .slice(0, 3)
-          .map((task) => task.title)
-          .join(", ")
+  const line = work?.open.length
+    ? work.open
+        .slice(0, 3)
+        .map((task) => task.title)
+        .join(", ")
+    : partial
+      ? null
       : t("roster.today.allDone");
 
   return (
@@ -58,25 +60,28 @@ export function TodayWork({ density }: { density: Density }) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-heading text-title">{t("roster.today.title")}</span>
-        <span className="truncate text-footnote text-ink-2">{line}</span>
+        {line ? <span className="truncate text-footnote text-ink-2">{line}</span> : null}
+        {partial ? <span className="text-footnote text-ink-2">{t("board.offline")}</span> : null}
       </span>
-      <span className={cn("flex flex-none flex-col gap-1.5", roomy ? "w-19" : "w-16")}>
-        <span className="text-end text-footnote tabular-nums">
-          <span className="sr-only">
-            {t("roster.today.progress", { done: work.done, total: work.total })}
+      {work && !partial ? (
+        <span className={cn("flex flex-none flex-col gap-1.5", roomy ? "w-19" : "w-16")}>
+          <span className="text-end text-footnote tabular-nums">
+            <span className="sr-only">
+              {t("roster.today.progress", { done: work.done, total: work.total })}
+            </span>
+            <span aria-hidden>
+              <span className="font-heading">{work.done}</span>
+              <span className="text-ink-3"> / {work.total}</span>
+            </span>
           </span>
-          <span aria-hidden>
-            <span className="font-heading">{work.done}</span>
-            <span className="text-ink-3"> / {work.total}</span>
+          <span aria-hidden className="block h-1 overflow-hidden rounded-full bg-fill-3">
+            <span
+              className="block h-full rounded-full bg-accent transition-[width] duration-300"
+              style={{ width: `${(work.done / work.total) * 100}%` }}
+            />
           </span>
         </span>
-        <span aria-hidden className="block h-1 overflow-hidden rounded-full bg-fill-3">
-          <span
-            className="block h-full rounded-full bg-accent transition-[width] duration-300"
-            style={{ width: `${(work.done / work.total) * 100}%` }}
-          />
-        </span>
-      </span>
+      ) : null}
     </Link>
   );
 }

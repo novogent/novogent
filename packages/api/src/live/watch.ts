@@ -1,11 +1,13 @@
-import { botIdOf, companyBot, profileName } from "../company/identity";
-import { readRosterProfile, routines as hermesRoutines, type HermesHub } from "@novogent/hermes";
+import { readRosterProfile, type HermesHub } from "@novogent/hermes";
 
-import { toRoutine, toRun } from "../routers/routines";
+import { runRoutineAction } from "../company/ability-dispatch";
+import { companyBot } from "../company/identity";
+import type { CompanySource } from "../company/installations";
+import { listRoutines, toRun } from "../routers/routines";
 import type { ChatEvent } from "../schemas/chat";
 import type { NoteFact } from "../schemas/notifications";
 import type { Roster } from "../schemas/roster";
-import type { Routine, RoutineRun } from "../schemas/routines";
+import type { Routine, RoutineList, RoutineRun } from "../schemas/routines";
 import { botLive } from "./bot-live";
 import { routineRow } from "./mapping";
 import { rosterWatch } from "./roster";
@@ -37,7 +39,10 @@ export interface WatchSources {
     snapshot(): ChatEvent[];
   };
   /** Every Bot's routines as clients see them. */
-  routines(): Promise<Routine[]>;
+  routines(): Promise<{
+    listing: Pick<RoutineList, "routines" | "offline">;
+    owners: ReadonlyMap<string, string>;
+  }>;
   /** A routine's newest run with what the Bot wrote; null when it has none. */
   latestRun(botId: string, routineId: string): Promise<RoutineRun | null>;
   /** Calls back when Hermes says a Bot's routines changed (a run started or landed). */
@@ -60,6 +65,7 @@ interface Followed {
 }
 
 interface RoutineMemory {
+  botId: string;
   lastAt: number | null;
   /** The current run of failures was told already. */
   failing: boolean;
@@ -80,6 +86,7 @@ export class BotWatch {
   private readonly followed = new Map<string, Followed>();
   private readonly routineMemory = new Map<string, RoutineMemory>();
   private routinesSeen = false;
+  private readonly waitingAtStart = new Set<string>();
   private routineList: Routine[] = [];
   private routineTimer: ReturnType<typeof setTimeout> | null = null;
   private routineDue = Number.POSITIVE_INFINITY;
@@ -240,9 +247,14 @@ export class BotWatch {
   }
 
   private async readRoutines(): Promise<void> {
-    const list = await this.sources.routines();
+    const {
+      listing: { routines: list, offline },
+      owners,
+    } = await this.sources.routines();
+    const missing = new Set(offline);
     this.routineList = list;
     const first = !this.routinesSeen;
+    if (first) for (const botId of missing) this.waitingAtStart.add(botId);
     const listed = new Set<string>();
     for (const routine of list) {
       const key = `${routine.botId}\n${routine.id}`;
@@ -251,22 +263,29 @@ export class BotWatch {
       let memory = this.routineMemory.get(key);
       if (!memory) {
         // At the first look every run is old news; a routine made since has news in every run.
-        memory = first
-          ? { lastAt: at, failing: routine.failing?.kind === "run" }
-          : { lastAt: null, failing: false };
+        const baseline = first || this.waitingAtStart.has(routine.botId);
+        memory = {
+          botId: routine.botId,
+          lastAt: baseline ? at : null,
+          failing: baseline && routine.failing?.kind === "run",
+        };
         this.routineMemory.set(key, memory);
       }
       if (at === null || at === memory.lastAt) continue;
       memory.lastAt = at;
-      await this.landed(routine, memory);
+      const botName =
+        this.followed.get(routine.botId)?.name ?? owners.get(routine.botId) ?? routine.botId;
+      await this.landed(routine, memory, botName);
     }
-    for (const key of this.routineMemory.keys())
-      if (!listed.has(key)) this.routineMemory.delete(key);
+    // A disconnected Bot still owns its last run. Forget it only after a live listing omits it.
+    for (const [key, memory] of this.routineMemory)
+      if (!listed.has(key) && !missing.has(memory.botId)) this.routineMemory.delete(key);
+    for (const botId of this.waitingAtStart)
+      if (!missing.has(botId)) this.waitingAtStart.delete(botId);
     this.routinesSeen = true;
   }
 
-  private async landed(routine: Routine, memory: RoutineMemory): Promise<void> {
-    const botName = this.followed.get(routine.botId)?.name ?? routine.botId;
+  private async landed(routine: Routine, memory: RoutineMemory, botName: string): Promise<void> {
     const about = { botId: routine.botId, botName, routineId: routine.id, routine: routine.name };
     if (routine.lastRun?.outcome === "failed" && routine.failing?.kind === "run") {
       if (!memory.failing) {
@@ -293,9 +312,12 @@ export class BotWatch {
 const askKey = (botId: string, askId: string) => `${botId}\n${askId}`;
 
 /** Watches the company's Hermes until stopped, telling `tell` what the people should hear. */
-export function watchHermes(hub: HermesHub, tell: (moment: Moment) => void): BotWatch {
+export function watchHermes(
+  source: CompanySource,
+  hub: HermesHub,
+  tell: (moment: Moment) => void,
+): BotWatch {
   const roster = rosterWatch(hub);
-  const routines = new hermesRoutines.HermesRoutines(hub.api);
   const watch = new BotWatch(
     {
       subscribeRoster(listener) {
@@ -304,10 +326,10 @@ export function watchHermes(hub: HermesHub, tell: (moment: Moment) => void): Bot
         return release;
       },
       liveOf: (botId) => botLive(hub, botId),
-      routines: async () =>
-        (await routines.list()).map((job) => toRoutine(botIdOf(hub, job.profile), job)),
+      routines: () => listRoutines(source),
       async latestRun(botId, routineId) {
-        const [run] = await routines.runs(profileName(hub, botId), routineId, 1);
+        const reply = await runRoutineAction(source, botId, { op: "runs", routineId, limit: 1 });
+        const run = reply.op === "runs" ? reply.value[0] : null;
         return run ? toRun(run) : null;
       },
       onRoutinesChanged: (botId, listener) =>

@@ -1,7 +1,5 @@
-// A Bot asks a teammate from one of its topics. Hermes gives `message_agent` only to the Bot Chat
-// (`message_agent_authorized` at 0.23.4), so Novogent's plugin tool reaches the teammate through the
-// same canonical delivery Hermes's relay uses, `bot_relay.deliver`. Delete this when Hermes opens
-// `message_agent` to every session of a profile.
+// Hermes limits message_agent to a local Bot Chat. For topics and cross-home questions the
+// server follows one bot_relay.deliver receipt on the destination until the reply settles.
 
 import { randomBytes } from "node:crypto";
 

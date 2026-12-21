@@ -64,7 +64,11 @@ export async function connectCompanion(
       hermes: hub.install.version,
     });
     const ready = Promise.withResolvers<void>();
-    const host = new PeerHost(hub, session, { confirm: ready.resolve });
+    const admitted = Promise.withResolvers<boolean>();
+    lifetime.signal.addEventListener("abort", () => admitted.resolve(false), { once: true });
+    const host = new PeerHost(hub, session, {
+      confirm: (active) => (active ? admitted.resolve(true) : ready.resolve()),
+    });
     const handler = new RPCHandler(peerRouter);
     await handler.upgrade(socket, { context: { host, session, lifetime: lifetime.signal, relay } });
     deadline.throwIfAborted();
@@ -81,7 +85,12 @@ export async function connectCompanion(
     } finally {
       deadline.removeEventListener("abort", cancel);
     }
-    return { closed, close: () => socket.close() };
+    return {
+      closed,
+      admitted: admitted.promise,
+      signal: lifetime.signal,
+      close: () => socket.close(),
+    };
   } catch {
     stop();
     throw new Error("Could not verify the company connection");

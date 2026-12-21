@@ -1,3 +1,7 @@
+import { memberEventAllowed } from "../company/room-copy-actions";
+import type { CompanySource } from "../company/installations";
+import { locateProfile } from "../company/profile-dispatch";
+import { runRoomCopyAction } from "../company/ability-dispatch";
 import { groups, PROFILE_NAME, type BotEvent, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
@@ -36,12 +40,11 @@ const LIST_IDLE_MS = 30_000;
 export const roomMemberId = (botId: string): string => botId.replace("~", ":");
 
 /** A retired member keeps its own history even after another Bot takes the same profile name. */
-function seatBotId(member: groups.HermesRoom["members"][number]): string | undefined {
+export function seatBotId(member: groups.HermesRoom["members"][number]): string | undefined {
   const id = member.member_id.replace(":", "~");
   if (!COMPANY_BOT_ID.test(id) || roomMemberId(id) !== member.member_id) return;
   if (!PROFILE_NAME.test(member.profile)) return;
-  if (member.target && (member.target.kind !== "local" || member.target.profile !== member.profile))
-    return;
+  if (member.target && member.target.profile !== member.profile) return;
   return id;
 }
 
@@ -53,7 +56,9 @@ export async function activeMembers(hub: HermesHub, room: groups.HermesRoom): Pr
     room.members.length > 0 &&
     room.members.every((member) => {
       const id = seatBotId(member);
-      return id !== undefined && current.get(id) === member.profile;
+      return (
+        member.target?.kind !== "peer" && id !== undefined && current.get(id) === member.profile
+      );
     })
   );
 }
@@ -219,6 +224,7 @@ export async function readSteps(
   hub: HermesHub,
   roomId: string,
   entries: ReadEntry[],
+  source: CompanySource,
   copies: Map<string, string> = new Map(),
 ): Promise<Map<string, HistoryItem[]>> {
   const wanted = new Map<string, Set<string>>();
@@ -232,6 +238,16 @@ export async function readSteps(
   await Promise.all(
     [...wanted].map(async ([botId, tasks]) => {
       try {
+        const target = await locateProfile(source, botId);
+        if (target.kind === "remote") {
+          const { turns } = await runRoomCopyAction(source, botId, {
+            op: "steps",
+            room: roomId,
+            tasks: [...tasks],
+          });
+          for (const turn of turns) if (tasks.has(turn.task)) found.set(turn.task, turn.steps);
+          return;
+        }
         const bot = companyBot(hub, botId);
         const copy = copies.get(botId) ?? (await groups.findMemberCopy(bot, roomId));
         if (!copy) return;
@@ -313,19 +329,6 @@ export function toGroupStatus(state: groups.HermesRoomState): GroupStatus {
 }
 
 /** Events of a member's copy the room shows: its turn's words, thinking and steps. */
-const MEMBER_EVENTS = new Set<ChatEvent["type"]>([
-  "turn.start",
-  "text",
-  "text.break",
-  "reasoning",
-  "step.start",
-  "step.progress",
-  "step.end",
-  "plan",
-  "status",
-  "link",
-  "turn.end",
-]);
 
 interface Follow {
   copy: string | null;
@@ -363,6 +366,7 @@ export class GroupLive {
     private readonly hub: HermesHub,
     readonly roomId: string,
     private readonly onEnd: () => void,
+    private readonly source: CompanySource,
   ) {}
 
   /** Reads the room once and starts listening for its changes. Throws when the room is gone. */
@@ -475,7 +479,7 @@ export class GroupLive {
   }
 
   private async sendSteps(entries: ReadEntry[]): Promise<void> {
-    const steps = await readSteps(this.hub, this.roomId, entries, this.copies);
+    const steps = await readSteps(this.hub, this.roomId, entries, this.source, this.copies);
     for (const { item, task } of entries) {
       const found = task ? steps.get(task) : undefined;
       if (item.kind === "reply" && found && found.length > 0) {
@@ -508,6 +512,30 @@ export class GroupLive {
     }
     const entry = follow;
     entry.pending = (async () => {
+      const target = await locateProfile(this.source, botId);
+      if (this.ended || this.follows.get(botId) !== entry) return;
+      if (target.kind === "remote") {
+        const lifetime = new AbortController();
+        entry.release = () => lifetime.abort();
+        try {
+          for await (const event of target.home.followChat(
+            target.bot,
+            null,
+            lifetime.signal,
+            this.roomId,
+          )) {
+            if (this.ended || this.follows.get(botId) !== entry || target.home.signal.aborted)
+              return;
+            this.memberEvent(botId, entry, event);
+          }
+        } finally {
+          lifetime.abort();
+          entry.release = null;
+          if (entry.turn.length && !this.ended)
+            this.memberEvent(botId, entry, { type: "turn.end", status: "interrupted", text: "" });
+        }
+        return;
+      }
       const bot = companyBot(this.hub, botId);
       const copy = this.copies.get(botId) ?? (await groups.findMemberCopy(bot, this.roomId));
       // Hermes makes the copy as the member's first turn starts; the next read finds it.
@@ -537,7 +565,7 @@ export class GroupLive {
     if (!("sessionId" in event) || !event.sessionId) return;
     if (event.sessionId !== follow.sessionId && event.sessionId !== follow.copy) return;
     const out = toChatEvent(event, Date.now());
-    if (out && MEMBER_EVENTS.has(out.type)) this.memberEvent(botId, follow, out);
+    if (out && memberEventAllowed(out)) this.memberEvent(botId, follow, out);
   }
 
   private memberEvent(botId: string, follow: Follow, event: ChatEvent): void {
@@ -732,7 +760,7 @@ const lives = new WeakMap<HermesHub, Map<string, GroupLive>>();
 const watches = new WeakMap<HermesHub, GroupsWatch>();
 
 /** The live view of a group, made on first use and kept until the group is gone. */
-export function groupLive(hub: HermesHub, roomId: string): GroupLive {
+export function groupLive(hub: HermesHub, roomId: string, source: CompanySource): GroupLive {
   let byRoom = lives.get(hub);
   if (!byRoom) {
     byRoom = new Map();
@@ -741,7 +769,7 @@ export function groupLive(hub: HermesHub, roomId: string): GroupLive {
   const rooms = byRoom;
   let live = rooms.get(roomId);
   if (!live) {
-    live = new GroupLive(hub, roomId, () => rooms.delete(roomId));
+    live = new GroupLive(hub, roomId, () => rooms.delete(roomId), source);
     rooms.set(roomId, live);
   }
   return live;

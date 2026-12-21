@@ -6,11 +6,13 @@
  * is on the root as `light` or `dark` before the app draws, so Novogent's tokens follow the person's
  * theme from the first frame rather than the device's. The app's page the person opened (`?page=`)
  * is `novogent.page` from the start too; a later one arrives through `onPage`, never a reload.
+ * The web frame transfers its reply port only to its parent. Another document navigating this
+ * window can neither post on that port nor receive its replies.
  */
 export const APP_BRIDGE = `(function(){
-var D=document,R=D.documentElement,seq=0,waiting={},themed=[],paged=[],seen={},helloed,hello=null;
-function post(m){var w=window.ReactNativeWebView;if(w&&w.postMessage){w.postMessage(JSON.stringify(m));return true;}
-if(parent!==window){parent.postMessage(m,"*");return true;}return false;}
+var D=document,R=D.documentElement,seq=0,waiting={},themed=[],paged=[],seen={},helloed,hello=null,port=null;
+function post(m){if(port){port.postMessage(m);return true;}
+var w=window.ReactNativeWebView;if(w&&w.postMessage){w.postMessage(JSON.stringify(m));return true;}return false;}
 function memory(mirror){var d={};var s={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null;},
 setItem:function(k,v){k=String(k);v=String(v);d[k]=v;if(mirror)post({type:"novogent:storage",key:k,value:v});},
 removeItem:function(k){k=String(k);delete d[k];if(mirror)post({type:"novogent:storage",key:k,value:null});},
@@ -35,7 +37,6 @@ if(d.type==="novogent:theme"){window.novogent.scheme=d.theme.scheme;paint(d.them
 if(d.type==="novogent:page"){turn(bare(d.page));return;}
 if(d.type==="novogent:result"){var w=waiting[d.id];if(!w)return;delete waiting[d.id];
 if(d.ok)w[0](d.value);else{var er=new Error(d.error.message);er.code=d.error.code;w[1](er);}}}
-addEventListener("message",receive);D.addEventListener("message",receive);
 function ask(m){return ready.then(function(){return new Promise(function(ok,no){var id=++seq;waiting[id]=[ok,no];m.id=id;
 if(!post(m)){delete waiting[id];var er=new Error("This page is not open in Novogent.");er.code="UNDELIVERED";no(er);}});});}
 function call(a,i){return ask({type:"novogent:call",action:String(a),input:i===undefined?null:i});}
@@ -65,5 +66,11 @@ money:function(v,c){return nf({style:"currency",currency:c,trailingZeroDisplay:"
 percent:function(v,d){return nf({style:"percent",maximumFractionDigits:d==null?1:d}).format(v/100);},
 compact:function(v){return nf({notation:"compact",maximumFractionDigits:1}).format(v);},
 date:function(v){return new Intl.DateTimeFormat(window.novogent.locale,{dateStyle:"medium"}).format(new Date(v));}}};
-post({type:"novogent:ready"});
+if(parent!==window){
+var channel=new MessageChannel();port=channel.port1;port.onmessage=receive;
+parent.postMessage({type:"novogent:ready"},"*",[channel.port2]);
+}else if(window.ReactNativeWebView){
+function nativeReply(e){if(!e.source||e.source===parent)receive(e);}
+addEventListener("message",nativeReply);D.addEventListener("message",nativeReply);
+post({type:"novogent:ready"});}
 })();`;

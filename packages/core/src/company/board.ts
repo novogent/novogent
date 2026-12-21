@@ -24,6 +24,7 @@ export function moveOnBoard(board: Board, id: string, to: CardMove): Board {
   const card = board.columns.flatMap((column) => column.cards).find((each) => each.id === id);
   if (!card) return board;
   return {
+    ...board,
     columns: board.columns.map((column) => {
       const rest = column.cards.filter((each) => each.id !== id);
       return column.status === to

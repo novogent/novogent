@@ -1,0 +1,210 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { HermesApiError } from "@novogent/hermes";
+
+import { enrollmentFixture } from "./enrollment.fixtures";
+import {
+  executeRoutine,
+  routineAction,
+  routineResult,
+  type RoutineAction,
+} from "./routine-actions";
+
+const job = { id: "shared", profile: "default" };
+const missing = { op: "error", code: "NOT_FOUND", reason: "" };
+const refused = { op: "error", code: "ROUTINE_REFUSED", reason: "" };
+const create = {
+  op: "create",
+  name: "Report",
+  when: { kind: "every", minutes: 60 },
+  from: { kind: "own", instruction: "Write a report" },
+  channels: [],
+  result: "review",
+} satisfies RoutineAction;
+
+test("routine actions accept only Novogent fields and a workspace check", () => {
+  assert.ok(routineAction.safeParse({ ...create, check: { file: "checks/report.py" } }).success);
+  const update = { op: "update", routineId: job.id };
+  for (const invalid of [
+    { op: "list", profile: "other" },
+    { op: "runs", routineId: job.id, limit: 51 },
+    { op: "remove", routineId: ".." },
+    { ...create, botId: "other" },
+    { ...create, script: "outside.sh" },
+    { ...create, when: { ...create.when, command: "run" } },
+    { ...create, from: { ...create.from, profile: "other" } },
+    { ...update, workdir: "outside" },
+    { ...update, check: { file: "../outside" } },
+    { ...update, check: { file: "report.py", command: "run" } },
+    { ...update, deliver: "bot-chat:other" },
+  ])
+    assert.equal(routineAction.safeParse(invalid).success, false);
+  assert.equal(
+    routineResult.safeParse({
+      op: "get",
+      value: { job: { ...job, workdir: "outside" }, check: null },
+    }).success,
+    false,
+  );
+});
+
+test("lists and histories read only the bound profile and leave local job paths on its host", async (t) => {
+  const { second } = await enrollmentFixture(t);
+  const reads: string[] = [];
+  second.api.request = async (method, path, input) => {
+    assert.equal(method, "GET");
+    if (path === "/api/cron/jobs") {
+      assert.equal(input.query?.profile, job.profile);
+      return input.schema.parse([
+        { ...job, profile: "other", scheduler_heartbeat_age_s: 400 },
+        { ...job, script: "local.sh", workdir: "host-folder" },
+      ]);
+    }
+    if (path === "/api/profiles") return input.schema.parse({ profiles: [] });
+    if (path === "/api/status")
+      return input.schema.parse({ version: "1.0.7", gateway_running: true });
+    assert.equal(path, "/api/cron/jobs/shared/runs");
+    assert.equal(input.profile, job.profile);
+    assert.equal(input.query?.limit, 20);
+    reads.push(path);
+    return input.schema.parse({ runs: [{ id: "run", preview: "Report" }] });
+  };
+  const entry = { job, check: { file: "local.sh", args: [], managed: false } };
+  assert.deepEqual(await executeRoutine(second, job.profile, { op: "list" }), {
+    op: "list",
+    value: { jobs: [entry], scheduler: { running: true } },
+  });
+  const result = await executeRoutine(second, job.profile, { op: "recentRuns" });
+  assert.ok(result.op === "recentRuns");
+  assert.equal(result.value.length, 1);
+  assert.deepEqual(result.value[0]?.check, entry.check);
+  assert.equal(result.value[0]?.runs[0]?.output, "Report");
+  assert.deepEqual(reads, ["/api/cron/jobs/shared/runs"]);
+});
+
+test("a missing profile job cannot fall through to Hermes's cross-profile search", async (t) => {
+  const { second } = await enrollmentFixture(t);
+  const calls: string[] = [];
+  second.api.request = async (method, path, input) => {
+    calls.push(method + " " + path);
+    return input.schema.parse([{ ...job, profile: "other" }]);
+  };
+  const actions: RoutineAction[] = [
+    { op: "get", routineId: job.id },
+    { op: "runs", routineId: job.id, limit: 2 },
+    { op: "setOn", routineId: job.id, on: false },
+    { op: "update", routineId: job.id, check: { file: "report.py", args: [] } },
+    { op: "runNow", routineId: job.id },
+    { op: "remove", routineId: job.id },
+  ];
+  for (const action of actions)
+    assert.deepEqual(await executeRoutine(second, job.profile, action), missing);
+  assert.deepEqual(
+    calls,
+    actions.map(() => "GET /api/cron/jobs"),
+  );
+});
+
+test("a blueprint created for a foreign profile never updates or removes the local namesake", async (t) => {
+  const { second } = await enrollmentFixture(t);
+  const calls: string[] = [];
+  second.api.request = async (method, path, input) => {
+    assert.equal(input.profile, job.profile);
+    calls.push(method + " " + path);
+    if (path === "/api/cron/blueprints")
+      return input.schema.parse({
+        blueprints: [
+          { key: "brief", title: "Brief", description: "", fields: [], schedule: "0 * * * *" },
+        ],
+      });
+    return input.schema.parse({ ...job, profile: "other" });
+  };
+  assert.deepEqual(
+    await executeRoutine(second, job.profile, {
+      ...create,
+      from: { kind: "preset", key: "brief", values: {} },
+    }),
+    missing,
+  );
+  assert.deepEqual(calls, ["GET /api/cron/blueprints", "POST /api/cron/blueprints/instantiate"]);
+});
+
+test("writes check channels on the owning host and retain review delivery on channel edits", async (t) => {
+  const { second } = await enrollmentFixture(t);
+  const writes: unknown[] = [];
+  second.api.request = async (method, path, input) => {
+    assert.equal(input.profile ?? input.query?.profile, job.profile);
+    if (path === "/api/cron/delivery-targets")
+      return input.schema.parse({
+        targets: [
+          { id: "telegram", name: "Telegram" },
+          { id: "slack", name: "Slack", home_target_set: false },
+        ],
+      });
+    if (method === "GET") return input.schema.parse([{ ...job, deliver: "bot-chat:default" }]);
+    writes.push(input.body);
+    return input.schema.parse(job);
+  };
+  for (const action of [
+    { ...create, channels: ["slack"] },
+    { op: "update", routineId: job.id, channels: ["slack"] },
+  ] satisfies RoutineAction[])
+    assert.deepEqual(await executeRoutine(second, job.profile, action), refused);
+  assert.equal(writes.length, 0);
+  assert.deepEqual(await executeRoutine(second, job.profile, create), {
+    op: "create",
+    value: { job, check: null },
+  });
+  assert.deepEqual(
+    await executeRoutine(second, job.profile, {
+      op: "update",
+      routineId: job.id,
+      channels: ["telegram"],
+      check: null,
+    }),
+    { op: "update", value: { job, check: null } },
+  );
+  assert.deepEqual(writes, [
+    {
+      name: "[bot:default] Report",
+      schedule: "every 1h",
+      deliver: "bot-chat:default",
+      prompt: "Write a report",
+    },
+    { updates: { deliver: "bot-chat:default,telegram", script: "" } },
+  ]);
+});
+
+test("mismatched writes and refused checks return bounded errors without host diagnostics", async (t) => {
+  const { second } = await enrollmentFixture(t);
+  second.api.request = async (method, _path, input) =>
+    input.schema.parse(method === "GET" ? [job] : { ...job, id: "unrelated" });
+  assert.deepEqual(
+    await executeRoutine(second, job.profile, { op: "setOn", routineId: job.id, on: true }),
+    missing,
+  );
+  assert.deepEqual(
+    await executeRoutine(second, job.profile, {
+      ...create,
+      check: { file: "report.py", args: [] },
+    }),
+    {
+      ...refused,
+      reason: "The company has no working folder.",
+    },
+  );
+  second.api.request = async () => {
+    throw new HermesApiError("Diagnostics", 422, {
+      detail: "Invalid schedule\nBackend diagnostics",
+    });
+  };
+  assert.deepEqual(await executeRoutine(second, job.profile, create), {
+    ...refused,
+    reason: "Invalid schedule",
+  });
+  second.api.request = async () => {
+    throw new HermesApiError("Diagnostics", 400, { detail: "Missing /local/file" });
+  };
+  assert.deepEqual(await executeRoutine(second, job.profile, create), refused);
+});

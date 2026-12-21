@@ -465,7 +465,7 @@ export const settings: Catalog["settings"] = {
     off: "Kapalı",
     offHint: "Bilgisayar, Bot’lar çalışırken bile kendi zamanında uyur.",
     working: "Bot’lar çalışırken",
-    workingHint: "Bilgisayar, bir Bot işe başladığı andan sonuncusu bitirene kadar uyanık kalır.",
+    workingHint: "Bilgisayar, üzerindeki Bot’lardan en az biri çalıştığı sürece uyanık kalır.",
     always: "Her zaman",
     alwaysHint: "Bilgisayar, Novogent çalıştığı sürece uyanık kalır.",
     holding: "Şu an uyanık tutuluyor.",
@@ -479,8 +479,9 @@ export const settings: Catalog["settings"] = {
     title: "Sağlık",
     logs: "Günlükler",
     logsLine: "Hermes’in ve bu sunucunun çalışırken not ettikleri",
+    hermesLogs: "Hermes’in bu bilgisayarda tuttuğu kayıtlar",
     issues: "Ayar sorunları",
-    issuesNone: "Hermes hiçbir Bot’un ayarlarında sorun bulmuyor.",
+    issuesNone: "Bu bilgisayarda Hermes hiçbir Bot’un ayarlarında sorun bulmuyor.",
     issuesCount_one: "{{count}} sorun",
     issuesCount_other: "{{count}} sorun",
     issuesFailed: "Ayar sorunları okunamadı.",
@@ -504,7 +505,7 @@ export const settings: Catalog["settings"] = {
     auditFailed: "Denetim bitmedi. Hermes şunu söyledi:",
     auditStartFailed: "Denetim başlatılamadı. Yeniden dene.",
     auditPrivacy:
-      "Denetim, Hermes’in, eklentilerinin ve ana Bot’un bağlantılarının çalıştığı paketlerin adlarını ve sürümlerini herkese açık bir güvenlik açığı veritabanı olan OSV.dev’e gönderir. Bu sunucudan başka hiçbir şey çıkmaz.",
+      "Hermes bu bilgisayarda kendisinin, eklentilerinin ve varsayılan Bot’un bağlantılarının kullandığı paketleri denetler. Herkese açık güvenlik açığı veritabanı OSV.dev’e yalnızca paket adlarını ve sürümlerini gönderir.",
     fixedIn: "Düzeltildiği sürüm: {{versions}}",
     noFix: "Henüz düzeltilmiş sürüm yok",
     severity: {
@@ -547,7 +548,7 @@ export const settings: Catalog["settings"] = {
   },
   server: {
     title: "Sunucu",
-    intro: "Şirketin Hermes’i bu sunucuda nasıl çalışıyor.",
+    intro: "Hermes’in bu bilgisayardaki çalışma durumu.",
     status: "Durum",
     healthy: "Sorunsuz çalışıyor",
     degraded: "İlgilenmen gerekiyor",
@@ -574,8 +575,9 @@ export const settings: Catalog["settings"] = {
     memoryCritical: "Bellek neredeyse dolu. Biraz yer açılana kadar Hermes durabilir.",
     diskElevated: "Disk alanı azalıyor.",
     diskCritical: "Disk neredeyse dolu. Yer açılana kadar yeni işler kaydedilemeyebilir.",
-    data: "Şirketin verisi nerede",
-    dataLine: "Bu sunucudaki Hermes’te: sohbetler, bellek, Rutinler ve görev panosu.",
+    data: "Hermes verileri nerede saklıyor",
+    dataLine:
+      "Hermes bu bilgisayardaki sohbetleri, belleği, Rutinleri ve görev panosunu burada saklar.",
     update: "Hermes güncellemeleri",
     checking: "Bakılıyor…",
     upToDate: "Güncel",
@@ -641,6 +643,9 @@ export const settings: Catalog["settings"] = {
     saving: "Değişiklikler kaydediliyor…",
     failed: "Değişiklik doğrulanamadı. Tekrar denemeden önce bilgisayar listesini yenile.",
   },
+  maintenanceRisk:
+    "Bakım şu makinelerdeki çalışmaları da durdurabilir ({{names}}). Çevrimdışı makineleri bağlayın. Hermes’i paylaşan makinelerde güncellemeyi veya onarımı birlikte yapın.",
+  unknownMachine: "tanımlanamayan makine",
   hermesUpdate: {
     start: "Güncelle",
     starting: "Güncelleme başlıyor…",

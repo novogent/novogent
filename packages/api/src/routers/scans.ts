@@ -1,4 +1,4 @@
-import { runScanAction } from "../company/ability-dispatch";
+import { companySetups } from "./messaging";
 import { locateProfile } from "../company/profile-dispatch";
 import { BindingError } from "../company/bindings";
 import type { CompanySource } from "../company/installations";
@@ -18,11 +18,10 @@ async function lookOf(context: CompanySource, id: string): Promise<ScanLook> {
   return async (app, botId) => {
     if (botId !== id) throw new BindingError("mismatch");
     await target.verify();
-    const reply = await runScanAction(context, id, { op: "setups", watching: false });
-    if (reply.op !== "setups") throw new BindingError("mismatch");
+    const setups = await companySetups(context, id, false);
     await target.verify();
     if (app === "telegram") {
-      const setup = reply.setups.telegram;
+      const setup = setups.telegram;
       return (
         setup && {
           phase: setup.phase,
@@ -32,7 +31,7 @@ async function lookOf(context: CompanySource, id: string): Promise<ScanLook> {
         }
       );
     }
-    const link = reply.setups.whatsapp;
+    const link = setups.whatsapp;
     return (
       link && { phase: link.phase, account: link.account, username: null, failure: link.failure }
     );

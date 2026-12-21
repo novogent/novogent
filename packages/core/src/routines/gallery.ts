@@ -166,6 +166,7 @@ export function foldRuns(runs: readonly RoutineRun[]): RunGroup[] {
 
 /** The Bot page's note on a Bot's routines. */
 export type RoutinesNote =
+  | { kind: "offline" }
   | { kind: "none" }
   | { kind: "notRunning" }
   | { kind: "failing" }
@@ -177,6 +178,7 @@ export type RoutinesNote =
  * paused, every one of them or the whole company (`companyPaused`).
  */
 export function routinesNote(list: RoutineList, companyPaused = false): RoutinesNote {
+  if (list.offline.length) return { kind: "offline" };
   const live = list.routines.filter((r) => r.status !== "done");
   if (live.length === 0) return { kind: "none" };
   if (!list.scheduler.running) return { kind: "notRunning" };

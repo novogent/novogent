@@ -25,9 +25,11 @@ export const routines: Catalog["routines"] = {
     "{{name}} kendiliğinden bir iş yapsın: sabah özeti, bir hatırlatma ya da bir konudaki haberler. Sonuçlar sohbete düşer.",
   allEmptyTitle: "Henüz rutin yok",
   allEmptyBody: "Kendiliğinden bir iş yapması için bir Bot seç.",
+  offline_one: "{{count}} Bot’un rutinlerine ulaşılamıyor",
+  offline_other: "{{count}} Bot’un rutinlerine ulaşılamıyor",
   stopped: {
-    title: "Rutinler çalışmıyor",
-    body: "Bu sunucudaki Hermes zamanlayıcısı durmuş, hiçbir rutin zamanında çalışmıyor. Sunucuyla ilgilenen kişiden Hermes’i yeniden başlatmasını iste; rutinler oradan devam eder.",
+    title: "Bir zamanlayıcı durmuş",
+    body: "O bilgisayardaki rutinler zamanında çalışmayacak. Bilgisayarla ilgilenen kişiden Hermes’i yeniden başlatmasını iste.",
   },
   card: {
     on: "Açık",
@@ -349,6 +351,7 @@ export const routines: Catalog["routines"] = {
     dayRuns: "{{day}}: {{runs}}",
   },
   tile: {
+    offline: "Bot’a ulaşılamıyor",
     label: "Rutinler",
     none: "Henüz yok",
     on: "{{count}} açık",

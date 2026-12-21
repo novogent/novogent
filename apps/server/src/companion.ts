@@ -1,21 +1,29 @@
 import { readFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 
+import { startPeerWake } from "@novogent/api/company/wake-actions";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
-import { HermesHub } from "@novogent/hermes";
+import { HermesHub, hermesStatus } from "@novogent/hermes";
 import {
   companionLayout,
   companionRequest,
+  markCompanionConnected,
   pairedCompanion,
   saveCompanion,
 } from "@novogent/installer/companion-config";
 
+import { verifyCompanion } from "./plugin-routes";
 import { connectCompanion } from "./companion-link";
 
 async function serveCompanion() {
   const [, , base, address, mode] = process.argv;
-  if (!base || !address) return 1;
-  const { layout, workspace } = companionLayout(base, address);
+  if (!base || !address || (mode !== undefined && !["--verify", "--idle", "--pair"].includes(mode)))
+    return 1;
+  const { layout, workspace } = companionLayout(
+    base,
+    address,
+    mode === "--idle" ? "install" : "start",
+  );
   const existing = pairedCompanion(layout);
   const input =
     mode === "--pair" ? companionRequest.parse(JSON.parse(readFileSync(0, "utf8"))) : null;
@@ -50,12 +58,27 @@ async function serveCompanion() {
       return 0;
     }
     if (!existing) return 1;
+    if (mode === "--idle")
+      return (await hermesStatus.readStatus(hub)).gateway_busy === false ? 0 : 1;
+    if (mode === "--verify") {
+      await verifyCompanion(hub, identity, stop.signal);
+      return 0;
+    }
     let delay = 1000;
     while (!stop.signal.aborted) {
       try {
         const link = await connectCompanion(existing, hub, identity, stop.signal);
-        delay = 1000;
-        await link.closed;
+        try {
+          if ((await link.admitted) && !link.signal.aborted) {
+            await startPeerWake(hub, link.signal);
+            link.signal.throwIfAborted();
+            markCompanionConnected(layout, identity);
+            delay = 1000;
+          }
+          await link.closed;
+        } finally {
+          link.close();
+        }
       } catch {
         if (stop.signal.aborted) break;
       }

@@ -1,6 +1,7 @@
 import {
   boardColumnSchema,
   cardStatusSchema,
+  type BoardCard,
   type BoardColumn,
   type CardStatus,
 } from "@novogent/api/schemas/board";
@@ -50,12 +51,12 @@ export function BoardDrag({
 }
 
 /** A card that can be dragged; its link ignores the click that ends a drag. */
-export function useCardDrag(id: string, status: CardStatus) {
+export function useCardDrag({ id, status, transferTo }: BoardCard) {
   return useDragItem<HTMLLIElement>({
     id,
     type: "card",
     data: { status },
-    disabled: cardMoves(status).length === 0,
+    disabled: !!transferTo || cardMoves(status).length === 0,
   });
 }
 
@@ -66,16 +67,16 @@ export function useCardDrag(id: string, status: CardStatus) {
 export function useColumnDrop(column: BoardColumn) {
   const drop = useDropPlace({
     id: column,
-    accept: (item) => {
-      const status = statusOf(item);
-      return status !== null && takes(status, column);
-    },
+    // A refused column must still catch the pointer. Otherwise a wide card can land
+    // on a neighbouring column it overlaps. BoardDrag checks the move on release.
+    accept: (item) => item.type === "card",
   });
   const status = statusOf(drop.dragging);
+  const allowed = status !== null && status !== column && takes(status, column);
   return {
     ref: drop.ref,
     dragging: drop.dragging !== null,
-    takes: status !== null && status !== column && takes(status, column),
-    over: drop.over,
+    takes: allowed,
+    over: allowed && drop.over,
   };
 }

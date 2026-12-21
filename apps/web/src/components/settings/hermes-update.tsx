@@ -1,3 +1,4 @@
+import { MaintenanceWarning } from "./hermes-offline";
 import type { HermesUpdateEvent } from "@novogent/api/schemas/settings";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
@@ -252,7 +253,7 @@ export function HermesUpdatePanel() {
 
   const found = info.data;
   const busy = update.running || update.ending?.kind === "restarting";
-  const offer = found?.available === true && found.way === "here" && !busy;
+  const offer = found?.available === true && found.way === "here" && !busy && !found.risk?.length;
 
   return (
     <ListGroup>
@@ -288,6 +289,11 @@ export function HermesUpdatePanel() {
           ) : null
         }
       />
+      {found?.risk?.length ? (
+        <li className="px-4 py-3 not-first:separator-t">
+          <MaintenanceWarning risk={found.risk} />
+        </li>
+      ) : null}
       {found?.available && found.way === "elsewhere" ? (
         <NoteRow title={t("settings.hermesUpdate.elsewhere")}>
           {found.hermesSays ? <HermesSays text={found.hermesSays} /> : null}

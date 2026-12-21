@@ -11,7 +11,7 @@ import { ListGroup } from "@/components/settings/list";
 import { Notice } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
-import { useMessagingWords } from "./parts";
+import { channelIssue, useMessagingWords } from "./parts";
 
 /** The Bot page and each channel share the same request feed. */
 export function RequestsUnavailable({ name }: { name: string }) {
@@ -87,11 +87,13 @@ function Person({ botId, name, person }: { botId: string; name: string; person: 
     orpc.messaging.revoke.mutationOptions({
       onSuccess: () => {
         toast(t("messaging.people.removed", { person: who, name }));
-        void queryClient.invalidateQueries({ queryKey: orpc.messaging.people.key() });
+        void queryClient.invalidateQueries({
+          queryKey: orpc.messaging.people.key({ input: { botId } }),
+        });
       },
-      onError: () => {
+      onError: (error) => {
         setSure(false);
-        toast.error(t("messaging.people.removeFailed", { person: who }));
+        toast.error(t(channelIssue(error) ?? "messaging.people.removeFailed", { person: who }));
       },
     }),
   );

@@ -1,0 +1,476 @@
+import {
+  HermesApiError,
+  PROFILE_NAME,
+  hermesStatus,
+  routineCheck,
+  routineHooks,
+  routines as hermesRoutines,
+  type HermesHub,
+} from "@novogent/hermes";
+import { z } from "zod";
+
+import { isFolderPath } from "../schemas/folder-path";
+import { modelPickSchema } from "../schemas/models";
+import {
+  channelIdSchema,
+  createRoutineInputSchema,
+  routineCheckSchema,
+  routineChoicesSchema,
+  routineIdSchema,
+  routineSchema,
+  schedulerSchema,
+  updateRoutineInputSchema,
+  whenSchema,
+  type Routine,
+  type RoutineResult as DeliveryMode,
+  type UpdateRoutineInput,
+  type Weekday,
+  type When,
+} from "../schemas/routines";
+import { BindingError } from "./bindings";
+import { EFFORT } from "./model-picker";
+
+type Blueprint = hermesRoutines.Blueprint;
+type CronJob = hermesRoutines.CronJob;
+type CronJobFields = hermesRoutines.CronJobFields;
+const { HermesRoutines, RoutineNotFoundError, taggedName } = hermesRoutines;
+
+export const EVERY_DAY: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
+const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5];
+const WEEKENDS: Weekday[] = [0, 6];
+export const DAY_NAMES = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+];
+export const REASON_MAX = 300;
+/** Routines read at once for a list of runs, and the runs each one gives. */
+const JOB_READS_AT_ONCE = 4;
+const RUNS_PER_ROUTINE = 20;
+
+const routineId = routineIdSchema.refine((id) => id !== "." && id !== "..");
+const [time, every, once] = whenSchema.options;
+const when = z.discriminatedUnion("kind", [time.strict(), every.strict(), once.strict()]);
+const [preset, own] = createRoutineInputSchema.shape.from.options;
+const check = routineCheckSchema.strict().extend({
+  file: routineCheckSchema.shape.file.refine(isFolderPath),
+});
+
+/** The verified binding supplies the profile. Only a workspace check can set a job's script. */
+export const routineAction = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("list") }),
+  z.strictObject({ op: z.literal("recentRuns") }),
+  z.strictObject({ op: z.literal("choices") }),
+  z.strictObject({ op: z.literal("get"), routineId }),
+  z.strictObject({ op: z.literal("runs"), routineId, limit: z.number().int().min(1).max(50) }),
+  z.strictObject({ op: z.literal("setOn"), routineId, on: z.boolean() }),
+  z.strictObject({ op: z.literal("runNow"), routineId }),
+  z.strictObject({ op: z.literal("remove"), routineId }),
+  createRoutineInputSchema
+    .omit({ botId: true, notify: true })
+    .strict()
+    .extend({
+      op: z.literal("create"),
+      from: z.discriminatedUnion("kind", [preset.strict(), own.strict()]),
+      when,
+      check: check.optional(),
+    }),
+  updateRoutineInputSchema
+    .omit({ botId: true })
+    .strict()
+    .extend({
+      op: z.literal("update"),
+      routineId,
+      when: when.optional(),
+      model: modelPickSchema.strict().nullable().optional(),
+      check: check.nullable().optional(),
+    }),
+]);
+export type RoutineAction = z.infer<typeof routineAction>;
+
+const { schedule, last_failure, repeat, live_execution } = hermesRoutines.cronJobSchema.shape;
+const listedJob = hermesRoutines.cronJobSchema.omit({ script: true, workdir: true }).extend({
+  id: routineId,
+  profile: z.string().regex(PROFILE_NAME),
+  schedule: schedule.unwrap().unwrap().strict().nullish(),
+  last_failure: last_failure.unwrap().unwrap().strict().nullish(),
+  repeat: repeat.unwrap().unwrap().strict().nullish(),
+  live_execution: live_execution.unwrap().unwrap().strict().nullish(),
+});
+const checkedJob = z.strictObject({
+  job: listedJob.strict(),
+  check: routineSchema.shape.check.unwrap().strict().nullable(),
+});
+const blueprint = hermesRoutines.blueprintSchema.strict().extend({
+  fields: z.array(hermesRoutines.blueprintSchema.shape.fields.element.strict()),
+});
+const runs = z.array(hermesRoutines.cronRunSchema);
+
+export const routineResult = z.discriminatedUnion("op", [
+  z.strictObject({
+    op: z.literal("list"),
+    value: z.strictObject({ jobs: z.array(checkedJob), scheduler: schedulerSchema.strict() }),
+  }),
+  z.strictObject({
+    op: z.literal("recentRuns"),
+    value: z.array(checkedJob.extend({ runs: runs.max(RUNS_PER_ROUTINE) })),
+  }),
+  z.strictObject({
+    op: z.literal("choices"),
+    value: z.strictObject({
+      blueprints: z.array(blueprint),
+      channels: z.array(routineChoicesSchema.shape.channels.element.strict()),
+    }),
+  }),
+  z.strictObject({ op: z.literal("get"), value: checkedJob }),
+  z.strictObject({ op: z.literal("create"), value: checkedJob }),
+  z.strictObject({ op: z.literal("update"), value: checkedJob }),
+  z.strictObject({ op: z.literal("setOn"), value: checkedJob }),
+  z.strictObject({ op: z.literal("runNow"), value: z.strictObject({ started: z.literal(true) }) }),
+  z.strictObject({ op: z.literal("remove"), value: z.strictObject({ removed: z.literal(true) }) }),
+  z.strictObject({ op: z.literal("runs"), value: runs.max(50) }),
+  z.strictObject({
+    op: z.literal("error"),
+    code: z.enum(["NOT_FOUND", "ROUTINE_REFUSED"]),
+    reason: z.string().max(REASON_MAX),
+  }),
+]);
+export type RoutineResult = z.infer<typeof routineResult>;
+
+export const days = (list: readonly number[]): Weekday[] =>
+  [...new Set(list.map((d) => (((d % 7) + 7) % 7) as Weekday))].sort((a, b) => a - b);
+export const sameDays = (a: readonly number[], b: readonly number[]) =>
+  a.length === b.length && a.every((d, i) => d === b[i]);
+
+function dowField(list: readonly number[]): string {
+  const d = days(list);
+  if (!d.length || sameDays(d, EVERY_DAY)) return "*";
+  if (sameDays(d, WEEKDAYS)) return "1-5";
+  return d.join(",");
+}
+
+/** The schedule string Hermes parses for a picked schedule. */
+export function toHermesSchedule(when: When): string {
+  switch (when.kind) {
+    case "time":
+      return `${when.minute} ${when.hour} * * ${dowField(when.days)}`;
+    case "every":
+      return when.minutes % 60 === 0 ? `every ${when.minutes / 60}h` : `every ${when.minutes}m`;
+    case "once":
+      // An instant with its offset; Hermes reads it as is, whatever zone the job keeps.
+      return new Date(when.at).toISOString().replace(/\.\d{3}Z$/, "+00:00");
+  }
+}
+
+const tokens = (deliver: CronJob["deliver"]) =>
+  (Array.isArray(deliver) ? deliver : (deliver ?? "").split(","))
+    .map((token) => token.trim())
+    .filter(Boolean);
+
+const NOT_CHANNELS = new Set(["local", "origin", "all"]);
+
+export function toDelivery(profile: string, deliver: CronJob["deliver"]): Routine["delivery"] {
+  const list = tokens(deliver);
+  const chat = list.some((token) => {
+    const lower = token.toLowerCase();
+    return lower === "bot-chat" || lower === `bot-chat:${profile}` || lower === "origin";
+  });
+  const channels = list.filter(
+    (token) => /^[a-z][a-z0-9_]*$/.test(token) && !NOT_CHANNELS.has(token),
+  );
+  return { chat, channels: channels.filter((token) => token !== "bot-chat") };
+}
+
+/**
+ * Hermes's delivery for a result mode: a routine the Bot reviews hands each result to the Bot's
+ * chat as a turn; a card or list routine keeps it in Hermes (`local`), where Novogent reads it.
+ * Channels are extra places that receive the result too.
+ */
+export function deliverTo(
+  profile: string,
+  channels: readonly string[],
+  result: DeliveryMode = "card",
+): string {
+  const extra = [...new Set(channels)];
+  if (result === "review") return [`bot-chat:${profile}`, ...extra].join(",");
+  return extra.length ? extra.join(",") : "local";
+}
+
+/** The model and thinking pins a routine update writes; empty clears Hermes's pin. */
+export function pinFields(input: Pick<UpdateRoutineInput, "model" | "thinking">): CronJobFields {
+  return {
+    ...(input.model !== undefined
+      ? { model: input.model?.model ?? "", provider: input.model?.service ?? "" }
+      : {}),
+    ...(input.thinking
+      ? { reasoning_effort: input.thinking === "auto" ? "" : EFFORT[input.thinking] }
+      : {}),
+  };
+}
+
+export const PRESET_DAYS: Record<string, Weekday[]> = {
+  everyday: EVERY_DAY,
+  weekdays: WEEKDAYS,
+  weekends: WEEKENDS,
+};
+
+const presetOf = (list: readonly Weekday[]) =>
+  Object.entries(PRESET_DAYS).find(([, value]) => sameDays(days(list), value))?.[0];
+
+const hhmm = (hour: number, minute: number) =>
+  `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+
+/** The values Hermes's blueprint form takes, from what the person picked. */
+export function blueprintValues(
+  blueprint: Blueprint,
+  picked: { values: Record<string, string>; when: When; deliver: string },
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  const { when } = picked;
+  for (const field of blueprint.fields) {
+    const fallback = field.default == null ? undefined : String(field.default);
+    if (field.name === "deliver") out.deliver = picked.deliver;
+    else if (field.type === "time") {
+      const value = when.kind === "time" ? hhmm(when.hour, when.minute) : fallback;
+      if (value) out[field.name] = value;
+    } else if (field.type === "weekdays") {
+      const value = (when.kind === "time" && presetOf(when.days)) || fallback;
+      if (value) out[field.name] = value;
+    } else if (field.name === "day") {
+      const only = when.kind === "time" && when.days.length === 1 ? when.days[0] : undefined;
+      const named = only === undefined ? "" : (DAY_NAMES[only] ?? "");
+      const options = field.options.map(String);
+      const value = named && options.includes(named) ? named : fallback;
+      if (value) out.day = value;
+    } else {
+      const value = picked.values[field.name];
+      if (value) out[field.name] = value;
+    }
+  }
+  return out;
+}
+
+/** The job fields that set a routine's check, or clear it for null. */
+async function checkFields(
+  hub: HermesHub,
+  profile: string,
+  check: { file: string; args: string[] } | null | undefined,
+): Promise<CronJobFields> {
+  if (check === undefined) return {};
+  if (check === null) return { script: "" };
+  return routineCheck.writeCheck(hub, profile, check);
+}
+
+async function connectedChannels(routines: hermesRoutines.HermesRoutines, profile: string) {
+  const targets = await routines.deliveryTargets(profile);
+  return targets
+    .filter((target) => target.home_target_set !== false)
+    .filter(
+      (target) => channelIdSchema.safeParse(target.id).success && !NOT_CHANNELS.has(target.id),
+    )
+    .map((target) => ({ id: target.id, name: target.name }));
+}
+
+async function checkChannels(
+  routines: hermesRoutines.HermesRoutines,
+  profile: string,
+  channels: readonly string[],
+) {
+  if (!channels.length) return;
+  const connected = new Set((await connectedChannels(routines, profile)).map((c) => c.id));
+  const missing = channels.find((channel) => !connected.has(channel));
+  if (missing) {
+    throw new routineCheck.CheckRefused("");
+  }
+}
+
+/** Check ownership before looking up script files, then leave script and workspace paths on the host. */
+async function jobsWithChecks(hub: HermesHub, profile: string, jobs: CronJob[]) {
+  if (jobs.some((job) => job.profile !== profile)) throw new RoutineNotFoundError();
+  const checks = await routineCheck.checksOf(hub, jobs);
+  return jobs.map((job) => ({ job: listedJob.parse(job), check: checks.get(job) ?? null }));
+}
+
+async function applyRoutine(
+  hub: HermesHub,
+  profile: string,
+  input: RoutineAction,
+): Promise<RoutineResult> {
+  const routines = new HermesRoutines(hub.api);
+  const one = async (job: CronJob, expectedId?: string) => {
+    if (expectedId !== undefined && job.id !== expectedId) throw new RoutineNotFoundError();
+    const [item] = await jobsWithChecks(hub, profile, [job]);
+    if (!item) throw new RoutineNotFoundError();
+    return item;
+  };
+
+  const { op } = input;
+  switch (op) {
+    case "list": {
+      const jobs = await routines.list(profile);
+      const { gateway_running } = await hermesStatus.readStatus(hub);
+      return {
+        op,
+        value: {
+          jobs: await jobsWithChecks(hub, profile, jobs),
+          scheduler: { running: hermesRoutines.schedulerRunning(gateway_running, jobs) },
+        },
+      };
+    }
+    case "recentRuns": {
+      const jobs = await jobsWithChecks(hub, profile, await routines.list(profile));
+      const value: Extract<RoutineResult, { op: "recentRuns" }>["value"] = [];
+      for (let at = 0; at < jobs.length; at += JOB_READS_AT_ONCE) {
+        const batch = jobs.slice(at, at + JOB_READS_AT_ONCE);
+        // A routine whose history Hermes cannot read leaves the others listed.
+        value.push(
+          ...(await Promise.all(
+            batch.map(async (item) => ({
+              ...item,
+              runs: await routines.recentRuns(item.job, RUNS_PER_ROUTINE).catch(() => []),
+            })),
+          )),
+        );
+      }
+      return { op, value };
+    }
+    case "choices": {
+      // Concurrent first reads can deadlock the API host's Python imports.
+      const blueprints = await routines.blueprints(profile);
+      return { op, value: { blueprints, channels: await connectedChannels(routines, profile) } };
+    }
+    case "get":
+      return {
+        op,
+        value: await one(await routines.get(profile, input.routineId), input.routineId),
+      };
+    case "runs":
+      return { op, value: await routines.runs(profile, input.routineId, input.limit) };
+    case "setOn":
+      return {
+        op,
+        value: await one(
+          await routines.setEnabled(profile, input.routineId, input.on),
+          input.routineId,
+        ),
+      };
+    case "runNow":
+      await routines.trigger(profile, input.routineId);
+      return { op, value: { started: true } };
+    case "remove":
+      await routines.remove(profile, input.routineId);
+      if (routineHooks.JOB_ID.test(input.routineId)) {
+        await routineHooks.removeHook(hub, profile, input.routineId).catch(() => undefined);
+      }
+      return { op, value: { removed: true } };
+    case "create": {
+      await checkChannels(routines, profile, input.channels);
+      const deliver = deliverTo(profile, input.channels, input.result);
+      const { from } = input;
+      const fields = {
+        name: taggedName(profile, input.name),
+        schedule: toHermesSchedule(input.when),
+        deliver,
+        ...(input.timezone ? { timezone: input.timezone } : {}),
+      };
+      if (from.kind === "own") {
+        const job = await routines.create(profile, {
+          ...fields,
+          prompt: from.instruction,
+          ...(await checkFields(hub, profile, input.check)),
+        });
+        return { op, value: await one(job) };
+      }
+      const template = (await routines.blueprints(profile)).find(
+        (candidate) => candidate.key === from.key,
+      );
+      if (!template) throw new RoutineNotFoundError();
+      const values = blueprintValues(template, { values: from.values, when: input.when, deliver });
+      const job = await routines.createFromBlueprint(profile, from.key, values, {
+        ...fields,
+        ...(await checkFields(hub, profile, input.check)),
+      });
+      return { op, value: await one(job) };
+    }
+    case "update": {
+      if (input.channels) await checkChannels(routines, profile, input.channels);
+      const delivering = input.channels !== undefined || input.result !== undefined;
+      const before =
+        input.check === undefined && !delivering
+          ? null
+          : await routines.get(profile, input.routineId);
+      let deliver: string | undefined;
+      if (before && delivering) {
+        const delivery = toDelivery(profile, before.deliver);
+        // Card and list differ only in the company's stored preference.
+        const result = input.result ?? (delivery.chat ? "review" : "card");
+        deliver = deliverTo(profile, input.channels ?? delivery.channels, result);
+      }
+      const fields: CronJobFields = {
+        ...(input.name !== undefined ? { name: taggedName(profile, input.name) } : {}),
+        ...(input.instruction !== undefined ? { prompt: input.instruction } : {}),
+        ...(input.when ? { schedule: toHermesSchedule(input.when) } : {}),
+        ...(input.timezone ? { timezone: input.timezone } : {}),
+        ...(deliver !== undefined ? { deliver } : {}),
+        ...pinFields(input),
+        ...(await checkFields(hub, profile, input.check)),
+      };
+      const job = await routines.update(profile, input.routineId, fields);
+      const value = await one(job, input.routineId);
+      if (before?.script && before.script !== job.script) {
+        const jobs = await routines.list(profile);
+        await routineCheck
+          .dropUnusedCheck(hub, profile, before.script, jobs)
+          .catch(() => undefined);
+      }
+      return { op, value };
+    }
+  }
+}
+
+function refused(reason = ""): RoutineResult {
+  return { op: "error", code: "ROUTINE_REFUSED", reason };
+}
+
+/** Keep only Hermes's structured refusal, never response bodies or backend diagnostics. */
+export function refusalReason(error: HermesApiError): string {
+  const reason =
+    typeof error.detail === "object" ? (error.reason.split(/[\r\n]/)[0] ?? "").trim() : "";
+  if (
+    /https?:\/\/|(?:^|[\s"'])(?:\/|[a-z]:\\)|\b(?:token|secret|password|authorization|api[_ -]?key)\b/i.test(
+      reason,
+    )
+  ) {
+    return "";
+  }
+  return reason.slice(0, REASON_MAX);
+}
+
+/** Run the same closed action on a local or companion home without consulting the company database. */
+export async function executeRoutine(
+  hub: HermesHub,
+  profile: string,
+  action: RoutineAction,
+): Promise<RoutineResult> {
+  const parsed = routineAction.safeParse(action);
+  if (!parsed.success || !PROFILE_NAME.test(profile)) return refused();
+  try {
+    return routineResult.parse(await applyRoutine(hub, profile, parsed.data));
+  } catch (error) {
+    if (
+      error instanceof RoutineNotFoundError ||
+      (error instanceof HermesApiError && error.status === 404)
+    ) {
+      return { op: "error", code: "NOT_FOUND", reason: "" };
+    }
+    if (error instanceof routineCheck.CheckRefused) return refused(error.message);
+    if (error instanceof HermesApiError && (error.status === 400 || error.status === 422)) {
+      return refused(refusalReason(error));
+    }
+    throw new BindingError("unreachable");
+  }
+}

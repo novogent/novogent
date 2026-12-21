@@ -1,5 +1,5 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { dayKey, groupRoutines } from "@novogent/core";
+import { dayKey, groupRoutines, routineKey } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { IconButton, iconButtonVariants, MainAction } from "@novogent/ui/components/button";
@@ -13,8 +13,9 @@ import { useWorkTitle } from "@/components/board/work-switch";
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
 import { Page } from "@/components/page";
+import { useBotMachines } from "@/components/roster/machines";
 import { useTwoPanes, useWide } from "@/components/shell/browser";
-import { ListSkeleton, LoadError } from "@/components/states";
+import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import type { RoutinesSearch } from "@/routes/_auth/routines";
 import { orpc } from "@/utils/orpc";
 
@@ -55,7 +56,13 @@ export function AllRoutines({
   const toggle = useRoutineToggle();
   const [choosing, setChoosing] = useState(false);
 
-  const known = bots.data ?? [];
+  const machines = useBotMachines();
+  const known = (bots.data ?? []).map((bot) => ({
+    ...bot,
+    name: machines.get(bot.id)?.botName ?? bot.name,
+  }));
+  const offline = new Set(all.data?.offline);
+  const available = known.filter((bot) => !offline.has(bot.id));
   const botOf = (id: string): Pick<Bot, "id" | "name" | "isDefault" | "hue"> =>
     known.find((bot) => bot.id === id) ?? { id, name: id, isDefault: false, hue: null };
   const rowBot = (id: string) => {
@@ -69,16 +76,19 @@ export function AllRoutines({
   const on = routines.filter((routine) => routine.status === "on").length;
   const count = t("routines.count", { count: routines.length });
   const onCount = t("routines.onCount", { count: on });
+  const complete = all.isSuccess && !offline.size;
   const intro = wide
-    ? all.isSuccess
+    ? complete
       ? `${t("routines.allIntro")} · ${count}, ${onCount}`
       : t("routines.allIntro")
-    : all.isSuccess
+    : complete
       ? `${count} · ${onCount}`
       : undefined;
 
-  const picked = routines.find((r) => r.id === search.routine && r.botId === search.bot);
-  const open = picked ?? groupRoutines(routines, now, i18n.language)[0]?.routines[0];
+  const open =
+    search.routine === undefined && search.bot === undefined
+      ? groupRoutines(routines, now, i18n.language)[0]?.routines[0]
+      : routines.find((r) => r.id === search.routine && r.botId === search.bot);
   const add = t("routines.newRoutine");
   const views = (
     <Segmented
@@ -119,7 +129,7 @@ export function AllRoutines({
                 <CalendarDays aria-hidden />
               </Link>
             ) : null}
-            {known.length ? (
+            {available.length ? (
               <IconButton
                 data-action="new-routine"
                 variant="primary"
@@ -136,7 +146,7 @@ export function AllRoutines({
         wide ? (
           <>
             {any ? views : null}
-            {known.length ? (
+            {available.length ? (
               <MainAction
                 data-action="new-routine"
                 icon={<Plus aria-hidden />}
@@ -153,7 +163,6 @@ export function AllRoutines({
         <ListSkeleton rows={3} />
       ) : failed ? (
         <LoadError
-          botId="default"
           message={t("routines.loadError")}
           onRetry={() => {
             void all.refetch();
@@ -162,15 +171,15 @@ export function AllRoutines({
         />
       ) : (
         <div className="space-y-4">
-          <RoutinesHeld running={all.data.scheduler.running} />
-          {!any ? (
+          <RoutinesHeld list={all.data} />
+          {!any && offline.size ? null : !any ? (
             <section className="pt-6 text-center">
               <h2 className="text-title">{t("routines.allEmptyTitle")}</h2>
               <p className="mx-auto mt-1 max-w-90 text-subhead text-ink-2">
                 {t("routines.allEmptyBody")}
               </p>
               <div className="mx-auto mt-6 max-w-120 text-start">
-                <BotChoices bots={known} />
+                <BotChoices bots={available} />
               </div>
             </section>
           ) : view !== "list" ? (
@@ -201,12 +210,14 @@ export function AllRoutines({
               />
               {open ? (
                 <RoutinePane
-                  key={`${open.botId}-${open.id}`}
+                  key={routineKey(open.botId, open.id)}
                   routine={open}
                   named
                   onDeleted={() => onSearch({ bot: undefined, routine: undefined })}
                 />
-              ) : null}
+              ) : search.bot && offline.has(search.bot) ? null : (
+                <EmptyState role="status">{t("routines.detail.gone")}</EmptyState>
+              )}
             </div>
           ) : (
             <RoutineList
@@ -221,7 +232,7 @@ export function AllRoutines({
         </div>
       )}
       <Sheet open={choosing} onOpenChange={setChoosing} title={t("routines.newFor")}>
-        <BotChoices bots={known} />
+        <BotChoices bots={available} />
       </Sheet>
     </Page>
   );

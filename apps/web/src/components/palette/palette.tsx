@@ -167,7 +167,10 @@ function PaletteBody() {
   const pending = view.filter(
     (section) => section.items.length === 0 && section.state === "loading",
   );
-  const nothing = typed && ids.length === 0 && !loading;
+  const missing = PALETTE_SECTIONS.filter(
+    (section) => partial[section] && !results.get(section)?.length,
+  );
+  const nothing = typed && ids.length === 0 && !loading && !missing.length;
   const listed = choosable.length > 0;
   const count = view.reduce((sum, section) => sum + section.items.length, 0);
 
@@ -223,7 +226,7 @@ function PaletteBody() {
               <SectionView
                 key={section.section}
                 section={section}
-                partial={partial}
+                partial={partial[section.section]}
                 active={active}
                 optionId={optionId}
                 fine={fine}
@@ -235,6 +238,9 @@ function PaletteBody() {
         ) : null}
         {pending.map((section) => (
           <PendingSection key={section.section} section={section.section} />
+        ))}
+        {missing.map((section) => (
+          <PartialNote key={section} text={partial[section]} />
         ))}
         {nothing ? (
           <div className="animate-fade">
@@ -291,6 +297,14 @@ function PendingSection({ section }: { section: PaletteSection }) {
   );
 }
 
+function PartialNote({ text }: { text: string | undefined }) {
+  return text ? (
+    <p role="status" className="px-5 pt-1 text-caption text-ink-2 min-[900px]:px-4">
+      {text}
+    </p>
+  ) : null;
+}
+
 function SectionView({
   section,
   partial,
@@ -301,7 +315,7 @@ function SectionView({
   onChoose,
 }: {
   section: ViewSection;
-  partial: boolean;
+  partial: string | undefined;
   active: string | null;
   optionId: (id: string) => string;
   fine: boolean;
@@ -345,11 +359,7 @@ function SectionView({
           {t(`palette.failed.${sourceWords(section.section)}`)}
         </div>
       ) : null}
-      {section.section === "messages" && partial && section.state === "ready" ? (
-        <p role="presentation" className="px-5 pt-1 text-caption text-ink-2 min-[900px]:px-4">
-          {t("palette.partial")}
-        </p>
-      ) : null}
+      <PartialNote text={partial} />
     </div>
   );
 }

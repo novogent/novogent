@@ -466,8 +466,7 @@ export const settings = {
     off: "Off",
     offHint: "The computer sleeps on its own schedule, even while Bots work.",
     working: "While Bots work",
-    workingHint:
-      "The computer stays awake from the moment a Bot starts working until the last one finishes.",
+    workingHint: "The computer stays awake while any Bot on it is working.",
     always: "Always",
     alwaysHint: "The computer stays awake as long as Novogent runs.",
     holding: "Kept awake now.",
@@ -481,8 +480,9 @@ export const settings = {
     title: "Health",
     logs: "Logs",
     logsLine: "What Hermes and this server wrote down as they worked",
+    hermesLogs: "What Hermes recorded on this computer",
     issues: "Settings problems",
-    issuesNone: "Hermes finds nothing wrong in any Bot’s settings.",
+    issuesNone: "On this computer, Hermes finds nothing wrong in any Bot’s settings.",
     issuesCount_one: "{{count}} problem",
     issuesCount_other: "{{count}} problems",
     issuesFailed: "Couldn’t read the settings problems.",
@@ -506,7 +506,7 @@ export const settings = {
     auditFailed: "The check didn’t finish. Hermes said:",
     auditStartFailed: "Couldn’t start the check. Try again.",
     auditPrivacy:
-      "The check sends the names and versions of the packages Hermes, its plugins and the main Bot’s connections run on to OSV.dev, a public vulnerability database. Nothing else leaves this server.",
+      "Hermes checks the packages used by Hermes, its plugins and the default Bot’s connections on this computer. It sends only package names and versions to OSV.dev, a public vulnerability database.",
     fixedIn: "Fixed in {{versions}}",
     noFix: "No fixed version yet",
     severity: {
@@ -549,7 +549,7 @@ export const settings = {
   },
   server: {
     title: "Server",
-    intro: "How the company’s Hermes is doing on this server.",
+    intro: "How Hermes is running on this computer.",
     status: "Status",
     healthy: "Running well",
     degraded: "Needs attention",
@@ -576,8 +576,8 @@ export const settings = {
     memoryCritical: "Memory is almost full. Hermes may stop until some is freed.",
     diskElevated: "Disk space is running low.",
     diskCritical: "The disk is almost full. New work may not be saved until space is freed.",
-    data: "Where the company’s data lives",
-    dataLine: "In Hermes on this server: chats, memory, Routines and the task board.",
+    data: "Where Hermes stores data",
+    dataLine: "Hermes keeps this computer’s chats, memory, Routines and task board here.",
     update: "Hermes updates",
     checking: "Checking…",
     upToDate: "Up to date",
@@ -642,6 +642,9 @@ export const settings = {
     saving: "Saving changes…",
     failed: "Couldn’t confirm the change. Refresh the computer list before trying again.",
   },
+  maintenanceRisk:
+    "Maintenance may also interrupt {{names}}. Reconnect any offline machines and coordinate the update or repair on machines that share Hermes.",
+  unknownMachine: "unidentified machine",
   hermesUpdate: {
     start: "Update",
     starting: "Starting the update…",

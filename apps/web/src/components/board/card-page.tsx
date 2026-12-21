@@ -41,7 +41,7 @@ import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
-import { useBoardLive } from "./live";
+import { useBoardBots, useBoardLive } from "./live";
 import { BlockSheet, errorCode, MoveItems, useCardChange, useMoveCard } from "./moves";
 import { CardFace, StatusChip, StatusMark, useWhen } from "./parts";
 
@@ -111,7 +111,7 @@ function Standing({ card }: { card: CardView }) {
 function History({ events, bots }: { events: CardEvent[]; bots: Bot[] }) {
   const { t } = useTranslation();
   const when = useWhen();
-  const name = (id: string | null) => bots.find((bot) => bot.id === id)?.name ?? id ?? "";
+  const name = (id: string) => bots.find((bot) => bot.id === id)?.name ?? t("board.unknownBot");
   const line = (event: CardEvent) => {
     switch (event.kind) {
       case "assigned":
@@ -168,20 +168,20 @@ function Comments({ card, bot, bots }: { card: CardView; bot: Bot | undefined; b
   );
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (text.trim()) send.mutate({ id: card.id, text: text.trim() });
+    if (!card.transferTo && text.trim()) send.mutate({ id: card.id, text: text.trim() });
   };
   return (
     <>
       {card.comments.length === 0 ? (
-        <p className="mb-2.5 text-footnote text-ink-2 compact:text-subhead">
-          {t("board.card.noComments")}
-        </p>
+        card.historyIncomplete ? null : (
+          <p className="mb-2.5 text-footnote text-ink-2 compact:text-subhead">
+            {t("board.card.noComments")}
+          </p>
+        )
       ) : (
         <ul className="flex flex-col gap-2">
           {card.comments.map((comment) => {
-            const by = bots.find(
-              (each) => each.id === comment.author || each.name === comment.author,
-            );
+            const by = bots.find((each) => each.id === comment.author);
             return (
               <li key={comment.id} className="flex items-start gap-2.5">
                 {by ? (
@@ -197,7 +197,9 @@ function Comments({ card, bot, bots }: { card: CardView; bot: Bot | undefined; b
                 )}
                 <div className="min-w-0 flex-1 rounded-xl rounded-ss-sm bg-elevated px-3 pt-2 pb-2.5">
                   <p className="flex items-baseline justify-between gap-2 text-caption compact:text-footnote">
-                    <span className="min-w-0 truncate font-semibold">{comment.author}</span>
+                    <span className="min-w-0 truncate font-semibold">
+                      {by?.name ?? comment.author}
+                    </span>
                     <span className="shrink-0 text-ink-3 tabular-nums">
                       {when.stamp(comment.at)}
                     </span>
@@ -211,45 +213,50 @@ function Comments({ card, bot, bots }: { card: CardView; bot: Bot | undefined; b
           })}
         </ul>
       )}
-      <form onSubmit={submit} className="mt-2.5 rounded-2xl field-surface ps-3.5 pe-2 pt-2.5 pb-2">
-        <label htmlFor={fieldId} className="sr-only">
-          {t("board.card.commentLabel")}
-        </label>
-        <textarea
-          id={fieldId}
-          name="comment"
-          value={text}
-          rows={2}
-          maxLength={4000}
-          aria-describedby={hintId}
-          placeholder={t("board.card.commentLabel")}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) submit(event);
-          }}
-          className="block w-full resize-none bg-transparent text-subhead text-ink outline-none field-sizing-content placeholder:text-ink-3 compact:text-body"
-        />
-        <div className="mt-1.5 flex items-center gap-2">
-          <span
-            id={hintId}
-            className="min-w-0 flex-1 text-caption text-ink-3 compact:text-footnote"
-          >
-            {bot
-              ? t("board.card.commentHint", { bot: bot.name })
-              : t("board.card.commentHintNobody")}
-          </span>
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            data-action="send-comment"
-            disabled={!text.trim()}
-            busy={send.isPending}
-          >
-            {t("board.card.send")}
-          </Button>
-        </div>
-      </form>
+      {card.transferTo ? null : (
+        <form
+          onSubmit={submit}
+          className="mt-2.5 rounded-2xl field-surface ps-3.5 pe-2 pt-2.5 pb-2"
+        >
+          <label htmlFor={fieldId} className="sr-only">
+            {t("board.card.commentLabel")}
+          </label>
+          <textarea
+            id={fieldId}
+            name="comment"
+            value={text}
+            rows={2}
+            maxLength={4000}
+            aria-describedby={hintId}
+            placeholder={t("board.card.commentLabel")}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) submit(event);
+            }}
+            className="block w-full resize-none bg-transparent text-subhead text-ink outline-none field-sizing-content placeholder:text-ink-3 compact:text-body"
+          />
+          <div className="mt-1.5 flex items-center gap-2">
+            <span
+              id={hintId}
+              className="min-w-0 flex-1 text-caption text-ink-3 compact:text-footnote"
+            >
+              {bot
+                ? t("board.card.commentHint", { bot: bot.name })
+                : t("board.card.commentHintNobody")}
+            </span>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              data-action="send-comment"
+              disabled={!text.trim()}
+              busy={send.isPending}
+            >
+              {t("board.card.send")}
+            </Button>
+          </div>
+        </form>
+      )}
     </>
   );
 }
@@ -344,26 +351,66 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
   const [editing, setEditing] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const { move, pending } = useMoveCard();
-  const assign = useMutation(orpc.board.assign.mutationOptions({ onError: change.failed }));
+  const assign = useMutation(
+    orpc.board.assign.mutationOptions({
+      retry: false,
+      onError: async (error) => {
+        if (errorCode(error) === "CARD_REFUSED") change.failed(error);
+        else toast.error(t("board.card.assignmentUnconfirmed"));
+        // A missing reply can leave the task between boards. Read its original ID again.
+        await change.recheck();
+      },
+      onSuccess: async (next, input) => {
+        if (next.id !== input.id || next.transferTo || next.botId !== input.botId) {
+          toast.error(t("board.card.assignmentUnconfirmed"));
+          await change.recheck();
+          return;
+        }
+        change.settle(next);
+        const given = bots.find((each) => each.id === next.botId);
+        toast.success(
+          next.botId
+            ? t("board.card.given", { bot: given?.name ?? t("board.unknownBot") })
+            : t("board.card.takenOff"),
+        );
+      },
+    }),
+  );
   const busy = pending || assign.isPending;
   const bot = bots.find((each) => each.id === card.botId);
-  const name = bot?.name ?? card.botId ?? t("board.onNobody");
+  const name = bot?.name ?? (card.botId ? t("board.unknownBot") : t("board.onNobody"));
   const botOptions = useBotOptions(bots);
 
-  const giveTo = (botId: string) => {
-    if (botId === (card.botId ?? "")) return;
-    assign.mutate(
-      { id: card.id, botId: botId || null },
-      {
-        onSuccess: (next) => {
-          change.settle(next);
-          const given = bots.find((each) => each.id === next.botId);
-          toast.success(
-            given ? t("board.card.given", { bot: given.name }) : t("board.card.takenOff"),
-          );
-        },
-      },
+  const destination = card.transferTo;
+  if (destination) {
+    const target = bots.find((each) => each.id === destination);
+    return (
+      <Notice
+        role="status"
+        tone="warning"
+        icon={<TriangleAlert strokeWidth={2.1} />}
+        className="mt-4 gap-2.5 px-3.5 text-footnote compact:text-subhead"
+        action={
+          <Button
+            variant="primary"
+            size="sm"
+            data-action="retry-assignment"
+            busy={busy}
+            onClick={() => assign.mutate({ id: card.id, botId: destination })}
+          >
+            {t("common.retry")}
+          </Button>
+        }
+      >
+        <p className="font-semibold">{t("board.card.transferPending")}</p>
+        <p className="mt-0.5 break-words">
+          {t("board.card.transferTo", { bot: target?.name ?? t("board.unknownBot") })}
+        </p>
+      </Notice>
     );
+  }
+  const giveTo = (botId: string) => {
+    if (botId !== (card.botId ?? "")) assign.mutate({ id: card.id, botId: botId || null });
   };
 
   return (
@@ -376,7 +423,7 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
         disabled={busy}
         options={[
           ...botOptions,
-          ...(card.botId && !bot ? [{ value: card.botId, label: card.botId }] : []),
+          ...(card.botId && !bot ? [{ value: card.botId, label: name }] : []),
           { value: "", label: t("board.newCard.nobody") },
         ]}
         display={() => (
@@ -414,6 +461,7 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
       <IconButton
         variant={disc}
         data-action="edit-card"
+        disabled={busy}
         onClick={() => setEditing(true)}
         label={t("board.card.edit")}
         className="compact:size-10 [&_svg]:size-4.5"
@@ -595,7 +643,7 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
   return (
     <div>
       <Actions card={card} bots={bots} place={place} />
-      {card.status === "blocked" ? <Waiting card={card} bot={bot} /> : null}
+      {!card.transferTo && card.status === "blocked" ? <Waiting card={card} bot={bot} /> : null}
       <Block title={t("board.card.what")} id="card-what" place={place}>
         <Tile>{card.body || t("board.card.noDetails")}</Tile>
       </Block>
@@ -609,6 +657,16 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
         </Block>
       ) : null}
       <Links card={card} place={place} />
+      {card.historyIncomplete ? (
+        <Notice
+          role="status"
+          tone="warning"
+          className="mt-5"
+          icon={<TriangleAlert strokeWidth={2} />}
+        >
+          {t("board.card.historyIncomplete")}
+        </Notice>
+      ) : null}
       <Block title={t("board.card.comments")} id="card-comments" place={place}>
         <Comments card={card} bot={bot} bots={bots} />
       </Block>
@@ -629,8 +687,8 @@ function useCard(id: string) {
     meta: { ownErrorState: true },
     retry: (count, error) => errorCode(error) !== "NOT_FOUND" && count < 2,
   });
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  return { card, bots: bots.data ?? [] };
+  const { bots } = useBoardBots();
+  return { card, bots };
 }
 
 /** A card that could not be read: gone from the board, or out of reach for now. */
@@ -642,7 +700,11 @@ function Unread({ card, back }: { card: ReturnType<typeof useCard>["card"]; back
     </EmptyState>
   ) : (
     <LoadError
-      message={t("board.card.loadError")}
+      message={
+        errorCode(card.error) === "SERVICE_UNAVAILABLE"
+          ? t("board.card.unavailable")
+          : t("board.card.loadError")
+      }
       retry={t("common.retry")}
       onRetry={() => void card.refetch()}
     />

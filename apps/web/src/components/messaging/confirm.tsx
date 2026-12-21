@@ -3,7 +3,9 @@ import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { CircleAlert } from "lucide-react";
 import { useCallback, useRef, useState, type ReactNode, type Ref } from "react";
 
-type Step = "closed" | "asking" | "working" | "failed";
+import { channelIssue } from "./parts";
+
+type Step = "closed" | "asking" | "working" | { issue: ReturnType<typeof channelIssue> };
 
 /**
  * An action that asks once, inline, before it changes something a tap cannot take back: turning a
@@ -51,7 +53,7 @@ export function InlineConfirm({
   const busy = step === "working";
   const run = () => {
     setStep("working");
-    onConfirm().then(close, () => setStep("failed"));
+    onConfirm().then(close, (error: unknown) => setStep({ issue: channelIssue(error) }));
   };
 
   return (
@@ -67,10 +69,10 @@ export function InlineConfirm({
     >
       <h3 className="text-body font-semibold">{title}</h3>
       <div className="mt-1 text-subhead text-pretty text-ink-2">{body}</div>
-      {step === "failed" ? (
+      {typeof step === "object" ? (
         <p role="alert" className="mt-2 flex gap-1.5 text-footnote text-ink">
           <CircleAlert className="mt-px size-4 shrink-0 text-danger" aria-hidden />
-          {failed}
+          {step.issue ? t(step.issue) : failed}
         </p>
       ) : null}
       <div className="mt-4 flex flex-wrap gap-2">

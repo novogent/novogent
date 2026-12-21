@@ -2,19 +2,19 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
 import { createTestDatabase } from "@novogent/db/testing";
-import { HermesApiError, HermesHub, NoSuchBot } from "@novogent/hermes";
+import { HermesApiError, HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
+import { BindingError } from "./bindings";
+import { CardGone, CardRefused } from "./board";
 import {
   assignCard,
-  CardGone,
-  CardRefused,
   commentCard,
-  createCard,
+  createCompanyCard,
   moveCard,
-  readBoard,
-  readCard,
-} from "./board";
+  companyBoard,
+  companyCard,
+} from "./company-board";
 import { budgetHermes } from "./budget";
 import { goalHermes } from "./goals";
 import { botIdOf } from "./identity";
@@ -146,19 +146,19 @@ async function hermes(t: TestContext, cards: Card[], options: { refuse?: boolean
   t.after(() => hub.close());
   hub.api.request = api.request;
   await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
-  return { hub, requests, cards, db: store.db };
+  return { hub, requests, cards, db: store.db, source: { db: store.db, hermes: async () => hub } };
 }
 
 const dispatches = (requests: { path: string }[]) =>
   requests.filter((each) => each.path === "/api/plugins/kanban/dispatch").length;
 
 test("an absent assignee cannot hide other cards or hand an old card to a namesake", async (t) => {
-  const { hub } = await hermes(t, [
+  const { hub, source } = await hermes(t, [
     card("t-1", "running", "missing"),
     { ...card("t-2", "running", "ada"), created_at: 1 },
     card("t-3", "running", "bora"),
   ]);
-  const board = await readBoard(hub);
+  const board = await companyBoard(source);
   assert.deepEqual(
     board.columns.flatMap(({ cards }) => cards.map(({ botId }) => botId)),
     [null, null, botIdOf(hub, "bora")],
@@ -166,11 +166,16 @@ test("an absent assignee cannot hide other cards or hand an old card to a namesa
 });
 
 test("board writes refuse a raw profile or an unbound Bot before contacting Hermes", async (t) => {
-  const { hub, requests } = await hermes(t, []);
-  await assert.rejects(assignCard(hub, { id: "t-1", botId: "ada" }), NoSuchBot);
+  const { source, requests } = await hermes(t, []);
+  await assert.rejects(assignCard(source, { id: "t-1", botId: "ada" }), BindingError);
   await assert.rejects(
-    createCard(hub, { title: "Write", body: "", botId: `b~${"0".repeat(32)}`, goalMode: false }),
-    NoSuchBot,
+    createCompanyCard(source, {
+      title: "Write",
+      body: "",
+      botId: `b~${"0".repeat(32)}`,
+      goalMode: false,
+    }),
+    BindingError,
   );
   assert.deepEqual(requests, []);
 });
@@ -178,7 +183,7 @@ test("board writes refuse a raw profile or an unbound Bot before contacting Herm
 test("a goal hands work to the same Bot whose budget can park it", async (t) => {
   const { hub, cards, db } = await hermes(t, []);
   const assignee = botIdOf(hub, "bora");
-  const goals = goalHermes(hub);
+  const goals = goalHermes({ db, hermes: async () => hub });
   const budget = budgetHermes({ db, hermes: async () => hub });
   assert.ok((await goals.bots()).includes(assignee));
   assert.ok((await budget.bots()).includes(assignee));
@@ -190,12 +195,12 @@ test("a goal hands work to the same Bot whose budget can park it", async (t) => 
 });
 
 test("the board lists every column in workflow order, and a status Hermes adds later lands in to do", async (t) => {
-  const { hub } = await hermes(t, [
+  const { hub, source } = await hermes(t, [
     { ...card("t-1", "running"), latest_summary: "  Half done  ", started_at: 1_800_000_010 },
     card("t-2", "someday"),
     { ...card("t-3", "done"), completed_at: 1_800_000_020, progress: { done: 2, total: 2 } },
   ]);
-  const board = await readBoard(hub);
+  const board = await companyBoard(source);
   assert.deepEqual(
     board.columns.map((column) => column.status),
     ["triage", "todo", "scheduled", "ready", "running", "blocked", "review", "done"],
@@ -212,8 +217,8 @@ test("the board lists every column in workflow order, and a status Hermes adds l
 });
 
 test("a card's page names its history in the board's words and leaves Hermes's bookkeeping out", async (t) => {
-  const { hub } = await hermes(t, [{ ...card("t-1", "done"), result: "Wrote it" }]);
-  const view = await readCard(hub, "t-1");
+  const { hub, source } = await hermes(t, [{ ...card("t-1", "done"), result: "Wrote it" }]);
+  const view = await companyCard(source, "t-1");
   assert.deepEqual(
     view.history.map((event) => [event.kind, event.detail]),
     [
@@ -232,13 +237,13 @@ test("a card's page names its history in the board's words and leaves Hermes's b
       ["t-part", "splitInto"],
     ],
   );
-  await assert.rejects(readCard(hub, "t-gone"), CardGone);
-  await assert.rejects(readCard(hub, "not a card id"), CardGone);
+  await assert.rejects(companyCard(source, "t-gone"), CardGone);
+  await assert.rejects(companyCard(source, "not a card id"), CardGone);
 });
 
 test("a card for a Bot starts at once, and a card on nobody waits without a nudge", async (t) => {
-  const { hub, requests } = await hermes(t, []);
-  const forBot = await createCard(hub, {
+  const { hub, source, requests } = await hermes(t, []);
+  const forBot = await createCompanyCard(source, {
     title: "Write the launch post",
     body: "Two paragraphs",
     botId: botIdOf(hub, "bora"),
@@ -255,7 +260,7 @@ test("a card for a Bot starts at once, and a card on nobody waits without a nudg
     goal_mode: true,
   });
 
-  const onNobody = await createCard(hub, {
+  const onNobody = await createCompanyCard(source, {
     title: "Someday",
     body: "",
     botId: null,
@@ -267,40 +272,43 @@ test("a card for a Bot starts at once, and a card on nobody waits without a nudg
 });
 
 test("moving to ready or giving a ready card to a Bot nudges the dispatcher; a refused move is named", async (t) => {
-  const { hub, requests } = await hermes(t, [card("t-1", "todo"), card("t-2", "ready", null)]);
-  const moved = await moveCard(hub, { id: "t-1", to: "ready" }, "Musa");
+  const { hub, source, requests } = await hermes(t, [
+    card("t-1", "todo"),
+    card("t-2", "ready", null),
+  ]);
+  const moved = await moveCard(source, { id: "t-1", to: "ready" }, "Musa");
   assert.equal(moved.status, "ready");
   assert.equal(dispatches(requests), 1);
-  await moveCard(hub, { id: "t-1", to: "blocked", reason: "Waiting for the logo" }, "Musa");
+  await moveCard(source, { id: "t-1", to: "blocked", reason: "Waiting for the logo" }, "Musa");
   assert.deepEqual(requests.findLast((each) => each.method === "PATCH")?.body, {
     status: "blocked",
     block_reason: "Waiting for the logo",
   });
   assert.equal(dispatches(requests), 1);
 
-  const given = await assignCard(hub, { id: "t-2", botId: botIdOf(hub, "bora") });
+  const given = await assignCard(source, { id: "t-2", botId: botIdOf(hub, "bora") });
   assert.equal(given.botId, botIdOf(hub, "bora"));
   assert.deepEqual(requests.findLast((each) => each.method === "PATCH")?.body, {
     assignee: "bora",
   });
   assert.equal(dispatches(requests), 2);
-  await assignCard(hub, { id: "t-2", botId: null });
+  await assignCard(source, { id: "t-2", botId: null });
   assert.deepEqual(requests.findLast((each) => each.method === "PATCH")?.body, { assignee: "" });
 
-  await assert.rejects(moveCard(hub, { id: "t-gone", to: "done" }, "Musa"), CardGone);
+  await assert.rejects(moveCard(source, { id: "t-gone", to: "done" }, "Musa"), CardGone);
   const refusing = await hermes(t, [card("t-1", "todo")], { refuse: true });
-  await assert.rejects(moveCard(refusing.hub, { id: "t-1", to: "ready" }, "Musa"), CardRefused);
+  await assert.rejects(moveCard(refusing.source, { id: "t-1", to: "ready" }, "Musa"), CardRefused);
 });
 
 test("Hermes sees a card up next before a person completes it, and the Bot's result stays unless the person writes one", async (t) => {
-  const { hub, requests } = await hermes(t, [
+  const { source, requests } = await hermes(t, [
     { ...card("t-1", "archived"), result: "Wrote it" },
     card("t-2", "running"),
     card("t-3", "done"),
   ]);
   const patches = () => requests.filter((each) => each.method === "PATCH").map((each) => each.body);
 
-  const restored = await moveCard(hub, { id: "t-1", to: "done" }, "Musa");
+  const restored = await moveCard(source, { id: "t-1", to: "done" }, "Musa");
   assert.deepEqual(patches(), [
     { status: "ready" },
     { status: "done", result: "Wrote it", summary: "Marked done on the board by Musa." },
@@ -308,14 +316,14 @@ test("Hermes sees a card up next before a person completes it, and the Bot's res
   assert.deepEqual([restored.status, restored.result], ["done", "Wrote it"]);
   assert.equal(dispatches(requests), 0);
 
-  await moveCard(hub, { id: "t-2", to: "done", reason: "  Sent it myself  " }, "Musa");
+  await moveCard(source, { id: "t-2", to: "done", reason: "  Sent it myself  " }, "Musa");
   assert.deepEqual(patches().at(-1), {
     status: "done",
     result: "Sent it myself",
     summary: "Marked done on the board by Musa.",
   });
 
-  await moveCard(hub, { id: "t-3", to: "scheduled", reason: "After the launch" }, "Musa");
+  await moveCard(source, { id: "t-3", to: "scheduled", reason: "After the launch" }, "Musa");
   assert.deepEqual(patches().slice(-2), [
     { status: "todo" },
     { status: "scheduled", block_reason: "After the launch" },
@@ -323,8 +331,8 @@ test("Hermes sees a card up next before a person completes it, and the Bot's res
 });
 
 test("a comment goes in under the person's name and shows on the card", async (t) => {
-  const { hub, requests } = await hermes(t, [card("t-1", "running")]);
-  const view = await commentCard(hub, { id: "t-1", text: "Use the blue cover" }, "Musa");
+  const { source, requests } = await hermes(t, [card("t-1", "running")]);
+  const view = await commentCard(source, { id: "t-1", text: "Use the blue cover" }, "Musa");
   assert.deepEqual(requests.find((each) => each.path.endsWith("/comments"))?.body, {
     body: "Use the blue cover",
     author: "Musa",

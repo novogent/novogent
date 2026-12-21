@@ -5,6 +5,13 @@ export const messaging: Catalog["messaging"] = {
   intro:
     "{{name}} Bot’una Telegram’dan, WhatsApp’tan ya da başka bir mesajlaşma uygulamasından yaz; aynı hafızayla cevap verir.",
   loadError: "Mesajlaşma yüklenemedi. Hermes’in çalıştığından emin ol, sonra tekrar dene.",
+  accountConflict:
+    "Bu hesabı başka bir Bot kullanıyor olabilir veya biri bağlantıyı değiştiriyor. Hesabı buraya bağlamadan önce diğer Bot’un kanallarını kontrol et.",
+  changed: "Kanal değişmiş olabilir. Yeni bir değişiklik yapmadan önce güncel ayarları kontrol et.",
+  unavailable:
+    "Bu Bot’un bilgisayarındaki mesajlaşma hizmetine ulaşılamıyor. Bilgisayar bağlandığında kanalı kontrol et.",
+  setupUnavailable:
+    "Bağlantı doğrulanamadı. Yeni bir kurulum başlatmadan önce bağlantının durumunu kontrol et.",
   ownerOnly: "Bunu yalnızca şirket sahibi kurabilir.",
   tile: {
     label: "Mesajlaşma",
@@ -37,7 +44,7 @@ export const messaging: Catalog["messaging"] = {
     body: "Hermes’in mesajlaşması kapalı.",
     turnOn: "Aç",
     confirmTitle: "Mesajlaşma açılsın mı?",
-    confirmBody: "Hermes bu sunucudaki her Bot için mesajlaşmayı başlatır.",
+    confirmBody: "Hermes aynı bilgisayardaki Bot’lar için mesajlaşmayı başlatır.",
     working: "Açılıyor…",
     failed: "Mesajlaşma açılmadı. Biraz sonra tekrar dene.",
     askOwner: "Açması için şirket sahibine söyle.",
@@ -48,7 +55,7 @@ export const messaging: Catalog["messaging"] = {
     action: "Şimdi yeniden başlat",
     confirmTitle: "Mesajlaşma yeniden başlatılsın mı?",
     confirmBody:
-      "Bot’lar mesajlaşma uygulamalarında yaptıklarını bırakır, sonra yeni mesajlarla devam eder.",
+      "Aynı bilgisayardaki Bot’lar mesajlaşma uygulamalarındaki işlerini durdurur, sonra yeni mesajlarla devam eder.",
     working: "Yeniden başlatılıyor…",
     failed: "Mesajlaşma yeniden başlamadı. Tekrar dene.",
   },
@@ -108,7 +115,7 @@ export const messaging: Catalog["messaging"] = {
     whatsapp:
       "{{name}} orada cevap vermeyi bırakır. Bağlantıyı tamamen kaldırmak için WhatsApp’ta Bağlı cihazlar’dan da çıkar.",
     restartNote:
-      "Mesajlaşma yeniden başlar; Bot’lar mesajlaşma uygulamalarında yaptıklarını bırakır.",
+      "Mesajlaşma yeniden başladığında aynı bilgisayardaki Bot’ların mesajlaşma işleri kesilir.",
     confirm: "Kapat",
     working: "Kapatılıyor…",
     done: "{{name}} artık {{channel}} üzerinde değil",
@@ -173,13 +180,13 @@ export const messaging: Catalog["messaging"] = {
     tokenOpen: "BotFather’dan aldığın bir bot var mı?",
     tokenLabel: "Bot anahtarı",
     tokenHint:
-      "BotFather, bot oluşturduğunda verir. Yalnızca Hermes’e gider ve bir daha gösterilmez.",
+      "BotFather, bot oluşturduğunda bu anahtarı verir. Novogent anahtarı bir daha göstermez.",
     tokenInvalid: "Bu bir bot anahtarına benzemiyor. BotFather’dan yeniden kopyala.",
     tokenRefused: "Hermes bu anahtarı kabul etmedi. BotFather’dan yeniden kopyala.",
     tokenSave: "Bu botu bağla",
     tokenSaving: "Bağlanıyor…",
     tokenSaved: "{{name}} artık senin botunu kullanıyor. Yeni kişiler senin onayını bekler.",
-    tokenFailed: "Bot kaydedilemedi. Tekrar dene.",
+    tokenFailed: "Bağlantı doğrulanamadı. Yeniden bağlamadan önce Telegram’ı kontrol et.",
   },
   whatsapp: {
     introTitle: "{{name}} Bot’una WhatsApp’tan yaz",
@@ -200,7 +207,7 @@ export const messaging: Catalog["messaging"] = {
     ownPhone: "Bu telefonda mısın? Novogent’i bir bilgisayarda aç ve oradan tara.",
     waiting: "WhatsApp bekleniyor",
     saving: "{{name}} bağlanıyor",
-    savingAs: "{{account}} hesabına bağlandı. Bir saniye.",
+    savingAs: "{{account}} hesabının bağlantısı kontrol ediliyor…",
     savingBody: "Birkaç saniye sürer.",
     doneTitle: "{{name}} artık WhatsApp’ta",
     doneSpareAt: "Konuşmak için {{number}} numarasına yaz. Yeni kişileri burada onaylarsın.",
@@ -212,7 +219,8 @@ export const messaging: Catalog["messaging"] = {
       install:
         "Hermes WhatsApp’ı hazırlayamadı. İnternet bağlantısını kontrol et, sonra tekrar dene.",
       logged_out: "WhatsApp bağlantıyı reddetti. Yeni bir kodla tekrar dene.",
-      elsewhere: "WhatsApp kurulumu başka bir yerde yeniden başlatıldı.",
+      elsewhere:
+        "Numara doğrulanamadı. Bu numarayı başka bir Bot kullanıyor veya kurulum başka bir yerde değişmiş olabilir. Yeniden bağlamadan önce WhatsApp bağlantılarını kontrol et.",
       passkey: "Bu WhatsApp hesabı geçiş anahtarı istiyor; bu kurulum bunu yapamıyor.",
       busy: "{{name}} için WhatsApp açık. Önce kapat, sonra yeniden bağla.",
       not_saved: "Hermes WhatsApp’ı kaydedemedi. Tekrar dene.",
