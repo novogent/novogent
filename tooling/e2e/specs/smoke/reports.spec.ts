@@ -393,7 +393,8 @@ test("a week's scorecard comes from a goal's measurement and reads aloud", async
   await expect(line).toContainText("50");
   await expect(line).toContainText("25");
   // The wide scorecard reads aloud from a white pill that names the voice.
-  await expect(page.locator('main [data-voice="read-aloud"]')).toHaveText(/^Listen to \S/);
+  const scorecard = page.locator("main section").filter({ has: line });
+  await expect(scorecard.locator('[data-voice="read-aloud"]')).toHaveText(/^Listen to \S/);
   await capture("scorecard", async (each) => {
     await each.goto(`/company/reports/scorecard/${weekStart}`);
     await expect(each.locator(`#scorecard-line-${goalId}`)).toBeVisible({ timeout: 60_000 });
