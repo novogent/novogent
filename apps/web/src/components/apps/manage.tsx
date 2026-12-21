@@ -212,7 +212,9 @@ export function AppDetail({ app }: { app: AppSummary }) {
                     size: fileSize(app.backend.bytes, locale),
                   })}
                 </span>
-                <span className="text-footnote text-ink-2">{t("apps.facts.backendNote")}</span>
+                <span className="mt-1 block text-caption text-ink-2">
+                  {t("apps.facts.backendNote")}
+                </span>
               </>
             ) : (
               <span className="text-subhead">{t("apps.facts.noBackend")}</span>
