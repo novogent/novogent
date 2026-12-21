@@ -6,6 +6,7 @@ import {
   personParts,
   readLabel,
   submissionAuthor,
+  toolFailure,
   withoutRepeatedLabels,
   toTodoItems,
   type Ask as HermesAsk,
@@ -417,14 +418,6 @@ export function scanEndOf(row: TranscriptRow): ScanMark | null {
   return mark;
 }
 
-function toolFailed(text: string): boolean {
-  const head = text.trimStart().slice(0, 200);
-  return (
-    /^\{\s*"(error|status)"\s*:\s*"?(error|failed|blocked)?/i.test(head) &&
-    /error|failed|blocked/i.test(head)
-  );
-}
-
 /** The plan a todo step wrote, from its arguments (the list Hermes was given). */
 function planOf(row: TranscriptRow): PlanItem[] | undefined {
   const todos = row.args?.todos;
@@ -602,7 +595,7 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
       ...(label?.app ? { app: label.app } : {}),
       ...(row.context ? { context: row.context } : {}),
       ...(Object.keys(args).length ? { args } : {}),
-      ok: !toolFailed(text),
+      ok: toolFailure(text) === false,
       ...(plan ? { plan } : {}),
       ...(asked ? { asked } : {}),
       ...(image ? { image } : {}),

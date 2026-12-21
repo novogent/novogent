@@ -56,6 +56,7 @@ export {
   clarifyFrom,
   normalizeEvent,
   shortArgs,
+  toolFailure,
   toTodoItems,
   type ControlState,
   type GoalState,

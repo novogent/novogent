@@ -467,8 +467,11 @@ export function toTodoItems(todos: unknown[]): TodoItem[] {
   return items;
 }
 
-/** Whether a tool result reports a failure: an error field, a failed status or a non-zero exit. */
-function toolFailure(raw: unknown): string | undefined | false {
+/**
+ * Whether a tool result reports a failure: its error text, `undefined` for a failed status or a
+ * non-zero exit without one, or `false`. A live step and a stored one are judged alike by it.
+ */
+export function toolFailure(raw: unknown): string | undefined | false {
   const result = typeof raw === "string" ? safeJson(raw) : raw;
   if (!result || typeof result !== "object") return false;
   const record = result as Record<string, unknown>;

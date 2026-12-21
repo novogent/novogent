@@ -141,6 +141,27 @@ test("a clarify step keeps its answers; a timed-out one reads as missed", () => 
   assert.equal(missed.asked?.outcome, "missed");
 });
 
+test("a stored step reads as failed when its result reports a refusal, as the live step does", () => {
+  const step = (result: unknown) => {
+    const item = toHistoryItem(
+      {
+        role: "tool",
+        name: "run_novogent_action",
+        tool_call_id: "r",
+        content: JSON.stringify(result),
+      },
+      0,
+    );
+    assert.ok(item?.kind === "step");
+    return item.ok;
+  };
+  assert.equal(
+    step({ ok: false, error: "company.setAppearance: only an owner changes this." }),
+    false,
+  );
+  assert.equal(step({ ok: true, result: { hue: 120 } }), true);
+});
+
 // Hermes's history keeps an escalate step's arguments, not its result: the history procedure gives
 // the step its decision (attachEscalations), and only the live step carries it from Hermes.
 test("a live escalate step carries its decision, a refused one none, and a delivered decision reads as one", () => {
