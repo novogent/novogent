@@ -10,6 +10,7 @@ import {
 } from "../../src/account.ts";
 import { unreached, type Capture } from "../../src/capture.ts";
 import { steerLiveStream } from "../../src/live-socket.ts";
+import { checkModelHomes } from "../../src/model-homes.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
@@ -240,6 +241,14 @@ async function setAppearance(
   await chooseLanguage(page, next, start);
   await expect(html).toHaveAttribute("lang", start);
 }
+
+test("Models keeps the selected computer when its local engine is unavailable", async ({
+  page,
+  stack,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await checkModelHomes(page, stack, fixtures);
+});
 
 test("the models screen lists the services; the default model, a backup, a disconnect and a new service stop at their choice", async ({
   page,
