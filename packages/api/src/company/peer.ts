@@ -7,17 +7,12 @@ import {
   hostTarget as target,
   type PluginRelay,
 } from "./callbacks";
-import { hermesProfileSchema, installIdSchema, profiles, type HermesHub } from "@novogent/hermes";
+import { installIdSchema, profiles, type HermesHub } from "@novogent/hermes";
 import { eventIterator, ORPCError, os, type RouterClient } from "@orpc/server";
 import { z } from "zod";
 
-import { BOT_MODE_KEY, NOVOGENT_KEY } from "../bot-record";
-import {
-  botAvatarSchema,
-  busyInputSchema,
-  profileNameSchema,
-  type BusyInput,
-} from "../schemas/bots";
+import { publicProfile } from "./presentation";
+import { busyInputSchema, profileNameSchema, type BusyInput } from "../schemas/bots";
 import { NOVOGENT_VERSION } from "../version";
 
 // Both ends receive these values from the authenticated connection. No request chooses a home.
@@ -34,33 +29,7 @@ export const PEER_TIMEOUT_MS = 120_000;
 const stamp = peerSessionSchema.extend({ operation: z.uuid() });
 const proof = target.shape.proof;
 
-// The gateway also has paths, session references and third-party metadata. None may cross homes.
-const presentation = z.object({
-  [BOT_MODE_KEY]: z
-    .object({
-      title: z.string().nullish(),
-      color: z.string().nullish(),
-      sectionName: z.string().nullish(),
-    })
-    .nullish(),
-  [NOVOGENT_KEY]: z
-    .object({
-      hue: z.number().nullish(),
-      template: z.string().nullish(),
-      setup: z.literal("chat").optional().catch(undefined),
-      avatar: botAvatarSchema.nullish().catch(undefined),
-      image: z.number().nullish(),
-    })
-    .nullish(),
-});
-const profile = hermesProfileSchema
-  .pick({
-    display_name: true,
-    description: true,
-    model: true,
-    has_avatar: true,
-  })
-  .extend({ name: profileNameSchema, is_default: z.boolean(), ui_meta: presentation.nullish() });
+const profile = publicProfile.extend({ is_default: z.boolean() });
 const roster = z
   .object({
     identity: installIdSchema,

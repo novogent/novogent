@@ -2,10 +2,18 @@ import { randomBytes, randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { UNBOUND_BOT } from "@novogent/db/binding-schema";
-import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
+import {
+  botBinding,
+  hermesDirectory,
+  hermesInstallation,
+  hermesPeer,
+} from "@novogent/db/schema/installations";
 import type { DiscoveredHome, HermesHub, HermesProfile } from "@novogent/hermes";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 
+import { z } from "zod";
+
+import { publicProfile } from "./presentation";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import type { Tx } from "./policy";
 
@@ -73,6 +81,54 @@ export async function registerPeer(tx: Tx, identity: string) {
   return installation(tx, { kind: "enroll" }, identity);
 }
 
+const savedMembers = z.array(z.strictObject({ bindingId: z.uuid(), profile: publicProfile }));
+
+function publicMembers(bots: BoundProfile[]) {
+  return bots.map(({ bindingId, profile }) => ({
+    bindingId,
+    profile: publicProfile.parse(profile),
+  }));
+}
+
+/** The saved presentation is for display only. Membership and the main Bot come from active bindings. */
+export async function savedRoster(db: Database, id: string) {
+  const [directory] = await db
+    .select()
+    .from(hermesDirectory)
+    .where(eq(hermesDirectory.installationId, id));
+  if (!directory) return null;
+  const rows = await db
+    .select({
+      id: botBinding.id,
+      botId: botBinding.botId,
+      profile: botBinding.profile,
+      main: botBinding.main,
+    })
+    .from(botBinding)
+    .innerJoin(hermesInstallation, eq(hermesInstallation.id, botBinding.installationId))
+    .leftJoin(hermesPeer, eq(hermesPeer.installationId, hermesInstallation.id))
+    .where(
+      and(
+        eq(botBinding.installationId, id),
+        isNull(botBinding.retiredAt),
+        isNull(hermesInstallation.revokedAt),
+        or(isNull(hermesPeer.installationId), isNotNull(hermesPeer.admittedAt)),
+      ),
+    );
+  if (!rows.length) return null;
+  const bindings = new Map(rows.map((row) => [row.id, row]));
+  const members = savedMembers.safeParse(directory.members);
+  if (!members.success || members.data.length !== bindings.size) return null;
+  const bots: Pick<BoundProfile, "botId" | "profile" | "main">[] = [];
+  for (const { bindingId, profile } of members.data) {
+    const row = bindings.get(bindingId);
+    if (!row || row.profile !== profile.name) return null;
+    bindings.delete(bindingId);
+    bots.push({ botId: row.botId, main: row.main, profile });
+  }
+  return { bots, recordedAt: directory.recordedAt };
+}
+
 /** All old intervals close before any new one opens, including a rename followed by name reuse. */
 async function reconcile(tx: Tx, home: Installation, roster: DiscoveredHome) {
   const current = await tx
@@ -122,6 +178,11 @@ async function reconcile(tx: Tx, home: Installation, roster: DiscoveredHome) {
       );
   }
   if (next.length) await tx.insert(botBinding).values(next);
+  const view = { members: publicMembers(bots), recordedAt: now };
+  await tx
+    .insert(hermesDirectory)
+    .values({ installationId: home.id, ...view })
+    .onConflictDoUpdate({ target: hermesDirectory.installationId, set: view });
   return { installationId: home.id, bots };
 }
 
@@ -199,6 +260,11 @@ export class BotDirectory {
         main: row.main,
       });
     }
+    const [saved] = await this.db
+      .select({ members: hermesDirectory.members })
+      .from(hermesDirectory)
+      .where(eq(hermesDirectory.installationId, id));
+    if (!saved || JSON.stringify(saved.members) !== JSON.stringify(publicMembers(bots))) return;
     return { installationId: id, bots };
   }
 

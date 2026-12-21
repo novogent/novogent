@@ -254,7 +254,7 @@ export const memoryServiceProcedures = {
     .output(memorySummarySchema)
     .errors(memoryOff)
     .handler(async ({ context, input, errors }) => {
-      const chart = await organizationDesk(context.db, context.hermes).chart(false);
+      const chart = await organizationDesk(context).chart(false);
       const people = chart.members.flatMap((member): MemoryRef[] =>
         member.kind === "person" ? [{ kind: "person", userId: member.ref }] : [],
       );

@@ -87,10 +87,23 @@ export const botBinding = sqliteTable(
   ],
 );
 
+/** Last verified public roster. A snapshot can describe an offline Bot but never authorize a call. */
+export const hermesDirectory = sqliteTable("hermes_directory", {
+  installationId: text("installation_id")
+    .primaryKey()
+    .references(() => hermesInstallation.id),
+  members: text("members", { mode: "json" }).$type<unknown>().notNull(),
+  recordedAt: integer("recorded_at", { mode: "timestamp_ms" }).notNull(),
+});
+
 export const installationRelations = defineRelationsPart(
-  { hermesInstallation, botBinding, hermesPeer, hermesTrustEvent },
+  { hermesInstallation, botBinding, hermesPeer, hermesTrustEvent, hermesDirectory },
   (r) => ({
     hermesInstallation: {
+      directory: r.one.hermesDirectory({
+        from: r.hermesInstallation.id,
+        to: r.hermesDirectory.installationId,
+      }),
       peer: r.one.hermesPeer({
         from: r.hermesInstallation.id,
         to: r.hermesPeer.installationId,

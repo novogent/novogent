@@ -1,13 +1,12 @@
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { orgMember } from "@novogent/db/schema/organization";
-import type { HermesHub } from "@novogent/hermes";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { freshBots } from "../bot-record";
+import { companyDirectory, type CompanySource } from "./installations";
+import { activeBinding, BindingError } from "./bindings";
 import { companyMain } from "../schemas/bot-id";
-import type { Bot } from "../schemas/bots";
 import { isPicture } from "../schemas/picture";
 import {
   MEMBER_KEEPS_MAX,
@@ -248,6 +247,15 @@ export async function writeMemberIn(
     partOf = null,
   }: { undoes?: string | null; now?: number; partOf?: string | null } = {},
 ): Promise<string | null> {
+  for (const member of [key, next.reportsTo]) {
+    if (!member?.startsWith("bot:")) continue;
+    try {
+      await activeBinding(tx, parseMember(member).ref);
+    } catch (error) {
+      if (error instanceof BindingError) throw new MemberNotFound(member);
+      throw error;
+    }
+  }
   const rows = await tx.select().from(orgMember);
   const lines = new Map(rows.map((row) => [row.id, row.reportsTo]));
   const before = rows.some((row) => row.id === key)
@@ -282,6 +290,7 @@ export async function writeMemberIn(
 export type OrganizationFile = "directory.md" | "roles.json";
 
 export class OrganizationDesk extends CompanyDesk {
+  private readonly installations: CompanySource["installations"];
   private readonly publish: (files: Partial<Record<OrganizationFile, string>>) => Promise<void>;
   private readonly log: (line: string) => void;
   private publishing: Promise<void> = Promise.resolve();
@@ -289,14 +298,16 @@ export class OrganizationDesk extends CompanyDesk {
 
   constructor(
     private readonly db: Database,
-    private readonly hermes: () => Promise<HermesHub>,
+    private readonly hermes: CompanySource["hermes"],
     options: {
+      installations?: CompanySource["installations"];
       now?: () => number;
       publish?: (files: Partial<Record<OrganizationFile, string>>) => Promise<void>;
       log?: (line: string) => void;
     } = {},
   ) {
     super(options.now);
+    this.installations = options.installations;
     this.log = options.log ?? (() => undefined);
     this.publish =
       options.publish ??
@@ -307,13 +318,12 @@ export class OrganizationDesk extends CompanyDesk {
       });
   }
 
-  /** The Bots Hermes lists now, named as on the roster, or null when it cannot be reached. */
-  private async bots(): Promise<Bot[] | null> {
-    try {
-      return await freshBots(await this.hermes());
-    } catch {
-      return null;
-    }
+  private bots() {
+    return companyDirectory({
+      db: this.db,
+      hermes: this.hermes,
+      installations: this.installations,
+    });
   }
 
   /** Every person and Bot with their place; `canEdit` is the viewer's. */
@@ -321,14 +331,16 @@ export class OrganizationDesk extends CompanyDesk {
     return (await this.read(canEdit)).chart;
   }
 
-  /** The chart, and the main Bot's id while the Bots could be read. */
-  private async read(canEdit: boolean): Promise<{ chart: Organization; main: string | null }> {
+  /** Only publish instructions when every home is represented. */
+  private async read(
+    canEdit: boolean,
+  ): Promise<{ chart: Organization; main: string | null; complete: boolean }> {
     const people = await this.db
       .select({ id: user.id, name: user.name, superadmin: user.superadmin, image: user.image })
       .from(user)
       .orderBy(asc(user.createdAt));
     const rows = new Map((await this.db.select().from(orgMember)).map((row) => [row.id, row]));
-    const bots = await this.bots();
+    const { bots, current, complete } = await this.bots();
     const members: OrgMember[] = [
       ...people.map((person) => {
         const key = `person:${person.id}`;
@@ -345,7 +357,7 @@ export class OrganizationDesk extends CompanyDesk {
           picture: person.image !== null && isPicture(person.image) ? person.image : null,
         };
       }),
-      ...(bots ?? []).map((bot) => {
+      ...bots.map((bot) => {
         const key = `bot:${bot.id}`;
         return {
           key,
@@ -361,15 +373,16 @@ export class OrganizationDesk extends CompanyDesk {
       }),
     ];
     const personKeys = new Set(members.flatMap((m) => (m.kind === "person" ? [m.key] : [])));
-    const botKeys = bots ? new Set(bots.map((bot) => `bot:${bot.id}`)) : null;
+    const botKeys = complete ? new Set(bots.map((bot) => `bot:${bot.id}`)) : null;
     for (const member of members) {
       const to = member.reportsTo;
       if (to && !lineStands(to, personKeys, botKeys)) member.reportsTo = null;
     }
     const lines = new Map(members.map((member) => [member.key, member.reportsTo]));
     return {
-      chart: { members, teams: [...teamLeads(lines)].sort(), botsRead: bots !== null, canEdit },
-      main: companyMain(bots ?? [])?.id ?? null,
+      chart: { members, teams: [...teamLeads(lines)].sort(), botsRead: current, canEdit },
+      main: companyMain(bots)?.id ?? null,
+      complete,
     };
   }
 
@@ -384,8 +397,8 @@ export class OrganizationDesk extends CompanyDesk {
         .limit(1);
       return person !== undefined;
     }
-    const bots = await this.bots();
-    return bots?.some((bot) => bot.id === ref) ?? false;
+    const { bots } = await this.bots();
+    return bots.some((bot) => bot.id === ref);
   }
 
   /** Sets whom a member reports to and, for a person, their title, for a Bot what it keeps. */
@@ -457,8 +470,8 @@ export class OrganizationDesk extends CompanyDesk {
    * while Hermes cannot list the Bots.
    */
   async promptFiles(): Promise<Record<OrganizationFile, string | null>> {
-    const { chart, main } = await this.read(false);
-    if (!chart.botsRead) return { "directory.md": null, "roles.json": null };
+    const { chart, main, complete } = await this.read(false);
+    if (!complete) return { "directory.md": null, "roles.json": null };
     const kept = chart.members.flatMap((member) =>
       member.kind === "bot" && member.keeps
         ? [{ id: member.ref, name: member.name, title: member.title, keeps: member.keeps }]
@@ -515,13 +528,12 @@ const desks = new WeakMap<Database, OrganizationDesk>();
 
 /** The organization desk of the installation that owns `db`, made on first use. */
 export function organizationDesk(
-  db: Database,
-  hermes: () => Promise<HermesHub>,
+  { db, hermes, installations }: CompanySource,
   options: { log?: (line: string) => void } = {},
 ): OrganizationDesk {
   let desk = desks.get(db);
   if (!desk) {
-    desk = new OrganizationDesk(db, hermes, options);
+    desk = new OrganizationDesk(db, hermes, { ...options, installations });
     desks.set(db, desk);
   }
   return desk;

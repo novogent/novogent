@@ -1,3 +1,4 @@
+import { BOT_MODE_KEY, NOVOGENT_KEY } from "./company/presentation";
 import type { BoundProfile } from "./company/bindings";
 import { discoverBots } from "./company/identity";
 import type { HermesHub, HermesProfile } from "@novogent/hermes";
@@ -17,9 +18,6 @@ import { botAvatarSchema, type Bot, type BotAvatar } from "./schemas/bots";
 // (the plugin's `set_up_bot`), which then wins over the title it was made with. The picture a Bot
 // wears is the profile's own avatar asset; ui_meta['novogent'].image stamps when Novogent last set it,
 // so the address clients load it from changes with it.
-
-export const BOT_MODE_KEY = "hermes-bots";
-export const NOVOGENT_KEY = "novogent";
 
 const record = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === "object" && !Array.isArray(value)

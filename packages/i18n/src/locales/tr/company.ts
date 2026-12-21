@@ -719,7 +719,8 @@ export const company: Catalog["company"] = {
     introShort: "{{crew}} · kim kime bağlı, kim neyi tutuyor",
     loadError:
       "Organizasyon şu an yüklenemiyor. Sunucunun çalıştığından emin ol, sonra tekrar dene.",
-    botsUnread: "Bot’lar şu an okunamıyor, bu yüzden şema yalnızca insanları gösteriyor.",
+    botsUnread:
+      "Bazı Bot’lar çevrimdışı. Şemada bu Bot’ların son bilinen adları ve görevleri görünüyor.",
     owner: "Sahip",
     noTitle: "Unvan yok",
     you: "{{title}} · sen",

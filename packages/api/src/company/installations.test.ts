@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
+import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesHub, type DiscoveredHome } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
 import { appRouter } from "../routers/index";
+import { enrollmentFixture } from "./enrollment.fixtures";
+import { tiePromptFiles } from "./files";
+import { OrganizationDesk, organizationDesk } from "./organization";
 import { BindingError } from "./bindings";
 import { botIdOf, installationOf } from "./identity";
 import { CompanyHermes } from "./installations";
@@ -96,6 +100,59 @@ test("reconnect checks the installation and a missing home cannot empty the rost
   assert.ok(!first.isCurrent(original));
   await assert.rejects(company.resolve(), reason("unreachable"));
   await assert.rejects(company.resolve(b), reason("unreachable"));
+});
+
+test("Organization keeps namesakes under separate leads when a home goes offline and returns", async (t) => {
+  const { db, owner, installations, connect, roster } = await enrollmentFixture(t);
+  const primary = await installations.resolve();
+  tiePromptFiles(primary, () => false);
+  const id = await installations.attachRemote(connect());
+  const context = {
+    db,
+    session: owner,
+    installations,
+    hermes: installations.resolve,
+    trustedOrigins: [],
+  };
+  const [first, second] = await roster();
+  assert.ok(first && second && first.name === second.name && first.id !== second.id);
+  const other = "other";
+  await db.insert(user).values({ id: other, name: "Lead", email: "lead@example.test" });
+  const one = `bot:${first.id}`,
+    two = `bot:${second.id}`;
+  const manager = `person:${owner.user.id}`;
+  const set = (key: string, reportsTo: string) =>
+    call(
+      appRouter.organization.set,
+      { key, reportsTo, keeps: key === one ? "Drafts" : "Reviews" },
+      { context },
+    );
+  await set(one, manager);
+  const moved = await set(two, "person:" + other);
+  const desk = organizationDesk(context);
+  await desk.settled();
+  assert.equal(moved.botsRead, true);
+  const lines = (chart: typeof moved) =>
+    chart.members
+      .filter((member) => member.kind === "bot")
+      .map((m) => [m.key, m.reportsTo, m.keeps]);
+  assert.deepEqual(lines(moved), [
+    [one, manager, "Drafts"],
+    [two, "person:" + other, "Reviews"],
+  ]);
+  await installations.disconnect(id);
+  const offline = await call(appRouter.organization.chart, undefined, { context });
+  assert.equal(offline.botsRead, false);
+  assert.deepEqual(lines(offline), lines(moved));
+  const reopened = new OrganizationDesk(db, installations.resolve, { installations });
+  assert.deepEqual(lines(await reopened.chart(true)), lines(moved));
+  const files = await reopened.promptFiles();
+  assert.ok(files["directory.md"]?.includes(second.id));
+  assert.ok(files["roles.json"]?.includes(second.id));
+  await installations.attachRemote(connect(), id);
+  const connected = await call(appRouter.organization.chart, undefined, { context });
+  assert.equal(connected.botsRead, true);
+  assert.deepEqual(lines(connected), lines(moved));
 });
 
 test("a second connector cannot reconcile an active home or the company's primary", async (t) => {

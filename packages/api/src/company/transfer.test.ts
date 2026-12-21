@@ -71,7 +71,7 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
     sourceFile: null,
   });
   await goals.saveProject(owner, { goalId: orders, title: "Shop" });
-  const chart = organizationDesk(from.db, source);
+  const chart = organizationDesk({ db: from.db, hermes: source });
   await chart.set(owner, { key: adaKey, reportsTo: boraKey, keeps: "The price list" });
   await chart.set(owner, { key: `bot:${basilId}`, reportsTo: null, keeps: "The ledger" });
   await chart.set(owner, { key: "person:u2", reportsTo: adaKey });
@@ -132,7 +132,7 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
   const imported = (await readPolicy(to.db)).policy;
   assert.equal(imported.holdSends, true);
   assert.equal(imported.reviewBot, null, "the review Bot is not here");
-  const ada = (await organizationDesk(to.db, target).chart(true)).members.find(
+  const ada = (await organizationDesk({ db: to.db, hermes: target }).chart(true)).members.find(
     (member) => member.key === adaKey,
   );
   assert.deepEqual([ada?.reportsTo, ada?.keeps], [boraKey, "The price list"]);

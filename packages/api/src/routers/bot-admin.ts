@@ -373,7 +373,7 @@ export const botAdminRouter = {
         });
       // Every open roster shows the new name and colour now, not at its next profile read.
       void rosterWatch(hub).refresh();
-      organizationDesk(context.db, context.hermes).rosterChanged();
+      organizationDesk(context).rosterChanged();
       return { bot: await botOf(hub, input.botId), look };
     }),
 
@@ -428,7 +428,7 @@ export const botAdminRouter = {
       await profiles.deleteProfile(hub, bot.profileName);
       rosterWatch(hub).forget(input.botId);
       await discoverBots(hub);
-      organizationDesk(context.db, context.hermes).rosterChanged();
+      organizationDesk(context).rosterChanged();
       return { deleted: true };
     }),
 

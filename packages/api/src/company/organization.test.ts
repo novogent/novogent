@@ -271,7 +271,7 @@ test("each Bot's place follows the chart: whom it reports to, whose team it lead
   assert.deepEqual(Object.keys(renderRoles(unlined, mainId)), [mainId]);
 });
 
-test("while Hermes cannot be reached the chart shows people, keeping their lines to Bots", async () => {
+test("while Hermes cannot be reached the chart keeps verified Bots and reporting lines", async () => {
   await new OrganizationDesk(store.db, hermes).set(owner, {
     key: "person:u2",
     reportsTo: adaKey,
@@ -283,6 +283,9 @@ test("while Hermes cannot be reached the chart shows people, keeping their lines
     [
       ["person:u1", null],
       ["person:u2", adaKey],
+      [adaKey, null],
+      [boraKey, null],
+      [`bot:${mainId}`, null],
     ],
   );
   // A Bot that left takes its lines with it once the Bots are read.

@@ -21,9 +21,7 @@ import {
 export const organizationRouter = {
   chart: protectedProcedure
     .output(organizationSchema)
-    .handler(({ context }) =>
-      organizationDesk(context.db, context.hermes).chart(context.person?.superadmin === true),
-    ),
+    .handler(({ context }) => organizationDesk(context).chart(context.person?.superadmin === true)),
 
   /** Sets whom a member reports to and, for a person, their title, for a Bot what it keeps. */
   set: superadminProcedure
@@ -36,7 +34,7 @@ export const organizationRouter = {
       KEEPS_FOR_BOTS: { status: 422 },
     })
     .handler(async ({ context, input, errors }) => {
-      const desk = organizationDesk(context.db, context.hermes);
+      const desk = organizationDesk(context);
       await desk.set(context.actor, input).catch((error: unknown) => {
         if (error instanceof MemberNotFound) throw errors.NOT_FOUND();
         if (error instanceof ReportingCycle) throw errors.CYCLE();
@@ -62,6 +60,6 @@ export const organizationRouter = {
         if (error instanceof NothingToHandOver) throw errors.NOTHING_TO_HAND_OVER();
         throw error;
       });
-      return { ...moved, chart: await organizationDesk(context.db, context.hermes).chart(true) };
+      return { ...moved, chart: await organizationDesk(context).chart(true) };
     }),
 };

@@ -213,7 +213,7 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
       `bots.${bot.id}`,
       [bot.id, bot.reportsTo].filter((id) => id !== PLAN_OWNER),
       () =>
-        organizationDesk(db, hermes).set(actor, {
+        organizationDesk(context).set(actor, {
           key: `bot:${botIdFor(bot.id)}`,
           reportsTo:
             bot.reportsTo === PLAN_OWNER ? ownerKey(context) : `bot:${botIdFor(bot.reportsTo)}`,
@@ -295,7 +295,7 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
 
   if (plan.main.keeps.length > 0)
     add("main", "place@main", "main", [], () =>
-      organizationDesk(db, hermes).set(actor, {
+      organizationDesk(context).set(actor, {
         key: `bot:${main}`,
         reportsTo: ownerKey(context),
         keeps: plan.main.keeps.join("\n"),

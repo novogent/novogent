@@ -716,7 +716,7 @@ export const company = {
     introShort: "{{crew}} · who reports to whom, who keeps what",
     loadError:
       "Can’t load the organization right now. Check that the server is running, then try again.",
-    botsUnread: "The Bots can’t be read right now, so the chart shows people only.",
+    botsUnread: "Some Bots are offline. The chart shows their last known names and roles.",
     owner: "Owner",
     noTitle: "No title",
     you: "{{title}} · you",

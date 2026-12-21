@@ -41,7 +41,7 @@ export const organizationSchema = z.object({
    * has a budget of its own and, while memory is on, a memory its Bots read.
    */
   teams: z.array(memberKeySchema),
-  /** Whether the Bots could be read from Hermes; without them the chart shows people only. */
+  /** False when at least one home is unavailable. Its last verified members remain visible. */
   botsRead: z.boolean(),
   /** Whether the signed-in person may change titles and reporting lines (the superadmin). */
   canEdit: z.boolean(),

@@ -57,7 +57,7 @@ export async function handOver(
 ) {
   const { db } = context;
   const { from, to } = input;
-  const desk = organizationDesk(db, context.hermes);
+  const desk = organizationDesk(context);
   if (from === to) throw new ReportingCycle(to);
   if (!(await desk.exists(from))) throw new MemberNotFound(from);
   if (!(await desk.exists(to))) throw new MemberNotFound(to);
@@ -213,7 +213,7 @@ export async function undoHandOver(
     },
     { behavior: "immediate" },
   );
-  organizationDesk(db, context.hermes).changedElsewhere();
+  organizationDesk(context).changedElsewhere();
   if (parts.some((part) => part.subject === "budget"))
     await budgetDesk(db, context.hermes).applyNow();
 

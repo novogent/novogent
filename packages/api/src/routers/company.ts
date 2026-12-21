@@ -306,7 +306,7 @@ export const companyRouter = {
         return { subject: "budget" as const };
       }
       if (undone.subject === "member") {
-        organizationDesk(context.db, context.hermes).changedElsewhere();
+        organizationDesk(context).changedElsewhere();
         return { subject: "member" as const };
       }
       if (undone.subject === "owner") return { subject: "owner" as const };

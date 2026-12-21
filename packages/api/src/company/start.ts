@@ -69,6 +69,7 @@ export interface CompanyLayer {
  */
 export function startCompany(options: {
   db: Database;
+  installations?: PluginServices["server"]["installations"];
   hermes: (botId?: string) => Promise<HermesHub>;
   port: number;
   takeChannel?: boolean;
@@ -83,7 +84,7 @@ export function startCompany(options: {
   void budgets.start().catch((error: unknown) => {
     options.log(`company: budgets did not start (${String(error)})`);
   });
-  const organization = organizationDesk(options.db, options.hermes, { log: options.log });
+  const organization = organizationDesk(options, { log: options.log });
   // A team budget covers the chart as it stands, so a changed reporting line applies at once.
   const chartWatch = organization.subscribe(() => void budgets.applyNow());
   const cards = cardDesk(options.db, options.hermes);

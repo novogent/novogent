@@ -110,7 +110,7 @@ export async function importSettings(
     reviewBot: kept(file.policy.reviewBot),
   });
   if (change.entry) await applyPolicy(db, hub, change);
-  const organization = organizationDesk(db, hermes);
+  const organization = organizationDesk({ db, hermes });
 
   const goals = goalDesk(db, hermes, { log });
   const active = await db.select().from(goal).where(isNull(goal.archivedAt));

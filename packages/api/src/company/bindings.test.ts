@@ -3,13 +3,13 @@ import { test, type TestContext } from "node:test";
 
 import { createDb } from "@novogent/db";
 import { UNBOUND_BOT } from "@novogent/db/binding-schema";
-import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
+import { botBinding, hermesDirectory, hermesInstallation } from "@novogent/db/schema/installations";
 import { orgMember } from "@novogent/db/schema/organization";
 import { createTestDatabase } from "@novogent/db/testing";
 import type { DiscoveredHome } from "@novogent/hermes";
 import { eq, isNull } from "drizzle-orm";
 
-import { BindingError, BotDirectory, type BoundProfile } from "./bindings";
+import { BindingError, BotDirectory, savedRoster, type BoundProfile } from "./bindings";
 
 function setup(t: TestContext) {
   const store = createTestDatabase();
@@ -32,6 +32,55 @@ const readTarget = async (_home: unknown, target: BoundProfile) => target;
 
 const reason = (expected: BindingError["reason"]) => (error: unknown) =>
   error instanceof BindingError && error.reason === expected;
+
+test("the offline directory keeps only verified public fields and follows binding changes", async (t) => {
+  const { db, url, directory } = setup(t);
+  const a = home("a");
+  const member = a.roster.profiles[1];
+  assert.ok(member);
+  member.profile = {
+    ...member.profile,
+    provider: "unused",
+    display_name: "Editor",
+    ui_meta: { "hermes-bots": { title: "Copy", extra: "unused" }, other: "unused" },
+  };
+  const { installationId, bots } = await directory.primary(a);
+  const reopened = createDb({ DATABASE_URL: url });
+  t.after(() => reopened.$client.close());
+  const view = await savedRoster(reopened, installationId);
+  assert.equal(view?.bots[1]?.botId, bots[1]?.botId);
+  assert.deepEqual(view?.bots[1]?.profile, {
+    name: "ada",
+    display_name: "Editor",
+    ui_meta: { "hermes-bots": { title: "Copy" } },
+  });
+  const [stored] = await db.select().from(hermesDirectory);
+  assert.ok(stored && !JSON.stringify(stored.members).includes("unused"));
+  member.profile.description = "Drafts";
+  await directory.refresh(installationId, a);
+  assert.equal(
+    (await savedRoster(reopened, installationId))?.bots[1]?.profile.description,
+    "Drafts",
+  );
+  member.proof = "replacement";
+  const updated = await directory.refresh(installationId, a);
+  assert.notEqual(updated.bots[1]?.botId, bots[1]?.botId);
+  assert.equal(
+    (await savedRoster(reopened, installationId))?.bots[1]?.botId,
+    updated.bots[1]?.botId,
+  );
+  await db
+    .update(hermesDirectory)
+    .set({ members: stored.members })
+    .where(eq(hermesDirectory.installationId, installationId));
+  assert.equal(await savedRoster(reopened, installationId), null);
+  await directory.refresh(installationId, a);
+  await db
+    .update(hermesInstallation)
+    .set({ revokedAt: new Date() })
+    .where(eq(hermesInstallation.id, installationId));
+  assert.equal(await savedRoster(reopened, installationId), null);
+});
 
 test("first discovery cannot assign existing organization records to a namesake", async (t) => {
   const { directory, db } = setup(t);

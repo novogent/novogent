@@ -215,6 +215,7 @@ const server = serve(
     // point the plugin away from the server that already runs.
     company = startCompany({
       db,
+      installations,
       hermes,
       port: info.port,
       takeChannel: ENV.NOVOGENT_TAKE_CHANNEL ?? false,

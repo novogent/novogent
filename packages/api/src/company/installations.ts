@@ -12,7 +12,7 @@ import type { BusyInput } from "../schemas/bots";
 import { Enrollment } from "./enrollment";
 import type { RemoteHome } from "./remote";
 import type { Context } from "../context";
-import { activeBinding, BindingError } from "./bindings";
+import { activeBinding, BindingError, savedRoster } from "./bindings";
 import {
   bindCompanion,
   bindPrimary,
@@ -257,11 +257,20 @@ export class CompanyHermes {
   }
 }
 
-/** An aggregate requiring complete coverage fails explicitly if any enrolled home is offline. */
-export async function companyBots(context: Pick<Context, "db" | "hermes" | "installations">) {
-  const primary = await context.hermes();
+export type CompanySource = Pick<Context, "db" | "hermes" | "installations">;
+
+async function rosterReaders(context: CompanySource) {
+  // The first resolution enrolls the primary. Keep its failure scoped to its own reader.
+  const primary = await context.hermes().then(
+    (hub) => ({ hub }),
+    (error: unknown) => ({ error }),
+  );
   const members = await context.db
-    .select({ id: hermesInstallation.id, target: botBinding.botId })
+    .select({
+      id: hermesInstallation.id,
+      primary: hermesInstallation.primary,
+      target: botBinding.botId,
+    })
     .from(hermesInstallation)
     .leftJoin(
       botBinding,
@@ -274,22 +283,56 @@ export async function companyBots(context: Pick<Context, "db" | "hermes" | "inst
     .leftJoin(hermesPeer, eq(hermesPeer.installationId, hermesInstallation.id))
     .where(
       and(
-        eq(hermesInstallation.primary, false),
         isNull(hermesInstallation.revokedAt),
         or(isNull(hermesPeer.installationId), isNotNull(hermesPeer.admittedAt)),
       ),
     )
     .orderBy(hermesInstallation.enrolledAt, hermesInstallation.id);
-  const rosters = await Promise.all([
-    freshBots(primary),
-    ...members.map(async ({ id, target }) => {
-      const remote = await context.installations?.remoteRoster(id);
-      if (remote) return remote;
-      if (!target) throw new BindingError("mismatch");
-      const hub = await context.hermes(target);
-      if (installationOf(hub) !== id) throw new BindingError("mismatch");
-      return freshBots(hub);
-    }),
-  ]);
+  const readPrimary = async () => {
+    if ("error" in primary) throw primary.error;
+    return freshBots(primary.hub);
+  };
+  return [
+    { id: members.find((home) => home.primary)?.id, read: readPrimary },
+    ...members
+      .filter((home) => !home.primary)
+      .map(({ id, target }) => ({
+        id,
+        read: async () => {
+          const remote = await context.installations?.remoteRoster(id);
+          if (remote) return remote;
+          if (!target) throw new BindingError("mismatch");
+          const hub = await context.hermes(target);
+          if (installationOf(hub) !== id) throw new BindingError("mismatch");
+          return freshBots(hub);
+        },
+      })),
+  ];
+}
+
+/** An aggregate requiring complete coverage fails explicitly if any enrolled home is offline. */
+export async function companyBots(context: CompanySource) {
+  const sources = await rosterReaders(context);
+  const rosters = await Promise.all(sources.map((source) => source.read()));
   return rosters.flat();
+}
+
+/** A missing roster cannot delete company members. Never use a saved entry to execute a call. */
+export async function companyDirectory(context: CompanySource) {
+  const sources = await rosterReaders(context);
+  const rosters = await Promise.all(
+    sources.map(async ({ id, read }) => {
+      try {
+        return { bots: await read(), current: true, complete: true };
+      } catch {
+        const known = id ? await savedRoster(context.db, id) : null;
+        return { bots: known?.bots.map(toBot) ?? [], current: false, complete: known !== null };
+      }
+    }),
+  );
+  return {
+    bots: rosters.flatMap((part) => part.bots),
+    current: rosters.every((part) => part.current),
+    complete: rosters.every((part) => part.complete),
+  };
 }

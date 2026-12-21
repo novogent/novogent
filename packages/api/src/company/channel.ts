@@ -477,7 +477,7 @@ async function runTool(
     case "raise_card":
       return cardDesk(options.db, options.hermes).raise(profile, call.args);
     case "update_directory":
-      return organizationDesk(options.db, options.hermes).keep(profile, call.args);
+      return organizationDesk(options).keep(profile, call.args);
     case "find_novogent_action":
       return findActions(call.args);
     case "run_novogent_action":
