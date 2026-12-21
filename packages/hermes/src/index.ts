@@ -75,7 +75,7 @@ export {
   type HermesInstall,
 } from "./install";
 export { assertProfileName, PROFILE_NAME } from "./profile-name";
-export { cacheOf, readPending } from "./schemas";
+export { cacheOf, hermesProfileSchema, installIdSchema, readPending } from "./schemas";
 export type {
   HermesProcess,
   HermesProfile,

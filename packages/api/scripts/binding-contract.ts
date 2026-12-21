@@ -15,6 +15,7 @@ import { directoryOf, verifyTargets } from "../src/company/identity";
 import { CompanyHermes } from "../src/company/installations";
 import type { Context } from "../src/context";
 import { appRouter } from "../src/routers/index";
+import { checkPeer } from "./peer-contract";
 
 const first = developmentHome();
 const second = developmentHome("second");
@@ -50,6 +51,7 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
       bot: { profile: main.botId, person: null },
       trustedOrigins: [],
       hermes: company.resolve,
+      installations: company,
     };
     const b = await open(second);
     const installationId = await company.attach(async () => b, ids?.second);
@@ -123,6 +125,12 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
       call(appRouter.bots.list, undefined, { context }),
       (error: unknown) => error instanceof ORPCError && error.code === "SERVICE_UNAVAILABLE",
     );
+    if (!ids) {
+      const peer = await open(second);
+      await checkPeer(company, context, peer, installationId, two, () =>
+        checkSetting(two, peer, a),
+      );
+    }
     await call(appRouter.bots.history, { botId: one }, { context });
     assert.ok(
       process.env.HERMES_HOME === original[0] &&

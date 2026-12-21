@@ -6,8 +6,7 @@ import { audio, ChatNotExported, folder, profiles, type HermesHub } from "@novog
 import { ORPCError, eventIterator } from "@orpc/server";
 import { z } from "zod";
 
-import { freshBots } from "../bot-record";
-import { companyHubs } from "../company/installations";
+import { companyBots } from "../company/installations";
 import { AnswerNotUndoable, listAnswers, recordAnswer, undoAnswer } from "../company/answers";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
 import { attachEscalations } from "../company/decisions";
@@ -363,8 +362,7 @@ async function sendAgain(
 export const botsRouter = {
   /** All active homes, primary first. Never substitute one roster for a missing home. */
   list: protectedProcedure.output(z.array(botSchema)).handler(async ({ context }) => {
-    const homes = await companyHubs(context);
-    return (await Promise.all(homes.map((home) => freshBots(home)))).flat();
+    return companyBots(context);
   }),
 
   /** A page of the chat's stored history, oldest first; `cursor` reads the page before it. */
@@ -1042,7 +1040,9 @@ export const botsRouter = {
   setBusyInput: protectedProcedure
     .input(botInput.extend({ mode: busyInputSchema }))
     .output(z.object({ ok: z.boolean() }))
-    .handler(async ({ context, input }) => {
+    .handler(async ({ context, input, signal }) => {
+      if (await context.installations?.setRemoteBusyInput(input.botId, input.mode, signal))
+        return { ok: true };
       const hub = await context.hermes(input.botId);
       await profiles.setBusyInput(hub, profileName(hub, input.botId), input.mode);
       await refreshBotInfo(hub, input.botId);

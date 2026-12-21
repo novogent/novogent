@@ -1,0 +1,242 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { test } from "node:test";
+
+import { createTestDatabase } from "@novogent/db/testing";
+import { HermesHub } from "@novogent/hermes";
+import { AsyncIteratorClass, createRouterClient } from "@orpc/server";
+
+import { NOVOGENT_VERSION } from "../version";
+import { BindingError, type BoundProfile } from "./bindings";
+import {
+  PEER_CONCURRENCY,
+  PeerHost,
+  peerRouter,
+  type PeerClient,
+  type PeerRequest,
+  type PeerSession,
+  type PeerResult,
+} from "./peer";
+import { CompanyHermes } from "./installations";
+import { RemoteHome } from "./remote";
+
+const session: PeerSession = {
+  company: randomUUID(),
+  connection: randomUUID(),
+  version: NOVOGENT_VERSION,
+  installation: "a".repeat(32),
+  hermes: "1.0.7",
+};
+
+const bot: BoundProfile = {
+  installationId: randomUUID(),
+  bindingId: randomUUID(),
+  botId: "b~" + "1".repeat(32),
+  main: false,
+  profile: { name: "ada" },
+  proof: "1:2:3",
+};
+
+function list(): Extract<PeerResult, { kind: "roster" }> {
+  return {
+    kind: "roster",
+    capabilities: ["busyInput"],
+    roster: {
+      identity: session.installation,
+      profiles: [
+        { profile: { name: "default", is_default: true }, previousNames: [], proof: "1:1:2" },
+        { profile: { name: "ada", is_default: false }, previousNames: [], proof: bot.proof },
+      ],
+    },
+  };
+}
+
+type Event = { stamp: PeerSession & { operation: string }; result: PeerResult };
+const reason = (why: BindingError["reason"]) => (error: unknown) =>
+  error instanceof BindingError && error.reason === why;
+
+function home(
+  replies: (event: Event, command: PeerRequest) => AsyncGenerator<Event, void, unknown>,
+  link = session,
+) {
+  const client: PeerClient = {
+    run: async ({ stamp, command }) => {
+      const source = replies({ stamp, result: list() }, command);
+      return new AsyncIteratorClass(
+        () => source.next(),
+        async () => {
+          await source.return();
+        },
+      );
+    },
+  };
+  return new RemoteHome(link, client, () => undefined);
+}
+
+test("a host exports only presentation fields for the verified installation", async () => {
+  const hub = new HermesHub({
+    install: { home: "unused", agentDir: "unused", bin: "unused", version: session.hermes },
+  });
+  hub.discover = async () => ({
+    identity: session.installation,
+    profiles: list().roster.profiles.map((row) => ({
+      ...row,
+      profile: {
+        ...row.profile,
+        ui_meta: { extra: { field: "unused" }, "hermes-bots": { title: "Ada", other: true } },
+        provider: "unused",
+      },
+    })),
+  });
+  const lifetime = new AbortController();
+  const host = new PeerHost(hub, session);
+  const client = createRouterClient(peerRouter, {
+    context: { session, host, lifetime: lifetime.signal },
+  });
+  const remote = new RemoteHome(session, client, () => lifetime.abort());
+  try {
+    const { profiles } = await remote.discover();
+    assert.deepEqual(profiles[1]?.profile.ui_meta, { "hermes-bots": { title: "Ada" } });
+    assert.ok(!("provider" in (profiles[1]?.profile ?? {})));
+    const wrong = new RemoteHome({ ...session, company: randomUUID() }, client, () => undefined);
+    await assert.rejects(wrong.discover(), reason("unreachable"));
+    wrong.close();
+  } finally {
+    remote.close();
+    await hub.close();
+  }
+});
+
+test("incompatible peers cannot dispatch a call", () => {
+  assert.throws(
+    () => home(() => assert.fail("unexpected call"), { ...session, hermes: "0.1.0" }),
+    reason("incompatible"),
+  );
+});
+
+test("a foreign, superseded or malformed stream cannot replace a live roster", async () => {
+  const edits: Array<(e: Event) => void> = [
+    (e) => {
+      e.stamp.company = randomUUID();
+    },
+    (e) => {
+      e.stamp.connection = randomUUID();
+    },
+    (e) => {
+      e.stamp.operation = randomUUID();
+    },
+    (e) => {
+      e.stamp.installation = "b".repeat(32);
+    },
+    (e) => {
+      e.stamp.hermes = "1.0.8";
+    },
+    (e) => {
+      if (e.result.kind === "roster") e.result.roster.identity = "f".repeat(32);
+    },
+    (e) => {
+      if (e.result.kind === "roster") e.result.roster.profiles.shift();
+    },
+    (e) => {
+      if (e.result.kind === "roster")
+        e.result.roster.profiles.forEach((row) => {
+          row.proof = bot.proof;
+        });
+    },
+  ];
+  for (const edit of edits) {
+    const remote = home(async function* (event) {
+      edit(event);
+      yield event;
+    });
+    await assert.rejects(remote.discover(), reason("mismatch"));
+    remote.close();
+  }
+  const duplicate = home(async function* (event) {
+    yield event;
+    yield event;
+  });
+  await assert.rejects(duplicate.discover(), reason("mismatch"));
+  duplicate.close();
+});
+
+test("a dropped acknowledgement is reconciled on the same binding without another write", async (t) => {
+  const store = createTestDatabase();
+  const first = new HermesHub({
+    install: { home: "unused", agentDir: "unused", bin: "unused", version: session.hermes },
+  });
+  first.discover = async () => ({ ...list().roster, identity: "b".repeat(32) });
+  const company = new CompanyHermes(store.db, async () => first);
+  t.after(async () => {
+    await company.close();
+    store.close();
+  });
+  const writes: string[] = [];
+  const receipts: string[] = [];
+  const connect = () =>
+    home(
+      async function* (event, command) {
+        switch (command.kind) {
+          case "roster":
+            yield event;
+            return;
+          case "set":
+            writes.push(event.stamp.operation);
+            throw new Error("transport lost after the write");
+          case "receipt":
+            receipts.push(command.write);
+            yield { ...event, result: { ...command, mode: "queue" } };
+            return;
+          case "read":
+            yield { ...event, result: { ...command, mode: "queue" } };
+            return;
+        }
+      },
+      { ...session, connection: randomUUID() },
+    );
+  const id = await company.attachRemote(connect());
+  const bots = await company.remoteRoster(id);
+  const target = bots?.find((row) => row.profileName === "ada");
+  assert.ok(target);
+  await assert.rejects(company.setRemoteBusyInput(target.id, "queue"), reason("unreachable"));
+  await company.disconnect(id);
+  await company.attachRemote(connect(), id);
+  assert.equal(await company.setRemoteBusyInput(target.id, "queue"), true);
+  assert.equal(writes.length, 1);
+  assert.deepEqual(receipts, writes);
+});
+
+test("unsupported methods never reach the host", async () => {
+  let requests = 0;
+  const remote = home(async function* (event) {
+    requests++;
+    if (event.result.kind === "roster") event.result.capabilities = [];
+    yield event;
+  });
+  await remote.discover();
+  await assert.rejects(remote.setBusyInput(bot, "queue", randomUUID()), reason("unsupported"));
+  assert.equal(requests, 1);
+  remote.close();
+});
+
+test("late events cannot cross a reconnect or block the new home under load", async () => {
+  const release = Promise.withResolvers<void>();
+  const stale = home(async function* (event) {
+    await release.promise;
+    yield event;
+  });
+  const slow = Array.from({ length: PEER_CONCURRENCY }, () => stale.discover());
+  await assert.rejects(stale.discover(), reason("unreachable"));
+  stale.close();
+  const replacement = home(
+    async function* (event) {
+      yield event;
+    },
+    { ...session, connection: randomUUID() },
+  );
+  const waiting = Promise.all(slow.map((call) => assert.rejects(call, reason("unreachable"))));
+  assert.deepEqual(await replacement.discover(), list().roster);
+  await waiting;
+  release.resolve();
+  replacement.close();
+});

@@ -4,7 +4,7 @@ import { trustedOriginsFor } from "@novogent/auth";
 import type { Context as HonoContext } from "hono";
 
 import { ENV } from "./env.server";
-import { db, hermes, signIn } from "./services";
+import { db, hermes, installations, signIn } from "./services";
 
 // Web origins only: the app schemes (novogent://, exp://) never host a sign-in return page.
 const webOrigins = trustedOriginsFor(ENV).filter((origin) => /^https?:\/\//.test(origin));
@@ -17,6 +17,7 @@ export type CreateContextOptions = {
 export const serverContext: ServerContext = {
   db,
   hermes,
+  installations,
   trustedOrigins: webOrigins,
   ownerCodeRequired: Boolean(ENV.NOVOGENT_OWNER_CODE),
   hookPort: ENV.NOVOGENT_HOOK_PORT,

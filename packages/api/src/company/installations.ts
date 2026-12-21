@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import type { Database } from "@novogent/db";
 import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
 import type { HermesHub } from "@novogent/hermes";
@@ -5,15 +7,28 @@ import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { compareVersions } from "@novogent/installer";
 import { and, eq, isNull } from "drizzle-orm";
 
+import { freshBots, toBot } from "../bot-record";
+import type { BusyInput } from "../schemas/bots";
+import type { RemoteHome } from "./remote";
 import type { Context } from "../context";
 import { activeBinding, BindingError } from "./bindings";
-import { bindCompanion, bindPrimary, bindingOf, installationOf, verifyTargets } from "./identity";
+import {
+  bindCompanion,
+  bindPrimary,
+  bindingOf,
+  directoryOf,
+  installationOf,
+  verifyTargets,
+} from "./identity";
 
 type Connect = (signal: AbortSignal) => Promise<HermesHub>;
 
 /** One lifetime per company. Losing one connection never selects a different destination. */
 export class CompanyHermes {
   private primary: Promise<HermesHub> | undefined;
+  private readonly remotes = new Map<string, RemoteHome>();
+  private readonly unconfirmed = new Map<string, { operation: string; mode: BusyInput }>();
+  private readonly writing = new Set<string>();
   private readonly companions = new Map<string, HermesHub>();
   private readonly shutdown = new AbortController();
   private readonly reconnecting = new Map<string, AbortController>();
@@ -55,13 +70,50 @@ export class CompanyHermes {
   }
 
   attach(connect: Connect, id?: string): Promise<string> {
+    return this.reserve(() => this.add(connect, id), id);
+  }
+
+  async attachRemote(home: RemoteHome, id?: string) {
+    try {
+      return await this.reserve(async () => {
+        await this.original();
+        const signal = AbortSignal.any([
+          home.signal,
+          this.shutdown.signal,
+          ...(id === undefined ? [] : [this.reconnecting.get(id)?.signal ?? AbortSignal.abort()]),
+        ]);
+        signal.throwIfAborted();
+        const directory = directoryOf(this.db);
+        const roster =
+          id === undefined
+            ? await directory.enroll(home, signal)
+            : await directory.refresh(id, home, signal);
+        signal.throwIfAborted();
+        const key = roster.installationId;
+        this.remotes.set(key, home);
+        home.signal.addEventListener(
+          "abort",
+          () => {
+            if (this.remotes.get(key) === home) this.remotes.delete(key);
+          },
+          { once: true },
+        );
+        return key;
+      }, id);
+    } catch (error) {
+      if (![...this.remotes.values()].includes(home)) home.close();
+      throw error;
+    }
+  }
+
+  private reserve(start: () => Promise<string>, id?: string) {
     if (this.closed) return Promise.reject(new BindingError("unreachable"));
     if (id !== undefined) {
-      if (this.companions.has(id) || this.reconnecting.has(id))
+      if (this.companions.has(id) || this.remotes.has(id) || this.reconnecting.has(id))
         return Promise.reject(new BindingError("duplicate"));
       this.reconnecting.set(id, new AbortController());
     }
-    const task = this.add(connect, id);
+    const task = start();
     this.pending.add(task);
     return task.finally(() => {
       this.pending.delete(task);
@@ -86,6 +138,7 @@ export class CompanyHermes {
     if (botId === undefined) return this.original();
     const before = await activeBinding(this.db, botId);
     const hub = before.primary ? await this.original() : this.companions.get(before.installationId);
+    if (!hub && this.remotes.has(before.installationId)) throw new BindingError("unsupported");
     if (!hub) throw new BindingError("unreachable");
     if (installationOf(hub) !== before.installationId) throw new BindingError("mismatch");
     await verifyTargets(hub);
@@ -100,7 +153,60 @@ export class CompanyHermes {
     return hub;
   };
 
+  async remoteRoster(id: string) {
+    const home = this.remotes.get(id);
+    if (!home) return null;
+    const { bots } = await directoryOf(this.db).refresh(id, home, home.signal);
+    if (this.closed || this.remotes.get(id) !== home) throw new BindingError("unreachable");
+    return bots.map(toBot);
+  }
+
+  /** A dropped write remains unresolved until the same home supplies its receipt or current value. */
+  async setRemoteBusyInput(botId: string, mode: BusyInput, signal?: AbortSignal) {
+    if (!this.remotes.size) return false;
+    const { installationId } = await activeBinding(this.db, botId);
+    const home = this.remotes.get(installationId);
+    if (!home) return false;
+    if (this.closed || this.writing.has(botId)) throw new BindingError("unreachable");
+    this.writing.add(botId);
+    try {
+      await directoryOf(this.db).run(
+        botId,
+        async (id) => (this.remotes.get(id) === home ? home : null),
+        async (remote, bot) => {
+          const pending = this.unconfirmed.get(bot.bindingId);
+          if (pending) {
+            const saved = await remote.receipt(bot, pending.operation, signal);
+            const actual = await remote.readBusyInput(bot, signal);
+            if ((saved !== null && saved !== pending.mode) || actual !== pending.mode)
+              throw new BindingError("changed");
+            this.unconfirmed.delete(bot.bindingId);
+            if (actual === mode) return;
+          }
+          if (signal?.aborted || remote.signal.aborted) throw new BindingError("unreachable");
+          const operation = randomUUID();
+          this.unconfirmed.set(bot.bindingId, { operation, mode });
+          try {
+            await remote.setBusyInput(bot, mode, operation, signal);
+          } catch (error) {
+            if (error instanceof BindingError && error.reason === "unsupported")
+              this.unconfirmed.delete(bot.bindingId);
+            throw error;
+          }
+          this.unconfirmed.delete(bot.bindingId);
+        },
+        home.signal,
+      );
+      if (this.closed || this.remotes.get(installationId) !== home)
+        throw new BindingError("unreachable");
+      return true;
+    } finally {
+      this.writing.delete(botId);
+    }
+  }
+
   async disconnect(id: string) {
+    this.remotes.get(id)?.close();
     this.reconnecting.get(id)?.abort(new BindingError("unreachable"));
     const hub = this.companions.get(id);
     this.companions.delete(id);
@@ -111,6 +217,7 @@ export class CompanyHermes {
   drain() {
     this.closed = true;
     this.shutdown.abort(new BindingError("unreachable"));
+    for (const home of this.remotes.values()) home.close();
     for (const controller of this.reconnecting.values())
       controller.abort(new BindingError("unreachable"));
   }
@@ -131,7 +238,7 @@ export class CompanyHermes {
 }
 
 /** An aggregate requiring complete coverage fails explicitly if any enrolled home is offline. */
-export async function companyHubs(context: Pick<Context, "db" | "hermes">) {
+export async function companyBots(context: Pick<Context, "db" | "hermes" | "installations">) {
   const primary = await context.hermes();
   const members = await context.db
     .select({ id: hermesInstallation.id, target: botBinding.botId })
@@ -146,13 +253,16 @@ export async function companyHubs(context: Pick<Context, "db" | "hermes">) {
     )
     .where(and(eq(hermesInstallation.primary, false), isNull(hermesInstallation.revokedAt)))
     .orderBy(hermesInstallation.enrolledAt, hermesInstallation.id);
-  const other = await Promise.all(
-    members.map(async ({ id, target }) => {
+  const rosters = await Promise.all([
+    freshBots(primary),
+    ...members.map(async ({ id, target }) => {
+      const remote = await context.installations?.remoteRoster(id);
+      if (remote) return remote;
       if (!target) throw new BindingError("mismatch");
       const hub = await context.hermes(target);
       if (installationOf(hub) !== id) throw new BindingError("mismatch");
-      return hub;
+      return freshBots(hub);
     }),
-  );
-  return [primary, ...other];
+  ]);
+  return rosters.flat();
 }

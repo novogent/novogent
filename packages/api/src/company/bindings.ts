@@ -19,6 +19,7 @@ export interface BoundProfile {
   installationId: string;
   main: boolean;
   profile: HermesProfile;
+  proof: string;
 }
 
 export class BindingError extends Error {
@@ -31,6 +32,7 @@ export class BindingError extends Error {
       | "duplicate"
       | "changed"
       | "unbound"
+      | "unsupported"
       | "incompatible",
   ) {
     super(`Bot binding ${reason}`);
@@ -94,7 +96,7 @@ async function reconcile(tx: Tx, home: Installation, roster: DiscoveredHome) {
         main,
         boundAt: now,
       });
-    return { bindingId, botId, installationId: home.id, profile, main };
+    return { bindingId, botId, installationId: home.id, profile, proof, main };
   });
   const retired = current.filter((row) => !retained.has(row.id));
   // A replaced root requires explicit recovery, even if a copy carries the old install_id.
@@ -149,8 +151,8 @@ export class BotDirectory {
     return this.discover({ kind: "primary" }, hub);
   }
 
-  enroll(hub: Discovery) {
-    return this.discover({ kind: "enroll" }, hub);
+  enroll(hub: Discovery, signal?: AbortSignal) {
+    return this.discover({ kind: "enroll" }, hub, "enroll", signal);
   }
 
   async refresh(id: string, hub: Discovery, reconnect?: AbortSignal) {
@@ -185,6 +187,7 @@ export class BotDirectory {
       byName.delete(profile.name);
       bots.push({
         bindingId: row.id,
+        proof,
         botId: row.botId,
         installationId: id,
         profile,
@@ -274,11 +277,12 @@ export class BotDirectory {
     botId: string,
     connect: (installationId: string) => Promise<Home | null>,
     execute: (home: Home, target: BoundProfile) => Promise<Result>,
+    companion?: AbortSignal,
   ): Promise<Result> {
     const active = await activeBinding(this.db, botId);
     const hub = await connect(active.installationId).catch(() => null);
     if (!hub) throw new BindingError("unreachable");
-    const { bots } = await this.refresh(active.installationId, hub);
+    const { bots } = await this.refresh(active.installationId, hub, companion);
     const target = bots.find((bot) => bot.botId === botId);
     if (!target) throw new BindingError("removed");
     const result = await execute(hub, target);

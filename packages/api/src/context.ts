@@ -2,6 +2,8 @@ import type { Session } from "@novogent/auth";
 import type { Database } from "@novogent/db";
 import type { HermesHub } from "@novogent/hermes";
 
+import type { CompanyHermes } from "./company/installations";
+
 /** A person with an account, as a sign-in session carries them. */
 export type Person = Session["user"];
 
@@ -18,6 +20,8 @@ export type Context = {
   /** Set only for a Bot's call; `session` is then null. */
   bot?: BotCaller;
   db: Database;
+  /** Present on the company server. Offline template tools only have the local hub. */
+  installations?: CompanyHermes;
   /** Resolve the target Bot's verified home, or the primary for installation operations. */
   hermes: (botId?: string) => Promise<HermesHub>;
   /** The web origins this installation serves people on (its own address, the tunnel domain). */

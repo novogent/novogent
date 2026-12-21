@@ -25,6 +25,8 @@ const missingBot = o.middleware(async ({ next }) => {
           throw new ORPCError("NOT_FOUND", { cause: error });
         case "removed":
           throw new ORPCError("GONE", { status: 410, cause: error });
+        case "unsupported":
+          throw new ORPCError("NOT_IMPLEMENTED", { status: 501, cause: error });
         case "unreachable":
           throw new ORPCError("SERVICE_UNAVAILABLE", { cause: error });
         default:
