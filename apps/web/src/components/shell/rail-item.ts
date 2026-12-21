@@ -44,6 +44,20 @@ export function railLabel(place: RailPlace): string {
 }
 
 /**
+ * A page of the open app under its row: a row of the rail's height, so its count of the rows that
+ * fit stays true, with its name in line with the app's and in a list's quieter ink.
+ */
+export function railSubItem(place: RailPlace): string {
+  return railItem(place, "ps-10.5 text-ink-2");
+}
+
+/**
+ * The open app's page the person is on, while the lime stays on the app's row: a list's selected
+ * row, as an open Bot's topic is under its row.
+ */
+export const railSubCurrent = "bg-fill-2 font-medium text-ink";
+
+/**
  * The router's own marking of a rail row's link, kept to its exact address: the rail decides which
  * row is current, and the router would also mark every row whose address the page is under.
  */

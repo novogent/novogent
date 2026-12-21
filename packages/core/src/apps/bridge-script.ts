@@ -4,10 +4,11 @@
  * host, `window.novogent` carries the calls, the server part's requests, the prompts and the theme,
  * and an uncaught error is reported once per message. The scheme the page was asked for (`?scheme=`)
  * is on the root as `light` or `dark` before the app draws, so Novogent's tokens follow the person's
- * theme from the first frame rather than the device's.
+ * theme from the first frame rather than the device's. The app's page the person opened (`?page=`)
+ * is `novogent.page` from the start too; a later one arrives through `onPage`, never a reload.
  */
 export const APP_BRIDGE = `(function(){
-var D=document,R=D.documentElement,seq=0,waiting={},themed=[],seen={},helloed,hello=null;
+var D=document,R=D.documentElement,seq=0,waiting={},themed=[],paged=[],seen={},helloed,hello=null;
 function post(m){var w=window.ReactNativeWebView;if(w&&w.postMessage){w.postMessage(JSON.stringify(m));return true;}
 if(parent!==window){parent.postMessage(m,"*");return true;}return false;}
 function memory(mirror){var d={};var s={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null;},
@@ -20,14 +21,18 @@ try{window.localStorage.getItem("novogent");}catch(x){try{Object.defineProperty(
 try{window.sessionStorage.getItem("novogent");}catch(x){try{Object.defineProperty(window,"sessionStorage",{value:session,configurable:true});}catch(y){}}
 function scheme(s){R.setAttribute("data-scheme",s);R.classList.toggle("dark",s==="dark");R.classList.toggle("light",s==="light");R.style.colorScheme=s;}
 var asked=/[?&]scheme=(dark|light)(?:&|$)/.exec(location.search);if(asked)scheme(asked[1]);
+var start="",pg=/[?&]page=([^&#]*)/.exec(location.search);if(pg){try{start=decodeURIComponent(pg[1]);}catch(x){}}
+function bare(p){return String(p==null?"":p).replace(/^\\/+/,"");}
+function turn(p){var n=window.novogent;if(p===n.page)return false;n.page=p;paged.forEach(function(f){try{f(p);}catch(x){}});return true;}
 function paint(t){scheme(t.scheme);
 Object.keys(t.colors).forEach(function(n){R.style.setProperty(n,t.colors[n]);});themed.forEach(function(f){try{f(t.scheme);}catch(x){}});}
 var ready=new Promise(function(r){helloed=r;});
 function receive(e){var d=e.data;if(typeof d==="string"){try{d=JSON.parse(d);}catch(x){return;}}if(!d||typeof d.type!=="string")return;
 if(d.type==="novogent:hello"){hello=d;local._seed(d.storage||{});paint(d.theme);
 (d.fonts||[]).forEach(function(f){try{D.fonts.add(new FontFace(f.family,f.bytes,{weight:f.weight,unicodeRange:f.unicodeRange}));}catch(x){}});
-var n=window.novogent;n.app=d.app;n.person=d.person;n.locale=d.locale;n.scheme=d.theme.scheme;helloed(n);return;}
+var n=window.novogent;n.app=d.app;n.person=d.person;n.locale=d.locale;n.scheme=d.theme.scheme;turn(bare(d.page));helloed(n);return;}
 if(d.type==="novogent:theme"){window.novogent.scheme=d.theme.scheme;paint(d.theme);return;}
+if(d.type==="novogent:page"){turn(bare(d.page));return;}
 if(d.type==="novogent:result"){var w=waiting[d.id];if(!w)return;delete waiting[d.id];
 if(d.ok)w[0](d.value);else{var er=new Error(d.error.message);er.code=d.error.code;w[1](er);}}}
 addEventListener("message",receive);D.addEventListener("message",receive);
@@ -48,9 +53,11 @@ function rec(c){return {list:function(o){o=o||{};return call("apps.records.list"
 get:function(id){return call("apps.records.get",{collection:c,id:id});},
 put:function(data,o){o=o||{};return call("apps.records.put",{collection:c,id:o.id,data:data,revision:o.revision});},
 remove:function(id){return call("apps.records.remove",{collection:c,id:id});}};}
-window.novogent={ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",call:call,records:rec,backend:backend,
+window.novogent={ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",page:bare(start),call:call,records:rec,backend:backend,
 send:function(p){return ask({type:"novogent:send",prompt:String(p==null?"":p)});},
 navigate:function(to){post({type:"novogent:navigate",to:String(to)});},
+openPage:function(p,o){p=bare(p);if(turn(p))post({type:"novogent:page",page:p,replace:!!(o&&o.replace)});},
+onPage:function(f){paged.push(f);return function(){paged=paged.filter(function(g){return g!==f;});};},
 storage:{get:function(k){return local.getItem(k);},set:function(k,v){local.setItem(k,v);},remove:function(k){local.removeItem(k);}},
 onScheme:function(f){themed.push(f);return function(){themed=themed.filter(function(g){return g!==f;});};},
 format:{number:function(v,d){return nf({maximumFractionDigits:d==null?2:d}).format(v);},

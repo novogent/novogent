@@ -14,6 +14,7 @@ export const apps = {
   openFailed: "The app could not be opened.",
   opening: "Opening {{app}}",
   about: "About {{app}}",
+  pages: "Pages of {{app}}",
   missing: {
     title: "This app is not here",
     body: "It was removed, or never published. The company's apps are on the Apps page.",

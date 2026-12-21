@@ -97,11 +97,15 @@ async function owner(): Promise<Session> {
 }
 
 test("a publish keeps the build as a version, the same build adds nothing, and an undo brings a removed app back", async () => {
-  notesApp({ actions: ["board.list", "nothing.*"] }, PAGE.replace("./app.js", "/app.js"));
+  notesApp(
+    { actions: ["board.list", "nothing.*"], pages: [{ path: "open", title: "Open" }] },
+    PAGE.replace("./app.js", "/app.js"),
+  );
   const desk = appDesk(store.db);
   const first = await desk.publish(hub, ada, "apps/notes", ["board.list"]);
   assert.equal(first.changed, true);
   assert.equal(first.app.bot, "ada");
+  assert.deepEqual(first.app.pages, [{ path: "open", title: "Open" }]);
   // The source map stays out; the root address and the unknown area are told, not refused.
   assert.equal(first.app.files, 2);
   assert.deepEqual(
@@ -139,6 +143,12 @@ test("a folder without a manifest, a build or a manifest it can read is refused 
     JSON.stringify({ name: "notes", title: "Notes", colour: 1 }),
   );
   await assert.rejects(desk.publish(hub, ada, "apps/notes", []), /novogent-app\.json: /);
+  // A page is a path below the app's address, never one that leaves it.
+  write(
+    "apps/notes/novogent-app.json",
+    JSON.stringify({ name: "notes", title: "Notes", pages: [{ path: "../board", title: "B" }] }),
+  );
+  await assert.rejects(desk.publish(hub, ada, "apps/notes", []), /pages\.0\.path/);
 });
 
 test("a record written against an old revision is refused, and an undo puts the record back", async () => {

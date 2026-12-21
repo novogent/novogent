@@ -28,6 +28,10 @@ A publish copies the manifest and the build into Novogent, so changing the folde
   "title": "Customers",
   "description": "Every customer with their last order and what they owe.",
   "icon": "users",
+  "pages": [
+    { "path": "overdue", "title": "Overdue" },
+    { "path": "settings", "title": "Settings" }
+  ],
   "actions": ["board.list"],
   "collections": {
     "customers": {
@@ -44,6 +48,7 @@ A publish copies the manifest and the build into Novogent, so changing the folde
 - `name`: lowercase words joined by hyphens; it is the app's address and the key of its records. Publishing an existing name replaces that app.
 - `title` (up to 40 characters) is what the menu shows, in the people's language; `description` (up to 280) says what it is for.
 - `icon`: a Lucide icon's name.
+- `pages`: up to 10 pages of the app besides its home, each a `path` (letters, digits and `_~.-`, segments joined by `/`) and a `title` (up to 40 characters, in the people's language). While the app is open, the menu lists them under its name (on a phone, in a row above the app), and each opens at `/apps/<name>/<path>`. The app's name in the menu opens its home. Leave `pages` out for an app of one screen.
 - `bot`: the Bot the app's prompts reach. Leave it out and they reach you, the Bot that publishes it.
 - `build`: the folder holding `index.html`, `dist` unless you name another.
 - `actions`: the Novogent actions the app calls besides its own records, by name or a whole area (`board.*`). Find them with `find_novogent_action`. An app runs an action with the rights of the person using it; actions only an owner may run are never open to an app.
@@ -60,11 +65,20 @@ The app's page runs in a closed frame and reaches the company only through `wind
 - `novogent.call(action, input)` runs one of the manifest's `actions` and returns its result. A refused call rejects with an error whose `code` says why.
 - `novogent.backend(path, { method, query, body })` calls the app's server part and returns its JSON; an answer outside 2xx rejects with `code` `BACKEND`, its `status` and its `body`, and with the answer's `detail` as its message (FastAPI's list of field errors as `field: message`).
 - `novogent.send(prompt)` hands a short request (up to 440 characters) to the app's Bot as a hidden turn of the person's chat, at most one a second.
+- `novogent.page` is the app's page the person is on: `""` for its home, `overdue`, or a deeper one such as `overdue/42`. Draw the screen it names, and draw it again when `novogent.onPage(listener)` calls back with a new one (the person picked a page in the menu or went Back). `novogent.openPage("overdue/42")` shows another page: your listener runs with it, and Novogent's address and menu follow, so Back and a shared link work. Pass `{ replace: true }` when the page only stands in for another, such as the home leading to its first list.
 - `novogent.navigate("/board")` takes the person to a Novogent page (`references/pages.md`).
 - `novogent.storage` keeps small settings of this person on this device; `localStorage` works too.
 - `novogent.format.number`, `money`, `percent`, `compact` and `date` write figures in the person's language.
 
-There is no cookie and no address of Novogent the page can call itself: only the bridge. Use hash routing (`#/orders/12`) for the app's own pages.
+There is no cookie and no address of Novogent the page can call itself: only the bridge. Move between the app's own pages with `openPage`, not with a router of its own, since only the bridge moves Novogent's address and menu with them:
+
+```tsx
+function usePage() {
+  const [page, setPage] = useState(novogent.page);
+  useEffect(() => novogent.onPage(setPage), []);
+  return page;
+}
+```
 
 ## A server part
 

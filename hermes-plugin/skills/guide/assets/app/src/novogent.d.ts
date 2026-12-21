@@ -41,6 +41,18 @@ interface Novogent {
   person: { id: string; name: string } | null;
   locale: string;
   scheme: "light" | "dark";
+  /** The app's page the person is on, as its address names it: "" for the home, or "orders/42". */
+  page: string;
+  /**
+   * Shows another of the app's pages: the onPage listeners run with it, and Novogent's address and
+   * rail follow, so Back returns to the page before. `replace` takes the last page's place instead.
+   */
+  openPage(page: string, options?: { replace?: boolean }): void;
+  /**
+   * Called with the page each time it changes: the person picked one on the rail, went Back, or the
+   * app called openPage. Returns its removal.
+   */
+  onPage(listener: (page: string) => void): () => void;
   records<T = unknown>(collection: string): NovogentCollection<T>;
   /** Runs one of the actions the manifest names, as the person using the app. */
   call<T = unknown>(action: string, input?: unknown): Promise<T>;

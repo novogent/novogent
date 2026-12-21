@@ -1,0 +1,1 @@
+ALTER TABLE `app_version` ADD `pages` text DEFAULT '[]' NOT NULL;

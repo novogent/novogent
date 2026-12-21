@@ -7,9 +7,10 @@ import { workingFolder } from "../../src/files.ts";
 import { expect, test } from "../../src/test.ts";
 
 // Company apps (ADR-028) on the development Hermes: an app built in the working folder is published
-// through the API, opens at its own page in a frame with an opaque origin, writes a record through
-// the bridge as the person using it, and is listed and removed on the Company apps page. Elements
-// are found by id and data attributes, never by translated text.
+// through the API, opens at its own page in a frame with an opaque origin, moves between its pages
+// from the rail and from inside without a reload, writes a record through the bridge as the person
+// using it, and is listed and removed on the Company apps page. Elements are found by id and data
+// attributes, never by translated text.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
@@ -17,7 +18,8 @@ const NAME = `smoke-notes-${randomBytes(3).toString("hex")}`;
 const FOLDER = `apps/${NAME}`;
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><script src="./app.js" defer></script></head>
-<body><main><button id="add" type="button">Add</button><ul id="notes"></ul><p id="cookie"></p></main></body></html>`;
+<body><main><p id="page"></p><button id="deeper" type="button">Deeper</button>
+<button id="add" type="button">Add</button><ul id="notes"></ul><p id="cookie"></p></main></body></html>`;
 
 const SCRIPT = `const notes = novogent.records("notes");
 const list = document.getElementById("notes");
@@ -37,6 +39,12 @@ document.getElementById("add").addEventListener("click", async () => {
   await notes.put({ text: "from the app" });
   await draw();
 });
+const shown = document.getElementById("page");
+const show = (page) => { shown.textContent = page || "home"; };
+show(novogent.page);
+novogent.onPage(show);
+document.body.dataset.load = String(Math.random());
+document.getElementById("deeper").addEventListener("click", () => novogent.openPage("archive/7"));
 novogent.ready.then(draw);`;
 
 test.afterAll(() => rmSync(join(workingFolder(), FOLDER), { recursive: true, force: true }));
@@ -55,6 +63,7 @@ test("an app published from the working folder opens in its frame, keeps records
       name: NAME,
       title: "Smoke notes",
       icon: "notebook",
+      pages: [{ path: "archive", title: "Archive" }],
       collections: {
         notes: {
           schema: { type: "object", required: ["text"], properties: { text: { type: "string" } } },
@@ -73,15 +82,51 @@ test("an app published from the working folder opens in its frame, keeps records
   expect(published.changed).toBe(true);
   expect(published.app.problems).toEqual([]);
 
-  // From 900 px the rail lists it in its own Apps section, lit while it is open.
+  // From 900 px the rail lists it in its own Apps section, lit while it is open, with its pages
+  // under it; a page opened from the rail or from inside reaches the other side without a reload.
   const phone = page.viewportSize();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/apps/${NAME}`);
-  await expect(
-    page.locator(`nav[data-rail] [data-rail-apps][role="group"] a[data-rail-link="/apps/${NAME}"]`),
-  ).toHaveAttribute("aria-current", "page", { timeout: 60_000 });
-  if (phone) await page.setViewportSize(phone);
+  const appRow = page.locator(
+    `nav[data-rail] [data-rail-apps][role="group"] a[data-rail-link="/apps/${NAME}"]`,
+  );
+  await expect(appRow).toHaveAttribute("aria-current", "page", { timeout: 60_000 });
   const frame = page.locator(`[data-app-frame="${NAME}"] iframe`).contentFrame();
+  await expect(frame.locator("#page")).toHaveText("home", { timeout: 60_000 });
+  const load = await frame.locator("body").getAttribute("data-load");
+  const archive = page.locator(
+    `nav[data-rail] [data-rail-app-pages="${NAME}"] a[data-rail-link="/apps/${NAME}/archive"]`,
+  );
+  await archive.click();
+  await expect(page).toHaveURL(new RegExp(`/apps/${NAME}/archive$`));
+  await expect(archive).toHaveAttribute("aria-current", "page");
+  await expect(appRow).toHaveAttribute("aria-current", "true");
+  await expect(frame.locator("#page")).toHaveText("archive");
+  await frame.locator("#deeper").click();
+  await expect(page).toHaveURL(new RegExp(`/apps/${NAME}/archive/7$`));
+  await expect(archive, "a deeper page lights the page it is under").toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.goBack();
+  await expect(frame.locator("#page")).toHaveText("archive");
+  await expect(frame.locator("body"), "the frame was never reloaded").toHaveAttribute(
+    "data-load",
+    load ?? "",
+  );
+  await page.goto(`/apps/${NAME}/archive/7`);
+  await expect(frame.locator("#page"), "an address opens its page").toHaveText("archive/7", {
+    timeout: 60_000,
+  });
+  if (phone) await page.setViewportSize(phone);
+  // A phone has no rail beside the app, so its pages are pills over the frame.
+  await expect(page.locator('button[data-filter="archive"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.locator('button[data-filter=""]').click();
+  await expect(page).toHaveURL(new RegExp(`/apps/${NAME}$`));
+  await expect(frame.locator("#page")).toHaveText("home");
   await expect(frame.locator("#notes")).toHaveAttribute("data-count", "0", { timeout: 60_000 });
   await expect(frame.locator("#cookie"), "the page never reads the session").toHaveText("refused");
   await frame.locator("#add").click();

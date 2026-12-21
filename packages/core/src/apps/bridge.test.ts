@@ -59,8 +59,10 @@ test("the host runs the page's calls as its app, greets it with the theme and re
     },
     person: { id: "u1", name: "Deniz" },
     locale: "tr",
+    page: "",
     post: (message) => posted.push(message),
     navigate: () => undefined,
+    openPage: () => undefined,
     storage: { read: () => ({}), write: () => undefined },
     fonts: async () => [],
   });
@@ -109,4 +111,54 @@ test("the host runs the page's calls as its app, greets it with the theme and re
     ],
   );
   host.close();
+});
+
+test("the host keeps the app's page and Novogent's address in step and refuses a path outside the pattern", async () => {
+  const posted: AppHostMessage[] = [];
+  const moved: [string, boolean][] = [];
+  const reported: { problems: { message: string }[] }[] = [];
+  const host = createAppHost({
+    client: {
+      apps: {
+        report: async (input: (typeof reported)[number]) => {
+          reported.push(input);
+          return { ok: true as const };
+        },
+      },
+    } as unknown as Parameters<typeof createAppHost>[0]["client"],
+    app: {
+      name: "notes",
+      title: "Notes",
+      version: "app-1",
+      url: "/app-frame/app-1/x/",
+      bot: "ada",
+    },
+    person: { id: "u1", name: "Deniz" },
+    locale: "tr",
+    page: "orders",
+    post: (message) => posted.push(message),
+    navigate: () => undefined,
+    openPage: (page, replace) => moved.push([page, replace]),
+    storage: { read: () => ({}), write: () => undefined },
+    fonts: async () => [],
+  });
+  host.setTheme(theme);
+  host.receive({ type: "novogent:ready" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  // The app shows a page: the address follows, and the address arriving there is not handed back.
+  host.receive({ type: "novogent:page", page: "orders/42", replace: true });
+  host.setPage("orders/42");
+  // The rail opens the home: the app is told.
+  host.setPage("");
+  host.receive({ type: "novogent:page", page: "../settings" });
+  host.close();
+
+  const hello = posted.find((message) => message.type === "novogent:hello");
+  assert.equal(hello?.type === "novogent:hello" && hello.page, "orders");
+  assert.deepEqual(moved, [["orders/42", true]]);
+  assert.deepEqual(
+    posted.filter((message) => message.type === "novogent:page"),
+    [{ type: "novogent:page", page: "" }],
+  );
+  assert.match(reported[0]?.problems[0]?.message ?? "", /^openPage\("\.\.\/settings"\)/);
 });

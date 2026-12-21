@@ -2,6 +2,7 @@ import {
   APP_PROMPT_GAP_MS,
   APP_PROMPT_MAX,
   appBackendInputSchema,
+  appPagePathSchema,
   type OpenApp,
 } from "@novogent/api/schemas/apps";
 import type { AppRouterClient } from "@novogent/api/routers/index";
@@ -27,6 +28,7 @@ export type AppMessage =
     }
   | { type: "novogent:send"; id: number; prompt: string }
   | { type: "novogent:navigate"; to: string }
+  | { type: "novogent:page"; page: string; replace: boolean }
   | { type: "novogent:storage"; key: string; value: string | null }
   | { type: "novogent:problem"; kind: "error" | "call"; message: string };
 
@@ -70,6 +72,10 @@ export function readAppMessage(data: unknown): AppMessage | null {
         : null;
     case "novogent:navigate":
       return typeof value.to === "string" ? { type: value.type, to: value.to } : null;
+    case "novogent:page":
+      return typeof value.page === "string"
+        ? { type: value.type, page: value.page, replace: value.replace === true }
+        : null;
     case "novogent:storage":
       return typeof value.key === "string" &&
         (typeof value.value === "string" || value.value === null)
@@ -98,10 +104,14 @@ export type AppHostMessage =
       person: { id: string; name: string };
       locale: string;
       theme: FrameTheme;
+      /** The app's page the person is on, `""` for its home. */
+      page: string;
       storage: Record<string, string>;
       fonts: PageFontFace[];
     }
   | { type: "novogent:theme"; theme: FrameTheme }
+  /** The person opened another of the app's pages from Novogent: its rail, Back or an address. */
+  | { type: "novogent:page"; page: string }
   | { type: "novogent:result"; id: number; ok: true; value: unknown }
   | { type: "novogent:result"; id: number; ok: false; error: AppCallError };
 
@@ -126,15 +136,18 @@ type AppClient = Pick<AppRouterClient, "apps" | "bots">;
 
 /**
  * The host's half of the bridge for one opened app: it greets the page, runs its calls through
- * `apps.call`, hands its prompts to the app's Bot, keeps its storage and reports its problems.
+ * `apps.call`, hands its prompts to the app's Bot, keeps its storage, keeps the app's page and
+ * Novogent's address in step, and reports its problems.
  */
 export function createAppHost({
   client,
   app,
   person,
   locale,
+  page: opened,
   post,
   navigate,
+  openPage,
   storage,
   fonts,
 }: {
@@ -142,13 +155,19 @@ export function createAppHost({
   app: OpenApp & { name: string };
   person: { id: string; name: string };
   locale: string;
+  /** The app's page the person opened, `""` for its home. */
+  page: string;
   /** Posts a message into the frame. */
   post: (message: AppHostMessage) => void;
   navigate: (to: string) => void;
+  /** Moves Novogent's address to the app's page the app shows, in place of the last with `replace`. */
+  openPage: (page: string, replace: boolean) => void;
   storage: AppStorage;
   fonts: () => Promise<PageFontFace[]>;
 }) {
   let theme: FrameTheme | null = null;
+  // The page the app shows, which the address follows; one the address moves to is handed over.
+  let page = opened;
   let greeted = false;
   let lastPrompt = 0;
   let reported = 0;
@@ -183,6 +202,7 @@ export function createAppHost({
       person,
       locale,
       theme,
+      page,
       storage: values,
       fonts: await fonts().catch(() => []),
     });
@@ -279,6 +299,20 @@ export function createAppHost({
         case "novogent:navigate":
           if (appNavigable(message.to)) navigate(message.to);
           return;
+        case "novogent:page": {
+          const shown = appPagePathSchema.safeParse(message.page);
+          if (!shown.success) {
+            problem(
+              "error",
+              `openPage("${message.page.slice(0, 200)}"): ${shown.error.issues[0]?.message}`,
+            );
+            return;
+          }
+          if (shown.data === page) return;
+          page = shown.data;
+          openPage(page, message.replace);
+          return;
+        }
         case "novogent:storage":
           if (message.key.length <= 256) keep(message.key, message.value);
           return;
@@ -290,6 +324,12 @@ export function createAppHost({
     setTheme(next: FrameTheme): void {
       theme = next;
       if (greeted) post({ type: "novogent:theme", theme: next });
+    },
+    /** Hands the page the app's page Novogent's address moved to, unless the app shows it already. */
+    setPage(next: string): void {
+      if (next === page) return;
+      page = next;
+      if (greeted) post({ type: "novogent:page", page: next });
     },
     /** Reports what gathered before the app closes. */
     close(): void {

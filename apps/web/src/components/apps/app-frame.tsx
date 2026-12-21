@@ -48,11 +48,19 @@ function deviceStorage(key: string) {
 }
 
 /**
- * A company app open (ADR-028): its page in a sandboxed frame loaded from the server's signed
- * address, never this app's origin, and the host that answers the page's bridge as the person
- * looking at it, with the theme of the place it sits in.
+ * A company app open (ADR-028) at one of its pages (`""` for its home): its page in a sandboxed
+ * frame loaded from the server's signed address, never this app's origin, and the host that
+ * answers the page's bridge as the person looking at it, with the theme of the place it sits in.
  */
-export function AppFrame({ app, className }: { app: AppSummary; className?: string }) {
+export function AppFrame({
+  app,
+  page,
+  className,
+}: {
+  app: AppSummary;
+  page: string;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const locale = useFrameLocale();
@@ -60,16 +68,24 @@ export function AppFrame({ app, className }: { app: AppSummary; className?: stri
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const theme = useFrameTheme(box);
-  // The scheme the page loads with; a later change reaches it through the bridge, not a reload.
-  const [scheme, setScheme] = useState<FrameTheme["scheme"] | null>(null);
-  if (theme && scheme === null) setScheme(theme.scheme);
   const open = useQuery({
     ...orpc.apps.open.queryOptions({ input: { name: app.name } }),
     staleTime: OPEN_FOR_MS,
     meta: { ownErrorState: true },
   });
   const opened = open.data && open.data.version === app.version ? open.data : null;
+  // The scheme and page a version loads with; later ones reach it through the bridge, not a reload.
+  const [start, setStart] = useState<{
+    version: string;
+    scheme: FrameTheme["scheme"];
+    page: string;
+  } | null>(null);
+  if (theme && opened && start?.version !== opened.version)
+    setStart({ version: opened.version, scheme: theme.scheme, page });
   const hostRef = useRef<ReturnType<typeof createAppHost> | null>(null);
+  // The host outlives a move between pages, so it starts from the page open when it is made.
+  const pageRef = useRef(page);
+  pageRef.current = page;
 
   useEffect(() => {
     if (!opened || !person) return;
@@ -80,8 +96,17 @@ export function AppFrame({ app, className }: { app: AppSummary; className?: stri
       app: { ...opened, name: app.name },
       person: { id: person.id, name: person.name },
       locale,
+      page: pageRef.current,
       post,
       navigate: (to) => void router.history.push(to),
+      openPage: (next, replace) =>
+        void (next
+          ? router.navigate({
+              to: "/apps/$app/$",
+              params: { app: app.name, _splat: next },
+              replace,
+            })
+          : router.navigate({ to: "/apps/$app", params: { app: app.name }, replace })),
       storage: deviceStorage(storageKey(person.id, app.name)),
       // The fonts of Novogent's own screens, which the template's kit sets its text and titles in.
       fonts: () => pageFontFaces(["Inter", "Roundo", "Geist Mono"]),
@@ -103,6 +128,10 @@ export function AppFrame({ app, className }: { app: AppSummary; className?: stri
     if (theme) hostRef.current?.setTheme(theme);
   }, [theme, opened, person]);
 
+  useEffect(() => {
+    hostRef.current?.setPage(page);
+  }, [page, opened, person]);
+
   return (
     <div
       ref={box}
@@ -114,12 +143,12 @@ export function AppFrame({ app, className }: { app: AppSummary; className?: stri
         <div className="flex h-full items-center justify-center p-4">
           <LoadError message={t("apps.openFailed")} onRetry={() => void open.refetch()} />
         </div>
-      ) : opened && scheme ? (
+      ) : opened && start?.version === opened.version ? (
         <iframe
           ref={frame}
           key={opened.version}
           title={app.title}
-          src={`${SERVER_URL}${opened.url}?scheme=${scheme}`}
+          src={`${SERVER_URL}${opened.url}?scheme=${start.scheme}&page=${encodeURIComponent(start.page)}`}
           sandbox={APP_SANDBOX}
           // `*`, because Safari's engine never matches a sandboxed frame against the default `src`.
           allow="fullscreen *; clipboard-write"

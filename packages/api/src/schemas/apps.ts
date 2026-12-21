@@ -39,6 +39,8 @@ export const APP_RECORDS_PAGE_MAX = 500;
 export const APP_COLLECTIONS_MAX = 40;
 export const APP_ACTIONS_MAX = 100;
 export const APP_NETWORK_MAX = 20;
+/** The most pages an app lists under its row on the rail. */
+export const APP_PAGES_MAX = 10;
 /** The longest problem a page reports, and the most it reports at once. */
 export const APP_PROBLEM_MAX = 500;
 export const APP_PROBLEMS_PER_REPORT = 10;
@@ -89,6 +91,25 @@ export const appOriginSchema = z
 
 const jsonLength = (value: unknown) => JSON.stringify(value)?.length ?? 0;
 
+/** A path below an app's address: segments of letters, digits and `_~.-`, none led by a dot. */
+const APP_PATH = /^(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/;
+
+/**
+ * A page of an app's own, as its address in Novogent names it after `/apps/<name>/`: `orders` or
+ * `orders/42`, and the empty path for its home.
+ */
+export const appPagePathSchema = z
+  .string()
+  .max(200)
+  .regex(APP_PATH, "A path such as orders/42, without a leading slash");
+
+/** A page the rail lists under an app while it is open. */
+export const appPageSchema = z.object({
+  path: z.string(),
+  title: z.string(),
+});
+export type AppPage = z.infer<typeof appPageSchema>;
+
 /** A folder of the working folder, "/"-separated and relative, which holds an app's manifest. */
 export const appFolderSchema = z
   .string()
@@ -113,6 +134,25 @@ export const appManifestSchema = z
       .max(64)
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
       .default("app-window"),
+    /**
+     * The pages the rail lists under the app's row while it is open, in this order; the row itself
+     * opens the home, the empty path.
+     */
+    pages: z
+      .array(
+        z
+          .object({
+            path: appPagePathSchema.min(1),
+            title: z.string().trim().min(1).max(APP_TITLE_MAX),
+          })
+          .strict(),
+      )
+      .max(APP_PAGES_MAX)
+      .refine(
+        (pages) => new Set(pages.map((page) => page.path)).size === pages.length,
+        "Each page has a path of its own",
+      )
+      .default([]),
     /** The Bot the app's prompts reach; the Bot that publishes it when absent. */
     bot: z.string().regex(BOT_ID_PATTERN).optional(),
     /** The build's folder inside the app's folder, holding `index.html`. */
@@ -189,6 +229,7 @@ export const appSummarySchema = z.object({
   icon: z.string(),
   /** The icon as an SVG `data:` address, which a screen uses as a mask so it takes the ink colour. */
   iconMask: z.string(),
+  pages: z.array(appPageSchema),
   bot: z.string(),
   folder: z.string(),
   version: z.string(),
@@ -239,14 +280,11 @@ export const appCallInputSchema = z.object({
   input: z.unknown().optional(),
 });
 
-/** A path below the server part's address: segments of letters, digits and `_~.-`, none led by a dot. */
+/** A path below the server part's address. */
 export const appBackendPathSchema = z
   .string()
   .max(200)
-  .regex(
-    /^(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/,
-    "A path such as orders/42, without a leading slash",
-  );
+  .regex(APP_PATH, "A path such as orders/42, without a leading slash");
 
 /** A request an app's page or a Bot makes to the app's server part, as the person it is made for. */
 export const appBackendInputSchema = z.object({

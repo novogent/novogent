@@ -21,6 +21,12 @@ export interface StoredAppCollection {
   schema: Record<string, unknown> | null;
 }
 
+/** A page of the app the rail lists under its row: its path below the app's address and its title. */
+export interface StoredAppPage {
+  path: string;
+  title: string;
+}
+
 /** What a publish found wrong in the build without refusing it, in words the Bot reads. */
 export interface StoredAppProblem {
   file: string | null;
@@ -42,6 +48,8 @@ export const appVersion = sqliteTable(
     description: text("description").notNull(),
     /** A Lucide icon's name, drawn on the rail. */
     icon: text("icon").notNull(),
+    /** The pages the rail lists under the app while it is open, in the manifest's order. */
+    pages: text("pages", { mode: "json" }).$type<StoredAppPage[]>().default([]).notNull(),
     /** The Bot the app's prompts reach. */
     bot: text("bot").notNull(),
     /** The working-folder folder it was published from, which holds its manifest. */
