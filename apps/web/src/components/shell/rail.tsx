@@ -188,11 +188,8 @@ export function Rail({
                 to={page.to}
                 activeOptions={RAIL_LINK_ACTIVE}
                 data-rail-link={page.to}
-                aria-label={
-                  count > 0
-                    ? `${t(page.label)}, ${t("shell.badge.waiting", { count })}`
-                    : t(page.label)
-                }
+                aria-label={iconOnly && !count ? t(page.label) : undefined}
+                aria-description={count > 0 ? t("shell.badge.waiting", { count }) : undefined}
                 aria-current={here === page.to ? "page" : undefined}
                 title={tip(t(page.label))}
                 className={cn(railItem(at), here === page.to && railCurrent)}
@@ -204,6 +201,7 @@ export function Rail({
                   {iconOnly && count > 0 ? (
                     <CountPill
                       count={count}
+                      aria-hidden={false}
                       className={cn(
                         "absolute -end-2.5 -top-1.5 animate-pop ring-2 ring-frame",
                         here === page.to && "bg-accent text-accent-ink",
@@ -213,7 +211,7 @@ export function Rail({
                 </span>
                 <span className={railName(at, "min-w-0 flex-1 truncate")}>{t(page.label)}</span>
                 {!iconOnly && count > 0 ? (
-                  <span aria-hidden data-count className={RAIL_COUNT}>
+                  <span data-count className={RAIL_COUNT}>
                     {count > 99 ? "99+" : count}
                   </span>
                 ) : null}
