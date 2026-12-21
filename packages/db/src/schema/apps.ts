@@ -52,6 +52,8 @@ export const appVersion = sqliteTable(
     pages: text("pages", { mode: "json" }).$type<StoredAppPage[]>().default([]).notNull(),
     /** The Bot the app's prompts reach. */
     bot: text("bot").notNull(),
+    sourceInstallationId: text("source_installation_id").notNull(),
+    backendInstallationId: text("backend_installation_id"),
     /** The working-folder folder it was published from, which holds its manifest. */
     folder: text("folder").notNull(),
     /** The procedures the app may call besides its own records, by name or `area.*`. */

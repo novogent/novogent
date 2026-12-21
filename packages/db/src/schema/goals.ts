@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 import { ACTOR_KINDS } from "./company";
 
@@ -91,4 +91,32 @@ export const workLink = sqliteTable(
     index("work_link_goalId_idx").on(table.goalId),
     index("work_link_projectId_idx").on(table.projectId),
   ],
+);
+
+export interface CardLocation {
+  installationId: string;
+  cardId: string;
+}
+
+/** The destination stays unassigned until the source can no longer run it. */
+export interface CardHandoff {
+  operation: string;
+  botId: string;
+  installationId: string;
+  status: string;
+  stagedId: string | null;
+}
+
+/** One logical card, even when a new dispatcher takes responsibility for it. */
+export const boardRoute = sqliteTable(
+  "board_route",
+  {
+    id: text("id").primaryKey(),
+    installationId: text("installation_id").notNull(),
+    cardId: text("card_id").notNull(),
+    previous: text("previous", { mode: "json" }).$type<CardLocation[]>().default([]).notNull(),
+    handoff: text("handoff", { mode: "json" }).$type<CardHandoff>(),
+    revision: integer("revision").default(0).notNull(),
+  },
+  (table) => [uniqueIndex("board_route_card_idx").on(table.installationId, table.cardId)],
 );

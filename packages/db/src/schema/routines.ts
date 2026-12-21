@@ -22,3 +22,11 @@ export const routineSetting = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.botId, table.routineId] })],
 );
+
+/** One receiving Bot per external account. The provider credentials stay in Hermes. */
+export const channelOwner = sqliteTable("channel_owner", {
+  digest: text("digest").primaryKey(),
+  botId: text("bot_id").notNull(),
+  platform: text("platform").notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(now).notNull(),
+});
