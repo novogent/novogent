@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { BindingError } from "../company/bindings";
+import { companyDirectory, type CompanySource } from "../company/installations";
 import { budgetDesk } from "../company/budget";
 import { parseMember } from "../company/organization";
 import { companyUsage } from "../company/usage";
@@ -13,13 +15,19 @@ import {
   usageInputSchema,
 } from "../schemas/budget";
 
+async function requireMember(context: CompanySource, id: string) {
+  const { bots, complete } = await companyDirectory(context);
+  if (!bots.some((bot) => bot.id === id))
+    throw new BindingError(complete ? "unknown" : "unreachable");
+}
+
 export const budgetRouter = {
   /**
    * This month's spend per Bot and per model from Hermes's accounting, the budgets and the stops
    * in force. Every member reads it; only the superadmin changes it.
    */
   state: protectedProcedure.output(budgetStateSchema).handler(async ({ context }) => {
-    const desk = budgetDesk(context.db, context.hermes);
+    const desk = budgetDesk(context);
     return { ...(await desk.state()), canEdit: context.person?.superadmin === true };
   }),
 
@@ -47,8 +55,8 @@ export const budgetRouter = {
     .handler(async ({ context, input }) => {
       const lead = input.team ? parseMember(input.team) : null;
       const botId = input.botId ?? (lead?.kind === "bot" ? lead.ref : null);
-      if (botId && input.limitCents !== null) await context.hermes(botId);
-      const desk = budgetDesk(context.db, context.hermes);
+      if (botId && input.limitCents !== null) await requireMember(context, botId);
+      const desk = budgetDesk(context);
       await desk.setRule(
         context.actor,
         { botId: input.botId, team: input.team },
@@ -67,7 +75,7 @@ export const budgetRouter = {
   pauseAll: protectedProcedure
     .output(z.object({ paused: z.boolean() }))
     .handler(async ({ context }) => ({
-      paused: await budgetDesk(context.db, context.hermes).pauseAll(context.actor),
+      paused: await budgetDesk(context).pauseAll(context.actor),
     })),
 
   /**
@@ -77,7 +85,7 @@ export const budgetRouter = {
   resumeAll: protectedProcedure
     .output(z.object({ resumed: z.boolean() }))
     .handler(async ({ context }) => ({
-      resumed: await budgetDesk(context.db, context.hermes).resumeAll(),
+      resumed: await budgetDesk(context).resumeAll(),
     })),
 
   /** Lets a Bot a budget stopped run for the rest of the month. */
@@ -85,9 +93,9 @@ export const budgetRouter = {
     .input(z.object({ botId: botIdSchema }))
     .output(z.object({ resumed: z.boolean() }))
     .handler(async ({ context, input }) => {
-      await context.hermes(input.botId);
+      await requireMember(context, input.botId);
       return {
-        resumed: await budgetDesk(context.db, context.hermes).resume(context.actor, input.botId),
+        resumed: await budgetDesk(context).resume(context.actor, input.botId),
       };
     }),
 };

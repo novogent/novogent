@@ -232,7 +232,7 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
   });
   for (const { of, bot, limitCents, warnPercent } of plan.budgets)
     add("rules", bot ? `budget:${of}@${bot}` : `budget:${of}`, "budgets", bot ? [bot] : [], () =>
-      budgetDesk(db, hermes, { log }).setRule(
+      budgetDesk(context, { log }).setRule(
         actor,
         {
           botId: of === "bot" && bot ? botIdFor(bot) : null,

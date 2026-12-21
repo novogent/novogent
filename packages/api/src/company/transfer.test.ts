@@ -80,7 +80,7 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
   await chart.set(owner, { key: adaKey, reportsTo: boraKey, keeps: "The price list" });
   await chart.set(owner, { key: `bot:${basilId}`, reportsTo: null, keeps: "The ledger" });
   await chart.set(owner, { key: "person:u2", reportsTo: adaKey });
-  const budgets = budgetDesk(from.db, source);
+  const budgets = budgetDesk({ db: from.db, hermes: source });
   await budgets.setRule(owner, { botId: null, team: null }, { limitCents: 5000, warnPercent: 80 });
   await budgets.setRule(
     owner,
@@ -128,7 +128,10 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
     missingBots: [basilId],
   });
   assert.deepEqual(
-    (await budgetDesk(to.db, target).state()).rules.map((rule) => [rule.team, rule.limitCents]),
+    (await budgetDesk({ db: to.db, hermes: target }).state()).rules.map((rule) => [
+      rule.team,
+      rule.limitCents,
+    ]),
     [
       [null, 5000],
       [boraKey, 2000],

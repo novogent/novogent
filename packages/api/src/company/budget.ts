@@ -10,17 +10,13 @@ import {
   type StoredUsage,
 } from "@novogent/db/schema/budget";
 import { auditEntry, decision } from "@novogent/db/schema/company";
-import {
-  botModels,
-  budget as hermesBudget,
-  kanban,
-  routines as hermesRoutines,
-  type HermesHub,
-} from "@novogent/hermes";
+import { type botModels, budget as hermesBudget } from "@novogent/hermes";
 import { and, asc, desc, eq, gte, inArray, ne } from "drizzle-orm";
 
-import { botNames } from "../bot-record";
-import { rosterWatch } from "../live/roster";
+import { BindingError } from "./bindings";
+import { controlBudget, type BudgetAction } from "./budget-actions";
+import { companyDirectory, type CompanySource } from "./installations";
+import { companySpend } from "./usage";
 import { notifierFor } from "../push/notifier";
 import {
   budgetValuesSchema,
@@ -33,7 +29,7 @@ import {
 } from "../schemas/budget";
 import type { NoteFact } from "../schemas/notifications";
 import { CompanyDesk } from "./desk";
-import { discoverBots, profileName } from "./identity";
+import { profileName } from "./identity";
 import { leadsOf, parseMember, reportingLines } from "./organization";
 import { entryMoment, recordChange, type Actor, type Tx } from "./policy";
 import {
@@ -98,9 +94,9 @@ export interface BudgetHermes {
   endWork(botId: string, reason: string): Promise<void>;
   /** The Bot's Kanban cards that have not started: `todo` and `ready`. */
   waitingCards(botId: string): Promise<string[]>;
-  park(cardId: string, reason: string): Promise<boolean>;
+  park(botId: string, cardId: string, reason: string): Promise<boolean>;
   /** Moves a parked card back to `ready` when it is still parked. */
-  release(cardId: string): Promise<void>;
+  release(botId: string, cardId: string): Promise<void>;
   enabledRoutines(botId: string): Promise<string[]>;
   setRoutine(botId: string, id: string, enabled: boolean): Promise<void>;
   botName(botId: string): Promise<string | null>;
@@ -123,55 +119,61 @@ function coveredBy(
   return rule.botId === null ? [...bots] : bots.filter((id) => id === rule.botId);
 }
 
-/** The budget desk's view of a running company Hermes. */
-export function budgetHermes(hub: HermesHub): BudgetHermes {
-  const jobs = new hermesRoutines.HermesRoutines(hub.api);
+/** A single budget pass reads all homes once. Every effect verifies its target again. */
+export function budgetHermes(context: CompanySource): BudgetHermes {
+  let readings: ReturnType<typeof companySpend> | undefined;
+  const snapshots = () => (readings ??= companySpend(context));
+  const run = async (botId: string, action: BudgetAction) => {
+    const remote = await context.installations?.remoteBinding(botId);
+    if (remote) return remote.home.budget(remote.bot, action);
+    const hub = await context.hermes(botId);
+    return controlBudget(hub, profileName(hub, botId), action);
+  };
   return {
-    bots: async () => (await discoverBots(hub)).map((row) => row.botId),
-    usage: async (botId) => botModels.botUsage(hub, profileName(hub, botId)),
-    stop: async (botId, reason) => hermesBudget.stopBot(hub, profileName(hub, botId), reason),
-    resume: async (botId) => hermesBudget.resumeBot(hub, profileName(hub, botId)),
+    bots: async () => [...(await snapshots()).keys()],
+    usage: async (botId) => {
+      const usage = (await snapshots()).get(botId);
+      if (!usage) throw new BindingError("unreachable");
+      return usage;
+    },
+    stop: async (botId, reason) => {
+      const result = await run(botId, { op: "stop", reason });
+      if (result.op !== "stop") throw new BindingError("mismatch");
+      return { sentinel: result.sentinel };
+    },
+    resume: async (botId) => {
+      await run(botId, { op: "resume" });
+    },
     endWork: async (botId, reason) => {
-      const profile = profileName(hub, botId);
-      const bot = hub.bot(profile);
-      const [topics, cards] = await Promise.all([
-        bot.listTopics().catch(() => []),
-        kanban.listCards(hub.api).catch(() => []),
-      ]);
-      // Each ends apart: one Hermes refuses still lets the others stop.
-      await Promise.allSettled([
-        bot.interrupt(),
-        ...topics.filter((topic) => topic.running).map((topic) => bot.interrupt(topic.id)),
-        jobs.cancelRuns(profile),
-        ...cards
-          .filter((card) => card.assignee === profile && card.status === "running")
-          .map((card) => kanban.reclaim(hub.api, card.id, reason)),
-      ]);
+      const result = await run(botId, { op: "interrupt", reason });
+      if (result.op !== "interrupt" || !result.complete) throw new BindingError("unreachable");
     },
     waitingCards: async (botId) => {
-      const profile = profileName(hub, botId);
-      return (await kanban.listCards(hub.api))
-        .filter((card) => card.assignee === profile && ["todo", "ready"].includes(card.status))
-        .map((card) => card.id);
+      const result = await run(botId, { op: "waiting" });
+      if (result.op !== "waiting") throw new BindingError("mismatch");
+      return result.cards;
     },
-    park: async (cardId, reason) =>
-      (await kanban.schedule(hub.api, cardId, reason))?.status === "scheduled",
-    release: async (cardId) => {
-      const card = await kanban.readCard(hub.api, cardId);
-      if (card?.status === "scheduled") await kanban.makeReady(hub.api, cardId);
+    park: async (botId, card, reason) => {
+      const result = await run(botId, { op: "park", card, reason });
+      if (result.op !== "park") throw new BindingError("mismatch");
+      return result.parked;
     },
-    enabledRoutines: async (botId) =>
-      (await jobs.list(profileName(hub, botId)))
-        .filter((job) => job.enabled !== false)
-        .map((job) => job.id),
-    setRoutine: async (botId, id, enabled) => {
-      await jobs.setEnabled(profileName(hub, botId), id, enabled);
+    release: async (botId, card) => {
+      await run(botId, { op: "release", card });
+    },
+    enabledRoutines: async (botId) => {
+      const result = await run(botId, { op: "routines" });
+      if (result.op !== "routines") throw new BindingError("mismatch");
+      return result.ids;
+    },
+    setRoutine: async (botId, routine, enabled) => {
+      await run(botId, { op: "enable", routine, enabled });
     },
     botName: async (botId) =>
-      rosterWatch(hub).nameOf(botId) ?? (await botNames(hub, [botId])).get(botId) ?? null,
-    paused: () => hermesBudget.companyPause(hub),
-    pause: (by) => hermesBudget.pauseCompany(hub, by),
-    unpause: () => hermesBudget.resumeCompany(hub),
+      (await companyDirectory(context)).bots.find((bot) => bot.id === botId)?.name ?? null,
+    paused: async () => hermesBudget.companyPause(await context.hermes()),
+    pause: async (by) => hermesBudget.pauseCompany(await context.hermes(), by),
+    unpause: async () => hermesBudget.resumeCompany(await context.hermes()),
   };
 }
 
@@ -716,7 +718,7 @@ export class BudgetDesk extends CompanyDesk {
     for (const [botId, stop] of byBot) {
       const parked: string[] = [];
       for (const card of await hermes.waitingCards(botId).catch(() => [])) {
-        if (await hermes.park(card, PARK_REASON).catch(() => false)) parked.push(card);
+        if (await hermes.park(botId, card, PARK_REASON).catch(() => false)) parked.push(card);
       }
       if (parked.length === 0) continue;
       await this.db
@@ -803,7 +805,9 @@ export class BudgetDesk extends CompanyDesk {
         }
       }
       for (const card of await hermes.waitingCards(botId).catch(() => [])) {
-        const parked = await hermes.park(card, `${PARK_REASON} ${reason}`).catch(() => false);
+        const parked = await hermes
+          .park(botId, card, `${PARK_REASON} ${reason}`)
+          .catch(() => false);
         if (parked) data.cards.push(card);
       }
     }
@@ -857,7 +861,7 @@ export class BudgetDesk extends CompanyDesk {
     }
     for (const card of cards) {
       if (await cardHeld(this.db, card, { stop: stop.id })) continue;
-      await hermes.release(card).catch((error: unknown) => {
+      await hermes.release(stop.botId, card).catch((error: unknown) => {
         this.options.log?.(`budget: card ${card} stayed parked (${String(error)})`);
       });
     }
@@ -946,13 +950,13 @@ const desks = new WeakMap<Database, BudgetDesk>();
 
 /** The budget desk of the installation that owns `db`, made on first use. */
 export function budgetDesk(
-  db: Database,
-  hermes: () => Promise<HermesHub>,
+  context: CompanySource,
   options: { log?: (line: string) => void } = {},
 ): BudgetDesk {
+  const { db } = context;
   let desk = desks.get(db);
   if (!desk) {
-    desk = new BudgetDesk(db, async () => budgetHermes(await hermes()), options);
+    desk = new BudgetDesk(db, async () => budgetHermes(context), options);
     desks.set(db, desk);
   }
   return desk;

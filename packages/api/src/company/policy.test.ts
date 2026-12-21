@@ -74,7 +74,7 @@ test("an applied policy change keeps how many Bots it reached, and the log lists
   const hub = await hubRefusing("bora");
   const applied = await publishCompany({ db: store.db, hermes: async () => hub }, change);
   assert.deepEqual(applied.failed, [botIdOf(hub, "bora")]);
-  await budgetDesk(store.db, async () => hub).setRule(
+  await budgetDesk({ db: store.db, hermes: async () => hub }).setRule(
     owner,
     { botId: null, team: null },
     { limitCents: 5000, warnPercent: 80 },

@@ -74,13 +74,13 @@ function fakeHermes(bots = [MAIN_ID, ADA_ID, BORA_ID]) {
       [...cards]
         .filter(([, card]) => card.assignee === botId && ["todo", "ready"].includes(card.status))
         .map(([id]) => id),
-    park: async (cardId) => {
+    park: async (_botId, cardId) => {
       const card = cards.get(cardId);
       if (!card) return false;
       card.status = "scheduled";
       return true;
     },
-    release: async (cardId) => {
+    release: async (_botId, cardId) => {
       const card = cards.get(cardId);
       if (card?.status === "scheduled") card.status = "ready";
     },

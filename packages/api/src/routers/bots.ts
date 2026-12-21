@@ -92,7 +92,7 @@ async function refuseStopped(
     PAUSED: () => Error;
   },
 ): Promise<void> {
-  const desk = budgetDesk(context.db, context.hermes);
+  const desk = budgetDesk(context);
   if (await desk.isPaused()) throw errors.PAUSED();
   const by = await desk.stoppedBy(botId);
   if (by) throw errors.BUDGET_STOPPED({ data: { by } });

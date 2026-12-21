@@ -146,7 +146,7 @@ async function hermes(t: TestContext, cards: Card[], options: { refuse?: boolean
   t.after(() => hub.close());
   hub.api.request = api.request;
   await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
-  return { hub, requests, cards };
+  return { hub, requests, cards, db: store.db };
 }
 
 const dispatches = (requests: { path: string }[]) =>
@@ -176,10 +176,10 @@ test("board writes refuse a raw profile or an unbound Bot before contacting Herm
 });
 
 test("a goal hands work to the same Bot whose budget can park it", async (t) => {
-  const { hub, cards } = await hermes(t, []);
+  const { hub, cards, db } = await hermes(t, []);
   const assignee = botIdOf(hub, "bora");
   const goals = goalHermes(hub);
-  const budget = budgetHermes(hub);
+  const budget = budgetHermes({ db, hermes: async () => hub });
   assert.ok((await goals.bots()).includes(assignee));
   assert.ok((await budget.bots()).includes(assignee));
   const work = await goals.createCard({ title: "Draft", body: "Write", assignee, goalMode: true });

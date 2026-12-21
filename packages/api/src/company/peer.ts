@@ -1,4 +1,5 @@
 import { usageWindowSchema, usageLineSchema } from "../schemas/budget";
+import { budgetAction, budgetResult, controlBudget } from "./budget-actions";
 import { botUsageSchema } from "./spend";
 import { publication, published, publishAt } from "./publication";
 import { CARD_PAGE_ROWS, cardPage, cardResult, cardRows } from "./card-rows";
@@ -54,6 +55,7 @@ const usage = z.strictObject({ kind: z.literal("usage"), target, days: usageWind
 const request = z.discriminatedUnion("kind", [
   spend,
   usage,
+  z.strictObject({ kind: z.literal("budget"), target, action: budgetAction }),
   publication,
   cardQuery,
   z.strictObject({ kind: z.literal("turn"), target, session: sessionId }),
@@ -83,6 +85,7 @@ export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
   published,
   spend.extend({ value: botUsageSchema }),
+  z.strictObject({ kind: z.literal("budget"), target, result: budgetResult }),
   usage.extend({
     value: z.strictObject({
       days: z.array(usageLineSchema.extend({ day: z.iso.date() })),
@@ -234,11 +237,20 @@ export class PeerHost {
       const { target: bot } = command;
       if (!home.profiles.some((row) => row.profile.name === bot.name && row.proof === bot.proof))
         throw new ORPCError("CONFLICT");
-      if (command.kind === "spend" || command.kind === "usage") {
+      if (command.kind === "spend" || command.kind === "usage" || command.kind === "budget") {
         const result =
-          command.kind === "spend"
-            ? { ...command, value: await botModels.botUsage(this.hub, bot.name) }
-            : { ...command, value: await botModels.usageHistory(this.hub, bot.name, command.days) };
+          command.kind === "budget"
+            ? {
+                kind: command.kind,
+                target: bot,
+                result: await controlBudget(this.hub, bot.name, command.action),
+              }
+            : command.kind === "spend"
+              ? { ...command, value: await botModels.botUsage(this.hub, bot.name) }
+              : {
+                  ...command,
+                  value: await botModels.usageHistory(this.hub, bot.name, command.days),
+                };
         const after = await this.hub.discover([bot.name]);
         signal.throwIfAborted();
         if (

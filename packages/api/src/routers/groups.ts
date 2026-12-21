@@ -193,7 +193,7 @@ export const groupsRouter = {
     .handler(async ({ context, input, errors }) => {
       if (Buffer.byteLength(input.text, "utf8") > groups.ROOM_MAX_TEXT_BYTES)
         throw new ORPCError("PAYLOAD_TOO_LARGE", { message: "The message is too long." });
-      if (await budgetDesk(context.db, context.hermes).isPaused()) throw errors.PAUSED();
+      if (await budgetDesk(context).isPaused()) throw errors.PAUSED();
       const hub = await context.hermes();
       const state = await activeRoom(hub, input.groupId);
       const sent = await inRoom(() =>
@@ -220,7 +220,7 @@ export const groupsRouter = {
     .output(okSchema)
     .errors(PAUSED_ERROR)
     .handler(async ({ context, input, errors }) => {
-      if (await budgetDesk(context.db, context.hermes).isPaused()) throw errors.PAUSED();
+      if (await budgetDesk(context).isPaused()) throw errors.PAUSED();
       const hub = await context.hermes();
       await activeRoom(hub, input.groupId);
       await inRoom(() => groups.continueRoom(hub, input.groupId, input.discussion));

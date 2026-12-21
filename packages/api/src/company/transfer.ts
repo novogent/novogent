@@ -156,7 +156,7 @@ export async function importSettings(
     }
   }
 
-  const budgets = budgetDesk(db, hermes, { log });
+  const budgets = budgetDesk(source, { log });
   let budgetsSet = 0;
   for (const rule of file.budgets) {
     if (rule.botId !== null && !known(rule.botId)) continue;

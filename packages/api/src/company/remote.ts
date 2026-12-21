@@ -9,6 +9,7 @@ import { compareVersions } from "@novogent/installer";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/websocket";
 
+import type { BudgetAction } from "./budget-actions";
 import type { UsageWindow } from "../schemas/budget";
 import type { BusyInput } from "../schemas/bots";
 import { BindingError, type BoundProfile } from "./bindings";
@@ -318,6 +319,16 @@ export class RemoteHome {
   async confirm(signal: AbortSignal) {
     const reply = await this.request({ kind: "confirm" }, randomUUID(), signal);
     if (reply.kind !== "confirm") throw new BindingError("mismatch");
+  }
+
+  async budget(bot: BoundProfile, action: BudgetAction) {
+    const reply = await this.request(
+      { kind: "budget", target: destination(bot), action },
+      randomUUID(),
+    );
+    if (reply.kind !== "budget" || reply.result.op !== action.op)
+      throw new BindingError("mismatch");
+    return reply.result;
   }
 
   async spend(bot: BoundProfile) {

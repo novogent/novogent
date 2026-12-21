@@ -120,7 +120,7 @@ export async function handOver(
     { behavior: "immediate" },
   );
   desk.changedElsewhere();
-  if (moved.budget === "moved") await budgetDesk(db, context.hermes).applyNow();
+  if (moved.budget === "moved") await budgetDesk(context).applyNow();
 
   const memory = await memoryOf(context);
   const facts = memory
@@ -217,8 +217,7 @@ export async function undoHandOver(
   );
   const { parts } = undo;
   organizationDesk(context).changedElsewhere();
-  if (parts.some((part) => part.subject === "budget"))
-    await budgetDesk(db, context.hermes).applyNow();
+  if (parts.some((part) => part.subject === "budget")) await budgetDesk(context).applyNow();
 
   let left = undo.skipped;
   const facts = parts.filter((part) => part.subject === "memory" && part.undoneBy === null);

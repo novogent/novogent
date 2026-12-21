@@ -287,7 +287,7 @@ export const companyRouter = {
         },
       );
       if (undone.subject === "budget") {
-        await budgetDesk(context.db, context.hermes).applyNow();
+        await budgetDesk(context).applyNow();
         return { subject: "budget" as const };
       }
       if (undone.subject === "member") {

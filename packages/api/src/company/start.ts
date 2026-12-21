@@ -91,7 +91,7 @@ export function startCompany(options: {
   void desk.start().catch((error: unknown) => {
     options.log(`company: decisions did not start (${String(error)})`);
   });
-  const budgets = budgetDesk(options.db, options.hermes, { log: options.log });
+  const budgets = budgetDesk(options, { log: options.log });
   void budgets.start().catch((error: unknown) => {
     options.log(`company: budgets did not start (${String(error)})`);
   });
