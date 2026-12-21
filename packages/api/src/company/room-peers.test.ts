@@ -8,7 +8,7 @@ import { ORPCError } from "@orpc/server";
 import { roomMemberId } from "../live/group-live";
 import { enrollmentFixture } from "./enrollment.fixtures";
 import { roomAction, roomResult } from "./room-actions";
-import { createCompanyRoom, revokeRoomPeers, verifyRoomPeers } from "./room-peers";
+import { createCompanyRoom, revokeRoomPeers, verifyRoomPeers, roomEligibility } from "./room-peers";
 
 async function fixture(t: TestContext) {
   const { db, installations, connect, roster, second } = await enrollmentFixture(t);
@@ -66,6 +66,9 @@ async function fixture(t: TestContext) {
     loseReply: false,
     disbandDuringJoin: false,
     refuseStop: false,
+    pendingStop: false,
+    stopCalls: 0,
+    waiting: false,
     supported: true,
   };
   const marker = randomUUID();
@@ -149,12 +152,19 @@ async function fixture(t: TestContext) {
     if (method === "groups.state") {
       const status = control.ready ? "ready" : "needs_reauthorization";
       const route = { room_id: input.roomId, member_id: member, status };
+      const working = control.waiting;
+      control.waiting = false;
       return schema.parse({
         room: control.disbanded ? { ...room, disbanded_at: 5 } : room,
-        driver_status: { working: false, peer_routes: [route] },
+        driver_status: { working, peer_routes: [route] },
       });
     }
     if (method === "groups.disband") {
+      control.stopCalls++;
+      if (control.pendingStop && control.stopCalls === 1) {
+        control.waiting = true;
+        throw new groups.RoomRefusal("room_stop_pending", null);
+      }
       if (control.refuseStop) throw new Error(marker + lastGrant);
       control.disbanded = true;
       return schema.parse({
@@ -185,6 +195,8 @@ async function fixture(t: TestContext) {
     catalog,
     installation,
     marker,
+    preview: () => roomEligibility(source),
+    other: b.id,
     create: () => createCompanyRoom(source, hub, input),
     verify: async () => verifyRoomPeers(source, hub, await groups.roomState(hub, input.roomId)),
     disband: async () =>
@@ -228,8 +240,11 @@ test("two namesakes share one room and a lost registration reply never duplicate
 });
 
 test("unavailable capabilities and a foreign gateway block creation, changed pins block renewal", async (t) => {
-  const { control, catalog, create, verify } = await fixture(t);
+  const { control, catalog, create, verify, preview, other } = await fixture(t);
+  assert.deepEqual(await preview(), { unavailable: [], unsupported: [] });
   control.supported = false;
+  assert.deepEqual(await preview(), { unavailable: [], unsupported: [other] });
+  assert.equal(control.invited, 0);
   await assert.rejects(create(), { code: "PRECONDITION_FAILED" });
   control.supported = true;
   const original = catalog.installation_id;
@@ -241,6 +256,15 @@ test("unavailable capabilities and a foreign gateway block creation, changed pin
   catalog.catalog_digest = "3".repeat(64);
   await assert.rejects(verify(), { code: "CONFLICT" });
   assert.equal(control.invited, 1);
+});
+
+test("an explicit pending Stop lets the owner finish disbanding once work settles", async (t) => {
+  const { create, control, disband } = await fixture(t);
+  await create();
+  control.pendingStop = true;
+  await disband();
+  assert.equal(control.stopCalls, 2);
+  assert.equal(control.disbanded, true);
 });
 
 test("only a confirmed disband revokes an invitation arriving after teardown", async (t) => {

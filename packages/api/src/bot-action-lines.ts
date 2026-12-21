@@ -554,6 +554,7 @@ export const ACTION_LINES: {
   groups: {
     about: "Group chats of several Bots: create, set up, rename, remove, approve, continue.",
     actions: {
+      eligibility: "Check which Bots are offline or lack a gateway link before creating a group.",
       get: "Read who is in a group chat.",
       create: "Create a group chat of several Bots.",
       history: "Read a group chat's messages.",

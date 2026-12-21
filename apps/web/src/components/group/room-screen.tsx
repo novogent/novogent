@@ -23,6 +23,7 @@ import { ConnectionLine, ErrorNote } from "@/components/chat/notes";
 import { useFollowEnd } from "@/components/chat/use-follow-end";
 import "@/components/chat/chat.css";
 import { PausedNotice } from "@/components/company/pause";
+import { RosterMachines, useBotMachines } from "@/components/roster/machines";
 import { useOnline, useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
 import { client } from "@/utils/orpc";
@@ -46,6 +47,16 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   const listed = groups.groups.find((group) => group.id === groupId);
   const room = useGroupRoom({ client, groupId });
   const members = useGroupMembers(room.group?.members ?? listed?.members);
+  const machines = useBotMachines();
+  // Keep the original names for mention matching and the room's stored handles.
+  const labelled = useMemo(
+    () =>
+      members.map((member) => {
+        const machine = machines.get(member.id);
+        return { ...member, name: machine?.botName ?? member.name, machine };
+      }),
+    [members, machines],
+  );
   const name = room.group?.name ?? listed?.name ?? "";
   const baseHue = members[0]?.hue ?? 265;
 
@@ -65,14 +76,17 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   const joinNames = useJoinNames();
   const nameOf = (id: string) => {
     const member = members.find((each) => each.id === id);
-    return member ? mentionWord(member, members) : id;
+    return (
+      machines.get(id)?.botName ??
+      (member ? mentionWord(member, members) : t("groups.notes.someone"))
+    );
   };
   const sendTo =
     asked.everyone || !asked.ids.length
       ? undefined
       : t("groups.sendTo", { names: joinNames(asked.ids.map(nameOf)) });
 
-  const lineWords = useRoomLineWords(members);
+  const lineWords = useRoomLineWords(labelled);
   const line = lineWords(
     roomLine({
       status: room.status,
@@ -194,24 +208,27 @@ export function RoomScreen({ groupId }: { groupId: string }) {
               <RoomSkeleton />
             )
           ) : empty ? (
-            <RoomEmpty members={members} onIntroduce={submit} />
+            <RoomEmpty members={labelled} onIntroduce={submit} />
           ) : (
-            <RoomThread
-              entries={entries}
-              members={members}
-              paused={paused}
-              onContinue={onContinue}
-              continuing={continuing}
-              onRetrySend={onRetrySend}
-              onTakeBack={onTakeBack}
-              hasEarlier={room.before !== null}
-              loadingEarlier={room.loadingOlder}
-              onEarlier={onEarlier}
-            />
+            <RosterMachines value={machines}>
+              <RoomThread
+                entries={entries}
+                members={labelled}
+                mentions={members}
+                paused={paused}
+                onContinue={onContinue}
+                continuing={continuing}
+                onRetrySend={onRetrySend}
+                onTakeBack={onTakeBack}
+                hasEarlier={room.before !== null}
+                loadingEarlier={room.loadingOlder}
+                onEarlier={onEarlier}
+              />
+            </RosterMachines>
           )}
           <div className="mt-6 flex flex-col gap-3 empty:hidden">
             {approvals.map((approval) => {
-              const member = members.find((each) => each.id === approval.botId);
+              const member = labelled.find((each) => each.id === approval.botId);
               const ask: Ask = {
                 kind: "approval",
                 id: approval.id,
@@ -226,7 +243,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
                     ask={ask}
                     botId={approval.botId}
                     hue={member?.hue ?? baseHue}
-                    botName={member?.name ?? approval.botId}
+                    botName={member?.name ?? t("groups.notes.someone")}
                     onRespond={async (answer) => {
                       const choice =
                         answer.kind === "approval" && answer.choice === "once" ? "once" : "deny";
@@ -271,6 +288,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
             ref={composer}
             layout={wide ? "stacked" : "pill"}
             members={members}
+            machines={machines}
             draft={draft}
             onDraft={setDraft}
             working={working}
@@ -286,7 +304,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
         onOpenChange={setSheetOpen}
         groupId={groupId}
         name={name}
-        members={members}
+        members={labelled}
         settings={room.status?.settings ?? null}
         onRename={rename}
         onSetup={setup}

@@ -20,6 +20,7 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { ChoiceList } from "@/components/choice-list";
 import { LearnedFacts } from "@/components/memory/learned-facts";
 import { useMemoryService } from "@/components/memory/use-memory-service";
+import { MachineLabel, MachineStatus, type MachineText } from "@/components/roster/machines";
 import { ListGroup } from "@/components/settings/list";
 
 import { FaceRow } from "./faces";
@@ -30,7 +31,7 @@ const ANSWERS: GroupAnswers[] = ["everyone", "lead", "auto"];
 interface RoomProps {
   groupId: string;
   name: string;
-  members: readonly MemberView[];
+  members: readonly (MemberView & { machine: MachineText | undefined })[];
   settings: GroupSettings | null;
   onRename: (name: string) => Promise<void>;
   onSetup: (input: {
@@ -185,7 +186,13 @@ function SheetBody({
                   index < members.length - 1 && "hairline-b",
                 )}
               >
-                <span className="min-w-0 flex-1 truncate text-body">{member.name}</span>
+                <span className="min-w-0 flex-1 py-1.5">
+                  <span className="block truncate text-body">
+                    {member.bot?.name ?? member.name}
+                  </span>
+                  {member.bot ? <MachineLabel machine={member.machine} /> : null}
+                  <MachineStatus machine={member.machine} />
+                </span>
                 <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-2" />
               </span>
             </Link>
@@ -217,9 +224,11 @@ function SheetBody({
                 id={id}
                 name="lead"
                 value={lead}
-                options={members.map((member) =>
-                  member.bot ? botOption(member.bot) : { value: member.id, label: member.name },
-                )}
+                options={members.map((member) => ({
+                  ...(member.bot ? botOption(member.bot) : { value: member.id }),
+                  label: member.name,
+                  ...(member.machine?.status ? { detail: member.machine.status } : {}),
+                }))}
                 onValueChange={setLead}
               />
             )}

@@ -7,6 +7,7 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | `bots.answers` / `.unanswer` | signed-in | since / answer id | answers since the cursor / the withdrawn answer | [bots](../../../../../packages/api/src/routers/bots.ts) |
 | `botAdmin.setInstructions` / `.setAnswerStyle` | protected | Bot and instructions or answer style | whether it changed | [botAdmin](../../../../../packages/api/src/routers/bot-admin.ts) |
 | `lookout.current` / `.open` / `.explain` / `.answer` | signed-in | chat, note and requested detail or answer | current note, explanation or answer receipt | [lookout](../../../../../packages/api/src/routers/lookout.ts) |
+| `groups.eligibility` | protected | none | unavailable and unsupported Bot ids for group membership | [groups](../../../../../packages/api/src/routers/groups.ts) |
 | `groups.get` / `.create` / `.history` / `.events` | protected | room, new room details or history cursor | room details, new id, history or live events | [groups](../../../../../packages/api/src/routers/groups.ts) |
 | `groups.send` / `.stop` / `.continue` / `.approve` / `.retry` | protected | room and message, discussion, approval or retry id | sequence or acknowledgement | [groups](../../../../../packages/api/src/routers/groups.ts) |
 | `groups.rename` / `.setup` | protected | room and new name or configuration | acknowledgement | [groups](../../../../../packages/api/src/routers/groups.ts) |

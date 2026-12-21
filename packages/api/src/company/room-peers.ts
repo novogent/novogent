@@ -1,13 +1,14 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 
 import { groups, NoSuchBot, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 
-import { roomMemberId, seatBotId } from "../live/group-live";
+import { activeMembers, roomMemberId, seatBotId } from "../live/group-live";
 import { runRoomAction } from "./ability-dispatch";
 import { BindingError } from "./bindings";
 import { installationOf } from "./identity";
-import { companyHomes, type CompanySource } from "./installations";
+import { companyHomes, directoryParts, type CompanySource } from "./installations";
 import { locateProfile } from "./profile-dispatch";
 
 type NewRoom = Parameters<typeof groups.createRoom>[1];
@@ -47,6 +48,72 @@ async function ownership(source: CompanySource, hub: HermesHub) {
   return { homes, primary, authority: `install:${primary.identity}` };
 }
 
+function checkLender(capabilities: groups.RoomLinkCapabilities, identity: string, profile: string) {
+  const { room_link: link, methods, authority_gateway_id } = capabilities;
+  if (
+    !link.enabled ||
+    !methods.includes("groups.peer.invite") ||
+    !methods.includes("groups.peer.revoke")
+  )
+    throw new BindingError("unsupported");
+  if (link.profile !== profile || authority_gateway_id !== `install:${identity}`)
+    throw new BindingError("mismatch");
+  return link.catalog;
+}
+
+async function checkOwner(hub: HermesHub, authority: string) {
+  const caps = await groups.roomLinkCapabilities(hub, groups.ROOM_OWNER);
+  if (caps.authority_gateway_id !== authority) throw new BindingError("mismatch");
+  if (!caps.driver || !caps.persistent_process || !caps.methods.includes("groups.peer.register"))
+    throw new BindingError("unsupported");
+}
+
+/** A read-only preview. Creating a room still verifies every seat again before issuing grants. */
+export async function roomEligibility(source: CompanySource, signal?: AbortSignal) {
+  const unavailable: string[] = [],
+    unsupported: string[] = [];
+  const parts = await directoryParts(source);
+  const remotes = parts.filter((part) => !part.primary);
+  for (const part of parts) if (!part.current) unavailable.push(...part.bots.map((bot) => bot.id));
+  if (!remotes.length) return { unavailable, unsupported };
+  const candidates = remotes
+    .filter((part) => part.current)
+    .flatMap((part) => part.bots.map((bot) => ({ id: part.id, bot })));
+  const reject = (error: unknown, ids: string[]) => {
+    const target =
+      error instanceof BindingError && error.reason !== "unreachable" ? unsupported : unavailable;
+    target.push(...ids);
+  };
+  try {
+    const hub = await source.hermes();
+    const { homes, authority } = await ownership(source, hub);
+    await checkOwner(hub, authority);
+    const worker = async () => {
+      for (let next = candidates.pop(); next; next = candidates.pop()) {
+        signal?.throwIfAborted();
+        const { id, bot } = next;
+        try {
+          const home = homes.find((item) => item.id === id);
+          if (!home) throw new BindingError("changed");
+          const result = await runRoomAction(source, bot.id, { op: "capabilities" }, signal);
+          if (result.op !== "capabilities") throw new BindingError("mismatch");
+          checkLender(result.capabilities, home.identity, bot.profileName);
+        } catch (error) {
+          reject(error, [bot.id]);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, candidates.length) }, worker));
+  } catch (error) {
+    signal?.throwIfAborted();
+    reject(
+      error,
+      candidates.map(({ bot }) => bot.id),
+    );
+  }
+  return { unavailable: unavailable.sort(), unsupported: unsupported.sort() };
+}
+
 /** Resolve the entire roster before creating a room or issuing the first invitation. */
 async function preflight(source: CompanySource, hub: HermesHub, seats: Seat[]) {
   const { homes, primary, authority } = await ownership(source, hub);
@@ -70,15 +137,8 @@ async function preflight(source: CompanySource, hub: HermesHub, seats: Seat[]) {
     }
     const reply = await runRoomAction(source, botId, { op: "capabilities" });
     if (reply.op !== "capabilities") throw new BindingError("mismatch");
-    const { room_link: link, methods, features, authority_gateway_id } = reply.capabilities;
-    if (
-      !link.enabled ||
-      !methods.includes("groups.peer.invite") ||
-      !methods.includes("groups.peer.revoke")
-    )
-      throw new BindingError("unsupported");
-    if (link.profile !== profile || authority_gateway_id !== `install:${home.identity}`)
-      throw new BindingError("mismatch");
+    const catalog = checkLender(reply.capabilities, home.identity, profile);
+    const { features } = reply.capabilities;
     peers.set(memberId, {
       botId,
       memberId,
@@ -86,20 +146,15 @@ async function preflight(source: CompanySource, hub: HermesHub, seats: Seat[]) {
         kind: "peer",
         profile,
         peer_id: home.id,
-        installation_id: link.catalog.installation_id,
-        capability_digest: link.catalog.catalog_digest,
+        installation_id: catalog.installation_id,
+        capability_digest: catalog.catalog_digest,
       },
-      catalog: link.catalog,
+      catalog,
       horizon: features.includes("peer_renewal_horizon"),
       verify: binding.verify,
     });
   }
-  if (peers.size) {
-    const caps = await groups.roomLinkCapabilities(hub, groups.ROOM_OWNER);
-    if (caps.authority_gateway_id !== authority) throw new BindingError("mismatch");
-    if (!caps.driver || !caps.persistent_process || !caps.methods.includes("groups.peer.register"))
-      throw new BindingError("unsupported");
-  }
+  if (peers.size) await checkOwner(hub, authority);
   await Promise.all(bindings.map((binding) => binding.verify()));
   return { peers, authority };
 }
@@ -244,6 +299,12 @@ export async function verifyRoomPeers(
   state: groups.HermesRoomState,
 ): Promise<void> {
   try {
+    if (!state.room.members.some((seat) => seat.target?.kind === "peer")) {
+      const { authority } = await ownership(source, hub);
+      if (!(await activeMembers(hub, state.room))) throw new BindingError("mismatch");
+      await join(source, hub, state, { peers: new Map(), authority });
+      return;
+    }
     const seats = state.room.members.map((seat) => {
       const botId = seatBotId(seat);
       if (!botId) throw new BindingError("mismatch");
@@ -266,8 +327,10 @@ export async function revokeRoomPeers(
     const { authority } = await ownership(source, hub);
     if (room.authority_gateway_id !== authority || !room.authority_epoch)
       throw new BindingError("changed");
-    if (room.members.some((member) => member.target?.kind === "peer")) {
-      const { room: current } = await groups.roomState(hub, room.room_id, true);
+    const mixed = room.members.some((member) => member.target?.kind === "peer");
+    const checkedState = async () => {
+      const state = await groups.roomState(hub, room.room_id, true);
+      const current = state.room;
       if (
         current.room_id !== room.room_id ||
         current.authority_gateway_id !== authority ||
@@ -275,8 +338,30 @@ export async function revokeRoomPeers(
         !isDeepStrictEqual(current.members, room.members)
       )
         throw new BindingError("changed");
+      return state;
+    };
+    if (mixed) await checkedState();
+    try {
+      await groups.disbandRoom(hub, room.room_id);
+    } catch (error) {
+      if (!mixed || !(error instanceof groups.RoomRefusal) || error.reason !== "room_stop_pending")
+        throw error;
+      // Hermes refused teardown until the peer acknowledged Stop. Never replay a lost response.
+      const end = Date.now() + 10_000;
+      let state = await checkedState();
+      while (
+        state.room.disbanded_at == null &&
+        state.driver_status?.working === true &&
+        Date.now() < end
+      ) {
+        await delay(250);
+        state = await checkedState();
+      }
+      if (state.room.disbanded_at == null) {
+        if (state.driver_status?.working !== false) throw error;
+        await groups.disbandRoom(hub, room.room_id);
+      }
     }
-    await groups.disbandRoom(hub, room.room_id);
     const times = recent.get(hub);
     if (times)
       for (const key of times.keys()) if (key.startsWith(room.room_id + "/")) times.delete(key);

@@ -5,7 +5,12 @@ import { ORPCError, eventIterator } from "@orpc/server";
 import { z } from "zod";
 
 import { companyDirectory, type CompanySource } from "../company/installations";
-import { createCompanyRoom, verifyRoomPeers, revokeRoomPeers } from "../company/room-peers";
+import {
+  createCompanyRoom,
+  verifyRoomPeers,
+  revokeRoomPeers,
+  roomEligibility,
+} from "../company/room-peers";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
 import { personProcedure, protectedProcedure } from "../index";
 import {
@@ -100,6 +105,9 @@ export function handlesFor(members: { profileName: string; name: string }[]): st
 const newRoomId = () => `g-${Date.now().toString(36)}${randomBytes(5).toString("hex")}`;
 
 export const groupsRouter = {
+  eligibility: protectedProcedure
+    .output(z.object({ unavailable: z.array(botIdSchema), unsupported: z.array(botIdSchema) }))
+    .handler(({ context, signal }) => roomEligibility(context, signal)),
   /** Who a group is. */
   get: protectedProcedure
     .input(groupInput)

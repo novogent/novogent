@@ -1,3 +1,4 @@
+import type { Bot } from "@novogent/api/schemas/bots";
 import { GROUP_MAX_MEMBERS, GROUP_MIN_MEMBERS, GROUP_NAME_MAX } from "@novogent/api/schemas/groups";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -8,10 +9,11 @@ import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Check } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Page } from "@/components/page";
+import { MachineLabel, MachineStatus, useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
@@ -27,47 +29,87 @@ export function NewGroup() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { groups } = useShell();
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  const { groups, roster } = useShell();
+  const machines = useBotMachines();
+  const remote = roster.rows.filter(({ bot }) => bot.machine && !bot.machine.primary);
+  const multiple = remote.length > 0;
+  // A new or reconnected Bot cannot inherit a check made without it.
+  const online = remote
+    .filter(({ bot, face }) => bot.machine?.state === "online" && face !== "offline")
+    .map(({ id }) => id)
+    .sort();
+  const eligibility = useQuery({
+    ...orpc.groups.eligibility.queryOptions({
+      queryKey: [...orpc.groups.eligibility.queryKey(), online],
+    }),
+    enabled: multiple && roster.status === "ready",
+    retry: 1,
+    meta: { ownErrorState: true },
+  });
   const joinNames = useJoinNames();
   const formId = useId();
   const hintId = useId();
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<Bot[]>([]);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<"failed" | "seat" | "unavailable" | null>(null);
 
-  const list = bots.data ?? [];
-  const chosen = useMemo(
-    () => picked.flatMap((id) => list.find((bot) => bot.id === id) ?? []),
-    [picked, list],
-  );
-  const memberNames = joinNames(chosen.map((bot) => bot.name));
+  const current = new Map(roster.rows.map((row) => [row.id, row]));
+  // Keep a vanished selection on screen until the person unchecks it.
+  const list = [
+    ...roster.rows.map(({ bot }) => bot),
+    ...picked.filter((bot) => !current.has(bot.id)),
+  ];
+  const chosen = picked.map((bot) => current.get(bot.id)?.bot ?? bot);
+  const memberNames = joinNames(chosen.map((bot) => machines.get(bot.id)?.botName ?? bot.name));
   const full = picked.length >= GROUP_MAX_MEMBERS;
   const missing = Math.max(0, GROUP_MIN_MEMBERS - picked.length);
+  const failed = multiple && (eligibility.isError || eligibility.isPaused);
+  const unavailable = new Set(eligibility.data?.unavailable);
+  const unsupported = new Set(eligibility.data?.unsupported);
+  const problem = (bot: Bot) => {
+    const row = current.get(bot.id);
+    if (!row || roster.status !== "ready") return t("groups.memberUnavailable");
+    const status = machines.get(bot.id)?.status;
+    if (status) return status;
+    if (multiple && unavailable.has(bot.id)) return t("groups.memberUnavailable");
+    if (multiple && unsupported.has(bot.id)) return t("groups.memberUnsupported");
+    if (bot.machine && !bot.machine.primary) {
+      if (groups.status === "unavailable") return t("groups.unavailable");
+      if (failed || row.face === "offline" || groups.status === "unreachable")
+        return t("groups.memberUnavailable");
+      if (!eligibility.isSuccess || eligibility.isFetching || groups.status === "loading")
+        return t("groups.checkingMember");
+    }
+    return null;
+  };
+  const blocked = missing > 0 || chosen.some(problem) || groups.status === "unavailable";
 
-  const toggle = (id: string) =>
-    setPicked((current) =>
-      current.includes(id)
-        ? current.filter((each) => each !== id)
-        : current.length >= GROUP_MAX_MEMBERS
-          ? current
-          : [...current, id],
+  const toggle = (bot: Bot) => {
+    setFailure(null);
+    setPicked((prior) =>
+      prior.some(({ id }) => id === bot.id)
+        ? prior.filter(({ id }) => id !== bot.id)
+        : prior.length >= GROUP_MAX_MEMBERS || problem(bot)
+          ? prior
+          : [...prior, bot],
     );
+  };
 
   const create = async () => {
-    if (missing > 0 || busy) return;
+    if (blocked || busy) return;
     setBusy(true);
     setFailure(null);
     try {
       const made = await client.groups.create({
         name: name.trim() || memberNames.slice(0, GROUP_NAME_MAX),
-        botIds: picked,
+        botIds: chosen.map((bot) => bot.id),
       });
       void queryClient.invalidateQueries();
       void navigate({ to: "/groups/$groupId", params: { groupId: made.id }, replace: true });
     } catch (error) {
       setBusy(false);
+      if (multiple) void eligibility.refetch();
       setFailure(
         error instanceof ORPCError && error.code === "PRECONDITION_FAILED"
           ? "seat"
@@ -124,11 +166,11 @@ export function NewGroup() {
               {t("groups.picked", { count: picked.length, max: GROUP_MAX_MEMBERS })}
             </span>
           </legend>
-          {bots.isPending ? (
+          {roster.status === "loading" && !list.length ? (
             <ListSkeleton label={t("groups.loading")} />
-          ) : bots.isError ? (
-            <LoadError message={t("groups.loadBotsFailed")} onRetry={() => void bots.refetch()} />
-          ) : list.length < GROUP_MIN_MEMBERS ? (
+          ) : roster.status !== "ready" && !list.length ? (
+            <LoadError message={t("groups.loadBotsFailed")} onRetry={roster.retry} />
+          ) : list.length < GROUP_MIN_MEMBERS && !picked.length ? (
             <EmptyState
               action={
                 <Link to="/bots/new" className={buttonVariants()}>
@@ -141,14 +183,17 @@ export function NewGroup() {
           ) : (
             <ul className="card overflow-hidden">
               {list.map((bot, index) => {
-                const on = picked.includes(bot.id);
-                const locked = !on && full;
+                const on = picked.some(({ id }) => id === bot.id);
+                const machine = machines.get(bot.id);
+                const reason = problem(bot);
+                const locked = !on && (full || !!reason);
                 return (
                   <li key={bot.id}>
                     <label
                       className={cn(
                         "relative flex min-h-13 cursor-pointer items-center gap-3 px-4 py-2 transition-opacity select-none hover:bg-fill-1 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-focus-ring",
-                        locked && "cursor-default opacity-40",
+                        locked && "cursor-default",
+                        locked && !reason && "opacity-40",
                       )}
                     >
                       <input
@@ -156,7 +201,7 @@ export function NewGroup() {
                         className="peer sr-only"
                         checked={on}
                         disabled={locked}
-                        onChange={() => toggle(bot.id)}
+                        onChange={() => toggle(bot)}
                         data-member={bot.id}
                       />
                       <BotFace botId={bot.id} hue={hueForBot(bot)} size={28} />
@@ -167,7 +212,12 @@ export function NewGroup() {
                         )}
                       >
                         <span className="truncate text-body font-medium">{bot.name}</span>
-                        {bot.description ? (
+                        <MachineLabel machine={machine} />
+                        {machine?.status ? (
+                          <MachineStatus machine={machine} />
+                        ) : reason ? (
+                          <span className="text-footnote text-ink-2">{reason}</span>
+                        ) : bot.description ? (
                           <span className="truncate text-footnote text-ink-2">
                             {bot.description}
                           </span>
@@ -216,7 +266,20 @@ export function NewGroup() {
       </form>
 
       <div className="sticky bottom-0 z-10 space-y-3 bg-[linear-gradient(to_top,var(--ng-bg)_calc(100%-24px),transparent)] pt-6 pb-4">
-        {failure ? (
+        {roster.status !== "ready" && roster.status !== "loading" && list.length > 0 ? (
+          <LoadError message={t("groups.loadBotsFailed")} onRetry={roster.retry} />
+        ) : failed ? (
+          <Notice
+            tone="warning"
+            action={
+              <Button size="sm" onClick={() => void eligibility.refetch()}>
+                {t("common.retry")}
+              </Button>
+            }
+          >
+            {t("groups.checkFailed")}
+          </Notice>
+        ) : failure ? (
           <Notice tone="danger">
             {failure === "seat"
               ? t("groups.cannotSeat")
@@ -232,7 +295,7 @@ export function NewGroup() {
           size="lg"
           type="submit"
           form={formId}
-          disabled={missing > 0}
+          disabled={blocked}
           busy={busy}
         >
           {busy

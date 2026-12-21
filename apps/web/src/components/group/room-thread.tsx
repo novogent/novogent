@@ -162,6 +162,7 @@ function RoomTime({ at, now, language }: { at: number; now: number; language: st
 export const RoomThread = memo(function RoomThread({
   entries,
   members,
+  mentions,
   paused,
   onContinue,
   continuing,
@@ -173,6 +174,7 @@ export const RoomThread = memo(function RoomThread({
 }: {
   entries: RoomEntry[];
   members: readonly MemberView[];
+  mentions: readonly MemberView[];
   paused: PausedRound | null;
   onContinue: (discussion: string) => void;
   continuing: boolean;
@@ -189,7 +191,7 @@ export const RoomThread = memo(function RoomThread({
     .flatMap((entry) => (entry.kind === "section" ? entry.turns : []))
     .findLast(finishedReply)?.id;
   return (
-    <Mentions.Provider value={members}>
+    <Mentions.Provider value={mentions}>
       <div className="flex flex-col gap-6">
         {hasEarlier ? (
           <div className="flex justify-center">

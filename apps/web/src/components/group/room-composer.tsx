@@ -22,6 +22,7 @@ import {
 } from "react";
 
 import { BotFace } from "@/components/bot-face";
+import { MachineLabel, MachineStatus, type MachineText } from "@/components/roster/machines";
 
 import {
   composerBox,
@@ -57,6 +58,7 @@ export const RoomComposer = forwardRef<
     /** The wide chat's grey box, or the phone's pill (`ComposerLayout`). */
     layout: ComposerLayout;
     members: readonly MemberView[];
+    machines: ReadonlyMap<string, MachineText>;
     draft: string;
     onDraft: (value: string) => void;
     /** The group works: the rim light runs and an empty field offers Stop. */
@@ -67,7 +69,7 @@ export const RoomComposer = forwardRef<
     onStop: () => void;
   }
 >(function RoomComposer(
-  { layout, members, draft, onDraft, working, sendTo, onSubmit, onStop },
+  { layout, members, machines, draft, onDraft, working, sendTo, onSubmit, onStop },
   handle,
 ) {
   const { t } = useTranslation();
@@ -281,8 +283,12 @@ export const RoomComposer = forwardRef<
               ) : (
                 <span className="flex min-w-0 flex-1 items-center gap-3">
                   <BotFace botId={option.member.id} hue={option.member.hue} size={24} />
-                  <span className="min-w-0 flex-1 truncate text-subhead font-medium text-accent">
-                    {mentionWord(option.member, members)}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-subhead font-medium text-accent">
+                      {mentionWord(option.member, members)}
+                    </span>
+                    <MachineLabel machine={machines.get(option.member.id)} />
+                    <MachineStatus machine={machines.get(option.member.id)} />
                   </span>
                 </span>
               )}
