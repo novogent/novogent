@@ -600,7 +600,7 @@ function refusalOf(
     if (error.code === "FORBIDDEN" && access === "owner")
       return person
         ? `${name}: only an owner of the installation changes this, and ${person.name} is not an owner. Ask the owners with the escalate tool and for_owner true: say in the title what you would do and for whom, and tell ${person.name} you asked. When an owner's yes arrives, run it in that turn.`
-        : `${name}: only an owner of the installation changes this, while their own message asks you to.`;
+        : `${name}: only an owner of the installation changes this, while their own message in your Bot Chat or a topic asks you to.`;
     if (error.code === "FORBIDDEN" && !person && error.message) return `${name}: ${error.message}`;
     return `${name}: ${problemOf(error)}`;
   }
