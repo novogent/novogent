@@ -1234,8 +1234,7 @@ test("a routine set up in the window's chat runs on time, and its result arrives
     // Hermes's scheduler checks every minute; the result is written into the chat with no turn.
     await expect(
       log
-        .locator(`article[data-routine-result="${name}"]`)
-        .getByRole("button")
+        .locator(`article[data-routine-result="${name}"] [data-result-peek]`)
         .filter({ hasText: "Fake reply" }),
       "the routine's result arrives in the open chat",
     ).toBeVisible({ timeout: 200_000 });

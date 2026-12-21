@@ -396,6 +396,77 @@ test("a routine that fails says so once for the streak, with Hermes's reason", a
   }
 });
 
+test("a routine's result shows its top as a card in the chat and opens in full beside it, and a failed run offers to run again", async ({
+  page,
+  capture,
+  owner,
+  stack,
+}) => {
+  const cookies = await cookiesOf(owner);
+  const rich = await make(
+    stack,
+    cookies,
+    `Smoke digest ${tag()}`,
+    "[[scenario: widgets]] routine smoke",
+  );
+  const broken = await make(
+    stack,
+    cookies,
+    `Smoke broken ${tag()}`,
+    "[[scenario: fail]] routine smoke",
+  );
+  const result = (each: Page, name: string) =>
+    each.getByRole("log").locator(`article[data-routine-result="${name}"]`);
+  const openChat = async (each: Page) => {
+    await each.goto(`/bots/${fixtures.bora}`);
+    await expect(result(each, rich.name).locator("[data-result-peek=cut]")).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(result(each, broken.name)).toBeVisible();
+  };
+  try {
+    await Promise.all(
+      [rich, broken].map(({ id }) =>
+        rpc(stack, "routines/runNow", { botId: fixtures.bora, routineId: id }, cookies, 60_000),
+      ),
+    );
+    await expect
+      .poll(
+        async () => {
+          const runs = (await rpc(
+            stack,
+            "routines/recentRuns",
+            { botId: fixtures.bora },
+            cookies,
+            60_000,
+          )) as { routineId: string; outcome: string }[];
+          return [rich, broken].map(
+            ({ id }) => runs.find((run) => run.routineId === id)?.outcome ?? null,
+          );
+        },
+        { timeout: 90_000 },
+      )
+      .toEqual(["ok", "failed"]);
+
+    await openChat(page);
+    const card = result(page, rich.name);
+    await expect(
+      card.locator("[data-widget]").first(),
+      "the result's widgets draw in the card",
+    ).toBeVisible();
+    await expect(card.locator("[data-result-peek]")).toHaveAttribute("inert", "");
+    await expect(result(page, broken.name).locator("[data-action=run-again]")).toBeVisible();
+    await capture("chat-routine-results", openChat);
+
+    // The press covers the card, so a press on its name opens the run.
+    await card.click({ position: { x: 90, y: 28 } });
+    const reader = page.locator(`[data-panel-run="${rich.name}"]`);
+    await expect(reader.locator("[data-widget=ranking]")).toBeVisible({ timeout: 30_000 });
+  } finally {
+    await cleanUp(stack, cookies);
+  }
+});
+
 test("the routines show bones while loading, an error whose retry recovers, and when routines are not running", async ({
   page,
   capture,
@@ -663,7 +734,7 @@ test("a routine set up in chat runs at its time, and its result shows in the Bot
     // Hermes writes the result into the chat as a note. The card must contain this run's
     // reply, even when the chat already holds replies from earlier smoke runs.
     const result = log.locator(`article[data-routine-result="${name}"]`);
-    const summary = result.getByRole("button").filter({ hasText: "Fake reply" });
+    const summary = result.locator("[data-result-peek]").filter({ hasText: "Fake reply" });
     await expect(result, "the result arrives in the open chat").toBeVisible({ timeout: 30_000 });
     await expect(summary).toBeVisible();
     const runs = (await rpc(
