@@ -1,5 +1,5 @@
 import { BindingError } from "./bindings";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { goal, goalMeasurement, project, workLink } from "@novogent/db/schema/goals";
@@ -69,6 +69,13 @@ const SCORECARD_WEEKS = 8;
 type WorkStatus = { id: string; status: string };
 
 /** The goal desk only sees company Bot and card IDs, including on archived work. */
+/** The words of a hand-over within its turn, as the key Hermes tells a repeated create by. */
+function handoverKey(botId: string, turn: string, args: AssignArgs): string {
+  const { assignee, title, body, goal: serves, project: within, goal_mode } = args;
+  const call = [botId, turn, assignee, title, body, serves ?? null, within ?? null, goal_mode];
+  return `assign-${createHash("sha256").update(JSON.stringify(call)).digest("hex")}`;
+}
+
 export interface GoalHermes {
   bots(): Promise<string[]>;
   /** Every card on the board, for the status of the work linked to a goal. */
@@ -80,6 +87,8 @@ export interface GoalHermes {
     goalMode: boolean;
     /** The account whose rights the card's worker acts with; null for nobody. */
     askedBy: string | null;
+    /** A second create with the same key answers with the first card. */
+    idempotencyKey?: string;
   }): Promise<WorkStatus>;
   /** Writes the goals the plugin tells every Bot of, from its next turn on. */
   publish(content: string): Promise<void>;
@@ -610,11 +619,14 @@ export class GoalDesk extends CompanyDesk {
   /**
    * `assign_work`: puts a card for another Bot on Hermes's board, in goal mode unless the Bot turns
    * it off, with the goal and project the work serves written into its body, and links it to them.
+   * `turn` names the calling turn: the same call repeated in it, after a lost reply, answers with
+   * the card the first one opened.
    */
   async assign(
     botId: string,
     args: AssignArgs,
     askedBy: string | null,
+    turn?: string | null,
   ): Promise<Record<string, unknown>> {
     if (!botIdSchema.safeParse(botId).success) throw new ToolRefusal("Unknown assigning Bot.");
     if (args.assignee === botId)
@@ -676,6 +688,7 @@ export class GoalDesk extends CompanyDesk {
         assignee: args.assignee,
         goalMode: args.goal_mode,
         askedBy,
+        ...(turn ? { idempotencyKey: handoverKey(botId, turn, args) } : {}),
       })
       .catch((error: unknown) => {
         if (error instanceof BindingError) {
@@ -685,15 +698,18 @@ export class GoalDesk extends CompanyDesk {
         }
         throw new ToolRefusal("Hermes refused the card. Check the board before asking again.");
       });
-    await this.db.insert(workLink).values({
-      cardId: card.id,
-      goalId: target?.id ?? null,
-      projectId: item?.id ?? null,
-      title: args.title,
-      assignee: args.assignee,
-      assignedBy: botId,
-      createdAt: new Date(this.now()),
-    });
+    await this.db
+      .insert(workLink)
+      .values({
+        cardId: card.id,
+        goalId: target?.id ?? null,
+        projectId: item?.id ?? null,
+        title: args.title,
+        assignee: args.assignee,
+        assignedBy: botId,
+        createdAt: new Date(this.now()),
+      })
+      .onConflictDoNothing();
     this.changed();
     return {
       card_id: card.id,

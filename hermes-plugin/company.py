@@ -496,8 +496,17 @@ def report_metric(args: dict, **_kwargs) -> str:
     return json.dumps(call_server(_root(), "report_metric", _profile(), args))
 
 
+# The reply can be lost after the card is made; the server knows a repeat within the turn.
+_HANDOVER_UNKNOWN = (
+    "Novogent did not answer, so the card may or may not be on the board. Call assign_work once more "
+    "in this turn with exactly the same arguments: a repeat never opens a second card."
+)
+
+
 def assign_work(args: dict, **_kwargs) -> str:
     answer = call_server(_root(), "assign_work", _profile(), args)
+    if answer.get("error") == UNREACHABLE:
+        return json.dumps({"ok": False, "error": _HANDOVER_UNKNOWN})
     result = answer.get("result") if isinstance(answer, dict) else None
     if isinstance(result, dict) and isinstance(result.get("card_id"), str):
         result["follows"] = _follow_card(result["card_id"])

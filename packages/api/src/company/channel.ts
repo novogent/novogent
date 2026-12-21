@@ -539,7 +539,12 @@ async function runTool(
       const asking = await caller();
       if (call.args.assignee !== profile)
         await requireHandover(options, asking, call.args.assignee);
-      return goalDesk(options).assign(profile, call.args, askerOf({ session: null, bot: asking }));
+      return goalDesk(options).assign(
+        profile,
+        call.args,
+        askerOf({ session: null, bot: asking }),
+        input.turn && `${input.session ?? ""}:${input.turn}`,
+      );
     }
     case "hold_send":
       return desk.holdSend(profile, call.args, (await origin()).topic);

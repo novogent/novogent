@@ -37,7 +37,8 @@ const DAY = 24 * 60 * 60 * 1000;
 /** The company's Hermes as the goal desk reaches it, keeping the cards and what was published. */
 function fakeHermes(options: { bots?: string[]; down?: boolean; ids?: string[] } = {}) {
   const bots = options.bots ?? [MAIN_ID, ADA_ID, BORA_ID];
-  const cards: (Parameters<GoalHermes["createCard"]>[0] & { id: string; status: string })[] = [];
+  type Card = Parameters<GoalHermes["createCard"]>[0] & { id: string; status: string };
+  const cards: Card[] = [];
   const published: string[] = [];
   const hermes: GoalHermes = {
     bots: async () => {
@@ -46,6 +47,9 @@ function fakeHermes(options: { bots?: string[]; down?: boolean; ids?: string[] }
     },
     cards: async () => cards,
     createCard: async (card) => {
+      const { idempotencyKey: key } = card;
+      const earlier = key && cards.find((each) => each.idempotencyKey === key);
+      if (earlier) return earlier;
       const made = {
         ...card,
         id: options.ids?.[cards.length] ?? `t_${cards.length + 1}`,
@@ -283,6 +287,22 @@ test("a Bot's assign_work puts a goal-mode card for another Bot with the goal an
     null,
   );
   assert.match(fake.cards[2]?.body ?? "", /not linked to a company goal/);
+});
+
+test("assign_work repeated in its turn answers with the first card, and other words or another turn open one", async () => {
+  const fake = fakeHermes();
+  const { desk } = deskFor(fake, { at: THURSDAY });
+  const goal = await desk.saveGoal(owner, revenue);
+  const work = { assignee: BORA_ID, title: "Report", body: "This week.", goal_mode: true, goal };
+  const assign = async (args: typeof work, turn?: string) =>
+    (await desk.assign(ADA_ID, args, null, turn)).card_id;
+  assert.equal(await assign(work, "s:1"), "t_1");
+  assert.equal(await assign(work, "s:1"), "t_1");
+  assert.equal(await assign({ ...work, body: "Last week." }, "s:1"), "t_2");
+  assert.equal(await assign(work, "s:2"), "t_3");
+  assert.equal(await assign(work), "t_4");
+  assert.equal(await assign(work), "t_5");
+  assert.equal((await store.db.select().from(workLink)).length, 5);
 });
 
 test("a remote assignment keeps its project, Bot and source file when another board goes offline", async () => {

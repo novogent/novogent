@@ -346,7 +346,7 @@ class CompanyTest(unittest.TestCase):
         self.assertIn("not told", unfollowed["result"]["message"])
 
     def test_a_lost_answer_to_assign_work_asks_for_the_same_call_again(self):
-        with patch.object(company, "call_server", return_value={"ok": False, "error": company.UNREACHABLE}):
+        with mock.patch.object(company, "call_server", return_value={"ok": False, "error": company.UNREACHABLE}):
             answer = json.loads(company.assign_work({"assignee": "bora", "title": "x", "body": "y"}))
         self.assertFalse(answer["ok"])
         self.assertIn("exactly the same arguments", answer["error"])
