@@ -40,6 +40,7 @@ import { HistoryButtons, RAIL_CONTROL } from "./history-buttons";
 import {
   RAIL_COUNT,
   RAIL_ICON,
+  RAIL_LINK_ACTIVE,
   RailFolded,
   railCurrent,
   railItem,
@@ -153,6 +154,7 @@ export function Rail({
             to={lastChat?.to ?? "/"}
             params={lastChat?.params}
             search={lastChat?.search}
+            activeOptions={RAIL_LINK_ACTIVE}
             data-rail-link="chats"
             aria-current={chats ? "page" : undefined}
             title={tip(t("shell.rail.chats"))}
@@ -173,6 +175,7 @@ export function Rail({
               <Link
                 key={page.to}
                 to={page.to}
+                activeOptions={RAIL_LINK_ACTIVE}
                 data-rail-link={page.to}
                 aria-label={
                   count > 0
@@ -245,6 +248,7 @@ export function Rail({
                     key={to}
                     to="/apps/$app"
                     params={{ app: each.name }}
+                    activeOptions={RAIL_LINK_ACTIVE}
                     data-rail-link={to}
                     aria-current={here === to ? "page" : undefined}
                     title={tip(each.title)}
@@ -268,6 +272,7 @@ export function Rail({
           {/* People and help live in Settings, so it stays lit on the people page. */}
           <Link
             to="/settings"
+            activeOptions={RAIL_LINK_ACTIVE}
             aria-current={settings ? "page" : undefined}
             title={tip(t("shell.settings"))}
             className={cn(railItem(at), settings && railCurrent)}
@@ -425,6 +430,7 @@ function PausedRow({ place }: { place: RailPlace }) {
   return (
     <Link
       to="/company/budget"
+      activeOptions={RAIL_LINK_ACTIVE}
       data-rail-link="paused"
       title={place === "folded" ? t("company.pause.rail") : undefined}
       className={railItem(place)}
@@ -474,6 +480,7 @@ function SpendRing({ place }: { place: RailPlace }) {
   return (
     <Link
       to="/company/budget"
+      activeOptions={RAIL_LINK_ACTIVE}
       data-rail-link="/company/budget"
       title={folded ? label : undefined}
       className={cn(

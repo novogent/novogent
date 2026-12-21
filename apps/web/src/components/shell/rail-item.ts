@@ -43,6 +43,12 @@ export function railLabel(place: RailPlace): string {
   );
 }
 
+/**
+ * The router's own marking of a rail row's link, kept to its exact address: the rail decides which
+ * row is current, and the router would also mark every row whose address the page is under.
+ */
+export const RAIL_LINK_ACTIVE = { exact: true } as const;
+
 /** A rail row's name: beside its icon, or only for assistive technology on the folded rail. */
 export function railName(place: RailPlace, className = "truncate"): string {
   return place === "folded" ? "sr-only" : className;

@@ -148,25 +148,19 @@ test("a clarify step keeps its answers; a timed-out one reads as missed", () => 
   assert.equal(missed.asked?.outcome, "missed");
 });
 
-test("a stored step reads as failed when its result reports a refusal, as the live step does", () => {
+// Hermes's history keeps the result only of the steps whose card needs it (a file edit, a skill
+// change, a question); every other stored step comes without one and cannot be judged.
+test("a stored step whose result Hermes keeps reads as failed when it reports one, as the live step does", () => {
   const step = (result: unknown) => {
     const item = toHistoryItem(
-      {
-        role: "tool",
-        name: "run_novogent_action",
-        tool_call_id: "r",
-        content: JSON.stringify(result),
-      },
+      { role: "tool", name: "skill_manage", tool_call_id: "s", content: JSON.stringify(result) },
       0,
     );
     assert.ok(item?.kind === "step");
     return item.ok;
   };
-  assert.equal(
-    step({ ok: false, error: "company.setAppearance: only an owner changes this." }),
-    false,
-  );
-  assert.equal(step({ ok: true, result: { hue: 120 } }), true);
+  assert.equal(step({ success: false, error: "Skill 'pricing' not found." }), false);
+  assert.equal(step({ success: true, message: "Skill 'pricing' updated." }), true);
 });
 
 // Hermes's history keeps an escalate step's arguments, not its result: the history procedure gives
