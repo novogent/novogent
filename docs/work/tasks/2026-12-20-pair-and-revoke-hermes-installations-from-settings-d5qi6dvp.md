@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: done
 priority: normal
-owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+owner: null
 dependsOn:
   - 9vwa5slu
 plan: d2ggkyjt
@@ -38,6 +38,18 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-21T03:49:16.760Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T03:49:16.981Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Pair and revoke Hermes installations from Settings
@@ -54,10 +66,10 @@ Show identity, address label, version, capabilities, last contact, state, and ac
 
 ## Acceptance criteria
 
-- [ ] Pairing the same home at two addresses cannot duplicate it or admit a foreign company.
-- [ ] An expired, replayed, or unauthorized request cannot bind a home or release data.
-- [ ] Disconnect preserves bindings while revocation closes active channels and invalidates outstanding grants.
-- [ ] Reconnecting a changed address preserves verified identity and refuses a different installation at the old address.
+- [x] Pairing the same home at two addresses cannot duplicate it or admit a foreign company.
+- [x] An expired, replayed, or unauthorized request cannot bind a home or release data.
+- [x] Disconnect preserves bindings while revocation closes active channels and invalidates outstanding grants.
+- [x] Reconnecting a changed address preserves verified identity and refuses a different installation at the old address.
 
 ## Verification
 
@@ -65,6 +77,14 @@ Exercise Settings on web and desktop with an owner and a member. Verify a Bot ca
 
 ## Evidence
 
+- c1514b0, c0133d9, 0396eef and bfbdab9. Drizzle reached the schema. Both development databases passed integrity and foreign-key checks after the additive change.
+- The owner and invited member exercised Server settings on the isolated web and Electron stacks. The owner issued a code and closed the sheet. The member did not see the registry. API tests refused Bot calls in owner turns and checked the public surface.
+- Enrollment tests covered replay, expiry, sign-out, duplicate identity, a changed address, key replacement, a lost probe, revocation during a probe, invalidation of unused grants, redacted audit events and permanent separation from the primary home.
+- A local WSS test used two real development Hermes roots, the fake provider, a temporary company and a process-local TLS certificate. The second home stayed pending outside the roster, answered a probe, disconnected, reconnected and lost access on revocation.
+- Server, desktop, CLI, web and test harness type checks passed. The package included the companion entry and its command. Service definitions were checked for the three supervisors.
+
 ## Notes
 
 Pairing establishes trust only. Keep the home unavailable for company execution until its plugin, policy, budget controls, and file access pass readiness. Reversal of revocation requires fresh proof of identity.
+
+This is trust only. The companion answers probes and enrollment confirmations until the dependent readiness work lands. The tests did not install a user service or contact a second physical computer. Cross-machine and operating-system acceptance remain in the operations and final tasks.
