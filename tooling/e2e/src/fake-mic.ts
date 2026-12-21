@@ -2,9 +2,23 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import type { Page } from "@playwright/test";
+
 import { chooseChromium } from "./browser.ts";
 
 const RATE = 16_000;
+
+/** Only binary audio returned for this call counts as speech. */
+export function receivedVoiceBytes(page: Page, botId: string) {
+  let received = 0;
+  page.on("websocket", (socket) => {
+    if (new URL(socket.url()).pathname !== `/voice/${botId}`) return;
+    socket.on("framereceived", (frame) => {
+      if (typeof frame.payload !== "string") received += frame.payload.length;
+    });
+  });
+  return () => received;
+}
 
 /** A 16-bit mono WAV of `seconds`, each sample from `at(t)`. */
 export function wav(seconds: number, at: (t: number) => number): Buffer {
@@ -43,12 +57,40 @@ const voiceLike = (t: number) => {
  * A recording for Chromium's fake microphone, which plays it in a loop: half a second of quiet, a
  * sentence, then silence for the rest of `seconds` before it starts again.
  */
+const sentence = (seconds: number) => wav(seconds, (t) => (t > 0.5 && t < 2.3 ? voiceLike(t) : 0));
+
+/** Electron can expose a silent fake device. Feed the same samples through a real MediaStream. */
+export async function desktopMicrophone(page: Page) {
+  await page.addInitScript((encoded) => {
+    if (window.top !== window) return;
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      if (!constraints?.audio || constraints.video)
+        throw new DOMException("Audio only", "NotAllowedError");
+      const context = new AudioContext();
+      const source = context.createBufferSource();
+      source.buffer = await context.decodeAudioData(
+        Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0)).buffer,
+      );
+      const mic = context.createMediaStreamDestination();
+      source.connect(mic);
+      source.loop = true;
+      await context.resume();
+      source.start();
+      for (const track of mic.stream.getAudioTracks()) {
+        const stop = track.stop.bind(track);
+        track.stop = () => {
+          stop();
+          void context.close();
+        };
+      }
+      return mic.stream;
+    };
+  }, sentence(40).toString("base64"));
+}
+
 export function fakeMicRecording(seconds = 40): string {
   const file = join(mkdtempSync(join(tmpdir(), "novogent-voice-")), "mic.wav");
-  writeFileSync(
-    file,
-    wav(seconds, (t) => (t > 0.5 && t < 2.3 ? voiceLike(t) : 0)),
-  );
+  writeFileSync(file, sentence(seconds));
   return file;
 }
 

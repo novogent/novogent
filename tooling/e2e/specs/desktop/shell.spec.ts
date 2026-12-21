@@ -42,7 +42,7 @@ import { choose, selectNamed } from "../../src/controls.ts";
 import { countLiveCalls } from "../../src/live-socket.ts";
 import { checkModelHomes, checkBotPlacement } from "../../src/model-homes.ts";
 import { openNamesakes } from "../../src/roster.ts";
-import { fakeMicRecording, fakeMicSwitches } from "../../src/fake-mic.ts";
+import { desktopMicrophone, receivedVoiceBytes } from "../../src/fake-mic.ts";
 import { sha256Of, uploadThroughDrops, workingFolder, writeRandomFile } from "../../src/files.ts";
 import { giveFakeVoice } from "../../src/fake-voice.ts";
 import {
@@ -167,12 +167,20 @@ async function launch(
 async function hideCompany(app: ElectronApplication, page: Page) {
   const handle = await app.browserWindow(page);
   const visible = () => handle.evaluate((window) => window.isVisible());
+  const shown = await handle.evaluateHandle((window) => {
+    const reasons: string[] = [];
+    window.once("show", () => {
+      reasons.push(new Error().stack?.split("\n").slice(1, 7).join("\n") ?? "shown");
+    });
+    return reasons;
+  });
   await expect.poll(visible).toBe(true);
   if (process.platform === "linux") await handle.evaluate((window) => window.hide());
   else await handle.evaluate((window) => window.close());
   await expect.poll(visible).toBe(false);
   return async () => {
-    expect(await visible()).toBe(false);
+    expect(await visible(), (await shown.jsonValue()).join("\n")).toBe(false);
+    await shown.dispose();
     await app.evaluate(({ app }) => app.emit("activate"));
     await expect.poll(visible).toBe(true);
     await handle.dispose();
@@ -1465,8 +1473,9 @@ test("a call in the window goes on while the window is hidden, and voice notes g
   // Hermes's own audio routes with the stand-in engine, as in voice-hermes.spec.ts.
   const voice = giveFakeVoice(profileName);
   try {
-    shell = await launch(shellData, "en", fakeMicSwitches(fakeMicRecording()));
+    shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
+    await desktopMicrophone(page);
     await expect(
       page.locator(`a[data-roster-link="${id}"]`).filter({ visible: true }).first(),
     ).toBeVisible({ timeout: 60_000 });
@@ -1475,16 +1484,16 @@ test("a call in the window goes on while the window is hidden, and voice notes g
     const log = page.getByRole("log");
     const words = `Desk call ${tag}`;
     voice.hear(words);
-    const said: string[] = [];
-    page.on("request", (request) => {
-      if (/\/rpc\/voice\/speak/.test(request.url())) said.push(request.url());
-    });
+    const received = receivedVoiceBytes(page, id);
     await page.locator("#chat-call").click();
     const surface = page.locator("dialog[data-phase]");
-    await expect(surface).toBeVisible();
+    // Hide mid-sentence so the microphone must keep collecting samples in the background.
+    await expect(surface).toHaveAttribute("data-phase", "hearing", {
+      timeout: 30000,
+    });
     const reopen = await hideCompany(shell, page);
     await expect
-      .poll(() => said.length, {
+      .poll(received, {
         message: "Hermes heard the turn and the answer is said while the window is hidden",
         timeout: 120_000,
       })

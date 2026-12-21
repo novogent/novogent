@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 
 import { createBot, rpc } from "../../src/account.ts";
-import { fakeMicLaunch, fakeMicRecording } from "../../src/fake-mic.ts";
+import { fakeMicLaunch, fakeMicRecording, receivedVoiceBytes } from "../../src/fake-mic.ts";
 import { giveFakeVoice } from "../../src/fake-voice.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -91,14 +91,7 @@ test("a call started from the chat's header goes on while the page is hidden, an
   const words = `What is the plan for today ${tag}`;
   hear(words);
   await openChat(page);
-  // Each block of the Bot's voice arrives on the call's voice socket as a binary frame.
-  const said: number[] = [];
-  page.on("websocket", (socket) => {
-    if (!/\/voice\//.test(socket.url())) return;
-    socket.on("framereceived", (frame) => {
-      if (typeof frame.payload !== "string") said.push(frame.payload.length);
-    });
-  });
+  const received = receivedVoiceBytes(page, testBotId);
   await page.locator("#chat-call").click();
   const surface = page.locator("dialog[data-phase]");
   await expect(surface).toBeVisible();
@@ -111,7 +104,7 @@ test("a call started from the chat's header goes on while the page is hidden, an
   // start over when it is back (15 s).
   await setHidden(page, true);
   await expect
-    .poll(() => said.length, {
+    .poll(received, {
       message: "Hermes heard the turn and the answer is said while the page is hidden",
       timeout: 120_000,
     })
