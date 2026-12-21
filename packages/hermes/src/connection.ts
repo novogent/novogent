@@ -867,6 +867,9 @@ export class BotConnection {
    * with the same delivery's receipt, its reply once the turn settled.
    */
   async relayDelivery(delivery: TeammateDelivery): Promise<RelayReceipt> {
+    // The relay reuses the stored folder. Open the recipient as a chat first so Hermes
+    // moves a local session that still points to a previous installation's workspace.
+    if (this.options.cwd) await this.openBotChat();
     return this.request(
       "bot_relay.deliver",
       {
