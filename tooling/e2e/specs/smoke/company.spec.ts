@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { join } from "node:path";
 
 import type { Page, Route } from "@playwright/test";
 
@@ -14,6 +15,7 @@ import {
   signUp,
 } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
+import { workingFolder } from "../../src/files.ts";
 import { waitForNetworkQuiet } from "../../src/network.ts";
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
@@ -439,7 +441,8 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
 
     // A page the Bot checks before it sends it is drawn by this open app, out of sight, and the
     // figures of both themes reach the Bot in the same turn.
-    await say(`Draw the board [[scenario: check-page novogent-scratch/wide-${tag}.html]]`);
+    const board = join(workingFolder(), "bots", testBotId, `wide-${tag}.html`);
+    await say(`Draw the board [[scenario: check-page ${board}]]`);
     const checked = log(page).locator("article").last();
     await expect(checked).toContainText(/at 343 px wide in the light theme it is \d+ px wider/);
     await expect(checked).toContainText(/at 343 px wide in the dark theme it is \d+ px wider/);
