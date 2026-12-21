@@ -2672,16 +2672,15 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     await expect.poll(() => shown(app)).toEqual(["first shown", "second hidden"]);
     await expect.poll(() => storedCompanies(data).front).toBe(first);
 
-    // Each company keeps its own theme and language: the second's theme colours its own window
-    // only and leaves the first, on "System", with the system; its Turkish reaches the menus only
-    // while it is in front.
+    // The main frames stay black in both themes. A theme report from the second
+    // company must leave the first page on System and the first menu in English.
     const english =
       process.platform === "darwin"
-        ? ["Novogent", "File", "Edit", "View", "Go", "Window"]
+        ? ["Novogent Dev", "File", "Edit", "View", "Go", "Window"]
         : ["File", "Edit", "View", "Go", "Window", "Help"];
     const turkish =
       process.platform === "darwin"
-        ? ["Novogent", "Dosya", "Düzen", "Görünüm", "Git", "Pencere"]
+        ? ["Novogent Dev", "Dosya", "Düzen", "Görünüm", "Git", "Pencere"]
         : ["Dosya", "Düzen", "Görünüm", "Git", "Pencere", "Yardım"];
     const systemDark = () =>
       page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
@@ -2704,10 +2703,13 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
         [first, second],
       );
     await expect
-      .poll(async () => new Set((await grounds()).colours).size, {
-        message: "each company's window has the ground of its own theme",
+      .poll(async () => (await grounds()).colours, {
+        message: "both company windows keep the frame's black ground",
       })
-      .toBe(2);
+      .toEqual(["#000000", "#000000"]);
+    await expect(page.locator("html")).toHaveClass(
+      new RegExp(`(^|\\s)${darkFirst ? "dark" : "light"}(\\s|$)`),
+    );
     expect((await grounds()).source, "the app leaves the system's theme alone").toBe(systemTheme);
     expect(await systemDark(), "a company on System still follows the system").toBe(darkFirst);
     expect(await menuLabels(app), "the menus keep the company in front's language").toEqual(
@@ -2758,13 +2760,16 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
 
 // oxlint-disable-next-line no-empty-pattern -- Playwright reads fixture dependencies from this pattern.
 test("the address page in Turkish, and an unanswered Novogent", async ({}, info) => {
-  shell = await launch(userDataDir(), "tr");
+  // On macOS Electron reads the user's preferred languages independently of LANG.
+  const data =
+    process.platform === "darwin" ? userDataDir({ companies: [], language: "tr" }) : userDataDir();
+  shell = await launch(data, "tr");
   const page = await shell.firstWindow();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hangi Novogent?");
   await expect(page.locator("html")).toHaveAttribute("lang", "tr");
   expect(await menuLabels(shell)).toEqual(
     process.platform === "darwin"
-      ? ["Novogent", "Dosya", "Düzen", "Görünüm", "Git", "Pencere"]
+      ? ["Novogent Dev", "Dosya", "Düzen", "Görünüm", "Git", "Pencere"]
       : ["Dosya", "Düzen", "Görünüm", "Git", "Pencere", "Yardım"],
   );
   await shoot(shell, page, info, "address-first", "tr");
