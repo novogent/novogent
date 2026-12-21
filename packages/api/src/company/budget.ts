@@ -11,9 +11,9 @@ import {
 } from "@novogent/db/schema/budget";
 import { auditEntry, decision } from "@novogent/db/schema/company";
 import { type botModels, budget as hermesBudget } from "@novogent/hermes";
-import { and, asc, desc, eq, gte, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
 
-import { BindingError } from "./bindings";
+import { activeBinding, BindingError } from "./bindings";
 import { controlBudget, type BudgetAction } from "./budget-actions";
 import { companyDirectory, type CompanySource } from "./installations";
 import { companySpend } from "./usage";
@@ -81,8 +81,10 @@ const PARK_REASON = "Waiting until the assigned Bot's budget allows more work.";
 const dollars = (amount: number) => `$${(amount / 100).toFixed(2)}`;
 const newId = () => randomBytes(12).toString("base64url");
 
-/** What the budget desk reaches in the company's Hermes. */
+type BudgetTarget = { home: object; binding: string };
+
 export interface BudgetHermes {
+  connection(botId: string): Promise<BudgetTarget | null>;
   bots(): Promise<string[]>;
   usage(botId: string): Promise<botModels.BotUsage>;
   stop(botId: string, reason: string): Promise<{ sentinel: boolean }>;
@@ -130,6 +132,14 @@ export function budgetHermes(context: CompanySource): BudgetHermes {
     return controlBudget(hub, profileName(hub, botId), action);
   };
   return {
+    connection: async (botId) => {
+      const binding = await activeBinding(context.db, botId);
+      const home = binding.primary
+        ? await context.hermes()
+        : context.installations?.destination(binding.installationId);
+      if (!home || ("signal" in home && home.signal.aborted)) return null;
+      return { home, binding: binding.bindingId };
+    },
     bots: async () => [...(await snapshots()).keys()],
     usage: async (botId) => {
       const usage = (await snapshots()).get(botId);
@@ -236,6 +246,24 @@ export class BudgetDesk extends CompanyDesk {
   private queued: Promise<void> | null = null;
   private stopped = true;
   private missing = new Set<string>();
+  private readonly receipts = new Map<
+    string,
+    BudgetTarget & {
+      action: "stop" | "resume";
+      status: "applied" | "failed";
+      workEnded: boolean | null;
+    }
+  >();
+  private tail = Promise.resolve();
+
+  private exclusive<T>(run: () => Promise<T>) {
+    const work = this.tail.then(run);
+    this.tail = work.then(
+      () => undefined,
+      () => undefined,
+    );
+    return work;
+  }
   /** The company-wide pause as last seen, so a change tells open screens once. */
   private pauseSeen: string | undefined;
 
@@ -269,7 +297,7 @@ export class BudgetDesk extends CompanyDesk {
    */
   check(): Promise<void> {
     if (!this.running) {
-      this.running = this.pass().finally(() => {
+      this.running = this.exclusive(() => this.pass()).finally(() => {
         this.running = null;
       });
       return this.running;
@@ -385,9 +413,16 @@ export class BudgetDesk extends CompanyDesk {
       this.pauseView(),
     ]);
     const warned = new Set(warnedRows);
+    const delivery = await this.delivery(stops);
+    const confirmed = new Set(
+      delivery
+        .filter((row) => row.status === "applied" && row.action === "stop")
+        .map((row) => row.botId),
+    );
     return {
       month,
       missing: [...this.missing],
+      delivery,
       paused,
       rules: rules.map((rule) => ({
         botId: rule.botId,
@@ -396,7 +431,12 @@ export class BudgetDesk extends CompanyDesk {
         warnPercent: rule.warnPercent,
         updatedAt: rule.updatedAt.getTime(),
       })),
-      ...(await this.spendView(spends, stops, lines, rules)),
+      ...(await this.spendView(
+        spends,
+        stops.filter((row) => row.botId && confirmed.has(row.botId)),
+        lines,
+        rules,
+      )),
       warned: rules
         .filter((rule) => warned.has(rule.id))
         .map((rule) => ({ botId: rule.botId, team: rule.team })),
@@ -566,6 +606,23 @@ export class BudgetDesk extends CompanyDesk {
     return names;
   }
 
+  /** A release is effective only after the destination has reconciled its held work. */
+  async canStart(botId: string) {
+    if ((await this.isPaused()) || (await this.stoppedBy(botId))) return false;
+    const [pending] = await this.db
+      .select({ id: budgetEvent.id })
+      .from(budgetEvent)
+      .where(
+        and(
+          eq(budgetEvent.botId, botId),
+          inArray(budgetEvent.kind, ["resumed", "lifted"]),
+          isNotNull(budgetEvent.data),
+        ),
+      )
+      .limit(1);
+    return !pending;
+  }
+
   /** The narrowest budget that stops the Bot now, or null when none does. */
   async stoppedBy(botId: string): Promise<BudgetStopper | null> {
     const by = (await activeStops(this.db, botId)).map((stop) => stopperOf(stop.ruleId));
@@ -641,11 +698,14 @@ export class BudgetDesk extends CompanyDesk {
 
   /** Lets a stopped Bot run for the rest of the month, whatever its budgets say. */
   async resume(actor: Actor, botId: string): Promise<boolean> {
-    const stops = await activeStops(this.db, botId);
-    if (stops.length === 0) return false;
-    const hermes = await this.hermes();
-    for (const stop of stops) await this.lift(hermes, stop, "resumed", actor);
-    return true;
+    return this.exclusive(async () => {
+      const stops = await activeStops(this.db, botId);
+      if (stops.length === 0) return false;
+      const hermes = await this.hermes();
+      for (const stop of stops) await this.lift(stop, "resumed", actor);
+      await this.reconcile(hermes);
+      return true;
+    });
   }
 
   // ── Applying the rules ────────────────────────────────────────────────────
@@ -660,8 +720,7 @@ export class BudgetDesk extends CompanyDesk {
     const system: Actor = { kind: "system", id: null };
     // A month boundary alone cannot prove that the new month is under budget.
     for (const stop of await activeStops(this.db)) {
-      if (!rules.some((rule) => rule.id === stop.ruleId))
-        await this.lift(hermes, stop, "lifted", system);
+      if (!rules.some((rule) => rule.id === stop.ruleId)) await this.lift(stop, "lifted", system);
     }
     for (const rule of rules) {
       const covered = coveredBy(rule, bots, lines);
@@ -687,7 +746,7 @@ export class BudgetDesk extends CompanyDesk {
       const left = ruleStops.filter(
         (stop) => stop.botId !== null && bots.includes(stop.botId) && !covered.includes(stop.botId),
       );
-      for (const stop of left) await this.lift(hermes, stop, "lifted", system);
+      for (const stop of left) await this.lift(stop, "lifted", system);
       const stops = ruleStops.filter((stop) => !left.includes(stop));
       if (spent >= rule.limitCents) {
         let stoppedAny = false;
@@ -695,41 +754,132 @@ export class BudgetDesk extends CompanyDesk {
           if (stops.some((stop) => stop.botId === botId)) continue;
           const resumed = sinceRule.some((e) => e.kind === "resumed" && e.botId === botId);
           if (resumed) continue;
-          await this.stopBot(hermes, rule, botId, month, spent);
+          await this.record(rule, botId, month, "stopped", spent, system);
           stoppedAny = true;
         }
         if (stoppedAny) await this.tell(hermes, rule, "stopped", spent);
       } else if (complete) {
-        for (const stop of stops) await this.lift(hermes, stop, "lifted", system);
+        for (const stop of stops) await this.lift(stop, "lifted", system);
       }
     }
-    await this.parkLate(hermes);
+    await this.reconcile(hermes);
   }
 
-  /**
-   * Parks the cards given to a stopped Bot after its stop, so they wait like the rest instead of
-   * starting a worker the plugin's gate then refuses. Any stop of the Bot may carry them: lifting
-   * merges what every stop of the Bot parked.
-   */
-  private async parkLate(hermes: BudgetHermes): Promise<void> {
-    const byBot = new Map<string, EventRow>();
-    for (const stop of await activeStops(this.db))
-      if (stop.botId && !byBot.has(stop.botId)) byBot.set(stop.botId, stop);
-    for (const [botId, stop] of byBot) {
-      const parked: string[] = [];
-      for (const card of await hermes.waitingCards(botId).catch(() => [])) {
-        if (await hermes.park(botId, card, PARK_REASON).catch(() => false)) parked.push(card);
+  /** A non-null payload on a lift is the durable instruction to release what was parked. */
+  private async effects(stops: EventRow[]) {
+    const releases = await this.db
+      .select()
+      .from(budgetEvent)
+      .where(and(inArray(budgetEvent.kind, ["resumed", "lifted"]), isNotNull(budgetEvent.data)));
+    const byBot = new Map<string, EventRow[]>();
+    for (const row of [...stops, ...releases]) {
+      if (!row.botId) continue;
+      const entries = byBot.get(row.botId) ?? [];
+      entries.push(row);
+      byBot.set(row.botId, entries);
+    }
+    return byBot;
+  }
+
+  private async delivery(stops: EventRow[]): Promise<BudgetState["delivery"]> {
+    const hermes = await this.hermes();
+    const rows: BudgetState["delivery"] = [];
+    for (const [botId, entries] of await this.effects(stops)) {
+      const action = entries.some((row) => row.kind === "stopped") ? "stop" : "resume";
+      const target = await hermes.connection(botId).catch(() => null);
+      const ack = this.receipts.get(botId);
+      const matches =
+        target &&
+        ack &&
+        target.home === ack.home &&
+        target.binding === ack.binding &&
+        ack.action === action;
+      rows.push({
+        botId,
+        action,
+        status: matches ? ack.status : "pending",
+        workEnded: matches ? ack.workEnded : null,
+      });
+    }
+    return rows;
+  }
+
+  private async reconcile(hermes: BudgetHermes) {
+    const effects = await this.effects(await activeStops(this.db));
+    for (const id of this.receipts.keys()) if (!effects.has(id)) this.receipts.delete(id);
+    for (const [botId, entries] of effects) {
+      const current = entries.find((row) => row.kind === "stopped");
+      const action = current ? "stop" : "resume";
+      const previous = this.receipts.get(botId);
+      const target = await hermes.connection(botId).catch(() => null);
+      if (!target) {
+        if (this.receipts.delete(botId)) this.changed();
+        continue;
       }
-      if (parked.length === 0) continue;
-      await this.db
-        .update(budgetEvent)
-        .set({
-          data: {
-            cards: [...(stop.data?.cards ?? []), ...parked],
-            routines: stop.data?.routines ?? [],
-          },
-        })
-        .where(eq(budgetEvent.id, stop.id));
+      const confirmed =
+        previous?.home === target.home &&
+        previous.binding === target.binding &&
+        previous.status === "applied" &&
+        previous.action === action;
+      const cards = new Set(entries.flatMap((row) => row.data?.cards ?? []));
+      const routines = new Set(entries.flatMap((row) => row.data?.routines ?? []));
+      let workEnded = confirmed ? previous.workEnded : null;
+      let status: "applied" | "failed" = "failed";
+      try {
+        if (current) {
+          const scope = scopeOfRule(current.ruleId);
+          const whose =
+            scope.team !== null ? "its team's" : scope.botId === null ? "the company's" : "its";
+          const reason = `It spent ${dollars(current.spentCents)} of ${whose} ${dollars(current.limitCents)} budget for ${current.month}.`;
+          const save = () =>
+            this.db
+              .update(budgetEvent)
+              .set({ data: { cards: [...cards], routines: [...routines] } })
+              .where(eq(budgetEvent.id, current.id));
+          const { sentinel } = await hermes.stop(botId, reason);
+          if (!confirmed || workEnded !== true)
+            workEnded = await hermes.endWork(botId, reason).then(
+              () => true,
+              () => false,
+            );
+          if (!sentinel) {
+            for (const id of await hermes.enabledRoutines(botId)) {
+              routines.add(id);
+              await save();
+              await hermes.setRoutine(botId, id, false);
+            }
+          }
+          for (const card of await hermes.waitingCards(botId)) {
+            cards.add(card);
+            await save();
+            if (!(await hermes.park(botId, card, `${PARK_REASON} ${reason}`))) {
+              cards.delete(card);
+              await save();
+            }
+          }
+          if (entries.length > 1) await save();
+        } else {
+          await hermes.resume(botId);
+          for (const id of routines) await hermes.setRoutine(botId, id, true);
+          for (const card of cards)
+            if (!(await cardHeld(this.db, card))) await hermes.release(botId, card);
+        }
+        const after = await hermes.connection(botId);
+        if (!after || after.binding !== target.binding || after.home !== target.home)
+          throw new BindingError("changed");
+        const done = entries.filter((row) => row.kind !== "stopped").map((row) => row.id);
+        if (done.length)
+          await this.db
+            .update(budgetEvent)
+            .set({ data: null })
+            .where(inArray(budgetEvent.id, done));
+        status = "applied";
+      } catch {
+        this.options.log?.(`budget: ${action} is not confirmed`);
+      }
+      this.receipts.set(botId, { ...target, action, status, workEnded });
+      if (!confirmed || previous?.workEnded !== workEnded || previous?.status !== status)
+        this.changed();
     }
   }
 
@@ -753,7 +903,6 @@ export class BudgetDesk extends CompanyDesk {
     kind: EventRow["kind"],
     spent: number,
     actor: Actor,
-    data: EventRow["data"] = null,
   ): Promise<EventRow> {
     const [row] = await this.db
       .insert(budgetEvent)
@@ -767,7 +916,6 @@ export class BudgetDesk extends CompanyDesk {
         limitCents: rule.limitCents,
         actorKind: actor.kind,
         actorId: actor.id,
-        data,
         at: await this.moment(),
       })
       .returning();
@@ -776,51 +924,8 @@ export class BudgetDesk extends CompanyDesk {
     return row;
   }
 
-  /**
-   * Stops one Bot under a rule: Hermes's stop, the work it has running ended, so no run outspends
-   * the limit by more than one reading, and its waiting cards parked, those just ended among them.
-   */
-  private async stopBot(
-    hermes: BudgetHermes,
-    rule: RuleRow,
-    botId: string,
-    month: string,
-    spent: number,
-  ): Promise<void> {
-    const already = (await activeStops(this.db, botId)).length > 0;
-    const data: { cards: string[]; routines: string[] } = { cards: [], routines: [] };
-    if (!already) {
-      const whose =
-        rule.team !== null ? "its team's" : rule.botId === null ? "the company's" : "its";
-      const reason = `It spent ${dollars(spent)} of ${whose} ${dollars(rule.limitCents)} budget for ${month}.`;
-      const { sentinel } = await hermes.stop(botId, reason);
-      await hermes.endWork(botId, reason).catch(() => undefined);
-      if (!sentinel) {
-        for (const id of await hermes.enabledRoutines(botId).catch(() => [])) {
-          await hermes.setRoutine(botId, id, false).then(
-            () => data.routines.push(id),
-            (error: unknown) =>
-              this.options.log?.(`budget: routine ${id} kept on (${String(error)})`),
-          );
-        }
-      }
-      for (const card of await hermes.waitingCards(botId).catch(() => [])) {
-        const parked = await hermes
-          .park(botId, card, `${PARK_REASON} ${reason}`)
-          .catch(() => false);
-        if (parked) data.cards.push(card);
-      }
-    }
-    await this.record(rule, botId, month, "stopped", spent, { kind: "system", id: null }, data);
-  }
-
-  /** Ends one stop; the Bot runs again once no other stop holds it. */
-  private async lift(
-    hermes: BudgetHermes,
-    stop: EventRow,
-    kind: "resumed" | "lifted",
-    actor: Actor,
-  ): Promise<void> {
+  /** Record the desired state before contacting a home. A later pass finishes an interrupted release. */
+  private async lift(stop: EventRow, kind: "resumed" | "lifted", actor: Actor): Promise<void> {
     const [rule] = await this.db.select().from(budgetRule).where(eq(budgetRule.id, stop.ruleId));
     await this.db.insert(budgetEvent).values({
       id: newId(),
@@ -830,41 +935,12 @@ export class BudgetDesk extends CompanyDesk {
       kind,
       spentCents: stop.spentCents,
       limitCents: rule?.limitCents ?? stop.limitCents,
+      data: stop.data ?? {},
       actorKind: actor.kind,
       actorId: actor.id,
       at: await this.moment(),
     });
     this.changed();
-    if (!stop.botId) return;
-    const others = await activeStops(this.db, stop.botId);
-    // Every stop of the Bot carried what the first one parked; the last one releases it.
-    const held = [stop, ...others];
-    const cards = new Set(held.flatMap((each) => each.data?.cards ?? []));
-    const routines = new Set(held.flatMap((each) => each.data?.routines ?? []));
-    if (others.length > 0) {
-      if (cards.size > 0 || routines.size > 0) {
-        const [next] = others;
-        if (next) {
-          await this.db
-            .update(budgetEvent)
-            .set({ data: { cards: [...cards], routines: [...routines] } })
-            .where(eq(budgetEvent.id, next.id));
-        }
-      }
-      return;
-    }
-    await hermes.resume(stop.botId);
-    for (const id of routines) {
-      await hermes.setRoutine(stop.botId, id, true).catch((error: unknown) => {
-        this.options.log?.(`budget: routine ${id} stayed paused (${String(error)})`);
-      });
-    }
-    for (const card of cards) {
-      if (await cardHeld(this.db, card, { stop: stop.id })) continue;
-      await hermes.release(stop.botId, card).catch((error: unknown) => {
-        this.options.log?.(`budget: card ${card} stayed parked (${String(error)})`);
-      });
-    }
   }
 
   private async tell(

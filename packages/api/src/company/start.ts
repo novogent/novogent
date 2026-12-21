@@ -51,6 +51,7 @@ export async function startCompanion(services: PluginServices, id: string, home:
   });
   try {
     await installations.attachRemote(home, id);
+    await budgetDesk(services.server).check();
     await publishCompany(services.server);
     if (!acknowledged(db, id, home)) throw new BindingError("unreachable");
     ready.resolve(true);

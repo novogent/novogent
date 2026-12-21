@@ -492,6 +492,11 @@ export const company: Catalog["company"] = {
   },
   budget: {
     title: "Bütçe",
+    stopPending: "{{bot}} için durdurma onayı bekleniyor.",
+    stopFailed: "{{bot}} için durdurma doğrulanamadı. Yeni işler engelleniyor.",
+    resumePending: "{{bot}} için devam onayı bekleniyor.",
+    resumeUnconfirmed: "{{bot}} için tüm işler yeniden başlatılamadı.",
+    interruptUnknown: "{{bot}} yeni iş başlatamaz. Devam eden işler ek maliyet oluşturabilir.",
     missing: "{{bots}} için güncel harcama okunamadı. Toplama yalnızca son bilinen tutarlar dahil.",
     intro: "Bot’ların harcadığı ve her Bot’u sınırında durduran aylık bütçeler.",
     wideIntro: "{{month}}, şu ana kadar · harcama, her modelin fiyatından yapılan tahmindir",

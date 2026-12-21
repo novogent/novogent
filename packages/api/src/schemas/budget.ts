@@ -99,6 +99,14 @@ export type CompanyPause = z.infer<typeof companyPauseSchema>;
 export const budgetStateSchema = budgetMonthSchema.extend({
   /** No current reading. Retain the last verified spend for this month. */
   missing: z.array(botIdSchema),
+  delivery: z.array(
+    z.object({
+      botId: botIdSchema,
+      action: z.enum(["stop", "resume"]),
+      status: z.enum(["pending", "applied", "failed"]),
+      workEnded: z.boolean().nullable(),
+    }),
+  ),
   /** The company-wide pause in force, or null; null too while Hermes cannot be asked. */
   paused: companyPauseSchema.nullable(),
   rules: z.array(budgetRuleSchema),

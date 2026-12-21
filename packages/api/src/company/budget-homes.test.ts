@@ -10,7 +10,7 @@ import { budget } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
 import { appRouter } from "../routers";
-import { budgetDesk } from "./budget";
+import { BudgetDesk, budgetHermes, budgetDesk } from "./budget";
 import { enrollmentFixture } from "./enrollment.fixtures";
 import { writeMemberIn } from "./organization";
 import { localDay } from "./usage";
@@ -87,6 +87,49 @@ async function setup(t: TestContext) {
     roots,
   };
 }
+
+test("an offline stop and its later release survive separate desk restarts without replaying the audit", async (t) => {
+  const { context, other, desk, flags, rule, id, connect } = await setup(t);
+  await desk.check();
+  await context.installations.disconnect(id);
+  const offline = await rule(null, null, 100);
+  assert.deepEqual(flags(), [true, false]);
+  assert.equal(await desk.stoppedBy(other.id), "company");
+  assert.equal(await desk.canStart(other.id), false);
+  assert.equal(offline.bots.find((row) => row.botId === other.id)?.stoppedBy, null);
+  assert.ok(
+    offline.delivery.some(
+      (row) => row.botId === other.id && row.status === "pending" && row.action === "stop",
+    ),
+  );
+  const reopen = () => new BudgetDesk(context.db, async () => budgetHermes(context));
+  const resumed = reopen();
+  await context.installations.attachRemote(connect(), id);
+  await resumed.check();
+  assert.deepEqual(flags(), [true, true]);
+  assert.equal(
+    (await resumed.state()).bots.find((row) => row.botId === other.id)?.stoppedBy,
+    "company",
+  );
+  await context.installations.disconnect(id);
+  assert.equal((await resumed.state()).bots.find((row) => row.botId === other.id)?.stoppedBy, null);
+  const released = await rule(null, null, null);
+  assert.equal(await desk.canStart(other.id), false);
+  assert.deepEqual(flags(), [false, true]);
+  assert.ok(
+    released.delivery.some(
+      (row) => row.botId === other.id && row.action === "resume" && row.status === "pending",
+    ),
+  );
+  await context.installations.attachRemote(connect(), id);
+  const online = reopen();
+  await online.check();
+  assert.equal(await online.canStart(other.id), true);
+  assert.deepEqual(flags(), [false, false]);
+  const events = await context.db.select().from(budgetEvent);
+  assert.equal(events.filter((row) => row.kind === "stopped").length, 2);
+  assert.equal(events.filter((row) => row.kind === "lifted").length, 2);
+});
 
 test("a team threshold combines two homes and resumes only the Bots without their own limit", async (t) => {
   const { context, actor, first, other, desk, flags, interrupted, rule } = await setup(t);

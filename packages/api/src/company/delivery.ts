@@ -7,6 +7,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 
 import type { PolicyApplied } from "../schemas/company";
 import { activeBinding, BindingError, type BoundProfile } from "./bindings";
+import { budgetDesk } from "./budget";
 import { cardDesk } from "./cards";
 import { holdsPromptFiles } from "./files";
 import { goalDesk } from "./goals";
@@ -56,6 +57,7 @@ export async function currentAuthority(source: CompanySource, botId: string, rev
     )
       return false;
   } else if (!holdsPromptFiles(target)) return false;
+  if (!(await budgetDesk(source).canStart(botId))) return false;
   const { updatedAt } = await readPolicy(db);
   return (
     (updatedAt?.getTime() ?? null) === proof.updatedAt && accepted(db).get(installationId) === proof

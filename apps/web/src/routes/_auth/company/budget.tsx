@@ -154,6 +154,32 @@ function BudgetScreen() {
               {t("company.budget.missing", { bots: state.data.missing.map(botName).join(", ") })}
             </p>
           ) : null}
+          {period === "now"
+            ? state.data.delivery.map(({ botId, action, status, workEnded }) => {
+                const bot = botName(botId);
+                const message =
+                  status === "applied"
+                    ? workEnded === false
+                      ? t("company.budget.interruptUnknown", { bot })
+                      : null
+                    : action === "stop"
+                      ? status === "pending"
+                        ? t("company.budget.stopPending", { bot })
+                        : t("company.budget.stopFailed", { bot })
+                      : status === "pending"
+                        ? t("company.budget.resumePending", { bot })
+                        : t("company.budget.resumeUnconfirmed", { bot });
+                return message ? (
+                  <p
+                    key={botId}
+                    role="status"
+                    className="mb-3 px-4 text-footnote text-pretty text-ink-2"
+                  >
+                    {message}
+                  </p>
+                ) : null;
+              })
+            : null}
           <Segmented<Period>
             legend={t("company.budget.period")}
             value={period}

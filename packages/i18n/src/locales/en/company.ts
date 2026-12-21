@@ -490,6 +490,12 @@ export const company = {
   },
   budget: {
     title: "Budget",
+    stopPending: "Waiting for confirmation that {{bot}} has stopped.",
+    stopFailed: "Couldn’t confirm the stop for {{bot}}. New work remains blocked.",
+    resumePending: "Waiting for {{bot}} to confirm it can resume.",
+    resumeUnconfirmed: "Couldn’t resume all work for {{bot}}.",
+    interruptUnknown:
+      "{{bot}} cannot start new work. Work already running may still incur charges.",
     missing: "Spend is incomplete. Only the last known amounts are included for {{bots}}.",
     intro: "What the Bots spent, and the monthly budgets that stop each Bot at its limit.",
     wideIntro: "{{month}}, so far · spend is estimated from each model’s price",

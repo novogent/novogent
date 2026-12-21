@@ -45,6 +45,7 @@ function fakeHermes(bots = [MAIN_ID, ADA_ID, BORA_ID]) {
   const ended: string[] = [];
   const pause: { held: { since: string | null; by: string | null } | null } = { held: null };
   const hermes: BudgetHermes = {
+    connection: async (botId) => ({ home: stopped, binding: botId }),
     bots: async () => bots,
     usage: async (botId) => ({
       byDay: { [DAY]: spend.get(botId) ?? 0 },
