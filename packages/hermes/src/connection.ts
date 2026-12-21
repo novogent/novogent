@@ -188,6 +188,7 @@ interface OpenAsk {
   source: AskSource;
   /** The approval's own `request_id`, which `approval.cancelled` names. */
   approvalRequestId?: string;
+  responding?: boolean;
 }
 
 const approvalRequestId = z.object({ request_id: z.string().nullish() });
@@ -1120,11 +1121,30 @@ export class BotConnection {
     return asks.filter((ask) => ask.sessionId === id);
   }
 
+  /** Hermes names the same approval by prompt ID or by request_id, never by the RPC envelope ID. */
+  approvalId(askId: string): string | null {
+    const entry = this.asks.get(askId);
+    if (entry?.ask.kind !== "approval") return null;
+    return entry.source.via === "prompt"
+      ? entry.source.promptId
+      : (entry.approvalRequestId ?? null);
+  }
+
   /** Answers an open ask. Returns false when it was already settled elsewhere. */
   async respond(askId: string, answer: AskAnswer): Promise<boolean> {
     const entry = this.asks.get(askId);
-    if (!entry) return false;
-    const { ask, source } = entry;
+    if (!entry || entry.responding) return false;
+    entry.responding = true;
+    try {
+      await this.answer(entry, answer);
+      this.closeAsk(askId, "answered");
+      return true;
+    } finally {
+      entry.responding = false;
+    }
+  }
+
+  private async answer({ ask, source }: OpenAsk, answer: AskAnswer) {
     if (source.via === "request") {
       source.request.respond(requestResult(ask, answer));
     } else if (source.kind === "approval") {
@@ -1159,8 +1179,6 @@ export class BotConnection {
         z.unknown(),
       );
     }
-    this.closeAsk(askId, "answered");
-    return true;
   }
 
   /**
@@ -1489,13 +1507,39 @@ export class BotConnection {
   }
 
   private openAsk(ask: Ask, source: AskSource, approvalRequestIdValue?: string): void {
-    if (this.asks.has(ask.id)) return;
+    // The same prompt can appear in both the live stream and the resume snapshot. Its
+    // gateway ID is local to that source. Only the random handle is accepted from a client.
+    const current =
+      source.via === "prompt"
+        ? this.promptAsk(ask.sessionId, source.promptId)
+        : this.requestAsk(source.request.id);
+    if (current) {
+      if (
+        source.via === "request" ||
+        (current.source.via === "prompt" && source.generation <= current.source.generation)
+      )
+        return;
+      this.closeAsk(current.ask.id, "cancelled");
+    }
     this.asks.set(ask.id, {
       ask,
       source,
       ...(approvalRequestIdValue ? { approvalRequestId: approvalRequestIdValue } : {}),
     });
     this.emit({ type: "ask.open", ask });
+  }
+
+  private promptAsk(sessionId: string, promptId: string) {
+    return [...this.asks.values()].find(
+      ({ ask, source }) =>
+        source.via === "prompt" && ask.sessionId === sessionId && source.promptId === promptId,
+    );
+  }
+
+  private requestAsk(requestId: string) {
+    return [...this.asks.values()].find(
+      ({ source }) => source.via === "request" && source.request.id === requestId,
+    );
   }
 
   private closeAsk(id: string, outcome: "answered" | "cancelled" | "settled"): void {
@@ -1528,13 +1572,17 @@ export class BotConnection {
           generation: event.generation,
         });
         return;
-      case "prompt.settled":
+      case "prompt.settled": {
         // An answer given here closed it already; one still open was answered elsewhere or timed out.
-        this.closeAsk(`prompt:${event.promptId}`, "settled");
+        const prompt = this.promptAsk(event.sessionId, event.promptId);
+        if (prompt) this.closeAsk(prompt.ask.id, "settled");
         return;
-      case "request.cancel":
-        this.closeAsk(`request:${event.requestId}`, "cancelled");
+      }
+      case "request.cancel": {
+        const request = this.requestAsk(event.requestId);
+        if (request) this.closeAsk(request.ask.id, "cancelled");
         break;
+      }
       case "approvals.cancelled":
         for (const [id, entry] of this.asks) {
           if (entry.approvalRequestId && event.requestIds.includes(entry.approvalRequestId)) {
@@ -1543,6 +1591,8 @@ export class BotConnection {
         }
         break;
       case "session.reclaimed":
+        for (const [id, { ask }] of this.asks)
+          if (ask.sessionId === event.sessionId) this.closeAsk(id, "cancelled");
         this.forgetChat(event.sessionId);
         break;
       default:
@@ -1618,6 +1668,7 @@ export class BotConnection {
       }
       if (raw.type === "gateway.ready") {
         this.readyCount += 1;
+        if (this.readyCount > 1) for (const id of this.asks.keys()) this.closeAsk(id, "cancelled");
         // A reconnect drops every chat's subscription: reopen them so events flow again.
         const topics = [...this.topics.keys()];
         if (this.readyCount > 1 && (this.botChat || topics.length > 0)) {

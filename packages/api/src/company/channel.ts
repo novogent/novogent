@@ -72,7 +72,10 @@ export const REPLY_ROUTE = "/plugin/replies/check";
 /** Where the plugin's `post_approval_response` hook sends the patterns an `always` answer kept. */
 export const APPROVAL_ROUTE = "/plugin/approvals/record";
 
-const approvalArgs = z.object({ patterns: z.array(z.string().min(1).max(500)).min(1).max(20) });
+const approvalArgs = z.strictObject({
+  request: z.string().min(1).max(512),
+  patterns: z.array(z.string().min(1).max(500)).min(1).max(20),
+});
 
 /** The tools a Bot calls through the plugin, each with its arguments. */
 const toolCall = z.discriminatedUnion("name", [
@@ -322,7 +325,7 @@ async function executeCall(
       await recordActions(server.db, bot, call.value);
       return {};
     case "approval":
-      return { kept: await keepAnswerPatterns(server.db, bot, call.value.patterns) };
+      return { kept: await keepAnswerPatterns(server.db, bot, call.value) };
     case "reply": {
       const draw = async (proof: PageProof) => {
         const person = await origin.caller();

@@ -87,7 +87,8 @@ def register(ctx):
     ctx.register_hook("pre_tool_call", snapshots.hold_working_folder)
     # Each tool call Hermes ran reaches the Bot's actions page.
     ctx.register_hook("post_tool_call", actions.record)
-    # The patterns an `always` approval kept reach the answer it took back on For you.
+    # The gateway exposes the pending ID only before it settles the approval.
+    ctx.register_hook("pre_approval_request", approvals.remember)
     ctx.register_hook("post_approval_response", approvals.record)
     # A recording Novogent sends is heard in the language of the person who said it.
     ctx.register_hook("pre_transcription", voice.language)

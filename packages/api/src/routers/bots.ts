@@ -700,6 +700,7 @@ export const botsRouter = {
           ? await recordAnswer(context.db, context.session.user.id, {
               botId: input.botId,
               topic: inChat ? null : ask.sessionId,
+              approvalId: bot.approvalId(ask.id),
               ask,
               answer: input.answer,
             })

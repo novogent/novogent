@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { askFromRequest } from "./asks";
+import { askFromPrompt, askFromRequest } from "./asks";
 import type { RawServerRequest } from "./gateway-module";
 
 // An approval request as Hermes 0.23.4's gateway sends it: computer_use goes through the same
@@ -12,6 +12,21 @@ const approval = (command: string): RawServerRequest => ({
   params: { session_id: "s1", command, description: "Allow it?", choices: ["once", "deny"] },
   respond: () => undefined,
   fail: () => undefined,
+});
+
+test("two gateways reusing local IDs never offer the same answer handle", () => {
+  const request = approval("example");
+  const first = askFromRequest(request);
+  const second = askFromRequest(request);
+  assert.ok(first && second);
+  assert.notEqual(first.id, second.id);
+  const prompt = {
+    kind: "approval" as const,
+    promptId: "p1",
+    generation: 1,
+    choices: ["once", "deny"],
+  };
+  assert.notEqual(askFromPrompt("s1", prompt).id, askFromPrompt("s1", prompt).id);
 });
 
 test("an action on the Bot's computer is a screen approval holding the action", () => {

@@ -111,11 +111,13 @@ test("an always approval leaves the Bot's allowlist once Hermes named its patter
     botId: ada,
     topic: null,
     ask: approval("p1"),
+    approvalId: "first",
     answer: { kind: "approval", choice: "always" },
   });
   assert.equal((await listAnswers(store.db, "u1", 0))[0]?.undo, null);
-  assert.equal(await keepAnswerPatterns(store.db, bora, ["rm -rf"]), false);
-  assert.equal(await keepAnswerPatterns(store.db, ada, ["rm -rf"]), true);
+  const report = { request: "first", patterns: ["rm -rf"] };
+  assert.equal(await keepAnswerPatterns(store.db, bora, report), false);
+  assert.equal(await keepAnswerPatterns(store.db, ada, report), true);
   assert.equal((await listAnswers(store.db, "u1", 0))[0]?.undo, "forget");
   await undoAnswer(store.db, hub, deniz, always.id);
   assert.deepEqual(allowlist.ada, ["git push --force"]);
@@ -128,4 +130,35 @@ test("an always approval leaves the Bot's allowlist once Hermes named its patter
     answer: { kind: "approval", choice: "once" },
   });
   await assert.rejects(undoAnswer(store.db, hub, deniz, once.id), AnswerNotUndoable);
+});
+
+test("approval callbacks match a single request on one Bot despite parallel answers and replays", async () => {
+  const { ada, bora } = await fakeHub();
+  const add = (botId: string, approvalId: string) =>
+    recordAnswer(store.db, "u1", {
+      botId,
+      topic: null,
+      ask: approval("transport"),
+      approvalId,
+      answer: { kind: "approval", choice: "always" },
+    });
+  const first = await add(ada, "a");
+  await add(ada, "b");
+  await add(bora, "a");
+  const report = { request: "a", patterns: ["rm -rf"] };
+  assert.equal(await keepAnswerPatterns(store.db, ada, { ...report, request: "transport" }), false);
+  assert.equal(await keepAnswerPatterns(store.db, ada, report, Date.now() + 3 * 60_000), false);
+  const claims = await Promise.all([
+    keepAnswerPatterns(store.db, ada, report),
+    keepAnswerPatterns(store.db, ada, report),
+  ]);
+  assert.equal(claims.filter(Boolean).length, 1);
+  assert.equal(await keepAnswerPatterns(store.db, ada, { ...report, patterns: ["other"] }), false);
+  const listed = await listAnswers(store.db, "u1", 0);
+  assert.deepEqual(
+    listed.filter((a) => a.undo === "forget").map((a) => a.id),
+    [first.id],
+  );
+  await add(ada, "b");
+  assert.equal(await keepAnswerPatterns(store.db, ada, { ...report, request: "b" }), false);
 });

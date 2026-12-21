@@ -11,6 +11,7 @@ PLUGIN_DIR = Path(__file__).resolve().parent.parent
 # does not declare is missing from its official image (PyYAML: Hermes reads YAML with hermes_yaml).
 HERMES_PROVIDES = {
     "agent",
+    "approval",
     "bots",
     "browser",
     "fastapi",

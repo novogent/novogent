@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 import type { RawServerRequest } from "./gateway-module";
@@ -141,7 +142,7 @@ function commandAsk(command: string | null | undefined): {
 
 /** Reads a server→client request as an ask; null for a request Novogent does not show a person. */
 export function askFromRequest(request: RawServerRequest): Ask | null {
-  const id = `request:${request.id}`;
+  const id = randomUUID();
   switch (request.method) {
     case "approval": {
       const p = approvalParams.safeParse(request.params);
@@ -245,7 +246,7 @@ export function askFromRequest(request: RawServerRequest): Ask | null {
 
 /** Reads an owner-published prompt event (approval or question) as an ask. */
 export function askFromPrompt(sessionId: string, prompt: PromptEvent, now = Date.now()): Ask {
-  const id = `prompt:${prompt.promptId}`;
+  const id = randomUUID();
   const expiresAt = prompt.timeoutS != null ? { expiresAt: now + prompt.timeoutS * 1000 } : {};
   if (prompt.kind === "approval") {
     return {

@@ -20,6 +20,9 @@ export const ANSWER_SUBJECT = "answer";
 const PATTERNS_WINDOW_MS = 2 * 60_000;
 const ASKED_MAX = 500;
 
+const approvalSubject = (botId: string, request: string) =>
+  JSON.stringify(["approval", botId, request]);
+
 const answerRecordSchema = z.object({
   botId: z.string(),
   /** The topic it was asked in, by session id; null for the Bot Chat. */
@@ -93,7 +96,13 @@ function undoOf(record: AnswerRecord): AnswerView["undo"] {
 export async function recordAnswer(
   db: Database,
   personId: string,
-  input: { botId: string; topic: string | null; ask: Ask; answer: AskAnswer },
+  input: {
+    botId: string;
+    topic: string | null;
+    ask: Ask;
+    answer: AskAnswer;
+    approvalId?: string | null;
+  },
 ): Promise<{ id: string; forget: () => Promise<void> }> {
   const id = randomUUID();
   await db.insert(auditEntry).values({
@@ -101,7 +110,10 @@ export async function recordAnswer(
     actorKind: "person",
     actorId: personId,
     subject: ANSWER_SUBJECT,
-    subjectId: input.ask.id,
+    subjectId:
+      input.ask.kind === "approval" && input.approvalId
+        ? approvalSubject(input.botId, input.approvalId)
+        : input.ask.id,
     after: recordOf(input.botId, input.topic, input.ask, input.answer),
   });
   return {
@@ -114,14 +126,11 @@ export async function recordAnswer(
   };
 }
 
-/**
- * Attaches the command patterns Hermes kept for an `always` answer to that answer: the newest of
- * the Bot's `always` answers of the last minutes that has none yet.
- */
+/** A late or repeated hook cannot change another answer, even in the same chat. */
 export async function keepAnswerPatterns(
   db: Database,
   botId: string,
-  patterns: string[],
+  report: { request: string; patterns: string[] },
   now = Date.now(),
 ): Promise<boolean> {
   const rows = await db
@@ -130,23 +139,28 @@ export async function keepAnswerPatterns(
     .where(
       and(
         eq(auditEntry.subject, ANSWER_SUBJECT),
+        eq(auditEntry.subjectId, approvalSubject(botId, report.request)),
         isNull(auditEntry.undoes),
         gte(auditEntry.at, new Date(now - PATTERNS_WINDOW_MS)),
       ),
     )
-    .orderBy(desc(auditEntry.at));
-  for (const row of rows) {
-    const record = answerRecordSchema.safeParse(row.after);
-    if (!record.success) continue;
-    const { data } = record;
-    if (data.botId !== botId || data.choice !== "always" || data.patterns) continue;
-    await db
-      .update(auditEntry)
-      .set({ after: { ...data, patterns } })
-      .where(eq(auditEntry.id, row.id));
-    return true;
-  }
-  return false;
+    .limit(2);
+  const [row] = rows;
+  if (!row || rows.length !== 1 || row.undoneBy !== null) return false;
+  const record = answerRecordSchema.safeParse(row.after);
+  if (!record.success) return false;
+  const { data } = record;
+  if (data.botId !== botId || data.kind !== "approval" || data.choice !== "always" || data.patterns)
+    return false;
+  // Compare the stored answer atomically. Two callbacks can both read it before either writes.
+  const [changed] = await db
+    .update(auditEntry)
+    .set({ after: { ...data, patterns: report.patterns } })
+    .where(
+      and(eq(auditEntry.id, row.id), isNull(auditEntry.undoneBy), eq(auditEntry.after, row.after)),
+    )
+    .returning({ id: auditEntry.id });
+  return !!changed;
 }
 
 function viewOf(row: typeof auditEntry.$inferSelect): AnswerView | null {
