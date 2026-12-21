@@ -5,7 +5,7 @@ import { createTestDatabase } from "@novogent/db/testing";
 import { HermesApiError, HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
-import { testPerson } from "../access/access.fixtures";
+import { testAccess, testPerson } from "../access/access.fixtures";
 import { BindingError } from "./bindings";
 import { CardGone, CardRefused } from "./board";
 import {
@@ -16,6 +16,7 @@ import {
   moveCard,
   companyBoard,
   companyCard,
+  linksFor,
 } from "./company-board";
 import { budgetHermes } from "./budget";
 import { goalHermes } from "./goals";
@@ -132,13 +133,13 @@ async function hermes(t: TestContext, cards: Card[], options: { refuse?: boolean
             created_at: 1_800_000_004,
           },
           { id: 6, kind: "gave_up", payload: null, created_at: 1_800_000_005 },
-        ],
           ...[7, 8].map((id) => ({
             id,
             kind: "respawn_guarded",
             payload: { reason: "rate_limit_cooldown" },
             created_at: 1_800_000_000 + id,
           })),
+        ],
         links: { parents: ["t-up"], children: ["t-part"] },
         link_tasks: [
           { id: "t-up", title: "Pick the cover", status: "done" },
@@ -261,6 +262,21 @@ test("the board lists every column in workflow order, and a status Hermes adds l
   assert.equal(done?.completedAt, 1_800_000_020_000);
   const later = board.columns.find((column) => column.status === "todo")?.cards[0];
   assert.deepEqual([later?.id, later?.status], ["t-2", "todo"]);
+});
+
+test("a card's links leave out the cards of a Bot the reader may not give work", async (t) => {
+  const { hub, source } = await hermes(t, [
+    card("t-1", "ready", "ada"),
+    card("t-up", "done", "bora"),
+    card("t-part", "todo", "ada"),
+  ]);
+  const view = await companyCard(source, "t-1");
+  const seen = async (...bots: string[]) => {
+    const access = testAccess(bots.map((name) => botIdOf(hub, name)));
+    return (await linksFor({ ...source, access }, view)).links.map(({ id }) => id);
+  };
+  assert.deepEqual(await seen("ada"), ["t-part"]);
+  assert.deepEqual(await seen("ada", "bora"), ["t-up", "t-part"]);
 });
 
 test("a card's page names its history in the board's words and leaves Hermes's bookkeeping out", async (t) => {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { goalsFor } from "../access/filters";
 import { GoalNotFound, goalDesk } from "../company/goals";
 import { protectedProcedure } from "../index";
 import {
@@ -24,7 +25,7 @@ export const goalsRouter = {
   /** Every goal that is not archived: its target, this week's and last week's value, its projects and work. */
   state: protectedProcedure
     .output(goalsStateSchema)
-    .handler(({ context }) => goalDesk(context).state()),
+    .handler(async ({ context }) => goalsFor(context.access, await goalDesk(context).state())),
 
   /** Creates a goal, or changes the one `id` names. */
   save: protectedProcedure
@@ -36,7 +37,7 @@ export const goalsRouter = {
       const id = await desk
         .saveGoal(context.actor, input)
         .catch((error: unknown) => missing(error, () => errors.NOT_FOUND()));
-      return { id, state: await desk.state() };
+      return { id, state: goalsFor(context.access, await desk.state()) };
     }),
 
   /** Archives a goal: it leaves the screens and the Bots' prompts, and keeps its values and work. */
@@ -49,7 +50,7 @@ export const goalsRouter = {
       await desk
         .archiveGoal(context.actor, input.id)
         .catch((error: unknown) => missing(error, () => errors.NOT_FOUND()));
-      return desk.state();
+      return goalsFor(context.access, await desk.state());
     }),
 
   /** Creates a project under a goal, or renames the one `id` names. */
@@ -62,7 +63,7 @@ export const goalsRouter = {
       const id = await desk
         .saveProject(context.actor, input)
         .catch((error: unknown) => missing(error, () => errors.NOT_FOUND()));
-      return { id, state: await desk.state() };
+      return { id, state: goalsFor(context.access, await desk.state()) };
     }),
 
   archiveProject: protectedProcedure
@@ -74,6 +75,6 @@ export const goalsRouter = {
       await desk
         .archiveProject(context.actor, input.id)
         .catch((error: unknown) => missing(error, () => errors.NOT_FOUND()));
-      return desk.state();
+      return goalsFor(context.access, await desk.state());
     }),
 };

@@ -12,6 +12,7 @@ import {
   moveCard,
   companyBoard,
   cardFor,
+  linksFor,
 } from "../company/company-board";
 import { protectedProcedure, signature, signedInProcedure } from "../index";
 import {
@@ -49,10 +50,12 @@ export const boardRouter = {
     .input(z.object({ id: cardIdSchema }))
     .output(cardViewSchema)
     .handler(({ context, input }) =>
-      cardFor(context, input.id).catch((error: unknown) => {
-        if (error instanceof CardGone) throw new ORPCError("NOT_FOUND");
-        throw error;
-      }),
+      cardFor(context, input.id)
+        .then((card) => linksFor(context, card))
+        .catch((error: unknown) => {
+          if (error instanceof CardGone) throw new ORPCError("NOT_FOUND");
+          throw error;
+        }),
     ),
 
   /** Opens a card; one for a Bot starts as soon as Hermes's dispatcher hands it over. */
@@ -72,6 +75,7 @@ export const boardRouter = {
     .handler(({ context, input, errors }) =>
       cardFor(context, input.id)
         .then(() => moveCard(context, input, signature(context)))
+        .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors)),
     ),
 
@@ -84,6 +88,7 @@ export const boardRouter = {
       if (input.botId) context.access.require(input.botId, "assign");
       return cardFor(context, input.id)
         .then(() => assignCard(context, input, askerOf(context)))
+        .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors));
     }),
 
@@ -95,6 +100,7 @@ export const boardRouter = {
     .handler(({ context, input, errors }) =>
       cardFor(context, input.id)
         .then(() => commentCard(context, input, context.session.user.name))
+        .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors)),
     ),
 
@@ -106,6 +112,7 @@ export const boardRouter = {
     .handler(({ context, input, errors }) =>
       cardFor(context, input.id)
         .then(() => editCard(context, input, askerOf(context)))
+        .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors)),
     ),
 };

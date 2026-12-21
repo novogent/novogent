@@ -90,7 +90,11 @@ const newRoomId = () => `g-${Date.now().toString(36)}${randomBytes(5).toString("
 export const groupsRouter = {
   eligibility: protectedProcedure
     .output(z.object({ unavailable: z.array(botIdSchema), unsupported: z.array(botIdSchema) }))
-    .handler(({ context, signal }) => roomEligibility(context, signal)),
+    .handler(async ({ context, signal }) => {
+      const { unavailable, unsupported } = await roomEligibility(context, signal);
+      const seen = (botId: string) => context.access.sees(botId);
+      return { unavailable: unavailable.filter(seen), unsupported: unsupported.filter(seen) };
+    }),
   /** Who a group is. */
   get: protectedProcedure
     .input(groupInput)

@@ -66,7 +66,7 @@ export const setupRouter = {
       canSetUp: context.person?.superadmin === true,
       model,
       main,
-      bots: setupBots(homes),
+      bots: setupBots(homes).filter(({ id }) => id === main.id || context.access.sees(id)),
       chats: homes.reduce<number | null>(
         (sum, { counts }) => (sum === null || !counts ? null : sum + counts.total),
         0,

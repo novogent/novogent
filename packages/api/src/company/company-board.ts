@@ -171,8 +171,23 @@ export async function companyCard(source: CompanySource, id: string): Promise<Ca
   return current;
 }
 
+type Reader = CompanySource & { access: Access };
+
+/** A card without its links to cards the caller may not see; one that cannot be read is left out. */
+export async function linksFor(source: Reader, card: CardView): Promise<CardView> {
+  const seen = await Promise.all(
+    card.links.map((link) =>
+      companyCard(source, link.id).then(
+        (linked) => seesCard(source.access, linked),
+        () => false,
+      ),
+    ),
+  );
+  return { ...card, links: card.links.filter((_, index) => seen[index]) };
+}
+
 /** A card the caller may see; any other reads as gone, like one that never was. */
-export async function cardFor(source: CompanySource & { access: Access }, id: string) {
+export async function cardFor(source: Reader, id: string) {
   const card = await companyCard(source, id);
   if (!seesCard(source.access, card)) throw new CardGone(id);
   return card;

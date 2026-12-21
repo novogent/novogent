@@ -312,7 +312,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   },
   models: { options: manage, set: manage, setThinking: manage, pin: manage },
   setup: {
-    state: account,
+    state: filtered("the main Bot, and the caller's visible Bots"),
     readiness: filtered("the main Bot, and an owner's details"),
     begin: owner,
   },
@@ -369,7 +369,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     live: { status: message, choose: owner, grant: message, release: message },
   },
   groups: {
-    eligibility: account,
+    eligibility: filtered("the caller's visible Bots"),
     get: filtered(ROOM),
     create: bot("share", "botIds"),
     history: filtered(ROOM),
@@ -411,11 +411,11 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     resume: owner,
   },
   goals: {
-    state: account,
-    save: account,
-    archive: account,
-    saveProject: account,
-    archiveProject: account,
+    state: filtered(WORK),
+    save: filtered(WORK),
+    archive: filtered(WORK),
+    saveProject: filtered(WORK),
+    archiveProject: filtered(WORK),
   },
   organization: {
     chart: filtered("the caller's visible Bots"),
@@ -435,7 +435,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   reports: {
     state: filtered(BY_BOT),
     report: filtered(BY_BOT),
-    scorecard: account,
+    scorecard: filtered(BY_BOT),
   },
   live: { watch: filtered("the recipient of each event") },
   remoteAccess: { status: owner, change: owner },

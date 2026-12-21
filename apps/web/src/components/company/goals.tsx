@@ -843,6 +843,7 @@ function WorkGroup({
 function WorkRow({ item, bots, boardRead }: { item: WorkItem; bots: Bot[]; boardRead: boolean }) {
   const { t } = useTranslation();
   const bot = botOf(bots, item.assignee);
+  const to = bot?.name ?? item.assignee;
   const from = botOf(bots, item.assignedBy)?.name ?? item.assignedBy;
   return (
     <li
@@ -854,7 +855,7 @@ function WorkRow({ item, bots, boardRead }: { item: WorkItem; bots: Bot[]; board
       <span className="flex min-w-0 flex-1 flex-col @lg:flex-row @lg:items-center @lg:gap-3">
         <span className="truncate text-subhead compact:text-body @lg:flex-1">{item.title}</span>
         <span className="truncate text-caption text-ink-3 compact:text-footnote @lg:w-40 @lg:shrink-0">
-          {t("company.goals.handedBy", { to: bot?.name ?? item.assignee, from })}
+          {from ? t("company.goals.handedBy", { to, from }) : to}
         </span>
       </span>
       {boardRead ? (

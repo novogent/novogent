@@ -23,7 +23,10 @@ export type { GoalValues, ProjectValues } from "./company";
 /** A goal's or project's id, as Bots name it in their tools. */
 export const goalIdSchema = z.string().regex(GOAL_ID_PATTERN, "A goal or project id");
 
-/** A goal's value at a moment, and the file and the Bot it was read by. */
+/**
+ * A goal's value at a moment, and the file and the Bot it was read by. A Bot the reader may not see
+ * has a null id, and its file is empty when it lies in that Bot's folder.
+ */
 export const measurementSchema = z.object({
   value: z.number(),
   unit: z.string(),
@@ -42,7 +45,8 @@ export const workItemSchema = z.object({
   cardId: z.string(),
   title: z.string(),
   assignee: botIdSchema,
-  assignedBy: botIdSchema,
+  /** The Bot that handed it over; null when the reader may not see that Bot. */
+  assignedBy: botIdSchema.nullable(),
   status: z.string().nullable(),
   at: z.number(),
 });

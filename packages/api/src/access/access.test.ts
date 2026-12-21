@@ -3,6 +3,7 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import { BOT_RIGHTS, type BotRight } from "@novogent/auth/bot-access";
 import { user } from "@novogent/db/schema/auth";
+import { goal, goalMeasurement, workLink } from "@novogent/db/schema/goals";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
@@ -14,6 +15,7 @@ import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { protectedProcedure } from "../index";
 import { appRouter } from "../routers/index";
+import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import { accessFor } from "./access";
 import { testGrant, testPerson } from "./access.fixtures";
 import { ACCESS_POLICIES } from "./policies";
@@ -104,6 +106,64 @@ test("a procedure whose policy leaves the filtering to its handler consults the 
     unread.map(({ name }) => name),
     [],
   );
+});
+
+/** What names a Bot to every account on purpose: who made a thing the whole company uses. */
+const NAMES_A_BOT = [
+  /^apps\./,
+  /^views\.(list|save|remove)$/,
+  /^templates\.company$/, // the template's own Bots, which are no Bots of the company
+  /^company\.policy$/, // the review Bot, in the rules every Bot and person works under
+  /^memory\.service$/, // the Bot that keeps the company's memory
+];
+
+test("no answer every account reads names a Bot, except the maker of a shared thing", () => {
+  const names = registered(appRouter, ACCESS_POLICIES).flatMap(({ name, policy, procedure }) => {
+    const schema = procedure["~orpc"].outputSchema;
+    if (policy?.rule !== "account" || !(schema instanceof z.ZodType)) return [];
+    const shape = JSON.stringify(z.toJSONSchema(schema, { unrepresentable: "any" }));
+    const pattern = JSON.stringify(COMPANY_BOT_ID.source).slice(1, -1);
+    return shape.includes(pattern) || /"(by|botId)":\{/.test(shape) ? [name] : [];
+  });
+  assert.ok(names.includes("apps.list"), "the search finds an answer that names a Bot");
+  assert.deepEqual(
+    names.filter((name) => !NAMES_A_BOT.some((known) => known.test(name))),
+    [],
+  );
+});
+
+test("goals stay the company's, and leave out the work and the name of a Bot the reader may not see", async () => {
+  const mert = await testPerson(store.db, "mert", { on: [ada] });
+  const unit = "USD";
+  await store.db.insert(goal).values({ id: "goal-aaaaaa", title: "Revenue", target: 10, unit });
+  await store.db.insert(goalMeasurement).values({
+    id: "measured-1",
+    goalId: "goal-aaaaaa",
+    value: 4,
+    unit,
+    sourceFile: `bots/${bora}/revenue.md`,
+    note: "A private note",
+    actorKind: "bot",
+    actorId: bora,
+  });
+  const link = { goalId: "goal-aaaaaa", projectId: null };
+  await store.db.insert(workLink).values([
+    { ...link, cardId: "t-1", title: "Seen", assignee: ada, assignedBy: bora },
+    { ...link, cardId: "t-2", title: "Private", assignee: bora, assignedBy: ada },
+  ]);
+  const context = contextOf(mert);
+  const state = await call(appRouter.goals.state, undefined, { context });
+  assert.equal(state.goals[0]?.thisWeek?.value, 4);
+  assert.deepEqual(
+    state.goals[0]?.work.map(({ title, assignedBy }) => [title, assignedBy]),
+    [["Seen", null]],
+  );
+  const scorecard = await call(appRouter.reports.scorecard, {}, { context });
+  assert.equal(scorecard.lines[0]?.thisWeek?.value, 4);
+  for (const answer of [state, scorecard]) {
+    const text = JSON.stringify(answer);
+    assert.ok(!text.includes(bora) && !/private/i.test(text));
+  }
 });
 
 test("each right stands alone, and any of them makes the Bot visible", async () => {

@@ -1,10 +1,12 @@
 import type { Board, BoardCard } from "../schemas/board";
 import type { BudgetMonth, BudgetState } from "../schemas/budget";
 import type { DecisionView } from "../schemas/company";
+import type { GoalsState, Measurement, WorkItem } from "../schemas/goals";
 import type { GroupMember, GroupsEvent } from "../schemas/groups";
 import type { HubBoard } from "../schemas/hub";
 import type { NoteFact } from "../schemas/notifications";
 import type { Organization } from "../schemas/organization";
+import type { Scorecard } from "../schemas/reports";
 import type { CallerRoster, Roster, RosterBot } from "../schemas/roster";
 import { noSuchBot, type Access } from "./access";
 
@@ -74,6 +76,47 @@ export const boardFor = (access: Access, board: Board): Board => ({
   columns: board.columns.map(({ status, cards }) => ({
     status,
     cards: cards.filter((card) => seesCard(access, card)),
+  })),
+});
+
+/** A value stays for everyone, because a goal is the company's; the Bot that read it may not. */
+function measuredFor<M extends Measurement | null>(access: Access, read: M): M {
+  if (!read || read.by.kind !== "bot" || !read.by.id || access.sees(read.by.id)) return read;
+  return {
+    ...read,
+    by: { ...read.by, id: null },
+    note: null,
+    sourceFile: read.sourceFile.includes(read.by.id) ? "" : read.sourceFile,
+  };
+}
+
+/** A goal's work as the board shows it: only the cards of Bots the caller may give work. */
+const workFor = (access: Access, work: readonly WorkItem[]): WorkItem[] =>
+  work
+    .filter((item) => seesCard(access, { botId: item.assignee }))
+    .map((item) =>
+      item.assignedBy && !access.sees(item.assignedBy) ? { ...item, assignedBy: null } : item,
+    );
+
+/** Every goal and project, since they are the company's, with the work and Bots the caller may see. */
+export const goalsFor = (access: Access, state: GoalsState): GoalsState => ({
+  ...state,
+  goals: state.goals.map((goal) => ({
+    ...goal,
+    thisWeek: measuredFor(access, goal.thisWeek),
+    lastWeek: measuredFor(access, goal.lastWeek),
+    recent: goal.recent.map((read) => measuredFor(access, read)),
+    projects: goal.projects.map((project) => ({ ...project, work: workFor(access, project.work) })),
+    work: workFor(access, goal.work),
+  })),
+});
+
+export const scorecardFor = (access: Access, card: Scorecard): Scorecard => ({
+  ...card,
+  lines: card.lines.map((line) => ({
+    ...line,
+    thisWeek: measuredFor(access, line.thisWeek),
+    lastWeek: measuredFor(access, line.lastWeek),
   })),
 });
 
