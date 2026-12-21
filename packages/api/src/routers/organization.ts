@@ -1,3 +1,4 @@
+import { chartFor } from "../access/filters";
 import { handOver, NothingToHandOver } from "../company/handover";
 import {
   BotTitle,
@@ -21,7 +22,9 @@ import {
 export const organizationRouter = {
   chart: protectedProcedure
     .output(organizationSchema)
-    .handler(({ context }) => organizationDesk(context).chart(context.person?.superadmin === true)),
+    .handler(async ({ context }) =>
+      chartFor(context.access, await organizationDesk(context).chart(context.access.owner)),
+    ),
 
   /** Sets whom a member reports to and, for a person, their title, for a Bot what it keeps. */
   set: superadminProcedure

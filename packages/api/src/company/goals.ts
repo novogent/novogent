@@ -27,7 +27,7 @@ import { companyWork, createCompanyCard } from "./company-board";
 import { CompanyDesk, ToolRefusal } from "./desk";
 import { writePromptFile } from "./files";
 import { companyDirectory, type CompanySource } from "./installations";
-import { entryMoment, recordChange, type Actor, type Tx } from "./policy";
+import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 
 // Goals and projects (ADR-024): what the company works toward. People set them; Bots read a goal's
 // value with `report_metric` and hand work to another Bot with `assign_work`, which puts a card on

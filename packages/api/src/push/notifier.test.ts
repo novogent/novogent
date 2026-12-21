@@ -7,6 +7,7 @@ import { botBinding, hermesInstallation } from "@novogent/db/schema/installation
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { eq } from "drizzle-orm";
 
+import { testGrant } from "../access/access.fixtures";
 import type { Moment } from "../live/watch";
 import type { Ask } from "../schemas/chat";
 import type { NoteFact, PresenceInput } from "../schemas/notifications";
@@ -110,6 +111,8 @@ function setup(options: { realPush?: boolean } = {}) {
     }
     const id = `user-${randomBytes(6).toString("hex")}`;
     await store.db.insert(user).values({ id, name, email: `${id}@example.test` });
+    for (const botId of [ada, bora, cleo, namesake])
+      await testGrant(store.db, id, botId, "message", "assign");
     return id;
   }
 
@@ -357,6 +360,17 @@ test("nowhere in the app: every device hears; using one device: only that one", 
   await s.tab(me, { tab: "tab-laptop", device: laptop, active: true, here: true });
   await s.hear(reply());
   assert.deepEqual(s.to(), [laptop]);
+});
+
+test("a reply of a Bot the person lost reaches no device of theirs, and still reaches a colleague", async () => {
+  const s = setup();
+  const mert = await s.person("Mert");
+  const ece = await s.person("Ece");
+  await s.device(mert);
+  const colleague = await s.device(ece);
+  await testGrant(s.store.db, mert, ada);
+  await s.hear(reply());
+  assert.deepEqual(s.to(), [colleague]);
 });
 
 test("nobody hears about the chat the person is looking at, nor where notifications are off", async () => {

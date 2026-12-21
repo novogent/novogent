@@ -1,0 +1,39 @@
+import { sql } from "drizzle-orm";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+import { user } from "./auth";
+
+// Who may work with which Bot (ADR-029). The database is one company's, so a grant never needs to
+// name its company; a Bot is named by its company ID, never by its profile.
+
+const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
+
+/**
+ * What one person may do with one Bot. No row means no access, and no right implies another. Every
+ * change is an audit entry with its undo.
+ */
+export const botAccess = sqliteTable(
+  "bot_access",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    botId: text("bot_id").notNull(),
+    /** Talk with the Bot in a conversation of their own. */
+    message: integer("can_message", { mode: "boolean" }).notNull().default(false),
+    /** Take part in conversations with the Bot that others also take part in. */
+    share: integer("can_share", { mode: "boolean" }).notNull().default(false),
+    /** Give the Bot cards, routines and other work. */
+    assign: integer("can_assign", { mode: "boolean" }).notNull().default(false),
+    /** Change the Bot's ordinary settings. */
+    manage: integer("can_manage", { mode: "boolean" }).notNull().default(false),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .default(now)
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.botId] }),
+    index("bot_access_bot_idx").on(table.botId),
+  ],
+);

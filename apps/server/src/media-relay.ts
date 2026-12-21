@@ -1,3 +1,5 @@
+import { followAccess } from "@novogent/auth/bot-access";
+import { accessFor } from "@novogent/api/access/access";
 import { screenOwner } from "@novogent/api/company/computer-actions";
 import {
   MEDIA_BACKLOG,
@@ -27,8 +29,11 @@ export function relayMedia(
   let verify: (() => Promise<unknown>) | undefined;
   const controller = new AbortController();
   const { signal } = controller;
+  // A screen and a call are a conversation with the Bot, so both end with the right to have one.
+  const permitted = async () =>
+    (await accessFor(person.server, person.userId)).require(botId, "message");
   const check = () => {
-    void verify?.().catch(() => finish(CLOSE.dropped, false));
+    void Promise.all([permitted(), verify?.()]).catch(() => finish(CLOSE.dropped, false));
   };
   const unwatch = watchSocket(browser, person, {
     signedOut: () => finish(CLOSE.signedOut, true),
@@ -36,12 +41,14 @@ export function relayMedia(
     checked: check,
   });
   const unbind = person.server.installations?.followConnections(check);
+  const unfollow = followAccess(person.server.db, check);
   let ended = false;
   function finish(code: number, clean: boolean) {
     if (ended) return;
     ended = true;
     unwatch();
     unbind?.();
+    unfollow();
     pending.length = 0;
     port?.close(clean);
     controller.abort();
@@ -86,6 +93,7 @@ export function relayMedia(
     pending.push(message);
   });
   const open = async () => {
+    await permitted();
     const bound = await locateProfile(person.server, botId);
     if (ended) return;
     verify = bound.verify;

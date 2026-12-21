@@ -14,7 +14,8 @@ import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { organizationDesk, ReportingCycle } from "./organization";
 import { LastOwner, OwnerNotFound, OwnerUnchanged, writeOwnerIn } from "./owner";
-import { changePolicy, readPolicy, type Actor } from "./policy";
+import { type Actor } from "@novogent/db/audit";
+import { changePolicy, readPolicy } from "./policy";
 import {
   exportSettings,
   importSettings,

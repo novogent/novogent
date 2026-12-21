@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase } from "@novogent/db/testing";
 import { call } from "@orpc/server";
 
@@ -88,6 +89,7 @@ test("matching person and Bot IDs cannot share a pending page or feedback across
   assert.ok(bot);
   const other = createTestDatabase();
   t.after(() => other.close());
+  await other.db.insert(user).values(owner.user);
   const context = { db, session: owner, hermes: installations.resolve, trustedOrigins: [] };
   const outsider = { context: { ...context, db: other.db } };
   const person = owner.user.id;

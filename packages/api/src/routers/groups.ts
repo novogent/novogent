@@ -11,7 +11,9 @@ import {
   revokeRoomPeers,
   roomEligibility,
 } from "../company/room-peers";
+import type { Access } from "../access/access";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
+import { inRoom, roomFor } from "../company/rooms";
 import { personProcedure, protectedProcedure } from "../index";
 import {
   seatBotId,
@@ -41,32 +43,13 @@ import {
 const groupInput = z.object({ groupId: groupIdSchema });
 const okSchema = z.object({ ok: z.boolean() });
 
-/** Hermes's refusal of a room call, as the client's translated errors know it. */
-async function inRoom<T>(run: () => Promise<T>): Promise<T> {
-  try {
-    return await run();
-  } catch (error) {
-    if (groups.isRoomGone(error)) throw new ORPCError("NOT_FOUND", { message: "No such group." });
-    if (error instanceof groups.RoomRefusal) {
-      if (error.reason === "unseatable")
-        throw new ORPCError("PRECONDITION_FAILED", { message: "A Bot cannot join a group here." });
-      if (error.reason === "runtime_coordination_required")
-        throw new ORPCError("SERVICE_UNAVAILABLE", { message: "Hermes cannot run groups now." });
-      if (error.reason === "invalid_params")
-        throw new ORPCError("BAD_REQUEST", { message: "Hermes refused the group's change." });
-      throw new ORPCError("CONFLICT", { message: "The group moved on meanwhile." });
-    }
-    throw error;
-  }
-}
-
 /** Only the permanent members of this room may take a turn, including a retry or approval. */
 async function activeRoom(
-  source: CompanySource,
+  source: CompanySource & { access: Access },
   hub: HermesHub,
   roomId: string,
 ): Promise<groups.HermesRoomState> {
-  const state = await inRoom(() => groups.roomState(hub, roomId));
+  const state = await roomFor(source, hub, roomId);
   if (state.room.room_id !== roomId)
     throw new ORPCError("PRECONDITION_FAILED", {
       message: "A group member is no longer available.",
@@ -113,8 +96,7 @@ export const groupsRouter = {
     .input(groupInput)
     .output(groupInfoSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
-      const state = await inRoom(() => groups.roomState(hub, input.groupId));
+      const state = await roomFor(context, await context.hermes(), input.groupId);
       return toGroupInfo(state.room);
     }),
 
@@ -165,7 +147,7 @@ export const groupsRouter = {
     .output(groupHistorySchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      const state = await inRoom(() => groups.roomState(hub, input.groupId));
+      const state = await roomFor(context, hub, input.groupId);
       const end = Math.min(input.before ?? Infinity, (state.room.latest_seq ?? 0) + 1);
       const since = Math.max(0, end - 1 - input.limit);
       const events =
@@ -192,7 +174,9 @@ export const groupsRouter = {
     .input(groupInput)
     .output(eventIterator(groupEventSchema))
     .handler(async function* ({ context, input, signal }) {
-      const live = groupLive(await context.hermes(), input.groupId, context);
+      const hub = await context.hermes();
+      await roomFor(context, hub, input.groupId);
+      const live = groupLive(hub, input.groupId, context);
       await inRoom(() => live.start());
       yield* streamFrom((listener) => live.subscribe(listener), signal, live.snapshot());
     }),
@@ -231,6 +215,7 @@ export const groupsRouter = {
     .output(okSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
+      await roomFor(context, hub, input.groupId);
       await inRoom(() => groups.stopRoom(hub, input.groupId));
       void groupLive(hub, input.groupId, context).refresh();
       return { ok: true };
@@ -316,6 +301,7 @@ export const groupsRouter = {
     .output(okSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
+      await roomFor(context, hub, input.groupId);
       await inRoom(() => groups.renameRoom(hub, input.groupId, randomUUID(), input.name));
       void groupLive(hub, input.groupId, context).refresh();
       void groupsWatch(hub).refresh();
@@ -366,7 +352,7 @@ export const groupsRouter = {
     .output(okSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      const { room } = await inRoom(() => groups.roomState(hub, input.groupId));
+      const { room } = await roomFor(context, hub, input.groupId);
       if (room.room_id !== input.groupId) throw new ORPCError("CONFLICT");
       await revokeRoomPeers(context, hub, room);
       groupLive(hub, input.groupId, context).close();

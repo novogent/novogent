@@ -1,0 +1,183 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { BOT_RIGHTS, type BotRight } from "@novogent/auth/bot-access";
+import { user } from "@novogent/db/schema/auth";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { HermesHub } from "@novogent/hermes";
+import { call, ORPCError } from "@orpc/server";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
+import type { Context } from "../context";
+import { protectedProcedure } from "../index";
+import { appRouter } from "../routers/index";
+import { accessFor } from "./access";
+import { testGrant, testPerson } from "./access.fixtures";
+import { ACCESS_POLICIES } from "./policies";
+import { registered } from "./registry";
+
+let store: TestDatabase;
+let hub: HermesHub;
+let ada: string;
+let bora: string;
+/** What reached Hermes: a denial leaves it empty. */
+let reached: string[];
+
+beforeEach(async () => {
+  store = createTestDatabase();
+  reached = [];
+  hub = new HermesHub({ install: { home: "/unused", agentDir: "unused", bin: "unused" } });
+  Object.assign(hub.api, {
+    request: async (_method: string, path: string) => {
+      reached.push(path);
+      throw new Error("Hermes was asked");
+    },
+  });
+  const bot = hub.bot.bind(hub);
+  hub.bot = (name: string) => {
+    reached.push(name);
+    return bot(name);
+  };
+  await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
+  ada = botIdOf(hub, "ada");
+  bora = botIdOf(hub, "bora");
+  reached = [];
+});
+afterEach(() => store.close());
+
+const contextOf = (session: Context["session"], bot?: Context["bot"]): Context => ({
+  session,
+  ...(bot ? { bot } : {}),
+  db: store.db,
+  trustedOrigins: [],
+  hermes: async () => hub,
+});
+
+const code = async (run: Promise<unknown>) => {
+  try {
+    await run;
+    return "allowed";
+  } catch (error) {
+    return error instanceof ORPCError ? String(error.code) : "allowed";
+  }
+};
+
+test("every registered procedure has a policy, and one without it answers nobody", async () => {
+  const all = registered(appRouter, ACCESS_POLICIES);
+  assert.ok(all.length > 400);
+  assert.deepEqual(
+    all.filter(({ policy }) => !policy).map(({ name }) => name),
+    [],
+  );
+  const added = protectedProcedure.handler(() => "reached");
+  const [found] = registered({ added }, ACCESS_POLICIES);
+  assert.equal(found?.policy, null);
+  const owner = await testPerson(store.db, "owner", { owner: true });
+  assert.equal(await code(call(added, undefined, { context: contextOf(owner) })), "FORBIDDEN");
+});
+
+test("a policy that reads a Bot from the input names a field the input requires", () => {
+  const wrong: string[] = [];
+  for (const { name, policy, procedure } of registered(appRouter, ACCESS_POLICIES)) {
+    if (policy?.rule !== "bot" && policy?.rule !== "chat") continue;
+    const schema = procedure["~orpc"].inputSchema;
+    const parsed = schema instanceof z.ZodType ? schema.safeParse({}) : null;
+    const missing = new Set(parsed?.error?.issues.map((issue) => String(issue.path[0])));
+    for (const at of policy.rule === "bot" ? policy.at : ["botId"])
+      if (!missing.has(at)) wrong.push(`${name}: ${at}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test("a procedure whose policy leaves the filtering to its handler consults the caller", () => {
+  // Helpers that take the whole context and read its access, or the signed-in person, themselves.
+  const filters =
+    /\baccess\b|session\.user\.id|\b(cardFor|answerCard|cardsOf|decisionsOf|notesOf|openable|roomFor|activeRoom|searchRoster|readReadiness)\(context|context\.enrollment\./;
+  const unread = registered(appRouter, ACCESS_POLICIES).filter(
+    ({ policy, procedure }) =>
+      policy?.rule === "filtered" && !filters.test(String(procedure["~orpc"].handler)),
+  );
+  assert.deepEqual(
+    unread.map(({ name }) => name),
+    [],
+  );
+});
+
+test("each right stands alone, and any of them makes the Bot visible", async () => {
+  await testPerson(store.db, "mert");
+  for (const right of BOT_RIGHTS) {
+    await testGrant(store.db, "mert", ada, right);
+    const access = await accessFor({ db: store.db }, "mert");
+    const held = (one: BotRight) => access.may(ada, one);
+    assert.deepEqual(BOT_RIGHTS.filter(held), [right]);
+    assert.equal(access.sees(ada), true);
+    assert.equal(access.sees(bora), false);
+  }
+});
+
+test("a message to an unassigned Bot stops before Hermes and reads like an unknown Bot", async () => {
+  const mert = await testPerson(store.db, "mert");
+  await testGrant(store.db, "mert", bora, "assign");
+  const send = (botId: string) =>
+    call(appRouter.bots.send, { botId, text: "hello" }, { context: contextOf(mert) });
+  const unknown = `b~${"0".repeat(32)}`;
+  const refusals = await Promise.all(
+    [ada, unknown].map((botId) =>
+      send(botId).then(
+        () => null,
+        (error: ORPCError<string, unknown>) => [error.code, error.message],
+      ),
+    ),
+  );
+  assert.deepEqual(refusals[0], ["NOT_FOUND", "No such Bot."]);
+  assert.deepEqual(refusals[0], refusals[1]);
+  // Work may be given to Bora, and that does not open its chat.
+  assert.equal(await code(send(bora)), "FORBIDDEN");
+  assert.equal(await code(send("ada")), "BAD_REQUEST");
+  assert.deepEqual(reached, []);
+  const read = () =>
+    call(appRouter.bots.history, { botId: ada, limit: 10 }, { context: contextOf(mert) });
+  assert.equal(await code(read()), "NOT_FOUND");
+  assert.deepEqual(reached, []);
+  await testGrant(store.db, "mert", ada, "message");
+  await assert.rejects(read());
+  assert.notDeepEqual(reached, [], "the same call with the right is Hermes's to answer");
+});
+
+test("rights are read for every call, so an old session keeps none that were taken away", async () => {
+  const owner = await testPerson(store.db, "owner", { owner: true });
+  const audit = () => code(call(appRouter.company.audit, {}, { context: contextOf(owner) }));
+  assert.equal(await audit(), "allowed");
+  await store.db.update(user).set({ superadmin: null }).where(eq(user.id, "owner"));
+  assert.equal(await audit(), "FORBIDDEN");
+  await store.db.delete(user).where(eq(user.id, "owner"));
+  assert.equal(await audit(), "UNAUTHORIZED");
+});
+
+test("an owner manages every Bot, and reads no chat they were not given", async () => {
+  await testPerson(store.db, "owner", { owner: true });
+  await testPerson(store.db, "mert");
+  const access = await accessFor({ db: store.db }, "owner");
+  assert.deepEqual(
+    BOT_RIGHTS.filter((right) => access.may(ada, right)),
+    ["manage"],
+  );
+});
+
+test("a Bot acts with the rights of the person who asked, and alone only on itself", async () => {
+  const mert = await testPerson(store.db, "mert");
+  await testGrant(store.db, "mert", ada, "message");
+  const asked = contextOf(null, { profile: ada, person: mert.user });
+  const list = (botId: string, context: Context) =>
+    code(call(appRouter.routines.list, { botId }, { context }));
+  assert.equal(await list(bora, asked), "NOT_FOUND");
+  assert.equal(await list(ada, asked), "FORBIDDEN");
+  await testGrant(store.db, "mert", ada);
+  assert.equal(await list(ada, asked), "FORBIDDEN");
+  const alone = contextOf(null, { profile: ada, person: null });
+  assert.equal(await list(bora, alone), "NOT_FOUND");
+  assert.equal(await list(ada, alone), "allowed");
+});

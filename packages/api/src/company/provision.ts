@@ -1,9 +1,11 @@
+import { grantMaker } from "@novogent/auth/bot-access";
 import { defaultAvatar } from "@novogent/avatar";
 import { profiles, type provision } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import type { z } from "zod";
 
 import { unseen, type MakeStepper } from "../bot-making";
+import type { Context } from "../context";
 import { SETUP_SOUL } from "../bot-setup";
 import { digest } from "../files/attachments";
 import { rosterWatch } from "../live/roster";
@@ -21,6 +23,8 @@ import { selectedHome, type CompanySource } from "./installations";
 import { beginProfile, type editDraft } from "./profile-actions";
 import { locateProfile, profileChanged, runProfile, showProfile } from "./profile-dispatch";
 
+/** The company and the call that makes the Bot, whose person receives every right on it. */
+export type Maker = CompanySource & Pick<Context, "session" | "bot">;
 type Destination = { home: string; profileName: string };
 type Progress = { resumeId: string | undefined; created: (id: string) => Promise<void> };
 type Creation =
@@ -51,7 +55,7 @@ export async function exportBot(source: CompanySource, id: string, signal?: Abor
 }
 
 export function makeBot(
-  source: CompanySource,
+  source: Maker,
   input: BotDraftInput & Destination,
   at: MakeStepper = unseen,
   progress?: Progress,
@@ -70,7 +74,7 @@ const creating = new WeakMap<object, Set<string>>();
 
 /** Serialize by destination. A retry uses only the proof the destination saved, never a name match. */
 export async function provisionBot(
-  source: CompanySource,
+  source: Maker,
   destination: Destination,
   creation: Creation,
   at: MakeStepper = unseen,
@@ -89,7 +93,7 @@ export async function provisionBot(
 }
 
 async function create(
-  source: CompanySource,
+  source: Maker,
   { home, profileName: name }: Destination,
   creation: Creation,
   at: MakeStepper,
@@ -190,6 +194,13 @@ async function create(
     throw new BindingError("changed");
   const id = binding.botId;
   if (!progress?.resumeId) await progress?.created(id);
+  const person = source.session?.user ?? source.bot?.person;
+  if (person)
+    await grantMaker(
+      source.db,
+      source.bot ? { kind: "bot", id: source.bot.profile } : { kind: "person", id: person.id },
+      { userId: person.id, botId: id },
+    );
 
   let look = receipt.look;
   const chat = creation.mode === "chat";

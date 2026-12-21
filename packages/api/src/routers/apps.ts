@@ -236,6 +236,7 @@ export const appsRouter = {
     .output(z.object({ ok: z.literal(true) }))
     .handler(async ({ context, input, signal }) => {
       const row = await frameVersion(context, input.app, input.grant);
+      context.access.require(row.bot, "message");
       await call(
         botsRouter.send,
         { botId: row.bot, text: `[app ${row.name}] ${input.prompt}`, hidden: true },

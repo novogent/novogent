@@ -14,6 +14,8 @@ import {
 
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 
+import { accessFor } from "../access/access";
+import { hearsOf } from "../access/filters";
 import { activeBinding, BindingError } from "../company/bindings";
 import { watchHermes, type Moment } from "../live/watch";
 import {
@@ -825,6 +827,8 @@ export class Notifier {
         throw error;
       }
     } else if (fact.kind !== "budget") return;
+    // Read as the note leaves, so one held or queued before the access ended is never sent.
+    if (!hearsOf(await accessFor({ db }, userId), fact)) return;
     const setting = await this.settingOf(userId);
     if (!this.options.deliver) await this.vapid();
     const at = this.now();

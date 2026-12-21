@@ -16,6 +16,7 @@ import { runAction } from "../bot-calls";
 import { BindingError } from "../company/bindings";
 import { ToolRefusal } from "../company/desk";
 import { botIdOf } from "../company/identity";
+import { testGrant } from "../access/access.fixtures";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "./index";
@@ -136,6 +137,13 @@ function context(session: Session | null, hub?: HermesHub): Context {
     hermes: () =>
       hub ? Promise.resolve(hub) : Promise.reject(new Error("hermes is not installed here")),
   };
+}
+
+/** A member an owner lets manage the Bot `botId`. */
+async function manager(invitation: string, botId: string): Promise<Session> {
+  const session = await signUp(invitation);
+  await testGrant(store.db, session.user.id, botId, "manage");
+  return session;
 }
 
 async function signUp(invitation?: string): Promise<Session> {
@@ -522,7 +530,7 @@ test("a member writes a skill, the change log keeps it and its undo takes it awa
   });
   const owner = await signUp();
   const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
-  const as = { context: context(await signUp(token), hub) };
+  const as = { context: context(await manager(token, ada), hub) };
   const skill = { botId: ada, name: "pricing", description: "Use it for every quote" };
   const { undo, company } = await call(
     appRouter.abilities.createSkill,
@@ -534,7 +542,7 @@ test("a member writes a skill, the change log keeps it and its undo takes it awa
     name: "pricing",
     content,
   });
-  const { entries } = await call(appRouter.company.audit, {}, as);
+  const { entries } = await call(appRouter.company.audit, {}, { context: context(owner, hub) });
   assert.deepEqual(
     entries.flatMap((e) => (e.subject === "skill" ? [[e.botId, e.skill, e.kind, e.undoable]] : [])),
     [[ada, "pricing", "created", true]],
@@ -589,7 +597,10 @@ test("a built-in skill is not rewritten, a locked one not by a Bot, and only the
   });
   const owner = await signUp();
   const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
-  const member = { context: context(await signUp(token), hub) };
+  const person = await manager(token, ada);
+  await testGrant(store.db, person.user.id, botIdOf(hub, "bora"), "manage");
+  const member = { context: context(person, hub) };
+  await testGrant(store.db, owner.user.id, ada, "message", "manage");
   const { version, place } = await call(
     appRouter.abilities.skill,
     { botId: ada, name: "arxiv" },
@@ -623,7 +634,7 @@ test("a built-in skill is not rewritten, a locked one not by a Bot, and only the
   assert.ok(!requests().some((r) => r.key.startsWith("PUT") || r.key.startsWith("CLI")));
 });
 
-test("a member may switch tool families but not turn on one that installs a program for the machine", async () => {
+test("a member who manages a Bot reads its tool families, and only an owner switches one", async () => {
   const toolsets = [
     {
       name: "web",
@@ -656,6 +667,7 @@ test("a member may switch tool families but not turn on one that installs a prog
   const member = await signUp(token);
 
   const asMember = await fakeHermes(routes);
+  await testGrant(store.db, member.user.id, asMember.ada, "manage");
   const memberTools = await call(
     appRouter.abilities.tools,
     { botId: asMember.ada },
@@ -664,7 +676,7 @@ test("a member may switch tool families but not turn on one that installs a prog
   assert.deepEqual(
     memberTools.map((t) => [t.name, t.on, t.ready, t.canTurnOn]),
     [
-      ["web", true, false, true],
+      ["web", true, false, false],
       ["computer_use", false, true, false],
     ],
   );
@@ -679,14 +691,6 @@ test("a member may switch tool families but not turn on one that installs a prog
   assert.ok(
     !asMember.requests().some((r) => r.key.startsWith("PUT")),
     "the refusal never reaches Hermes",
-  );
-  assert.deepEqual(
-    await call(
-      appRouter.abilities.setTool,
-      { botId: asMember.ada, name: "web", on: false },
-      { context: context(member, asMember.hub) },
-    ),
-    { on: false, settingUp: false },
   );
 
   const asOwner = await fakeHermes(routes);
@@ -724,6 +728,7 @@ test("a Bot's plugins leave Novogent's own out, and only the superadmin switches
   const member = await signUp(token);
 
   const asMember = await fakeHermes({});
+  await testGrant(store.db, member.user.id, asMember.ada, "manage");
   assert.deepEqual(
     await call(
       appRouter.abilities.plugins,
@@ -848,6 +853,8 @@ test("a tool family's service is set up by the owner; a Bot sets only what is no
   });
 
   const read = await fakeHermes(browserRoutes());
+  await testGrant(store.db, member.user.id, read.ada, "manage");
+  await testGrant(store.db, owner.user.id, read.ada, "message");
   const setup = await call(
     appRouter.abilities.toolSetup,
     { botId: read.ada, name: "browser" },

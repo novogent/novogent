@@ -13,6 +13,7 @@ import {
   setDeviceInputSchema,
   setRoutineNotifyInputSchema,
   updateNotificationsInputSchema,
+  type BotChoices,
 } from "../schemas/notifications";
 
 const okSchema = z.object({ ok: z.boolean() });
@@ -38,13 +39,20 @@ export const notificationsRouter = {
   overview: personProcedure
     .input(z.object({ device: deviceIdSchema.optional() }))
     .output(notificationsOverviewSchema)
-    .handler(({ context, input }) =>
-      notifierFor(context.db).overview(
-        context.person.id,
-        input.device,
-        context.session?.session.id,
-      ),
-    ),
+    .handler(async ({ context, input }) => {
+      const { access, db, person, session } = context;
+      const seen = await notifierFor(db).overview(person.id, input.device, session?.session.id);
+      const visible = (choices: BotChoices): BotChoices => ({
+        ...choices,
+        bots: Object.fromEntries(Object.entries(choices.bots).filter(([id]) => access.sees(id))),
+      });
+      return {
+        ...seen,
+        bots: visible(seen.bots),
+        devices: seen.devices.map((each) => ({ ...each, bots: each.bots && visible(each.bots) })),
+        mutedRoutines: seen.mutedRoutines.filter(({ botId }) => access.sees(botId)),
+      };
+    }),
 
   /** Signs this browser up, or refreshes it (new keys, language or name); returns its device id. */
   register: signedInProcedure

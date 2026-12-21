@@ -1,4 +1,3 @@
-import { toolsets } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -27,8 +26,6 @@ const catalogInput = botInput.extend({ query: catalogQuery });
 const hubInput = botInput.extend({ identifier: hubIdentifierSchema });
 const pluginInput = botInput.extend({ name: pluginNameSchema });
 const progress = z.object({ state: installState });
-const mayTurnOn = (name: string, superadmin: boolean) =>
-  superadmin || !toolsets.TOOLSETS_THAT_INSTALL.has(name);
 
 /** Families whose service has its own setting on the Models page. */
 export const SET_UP_WITH: Readonly<Record<string, string>> = {
@@ -58,7 +55,7 @@ export const abilityToolsRouter = {
       if (reply.op !== "tools") throw new BindingError("mismatch");
       return reply.families.map((family) => ({
         ...family,
-        canTurnOn: mayTurnOn(family.name, context.person?.superadmin === true),
+        canTurnOn: context.access.owner,
         setUpElsewhere: Object.hasOwn(SET_UP_WITH, family.name),
       }));
     }),
@@ -132,13 +129,11 @@ export const abilityToolsRouter = {
       }
     }),
 
-  /** Turns one tool family on or off. Only an owner can start a machine-wide install. */
-  setTool: protectedProcedure
+  /** Turns one tool family on or off; one may install its program on the machine. */
+  setTool: superadminProcedure
     .input(botInput.extend({ name: toolNameSchema, on: z.boolean() }))
     .output(toolToggle)
     .handler(async ({ context, input, signal }) => {
-      if (input.on && !mayTurnOn(input.name, context.person?.superadmin === true))
-        throw new ORPCError("FORBIDDEN");
       const reply = await runToolAction(
         context,
         input.botId,

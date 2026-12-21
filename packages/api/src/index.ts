@@ -2,7 +2,10 @@ import { BindingError } from "./company/bindings";
 import { NoSuchBot, NoSuchTopic } from "@novogent/hermes";
 import { ORPCError, os } from "@orpc/server";
 
-import type { Actor } from "./company/policy";
+import type { Access } from "./access/access";
+import { enforceAccess, type Decided } from "./access/enforce";
+
+import type { Actor } from "@novogent/db/audit";
 import type { Context, Person } from "./context";
 
 export const o = os.$context<Context>();
@@ -43,7 +46,15 @@ const missingBot = o.middleware(async ({ next }) => {
   }
 });
 
-export const publicProcedure = o.use(missingBot);
+/**
+ * Decides every call by its policy before its handler or its input's schema runs, and hands the
+ * account on as it stands now rather than as the sign-in that opened a socket held it.
+ */
+const decideAccess = o.middleware(async ({ context, procedure, next }, input) =>
+  next({ context: await enforceAccess(context, procedure, input) }),
+);
+
+export const publicProcedure = o.use(missingBot).use(decideAccess);
 
 /** Who makes a change through a procedure: a person, or a Bot by its company ID. */
 export type CallerActor = Extract<Actor, { kind: "person" | "bot" }>;
@@ -56,10 +67,19 @@ function callerOf(context: Context): { person: Person | null; actor: CallerActor
   return user ? { person: user, actor: { kind: "person", id: user.id } } : null;
 }
 
-const requireAuth = o.middleware(async ({ context, next }) => {
+/** What an authenticated call carries; named so the emitted type of every procedure stays short. */
+export interface Caller {
+  person: Person | null;
+  actor: CallerActor;
+  access: Access;
+}
+
+const requireAuth = os.$context<Context & Decided>().middleware(async ({ context, next }) => {
   const caller = callerOf(context);
-  if (!caller) throw new ORPCError("UNAUTHORIZED");
-  return next({ context: caller });
+  const { access } = context;
+  if (!caller || !access) throw new ORPCError("UNAUTHORIZED");
+  const known: Caller = { ...caller, access };
+  return next({ context: known });
 });
 
 /**

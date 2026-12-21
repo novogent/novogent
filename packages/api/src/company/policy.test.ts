@@ -11,7 +11,8 @@ import { listAudit } from "./audit";
 import { budgetDesk } from "./budget";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
-import { changePolicy, readPolicy, type Actor } from "./policy";
+import { type Actor } from "@novogent/db/audit";
+import { changePolicy, readPolicy } from "./policy";
 
 // A policy change through the desk the policy router calls, applied to a Hermes that lists two
 // Bots and refuses the settings write of one of them.
@@ -89,6 +90,6 @@ test("an applied policy change keeps how many Bots it reached, and the log lists
   const all = await listAudit(store.db, { limit: 10 });
   assert.deepEqual(
     all.entries.map((each) => each.subject),
-    ["budget", "policy"],
+    ["budget", "botAccess", "botAccess", "policy"],
   );
 });

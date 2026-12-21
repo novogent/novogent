@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import type { Database } from "@novogent/db";
 import { report } from "@novogent/db/schema/reports";
 import { kanban, routines, type HermesHub } from "@novogent/hermes";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -202,10 +202,12 @@ export class ReportDesk extends CompanyDesk {
     };
   }
 
-  async list(limit: number): Promise<ReportSummary[]> {
+  /** The newest reports of `bots`, chosen before the limit so hidden ones take no place in it. */
+  async list(limit: number, bots?: readonly string[]): Promise<ReportSummary[]> {
     const rows = await this.db
       .select()
       .from(report)
+      .where(bots && inArray(report.botId, bots))
       .orderBy(desc(report.createdAt), desc(report.id))
       .limit(limit);
     return rows.map(summaryOf);

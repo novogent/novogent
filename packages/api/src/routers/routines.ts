@@ -1,3 +1,4 @@
+import type { Access } from "../access/access";
 import type { HookAction } from "../company/hook-actions";
 
 import { routineHooks, routines as hermesRoutines } from "@novogent/hermes";
@@ -327,11 +328,13 @@ async function acrossBots<T>(
   botId: string | undefined,
   signal: AbortSignal | undefined,
   read: (id: string, name?: string) => Promise<T>,
+  reads: (botId: string) => boolean = () => true,
 ) {
   const offline: string[] = [];
   if (botId !== undefined) return { parts: [await read(botId)], offline };
   const homes = await directoryParts(context);
-  const targets = homes.flatMap(({ current, bots }) => {
+  const targets = homes.flatMap(({ current, bots: all }) => {
+    const bots = all.filter(({ id }) => reads(id));
     if (current) return bots;
     offline.push(...bots.map((bot) => bot.id));
     return [];
@@ -360,13 +363,24 @@ async function acrossBots<T>(
   };
 }
 
-export async function listRoutines(context: CompanySource, botId?: string, signal?: AbortSignal) {
+export async function listRoutines(
+  context: CompanySource,
+  botId?: string,
+  signal?: AbortSignal,
+  reads?: (botId: string) => boolean,
+) {
   const owners = new Map<string, string>();
-  const coverage = await acrossBots(context, botId, signal, async (id, name) => {
-    const { value } = await request(context, id, { op: "list" }, signal);
-    if (name) owners.set(id, name);
-    return { botId: id, ...value };
-  }).catch(async (error: unknown) => {
+  const coverage = await acrossBots(
+    context,
+    botId,
+    signal,
+    async (id, name) => {
+      const { value } = await request(context, id, { op: "list" }, signal);
+      if (name) owners.set(id, name);
+      return { botId: id, ...value };
+    },
+    reads,
+  ).catch(async (error: unknown) => {
     signal?.throwIfAborted();
     if (botId === undefined || !(error instanceof BindingError) || error.reason !== "unreachable")
       throw error;
@@ -405,6 +419,9 @@ async function change(
 
 const botInput = z.object({ botId: botIdSchema });
 
+/** Routines are work given to a Bot, so whoever may give it work reads them. */
+const assignable = (access: Access) => (botId: string) => access.may(botId, "assign");
+
 async function companyHook(
   source: CompanySource,
   botId: string,
@@ -442,7 +459,8 @@ export const routinesRouter = {
     .output(routineListSchema)
     .errors(errors)
     .handler(
-      async ({ context, signal }) => (await listRoutines(context, undefined, signal)).listing,
+      async ({ context, signal }) =>
+        (await listRoutines(context, undefined, signal, assignable(context.access))).listing,
     ),
 
   /** A routine's newest runs, newest first, with what each one found. */
@@ -465,10 +483,17 @@ export const routinesRouter = {
     .output(z.array(listedRunSchema))
     .errors(errors)
     .handler(async ({ context, input, signal }) => {
-      const { parts } = await acrossBots(context, input.botId, signal, async (botId) => {
-        const { value } = await request(context, botId, { op: "recentRuns" }, signal);
-        return { botId, jobs: value };
-      });
+      if (input.botId) context.access.require(input.botId, "assign");
+      const { parts } = await acrossBots(
+        context,
+        input.botId,
+        signal,
+        async (botId) => {
+          const { value } = await request(context, botId, { op: "recentRuns" }, signal);
+          return { botId, jobs: value };
+        },
+        assignable(context.access),
+      );
       const stored = await readResults(context.db);
       const out: ListedRun[] = [];
       for (const { botId, jobs } of parts) {

@@ -14,7 +14,7 @@ import { and, desc, eq, like, or } from "drizzle-orm";
 import type { SkillChange } from "../schemas/abilities";
 import { EntryNotFound, latestOf, NotUndoable } from "./audit";
 import { botIdOf, profileName } from "./identity";
-import { entryMoment, recordChange, type Actor } from "./policy";
+import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
 import {
   SKILL,
   skillKind,

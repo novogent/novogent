@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
+import { grantSoleOwner } from "@novogent/auth/bot-access";
 import { newBotId, UNBOUND_BOT } from "@novogent/db/binding-schema";
 import {
   botBinding,
@@ -15,7 +16,7 @@ import { z } from "zod";
 
 import { publicProfile } from "./presentation";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
-import type { Tx } from "./policy";
+import type { Tx } from "@novogent/db/audit";
 
 type Installation = typeof hermesInstallation.$inferSelect;
 type Discovery = Pick<HermesHub, "discover">;
@@ -302,7 +303,7 @@ export class BotDirectory {
           const snapshot = await this.unchanged(target.id, roster);
           if (snapshot) return snapshot;
         }
-        return this.db.transaction(
+        const bound = await this.db.transaction(
           async (tx) => {
             signal?.throwIfAborted();
             const home = await installation(tx, target, roster.identity);
@@ -312,13 +313,16 @@ export class BotDirectory {
           },
           { behavior: "immediate" },
         );
+        // In the same queue: two homes read at once would otherwise contend for the write lock.
+        await grantSoleOwner(this.db);
+        return bound;
       };
       const pending = this.writing.then(write, write);
       this.writing = pending.then(
         () => undefined,
         () => undefined,
       );
-      return pending;
+      return await pending;
     };
     const pending = previous ? previous.then(run, run) : run();
     this.reads.set(key, pending);

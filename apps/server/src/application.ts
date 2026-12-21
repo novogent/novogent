@@ -1,5 +1,6 @@
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { pluginRoutes } from "./plugin-routes";
+import { accessFor } from "@novogent/api/access/access";
 import { APP_FRAME_ROUTE, serveAppFrame, workspaceFrameKey } from "@novogent/api/apps/frame";
 import { BACKUP_FILE_ROUTE, serveBackup } from "@novogent/api/backups/files";
 import { scheduleBackups } from "@novogent/api/backups/job";
@@ -160,7 +161,10 @@ export async function workspaceApplication(
     // <img>, <audio> or <video> element can point at; the session cookie signs it.
     app.get(FOLDER_FILE_ROUTE, async (c) => {
       const session = await signIn.getSession(c.req.raw.headers);
-      return serveFolderFile(c.req.raw, { signedIn: Boolean(session?.user), hermes });
+      return serveFolderFile(c.req.raw, {
+        access: session ? await accessFor(serverContext, session.user.id) : null,
+        hermes,
+      });
     });
 
     // A backup kept on this server, downloaded by the owner; the session cookie signs it.
@@ -187,7 +191,7 @@ export async function workspaceApplication(
     app.get(BOT_IMAGE_ROUTE, async (c) => {
       const session = await signIn.getSession(c.req.raw.headers);
       return serveBotImage(c.req.raw, {
-        signedIn: Boolean(session?.user),
+        access: session ? await accessFor(serverContext, session.user.id) : null,
         installations,
         botId: c.req.param("bot"),
       });

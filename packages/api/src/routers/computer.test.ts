@@ -6,6 +6,7 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesApiError, HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
+import { testPerson } from "../access/access.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
@@ -19,38 +20,21 @@ let store: TestDatabase;
 let installation: HermesHub;
 let botId: string;
 let reached = 0;
+let owner: Session;
+let member: Session;
 
 beforeEach(async () => {
   store = createTestDatabase();
   installation = new HermesHub({ install: { home: "unused", agentDir: "unused", bin: "unused" } });
   await bindTestProfiles(store.db, installation, ["default", "ada", "bora"]);
   botId = botIdOf(installation, "ada");
+  owner = await testPerson(store.db, "owner", { owner: true, on: [botId] });
+  member = await testPerson(store.db, "member", { on: [botId] });
   reached = 0;
 });
 afterEach(() => store.close());
 
-function person(superadmin: boolean): Session {
-  const now = new Date();
-  return {
-    session: {
-      id: "session-1",
-      createdAt: now,
-      updatedAt: now,
-      userId: "person-1",
-      expiresAt: new Date(now.getTime() + 60_000),
-      token: "not-a-real-session",
-    },
-    user: {
-      id: "person-1",
-      name: "Test person",
-      email: "person@example.test",
-      emailVerified: false,
-      createdAt: now,
-      updatedAt: now,
-      superadmin,
-    },
-  };
-}
+const person = (superadmin: boolean): Session => (superadmin ? owner : member);
 
 function context(session: Session | null, hub?: HermesHub): Context {
   return {
@@ -166,13 +150,13 @@ test("without a session nothing about a computer is answered", async () => {
 });
 
 test("a member cannot set computers up or answer the setup's password question", async () => {
-  const member = context(person(false));
+  const refused = context(member);
   await assert.rejects(
-    call(appRouter.computer.setUp, { botId }, { context: member }),
+    call(appRouter.computer.setUp, { botId }, { context: refused }),
     (error) => code(error) === "FORBIDDEN",
   );
   await assert.rejects(
-    call(appRouter.computer.answerSetup, { botId, password: null }, { context: member }),
+    call(appRouter.computer.answerSetup, { botId, password: null }, { context: refused }),
     (error) => code(error) === "FORBIDDEN",
   );
   assert.equal(reached, 0, "refused before any Hermes call");

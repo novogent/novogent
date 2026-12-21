@@ -1,3 +1,4 @@
+import type { Access } from "./access/access";
 import type { CompanyHermes } from "./company/installations";
 import { BindingError } from "./company/bindings";
 import { refused } from "./files/downloads";
@@ -23,20 +24,20 @@ const plain = (status: number, text: string) =>
   new Response(text, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
 /**
- * Serves a Bot's picture to a signed-in person. Another Hermes app may change the picture without
+ * Serves a Bot's picture to a person who sees the Bot. Another Hermes app may change the picture without
  * changing its address, so each load asks again and an unchanged picture answers 304.
  */
 export async function serveBotImage(
   request: Request,
   deps: {
-    signedIn: boolean;
+    access: Access | null;
     installations: CompanyHermes;
     botId: string | undefined;
   },
 ): Promise<Response> {
-  if (!deps.signedIn) return plain(401, "Sign in first.");
+  if (!deps.access?.person) return plain(401, "Sign in first.");
   const botId = botIdSchema.safeParse(deps.botId);
-  if (!botId.success) return plain(404, "Not found.");
+  if (!botId.success || !deps.access.sees(botId.data)) return plain(404, "Not found.");
   const read = async () => {
     const remote = await deps.installations.remoteBinding(botId.data);
     if (remote) {

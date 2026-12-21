@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: ready
+status: in_progress
 priority: high
-owner: null
+owner: claude-db49507c-cedd-402c-8828-2b1d105e029b
 dependsOn: []
 reason: null
 history:
@@ -23,6 +23,12 @@ history:
     action: transition
     from: draft
     to: ready
+    reason: null
+  - at: 2026-12-21T22:20:54.378Z
+    actor: claude-db49507c-cedd-402c-8828-2b1d105e029b
+    action: transition
+    from: ready
+    to: in_progress
     reason: null
 ---
 

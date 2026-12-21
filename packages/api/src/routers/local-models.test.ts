@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
-import type { Session } from "@novogent/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesApiError, type HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
+import { testPerson } from "../access/access.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "./index";
 import { enrollmentFixture } from "../company/enrollment.fixtures";
@@ -119,29 +119,6 @@ test("matching local model jobs stay on the selected engine through completion",
   assert.deepEqual(left.changes, ["download", "download/pause"]);
 });
 
-function owner(): Session {
-  const now = new Date();
-  return {
-    session: {
-      id: "session-1",
-      createdAt: now,
-      updatedAt: now,
-      userId: "person-1",
-      expiresAt: new Date(now.getTime() + 60_000),
-      token: "not-a-real-session",
-    },
-    user: {
-      id: "person-1",
-      name: "Test person",
-      email: "person@example.test",
-      emailVerified: false,
-      createdAt: now,
-      updatedAt: now,
-      superadmin: true,
-    },
-  };
-}
-
 /** A Hermes 1.0.7 API host that answers each local-models route with `answers[path]`'s refusal. */
 function refusingHub(answers: Record<string, HermesApiError>): HermesHub {
   const api = {
@@ -175,7 +152,7 @@ test("a managed Hermes's refusal of a switch is its own error; a model that does
   });
   const as = {
     context: {
-      session: owner(),
+      session: await testPerson(store.db, "owner", { owner: true }),
       db: store.db,
       trustedOrigins: [],
       hermes: () => Promise.resolve(hub),

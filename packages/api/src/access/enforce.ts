@@ -1,0 +1,74 @@
+import { ORPCError, type AnyProcedure } from "@orpc/server";
+
+import type { Context } from "../context";
+import { COMPANY_BOT_ID } from "../schemas/bot-id";
+import { accessOf, type Access } from "./access";
+import type { AccessPolicy } from "./policies";
+
+const field = (input: unknown, name: string): unknown =>
+  typeof input === "object" && input !== null ? Reflect.get(input, name) : undefined;
+
+/**
+ * The Bots `input` names at `name`: one ID or a list of them. The input is not validated yet, so
+ * anything else, a missing one included, is refused here rather than read as naming nobody.
+ */
+function named(input: unknown, name: string): string[] {
+  const value = field(input, name);
+  const all: unknown[] = Array.isArray(value) ? value : [value];
+  return all.map((id) => {
+    if (typeof id === "string" && COMPANY_BOT_ID.test(id)) return id;
+    throw new ORPCError("BAD_REQUEST", { message: "Invalid Bot ID" });
+  });
+}
+
+function check(policy: AccessPolicy, access: Access, input: unknown): void {
+  switch (policy.rule) {
+    case "bot":
+      for (const at of policy.at)
+        for (const botId of named(input, at)) access.require(botId, policy.need);
+      return;
+    case "chat":
+      for (const botId of named(input, "botId")) access.require(botId, "message");
+      return;
+    case "owner":
+      if (!access.owner) throw new ORPCError("FORBIDDEN");
+      return;
+    default:
+      // A filtered handler reads `context.access` itself.
+      return;
+  }
+}
+
+/** The call's caller as they stand now; `access` is null only for a public procedure. */
+export interface Decided {
+  access: Access | null;
+  session: Context["session"];
+  bot?: Context["bot"];
+}
+
+/**
+ * Decides whether `context`'s caller may run `procedure` with `input`, before the input reaches any
+ * handler. The account comes back as it stands now, because a socket outlives the sign-in that
+ * opened it. A procedure without a policy is refused to everyone.
+ */
+export async function enforceAccess(
+  context: Context,
+  procedure: AnyProcedure,
+  input: unknown,
+): Promise<Decided> {
+  // The table's module imports every router, and every router imports the builder that calls this.
+  const { policyOf } = await import("./registry");
+  const policy = policyOf(procedure);
+  if (!policy) throw new ORPCError("FORBIDDEN", { message: "This action has no access policy." });
+  const { session, bot } = context;
+  if (policy.rule === "public") return { access: null, session, bot };
+  const access = await accessOf(context);
+  if (!access) throw new ORPCError("UNAUTHORIZED");
+  check(policy, access, input);
+  const { person } = access;
+  return {
+    access,
+    session: session && person ? { ...session, user: person } : null,
+    bot: bot && { ...bot, person },
+  };
+}

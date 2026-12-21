@@ -253,11 +253,25 @@ export class CardDesk extends CompanyDesk {
     };
   }
 
-  /** The cards showing now, in the order people read them, and how many show later. */
-  async list(): Promise<CardList> {
+  /** The Bot that raised a card, or null when no card has that id. */
+  async botOf(id: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ botId: botCard.botId })
+      .from(botCard)
+      .where(eq(botCard.id, id))
+      .limit(1);
+    return row?.botId ?? null;
+  }
+
+  /**
+   * The cards showing now of the Bots `seen` lets through, in the order people read them, and how
+   * many show later.
+   */
+  async list(seen: (botId: string) => boolean = () => true): Promise<CardList> {
     await this.closeStale();
     const now = new Date(this.now());
-    const rows = await this.db.select().from(botCard).where(isNull(botCard.doneAt));
+    const open = await this.db.select().from(botCard).where(isNull(botCard.doneAt));
+    const rows = open.filter((row) => seen(row.botId));
     const showing = rows.filter((row) => row.showAt <= now).map(toCard);
     return {
       cards: showing.sort(cardOrder),

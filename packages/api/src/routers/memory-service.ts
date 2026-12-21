@@ -1,4 +1,5 @@
 import type { CompanySource } from "../company/installations";
+import { roomFor } from "../company/rooms";
 import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
@@ -29,7 +30,9 @@ import { eventIterator, ORPCError } from "@orpc/server";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
-import { organizationDesk } from "../company/organization";
+import type { Access } from "../access/access";
+import { chartFor } from "../access/filters";
+import { organizationDesk, parseMember } from "../company/organization";
 import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
 import {
@@ -89,11 +92,11 @@ import {
   type MemoryModel,
   type LearnedFact,
 } from "../schemas/memory";
-import { makeBot } from "../company/provision";
+import { makeBot, type Maker } from "../company/provision";
 
-// The company's memory service (ADR-026): turning it on and off, and the facts each memory keeps,
-// which every signed-in person may read and change as with a Bot's built-in memory. A person's own
-// memory is that person's and the superadmin's only. Every change is recorded and can be undone.
+// The company's memory service (ADR-026): turning it on and off, and the facts each memory keeps.
+// Everyone reads and changes the company's facts, whoever manages a Bot that Bot's, and a team's
+// lead the team's. Every change is recorded and can be undone.
 
 const PAGE_SIZE = 30;
 
@@ -101,16 +104,37 @@ const memoryOff = { MEMORY_OFF: { status: 409 } } as const;
 
 type Person = { id: string; superadmin?: boolean | null };
 
+/** Whether the caller leads the team `lead` names: themselves, or through a Bot they manage. */
+function leads(access: Access, lead: string): boolean {
+  const { kind, ref } = parseMember(lead);
+  return kind === "bot" ? access.may(ref, "manage") : ref === access.person?.id;
+}
+
+/** The keys of the memories the caller may open, of which `teams` names the leads; null for all. */
+function readableMemories(access: Access, teams: readonly string[]): string[] | null {
+  if (access.owner) return null;
+  return [
+    "company",
+    ...(access.person ? [memoryKey({ kind: "person", userId: access.person.id })] : []),
+    ...[...access.bots("manage")].map((profile) => memoryKey({ kind: "bot", profile })),
+    ...teams.filter((lead) => leads(access, lead)).map((lead) => memoryKey({ kind: "team", lead })),
+  ];
+}
+
 /** The memory a key names, when this person may open it; anything else is `NOT_FOUND`. */
 async function openable(
-  context: CompanySource & { person: Person | null },
+  context: CompanySource & { person: Person | null; access: Access },
   key: string,
 ): Promise<MemoryRef> {
-  const { person } = context;
+  const { person, access } = context;
   const ref = parseMemoryKey(key);
   if (!ref) throw new ORPCError("NOT_FOUND");
   if (ref.kind === "person" && ref.userId !== person?.id && person?.superadmin !== true)
     throw new ORPCError("NOT_FOUND");
+  if (ref.kind === "bot" && !access.may(ref.profile, "manage")) throw new ORPCError("NOT_FOUND");
+  if (ref.kind === "team" && !access.owner && !leads(access, ref.lead))
+    throw new ORPCError("NOT_FOUND");
+  if (ref.kind === "group") await roomFor(context, await context.hermes(), ref.roomId);
   await verifyMemoryTarget(context, ref);
   return ref;
 }
@@ -191,7 +215,7 @@ const memoryInput = z.object({ memory: memoryKeySchema });
 const written = z.object({ id: z.string(), change: z.string() });
 const factInput = memoryInput.extend({ id: z.string().min(1).max(100) });
 
-function makeKeeper(context: CompanySource, keeper: Pick<BotDraftInput, "name" | "role" | "hue">) {
+function makeKeeper(context: Maker, keeper: Pick<BotDraftInput, "name" | "role" | "hue">) {
   return async (profileName: string, progress: NonNullable<Parameters<typeof makeBot>[3]>) => {
     const saved = await makeBot(
       context,
@@ -258,7 +282,7 @@ export const memoryServiceProcedures = {
     .output(memorySummarySchema)
     .errors(memoryOff)
     .handler(async ({ context, input, errors }) => {
-      const chart = await organizationDesk(context).chart(false);
+      const chart = chartFor(context.access, await organizationDesk(context).chart(false));
       const people = chart.members.flatMap((member): MemoryRef[] =>
         member.kind === "person" ? [{ kind: "person", userId: member.ref }] : [],
       );
@@ -284,7 +308,11 @@ export const memoryServiceProcedures = {
           people: { members: people.length, notes: peopleNotes },
           bots: chart.botsRead ? { members: bots.length, notes: botNotes } : null,
         },
-        changes: await memoryChangesSince(context.db, context.person, input.since),
+        changes: await memoryChangesSince(
+          context.db,
+          readableMemories(context.access, chart.teams),
+          input.since,
+        ),
       };
     }),
 
@@ -543,7 +571,7 @@ export const memoryServiceProcedures = {
     }),
 
   /** A page of one linked workspace's facts, newest first, for reading on this installation. */
-  linkedFacts: protectedProcedure
+  linkedFacts: superadminProcedure
     .input(
       z.object({
         space: z.string().min(1).max(100),
@@ -560,7 +588,7 @@ export const memoryServiceProcedures = {
     }),
 
   /** The facts of one linked workspace nearest in meaning to the words given. */
-  linkedSearch: protectedProcedure
+  linkedSearch: superadminProcedure
     .input(
       z.object({
         space: z.string().min(1).max(100),

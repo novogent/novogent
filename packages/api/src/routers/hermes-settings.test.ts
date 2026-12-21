@@ -157,6 +157,12 @@ async function people() {
   return { owner, member };
 }
 
+/** The change log's lines about a setting; a first owner's access to the Bots is in it too. */
+async function settingChanges(owner: Session) {
+  const { entries } = await call(companyRouter.audit, {}, { context: as(owner) });
+  return entries.filter((entry) => entry.subject === "hermesSetting");
+}
+
 const refused = (words: RegExp) => (error: unknown) =>
   error instanceof ORPCError && error.code === "SETTING_REFUSED" && words.test(error.message);
 
@@ -218,12 +224,16 @@ test("a Bot reads the refusal through runAction, and only an owner's turn sets a
   assert.deepEqual(log.entries[0]?.actor, { kind: "bot", id: botId, name: botId });
 });
 
-test("everyone lists the settings with Hermes's types and values, a secret's value never shown", async () => {
-  const { member } = await people();
+test("an owner lists the settings with Hermes's types and values, a secret's value never shown", async () => {
+  const { owner, member } = await people();
+  await assert.rejects(
+    call(hermesSettingsRouter.list, { botId }, { context: as(member) }),
+    (error: unknown) => error instanceof ORPCError && error.code === "FORBIDDEN",
+  );
   const listed = await call(
     hermesSettingsRouter.list,
     { botId, within: "auxiliary" },
-    { context: as(member) },
+    { context: as(owner) },
   );
   assert.deepEqual(listed.sections, [
     { name: "compression", count: 2 },
@@ -239,7 +249,7 @@ test("everyone lists the settings with Hermes's types and values, a secret's val
   const compression = await call(
     hermesSettingsRouter.list,
     { botId, within: "compression" },
-    { context: as(member) },
+    { context: as(owner) },
   );
   assert.deepEqual(
     compression.settings.map(({ key, type, value, refused }) => ({ key, type, value, refused })),
@@ -249,7 +259,7 @@ test("everyone lists the settings with Hermes's types and values, a secret's val
     ],
   );
   await assert.rejects(
-    call(hermesSettingsRouter.list, { botId: `b~${"0".repeat(32)}` }, { context: as(member) }),
+    call(hermesSettingsRouter.list, { botId: `b~${"0".repeat(32)}` }, { context: as(owner) }),
     (error: unknown) => error instanceof ORPCError && error.code === "NOT_FOUND",
   );
 });
@@ -275,9 +285,9 @@ test("set checks Hermes's type, records the value before and after, and the chan
   });
   assert.equal((await set("Europe/Istanbul")).changed, false);
 
-  const page = await call(companyRouter.audit, {}, { context: as(owner) });
-  assert.equal(page.entries.length, 1, "a value the setting already had records nothing");
-  const [entry] = page.entries;
+  const page = await settingChanges(owner);
+  assert.equal(page.length, 1, "a value the setting already had records nothing");
+  const [entry] = page;
   assert.ok(entry?.subject === "hermesSetting");
   assert.deepEqual(
     { botId: entry.botId, key: entry.key, before: entry.before, after: entry.after },
@@ -294,7 +304,7 @@ test("set checks Hermes's type, records the value before and after, and the chan
     { context: as(owner) },
   );
   assert.equal(listed.settings[0]?.value, "");
-  const [undo, undone] = (await call(companyRouter.audit, {}, { context: as(owner) })).entries;
+  const [undo, undone] = await settingChanges(owner);
   assert.equal(undo?.undoes, entry.id);
   assert.equal(undone?.undone, true);
   assert.deepEqual(
@@ -359,7 +369,7 @@ test("Hermes's own refusal is the reason set gives, and nothing is recorded", as
     ),
     refused(/Hermes refused compression\.enabled: Cannot save configuration/),
   );
-  assert.equal((await call(companyRouter.audit, {}, { context: as(owner) })).entries.length, 0);
+  assert.equal((await settingChanges(owner)).length, 0);
 });
 
 test("each owned setting names the action that changes it, and each guard says why", () => {

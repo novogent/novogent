@@ -12,7 +12,7 @@ import { z } from "zod";
 
 import { CONNECTION_DIRECTORY } from "../connection-directory";
 import type { Context } from "../context";
-import { personProcedure, protectedProcedure } from "../index";
+import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import {
   addByAddressResultSchema,
   connectionAnswerSchema,
@@ -113,7 +113,7 @@ export const connectionsRouter = {
    * Adds a connection Novogent offers by name to the Bot and starts its sign-in, or signs a
    * connection the Bot already has in again. The sign-in returns to `returnOrigin`'s return page.
    */
-  connect: personProcedure
+  connect: superadminProcedure
     .input(connectionInput.extend({ returnOrigin: returnOriginSchema }))
     .output(connectResultSchema)
     .handler(async ({ context, input }) => {
@@ -128,7 +128,7 @@ export const connectionsRouter = {
     }),
 
   /** Adds a connection by its address: open, with the person's key, or with a sign-in on its page. */
-  addByAddress: personProcedure
+  addByAddress: superadminProcedure
     .input(botInput.extend({ ...byAddress.shape, returnOrigin: returnOriginSchema }))
     .output(addByAddressResultSchema)
     .handler(async ({ context, input }) => {
@@ -138,7 +138,7 @@ export const connectionsRouter = {
     }),
 
   /** How a sign-in this person started is going; settles the connection when it is done. */
-  signIn: personProcedure
+  signIn: superadminProcedure
     .input(botInput.extend({ signInId: signInIdSchema }))
     .output(signInStateSchema)
     .handler(async ({ context, input }) => {
@@ -146,7 +146,7 @@ export const connectionsRouter = {
     }),
 
   /** Stops a sign-in, and takes away a connection that was added only for it. */
-  cancelSignIn: personProcedure
+  cancelSignIn: superadminProcedure
     .input(botInput.extend({ signInId: signInIdSchema }))
     .output(z.object({ cancelled: z.boolean() }))
     .handler(async ({ context, input }) => {
@@ -164,7 +164,7 @@ export const connectionsRouter = {
       return { result: await finishConnection(context.db, context.person.id, input) };
     }),
 
-  setEnabled: protectedProcedure
+  setEnabled: superadminProcedure
     .input(connectionInput.extend({ enabled: z.boolean() }))
     .output(z.object({ enabled: z.boolean() }))
     .handler(async ({ context, input, signal }) => {
@@ -179,7 +179,7 @@ export const connectionsRouter = {
     }),
 
   /** Takes a connection away from the Bot. Its sign-in stays on the server, so adding it back is quick. */
-  remove: protectedProcedure
+  remove: superadminProcedure
     .input(connectionInput)
     .output(z.object({ removed: z.boolean() }))
     .handler(async ({ context, input, signal }) => {
@@ -194,7 +194,7 @@ export const connectionsRouter = {
     }),
 
   /** The current state of a connection the Bot asked for in its chat, or null once Hermes let it go. */
-  operation: protectedProcedure
+  operation: superadminProcedure
     .input(botInput.extend({ operationId: z.string().min(1).max(200) }))
     .output(connectionOperationSchema.nullable())
     .handler(async ({ context, input, signal }) => {
@@ -212,7 +212,7 @@ export const connectionsRouter = {
    * Answers a connection card: each row approved (with its values) or skipped, and Continue. A
    * Bot's own input fills only the values that are not secrets; the card takes those from a person.
    */
-  respond: protectedProcedure
+  respond: superadminProcedure
     .input(
       botInput.extend({ operationId: z.string().min(1).max(200), answer: connectionAnswerSchema }),
     )

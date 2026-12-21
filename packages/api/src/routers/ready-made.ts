@@ -5,7 +5,7 @@ import { followMaking } from "../bot-making";
 import { viewStyles } from "../company/page-styles";
 import { viewDesk } from "../company/views";
 import type { Context } from "../context";
-import { protectedProcedure, signedInProcedure } from "../index";
+import { protectedProcedure, signedInProcedure, superadminProcedure } from "../index";
 import { botMakeEventSchema } from "../schemas/bots";
 import {
   addBotInputSchema,
@@ -100,7 +100,7 @@ export const readyMadeRouter = {
    * Makes a Bot from a ready-made one, step by step, with its know-how, routines, views, records
    * and first task. It is made to the end when the person leaves.
    */
-  addBot: protectedProcedure
+  addBot: superadminProcedure
     .input(addBotInputSchema)
     .output(eventIterator(botMakeEventSchema))
     .handler(async function* ({ context, input, signal }) {

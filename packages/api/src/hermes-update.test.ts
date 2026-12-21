@@ -10,6 +10,7 @@ import { HermesApiError, hermesUpdater, type HermesHub } from "@novogent/hermes"
 import type { InstallState } from "@novogent/installer";
 import { call, ORPCError } from "@orpc/server";
 
+import { testPerson } from "./access/access.fixtures";
 import type { Context } from "./context";
 import {
   cancelUpdate,
@@ -301,39 +302,21 @@ test("starts, followers and choices stay with their installation and original up
 });
 
 let store: TestDatabase;
-beforeEach(() => {
+let people: Record<"owner" | "member", Session>;
+beforeEach(async () => {
   store = createTestDatabase();
+  people = {
+    owner: await testPerson(store.db, "owner", { owner: true }),
+    member: await testPerson(store.db, "member"),
+  };
 });
 afterEach(() => store.close());
-
-function person(superadmin: boolean): Session {
-  const now = new Date();
-  return {
-    session: {
-      id: "session-1",
-      createdAt: now,
-      updatedAt: now,
-      userId: "person-1",
-      expiresAt: new Date(now.getTime() + 60_000),
-      token: "not-a-real-session",
-    },
-    user: {
-      id: "person-1",
-      name: "Test person",
-      email: "person@example.test",
-      emailVerified: false,
-      createdAt: now,
-      updatedAt: now,
-      superadmin,
-    },
-  };
-}
 
 function context(superadmin: boolean, answers: Answers): Context & { reached: () => number } {
   let reached = 0;
   const { hub } = hermes(answers);
   return {
-    session: person(superadmin),
+    session: superadmin ? people.owner : people.member,
     db: store.db,
     trustedOrigins: [],
     hermes: () => {

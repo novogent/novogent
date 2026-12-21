@@ -1,3 +1,5 @@
+import type { Access } from "../access/access";
+import { seesCard } from "../access/filters";
 import type { BlockedCard, HubBoard } from "../schemas/hub";
 import { BindingError } from "./bindings";
 import { CardGone, CardRefused } from "./board";
@@ -10,6 +12,20 @@ import {
 } from "./company-board";
 import { directoryOf, historicalOwners } from "./identity";
 import { companyHomes, type CompanySource } from "./installations";
+
+/** The Bot a board card's profile name stands for now, which is the one Hermes would wake. */
+async function holderOf(
+  source: CompanySource,
+  installationId: string,
+  { assignee }: { assignee?: string | null },
+): Promise<string | null> {
+  if (!assignee) return null;
+  const owner = await historicalOwners(
+    { directory: directoryOf(source.db), installationId },
+    new Set([assignee]),
+  );
+  return owner(assignee, Date.now()) ?? null;
+}
 
 const ms = (seconds: number | null | undefined) =>
   typeof seconds === "number" ? seconds * 1000 : null;
@@ -98,7 +114,7 @@ export async function readBoard(source: CompanySource): Promise<HubBoard> {
  * card's worker reads when it wakes, and Hermes unblocks the card back to where it left off.
  */
 export async function answerCard(
-  source: CompanySource,
+  source: CompanySource & { access: Access },
   input: { id: string; text: string },
   author: string,
 ): Promise<{ id: string }> {
@@ -108,6 +124,8 @@ export async function answerCard(
     const card = boardValue(read.outcome);
     if (!card) throw new CardGone(input.id);
     if (card.id !== id) throw new BindingError("mismatch");
+    if (!seesCard(source.access, { botId: await holderOf(source, home.id, card) }))
+      throw new CardGone(input.id);
     if (card.status !== "blocked") throw new CardRefused(input.id);
     const comment = await onBoard(source, home, { op: "comment", id, body: input.text, author });
     if (comment.op !== "comment") throw new BindingError("mismatch");

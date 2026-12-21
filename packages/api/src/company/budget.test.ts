@@ -12,7 +12,7 @@ import { recordModelUsage } from "../memory/model";
 import { listAudit, undoChange } from "./audit";
 import { setBudgetInputSchema } from "../schemas/budget";
 import { BudgetDesk, type BudgetHermes } from "./budget";
-import type { Actor } from "./policy";
+import type { Actor } from "@novogent/db/audit";
 
 let store: TestDatabase;
 beforeEach(async () => {

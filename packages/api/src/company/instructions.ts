@@ -6,7 +6,7 @@ import { auditEntry } from "@novogent/db/schema/company";
 import { and, desc, eq, sql } from "drizzle-orm";
 
 import { EntryNotFound, NotUndoable } from "./audit";
-import { entryMoment, recordChange, type Actor } from "./policy";
+import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
 import { toldDifference, toldParts, toldSchema, type Told } from "./told";
 
 /** The audit subject of a change to what a Bot is told; the record id is the Bot. */

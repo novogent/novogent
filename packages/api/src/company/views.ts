@@ -13,7 +13,7 @@ import type {
   ViewVersion,
 } from "../schemas/views";
 import { CompanyDesk } from "./desk";
-import { entryMoment, recordChange, type Actor, type Tx } from "./policy";
+import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 
 // Views (ADR-025): pages a Bot registers once, so every Bot draws a reply's data the same way. A
 // reply carries only its data, in a ```view <name> fence, so it draws as written whatever changes

@@ -33,7 +33,7 @@ import type { NoteFact } from "../schemas/notifications";
 import { CompanyDesk } from "./desk";
 import { profileName } from "./identity";
 import { leadsOf, parseMember, reportingLines } from "./organization";
-import { entryMoment, recordChange, type Actor, type Tx } from "./policy";
+import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 import {
   baselineFor,
   monthBefore,

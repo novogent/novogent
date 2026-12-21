@@ -85,7 +85,7 @@ export interface MemoryUsageRow {
 }
 
 /**
- * Every Bot's usage over the last `days`, with the memory service's model calls (`memory`), summed
+ * The usage over the last `days` of every Bot that `counts`, with the memory service's model calls (`memory`), summed
  * per day, model service, model and Bot.
  */
 export async function companyUsage(
@@ -93,6 +93,7 @@ export async function companyUsage(
   days: UsageWindow,
   now = Date.now(),
   memory: readonly MemoryUsageRow[] = [],
+  counts: (botId: string) => boolean = () => true,
 ): Promise<UsageHistory> {
   const [read, names] = await Promise.all([
     measurements(context, (home, bot) =>
@@ -114,6 +115,7 @@ export async function companyUsage(
   const missing: string[] = [];
   let unpriced = false;
   for (const [botId, result] of read) {
+    if (!counts(botId)) continue;
     if (!result) {
       missing.push(botId);
       continue;

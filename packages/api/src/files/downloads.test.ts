@@ -11,6 +11,7 @@ import { call } from "@orpc/server";
 import { enrollmentFixture } from "../company/enrollment.fixtures";
 import { readUserText, withDeliverables } from "../live/mapping";
 import { appRouter } from "../routers";
+import { testAccess } from "../access/access.fixtures";
 import type { HistoryItem } from "../schemas/chat";
 import { voiceNoteText } from "../voice-note";
 import { CHUNK_BYTES, digest } from "./attachments";
@@ -102,14 +103,17 @@ test("signed portrait reads keep namesakes and their ETags separate after discon
       },
     });
   }
+  let seen = [one.id];
   const get = (botId: string, signedIn = true, etag?: string) =>
     serveBotImage(
       new Request(`http://localhost/bot-images/${botId}`, {
         headers: etag ? { "if-none-match": etag } : {},
       }),
-      { signedIn, installations, botId },
+      { access: signedIn ? testAccess(seen) : null, installations, botId },
     );
   assert.equal((await get(two.id, false)).status, 401);
+  assert.equal((await get(two.id)).status, 404, "a Bot the person does not see has no picture");
+  seen = [one.id, two.id];
   assert.equal(reads, 0);
   const own = await get(one.id);
   const etag = own.headers.get("etag");

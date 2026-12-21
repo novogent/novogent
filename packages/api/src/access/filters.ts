@@ -1,0 +1,163 @@
+import type { Board, BoardCard } from "../schemas/board";
+import type { BudgetMonth, BudgetState } from "../schemas/budget";
+import type { DecisionView } from "../schemas/company";
+import type { GroupMember, GroupsEvent } from "../schemas/groups";
+import type { HubBoard } from "../schemas/hub";
+import type { NoteFact } from "../schemas/notifications";
+import type { Organization } from "../schemas/organization";
+import type { Roster, RosterBot } from "../schemas/roster";
+import { noSuchBot, type Access } from "./access";
+
+// What a caller may see of records that hold more than one Bot (ADR-029). Each filter runs before
+// the record leaves the server, so a client never receives a Bot it has to hide.
+
+/** Whether the caller works with the Bot, by talking to it or by giving it work. */
+export const worksWith = (access: Access, botId: string): boolean =>
+  access.may(botId, "message") || access.may(botId, "assign");
+
+/** What a Bot that may not be talked to shows: who it is, and nothing of its conversations. */
+const closed = (row: RosterBot): RosterBot => ({
+  ...row,
+  last: null,
+  elsewhere: [],
+  live: { running: false, activity: null, asks: [], ended: null },
+});
+
+/** The roster of the caller's visible Bots, each with its chat only where they may talk to it. */
+export function rosterFor(access: Access, roster: Roster): Roster {
+  const bots = roster.bots
+    .filter(({ bot }) => access.sees(bot.id))
+    .map((row) => (access.may(row.bot.id, "message") ? row : closed(row)));
+  const filed = new Set(bots.map(({ sectionId }) => sectionId));
+  return {
+    ...roster,
+    bots,
+    sections: access.owner ? roster.sections : roster.sections.filter(({ id }) => filed.has(id)),
+    canSort: access.owner && roster.canSort,
+  };
+}
+
+/** The chart with every person and the visible Bots; a line to a hidden Bot reads as no line. */
+export function chartFor(access: Access, chart: Organization): Organization {
+  return {
+    ...chart,
+    members: chart.members
+      .filter(({ key }) => access.seesMember(key))
+      .map((member) =>
+        member.reportsTo && !access.seesMember(member.reportsTo)
+          ? { ...member, reportsTo: null }
+          : member,
+      ),
+    teams: chart.teams.filter((lead) => access.seesMember(lead)),
+  };
+}
+
+/** A card is its Bot's, or everyone's while no Bot holds it, so unassigned work is never lost. */
+export function seesCard(
+  access: Access,
+  card: Pick<BoardCard, "botId"> & Partial<Pick<BoardCard, "transferTo">>,
+): boolean {
+  const holder = card.transferTo ?? card.botId;
+  return holder === null || access.may(holder, "assign");
+}
+
+export const boardFor = (access: Access, board: Board): Board => ({
+  ...board,
+  columns: board.columns.map(({ status, cards }) => ({
+    status,
+    cards: cards.filter((card) => seesCard(access, card)),
+  })),
+});
+
+export const hubFor = (access: Access, board: HubBoard): HubBoard => ({
+  ...board,
+  blocked: board.blocked.filter((card) => seesCard(access, card)),
+  working: board.working.filter((card) => seesCard(access, card)),
+});
+
+/** A decision is for whoever works with its Bot; one that asks for an owner is for every owner. */
+export function seesDecision(
+  access: Access,
+  decision: Pick<DecisionView, "bot"> & { data?: unknown },
+): boolean {
+  const { data } = decision;
+  const forOwner =
+    typeof data === "object" && data !== null && "forOwner" in data && data.forOwner === true;
+  return (forOwner && access.owner) || (decision.bot !== null && worksWith(access, decision.bot));
+}
+
+/** Whether a note may tell the person `fact`, by the right that opens what it is about. */
+export function hearsOf(access: Access, fact: NoteFact): boolean {
+  switch (fact.kind) {
+    case "reply":
+    case "ask":
+    case "takeover":
+      return access.may(fact.botId, "message");
+    case "routine":
+    case "routineFailed":
+      return access.may(fact.botId, "assign");
+    case "decision":
+      return (fact.forOwner === true && access.owner) || worksWith(access, fact.botId);
+    case "review":
+    case "card":
+      return worksWith(access, fact.botId);
+    case "budget":
+      if (fact.botId) return access.sees(fact.botId);
+      return fact.team === "" || access.seesMember(fact.team);
+  }
+}
+
+/** The caller takes part in a group only while they may bring every Bot in it into one. */
+export const seesRoom = (
+  access: Access,
+  members: readonly { botId: GroupMember["botId"] | null }[],
+): boolean =>
+  members.length > 0 && members.every(({ botId }) => botId !== null && access.may(botId, "share"));
+
+export const groupsFor = (access: Access, event: GroupsEvent): GroupsEvent => ({
+  ...event,
+  groups: event.groups.filter(({ members }) => seesRoom(access, members)),
+});
+
+function monthFor(access: Access, month: BudgetMonth): BudgetMonth {
+  const seen = (scope: { botId: string | null; team: string | null }) =>
+    (scope.botId === null || access.sees(scope.botId)) &&
+    (scope.team === null || access.seesMember(scope.team));
+  const bots = month.bots.filter(({ botId }) => access.sees(botId));
+  return {
+    ...month,
+    rules: month.rules.filter(seen),
+    warned: month.warned.filter(seen),
+    bots: bots.map((bot) =>
+      bot.stopTeam && !access.seesMember(bot.stopTeam) ? { ...bot, stopTeam: null } : bot,
+    ),
+    // A team's total adds up its Bots, so it is shown only to someone who sees each of them.
+    teams: month.teams.filter(
+      (team) =>
+        access.seesMember(team.lead) && team.bots.every((botId: string) => access.sees(botId)),
+    ),
+    memorySpent: 0,
+    spent: bots.reduce((sum, { spent }) => sum + spent, 0),
+  };
+}
+
+/** The budget as the caller may read it: all of it for an owner, else the Bots they see. */
+export function budgetFor(access: Access, state: BudgetState): BudgetState {
+  if (access.owner) return state;
+  return {
+    ...state,
+    ...monthFor(access, state),
+    rules: state.rules.filter(
+      ({ botId, team }) =>
+        (botId === null || access.sees(botId)) && (team === null || access.seesMember(team)),
+    ),
+    missing: state.missing.filter((botId) => access.sees(botId)),
+    delivery: state.delivery.filter(({ botId }) => access.sees(botId)),
+    previous: state.previous && monthFor(access, state.previous),
+  };
+}
+
+/** Refuses a record of a Bot the caller does not work with, in the words of a Bot that is not there. */
+export function requireWorksWith(access: Access, botId: string): void {
+  if (!worksWith(access, botId)) throw noSuchBot();
+}

@@ -133,7 +133,7 @@ async function carryNote(
 export const botsRouter = {
   /** All active homes, primary first. Never substitute one roster for a missing home. */
   list: protectedProcedure.output(z.array(botSchema)).handler(async ({ context }) => {
-    return visibleBots(context);
+    return (await visibleBots(context)).filter(({ id }) => context.access.sees(id));
   }),
 
   ...chatHistoryRouter,

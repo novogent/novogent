@@ -20,7 +20,9 @@ export const chatAnswersRouter = {
     .input(z.object({ since: z.number().int().nonnegative() }))
     .output(z.object({ answers: z.array(answerViewSchema) }))
     .handler(async ({ context, input }) => ({
-      answers: await listAnswers(context.db, context.session.user.id, input.since),
+      answers: (await listAnswers(context.db, context.session.user.id, input.since)).filter(
+        ({ botId }) => context.access.may(botId, "message"),
+      ),
     })),
 
   /** Tell the original Bot that the person took an answer back or revoke a lasting approval. */
@@ -30,7 +32,10 @@ export const chatAnswersRouter = {
     .errors({ NOT_UNDOABLE: { status: 409 } })
     .handler(async ({ context, input, signal, errors }) => {
       try {
-        return await undoAnswer(context, context.session.user, input.id, signal);
+        const { access, session } = context;
+        return await undoAnswer(context, session.user, input.id, signal, (botId) =>
+          access.require(botId, "message"),
+        );
       } catch (error) {
         if (error instanceof AnswerNotUndoable) throw errors.NOT_UNDOABLE();
         throw error;

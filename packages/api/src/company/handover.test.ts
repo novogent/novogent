@@ -20,7 +20,7 @@ import {
   teamsUnder,
   writeMemberIn,
 } from "./organization";
-import type { Actor } from "./policy";
+import type { Actor } from "@novogent/db/audit";
 
 let store: TestDatabase;
 beforeEach(async () => {

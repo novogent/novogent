@@ -1,3 +1,11 @@
+import {
+  accessOfRecord,
+  AccessTargetNotFound,
+  BOT_ACCESS,
+  NO_RIGHTS,
+  writeAccessIn,
+  type BotRights,
+} from "@novogent/auth/bot-access";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
@@ -9,6 +17,7 @@ import { recordPlace, writeRecordIn } from "../apps/records";
 import { budgetValuesSchema, type BudgetScope } from "../schemas/budget";
 import {
   AUDIT_SUBJECTS,
+  botRightsSchema,
   appRecordValuesSchema,
   appValuesSchema,
   goalValuesSchema,
@@ -29,14 +38,8 @@ import { LastOwner, OwnerNotFound, writeOwnerIn } from "./owner";
 import { SKILL, skillKind, skillOf, skillReturns } from "./skill-records";
 import { toldParts } from "./told";
 import { restoreViewIn, ViewNotFound } from "./views";
-import {
-  checkLength,
-  entryMoment,
-  recordChange,
-  writePolicy,
-  type Actor,
-  type PolicyChange,
-} from "./policy";
+import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
+import { checkLength, writePolicy, type PolicyChange } from "./policy";
 
 /** The entry is not the latest change of its record, so undoing it would lose a later one. */
 export class NotUndoable extends Error {
@@ -79,6 +82,8 @@ const viewValues = (value: unknown) => viewValuesSchema.nullable().catch(null).p
 const appValues = (value: unknown) => appValuesSchema.nullable().catch(null).parse(value);
 const recordValues = (value: unknown) => appRecordValuesSchema.nullable().catch(null).parse(value);
 const handOverValues = z.object({ from: z.string(), to: z.string() });
+const accessValues = (value: unknown): BotRights =>
+  botRightsSchema.catch({ ...NO_RIGHTS }).parse(value);
 const settingValue = (value: unknown) => settingRecordSchema.safeParse(value).data?.value ?? null;
 
 /** The audit subject of a change to one setting of a Bot's Hermes config; the record is `<bot>:<key>`. */
@@ -91,7 +96,7 @@ function settingOf(subjectId: string): { botId: string; key: string } {
 
 /**
  * The names of the people the entries name: a member entry's member and lines before and after,
- * the person leading a team budget and the person an owner change names, keyed `person:<id>`.
+ * the person leading a team budget and the person an owner or access change names, keyed `person:<id>`.
  */
 async function personNames(
   db: Pick<Database, "select">,
@@ -101,6 +106,10 @@ async function personNames(
   for (const entry of entries) {
     if (entry.subject === "owner") {
       ids.add(entry.subjectId);
+      continue;
+    }
+    if (entry.subject === BOT_ACCESS) {
+      ids.add(accessOfRecord(entry.subjectId).userId);
       continue;
     }
     if (entry.subject === "budget") {
@@ -245,6 +254,18 @@ export async function listAudit(
           before: ownerValues(entry.before),
           after: ownerValues(entry.after),
         };
+      case BOT_ACCESS: {
+        const { botId, userId } = accessOfRecord(entry.subjectId);
+        return {
+          ...base,
+          subject: "botAccess",
+          botId,
+          userId,
+          person: people.get(`person:${userId}`) ?? null,
+          before: accessValues(entry.before),
+          after: accessValues(entry.after),
+        };
+      }
       case "instructions":
         return {
           ...base,
@@ -366,6 +387,7 @@ export type UndoneChange =
   | { subject: "project" }
   | { subject: "member" }
   | { subject: "owner" }
+  | { subject: "botAccess" }
   | { subject: "view" }
   | { subject: "app"; name: string }
   | { subject: "appRecord" };
@@ -419,6 +441,20 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           },
         );
         return { subject: "owner" };
+      }
+      if (entry.subject === BOT_ACCESS) {
+        await writeAccessIn(
+          tx,
+          actor,
+          accessOfRecord(entry.subjectId),
+          accessValues(entry.before),
+          { undoes: entry.id },
+        ).catch((error: unknown) => {
+          // The account or the Bot is gone, so its access has nowhere to come back to.
+          if (error instanceof AccessTargetNotFound) throw new NotUndoable(id);
+          throw error;
+        });
+        return { subject: "botAccess" };
       }
       if (entry.subject === "view") {
         await restoreViewIn(tx, actor, entry.subjectId, viewValues(entry.before), entry.id).catch(

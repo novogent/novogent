@@ -815,6 +815,14 @@ export const company = {
       failed: "Couldn’t hand the team over. Try again.",
     },
   },
+  access: {
+    rights: {
+      message: "Message",
+      share: "Shared chats",
+      assign: "Give work",
+      manage: "Manage",
+    },
+  },
   changes: {
     title: "Change log",
     noneHere: "No changes here yet.",
@@ -852,6 +860,10 @@ export const company = {
     ownerUndo: "{{name}} undid a change to whether {{owner}} is an owner",
     undoneGoalToast: "Undone. The goal is back as it was before.",
     undoneMemberToast: "Undone. The team chart is back as it was before.",
+    access: "{{name}} changed what {{person}} may do with {{bot}}",
+    accessRemoved: "{{name}} took {{person}}'s access to {{bot}} away",
+    accessUndo: "{{name}} undid a change to {{person}}'s access to {{bot}}",
+    undoneAccessToast: "Undone. Their access is as it was.",
     undoneOwnerToast: "Undone. The owners are as they were.",
     view: "{{name}} changed the view {{view}}",
     viewCreated: "{{name}} added the view {{view}}",

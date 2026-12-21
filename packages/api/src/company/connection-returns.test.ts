@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { mcp, type HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
+import { testPerson } from "../access/access.fixtures";
 import { connectionsRouter } from "../routers/connections";
 import { enrollmentFixture } from "./enrollment.fixtures";
 
@@ -73,7 +74,7 @@ test("reversed provider returns reach their original owner and binding once, eve
     await call(connectionsRouter.signIn, { botId: a.id, signInId: remote }, { context }),
     { state: "failed", reason: "expired" },
   );
-  const stranger = { ...context, session: { ...owner, user: { ...owner.user, id: randomUUID() } } };
+  const stranger = { ...context, session: await testPerson(db, "stranger", { on: [a.id, b.id] }) };
   const finish = (answer: typeof first.answer) =>
     call(connectionsRouter.finishSignIn, answer, { context });
   assert.equal(

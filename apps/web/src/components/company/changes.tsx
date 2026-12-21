@@ -1,4 +1,5 @@
 import {
+  BOT_RIGHTS,
   POLICY_FIELDS,
   type AuditEntry,
   type AuditSubject,
@@ -90,6 +91,17 @@ export function useChangeLines() {
       return entry.after?.owner
         ? t("company.changes.owner", { name, owner })
         : t("company.changes.ownerRemoved", { name, owner });
+    }
+    if (entry.subject === "botAccess") {
+      const names = {
+        name,
+        person: entry.person ?? t("company.changes.someone"),
+        bot: botName(entry.botId),
+      };
+      if (entry.undoes) return t("company.changes.accessUndo", names);
+      return Object.values(entry.after).some(Boolean)
+        ? t("company.changes.access", names)
+        : t("company.changes.accessRemoved", names);
     }
     if (entry.subject === "view") {
       const view = (entry.after ?? entry.before)?.title ?? entry.name;
@@ -183,6 +195,10 @@ export function useChangeLines() {
       entry.subject === "appRecord"
     )
       return "";
+    if (entry.subject === "botAccess")
+      return BOT_RIGHTS.filter((right) => entry.after[right])
+        .map((right) => t(`company.access.rights.${right}`))
+        .join(" · ");
     if (entry.subject === "hermesSetting")
       return t("company.changes.hermesSettingValues", {
         before: settingValue(entry.before),
@@ -266,6 +282,10 @@ export function useUndoChange() {
       } else if (result.subject === "app" || result.subject === "appRecord") {
         void queryClient.invalidateQueries({ queryKey: orpc.apps.key() });
         toast(t("company.changes.undoneAppToast"));
+      } else if (result.subject === "botAccess") {
+        // The person looking may have lost or regained a Bot, which every screen can show.
+        void queryClient.invalidateQueries();
+        toast(t("company.changes.undoneAccessToast"));
       } else if (result.subject === "owner") {
         // Whoever the undo made a member again may be the person looking; every screen rereads.
         void queryClient.invalidateQueries();

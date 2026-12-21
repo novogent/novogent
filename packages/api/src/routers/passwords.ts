@@ -12,7 +12,7 @@ import {
   summaryOutput,
 } from "../company/password-actions";
 import { locateProfile } from "../company/profile-dispatch";
-import { personProcedure, protectedProcedure } from "../index";
+import { superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import {
   addPasswordInputSchema,
@@ -33,7 +33,7 @@ const sourceInput = botInput.extend({ source: sourceName });
 
 export const passwordsRouter = {
   /** The Bot's saved logins, cards and addresses, and the password managers it can read. */
-  overview: protectedProcedure
+  overview: superadminProcedure
     .input(botInput)
     .output(passwordsOverviewSchema)
     .handler(async ({ context, input, signal }) => {
@@ -43,7 +43,7 @@ export const passwordsRouter = {
     }),
 
   /** What the Bot page tile says. */
-  summary: protectedProcedure
+  summary: superadminProcedure
     .input(botInput)
     .output(summaryOutput)
     .handler(async ({ context, input, signal }) => {
@@ -56,7 +56,7 @@ export const passwordsRouter = {
    * Saves what the person typed in this Bot's vault and in each Bot of `alsoFor`. The values go
    * straight to Hermes's encrypted store; nothing of them is returned or logged.
    */
-  add: protectedProcedure
+  add: superadminProcedure
     .input(addPasswordInputSchema)
     .output(addPasswordResultSchema)
     .handler(async ({ context, input, signal }) => {
@@ -91,7 +91,7 @@ export const passwordsRouter = {
     }),
 
   /** Removes an item from this Bot's own vault; other Bots' copies stay. */
-  remove: personProcedure
+  remove: superadminProcedure
     .input(botInput.extend({ id: passwordItemSchema.shape.id }))
     .output(changeOutput)
     .handler(async ({ context, input, signal }) => {
@@ -106,7 +106,7 @@ export const passwordsRouter = {
     }),
 
   /** Lets the Bot read logins from a password manager on the server, or stops it (and locks it). */
-  setSource: protectedProcedure
+  setSource: superadminProcedure
     .input(sourceInput.extend({ enabled: z.boolean() }))
     .output(changeOutput)
     .handler(async ({ context, input, signal }) => {
@@ -121,7 +121,7 @@ export const passwordsRouter = {
     }),
 
   /** Unlocks a password manager until the server restarts; the master password is never kept. */
-  unlock: protectedProcedure
+  unlock: superadminProcedure
     .input(sourceInput.extend({ password: masterPassword }))
     .output(changeOutput)
     .handler(async ({ context, input, signal }) => {
@@ -135,7 +135,7 @@ export const passwordsRouter = {
       return reply.result;
     }),
 
-  lock: protectedProcedure
+  lock: superadminProcedure
     .input(sourceInput)
     .output(changeOutput)
     .handler(async ({ context, input, signal }) => {
@@ -153,7 +153,7 @@ export const passwordsRouter = {
    * The keys connections and services gave the Bot, from Hermes's credential store, never with a
    * value.
    */
-  keys: protectedProcedure
+  keys: superadminProcedure
     .input(botInput)
     .output(z.array(botKeySchema))
     .handler(async ({ context, input, signal }) => {
@@ -167,7 +167,7 @@ export const passwordsRouter = {
    * commands read it. The value is a secret, so a person types it and it never passes through a
    * Bot. `failed` names the Bots the key did not reach.
    */
-  addKey: protectedProcedure
+  addKey: superadminProcedure
     .input(
       botInput.extend({
         name: newKeyNameSchema,
@@ -211,7 +211,7 @@ export const passwordsRouter = {
    * Replaces the value of a key the Bot already holds; the value goes to Hermes's credential store
    * and is never returned or logged. Only a listed key can be written, so this sets no other setting.
    */
-  replaceKey: protectedProcedure
+  replaceKey: superadminProcedure
     .input(botInput.extend({ name: keyNameSchema, value: keyValue }))
     .output(okOutput)
     .handler(async ({ context, input, signal }) => {
@@ -226,7 +226,7 @@ export const passwordsRouter = {
     }),
 
   /** Removes a key the Bot holds; what used it stops working until a new key is added. */
-  removeKey: personProcedure
+  removeKey: superadminProcedure
     .input(botInput.extend({ name: keyNameSchema }))
     .output(z.object({ removed: z.boolean() }))
     .handler(async ({ context, input, signal }) => {

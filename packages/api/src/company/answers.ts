@@ -290,6 +290,7 @@ export async function undoAnswer(
   person: { id: string; name: string },
   id: string,
   signal?: AbortSignal,
+  permit: (botId: string) => void = () => undefined,
 ): Promise<AnswerView> {
   const { db } = source;
   const [row] = await db
@@ -307,6 +308,7 @@ export async function undoAnswer(
     row.undoneBy !== null
   )
     throw new AnswerNotUndoable(id);
+  permit(record.data.botId);
   const undo = undoOf(record.data);
   if (!undo) throw new AnswerNotUndoable(id);
   // Claimed before Hermes hears of it, so two presses of Undo tell the Bot once.

@@ -3,6 +3,7 @@ import { user } from "@novogent/db/schema/auth";
 import type { BetterAuthOptions } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
+import { grantSoleOwner } from "./bot-access";
 import type { AccessErrorCode } from "./codes";
 import { checkInvitation, claimInvitation, invitationIdOf, recordInvitee } from "./invitations";
 import { ownerCodeMatches } from "./owner-code";
@@ -136,6 +137,7 @@ export function accessRules(
             const token = invitationIn(ctx?.body);
             const id = token ? invitationIdOf(token) : null;
             if (id) await recordInvitee(database, id, account.id);
+            await grantSoleOwner(database);
           },
         },
         // A person's picture changes only through Novogent's settings.setPicture, which checks it is

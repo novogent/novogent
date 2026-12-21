@@ -13,7 +13,7 @@ import {
   exportBot,
 } from "../company/provision";
 import { installationChoiceSchema } from "../schemas/enrollment";
-import { personProcedure, protectedProcedure } from "../index";
+import { protectedProcedure, superadminProcedure } from "../index";
 import {
   answerStyleSchema,
   BOT_FILE_MAX_BYTES,
@@ -52,7 +52,7 @@ export const botAdminRouter = {
    * Makes a Bot ({@link makeBot}) step by step; it is made to the end when the person leaves. One
    * from a ready-made template comes from `templates.addBot`, which brings what its job needs.
    */
-  create: protectedProcedure
+  create: superadminProcedure
     .input(botDraftSchema.omit({ template: true }).extend(destination))
     .output(eventIterator(botMakeEventSchema))
     .handler(async function* ({ context, input, signal }) {
@@ -68,7 +68,7 @@ export const botAdminRouter = {
    * proposes a name, title, instructions and routines, and sets them up once the person agrees.
    * `name` and `hue` are what it shows until then.
    */
-  createByChat: protectedProcedure
+  createByChat: superadminProcedure
     .input(botDraftSchema.pick({ name: true, hue: true }).extend(destination))
     .output(eventIterator(botMakeEventSchema))
     .handler(async function* ({ context, input, signal }) {
@@ -89,7 +89,7 @@ export const botAdminRouter = {
    * Makes a copy of a Bot under a new name and colour: its instructions and how it answers, its look
    * and picture, settings and know-how, not its memory, chat or messaging channels.
    */
-  duplicate: protectedProcedure
+  duplicate: superadminProcedure
     .input(
       botDraftSchema.pick({ name: true, hue: true }).extend({ botId: botIdSchema, ...destination }),
     )
@@ -146,7 +146,7 @@ export const botAdminRouter = {
     })),
 
   /** Deletes a Bot with its chat, memory, skills and routines. This cannot be undone. */
-  delete: personProcedure
+  delete: superadminProcedure
     .input(botInput)
     .output(z.object({ deleted: z.boolean() }))
     .handler(async ({ context, input, signal }) => {
@@ -155,7 +155,7 @@ export const botAdminRouter = {
     }),
 
   /** The Bot as a file to keep or bring into another Novogent or Hermes; keys and sign-ins stay here. */
-  export: protectedProcedure
+  export: superadminProcedure
     .input(botInput)
     .output(z.object({ file: z.file() }))
     .handler(async ({ context, input, signal }) => {
@@ -166,7 +166,7 @@ export const botAdminRouter = {
     }),
 
   /** Brings in a Bot file under `profileName`, with the name and colour it was exported with. */
-  import: protectedProcedure
+  import: superadminProcedure
     .input(z.object({ ...destination, file: z.file().max(BOT_FILE_MAX_BYTES) }))
     .output(botSavedSchema)
     .handler(async ({ context, input }): Promise<BotSaved> => {

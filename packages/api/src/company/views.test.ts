@@ -6,7 +6,7 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 
 import { saveViewInputSchema } from "../schemas/views";
 import { listAudit, undoChange } from "./audit";
-import type { Actor } from "./policy";
+import type { Actor } from "@novogent/db/audit";
 import { ViewDesk, ViewNotFound } from "./views";
 
 let store: TestDatabase;

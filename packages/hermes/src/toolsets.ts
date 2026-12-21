@@ -36,9 +36,6 @@ const toggleSchema = z.object({
   post_setup_started: z.string().nullish(),
 });
 
-/** Turning these on runs Hermes's install-on-enable, which installs a program for the machine. */
-export const TOOLSETS_THAT_INSTALL = new Set(["computer_use"]);
-
 export async function listToolsets(api: HermesApi, profile: string): Promise<HermesToolset[]> {
   const rows = await api.request("GET", "/api/tools/toolsets", {
     profile,

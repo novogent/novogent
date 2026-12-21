@@ -48,7 +48,7 @@ import {
 import { cardHeld } from "./budget";
 import { decisionMark } from "./decision-mark";
 import { CompanyDesk } from "./desk";
-import type { Actor } from "./policy";
+import type { Actor } from "@novogent/db/audit";
 
 // Decisions and escalations (ADR-024): a Bot's escalation waits for a person without a timeout,
 // an answer from a notification, the Decisions screen or the chat reaches the Bot's work, and an
@@ -365,6 +365,21 @@ function holdsEvery(words: string[]): SQL | undefined {
   );
 }
 
+/** Whose decisions a list holds: these Bots', and with `forOwner` those only an owner answers. */
+export interface DecisionScope {
+  bots: readonly string[];
+  forOwner: boolean;
+}
+
+/** The scope as part of the query, so hidden decisions take no place in a page or a count. */
+const inScope = (scope: DecisionScope | null): SQL | undefined =>
+  scope
+    ? or(
+        inArray(decision.botId, scope.bots),
+        scope.forOwner ? sql`json_extract(${decision.data}, '$.forOwner') = 1` : undefined,
+      )
+    : undefined;
+
 /**
  * A page of decisions, newest first: those waiting for a person, or the history with the Bots' own
  * decisions, narrowed to the ones that hold every word of `query` (the precedent search). A list of
@@ -372,6 +387,7 @@ function holdsEvery(words: string[]): SQL | undefined {
  */
 export async function listDecisions(
   db: Reader,
+  scope: DecisionScope | null,
   input: {
     status?: "pending" | "settled";
     query?: string;
@@ -388,6 +404,7 @@ export async function listDecisions(
   const at = bySettling ? decision.settledAt : decision.createdAt;
   const atOf = (row: Row) => (bySettling ? (row.settledAt ?? row.createdAt) : row.createdAt);
   const narrowed = and(
+    inScope(scope),
     input.bot ? eq(decision.botId, input.bot) : undefined,
     input.query ? holdsEvery(wordsOf(input.query)) : undefined,
     input.settledSince !== undefined
@@ -433,11 +450,14 @@ export async function listDecisions(
  * Every decision waiting for a person, newest first. It is not paged: each one is the person's to
  * answer, so a list or a count that left some out would hide work that waits.
  */
-export async function listWaiting(db: Reader): Promise<WaitingDecisions> {
+export async function listWaiting(
+  db: Reader,
+  scope: DecisionScope | null,
+): Promise<WaitingDecisions> {
   const rows = await db
     .select()
     .from(decision)
-    .where(eq(decision.status, "pending"))
+    .where(and(eq(decision.status, "pending"), inScope(scope)))
     .orderBy(desc(decision.createdAt), desc(decision.id));
   return { decisions: await viewsOf(db, rows) };
 }

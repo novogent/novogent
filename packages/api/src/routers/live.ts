@@ -14,6 +14,7 @@ import { viewDesk } from "../company/views";
 import { appDesk } from "../apps/desk";
 import type { Context } from "../context";
 import { signedInProcedure } from "../index";
+import { forCaller } from "../live/for-caller";
 import { groupsWatch } from "../live/group-live";
 import { companyRoster } from "../live/company-roster";
 import { streamFrom } from "../live/stream";
@@ -50,7 +51,11 @@ function followCompany(context: Context, emit: Emit): () => void {
  * current state first. While Hermes cannot be resolved, says so and tries again with a growing
  * pause, so the company's topics keep flowing meanwhile.
  */
-function followHermes(context: Context, emit: Emit, requests: boolean): () => void {
+function followHermes(
+  context: Context,
+  emit: ReturnType<typeof forCaller>["receive"],
+  requests: boolean,
+): () => void {
   const releases: (() => void)[] = [];
   let stopped = false;
   let wake: (() => void) | null = null;
@@ -109,8 +114,8 @@ function followHermes(context: Context, emit: Emit, requests: boolean): () => vo
 
 export const liveRouter = {
   /**
-   * Everything an open app follows, until the client disconnects: the whole roster and the whole
-   * list of groups on every change, each company record that changes, each page a Bot that answers
+   * Everything an open app follows, until the client disconnects: the roster and the list of groups
+   * as this person may see them on every change, each company record that changes, each page a Bot that answers
    * this person wants drawn before it sends it, and for the superadmin the people waiting to message
    * a Bot. It is one stream because a browser keeps at most six HTTP/1.1 connections to a server and
    * every open stream holds one, across all of its tabs.
@@ -123,7 +128,8 @@ export const liveRouter = {
     yield* streamFrom<LiveEvent>((emit) => {
       const company = followCompany(context, emit);
       const menu = watchMenu(context.db, context.session.user.id, () => emit({ type: "menu" }));
-      const hermes = followHermes(context, emit, superadmin);
+      const own = forCaller(context, context.session.user.id, emit);
+      const hermes = followHermes(context, own.receive, superadmin);
       const proofs = pageProofs(context.db).subscribe(context.session.user.id, (id) =>
         emit({ type: "proof", id }),
       );
@@ -131,6 +137,7 @@ export const liveRouter = {
         company();
         menu();
         hermes();
+        own.stop();
         proofs();
       };
     }, signal);

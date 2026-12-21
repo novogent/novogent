@@ -1,8 +1,10 @@
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import type { Access } from "../access/access";
+import type { CompanySource } from "../company/installations";
 import { signedInProcedure } from "../index";
-import { lookoutDesk, NoSuchNote } from "../lookout/desk";
+import { lookoutDesk, NoSuchNote, type LookoutDesk } from "../lookout/desk";
 import {
   lookoutAnswerSchema,
   lookoutChatSchema,
@@ -16,6 +18,15 @@ import {
 // only that person, signed in, reads or answers it; a Bot never does.
 
 const noteInput = z.object({ id: lookoutNoteIdSchema });
+
+/** The caller's own notes, once the note's chat is still one they may talk in. */
+async function notesOf(context: SignedIn, id: string): Promise<LookoutDesk> {
+  const desk = lookoutDesk(context);
+  const botId = await desk.botOf(context.session.user.id, id);
+  if (!botId || !context.access.may(botId, "message")) refusal(new NoSuchNote());
+  return desk;
+}
+type SignedIn = CompanySource & { access: Access; session: { user: { id: string } } };
 
 /** A note that is not the caller's or no longer shows, as the procedure's error. */
 function refusal(error: unknown): never {
@@ -38,7 +49,7 @@ export const lookoutRouter = {
     .input(noteInput)
     .output(lookoutNoteSchema)
     .handler(async ({ context, input }) =>
-      lookoutDesk(context).open(context.session.user.id, input.id).catch(refusal),
+      (await notesOf(context, input.id)).open(context.session.user.id, input.id).catch(refusal),
     ),
 
   /**
@@ -50,7 +61,9 @@ export const lookoutRouter = {
     .output(lookoutNoteSchema)
     .errors({ NOT_EXPLAINED: { status: 502 } })
     .handler(async ({ context, input, errors }) => {
-      const note = await lookoutDesk(context)
+      const note = await (
+        await notesOf(context, input.id)
+      )
         .explain(context.session.user.id, input.id, input.depth)
         .catch(refusal);
       if (!note) throw errors.NOT_EXPLAINED();
@@ -62,7 +75,9 @@ export const lookoutRouter = {
     .input(noteInput.extend({ answer: lookoutAnswerSchema }))
     .output(z.object({ ok: z.literal(true) }))
     .handler(async ({ context, input }) => {
-      await lookoutDesk(context)
+      await (
+        await notesOf(context, input.id)
+      )
         .answer(context.session.user.id, input.id, input.answer)
         .catch(refusal);
       return { ok: true as const };

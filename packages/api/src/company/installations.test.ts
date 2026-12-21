@@ -8,6 +8,7 @@ import { createTestDatabase } from "@novogent/db/testing";
 import { HermesHub, type DiscoveredHome } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
+import { testPerson } from "../access/access.fixtures";
 import { appRouter } from "../routers/index";
 import { enrollmentFixture } from "./enrollment.fixtures";
 import { tiePromptFiles } from "./files";
@@ -47,8 +48,7 @@ async function setup(t: TestContext) {
   const b = botIdOf(second, "ada");
   const context = {
     db: store.db,
-    session: null,
-    bot: { profile: a, person: null },
+    session: await testPerson(store.db, "owner", { owner: true }),
     trustedOrigins: [],
     hermes: company.resolve,
     installations: company,

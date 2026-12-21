@@ -26,6 +26,7 @@ import { call, ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { testGrant } from "../access/access.fixtures";
 import { handlePluginCall, openToolChannel, type ToolChannel } from "../company/channel";
 import { NotUndoable } from "../company/audit";
 import { writePromptFile } from "../company/files";
@@ -331,7 +332,11 @@ test("a member's change is refused; the superadmin's is recorded with its actor 
   const refreshed = calls.filter((entry) => entry.key === "refresh");
   assert.deepEqual(refreshed.map((entry) => entry.profile).sort(), ["ada", "bora", "default"]);
 
-  const log = await call(companyRouter.audit, {}, { context: context(member) });
+  await assert.rejects(
+    call(companyRouter.audit, {}, { context: context(member) }),
+    refusedWith("FORBIDDEN"),
+  );
+  const log = await call(companyRouter.audit, {}, { context: context(owner) });
   assert.equal(log.entries.length, 1);
   const [entry] = log.entries;
   assert.equal(entry?.subject, "policy");
@@ -498,6 +503,7 @@ test("a Bot whose Hermes setting cannot be written is named, and the others stil
 test("a Bot in an owner's turn makes the approval mode stricter, never looser, by a change or an undo", async () => {
   const { owner } = await people();
   const { hub } = await fakeHermes();
+  await testGrant(store.db, owner.user.id, botIdOf(hub, "ada"), "message");
   const asBot: Context = {
     ...context(null, hub),
     bot: { profile: botIdOf(hub, "ada"), person: owner.user },

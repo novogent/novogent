@@ -16,6 +16,8 @@ import {
   type BoardCard,
   type CardView,
 } from "../schemas/board";
+import type { Access } from "../access/access";
+import { seesCard } from "../access/filters";
 import { runBoardAction } from "./ability-dispatch";
 import { activeBinding, BindingError } from "./bindings";
 import { boardDesk, CardGone, CardRefused, presentCard, stepBefore, toCard } from "./board";
@@ -166,6 +168,13 @@ export async function companyCard(source: CompanySource, id: string): Promise<Ca
   }
   current.commentCount = current.comments.length;
   return current;
+}
+
+/** A card the caller may see; any other reads as gone, like one that never was. */
+export async function cardFor(source: CompanySource & { access: Access }, id: string) {
+  const card = await companyCard(source, id);
+  if (!seesCard(source.access, card)) throw new CardGone(id);
+  return card;
 }
 
 export async function createCompanyCard(

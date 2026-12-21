@@ -10,6 +10,7 @@ import type { HermesHub, HermesProfile } from "@novogent/hermes";
 import { call } from "@orpc/server";
 import type { z } from "zod";
 
+import { testPerson } from "../access/access.fixtures";
 import type { Context } from "../context";
 import { startNotifications, type Notifier } from "../push/notifier";
 import { appRouter } from "../routers";
@@ -144,13 +145,8 @@ function freshHermes(): HermesHub {
   } as unknown as HermesHub;
 }
 
-function signedIn(superadmin: boolean): Session {
-  const id = superadmin ? "owner-1" : "member-1";
-  return {
-    user: { id, name: superadmin ? "Deniz" : "Ece", email: `${id}@example.test`, superadmin },
-    session: { id: `session-${id}`, userId: id },
-  } as unknown as Session;
-}
+const signedIn = (superadmin: boolean): Promise<Session> =>
+  testPerson(store.db, superadmin ? "owner-1" : "member-1", { owner: superadmin });
 
 function context(session: Session, hermes: () => Promise<HermesHub>, home?: string): Context {
   return {
@@ -174,7 +170,7 @@ const itemOf = (found: Readiness, id: ReadinessItemId) => {
 test("a fresh installation lists the model as missing with the actions that connect one", async () => {
   const hub = freshHermes();
   await bindTestProfiles(store.db, hub, ["default"]);
-  const found = await readiness(context(signedIn(true), async () => hub));
+  const found = await readiness(context(await signedIn(true), async () => hub));
   assert.deepEqual(found.main, { id: botIdOf(hub, "default"), name: "default" });
   const model = itemOf(found, "mainModel");
   assert.equal(model.state, "missing");
@@ -203,7 +199,7 @@ test("a member reads whether the owners' items are ready, and nothing of their p
   const hub = freshHermes();
   await bindTestProfiles(store.db, hub, ["default"]);
   const home = installation();
-  const owner = await readiness(context(signedIn(true), async () => hub, home));
+  const owner = await readiness(context(await signedIn(true), async () => hub, home));
   const ownerBackups = itemOf(owner, "backups");
   assert.equal(ownerBackups.reason, "backupsNotYet");
   assert.deepEqual(ownerBackups.fixes, [
@@ -211,12 +207,14 @@ test("a member reads whether the owners' items are ready, and nothing of their p
   ]);
   assert.equal(itemOf(owner, "remoteAccess").reason, "remoteLocal");
 
-  const member = await readiness(context(signedIn(false), async () => hub, home));
+  const member = await readiness(context(await signedIn(false), async () => hub, home));
   for (const id of ["backups", "remoteAccess", "phone"] as const) {
     const item = itemOf(member, id);
     assert.equal(item.reason, "ownerNotReady", id);
     assert.deepEqual(item.fixes, [], id);
   }
+  assert.equal(member.main, null, "a Bot the member was not given has no name here");
+  assert.ok(member.items.every((item) => item.bots.length === 0));
   const shown = JSON.stringify(member);
   assert.ok(!shown.includes(BUCKET), "no backup storage");
   assert.ok(!shown.includes(home), "no path on the server");
@@ -226,7 +224,7 @@ test("a member reads whether the owners' items are ready, and nothing of their p
 test("with Hermes out of reach its items cannot be read, and the server's own still answer", async () => {
   const home = installation();
   const found = await readiness(
-    context(signedIn(true), () => Promise.reject(new Error("Hermes is not running")), home),
+    context(await signedIn(true), () => Promise.reject(new Error("Hermes is not running")), home),
   );
   assert.equal(found.main, null);
   for (const id of ["mainModel", "botModels", "tools", "company", "messaging"] as const) {

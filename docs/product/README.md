@@ -25,7 +25,7 @@ A server can host multiple workspaces. Each has its own address, database, accou
 ## Actors
 
 - **The company owner** installs Novogent, gives Bots their work and receives the closed list of risks and the inputs only a person can give.
-- **People on the team** work beside the Bots with the access the owner gives them.
+- **People on the team** work beside the Bots with the access the owner gives them: for each Bot, whether they talk with it, bring it into a shared conversation, give it work or manage it ([ADR-029](../../.agents/skills/novogent/decisions/029-access-to-each-bot-per-person.md)).
 - **Bots** are Hermes Agent profiles. They do the work, coordinate among themselves and escalate only what the company's operating policy reserves for a person.
 
 ## Principles that shape every feature

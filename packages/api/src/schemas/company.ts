@@ -206,6 +206,21 @@ export type MemberValues = z.infer<typeof memberValuesSchema>;
 export const ownerValuesSchema = z.object({ owner: z.boolean() });
 export type OwnerValues = z.infer<typeof ownerValuesSchema>;
 
+/** What a person may do with one Bot (ADR-029); none of the four implies another. */
+export const botRightsSchema = z.object({
+  /** Talk with it in their own conversation. */
+  message: z.boolean(),
+  /** Bring it into a conversation with other people. */
+  share: z.boolean(),
+  /** Give it tasks and routines. */
+  assign: z.boolean(),
+  /** Change its settings; opens nobody's conversation. */
+  manage: z.boolean(),
+});
+
+/** The rights in the order every screen lists them. */
+export const BOT_RIGHTS = botRightsSchema.keyof().options;
+
 /** A reply view as the change log records it: the version that was current and its title. */
 export const viewValuesSchema = z.object({ version: z.string(), title: z.string() });
 export type ViewValues = z.infer<typeof viewValuesSchema>;
@@ -338,6 +353,17 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     person: z.string().nullable(),
     before: ownerValuesSchema.nullable(),
     after: ownerValuesSchema.nullable(),
+  }),
+  /** What a person may do with a Bot, changed by an owner or given to a company's only account. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("botAccess"),
+    botId: z.string(),
+    userId: z.string(),
+    /** The person's name while the account still exists. */
+    person: z.string().nullable(),
+    before: botRightsSchema,
+    after: botRightsSchema,
   }),
   /** A view Bots draw replies with, saved or removed; null before its first save or after removal. */
   z.object({

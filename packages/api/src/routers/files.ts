@@ -7,7 +7,7 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { pageStyles, pageVersion } from "../company/page-styles";
-import { protectedProcedure } from "../index";
+import { protectedProcedure, superadminProcedure } from "../index";
 import { categoryExtensions } from "../schemas/file-kinds";
 import {
   entryNameSchema,
@@ -136,7 +136,7 @@ function fileProcedure(door: Exclude<FileDoor, "preview">) {
 
 export const filesRouter = {
   /** What a folder of the working folder holds, folders first, each folder with its item count. */
-  list: protectedProcedure
+  list: superadminProcedure
     .input(z.object({ path: folderPathSchema.default("") }))
     .output(folderListingSchema)
     .handler(async ({ context, input }) => {
@@ -146,7 +146,7 @@ export const filesRouter = {
     }),
 
   /** Makes a folder named `name` inside `parent`. */
-  makeFolder: protectedProcedure
+  makeFolder: superadminProcedure
     .input(z.object({ parent: folderPathSchema, name: entryNameSchema }))
     .output(folderEntrySchema)
     .handler(async ({ context, input }) => {
@@ -159,7 +159,7 @@ export const filesRouter = {
     }),
 
   /** Moves or renames an entry: `to` is its whole new path. */
-  move: protectedProcedure
+  move: superadminProcedure
     .input(z.object({ from: folderPathSchema.min(1), to: folderPathSchema.min(1) }))
     .output(folderEntrySchema)
     .handler(async ({ context, input }) => {
@@ -168,7 +168,7 @@ export const filesRouter = {
     }),
 
   /** Deletes an entry without asking; `undo` brings it back for 30 days. */
-  remove: protectedProcedure
+  remove: superadminProcedure
     .input(z.object({ path: folderPathSchema.min(1) }))
     .output(z.object({ undo: uploadIdSchema }))
     .handler(async ({ context, input }) => {
@@ -177,7 +177,7 @@ export const filesRouter = {
     }),
 
   /** Brings a deleted entry back where it was, under a free name when that place is taken. */
-  restore: protectedProcedure
+  restore: superadminProcedure
     .input(z.object({ undo: uploadIdSchema }))
     .output(folderEntrySchema)
     .handler(async ({ context, input }) => {
@@ -189,7 +189,7 @@ export const filesRouter = {
    * Entries anywhere under the folder `under` (the whole working folder by default) whose name
    * holds every word, or with `inside`, text files with a line that holds every word.
    */
-  search: protectedProcedure
+  search: superadminProcedure
     .input(
       z.object({
         query: z.string().trim().min(1).max(200),
@@ -207,7 +207,7 @@ export const filesRouter = {
    * Every file at any depth under a folder, folders left out, of one group, changed since a time
    * or holding every word in its name, newest, by name or largest first.
    */
-  find: protectedProcedure
+  find: superadminProcedure
     .input(findInputSchema)
     .output(foundFilesSchema)
     .handler(async ({ context, input }) => {
@@ -230,7 +230,7 @@ export const filesRouter = {
    * Where a file is on the server's own disk. The desktop app opens the file there when it runs
    * on the same computer, and reads a copy through `/files/raw` otherwise.
    */
-  locate: protectedProcedure
+  locate: superadminProcedure
     .input(z.object({ path: folderPathSchema.min(1) }))
     .output(z.object({ absolute: z.string() }))
     .handler(async ({ context, input }) => {
@@ -239,7 +239,7 @@ export const filesRouter = {
     }),
 
   /** A text file whole, to edit in place. */
-  readText: protectedProcedure
+  readText: superadminProcedure
     .input(z.object({ path: folderPathSchema.min(1) }))
     .output(textFileSchema)
     .handler(async ({ context, input }) => {
@@ -251,7 +251,7 @@ export const filesRouter = {
    * A web page of the working folder as the Files page draws it, with the pictures it names from
    * the folder put in: the frame it is drawn in has no address on the server to load them from.
    */
-  page: protectedProcedure
+  page: superadminProcedure
     .input(z.object({ path: folderPathSchema.min(1) }))
     .output(pageFileSchema)
     .handler(async ({ context, input }) => {
@@ -264,7 +264,7 @@ export const filesRouter = {
    * Saves a text file's new content without asking; the client keeps the old text for its undo.
    * `version` is what `readText` gave, and a file changed since then is refused with CONFLICT.
    */
-  writeText: protectedProcedure
+  writeText: superadminProcedure
     .input(
       z.object({
         path: folderPathSchema.min(1),
@@ -288,7 +288,7 @@ export const filesRouter = {
     }),
 
   /** The commits that changed an entry, when the working folder is in a git repository. */
-  history: protectedProcedure
+  history: superadminProcedure
     .input(z.object({ path: folderPathSchema }))
     .output(folderHistorySchema)
     .handler(async ({ context, input }) => {
@@ -296,9 +296,21 @@ export const filesRouter = {
       return inFolder(() => folder.history(hub.api, input.path));
     }),
 
-  /** The files Bots handed over in their Bot Chats, newest first. */
+  /**
+   * The files Bots handed over in the chats the caller may open, newest first; only an owner gets
+   * the place in the working folder, which only an owner browses.
+   */
   handedOver: protectedProcedure.output(handedOverSchema).handler(async ({ context, signal }) => {
-    return handedOver(context, signal);
+    const { access } = context;
+    const { files, partial } = await handedOver(context, signal);
+    return {
+      files: files
+        .filter(({ botId }) => access.may(botId, "message"))
+        .map(({ folderPath, ...file }) =>
+          folderPath && access.owner ? { ...file, folderPath } : file,
+        ),
+      partial,
+    };
   }),
 
   /**
@@ -307,7 +319,7 @@ export const filesRouter = {
    * `progress` asks the same, `finish` puts the file in its folder and `cancel` drops it.
    */
   upload: {
-    start: protectedProcedure
+    start: superadminProcedure
       .input(
         z.object({
           parent: folderPathSchema,
@@ -323,7 +335,7 @@ export const filesRouter = {
         );
       }),
 
-    progress: protectedProcedure
+    progress: superadminProcedure
       .input(z.object({ id: uploadIdSchema }))
       .output(uploadProgressSchema)
       .handler(async ({ context, input }) => {
@@ -331,7 +343,7 @@ export const filesRouter = {
         return inFolder(() => folder.uploadProgress(hub.api, input.id));
       }),
 
-    chunk: protectedProcedure
+    chunk: superadminProcedure
       .input(
         z.object({
           id: uploadIdSchema,
@@ -346,7 +358,7 @@ export const filesRouter = {
         return inFolder(() => folder.uploadChunk(hub.api, input.id, input.offset, bytes));
       }),
 
-    finish: protectedProcedure
+    finish: superadminProcedure
       .input(z.object({ id: uploadIdSchema }))
       .output(folderEntrySchema)
       .handler(async ({ context, input }) => {
@@ -354,7 +366,7 @@ export const filesRouter = {
         return inFolder(() => folder.finishUpload(hub.api, input.id));
       }),
 
-    cancel: protectedProcedure
+    cancel: superadminProcedure
       .input(z.object({ id: uploadIdSchema }))
       .output(z.object({ ok: z.boolean() }))
       .handler(async ({ context, input }) => {

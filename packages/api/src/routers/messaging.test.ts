@@ -12,6 +12,7 @@ import { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { testGrant } from "../access/access.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
@@ -233,6 +234,7 @@ test("the overview says how each channel stands, in Novogent's words and without
       body: { gateway_running: true, gateway_platforms: { whatsapp: { state: "retrying" } } },
     },
   });
+  await testGrant(store.db, member.user.id, bora, "manage");
   const overview = await call(
     appRouter.messaging.overview,
     { botId: bora },
@@ -316,6 +318,7 @@ test("the overview says how each channel stands, in Novogent's words and without
 test("only the superadmin sets channels up and decides who gets in; a member sees no code", async () => {
   const { member } = await ownerAndMember();
   const { hub, requests, bora } = await fakeHermes({});
+  await testGrant(store.db, member.user.id, bora, "manage");
   const as = { context: context(member, hub) };
   await assert.rejects(
     call(appRouter.messaging.telegramStart, { botId: bora, name: "Bora" }, as),

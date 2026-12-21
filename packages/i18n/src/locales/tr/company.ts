@@ -819,6 +819,14 @@ export const company: Catalog["company"] = {
       failed: "Ekip devredilemedi. Tekrar dene.",
     },
   },
+  access: {
+    rights: {
+      message: "Yazışma",
+      share: "Ortak sohbet",
+      assign: "İş verme",
+      manage: "Yönetme",
+    },
+  },
   changes: {
     title: "Değişiklik kaydı",
     noneHere: "Burada henüz değişiklik yok.",
@@ -857,6 +865,10 @@ export const company: Catalog["company"] = {
     ownerUndo: "{{name}}, {{owner}} kişisinin sahipliğindeki değişikliği geri aldı",
     undoneGoalToast: "Geri alındı. Hedef önceki haline döndü.",
     undoneMemberToast: "Geri alındı. Ekip şeması önceki haline döndü.",
+    access: "{{name}}, {{person}} kişisinin {{bot}} ile yapabileceklerini değiştirdi",
+    accessRemoved: "{{name}}, {{person}} kişisinin {{bot}} erişimini kaldırdı",
+    accessUndo: "{{name}}, {{person}} kişisinin {{bot}} erişimindeki değişikliği geri aldı",
+    undoneAccessToast: "Geri alındı. Erişimi eskisi gibi.",
     undoneOwnerToast: "Geri alındı. Sahipler eskisi gibi.",
     view: "{{name}}, {{view}} görünümünü değiştirdi",
     viewCreated: "{{name}}, {{view}} görünümünü ekledi",

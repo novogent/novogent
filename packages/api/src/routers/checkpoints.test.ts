@@ -9,6 +9,7 @@ import { HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
 import type { z } from "zod";
 
+import { testGrant } from "../access/access.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
@@ -206,6 +207,7 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
     },
   });
 
+  for (const person of [owner, member]) await testGrant(store.db, person.user.id, botId, "message");
   const before = await call(
     appRouter.checkpoints.diff,
     { botId, checkpoint: OLD },

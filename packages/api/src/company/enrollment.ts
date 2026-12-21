@@ -31,7 +31,7 @@ import {
 import { BindingError, registerPeer } from "./bindings";
 import { hostTarget } from "./callbacks";
 import type { CompanyHermes } from "./installations";
-import type { Tx } from "./policy";
+import type { Tx } from "@novogent/db/audit";
 import type { RemoteHome } from "./remote";
 
 export const machineProof = z

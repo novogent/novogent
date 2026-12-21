@@ -4,7 +4,7 @@ import type { Database } from "@novogent/db";
 import { appRecord } from "@novogent/db/schema/apps";
 import { and, asc, eq, gt } from "drizzle-orm";
 
-import { entryMoment, recordChange, type Actor, type Tx } from "../company/policy";
+import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 import { appRecordProblem, type AppRecord } from "../schemas/apps";
 import { appDesk, AppNotFound } from "./desk";
 

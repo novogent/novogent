@@ -4,7 +4,7 @@ import type { Database } from "@novogent/db";
 import { templateInstall, type StoredInstallProblem } from "@novogent/db/schema/templates";
 import { desc, eq } from "drizzle-orm";
 
-import type { Actor } from "../company/policy";
+import type { Actor } from "@novogent/db/audit";
 import { applyPlan, type ApplyContext, type ApplyListener } from "./apply";
 import type { TemplateCatalog } from "./catalog";
 

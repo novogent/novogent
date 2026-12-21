@@ -22,7 +22,7 @@ import { runAppSourceAction } from "../company/ability-dispatch";
 import { activeBinding } from "../company/bindings";
 import { companyHomes, type CompanySource } from "../company/installations";
 import { locateProfile } from "../company/profile-dispatch";
-import { entryMoment, recordChange, type Actor, type Tx } from "../company/policy";
+import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 import {
   APP_MANIFEST,
   type AppBuildProblem,

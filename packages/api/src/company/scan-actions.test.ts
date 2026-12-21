@@ -5,6 +5,7 @@ import { test } from "node:test";
 import type { HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
+import { testPerson } from "../access/access.fixtures";
 import { runAction } from "../bot-calls";
 import { messagingRouter } from "../routers/messaging";
 import { enrollmentFixture } from "./enrollment.fixtures";
@@ -62,7 +63,7 @@ test("a scan starts, stays visible and cancels only on the chosen namesake's ins
   const shown = await call(messagingRouter.setups, target, as);
   assert.ok(shown.whatsapp?.qr === remote.whatsapp && shown.telegram?.qr === remote.telegram);
   assert.deepEqual(watch.mock.calls.at(-1)?.arguments, ["default", true]);
-  const member = { ...owner, user: { ...owner.user, superadmin: false } };
+  const member = await testPerson(db, "member", { on: [a.id, b.id] });
   assert.deepEqual(
     await call(messagingRouter.setups, target, { context: { ...server, session: member } }),
     {

@@ -77,6 +77,7 @@ Each record appears once, with the area whose reference owns it. `pnpm ctx adr <
 | [ADR-026](skills/novogent/decisions/026-memory-on-honcho.md) | Memory on Honcho | Accepted | [architecture](skills/novogent/references/architecture.md) |
 | [ADR-027](skills/novogent/decisions/027-templates-as-files-adapted-by-the-main-bot.md) | Templates are files the main Bot adapts and one engine brings in | Accepted | [architecture](skills/novogent/references/architecture.md) |
 | [ADR-028](skills/novogent/decisions/028-company-apps-in-isolated-frames.md) | Company apps in isolated frames | Accepted | [security](skills/novogent/references/security.md) |
+| [ADR-029](skills/novogent/decisions/029-access-to-each-bot-per-person.md) | Each person is given each Bot by an owner | Accepted | [security](skills/novogent/references/security.md) |
 | [ADR-040](skills/novogent/decisions/040-agent-operated-repository.md) | One agent contract and one Novogent skill | Accepted | [work](skills/novogent/references/work.md) |
 | [ADR-041](skills/novogent/decisions/041-reachability-over-structure.md) | Consumer-level verification and evidence boundaries | Accepted | [verification](skills/novogent/references/verification.md) |
 | [ADR-042](skills/novogent/decisions/042-orchestrated-delegation.md) | Orchestrated delegation | Accepted | [delegation](skills/novogent/references/delegation.md) |
@@ -96,8 +97,9 @@ A domain decision adds to the shared Hermes, client and verification constraints
 | Memory: Honcho, recall, the memory Bot and memory screens | ADR-005; ADR-006; ADR-026 |
 | Templates: ready-made companies, Bots and views, the company's plan | ADR-004; ADR-005; ADR-016; ADR-027 |
 | `packages/hermes`, a gateway method or a Hermes update | ADR-007; ADR-008; ADR-009 |
-| Bots, Bot Chat and profiles | ADR-006; ADR-008 |
-| An oRPC procedure, schema, stream or `packages/core` | ADR-003; ADR-010 |
+| Bots, Bot Chat and profiles | ADR-006; ADR-008; ADR-029 |
+| Who sees, messages, assigns to or manages a Bot | ADR-023; ADR-029 |
+| An oRPC procedure, schema, stream or `packages/core` | ADR-003; ADR-010; ADR-029 |
 | Workspace packages and import boundaries | ADR-002; ADR-003 |
 | Workspace provisioning, routing and isolation | ADR-003; ADR-005; ADR-011; ADR-023 |
 | Database schema and company records | ADR-004; ADR-005; ADR-011; ADR-024 |

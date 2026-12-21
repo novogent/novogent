@@ -1,12 +1,12 @@
 import { hermesSettings } from "@novogent/hermes";
 import type { Context } from "../context";
-import type { Actor } from "../company/policy";
+import type { Actor } from "@novogent/db/audit";
 import { BindingError } from "../company/bindings";
 import { applySetting, type SettingAction } from "../company/setting-actions";
 
 import { recordSettingChange } from "../company/audit";
 import { profileName } from "../company/identity";
-import { protectedProcedure, superadminProcedure } from "../index";
+import { superadminProcedure } from "../index";
 import {
   settingSetInputSchema,
   settingSetResultSchema,
@@ -53,7 +53,7 @@ export const hermesSettingsRouter = {
    * The sections of a Bot's Hermes config with how many settings each holds, and with `within`
    * the settings inside it: Hermes's type, words and the Bot's value, and why `set` refuses one.
    */
-  list: protectedProcedure
+  list: superadminProcedure
     .input(settingsListInputSchema)
     .output(settingsListSchema)
     .handler(async ({ context, input, signal }) => {

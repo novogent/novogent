@@ -6,7 +6,7 @@ import { runTemplateAction } from "../company/ability-dispatch";
 import { BindingError } from "../company/bindings";
 import { makeBot } from "../company/provision";
 import { selectedTemplateFiles } from "../company/template-actions";
-import { personProcedure, protectedProcedure } from "../index";
+import { superadminProcedure } from "../index";
 import { BOT_SOUL_MAX, botIdSchema, botSavedSchema } from "../schemas/bots";
 import {
   installTemplateInputSchema,
@@ -61,7 +61,7 @@ export const templatesRouter = {
   ...readyMadeRouter,
 
   /** What the Bot can share: its instructions, the skills it wrote or installed, its routines. */
-  sources: protectedProcedure
+  sources: superadminProcedure
     .input(botInput)
     .output(templateSourcesSchema)
     .handler(async ({ context, input }) => {
@@ -71,13 +71,13 @@ export const templatesRouter = {
     }),
 
   /** The Bot's open template links. */
-  shares: protectedProcedure
+  shares: superadminProcedure
     .input(botInput)
     .output(z.array(templateShareSchema))
     .handler(({ context, input }) => listShares(context.db, input.botId)),
 
   /** Shares the chosen parts of the Bot as a template; the answer carries the link's token once. */
-  share: personProcedure
+  share: superadminProcedure
     .input(shareTemplateInputSchema)
     .output(newTemplateShareSchema)
     .errors(TEMPLATE_ERRORS)
@@ -88,13 +88,13 @@ export const templatesRouter = {
     }),
 
   /** Closes a template link; whoever has it can no longer read it. */
-  stop: protectedProcedure
+  stop: superadminProcedure
     .input(z.object({ id: z.string().min(1).max(64) }))
     .output(z.object({ stopped: z.boolean() }))
     .handler(async ({ context, input }) => ({ stopped: await stopShare(context.db, input.id) })),
 
   /** Reads the template behind a link, every part whole, so a person reviews it before installing. */
-  read: protectedProcedure
+  read: superadminProcedure
     .input(z.object({ link: templateLinkSchema }))
     .output(templatePreviewSchema)
     .errors(TEMPLATE_ERRORS)
@@ -129,7 +129,7 @@ export const templatesRouter = {
    * instructions as the Bot's own, then the skills and routines through Hermes's installer, the
    * routines paused. `partsInstalled` is false when the Bot was made but its parts did not arrive.
    */
-  install: protectedProcedure
+  install: superadminProcedure
     .input(installTemplateInputSchema)
     .output(botSavedSchema.extend({ partsInstalled: z.boolean() }))
     .errors(TEMPLATE_ERRORS)

@@ -6,6 +6,7 @@ import { createTestDatabase } from "@novogent/db/testing";
 import { ChatNotExported, HermesHub, NoSuchTopic } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
+import { testPerson } from "../access/access.fixtures";
 import { chatHistoryRouter } from "../routers/chat-history";
 import { executeHistory, historyAction, historyResult } from "./history-actions";
 import { bindCompanion, botIdOf } from "./identity";
@@ -28,8 +29,7 @@ async function setup(t: TestContext) {
   const botId = botIdOf(second, "ada");
   const context = {
     db,
-    session: null,
-    bot: { profile: primaryId, person: null },
+    session: await testPerson(db, "owner", { owner: true, on: [primaryId, botId] }),
     trustedOrigins: [],
     hermes: async (id?: string) => (id === botId ? second : first),
   };

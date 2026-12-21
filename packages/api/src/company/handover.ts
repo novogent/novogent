@@ -18,7 +18,7 @@ import {
   ReportingCycle,
   writeMemberIn,
 } from "./organization";
-import { entryMoment, recordChange, type Actor } from "./policy";
+import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
 
 // Handing a team over (ADR-024, ADR-026): what one lead held moves to another in one change. The
 // lines and the budget move in one transaction; the team's memory moves after it, fact by fact,

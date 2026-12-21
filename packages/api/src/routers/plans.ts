@@ -6,7 +6,7 @@ import { z } from "zod";
 import { primaryProfile } from "../bot-record";
 import { discoverBots } from "../company/identity";
 import type { Context } from "../context";
-import { protectedProcedure, superadminProcedure } from "../index";
+import { superadminProcedure } from "../index";
 import { sendToBotChat } from "../live/submit";
 import { newProfileNameSchema } from "../schemas/bots";
 import {
@@ -167,12 +167,12 @@ async function bringIn(
 
 export const plansRouter = {
   /** The company's plan with what is wrong, what changed and how far it is in; null without one. */
-  read: protectedProcedure
+  read: superadminProcedure
     .output(planStateSchema.nullable())
     .handler(({ context }) => stateOf(context)),
 
   /** What is wrong with the plan and how it differs from its template, after an edit. */
-  check: protectedProcedure
+  check: superadminProcedure
     .output(planCheckSchema)
     .errors(PLAN_ERRORS)
     .handler(async ({ context, errors }) => {
@@ -188,7 +188,7 @@ export const plansRouter = {
     }),
 
   /** The long texts behind one part of the plan, such as a Bot's instructions or a skill's files. */
-  text: protectedProcedure
+  text: superadminProcedure
     .input(z.object({ part: planPartSchema }))
     .output(z.array(templateTextSchema))
     .errors(PLAN_ERRORS)

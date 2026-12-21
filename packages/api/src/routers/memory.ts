@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { runMemoryAction } from "../company/ability-dispatch";
 import { BindingError } from "../company/bindings";
-import { personProcedure, protectedProcedure } from "../index";
+import { superadminProcedure } from "../index";
 import { memoryServiceProcedures } from "./memory-service";
 import { botIdSchema } from "../schemas/bots";
 import {
@@ -58,7 +58,7 @@ export const memoryRouter = {
   ...memoryServiceProcedures,
 
   /** Everything the Bot remembers, with each kind's room. */
-  list: protectedProcedure
+  list: superadminProcedure
     .input(botInput)
     .output(memoryOverviewSchema)
     .handler(async ({ context, input, signal }) => {
@@ -68,7 +68,7 @@ export const memoryRouter = {
     }),
 
   /** Replaces one entry's text; the Bot answers from the new text from its next turn. */
-  edit: protectedProcedure
+  edit: superadminProcedure
     .input(botInput.extend({ id: memoryEntryIdSchema, text: memoryTextSchema }))
     .output(z.object({ saved: z.literal(true) }))
     .errors(changeErrors)
@@ -82,7 +82,7 @@ export const memoryRouter = {
     }),
 
   /** Forgets one entry. The client holds it back while its undo is offered. */
-  forget: protectedProcedure
+  forget: superadminProcedure
     .input(botInput.extend({ id: memoryEntryIdSchema }))
     .output(z.object({ forgotten: z.literal(true) }))
     .errors({ MEMORY_CHANGED: changeErrors.MEMORY_CHANGED })
@@ -99,7 +99,7 @@ export const memoryRouter = {
     }),
 
   /** Forgets everything the Bot remembers; Hermes keeps no copy, so this cannot be undone. */
-  forgetAll: personProcedure
+  forgetAll: superadminProcedure
     .input(botInput)
     .output(z.object({ forgotten: z.literal(true) }))
     .handler(async ({ context, input, signal }) => {
@@ -109,7 +109,7 @@ export const memoryRouter = {
     }),
 
   /** How the Bot learns on its own, and the memory and skill writes waiting for an answer. */
-  learning: protectedProcedure
+  learning: superadminProcedure
     .input(botInput)
     .output(learningSchema)
     .handler(async ({ context, input, signal }) => {
@@ -119,7 +119,7 @@ export const memoryRouter = {
     }),
 
   /** Turns the background review or an approval gate on or off; the rest stays as it is. */
-  setLearning: protectedProcedure
+  setLearning: superadminProcedure
     .input(botInput.extend({ change: learningSettingsSchema.partial() }))
     .output(learningSettingsSchema)
     .handler(async ({ context, input, signal }) => {
@@ -134,7 +134,7 @@ export const memoryRouter = {
     }),
 
   /** Saves or skips a waiting write; Hermes refuses one whose target changed since it waited. */
-  answerWrite: protectedProcedure
+  answerWrite: superadminProcedure
     .input(
       botInput.extend({
         kind: pendingWriteKindSchema,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { budgetFor } from "../access/filters";
 import { BindingError } from "../company/bindings";
 import { companyDirectory, type CompanySource } from "../company/installations";
 import { budgetDesk } from "../company/budget";
@@ -24,24 +25,25 @@ async function requireMember(context: CompanySource, id: string) {
 export const budgetRouter = {
   /**
    * This month's spend per Bot and per model from Hermes's accounting, the budgets and the stops
-   * in force. Every member reads it; only the superadmin changes it.
+   * in force. A member reads it for the Bots they see; only the superadmin changes it.
    */
   state: protectedProcedure.output(budgetStateSchema).handler(async ({ context }) => {
     const desk = budgetDesk(context);
-    return { ...(await desk.state()), canEdit: context.person?.superadmin === true };
+    return budgetFor(context.access, { ...(await desk.state()), canEdit: context.access.owner });
   }),
 
   /**
    * The company's cost, tokens and model calls over the last 7, 30 or 90 days from Hermes's own
    * accounting and the memory service's metered calls, per day, model service, model and Bot.
-   * Every member reads it.
+   * A member reads the Bots they see, summed without the rest.
    */
   usage: protectedProcedure
     .input(usageInputSchema)
     .output(usageHistorySchema)
     .handler(async ({ context, input }) => {
-      const memory = await memoryUsageOver(context.db, input.days);
-      return companyUsage(context, input.days, Date.now(), memory);
+      const { access, db } = context;
+      const memory = access.owner ? await memoryUsageOver(db, input.days) : [];
+      return companyUsage(context, input.days, Date.now(), memory, (id) => access.sees(id));
     }),
 
   /**
@@ -68,7 +70,7 @@ export const budgetRouter = {
     }),
 
   /** Record the pause immediately. The state reports which machines have confirmed it. */
-  pauseAll: protectedProcedure
+  pauseAll: superadminProcedure
     .output(z.object({ paused: z.boolean() }))
     .handler(async ({ context }) => ({
       paused: await budgetDesk(context).pauseAll(context.actor),
@@ -77,7 +79,7 @@ export const budgetRouter = {
   /**
    * Lift the company pause. Independent root pauses and Bot budgets continue to hold.
    */
-  resumeAll: protectedProcedure
+  resumeAll: superadminProcedure
     .output(z.object({ resumed: z.boolean() }))
     .handler(async ({ context }) => ({
       resumed: await budgetDesk(context).resumeAll(context.actor),

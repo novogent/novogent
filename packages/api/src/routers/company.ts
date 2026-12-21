@@ -1,7 +1,11 @@
+import type { Access } from "../access/access";
+import { seesDecision } from "../access/filters";
+import type { CompanySource } from "../company/installations";
 import { changeHermesSetting } from "./hermes-settings";
 import { BindingError } from "../company/bindings";
 import { publishCompany } from "../company/delivery";
 import { runProfile } from "../company/profile-dispatch";
+import { accessChanged } from "@novogent/auth/bot-access";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { hermesSettings } from "@novogent/hermes";
@@ -34,6 +38,8 @@ import {
   NotReversible,
   OwnerOnly,
   readDecision,
+  type DecisionDesk,
+  type DecisionScope,
 } from "../company/decisions";
 import {
   ApprovalsNeedAPerson,
@@ -106,6 +112,23 @@ function refusal(
   throw error;
 }
 
+/** The decisions of the Bots the caller works with, and an owner's own. */
+const decisionScope = (access: Access): DecisionScope => ({
+  bots: [...new Set([...access.bots("message"), ...access.bots("assign")])],
+  forOwner: access.owner,
+});
+
+/** The decision desk, once the caller may see decision `id`; any other is no decision. */
+async function decisionsOf(
+  context: CompanySource & { access: Access },
+  id: string,
+  errors: { NOT_FOUND: () => Error },
+): Promise<DecisionDesk> {
+  const view = await readDecision(context.db, id);
+  if (!view || !seesDecision(context.access, view)) throw errors.NOT_FOUND();
+  return decisionDesk(context);
+}
+
 const DECISION_ERRORS = {
   NOT_FOUND: {},
   ALREADY_SETTLED: { status: 409 },
@@ -169,7 +192,7 @@ export const companyRouter = {
     }),
 
   /** A page of the audit log, newest first; `cursor` reads the page after it. */
-  audit: protectedProcedure
+  audit: superadminProcedure
     .input(
       z.object({
         cursor: z.string().max(200).optional(),
@@ -199,6 +222,7 @@ export const companyRouter = {
             "project",
             "member",
             "owner",
+            "botAccess",
             "instructions",
             "skill",
             "hermesSetting",
@@ -292,7 +316,10 @@ export const companyRouter = {
         organizationDesk(context).changedElsewhere();
         return { subject: "member" as const };
       }
-      if (undone.subject === "owner") return { subject: "owner" as const };
+      if (undone.subject === "owner" || undone.subject === "botAccess") {
+        accessChanged(context.db);
+        return { subject: undone.subject };
+      }
       if (undone.subject === "view") {
         viewDesk(context.db).settled();
         return { subject: "view" as const };
@@ -322,12 +349,14 @@ export const companyRouter = {
   decisions: protectedProcedure
     .input(decisionsInputSchema)
     .output(decisionsPageSchema)
-    .handler(({ context, input }) => listDecisions(context.db, input)),
+    .handler(({ context, input }) =>
+      listDecisions(context.db, decisionScope(context.access), input),
+    ),
 
   /** Every decision waiting for a person, newest first, unpaged: what waits is never cut short. */
   waiting: protectedProcedure
     .output(waitingDecisionsSchema)
-    .handler(({ context }) => listWaiting(context.db)),
+    .handler(({ context }) => listWaiting(context.db, decisionScope(context.access))),
 
   decision: protectedProcedure
     .input(z.object({ id: z.string().min(1).max(64) }))
@@ -335,7 +364,7 @@ export const companyRouter = {
     .errors({ NOT_FOUND: {} })
     .handler(async ({ context, input, errors }) => {
       const view = await readDecision(context.db, input.id);
-      if (!view) throw errors.NOT_FOUND();
+      if (!view || !seesDecision(context.access, view)) throw errors.NOT_FOUND();
       return view;
     }),
 
@@ -348,8 +377,8 @@ export const companyRouter = {
     .input(answerInputSchema)
     .output(decisionViewSchema)
     .errors(DECISION_ERRORS)
-    .handler(({ context, input, errors }) =>
-      decisionDesk(context)
+    .handler(async ({ context, input, errors }) =>
+      (await decisionsOf(context, input.id, errors))
         .answer(
           context.actor,
           input,
@@ -366,8 +395,8 @@ export const companyRouter = {
     .input(answerReviewInputSchema)
     .output(decisionViewSchema)
     .errors(DECISION_ERRORS)
-    .handler(({ context, input, errors }) =>
-      decisionDesk(context)
+    .handler(async ({ context, input, errors }) =>
+      (await decisionsOf(context, input.id, errors))
         .answerReview(context.actor, input)
         .catch((error: unknown) => refusal(error, errors)),
     ),
@@ -380,8 +409,8 @@ export const companyRouter = {
     .input(reverseInputSchema)
     .output(decisionViewSchema)
     .errors(DECISION_ERRORS)
-    .handler(({ context, input, errors }) =>
-      decisionDesk(context)
+    .handler(async ({ context, input, errors }) =>
+      (await decisionsOf(context, input.id, errors))
         .reverse(context.actor, input, context.person.superadmin === true)
         .catch((error: unknown) => refusal(error, errors)),
     ),
@@ -397,7 +426,7 @@ export const companyRouter = {
     }),
 
   /** Gives a Bot the company tools and policy, as every Bot Novogent makes gets them. */
-  joinBot: protectedProcedure
+  joinBot: superadminProcedure
     .input(z.object({ botId: botIdSchema }))
     .output(z.object({ on: z.boolean() }))
     .handler(async ({ context, input, signal }) => {

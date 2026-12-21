@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type Session } from "@novogent/auth";
+import { BOT_RIGHTS } from "@novogent/auth/bot-access";
 import { createInvitation } from "@novogent/auth/invitations";
 import { auditEntry } from "@novogent/db/schema/company";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
@@ -27,6 +28,7 @@ import {
   type RequestChat,
   type ScanLook,
 } from "./bot-calls";
+import { testGrant, testRouter } from "./access/access.fixtures";
 import { ACTION_PAGES } from "./schemas/actions";
 import { menuSchema, startingMenu } from "./schemas/menu";
 import { watchMenu } from "./menu";
@@ -114,6 +116,7 @@ async function people() {
   const owner = await signUp(undefined, "Owner");
   const { token } = await createInvitation(store.db, { createdBy: owner.id });
   const member = await signUp(token, "Member");
+  for (const botId of [ada, bora]) await testGrant(store.db, member.id, botId, ...BOT_RIGHTS);
   return { owner, member };
 }
 
@@ -264,7 +267,9 @@ test("what nobody can bring back is removed only in a turn a person started", as
   for (const [action, input] of Object.entries(losses))
     await assert.rejects(
       runAction(server(), { profile: ada, person: null }, { action, input }),
-      refusedWith(/removes what nobody can bring back/),
+      refusedWith(
+        action === "groups.remove" ? /removes what nobody can bring back/ : /only an owner/,
+      ),
       action,
     );
 });
@@ -372,10 +377,11 @@ test("creating a Bot requires a profile name and refuses a proposed Bot ID alone
   const schema = z.object({ required: z.array(z.string()) }).parse(creation.action.input);
   assert.ok(schema.required.includes("profileName"));
   assert.ok(schema.required.includes("home"));
+  const { owner } = await people();
   await assert.rejects(
     runAction(
       server(),
-      { profile: ada, person: null },
+      { profile: ada, person: owner },
       {
         action: "botAdmin.createByChat",
         input: { id: ada, name: "Ada", hue: 45, home: "primary" },
@@ -566,7 +572,7 @@ test("a search names an action's secret fields, and a Bot's input that fills one
  */
 function vault() {
   const kept: { by: unknown; name: string; value: string }[] = [];
-  const actions = actionsOf({
+  const router = testRouter({
     passwords: {
       addKey: protectedProcedure
         .input(z.object({ name: z.string(), value: secret(z.string().min(8)) }))
@@ -587,7 +593,7 @@ function vault() {
         .handler(() => ({ saved: true })),
     },
   });
-  return { kept, actions };
+  return { kept, actions: actionsOf(router) };
 }
 
 const OWN_ORIGIN = "https://novogent.example.net";
@@ -942,7 +948,7 @@ async function until(done: () => boolean): Promise<void> {
 test("an owner's link shows a member who may start it, starts as the owner, and the Bot hears how it ended without the code", async (t) => {
   const { owner, member } = await people();
   const started: unknown[] = [];
-  const actions = actionsOf({
+  const router = testRouter({
     messaging: {
       whatsAppStart: superadminProcedure.input(whatsAppStartInputSchema).handler(({ input }) => {
         started.push(input);
@@ -950,6 +956,7 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
       }),
     },
   });
+  const actions = actionsOf(router);
   const callId = "call-link";
   const args = {
     action: "messaging.whatsAppStart",

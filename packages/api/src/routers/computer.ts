@@ -210,7 +210,7 @@ export const computerRouter = {
    * Opens the Bot's browser on its computer from now on, with the computer starting by itself
    * when the Bot browses, or turns that off.
    */
-  setBrowserOnScreen: protectedProcedure
+  setBrowserOnScreen: superadminProcedure
     .input(botInput.extend({ on: z.boolean() }))
     .output(computerSettingsSchema)
     .handler(({ context, input, signal }) => settings(context, input.botId, signal, input.on)),

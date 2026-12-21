@@ -6,6 +6,7 @@ import { call } from "@orpc/server";
 import { eq } from "drizzle-orm";
 
 import { freshBots } from "../bot-record";
+import type { Access } from "../access/access";
 import type { Context, Person } from "../context";
 import { updateInfo } from "../hermes-update";
 import { memoryHost } from "../memory/host";
@@ -34,7 +35,7 @@ import { isNewCompany, readCompanyFacts } from "./setup";
 // where only an owner may), so this file decides only what each status means for the setup. A read
 // that fails leaves its item `unknown` and the rest still answer.
 
-export type ReadinessContext = Context & { person: Person | null };
+export type ReadinessContext = Context & { person: Person | null; access: Access };
 
 /** Nothing is missing while these are not set up. */
 const OPTIONAL: ReadonlySet<ReadinessItemId> = new Set([
@@ -42,15 +43,6 @@ const OPTIONAL: ReadonlySet<ReadinessItemId> = new Set([
   "messaging",
   "voice",
   "computer",
-]);
-
-/** Their detail (addresses, backup places, the owners' devices) is the owners': a member reads ready or not. */
-const OWNERS_DETAIL: ReadonlySet<ReadinessItemId> = new Set([
-  "memory",
-  "remoteAccess",
-  "backups",
-  "phone",
-  "hermes",
 ]);
 
 type Shape = Pick<ReadinessItem, "state" | "reason" | "detail"> &
@@ -554,10 +546,13 @@ const READERS: Record<ReadinessItemId, (reads: Reads) => Promise<Shape>> = {
   computer,
 };
 
-/** A member reads whether the owners' items are ready, nothing of how. */
+/**
+ * A member reads whether an item is ready and nothing of how: the details name addresses, backup
+ * places and Bots the member may not see.
+ */
 function forMember(item: ReadinessItem): ReadinessItem {
-  if (!OWNERS_DETAIL.has(item.id) || item.state === "unknown" || item.state === "unsupported")
-    return item;
+  if (item.state === "unknown" || item.state === "unsupported")
+    return { ...item, bots: [], count: 0, fixes: [] };
   const ready = item.state === "ready";
   return {
     ...item,
@@ -595,9 +590,9 @@ export async function readReadiness(context: ReadinessContext): Promise<Readines
   // @allow-console
   if (failed.length > 0) console.error(`Readiness could not read ${failed.join(", ")}`);
   const found = await main().catch(() => null);
-  const owner = context.person?.superadmin === true;
+  const { owner } = context.access;
   return {
-    main: found ? { id: found.id, name: found.name } : null,
+    main: found && context.access.sees(found.id) ? { id: found.id, name: found.name } : null,
     items: owner ? items : items.map(forMember),
   };
 }

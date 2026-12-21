@@ -18,7 +18,7 @@ import {
 } from "../schemas/organization";
 import { CompanyDesk } from "./desk";
 import { writePromptFile } from "./files";
-import { entryMoment, recordChange, type Actor, type Tx } from "./policy";
+import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 
 // The organization (ADR-024): every person and every Bot in one chart, with titles and reporting
 // lines, and the directory of what each Bot keeps. A person's name stays in their account and a

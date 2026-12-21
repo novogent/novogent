@@ -18,7 +18,8 @@ import { publishCompany } from "./delivery";
 import { goalDesk } from "./goals";
 import { companyBots, type CompanySource } from "./installations";
 import { organizationDesk, ReportingCycle, reportingLines } from "./organization";
-import { changePolicy, readPolicy, type Actor } from "./policy";
+import { type Actor } from "@novogent/db/audit";
+import { changePolicy, readPolicy } from "./policy";
 
 // The company's settings as a file (ADR-024): what one Novogent exports, another brings in as the
 // importing person's own changes, each in the change log with its undo. Bots travel as their own

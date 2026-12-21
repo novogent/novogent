@@ -10,7 +10,7 @@ import { changeKnowledge, publishCompany } from "../company/delivery";
 import { locateProfile } from "../company/profile-dispatch";
 import { recentSkillChanges, recordSkill, undoSkill } from "../company/skills";
 
-import { protectedProcedure } from "../index";
+import { protectedProcedure, superadminProcedure } from "../index";
 import {
   newSkillNameSchema,
   skillChangeSchema,
@@ -217,7 +217,10 @@ export const abilitiesRouter = {
     .output(skillReadersSchema.nullable())
     .errors(skillErrors)
     .handler(({ context, input, errors }) =>
-      onSkill(errors, () => readersFor(context, input.botId, input.name)),
+      onSkill(errors, async () => {
+        const found = await readersFor(context, input.botId, input.name);
+        return found && { ...found, bots: found.bots.filter(({ id }) => context.access.sees(id)) };
+      }),
     ),
 
   /**
@@ -242,7 +245,7 @@ export const abilitiesRouter = {
     ),
 
   /** Whether a Bot made from now on starts with a company skill on. */
-  setSkillForNewBots: protectedProcedure
+  setSkillForNewBots: superadminProcedure
     .input(botInput.extend({ name: skillNameSchema, on: z.boolean() }))
     .output(z.object({ on: z.boolean() }))
     .errors(skillErrors)

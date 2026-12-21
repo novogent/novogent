@@ -5,7 +5,7 @@ import { desc } from "drizzle-orm";
 
 import { activeBinding, BindingError } from "./bindings";
 import { companyHomes, type CompanySource } from "./installations";
-import type { Actor } from "./policy";
+import type { Actor } from "@novogent/db/audit";
 
 export async function latestPause(db: Pick<Database, "select">) {
   const [event] = await db

@@ -7,7 +7,7 @@ import type { FactState, MemoryService, MemoryWrite } from "@novogent/memory";
 import { and, count, desc, eq, gte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import type { Actor } from "../company/policy";
+import type { Actor } from "@novogent/db/audit";
 
 // The audit trail of memory writes (ADR-004, ADR-026). Honcho gives a fact a new id on every
 // change, so a record's subject id is `<memory>|<lineage>`: the memory, and the id the fact had
@@ -140,30 +140,16 @@ export async function memoryOfEntry(
   return entry ? entry.subjectId.slice(0, entry.subjectId.indexOf("|")) : null;
 }
 
-/** A person's own memory key, `person:<user id>` (`memoryKey` in @novogent/memory). */
-const PERSON_MEMORY = "person:";
-
 /**
- * The recorded memory writes a viewer may see, as the memory pages let them open memories: every
- * one for the superadmin, and for anyone else none to another person's own memory.
- */
-function seenBy(viewer: { id: string; superadmin?: boolean | null } | null) {
-  if (viewer?.superadmin === true) return undefined;
-  const personal = sql`substr(${auditEntry.subjectId}, 1, ${PERSON_MEMORY.length}) = ${PERSON_MEMORY}`;
-  if (!viewer) return sql`not (${personal})`;
-  return or(sql`not (${personal})`, inMemory(`${PERSON_MEMORY}${viewer.id}`));
-}
-
-/**
- * The memory writes a viewer may see made since `since`, counted, and the newest of them with who
- * made it; null when there is none.
+ * The memory writes made since `since` to the memories `readable` names, by key and in every memory
+ * when it is null, counted, and the newest of them with who made it; null when there is none.
  */
 export async function memoryChangesSince(
   db: Database,
-  viewer: { id: string; superadmin?: boolean | null } | null,
+  readable: readonly string[] | null,
   since: number,
 ) {
-  const seen = seenBy(viewer);
+  const seen = readable ? (or(...readable.map(inMemory)) ?? sql`0`) : undefined;
   const [today] = await db
     .select({ changes: count() })
     .from(auditEntry)

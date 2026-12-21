@@ -166,7 +166,7 @@ test("an escalation waits with its options, recommendation and deadline, and par
   });
   assert.match(String(answer.message), /The card card-7 waits, parked/);
   assert.match(String(answer.message), /carry on with the rest of the work/);
-  const waiting = await listDecisions(store.db, { status: "pending", limit: 10 });
+  const waiting = await listDecisions(store.db, null, { status: "pending", limit: 10 });
   assert.deepEqual(
     waiting.decisions.map((view) => view.id),
     [answer.id],
@@ -385,7 +385,7 @@ test("a reversal changes an answered escalation to another option and reaches th
     turns.at(-1)?.text ?? "",
     /Deniz changed the decision on "Renew the hosting plan\?" to: Move to a cheaper host \(it was: Renew for a year\)\./,
   );
-  const original = (await listDecisions(store.db, { limit: 10 })).decisions.find(
+  const original = (await listDecisions(store.db, null, { limit: 10 })).decisions.find(
     (view) => view.id === id,
   );
   assert.equal(original?.reversedBy, reversal.id);
@@ -756,11 +756,11 @@ test("the waiting list holds every pending decision, and a page counts each stat
     },
   ]);
 
-  const waiting = await listWaiting(store.db);
+  const waiting = await listWaiting(store.db, null);
   assert.equal(waiting.decisions.length, 105);
   assert.equal(waiting.decisions[0]?.id, "wait-104", "newest first");
 
-  const settled = await listDecisions(store.db, { status: "settled", limit: 1 });
+  const settled = await listDecisions(store.db, null, { status: "settled", limit: 1 });
   assert.deepEqual(
     settled.decisions.map((view) => view.id),
     ["done"],
@@ -768,7 +768,11 @@ test("the waiting list holds every pending decision, and a page counts each stat
   assert.deepEqual(settled.counts, { pending: 105, settled: 1 });
 
   // A search narrows the counts; the status asked for does not.
-  const found = await listDecisions(store.db, { query: "renew", status: "pending", limit: 30 });
+  const found = await listDecisions(store.db, null, {
+    query: "renew",
+    status: "pending",
+    limit: 30,
+  });
   assert.deepEqual(
     found.decisions.map((view) => view.id),
     ["wait-0"],
@@ -797,13 +801,13 @@ test("settled decisions run by when they were settled, and narrow to a time and 
       settled("bot-own", 7_000, 7_000, "ada"),
     ]);
 
-  const history = await listDecisions(store.db, { status: "settled", limit: 2 });
+  const history = await listDecisions(store.db, null, { status: "settled", limit: 2 });
   assert.deepEqual(
     history.decisions.map((view) => view.id),
     ["old-answered-today", "bot-own"],
     "an old question answered last leads the history",
   );
-  const older = await listDecisions(store.db, {
+  const older = await listDecisions(store.db, null, {
     status: "settled",
     limit: 2,
     cursor: history.next ?? "",
@@ -813,7 +817,11 @@ test("settled decisions run by when they were settled, and narrow to a time and 
     ["new-answered-before"],
   );
 
-  const mine = await listDecisions(store.db, { settledSince: 6_500, settledBy: "u1", limit: 10 });
+  const mine = await listDecisions(store.db, null, {
+    settledSince: 6_500,
+    settledBy: "u1",
+    limit: 10,
+  });
   assert.deepEqual(
     mine.decisions.map((view) => view.id),
     ["old-answered-today"],

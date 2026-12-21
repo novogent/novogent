@@ -1,3 +1,4 @@
+import type { Access } from "../access/access";
 import { companyRoster } from "../live/company-roster";
 import { activeBinding, BindingError } from "../company/bindings";
 import { rosterReaders, type CompanySource } from "../company/installations";
@@ -11,7 +12,7 @@ import {
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { protectedProcedure } from "../index";
+import { protectedProcedure, superadminProcedure } from "../index";
 import { withTimeout } from "../live/roster";
 import { changeSections } from "../live/sections";
 import { botIdSchema } from "../schemas/bots";
@@ -77,7 +78,11 @@ function toChatMatch(botId: string, hit: ChatSearchHit): ChatMatch {
   };
 }
 
-async function searchRoster(context: CompanySource, query: string, signal?: AbortSignal) {
+async function searchRoster(
+  context: CompanySource & { access: Access },
+  query: string,
+  signal?: AbortSignal,
+) {
   const sources = await rosterReaders(context);
   const hits: ChatMatch[] = [];
   let partial = false;
@@ -85,7 +90,7 @@ async function searchRoster(context: CompanySource, query: string, signal?: Abor
   const running = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
   async function search(reader: (typeof sources)[number]) {
     const { home, bots } = await reader.read();
-    const queue = bots.values();
+    const queue = bots.filter(({ botId }) => context.access.may(botId, "message")).values();
     const scan = async () => {
       for (const bot of queue) {
         running.throwIfAborted();
@@ -143,7 +148,7 @@ export const rosterRouter = {
     return { ok: true };
   }),
 
-  /** Searches every Bot's Bot Chat and topics; Bots are matched by name and role on the client. */
+  /** Searches the Bot Chat of each Bot the caller may talk to and topics; Bots are matched by name and role on the client. */
   search: protectedProcedure
     .input(rosterSearchInputSchema)
     .output(rosterSearchSchema)
@@ -151,7 +156,7 @@ export const rosterRouter = {
 
   sections: {
     /** A new section at the end of the list, with these Bots in it. */
-    create: protectedProcedure
+    create: superadminProcedure
       .input(z.object({ name: sectionNameSchema, botIds: botIdsSchema.default([]) }))
       .output(sectionSchema)
       .handler(async ({ context, input }) => {
@@ -160,7 +165,7 @@ export const rosterRouter = {
         );
       }),
 
-    rename: protectedProcedure
+    rename: superadminProcedure
       .input(z.object({ id: sectionIdSchema, name: sectionNameSchema }))
       .output(okSchema)
       .handler(async ({ context, input }) => {
@@ -169,7 +174,7 @@ export const rosterRouter = {
       }),
 
     /** Deletes a section without asking: its Bots go back to the top, and the answer undoes it. */
-    remove: protectedProcedure
+    remove: superadminProcedure
       .input(z.object({ id: sectionIdSchema }))
       .output(z.object({ undo: sectionUndoSchema.nullable() }))
       .handler(async ({ context, input }) => {
@@ -178,7 +183,7 @@ export const rosterRouter = {
         };
       }),
 
-    restore: protectedProcedure
+    restore: superadminProcedure
       .input(sectionUndoSchema)
       .output(okSchema)
       .handler(async ({ context, input }) => {
@@ -187,7 +192,7 @@ export const rosterRouter = {
       }),
 
     /** Files Bots on a section, or takes them off any with `sectionId: null`. */
-    file: protectedProcedure
+    file: superadminProcedure
       .input(z.object({ botIds: botIdsSchema.min(1), sectionId: sectionIdSchema.nullable() }))
       .output(okSchema)
       .handler(async ({ context, input }) => {

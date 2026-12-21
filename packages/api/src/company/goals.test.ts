@@ -16,7 +16,7 @@ import {
   weekStart,
   type GoalHermes,
 } from "./goals";
-import type { Actor } from "./policy";
+import type { Actor } from "@novogent/db/audit";
 
 let store: TestDatabase;
 beforeEach(async () => {

@@ -1,3 +1,4 @@
+import { accessChanged } from "@novogent/auth/bot-access";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -10,7 +11,7 @@ import {
   SettingsNeedHermes,
   SettingsNeedMapping,
 } from "../company/transfer";
-import { protectedProcedure, superadminProcedure } from "../index";
+import { superadminProcedure } from "../index";
 import { POLICY_MAX_CHARS } from "../schemas/company";
 import {
   setOwnerInputSchema,
@@ -27,7 +28,7 @@ import {
 
 export const transferRouter = {
   /** The company's settings as a file: the policy, goals, the Bots' lines and entries, budgets. */
-  exportSettings: protectedProcedure
+  exportSettings: superadminProcedure
     .output(z.object({ file: z.file() }))
     .handler(async ({ context }) => {
       const settings = await exportSettings(context.db);
@@ -101,6 +102,7 @@ export const transferRouter = {
           if (error instanceof LastOwner) throw errors.LAST_OWNER();
           throw error;
         });
+      accessChanged(context.db);
       return input;
     }),
 };

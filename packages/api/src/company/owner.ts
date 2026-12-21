@@ -2,7 +2,7 @@ import { user } from "@novogent/db/schema/auth";
 import { eq } from "drizzle-orm";
 
 import type { OwnerValues } from "../schemas/company";
-import { entryMoment, recordChange, type Actor, type Tx } from "./policy";
+import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 
 // The installation's owners (ADR-023): the accounts that are superadmins. An owner makes another
 // person an owner or a member again; the change log's undo puts either back.

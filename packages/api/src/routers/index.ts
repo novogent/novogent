@@ -71,6 +71,8 @@ const company = {
   lookout: lookoutRouter,
   templates: templatesRouter,
   plans: plansRouter,
+};
+const shared = {
   transfer: transferRouter,
   files: filesRouter,
   botAdmin: botAdminRouter,
@@ -78,6 +80,8 @@ const company = {
   setup: setupRouter,
   messaging: messagingRouter,
   computer: computerRouter,
+};
+const work = {
   notifications: notificationsRouter,
   voice: voiceRouter,
   groups: groupsRouter,
@@ -113,6 +117,6 @@ const installation = {
 };
 
 // Keep the declaration emitter from expanding every procedure in one type.
-export type AppRouter = typeof company & typeof installation;
-export const appRouter: AppRouter = { ...company, ...installation };
+export type AppRouter = typeof company & typeof shared & typeof work & typeof installation;
+export const appRouter: AppRouter = { ...company, ...shared, ...work, ...installation };
 export type AppRouterClient = RouterClient<typeof appRouter>;

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Session } from "@novogent/auth";
 import { createTestDatabase } from "@novogent/db/testing";
 import type { accounts, HermesHub, localModels } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
+import { testPerson } from "../access/access.fixtures";
 import { enrollmentFixture } from "../company/enrollment.fixtures";
 
 import { botIdOf } from "../company/identity";
@@ -383,29 +383,6 @@ test("a sign-in only accepts one return from its own computer and connection", a
   assert.deepEqual(await call(api.signInPoll, stale, as), { state: "expired" });
 });
 
-function owner(): Session {
-  const now = new Date();
-  return {
-    session: {
-      id: "session-1",
-      createdAt: now,
-      updatedAt: now,
-      userId: "person-1",
-      expiresAt: new Date(now.getTime() + 60_000),
-      token: "not-a-real-session",
-    },
-    user: {
-      id: "person-1",
-      name: "Test owner",
-      email: "person@example.test",
-      emailVerified: false,
-      createdAt: now,
-      updatedAt: now,
-      superadmin: true,
-    },
-  };
-}
-
 /** Runs `run` as the installation's owner against `hub`, on a throwaway database. */
 async function asOwner<T>(
   hub: HermesHub,
@@ -414,7 +391,7 @@ async function asOwner<T>(
   const store = createTestDatabase();
   try {
     const context: Context = {
-      session: owner(),
+      session: await testPerson(store.db, "owner", { owner: true }),
       db: store.db,
       trustedOrigins: [],
       hermes: () => Promise.resolve(hub),

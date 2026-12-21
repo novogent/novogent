@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { boardFor } from "../access/filters";
 import { CardGone, CardRefused } from "../company/board";
 import {
   assignCard,
@@ -9,7 +10,7 @@ import {
   editCard,
   moveCard,
   companyBoard,
-  companyCard,
+  cardFor,
 } from "../company/company-board";
 import { protectedProcedure, signature, signedInProcedure } from "../index";
 import {
@@ -23,8 +24,8 @@ import {
 } from "../schemas/board";
 import { cardIdSchema } from "../schemas/hub";
 
-// The board is the company's: every signed-in person opens, moves and comments on its cards, and
-// Hermes's own card history records each change. Live changes reach open screens through
+// Whoever may give a Bot work opens, moves and comments on its cards, everyone those no Bot holds,
+// and Hermes's own card history records each change. Live changes reach open screens through
 // `live.watch` under the `board` topic.
 
 const cardErrors = { CARD_REFUSED: { status: 409 } } as const;
@@ -38,14 +39,16 @@ function refusal(error: unknown, errors: { CARD_REFUSED: () => Error }): never {
 
 export const boardRouter = {
   /** Every column of Hermes's board with its cards. */
-  list: protectedProcedure.output(boardSchema).handler(({ context }) => companyBoard(context)),
+  list: protectedProcedure
+    .output(boardSchema)
+    .handler(async ({ context }) => boardFor(context.access, await companyBoard(context))),
 
   /** One card with what it asks for, what came of it, its comments, history and links. */
   card: protectedProcedure
     .input(z.object({ id: cardIdSchema }))
     .output(cardViewSchema)
     .handler(({ context, input }) =>
-      companyCard(context, input.id).catch((error: unknown) => {
+      cardFor(context, input.id).catch((error: unknown) => {
         if (error instanceof CardGone) throw new ORPCError("NOT_FOUND");
         throw error;
       }),
@@ -55,7 +58,10 @@ export const boardRouter = {
   create: protectedProcedure
     .input(createCardInputSchema)
     .output(cardViewSchema)
-    .handler(({ context, input }) => createCompanyCard(context, input)),
+    .handler(({ context, input }) => {
+      if (input.botId) context.access.require(input.botId, "assign");
+      return createCompanyCard(context, input);
+    }),
 
   /** Moves a card to another column, or archives it; the move back undoes it. */
   move: protectedProcedure
@@ -63,9 +69,9 @@ export const boardRouter = {
     .output(cardViewSchema)
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
-      moveCard(context, input, signature(context)).catch((error: unknown) =>
-        refusal(error, errors),
-      ),
+      cardFor(context, input.id)
+        .then(() => moveCard(context, input, signature(context)))
+        .catch((error: unknown) => refusal(error, errors)),
     ),
 
   /** Gives a card to another Bot, or to nobody. */
@@ -73,9 +79,12 @@ export const boardRouter = {
     .input(assignCardInputSchema)
     .output(cardViewSchema)
     .errors(cardErrors)
-    .handler(({ context, input, errors }) =>
-      assignCard(context, input).catch((error: unknown) => refusal(error, errors)),
-    ),
+    .handler(({ context, input, errors }) => {
+      if (input.botId) context.access.require(input.botId, "assign");
+      return cardFor(context, input.id)
+        .then(() => assignCard(context, input))
+        .catch((error: unknown) => refusal(error, errors));
+    }),
 
   /** Comments on a card in the signed-in person's name. */
   comment: signedInProcedure
@@ -83,9 +92,9 @@ export const boardRouter = {
     .output(cardViewSchema)
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
-      commentCard(context, input, context.session.user.name).catch((error: unknown) =>
-        refusal(error, errors),
-      ),
+      cardFor(context, input.id)
+        .then(() => commentCard(context, input, context.session.user.name))
+        .catch((error: unknown) => refusal(error, errors)),
     ),
 
   /** Renames a card or changes what it asks for. */
@@ -94,6 +103,8 @@ export const boardRouter = {
     .output(cardViewSchema)
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
-      editCard(context, input).catch((error: unknown) => refusal(error, errors)),
+      cardFor(context, input.id)
+        .then(() => editCard(context, input))
+        .catch((error: unknown) => refusal(error, errors)),
     ),
 };

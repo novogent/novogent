@@ -113,7 +113,7 @@ test("the same fact ID in another workspace cannot join a Bot's audit history", 
   );
 });
 
-test("today's memory changes count what the viewer may see: another person's own memory only for the owner", async () => {
+test("today's memory changes count only the memories the viewer may open", async () => {
   const start = Date.now() - 1000;
   await recordMemoryWrite(store.db, bot, {
     memory: "company",
@@ -126,13 +126,13 @@ test("today's memory changes count what the viewer may see: another person's own
     after: fact("p1", "Deniz prefers mornings."),
   });
 
-  const other = await memoryChangesSince(store.db, { id: "u2", superadmin: false }, start);
+  const other = await memoryChangesSince(store.db, ["company", "person:u2"], start);
   assert.equal(other.today, 1);
   assert.equal(other.latest?.after, "Invoices go out on Fridays.");
-  const own = await memoryChangesSince(store.db, { id: "u1", superadmin: false }, start);
+  const own = await memoryChangesSince(store.db, ["company", "person:u1"], start);
   assert.equal(own.today, 2);
   assert.equal(own.latest?.after, "Deniz prefers mornings.");
-  const owner = await memoryChangesSince(store.db, { id: "u3", superadmin: true }, start);
+  const owner = await memoryChangesSince(store.db, null, start);
   assert.equal(owner.today, 2);
-  assert.equal((await memoryChangesSince(store.db, null, Date.now() + 60_000)).today, 0);
+  assert.equal((await memoryChangesSince(store.db, [], start)).today, 0);
 });
