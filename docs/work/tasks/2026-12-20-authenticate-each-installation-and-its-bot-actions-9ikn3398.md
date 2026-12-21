@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: done
 priority: normal
-owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+owner: null
 dependsOn:
   - d5qi6dvp
 plan: d2ggkyjt
@@ -32,6 +32,18 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-21T04:31:07.458Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T04:31:07.676Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Authenticate each installation and its Bot actions
@@ -48,10 +60,10 @@ Keep the one oRPC catalog, procedure builders, guide, and secret and scan cards.
 
 ## Acceptance criteria
 
-- [ ] A Bot action produces the same authorized result as the person could obtain, with the correct Bot recorded as actor.
-- [ ] A routine, teammate message, or hidden turn gains no person's privileges by matching another home's submission.
-- [ ] A replayed callback or a response from the wrong machine cannot satisfy a secret, scan, or approval request.
-- [ ] Loss of one plugin channel gives an explicit failure for that host while another Bot continues to work.
+- [x] A Bot action produces the same authorized result as the person could obtain, with the correct Bot recorded as actor.
+- [x] A routine, teammate message, or hidden turn gains no person's privileges by matching another home's submission.
+- [x] A replayed callback or a response from the wrong machine cannot satisfy a secret, scan, or approval request.
+- [x] Loss of one plugin channel gives an explicit failure for that host while another Bot continues to work.
 
 ## Verification
 
@@ -59,6 +71,14 @@ Drive a fake-model tool turn through discovery and execution. Inspect the change
 
 ## Evidence
 
+- `0f5737c`, `7eaf13f`, `46641f5` and `cf210cd` bind the local grant, connection, profile proof, active submission and person. The API and server selections passed 71 and 3 tests. The two Bot action browser tests passed with the fake model. They covered owner and member access and the Bot audit actor.
+- Over WSS on one Mac, two real development Hermes 1.0.7 homes and an isolated company exercised discovery, an owner setting, goal creation, Bot attribution and refusal after the authorizing turn ended. The fixture set admission only in that disposable database after proving the pending home had no access. Disconnect retired the listener. `df51370` covers simultaneous calls with matching local IDs, one unavailable listener and a working sibling.
+- `840b8b0` and `fbe0017` bind card revisions to the person, connection, Bot, topic, row and action input. Forty focused API tests and three browser tests passed. A second WSS run read both real plugin requests, returned a refusal mark to the issuing chat and verified that the card page omitted the rest of the answer.
+- `e5e1158` correlates approval reports with the gateway queue ID. Three Hermes ask tests, ten API tests and three browser checks passed. The installed gateway queue test verified the hook handoff without running a command. The API rejects replay, ambiguity and foreign or expired receipts. The API, server, core and web type checks, `pnpm hermes:contract` and `pnpm skills:check` passed.
+- `pnpm hermes:plugin` passed 167 tests. Plugin doctor confirmed 18 tools and 17 hooks after the missing compaction declaration was added.
+
 ## Notes
 
 The loopback check remains local to each installation. Never make the existing local plugin endpoints public or send a person's session cookie to Hermes.
+
+The two-home checks cover the callback transport with a readiness fixture. Normal enrollment still waits for policy, budget and file readiness. No physical second machine, live provider, delivery or deployment was exercised. The Hermes contract ran in the shared checkout with a separate uncommitted import in its script.
