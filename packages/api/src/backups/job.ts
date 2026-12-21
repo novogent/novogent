@@ -13,19 +13,16 @@ import type { CompanyHermes } from "../company/installations";
 import { streamFrom } from "../live/stream";
 import type { BackupEvent, BackupStep } from "../schemas/backups";
 
-// The backup this server runs, on the owner's schedule or when the owner asks: one at a time, its
-// state outliving the page that started it, as memory's setup does (memory/host.ts).
-
-let step: BackupStep | null = null;
-const listeners = new Set<(event: BackupEvent) => void>();
-
-function tell(event: BackupEvent): void {
-  step = event.type === "step" ? event.step : null;
-  for (const listener of listeners) listener(event);
+// Scheduled and manual runs share one job per installation. A job outlives its subscribers.
+interface BackupJob {
+  step: BackupStep;
+  listeners: Set<(event: BackupEvent) => void>;
 }
 
-/** The step the backup running now is at, or null. */
-export const runningStep = (): BackupStep | null => step;
+const jobs = new Map<string, BackupJob>();
+
+/** The current step of this installation's backup, or null. */
+export const runningStep = (home: string): BackupStep | null => jobs.get(home)?.step ?? null;
 
 function backupPeers(installations?: CompanyHermes): FindPeer {
   return (id) => {
@@ -36,9 +33,14 @@ function backupPeers(installations?: CompanyHermes): FindPeer {
 
 async function run(
   home: string,
+  job: BackupJob,
   log: (line: string) => void,
   installations?: CompanyHermes,
 ): Promise<void> {
+  const tell = (event: BackupEvent) => {
+    if (event.type === "step") job.step = event.step;
+    for (const listener of job.listeners) listener(event);
+  };
   try {
     const { last, notes } = await runBackup(home, {
       peer: backupPeers(installations),
@@ -50,18 +52,27 @@ async function run(
     log(`Backup failed: ${error instanceof Error ? error.message : String(error)}`);
     const problem = backupProblemSchema.safeParse(error instanceof BackupError && error.problem);
     tell({ type: "failed", problem: problem.success ? problem.data : "archive" });
+  } finally {
+    jobs.delete(home);
   }
 }
 
-/** Starts a backup unless one runs; marked running before the first await, so a second caller follows it. */
+/** Starts a backup or joins the one already running in this installation. */
 export function startBackup(
   home: string,
   log: (line: string) => void,
   installations?: CompanyHermes,
+  listener?: (event: BackupEvent) => void,
 ): void {
-  if (step) return;
-  tell({ type: "step", step: "hermes" });
-  void run(home, log, installations);
+  const current = jobs.get(home);
+  const job: BackupJob = current ?? { step: "hermes", listeners: new Set() };
+  if (listener) {
+    job.listeners.add(listener);
+    listener({ type: "step", step: job.step });
+  }
+  if (current) return;
+  jobs.set(home, job);
+  void run(home, job, log, installations);
 }
 
 // @allow-console
@@ -77,10 +88,8 @@ export async function* followBackup(
   installations?: CompanyHermes,
 ): AsyncGenerator<BackupEvent> {
   const events = streamFrom<BackupEvent>((listener) => {
-    listeners.add(listener);
-    if (step) listener({ type: "step", step });
-    else startBackup(home, logError, installations);
-    return () => listeners.delete(listener);
+    startBackup(home, logError, installations, listener);
+    return () => jobs.get(home)?.listeners.delete(listener);
   }, signal);
   for await (const event of events) {
     yield event;

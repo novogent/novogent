@@ -32,6 +32,7 @@ export async function requestChat(
   if (remote) {
     const { bot, home } = remote;
     return {
+      db: context.db,
       key: JSON.stringify([bot.bindingId, botId, topic]),
       connection: home.session.connection,
       origins,
@@ -44,6 +45,7 @@ export async function requestChat(
   const hub = await context.hermes(botId);
   const bot = companyBot(hub, botId);
   return {
+    db: context.db,
     key: JSON.stringify([bindingOf(hub, botId).bindingId, botId, topic]),
     origins,
     read: (cursor) => bot.history({ limit: CARD_PAGE_ROWS, topic, ...(cursor ? { cursor } : {}) }),

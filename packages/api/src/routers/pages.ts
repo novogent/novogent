@@ -18,8 +18,8 @@ export const pagesRouter = {
   drawn: signedInProcedure
     .input(pageDrawnInputSchema)
     .output(z.object({ ok: z.literal(true) }))
-    .handler(({ input }) => {
-      pageChecks.note(input.botId, input.page, input.findings);
+    .handler(({ context, input }) => {
+      pageChecks(context.db).note(input.botId, input.page, input.findings);
       return { ok: true };
     }),
 
@@ -31,14 +31,16 @@ export const pagesRouter = {
   proof: signedInProcedure
     .input(z.object({ id: pageProofIdSchema }))
     .output(pageProofSchema.nullable())
-    .handler(({ context, input }) => pageProofs.take(context.session.user.id, input.id)),
+    .handler(({ context, input }) =>
+      pageProofs(context.db).take(context.session.user.id, input.id),
+    ),
 
   /** What this app measured of the page it took, one finding per theme, for the Bot that waits. */
   proved: signedInProcedure
     .input(pageProvedInputSchema)
     .output(z.object({ ok: z.literal(true) }))
     .handler(({ context, input }) => {
-      pageProofs.drawn(context.session.user.id, input.id, input.findings);
+      pageProofs(context.db).drawn(context.session.user.id, input.id, input.findings);
       return { ok: true };
     }),
 };

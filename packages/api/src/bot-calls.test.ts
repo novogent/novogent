@@ -608,6 +608,7 @@ function chatWith(
     { role: "tool", name: tool, tool_call_id: callId, args, timestamp: 1000 },
   ];
   const chat: RequestChat = {
+    db: store.db,
     key: `${ada}/${callId}`,
     origins: [OWN_ORIGIN],
     read: () => Promise.resolve({ rows, nextCursor: null }),
@@ -845,6 +846,39 @@ test("a reused tool id cannot move a typed value to another target or Bot", asyn
   assert.equal(kept.length, 1);
 });
 
+test("matching chats and viewers in two companies cannot share a card revision or answer", async (t) => {
+  const second = createTestDatabase();
+  t.after(() => second.close());
+  const { member } = await people();
+  const { kept, actions } = vault();
+  const callId = "shared";
+  const request = () =>
+    chatWith(
+      callId,
+      {
+        action: "passwords.addKey",
+        input: { name: "NOTES_KEY" },
+        fields: [{ name: "value", label: "Access key" }],
+        reason: "For notes",
+      },
+      false,
+    ).chat;
+  const first = request();
+  const other = { ...request(), db: second.db };
+  const person = signedIn(member);
+  const elsewhere = { ...person, db: second.db };
+  const revision = revisionOf(await readSecretRequest(first, callId, member, actions));
+  const answer = { callId, revision, values: { value: randomUUID() } };
+  await assert.rejects(
+    answerSecret(elsewhere, other, answer, actions),
+    refusedAs("CONFLICT", /current request/),
+  );
+  await assert.rejects(answerSecret(elsewhere, first, answer, actions), { code: "FORBIDDEN" });
+  assert.equal(kept.length, 0);
+  assert.equal((await answerSecret(person, first, answer, actions)).outcome, "done");
+  assert.equal((await readSecretRequest(other, callId, member, actions)).state, "waiting");
+});
+
 test("every action with a secret field is one a card has a line for", () => {
   const withSecrets = [...actionsOf(appRouter)].flatMap(([name, entry]) =>
     "action" in entry && entry.action.secrets ? [name] : [],
@@ -905,7 +939,7 @@ async function until(done: () => boolean): Promise<void> {
   assert.ok(done());
 }
 
-test("an owner's link shows a member who may start it, starts as the owner, and the Bot hears how it ended without the code", async () => {
+test("an owner's link shows a member who may start it, starts as the owner, and the Bot hears how it ended without the code", async (t) => {
   const { owner, member } = await people();
   const started: unknown[] = [];
   const actions = actionsOf({
@@ -917,16 +951,15 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
     },
   });
   const callId = "call-link";
-  const { chat, told } = chatWith(
-    callId,
-    {
-      action: "messaging.whatsAppStart",
-      input: { botId: bora, mode: "spare" },
-      reason: "So customers reach Ada",
-    },
-    true,
-    "request_scan",
-  );
+  const args = {
+    action: "messaging.whatsAppStart",
+    input: { botId: bora, mode: "spare" },
+    reason: "So customers reach Ada",
+  };
+  const { chat, told } = chatWith(callId, args, true, "request_scan");
+  const second = createTestDatabase();
+  t.after(() => second.close());
+  const other = { ...chatWith(callId, args, true, "request_scan").chat, db: second.db };
   const fresh = async (viewer: typeof owner) => ({
     callId,
     revision: revisionOf(await readScanRequest(chat, callId, viewer, actions)),
@@ -963,6 +996,8 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
   assert.deepEqual(started, [], "nothing started for the member");
 
   const original = await fresh(owner);
+  const elsewhere = await readScanRequest(other, callId, owner, actions);
+  assert.notEqual(revisionOf(elsewhere), original.revision);
   await assert.rejects(
     startScan(signedIn(owner), afterRestart(chat), original, look, actions, 5),
     refusedAs("CONFLICT", /current request/),
@@ -977,9 +1012,11 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
     allowed: false,
     following: true,
   });
+  assert.deepEqual(await readScanRequest(other, callId, owner, actions), elsewhere);
 
   phase = "done";
   await until(() => told.length === 1);
+  assert.deepEqual(await readScanRequest(other, callId, owner, actions), elsewhere);
   assert.match(told[0] ?? "", /^\[Novogent scan call-link done\]\n/);
   assert.match(told[0] ?? "", new RegExp(`WhatsApp is linked to ${bora} as Ada, 905551112233`));
   // Another server process reads how it ended from the chat's own row.

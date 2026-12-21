@@ -1,3 +1,4 @@
+import type { Database } from "@novogent/db";
 import { deliverables, type BotConnection, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
@@ -95,10 +96,12 @@ export async function checkReply(
   profile: string,
   text: string,
   {
+    db,
     markdown,
     viewNamed,
     draw,
   }: {
+    db: Database;
     markdown: (text: string) => ReplyMarkdown;
     viewNamed: ViewNamed;
     /** Draws one page; null when no app did in time. */
@@ -114,14 +117,14 @@ export async function checkReply(
     page: { kind: DrawnPage["kind"]; id: string },
     proofOf: () => Promise<{ page: DrawnPage; proof: PageProof } | null>,
   ): Promise<string | null> => {
-    if (!draw) return pageChecks.take(profile, page);
+    if (!draw) return pageChecks(db).take(profile, page);
     const asked = await proofOf();
     // A file that is no page is handed over, so there is nothing to draw.
     if (!asked) return null;
     const inTime = Date.now() - began < START_DRAWING_MS;
     const findings: PageFindings[] | null = inTime ? await draw(asked.proof) : null;
     (findings ? drawn : undrawn).push(label);
-    return findings ? pageChecks.proved(profile, asked.page, findings) : null;
+    return findings ? pageChecks(db).proved(profile, asked.page, findings) : null;
   };
   const shown = await files.shown(text);
   const read = markdown(shown.text);

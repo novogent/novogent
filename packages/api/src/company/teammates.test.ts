@@ -6,11 +6,14 @@ import { recordPause } from "./pause";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
+import type { Database } from "@novogent/db";
+import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesHub, type BotChat } from "@novogent/hermes";
 
+import { runMessage } from "./chat-dispatch";
 import { ToolRefusal } from "./desk";
-import { botIdOf } from "./identity";
+import { bindingOf, botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { askTeammate } from "./teammates";
 
@@ -25,12 +28,17 @@ function running(hub: HermesHub) {
 }
 
 /** A hub that serves no gateway: the Bots, the Bot Chat and the delivery are stood in for. */
-async function hub(t: TestContext, namesakes = false) {
+async function hub(t: TestContext, namesakes = false, copy?: Database) {
   const store = createTestDatabase();
   t.after(() => store.close());
+  if (copy) {
+    await store.db.insert(hermesInstallation).values(await copy.select().from(hermesInstallation));
+    await store.db.insert(botBinding).values(await copy.select().from(botBinding));
+  }
   const hermes = new HermesHub({
     install: { bin: "/nonexistent", agentDir: "/nonexistent", home: "/nonexistent" },
   });
+  t.after(() => hermes.close());
   running(hermes);
   const names = ["default", "ada", "bora"];
   if (namesakes) names.push("other");
@@ -113,17 +121,47 @@ test("namesakes require a handle and cannot intercept a different Bot's handle",
   assert.equal(delivered.length, 2);
 });
 
-test("a fourth question to the same teammate from one chat within half an hour is refused", async (t) => {
-  const { hermes, delivered, ada } = await hub(t);
-  const ask = (now: number) =>
-    askTeammate(hermes, ada, { teammate: "bora", message: "Done?" }, "a-card", 1000, now);
+test("the three-question limit applies to one chat and teammate in one company", async (t) => {
+  const { hermes, delivered, ada, bora } = await hub(t);
+  const other = await hub(t, false, hermes.db);
+  assert.deepEqual([other.ada, other.bora], [ada, bora]);
+  const ask = (now: number, company = hermes) =>
+    askTeammate(company, ada, { teammate: "bora", message: "Done?" }, "a-card", 1000, now);
   for (const now of [0, 60_000, 120_000]) await ask(now);
   await assert.rejects(
     ask(180_000),
     (error: unknown) => error instanceof ToolRefusal && /3 times/.test(error.message),
   );
+  await ask(180_000, other.hermes);
+  assert.equal(other.delivered.length, 1);
   await ask(31 * 60_000);
   assert.equal(delivered.length, 4);
+});
+
+test("retries reuse a chat operation only within the company that sent it", async (t) => {
+  const first = await hub(t);
+  const other = await hub(t, false, first.hermes.db);
+  const sent: string[] = [];
+  const input = {
+    author: { id: "person:member", name: "Member" },
+    text: "When?",
+    clientId: "same-message",
+  };
+  const send = async ({ hermes, ada }: typeof first) => {
+    const local = await hermes.hermes();
+    local.bot("ada").send = async (_, options) => {
+      assert.ok(options?.operation);
+      sent.push(options.operation);
+      return { sessionId: "chat-runtime", admissionId: null, queued: false };
+    };
+    for (let attempt = 0; attempt < 2; attempt++)
+      await runMessage(hermes, ada, { op: "send", input, body: input.text });
+    return bindingOf(local, ada).bindingId;
+  };
+  const [a, b] = await Promise.all([send(first), send(other)]);
+  assert.equal(a, b);
+  assert.equal(sent.length, 2);
+  assert.notEqual(sent[0], sent[1]);
 });
 
 test("a name shared across homes requires its company ID and only its owner reads the question", async (t) => {

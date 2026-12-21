@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import type { Database } from "@novogent/db";
+
 import type { PageFindings, PageProof } from "../schemas/pages";
 
 // A page drawn for its Bot before the reply that shows it is sent (the plugin's `check_reply`). Only
@@ -73,5 +75,14 @@ export class PageProofs {
   }
 }
 
-/** The server's pages that wait to be drawn. */
-export const pageProofs = new PageProofs();
+const proofs = new WeakMap<Database, PageProofs>();
+
+/** The company's pending pages and the apps that can draw them. */
+export function pageProofs(db: Database): PageProofs {
+  let current = proofs.get(db);
+  if (!current) {
+    current = new PageProofs();
+    proofs.set(db, current);
+  }
+  return current;
+}

@@ -12,6 +12,7 @@ import {
   ensureModelRow,
   handleMemoryModelCall,
   MEMORY_CHAT_ROUTE,
+  MEMORY_EMBEDDINGS_ROUTE,
   memoryUsageOver,
   tryEmbeddingModel,
 } from "./model";
@@ -176,11 +177,18 @@ test("a search model is kept only when it answers at Honcho's vector size", asyn
   assert.equal(used?.line.calls, 2, "the two answered trials show as Memory on Usage");
 });
 
-test("the same text embedded again within the minute is answered without a call or a count", async () => {
-  const row = await ensureModelRow(store.db);
-  await store.db
-    .update(memoryModelTable)
-    .set({ embeddingService: "openrouter", embeddingModel: "qwen/qwen3-embedding-8b" });
+test("repeated embeddings share a call and its usage only within one workspace", async (t) => {
+  const sibling = createTestDatabase();
+  t.after(() => sibling.close());
+  const configure = async ({ db }: TestDatabase, port: number) => {
+    const { key } = await ensureModelRow(db);
+    await db
+      .update(memoryModelTable)
+      .set({ embeddingService: "openrouter", embeddingModel: "qwen/qwen3-embedding-8b" });
+    return { db, key, port };
+  };
+  const first = await configure(store, 5731);
+  const second = await configure(sibling, 5741);
   const calls: unknown[] = [];
   const api = {
     async request<T>(_method: string, _path: string, request: HermesApiRequest<T>): Promise<T> {
@@ -197,14 +205,14 @@ test("the same text embedded again within the minute is answered without a call 
       });
     },
   };
-  const embed = (input: string) =>
+  const embed = (input: string, { db, key, port } = first) =>
     handleMemoryModelCall(
-      new Request(`http://127.0.0.1:5731/memory-model/v1/embeddings`, {
+      new Request(`http://127.0.0.1:${port}${MEMORY_EMBEDDINGS_ROUTE}`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${row.key}` },
+        headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
         body: JSON.stringify({ model: "x", input, dimensions: 2 }),
       }),
-      { kind: "embedding", remote: "127.0.0.1", db: store.db, hermes: async () => ({ api }) },
+      { kind: "embedding", remote: "127.0.0.1", db, hermes: async () => ({ api }) },
     );
 
   // A recall reads several memories at once, and Honcho embeds the message for each.
@@ -221,6 +229,12 @@ test("the same text embedded again within the minute is answered without a call 
   assert.deepEqual(repeated.data[0]?.embedding, [0.1, 0.2]);
   assert.deepEqual(repeated.usage, { prompt_tokens: 0, total_tokens: 0 });
   assert.equal(other.status, 200);
+  const separate = await embed("who ships on Fridays", second);
+  assert.equal(separate.status, 200);
+  assert.equal(calls.length, 3);
+  assert.partialDeepStrictEqual(await separate.json(), { usage: { prompt_tokens: 9 } });
+  const [siblingUsage] = await memoryUsageOver(sibling.db, 7);
+  assert.equal(siblingUsage?.line.calls, 1);
   const [used] = await memoryUsageOver(store.db, 7);
   assert.equal(used?.line.calls, 2);
 });

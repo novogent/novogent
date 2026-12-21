@@ -126,7 +126,7 @@ export async function* startOrFollowRestore(
     return;
   }
   if (!runningRestore(home)) {
-    const blocked = runningStep() ? "busy" : (await updateRuns(context)) ? "updating" : null;
+    const blocked = runningStep(home) ? "busy" : (await updateRuns(context)) ? "updating" : null;
     if (blocked) {
       yield refused(blocked);
       return;
@@ -151,12 +151,13 @@ export async function* startOrFollowRestore(
 
 const UPLOAD_FILE = /^\.upload-[0-9a-f]{24}\.age(\.part)?$/;
 
-/** The upload this server takes now and the size it was started with; one at a time. */
-let upload: { id: string; size: number } | null = null;
+/** Each installation accepts one upload at a time. */
+const uploads = new Map<string, Pick<BackupUpload, "id" | "size">>();
 
 const partOf = (home: string, id: string) => `${backupFiles(home).upload(id)}.part`;
 
 function held(home: string, id: string): { size: number; part: string } {
+  const upload = uploads.get(home);
   if (upload?.id !== id || !existsSync(partOf(home, id)))
     throw new ORPCError("NOT_FOUND", { message: "No such upload." });
   return { size: upload.size, part: partOf(home, id) };
@@ -170,6 +171,7 @@ export async function startUpload(home: string, size: number): Promise<BackupUpl
   if (runningRestore(home)) throw new ORPCError("CONFLICT", { message: "A restore is running." });
   const { folder } = backupFiles(home);
   mkdirSync(folder, { recursive: true, mode: 0o700 });
+  uploads.delete(home);
   for (const name of readdirSync(folder))
     if (UPLOAD_FILE.test(name)) rmSync(join(folder, name), { force: true });
   const disk = statfsSync(folder);
@@ -180,7 +182,7 @@ export async function startUpload(home: string, size: number): Promise<BackupUpl
     });
   const id = randomBytes(12).toString("hex");
   await writeFile(partOf(home, id), "", { mode: 0o600, flag: "wx" });
-  upload = { id, size };
+  uploads.set(home, { id, size });
   return { id, size, offset: 0 };
 }
 
@@ -217,7 +219,7 @@ export function finishUpload(home: string, id: string): BackupUpload {
       data: { offset: at },
     });
   renameSync(part, backupFiles(home).upload(id));
-  upload = null;
+  uploads.delete(home);
   return { id, size, offset: size };
 }
 
@@ -225,5 +227,5 @@ export function finishUpload(home: string, id: string): BackupUpload {
 export function cancelUpload(home: string, id: string): void {
   rmSync(partOf(home, id), { force: true });
   rmSync(backupFiles(home).upload(id), { force: true });
-  if (upload?.id === id) upload = null;
+  if (uploads.get(home)?.id === id) uploads.delete(home);
 }

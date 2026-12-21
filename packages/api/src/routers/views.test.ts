@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { createTestDatabase } from "@novogent/db/testing";
 import { call } from "@orpc/server";
 
 import { enrollmentFixture } from "../company/enrollment.fixtures";
@@ -8,6 +9,7 @@ import { pageChecks } from "../company/page-checks";
 import { pageProofs } from "../company/page-proofs";
 import { checkReply } from "../company/replies";
 import { viewDesk } from "../company/views";
+import type { PageFindings } from "../schemas/pages";
 import { pagesRouter } from "./pages";
 import { viewsRouter } from "./views";
 
@@ -33,11 +35,12 @@ test("a companion's view and pending proof survive disconnection without reachin
   const saved = await call(viewsRouter.save, input, { context: { ...server, session: null, bot } });
   assert.equal(saved.by.id, author.id);
   let id = "";
-  const stop = pageProofs.subscribe(owner.user.id, (key) => {
+  const stop = pageProofs(db).subscribe(owner.user.id, (key) => {
     id = key;
   });
   t.after(stop);
   const report = await checkReply(remote.home.replyFiles(remote.bot), author.id, "Sales", {
+    db,
     markdown: () => ({
       previews: [],
       html: [],
@@ -47,7 +50,7 @@ test("a companion's view and pending proof survive disconnection without reachin
     }),
     viewNamed: (name) => viewDesk(db).versionAt(name, saved.at),
     draw: async (proof) => {
-      const pending = pageProofs.draw(owner.user.id, proof);
+      const pending = pageProofs(db).draw(owner.user.id, proof);
       await installations.disconnect(home);
       const page = await call(pagesRouter.proof, { id }, reader);
       assert.equal(page?.page, input.template);
@@ -75,6 +78,40 @@ test("a companion's view and pending proof survive disconnection without reachin
     reader,
   );
   const view = { kind: "view", id: saved.version } as const;
-  assert.equal(pageChecks.take(first.id, view), null);
-  assert.match(pageChecks.take(author.id, view) ?? "", /40 px wider/);
+  assert.equal(pageChecks(db).take(first.id, view), null);
+  assert.match(pageChecks(db).take(author.id, view) ?? "", /40 px wider/);
+});
+
+test("matching person and Bot IDs cannot share a pending page or feedback across companies", async (t) => {
+  const { db, owner, installations, roster } = await enrollmentFixture(t);
+  const [bot] = await roster();
+  assert.ok(bot);
+  const other = createTestDatabase();
+  t.after(() => other.close());
+  const context = { db, session: owner, hermes: installations.resolve, trustedOrigins: [] };
+  const outsider = { context: { ...context, db: other.db } };
+  const person = owner.user.id;
+  let id = "";
+  const stop = pageProofs(db).subscribe(person, (key) => {
+    id = key;
+  });
+  t.after(stop);
+  t.after(pageProofs(other.db).subscribe(person, () => assert.fail("Foreign proof announced")));
+  const proof = { page: "<main>Sales</main>", css: "", data: null };
+  const pending = pageProofs(db).draw(person, proof);
+  assert.equal(await call(pagesRouter.proof, { id }, outsider), null);
+  assert.deepEqual(await call(pagesRouter.proof, { id }, { context }), proof);
+  await call(pagesRouter.proved, { id, findings: [] }, outsider);
+  const findings: PageFindings = {
+    width: 343,
+    scheme: "dark",
+    problems: [{ kind: "overflow", by: 40 }],
+  };
+  await call(pagesRouter.proved, { id, findings: [findings] }, { context });
+  assert.deepEqual(await pending, [findings]);
+  const page = { kind: "view", version: "weekly" } as const;
+  await call(pagesRouter.drawn, { botId: bot.id, page, findings }, { context });
+  const view = { kind: page.kind, id: page.version };
+  assert.equal(pageChecks(other.db).take(bot.id, view), null);
+  assert.match(pageChecks(db).take(bot.id, view) ?? "", /40 px wider/);
 });

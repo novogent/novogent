@@ -108,7 +108,7 @@ function statusOf(installation: string | undefined): BackupStatus {
       : null,
     // A problem or step only the installer knows fails to compile here.
     last: settings.last,
-    running: runningStep(),
+    running: runningStep(installation),
     next: next?.toISOString() ?? null,
     location: backupFiles(installation).folder,
     backups: keptBackups(installation),

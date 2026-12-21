@@ -124,7 +124,7 @@ export const liveRouter = {
       const company = followCompany(context, emit);
       const menu = watchMenu(context.db, context.session.user.id, () => emit({ type: "menu" }));
       const hermes = followHermes(context, emit, superadmin);
-      const proofs = pageProofs.subscribe(context.session.user.id, (id) =>
+      const proofs = pageProofs(context.db).subscribe(context.session.user.id, (id) =>
         emit({ type: "proof", id }),
       );
       return () => {

@@ -695,7 +695,8 @@ export function requestSecret(
  * it and writes to it.
  */
 export interface RequestChat {
-  /** What tells this chat from every other, for the requests answered in it. */
+  db: ServerContext["db"];
+  /** What tells this chat from every other in the company. */
   key: string;
   /** A replacement socket must issue its own card before it can accept values. */
   connection?: string;
@@ -764,11 +765,30 @@ type StoredSecret = StoredCall<SecretAsk, SecretMark>;
 const storedSecret = (chat: RequestChat, callId: string) =>
   storedCall(chat, callId, "request_secret", requestSecretArgs, secretAnswerOf);
 
-// Whether a request was answered is read from the chat's stored rows. Hermes stores the turn that
-// says so only after the turn running there, so until then this process remembers the answers the
-// action took (`settling`), and holds a request while its answer is on its way in (`sending`).
-const settling = new Set<string>();
-const sending = new Set<string>();
+// Hermes stores the answer only after the current turn. Keep accepted answers and scan outcomes
+// until the chat records them, and prevent concurrent submissions of the same request.
+function newRequestState() {
+  return {
+    settling: new Set<string>(),
+    sending: new Set<string>(),
+    revisions: new Map<string, string>(),
+    starting: new Set<string>(),
+    following: new Map<string, () => ReturnType<ScanLook>>(),
+    endings: new Map<string, ScanEnd>(),
+  };
+}
+
+const requests = new WeakMap<RequestChat["db"], ReturnType<typeof newRequestState>>();
+
+function requestState({ db }: RequestChat, context?: SignedInContext) {
+  if (context && context.db !== db) throw new ORPCError("FORBIDDEN");
+  let state = requests.get(db);
+  if (!state) {
+    state = newRequestState();
+    requests.set(db, state);
+  }
+  return state;
+}
 
 const requestKey = (chat: RequestChat, callId: string, stored?: StoredCall<unknown, unknown>) =>
   createHash("sha256")
@@ -777,7 +797,6 @@ const requestKey = (chat: RequestChat, callId: string, stored?: StoredCall<unkno
 
 // Providers can reuse a tool call ID. Never apply values from an older card to a different
 // action, target or chat. Eviction or a server restart requires reading the card again.
-const revisions = new Map<string, string>();
 function viewerKey(
   chat: RequestChat,
   callId: string,
@@ -793,6 +812,7 @@ function cardRevision(
   stored: StoredCall<unknown, unknown>,
   person: Person,
 ) {
+  const { revisions } = requestState(chat);
   const key = viewerKey(chat, callId, stored, person);
   const current = revisions.get(key);
   if (current) return current;
@@ -812,6 +832,7 @@ function consumeRevision(
   person: Person,
   expected: string,
 ) {
+  const { revisions } = requestState(chat);
   const key = viewerKey(chat, callId, stored, person);
   if (!expected || revisions.get(key) !== expected)
     throw new ORPCError("CONFLICT", { message: "Read the current request before answering it." });
@@ -820,6 +841,7 @@ function consumeRevision(
 
 /** Whether the action took an answer to `stored` already. */
 function isAnswered(chat: RequestChat, callId: string, stored: StoredSecret): boolean {
+  const { settling } = requestState(chat);
   const key = requestKey(chat, callId, stored);
   const done = stored.answer?.outcome === "done";
   if (done) settling.delete(key);
@@ -894,6 +916,7 @@ export async function answerSecret(
   answer: { callId: string; revision: string; values: Readonly<Record<string, string>> },
   actions: ReadonlyMap<string, Entry> = catalog(),
 ): Promise<SecretOutcome> {
+  const { sending, settling } = requestState(chat, context);
   const held = requestKey(chat, answer.callId);
   if (sending.has(held)) return { outcome: "answered" };
   sending.add(held);
@@ -1043,13 +1066,6 @@ export type ScanLook = (
 /** How often a followed link is looked at. */
 const FOLLOW_MS = 2_000;
 
-// The links cards started that this process follows, by request, each by its latest start: a new
-// code retires the follower of the one before. Hermes stores the turn that says how one ended only
-// after the turn running there, so until then this process remembers the end.
-const following = new Map<string, () => ReturnType<ScanLook>>();
-const endings = new Map<string, ScanEnd>();
-const starting = new Set<string>();
-
 const sameEnd = (a: ScanEnd, b: ScanEnd) =>
   JSON.stringify([a.outcome, a.app, a.account, a.username, a.failure]) ===
   JSON.stringify([b.outcome, b.app, b.account, b.username, b.failure]);
@@ -1066,6 +1082,7 @@ export async function readScanRequest(
   const stored = await storedScan(chat, callId);
   const asked = stored ? askedScan(actions, stored.args) : null;
   if (!stored || !asked || "problem" in asked) return { state: "missing" };
+  const { endings, following } = requestState(chat);
   const key = requestKey(chat, callId, stored);
   const told = stored.answer ? endOf(stored.answer) : null;
   const remembered = endings.get(key);
@@ -1113,7 +1130,7 @@ async function tellEnd(
   by: string,
   botId: string,
 ): Promise<void> {
-  endings.set(key, end);
+  requestState(chat).endings.set(key, end);
   await chat.tell(`${scanMark({ ...end, by })}\n${toldOf(end, by, botId)}`);
 }
 
@@ -1128,6 +1145,7 @@ function follow(
   request: { call: string; app: ScanEnd["app"]; botId: string; by: string },
   everyMs: number,
 ): void {
+  const { following } = requestState(chat);
   const timer = setTimeout(async () => {
     if (following.get(key) !== run) return;
     let link: ScanLink | null;
@@ -1174,6 +1192,7 @@ export async function startScan(
   actions: ReadonlyMap<string, Entry> = catalog(),
   everyMs = FOLLOW_MS,
 ): Promise<ScanStart> {
+  const { starting, following, endings } = requestState(chat, context);
   const held = requestKey(chat, callId);
   if (starting.has(held)) return { outcome: "started" };
   starting.add(held);

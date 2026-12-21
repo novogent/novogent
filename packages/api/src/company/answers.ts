@@ -132,7 +132,7 @@ export async function recordAnswer(
 }
 
 // Two simultaneous replies must not create two audit rows for the same approval callback.
-const responding = new Set<string>();
+const replies = new WeakMap<Database, Set<string>>();
 
 export async function respondToAsk(
   source: CompanySource,
@@ -151,7 +151,9 @@ export async function respondToAsk(
   if (ask.id !== askId || (topic !== null && topic !== ask.sessionId)) {
     throw new BindingError("mismatch");
   }
+  const responding = replies.get(source.db) ?? new Set<string>();
   if (!acceptsAnswer(ask, answer) || responding.has(handle)) return missed;
+  replies.set(source.db, responding);
   responding.add(handle);
   try {
     const kept =

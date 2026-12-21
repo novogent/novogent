@@ -25,10 +25,12 @@ const ASK_TIMEOUT_MS = 5 * 60_000;
  * that reported each correction as a new question kept the teammate answering in a loop. */
 const REPEAT_LIMIT = 3;
 const REPEAT_WINDOW_MS = 30 * 60_000;
-const asked = new Map<string, number[]>();
+const questions = new WeakMap<CompanySource["db"], Map<string, number[]>>();
 
 /** Counts this question against the session's recent questions to the same teammate. */
-function countAsk(key: string, now: number): boolean {
+function countAsk(db: CompanySource["db"], key: string, now: number): boolean {
+  const asked = questions.get(db) ?? new Map<string, number[]>();
+  questions.set(db, asked);
   const recent = (asked.get(key) ?? []).filter((at) => now - at < REPEAT_WINDOW_MS);
   if (recent.length >= REPEAT_LIMIT) {
     asked.set(key, recent);
@@ -91,7 +93,7 @@ export async function askTeammate(
     if (chat.op !== "canonical" || chat.main)
       throw new ToolRefusal("This is your Bot Chat: reach a teammate with message_agent here.");
   }
-  if (!countAsk(JSON.stringify([botId, session, target.id]), now))
+  if (!countAsk(source.db, JSON.stringify([botId, session, target.id]), now))
     throw new ToolRefusal(
       `You already asked ${target.name} ${REPEAT_LIMIT} times from this chat in the last half hour. ` +
         "Put further results or corrections in your own work (on a card, its completion summary) " +

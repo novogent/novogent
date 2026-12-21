@@ -6,12 +6,14 @@ import { executeChat, type ChatAction, type ChatResult } from "./chat-actions";
 import type { CompanySource } from "./installations";
 import { locateProfile } from "./profile-dispatch";
 
-const operationIds = new Map<string, string>();
-function operationFor(binding: string, request: ChatAction) {
+const operations = new WeakMap<CompanySource["db"], Map<string, string>>();
+function operationFor(db: CompanySource["db"], binding: string, request: ChatAction) {
   if (request.kind === "answer" && request.action.op === "tell" && request.action.decisionId)
     return request.action.decisionId;
   const prompt = request.kind === "message" ? promptOf(request.action) : null;
   if (!prompt?.clientId) return randomUUID();
+  const operationIds = operations.get(db) ?? new Map<string, string>();
+  operations.set(db, operationIds);
   const key = JSON.stringify([
     binding,
     prompt.topic ?? null,
@@ -56,7 +58,7 @@ export async function runChatAt(
   signal?: AbortSignal,
 ): Promise<ChatResult & { installationId: string }> {
   signal?.throwIfAborted();
-  const operation = operationFor(target.bot.bindingId, request);
+  const operation = operationFor(target.db, target.bot.bindingId, request);
   const reply =
     target.kind === "remote"
       ? await target.home.chat(target.bot, request, operation, signal)

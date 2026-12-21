@@ -19,11 +19,11 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { backupFiles, makeRecoveryKey } from "@novogent/installer/backup";
 import { call, ORPCError } from "@orpc/server";
 
+import { followBackup, runningStep, startBackup } from "../backups/job";
 import { startOrFollowRestore } from "../backups/restore";
 import { runAction } from "../bot-calls";
 import { ToolRefusal } from "../company/desk";
 import type { Context } from "../context";
-import type { RestoreEvent } from "../schemas/backups";
 import { appRouter } from "./index";
 
 // Restoring a backup through the app: only the owner asks for it, a Bot never fills the recovery
@@ -120,8 +120,8 @@ async function signUp(invitation?: string): Promise<Session> {
   return session;
 }
 
-async function events(stream: AsyncIterable<RestoreEvent>): Promise<RestoreEvent[]> {
-  const seen: RestoreEvent[] = [];
+async function events<T>(stream: AsyncIterable<T>): Promise<T[]> {
+  const seen: T[] = [];
   for await (const event of stream) seen.push(event);
   return seen;
 }
@@ -259,14 +259,40 @@ test("a restore's call ends once it is under way and its record tells the rest, 
   });
 });
 
-test("a backup file arrives in chunks in order, and a chunk out of place is refused with where the upload stands", async () => {
+test("overlapping backup jobs report only their own installation's progress and outcome", async () => {
+  const withoutKey = installation("systemd");
+  const busy = installation("systemd");
+  await call(appRouter.backups.newKey, undefined, { context: context(await signUp(), busy) });
+  mkdirSync(backupFiles(busy).folder, { recursive: true });
+  writeFileSync(backupFiles(busy).running, String(process.pid));
+
+  // Subscribe to both jobs before either failure settles.
+  startBackup(withoutKey, () => undefined);
+  assert.equal(runningStep(withoutKey), "hermes");
+  assert.equal(runningStep(busy), null);
+  const first = events(followBackup(withoutKey, undefined));
+  startBackup(busy, () => undefined);
+  const second = events(followBackup(busy, undefined));
+  const opening = { type: "step", step: "hermes" };
+  assert.deepEqual(await first, [opening, { type: "failed", problem: "off" }]);
+  assert.deepEqual(await second, [opening, { type: "failed", problem: "busy" }]);
+  assert.equal(runningStep(withoutKey), null);
+  assert.equal(runningStep(busy), null);
+});
+
+test("each installation accepts its own backup chunks in order and refuses another's upload", async () => {
   const home = installation("systemd");
-  const owner = { context: context(await signUp(), home) };
+  const session = await signUp();
+  const owner = { context: context(session, home) };
+  const other = { context: context(session, installation("systemd")) };
   const chunk = (id: string, offset: number, text: string) =>
     call(appRouter.backups.upload.chunk, { id, offset, bytes: new File([text], "chunk") }, owner);
 
   const { id } = await call(appRouter.backups.upload.start, { size: 5 }, owner);
   assert.equal((await chunk(id, 0, "abc")).offset, 3);
+  const second = await call(appRouter.backups.upload.start, { size: 2 }, other);
+  await assert.rejects(call(appRouter.backups.upload.finish, { id }, other), refused("NOT_FOUND"));
+  await call(appRouter.backups.upload.cancel, { id: second.id }, other);
   await assert.rejects(
     chunk(id, 0, "abc"),
     (error) =>

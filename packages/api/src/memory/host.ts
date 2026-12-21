@@ -1,3 +1,4 @@
+import type { Database } from "@novogent/db";
 import {
   detectDocker,
   HonchoError,
@@ -27,16 +28,14 @@ const BLOCKED: Record<Exclude<DockerState, "ready">, MemoryHostBlocked> = {
   denied: "dockerDenied",
 };
 
-/** The one setup of this server: its state outlives the page that started it. */
-let setup: MemoryHostSetup = { state: "idle" };
-const listeners = new Set<(event: MemoryHostEvent) => void>();
-
-function tell(event: MemoryHostEvent): void {
-  if (event.type === "step") setup = { state: "running", step: event.step };
-  else if (event.type === "failed") setup = { state: "failed", problem: event.problem };
-  else setup = { state: "idle" };
-  for (const listener of listeners) listener(event);
+type Listener = (event: MemoryHostEvent) => void;
+interface Host {
+  setup: MemoryHostSetup;
+  listeners: Set<Listener>;
 }
+
+/** Each workspace's setup outlives the page that started it. */
+const hosts = new WeakMap<Database, Host>();
 
 /** Why Novogent cannot run Honcho here now, or null when it can. */
 async function blockedNow(home: string | undefined): Promise<MemoryHostBlocked | null> {
@@ -47,11 +46,13 @@ async function blockedNow(home: string | undefined): Promise<MemoryHostBlocked |
 }
 
 /** Whether Novogent can run Honcho on this machine, and the setup that runs or last failed. */
-export async function memoryHost(context: Pick<Context, "installation">): Promise<MemoryHost> {
+export async function memoryHost(
+  context: Pick<Context, "db" | "installation">,
+): Promise<MemoryHost> {
   return {
     blocked: await blockedNow(context.installation),
     installed: context.installation ? honchoInstalled(context.installation) : false,
-    setup,
+    setup: hosts.get(context.db)?.setup ?? { state: "idle" },
   };
 }
 
@@ -62,7 +63,7 @@ export interface HostSetupInput {
 }
 
 /** Sets Honcho up and turns memory on, telling each step; it ends with `done` or `failed`. */
-async function runSetup({ context, turnOn }: HostSetupInput): Promise<void> {
+async function runSetup({ context, turnOn }: HostSetupInput, tell: Listener): Promise<void> {
   const home = context.installation;
   let connecting = false;
   try {
@@ -110,15 +111,24 @@ export async function* followSetup(
   input: HostSetupInput,
   signal: AbortSignal | undefined,
 ): AsyncGenerator<MemoryHostEvent> {
+  const { db } = input.context;
+  const host: Host = hosts.get(db) ?? { setup: { state: "idle" }, listeners: new Set() };
+  hosts.set(db, host);
   const events = streamFrom<MemoryHostEvent>((listener) => {
-    listeners.add(listener);
-    if (setup.state === "running") listener({ type: "step", step: setup.step });
+    host.listeners.add(listener);
+    if (host.setup.state === "running") listener({ type: "step", step: host.setup.step });
     else {
+      const tell: Listener = (event) => {
+        if (event.type === "step") host.setup = { state: "running", step: event.step };
+        else if (event.type === "failed") host.setup = { state: "failed", problem: event.problem };
+        else host.setup = { state: "idle" };
+        for (const receive of host.listeners) receive(event);
+      };
       // Marked running before the first await, so a second caller follows this setup.
       tell({ type: "step", step: "check" });
-      void runSetup(input);
+      void runSetup(input, tell);
     }
-    return () => listeners.delete(listener);
+    return () => host.listeners.delete(listener);
   }, signal);
   for await (const event of events) {
     yield event;

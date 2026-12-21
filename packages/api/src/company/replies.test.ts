@@ -13,7 +13,7 @@ import { z } from "zod";
 
 import { handlePluginCall, type ToolChannel } from "./channel";
 import { pageChecks } from "./page-checks";
-import { PageProofs } from "./page-proofs";
+import { PageProofs, pageProofs } from "./page-proofs";
 import type { ReplyMarkdown } from "./replies";
 
 // What a Bot hears about a reply through the channel route, after it was sent and before: the files
@@ -82,9 +82,9 @@ function check(
   markdown: ReplyMarkdown,
   {
     token = channel.token,
-    proofs,
+    draw = false,
     running = null,
-  }: { token?: string; proofs?: PageProofs; running?: string | null } = {},
+  }: { token?: string; draw?: boolean; running?: string | null } = {},
 ) {
   active = running;
   return handlePluginCall(
@@ -94,7 +94,7 @@ function check(
       body: JSON.stringify({
         profile: "ada",
         session: "s1",
-        args: proofs ? { text, draw: true } : { text },
+        args: draw ? { text, draw } : { text },
       }),
     }),
     { kind: "reply" },
@@ -105,7 +105,6 @@ function check(
         server: { db: store.db, hermes: () => Promise.resolve(open), trustedOrigins: [] },
         markdown: () => markdown,
         viewNamed,
-        proofs,
       },
     },
   );
@@ -164,13 +163,13 @@ test("a page that showed with a fault comes back once, and again only when its f
     views: [{ name: "ad-results", data: { clicks: 12 }, problem: null }],
   };
   const drawn = (version: string) =>
-    pageChecks.note(
+    pageChecks(store.db).note(
       ada,
       { kind: "file", path: "board.html", version },
       { width: 343, scheme: "dark", problems: [{ kind: "edge", gap: 0, count: 4 }] },
     );
   drawn("one");
-  pageChecks.note(
+  pageChecks(store.db).note(
     ada,
     { kind: "view", version: "view-1" },
     { width: 343, scheme: "light", problems: [{ kind: "overflow", by: 80 }] },
@@ -188,7 +187,7 @@ test("a page that showed with a fault comes back once, and again only when its f
   assert.equal((await notes(await check("…", reply))).length, 1);
 });
 
-test("a reply's pages are drawn by its person's open app before it is sent, and told only once", async () => {
+test("a reply's pages are drawn by its person's open app before it is sent, and told only once", async (t) => {
   const reply: ReplyMarkdown = {
     previews: ["board.html"],
     html: [],
@@ -196,20 +195,18 @@ test("a reply's pages are drawn by its person's open app before it is sent, and 
     widgets: [],
     views: [{ name: "ad-results", data: { clicks: 12 }, problem: null }],
   };
-  const answered = async (proofs: PageProofs, running: string | null = "person:u1/a") =>
+  const answered = async (running: string | null = "person:u1/a") =>
     z
       .object({ notes: z.array(z.string()), pages: z.string() })
-      .parse(await (await check("…", reply, { proofs, running })).json());
+      .parse(await (await check("…", reply, { draw: true, running })).json());
 
-  const proofs = new PageProofs();
-  proofs.subscribe("u2", () =>
-    assert.fail("a page runs on the device of who started the turn only"),
-  );
-  const nobody = await answered(proofs);
+  const proofs = pageProofs(store.db);
+  t.after(proofs.subscribe("u2", () => assert.fail("Only the sender's app can draw the page.")));
+  const nobody = await answered();
   assert.deepEqual(nobody.notes, []);
   assert.match(nobody.pages, /^Not drawn: only an open Novogent app of .*: board\.html, view ad-/);
 
-  proofs.subscribe("u1", (id) => {
+  const stop = proofs.subscribe("u1", (id) => {
     assert.equal(proofs.take("u2", id), null, "another person's app is not handed the page");
     const proof = proofs.take("u1", id);
     assert.equal(proofs.take("u1", id), null, "another app draws nothing");
@@ -220,9 +217,10 @@ test("a reply's pages are drawn by its person's open app before it is sent, and 
       { width: 343, scheme: "dark", problems: wide ? [{ kind: "overflow", by: 80 }] : [] },
     ]);
   });
-  const routine = await answered(proofs, "7d71f61b-544a-48ad-8b98-27cb33a6dcf6");
+  t.after(stop);
+  const routine = await answered("7d71f61b-544a-48ad-8b98-27cb33a6dcf6");
   assert.match(routine.pages, /^Not drawn: /, "a turn no person started has no app to draw it");
-  const found = await answered(proofs);
+  const found = await answered();
   assert.equal(found.notes.length, 1);
   assert.match(found.notes[0] ?? "", /^::preview\{file="board\.html"\} shows, but .*dark.* 80 px/);
   assert.match(found.pages, /^Drawn at a phone's width .*: board\.html, view ad-results\.$/);

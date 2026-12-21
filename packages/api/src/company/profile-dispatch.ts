@@ -25,11 +25,12 @@ export function profileChanged(source: CompanySource) {
 
 export async function locateProfile(source: CompanySource, botId: string) {
   const remote = await source.installations?.remoteBinding(botId);
-  if (remote) return { kind: "remote" as const, ...remote };
+  if (remote) return { kind: "remote" as const, db: source.db, ...remote };
   const hub = await source.hermes(botId);
   const bot = bindingOf(hub, botId);
   return {
     kind: "local" as const,
+    db: source.db,
     hub,
     bot,
     verify: async () => {

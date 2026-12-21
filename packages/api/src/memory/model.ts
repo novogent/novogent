@@ -202,17 +202,21 @@ type Embedded = Awaited<ReturnType<typeof memoryModel.embed>>;
  */
 const EMBEDDED_FRESH_MS = 60_000;
 const EMBEDDED_KEPT = 256;
-const embedded = new Map<string, { at: number; answer: Promise<Embedded> }>();
+type EmbeddingCache = Map<string, { at: number; answer: Promise<Embedded> }>;
+const embeddingCaches = new WeakMap<Database, EmbeddingCache>();
 
 /** The answer for `key` asked within the last minute, if any; a failed one is not kept. */
-function embeddedBefore(key: string): Promise<Embedded> | undefined {
-  const known = embedded.get(key);
+function embeddedBefore(db: Database, key: string): Promise<Embedded> | undefined {
+  const embedded = embeddingCaches.get(db);
+  const known = embedded?.get(key);
   if (known && Date.now() - known.at < EMBEDDED_FRESH_MS) return known.answer;
-  embedded.delete(key);
+  embedded?.delete(key);
   return undefined;
 }
 
-function keepEmbedded(key: string, answer: Promise<Embedded>): void {
+function keepEmbedded(db: Database, key: string, answer: Promise<Embedded>): void {
+  const embedded: EmbeddingCache = embeddingCaches.get(db) ?? new Map();
+  embeddingCaches.set(db, embedded);
   embedded.set(key, { at: Date.now(), answer });
   answer.catch(() => embedded.delete(key));
   for (const oldest of embedded.keys()) {
@@ -314,7 +318,7 @@ export async function handleMemoryModelCall(
       typeof input === "string"
         ? JSON.stringify([route.service, route.model, dimensions ?? null, format ?? null, input])
         : null;
-    const before = key ? embeddedBefore(key) : undefined;
+    const before = key ? embeddedBefore(options.db, key) : undefined;
     try {
       const call =
         before ??
@@ -322,7 +326,7 @@ export async function handleMemoryModelCall(
           dimensions: dimensions ?? undefined,
           encodingFormat: format ?? undefined,
         });
-      if (key && !before) keepEmbedded(key, call);
+      if (key && !before) keepEmbedded(options.db, key, call);
       const { embeddings, usage } = await call;
       // The call that was made counts its tokens once; an answer given again cost nothing.
       if (!before) await recordModelUsage(options.db, "embedding", route, usage);

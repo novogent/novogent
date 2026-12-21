@@ -41,7 +41,7 @@ import { ToolRefusal } from "./desk";
 import { tiePromptFiles } from "./files";
 import { assignArgs, goalDesk, reportArgs } from "./goals";
 import { directoryArgs, organizationDesk } from "./organization";
-import { pageProofs, type PageProofs } from "./page-proofs";
+import { pageProofs } from "./page-proofs";
 import {
   checkReply,
   replyArgs,
@@ -283,7 +283,6 @@ export interface PluginServices {
   server: ServerContext;
   markdown: (text: string) => ReplyMarkdown;
   viewNamed: ViewNamed;
-  proofs?: PageProofs;
 }
 
 export interface PluginOrigin {
@@ -334,10 +333,11 @@ async function executeCall(
     case "reply": {
       const draw = async (proof: PageProof) => {
         const person = await origin.caller();
-        return person ? (services.proofs ?? pageProofs).draw(person.id, proof) : null;
+        return person ? pageProofs(server.db).draw(person.id, proof) : null;
       };
       return {
         ...(await checkReply(await origin.files(), bot, call.value.text, {
+          db: server.db,
           markdown: services.markdown,
           viewNamed: services.viewNamed,
           draw: call.value.draw ? draw : null,

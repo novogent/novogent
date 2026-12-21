@@ -1,3 +1,5 @@
+import type { Database } from "@novogent/db";
+
 import type { DrawnPage, PageFindings, PageProblem } from "../schemas/pages";
 
 // What the frames on people's screens measured of the pages Bots drew, kept until each Bot's next
@@ -42,7 +44,7 @@ function words(problem: PageProblem): string {
 const clause = ({ width, scheme, problems }: PageFindings): string =>
   `at ${width} px wide in the ${scheme} theme ${problems.map(words).join("; ")}`;
 
-export class PageChecks {
+class PageChecks {
   private readonly pages = new Map<string, Checked>();
 
   note(botId: string, page: DrawnPage, findings: PageFindings): void {
@@ -91,5 +93,14 @@ export class PageChecks {
   }
 }
 
-/** The server's one record of drawn pages. */
-export const pageChecks = new PageChecks();
+const checks = new WeakMap<Database, PageChecks>();
+
+/** The page findings shared by a company's screens and Bots. */
+export function pageChecks(db: Database): PageChecks {
+  let current = checks.get(db);
+  if (!current) {
+    current = new PageChecks();
+    checks.set(db, current);
+  }
+  return current;
+}
