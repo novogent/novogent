@@ -10,7 +10,7 @@ One person can use a Bot for daily tasks, study or project work. A team can shar
 
 On a fresh installation with a model, the owner can pick a starting point or skip the choice. A choice suggests a menu and directs the main Bot's first question. It never sets an account type. A plan needs the owner's agreement before application. The templates remain available later.
 
-Each person's menu follows them across devices in this workspace. Chats stays first. For you, Board, Routines and Files are the standard pins. More holds unpinned pages, apps and views as well as pins that do not fit. Edit menu and Settings remain available. A person can ask a Bot to change their menu, and can undo the latest save. Hiding an item leaves its permissions and data intact.
+Each person's menu follows them across devices in this workspace. Chats stays first. For you, Board, Routines and Files are the standard pins. More holds unpinned pages, apps and views as well as pins that do not fit. The workspace logo opens the account and quick settings, including the workspace list on desktop when there is more than one. Settings stays on the rail. Edit menu opens from the account's Appearance group in Settings or from search. A person can ask a Bot to change their menu, and can undo the latest save. Hiding an item leaves its permissions and data intact.
 
 ## Layers
 

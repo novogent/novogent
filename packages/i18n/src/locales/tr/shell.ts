@@ -99,8 +99,7 @@ export const shell: Catalog["shell"] = {
     routines: "Rutinler",
     more: "Daha fazla",
     apps: "Uygulamalar",
-    account: "Hesabın",
-    accountNamed: "Hesabın, {{name}}",
+    account: "Hesap ve çalışma alanı",
     spent: "Bu ay {{spent}} harcandı",
     spentOf: "Bu ay {{limit}} bütçenin {{spent}} kadarı harcandı",
     thisMonth: "Bu ay",
@@ -115,7 +114,7 @@ export const shell: Catalog["shell"] = {
   },
   companies: {
     title: "Çalışma alanları",
-    button: "Çalışma alanı: {{name}}",
+    button: "{{name}}. Hesap ve ayarlar",
     buttonWaiting_one:
       "Çalışma alanı: {{name}}. Başka çalışma alanında {{count}} Bot seni bekliyor",
     buttonWaiting_other:
@@ -124,7 +123,7 @@ export const shell: Catalog["shell"] = {
     waiting_other: "{{count}} Bot seni bekliyor",
     clear: "Bekleyen bir şey yok",
     add: "Çalışma alanı ekle…",
-    newWindow: "Yeni pencerede aç",
+    newWindow: "{{name}} çalışma alanını yeni pencerede aç",
     windowTitle: "{{app}} · {{name}}",
   },
   list: {

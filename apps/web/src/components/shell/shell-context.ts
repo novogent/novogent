@@ -74,6 +74,8 @@ export interface ShellState {
   speechLanguage: SpeechLanguageState;
   /** Opens Give a task over whatever page is open. */
   giveTask: () => void;
+  /** Opens the same personal menu sheet from Settings and from a search. */
+  editMenu: () => void;
   /** The company's Bots as words may mention them, by name or by profile name. */
   mentions: readonly MentionMember[];
 }

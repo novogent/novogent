@@ -2,7 +2,7 @@ import { startingMenu, type MenuLayout, type MenuState } from "@novogent/api/sch
 import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { toast } from "sonner";
 
 import { client, orpc } from "@/utils/orpc";
@@ -11,11 +11,8 @@ import { railEntries } from "./rail-pages";
 
 const DEFAULT = startingMenu();
 
-/** Keep a draft's revision fixed while other devices or a Bot can change the saved menu. */
+/** Both the rail and the settings sheet read this person's menu and available destinations. */
 export function useRailMenu() {
-  const { t } = useTranslation();
-  const cache = useQueryClient();
-  const [draft, setDraft] = useState<MenuState | null>(null);
   const meta = { ownErrorState: true };
   const menu = useQuery({ ...orpc.settings.menu.queryOptions(), meta });
   const apps = useQuery({ ...orpc.apps.list.queryOptions(), meta });
@@ -25,6 +22,20 @@ export function useRailMenu() {
     [apps.data, views.data],
   );
 
+  return {
+    entries,
+    layout: menu.data?.layout ?? DEFAULT,
+    state: apps.data && views.data ? menu.data : undefined,
+    loading: menu.isPending || apps.isPending || views.isPending,
+    retry() {
+      for (const list of [menu, apps, views]) if (!list.data) void list.refetch();
+    },
+  };
+}
+
+export function useMenuChanges(revision: number, close: () => void) {
+  const { t } = useTranslation();
+  const cache = useQueryClient();
   const undo = useMutation({
     mutationFn: (revision: number) => client.settings.undoMenu({ revision }),
     onSuccess: (next) => {
@@ -47,45 +58,19 @@ export function useRailMenu() {
 
   function updated(next: MenuState) {
     cache.setQueryData(orpc.settings.menu.queryKey(), next);
-    setDraft(null);
+    close();
   }
 
   function failed(error: unknown) {
     const conflict = error instanceof ORPCError && error.code === "CONFLICT";
-    if (conflict) setDraft(null);
-    void menu.refetch();
+    if (conflict) close();
+    void cache.invalidateQueries({ queryKey: orpc.settings.menu.queryKey() });
     toast.error(t(conflict ? "menuEditor.conflict" : "menuEditor.failed"));
   }
 
-  function edit() {
-    if (!menu.data || !apps.data || !views.data) {
-      for (const list of [menu, apps, views]) if (!list.data) void list.refetch();
-      toast.error(t("menuEditor.unavailable"));
-      return;
-    }
-    // Never save a partial catalog during an outage. Retired entries disappear on the next edit.
-    const available = new Set(entries.map(({ id }) => id));
-    setDraft({
-      ...menu.data,
-      layout: menu.data.layout.map((group) => ({
-        ...group,
-        items: group.items.filter((id) => available.has(id)),
-      })),
-    });
-  }
-
   return {
-    entries,
-    layout: menu.data?.layout ?? DEFAULT,
-    loading: menu.isPending || apps.isPending || views.isPending,
-    edit,
-    editor: draft && {
-      layout: draft.layout,
-      canUndo: draft.canUndo,
-      onSave: (layout: MenuLayout | null) => save.mutate({ revision: draft.revision, layout }),
-      onUndo: () => undo.mutate(draft.revision),
-      busy: save.isPending || undo.isPending,
-      onClose: () => setDraft(null),
-    },
+    onSave: (layout: MenuLayout | null) => save.mutate({ revision, layout }),
+    onUndo: () => undo.mutate(revision),
+    busy: save.isPending || undo.isPending,
   };
 }

@@ -401,6 +401,11 @@ async function switchByCommands(page: Page, html: Locator): Promise<void> {
   await openPalette(page);
   await field(page).fill("koyu");
   await expect(option(page, "theme:dark")).toBeVisible();
+  await field(page).fill("menüyü düzenle");
+  await option(page, "edit-menu").click();
+  await expect(page.locator("[data-menu-editor]")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-menu-editor]")).toHaveCount(0);
 }
 
 test("Ctrl+N makes a Bot, Ctrl+/ lists every shortcut, and Stop ends a Bot's reply", async ({

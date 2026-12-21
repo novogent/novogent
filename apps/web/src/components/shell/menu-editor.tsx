@@ -3,6 +3,7 @@ import {
   MENU_GROUP_TITLE_MAX,
   menuLayoutSchema,
   type MenuLayout,
+  type MenuState,
 } from "@novogent/api/schemas/menu";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
@@ -25,35 +26,66 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ListGroup, Tile } from "@/components/settings/list";
+import { ListSkeleton, LoadError } from "@/components/states";
 import { DragArea, useDragItem, useDropPlace, useSortItem, type Drop } from "@/lib/drag";
+
+import { useRailEntry } from "./rail-entry";
+import { useMenuChanges, useRailMenu } from "./use-rail-menu";
 
 type Choice = { id: string; title: string; icon: ReactNode };
 type Group = MenuLayout[number] & { key: number };
 type MovePage = (id: string, group: number | null, position?: number) => void;
 
-/** Edits a private draft. Saving, restoring defaults and undoing a save each write once. */
-export function MenuEditor({
-  layout,
+/** The phone can open the editor without opening the drawer, so the catalog may still be loading. */
+export function MenuEditor({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const { entries, state, loading, retry } = useRailMenu();
+  const { label, icon } = useRailEntry();
+  if (!state)
+    return (
+      <Sheet open width="wide" title={t("menuEditor.title")} onOpenChange={onClose}>
+        {loading ? (
+          <ListSkeleton />
+        ) : (
+          <LoadError message={t("menuEditor.unavailable")} onRetry={retry} />
+        )}
+      </Sheet>
+    );
+  return (
+    <MenuDraft
+      initial={state}
+      choices={entries.map((entry) => ({
+        id: entry.id,
+        title: label(entry),
+        icon: icon(entry, "size-4.5"),
+      }))}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Freeze the revision with the draft so a Bot or another device cannot be overwritten. */
+function MenuDraft({
+  initial,
   choices,
-  onSave,
-  onUndo,
-  canUndo,
-  busy,
   onClose,
 }: {
-  layout: MenuLayout;
+  initial: MenuState;
   choices: readonly Choice[];
-  onSave: (layout: MenuLayout | null) => void;
-  onUndo: () => void;
-  canUndo: boolean;
-  busy: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [groups, setGroups] = useState<Group[]>(() =>
-    layout.map((group, key) => ({ ...group, key })),
-  );
-  const nextKey = useRef(layout.length);
+  const [{ revision, canUndo }] = useState(initial);
+  const { onSave, onUndo, busy } = useMenuChanges(revision, onClose);
+  const [groups, setGroups] = useState<Group[]>(() => {
+    const available = new Set(choices.map(({ id }) => id));
+    return initial.layout.map((group, key) => ({
+      ...group,
+      key,
+      items: group.items.filter((id) => available.has(id)),
+    }));
+  });
+  const nextKey = useRef(groups.length);
   const [notice, setNotice] = useState("");
   const [invalid, setInvalid] = useState<number | null>(null);
   const formId = useId();

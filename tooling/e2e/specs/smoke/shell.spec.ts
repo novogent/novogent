@@ -427,11 +427,15 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
   await rail.locator('a[data-rail-link="chats"]').click();
   await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
 
-  // The account's card names the person over its rows.
-  await rail.locator('[data-menu="rail-account"]').click();
-  await expect(page.locator('[data-account-card] [data-action="sign-out"]')).toBeVisible();
+  // The workspace at the head of the rail opens the account controls.
+  const workspace = rail.locator('[data-menu="company-switcher"]');
+  const card = page.locator("[data-account-card]");
+  await workspace.press("Enter");
+  await expect(card.locator('a[href="/settings"]')).toBeVisible();
+  await expect(card.locator('[data-action="sign-out"]')).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator("[data-account-card]")).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  await expect(workspace).toBeFocused();
 
   // Folded, the list keeps each Bot's face, links included; the fold is kept with the person.
   const folded = saved(page);
@@ -455,14 +459,19 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
   const more = rail.locator('[data-menu="rail-more"]');
   const policy = rail.locator('a[data-rail-link="/company/policy"]');
   await page.setViewportSize({ width: WIDE.width, height: 1200 });
-  const edit = rail.locator('[data-action="edit-menu"]');
+  const settings = rail.locator('a[href="/settings"]');
+  const edit = async () => {
+    await settings.click();
+    await page.locator('main a[href="/settings/profile"]').click();
+    await page.locator("#edit-menu").click();
+  };
   await expect(more).toBeVisible();
   await expect(policy).toHaveCount(0);
   const other = await page.context().newPage();
   await other.setViewportSize({ width: WIDE.width, height: 1200 });
   await other.goto("/");
-  await expect(other.locator('[data-action="edit-menu"]')).toBeEnabled({ timeout: 60_000 });
-  await edit.click();
+  await expect(other.locator('[data-rail-link="/routines"]')).toBeVisible({ timeout: 60_000 });
+  await edit();
   await page.locator('[data-action="menu-add-group"]').click();
   const group = page.locator('[data-menu-group="1"] input[type="text"]');
   await expect(group).toBeFocused();
@@ -477,11 +486,12 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
   await other.close();
   await page.reload();
   await expect(policy).toBeVisible({ timeout: 60_000 });
-  // The shorter window moves pins to More and keeps the account in view.
-  await page.setViewportSize({ width: WIDE.width, height: 560 });
+  // The shorter window moves pins to More and keeps the workspace and Settings in view.
+  await page.setViewportSize({ width: WIDE.width, height: 450 });
   await expect(more).toBeVisible();
   await expect(policy).toHaveCount(0);
-  await expect(rail.locator('[data-menu="rail-account"]')).toBeInViewport({ ratio: 1 });
+  await expect(workspace).toBeInViewport({ ratio: 1 });
+  await expect(settings).toBeInViewport({ ratio: 1 });
   await more.click();
   await page.locator('[data-rail-more="/company/policy"]').click();
   await expect(page).toHaveURL(/\/company\/policy$/);
@@ -494,21 +504,22 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
   await expect(page.getByRole("menu")).toHaveCount(0);
 
   await page.setViewportSize({ width: WIDE.width, height: 1200 });
-  await edit.click();
+  await edit();
   await page.locator('[data-action="menu-undo"]').click();
   await expect(policy).toHaveCount(0);
   await expect(rail).not.toContainText("Research");
 
-  // A window too short even for More scrolls the rail under the wheel, so its last button is in
-  // reach.
-  await page.setViewportSize({ width: WIDE.width, height: 300 });
-  const account = rail.locator('[data-menu="rail-account"]');
-  await expect(account).not.toBeInViewport({ ratio: 1 });
-  await rail.locator('a[data-rail-link="chats"]').hover();
+  // In a short window the wheel reaches Settings at the foot and the workspace at the top.
+  await page.setViewportSize({ width: WIDE.width, height: 220 });
+  await expect(rail.locator("[data-rail-pages] > *")).toHaveCount(2);
+  await expect(settings).not.toBeInViewport({ ratio: 1 });
+  await workspace.hover();
   await page.mouse.wheel(0, 600);
-  await expect(account).toBeInViewport({ ratio: 1 });
-  await account.click();
-  await expect(page.locator('[data-account-card] [data-action="sign-out"]')).toBeVisible();
+  await expect(settings).toBeInViewport({ ratio: 1 });
+  await page.mouse.wheel(0, -600);
+  await expect(workspace).toBeInViewport({ ratio: 1 });
+  await workspace.click();
+  await expect(card.locator('[data-action="sign-out"]')).toBeVisible();
   await page.keyboard.press("Escape");
 });
 

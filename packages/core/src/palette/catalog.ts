@@ -58,6 +58,7 @@ export type PaletteTarget =
   /** Opens Give a task, for any Bot or the main one to hand on. */
   | { kind: "giveTask" }
   | { kind: "newBot" }
+  | { kind: "editMenu" }
   /** Stops the reply the Bot is writing in its chat, and declines what it waits on there. */
   | { kind: "stop"; botId: string }
   | { kind: "theme"; theme: Theme }
@@ -119,6 +120,7 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
     { id: "give-task", section: "commands", target: { kind: "giveTask" }, suggested: next() },
     { id: "new-bot", section: "commands", target: { kind: "newBot" }, suggested: next() },
   );
+  items.push({ id: "edit-menu", section: "commands", target: { kind: "editMenu" } });
   for (const page of PALETTE_PAGES) {
     if (page === "invitations" && !input.superadmin) continue;
     items.push({

@@ -121,16 +121,37 @@ test("the menu at a tab page's start opens every page the rail has, and closes o
     await each.locator("header [data-menu-open]").click();
     await expect(each.locator("dialog[open] [data-rail]")).toBeVisible();
   });
-  await capture("menu-editor", async (each) => {
+  const panel = page.locator("[data-account-card]");
+  await menu.locator('[data-menu="company-switcher"]').click();
+  await expect(panel.locator('a[href="/settings/profile"]')).toBeVisible();
+  await expect(panel.locator('a[href="/settings/security"]')).toBeVisible();
+  await panel.locator('[data-name="language"]').click();
+  await expect(page.locator('[role="option"][data-value="tr"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(menu).toBeVisible();
+  await capture("workspace-account", async (each) => {
     await each.goto("/");
     if ((each.viewportSize()?.width ?? 0) < 900)
       await each.locator("header [data-menu-open]").click();
-    await each.locator('[data-action="edit-menu"]').click();
-    await expect(each.locator("[data-menu-editor]")).toBeVisible();
+    await each.locator('[data-menu="company-switcher"]').click();
+    await expect(each.locator("[data-account-card]")).toBeVisible();
   });
   await menu.locator('a[href="/settings"]').click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(menu).toHaveCount(0);
+  await page.locator('main a[href="/settings/profile"]').click();
+  await page.locator("#edit-menu").click();
+  await expect(page.locator("[data-menu-editor]")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-menu-editor]")).toHaveCount(0);
+  await capture("menu-editor", async (each) => {
+    await each.goto("/settings/profile");
+    await each.locator("#edit-menu").click();
+    await expect(each.locator("[data-menu-editor]")).toBeVisible();
+  });
 
   // Esc closes it where it stands.
   await page.goto("/company");

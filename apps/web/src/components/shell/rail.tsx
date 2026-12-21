@@ -8,14 +8,10 @@ import {
   MessagesSquare,
   PanelLeftClose,
   PanelLeftOpen,
-  ListFilter,
-  PanelTop,
   Settings,
 } from "lucide-react";
 import {
   Fragment,
-  lazy,
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -27,13 +23,10 @@ import {
 
 import { AppIcon } from "@/components/apps/app-icon";
 import { useCompanyLook } from "@/components/company/appearance";
-import { useMemberTitle } from "@/components/company/headcount";
 import { deferPopup } from "@/components/deferred-popup";
 import { useForYou } from "@/components/for-you/use-for-you";
 import { PaletteButton } from "@/components/palette/button";
-import { PersonMark } from "@/components/person-mark";
 import { UpdateButton } from "@/components/update/button";
-import { authClient } from "@/lib/auth-client";
 import { useTitleBar } from "@/lib/title-bar";
 import { orpc } from "@/utils/orpc";
 
@@ -65,16 +58,13 @@ import {
   type RailEntry,
 } from "./rail-pages";
 import { useShell } from "./shell-context";
+import { useRailEntry } from "./rail-entry";
 import { useRailMenu } from "./use-rail-menu";
 
 const RAIL_ID = "page-rail";
-const MenuEditor = lazy(async () => ({ default: (await import("./menu-editor")).MenuEditor }));
 
 const MoreMenu = deferPopup("menu", () =>
   import("./rail-menus-popup").then((module) => module.MoreMenuPopup),
-);
-const AccountCard = deferPopup("dialog", () =>
-  import("./account-popup").then((module) => module.AccountPopup),
 );
 
 /** The rail's hairline between its parts. */
@@ -85,13 +75,10 @@ function Divider({ className }: { className?: string }) {
 /**
  * The page rail on the frame's black in the dark palette in both themes. In the wide frame it is
  * 232 px: a top row with its fold button and back and forward at its end (the window's title bar
- * in the desktop app, where a Mac's window buttons sit at its start), the company with who works
- * there, Chats and the company's pages, as many as the window's height holds with More holding the
- * rest, and at its foot the desktop app's update while one waits, the company's pause while it
- * holds, this month's spend, search and commands, Settings and the person's account. `folded`, it
- * keeps the same rows as icons, each named by its tooltip. In the phone's menu (`place="drawer"`)
- * the same rail shows every pinned page, scrolling where the screen is short, without search, which the
- * phone's bars carry.
+ * in the desktop app, where a Mac's window buttons sit at its start), the workspace and account button,
+ * Chats and as many pins as fit. More holds the rest. The foot holds pending updates, a pause in
+ * effect, this month's spend, search and Settings. Folded, it keeps the same rows as icons with
+ * tooltips. The phone drawer shows every pin and scrolls on short screens. Its page bar has search.
  */
 export function Rail({
   place = "frame",
@@ -136,17 +123,7 @@ export function Rail({
   const { count: waiting } = useForYou();
   const waitingInMore = more.some((entry) => entry.id === "waiting") ? waiting : 0;
   const tip = (name: string) => (iconOnly ? name : undefined);
-  const label = (entry: RailEntry) =>
-    entry.kind === "app"
-      ? entry.app.title
-      : entry.kind === "view"
-        ? entry.view.title
-        : t(entry.label);
-  const icon = (entry: RailEntry, className?: string) => {
-    if (entry.kind === "app") return <AppIcon mask={entry.app.iconMask} className={className} />;
-    const Icon = entry.kind === "view" ? PanelTop : entry.icon;
-    return <Icon className={className} strokeWidth={1.8} aria-hidden />;
-  };
+  const { label, icon } = useRailEntry();
   const counted = (entry: RailEntry | null, count: number, lit: boolean) => (
     <>
       <span className="relative flex-none">
@@ -315,17 +292,6 @@ export function Rail({
           <PausedRow place={at} />
           <SpendRing place={at} />
           {drawer ? null : <PaletteButton size="rail" />}
-          <button
-            type="button"
-            className={railItem(at)}
-            data-action="edit-menu"
-            title={tip(t("menuEditor.title"))}
-            onClick={menu.edit}
-            disabled={menu.loading}
-          >
-            <ListFilter className={RAIL_ICON} strokeWidth={1.8} aria-hidden />
-            <span className={railName(at)}>{t("menuEditor.title")}</span>
-          </button>
           {/* People and help live in Settings, so it stays lit on the people page. */}
           <Link
             to="/settings"
@@ -337,21 +303,8 @@ export function Rail({
             <Settings className={RAIL_ICON} strokeWidth={1.8} aria-hidden />
             <span className={railName(at)}>{t("shell.settings")}</span>
           </Link>
-          <AccountButton place={at} />
         </div>
       </nav>
-      {menu.editor ? (
-        <Suspense fallback={null}>
-          <MenuEditor
-            {...menu.editor}
-            choices={menu.entries.map((entry) => ({
-              id: entry.id,
-              title: label(entry),
-              icon: icon(entry, "size-4.5"),
-            }))}
-          />
-        </Suspense>
-      ) : null}
     </RailFolded>
   );
 }
@@ -596,63 +549,5 @@ function SpendRing({ place }: { place: RailPlace }) {
       )}
       <span className="sr-only">{label}</span>
     </Link>
-  );
-}
-
-/**
- * The person's picture or initials with their name and what the company calls them; it opens their
- * account card. Folded, the picture stands alone and its tooltip names them.
- */
-function AccountButton({ place }: { place: RailPlace }) {
-  const { t } = useTranslation();
-  const session = authClient.useSession();
-  const user = session.data?.user;
-  const name = user?.name || user?.email || "";
-  const title = useMemberTitle(user?.id);
-  const drawer = place === "drawer";
-  const folded = place === "folded";
-  return (
-    <AccountCard
-      name={user?.name ?? ""}
-      email={user?.email ?? ""}
-      picture={user?.image ?? null}
-      trigger={{
-        "data-menu": "rail-account",
-        title: folded ? name : undefined,
-        className: cn(
-          "pressable flex w-full flex-none items-center rounded-xl text-start hover:bg-fill-2 data-popup-open:bg-fill-2",
-          drawer ? "h-13 gap-3" : "h-12 gap-2.5",
-          folded ? "size-12 self-center justify-center rounded-full" : "px-2",
-        ),
-        children: (
-          <>
-            <PersonMark
-              name={name}
-              picture={user?.image ?? null}
-              className={cn(
-                "flex-none bg-fill-3 text-caption font-medium text-ink compact:text-footnote",
-                drawer ? "size-8" : "size-7.5",
-              )}
-            />
-            <span className="sr-only">{t("shell.rail.accountNamed", { name })}</span>
-            <span aria-hidden className={cn("flex min-w-0 flex-col", folded && "hidden")}>
-              <span
-                className={cn(
-                  "truncate font-medium",
-                  drawer ? "text-subhead leading-5" : "text-body leading-4.5",
-                )}
-              >
-                {name}
-              </span>
-              {title ? (
-                <span className="truncate text-caption text-ink/60 compact:text-footnote">
-                  {title}
-                </span>
-              ) : null}
-            </span>
-          </>
-        ),
-      }}
-    />
   );
 }

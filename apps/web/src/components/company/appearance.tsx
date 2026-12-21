@@ -184,14 +184,14 @@ export function CompanyColour() {
 
 /**
  * The company's logo round on its colour, which shows through a logo's clear parts; without a
- * logo, `empty` on the colour.
+ * logo, `empty` or the initial of a desktop workspace on the colour.
  */
 export function CompanyLogoMark({
   look,
   className,
-  empty = null,
+  empty = look.label ? (/[\p{L}\p{N}]/u.exec(look.label)?.[0] ?? "?").toLocaleUpperCase() : null,
 }: {
-  look: CompanyLook & { logo: string | null };
+  look: CompanyLook & { logo: string | null; label?: string };
   className: string;
   empty?: ReactNode;
 }) {

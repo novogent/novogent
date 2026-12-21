@@ -58,11 +58,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const dialog = (page: Page) => page.locator("dialog[open]");
 
-/** Opens the person's account card, from the rail on a wide window and the menu on a phone. */
+/** The workspace opens account controls at the top of the rail and in the phone menu. */
 async function openAccount(page: Page): Promise<void> {
   const card = page.locator("[data-account-card]");
   if (await card.isVisible()) return;
-  const account = page.locator('[data-menu="rail-account"]').filter({ visible: true });
+  const account = page.locator('[data-menu="company-switcher"]').filter({ visible: true });
   const menu = page.locator("[data-menu-open]").filter({ visible: true });
   // Right after a load neither may be drawn yet; a bare check would pick the menu on a wide window.
   await expect(account.or(menu).first()).toBeVisible({ timeout: 30_000 });
@@ -1221,7 +1221,7 @@ test("the owner gives the company a logo that marks the rail and the tab for eve
   }
 });
 
-test("a person sets their picture and name in their profile, and the rail and the organization chart show them", async ({
+test("a person sets their picture and name in their profile, and the workspace menu and the organization chart show them", async ({
   browser,
   owner,
   stack,
@@ -1241,17 +1241,24 @@ test("a person sets their picture and name in their profile, and the rail and th
   try {
     const page = await context.newPage();
     await openSettings(page);
-    const account = page.locator('[data-menu="rail-account"]');
+    const account = page.locator('[data-account-card] a[data-account="profile"]');
+    await openAccount(page);
+    await expect(account).toContainText(credentials.name);
+    await expect(account).toContainText(credentials.email);
     await account.click();
-    await page.locator('[data-account-card] a[data-account="profile"]').click();
     await expect(page).toHaveURL(/\/settings\/profile$/);
+    await expect(account).toHaveCount(0);
 
     const choice = page.locator('[data-picture-choice="profile-picture"]');
     await choice.locator('input[type="file"]').setInputFiles(svgFile("face.svg", 200, 120));
+    await openAccount(page);
     await expect(
       account.locator("img[data-person-picture]"),
-      "the rail shows the picture instead of the initial",
+      "the workspace menu shows the picture instead of the initial",
     ).toHaveAttribute("src", RASTER);
+    await expect(page.locator("[data-rail] img[data-person-picture]")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(account).toHaveCount(0);
     await expect(choice.locator("img[data-person-picture]")).toHaveAttribute("src", RASTER);
 
     const renamed = `Smoke renamed ${credentials.email.slice(0, 6)}`;
@@ -1264,7 +1271,10 @@ test("a person sets their picture and name in their profile, and the rail and th
     ).toBeDisabled();
     await name.fill(renamed);
     await name.press("Enter");
-    await expect(account, "the rail names the new name").toContainText(renamed);
+    await openAccount(page);
+    await expect(account, "the workspace menu shows the new name").toContainText(renamed);
+    await page.keyboard.press("Escape");
+    await expect(account).toHaveCount(0);
 
     await page.goto("/company/organization");
     const row = page.locator('[data-member^="person:"]').filter({ hasText: renamed });
@@ -1277,11 +1287,14 @@ test("a person sets their picture and name in their profile, and the rail and th
     await page.locator('main a[href="/settings/profile"]').click();
     await expect(choice.locator("img[data-person-picture]")).toBeVisible({ timeout: 60_000 });
     await choice.locator('[data-action="profile-picture-remove"]').click();
+    await openAccount(page);
     await expect(
       account.locator("img[data-person-picture]"),
       "removed, the initial comes back",
     ).toHaveCount(0);
-    await expect(account).toContainText("S");
+    await expect(account.getByText("S", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(account).toHaveCount(0);
   } finally {
     await context.close();
   }

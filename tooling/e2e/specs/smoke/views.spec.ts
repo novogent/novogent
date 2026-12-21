@@ -80,7 +80,8 @@ test("a reply draws its data with a registered view, which the Views page shows 
 
   const start = page.viewportSize();
   await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.locator('[data-action="edit-menu"]').click();
+  await page.goto("/settings/profile");
+  await page.locator("#edit-menu").click();
   await page.locator(`[data-menu-item="view:${NAME}"] [data-action="menu-show"]`).click();
   await page.locator('[data-action="menu-save"]').click();
   const pin = page.locator(`[data-rail-link="/company/views?view=${NAME}"]`);

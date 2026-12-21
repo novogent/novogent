@@ -64,6 +64,7 @@ export const palette = {
     giveTask: "Give a task",
     giveTaskWords: "task work assign job schedule repeat",
     newBot: "New Bot",
+    editMenuWords: "sidebar navigation pin hide reorder",
     newBotWords: "create add make",
     stop: "Stop {{name}}",
     stopDetail: "Stops the reply it is writing",

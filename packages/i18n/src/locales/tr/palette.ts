@@ -66,6 +66,7 @@ export const palette: Catalog["palette"] = {
     giveTask: "Bir iş ver",
     giveTaskWords: "iş görev ata ver zamanla tekrarla",
     newBot: "Yeni Bot",
+    editMenuWords: "kenar çubuğu yan menü sırala göster gizle sabitle",
     newBotWords: "oluştur ekle yap",
     stop: "{{name}} Bot’unu durdur",
     stopDetail: "Yazdığı cevabı durdurur",

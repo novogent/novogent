@@ -21,7 +21,16 @@ import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { cn } from "@novogent/ui/lib/utils";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { useWaitingRequests } from "@/components/access/use-waiting-requests";
 import { BotLooks, type FaceLook } from "@/components/bot-face";
@@ -134,6 +143,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const keyboardMove = useBotKeys(roster, layout, selectedId);
   const wide = useWide();
   const tabs = useTabPage();
+  const [editing, setEditing] = useState(false);
+  const editMenu = useCallback(() => setEditing(true), []);
   const [giving, setGiving] = useState(false);
   const giveTask = useCallback(() => setGiving(true), []);
   useDocumentTitle(roster, selectedId, visible);
@@ -187,6 +198,7 @@ export function Shell({ children }: { children: ReactNode }) {
       lookout,
       speechLanguage,
       giveTask,
+      editMenu,
       mentions,
     }),
     [
@@ -204,6 +216,7 @@ export function Shell({ children }: { children: ReactNode }) {
       lookout,
       speechLanguage,
       giveTask,
+      editMenu,
       mentions,
     ],
   );
@@ -290,6 +303,11 @@ export function Shell({ children }: { children: ReactNode }) {
         {tabs ? <TabBar onGive={giveTask} /> : null}
         {/* Beside the tabs, not in them, so an open sheet stays open past 900 px. */}
         <GiveTaskSheet open={giving} onOpenChange={setGiving} />
+        {editing ? (
+          <Suspense fallback={null}>
+            <MenuEditor onClose={() => setEditing(false)} />
+          </Suspense>
+        ) : null}
         {wide ? null : <MenuDrawer />}
         <PaletteLayer />
         <NotificationsLayer roster={roster} />
@@ -298,6 +316,8 @@ export function Shell({ children }: { children: ReactNode }) {
     </ShellContext.Provider>
   );
 }
+
+const MenuEditor = lazy(async () => ({ default: (await import("./menu-editor")).MenuEditor }));
 
 /** The person's order and folds of the roster's sections, kept in their appearance. */
 function useRosterLayout(roster: RosterState, appearance: AppearanceState): RosterLayout {

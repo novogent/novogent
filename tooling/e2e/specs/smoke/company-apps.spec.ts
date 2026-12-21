@@ -86,11 +86,12 @@ test("an app published from the working folder opens in its frame, keeps records
   // under it; a page opened from the rail or from inside reaches the other side without a reload.
   const start = page.viewportSize();
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`/apps/${NAME}`);
+  await page.goto("/settings/profile");
   const appRow = page.locator(`nav[data-rail] a[data-rail-link="/apps/${NAME}"]`);
-  await page.locator('[data-action="edit-menu"]').click();
+  await page.locator("#edit-menu").click();
   await page.locator(`[data-menu-item="app:${NAME}"] [data-action="menu-show"]`).click();
   await page.locator('[data-action="menu-save"]').click();
+  await appRow.click();
   await expect(appRow).toHaveAttribute("aria-current", "page", { timeout: 60_000 });
   const frame = page.locator(`[data-app-frame="${NAME}"] iframe`).contentFrame();
   await expect(frame.locator("#page")).toHaveText("home", { timeout: 60_000 });

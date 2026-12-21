@@ -34,7 +34,10 @@ export function MenuDrawer() {
     <dialog
       ref={ref}
       aria-label={t("shell.menu.title")}
-      onClose={() => setMenuOpen(false)}
+      onClose={(event) => {
+        // A sheet opened inside the drawer also reports its close here.
+        if (event.target === event.currentTarget) setMenuOpen(false);
+      }}
       {...backdrop}
       onClickCapture={(event) => {
         if (event.target instanceof Element && event.target.closest("a[href]")) setMenuOpen(false);

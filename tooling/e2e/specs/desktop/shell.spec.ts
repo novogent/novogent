@@ -682,7 +682,12 @@ test("the first run asks which Novogent, refuses what is not one, and opens it s
   await shoot(shell, page, info, "app-roster", "en", { scan: false, widths: [1280] });
 
   // The desktop window uses the same personal menu as the browser.
-  const editMenu = page.locator('[data-action="edit-menu"]');
+  await company.click();
+  const account = page.locator("[data-account-card]");
+  await expect(account.locator("[data-company]")).toHaveCount(0);
+  await expect(account.locator('[data-action="add-company"]')).toBeVisible();
+  await account.locator('[data-account="profile"]').click();
+  const editMenu = page.locator("#edit-menu");
   const waitingLink = page.locator('[data-rail-link="/waiting"]');
   await expect(waitingLink).toBeVisible();
   await editMenu.click();
@@ -2580,7 +2585,9 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     // shows it in the first one's place.
     const switcher = page.locator('[data-menu="company-switcher"]');
     await expect(switcher).toHaveAccessibleName(
-      new RegExp(`^Workspace: ${firstHost}\\. 1 Bot needs you in another workspace\\b`),
+      new RegExp(
+        `^Workspace: ${firstHost} \\d+ Bots?(?: · \\d+ people)?\\. 1 Bot needs you in another workspace\\b`,
+      ),
     );
     const [row, chats] = await Promise.all([
       switcher.boundingBox(),
@@ -2597,8 +2604,9 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     await expect(switcher.locator("xpath=ancestor::nav[@data-rail]")).toHaveCount(1);
     await expect(switcher, "the row names the company").toContainText(firstHost);
     await switcher.click();
-    const choice = (host: string) => page.locator(`[role="menuitemradio"][data-company="${host}"]`);
-    await expect(choice(firstHost)).toHaveAttribute("aria-checked", "true");
+    const choice = (host: string) =>
+      page.locator(`[data-account-card] button[data-company="${host}"]`);
+    await expect(choice(firstHost)).toHaveAttribute("aria-current", "true");
     await expect(choice(secondName)).toHaveAccessibleName(`${secondName} 1 Bot needs you`);
     await expect(
       choice(secondName).locator("img[data-company-logo]"),
@@ -2620,7 +2628,7 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     await expect.poll(() => storedCompanies(data).front).toBe(first);
     adding = app.waitForEvent("window");
     await switcher.click();
-    await page.locator('[role="menuitem"][data-action="add-company"]').click();
+    await page.locator('[data-account-card] [data-action="add-company"]').click();
     const another = await adding;
     await another.waitForURL("novogent-shell://setup/**");
     await expect(another.getByRole("heading", { level: 1 })).toHaveText("Add a workspace");
@@ -2636,8 +2644,9 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     }, second);
     await expect.poll(() => shown(app)).toEqual(["first shown", "second hidden"]);
     await switcher.click();
-    await page.locator('[role="menuitem"][data-action="open-window"]').click();
-    await page.locator(`[role="menuitem"][data-company-window="${secondName}"]`).click();
+    const beside = page.locator(`[data-account-card] [data-company-window="${secondName}"]`);
+    await expect(beside).toHaveAccessibleName(`Open ${secondName} in a new window`);
+    await beside.click();
     await expect
       .poll(() => shown(app), { message: "both companies show, each in its own window" })
       .toEqual(["first shown", "second shown"]);

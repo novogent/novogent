@@ -33,6 +33,7 @@ import {
   Keyboard,
   Languages,
   LayoutGrid,
+  ListFilter,
   LogOut,
   Monitor,
   Moon,
@@ -239,6 +240,13 @@ export function usePaletteEntries({
             keywords: t("palette.commands.newBotWords"),
             keys: "mod+n",
             lead: { kind: "icon", icon: UserRoundPlus, hue: null },
+          };
+        case "editMenu":
+          return {
+            ...base,
+            title: t("menuEditor.title"),
+            keywords: t("palette.commands.editMenuWords"),
+            lead: { kind: "icon", icon: ListFilter, hue: null },
           };
         case "shortcuts":
           return {

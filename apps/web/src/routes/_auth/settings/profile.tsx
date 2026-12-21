@@ -4,7 +4,7 @@ import { Field, Input } from "@novogent/ui/components/field";
 import { Switch } from "@novogent/ui/components/switch";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { LogOut } from "lucide-react";
+import { ListFilter, LogOut } from "lucide-react";
 import { useState } from "react";
 
 import { leaveSession } from "@/lib/sign-out";
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_auth/settings/profile")({
   component: ProfileScreen,
 });
 
-/** The longest name the field takes; a name is a line on the rail and in the organization chart. */
+/** The longest name the field takes; a name is a line in the workspace menu and in the organization chart. */
 const NAME_MAX = 80;
 
 /**
@@ -33,6 +33,7 @@ const NAME_MAX = 80;
  */
 function ProfileScreen() {
   const { t } = useTranslation();
+  const { editMenu } = useShell();
   const session = authClient.useSession();
   const user = session.data?.user;
   return (
@@ -53,6 +54,17 @@ function ProfileScreen() {
         <Row title={t("settings.appearance.theme")} trailing={<ThemeChoice />} />
         <Row title={t("settings.appearance.textSize")} trailing={<TextSizeChoice />} />
         <Row title={t("settings.language.title")} trailing={<LanguageChoice />} />
+        <ButtonRow
+          id="edit-menu"
+          icon={
+            <Tile>
+              <ListFilter aria-hidden />
+            </Tile>
+          }
+          title={t("menuEditor.title")}
+          onClick={editMenu}
+          chevron
+        />
       </ListGroup>
       <ChatChoices />
       <ListGroup title={t("voice.title")} footer={t("voice.language.note")}>
