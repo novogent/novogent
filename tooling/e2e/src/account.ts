@@ -209,7 +209,16 @@ function lastEvent(stream: string): unknown {
       .map((line) => line.slice(5).trimStart())
       .join("\n");
     if (!event || !data) continue;
-    const payload = payloadOf(JSON.parse(data));
+    const envelope: unknown = JSON.parse(data);
+    // oRPC ends a generator that returned void with an empty envelope after its last yield.
+    if (
+      event === "done" &&
+      typeof envelope === "object" &&
+      envelope !== null &&
+      !("json" in envelope)
+    )
+      continue;
+    const payload = payloadOf(envelope);
     if (event === "error") {
       const status =
         typeof payload === "object" && payload !== null && "status" in payload
