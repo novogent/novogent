@@ -119,11 +119,13 @@ function freshHermes(): HermesHub {
       providers: [{ name: "Microsoft Edge TTS", status: "ready", is_active: true }],
     },
     "GET /api/env": {},
+    "GET /api/config": {},
   };
   const methods: Record<string, unknown> = { "setup.runtime_check": { ok: false } };
   const main: HermesProfile = { name: "default", is_default: true, model: null };
   return {
     listBots: async () => [main],
+    isCurrent: (bot: { profile: string }) => bot.profile === main.name,
     channelSetups: { telegram: { get: () => null }, whatsapp: { get: () => null } },
     bot: (profile: string) => ({
       profile,
