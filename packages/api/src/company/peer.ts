@@ -68,6 +68,7 @@ const roster = z
       new Set(rows.map((row) => row.proof)).size === rows.length,
   );
 const request = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("probe") }),
   z.strictObject({ kind: z.literal("roster"), expected: z.array(profileNameSchema) }),
   z.strictObject({ kind: z.literal("read"), target }),
   z.strictObject({ kind: z.literal("set"), target, mode: busyInputSchema }),
@@ -75,6 +76,11 @@ const request = z.discriminatedUnion("kind", [
 ]);
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("probe"),
+    identity: installIdSchema,
+    capabilities: z.array(z.enum(["roster", "busyInput"])),
+  }),
   z.strictObject({
     kind: z.literal("roster"),
     roster,
@@ -141,10 +147,18 @@ export class PeerHost {
     try {
       signal.throwIfAborted();
       const home = await this.hub.discover(
-        command.kind === "roster" ? command.expected : [command.target.name],
+        command.kind === "probe"
+          ? []
+          : command.kind === "roster"
+            ? command.expected
+            : [command.target.name],
       );
       signal.throwIfAborted();
       if (home.identity !== session.installation) throw new ORPCError("FORBIDDEN");
+      if (command.kind === "probe") {
+        yield { kind: "probe", identity: home.identity, capabilities: ["roster", "busyInput"] };
+        return;
+      }
       if (command.kind === "roster") {
         yield { kind: "roster", roster: roster.parse(home), capabilities: ["busyInput"] };
         return;

@@ -606,6 +606,21 @@ test("the server and about screens read Hermes's status, and members see models 
   };
   await openServer(page);
   await capture("server", openServer);
+  const openPairing = async (each: Page) => {
+    await each.locator("#pair-machine").click();
+    await expect(each.locator("#machine-label")).toBeVisible();
+    await expect(each.locator("#issue-machine-code")).toBeDisabled();
+  };
+  await openPairing(page);
+  await capture("server-machine-pairing", async (each) => {
+    await openServer(each);
+    await openPairing(each);
+  });
+  await page.locator("#machine-label").fill("Studio");
+  await page.locator("#issue-machine-code").click();
+  await expect(page.locator("#machine-code")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#machine-code")).toHaveCount(0);
 
   const openAbout = async (each: Page) => {
     await each.goto("/settings/about");
@@ -640,6 +655,9 @@ test("the server and about screens read Hermes's status, and members see models 
       view.locator('main a[href="/invitations"]'),
       "a member is not offered People",
     ).toHaveCount(0);
+    await view.goto("/settings/server");
+    await expect(view.locator("#novogent-plugin")).toBeVisible({ timeout: 60_000 });
+    await expect(view.locator("#hermes-machines")).toHaveCount(0);
     await view.goto("/settings/models");
     await expect(view.locator("#service-novogent-fake")).toBeVisible({ timeout: 60_000 });
     await expect(

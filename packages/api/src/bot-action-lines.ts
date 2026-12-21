@@ -311,6 +311,9 @@ export const ACTION_LINES: {
     about:
       "The server, Hermes updates, the person's own appearance and picture, release notes, diagnostics.",
     actions: {
+      machines: "List the company's Hermes installations on the owner's device.",
+      pairMachine: "Issue a one-use code to pair a Hermes installation.",
+      manageMachine: "Test, rename, pause, reconnect or revoke a Hermes installation.",
       server: "Read how the server and its Hermes are doing.",
       hermesReach: "Read whether the server reaches its Hermes.",
       repairHermes: "Repair the server's connection to Hermes.",

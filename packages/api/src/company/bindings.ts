@@ -68,6 +68,11 @@ async function installation(tx: Tx, target: Destination, identity: string): Prom
   return created;
 }
 
+/** A paired home has an identity before it has permission to contribute Bots. */
+export async function registerPeer(tx: Tx, identity: string) {
+  return installation(tx, { kind: "enroll" }, identity);
+}
+
 /** All old intervals close before any new one opens, including a rename followed by name reuse. */
 async function reconcile(tx: Tx, home: Installation, roster: DiscoveredHome) {
   const current = await tx

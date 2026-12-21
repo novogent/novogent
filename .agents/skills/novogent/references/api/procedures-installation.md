@@ -6,6 +6,7 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | --- | --- | --- | --- | --- |
 | `setup.state` / `.readiness` | protected | none | company setup state or readiness | [setup](../../../../../packages/api/src/routers/setup.ts) |
 | `setup.begin` | superadmin | setup choices | setup result | [setup](../../../../../packages/api/src/routers/setup.ts) |
+| `settings.machines` / `.pairMachine` / `.manageMachine` | signed-in owner | none, label or installation ID, or an installation action | machine status, a one-use code or the result | [enrollment](../../../../../packages/api/src/company/enrollment.ts) |
 | `settings.setPicture` | person | picture or null | the person's picture | [settings](../../../../../packages/api/src/routers/settings.ts) |
 | `settings.hermesReach` / `.repairHermes` / `.updateHermes` | superadmin | maintenance options or update request | affected work, repair or update stream | [settings](../../../../../packages/api/src/routers/settings.ts) |
 | `settings.stopWorkForHermesUpdate` / `.cancelHermesUpdate` | superadmin | update control | stop or cancellation result | [settings](../../../../../packages/api/src/routers/settings.ts) |

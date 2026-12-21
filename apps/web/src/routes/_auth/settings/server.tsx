@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Activity, Blocks, Database, HardDrive, MemoryStick, MessageCircle } from "lucide-react";
 
 import { useFormat } from "@/components/settings/format";
+import { HermesMachines } from "@/components/settings/hermes-machines";
 import { HermesOffline, useHermesReach } from "@/components/settings/hermes-offline";
 import { HermesUpdatePanel } from "@/components/settings/hermes-update";
 import { KeepAwake } from "@/components/settings/keep-awake";
@@ -232,6 +233,7 @@ function ServerScreen() {
           ) : null}
         </>
       )}
+      {access.data?.superadmin ? <HermesMachines /> : null}
     </SettingsPage>
   );
 }

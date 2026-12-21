@@ -1,14 +1,15 @@
 import { randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
-import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
+import { botBinding, hermesInstallation, hermesPeer } from "@novogent/db/schema/installations";
 import type { HermesHub } from "@novogent/hermes";
 import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { compareVersions } from "@novogent/installer";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 
 import { freshBots, toBot } from "../bot-record";
 import type { BusyInput } from "../schemas/bots";
+import { Enrollment } from "./enrollment";
 import type { RemoteHome } from "./remote";
 import type { Context } from "../context";
 import { activeBinding, BindingError } from "./bindings";
@@ -34,11 +35,14 @@ export class CompanyHermes {
   private readonly reconnecting = new Map<string, AbortController>();
   private readonly pending = new Set<Promise<string>>();
   private closed = false;
+  readonly enrollment: Enrollment;
 
   constructor(
     private readonly db: Database,
     private readonly connect: Connect,
-  ) {}
+  ) {
+    this.enrollment = new Enrollment(db, this);
+  }
 
   private async open(connect: Connect, id?: string, primary = false) {
     if (this.closed) throw new BindingError("unreachable");
@@ -216,6 +220,7 @@ export class CompanyHermes {
   /** Stop new routes and reconnects before waiting for the company's workers to drain. */
   drain() {
     this.closed = true;
+    this.enrollment.close();
     this.shutdown.abort(new BindingError("unreachable"));
     for (const home of this.remotes.values()) home.close();
     for (const controller of this.reconnecting.values())
@@ -251,7 +256,14 @@ export async function companyBots(context: Pick<Context, "db" | "hermes" | "inst
         isNull(botBinding.retiredAt),
       ),
     )
-    .where(and(eq(hermesInstallation.primary, false), isNull(hermesInstallation.revokedAt)))
+    .leftJoin(hermesPeer, eq(hermesPeer.installationId, hermesInstallation.id))
+    .where(
+      and(
+        eq(hermesInstallation.primary, false),
+        isNull(hermesInstallation.revokedAt),
+        or(isNull(hermesPeer.installationId), isNotNull(hermesPeer.admittedAt)),
+      ),
+    )
     .orderBy(hermesInstallation.enrolledAt, hermesInstallation.id);
   const rosters = await Promise.all([
     freshBots(primary),

@@ -6,14 +6,19 @@ import { user } from "@novogent/db/schema/auth";
 import { whatsNewSeen } from "@novogent/db/schema/whats-new";
 import { hermesHealth, hermesStatus, type HermesHub } from "@novogent/hermes";
 import { serverLog } from "@novogent/installer/server-log";
-import { eventIterator } from "@orpc/server";
+import { eventIterator, ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { discoverBots, profileName } from "../company/identity";
 import { followRepair, hermesReach } from "../hermes-repair";
 import { cancelUpdate, followUpdate, stopWorkForUpdate, updateInfo } from "../hermes-update";
-import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
+import {
+  personProcedure,
+  protectedProcedure,
+  signedInProcedure,
+  superadminProcedure,
+} from "../index";
 import { keepAwakeDesk, keepAwakeState, writeKeepAwake } from "../keep-awake";
 import {
   appearancePatchSchema,
@@ -31,6 +36,7 @@ import {
   serverLogInputSchema,
   serverLogSchema,
 } from "../schemas/health";
+import { machineAction, machineSchema, pairingGrant, pairingRequest } from "../schemas/enrollment";
 import { pictureSchema } from "../schemas/picture";
 import {
   aboutSchema,
@@ -127,7 +133,27 @@ async function appearance(db: Database, userId: string): Promise<Appearance> {
   };
 }
 
+const machineOwner = signedInProcedure.use(async ({ context, next }) => {
+  if (context.bot || context.session.user.superadmin !== true) throw new ORPCError("FORBIDDEN");
+  if (!context.installations) throw new ORPCError("SERVICE_UNAVAILABLE");
+  return next({ context: { enrollment: context.installations.enrollment } });
+});
+
 export const settingsRouter = {
+  machines: machineOwner
+    .output(z.array(machineSchema))
+    .handler(({ context }) => context.enrollment.list(context.session)),
+
+  pairMachine: machineOwner
+    .input(pairingRequest)
+    .output(pairingGrant)
+    .handler(({ context, input }) => context.enrollment.issue(context.session, input)),
+
+  manageMachine: machineOwner
+    .input(machineAction)
+    .output(z.strictObject({ ok: z.boolean() }))
+    .handler(({ context, input }) => context.enrollment.manage(context.session, input)),
+
   /** How the company's Hermes is doing on this server. */
   server: protectedProcedure.output(serverStatusSchema).handler(async ({ context }) => {
     return toServerStatus(await hermesStatus.readStatus(await context.hermes()));

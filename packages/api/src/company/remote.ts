@@ -105,11 +105,18 @@ export class RemoteHome {
       const { stamp, result } = parsed.data;
       if (!sameSession(this.session, stamp) || stamp.operation !== operation)
         throw new BindingError("mismatch");
-      if (command.kind === "roster") {
+      if (command.kind === "probe") {
+        if (result.kind !== "probe" || result.identity !== this.session.installation)
+          throw new BindingError("mismatch");
+      } else if (command.kind === "roster") {
         if (result.kind !== "roster" || result.roster.identity !== this.session.installation)
           throw new BindingError("mismatch");
       } else {
-        if (result.kind === "roster" || !sameTarget(command.target, result.target))
+        if (
+          result.kind === "probe" ||
+          result.kind === "roster" ||
+          !sameTarget(command.target, result.target)
+        )
           throw new BindingError("mismatch");
         if (result.kind === "before" && command.kind === "set" && !started) {
           started = true;
@@ -129,6 +136,12 @@ export class RemoteHome {
     signal.throwIfAborted();
     if (!final) throw new BindingError("unreachable");
     return final;
+  }
+
+  async probe(signal: AbortSignal) {
+    const reply = await this.request({ kind: "probe" }, randomUUID(), signal);
+    if (reply.kind !== "probe") throw new BindingError("mismatch");
+    return reply.capabilities;
   }
 
   async discover(expectedNames: readonly string[] = []): Promise<DiscoveredHome> {

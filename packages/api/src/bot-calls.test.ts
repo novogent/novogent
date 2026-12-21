@@ -12,7 +12,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { HermesHub, type TranscriptRow } from "@novogent/hermes";
-import { ORPCError } from "@orpc/server";
+import { call, ORPCError } from "@orpc/server";
 
 import {
   actionsOf,
@@ -31,6 +31,7 @@ import {
 } from "./bot-calls";
 import { ACTION_PAGES } from "./schemas/actions";
 import { ToolRefusal } from "./company/desk";
+import { CompanyHermes } from "./company/installations";
 import { botIdOf } from "./company/identity";
 import { bindTestProfiles } from "./company/identity.fixtures";
 import type { Person, ServerContext } from "./context";
@@ -118,6 +119,43 @@ async function people() {
 
 const refusedWith = (words: RegExp) => (error: unknown) =>
   error instanceof ToolRefusal && words.test(error.message);
+
+test("a machine grant requires the signed-in owner even during the owner's Bot turn", async (t) => {
+  const { owner, member } = await people();
+  const installations = new CompanyHermes(store.db, async () => hub);
+  t.after(() => installations.close());
+  const context = { ...signedIn(owner), installations, hermes: installations.resolve };
+  const input = { label: "Studio" };
+  const forbid = (error: unknown) => error instanceof ORPCError && error.code === "FORBIDDEN";
+  await assert.rejects(
+    call(appRouter.settings.pairMachine, input, {
+      context: { ...context, session: signedIn(member).session },
+    }),
+    forbid,
+  );
+  await assert.rejects(
+    call(appRouter.settings.machines, undefined, {
+      context: { ...context, bot: { profile: ada, person: owner } },
+    }),
+    forbid,
+  );
+  for (const action of ["settings.machines", "settings.pairMachine", "settings.manageMachine"]) {
+    await assert.rejects(
+      runAction({ ...server(), installations }, { profile: ada, person: owner }, { action, input }),
+      refusedWith(/Only a person on their own device/),
+    );
+  }
+  const grant = await call(appRouter.settings.pairMachine, input, { context });
+  assert.ok(grant.expiresAt > Date.now());
+  const guest = { ...context, session: null };
+  assert.equal(await call(appRouter.healthCheck, undefined, { context: guest }), "OK");
+  const access = await call(appRouter.access.status, undefined, { context: guest });
+  assert.deepEqual(Object.keys(access).sort(), ["ownerCode", "signUp", "superadmin"]);
+  assert.deepEqual(Object.keys(await call(appRouter.privateData, undefined, { context })).sort(), [
+    "message",
+    "user",
+  ]);
+});
 
 test("the owner's request changes an owner's setting through the Bot; a member's and no one's are refused", async () => {
   const { owner, member } = await people();
