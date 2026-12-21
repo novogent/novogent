@@ -20,6 +20,8 @@ beforeEach(() => {
 });
 afterEach(() => store.close());
 
+const botId = `b~${"a".repeat(32)}`;
+
 const signedOut: () => Context = () => ({
   session: null,
   db: store.db,
@@ -58,7 +60,11 @@ test("every notifications procedure refuses a caller without a session", async (
     unauthorized,
   );
   await assert.rejects(
-    call(notifications.setBot, { botId: "ada", level: "off" }, { context }),
+    call(notifications.setBot, { botId, level: "off" }, { context }),
+    unauthorized,
+  );
+  await assert.rejects(
+    call(notifications.setRoutine, { botId, routineId: "daily", muted: true }, { context }),
     unauthorized,
   );
   await assert.rejects(
@@ -123,6 +129,20 @@ test("a browser's notifications end with its sign-in: closing that device forget
     };
     const laptop = await browser("Firefox · Linux");
     const phone = await browser("Chrome · Android");
+    const unknown = (error: unknown) => error instanceof ORPCError && error.code === "NOT_FOUND";
+    const { notifications } = appRouter;
+    await assert.rejects(
+      call(notifications.setBot, { botId, level: "off" }, { context: laptop.context }),
+      unknown,
+    );
+    await assert.rejects(
+      call(
+        notifications.setRoutine,
+        { botId, routineId: "daily", muted: true },
+        { context: laptop.context },
+      ),
+      unknown,
+    );
     const labels = async () =>
       (await call(appRouter.notifications.overview, {}, { context: laptop.context })).devices.map(
         (device) => device.label,
