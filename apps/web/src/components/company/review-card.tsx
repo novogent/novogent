@@ -156,7 +156,7 @@ export function ReviewCard({
             <Link
               to="/company/decisions/$decisionId"
               params={{ decisionId }}
-              className="hover:underline"
+              className="inline-flex min-h-6 items-center hover:underline max-sm:min-h-11 pointer-coarse:min-h-11"
             >
               {[words.state(view), words.amount(view)].filter(Boolean).join(" · ")}
             </Link>
