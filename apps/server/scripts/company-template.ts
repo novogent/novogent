@@ -1,4 +1,3 @@
-import { bindPrimary, botIdOf } from "@novogent/api/company/identity";
 // Sets a development company up from a company template (`templates/companies/<id>`), as `pnpm
 // dev:company <name> --template <id>` runs it before the company's server starts, against the Hermes
 // home, lock directory, working folder and database the environment names. It takes the way a real
@@ -10,11 +9,12 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
+import { bindPrimary, botIdOf, discoverBots } from "@novogent/api/company/identity";
 import type { Context } from "@novogent/api/context";
 import { appRouter } from "@novogent/api/routers/index";
-import { botIdSchema, newProfileNameSchema } from "@novogent/api/schemas/bots";
+import { newProfileNameSchema } from "@novogent/api/schemas/bots";
 import { companyManifestSchema, PLAN_MAIN } from "@novogent/api/schemas/template-format";
-import { botFields, type ApplyContext } from "@novogent/api/templates/apply";
+import { botFields, planBindings, type ApplyContext } from "@novogent/api/templates/apply";
 import { RECORDS_COMMAND, templateCatalog } from "@novogent/api/templates/catalog";
 import { isReady, PLAN_FOLDER, readDraft, startDraft } from "@novogent/api/templates/draft";
 import { applyInstall, currentPlan, recordInstall } from "@novogent/api/templates/installs";
@@ -43,7 +43,7 @@ const demoSchema = z.strictObject({
     z.object({
       title: z.string(),
       body: z.string(),
-      botId: botIdSchema.nullable(),
+      role: newProfileNameSchema.nullable(),
       state: z.enum(["todo", "ready", "scheduled", "blocked", "done"]),
       reason: z.string().optional(),
     }),
@@ -172,13 +172,18 @@ async function startPlan(from: Plan) {
 async function liveIn({ repos, cards }: z.infer<typeof demoSchema>): Promise<void> {
   execFileSync(process.execPath, [RECORDS_COMMAND, "goals"], { cwd: workspace, stdio: "inherit" });
   for (const repo of repos) startRepository(join(workspace, repo));
+  const applied = await currentPlan(db);
+  if (!applied?.appliedAt) throw new Error("The demo needs an applied company plan.");
+  const { here } = planBindings(await discoverBots(hub), applied.done);
   const board = await api.board.list();
   const titles = new Set(board.columns.flatMap((column) => column.cards.map((card) => card.title)));
   for (const card of cards) {
     if (titles.has(card.title)) continue;
     // A card starts on nobody in `todo`, takes its Bot there and only then moves, so a card meant
     // to wait never reaches Hermes's dispatcher as ready.
-    const { title, body, botId, state, reason } = card;
+    const { title, body, role, state, reason } = card;
+    const botId = role && here.get(role);
+    if (role && !botId) throw new Error(`No active Bot for demo role ${role}.`);
     const made = await api.board.create({ title, body, botId: null, goalMode: false });
     if (botId) await api.board.assign({ id: made.id, botId });
     if (state !== "todo") await api.board.move({ id: made.id, to: state, reason });

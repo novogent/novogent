@@ -39,82 +39,82 @@
     {
       "title": "Fix the double charge on payment retry",
       "body": "Blue Cup Cafe's ordering app charges twice when the payment call is retried after a timeout. Retry only with the same idempotency key, and add a test that fails without the fix. Project: projects/blue-cup-cafe/ordering-app.",
-      "botId": "dev",
+      "role": "dev",
       "state": "ready"
     },
     {
       "title": "Regression pass on Android checkout",
       "body": "Run the ordering app's tests and the checkout checklist after the retry fix lands; report each failure as its own card.",
-      "botId": "qa",
+      "role": "qa",
       "state": "todo"
     },
     {
       "title": "Add a status filter to the shipment list",
       "body": "Atlas Logistics wants to filter shipments by status (in transit, delivered, delayed) in the customer portal. Project: projects/atlas-logistics/customer-portal.",
-      "botId": null,
+      "role": null,
       "state": "todo"
     },
     {
       "title": "Rebalance the Lumos prospecting budget",
       "body": "The campaign lumos-prospecting runs about 30% over its daily share while lumos-retargeting has room. Bring it back within 15% and record the move.",
-      "botId": "ads",
+      "role": "ads",
       "state": "ready"
     },
     {
       "title": "Redirect plan for the dropped Pine & Oak pages",
       "body": "solid oak dining table and handmade bed frame fell four places this week. Check the old category redirects and propose the fixes.",
-      "botId": "seo",
+      "role": "seo",
       "state": "ready"
     },
     {
       "title": "Visual design sign-off for the Lumos landing page",
       "body": "The launch landing page needs its visual design signed off within two days to keep the build milestone.",
-      "botId": "design",
+      "role": "design",
       "state": "ready"
     },
     {
       "title": "Implant treatment page",
       "body": "Vela Dental Clinic's implant page is drafted and waits for the clinic's dentist to sign off the health claims.",
-      "botId": "content",
+      "role": "content",
       "state": "blocked",
       "reason": "Waiting for the clinic's dentist to sign off the health claims."
     },
     {
       "title": "Submit the ordering app for store review",
       "body": "The release build is ready; the store submission needs access to the client's developer account.",
-      "botId": "delivery",
+      "role": "delivery",
       "state": "blocked",
       "reason": "Waiting for Blue Cup Cafe to grant access to their developer account."
     },
     {
       "title": "Publish the Harbour branch opening post",
       "body": "Approved Instagram post for Blue Cup Cafe's Harbour branch opening, S-302.",
-      "botId": "social",
+      "role": "social",
       "state": "scheduled",
       "reason": "Goes out on {{day+2}} at 18:30."
     },
     {
       "title": "Offer for Snowdrop Hotels",
       "body": "Paid media for the summer season, about 4,000 USD a month. Use the lead-to-client skill and the rates.",
-      "botId": null,
+      "role": null,
       "state": "todo"
     },
     {
       "title": "Keyword map for Riverside Furniture",
       "body": "A first keyword map for the discovery call: categories, search volume and the pages that would rank.",
-      "botId": null,
+      "role": null,
       "state": "todo"
     },
     {
       "title": "Send last month's invoices",
       "body": "Atlas Logistics and Lumos Skincare invoices drafted, reviewed and sent.",
-      "botId": "ops",
+      "role": "ops",
       "state": "done"
     },
     {
       "title": "Send the Orbit Pay offer",
       "body": "Paid search and landing pages, proposals/orbit-pay.md.",
-      "botId": "sales",
+      "role": "sales",
       "state": "done"
     }
   ]
