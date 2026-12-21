@@ -75,20 +75,28 @@ export function SecretCard({
         : false,
     meta: { ownErrorState: true },
   });
-  const [values, setValues] = useState<Record<string, string>>({});
+  const revision = request.data?.state === "waiting" ? request.data.revision : null;
+  const [entry, setEntry] = useState<{ revision: string; values: Record<string, string> } | null>(
+    null,
+  );
+  const values = entry?.revision === revision ? entry.values : {};
   const [outcome, setOutcome] = useState<SecretOutcome | null>(null);
   const send = useMutation({
-    mutationFn: (typed: Record<string, string>) =>
-      client.secrets.submit({ ...input, values: typed }),
+    mutationFn: (submission: { revision: string; values: Record<string, string> }) =>
+      client.secrets.submit({ ...input, ...submission }),
     onSuccess: (result) => {
       setOutcome(result);
-      if (result.outcome !== "refused") setValues({});
+      setEntry(null);
       if (result.outcome !== "done")
         void queryClient.invalidateQueries({
           queryKey: orpc.secrets.request.queryKey({ input }),
         });
     },
-    onError: () => toast.error(t("asks.request.failed")),
+    onError: () => {
+      setEntry(null);
+      void request.refetch();
+      toast.error(t("asks.request.failed"));
+    },
   });
   const view = secretCardView(request.data, outcome);
   if (view.kind === "hidden") return null;
@@ -130,7 +138,7 @@ export function SecretCard({
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (ready && !send.isPending) send.mutate(values);
+            if (revision && ready && !send.isPending) send.mutate({ revision, values });
           }}
         >
           <div className="flex flex-col gap-3">
@@ -150,7 +158,11 @@ export function SecretCard({
                     type="password"
                     value={values[field.name] ?? ""}
                     onChange={(event) =>
-                      setValues((was) => ({ ...was, [field.name]: event.target.value }))
+                      revision &&
+                      setEntry({
+                        revision,
+                        values: { ...values, [field.name]: event.target.value },
+                      })
                     }
                     aria-describedby={describedBy}
                     autoComplete="off"

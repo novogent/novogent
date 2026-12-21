@@ -10,6 +10,7 @@ const NOW = 1_000_000;
 
 const request = (change: Partial<Extract<ScanRequest, { state: "open" }>> = {}): ScanRequest => ({
   state: "open",
+  revision: "d096388a-24aa-4ca2-bd56-1c118254fb24",
   action: "messaging.whatsAppStart",
   app: "whatsapp",
   botId: "ada",

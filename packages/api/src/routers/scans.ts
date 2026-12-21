@@ -4,7 +4,7 @@ import type { HermesHub } from "@novogent/hermes";
 import { readScanRequest, startScan, type ScanLook } from "../bot-calls";
 import { signedInProcedure } from "../index";
 import { scanRequestSchema, scanStartSchema } from "../schemas/scan-requests";
-import { requestCallInputSchema } from "../schemas/secret-requests";
+import { cardAnswerInputSchema, requestCallInputSchema } from "../schemas/secret-requests";
 import { requestChat } from "./secrets";
 
 /**
@@ -54,7 +54,7 @@ export const scansRouter = {
 
   /** Starts the link the request names (again, after one ended) and follows it to its end. */
   start: signedInProcedure
-    .input(requestCallInputSchema)
+    .input(cardAnswerInputSchema)
     .output(scanStartSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes(input.botId);
@@ -63,7 +63,7 @@ export const scansRouter = {
         { botId: input.botId, topic: input.topic ?? null, origins: context.trustedOrigins },
         context.session.user,
       );
-      return startScan(context, chat, input.callId, async (target) =>
+      return startScan(context, chat, input, async (target) =>
         lookOf(await context.hermes(target)),
       );
     }),

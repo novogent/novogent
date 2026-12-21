@@ -111,8 +111,8 @@ export function ScanCard({
   });
   const [started, setStarted] = useState<ScanStart["outcome"] | null>(null);
   const start = useMutation({
-    mutationFn: async () => {
-      const result = await client.scans.start(input);
+    mutationFn: async (revision: string) => {
+      const result = await client.scans.start({ ...input, revision });
       // The link read before this one would show until the next read: drop it, then learn that
       // the server follows the new one.
       queryClient.removeQueries({
@@ -122,7 +122,10 @@ export function ScanCard({
       return result;
     },
     onSuccess: (result) => setStarted(result.outcome),
-    onError: () => toast.error(t("asks.scan.failed")),
+    onError: () => {
+      void request.refetch();
+      toast.error(t("asks.scan.failed"));
+    },
   });
   const ticking =
     open?.following === true ||
@@ -177,7 +180,7 @@ export function ScanCard({
           bot={linked}
           asker={asker.name}
           busy={start.isPending}
-          onStart={() => start.mutate()}
+          onStart={() => open && start.mutate(open.revision)}
         />
       </RequestFrame>
     </div>

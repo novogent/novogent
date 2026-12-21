@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import { botIdSchema } from "./schemas/bots";
 import { storedToolCall, type TranscriptPage, type TranscriptRow } from "@novogent/hermes";
 import {
@@ -715,6 +716,7 @@ const REQUEST_PAGES = 5;
 /** A Bot's request as a chat's stored rows hold it: the call's arguments and its last answer. */
 interface StoredCall<A, E> {
   args: A;
+  row: number | null;
   /** When the call was made, which tells it from an earlier call a provider gave the same id. */
   at: number | null;
   /** The last answer to it, from the turn that told the Bot; null while none was given. */
@@ -744,7 +746,9 @@ async function storedCall<A, E extends { call: string }>(
       const made = storedToolCall(row);
       if (made?.id !== callId || made.name !== tool) continue;
       const read = args.safeParse(made.args);
-      return read.success ? { args: read.data, at: row.timestamp ?? null, answer } : null;
+      return read.success
+        ? { args: read.data, row: row.row_id ?? null, at: row.timestamp ?? null, answer }
+        : null;
     }
     if (!got.nextCursor) break;
     cursor = got.nextCursor;
@@ -763,12 +767,48 @@ const storedSecret = (chat: RequestChat, callId: string) =>
 const settling = new Set<string>();
 const sending = new Set<string>();
 
-const requestKey = (chat: RequestChat, callId: string, at: number | null = null) =>
-  JSON.stringify([chat.key, callId, at]);
+const requestKey = (chat: RequestChat, callId: string, stored?: StoredCall<unknown, unknown>) =>
+  createHash("sha256")
+    .update(JSON.stringify([chat.key, callId, stored?.row, stored?.at, stored?.args]))
+    .digest("hex");
+
+// Providers can reuse a tool call ID. Never apply values from an older card to a different
+// action, target or chat. Eviction or a server restart requires reading the card again.
+const revisions = new Map<string, string>();
+function cardRevision(
+  chat: RequestChat,
+  callId: string,
+  stored: StoredCall<unknown, unknown>,
+  person: Person,
+) {
+  const key = requestKey(chat, callId, stored) + "/" + person.id;
+  const current = revisions.get(key);
+  if (current) return current;
+  const revision = randomUUID();
+  revisions.set(key, revision);
+  if (revisions.size > 4096) {
+    const oldest = revisions.keys().next();
+    if (!oldest.done) revisions.delete(oldest.value);
+  }
+  return revision;
+}
+
+function consumeRevision(
+  chat: RequestChat,
+  callId: string,
+  stored: StoredCall<unknown, unknown>,
+  person: Person,
+  expected: string,
+) {
+  const key = requestKey(chat, callId, stored) + "/" + person.id;
+  if (!expected || revisions.get(key) !== expected)
+    throw new ORPCError("CONFLICT", { message: "Read the current request before answering it." });
+  revisions.delete(key);
+}
 
 /** Whether the action took an answer to `stored` already. */
 function isAnswered(chat: RequestChat, callId: string, stored: StoredSecret): boolean {
-  const key = requestKey(chat, callId, stored.at);
+  const key = requestKey(chat, callId, stored);
   const done = stored.answer?.outcome === "done";
   if (done) settling.delete(key);
   return done || settling.has(key);
@@ -788,6 +828,7 @@ export async function readSecretRequest(
   const ask = stored.args;
   return {
     state: "waiting",
+    revision: cardRevision(chat, callId, stored, person),
     action: asked.named,
     hosts: hostsOf(asked.action.input, ask.input, chat.origins),
     reason: ask.reason,
@@ -838,7 +879,7 @@ function merged(input: Json, values: Readonly<Record<string, string>>): Json {
 export async function answerSecret(
   context: SignedInContext,
   chat: RequestChat,
-  answer: { callId: string; values: Readonly<Record<string, string>> },
+  answer: { callId: string; revision: string; values: Readonly<Record<string, string>> },
   actions: ReadonlyMap<string, Entry> = catalog(),
 ): Promise<SecretOutcome> {
   const held = requestKey(chat, answer.callId);
@@ -858,6 +899,7 @@ export async function answerSecret(
         message: "The values are not the fields this request asks for.",
       });
     const person = context.session.user;
+    consumeRevision(chat, answer.callId, stored, person, answer.revision);
     const values = Object.values(answer.values);
     const signal = AbortSignal.timeout(RUN_MS);
     let result: unknown;
@@ -895,7 +937,7 @@ export async function answerSecret(
       );
       return { outcome: "refused" };
     }
-    settling.add(requestKey(chat, answer.callId, stored.at));
+    settling.add(requestKey(chat, answer.callId, stored));
     const shown = scrubbed(JSON.stringify(clipped(await readable(result))), values);
     await chat.tell(
       `${mark("done")}\n${told} ${ask.action} ran with it, in ${person.name}'s name.\n` +
@@ -1009,13 +1051,14 @@ export async function readScanRequest(
   const stored = await storedScan(chat, callId);
   const asked = stored ? askedScan(actions, stored.args) : null;
   if (!stored || !asked || "problem" in asked) return { state: "missing" };
-  const key = requestKey(chat, callId, stored.at);
+  const key = requestKey(chat, callId, stored);
   const told = stored.answer ? endOf(stored.answer) : null;
   const remembered = endings.get(key);
   if (remembered && told && sameEnd(remembered, told)) endings.delete(key);
   const busy = following.has(key);
   return {
     state: "open",
+    revision: cardRevision(chat, callId, stored, person),
     action: asked.named,
     app: SCAN_APPS[asked.named],
     botId: asked.botId,
@@ -1110,7 +1153,7 @@ function follow(
 export async function startScan(
   context: SignedInContext,
   chat: RequestChat,
-  callId: string,
+  { callId, revision }: { callId: string; revision: string },
   resolveLook: (botId: string) => Promise<ScanLook>,
   actions: ReadonlyMap<string, Entry> = catalog(),
   everyMs = FOLLOW_MS,
@@ -1123,8 +1166,9 @@ export async function startScan(
     if (!stored) throw new ORPCError("NOT_FOUND", { message: "This chat holds no such request." });
     const asked = askedScan(actions, stored.args);
     if ("problem" in asked) throw new ORPCError("BAD_REQUEST", { message: asked.problem });
-    const key = requestKey(chat, callId, stored.at);
+    const key = requestKey(chat, callId, stored);
     const app = SCAN_APPS[asked.named];
+    consumeRevision(chat, callId, stored, context.session.user, revision);
     // A second press while the link still runs changes nothing; one after it ended starts anew.
     const running = following.get(key)?.();
     if (running && !endedPhase(running.phase)) return { outcome: "started" };

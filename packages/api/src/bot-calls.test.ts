@@ -1,6 +1,6 @@
 import { confirmedSubmission, rowsToNewestMessage, turnAuthor, turnPerson } from "./company/turn";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 
@@ -580,6 +580,11 @@ const afterRestart = (chat: RequestChat): RequestChat => ({
 const refusedAs = (code: string, words: RegExp) => (error: unknown) =>
   error instanceof ORPCError && error.code === code && words.test(error.message);
 
+function revisionOf(card: { state: string; revision?: string }) {
+  assert.ok(card.revision);
+  return card.revision;
+}
+
 test("a person's answer runs the requested action as that person, and the Bot hears how it went without the value", async () => {
   const { member } = await people();
   const { kept, actions } = vault();
@@ -590,7 +595,9 @@ test("a person's answer runs the requested action as that person, and the Bot he
     fields: [{ name: "value", label: "Notes key" }],
     reason: "To read your notes",
   });
+  const fresh = async () => revisionOf(await readSecretRequest(chat, callId, member, actions));
   const waiting = {
+    revision: await fresh(),
     state: "waiting",
     action: "passwords.addKey",
     hosts: [],
@@ -604,7 +611,7 @@ test("a person's answer runs the requested action as that person, and the Bot he
   const short = await answerSecret(
     signedIn(member),
     chat,
-    { callId, values: { value: "short" } },
+    { callId, revision: waiting.revision, values: { value: "short" } },
     actions,
   );
   assert.deepEqual(short, { outcome: "refused" }, "the reason goes to the Bot, not to the card");
@@ -613,13 +620,30 @@ test("a person's answer runs the requested action as that person, and the Bot he
     told[0] ?? "",
     new RegExp(String.raw`^\[Novogent secret call-keep refused\]\n${marked}\n.*does not fit`, "s"),
   );
-  assert.deepEqual(await readSecretRequest(afterRestart(chat), callId, member, actions), {
+  const reloaded = await readSecretRequest(afterRestart(chat), callId, member, actions);
+  assert.deepEqual(reloaded, {
     ...waiting,
+    revision: revisionOf(reloaded),
     refused: true,
   });
 
   const value = randomBytes(12).toString("hex");
-  const done = await answerSecret(signedIn(member), chat, { callId, values: { value } }, actions);
+  await assert.rejects(
+    answerSecret(
+      signedIn(member),
+      chat,
+      { callId, revision: waiting.revision, values: { value } },
+      actions,
+    ),
+    refusedAs("CONFLICT", /current request/),
+  );
+  const revision = await fresh();
+  const done = await answerSecret(
+    signedIn(member),
+    chat,
+    { callId, revision, values: { value } },
+    actions,
+  );
   assert.deepEqual(done, { outcome: "done" });
   assert.deepEqual(kept, [{ by: { kind: "person", id: member.id }, name: "NOTES_KEY", value }]);
   assert.match(
@@ -631,7 +655,12 @@ test("a person's answer runs the requested action as that person, and the Bot he
   // The stored turn alone says the request was answered, to any process that reads the chat.
   const later = afterRestart(chat);
   assert.deepEqual(await readSecretRequest(later, callId, member, actions), { state: "answered" });
-  const again = await answerSecret(signedIn(member), later, { callId, values: { value } }, actions);
+  const again = await answerSecret(
+    signedIn(member),
+    later,
+    { callId, revision, values: { value } },
+    actions,
+  );
   assert.deepEqual(again, { outcome: "answered" });
   assert.equal(kept.length, 1);
 });
@@ -650,7 +679,7 @@ test("an answer is refused for a field that is not a secret, a call the chat doe
     answerSecret(
       signedIn(member),
       plain.chat,
-      { callId: "call-plain", values: { name: value } },
+      { callId: "call-plain", revision: randomUUID(), values: { name: value } },
       actions,
     ),
     refusedAs("BAD_REQUEST", /name is not a secret field/),
@@ -667,14 +696,19 @@ test("an answer is refused for a field that is not a secret, a call the chat doe
     reason: "To read your notes",
   });
   await assert.rejects(
-    answerSecret(signedIn(member), held.chat, { callId: "call-other", values: { value } }, actions),
+    answerSecret(
+      signedIn(member),
+      held.chat,
+      { callId: "call-other", revision: randomUUID(), values: { value } },
+      actions,
+    ),
     refusedAs("NOT_FOUND", /no such request/),
   );
   await assert.rejects(
     answerSecret(
       signedIn(member),
       held.chat,
-      { callId: "call-held", values: { value, name: "OTHER" } },
+      { callId: "call-held", revision: randomUUID(), values: { value, name: "OTHER" } },
       actions,
     ),
     refusedAs("BAD_REQUEST", /not the fields this request asks for/),
@@ -702,19 +736,59 @@ test("an answer is refused for a field that is not a secret, a call the chat doe
     [waiting.action, waiting.hosts, waiting.allowed],
     ["accounts.saveServer", ["models.example.com"], false],
   );
-  const answer = { callId: "call-seal", values: { apiKey: value } };
+  const answer = { callId: "call-seal", revision: waiting.revision, values: { apiKey: value } };
+  await assert.rejects(
+    answerSecret(signedIn(owner), sealed.chat, answer, actions),
+    refusedAs("CONFLICT", /current request/),
+  );
   assert.deepEqual(await answerSecret(signedIn(member), sealed.chat, answer, actions), {
     outcome: "forbidden",
   });
-  assert.deepEqual(await answerSecret(signedIn(owner), sealed.chat, answer, actions), {
-    outcome: "done",
-  });
+  assert.deepEqual(
+    await answerSecret(
+      signedIn(owner),
+      sealed.chat,
+      {
+        ...answer,
+        revision: revisionOf(await readSecretRequest(sealed.chat, "call-seal", owner, actions)),
+      },
+      actions,
+    ),
+    {
+      outcome: "done",
+    },
+  );
   assert.deepEqual(kept, [], "nothing ran for the refused answers");
   assert.deepEqual([plain.told, held.told, sealed.told.length], [[], [], 1]);
   // Hermes has not stored the turn yet (another runs before it): this process still knows.
   assert.deepEqual(await readSecretRequest(sealed.chat, "call-seal", owner, actions), {
     state: "answered",
   });
+});
+
+test("a reused tool id cannot move a typed value to another target or Bot", async () => {
+  const { member } = await people();
+  const { kept, actions } = vault();
+  const callId = "same";
+  const request = (name: string) =>
+    chatWith(callId, {
+      action: "passwords.addKey",
+      input: { name },
+      fields: [{ name: "value", label: "Access key" }],
+      reason: "For notes",
+    }).chat;
+  const chat = request("NOTES_KEY");
+  const revision = revisionOf(await readSecretRequest(chat, callId, member, actions));
+  const answer = { callId, revision, values: { value: randomBytes(12).toString("hex") } };
+  for (const other of [request("NEW_KEY"), { ...chat, key: `${bora}/${callId}` }]) {
+    await assert.rejects(
+      answerSecret(signedIn(member), other, answer, actions),
+      refusedAs("CONFLICT", /current request/),
+    );
+  }
+  assert.deepEqual(kept, []);
+  assert.equal((await answerSecret(signedIn(member), chat, answer, actions)).outcome, "done");
+  assert.equal(kept.length, 1);
 });
 
 test("every action with a secret field is one a card has a line for", () => {
@@ -799,6 +873,10 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
     true,
     "request_scan",
   );
+  const fresh = async (viewer: typeof owner) => ({
+    callId,
+    revision: revisionOf(await readScanRequest(chat, callId, viewer, actions)),
+  });
   const open = {
     state: "open",
     action: "messaging.whatsAppStart",
@@ -811,6 +889,7 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
   };
   assert.deepEqual(await readScanRequest(chat, callId, member, actions), {
     ...open,
+    revision: (await fresh(member)).revision,
     allowed: false,
   });
   let phase: "waiting" | "done" = "waiting";
@@ -824,17 +903,23 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
       failure: null,
     });
   };
-  assert.deepEqual(await startScan(signedIn(member), chat, callId, look, actions, 5), {
+  assert.deepEqual(await startScan(signedIn(member), chat, await fresh(member), look, actions, 5), {
     outcome: "forbidden",
   });
   assert.deepEqual(started, [], "nothing started for the member");
 
-  assert.deepEqual(await startScan(signedIn(owner), chat, callId, look, actions, 5), {
+  const original = await fresh(owner);
+  await assert.rejects(
+    startScan(signedIn(owner), afterRestart(chat), original, look, actions, 5),
+    refusedAs("CONFLICT", /current request/),
+  );
+  assert.deepEqual(await startScan(signedIn(owner), chat, original, look, actions, 5), {
     outcome: "started",
   });
   assert.deepEqual(started, [{ botId: bora, mode: "spare", fresh: false }]);
   assert.deepEqual(await readScanRequest(chat, callId, member, actions), {
     ...open,
+    revision: (await fresh(member)).revision,
     allowed: false,
     following: true,
   });
@@ -852,15 +937,21 @@ test("an owner's link shows a member who may start it, starts as the owner, and 
     username: null,
     failure: null,
   };
-  assert.deepEqual(await readScanRequest(afterRestart(chat), callId, owner, actions), {
+  const restored = await readScanRequest(afterRestart(chat), callId, owner, actions);
+  assert.deepEqual(restored, {
     ...open,
+    revision: revisionOf(restored),
     allowed: true,
     ended: linked,
   });
   // A press after the link ended starts a new one; a second press while it runs starts nothing.
   phase = "waiting";
-  await startScan(signedIn(owner), chat, callId, look, actions, 5);
-  await startScan(signedIn(owner), chat, callId, look, actions, 5);
+  await assert.rejects(
+    startScan(signedIn(owner), chat, original, look, actions, 5),
+    refusedAs("CONFLICT", /current request/),
+  );
+  await startScan(signedIn(owner), chat, await fresh(owner), look, actions, 5);
+  await startScan(signedIn(owner), chat, await fresh(owner), look, actions, 5);
   assert.equal(started.length, 2);
   phase = "done";
   await until(() => told.length === 2);

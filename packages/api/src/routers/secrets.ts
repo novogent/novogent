@@ -1,4 +1,4 @@
-import { companyBot } from "../company/identity";
+import { bindingOf, companyBot } from "../company/identity";
 import type { HermesHub } from "@novogent/hermes";
 
 import { answerSecret, readSecretRequest, type RequestChat } from "../bot-calls";
@@ -30,7 +30,7 @@ export function requestChat(
   const { botId, topic, origins } = chat;
   const bot = companyBot(hub, botId);
   return {
-    key: topic === null ? botId : `${botId}/${topic}`,
+    key: JSON.stringify([bindingOf(hub, botId).bindingId, botId, topic]),
     origins,
     read: (cursor) => bot.history({ limit: PAGE_ROWS, topic, ...(cursor ? { cursor } : {}) }),
     tell: async (text) => {
@@ -71,6 +71,6 @@ export const secretsRouter = {
         { botId: input.botId, topic: input.topic ?? null, origins: context.trustedOrigins },
         context.session.user,
       );
-      return answerSecret(context, chat, { callId: input.callId, values: input.values });
+      return answerSecret(context, chat, input);
     }),
 };

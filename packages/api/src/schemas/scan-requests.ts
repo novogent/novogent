@@ -1,3 +1,4 @@
+import { cardAnswerInputSchema } from "./secret-requests";
 import { z } from "zod";
 
 import { botIdSchema } from "./bots.ts";
@@ -69,6 +70,7 @@ export const scanRequestSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("missing") }),
   z.object({
     state: z.literal("open"),
+    revision: cardAnswerInputSchema.shape.revision,
     action: scanActionSchema,
     /** The messaging app the action links. */
     app: channelIdSchema,

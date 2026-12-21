@@ -37,6 +37,9 @@ export const requestCallInputSchema = z.object({
   callId: secretCallIdSchema,
 });
 
+/** Only a response to the exact card this person read may run its stored action. */
+export const cardAnswerInputSchema = requestCallInputSchema.extend({ revision: z.uuid() });
+
 /**
  * Every action whose input has a secret field, and so every action a card can take a value for. A
  * card names its action in the app's own words (`asks.request.for` in the translations), which the
@@ -78,6 +81,7 @@ export const secretRequestSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("missing") }),
   z.object({
     state: z.literal("waiting"),
+    revision: cardAnswerInputSchema.shape.revision,
     action: secretActionSchema,
     /** The host of each address the rest of the action's input carries, none when it has no address. */
     hosts: z.array(z.string()),
@@ -92,7 +96,7 @@ export const secretRequestSchema = z.discriminatedUnion("state", [
 ]);
 export type SecretRequest = z.infer<typeof secretRequestSchema>;
 
-export const secretSubmitInputSchema = requestCallInputSchema.extend({
+export const secretSubmitInputSchema = cardAnswerInputSchema.extend({
   /** What the person typed, by the field it fills; every field the card asked for. */
   values: z
     .record(secretFieldSchema, secret(z.string().min(1).max(8192)))
