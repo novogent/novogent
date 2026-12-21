@@ -1,3 +1,4 @@
+import { kanban, routineHooks } from "@novogent/hermes";
 import { z } from "zod";
 
 import { streamFrom } from "../live/stream";
@@ -17,10 +18,20 @@ export const pluginRoute = z.discriminatedUnion("kind", [
 ]);
 export type PluginRoute = z.infer<typeof pluginRoute>;
 
+/** What Hermes started the turn for, when it was no message: its own ID of the routine or card. */
+export const runSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("routine"), id: z.string().regex(routineHooks.JOB_ID) }),
+  z.strictObject({ kind: z.literal("card"), id: z.string().regex(kanban.CARD_ID) }),
+]);
+export type Run = z.infer<typeof runSchema>;
+
 export const pluginEnvelope = z.strictObject({
   event_id: z.uuidv4().optional(),
   session: z.string().min(1).max(200).nullish(),
   session_title: z.string().max(300).nullish(),
+  /** Hermes's ID of the calling turn, and the routine or card it was started for. */
+  turn: z.string().min(1).max(500).nullish(),
+  run: runSchema.nullish(),
   args: z.record(z.string(), z.unknown()).default({}),
 });
 

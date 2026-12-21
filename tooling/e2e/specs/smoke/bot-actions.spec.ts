@@ -46,6 +46,86 @@ function appearanceOf(value: unknown): { hue: number; colour: string | null } {
   return { hue, colour: typeof colour === "string" ? colour : null };
 }
 
+test("a member's routine acts with their rights until an owner takes them, and a Bot schedules nothing for whoever may not give it work", async ({
+  browser,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  const botId = await createBot(
+    stack,
+    { profileName: `night-${tag}`, name: `Night ${tag}`, hue: 80, role: "", soul: "" },
+    cookies,
+  );
+  const title = `Night ${tag} orders`;
+  type Goal = { id: string; title: string };
+  const saved = async () =>
+    ((await rpc(stack, "goals/state", undefined, cookies)) as { goals: Goal[] }).goals.filter(
+      (goal) => goal.title === title,
+    );
+  try {
+    const give = { message: true, share: false, assign: true, manage: false };
+    const name = `Night ${tag}`;
+    const token = await createInvitationToken(stack, cookies, name, [{ botId, rights: give }]);
+    const member = await signUp(stack, newCredentials(name), token);
+    const input = JSON.stringify({ title, target: 3, unit: "orders", sourceFile: null });
+    const { id: routineId } = (await rpc(
+      stack,
+      "routines/create",
+      {
+        botId,
+        name: `Orders ${tag}`,
+        when: { kind: "time", hour: 3, minute: 15, days: [1] },
+        from: { kind: "own", instruction: `Save it [[scenario: action goals.save|${input}]]` },
+      },
+      member,
+      60_000,
+    )) as { id: string };
+    const ended = async () =>
+      (
+        (await rpc(stack, "routines/runs", { botId, routineId }, cookies)) as {
+          endedAt: number | null;
+        }[]
+      ).filter((run) => run.endedAt !== null).length;
+    await rpc(stack, "routines/runNow", { botId, routineId }, cookies, 60_000);
+    await expect.poll(async () => (await saved()).length, { timeout: 120_000 }).toBe(1);
+    await expect.poll(ended, { timeout: 120_000 }).toBe(1);
+
+    const { grants } = (await rpc(stack, "botAccess/state", undefined, cookies)) as {
+      grants: { userId: string; botId: string; rights: typeof give }[];
+    };
+    const userId = grants.find((each) => each.botId === botId && !each.rights.manage)?.userId;
+    const rights = { ...give, assign: false };
+    await rpc(stack, "botAccess/set", { userId, botId, rights, expected: give }, cookies);
+    await rpc(stack, "routines/runNow", { botId, routineId }, cookies, 60_000);
+    await expect.poll(ended, { timeout: 120_000 }).toBe(2);
+    expect(await saved(), "the second run saved nothing").toHaveLength(1);
+
+    // The same person may still talk with the Bot, whose own scheduling tool now refuses them.
+    const context = await browser.newContext({
+      baseURL: stack.web,
+      serviceWorkers: "block",
+      storageState: { cookies: member, origins: [] },
+    });
+    try {
+      const view = await context.newPage();
+      await view.goto(`/bots/${botId}`);
+      await expect(composer(view)).toBeVisible({ timeout: 60_000 });
+      await say(view, `Every week, please [[scenario: routine Weekly ${tag}]]`);
+    } finally {
+      await context.close();
+    }
+    const { routines } = (await rpc(stack, "routines/list", { botId }, cookies)) as {
+      routines: { name: string }[];
+    };
+    expect(routines.map((routine) => routine.name)).toEqual([`Orders ${tag}`]);
+  } finally {
+    for (const { id } of await saved().catch(() => []))
+      await rpc(stack, "goals/archive", { id }, cookies).catch(() => undefined);
+    await rpc(stack, "botAdmin/delete", { botId }, cookies, 300_000).catch(() => undefined);
+  }
+});
+
 test("the owner's request changes a setting through the Bot, recorded under it; a member's is refused", async ({
   browser,
   page,
@@ -54,7 +134,7 @@ test("the owner's request changes a setting through the Bot, recorded under it; 
 }) => {
   const { cookies } = await owner.session();
   const initial = appearanceOf(await rpc(stack, "company/appearance", undefined, cookies));
-  const hue = initial.hue === 40 ? 200 : 40;
+  const hue = initial.hue === 40 ? 190 : 40;
   testBotId = await createBot(
     stack,
     { profileName, name: `Clerk ${tag}`, hue: 220, role: "", soul: "" },

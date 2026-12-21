@@ -8,6 +8,7 @@ import { groups, profiles, skillWriting, type HermesHub } from "@novogent/hermes
 import { call } from "@orpc/server";
 import { and, eq, isNull } from "drizzle-orm";
 
+import { askerOf, recordAuthority } from "../access/authority";
 import type { MakeStepper } from "../bot-making";
 import { primaryProfile } from "../bot-record";
 import { activeBinding, type BoundProfile } from "../company/bindings";
@@ -215,6 +216,8 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
   add("rules", "policy", "policy", reviewBot ? [reviewBot] : [], async () => {
     const { policy, updatedAt } = await readPolicy(db);
     const next = policyWith(policy, plan.policy, reviewBot ? botIdFor(reviewBot) : null, ownTopic);
+    if (next.reviewBot && next.reviewBot !== policy.reviewBot)
+      await recordAuthority(db, { kind: "reviews", botId: next.reviewBot }, askerOf(context));
     const change = await changePolicy(db, actor, next, updatedAt?.getTime() ?? null);
     if (change.entry) await publishCompany(context, change);
   });
@@ -344,13 +347,17 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
   for (const { id, firstTask } of plan.bots)
     if (firstTask)
       add("tasks", `task@${id}`, `bots.${id}.firstTask`, [id], () =>
-        createCompanyCard(context, {
-          ...firstTask,
-          botId: botIdFor(id),
-          goalMode: false,
-          // A first task belongs to the new Bot even when its creation reply never arrived.
-          idempotencyKey: `template-first-${botIdFor(id)}`,
-        }),
+        createCompanyCard(
+          context,
+          {
+            ...firstTask,
+            botId: botIdFor(id),
+            goalMode: false,
+            // A first task belongs to the new Bot even when its creation reply never arrived.
+            idempotencyKey: `template-first-${botIdFor(id)}`,
+          },
+          askerOf(context),
+        ),
       );
   return parts;
 }

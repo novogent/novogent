@@ -194,7 +194,7 @@ test("a person's own setting changes only on that person's request, and reading 
   await assert.rejects(
     runAction(
       server(),
-      { profile: ada, person: null },
+      { profile: ada, person: null, work: { userId: member.id } },
       { action: "settings.setAppearance", input: { theme: "dark" } },
     ),
     refusedWith(/belongs to a person/),
@@ -225,7 +225,7 @@ test("a requested menu edit reaches only the asking person and undo survives ano
   const action = { action: "settings.setMenu", input: { revision: 0, layout } };
   try {
     await assert.rejects(
-      runAction(server(), { profile: ada, person: null }, action),
+      runAction(server(), { profile: ada, person: null, work: { userId: member.id } }, action),
       refusedWith(/belongs to a person/),
     );
     const saved = await runAction(server(), { profile: ada, person: member }, action);
@@ -257,6 +257,7 @@ test("a requested menu edit reaches only the asking person and undo survives ano
 });
 
 test("what nobody can bring back is removed only in a turn a person started", async () => {
+  const { owner } = await people();
   const losses: Record<string, unknown> = {
     "botAdmin.delete": { botId: bora },
     "memory.forgetAll": { botId: ada },
@@ -266,7 +267,11 @@ test("what nobody can bring back is removed only in a turn a person started", as
   };
   for (const [action, input] of Object.entries(losses))
     await assert.rejects(
-      runAction(server(), { profile: ada, person: null }, { action, input }),
+      runAction(
+        server(),
+        { profile: ada, person: null, work: { userId: owner.id } },
+        { action, input },
+      ),
       refusedWith(
         action === "groups.remove" ? /removes what nobody can bring back/ : /only an owner/,
       ),
@@ -274,26 +279,19 @@ test("what nobody can bring back is removed only in a turn a person started", as
     );
 });
 
-test("a change a Bot makes on its own is recorded under the Bot, and a bad input names its field", async () => {
-  await people();
-  const saved = await runAction(
-    server(),
-    { profile: ada, person: null },
-    {
-      action: "goals.save",
-      input: { title: "Reach 100 shops", target: 100, unit: "shops", sourceFile: null },
-    },
-  );
+test("a change in a routine's run is recorded under the Bot, and a bad input names its field", async () => {
+  const { member } = await people();
+  const routine = { profile: ada, person: null, work: { userId: member.id } };
+  const saved = await runAction(server(), routine, {
+    action: "goals.save",
+    input: { title: "Reach 100 shops", target: 100, unit: "shops", sourceFile: null },
+  });
   const { id } = z.object({ id: z.string() }).parse(saved.result);
   const [entry] = await store.db.select().from(auditEntry).where(eq(auditEntry.subjectId, id));
   assert.deepEqual([entry?.actorKind, entry?.actorId], ["bot", ada]);
 
   await assert.rejects(
-    runAction(
-      server(),
-      { profile: ada, person: null },
-      { action: "goals.save", input: { title: "No target" } },
-    ),
+    runAction(server(), routine, { action: "goals.save", input: { title: "No target" } }),
     refusedWith(/goals\.save: the input does not fit: .*target/),
   );
 });
@@ -363,7 +361,7 @@ test("the API reference covers every mounted action, including those a Bot canno
 test("every action a chat shows as a change names a procedure a Bot can run", () => {
   const { areas } = z
     .object({ areas: z.record(z.string(), z.object({ actions: z.array(z.string()) })) })
-    .parse(findActions({ words: "" }));
+    .parse(findActions({ words: "" }, () => null));
   const runnable = new Set(Object.values(areas).flatMap((area) => area.actions));
   assert.deepEqual(
     Object.keys(ACTION_PAGES).filter((name) => !runnable.has(name)),
@@ -395,12 +393,12 @@ test("a search finds the action by its words with its input, and no words list e
   const found = z
     // One a Bot cannot run comes with the reason in place of an input.
     .object({ actions: z.array(z.object({ name: z.string(), input: z.unknown().optional() })) })
-    .parse(findActions({ words: "backup schedule" }));
+    .parse(findActions({ words: "backup schedule" }, () => null));
   assert.equal(found.actions[0]?.name, "backups.setSchedule");
   assert.ok(found.actions[0]?.input);
   const areas = z
     .object({ areas: z.record(z.string(), z.object({ actions: z.array(z.string()) })) })
-    .parse(findActions({ words: "" }));
+    .parse(findActions({ words: "" }, () => null));
   assert.ok(areas.areas.budget?.actions.includes("budget.set"));
   assert.ok(!areas.areas.bots?.actions.includes("bots.send"));
 });
@@ -439,15 +437,17 @@ test("a search in a person's words finds the action they mean, with what it does
   });
   const missed = Object.entries(asked).filter(
     ([words, name]) =>
-      !answer.parse(findActions({ words })).actions.some((action) => action.name === name),
+      !answer
+        .parse(findActions({ words }, () => null))
+        .actions.some((action) => action.name === name),
   );
   assert.deepEqual(missed, []);
   // Words that fit a whole area alike leave none of its actions out.
-  const group = answer.parse(findActions({ words: "group chat" }));
+  const group = answer.parse(findActions({ words: "group chat" }, () => null));
   assert.ok(
     [...group.actions.map(({ name }) => name), ...(group.also ?? [])].includes("groups.create"),
   );
-  assert.deepEqual(answer.parse(findActions({ words: "zzyzx" })).actions, []);
+  assert.deepEqual(answer.parse(findActions({ words: "zzyzx" }, () => null)).actions, []);
 });
 
 /** A message row as Hermes stores the one `by` wrote, under the submission that carries their id. */
@@ -538,7 +538,7 @@ test("a search names an action's secret fields, and a Bot's input that fills one
     .object({
       actions: z.array(z.object({ name: z.string(), secrets: z.array(z.string()).optional() })),
     })
-    .parse(findActions({ words: "passwords add key" }));
+    .parse(findActions({ words: "passwords add key" }, () => null));
   assert.deepEqual(found.actions.find((each) => each.name === "passwords.addKey")?.secrets, [
     "value",
   ]);
@@ -546,7 +546,7 @@ test("a search names an action's secret fields, and a Bot's input that fills one
     .object({
       actions: z.array(z.object({ name: z.string(), secrets: z.array(z.string()).optional() })),
     })
-    .parse(findActions({ words: "messaging save platform" }));
+    .parse(findActions({ words: "messaging save platform" }, () => null));
   assert.deepEqual(
     platform.actions.find((each) => each.name === "messaging.savePlatform")?.secrets,
     ["values.*"],

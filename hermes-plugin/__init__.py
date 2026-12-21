@@ -1,7 +1,7 @@
 """Novogent's Hermes plugin: backend routes (dashboard/plugin_api.py) and the tools Bots use."""
 
 from . import actions, api, approvals, bots, budget, chat, company, computer, facts, guide, reactions, replies, sends, snapshots, style, teammates, voice
-from . import authority, notes, readings, scan_requests, secret_requests, standing
+from . import authority, notes, readings, scan_requests, secret_requests, standing, turns, work
 
 
 def register(ctx):
@@ -75,7 +75,8 @@ def register(ctx):
     ctx.register_hook("post_tool_call", readings.remember)
     ctx.register_hook("post_compaction", readings.moved)
     ctx.register_hook("pre_llm_call", readings.tell)
-    ctx.register_middleware("tool_execution", company.decision_call)
+    # Every request a tool sends the server names the turn it runs in.
+    ctx.register_middleware("tool_execution", turns.tool_call)
     ctx.register_middleware("llm_request", readings.watch)
     # A note that a summary takes out while the turn still runs goes back into the turn's requests.
     ctx.register_middleware("llm_request", notes.keep)
@@ -85,6 +86,9 @@ def register(ctx):
     ctx.register_hook("pre_llm_call", replies.check)
     # A send to someone outside the company waits as a draft while the policy holds sends.
     ctx.register_hook("pre_tool_call", sends.gate)
+    # A routine or card made with Hermes's own tools runs for the person behind the turn.
+    ctx.register_hook("pre_tool_call", work.gate)
+    ctx.register_hook("post_tool_call", work.record)
     # A Bot's browser and screen tools act on its own screen, never on the desktop of the machine.
     ctx.register_hook("pre_tool_call", computer.own_screen)
     # A chat's undo covers every file a Bot changes below its working folder.

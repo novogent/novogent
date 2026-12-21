@@ -84,7 +84,8 @@ const requireAuth = os.$context<Context & Decided>().middleware(async ({ context
 
 /**
  * A signed-in person or a Bot. `person` is null only for a Bot whose turn no person started (a
- * routine, a card, another Bot); changes are recorded under `actor`.
+ * routine, a card, another Bot), whatever rights its work gives it; changes are recorded under
+ * `actor`.
  */
 export const protectedProcedure = publicProcedure.use(requireAuth);
 

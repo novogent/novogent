@@ -117,7 +117,7 @@ async function setup(t: TestContext) {
     assert.deepEqual(board.offline, []);
     return board.columns.flatMap((column) => column.cards);
   };
-  const move = () => assignCard(source, { id, botId: b.id });
+  const move = () => assignCard(source, { id, botId: b.id }, null);
   return {
     source,
     original,
@@ -179,7 +179,7 @@ test("lost create and assignment replies recover the same card with one runnable
 
   await Promise.all([
     assert.rejects(move(), { code: "SERVICE_UNAVAILABLE" }),
-    assert.rejects(assignCard(source, { id, botId: a.id }), CardRefused),
+    assert.rejects(assignCard(source, { id, botId: a.id }, null), CardRefused),
   ]);
   const parked = await route();
   assert.ok(parked.handoff && parked.handoff.stagedId === null);

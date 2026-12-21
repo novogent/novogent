@@ -1,6 +1,5 @@
 import { acknowledged, publishCompany } from "./delivery";
 import { unavailable } from "./callbacks";
-import { turnPerson } from "./turn";
 import { activeBinding, BindingError } from "./bindings";
 import type { RemoteHome } from "./remote";
 import { discoverBots, directoryOf } from "./identity";
@@ -35,14 +34,11 @@ export async function startCompanion(services: PluginServices, id: string, home:
     const session = call.session;
     const origin = {
       signal: home.signal,
-      caller: async () => {
-        const person = await turnPerson(db, async () =>
-          session ? home.submission(bot, session) : null,
-        );
+      proof: async () => (session ? home.submission(bot, session) : null),
+      verify: async () => {
         const binding = await activeBinding(db, bot.botId);
         if (binding.bindingId !== bot.bindingId) throw new BindingError("changed");
         home.signal.throwIfAborted();
-        return person;
       },
       files: async () => home.replyFiles(bot),
     };

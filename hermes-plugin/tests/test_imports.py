@@ -14,6 +14,7 @@ HERMES_PROVIDES = {
     "approval",
     "bots",
     "browser",
+    "cron",
     "fastapi",
     "gateway",
     "hermes_cli",

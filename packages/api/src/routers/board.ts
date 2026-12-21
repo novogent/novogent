@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { askerOf } from "../access/authority";
 import { boardFor } from "../access/filters";
 import { CardGone, CardRefused } from "../company/board";
 import {
@@ -60,7 +61,7 @@ export const boardRouter = {
     .output(cardViewSchema)
     .handler(({ context, input }) => {
       if (input.botId) context.access.require(input.botId, "assign");
-      return createCompanyCard(context, input);
+      return createCompanyCard(context, input, askerOf(context));
     }),
 
   /** Moves a card to another column, or archives it; the move back undoes it. */
@@ -82,7 +83,7 @@ export const boardRouter = {
     .handler(({ context, input, errors }) => {
       if (input.botId) context.access.require(input.botId, "assign");
       return cardFor(context, input.id)
-        .then(() => assignCard(context, input))
+        .then(() => assignCard(context, input, askerOf(context)))
         .catch((error: unknown) => refusal(error, errors));
     }),
 
@@ -104,7 +105,7 @@ export const boardRouter = {
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
       cardFor(context, input.id)
-        .then(() => editCard(context, input))
+        .then(() => editCard(context, input, askerOf(context)))
         .catch((error: unknown) => refusal(error, errors)),
     ),
 };

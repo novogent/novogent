@@ -3,8 +3,8 @@
 Hermes has no tool that changes the application around it, and the Bot's terminal may run in a
 container or on another machine, so the plugin forwards both tools to the Novogent server, which
 runs the same procedures the apps call. The server finds the person whose message started the
-turn from the session and acts with that person's rights; a turn no person started (a routine, a
-card, another Bot) gets what any member may do, without the owner's settings or a person's own.
+turn and acts with that person's rights. A routine or a card has the rights of the person it runs
+for, without an owner's settings or a person's own; a turn nobody stands behind only reads.
 """
 
 import json

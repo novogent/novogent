@@ -1,7 +1,18 @@
 import { runTeammateAction } from "./ability-dispatch";
 import { workerCardId } from "./company-board";
 import { currentAuthority } from "./delivery";
-import { confirmedSubmission, turnPerson } from "./turn";
+import { confirmedSubmission, tieTurn, turnPerson } from "./turn";
+import {
+  noteWork,
+  requireHandover,
+  runStands,
+  turnAccess,
+  turnCaller,
+  workArgs,
+  type TurnRef,
+} from "./origin";
+import { worksWith } from "../access/filters";
+import { askerOf } from "../access/authority";
 import { pluginEnvelope, type Invocation, type PluginAnswer, type PluginRoute } from "./callbacks";
 import { botIdOf, companyBot, discoverBots } from "./identity";
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -12,8 +23,8 @@ import type { CallSession } from "@novogent/memory";
 import { z } from "zod";
 
 import {
+  discoverActions,
   findActionArgs,
-  findActions,
   requestScan,
   requestScanArgs,
   requestSecret,
@@ -82,7 +93,15 @@ const approvalArgs = z.strictObject({
 
 /** The tools a Bot calls through the plugin, each with its arguments. */
 const toolCall = z.discriminatedUnion("name", [
-  z.object({ name: z.literal("check_authority"), args: z.strictObject({ revision: z.uuid() }) }),
+  z.object({
+    name: z.literal("check_authority"),
+    /**
+     * `revision` is null on a home the company does not manage from here. `acts` is for a call that
+     * will take the rights behind the turn, which is tied to its start now.
+     */
+    args: z.strictObject({ revision: z.uuid().nullable(), acts: z.boolean().optional() }),
+  }),
+  z.object({ name: z.literal("note_work"), args: workArgs }),
   z.object({ name: z.literal("record_decision"), args: recordArgs }),
   z.object({ name: z.literal("escalate"), args: escalationArgs }),
   z.object({ name: z.literal("find_precedent"), args: precedentArgs }),
@@ -300,7 +319,10 @@ export interface PluginServices {
 
 export interface PluginOrigin {
   signal: AbortSignal;
-  caller: () => Promise<Person | null>;
+  /** The submission of the person's message whose turn runs in the call's session now. */
+  proof: () => Promise<string | null>;
+  /** Refuses once the Bot's home is no longer the one that made the call. */
+  verify?: () => Promise<void>;
   files: () => Promise<ReplyFiles>;
 }
 
@@ -330,14 +352,19 @@ async function executeCall(
   session: CallSession,
   origin: PluginOrigin,
   call: ReturnType<typeof parseCall>,
-  event?: string,
+  input: Envelope,
 ): Promise<Record<string, unknown>> {
   const { server } = services;
+  const asking = async (): Promise<Person | null> => {
+    const person = await turnPerson(server.db, origin.proof);
+    await origin.verify?.();
+    return person;
+  };
   switch (call.kind) {
     case "tool":
-      return { result: await runTool(server, bot, call.value, session, origin, event) };
+      return { result: await runTool(server, bot, call.value, session, origin, input) };
     case "memory":
-      return runMemoryOp(server, bot, call.value, session.id, origin.caller);
+      return runMemoryOp(server, bot, call.value, session.id, asking);
     case "actions":
       await recordActions(server.db, bot, call.value);
       return {};
@@ -345,7 +372,7 @@ async function executeCall(
       return { kept: await keepAnswerPatterns(server.db, bot, call.value) };
     case "reply": {
       const draw = async (proof: PageProof) => {
-        const person = await origin.caller();
+        const person = await asking();
         return person ? pageProofs(server.db).draw(person.id, proof) : null;
       };
       return {
@@ -380,7 +407,7 @@ export async function executePlugin(
   try {
     return {
       ok: true,
-      body: await executeCall(services, bot, session, origin, call, input.event_id),
+      body: await executeCall(services, bot, session, origin, call, input),
     };
   } catch (error) {
     if (error instanceof ToolRefusal) return { ok: false, status: 422, error: error.message };
@@ -423,15 +450,13 @@ export async function handlePluginCall(
       request.signal,
     );
   } else {
-    const { db, hermes } = options.services.server;
-    const origin = {
+    const { hermes } = options.services.server;
+    const origin: PluginOrigin = {
       signal: request.signal,
-      caller: () =>
-        turnPerson(db, async () =>
-          fields.session
-            ? confirmedSubmission(companyBot(await hermes(source), source), fields.session)
-            : null,
-        ),
+      proof: async () =>
+        fields.session
+          ? confirmedSubmission(companyBot(await hermes(source), source), fields.session)
+          : null,
       files: async () => {
         const hub = await hermes(source);
         return replyFiles(hub, companyBot(hub, source));
@@ -463,10 +488,15 @@ async function runTool(
   profile: string,
   call: ToolCall,
   session: CallSession,
-  { caller, signal }: PluginOrigin,
-  event?: string,
+  { proof, verify, signal }: PluginOrigin,
+  { event_id: event, ...input }: TurnRef & { event_id?: string | undefined },
 ): Promise<Record<string, unknown>> {
   signal.throwIfAborted();
+  const caller = async () => {
+    const found = await turnCaller(options, profile, input, proof);
+    await verify?.();
+    return found;
+  };
   const desk = decisionDesk(options);
   const origin = async (card?: string) => {
     const card_id = card ? await workerCardId(options, profile, card) : undefined;
@@ -477,8 +507,19 @@ async function runTool(
     return { card_id, topic: result?.op === "origin" ? result.topic : null, sourceEvent: event };
   };
   switch (call.name) {
-    case "check_authority":
-      return { allowed: await currentAuthority(options, profile, call.args.revision) };
+    case "check_authority": {
+      const { session: chat, turn, run } = input;
+      if (!(await currentAuthority(options, profile, call.args.revision)))
+        return { allowed: false };
+      if (run && !(await runStands(options, profile, run)))
+        return { allowed: false, withdrawn: true };
+      // A turn that could not be tied yet stays untied, and then acts for nobody.
+      if (call.args.acts && chat && turn)
+        await tieTurn(options.db, { botId: profile, session: chat, turn }, proof).catch(() => {});
+      return { allowed: true };
+    }
+    case "note_work":
+      return noteWork(options, await caller(), call.args);
     case "memory_search":
     case "memory_save":
     case "memory_update":
@@ -494,8 +535,12 @@ async function runTool(
       return desk.escalate(profile, { ...call.args, ...(await origin(call.args.card_id)) });
     case "report_metric":
       return goalDesk(options).report(profile, call.args);
-    case "assign_work":
-      return goalDesk(options).assign(profile, call.args);
+    case "assign_work": {
+      const asking = await caller();
+      if (call.args.assignee !== profile)
+        await requireHandover(options, asking, call.args.assignee);
+      return goalDesk(options).assign(profile, call.args, askerOf({ session: null, bot: asking }));
+    }
     case "hold_send":
       return desk.holdSend(profile, call.args, (await origin()).topic);
     case "publish_report":
@@ -516,15 +561,17 @@ async function runTool(
     case "update_directory":
       return organizationDesk(options).keep(profile, call.args);
     case "find_novogent_action":
-      return findActions(call.args);
+      return discoverActions(options, await caller(), call.args);
     case "run_novogent_action":
-      return runAction(options, { profile, person: await caller() }, call.args, signal);
+      return runAction(options, await caller(), call.args, signal);
     case "request_secret":
-      return requestSecret({ person: await caller() }, call.args);
+      return requestSecret(await caller(), call.args);
     case "request_scan":
-      return requestScan({ person: await caller() }, call.args);
+      return requestScan(await caller(), call.args);
     case "find_precedent": {
-      const precedents = await findPrecedents(options.db, call.args.query);
+      const access = await turnAccess(options, await caller());
+      const bots = [...access.bots("see")].filter((botId) => worksWith(access, botId));
+      const precedents = await findPrecedents(options.db, call.args.query, bots);
       return {
         precedents,
         message:

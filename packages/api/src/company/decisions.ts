@@ -604,8 +604,13 @@ export async function waitingTakeover(db: Reader, botId: string): Promise<Takeov
   };
 }
 
-/** Earlier settled decisions like `query`, for a Bot to follow one level lower (plan 5.4). */
-export async function findPrecedents(db: Reader, query: string, limit = 5) {
+/** Earlier settled decisions of `bots` like `query`, for a Bot to follow one level lower (plan 5.4). */
+export async function findPrecedents(
+  db: Reader,
+  query: string,
+  bots: readonly string[],
+  limit = 5,
+) {
   const rows = await db
     .select()
     .from(decision)
@@ -613,6 +618,7 @@ export async function findPrecedents(db: Reader, query: string, limit = 5) {
       and(
         eq(decision.status, "settled"),
         inArray(decision.kind, ["escalation", "decision", "reversal"]),
+        inArray(decision.botId, [...bots]),
         holdsEvery(wordsOf(query)),
       ),
     )

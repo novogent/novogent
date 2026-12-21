@@ -219,13 +219,17 @@ test("a Bot's assign_work puts a goal-mode card for another Bot with the goal an
   const projectId = await desk.saveProject(owner, { goalId: id, title: "Open the online store" });
   await desk.report(BORA_ID, { goal: id, value: 4_000, source_file: "finance/revenue.md" });
 
-  const answer = await desk.assign(ADA_ID, {
-    assignee: BORA_ID,
-    title: "Write the product pages",
-    body: "Ten pages, one per product.",
-    project: projectId,
-    goal_mode: true,
-  });
+  const answer = await desk.assign(
+    ADA_ID,
+    {
+      assignee: BORA_ID,
+      title: "Write the product pages",
+      body: "Ten pages, one per product.",
+      project: projectId,
+      goal_mode: true,
+    },
+    null,
+  );
   assert.equal(answer.card_id, "t_1");
   assert.equal(answer.goal, "Monthly revenue");
   assert.equal(answer.project, "Open the online store");
@@ -252,24 +256,32 @@ test("a Bot's assign_work puts a goal-mode card for another Bot with the goal an
   );
 
   // Work for the goal alone, and work for no goal, are cards too; goal mode can be turned off.
-  await desk.assign(ADA_ID, {
-    assignee: BORA_ID,
-    title: "Price check",
-    body: "Compare.",
-    goal: id,
-    goal_mode: false,
-  });
+  await desk.assign(
+    ADA_ID,
+    {
+      assignee: BORA_ID,
+      title: "Price check",
+      body: "Compare.",
+      goal: id,
+      goal_mode: false,
+    },
+    null,
+  );
   assert.equal(fake.cards[1]?.goalMode, false);
   assert.deepEqual(
     (await desk.state()).goals[0]?.work.map((item) => item.cardId),
     ["t_2"],
   );
-  await desk.assign(ADA_ID, {
-    assignee: BORA_ID,
-    title: "Tidy up",
-    body: "The shared folder.",
-    goal_mode: true,
-  });
+  await desk.assign(
+    ADA_ID,
+    {
+      assignee: BORA_ID,
+      title: "Tidy up",
+      body: "The shared folder.",
+      goal_mode: true,
+    },
+    null,
+  );
   assert.match(fake.cards[2]?.body ?? "", /not linked to a company goal/);
 });
 
@@ -280,8 +292,8 @@ test("a remote assignment keeps its project, Bot and source file when another bo
   const goal = await desk.saveGoal(owner, revenue);
   const project = await desk.saveProject(owner, { goalId: goal, title: "Sales" });
   const work = { title: "Report", body: "Read this week's revenue.", goal_mode: true, project };
-  await desk.assign(BORA_ID, { ...work, assignee: ADA_ID });
-  const result = await desk.assign(ADA_ID, { ...work, assignee: BORA_ID });
+  await desk.assign(BORA_ID, { ...work, assignee: ADA_ID }, null);
+  const result = await desk.assign(ADA_ID, { ...work, assignee: BORA_ID }, null);
   assert.equal(result.card_id, remote);
   const source_file = `${botFolder(BORA_ID)}/revenue.md`;
   const metric = reportArgs.parse({ goal, value: 42, source_file });
@@ -317,12 +329,12 @@ test("assign_work refuses itself, an unknown Bot or goal, a project of another g
   const work = { title: "Something", body: "Do it.", goal_mode: true };
   const refused = async (args: Parameters<GoalDesk["assign"]>[1], words: RegExp, on = desk) =>
     assert.rejects(
-      on.assign(ADA_ID, args),
+      on.assign(ADA_ID, args, null),
       (error: unknown) => error instanceof ToolRefusal && words.test(error.message),
     );
 
   await refused({ ...work, assignee: ADA_ID }, /hands work to another Bot/);
-  await assert.rejects(desk.assign("default", { ...work, assignee: ADA_ID }), ToolRefusal);
+  await assert.rejects(desk.assign("default", { ...work, assignee: ADA_ID }, null), ToolRefusal);
   await refused(
     { ...work, assignee: UNKNOWN_ID },
     new RegExp(

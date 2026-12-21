@@ -18,6 +18,8 @@ CHANNEL_FILE = "server.json"
 TIMEOUT_S = 15
 _DECISIONS = frozenset({"record_decision", "escalate", "ask_review"})
 _decision = ContextVar("novogent_decision", default=None)
+# The session, turn and routine or card of the tool call that runs (turns.py sets it).
+CALL = ContextVar("novogent_call", default=(None, None, None))
 
 UNREACHABLE = (
     "Novogent's server cannot be reached right now, so nothing was recorded. Carry on with the "
@@ -54,6 +56,11 @@ def _event_id(profile: str, name: str, session: str | None) -> str:
     return str(UUID(bytes=hashlib.sha256(identity).digest()[:16], version=4))
 
 
+def is_open(root: Path) -> bool:
+    """Whether a Novogent server runs beside this Hermes; it takes its address away as it stops."""
+    return (root / "novogent" / CHANNEL_FILE).exists()
+
+
 def call_server(
     root: Path,
     name: str,
@@ -64,11 +71,15 @@ def call_server(
     route: str = "tools",
     session: str | None = None,
     session_title: str | None = None,
+    turn: str | None = None,
+    run: dict | None = None,
     timeout: float = TIMEOUT_S,
 ) -> dict:
     """POSTs to the server's `/plugin/<route>/<name>`; a server that is not running is a refusal the
     Bot can carry on from. ``session`` and ``session_title`` name the calling turn's session, for a
-    call that answers differently by session (a group session is titled `Group: <room id>`)."""
+    call that answers differently by session (a group session is titled `Group: <room id>`).
+    ``turn`` and ``run`` are Hermes's ID of the turn and the routine or card it was started for. A
+    tool's own call has all three from the middleware."""
     try:
         channel = json.loads((root / "novogent" / CHANNEL_FILE).read_text(encoding="utf-8"))
         url, token = channel["url"], channel["token"]
@@ -81,6 +92,12 @@ def call_server(
     if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
         return {"ok": False, "error": UNREACHABLE}
     body = {"profile": profile, "args": args}
+    calling_session, calling_turn, calling_run = CALL.get()
+    session, turn, run = session or calling_session, turn or calling_turn, run or calling_run
+    if turn:
+        body["turn"] = turn
+    if run:
+        body["run"] = run
     if session:
         body["session"] = session
     if route == "tools" and name in _DECISIONS:

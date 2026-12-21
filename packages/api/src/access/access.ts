@@ -30,6 +30,8 @@ export class Access {
     /** The Bot that makes the call, by company ID; null for a person's own call. */
     readonly actingBot: string | null,
     private readonly rights: ReadonlyMap<string, BotRights>,
+    /** Nobody stands behind the call, so it only reads (`unasked.ts`). */
+    readonly unasked: boolean = false,
   ) {}
 
   get owner(): boolean {
@@ -53,6 +55,14 @@ export class Access {
   /** Whether a member of the organization may be named to the caller: a person always, a Bot when seen. */
   seesMember(key: string): boolean {
     return !key.startsWith("bot:") || this.sees(key.slice("bot:".length));
+  }
+
+  /**
+   * The same rights for a turn the person is not in: a routine or a card acts on the Bots they may
+   * use, and neither as an owner nor in their name.
+   */
+  unattended(): Access {
+    return new Access(null, this.actingBot, this.rights);
   }
 
   /** The active Bots the caller has `need` on. */
@@ -104,7 +114,8 @@ export async function accessFor(
 
 /**
  * What the caller of a procedure may do now; null for a visitor who is not signed in. A Bot has the
- * rights of the person whose message started its turn, while that person may still talk with it.
+ * rights of the person whose message started its turn, while that person may still talk with it. A
+ * routine or a card has those of the person it runs for, while they may still give the Bot work.
  */
 export async function accessOf(context: Context): Promise<Access | null> {
   const { bot } = context;
@@ -114,10 +125,15 @@ export async function accessOf(context: Context): Promise<Access | null> {
     const access = await accessFor(context, id);
     return access.person ? access : null;
   }
+  if (!bot.person && bot.work) {
+    const access = await accessFor(context, bot.work.userId, bot.profile);
+    if (!access.person || !access.may(bot.profile, "assign")) throw notAllowed();
+    return access.unattended();
+  }
   if (!bot.person) {
     const known = await readAccess(context.db, null);
     const own = known.has(bot.profile) ? ([[bot.profile, ON_ITS_OWN]] as const) : [];
-    return new Access(null, bot.profile, new Map(own));
+    return new Access(null, bot.profile, new Map(own), true);
   }
   const access = await accessFor(context, bot.person.id, bot.profile);
   if (!access.may(bot.profile, "message") && !access.may(bot.profile, "share")) throw notAllowed();

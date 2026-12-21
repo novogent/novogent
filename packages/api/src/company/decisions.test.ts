@@ -416,12 +416,13 @@ test("a precedent is found by the words of a settled decision, never a waiting o
   const answered = await theDesk.escalate("ada", ESCALATION);
   await theDesk.answer({ kind: "person", id: "u1" }, { id: String(answered.id), choice: "1" });
   await theDesk.escalate("ada", { ...ESCALATION, title: "Renew the hosting domain?" });
-  const found = await findPrecedents(store.db, "hosting renew");
+  const found = await findPrecedents(store.db, "hosting renew", ["ada"]);
+  assert.deepEqual(await findPrecedents(store.db, "hosting renew", ["bora"]), [], "another Bot's");
   assert.deepEqual(
     found.map((each) => [each.title, each.decided, each.by]),
     [["Renew the hosting plan?", "Renew for a year", "Deniz"]],
   );
-  assert.deepEqual(await findPrecedents(store.db, "payroll"), []);
+  assert.deepEqual(await findPrecedents(store.db, "payroll", ["ada"]), []);
 });
 
 const SEND = { agent: "acme-sales", message: "Our quote is $1,200." };

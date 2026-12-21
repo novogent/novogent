@@ -71,11 +71,19 @@ export function acknowledged(db: Database, id: string, home: RemoteHome) {
   return !home.signal.aborted && accepted(db).get(id)?.destination === home;
 }
 
-/** Never renew a disconnected installation's authority from its last known directory. */
-export async function currentAuthority(source: CompanySource, botId: string, revision: string) {
+/**
+ * Never renew a disconnected installation's authority from its last known directory. Without a
+ * revision, only the company's own home passes, and only while nothing is published to it.
+ */
+export async function currentAuthority(
+  source: CompanySource,
+  botId: string,
+  revision: string | null,
+) {
   const { db, installations } = source;
   const { installationId, bindingId, primary } = await activeBinding(db, botId);
   const proof = accepted(db).get(installationId);
+  if (revision === null) return primary && !proof;
   if (!proof || proof.revision !== revision || proof.members.get(botId) !== bindingId) return false;
   const target = primary ? await source.hermes() : installations?.destination(installationId);
   if (!target || target !== proof.destination) return false;

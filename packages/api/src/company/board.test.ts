@@ -5,12 +5,14 @@ import { createTestDatabase } from "@novogent/db/testing";
 import { HermesApiError, HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
+import { testPerson } from "../access/access.fixtures";
 import { BindingError } from "./bindings";
 import { CardGone, CardRefused } from "./board";
 import {
   assignCard,
   commentCard,
   createCompanyCard,
+  editCard,
   moveCard,
   companyBoard,
   companyCard,
@@ -19,6 +21,7 @@ import { budgetHermes } from "./budget";
 import { goalHermes } from "./goals";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
+import { turnCaller } from "./origin";
 
 // A stand-in for Hermes's Kanban routes (plugins/kanban/dashboard/plugin_api.py): the board, one
 // card's detail, a create, a patch, a comment and the dispatch nudge, with the refusals Hermes
@@ -167,17 +170,49 @@ test("an absent assignee cannot hide other cards or hand an old card to a namesa
 
 test("board writes refuse a raw profile or an unbound Bot before contacting Hermes", async (t) => {
   const { source, requests } = await hermes(t, []);
-  await assert.rejects(assignCard(source, { id: "t-1", botId: "ada" }), BindingError);
+  await assert.rejects(assignCard(source, { id: "t-1", botId: "ada" }, null), BindingError);
   await assert.rejects(
-    createCompanyCard(source, {
-      title: "Write",
-      body: "",
-      botId: `b~${"0".repeat(32)}`,
-      goalMode: false,
-    }),
+    createCompanyCard(
+      source,
+      {
+        title: "Write",
+        body: "",
+        botId: `b~${"0".repeat(32)}`,
+        goalMode: false,
+      },
+      null,
+    ),
     BindingError,
   );
   assert.deepEqual(requests, []);
+});
+
+test("a card's worker acts for the person who gave it, and only while the card is that Bot's", async (t) => {
+  const { hub, source, cards, db } = await hermes(t, []);
+  const [ada, bora] = [botIdOf(hub, "ada"), botIdOf(hub, "bora")];
+  await testPerson(db, "mert", { on: [ada, bora] });
+  await testPerson(db, "olga", { on: [ada] });
+  const given = await createCompanyCard(
+    source,
+    { botId: ada, title: "Count", body: "Orders", goalMode: false },
+    "mert",
+  );
+  const worker = (botId: string) =>
+    turnCaller(
+      { ...source, trustedOrigins: [] },
+      botId,
+      { session: "worker", turn: "t1", run: { kind: "card", id: cards[0]?.id ?? "" } },
+      async () => null,
+    );
+  assert.deepEqual(await worker(ada), { profile: ada, person: null, work: { userId: "mert" } });
+  assert.deepEqual(await worker(bora), { profile: bora, person: null }, "another Bot's card");
+
+  // Whoever rewrites the card stands behind it from then on.
+  await editCard(source, { id: given.id, body: "Every order" }, "olga");
+  assert.deepEqual((await worker(ada)).work, { userId: "olga" });
+  await assignCard(source, { id: given.id, botId: bora }, "mert");
+  assert.deepEqual((await worker(bora)).work, { userId: "mert" });
+  assert.equal((await worker(ada)).work, undefined);
 });
 
 test("a goal hands work to the same Bot whose budget can park it", async (t) => {
@@ -187,7 +222,13 @@ test("a goal hands work to the same Bot whose budget can park it", async (t) => 
   const budget = budgetHermes({ db, hermes: async () => hub });
   assert.ok((await goals.bots()).includes(assignee));
   assert.ok((await budget.bots()).includes(assignee));
-  const work = await goals.createCard({ title: "Draft", body: "Write", assignee, goalMode: true });
+  const work = await goals.createCard({
+    title: "Draft",
+    body: "Write",
+    assignee,
+    goalMode: true,
+    askedBy: null,
+  });
   assert.equal(cards[0]?.assignee, "bora");
   assert.deepEqual(await goals.cards(), [{ id: work.id, status: "ready" }]);
   assert.deepEqual(await budget.waitingCards(assignee), [work.id]);
@@ -243,12 +284,16 @@ test("a card's page names its history in the board's words and leaves Hermes's b
 
 test("a card for a Bot starts at once, and a card on nobody waits without a nudge", async (t) => {
   const { hub, source, requests } = await hermes(t, []);
-  const forBot = await createCompanyCard(source, {
-    title: "Write the launch post",
-    body: "Two paragraphs",
-    botId: botIdOf(hub, "bora"),
-    goalMode: true,
-  });
+  const forBot = await createCompanyCard(
+    source,
+    {
+      title: "Write the launch post",
+      body: "Two paragraphs",
+      botId: botIdOf(hub, "bora"),
+      goalMode: true,
+    },
+    null,
+  );
   assert.equal(forBot.status, "ready");
   assert.equal(forBot.botId, botIdOf(hub, "bora"));
   assert.equal(dispatches(requests), 1);
@@ -260,12 +305,16 @@ test("a card for a Bot starts at once, and a card on nobody waits without a nudg
     goal_mode: true,
   });
 
-  const onNobody = await createCompanyCard(source, {
-    title: "Someday",
-    body: "",
-    botId: null,
-    goalMode: false,
-  });
+  const onNobody = await createCompanyCard(
+    source,
+    {
+      title: "Someday",
+      body: "",
+      botId: null,
+      goalMode: false,
+    },
+    null,
+  );
   assert.equal(onNobody.status, "todo");
   assert.equal(onNobody.botId, null);
   assert.equal(dispatches(requests), 1);
@@ -286,13 +335,13 @@ test("moving to ready or giving a ready card to a Bot nudges the dispatcher; a r
   });
   assert.equal(dispatches(requests), 1);
 
-  const given = await assignCard(source, { id: "t-2", botId: botIdOf(hub, "bora") });
+  const given = await assignCard(source, { id: "t-2", botId: botIdOf(hub, "bora") }, null);
   assert.equal(given.botId, botIdOf(hub, "bora"));
   assert.deepEqual(requests.findLast((each) => each.method === "PATCH")?.body, {
     assignee: "bora",
   });
   assert.equal(dispatches(requests), 2);
-  await assignCard(source, { id: "t-2", botId: null });
+  await assignCard(source, { id: "t-2", botId: null }, null);
   assert.deepEqual(requests.findLast((each) => each.method === "PATCH")?.body, { assignee: "" });
 
   await assert.rejects(moveCard(source, { id: "t-gone", to: "done" }, "Musa"), CardGone);

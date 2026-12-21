@@ -357,8 +357,12 @@ test("only an owner's message publishes a server part, which Hermes runs before 
     trustedOrigins: [env.CORS_ORIGIN],
     hermes: () => Promise.resolve(hub),
   };
-  // A Bot whose turn no person started acts for no owner.
-  const asRoutine: Context = { ...asOwner, session: null, bot: { profile: ada.id, person: null } };
+  // A routine has the owner's rights on Bots and not their owner status.
+  const asRoutine: Context = {
+    ...asOwner,
+    session: null,
+    bot: { profile: ada.id, person: null, work: { userId: session.user.id } },
+  };
   await assert.rejects(
     call(appRouter.apps.publish, { folder: "apps/notes" }, { context: asRoutine }),
     (error: unknown) => error instanceof ORPCError && error.code === "FORBIDDEN",

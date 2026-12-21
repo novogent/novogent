@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 # computer.py, sends.py and teammates.py reach the channel through this module, UNREACHABLE included.
-from .channel import UNREACHABLE, call_server, decision_call
+from .channel import UNREACHABLE, call_server, is_open
 
 # Hermes renders the sections of every plugin within 8000 characters in all and leaves out the one that
 # does not fit, so the caps here and in style.py add up to less (tests/test_prompt_budget.py).

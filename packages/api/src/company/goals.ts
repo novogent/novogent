@@ -78,6 +78,8 @@ export interface GoalHermes {
     body: string;
     assignee: string;
     goalMode: boolean;
+    /** The account whose rights the card's worker acts with; null for nobody. */
+    askedBy: string | null;
   }): Promise<WorkStatus>;
   /** Writes the goals the plugin tells every Bot of, from its next turn on. */
   publish(content: string): Promise<void>;
@@ -95,8 +97,8 @@ export function goalHermes(source: CompanySource): GoalHermes {
       return bots.map((bot) => bot.id);
     },
     cards: () => companyWork(source),
-    createCard: async ({ assignee, ...card }) => {
-      const { id, status } = await createCompanyCard(source, { ...card, botId: assignee });
+    createCard: async ({ assignee, askedBy, ...card }) => {
+      const { id, status } = await createCompanyCard(source, { ...card, botId: assignee }, askedBy);
       return { id, status };
     },
     publish: async (content) => writePromptFile(await source.hermes(), "goals.md", content),
@@ -609,7 +611,11 @@ export class GoalDesk extends CompanyDesk {
    * `assign_work`: puts a card for another Bot on Hermes's board, in goal mode unless the Bot turns
    * it off, with the goal and project the work serves written into its body, and links it to them.
    */
-  async assign(botId: string, args: AssignArgs): Promise<Record<string, unknown>> {
+  async assign(
+    botId: string,
+    args: AssignArgs,
+    askedBy: string | null,
+  ): Promise<Record<string, unknown>> {
     if (!botIdSchema.safeParse(botId).success) throw new ToolRefusal("Unknown assigning Bot.");
     if (args.assignee === botId)
       throw new ToolRefusal(
@@ -664,7 +670,13 @@ export class GoalDesk extends CompanyDesk {
       "Put the result in the card's completion summary when you finish: the board tells " +
       `${from} when the card is done or blocked, so it needs no separate message.`;
     const card = await hermes
-      .createCard({ title: args.title, body, assignee: args.assignee, goalMode: args.goal_mode })
+      .createCard({
+        title: args.title,
+        body,
+        assignee: args.assignee,
+        goalMode: args.goal_mode,
+        askedBy,
+      })
       .catch((error: unknown) => {
         if (error instanceof BindingError) {
           throw new ToolRefusal(

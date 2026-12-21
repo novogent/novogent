@@ -64,6 +64,45 @@ export async function confirmedSubmission(bot: TurnChat, session: string) {
     : null;
 }
 
+/** The turns whose starting submission is kept per company; the oldest go first. */
+const TURNS_KEPT = 5_000;
+const starts = new WeakMap<ServerContext["db"], Map<string, string>>();
+const turnKey = (botId: string, session: string, turn: string) =>
+  JSON.stringify([botId, session, turn]);
+
+/**
+ * Ties `turn` to the submission that started it, while that turn is known to run (Hermes asks
+ * before it lets a tool start). It stays tied: a call that comes late, when the next person's turn
+ * runs in the same chat, then no longer matches and takes nobody's rights.
+ */
+export async function tieTurn(
+  db: ServerContext["db"],
+  at: { botId: string; session: string; turn: string },
+  proof: () => Promise<string | null>,
+): Promise<void> {
+  const known = starts.get(db) ?? new Map<string, string>();
+  starts.set(db, known);
+  const key = turnKey(at.botId, at.session, at.turn);
+  if (known.has(key)) return;
+  const submission = await proof();
+  if (!submission) return;
+  known.set(key, submission);
+  for (const oldest of known.keys()) {
+    if (known.size <= TURNS_KEPT) break;
+    known.delete(oldest);
+  }
+}
+
+/** The submission running now, when it is the one `turn` was tied to; otherwise null. */
+export async function tiedSubmission(
+  db: ServerContext["db"],
+  at: { botId: string; session: string; turn: string },
+  proof: () => Promise<string | null>,
+): Promise<string | null> {
+  const started = starts.get(db)?.get(turnKey(at.botId, at.session, at.turn));
+  return started && (await proof()) === started ? started : null;
+}
+
 export async function turnPerson(
   db: ServerContext["db"],
   proof: () => Promise<string | null>,

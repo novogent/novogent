@@ -63,7 +63,10 @@ class AuthorityTest(unittest.TestCase):
         self.assertEqual(
             self.server.call_args_list,
             [
-                mock.call(self.root, "check_authority", "ada", {"revision": revision}, timeout=5)
+                mock.call(
+                    self.root, "check_authority", "ada", {"revision": revision},
+                    session="warm", turn=None, run=None, timeout=5,
+                )
                 for revision in (REVISION, REVISION, NEXT)
             ],
         )

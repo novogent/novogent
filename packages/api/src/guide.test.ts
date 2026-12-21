@@ -37,7 +37,7 @@ test("an action's file to read first is in the guide, and a search names it", ()
   }
   const found = z
     .object({ actions: z.array(z.object({ name: z.string(), read: z.string().optional() })) })
-    .parse(findActions({ words: "make a new bot" }));
+    .parse(findActions({ words: "make a new bot" }, () => null));
   assert.equal(
     found.actions.find(({ name }) => name === "botAdmin.create")?.read,
     "references/bot.md",

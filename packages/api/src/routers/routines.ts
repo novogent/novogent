@@ -1,4 +1,5 @@
 import type { Access } from "../access/access";
+import { askerOf, forgetAuthority, recordAuthority } from "../access/authority";
 import type { HookAction } from "../company/hook-actions";
 
 import { routineHooks, routines as hermesRoutines } from "@novogent/hermes";
@@ -22,6 +23,7 @@ import {
 } from "../company/routine-actions";
 import { namedReview } from "../company/reports";
 
+import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { notifierFor } from "../push/notifier";
 import { HOOK_PATH } from "../routines/hook-route";
@@ -402,15 +404,26 @@ export async function listRoutines(
 }
 
 async function change(
-  context: CompanySource,
+  context: CompanySource & Pick<Context, "session" | "bot">,
   botId: string,
   action: Extract<RoutineAction, { op: "create" | "update" | "setOn" }>,
   signal?: AbortSignal,
 ) {
+  // Whoever sets what a routine does, or turns it on, is who its runs act for. An existing one
+  // changes hands first: a run that starts meanwhile must not carry new words with old rights.
+  const asker = askerOf(context);
+  if (action.op === "update" || (action.op === "setOn" && action.on))
+    await recordAuthority(
+      context.db,
+      { kind: "routine", botId, routineId: action.routineId },
+      asker,
+    );
   const {
     value: { job, check },
   } = await request(context, botId, action, signal);
   if (action.op !== "create" && action.routineId !== job.id) throw new BindingError("mismatch");
+  if (action.op === "create")
+    await recordAuthority(context.db, { kind: "routine", botId, routineId: job.id }, asker);
   const mode = action.op === "setOn" ? undefined : action.result;
   if (mode !== undefined && (action.op === "update" || mode === "list"))
     await saveResult(context.db, botId, job.id, mode);
@@ -582,6 +595,7 @@ export const routinesRouter = {
       const { botId, routineId } = input;
       const { value } = await request(context, botId, { op: "remove", routineId }, signal);
       await forgetResult(context.db, botId, routineId).catch(() => undefined);
+      await forgetAuthority(context.db, { kind: "routine", botId, routineId });
       return value;
     }),
 

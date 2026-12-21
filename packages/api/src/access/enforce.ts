@@ -39,6 +39,10 @@ function check(policy: AccessPolicy, access: Access, input: unknown): void {
   }
 }
 
+/** A Bot's refusal in a turn no person, routine or card on record stands behind. */
+export const NOBODY_ASKED =
+  "Nobody's request stands behind this turn, so it only reads. A person asks for this in your chat, or saves the routine or card it belongs to again.";
+
 /** The call's caller as they stand now; `access` is null only for a public procedure. */
 export interface Decided {
   access: Access | null;
@@ -57,13 +61,15 @@ export async function enforceAccess(
   input: unknown,
 ): Promise<Decided> {
   // The table's module imports every router, and every router imports the builder that calls this.
-  const { policyOf } = await import("./registry");
+  const { policyOf, readsUnasked } = await import("./registry");
   const policy = policyOf(procedure);
   if (!policy) throw new ORPCError("FORBIDDEN", { message: "This action has no access policy." });
   const { session, bot } = context;
   if (policy.rule === "public") return { access: null, session, bot };
   const access = await accessOf(context);
   if (!access) throw new ORPCError("UNAUTHORIZED");
+  if (access.unasked && !readsUnasked(procedure))
+    throw new ORPCError("FORBIDDEN", { message: NOBODY_ASKED });
   check(policy, access, input);
   const { person } = access;
   return {

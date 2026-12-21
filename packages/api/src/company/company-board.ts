@@ -17,6 +17,7 @@ import {
   type CardView,
 } from "../schemas/board";
 import type { Access } from "../access/access";
+import { recordAuthority } from "../access/authority";
 import { seesCard } from "../access/filters";
 import { runBoardAction } from "./ability-dispatch";
 import { activeBinding, BindingError } from "./bindings";
@@ -186,6 +187,8 @@ export async function createCompanyCard(
     goalMode: boolean;
     idempotencyKey?: string;
   },
+  /** The account whose rights the card's worker acts with; null for nobody. */
+  askedBy: string | null,
 ) {
   const { botId, ...fields } = input;
   const home = await homeOf(
@@ -201,6 +204,7 @@ export async function createCompanyCard(
   if (answer.op !== "createCard") throw new BindingError("mismatch");
   const card = boardValue(answer.outcome);
   const ref = await registerCard(source, home, card.id);
+  await recordAuthority(source.db, { kind: "card", cardId: ref.id }, askedBy);
   boardDesk(source).changed();
   if (card.status === "ready")
     await onBoard(source, home, { op: "dispatchNow" }).catch(() => undefined);
@@ -293,8 +297,11 @@ export function commentCard(
 export function editCard(
   source: CompanySource,
   input: { id: string; title?: string; body?: string },
+  askedBy: string | null,
 ) {
   return withCompanyCard(source, input.id, async (home, id) => {
+    // Before the change: a worker that starts meanwhile must not carry new words with old rights.
+    await recordAuthority(source.db, { kind: "card", cardId: input.id }, askedBy);
     await update(source, home, id, { title: input.title, body: input.body });
     return companyCard(source, input.id);
   });
@@ -444,12 +451,17 @@ async function handOver(source: CompanySource, initial: Route, to: Home, botId: 
   return refreshed(source, row.id, to, true);
 }
 
-export function assignCard(source: CompanySource, input: { id: string; botId: string | null }) {
+export function assignCard(
+  source: CompanySource,
+  input: { id: string; botId: string | null },
+  askedBy: string | null,
+) {
   const { botId, id } = input;
   return serialize(source, id, async () => {
     const destination = botId ? (await activeBinding(source.db, botId)).installationId : null;
     const row = await findRoute(source, id);
     if (row.handoff && row.handoff.botId !== botId) throw new CardRefused(id);
+    if (botId) await recordAuthority(source.db, { kind: "card", cardId: id }, askedBy);
     if (botId && destination && destination !== row.installationId)
       return handOver(source, row, await homeOf(source, destination), botId);
     const home = await homeOf(source, row.installationId);

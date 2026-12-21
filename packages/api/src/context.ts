@@ -20,6 +20,8 @@ export interface BotCaller {
   profile: string;
   /** Null for a turn no person started: a routine, a card, another Bot or a messaging app. */
   person: Person | null;
+  /** The account a routine's run or a card's worker acts for; absent in any other turn. */
+  work?: { userId: string };
 }
 
 export type Context = {

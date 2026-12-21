@@ -762,13 +762,12 @@ test("report_metric and assign_work answer through the channel, and a refusal sa
     assert.match((await refusalOf(refused)).error, /(^|; )source_file: /, outside);
   }
 
-  // These calls never reach Hermes, so nothing can be handed over.
   const work = await toolCall(channel, "assign_work", {
     profile: "ada",
     args: { assignee: botIdOf(hub, "bora"), title: "Write the pages", body: "Ten of them." },
   });
   assert.equal(work.status, 422);
-  assert.match((await refusalOf(work)).error, /cannot be reached/);
+  assert.match((await refusalOf(work)).error, /Nobody's request stands behind this turn/);
   await channel.close();
 });
 

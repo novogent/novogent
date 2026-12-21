@@ -1,4 +1,5 @@
 import type { Access } from "../access/access";
+import { askerOf, recordAuthority } from "../access/authority";
 import { seesDecision } from "../access/filters";
 import type { CompanySource } from "../company/installations";
 import { changeHermesSetting } from "./hermes-settings";
@@ -187,6 +188,13 @@ export const companyRouter = {
           throw new ORPCError("FORBIDDEN", { message: error.message });
         throw error;
       });
+      // The reviews act for the owner who chose the Bot that writes them.
+      if (change.fields.includes("reviewBot") && input.policy.reviewBot)
+        await recordAuthority(
+          context.db,
+          { kind: "reviews", botId: input.policy.reviewBot },
+          askerOf(context),
+        );
       const applied = change.entry ? await publishCompany(context, change) : null;
       return { view: await viewOf(context.db), applied };
     }),

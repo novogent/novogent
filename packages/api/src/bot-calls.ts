@@ -17,7 +17,10 @@ import { ACTION_LINES, READ_FIRST } from "./bot-action-lines";
 import { actionSearch } from "./bot-action-search";
 import { scanMark, secretMark, type ScanMark, type SecretMark } from "./company/decision-mark";
 import { ToolRefusal } from "./company/desk";
-import type { Context, Person, ServerContext } from "./context";
+import { accessOf as callerAccess } from "./access/access";
+import { NOBODY_ASKED } from "./access/enforce";
+import { UNASKED_READS } from "./access/unasked";
+import type { BotCaller, Context, Person, ServerContext } from "./context";
 import { personProcedure, signedInProcedure, superadminProcedure } from "./index";
 import { scanEndOf, secretAnswerOf } from "./live/mapping";
 import { appRouter } from "./routers";
@@ -307,11 +310,15 @@ export const findActionArgs = z.object({
  * The actions that match `words` best, with their inputs; without words, every area with the names
  * of its actions. Actions a Bot cannot run are named with the reason.
  */
-export function findActions(args: z.infer<typeof findActionArgs>): Record<string, unknown> {
+export function findActions(
+  args: z.infer<typeof findActionArgs>,
+  /** Why the turn cannot run an action; null for one it can. */
+  barred: (action: BotAction) => string | null,
+): Record<string, unknown> {
   if (!args.words) {
     const listed: Record<string, { about: string; actions: string[] }> = {};
     for (const [name, entry] of catalog()) {
-      if (!("action" in entry)) continue;
+      if (!("action" in entry) || barred(entry.action)) continue;
       const area = name.split(".")[0] ?? "";
       listed[area] ??= { about: areas[area]?.about ?? "", actions: [] };
       listed[area].actions.push(name);
@@ -322,21 +329,25 @@ export function findActions(args: z.infer<typeof findActionArgs>): Record<string
     };
   }
   const found = matching(args.words).flatMap((name) => catalog().get(name) ?? []);
-  const actions = found.map((entry) =>
-    "action" in entry
-      ? entry.action
-      : { name: entry.name, does: entry.does, unavailable: entry.refusal },
+  const open = found.flatMap((entry) =>
+    "action" in entry && !barred(entry.action) ? [entry.action] : [],
   );
+  const actions = found.map((entry) => {
+    const { name, does } = "action" in entry ? entry.action : entry;
+    const unavailable = "action" in entry ? barred(entry.action) : entry.refusal;
+    return "action" in entry && !unavailable ? entry.action : { name, does, unavailable };
+  });
   if (actions.length === 0)
     return { actions, message: "Nothing matches; call with no words to see every area." };
   // A request that names only an area, such as "group chat", matches all of it alike.
   const shown = new Set(found.map((entry) => ("action" in entry ? entry.action.name : entry.name)));
   const area = [...shown][0]?.split(".")[0] ?? "";
   const also = [...catalog()].flatMap(([name, entry]) =>
-    name.startsWith(`${area}.`) && "action" in entry && !shown.has(name) ? [name] : [],
+    name.startsWith(`${area}.`) && "action" in entry && !barred(entry.action) && !shown.has(name)
+      ? [name]
+      : [],
   );
-  const some = (has: (action: BotAction) => boolean) =>
-    found.some((entry) => "action" in entry && has(entry.action));
+  const some = (has: (action: BotAction) => boolean) => open.some(has);
   return {
     actions,
     ...(also.length > 0 ? { also } : {}),
@@ -354,9 +365,11 @@ export function findActions(args: z.infer<typeof findActionArgs>): Record<string
       ...(some((action) => action.access !== "anyone")
         ? [
             "`access` says whose message must have started this turn: `owner` an owner's, `person` " +
-              "a person's, for their own setting or a loss nobody can undo. In any other turn, bring an owner's action to the " +
-              "owners with escalate and for_owner true.",
+              "a person's, for their own setting or a loss nobody can undo.",
           ]
+        : []),
+      ...(actions.some((action) => "unavailable" in action)
+        ? ["An action with `unavailable` cannot run in this turn, by any name; its text says why."]
         : []),
       ...(some((action) => action.secrets !== undefined)
         ? [
@@ -368,18 +381,51 @@ export function findActions(args: z.infer<typeof findActionArgs>): Record<string
   };
 }
 
+const OWNERS_ONLY =
+  "Only an owner of the installation changes this, while their own message asks you to. In any other turn, bring it to the owners with escalate and for_owner true.";
+const A_PERSONS =
+  "It belongs to a person, or removes what nobody can bring back: only a person's own message in this turn starts it.";
+const NO_RIGHT = "The person this turn acts for has no access that covers this on any Bot.";
+
+/** The actions of `findActions` for the turn `caller` stands for, by the rule that runs them. */
+export async function discoverActions(
+  server: ServerContext,
+  caller: BotCaller,
+  args: z.infer<typeof findActionArgs>,
+): Promise<Record<string, unknown>> {
+  // The policies are read from the finished router, which this module is part of.
+  const { policyNamed } = await import("./access/registry");
+  const access = await callerAccess({ ...server, session: null, bot: caller }).catch(
+    (error: unknown) => {
+      if (error instanceof ORPCError) throw new ToolRefusal(problemOf(error));
+      throw error;
+    },
+  );
+  return findActions(args, ({ name, access: asks }) => {
+    const policy = policyNamed(name);
+    if (!access || !policy) return NO_RIGHT;
+    if ((asks === "owner" || policy.rule === "owner") && !access.owner) return OWNERS_ONLY;
+    if (asks === "person" && !access.person) return A_PERSONS;
+    if (access.unasked && !UNASKED_READS.has(name)) return NOBODY_ASKED;
+    const need =
+      policy.rule === "bot" ? policy.need : policy.rule === "chat" ? "message" : undefined;
+    return need && access.bots(need).size === 0 ? NO_RIGHT : null;
+  });
+}
+
 export const runActionArgs = z.object({
   action: z.string().trim().min(1).max(100),
   input: z.unknown().optional(),
 });
 
 /**
- * Runs one action as the calling Bot, with the authority of the person whose message started its
- * turn, or of no person; its changes are recorded under the Bot. A refusal names what to change.
+ * Runs one action as the calling Bot, with the rights of the person whose message started its turn,
+ * of the one its routine or card runs for, or of nobody; its changes are recorded under the Bot. A
+ * refusal names what to change.
  */
 export async function runAction(
   server: ServerContext,
-  caller: { profile: string; person: Person | null },
+  caller: BotCaller,
   args: z.infer<typeof runActionArgs>,
   lifetime?: AbortSignal,
 ): Promise<Record<string, unknown>> {
@@ -416,7 +462,11 @@ export async function runAction(
   const shown = entry.hides.reduce((at, path) => hiddenAt(at, path.split(".")), result);
   return {
     result: clipped(await readable(shown)),
-    as: person ? `asked by ${person.name}` : "no person asked",
+    as: person
+      ? `asked by ${person.name}`
+      : caller.work
+        ? "for the person this work belongs to, who is not in this turn"
+        : "no person asked",
   };
 }
 

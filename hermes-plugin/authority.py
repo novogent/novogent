@@ -5,10 +5,14 @@ import stat
 from pathlib import Path
 from uuid import UUID
 
-from . import company, sends
+from . import company, sends, turns
 
 AUTHORITY_FILE = "authority.json"
 REFUSAL = "Novogent could not verify the current company policy. Work is paused until it can."
+WITHDRAWN = (
+    "The person this work runs for may no longer give this Bot work, so it stops here. Someone who "
+    "may saves the routine or card again to take it over."
+)
 
 
 def _unique(pairs):
@@ -45,17 +49,25 @@ def _policy(root: Path) -> tuple[str, bool] | None:
     return revision, grant["hold"]
 
 
-def gate(**_kwargs):
-    """Unmanaged homes have no grant file. A managed home needs a fresh verdict for each call."""
+def gate(session_id="", turn_id="", tool_name="", **_kwargs):
+    """A managed home needs a fresh verdict for each call. A home without a grant file asks only
+    about what depends on a person: a tool that acts for one, and a routine's or a card's run."""
     try:
         root = company._root()
         policy = _policy(root)
-        if policy is None:
+        acts = {"acts": True} if tool_name in turns.ACTING else {}
+        run = turns.current_run()
+        if policy is None and not ((acts or run) and company.is_open(root)):
             return None
         answer = company.call_server(
-            root, "check_authority", company._profile(), {"revision": policy[0]}, timeout=5
+            root, "check_authority", company._profile(),
+            {"revision": policy[0] if policy else None, **acts},
+            session=session_id or None, turn=turn_id or None, run=run,
+            timeout=15 if acts else 5,
         )
         match answer:
+            case {"ok": True, "result": {"allowed": False, "withdrawn": True}}:
+                return {"action": "block", "message": WITHDRAWN}
             case {"ok": True, "result": {"allowed": True, **fields}, **extra} if not fields and not extra:
                 if _policy(root) == policy:
                     return None

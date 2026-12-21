@@ -50,6 +50,18 @@ export const primaryBot = sqliteTable("primary_bot", {
 });
 
 /**
+ * The person whose rights a routine or a card runs with: whoever last set what it does. Their
+ * access is read when it acts, so a row gives no right. `work` names the routine or card
+ * (`access/authority.ts`). A null `userId` keeps that nobody stood behind the change, and an
+ * account that is gone stays named, so its work stops instead of reading as never recorded.
+ */
+export const workAuthority = sqliteTable("work_authority", {
+  work: text("work").primaryKey(),
+  userId: text("user_id"),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(now).notNull(),
+});
+
+/**
  * One Bot may write to another. A row is one direction: the way back needs its own. A reporting
  * line gives no link. Every change is an audit entry with its undo.
  */

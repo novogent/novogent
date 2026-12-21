@@ -144,7 +144,7 @@ class CompanyTest(unittest.TestCase):
                 self.assertEqual(UUID(body["event_id"]).version, 4)
 
     def test_only_a_replay_of_the_same_hermes_call_reuses_its_event(self):
-        self.assertIn(company.decision_call, registrations().middleware["tool_execution"])
+        self.assertIn(module("turns").tool_call, registrations().middleware["tool_execution"])
         server = Server()
         self.addCleanup(server.close)
         self.channel(server.origin)
@@ -153,7 +153,7 @@ class CompanyTest(unittest.TestCase):
             def execute(args):
                 return company.call_server(self.root, name, "ada", args, session=session)
 
-            company.decision_call(
+            module("turns").tool_call(
                 tool_name=name, args={}, next_call=execute, session_id=session, turn_id=turn,
                 tool_call_id=call,
             )
@@ -344,6 +344,13 @@ class CompanyTest(unittest.TestCase):
         unfollowed = json.loads(company.assign_work({"assignee": "bora", "title": "x", "body": "y"}))
         self.assertEqual(unfollowed["result"]["follows"], False)
         self.assertIn("not told", unfollowed["result"]["message"])
+
+    def test_a_lost_answer_to_assign_work_asks_for_the_same_call_again(self):
+        with patch.object(company, "call_server", return_value={"ok": False, "error": company.UNREACHABLE}):
+            answer = json.loads(company.assign_work({"assignee": "bora", "title": "x", "body": "y"}))
+        self.assertFalse(answer["ok"])
+        self.assertIn("exactly the same arguments", answer["error"])
+        self.assertNotIn("nothing was recorded", answer["error"])
 
     def test_the_installed_hermes_has_the_subscription_assign_work_reuses(self):
         try:
