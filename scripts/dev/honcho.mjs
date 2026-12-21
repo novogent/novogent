@@ -20,12 +20,12 @@ const envFile = join(home, "honcho.env");
 const connectionFile = join(home, "connection.json");
 
 function writePrivate(path, content) {
+  mkdirSync(home, { recursive: true, mode: 0o700 });
   writeFileSync(path, content, { mode: 0o600 });
   chmodSync(path, 0o600);
 }
 
 function secret() {
-  mkdirSync(home, { recursive: true });
   const path = join(home, "jwt-secret");
   if (!existsSync(path)) writePrivate(path, randomBytes(48).toString("hex"));
   return readFileSync(path, "utf8").trim();
