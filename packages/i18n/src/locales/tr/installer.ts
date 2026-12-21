@@ -422,6 +422,13 @@ export const installer: Catalog["installer"] = {
     tried_one: "{{count}} veritabanı değişikliği sorunsuz uygulanıyor",
     tried_other: "{{count}} veritabanı değişikliği sorunsuz uygulanıyor",
     noChanges: "Bu sürüm veritabanında bir şey değiştirmiyor",
+    transferring: "Bot kimlikleri ve şirket kayıtları doğrulanıyor",
+    transferred: "Şirket kayıtları ve Bot bağlantıları doğrulandı",
+    savedTransfer:
+      "Bu sürüm için saklanan eski veritabanı var. Geri dönüş kaydının üzerine yazılmadı.",
+    uncertain:
+      "Eski kayıtların tamamı doğrulanamadı. Özgün Hermes kurulumu, Bot geçmişi ve çalışma klasörü gerekli.",
+    externalMemory: "Bağlı bellek için ayrı bir taşıma gerekiyor. Güncelleme durduruldu.",
     trialFailed: "Yeni sürümün veritabanı değişiklikleri kopyada başarısız oldu",
     stoppedBy: "Güncellemeyi durduran",
     unchanged: "Hiçbir şey değişmedi: Novogent {{version}} verileri olduğu gibi yeniden çalışıyor.",
@@ -520,6 +527,8 @@ export const installer: Catalog["installer"] = {
     undo: "Yedeğin bir kısmı yerine kondu. Eski hâle dönmek için {{file}} yedeğini aynı kurtarma anahtarıyla geri yükle.",
   },
   rollback: {
+    incompatible:
+      "Bu sürüm şirketin Bot kimliklerini okuyamaz. Önceki sürüm kendi veritabanı ve çalışma klasörleriyle birlikte geri yüklenmelidir.",
     none: "Geri dönülecek daha eski bir sürüm yok.",
     done: "{{folder}} sürümüne dönüldü.",
   },

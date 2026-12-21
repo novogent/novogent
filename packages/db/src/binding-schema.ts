@@ -1,3 +1,7 @@
+import { randomBytes } from "node:crypto";
+
+export const newBotId = () => `b~${randomBytes(16).toString("hex")}`;
+
 // SQLite resolves every named column even when the registry is empty. Retired bindings
 // still own their old records, including after another Bot takes the same profile name.
 export const UNBOUND_BOT = `

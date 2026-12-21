@@ -1,7 +1,7 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
-import { UNBOUND_BOT } from "@novogent/db/binding-schema";
+import { newBotId, UNBOUND_BOT } from "@novogent/db/binding-schema";
 import {
   botBinding,
   hermesDirectory,
@@ -144,7 +144,7 @@ async function reconcile(tx: Tx, home: Installation, roster: DiscoveredHome) {
     const main = home.primary && profile.name === "default";
     const sameName = old?.profile === profile.name;
     const continuing = old && (sameName || previousNames.includes(old.profile));
-    const botId = continuing ? old.botId : `b~${randomBytes(16).toString("hex")}`;
+    const botId = continuing ? old.botId : newBotId();
     const bindingId = old && sameName ? old.id : randomUUID();
     if (old && sameName) retained.add(old.id);
     else

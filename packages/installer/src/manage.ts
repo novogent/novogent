@@ -309,6 +309,14 @@ export async function rollback(ui: Ui, home: string): Promise<number> {
     return 1;
   }
   const root = join(older, "node_modules", "novogent");
+  const registry = "20261221001404_hermes_installations";
+  if (
+    existsSync(join(layout.current, "migrations", registry)) &&
+    !existsSync(join(root, "migrations", registry))
+  ) {
+    ui.fail(ui.t("rollback.incompatible"));
+    return 1;
+  }
   activate(layout, root);
   const { version, folder } = readPackage(root);
   writeState(layout, { ...state, version, updatedAt: new Date().toISOString() });

@@ -17,7 +17,7 @@ Each company runs its own Novogent server, often on a personal computer, install
 - The schema is TypeScript in `packages/db/src/schema/`; relations are declared with Drizzle's relations API; migrations are generated into `packages/db/src/migrations/` by drizzle-kit.
 - better-auth stores its tables in the same database through its Drizzle adapter, and its schema file is generated, never edited.
 - Data that Hermes owns is not stored here.
-- Only the server process opens the database. The phone keeps only its chat list and session key ([ADR-019](019-phone-keeps-only-the-chat-list.md)).
+- The server owns the live database. While the server is stopped, the installer may open the original read-only and transfer a verified single-home installation into a fresh database built from the committed migrations. Keep the original with its version. Refuse uncertain ownership and prevent a code-only rollback across this boundary. The phone keeps only its chat list and session key ([ADR-019](019-phone-keeps-only-the-chat-list.md)).
 
 ## Alternatives and consequences
 
@@ -31,11 +31,11 @@ Each company runs its own Novogent server, often on a personal computer, install
 
 The [installation schema](../../../../packages/db/src/schema/installations.ts) records installations, credentials as digests, trust events and Bot binding intervals. The company stores Bot IDs. A profile name identifies a profile only within its home.
 
-[packages/db/src/index.ts](../../../../packages/db/src/index.ts) creates the client; [drizzle.config.ts](../../../../packages/db/drizzle.config.ts) configures generation; [schema/auth.ts](../../../../packages/db/src/schema/auth.ts) holds the generated better-auth tables. No Novogent table and no migration exist yet, and the database is not read by any procedure. The [data architecture](../references/data/architecture.md) lists the planned records.
+[packages/db/src/index.ts](../../../../packages/db/src/index.ts) creates the client; [drizzle.config.ts](../../../../packages/db/drizzle.config.ts) configures generation; [schema/auth.ts](../../../../packages/db/src/schema/auth.ts) holds the generated better-auth tables. The [data architecture](../references/data/architecture.md) describes the schema and the [single-home transfer](../../../../packages/installer/src/single-home/transfer.ts). The installer checks the migration journal and the original home, verifies the Bot bindings and every copied row, and moves the workspace folders with the database switch.
 
 ## Verification
 
-Race two discoveries of one profile, then discover its namesake on another home. Reopening the database must preserve two distinct Bots. A stale ID must never reach a recreated profile.
+Race two discoveries of one profile, then discover its namesake on another home. Reopening the database must preserve two distinct Bots. A stale ID must never reach a recreated profile. Exercise the update with the shipped single-home journal and show that a missing or renamed profile, conflicting history or changed journal leaves the earlier company intact.
 
 A schema change typechecks in `@novogent/db` and its consumers and is applied with drizzle-kit to the development database only; a generated migration's SQL is reviewed. Sign-up and sign-in through the server prove the better-auth tables.
 

@@ -424,6 +424,13 @@ export const installer = {
     tried_one: "{{count}} database change applies cleanly",
     tried_other: "{{count}} database changes apply cleanly",
     noChanges: "This version changes nothing in the database",
+    transferring: "Verifying Bot identities and company records",
+    transferred: "Company records and Bot bindings verified",
+    savedTransfer:
+      "A previous database for this build already exists. Its recovery files were preserved.",
+    uncertain:
+      "Some records could not be verified. Use the original Hermes installation, Bot history and workspace.",
+    externalMemory: "Connected memory needs a separate transfer. The update stopped.",
     trialFailed: "The new version's database changes failed on the copy",
     stoppedBy: "What stopped the update",
     unchanged: "Nothing changed: Novogent {{version}} runs again, with its data as it was.",
@@ -522,6 +529,8 @@ export const installer = {
     undo: "Part of the backup is in place. To go back, restore {{file}} with the same recovery key.",
   },
   rollback: {
+    incompatible:
+      "This version cannot read company Bot IDs. Restore the earlier version with its own database and workspace folders.",
     none: "There is no earlier version to go back to.",
     done: "Back on {{folder}}.",
   },

@@ -23,7 +23,7 @@ Read the [root manifest](../../../../../package.json), the [workspace catalog](.
 
 ## Review a contract by consumer
 
-For each changed field, procedure, event, default or permission, record the producer, every consumer, its storage lifetime and the change it needs. Before launch, AGENTS.md "No legacy before launch" settles each row: callers, generated consumers and persisted rows move to the new shape in one change, with no compatibility layer or data migration.
+For each changed field, procedure, event, default or permission, record the producer, every consumer, its storage lifetime and the change it needs. Before launch, AGENTS.md "No legacy before launch" settles each row: callers, generated consumers and persisted rows move to the new shape in one change, without a compatibility layer. Only the installer may transfer data from an existing single-home company under [ADR-011](../../decisions/011-sqlite-through-libsql-and-drizzle.md).
 
 | Consumer | Required question |
 | --- | --- |

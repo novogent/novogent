@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import {
+  cpSync,
   existsSync,
+  readFileSync,
+  readdirSync,
   mkdirSync,
   mkdtempSync,
   realpathSync,
@@ -14,6 +17,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
+import { trialMigrations } from "@novogent/db/migrate";
+
+import { rollback } from "./manage.ts";
+import { transferSingleHome, promoteTransfer } from "./single-home/transfer.ts";
+import { recoveryLedger } from "./backup/ledger.ts";
 import { layoutOf, type Layout } from "./layout.ts";
 import { repair } from "./repair.ts";
 import { readInstallation, writeState, type InstallState } from "./state.ts";
@@ -69,7 +77,7 @@ const folderOf = (version: string, builtAt: string) =>
  * already installed beside it (as `npm install` would leave it), whose trial prints `trial`.
  */
 function installation(t: TestContext, trial: string) {
-  const home = mkdtempSync(join(tmpdir(), "novogent-update-"));
+  const home = mkdtempSync(join(realpathSync(tmpdir()), "novogent-update-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const layout = layoutOf(home);
   const old = { version: "0.0.1", builtAt: "2026-12-01T00:00:00.000Z" };
@@ -213,3 +221,155 @@ test("a trial that finds the migrated data unsound stops the update too", async 
   assert.match(said.join("\n"), /foreign key: bot row 3 -> company/);
   assert.equal(realpathSync(layout.current), realpathSync(oldRoot));
 });
+
+async function singleHome(t: TestContext) {
+  const site = installation(
+    t,
+    `
+    import { copyFileSync,existsSync } from "node:fs";
+    const file=process.argv[2];
+    if(!existsSync(file))copyFileSync(new URL("./schema.db",import.meta.url),file);
+    console.log(JSON.stringify({applied:[],problems:[]}));
+  `,
+  );
+  const { home, layout, oldRoot, nextRoot } = site;
+  const state = readInstallation(layout);
+  assert.ok(state);
+  state.hermes.home = layout.hermesHome;
+  writeState(layout, state);
+  const root = layout.hermesHome;
+  const bot = join(root, "profiles", "sales");
+  const folder = join(state.workspace, "bots", "sales");
+  mkdirSync(bot, { recursive: true });
+  mkdirSync(join(root, "plugins"));
+  mkdirSync(join(oldRoot, "hermes-plugin"));
+  const link = join(layout.current, "hermes-plugin");
+  symlinkSync(link, join(root, "plugins", "novogent"), "dir");
+  writeFileSync(join(layout.home, "plugin-enabled"), `${root}\n${link}\n`);
+  writeFileSync(join(root, "install_id"), "1".repeat(32));
+  for (const path of [bot, root]) writeFileSync(join(path, "config.yaml"), "{}");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "report.md"), "sales");
+  const history = new DatabaseSync(join(bot, "state.db"));
+  history.exec("CREATE TABLE messages(tool_name text,timestamp real)");
+  const migrations = join(import.meta.dirname, "../../db/src/migrations");
+  for (const name of readdirSync(migrations)) {
+    if (name <= "20261218185930_lookout_explained")
+      cpSync(join(migrations, name), join(oldRoot, "migrations", name), { recursive: true });
+  }
+  cpSync(migrations, join(nextRoot, "migrations"), { recursive: true });
+  renameSync(layout.database, join(home, "unused.db"));
+  await trialMigrations(layout.database, join(oldRoot, "migrations"));
+  await trialMigrations(join(nextRoot, "server", "schema.db"), migrations);
+  const old = new DatabaseSync(layout.database);
+  old.exec(`
+    INSERT INTO user(id,name,email) VALUES ('owner','Owner','owner@example.invalid');
+    INSERT INTO org_member(id,reports_to) VALUES ('bot:sales','bot:default');
+    INSERT INTO budget_rule(id,team,limit_cents,warn_percent) VALUES ('team:bot:sales','bot:sales',400,50);
+    INSERT INTO audit_entry(id,actor_kind,actor_id,subject,subject_id,after)
+      VALUES ('change','bot','sales','member','bot:sales','{"reportsTo":"bot:default","title":"sales"}');
+    INSERT INTO decision(id,actor_kind,actor_id,settled_by_kind,settled_by,bot_id,kind,status)
+      VALUES ('decision','bot','sales','bot','default','sales','draft','settled');
+    INSERT INTO goal(id,title,target,unit,source_file) VALUES ('goal','sales',5,'orders','bots/sales/report.md');
+    INSERT INTO bot_action(id,bot_id,tool,outcome,summary,duration_ms) VALUES ('call','sales','list','ok','sales',2);
+  `);
+  const call = old.prepare("SELECT at FROM bot_action").get();
+  assert.ok(call && typeof call.at === "number");
+  history.prepare("INSERT INTO messages VALUES ('list',?)").run(call.at / 1000);
+  history.close();
+  old.close();
+  return { ...site, folder, bot, state };
+}
+
+test("update transfers a single-home company and keeps its original database, IDs and files paired", async (t) => {
+  const { home, layout, nextRoot, folder, state } = await singleHome(t);
+  const { ui, said } = await recordingUi();
+  assert.equal(await update(ui, home, nextRoot, false), 0, said.join("\n"));
+  const [primary] = recoveryLedger(layout.database);
+  assert.equal(primary?.bindings.length, 2);
+  const sales = primary?.bindings.find((row) => row.profile === "sales")?.botId;
+  const main = primary?.bindings.find((row) => row.profile === "default")?.botId;
+  assert.ok(sales && main && sales !== main);
+  const db = new DatabaseSync(layout.database, { readOnly: true });
+  t.after(() => db.close());
+  assert.equal(db.prepare("SELECT id FROM user").get()?.id, "owner");
+  assert.equal(db.prepare("SELECT bot_id FROM bot_action").get()?.bot_id, sales);
+  assert.equal(db.prepare("SELECT id FROM budget_rule").get()?.id, `team:bot:${sales}`);
+  assert.equal(db.prepare("SELECT reports_to FROM org_member").get()?.reports_to, `bot:${main}`);
+  assert.equal(db.prepare("SELECT settled_by FROM decision").get()?.settled_by, main);
+  const audit = db.prepare("SELECT * FROM audit_entry").get();
+  assert.equal(audit?.actor_id, sales);
+  assert.equal(audit?.subject_id, `bot:${sales}`);
+  assert.deepEqual(JSON.parse(String(audit?.after)), { reportsTo: `bot:${main}`, title: "sales" });
+  const relative = `bots/${sales}/report.md`;
+  assert.equal(db.prepare("SELECT source_file FROM goal").get()?.source_file, relative);
+  assert.equal(readFileSync(join(state.workspace, relative), "utf8"), "sales");
+  assert.equal(existsSync(folder), false);
+  const saved = new DatabaseSync(join(home, "updates", "0.0.2-20261210000000", "novogent.db"), {
+    readOnly: true,
+  });
+  t.after(() => saved.close());
+  assert.equal(saved.prepare("SELECT bot_id FROM bot_action").get()?.bot_id, "sales");
+  assert.equal(await rollback(ui, home), 1);
+  assert.equal(realpathSync(layout.current), realpathSync(nextRoot));
+  assert.equal(await update(ui, home, nextRoot, false), 0);
+  assert.deepEqual(recoveryLedger(layout.database), [primary]);
+});
+
+test("a failed launch can restore the same database and Bot directory", async (t) => {
+  const { home, layout, nextRoot, folder, state } = await singleHome(t);
+  const old = readFileSync(layout.database);
+  const second = join(nextRoot, "server", "schema.db");
+  const origin = await transferSingleHome(layout, state, layout.database, second);
+  const saved = join(home, "saved.db");
+  const restore = await promoteTransfer(origin, layout.database, second, saved);
+  assert.equal(existsSync(folder), false);
+  assert.equal(recoveryLedger(layout.database).length, 1);
+  restore();
+  assert.deepEqual(readFileSync(layout.database), old);
+  assert.equal(readFileSync(join(folder, "report.md"), "utf8"), "sales");
+});
+
+for (const reason of [
+  "unknown Bot",
+  "renamed profile",
+  "replaced history",
+  "ambiguous history",
+  "connected memory",
+  "different journal",
+  "earlier activity",
+]) {
+  test(`update leaves the old company intact on ${reason}`, async (t) => {
+    const { home, layout, nextRoot, oldRoot, folder, bot } = await singleHome(t);
+    const db = new DatabaseSync(layout.database);
+    if (reason === "unknown Bot") db.exec("UPDATE audit_entry SET subject_id='bot:gone'");
+    if (reason === "renamed profile")
+      writeFileSync(join(bot, "profile.yaml"), "previous_names: [other]");
+    if (reason === "replaced history") db.exec("UPDATE bot_action SET tool='different'");
+    if (reason === "ambiguous history")
+      cpSync(join(bot, "state.db"), join(layout.hermesHome, "state.db"));
+    if (reason === "connected memory") {
+      db.exec(
+        "INSERT INTO memory_service (id,enabled,url,recall_tokens) VALUES ('memory',1,'http://127.0.0.1',1)",
+      );
+      db.exec(
+        "INSERT INTO memory_space (id,service_id,kind,workspace,key) VALUES ('own','memory','private','local','fixture')",
+      );
+    }
+    if (reason === "different journal")
+      db.exec("UPDATE __drizzle_migrations SET hash='changed' WHERE id=1");
+    if (reason === "earlier activity") db.exec("UPDATE org_member SET updated_at=1");
+    db.close();
+    const before = readFileSync(layout.database);
+    const { ui, said } = await recordingUi();
+    assert.equal(await update(ui, home, nextRoot, false), 1);
+    assert.match(
+      said.join("\n"),
+      reason === "connected memory" ? /Connected memory/ : /could not be verified/,
+    );
+    assert.deepEqual(readFileSync(layout.database), before);
+    assert.equal(readFileSync(join(folder, "report.md"), "utf8"), "sales");
+    assert.equal(realpathSync(layout.current), realpathSync(oldRoot));
+    assert.equal(existsSync(nextRoot), false);
+  });
+}

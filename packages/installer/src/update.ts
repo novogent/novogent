@@ -22,6 +22,13 @@ import { sharedHermesWarning } from "./impact";
 import { layoutOf, packageParts, type Layout } from "./layout";
 import { installed, refreshMemory, reloadPlugin, sizeOf } from "./manage";
 import { run } from "./run";
+import {
+  ExternalMemory,
+  promoteTransfer,
+  singleHomeStore,
+  transferSingleHome,
+  type Transfer,
+} from "./single-home/transfer";
 import { readInstallation, writeState, type InstallState } from "./state";
 import {
   activate,
@@ -84,30 +91,38 @@ const lastLines = (text: string) => text.trim().split("\n").slice(-5).join("\n")
  * (`server/check-migrations.mjs`), so a migration that fails or leaves the data unsound stops the
  * update before anything switches.
  */
-async function tryMigrations(
+async function checkTrial(
   layout: Layout,
   root: string,
   undo: ReturnType<typeof undoFiles>,
 ): Promise<Trial> {
   const parts = packageParts(root);
   const check = join(parts.server, "check-migrations.mjs");
-  copyFileSync(undo.database, undo.trial);
   const started = Date.now();
+  const result = await run(layout.node, [check, undo.trial, parts.migrations], {
+    timeoutMs: 30 * 60_000,
+  });
+  if (!result.ok) return { ok: false, problem: lastLines(result.stderr || result.stdout) };
+  const line = result.stdout.trim().split("\n").at(-1) ?? "";
+  let parsed: z.infer<typeof trialSchema>;
   try {
-    const result = await run(layout.node, [check, undo.trial, parts.migrations], {
-      timeoutMs: 30 * 60_000,
-    });
-    if (!result.ok) return { ok: false, problem: lastLines(result.stderr || result.stdout) };
-    const line = result.stdout.trim().split("\n").at(-1) ?? "";
-    let parsed: z.infer<typeof trialSchema>;
-    try {
-      parsed = trialSchema.parse(JSON.parse(line));
-    } catch {
-      return { ok: false, problem: lastLines(result.stdout) };
-    }
-    if (parsed.problems.length > 0)
-      return { ok: false, problem: parsed.problems.slice(0, 5).join("\n") };
-    return { ok: true, applied: parsed.applied.length, ms: Date.now() - started };
+    parsed = trialSchema.parse(JSON.parse(line));
+  } catch {
+    return { ok: false, problem: lastLines(result.stdout) };
+  }
+  if (parsed.problems.length > 0)
+    return { ok: false, problem: parsed.problems.slice(0, 5).join("\n") };
+  return { ok: true, applied: parsed.applied.length, ms: Date.now() - started };
+}
+
+async function tryMigrations(
+  layout: Layout,
+  root: string,
+  undo: ReturnType<typeof undoFiles>,
+): Promise<Trial> {
+  copyFileSync(undo.database, undo.trial);
+  try {
+    return await checkTrial(layout, root, undo);
   } finally {
     rmSync(undo.trial, { force: true });
   }
@@ -253,6 +268,10 @@ async function switchVersion(
     () => t("app.installed", { folder: built.folder }),
   );
   const undo = undoFiles(layout, built.folder);
+  if (existsSync(undo.database) && hasDatabase && singleHomeStore(database)) {
+    ui.fail(t("update.savedTransfer"));
+    return 1;
+  }
   rmSync(undo.root, { recursive: true, force: true });
   mkdirSync(undo.root, { recursive: true, mode: 0o700 });
   const next: InstallState = {
@@ -263,6 +282,8 @@ async function switchVersion(
   };
   const services = servicesFor(state.service);
   const dropNewVersion = () => {
+    // A failed filesystem undo may have left the original database in the recovery directory.
+    if (!existsSync(database) && existsSync(undo.database)) return;
     rmSync(join(layout.versions, built.folder), { recursive: true, force: true });
     rmSync(undo.root, { recursive: true, force: true });
   };
@@ -277,8 +298,26 @@ async function switchVersion(
     );
   let trial: Trial = { ok: true, applied: 0, ms: 0 };
   let memorySaved = false;
+  let transfer: Transfer | undefined;
+  let single = false;
   try {
-    if (hasDatabase) {
+    single = hasDatabase && singleHomeStore(database);
+    if (single) {
+      trial = await ui.task(
+        t("update.transferring"),
+        async (): Promise<Trial> => {
+          const schema = await checkTrial(layout, root, undo);
+          if (!schema.ok) return schema;
+          chmodSync(undo.trial, 0o600);
+          const origin = await transferSingleHome(layout, state, database, undo.trial);
+          const verified = await checkTrial(layout, root, undo);
+          if (!verified.ok) return verified;
+          transfer = origin;
+          return schema;
+        },
+        (result) => (result.ok ? t("update.transferred") : t("update.trialFailed")),
+      );
+    } else if (hasDatabase) {
       await ui.task(
         t("update.saving"),
         () => copyDatabase(database, undo.database),
@@ -286,7 +325,7 @@ async function switchVersion(
       );
       chmodSync(undo.database, 0o600);
     }
-    if (honchoInstalled(layout.home) && (await honchoRunning(layout.home)) === true) {
+    if (trial.ok && honchoInstalled(layout.home) && (await honchoRunning(layout.home)) === true) {
       try {
         await ui.task(
           t("update.savingMemory"),
@@ -298,7 +337,11 @@ async function switchVersion(
         ui.warn(t("update.memoryNotSaved"));
       }
     }
-    if (hasDatabase && existsSync(join(packageParts(root).server, "check-migrations.mjs")))
+    if (
+      hasDatabase &&
+      !single &&
+      existsSync(join(packageParts(root).server, "check-migrations.mjs"))
+    )
       trial = await ui.task(
         t("update.trying"),
         () => tryMigrations(layout, root, undo),
@@ -310,7 +353,14 @@ async function switchVersion(
               : t("update.noChanges"),
       );
   } catch (error) {
-    trial = { ok: false, problem: error instanceof Error ? error.message : String(error) };
+    trial = {
+      ok: false,
+      problem: single
+        ? t(error instanceof ExternalMemory ? "update.externalMemory" : "update.uncertain")
+        : error instanceof Error
+          ? error.message
+          : String(error),
+    };
   }
 
   if (!trial.ok) {
@@ -336,44 +386,67 @@ async function switchVersion(
     return 1;
   }
 
-  if (!services) {
-    activate(layout, root);
-    writeState(layout, next);
-    pruneVersions(layout);
-    pruneUndo(layout);
-    ui.outro(t("manage.restartYourself"));
-    return 0;
-  }
   let answered = false;
+  let undoTransfer: (() => void) | undefined;
   try {
+    if (transfer) {
+      undoTransfer = await promoteTransfer(transfer, database, undo.trial, undo.database);
+      ui.ok(t("update.saved", { file: undo.database }));
+    }
     activate(layout, root);
     writeState(layout, next);
-    answered = await startAndCheck(
-      ui,
-      services,
-      layout,
-      state.port,
-      built.version,
-      START_TIMEOUT_MS + 2 * trial.ms,
-    );
+    answered =
+      !services ||
+      (await startAndCheck(
+        ui,
+        services,
+        layout,
+        state.port,
+        built.version,
+        START_TIMEOUT_MS + 2 * trial.ms,
+      ));
   } catch (error) {
-    ui.warn(error instanceof Error ? error.message : String(error));
+    ui.warn(
+      transfer ? t("update.uncertain") : error instanceof Error ? error.message : String(error),
+    );
   }
   if (!answered) {
+    if (!services) {
+      undoTransfer?.();
+      if (fromRoot) activate(layout, fromRoot);
+      writeState(layout, state);
+      dropNewVersion();
+      ui.fail(t("update.unchanged", { version: state.version }));
+      return 1;
+    }
     ui.fail(t("update.didNotStart", { version: built.version }));
     ui.step(t("update.serverOutput"));
     await services.logs("server", layout, false, ui.attach);
-    return revert(ui, services, layout, state, fromRoot, hasDatabase ? undo.database : null, () =>
-      rmSync(join(layout.versions, built.folder), { recursive: true, force: true }),
+    return revert(
+      ui,
+      services,
+      layout,
+      state,
+      fromRoot,
+      hasDatabase && !transfer ? undo.database : null,
+      () => {
+        if (transfer) dropNewVersion();
+        else rmSync(join(layout.versions, built.folder), { recursive: true, force: true });
+      },
+      undoTransfer,
     );
   }
 
-  await reloadPlugin(ui, next);
-  if (memorySaved || !honchoInstalled(layout.home)) await refreshMemory(ui, layout, next);
-  else ui.warn(t("update.memoryKept"));
-  pruneVersions(layout);
-  pruneUndo(layout);
-  ui.outro(t("update.done"));
+  if (services) {
+    await reloadPlugin(ui, next);
+    if (memorySaved || !honchoInstalled(layout.home)) await refreshMemory(ui, layout, next);
+    else ui.warn(t("update.memoryKept"));
+  }
+  if (!transfer) {
+    pruneVersions(layout);
+    pruneUndo(layout);
+  }
+  ui.outro(t(services ? "update.done" : "manage.restartYourself"));
   return 0;
 }
 
@@ -389,6 +462,7 @@ async function revert(
   fromRoot: string | null,
   saved: string | null,
   dropNewVersion: () => void,
+  undoTransfer?: () => void,
 ): Promise<number> {
   const { t } = ui;
   if (!fromRoot) {
@@ -397,6 +471,7 @@ async function revert(
   }
   ui.step(t("update.reverting", { version: state.version }));
   await services.stop("server", layout);
+  undoTransfer?.();
   if (saved) putDatabaseBack(saved, databaseOf(layout));
   activate(layout, fromRoot);
   writeState(layout, state);
