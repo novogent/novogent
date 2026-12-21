@@ -32,6 +32,24 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-21T01:54:08.043Z
+    actor: claude-code-16318b39
+    action: transition
+    from: ready
+    to: draft
+    reason: "Add the home-bound parts of company apps: source folder, the app's Bot, the server part, name collisions and guide versions."
+  - at: 2026-12-21T01:54:31.599Z
+    actor: claude-code-16318b39
+    action: edit
+    from: draft
+    to: draft
+    reason: null
+  - at: 2026-12-21T01:54:36.243Z
+    actor: claude-code-16318b39
+    action: transition
+    from: draft
+    to: ready
+    reason: null
 ---
 
 # Publish rich replies and company apps from any machine
@@ -46,19 +64,31 @@ Cover the `views`, `pages`, and `apps` routers, their records, `packages/api/src
 
 Publish an immutable version from the shared file contract. Keep company app collections and revisions central. Preserve the isolated frame, expiring grants, allowed origins, action restrictions, error reporting, audit and undo. Bind bridge messages to the actual frame, version, viewer, and Bot. Route hidden prompts to the correct author without conferring new rights.
 
+An app's source folder lives on the home of the Bot that built it. Publishing names that home, by default the publishing Bot's. The main home reads its own folder directly. A remote home packs its folder through Novogent's plugin under the same build limits, unless Hermes offers a file transfer of its own. Each version records its home. The manifest's `bot` is resolved within that home and stored as the company Bot ID, never as a profile name. A prompt from the app reaches only that Bot. Never fall back to a namesake on another home. While its home is offline, the prompt reports `UNDELIVERED`.
+
+An app's server part (`apps.backend`) runs as a dashboard plugin. Only the main installation's dashboard is reachable from the server. Run every server part there from the files stored with its version, whatever home published it. Record which installation runs it. While that installation is unreachable, a call reports the server part unavailable. Only an owner publishes a server part, as today.
+
+App names stay company-wide. A publication from another home under an existing name becomes that app's next version, recorded with its home and undone like any version. Each home's plugin carries the guide and the app template (`references/apps.md`, `assets/app/`). [Machine maintenance](2026-12-20-install-and-maintain-hermes-machines-independently-zm07g8nr.md) keeps those plugin versions equal, so a Bot on any home builds from the same template.
+
 ## Acceptance criteria
 
 - [ ] A remote Bot's reply renders its own assets and updates live company values in web and desktop.
 - [ ] A view or app survives its publisher going offline and reports any unavailable dynamic action.
 - [ ] A forged frame message, expired asset grant, or wrong Bot reference cannot read files or invoke an action.
 - [ ] Conflicting publications and record writes preserve the last accepted version and its history.
+- [ ] An app built on a second home publishes with that home on its version. Undo restores the previous version and its home.
+- [ ] With the same profile name on two homes, an app's prompts reach only its own Bot. An offline Bot gives `UNDELIVERED`.
+- [ ] A server part published from a second home runs on the main installation. An unreachable installation gives an unavailable error and never a call to another home.
+- [ ] A publication under an existing app name from another home becomes that app's next version, attributed to its home.
 
 ## Verification
 
-Publish from a second home, render on the first, invoke an allowed action, and inspect its target. Test a disallowed action through the frame, a missing image, a stale revision, and a disconnected author. Exercise the real page proof and app smoke paths.
+Publish from a second home, render on the first, invoke an allowed action, and inspect its target. Test a disallowed action through the frame, a missing image, a stale revision, and a disconnected author. Publish the same app name from both homes with colliding profile names. Call a server part while the main installation's dashboard is down. Exercise the real page proof and app smoke paths.
 
 ## Evidence
 
 ## Notes
 
 Follow ADR-025 and ADR-028. Keep app permissions separate from the machine that supplied the files. Do not serve raw remote paths or executable server code.
+
+A server part on the main installation sees only the main profile's keys. A part that needs a service of another home asks that home's Bot through an action instead. `packages/api/src/apps/desk.ts` currently reads folders from the main home (`folder.readTree(hub.api, …)`) and checks `manifest.bot` as a profile there. `packages/hermes/src/app-backends.ts` places server parts on the main profile.
