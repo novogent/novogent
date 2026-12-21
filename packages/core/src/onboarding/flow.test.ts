@@ -24,6 +24,7 @@ import {
 
 const main = (over: Partial<Bot> = {}): Bot => ({
   id: "default",
+  profileName: "default",
   name: "default",
   description: "",
   hue: null,
@@ -138,6 +139,7 @@ test("a step that no longer fits gives way: a connected model, a main Bot someon
 
 test("a shaped Bot is one someone gave a look, a purpose or a name", () => {
   assert.equal(isShaped(main()), false);
+  assert.equal(isShaped(main({ id: `b~${"a".repeat(32)}` })), false);
   assert.equal(isShaped(main({ hue: 0 })), true);
   assert.equal(isShaped(main({ template: "researcher" })), true);
   assert.equal(isShaped(main({ description: "Runs the books" })), true);

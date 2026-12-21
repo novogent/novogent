@@ -31,8 +31,13 @@ export const NO_WELCOME_MEMORY: WelcomeMemory = { seen: false, looked: false, sk
  * Someone shaped the Bot already: Novogent or another Bot Mode app gave it a colour, a template, a
  * purpose or a name of its own.
  */
-export const isShaped = (bot: Pick<Bot, "id" | "name" | "hue" | "template" | "description">) =>
-  bot.hue !== null || bot.template !== null || bot.description !== "" || bot.name !== bot.id;
+export const isShaped = (
+  bot: Pick<Bot, "profileName" | "name" | "hue" | "template" | "description">,
+) =>
+  bot.hue !== null ||
+  bot.template !== null ||
+  bot.description !== "" ||
+  bot.name !== bot.profileName;
 
 /** People work here already: a Bot besides the main one, or any conversation. */
 export const inUse = (state: Pick<SetupState, "bots" | "chats">) =>

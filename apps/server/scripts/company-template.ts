@@ -11,7 +11,7 @@ import { dirname, join, relative, resolve } from "node:path";
 
 import type { Context } from "@novogent/api/context";
 import { appRouter } from "@novogent/api/routers/index";
-import { botIdSchema, newBotIdSchema } from "@novogent/api/schemas/bots";
+import { botIdSchema, newProfileNameSchema } from "@novogent/api/schemas/bots";
 import { companyManifestSchema, PLAN_MAIN } from "@novogent/api/schemas/template-format";
 import { botFields, type ApplyContext } from "@novogent/api/templates/apply";
 import { RECORDS_COMMAND, templateCatalog } from "@novogent/api/templates/catalog";
@@ -31,7 +31,7 @@ const demoSchema = z.strictObject({
   /** The company in one line, as a plan carries it. */
   company: z.string(),
   /** Bots the template leaves for later that are on this team already. */
-  start: z.array(newBotIdSchema),
+  start: z.array(newProfileNameSchema),
   /** Why each part of the plan is as it is, as the owner reads it. */
   reasons: z.record(z.string(), z.string()),
   /** The projects of each goal, by the goal's id in the template. */

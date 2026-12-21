@@ -8,6 +8,7 @@ import type { BotMakeEvent, BotSaved } from "./schemas/bots.ts";
 const saved: BotSaved = {
   bot: {
     id: "wren",
+    profileName: "wren",
     name: "Wren",
     description: "",
     hue: 140,

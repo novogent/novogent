@@ -34,6 +34,7 @@ const SALES: Parameters<typeof botDraftFromTemplate>[0] = {
 const details = (soul: string): BotDetails => ({
   bot: {
     id: "mira",
+    profileName: "mira",
     name: "Mira",
     description: "Plans and schedules",
     hue: 165,
@@ -46,7 +47,7 @@ const details = (soul: string): BotDetails => ({
   },
   soul,
   answerStyle: AS_INSTRUCTED,
-  profile: "mira",
+
   provider: null,
   skills: 0,
   busyInput: null,

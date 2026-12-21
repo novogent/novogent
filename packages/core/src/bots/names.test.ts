@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  botIdFor,
+  profileNameFor,
   botNameFromFile,
   botNameIssue,
   freeNames,
@@ -11,23 +11,31 @@ import {
 } from "./names.ts";
 
 test("a display name becomes a Hermes profile name Hermes accepts", () => {
-  assert.equal(botIdFor("Zoë's Helper", []), "zoes-helper");
-  assert.equal(botIdFor("Işık Çağrı Şüheda", []), "isik-cagri-suheda");
-  assert.equal(botIdFor("  Sales — EU  ", []), "sales-eu");
-  assert.equal(botIdFor("日本", []), "bot", "a name without Latin letters still gets an id");
+  assert.equal(profileNameFor("Zoë's Helper", []), "zoes-helper");
+  assert.equal(profileNameFor("Işık Çağrı Şüheda", []), "isik-cagri-suheda");
+  assert.equal(profileNameFor("  Sales — EU  ", []), "sales-eu");
+  assert.equal(
+    profileNameFor("日本", []),
+    "bot",
+    "a name without Latin letters still gets a profile",
+  );
 });
 
-test("a taken or reserved id is never reused", () => {
-  assert.equal(botIdFor("Mira", ["mira"]), "mira-2");
-  assert.equal(botIdFor("Mira", ["mira", "mira-2"]), "mira-3");
-  assert.equal(botIdFor("Default", []), "default-2");
-  assert.equal(botIdFor("Hermes", []), "hermes-2");
-  assert.equal(botIdFor("Chat", []), "chat-2", "a hermes subcommand would break the Bot's alias");
-  assert.equal(botIdFor("New", []), "new-2", "/bots/new is the new Bot screen");
+test("a taken or reserved profile name is never reused", () => {
+  assert.equal(profileNameFor("Mira", ["mira"]), "mira-2");
+  assert.equal(profileNameFor("Mira", ["mira", "mira-2"]), "mira-3");
+  assert.equal(profileNameFor("Default", []), "default-2");
+  assert.equal(profileNameFor("Hermes", []), "hermes-2");
+  assert.equal(
+    profileNameFor("Chat", []),
+    "chat-2",
+    "a hermes subcommand would break the Bot's alias",
+  );
+  assert.equal(profileNameFor("New", []), "new-2", "/bots/new is the new Bot screen");
 });
 
-test("a long name keeps the id within the profile name limit", () => {
-  const id = botIdFor("a".repeat(90), []);
+test("a long name keeps the result within the profile name limit", () => {
+  const id = profileNameFor("a".repeat(90), []);
   assert.ok(id.length <= 64);
   assert.match(id, /^[a-z0-9][a-z0-9_-]{0,63}$/);
 });
@@ -49,5 +57,5 @@ test("a name is required and kept within its limit", () => {
 test("a Bot file suggests the name it was exported under", () => {
   assert.equal(botNameFromFile("atlas-20261128-101500.tar.gz"), "atlas");
   assert.equal(botNameFromFile("Sales Bot.tgz"), "Sales Bot");
-  assert.equal(botIdFor(botNameFromFile("atlas.tar.gz"), ["atlas"]), "atlas-2");
+  assert.equal(profileNameFor(botNameFromFile("atlas.tar.gz"), ["atlas"]), "atlas-2");
 });

@@ -1,4 +1,4 @@
-import { botIdFor, botNameFromFile } from "@novogent/core";
+import { profileNameFor, botNameFromFile } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { client, orpc } from "@/utils/orpc";
 
 /**
- * Bringing in a Bot file exported from Novogent or Hermes. The Bot gets the file's name as its id
+ * Bringing in a Bot file exported from Novogent or Hermes. The Bot gets the file's name as its profile name
  * (or the next free one), arrives with the name and colour it was exported with, and its chat opens.
  */
 export function useImportBot() {
@@ -22,12 +22,11 @@ export function useImportBot() {
     setBusy(true);
     const pending = toast.loading(t("botEditor.importing", { file: file.name }));
     try {
-      // The ids taken now, waiting for the list when it is still loading: an id picked from no list
-      // is the file's own, which Hermes refuses while that Bot is here.
+      // Wait for the roster so an import cannot take a name Hermes already uses.
       const bots = await queryClient.ensureQueryData(orpc.bots.list.queryOptions());
-      const taken = bots.map((bot) => bot.id);
+      const taken = bots.map((bot) => bot.profileName);
       const saved = await client.botAdmin.import({
-        id: botIdFor(botNameFromFile(file.name), taken),
+        id: profileNameFor(botNameFromFile(file.name), taken),
         file,
       });
       toast.success(t("botEditor.imported", { name: saved.bot.name }), { id: pending });

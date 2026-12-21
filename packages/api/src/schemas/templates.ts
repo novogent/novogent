@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { answerStyleSchema, botDraftSchema, botIdSchema, newBotIdSchema } from "./bots";
+import { answerStyleSchema, botDraftSchema, botIdSchema, newProfileNameSchema } from "./bots";
 
 // Bot templates shared by link: a Bot's instructions, skills and routines as a Hermes profile
 // distribution, never its files, memory, chats or keys. A link is another Novogent's
@@ -91,7 +91,7 @@ export type TemplatePreview = z.infer<typeof templatePreviewSchema>;
 /** Makes the Bot `id` from the template at `link`, with the parts the person kept. */
 export const installTemplateInputSchema = templateChoiceSchema.extend({
   link: templateLinkSchema,
-  id: newBotIdSchema,
+  id: newProfileNameSchema,
   name: botDraftSchema.shape.name,
   hue: botDraftSchema.shape.hue,
   role: botDraftSchema.shape.role,

@@ -1,5 +1,5 @@
 import type { TemplatePreview } from "@novogent/api/schemas/templates";
-import { botIdFor, botNameFromFile } from "@novogent/core";
+import { profileNameFor, botNameFromFile } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { BOT_HUES, DEFAULT_BOT_HUE } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
@@ -140,9 +140,9 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
     mutationFn: () =>
       client.templates.install({
         link,
-        id: botIdFor(
+        id: profileNameFor(
           name.trim(),
-          (bots.data ?? []).map((bot) => bot.id),
+          (bots.data ?? []).map((bot) => bot.profileName),
         ),
         name: name.trim(),
         hue,

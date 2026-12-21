@@ -5,7 +5,7 @@ import {
   BOT_NAME_MAX,
   BOT_ROLE_MAX,
   BOT_SOUL_MAX,
-  newBotIdSchema,
+  newProfileNameSchema,
   templateLookSchema,
 } from "./bots";
 import {
@@ -146,7 +146,7 @@ export const PLAN_OWNER = "owner";
 /** The id of a plan that starts from no template. */
 export const OWN_PLAN = "own-plan";
 
-const planBotId = newBotIdSchema.refine((id) => id !== PLAN_MAIN && id !== PLAN_OWNER, {
+const planBotId = newProfileNameSchema.refine((id) => id !== PLAN_MAIN && id !== PLAN_OWNER, {
   message: "main and owner already stand for the main Bot and the owner",
 });
 const planMember = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);

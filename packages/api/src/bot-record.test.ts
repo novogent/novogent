@@ -22,6 +22,7 @@ const profile = (extra: Partial<HermesProfile> = {}): HermesProfile => ({
 test("a profile without Novogent's records is a Bot named after its profile, with no hue", () => {
   const bot = toBot(profile());
   assert.equal(bot.name, "mira");
+  assert.equal(bot.profileName, "mira");
   assert.equal(bot.hue, null);
   assert.equal(bot.template, null);
   assert.equal(bot.description, "Plans and schedules");

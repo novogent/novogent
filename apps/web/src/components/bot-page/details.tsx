@@ -18,7 +18,7 @@ const BUSY_INPUTS = ["redirect", "steer", "queue"] as const satisfies readonly B
 export function BotDetailsSection({ details }: { details: BotDetails }) {
   const { t } = useTranslation();
   const rows: [string, string][] = [
-    [t("botPage.details.profile"), details.profile],
+    [t("botPage.details.profile"), details.bot.profileName],
     [t("botPage.details.model"), details.bot.model ?? t("botPage.details.none")],
     [t("botPage.details.service"), details.provider ?? t("botPage.details.none")],
     [t("botPage.details.skills"), String(details.skills)],

@@ -32,7 +32,7 @@ import {
   botMakeEventSchema,
   botSavedSchema,
   botWeekSchema,
-  newBotIdSchema,
+  newProfileNameSchema,
   type AnswerStyle,
   type BotAvatar,
   type BotDraftInput,
@@ -240,7 +240,6 @@ export const botAdminRouter = {
         bot: { ...bot, model: described.model ?? bot.model },
         soul: described.soul,
         answerStyle: answerStyleOf(answerStyle),
-        profile: input.botId,
         provider: described.provider,
         skills: described.skills,
         busyInput,
@@ -252,7 +251,7 @@ export const botAdminRouter = {
    * from a ready-made template comes from `templates.addBot`, which brings what its job needs.
    */
   create: protectedProcedure
-    .input(botDraftSchema.omit({ template: true }).extend({ id: newBotIdSchema }))
+    .input(botDraftSchema.omit({ template: true }).extend({ id: newProfileNameSchema }))
     .output(eventIterator(botMakeEventSchema))
     .handler(async function* ({ context, input, signal }) {
       yield* followMaking(
@@ -268,7 +267,7 @@ export const botAdminRouter = {
    * `name` and `hue` are what it shows until then.
    */
   createByChat: protectedProcedure
-    .input(botDraftSchema.pick({ name: true, hue: true }).extend({ id: newBotIdSchema }))
+    .input(botDraftSchema.pick({ name: true, hue: true }).extend({ id: newProfileNameSchema }))
     .output(eventIterator(botMakeEventSchema))
     .handler(async function* ({ context, input, signal }) {
       yield* followMaking(CHAT_MAKE_STEPS, (at) => makeChatBot(context, input, at), signal);
@@ -282,7 +281,7 @@ export const botAdminRouter = {
     .input(
       botDraftSchema
         .pick({ name: true, hue: true })
-        .extend({ botId: botIdSchema, id: newBotIdSchema }),
+        .extend({ botId: botIdSchema, id: newProfileNameSchema }),
     )
     .output(botSavedSchema)
     .handler(async ({ context, input }): Promise<BotSaved> => {
@@ -428,7 +427,7 @@ export const botAdminRouter = {
 
   /** Brings in a Bot file as the Bot `id`, with the name and colour it was exported with. */
   import: protectedProcedure
-    .input(z.object({ id: newBotIdSchema, file: z.file().max(BOT_FILE_MAX_BYTES) }))
+    .input(z.object({ id: newProfileNameSchema, file: z.file().max(BOT_FILE_MAX_BYTES) }))
     .output(botSavedSchema)
     .handler(async ({ context, input }): Promise<BotSaved> => {
       const bytes = new Uint8Array(await input.file.arrayBuffer());

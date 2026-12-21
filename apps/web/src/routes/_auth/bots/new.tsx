@@ -1,7 +1,7 @@
 import type { BotSaved } from "@novogent/api/schemas/bots";
 import {
   blankBotDraft,
-  botIdFor,
+  profileNameFor,
   botDraftReady,
   draftAvatar,
   newBotInput,
@@ -48,7 +48,7 @@ function NewBotScreen() {
   const queryClient = useQueryClient();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const takenNames = useMemo(() => (bots.data ?? []).map((bot) => bot.name), [bots.data]);
-  const takenIds = useMemo(() => (bots.data ?? []).map((bot) => bot.id), [bots.data]);
+  const takenProfiles = useMemo(() => (bots.data ?? []).map((bot) => bot.profileName), [bots.data]);
   const importer = useImportBot();
   const { title, scrolled, under } = usePageScroll<HTMLHeadingElement>();
   const formId = useId();
@@ -95,7 +95,7 @@ function NewBotScreen() {
     setDraft(role ? botDraftFromTemplate(role, takenNames) : blankBotDraft(freeHue));
   }
 
-  const futureId = botIdFor(draft.name.trim() || "new", takenIds);
+  const futureProfile = profileNameFor(draft.name.trim() || "new", takenProfiles);
   const name = draft.name.trim();
 
   /** The new Bot's moment, then its chat. */
@@ -112,7 +112,7 @@ function NewBotScreen() {
   // A Bot made by chat names itself in its chat; until then it wears this name and a free colour.
   const createByChat = async () => {
     const first = t("botEditor.byChatName");
-    const id = botIdFor(first, takenIds);
+    const id = profileNameFor(first, takenProfiles);
     try {
       const saved = await make(
         { name: first, botId: id, hue: freeHue, look: null, image: null },
@@ -133,13 +133,13 @@ function NewBotScreen() {
       const saved = await make(
         {
           name: name || t("botEditor.newTitle"),
-          botId: futureId,
+          botId: futureProfile,
           hue: draft.hue,
-          look: draftAvatar(draft.avatar, futureId),
+          look: draftAvatar(draft.avatar, futureProfile),
           image: draft.image,
         },
         (signal) => {
-          const input = { ...newBotInput(draft), id: futureId };
+          const input = { ...newBotInput(draft), id: futureProfile };
           if (!role) return client.botAdmin.create(input, { signal });
           const routines = role.routines.map(({ id }) => id).filter((id) => !kept.off.has(id));
           return client.templates.addBot(
@@ -215,7 +215,7 @@ function NewBotScreen() {
               draft={draft}
               onChange={setDraft}
               onSubmit={() => void create()}
-              faceId={futureId}
+              faceId={futureProfile}
               takenNames={takenNames}
               entering
             >
@@ -240,7 +240,7 @@ function NewBotScreen() {
               failed={catalog.isError}
               onRetry={() => void catalog.refetch()}
               takenNames={takenNames}
-              takenIds={takenIds}
+              takenProfiles={takenProfiles}
               onChat={() => void createByChat()}
               onPick={(picked) => void navigate({ to: "/bots/new", search: { start: picked.id } })}
               onScratch={() => void navigate({ to: "/bots/new", search: { start: "scratch" } })}

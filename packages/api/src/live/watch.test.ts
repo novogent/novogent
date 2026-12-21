@@ -18,6 +18,7 @@ function rosterOf(bots: { id: string; name: string }[]): Roster {
     bots: bots.map(({ id, name }) => ({
       bot: {
         id,
+        profileName: id,
         name,
         description: "",
         hue: null,

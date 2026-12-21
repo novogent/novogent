@@ -8,6 +8,7 @@ import { ARRIVAL_FACES, arrivalLayout, arrivals, cappedCount, namesLine } from "
 
 const bot = (id: string, name: string): Bot => ({
   id,
+  profileName: id,
   name,
   description: "",
   hue: null,

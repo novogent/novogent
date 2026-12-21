@@ -1,5 +1,5 @@
 import type { RoleSummary } from "@novogent/api/schemas/plans";
-import { botIdFor, suggestName } from "@novogent/core";
+import { profileNameFor, suggestName } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Skeleton, SkeletonGroup } from "@novogent/ui/components/skeleton";
@@ -22,7 +22,7 @@ export function TemplateGrid({
   failed,
   onRetry,
   takenNames,
-  takenIds,
+  takenProfiles,
   onChat,
   onPick,
   onScratch,
@@ -34,7 +34,7 @@ export function TemplateGrid({
   failed: boolean;
   onRetry: () => void;
   takenNames: readonly string[];
-  takenIds: readonly string[];
+  takenProfiles: readonly string[];
   /** Makes a Bot that sets itself up in its chat; onboarding's main Bot has no such way. */
   onChat?: () => void;
   onPick: (role: RoleSummary) => void;
@@ -98,7 +98,7 @@ export function TemplateGrid({
                 className="pressable relative flex h-full w-full flex-col items-start overflow-hidden card p-4 text-left hover:bg-elevated-hover"
               >
                 <BotFace
-                  botId={botIdFor(suggestName(role.names, takenNames), takenIds)}
+                  botId={profileNameFor(suggestName(role.names, takenNames), takenProfiles)}
                   hue={role.hue}
                   size={56}
                   look={{ ...role.look, color: null }}

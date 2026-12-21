@@ -40,6 +40,7 @@ function bot(
   const entry: RosterBot = {
     bot: {
       id,
+      profileName: id,
       name: id[0]?.toUpperCase() + id.slice(1),
       description: "",
       hue: null,

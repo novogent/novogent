@@ -1,5 +1,5 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { botButtonName, botIdFor } from "@novogent/core";
+import { botButtonName, profileNameFor } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
@@ -57,9 +57,9 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
       for (let n = 2; takenNames.includes(copyName); n += 1) {
         copyName = t("botEditor.copyNameN", { name: bot.name, n });
       }
-      const id = botIdFor(
+      const id = profileNameFor(
         copyName,
-        (bots.data ?? []).map((other) => other.id),
+        (bots.data ?? []).map((other) => other.profileName),
       );
       const saved = await client.botAdmin.duplicate({
         botId: bot.id,

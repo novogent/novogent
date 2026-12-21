@@ -1,5 +1,4 @@
-import { BOT_ID_PATTERN } from "@novogent/api/schemas/bot-id";
-import { BOT_NAME_MAX, RESERVED_BOT_IDS } from "@novogent/api/schemas/bots";
+import { BOT_NAME_MAX, newProfileNameSchema } from "@novogent/api/schemas/bots";
 
 /** Names the empty name field suggests, in turn, leaving out names a Bot here already has. */
 export const NAME_SUGGESTIONS = [
@@ -47,17 +46,18 @@ export const plainName = (name: string, max: number): string =>
     .replace(/-+$/, "");
 
 /**
- * The Hermes profile name, and so the Bot id, for a display name: "Zoë's Helper" becomes
- * "zoes-helper", "Işık" becomes "isik". A taken or reserved id gets "-2", "-3" and so on.
+ * The local profile name for a display name. "Zoë's Helper" becomes "zoes-helper" and
+ * "Işık" becomes "isik". A taken or reserved name gets "-2", "-3" and so on.
  */
-export function botIdFor(name: string, takenIds: Iterable<string>): string {
-  const taken = new Set(takenIds);
+export function profileNameFor(name: string, takenProfiles: Iterable<string>): string {
+  const taken = new Set(takenProfiles);
   const base = plainName(name, 40) || "bot";
-  let id = base;
-  for (let n = 2; RESERVED_BOT_IDS.has(id) || taken.has(id) || !BOT_ID_PATTERN.test(id); n += 1) {
-    id = `${base}-${n}`;
+  if (!taken.has(base) && newProfileNameSchema.safeParse(base).success) return base;
+  for (let n = 2; n <= taken.size + 2; n += 1) {
+    const candidate = `${base}-${n}`;
+    if (!taken.has(candidate)) return newProfileNameSchema.parse(candidate);
   }
-  return id;
+  throw new Error("No free profile name");
 }
 
 /** Why a typed name cannot be used, or null when it can. */

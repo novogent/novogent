@@ -249,6 +249,7 @@ const botRow = (id: string, at: number | null, sectionId: string | null = null):
   id,
   bot: {
     id,
+    profileName: id,
     name: id,
     description: "",
     hue: null,

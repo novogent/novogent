@@ -41,6 +41,7 @@ export function toBot(profile: HermesProfile): Bot {
   const template = text(own?.template);
   return {
     id: profile.name,
+    profileName: profile.name,
     name,
     // Bot Mode writes "Name — what it is for"; the Bot's purpose is what follows the name.
     description: description.startsWith(`${name} — `)

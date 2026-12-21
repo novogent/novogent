@@ -121,6 +121,7 @@ async function fakeUpdate(page: Page): Promise<Json[]> {
     await answer(route, {
       bot: {
         id: input.botId,
+        profileName: "default",
         name: input.name,
         description: input.role,
         hue: input.hue,
@@ -398,6 +399,7 @@ test.describe("an installation in use", () => {
           route,
           ids.map((id, index) => ({
             id,
+            profileName: id,
             name: names[index],
             description: "",
             hue: null,

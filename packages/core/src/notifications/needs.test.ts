@@ -9,6 +9,7 @@ import { deviceLabel, startedWaiting } from "./needs.ts";
 
 const bot = (id: string): Bot => ({
   id,
+  profileName: id,
   name: id.toUpperCase(),
   description: "",
   hue: null,

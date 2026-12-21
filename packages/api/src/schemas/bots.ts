@@ -22,13 +22,14 @@ import { BOT_ID_PATTERN } from "./bot-id.ts";
 import { botPictureSchema } from "./picture.ts";
 
 export const botIdSchema = z.string().regex(BOT_ID_PATTERN, "A Bot id is a Hermes profile name");
+const profileNameSchema = z.string().regex(BOT_ID_PATTERN, "Invalid Hermes profile name");
 
 /**
  * Names Hermes refuses for a new profile, or that collide with a `hermes` subcommand when Hermes
  * writes the profile's command alias (`hermes_cli/profiles.py`), and "new" and "from-link", whose
  * chat addresses would be the new Bot screens' (`/bots/new`, `/bots/from-link`).
  */
-export const RESERVED_BOT_IDS: ReadonlySet<string> = new Set([
+const RESERVED_PROFILE_NAMES: ReadonlySet<string> = new Set([
   "new",
   "from-link",
   "hermes",
@@ -64,10 +65,13 @@ export const RESERVED_BOT_IDS: ReadonlySet<string> = new Set([
   "acp",
 ]);
 
-/** The id a new Bot may take: a profile name that is not reserved. */
-export const newBotIdSchema = botIdSchema.refine((id) => !RESERVED_BOT_IDS.has(id), {
-  message: "This Bot id is reserved",
-});
+/** Only new profiles must avoid reserved command and route names. */
+export const newProfileNameSchema = profileNameSchema.refine(
+  (name) => !RESERVED_PROFILE_NAMES.has(name),
+  {
+    message: "This profile name is reserved",
+  },
+);
 
 export const BOT_NAME_MAX = 40;
 export const BOT_ROLE_MAX = 80;
@@ -177,6 +181,8 @@ export const templateLookSchema = lookFields.omit({ color: true }).superRefine(t
 
 export const botSchema = z.object({
   id: botIdSchema,
+  /** Local to one installation. Used for profile creation and the technical details screen. */
+  profileName: profileNameSchema,
   name: z.string(),
   /** What the Bot is for, in the words of whoever set it up. */
   description: z.string(),
@@ -233,7 +239,6 @@ export const botDetailsSchema = z.object({
   soul: z.string(),
   answerStyle: answerStyleSchema,
   /** Technical facts for the details section of the Bot page. */
-  profile: z.string(),
   provider: z.string().nullable(),
   skills: z.number().int().nonnegative(),
   /** What a message sent while the Bot writes a reply does; null when Hermes could not say. */
