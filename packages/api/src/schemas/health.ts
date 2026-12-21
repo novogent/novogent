@@ -10,13 +10,18 @@ export type LogSource = z.infer<typeof logSourceSchema>;
 export const logLevelSchema = z.enum(["all", "info", "warning", "error"]);
 export type LogLevelChoice = z.infer<typeof logLevelSchema>;
 
-/** A log read: Hermes's logs are each Bot's, the server's is one. */
-export const serverLogInputSchema = z.object({
-  source: logSourceSchema,
-  botId: botIdSchema,
-  level: logLevelSchema,
-  search: z.string().trim().max(200),
-});
+const search = z.string().trim().max(200);
+
+/** The company server has no profile. Every Hermes source requires a specific Bot. */
+export const serverLogInputSchema = z.discriminatedUnion("source", [
+  z.strictObject({ source: z.literal("server"), search }),
+  z.strictObject({
+    source: logSourceSchema.exclude(["server"]),
+    botId: botIdSchema,
+    level: logLevelSchema,
+    search,
+  }),
+]);
 
 /** The newest lines, oldest first; null when this server keeps no log of its own here. */
 export const serverLogSchema = z.object({ lines: z.array(z.string()).nullable() });

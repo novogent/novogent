@@ -4,7 +4,7 @@ import { IconButton } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Select } from "@novogent/ui/components/select";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { RefreshCw } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -12,7 +12,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useBotOptions } from "@/components/bot-options";
 import { OwnerOnly } from "@/components/settings/owner-only";
 import { SettingsPage } from "@/components/settings/settings-page";
+import { useShell } from "@/components/shell/shell-context";
 import { EmptyState } from "@/components/states";
+import { useMainBot } from "@/lib/use-main-bot";
 import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/logs")({
@@ -32,12 +34,9 @@ function LogsScreen() {
   const { t } = useTranslation();
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
   const owner = access.data?.superadmin === true;
-  const bots = useQuery({
-    ...orpc.bots.list.queryOptions(),
-    enabled: owner,
-    meta: { ownErrorState: true },
-  });
-  const botOptions = useBotOptions(bots.data);
+  const { roster } = useShell();
+  const main = useMainBot();
+  const botOptions = useBotOptions(roster.rows.map((row) => row.bot));
   const [source, setSource] = useState<LogSource>("errors");
   const [chosenBot, setChosenBot] = useState<string | null>(null);
   const [level, setLevel] = useState<LogLevelChoice>("all");
@@ -47,15 +46,22 @@ function LogsScreen() {
     const rest = setTimeout(() => setSearch(typed.trim()), SEARCH_REST_MS);
     return () => clearTimeout(rest);
   }, [typed]);
+  const wanted = chosenBot ?? main?.id;
   const botId =
-    chosenBot ?? bots.data?.find((bot) => bot.isDefault)?.id ?? bots.data?.[0]?.id ?? null;
+    roster.status === "ready"
+      ? (roster.rows.find((row) => row.bot.id === wanted)?.bot.id ?? null)
+      : null;
   const ofHermes = source !== "server";
   const log = useQuery({
     ...orpc.settings.serverLog.queryOptions({
-      input: { source, botId: botId ?? "default", level: ofHermes ? level : "all", search },
+      input: !owner
+        ? skipToken
+        : source === "server"
+          ? { source, search }
+          : botId
+            ? { source, botId, level, search }
+            : skipToken,
     }),
-    enabled: owner && botId !== null,
-    placeholderData: keepPreviousData,
     meta: { ownErrorState: true },
   });
 
@@ -70,14 +76,14 @@ function LogsScreen() {
             label={t("settings.logs.refresh")}
             disabled={log.isFetching}
             aria-busy={log.isFetching || undefined}
-            onClick={() => void log.refetch()}
+            onClick={() => (ofHermes && !botId ? roster.retry() : void log.refetch())}
           >
             <RefreshCw />
           </IconButton>
         ) : null
       }
     >
-      <OwnerOnly access={access} status={bots}>
+      <OwnerOnly access={access} status={access}>
         {() => (
           <div className="space-y-6">
             <div className="card space-y-4 p-4">
@@ -136,7 +142,7 @@ function LogsScreen() {
                 )}
               </Field>
             </div>
-            {log.isError ? (
+            {log.isError || (ofHermes && !botId && roster.status !== "loading") ? (
               <EmptyState role="alert">{t("settings.logs.failed")}</EmptyState>
             ) : log.data?.lines === null ? (
               <EmptyState>{t("settings.logs.noServerLog")}</EmptyState>

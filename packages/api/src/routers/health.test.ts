@@ -9,6 +9,7 @@ import type { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
 import type { Context } from "../context";
+import { serverLogInputSchema } from "../schemas/health";
 import { appRouter } from "./index";
 
 // The server's health for its owner, against a Hermes whose dashboard answers `/api/logs`,
@@ -133,13 +134,13 @@ test("the owner reads a Bot's log, every Bot's settings problems and the last au
     path: "/api/logs",
     query: { file: "errors", lines: 300, profile: "ada", level: "WARNING", search: "boom" },
   });
+  assert.ok(
+    !serverLogInputSchema.safeParse({ source: "server", botId: "ada", search: "" }).success,
+  );
+  assert.ok(!serverLogInputSchema.safeParse({ source: "agent", level: "all", search: "" }).success);
   // A development server runs from no installation, so it keeps no service log of its own.
   assert.deepEqual(
-    await call(
-      appRouter.settings.serverLog,
-      { source: "server", botId: "ada", level: "all", search: "" },
-      asOwner,
-    ),
+    await call(appRouter.settings.serverLog, { source: "server", search: "" }, asOwner),
     { lines: null },
   );
 
@@ -207,6 +208,10 @@ test("a person who is not the owner is refused before Hermes, and an unreachable
     context: context(owner, () => Promise.reject(new Error("Hermes is not running"))),
   };
   await assert.rejects(call(appRouter.settings.serverLog, read, offline), /Hermes is not running/);
+  assert.deepEqual(
+    await call(appRouter.settings.serverLog, { source: "server", search: "" }, offline),
+    { lines: null },
+  );
 });
 
 test("the owner chooses when the server keeps its computer awake, and a member cannot", async () => {
