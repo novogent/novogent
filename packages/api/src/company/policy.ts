@@ -1,5 +1,4 @@
 import { activeBinding } from "./bindings";
-import { botIdOf, profileName } from "./identity";
 import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
@@ -277,6 +276,7 @@ export async function recordChange(
 }
 
 export interface PolicyChange {
+  updatedAt: number | null;
   before: OperatingPolicy;
   after: OperatingPolicy;
   fields: PolicyField[];
@@ -308,7 +308,8 @@ export async function writePolicy(
     throw new PolicyConflict();
   const undoes = "undoes" in guard ? guard.undoes : null;
   const fields = changedFields(before, next);
-  if (fields.length === 0) return { before, after: before, fields, entry: null };
+  if (fields.length === 0)
+    return { before, after: before, fields, entry: null, updatedAt: updatedAt?.getTime() ?? null };
   if (actor.kind === "bot" && STRICTNESS[next.approvalMode] < STRICTNESS[before.approvalMode])
     throw new ApprovalsNeedAPerson();
 
@@ -347,7 +348,7 @@ export async function writePolicy(
       createdAt: at,
     });
   }
-  return { before, after: next, fields, entry };
+  return { before, after: next, fields, entry, updatedAt: at.getTime() };
 }
 
 /** Changes the policy as one transaction; a policy too long for the prompt is refused first. */
@@ -363,23 +364,14 @@ export async function changePolicy(
   });
 }
 
-/**
- * Brings the company's Hermes in line with a policy: the file every Bot's prompt reads, the
- * approval mode of every Bot, and the review routines and the Bot that writes the company's
- * know-how when the review Bot changed, and a rebuilt prompt for
- * running Bot Chats. The record is already written; what did not reach Hermes is reported, not undone,
- * and the change's entry keeps how many of the Bots it reached.
- */
-export async function applyPolicy(
-  db: Pick<Database, "update">,
+/** Apply the settings of one revision to the home whose roster was verified for the request. */
+export async function applyHomePolicy(
   hub: HermesHub,
-  change: Pick<PolicyChange, "after" | "fields" | "entry">,
+  members: readonly { name: string; botId: string }[],
+  change: Pick<PolicyChange, "after" | "fields">,
+  sectionsChanged = false,
 ): Promise<PolicyApplied> {
-  if (change.fields.length === 0) return NOTHING_TO_APPLY;
-  const of = await hub
-    .listBots()
-    .then((bots) => bots.length)
-    .catch(() => null);
+  if (change.fields.length === 0 && !sectionsChanged) return NOTHING_TO_APPLY;
   const prompts = reachesPrompts(change.fields);
   const written = prompts
     ? await writePromptFile(hub, "operating-policy.md", renderPolicy(change.after))
@@ -392,7 +384,11 @@ export async function applyPolicy(
   let everyBot = true;
   const each = async (work: Promise<string[]>) => {
     try {
-      for (const name of await work) failed.add(botIdOf(hub, name));
+      for (const name of await work) {
+        const member = members.find((item) => item.name === name);
+        if (member) failed.add(member.botId);
+        else everyBot = false;
+      }
     } catch {
       everyBot = false;
     }
@@ -402,16 +398,10 @@ export async function applyPolicy(
   if (change.fields.includes("fileSnapshots"))
     await each(company.setEveryFileSnapshots(hub, change.after.fileSnapshots));
   if (change.fields.includes("reviewBot")) {
-    const reviewer = change.after.reviewBot ? profileName(hub, change.after.reviewBot) : null;
+    const reviewer = members.find((item) => item.botId === change.after.reviewBot)?.name ?? null;
     await each(syncReviews(new routines.HermesRoutines(hub.api), reviewer).then(() => []));
     await each(company.keepCompanySkills(hub, reviewer));
   }
-  if (prompts && written) await each(company.refreshEveryPrompt(hub));
-  // A Bot counts as reached only when every step reached it; a failed listing leaves it unknown.
-  if (change.entry && of !== null && everyBot)
-    await db
-      .update(auditEntry)
-      .set({ reach: { reached: written ? Math.max(0, of - failed.size) : 0, of } })
-      .where(eq(auditEntry.id, change.entry));
+  if ((prompts || sectionsChanged) && written) await each(company.refreshEveryPrompt(hub));
   return { written, everyBot, failed: [...failed].sort() };
 }

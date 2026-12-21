@@ -1,7 +1,7 @@
 """Novogent's Hermes plugin: backend routes (dashboard/plugin_api.py) and the tools Bots use."""
 
 from . import actions, api, approvals, bots, budget, chat, company, computer, facts, guide, reactions, replies, sends, snapshots, style, teammates, voice
-from . import notes, readings, scan_requests, secret_requests, standing
+from . import authority, notes, readings, scan_requests, secret_requests, standing
 
 
 def register(ctx):
@@ -56,6 +56,8 @@ def register(ctx):
     # The plugin's one skill, which the Novogent server keeps among the skills every session loads.
     front, _body = guide.read()
     ctx.register_skill(guide.NAME, guide.SKILL_MD, front.get("description", ""), front)
+    ctx.register_hook("pre_llm_call", authority.gate)
+    ctx.register_hook("pre_tool_call", authority.gate)
     # A Bot its budget stopped takes no turn, whatever started it.
     ctx.register_hook("pre_llm_call", budget.gate)
     # A change to the sections above reaches a chat whose prompt Hermes kept as it was.

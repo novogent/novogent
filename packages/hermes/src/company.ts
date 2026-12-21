@@ -29,6 +29,7 @@ export type CompanyFile =
   | "goals.md"
   | "directory.md"
   | "held-sends.json"
+  | "authority.json"
   | "card-ratings.json"
   | "roles.json"
   | "memory.json"

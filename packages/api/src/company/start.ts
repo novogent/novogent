@@ -1,7 +1,9 @@
+import { acknowledged, publishCompany } from "./delivery";
+import { unavailable } from "./callbacks";
 import { turnPerson } from "./turn";
 import { activeBinding, BindingError } from "./bindings";
 import type { RemoteHome } from "./remote";
-import { profileName, discoverBots, directoryOf } from "./identity";
+import { discoverBots, directoryOf } from "./identity";
 
 import type { Database } from "@novogent/db";
 import { accounts, audio, company, routines, type HermesHub } from "@novogent/hermes";
@@ -20,8 +22,9 @@ import { rewordReviews } from "./reports";
 export async function startCompanion(services: PluginServices, id: string, home: RemoteHome) {
   const { db, installations } = services.server;
   if (!installations || !(await installations.enrollment.admitted(id, home))) return;
-  await installations.attachRemote(home, id);
+  const ready = Promise.withResolvers<boolean>();
   await home.listen(async (call) => {
+    if (!(await ready.promise)) return unavailable();
     const { bots } = await directoryOf(db).refresh(id, home, home.signal);
     const bot = bots.find(
       (item) => item.profile.name === call.target.name && item.proof === call.target.proof,
@@ -46,6 +49,14 @@ export async function startCompanion(services: PluginServices, id: string, home:
     home.signal.throwIfAborted();
     return executePlugin(services, bot.botId, origin, call);
   });
+  try {
+    await installations.attachRemote(home, id);
+    await publishCompany(services.server);
+    if (!acknowledged(db, id, home)) throw new BindingError("unreachable");
+    ready.resolve(true);
+  } finally {
+    ready.resolve(false);
+  }
 }
 
 /** The company layer while the server runs: the plugin's channel, once it is open. */
@@ -88,6 +99,17 @@ export function startCompany(options: {
   // A team budget covers the chart as it stands, so a changed reporting line applies at once.
   const chartWatch = organization.subscribe(() => void budgets.applyNow());
   const cards = cardDesk(options.db, options.hermes);
+  const goals = goalDesk(options.db, options.hermes, { log: options.log });
+  const refresh = () => {
+    void publishCompany(options).catch(() =>
+      options.log("company: could not refresh Hermes instructions"),
+    );
+  };
+  const releases = [
+    organization.subscribe(refresh),
+    goals.subscribe(refresh),
+    cards.subscribe(refresh),
+  ];
   void cards.start().catch((error: unknown) => {
     options.log(`company: cards did not start (${String(error)})`);
   });
@@ -100,19 +122,19 @@ export function startCompany(options: {
         await writePromptFile(hub, "conduct.md", renderConduct(policy));
         await writePromptFile(hub, "held-sends.json", heldSendsFile(policy));
         // Goals change only through the holding server, so a Bot Chat's prompt is current.
-        const goals = await goalDesk(options.db, options.hermes, { log: options.log }).rendered();
-        await writePromptFile(hub, "goals.md", goals);
+        await writePromptFile(hub, "goals.md", await goals.rendered());
         await cards.publishRatings();
         for (const [name, content] of Object.entries(await organization.promptFiles()))
           if (content !== null) await writePromptFile(hub, name as OrganizationFile, content);
         // Each Bot saves its files under bots/<botId>/ there, by absolute path in every session.
-        await writePromptFile(
-          hub,
-          "workspace.json",
-          workspaceFile(hub.workspace, await discoverBots(hub)),
-        );
+        const members = await discoverBots(hub);
+        await writePromptFile(hub, "workspace.json", workspaceFile(hub.workspace, members));
+        await publishCompany(options);
         await company
-          .keepCompanySkills(hub, policy.reviewBot ? profileName(hub, policy.reviewBot) : null)
+          .keepCompanySkills(
+            hub,
+            members.find(({ botId }) => botId === policy.reviewBot)?.profile.name ?? null,
+          )
           .then(
             (unreached) => {
               if (unreached.length > 0) {
@@ -196,6 +218,7 @@ export function startCompany(options: {
     async stop() {
       desk.stop();
       chartWatch();
+      for (const release of releases) release();
       budgets.stop();
       cards.stop();
       await opening;

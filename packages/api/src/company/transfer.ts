@@ -1,16 +1,16 @@
-import { discoverBots } from "./identity";
+import { publishCompany } from "./delivery";
+import { companyBots, type CompanySource } from "./installations";
 import type { Database } from "@novogent/db";
 import { budgetRule } from "@novogent/db/schema/budget";
 import { goal, project } from "@novogent/db/schema/goals";
 import { orgMember } from "@novogent/db/schema/organization";
-import type { HermesHub } from "@novogent/hermes";
 import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { SETTINGS_FILE_KIND, type SettingsFile, type SettingsImport } from "../schemas/transfer";
 import { budgetDesk } from "./budget";
 import { goalDesk } from "./goals";
 import { organizationDesk, ReportingCycle } from "./organization";
-import { applyPolicy, changePolicy, readPolicy, type Actor } from "./policy";
+import { changePolicy, readPolicy, type Actor } from "./policy";
 
 // The company's settings as a file (ADR-024): what one Novogent exports, another brings in as the
 // importing person's own changes, each in the change log with its undo. Bots travel as their own
@@ -85,19 +85,17 @@ export async function exportSettings(db: Database, now = Date.now()): Promise<Se
  * a line that would loop here is skipped too. Every change is an entry in the change log.
  */
 export async function importSettings(
-  db: Database,
-  hermes: () => Promise<HermesHub>,
+  source: CompanySource,
   actor: Actor,
   file: SettingsFile,
   log: (line: string) => void,
 ): Promise<SettingsImport> {
+  const { db, hermes } = source;
   const { updatedAt } = await readPolicy(db);
-  const [hub, listed] = await hermes()
-    .then(async (hub) => [hub, await discoverBots(hub)] as const)
-    .catch(() => {
-      throw new SettingsNeedHermes();
-    });
-  const here = new Set(listed.map((row) => row.botId));
+  const listed = await companyBots(source).catch(() => {
+    throw new SettingsNeedHermes();
+  });
+  const here = new Set(listed.map((row) => row.id));
   const missing = new Set<string>();
   const known = (id: string) => {
     if (here.has(id)) return true;
@@ -115,8 +113,8 @@ export async function importSettings(
     },
     updatedAt?.getTime() ?? null,
   );
-  if (change.entry) await applyPolicy(db, hub, change);
-  const organization = organizationDesk({ db, hermes });
+  if (change.entry) await publishCompany(source, change);
+  const organization = organizationDesk(source);
 
   const goals = goalDesk(db, hermes, { log });
   const active = await db.select().from(goal).where(isNull(goal.archivedAt));

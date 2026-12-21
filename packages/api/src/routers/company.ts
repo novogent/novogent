@@ -1,13 +1,8 @@
+import { publishCompany } from "../company/delivery";
 import { discoverBots, profileName } from "../company/identity";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
-import {
-  HermesApiError,
-  hermesSettings,
-  novogentPlugin,
-  profiles,
-  type HermesHub,
-} from "@novogent/hermes";
+import { HermesApiError, hermesSettings, novogentPlugin, profiles } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -40,14 +35,12 @@ import {
   readDecision,
 } from "../company/decisions";
 import {
-  applyPolicy,
   ApprovalsNeedAPerson,
   changePolicy,
   PolicyConflict,
   PolicyTooLong,
   readPolicy,
   renderPolicy,
-  type PolicyChange,
 } from "../company/policy";
 import { viewDesk } from "../company/views";
 import { appDesk } from "../apps/desk";
@@ -70,7 +63,6 @@ import {
   policyViewSchema,
   POLICY_MAX_CHARS,
   waitingDecisionsSchema,
-  type PolicyApplied,
   type PolicyView,
 } from "../schemas/company";
 
@@ -88,18 +80,6 @@ async function viewOf(db: Database): Promise<PolicyView> {
     updatedBy: by?.name ?? null,
     chars: renderPolicy(stored.policy).length,
   };
-}
-
-/** Carries a written change to the company's Hermes; a Hermes that cannot be reached is reported. */
-async function reach(
-  db: Database,
-  hermes: () => Promise<HermesHub>,
-  change: PolicyChange,
-): Promise<PolicyApplied | null> {
-  if (change.entry === null) return null;
-  const hub = await hermes().catch(() => null);
-  if (!hub) return { written: false, everyBot: false, failed: [] };
-  return applyPolicy(db, hub, change);
 }
 
 const changedSchema = z.object({ view: policyViewSchema, applied: policyAppliedSchema.nullable() });
@@ -183,7 +163,7 @@ export const companyRouter = {
           throw new ORPCError("FORBIDDEN", { message: error.message });
         throw error;
       });
-      const applied = await reach(context.db, context.hermes, change);
+      const applied = change.entry ? await publishCompany(context, change) : null;
       return { view: await viewOf(context.db), applied };
     }),
 
@@ -333,7 +313,7 @@ export const companyRouter = {
         goalDesk(context.db, context.hermes).settled();
         return { subject: undone.subject };
       }
-      const applied = await reach(context.db, context.hermes, undone.change);
+      const applied = undone.change.entry ? await publishCompany(context, undone.change) : null;
       return { subject: "policy" as const, view: await viewOf(context.db), applied };
     }),
 

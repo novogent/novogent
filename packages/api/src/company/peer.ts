@@ -1,3 +1,4 @@
+import { publication, published, publishAt } from "./publication";
 import { CARD_PAGE_ROWS, cardPage, cardResult, cardRows } from "./card-rows";
 import { confirmedSubmission } from "./turn";
 import { replyFiles } from "./replies";
@@ -47,6 +48,7 @@ const roster = z
 const sessionId = z.string().min(1).max(200);
 const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
 const request = z.discriminatedUnion("kind", [
+  publication,
   cardQuery,
   z.strictObject({ kind: z.literal("turn"), target, session: sessionId }),
   z.strictObject({
@@ -72,6 +74,7 @@ const request = z.discriminatedUnion("kind", [
 ]);
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
+  published,
   cardQuery.extend({ page: cardResult }),
   z.strictObject({
     kind: z.literal("turn"),
@@ -179,6 +182,11 @@ export class PeerHost {
         this.confirmed = true;
         this.enrollment?.confirm();
         yield { kind: "confirm" };
+        return;
+      }
+      if (command.kind === "publish") {
+        const applied = await publishAt(this.hub, session.installation, command, signal);
+        yield { kind: "publish", revision: command.revision, applied };
         return;
       }
       const home = await this.hub.discover(

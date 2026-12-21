@@ -303,8 +303,7 @@ export class CardDesk extends CompanyDesk {
     return toCard(row);
   }
 
-  /** Writes every Bot's ratings section where its new sessions read it. */
-  async publishRatings(): Promise<void> {
+  async ratings(): Promise<Record<string, string>> {
     const since = new Date(this.now() - RATINGS_SINCE_MS);
     const rows = await this.db
       .select()
@@ -318,10 +317,14 @@ export class CardDesk extends CompanyDesk {
       counted.set(row.botId, seen + 1);
       return seen < RATINGS_SHOWN;
     });
+    return renderRatings(shown.map(toCard));
+  }
+
+  /** Writes every Bot's ratings section where its new sessions read it. */
+  async publishRatings(): Promise<void> {
+    const ratings = await this.ratings();
     const hermes = await this.hermes().catch(() => null);
-    await hermes
-      ?.publishRatings(JSON.stringify(renderRatings(shown.map(toCard)), null, 2))
-      .catch(() => undefined);
+    await hermes?.publishRatings(JSON.stringify(ratings, null, 2)).catch(() => undefined);
   }
 
   private async update(id: string, values: Partial<typeof botCard.$inferInsert>): Promise<Row> {

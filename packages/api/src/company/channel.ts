@@ -1,3 +1,4 @@
+import { currentAuthority } from "./delivery";
 import { confirmedSubmission, turnPerson } from "./turn";
 import { pluginEnvelope, type Invocation, type PluginAnswer, type PluginRoute } from "./callbacks";
 import { botIdOf, companyBot, discoverBots } from "./identity";
@@ -79,6 +80,7 @@ const approvalArgs = z.strictObject({
 
 /** The tools a Bot calls through the plugin, each with its arguments. */
 const toolCall = z.discriminatedUnion("name", [
+  z.object({ name: z.literal("check_authority"), args: z.strictObject({ revision: z.uuid() }) }),
   z.object({ name: z.literal("record_decision"), args: recordArgs }),
   z.object({ name: z.literal("escalate"), args: escalationArgs }),
   z.object({ name: z.literal("find_precedent"), args: precedentArgs }),
@@ -447,6 +449,8 @@ async function runTool(
   signal.throwIfAborted();
   const desk = decisionDesk(options.db, options.hermes);
   switch (call.name) {
+    case "check_authority":
+      return { allowed: await currentAuthority(options, profile, call.args.revision) };
     case "memory_search":
     case "memory_save":
     case "memory_update":

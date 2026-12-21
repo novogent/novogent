@@ -118,7 +118,7 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
   await to.db.insert(hermesInstallation).values(await from.db.select().from(hermesInstallation));
   await to.db.insert(botBinding).values(await from.db.select().from(botBinding));
   const target = await hubWith(to, ["default", "ada", "bora"]);
-  const first = await importSettings(to.db, target, owner, file, () => undefined);
+  const first = await importSettings({ db: to.db, hermes: target }, owner, file, () => undefined);
   assert.deepEqual(first, {
     policy: true,
     goals: 1,
@@ -144,7 +144,7 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
   const { entries } = await listAudit(to.db, { limit: 20 });
   assert.ok(entries.length >= 5 && entries.every((entry) => entry.actor.id === "u1"));
 
-  const again = await importSettings(to.db, target, owner, file, () => undefined);
+  const again = await importSettings({ db: to.db, hermes: target }, owner, file, () => undefined);
   assert.deepEqual([again.policy, again.goals, again.projects], [false, 0, 0]);
 });
 

@@ -1,3 +1,4 @@
+import { publishCompany } from "../company/delivery";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -14,7 +15,7 @@ import { budgetDesk } from "../company/budget";
 import { goalDesk } from "../company/goals";
 import { discoverBots, profileName } from "../company/identity";
 import { organizationDesk } from "../company/organization";
-import { applyPolicy, changePolicy, readPolicy, type Actor } from "../company/policy";
+import { changePolicy, readPolicy, type Actor } from "../company/policy";
 import { viewDesk } from "../company/views";
 import type { Context } from "../context";
 import { abilitiesRouter } from "../routers/abilities";
@@ -227,7 +228,7 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
     const { policy, updatedAt } = await readPolicy(db);
     const next = policyWith(policy, plan.policy, reviewBot ? botIdFor(reviewBot) : null, ownTopic);
     const change = await changePolicy(db, actor, next, updatedAt?.getTime() ?? null);
-    if (change.entry) await applyPolicy(db, hub, change);
+    if (change.entry) await publishCompany(context, change);
   });
   for (const { of, bot, limitCents, warnPercent } of plan.budgets)
     add("rules", bot ? `budget:${of}@${bot}` : `budget:${of}`, "budgets", bot ? [bot] : [], () =>

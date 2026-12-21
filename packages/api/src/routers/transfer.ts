@@ -49,18 +49,16 @@ export const transferRouter = {
       const file = settingsFileSchema.safeParse(parsed);
       if (!file.success) throw errors.NOT_SETTINGS();
       const actor = context.actor;
-      return importSettings(context.db, context.hermes, actor, file.data, () => undefined).catch(
-        (error: unknown) => {
-          if (error instanceof PolicyConflict)
-            throw new ORPCError("CONFLICT", { message: error.message });
-          if (error instanceof SettingsNeedHermes) throw errors.HERMES_UNREACHABLE();
-          if (error instanceof PolicyTooLong)
-            throw errors.TOO_LONG({ data: { chars: error.chars, max: POLICY_MAX_CHARS } });
-          if (error instanceof ApprovalsNeedAPerson)
-            throw new ORPCError("FORBIDDEN", { message: error.message });
-          throw error;
-        },
-      );
+      return importSettings(context, actor, file.data, () => undefined).catch((error: unknown) => {
+        if (error instanceof PolicyConflict)
+          throw new ORPCError("CONFLICT", { message: error.message });
+        if (error instanceof SettingsNeedHermes) throw errors.HERMES_UNREACHABLE();
+        if (error instanceof PolicyTooLong)
+          throw errors.TOO_LONG({ data: { chars: error.chars, max: POLICY_MAX_CHARS } });
+        if (error instanceof ApprovalsNeedAPerson)
+          throw new ORPCError("FORBIDDEN", { message: error.message });
+        throw error;
+      });
     }),
 
   /**

@@ -1,5 +1,8 @@
+import { FAKE_HERMES } from "@novogent/api/company/policy.fixtures";
+import { companyRouter } from "@novogent/api/routers/company";
+import { call } from "@orpc/server";
 import { existsSync, watch } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { botBinding, hermesPeer } from "@novogent/db/schema/installations";
@@ -85,9 +88,23 @@ test(
   "an admitted companion isolates callbacks on loopback and retires the grant on disconnect",
   { timeout: 15_000 },
   async (t) => {
-    const { db, owner, issue, connect, machines, second, authority } = await setup(t);
+    const { db, owner, issue, connect, machines, second, authority, installations } =
+      await setup(t);
     const home = await mkdtemp(join(tmpdir(), "novogent-peer-plugin-"));
+    const main = await installations.resolve();
+    const bin = join(home, "hermes.mjs");
+    await writeFile(bin, FAKE_HERMES, { mode: 0o700 });
+    main.install.home = join(home, "primary");
+    main.install.bin = bin;
     second.install.home = home;
+    second.install.bin = bin;
+    const context = {
+      db,
+      installations,
+      session: owner,
+      hermes: installations.resolve,
+      trustedOrigins: [],
+    };
     t.after(() => rm(home, { recursive: true, force: true }));
     const directory = join(home, "novogent");
     const file = join(directory, "server.json");
@@ -138,6 +155,17 @@ test(
         body: JSON.stringify({ profile: "default", session: "s1", args, ...extra }),
       });
     const first = await open();
+    const readRevision = async () =>
+      z
+        .object({ revision: z.uuid() })
+        .parse(JSON.parse(await readFile(join(directory, "authority.json"), "utf8")));
+    const allowed = async (grant: { url: string; token: string }, revision: string) => {
+      const response = await submit(grant, "check_authority", { revision });
+      assert.equal(response.status, 200);
+      return z
+        .object({ ok: z.literal(true), result: z.object({ allowed: z.boolean() }) })
+        .parse(await response.json()).result.allowed;
+    };
     const valid = { title: "Shared a decision", level: 2 };
     assert.equal(
       (await submit(first, "record_decision", valid, { person: owner.user.id })).status,
@@ -162,10 +190,40 @@ test(
     assert.ok(binding);
     assert.equal(rows[0]?.botId, binding.botId);
     assert.equal(rows[0]?.actorKind, "bot");
+    const old = await readRevision();
+    assert.equal(await allowed(first, old.revision), true);
     await manage("disconnect");
     await first.link.closed;
     assert.equal(existsSync(file), false);
+    const before = await call(companyRouter.policy, undefined, { context });
+    const tightened = await call(
+      companyRouter.setPolicy,
+      {
+        policy: { ...before.policy, holdSends: true },
+        updatedAt: before.updatedAt,
+      },
+      { context },
+    );
+    assert.equal(tightened.applied?.everyBot, false);
+    assert.deepEqual(JSON.parse(await readFile(join(directory, "held-sends.json"), "utf8")), {
+      hold: false,
+    });
+    assert.deepEqual(
+      JSON.parse(await readFile(join(main.install.home, "novogent", "held-sends.json"), "utf8")),
+      { hold: true },
+    );
     const again = await open();
+    assert.equal(await allowed(again, old.revision), false);
+    const current = await readRevision();
+    assert.notEqual(current.revision, old.revision);
+    assert.equal(await allowed(again, current.revision), true);
+    assert.deepEqual(JSON.parse(await readFile(join(directory, "held-sends.json"), "utf8")), {
+      hold: true,
+    });
+    const audit = await call(companyRouter.audit, { subjects: ["policy"] }, { context });
+    const entry = audit.entries[0];
+    assert.ok(entry?.subject === "policy");
+    assert.deepEqual(entry.reach, { reached: 2, of: 2 });
     assert.ok(first.token !== again.token);
     assert.equal(
       (await submit({ ...again, token: first.token }, "record_decision", valid)).status,

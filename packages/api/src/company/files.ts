@@ -9,7 +9,10 @@ import type { BoundProfile } from "./bindings";
 export type PromptFile = Exclude<company.CompanyFile, "server.json">;
 
 /** Only this home's current bindings identify the Bot behind a local Hermes profile. */
-export function workspaceFile(root: string | undefined, bindings: readonly BoundProfile[]): string {
+export function workspaceFile(
+  root: string | undefined,
+  bindings: readonly Pick<BoundProfile, "profile" | "botId">[],
+): string {
   const botIds = Object.fromEntries(
     bindings
       .filter(
@@ -32,12 +35,16 @@ export function tiePromptFiles(hub: HermesHub, holding: () => boolean): void {
   holders.set(hub, holding);
 }
 
+export function holdsPromptFiles(hub: HermesHub) {
+  return holders.get(hub)?.() !== false;
+}
+
 /** Writes a prompt file every Bot reads, unless another server holds this Hermes root's channel. */
 export async function writePromptFile(
   hub: HermesHub,
   name: PromptFile,
   content: string,
 ): Promise<void> {
-  if (holders.get(hub)?.() === false) return;
+  if (!holdsPromptFiles(hub)) return;
   await company.writeCompanyFile(hub, name, content);
 }

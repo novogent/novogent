@@ -1,3 +1,4 @@
+import type { Publication } from "./publication";
 import type { ReplyFiles } from "./replies";
 import { unavailable, type Invocation, type PluginAnswer } from "./callbacks";
 import { randomUUID } from "node:crypto";
@@ -170,7 +171,16 @@ export class RemoteHome {
       const { stamp, result } = parsed.data;
       if (!sameSession(this.session, stamp) || stamp.operation !== operation)
         throw new BindingError("mismatch");
-      if (command.kind === "confirm") {
+      if (command.kind === "publish") {
+        const ids = new Set(command.members.map(({ botId }) => botId));
+        if (
+          result.kind !== "publish" ||
+          result.revision !== command.revision ||
+          result.applied.failed.some((botId) => !ids.has(botId)) ||
+          new Set(result.applied.failed).size !== result.applied.failed.length
+        )
+          throw new BindingError("mismatch");
+      } else if (command.kind === "confirm") {
         if (result.kind !== "confirm") throw new BindingError("mismatch");
       } else if (command.kind === "probe") {
         if (result.kind !== "probe" || result.identity !== this.session.installation)
@@ -180,6 +190,7 @@ export class RemoteHome {
           throw new BindingError("mismatch");
       } else {
         if (
+          result.kind === "publish" ||
           result.kind === "confirm" ||
           result.kind === "probe" ||
           result.kind === "roster" ||
@@ -309,6 +320,12 @@ export class RemoteHome {
     const reply = await this.request({ kind: "probe" }, randomUUID(), signal);
     if (reply.kind !== "probe") throw new BindingError("mismatch");
     return reply.capabilities;
+  }
+
+  async publish(value: Publication) {
+    const reply = await this.request(value, randomUUID());
+    if (reply.kind !== "publish") throw new BindingError("mismatch");
+    return reply.applied;
   }
 
   async discover(expectedNames: readonly string[] = []): Promise<DiscoveredHome> {

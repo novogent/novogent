@@ -1,3 +1,5 @@
+import { publication } from "./publication";
+import { DEFAULT_POLICY } from "./policy";
 import { secretMark } from "./decision-mark";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -79,6 +81,50 @@ function home(
   };
   return new RemoteHome(link, client, () => undefined);
 }
+
+test("a policy acknowledgement cannot name another revision or a Bot outside the destination", async () => {
+  const request = publication.parse({
+    kind: "publish",
+    revision: randomUUID(),
+    policy: DEFAULT_POLICY,
+    goals: "",
+    directory: "",
+    members: [
+      { name: bot.profile.name, proof: bot.proof, botId: bot.botId, role: null, ratings: null },
+    ],
+  });
+  const other = "b~" + "2".repeat(32);
+  assert.equal(
+    publication.safeParse({ ...request, policy: { ...DEFAULT_POLICY, reviewBot: other } }).success,
+    false,
+  );
+  assert.equal(
+    publication.safeParse({ ...request, members: [...request.members, ...request.members] })
+      .success,
+    false,
+  );
+  for (const [revision, failed] of [
+    [randomUUID(), []],
+    [request.revision, [other]],
+    [request.revision, [bot.botId, bot.botId]],
+  ] as const) {
+    const remote = home(async function* ({ stamp }) {
+      yield {
+        stamp,
+        result: {
+          kind: "publish",
+          revision,
+          applied: { written: true, everyBot: true, failed: [...failed] },
+        },
+      };
+    });
+    try {
+      await assert.rejects(remote.publish(request), reason("mismatch"));
+    } finally {
+      remote.close();
+    }
+  }
+});
 
 test("a host exports only presentation fields for the verified installation", async () => {
   const hub = new HermesHub({

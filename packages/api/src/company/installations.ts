@@ -172,6 +172,11 @@ export class CompanyHermes {
     return { bot, home };
   }
 
+  /** Only the trusted company layer can publish to a verified connection. */
+  destination(id: string) {
+    return this.remotes.get(id) ?? this.companions.get(id);
+  }
+
   async remoteRoster(id: string) {
     const home = this.remotes.get(id);
     if (!home) return null;
@@ -265,29 +270,7 @@ async function rosterReaders(context: CompanySource) {
     (hub) => ({ hub }),
     (error: unknown) => ({ error }),
   );
-  const members = await context.db
-    .select({
-      id: hermesInstallation.id,
-      primary: hermesInstallation.primary,
-      target: botBinding.botId,
-    })
-    .from(hermesInstallation)
-    .leftJoin(
-      botBinding,
-      and(
-        eq(botBinding.installationId, hermesInstallation.id),
-        eq(botBinding.profile, "default"),
-        isNull(botBinding.retiredAt),
-      ),
-    )
-    .leftJoin(hermesPeer, eq(hermesPeer.installationId, hermesInstallation.id))
-    .where(
-      and(
-        isNull(hermesInstallation.revokedAt),
-        or(isNull(hermesPeer.installationId), isNotNull(hermesPeer.admittedAt)),
-      ),
-    )
-    .orderBy(hermesInstallation.enrolledAt, hermesInstallation.id);
+  const members = await companyHomes(context.db);
   const readPrimary = async () => {
     if ("error" in primary) throw primary.error;
     return freshBots(primary.hub);
@@ -308,6 +291,33 @@ async function rosterReaders(context: CompanySource) {
         },
       })),
   ];
+}
+
+export function companyHomes(db: Database) {
+  return db
+    .select({
+      id: hermesInstallation.id,
+      primary: hermesInstallation.primary,
+      identity: hermesInstallation.identity,
+      target: botBinding.botId,
+    })
+    .from(hermesInstallation)
+    .leftJoin(
+      botBinding,
+      and(
+        eq(botBinding.installationId, hermesInstallation.id),
+        eq(botBinding.profile, "default"),
+        isNull(botBinding.retiredAt),
+      ),
+    )
+    .leftJoin(hermesPeer, eq(hermesPeer.installationId, hermesInstallation.id))
+    .where(
+      and(
+        isNull(hermesInstallation.revokedAt),
+        or(isNull(hermesPeer.installationId), isNotNull(hermesPeer.admittedAt)),
+      ),
+    )
+    .orderBy(hermesInstallation.enrolledAt, hermesInstallation.id);
 }
 
 /** An aggregate requiring complete coverage fails explicitly if any enrolled home is offline. */

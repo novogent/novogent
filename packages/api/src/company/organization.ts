@@ -466,20 +466,24 @@ export class OrganizationDesk extends CompanyDesk {
   }
 
   /**
-   * The directory every Bot reads and each Bot's place, from one read of the chart; a file is null
-   * while Hermes cannot list the Bots.
+   * The directory every Bot reads and each Bot's place, from a single complete chart.
    */
-  async promptFiles(): Promise<Record<OrganizationFile, string | null>> {
+  async sections() {
     const { chart, main, complete } = await this.read(false);
-    if (!complete) return { "directory.md": null, "roles.json": null };
+    if (!complete) return null;
     const kept = chart.members.flatMap((member) =>
       member.kind === "bot" && member.keeps
         ? [{ id: member.ref, name: member.name, title: member.title, keeps: member.keeps }]
         : [],
     );
+    return { directory: renderDirectory(kept), roles: renderRoles(chart.members, main) };
+  }
+
+  async promptFiles(): Promise<Record<OrganizationFile, string | null>> {
+    const sections = await this.sections();
     return {
-      "directory.md": renderDirectory(kept),
-      "roles.json": JSON.stringify(renderRoles(chart.members, main), null, 2),
+      "directory.md": sections?.directory ?? null,
+      "roles.json": sections ? JSON.stringify(sections.roles, null, 2) : null,
     };
   }
 

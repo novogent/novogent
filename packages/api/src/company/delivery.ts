@@ -1,0 +1,185 @@
+import { randomUUID } from "node:crypto";
+
+import type { Database } from "@novogent/db";
+import { auditEntry } from "@novogent/db/schema/company";
+import { hermesPeer } from "@novogent/db/schema/installations";
+import { and, eq, isNotNull } from "drizzle-orm";
+
+import type { PolicyApplied } from "../schemas/company";
+import { activeBinding, BindingError, type BoundProfile } from "./bindings";
+import { cardDesk } from "./cards";
+import { holdsPromptFiles } from "./files";
+import { goalDesk } from "./goals";
+import { directoryOf, discoverBots, installationOf } from "./identity";
+import { companyHomes, type CompanySource } from "./installations";
+import { organizationDesk } from "./organization";
+import { applyHomePolicy, readPolicy, type PolicyChange } from "./policy";
+import { publication, publishAt } from "./publication";
+import { RemoteHome } from "./remote";
+
+interface Receipt {
+  revision: string;
+  updatedAt: number | null;
+  members: Map<string, string>;
+  destination: object;
+  snapshot: string;
+}
+
+const receipts = new WeakMap<Database, Map<string, Receipt>>();
+const publishing = new WeakMap<Database, Promise<unknown>>();
+
+function accepted(db: Database) {
+  let records = receipts.get(db);
+  if (!records) {
+    records = new Map<string, Receipt>();
+    receipts.set(db, records);
+  }
+  return records;
+}
+
+export function acknowledged(db: Database, id: string, home: RemoteHome) {
+  return !home.signal.aborted && accepted(db).get(id)?.destination === home;
+}
+
+/** Never renew a disconnected installation's authority from its last known directory. */
+export async function currentAuthority(source: CompanySource, botId: string, revision: string) {
+  const { db, installations } = source;
+  const { installationId, bindingId, primary } = await activeBinding(db, botId);
+  const proof = accepted(db).get(installationId);
+  if (!proof || proof.revision !== revision || proof.members.get(botId) !== bindingId) return false;
+  const target = primary ? await source.hermes() : installations?.destination(installationId);
+  if (!target || target !== proof.destination) return false;
+  if (target instanceof RemoteHome) {
+    if (
+      target.signal.aborted ||
+      !(await installations?.enrollment.admitted(installationId, target))
+    )
+      return false;
+  } else if (!holdsPromptFiles(target)) return false;
+  const { updatedAt } = await readPolicy(db);
+  return (
+    (updatedAt?.getTime() ?? null) === proof.updatedAt && accepted(db).get(installationId) === proof
+  );
+}
+
+const missed = (): PolicyApplied => ({ written: false, everyBot: false, failed: [] });
+
+/** A revision can be superseded while a Hermes is refreshing a warm chat. Re-read inside the queue. */
+export async function publishCompany(source: CompanySource, change?: PolicyChange) {
+  const { db } = source;
+  const previous = publishing.get(db) ?? Promise.resolve();
+  const run = previous.catch(() => undefined).then(() => deliver(source, change));
+  publishing.set(db, run);
+  try {
+    return await run;
+  } finally {
+    if (publishing.get(db) === run) publishing.delete(db);
+  }
+}
+
+async function deliver(source: CompanySource, change?: PolicyChange): Promise<PolicyApplied> {
+  const { db, installations } = source;
+  const stored = await readPolicy(db);
+  const updatedAt = stored.updatedAt?.getTime() ?? null;
+  if (change && change.updatedAt !== updatedAt) return missed();
+  const primary = await source.hermes().catch(() => null);
+  const homes = await companyHomes(db);
+  if (!homes.length) return missed();
+  const managed =
+    homes.length > 1 ||
+    (
+      await db
+        .select({ id: hermesPeer.installationId })
+        .from(hermesPeer)
+        .where(isNotNull(hermesPeer.admittedAt))
+        .limit(1)
+    ).length > 0;
+  if (!change && !managed) return { written: true, everyBot: true, failed: [] };
+  const shared = managed
+    ? await Promise.all([
+        organizationDesk(source).sections(),
+        goalDesk(db, source.hermes).rendered(),
+        cardDesk(db, source.hermes).ratings(),
+      ])
+    : null;
+
+  const send = async (id: string, main: boolean, identity: string) => {
+    const target = main ? primary : installations?.destination(id);
+    if (!target) throw new BindingError("unreachable");
+    const remote = target instanceof RemoteHome;
+    const bots: BoundProfile[] = remote
+      ? (await directoryOf(db).refresh(id, target, target.signal)).bots
+      : await discoverBots(target);
+    if (!remote && (installationOf(target) !== id || !holdsPromptFiles(target)))
+      throw new BindingError("unreachable");
+    const reviewBot = bots.find((item) => item.botId === stored.policy.reviewBot)?.botId ?? null;
+    const policy = { ...stored.policy, reviewBot };
+    const members = bots.map(({ profile, proof, botId }) => ({
+      name: profile.name,
+      proof,
+      botId,
+      role: shared?.[0]?.roles[botId] ?? null,
+      ratings: shared?.[2][botId] ?? null,
+    }));
+    if (!shared) {
+      if (!change || remote) throw new BindingError("mismatch");
+      const applied = await applyHomePolicy(target, members, {
+        after: policy,
+        fields: change.fields,
+      });
+      return { applied, count: bots.length };
+    }
+    const [organization, goals] = shared;
+    if (!organization) throw new BindingError("unreachable");
+    const data = { policy, members, goals, directory: organization.directory };
+    const snapshot = JSON.stringify(data);
+    const prior = accepted(db).get(id);
+    if (
+      prior?.destination === target &&
+      prior.updatedAt === updatedAt &&
+      prior.snapshot === snapshot
+    )
+      return { applied: { written: true, everyBot: true, failed: [] }, count: bots.length };
+    accepted(db).delete(id);
+    const revision = randomUUID();
+    const value = publication.parse({ kind: "publish", revision, ...data });
+    const applied = remote
+      ? await target.publish(value)
+      : await publishAt(target, identity, value, new AbortController().signal);
+    if (remote && target.signal.aborted) throw new BindingError("unreachable");
+    if (applied.written && applied.everyBot && applied.failed.length === 0)
+      accepted(db).set(id, {
+        revision,
+        updatedAt,
+        destination: target,
+        snapshot,
+        members: new Map(bots.map(({ botId, bindingId }) => [botId, bindingId])),
+      });
+    return { applied, count: bots.length };
+  };
+
+  const results = await Promise.all(
+    homes.map(({ id, primary, identity }) =>
+      send(id, primary, identity).catch(() => ({ applied: missed(), count: 0 })),
+    ),
+  );
+  if (((await readPolicy(db)).updatedAt?.getTime() ?? null) !== updatedAt) return missed();
+  const outcome = {
+    written: results.every(({ applied }) => applied.written),
+    everyBot: results.every(({ applied }) => applied.everyBot),
+    failed: results.flatMap(({ applied }) => applied.failed).sort(),
+  };
+  if (updatedAt !== null && outcome.everyBot) {
+    const of = results.reduce((sum, item) => sum + item.count, 0);
+    const reached = results.reduce(
+      (sum, { count, applied }) =>
+        sum + (applied.written ? Math.max(0, count - applied.failed.length) : 0),
+      0,
+    );
+    await db
+      .update(auditEntry)
+      .set({ reach: { reached, of } })
+      .where(and(eq(auditEntry.subject, "policy"), eq(auditEntry.at, new Date(updatedAt))));
+  }
+  return outcome;
+}

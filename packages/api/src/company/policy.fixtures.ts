@@ -1,0 +1,26 @@
+/** A Hermes API host and prompt refresh command for policy delivery tests. */
+export const FAKE_HERMES = `#!/usr/bin/env node
+import { appendFileSync } from "node:fs";
+import { createServer } from "node:http";
+const log = (entry) => process.env.HERMES_FAKE_LOG && appendFileSync(process.env.HERMES_FAKE_LOG, JSON.stringify(entry) + "\\n");
+const argv = process.argv.slice(2);
+if (argv.includes("refresh-prompts")) {
+  log({ key: "refresh", profile: argv[argv.indexOf("-p") + 1] });
+  console.log(JSON.stringify({ epoch: 1, sessions: 1 }));
+  process.exit(0);
+}
+const server = createServer((request, response) => {
+  let body = "";
+  request.on("data", (chunk) => (body += chunk));
+  request.on("end", () => {
+    const url = new URL(request.url, "http://hermes");
+    const profile = url.searchParams.get("profile");
+    log({ key: request.method + " " + url.pathname, profile, body: body ? JSON.parse(body) : null });
+    const refused = profile === process.env.HERMES_FAKE_REFUSE;
+    response.writeHead(refused ? 500 : 200, { "content-type": "application/json" });
+    response.end(JSON.stringify(refused ? { detail: "refused" } : url.pathname === "/api/cron/jobs" ? [] : { ok: true }));
+  });
+});
+server.listen(0, "127.0.0.1", () => console.log("HERMES_BACKEND_READY port=" + server.address().port));
+process.on("SIGTERM", () => process.exit(0));
+`;

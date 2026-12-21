@@ -1,3 +1,4 @@
+import { publishCompany } from "./delivery";
 import { BindingError } from "./bindings";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
@@ -10,7 +11,7 @@ import { listAudit } from "./audit";
 import { budgetDesk } from "./budget";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
-import { applyPolicy, changePolicy, readPolicy, type Actor } from "./policy";
+import { changePolicy, readPolicy, type Actor } from "./policy";
 
 // A policy change through the desk the policy router calls, applied to a Hermes that lists two
 // Bots and refuses the settings write of one of them.
@@ -71,7 +72,7 @@ test("an applied policy change keeps how many Bots it reached, and the log lists
     null,
   );
   const hub = await hubRefusing("bora");
-  const applied = await applyPolicy(store.db, hub, change);
+  const applied = await publishCompany({ db: store.db, hermes: async () => hub }, change);
   assert.deepEqual(applied.failed, [botIdOf(hub, "bora")]);
   await budgetDesk(store.db, async () => hub).setRule(
     owner,

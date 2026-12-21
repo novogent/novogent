@@ -14,7 +14,7 @@ export async function bindTestProfiles(
     profiles: names.map((name) => ({
       profile: { name, is_default: name === "default" },
       previousNames: [],
-      proof: `test-directory-${name}`,
+      proof: `1:2:${Array.from(name, (character) => String(character.charCodeAt(0)).padStart(3, "0")).join("")}`,
     })),
   });
   await bindPrimary(db, hub);
