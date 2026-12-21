@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { open as openFile, readdir, readFile, realpath, stat } from "node:fs/promises";
-import { basename, dirname, extname, join, resolve, sep } from "node:path";
+import { dirname, extname, join, resolve, sep } from "node:path";
 
 import { z } from "zod";
 
 import { HermesApiError, type HermesApi } from "./api";
 import { MAX_PREVIEW_BYTES } from "./deliverables";
+import { writeInOrder } from "./file-writes";
 import { withPictures } from "./page-pictures";
 
 // The company's working folder through Hermes. Hermes's managed-files routes (`/api/files*`) list,
@@ -319,14 +320,25 @@ export async function find(
 // Names the plugin's own writes refuse: an env file holds secrets, `.git` is the repository itself.
 const REFUSED_NAME = /^\.env(\..*)?$/i;
 
+function protectedPath(parts: string[]) {
+  return parts.some((part) => part.toLowerCase() === ".git" || REFUSED_NAME.test(part));
+}
+
 /** A file of the working folder as the absolute path Hermes's text routes take. */
 function textTarget(api: Pick<HermesApi, "filesRoot">, path: string): string {
   const root = api.filesRoot;
   if (!root) throw new FolderUnavailable("Hermes has no working folder");
   const parts = path.split("/").filter((part) => part && part !== ".");
   const name = parts.at(-1);
-  if (!name || parts.includes("..")) throw new FolderRefused("outside");
-  if (parts.includes(".git") || REFUSED_NAME.test(name)) throw new FolderRefused("name");
+  if (
+    !name ||
+    path.startsWith("/") ||
+    path.includes("\\") ||
+    path.includes("\0") ||
+    parts.includes("..")
+  )
+    throw new FolderRefused("outside");
+  if (protectedPath(parts)) throw new FolderRefused("name");
   return resolve(root, ...parts);
 }
 
@@ -342,6 +354,7 @@ export async function locate(api: Pick<HermesApi, "filesRoot">, path: string): P
     throw new FolderRefused("missing");
   });
   if (!real.startsWith(root + sep)) throw new FolderRefused("outside");
+  if (protectedPath(real.slice(root.length + 1).split(sep))) throw new FolderRefused("name");
   return real;
 }
 
@@ -422,7 +435,7 @@ export async function readPage(api: Pick<HermesApi, "filesRoot">, path: string):
     const picture = await realpath(named).catch(() => null);
     if (!picture?.startsWith(root + sep)) return null;
     const parts = picture.slice(root.length + 1).split(sep);
-    return parts.includes(".git") || REFUSED_NAME.test(basename(picture)) ? null : picture;
+    return protectedPath(parts) ? null : picture;
   };
   const file = await openFile(real, "r");
   try {
@@ -450,17 +463,18 @@ export interface TextFile {
   editable: boolean;
 }
 
-const versionOf = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 32);
+const versionOf = (target: string, text: string) =>
+  createHash("sha256").update(target).update("\0").update(text).digest("hex").slice(0, 32);
 
 /** Reads a file whole through Hermes's text read (512 KB at most). */
 export async function readText(api: TextApi, path: string): Promise<TextFile> {
-  const target = textTarget(api, path);
+  const target = await locate(api, path);
   const answer = await folderCall(() =>
     api.request("GET", "/api/fs/read-text", { query: { path: target }, schema: textAnswer }),
   );
   return {
     text: answer.text,
-    version: versionOf(answer.text),
+    version: versionOf(target, answer.text),
     editable: !answer.binary && !answer.truncated,
   };
 }
@@ -480,17 +494,20 @@ export async function writeText(
   text: string,
   version: string,
 ): Promise<string> {
-  const target = textTarget(api, path);
-  const now = await readText(api, path);
-  if (!now.editable) throw new FolderRefused("too-large");
-  if (now.version !== version) throw new TextChanged("The file changed since it was opened");
-  await folderCall(() =>
-    api.request("POST", "/api/fs/write-text", {
-      body: { path: target, content: text },
-      schema: z.object({ ok: z.literal(true) }).loose(),
-    }),
-  );
-  return versionOf(text);
+  const target = await locate(api, path);
+  return writeInOrder(target, async () => {
+    const now = await readText(api, path);
+    if (!now.editable) throw new FolderRefused("too-large");
+    if (now.version !== version || (await locate(api, path)) !== target)
+      throw new TextChanged("The file changed since it was opened");
+    await folderCall(() =>
+      api.request("POST", "/api/fs/write-text", {
+        body: { path: target, content: text },
+        schema: z.object({ ok: z.literal(true) }).loose(),
+      }),
+    );
+    return versionOf(target, text);
+  });
 }
 
 export interface FolderCommit {

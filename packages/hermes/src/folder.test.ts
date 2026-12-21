@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import type { z } from "zod";
+import { z } from "zod";
 
 import { HermesApiError } from "./api";
 import {
@@ -143,11 +143,18 @@ test("a folder outside the working folder stays refused, and a missing one is mi
   );
 });
 
-test("a text file saves to its place in the working folder only while it holds what was opened", async () => {
+test("a text file saves to its place in the working folder only while it holds what was opened", async (t) => {
+  const base = await realpath(await mkdtemp(join(tmpdir(), "novogent-company-save-")));
+  t.after(() => rm(base, { recursive: true, force: true }));
+  const root = join(base, "work");
+  const file = join(root, "docs", "Plan.md");
+  await mkdir(join(root, "docs"), { recursive: true });
   let disk = "# Plan\n";
+  await writeFile(file, disk);
+  await symlink(file, join(root, "alias.md"));
   const writes: unknown[] = [];
   const api = {
-    filesRoot: ROOT,
+    filesRoot: root,
     request<T>(
       method: string,
       path: string,
@@ -155,10 +162,10 @@ test("a text file saves to its place in the working folder only while it holds w
     ): Promise<T> {
       if (method === "POST") {
         writes.push({ path, body: request.body });
-        disk = (request.body as { content: string }).content;
+        disk = z.object({ content: z.string() }).parse(request.body).content;
         return Promise.resolve(request.schema.parse({ ok: true, byteSize: disk.length }));
       }
-      assert.deepEqual(request.query, { path: `${ROOT}/docs/Plan.md` });
+      assert.deepEqual(request.query, { path: file });
       return Promise.resolve(
         request.schema.parse({
           binary: false,
@@ -175,13 +182,42 @@ test("a text file saves to its place in the working folder only while it holds w
   assert.deepEqual(writes, [
     {
       path: "/api/fs/write-text",
-      body: { path: `${ROOT}/docs/Plan.md`, content: "# Plan\nmore\n" },
+      body: { path: file, content: "# Plan\nmore\n" },
     },
   ]);
   await assert.rejects(writeText(api, "docs/Plan.md", "stale", opened.version), TextChanged);
   await assert.rejects(readText(api, "docs/.env"), FolderRefused);
   await assert.rejects(readText(api, ".git/config"), FolderRefused);
   assert.equal(writes.length, 1);
+
+  const version = (await readText(api, "docs/Plan.md")).version;
+  const results = await Promise.allSettled([
+    writeText(api, "docs/Plan.md", "one", version),
+    writeText({ ...api }, "alias.md", "two", version),
+  ]);
+  assert.equal(results.filter((row) => row.status === "fulfilled").length, 1);
+  assert.ok(results.some((row) => row.status === "rejected" && row.reason instanceof TextChanged));
+  assert.equal(writes.length, 2);
+  assert.ok(disk === "one" || disk === "two");
+});
+
+test("a link to a secret or another workspace never reaches the text reader", async (t) => {
+  const base = await mkdtemp(join(tmpdir(), "novogent-company-link-"));
+  t.after(() => rm(base, { recursive: true, force: true }));
+  const root = join(base, "work");
+  await mkdir(root);
+  for (const [name, path] of [
+    ["private.md", join(root, ".env")],
+    ["other.md", join(base, "other.md")],
+  ] as const) {
+    await writeFile(path, "private");
+    await symlink(path, join(root, name));
+    const { api, calls } = host(() => {
+      throw new Error("Must not call Hermes");
+    });
+    await assert.rejects(readText({ ...api, filesRoot: root }, name), FolderRefused);
+    assert.equal(calls.length, 0);
+  }
 });
 
 test("a page of the working folder comes with the pictures it names from the folder only", async () => {
