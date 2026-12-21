@@ -333,7 +333,7 @@ test("the menu runs the installer for this computer's Novogent, or offers to ins
     submenu(false).map((entry) => entry.label),
     [
       "Install Novogent on this computer",
-      "Connect Hermes to an existing company",
+      "Connect Hermes to an existing workspace",
       "Check this computer",
     ],
   );
