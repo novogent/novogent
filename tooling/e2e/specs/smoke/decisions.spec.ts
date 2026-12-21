@@ -304,6 +304,20 @@ test("an escalation waits in the chat and under Decisions, and an answer there r
     })
     .not.toBe("");
   await expect(page.locator("#decision-reverse")).toHaveCount(0, { timeout: 30_000 });
+  // The Bot's reply to this reversal ends before the next test writes to it: a message sent while
+  // the reply ends is refused as not taken.
+  const ownReversal = (await decisionNow(stack, cookies, decided.id)).reversedBy ?? "";
+  await expect
+    .poll(async () => (await decisionNow(stack, cookies, ownReversal)).delivered, {
+      timeout: 120_000,
+    })
+    .toBe(true);
+  await openChat(page);
+  await expect(madeLine(page, ownReversal)).toBeVisible({ timeout: 60_000 });
+  await expect(log(page).locator("article").last()).toContainText("reversed your decision", {
+    timeout: 120_000,
+  });
+  await settled(page);
 });
 
 test("an answer in the chat reaches the Bot, and an escalation without a silence default is refused", async ({
