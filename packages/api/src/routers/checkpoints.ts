@@ -30,9 +30,7 @@ async function snapshot(
   const remote = await context.installations?.remoteBinding(botId);
   if (remote) {
     const result = await remote.home.snapshot(remote.bot, action, signal);
-    const current = await context.installations?.remoteBinding(botId);
-    if (current?.home !== remote.home || current.bot.bindingId !== remote.bot.bindingId)
-      throw new BindingError("changed");
+    await remote.verify();
     return { result, hub: null };
   }
   const hub = await context.hermes(botId);

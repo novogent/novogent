@@ -38,6 +38,10 @@ export function isPicture(value: string, size: PictureSize = MARK_PICTURE): bool
   return signature.every((byte, index) => byte === null || head.charCodeAt(index) === byte);
 }
 
+// Hermes profiles.set_asset also accepts portraits set by another client, up to 2 MB.
+export const isPortrait = (data: string) =>
+  isPicture(data, { ...BOT_PICTURE, maxBytes: 2_000_000 });
+
 const pictureOf = (size: PictureSize) =>
   z
     .string()

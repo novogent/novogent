@@ -1,3 +1,4 @@
+import { isPortrait } from "../schemas/picture";
 import { isAbsolute, join } from "node:path";
 import { isFolderPath } from "../schemas/folder-path";
 import { randomUUID } from "node:crypto";
@@ -7,6 +8,7 @@ import {
   deliverables,
   ImageRefused,
   MAX_IMAGE_BYTES,
+  profiles,
   readImage,
   readRosterProfile,
   type BotConnection,
@@ -27,6 +29,7 @@ export const fileDoor = z.enum(["image", "attachment", "deliverable", "audio", "
 export type FileDoor = z.infer<typeof fileDoor>;
 export const fileQuery = z.discriminatedUnion("door", [
   z.strictObject({ door: z.literal("handed") }),
+  z.strictObject({ door: z.literal("portrait") }),
   z.strictObject({ door: fileDoor, path: z.string().min(1).max(4096) }),
 ]);
 export type FileQuery = z.infer<typeof fileQuery>;
@@ -37,6 +40,7 @@ export const fileSummary = z.strictObject({
   name: z.string().max(512),
   type: z.enum([
     "handed",
+    "portrait",
     "image",
     "audio",
     "attachment",
@@ -129,7 +133,7 @@ function body(
   return { summary: { type, name, size: bytes.length, hash: digest(bytes), mime }, bytes };
 }
 
-/** Only a file named in a reply or staged by this connection may leave a companion. */
+/** A profile portrait has a fixed Hermes asset name. Other files require a recipient grant. */
 export class OfferedFiles {
   private readonly grants = new Map<string, Grant>();
 
@@ -157,6 +161,12 @@ export class OfferedFiles {
   }
 
   async read(hub: HermesHub, bot: BotConnection, source: string, query: FileQuery) {
+    if (query.door === "portrait") {
+      const image = await profiles.readProfileImage(hub, bot.profile);
+      return image && isPortrait(image.data)
+        ? body("portrait", "", image.bytes, image.type)
+        : body("missing");
+    }
     if (query.door === "handed") {
       const listed: z.infer<typeof handed> = [];
       for (const { path, name, kind, size, at } of await offers(hub, bot)) {
@@ -237,6 +247,14 @@ export class Download {
       throw new BindingError("mismatch");
     const { type, name, mime } = receipt;
     if (type === "missing") throw new deliverables.DeliverableRefused("no matching grant");
+    if (type === "portrait") {
+      if (
+        query.door !== "portrait" ||
+        !isPortrait(`data:${mime};base64,${bytes.toString("base64")}`)
+      )
+        throw new BindingError("mismatch");
+      return { kind: type, bytes: new Uint8Array(bytes), mime } as const;
+    }
     if (query.door === "handed" && type === "handed")
       return { kind: type, files: handed.parse(JSON.parse(bytes.toString())) } as const;
     if (query.door === "preview" && type === "page")

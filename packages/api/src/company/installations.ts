@@ -169,7 +169,12 @@ export class CompanyHermes {
       (candidate) => candidate.botId === botId && candidate.bindingId === binding.bindingId,
     );
     if (!bot) throw new BindingError("changed");
-    return { bot, home };
+    const verify = async (): Promise<void> => {
+      const current = await this.remoteBinding(botId);
+      if (current?.home !== home || current.bot.bindingId !== bot.bindingId)
+        throw new BindingError("changed");
+    };
+    return { bot, home, verify };
   }
 
   /** Only the trusted company layer can publish to a verified connection. */

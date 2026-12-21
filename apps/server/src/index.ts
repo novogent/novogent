@@ -144,7 +144,7 @@ app.get(BOT_IMAGE_ROUTE, async (c) => {
   const session = await signIn.getSession(c.req.raw.headers);
   return serveBotImage(c.req.raw, {
     signedIn: Boolean(session?.user),
-    hermes,
+    installations,
     botId: c.req.param("bot"),
   });
 });

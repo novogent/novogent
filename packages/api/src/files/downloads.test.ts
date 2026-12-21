@@ -1,3 +1,4 @@
+import { serveBotImage } from "../bot-image";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -70,6 +71,57 @@ test("the Files list separates namesakes, serves only grants from the issuing ho
   assert.deepEqual(partial.files, [local]);
   await installations.attachRemote(connect(), id);
   await assert.rejects(read(two.id, next.path), { code: "NOT_FOUND" });
+});
+
+test("signed portrait reads keep namesakes and their ETags separate after disconnect", async (t) => {
+  const { installations, connect, second, roster } = await enrollmentFixture(t);
+  const primary = await installations.resolve();
+  const id = await installations.attachRemote(connect());
+  const [one, two] = await roster();
+  assert.ok(one && two);
+  const png = Buffer.from("89504e470d0a1a0a", "hex");
+  let reads = 0;
+  let invalid = false;
+  for (const [index, hub] of [primary, second].entries()) {
+    Object.assign(hub.bot("default"), {
+      call: async (method: string, input: unknown) => {
+        reads++;
+        assert.equal(method, "profiles.get_asset");
+        assert.deepEqual(input, { name: "default", asset: "avatar" });
+        const data = Buffer.concat([png, Buffer.alloc(CHUNK_BYTES, index)]);
+        return {
+          found: true,
+          data: invalid
+            ? "data:image/png;base64,AAAA"
+            : `data:image/png;base64,${data.toString("base64")}`,
+        };
+      },
+    });
+  }
+  const get = (botId: string, signedIn = true, etag?: string) =>
+    serveBotImage(
+      new Request(`http://localhost/bot-images/${botId}`, {
+        headers: etag ? { "if-none-match": etag } : {},
+      }),
+      { signedIn, installations, botId },
+    );
+  assert.equal((await get(two.id, false)).status, 401);
+  assert.equal(reads, 0);
+  const own = await get(one.id);
+  const etag = own.headers.get("etag");
+  assert.ok(etag);
+  const remote = await get(two.id, true, etag);
+  assert.equal(remote.status, 200);
+  assert.equal(remote.headers.get("content-type"), "image/png");
+  assert.equal(new Uint8Array(await remote.arrayBuffer()).at(-1), 1);
+  assert.equal(new Uint8Array(await own.arrayBuffer()).at(-1), 0);
+  const other = remote.headers.get("etag");
+  assert.ok(other);
+  assert.equal((await get(two.id, true, other)).status, 304);
+  invalid = true;
+  assert.equal((await get(two.id)).status, 404);
+  await installations.disconnect(id);
+  assert.equal((await get(two.id)).status, 503);
 });
 
 test("a workspace-relative attachment stays on the companion and expires when replaced", async (t) => {

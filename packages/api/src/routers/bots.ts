@@ -1,4 +1,3 @@
-import { BindingError } from "../company/bindings";
 import { MAX_UPLOAD_BYTES, stageAttachment } from "../files/attachments";
 import { attributeHistory, companyBot, profileName } from "../company/identity";
 import { randomUUID } from "node:crypto";
@@ -615,9 +614,7 @@ export const botsRouter = {
       const primary = await context.hermes();
       if (remote) {
         const upload = await remote.home.upload(remote.bot, bytes, fields, signal);
-        const current = await context.installations?.remoteBinding(botId);
-        if (current?.home !== remote.home || current.bot.bindingId !== remote.bot.bindingId)
-          throw new BindingError("changed");
+        await remote.verify();
         signal?.throwIfAborted();
         await keepInFolder(primary, botId, fields.name, bytes);
         return upload;

@@ -107,9 +107,7 @@ async function download(
     const remote = await context.installations?.remoteBinding(botId);
     if (remote) {
       const file = await remote.home.download(remote.bot, { door, path }, signal);
-      const current = await context.installations?.remoteBinding(botId);
-      if (current?.home !== remote.home || current.bot.bindingId !== remote.bot.bindingId)
-        throw new BindingError("changed");
+      await remote.verify();
       return file;
     }
     const hub = await context.hermes(botId);
