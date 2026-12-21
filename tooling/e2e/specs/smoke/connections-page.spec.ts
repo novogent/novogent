@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 
+import { rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { choose } from "../../src/controls.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
@@ -108,8 +109,10 @@ test("a connection's page offers its sign-in and says so when the sign-in cannot
 test("a connection added by its address shows on ada, switches off and on, and goes away again", async ({
   page,
   capture,
+  owner,
+  stack,
 }) => {
-  const connectionId = `smoke-${randomBytes(3).toString("hex")}`;
+  const connectionId = `smoke-${randomBytes(12).toString("hex")}`;
   const row = (each: Page) =>
     each.locator("main li").filter({ has: each.locator(`a[href$="connection=${connectionId}"]`) });
 
@@ -117,35 +120,48 @@ test("a connection added by its address shows on ada, switches off and on, and g
   await page.locator(`main a[href="/bots/${fixtures.ada}/connections?add=address"]`).click();
   await page.locator("#connection-address").fill("http://localhost:9/mcp");
   await page.locator("#connection-name").fill(connectionId);
-  await page.locator("#connection-name").press("Enter");
-  await expect(page).toHaveURL(new RegExp(`connection=${connectionId}$`), { timeout: 60_000 });
-  await expect(page.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  let removed = false;
+  try {
+    await page.locator("#connection-name").press("Enter");
+    await expect(page).toHaveURL(new RegExp(`connection=${connectionId}$`), { timeout: 60_000 });
+    await expect(page.getByRole("switch")).toHaveAttribute("aria-checked", "true");
 
-  await openConnections(page);
-  await expect(row(page).getByRole("switch")).toHaveAttribute("aria-checked", "true");
-  await capture("connections-connected", async (each) => {
-    await openConnections(each);
-    // An address nothing answers on reads as "can't reach it" once Hermes has tried it.
-    await expect(row(each).locator(".text-warning")).toBeVisible({ timeout: 60_000 });
-  });
+    await openConnections(page);
+    await expect(row(page).getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    await capture("connections-connected", async (each) => {
+      await openConnections(each);
+      // An address nothing answers on reads as "can't reach it" once Hermes has tried it.
+      await expect(row(each).locator(".text-warning")).toBeVisible({ timeout: 60_000 });
+    });
 
-  await row(page).getByRole("switch").press("Space");
-  await expect(row(page).getByRole("switch")).toHaveAttribute("aria-checked", "false", {
-    timeout: 30_000,
-  });
-  await page.reload();
-  await expect(row(page).getByRole("switch"), "the switch is kept by Hermes").toHaveAttribute(
-    "aria-checked",
-    "false",
-    { timeout: 60_000 },
-  );
+    await row(page).getByRole("switch").press("Space");
+    await expect(row(page).getByRole("switch")).toHaveAttribute("aria-checked", "false", {
+      timeout: 30_000,
+    });
+    await page.reload();
+    await expect(row(page).getByRole("switch"), "the switch is kept by Hermes").toHaveAttribute(
+      "aria-checked",
+      "false",
+      { timeout: 60_000 },
+    );
 
-  await openConnections(page, `?connection=${connectionId}`);
-  await page.locator("main button.text-danger").click();
-  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}/connections$`));
-  await expect(page.locator(`a[href$="connection=${connectionId}"]`)).toHaveCount(0, {
-    timeout: 30_000,
-  });
+    await openConnections(page, `?connection=${connectionId}`);
+    await page.locator("main button.text-danger").click();
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}/connections$`));
+    await expect(page.locator(`a[href$="connection=${connectionId}"]`)).toHaveCount(0, {
+      timeout: 30_000,
+    });
+    removed = true;
+  } finally {
+    if (!removed) {
+      await rpc(
+        stack,
+        "connections/remove",
+        { botId: fixtures.ada, connection: connectionId },
+        (await owner.session()).cookies,
+      );
+    }
+  }
 });
 
 test("the Connections page shows a skeleton while loading and an error with a retry", async ({

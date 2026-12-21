@@ -83,7 +83,7 @@ export async function addServerByAddress(
       ...(server.auth === "header" && server.key ? { bearer_token: server.key } : {}),
       profile,
     },
-    schema: z.unknown(),
+    schema: serverSchema.extend({ name: z.literal(server.name) }),
   });
 }
 
@@ -132,9 +132,29 @@ export async function testServer(
   return { health: server.auth === "oauth" && signIn ? "signin" : "down", tools: [] };
 }
 
-/** Lets running chats of this Bot pick up a server change now instead of on their next start. */
-export async function reloadServers(bot: BotConnection): Promise<void> {
-  await bot.call("reload.mcp", { confirm: true }, z.unknown());
+// Discovery can block on an unreachable server. Only a pass that starts after a save
+// can see that change, so concurrent edits share the next pass on this binding.
+const reloads = new WeakMap<BotConnection, { running: Promise<void>; next?: Promise<void> }>();
+
+function reloadServers(bot: BotConnection): Promise<void> {
+  const active = reloads.get(bot);
+  if (active) {
+    const run = () => reloadServers(bot);
+    return (active.next ??= active.running.then(run, run));
+  }
+  const running = bot
+    .call("reload.mcp", { confirm: true }, z.unknown())
+    .then(() => undefined)
+    .finally(() => {
+      reloads.delete(bot);
+    });
+  reloads.set(bot, { running });
+  return running;
+}
+
+/** A saved change survives failed discovery. Live chats can pick it up at their next start. */
+export function refreshServers(bot: BotConnection): void {
+  void reloadServers(bot).catch(() => undefined);
 }
 
 /**

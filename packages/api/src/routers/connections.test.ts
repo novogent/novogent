@@ -90,28 +90,66 @@ test("the installation's own origin passes the check and goes on to Hermes", asy
 });
 
 /** A Hermes API host with no connections on the Bot yet; `posted` records every server added. */
-async function connectionsHub() {
+async function connectionsHub(reload: () => Promise<unknown> = async () => ({})) {
   const posted: unknown[] = [];
   const api = {
     request: async <T>(
       method: string,
       path: string,
-      request: { body?: unknown; schema: { parse: (value: unknown) => T } },
+      request: { body?: Record<string, unknown>; schema: { parse: (value: unknown) => T } },
     ) => {
       if (method === "GET" && path === "/api/mcp/servers")
         return request.schema.parse({ servers: [] });
       if (method === "POST" && path === "/api/mcp/servers") {
         posted.push(request.body);
-        return request.schema.parse({ ok: true });
+        return request.schema.parse({ ...request.body, enabled: true });
       }
       throw new Error(`unexpected ${method} ${path}`);
     },
   };
-  const bot = { profile: "ada", call: async () => ({}) };
+  const bot = { profile: "ada", call: reload };
   const hub = { api, bot: () => bot } as unknown as HermesHub;
   await bindTestProfiles(store.db, hub, ["default", "ada"]);
   return { hub, posted, botId: botIdOf(hub, "ada") };
 }
+
+test("a saved connection returns during discovery and later changes share a fresh reload", async () => {
+  const session = await owner();
+  let calls = 0;
+  const blocked = Promise.withResolvers<void>();
+  const { hub, posted, botId } = await connectionsHub(async () => {
+    calls++;
+    if (calls === 1) {
+      await blocked.promise;
+      throw new Error("Discovery failed");
+    }
+  });
+  const add = (name: string) =>
+    call(
+      appRouter.connections.addByAddress,
+      { botId, name, url: "http://localhost:9/mcp", signIn: "none", returnOrigin: env.CORS_ORIGIN },
+      { context: { ...context(session), hermes: () => Promise.resolve(hub) } },
+    );
+
+  try {
+    const saved = await Promise.race([
+      Promise.all([add("first"), add("second"), add("third")]),
+      new Promise<null>((resolve) => setImmediate(() => resolve(null))),
+    ]);
+    assert.equal(posted.length, 3);
+    assert.deepEqual(
+      saved,
+      Array.from({ length: 3 }, () => ({ state: "connected" })),
+    );
+    assert.equal(calls, 1);
+  } finally {
+    blocked.resolve();
+  }
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls, 2);
+  await add("fourth");
+  assert.equal(calls, 3);
+});
 
 test("a connection Novogent offers is added to the Bot at its maker's address", async () => {
   const session = await owner();

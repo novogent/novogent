@@ -109,9 +109,6 @@ const toBotConnection = (server: mcp.BotServer): BotConnection => ({
   managed: server.plugin !== null,
 });
 
-/** Running chats pick up a connection change now; a Hermes that cannot reload keeps it for the next chat. */
-const reload = (bot: HermesBot) => mcp.reloadServers(bot).catch(() => undefined);
-
 // Hermes's test connects to the server for real, and parallel tests stumble: one at a time per server.
 const testLines = new WeakMap<HermesHub, Promise<unknown>>();
 function inLine<T>(hub: HermesHub, run: () => Promise<T>): Promise<T> {
@@ -136,7 +133,7 @@ async function signIn(
       added: input.added,
     });
     if (started.id === null) {
-      await reload(input.bot);
+      mcp.refreshServers(input.bot);
       return { state: "connected" };
     }
     return { state: "signing-in", signInId: started.id, url: started.url };
@@ -250,7 +247,7 @@ export const connectionsRouter = {
         });
       }
       if (!returnTo) {
-        await reload(bot);
+        mcp.refreshServers(bot);
         return { state: "connected" as const };
       }
       return signIn(hub, {
@@ -291,7 +288,7 @@ export const connectionsRouter = {
         ...(input.key ? { key: input.key } : {}),
       });
       if (!returnTo) {
-        await reload(bot);
+        mcp.refreshServers(bot);
         return { state: "connected" as const };
       }
       return signIn(hub, {
@@ -313,7 +310,7 @@ export const connectionsRouter = {
       const status = await mcp.serverSignIns(hub).status(input.signInId, context.person.id, bot);
       if (status.status === "waiting") return { state: "waiting" as const };
       if (status.status === "done") {
-        await reload(bot);
+        mcp.refreshServers(bot);
         return { state: "connected" as const };
       }
       if (status.added && status.profile && status.server) {
@@ -369,7 +366,7 @@ export const connectionsRouter = {
       const hub = await context.hermes(input.botId);
       const bot = companyBot(hub, input.botId);
       await mcp.setServerEnabled(hub.api, bot.profile, input.connection, input.enabled);
-      await reload(bot);
+      mcp.refreshServers(bot);
       return { enabled: input.enabled };
     }),
 
@@ -381,7 +378,7 @@ export const connectionsRouter = {
       const hub = await context.hermes(input.botId);
       const bot = companyBot(hub, input.botId);
       await mcp.removeServer(hub.api, bot.profile, input.connection);
-      await reload(bot);
+      mcp.refreshServers(bot);
       return { removed: true };
     }),
 
