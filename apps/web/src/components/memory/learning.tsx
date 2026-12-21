@@ -9,7 +9,7 @@ import { toast } from "sonner";
 
 import { ListGroup, Row } from "@/components/settings/list";
 import { changeCached } from "@/lib/change-cached";
-import { orpc } from "@/utils/orpc";
+import { orpc, parting } from "@/utils/orpc";
 
 // Background writes appear on their own after a turn, so the list looks again now and then.
 const REFRESH_MS = 15_000;
@@ -113,6 +113,7 @@ export function LearningControls({ botId, name }: { botId: string; name: string 
   const { options, query } = useLearning(botId);
   const change = useMutation(
     orpc.memory.setLearning.mutationOptions({
+      mutationFn: (input) => parting.memory.setLearning(input),
       onMutate: async ({ change: next }) => ({
         before: await changeCached<Learning>(queryClient, options.queryKey, (data) => ({
           ...data,

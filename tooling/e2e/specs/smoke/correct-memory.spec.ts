@@ -194,13 +194,23 @@ test("a tool family switched off on the abilities page is gone from the Bot's ne
 
 test("with Ask before remembering on, what the Bot wants to keep waits on the memory page until it is saved", async ({
   page,
+  stack,
+  owner,
 }) => {
   const note = `The ${PROJECT} budget is forty thousand.`;
   const asking = page.locator('[role="switch"][aria-describedby="learning-askMemory-hint"]');
+  const { cookies } = await owner.session();
+  const setAsking = async (askMemory: boolean) => {
+    await asking.click();
+    await expect(asking).toHaveAttribute("aria-checked", String(askMemory));
+    // The switch reflects the choice before Hermes has saved it.
+    await expect(asking).not.toHaveAttribute("aria-busy", "true");
+    const saved = await rpc(stack, "memory/learning", { botId: testBotId }, cookies);
+    expect(saved).toMatchObject({ settings: { askMemory } });
+  };
   await page.goto(`/bots/${testBotId}/memory`);
   await expect(asking).toHaveAttribute("aria-checked", "false", { timeout: 60_000 });
-  await asking.click();
-  await expect(asking).toHaveAttribute("aria-checked", "true");
+  await setAsking(true);
 
   await page.goto(`/bots/${testBotId}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
@@ -224,6 +234,5 @@ test("with Ask before remembering on, what the Bot wants to keep waits on the me
   });
   expect(readFileSync(join(profile, "memories", "MEMORY.md"), "utf8")).toContain(note);
 
-  await asking.click();
-  await expect(asking).toHaveAttribute("aria-checked", "false");
+  await setAsking(false);
 });
