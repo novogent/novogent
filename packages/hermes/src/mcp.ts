@@ -203,6 +203,8 @@ interface PendingSignIn {
   /** The server was added for this sign-in, so a sign-in that does not finish takes it away again. */
   added: boolean;
   createdAt: number;
+  consumed: boolean;
+  lifetime?: AbortSignal;
 }
 
 /** Where a sign-in belongs, for the caller's clean-up and reload. */
@@ -220,7 +222,7 @@ export type SignInStatus =
 export type SignInReturn = "received" | "expired" | "used" | "refused" | "failed";
 
 // Hermes drops a dashboard flow after 15 minutes; holding one longer only answers "expired" later.
-const SIGN_IN_TTL_MS = 15 * 60_000;
+export const SIGN_IN_TTL_MS = 15 * 60_000;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
@@ -232,6 +234,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 export class ServerSignIns {
   private readonly pending = new Map<string, PendingSignIn>();
+  private readonly tracked = new WeakSet<AbortSignal>();
 
   constructor(private readonly hub: HermesHub) {}
 
@@ -245,6 +248,7 @@ export class ServerSignIns {
     owner: string;
     returnUrl: string;
     added: boolean;
+    lifetime?: AbortSignal;
   }): Promise<{ id: string; url: string } | { id: null; done: true }> {
     this.prune();
     for (const [id, entry] of this.pending) {
@@ -262,8 +266,12 @@ export class ServerSignIns {
       },
       schema: okSchema,
     });
+    input.lifetime?.throwIfAborted();
     const flow = await this.startFlow(input.bot, input.server);
-    if (!this.hub.isCurrent(input.bot)) throw new ServerSignInError("expired");
+    if (!this.hub.isCurrent(input.bot) || input.lifetime?.aborted) {
+      await this.cancelFlow(flow.flow_id);
+      throw new ServerSignInError("expired");
+    }
     if (flow.status === "approved") return { id: null, done: true };
     if (flow.status === "error" || !flow.authorization_url) {
       throw new ServerSignInError(signInFailure(flow.error ?? ""));
@@ -280,7 +288,24 @@ export class ServerSignIns {
       owner: input.owner,
       added: input.added,
       createdAt: Date.now(),
+      consumed: false,
+      ...(input.lifetime ? { lifetime: input.lifetime } : {}),
     });
+    const lifetime = input.lifetime;
+    if (lifetime && !this.tracked.has(lifetime)) {
+      this.tracked.add(lifetime);
+      lifetime.addEventListener(
+        "abort",
+        () => {
+          for (const entry of this.pending.values()) {
+            if (entry.lifetime !== lifetime) continue;
+            this.pending.delete(entry.id);
+            void this.cancelFlow(entry.flowId);
+          }
+        },
+        { once: true },
+      );
+    }
     return { id, url: flow.authorization_url };
   }
 
@@ -340,6 +365,8 @@ export class ServerSignIns {
    * Only `code`, `state`, `error` and `iss` travel; anything else on the address is dropped.
    */
   async deliver(input: {
+    id: string;
+    bot: BotConnection;
     server: string;
     owner: string;
     state: string;
@@ -348,11 +375,11 @@ export class ServerSignIns {
     iss?: string;
   }): Promise<SignInReturn> {
     this.prune();
-    const entry = [...this.pending.values()].find(
-      (candidate) => candidate.state === input.state && candidate.server === input.server,
-    );
-    if (!entry) return "expired";
-    if (entry.owner !== input.owner) return "refused";
+    const entry = this.pending.get(input.id);
+    if (!entry || entry.state !== input.state || entry.server !== input.server) return "expired";
+    if (entry.owner !== input.owner || entry.bot !== input.bot) return "refused";
+    if (entry.consumed) return "used";
+    entry.consumed = true;
     try {
       await this.hub.api.fetch(
         "GET",

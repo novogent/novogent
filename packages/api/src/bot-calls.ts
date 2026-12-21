@@ -1034,7 +1034,10 @@ const storedScan = (chat: RequestChat, callId: string) =>
   storedCall(chat, callId, "request_scan", requestScanArgs, scanEndOf);
 
 /** The Bot's link as this server reads it: by the app it links and the Bot it is for. */
-export type ScanLook = (app: ScanEnd["app"], botId: string) => ScanLink | null;
+export type ScanLook = (
+  app: ScanEnd["app"],
+  botId: string,
+) => ScanLink | null | Promise<ScanLink | null>;
 
 /** How often a followed link is looked at. */
 const FOLLOW_MS = 2_000;
@@ -1042,7 +1045,7 @@ const FOLLOW_MS = 2_000;
 // The links cards started that this process follows, by request, each by its latest start: a new
 // code retires the follower of the one before. Hermes stores the turn that says how one ended only
 // after the turn running there, so until then this process remembers the end.
-const following = new Map<string, () => ScanLink | null>();
+const following = new Map<string, () => ReturnType<ScanLook>>();
 const endings = new Map<string, ScanEnd>();
 const starting = new Set<string>();
 
@@ -1120,18 +1123,19 @@ const endedPhase = (phase: ScanLink["phase"]): phase is ScanEnd["outcome"] =>
 function follow(
   chat: RequestChat,
   key: string,
-  run: () => ScanLink | null,
+  run: () => ReturnType<ScanLook>,
   request: { call: string; app: ScanEnd["app"]; botId: string; by: string },
   everyMs: number,
 ): void {
-  const timer = setTimeout(() => {
+  const timer = setTimeout(async () => {
     if (following.get(key) !== run) return;
     let link: ScanLink | null;
     try {
-      link = run();
+      link = await run();
     } catch {
       link = { phase: "failed", account: null, username: null, failure: "unknown" };
     }
+    if (following.get(key) !== run) return;
     const phase = link?.phase ?? "expired";
     if (!endedPhase(phase)) {
       follow(chat, key, run, request, everyMs);
@@ -1181,7 +1185,7 @@ export async function startScan(
     const app = SCAN_APPS[asked.named];
     consumeRevision(chat, callId, stored, context.session.user, revision);
     // A second press while the link still runs changes nothing; one after it ended starts anew.
-    const running = following.get(key)?.();
+    const running = await following.get(key)?.();
     if (running && !endedPhase(running.phase)) return { outcome: "started" };
     let failure: ScanEnd["failure"] = null;
     try {

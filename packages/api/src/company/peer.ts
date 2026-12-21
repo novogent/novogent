@@ -1,3 +1,4 @@
+import { companionCard } from "./connection-actions";
 import { transfer, transferCommand } from "../files/attachments";
 import { abilityRequest, abilityReply, executeAbility } from "./ability-actions";
 import { chatAction, chatResult, executeChat, turnOf } from "./chat-actions";
@@ -300,6 +301,7 @@ export class PeerHost {
     operation: string,
     command: PeerRequest,
     signal: AbortSignal,
+    lifetime?: AbortSignal,
   ): AsyncGenerator<PeerResult> {
     if (
       session.company !== this.owner.company ||
@@ -389,10 +391,13 @@ export class PeerHost {
           async (bytes) => {
             const input = abilityRequest.safeParse(JSON.parse(bytes.toString()));
             if (!input.success) throw new ORPCError("BAD_REQUEST");
-            const reply = await executeAbility(this.hub, bot.name, input.data, signal);
+            const reply = await executeAbility(this.hub, bot.name, input.data, signal, lifetime);
             const result = abilityReply.safeParse(reply);
             if (!result.success) throw new ORPCError("BAD_GATEWAY");
-            return Buffer.from(JSON.stringify(result.data));
+            const value = result.data;
+            if (value.kind === "connection" && value.result.op === "operation" && value.result.card)
+              value.result.card = companionCard(value.result.card);
+            return Buffer.from(JSON.stringify(value));
           },
         );
         const { id, offset, upload } = receipt;
@@ -439,7 +444,10 @@ export class PeerHost {
             live.snapshot(),
           )) {
             if (event.type === "lookout") continue;
-            const offered = await this.files.event(source, connection, event);
+            const offered =
+              event.type === "connection"
+                ? { ...event, operation: companionCard(event.operation) }
+                : await this.files.event(source, connection, event);
             if (!this.hub.isCurrent(connection)) throw new ORPCError("CONFLICT");
             const summary = yield* stampPayload(
               Buffer.from(JSON.stringify(chatEventSchema.parse(offered))),
@@ -748,6 +756,7 @@ export const peerRouter = {
           input.stamp.operation,
           input.command,
           live,
+          context.lifetime,
         )) {
           live.throwIfAborted();
           yield { stamp: input.stamp, result };

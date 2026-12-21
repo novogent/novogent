@@ -1,3 +1,8 @@
+import type { ConnectionAction, ConnectionResult } from "./connection-actions";
+
+import type { ScanAction, ScanResult } from "./scan-actions";
+
+import type { PasswordAction, PasswordResult } from "./password-actions";
 import { BindingError } from "./bindings";
 import { selectedHome, type CompanySource } from "./installations";
 import { locateProfile } from "./profile-dispatch";
@@ -19,6 +24,41 @@ async function atBot(
       : await executeAbility(target.hub, target.bot.profile.name, request);
   await target.verify();
   return reply;
+}
+
+export async function runPasswordAction(
+  source: CompanySource,
+  id: string,
+  action: PasswordAction,
+  signal?: AbortSignal,
+): Promise<PasswordResult> {
+  const reply = await atBot(source, id, { kind: "password", action }, signal);
+  if (reply.kind !== "password" || reply.result.op !== action.op)
+    throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runScanAction(
+  source: CompanySource,
+  id: string,
+  action: ScanAction,
+  signal?: AbortSignal,
+): Promise<ScanResult> {
+  const reply = await atBot(source, id, { kind: "scan", action }, signal);
+  if (reply.kind !== "scan" || reply.result.op !== action.op) throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runConnectionAction(
+  source: CompanySource,
+  id: string,
+  action: ConnectionAction,
+  signal?: AbortSignal,
+): Promise<ConnectionResult> {
+  const reply = await atBot(source, id, { kind: "connection", action }, signal);
+  if (reply.kind !== "connection" || reply.result.op !== action.op)
+    throw new BindingError("mismatch");
+  return reply.result;
 }
 
 export async function runToolAction(

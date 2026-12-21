@@ -1,3 +1,8 @@
+import { connectionAction, connectionResult, executeConnection } from "./connection-actions";
+
+import { scanAction, scanResult, executeScan } from "./scan-actions";
+
+import { passwordAction, passwordResult, executePassword } from "./password-actions";
 import { knowledge, applyKnowledge } from "./knowledge";
 import { novogentPlugin, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
@@ -8,12 +13,18 @@ import { toolAction, toolResult, executeTool } from "./tool-actions";
 import { skillAction, skillResult, executeSkill } from "./skill-actions";
 
 export const abilityRequest = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("password"), action: passwordAction }),
+  z.strictObject({ kind: z.literal("scan"), action: scanAction }),
+  z.strictObject({ kind: z.literal("connection"), action: connectionAction }),
   z.strictObject({ kind: z.literal("tool"), action: toolAction }),
   z.strictObject({ kind: z.literal("skill"), action: skillAction }),
   z.strictObject({ kind: z.literal("capabilities") }),
   z.strictObject({ kind: z.literal("knowledge"), value: knowledge }),
 ]);
 export const abilityReply = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("password"), result: passwordResult }),
+  z.strictObject({ kind: z.literal("scan"), result: scanResult }),
+  z.strictObject({ kind: z.literal("connection"), result: connectionResult }),
   z.strictObject({ kind: z.literal("tool"), result: toolResult }),
   z.strictObject({ kind: z.literal("skill"), result: skillResult }),
   z.strictObject({ kind: z.literal("capabilities"), result: capabilitiesSchema }),
@@ -27,9 +38,16 @@ export async function executeAbility(
   profile: string,
   input: AbilityRequest,
   signal?: AbortSignal,
+  lifetime?: AbortSignal,
 ): Promise<AbilityReply> {
   const { kind } = input;
   switch (kind) {
+    case "password":
+      return { kind, result: await executePassword(hub, profile, input.action) };
+    case "scan":
+      return { kind, result: await executeScan(hub, profile, input.action) };
+    case "connection":
+      return { kind, result: await executeConnection(hub, profile, input.action, lifetime) };
     case "tool":
       return { kind, result: await executeTool(hub, profile, input.action) };
     case "skill":

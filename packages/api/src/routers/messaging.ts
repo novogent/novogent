@@ -2,6 +2,8 @@ import { messaging, pairing, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { runScanAction } from "../company/ability-dispatch";
+import { BindingError } from "../company/bindings";
 import { botIdOf, profileName } from "../company/identity";
 import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
@@ -34,9 +36,6 @@ import {
   type ChannelId,
   type Platform,
   type PlatformSaveResult,
-  type TelegramSetup,
-  type WhatsAppLink,
-  type WhatsAppMode,
 } from "../schemas/messaging";
 import { secretRefusal } from "../schemas/secret";
 
@@ -105,29 +104,6 @@ export function toChannel(
           : "not_answering";
   return { ...base, ...details, state: "problem", problem };
 }
-
-const toTelegramSetup = (setup: messaging.TelegramSetup): TelegramSetup => ({
-  phase: setup.phase,
-  link: setup.link,
-  qr: setup.qr,
-  expiresAt: setup.expiresAt,
-  username: setup.username,
-  failure: setup.failure,
-  restart: setup.restart,
-});
-
-const fromMode = (mode: WhatsAppMode): messaging.WhatsAppMode =>
-  mode === "self" ? "self-chat" : "bot";
-
-const toWhatsAppLink = (link: messaging.WhatsAppLink): WhatsAppLink => ({
-  phase: link.phase,
-  mode: link.mode === "self-chat" ? "self" : "spare",
-  qr: link.qr,
-  expiresAt: link.expiresAt,
-  account: link.account,
-  failure: link.failure,
-  restart: link.restart,
-});
 
 /**
  * Platforms the Bot's Messaging page does not set up from Hermes's fields: Telegram and WhatsApp
@@ -326,43 +302,40 @@ export const messagingRouter = {
   setups: protectedProcedure
     .input(setupsInputSchema)
     .output(channelSetupsSchema)
-    .handler(async ({ input, context }) => {
+    .handler(async ({ input, context, signal }) => {
       if (context.person?.superadmin !== true) return { telegram: null, whatsapp: null };
-      const { hub, profile } = await channelOwner(context, input.botId);
-      const setups = hub.channelSetups;
-      const telegram = setups.telegram.get(profile);
-      const whatsapp = setups.whatsapp.get(profile, input.watching);
-      return {
-        telegram: telegram ? toTelegramSetup(telegram) : null,
-        whatsapp: whatsapp ? toWhatsAppLink(whatsapp) : null,
-      };
+      const result = await runScanAction(
+        context,
+        input.botId,
+        { op: "setups", watching: input.watching },
+        signal,
+      );
+      if (result.op !== "setups") throw new BindingError("mismatch");
+      return result.setups;
     }),
 
-  /** A fresh Telegram code for the Bot; this server sees the setup through from there. */
+  /** The Bot's host keeps the Telegram setup alive after it returns a fresh code. */
   telegramStart: superadminProcedure
     .input(telegramStartInputSchema)
     .output(telegramStartResultSchema)
-    .handler(async ({ input, context }) => {
-      const { hub, profile } = await channelOwner(context, input.botId);
-      const setups = hub.channelSetups;
-      try {
-        const setup = await setups.telegram.start(profile, input.name);
-        return { ok: true as const, setup: toTelegramSetup(setup) };
-      } catch (error) {
-        if (error instanceof messaging.TelegramStartError) {
-          return { ok: false as const, reason: error.reason };
-        }
-        throw error;
-      }
+    .handler(async ({ input, context, signal }) => {
+      const reply = await runScanAction(
+        context,
+        input.botId,
+        { op: "telegramStart", name: input.name },
+        signal,
+      );
+      if (reply.op !== "telegramStart") throw new BindingError("mismatch");
+      return reply.result;
     }),
 
   /** Stops waiting for Telegram, or puts a finished setup away. */
   telegramCancel: superadminProcedure
     .input(botInputSchema)
     .output(turnOffResultSchema)
-    .handler(async ({ input, context }) => {
-      const { hub, profile } = await channelOwner(context, input.botId);
-      hub.channelSetups.telegram.cancel(profile);
+    .handler(async ({ input, context, signal }) => {
+      const result = await runScanAction(context, input.botId, { op: "telegramCancel" }, signal);
+      if (result.op !== "telegramCancel") throw new BindingError("mismatch");
       return { ok: true as const };
     }),
 
@@ -392,19 +365,24 @@ export const messagingRouter = {
   whatsAppStart: superadminProcedure
     .input(whatsAppStartInputSchema)
     .output(whatsAppLinkSchema)
-    .handler(async ({ input, context }) => {
-      const { hub, profile } = await channelOwner(context, input.botId);
-      const setups = hub.channelSetups;
-      return toWhatsAppLink(setups.whatsapp.start(profile, fromMode(input.mode), input.fresh));
+    .handler(async ({ input, context, signal }) => {
+      const result = await runScanAction(
+        context,
+        input.botId,
+        { op: "whatsAppStart", mode: input.mode, fresh: input.fresh },
+        signal,
+      );
+      if (result.op !== "whatsAppStart") throw new BindingError("mismatch");
+      return result.link;
     }),
 
   /** Stops showing a WhatsApp code (Hermes stops its bridge), or puts a finished link away. */
   whatsAppCancel: superadminProcedure
     .input(botInputSchema)
     .output(turnOffResultSchema)
-    .handler(async ({ input, context }) => {
-      const { hub, profile } = await channelOwner(context, input.botId);
-      hub.channelSetups.whatsapp.cancel(profile);
+    .handler(async ({ input, context, signal }) => {
+      const result = await runScanAction(context, input.botId, { op: "whatsAppCancel" }, signal);
+      if (result.op !== "whatsAppCancel") throw new BindingError("mismatch");
       return { ok: true as const };
     }),
 

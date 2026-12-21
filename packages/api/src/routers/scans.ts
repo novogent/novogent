@@ -1,5 +1,7 @@
-import { profileName } from "../company/identity";
-import type { HermesHub } from "@novogent/hermes";
+import { runScanAction } from "../company/ability-dispatch";
+import { locateProfile } from "../company/profile-dispatch";
+import { BindingError } from "../company/bindings";
+import type { CompanySource } from "../company/installations";
 
 import { readScanRequest, startScan, type ScanLook } from "../bot-calls";
 import { signedInProcedure } from "../index";
@@ -11,11 +13,16 @@ import { requestChat } from "./secrets";
  * The Bot's link as the server follows it. A WhatsApp code is read without keeping it alive: only a
  * screen that shows it does that, so a code nobody looks at any more ends.
  */
-function lookOf(hub: HermesHub): ScanLook {
-  const setups = hub.channelSetups;
-  return (app, botId) => {
+async function lookOf(context: CompanySource, id: string): Promise<ScanLook> {
+  const target = await locateProfile(context, id);
+  return async (app, botId) => {
+    if (botId !== id) throw new BindingError("mismatch");
+    await target.verify();
+    const reply = await runScanAction(context, id, { op: "setups", watching: false });
+    if (reply.op !== "setups") throw new BindingError("mismatch");
+    await target.verify();
     if (app === "telegram") {
-      const setup = setups.telegram.get(profileName(hub, botId));
+      const setup = reply.setups.telegram;
       return (
         setup && {
           phase: setup.phase,
@@ -25,7 +32,7 @@ function lookOf(hub: HermesHub): ScanLook {
         }
       );
     }
-    const link = setups.whatsapp.get(profileName(hub, botId));
+    const link = reply.setups.whatsapp;
     return (
       link && { phase: link.phase, account: link.account, username: null, failure: link.failure }
     );
@@ -54,8 +61,6 @@ export const scansRouter = {
     .output(scanStartSchema)
     .handler(async ({ context, input }) => {
       const chat = await requestChat(context, input, context.session.user);
-      return startScan(context, chat, input, async (target) =>
-        lookOf(await context.hermes(target)),
-      );
+      return startScan(context, chat, input, (target) => lookOf(context, target));
     }),
 };

@@ -34,7 +34,7 @@ test("a server sign-in belongs to its owner and the same live Bot in the same ho
   assert.deepEqual(await signIns.status(flow.id, "someone", bot), expired);
   assert.deepEqual(await signIns.status(flow.id, target.owner, other.bot("ada")), expired);
   assert.equal(await signIns.cancel(flow.id, target.owner, home.bot("bora")), null);
-  const callback = { ...target, state: "open" };
+  const callback = { ...target, state: "open", id: flow.id, bot };
   assert.equal(await signIns.deliver({ ...callback, owner: "someone" }), "refused");
   assert.equal(await serverSignIns(other).deliver(callback), "expired");
   home.retire("ada");

@@ -1,151 +1,55 @@
-import { keys, mcp, vault, type HermesHub } from "@novogent/hermes";
-import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { companyBot, discoverBots, profileName } from "../company/identity";
+import { runPasswordAction } from "../company/ability-dispatch";
+import { BindingError } from "../company/bindings";
+import { companyDirectory } from "../company/installations";
+import {
+  changeOutput,
+  keyValue,
+  masterPassword,
+  okOutput,
+  sourceName,
+  summaryOutput,
+} from "../company/password-actions";
+import { locateProfile } from "../company/profile-dispatch";
 import { personProcedure, protectedProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
-import { secret } from "../schemas/secret";
 import {
   addPasswordInputSchema,
   addPasswordResultSchema,
   botKeySchema,
   keyNameSchema,
   newKeyNameSchema,
-  passwordFailureSchema,
   passwordsOverviewSchema,
-  type NewPassword,
+  passwordItemSchema,
   type PasswordFailure,
-  type PasswordItem,
 } from "../schemas/passwords";
 
 // Each Bot has its own vault, so its passwords are its own: every signed-in person may manage them
 // for any Bot. "Also for" saves a separate copy in each other Bot's vault; Hermes has no sharing.
 
 const botInput = z.object({ botId: botIdSchema });
-const sourceInput = botInput.extend({ source: z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/) });
-const failedOutput = z.object({ ok: z.literal(false), reason: passwordFailureSchema });
-const okOutput = z.object({ ok: z.literal(true) });
-const changeOutput = z.discriminatedUnion("ok", [okOutput, failedOutput]);
-
-const KIND = { login: "login", payment: "card", address: "address" } as const;
-
-const toItem = (item: vault.VaultItem): PasswordItem => ({
-  id: item.id,
-  kind: KIND[item.kind],
-  label: item.label,
-  site: item.origin,
-  identifier: item.identifier,
-  hasCode: item.hasCode,
-  createdAt: item.createdAt,
-  source: item.source === "local" ? "own" : item.source,
-});
-
-/** A site typed as `github.com` is meant as `https://github.com`; Hermes needs the scheme. */
-function siteOrigin(site: string | undefined): string | undefined {
-  const value = site?.trim();
-  if (!value) return undefined;
-  return /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`;
-}
-
-function toVault(item: NewPassword): { label: string; origin?: string; secret: vault.VaultSecret } {
-  const origin = siteOrigin(item.site);
-  const at = origin ? { origin } : {};
-  switch (item.kind) {
-    case "login":
-      return {
-        label: item.label,
-        ...at,
-        secret: {
-          kind: "login",
-          identifierType: item.identifierType,
-          identifier: item.identifier,
-          password: item.password,
-          ...(item.codeKey ? { otpSecret: item.codeKey } : {}),
-        },
-      };
-    case "card":
-      return {
-        label: item.label,
-        ...at,
-        secret: {
-          kind: "payment",
-          cardNumber: item.number,
-          expMonth: item.expMonth,
-          expYear: item.expYear,
-          cvc: item.cvc,
-          ...(item.name ? { cardholderName: item.name } : {}),
-          ...(item.postalCode ? { postalCode: item.postalCode } : {}),
-        },
-      };
-    case "address":
-      return {
-        label: item.label,
-        ...at,
-        secret: {
-          kind: "address",
-          line1: item.line1,
-          ...(item.line2 ? { line2: item.line2 } : {}),
-          city: item.city,
-          ...(item.region ? { state: item.region } : {}),
-          postalCode: item.postalCode,
-          country: item.country,
-        },
-      };
-  }
-}
-
-/** Runs a vault change and answers its refusal as a reason the interface can say. */
-async function change(run: () => Promise<unknown>): Promise<z.infer<typeof changeOutput>> {
-  try {
-    await run();
-    return { ok: true };
-  } catch (error) {
-    if (error instanceof vault.VaultError) return { ok: false, reason: error.reason };
-    throw error;
-  }
-}
-
-const reasonOf = (error: unknown): PasswordFailure => {
-  if (error instanceof vault.VaultError) return error.reason;
-  throw error;
-};
-
-async function overview(hub: HermesHub, botId: string) {
-  const bot = companyBot(hub, botId);
-  try {
-    const [items, sources] = await Promise.all([vault.listVault(bot), vault.vaultSources(bot)]);
-    return { available: true as const, items: items.map(toItem), sources };
-  } catch (error) {
-    if (error instanceof vault.VaultError && error.reason === "unavailable") {
-      return { available: false as const };
-    }
-    throw error;
-  }
-}
+const sourceInput = botInput.extend({ source: sourceName });
 
 export const passwordsRouter = {
   /** The Bot's saved logins, cards and addresses, and the password managers it can read. */
   overview: protectedProcedure
     .input(botInput)
     .output(passwordsOverviewSchema)
-    .handler(async ({ context, input }) =>
-      overview(await context.hermes(input.botId), input.botId),
-    ),
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runPasswordAction(context, input.botId, { op: "overview" }, signal);
+      if (reply.op !== "overview") throw new BindingError("mismatch");
+      return reply.overview;
+    }),
 
   /** What the Bot page tile says. */
   summary: protectedProcedure
     .input(botInput)
-    .output(
-      z.discriminatedUnion("available", [
-        z.object({ available: z.literal(true), saved: z.number().int() }),
-        z.object({ available: z.literal(false) }),
-      ]),
-    )
-    .handler(async ({ context, input }) => {
-      const result = await overview(await context.hermes(input.botId), input.botId);
-      if (!result.available) return result;
-      return { available: true as const, saved: result.items.length };
+    .output(summaryOutput)
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runPasswordAction(context, input.botId, { op: "summary" }, signal);
+      if (reply.op !== "summary") throw new BindingError("mismatch");
+      return reply.summary;
     }),
 
   /**
@@ -155,22 +59,26 @@ export const passwordsRouter = {
   add: protectedProcedure
     .input(addPasswordInputSchema)
     .output(addPasswordResultSchema)
-    .handler(async ({ context, input }) => {
-      const item = toVault(input.item);
+    .handler(async ({ context, input, signal }) => {
       // A stale recipient must be refused before the first copy of a secret is written.
-      const targets = await Promise.all(
-        [...new Set([input.botId, ...input.alsoFor])].map(async (botId) => {
-          const hub = await context.hermes(botId);
-          return { botId, bot: companyBot(hub, botId) };
-        }),
-      );
+      const ids = [...new Set([input.botId, ...input.alsoFor])];
+      await Promise.all(ids.map((id) => locateProfile(context, id)));
+      signal?.throwIfAborted();
       const results = await Promise.all(
-        targets.map(async ({ botId, bot }) => {
+        ids.map(async (botId): Promise<{ botId: string; reason: PasswordFailure | null }> => {
           try {
-            await vault.addVaultItem(bot, item);
-            return { botId, reason: null };
+            const reply = await runPasswordAction(
+              context,
+              botId,
+              { op: "add", item: input.item },
+              signal,
+            );
+            if (reply.op !== "add") throw new BindingError("mismatch");
+            return { botId, reason: reply.result.ok ? null : reply.result.reason };
           } catch (error) {
-            return { botId, reason: reasonOf(error) };
+            // A home can go offline after the other recipients have already saved their copies.
+            signal?.throwIfAborted();
+            return { botId, reason: error instanceof BindingError ? "unavailable" : "failed" };
           }
         }),
       );
@@ -184,44 +92,61 @@ export const passwordsRouter = {
 
   /** Removes an item from this Bot's own vault; other Bots' copies stay. */
   remove: personProcedure
-    .input(botInput.extend({ id: z.string().min(1).max(200) }))
+    .input(botInput.extend({ id: passwordItemSchema.shape.id }))
     .output(changeOutput)
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      return change(async () => {
-        const removed = await vault.removeVaultItem(companyBot(hub, input.botId), input.id);
-        if (!removed) throw new vault.VaultError("not_found");
-      });
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runPasswordAction(
+        context,
+        input.botId,
+        { op: "remove", id: input.id },
+        signal,
+      );
+      if (reply.op !== "remove") throw new BindingError("mismatch");
+      return reply.result;
     }),
 
   /** Lets the Bot read logins from a password manager on the server, or stops it (and locks it). */
   setSource: protectedProcedure
     .input(sourceInput.extend({ enabled: z.boolean() }))
     .output(changeOutput)
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      return change(() =>
-        vault.setVaultSource(companyBot(hub, input.botId), input.source, input.enabled),
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runPasswordAction(
+        context,
+        input.botId,
+        { op: "setSource", source: input.source, enabled: input.enabled },
+        signal,
       );
+      if (reply.op !== "setSource") throw new BindingError("mismatch");
+      return reply.result;
     }),
 
   /** Unlocks a password manager until the server restarts; the master password is never kept. */
   unlock: protectedProcedure
-    .input(sourceInput.extend({ password: secret(z.string().min(1).max(1024)) }))
+    .input(sourceInput.extend({ password: masterPassword }))
     .output(changeOutput)
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      return change(() =>
-        vault.unlockVaultSource(companyBot(hub, input.botId), input.source, input.password),
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runPasswordAction(
+        context,
+        input.botId,
+        { op: "unlock", source: input.source, password: input.password },
+        signal,
       );
+      if (reply.op !== "unlock") throw new BindingError("mismatch");
+      return reply.result;
     }),
 
   lock: protectedProcedure
     .input(sourceInput)
     .output(changeOutput)
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      return change(() => vault.lockVaultSource(companyBot(hub, input.botId), input.source));
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runPasswordAction(
+        context,
+        input.botId,
+        { op: "lock", source: input.source },
+        signal,
+      );
+      if (reply.op !== "lock") throw new BindingError("mismatch");
+      return reply.result;
     }),
 
   /**
@@ -231,9 +156,10 @@ export const passwordsRouter = {
   keys: protectedProcedure
     .input(botInput)
     .output(z.array(botKeySchema))
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      return keys.botKeys(hub.api, profileName(hub, input.botId));
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runPasswordAction(context, input.botId, { op: "keys" }, signal);
+      if (reply.op !== "keys") throw new BindingError("mismatch");
+      return reply.keys;
     }),
 
   /**
@@ -245,27 +171,39 @@ export const passwordsRouter = {
     .input(
       botInput.extend({
         name: newKeyNameSchema,
-        value: secret(z.string().trim().min(1).max(8192)),
+        value: keyValue,
         everyBot: z.boolean().default(false),
       }),
     )
     .output(z.object({ ok: z.literal(true), failed: z.array(botIdSchema) }))
     .errors({ KEY_NAME_REFUSED: { status: 400 }, KEY_NAME_TAKEN: { status: 409 } })
-    .handler(async ({ context, input, errors }) => {
-      const hub = await context.hermes(input.botId);
-      const add = (botId: string) =>
-        keys.addBotKey(hub.api, profileName(hub, botId), input.name, input.value);
-      try {
-        await add(input.botId);
-      } catch (error) {
-        if (error instanceof keys.KeyNameRefused) throw errors.KEY_NAME_REFUSED();
-        if (error instanceof keys.KeyNameTaken) throw errors.KEY_NAME_TAKEN();
-        throw error;
+    .handler(async ({ context, input, errors, signal }) => {
+      const others = new Set<string>();
+      if (input.everyBot) {
+        await locateProfile(context, input.botId);
+        const directory = await companyDirectory(context);
+        // Unknown recipients cannot be counted as successful. A known offline Bot is listed below.
+        if (!directory.complete) throw new BindingError("unreachable");
+        for (const bot of directory.bots) if (bot.id !== input.botId) others.add(bot.id);
       }
+      const add = async (id: string) => {
+        const reply = await runPasswordAction(
+          context,
+          id,
+          { op: "addKey", name: input.name, value: input.value },
+          signal,
+        );
+        if (reply.op !== "addKey") throw new BindingError("mismatch");
+        return reply.status;
+      };
+      const status = await add(input.botId);
+      if (status === "refused") throw errors.KEY_NAME_REFUSED();
+      if (status === "taken") throw errors.KEY_NAME_TAKEN();
       const failed: string[] = [];
-      if (input.everyBot)
-        for (const { botId } of await discoverBots(hub))
-          if (botId !== input.botId) await add(botId).catch(() => failed.push(botId));
+      for (const id of others) {
+        signal?.throwIfAborted();
+        if ((await add(id).catch(() => null)) !== "added") failed.push(id);
+      }
       return { ok: true as const, failed };
     }),
 
@@ -274,17 +212,16 @@ export const passwordsRouter = {
    * and is never returned or logged. Only a listed key can be written, so this sets no other setting.
    */
   replaceKey: protectedProcedure
-    .input(
-      botInput.extend({ name: keyNameSchema, value: secret(z.string().trim().min(1).max(8192)) }),
-    )
+    .input(botInput.extend({ name: keyNameSchema, value: keyValue }))
     .output(okOutput)
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      const profile = profileName(hub, input.botId);
-      const key = await keyChange(() =>
-        keys.replaceBotKey(hub.api, profile, input.name, input.value),
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runPasswordAction(
+        context,
+        input.botId,
+        { op: "replaceKey", name: input.name, value: input.value },
+        signal,
       );
-      await reconnect(hub, profile, key);
+      if (reply.op !== "replaceKey") throw new BindingError("mismatch");
       return { ok: true as const };
     }),
 
@@ -292,29 +229,14 @@ export const passwordsRouter = {
   removeKey: personProcedure
     .input(botInput.extend({ name: keyNameSchema }))
     .output(z.object({ removed: z.boolean() }))
-    .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      const profile = profileName(hub, input.botId);
-      const key = await keyChange(() => keys.removeBotKey(hub.api, profile, input.name));
-      await reconnect(hub, profile, key);
-      return { removed: key.removed };
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runPasswordAction(
+        context,
+        input.botId,
+        { op: "removeKey", name: input.name },
+        signal,
+      );
+      if (reply.op !== "removeKey") throw new BindingError("mismatch");
+      return { removed: reply.removed };
     }),
 };
-
-/** A key the Bot does not hold is not found, whatever setting its name would reach. */
-async function keyChange<T>(run: () => Promise<T>): Promise<T> {
-  try {
-    return await run();
-  } catch (error) {
-    if (error instanceof keys.KeyNotHeld) throw new ORPCError("NOT_FOUND");
-    throw error;
-  }
-}
-
-/** A connection reads its key only when it connects, so the one the key opens connects again. */
-async function reconnect(hub: HermesHub, profile: string, key: keys.BotKey): Promise<void> {
-  if (key.connection)
-    await mcp
-      .reconnectServer(hub.api, hub.bot(profile), profile, key.connection)
-      .catch(() => undefined);
-}

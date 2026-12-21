@@ -86,6 +86,6 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | `connections.overview` / `.summary` | protected | `botId` | the connections Novogent offers and the Bot's connections / counts, open sign-ins and names | `CONNECTION_DIRECTORY`, `mcp.botServers` |
 | `connections.connect` / `.addByAddress` | person | `botId`, `connection` or address, `returnOrigin` | `{ state: signing-in, signInId, url }`, `connected` or `failed` | `mcp.addServerByAddress`, `ServerSignIns.start` |
 | `connections.signIn` / `.cancelSignIn` | person | `botId`, `signInId` | `waiting`, `connected` or `failed` with a reason | `ServerSignIns.status`, `.cancel` |
-| `connections.finishSignIn` | person | `connection`, `state`, `code`, `error`, `iss` | `{ result }`; forwarded only for the caller's own sign-in | `ServerSignIns.deliver` |
+| `connections.finishSignIn` | person | `connection`, `state`, `code`, `error`, `iss` | `{ result }`; the company server consumes the caller's state once and forwards the answer only to the original Bot and live connection | `finishConnection`, `ServerSignIns.deliver` |
 | `connections.health`, `.setEnabled`, `.remove` | protected | `botId`, `connection` (and `enabled`) | `{ health, tools }` / `{ enabled }` / `{ removed }` | `mcp.testServer`, `setServerEnabled`, `removeServer` |
 | `connections.operation` / `.respond` | protected | `botId`, `operationId` (and the answer) | the card's `ConnectionOperation` or null / `{ settled }` | `connections.*` |
