@@ -2580,7 +2580,7 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     // shows it in the first one's place.
     const switcher = page.locator('[data-menu="company-switcher"]');
     await expect(switcher).toHaveAccessibleName(
-      new RegExp(`^Company: ${firstHost}\\. 1 Bot needs you in another company\\b`),
+      new RegExp(`^Workspace: ${firstHost}\\. 1 Bot needs you in another workspace\\b`),
     );
     const [row, chats] = await Promise.all([
       switcher.boundingBox(),
