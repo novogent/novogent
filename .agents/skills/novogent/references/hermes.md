@@ -29,7 +29,7 @@ Inputs are the capability or connection change, the Bot (Hermes profile) involve
 - `HermesNotFoundError` (no `hermes`, or no gateway client at the installed path): report the install state. Do not vendor the client or reimplement the protocol.
 - Attach refused: read the verdict line and its exit state; do not loop. `--recover` is the client's own bounded path.
 - A method refused or a result failing zod: the installed contract differs. Read the installed docs and source, adjust the schema to the served contract or declare the capability unsupported in the interface; never loosen a schema to make it pass.
-- `HERMES_HOME` unset or pointing outside `.dev/hermes`: stop before any turn, cron job, profile change or gateway start (AGENTS.md "Never develop against a Hermes that runs a real company").
+- Outside the dedicated two-home check, `HERMES_HOME` unset or pointing outside `.dev/hermes`: stop before any turn, cron job, profile change or gateway start (AGENTS.md "Never develop against a Hermes that runs a real company").
 - No Bot Chat after a create, or two sessions titled `Bot Chat`: report it. Archiving or deleting a session needs authorization naming it.
 - The contract fails after a Hermes update: record the failing step and version and open the fix; do not work around it silently.
 

@@ -11,6 +11,7 @@
     "build": "tsc -b",
     "check-types": "heavy-lock tsc -b",
     "contract": "tsx scripts/contract.ts",
+    "contract:multi": "tsx scripts/two-homes.ts",
     "plugin-check": "tsx scripts/plugin-check.ts",
     "test": "heavy-lock tsx --test src/*.test.ts"
   },
@@ -23,6 +24,7 @@
   },
   "devDependencies": {
     "@novogent/config": "workspace:*",
+    "@novogent/scripts": "workspace:*",
     "@types/node": "catalog:",
     "@types/ws": "catalog:",
     "typescript": "^6.0.3"

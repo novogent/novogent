@@ -25,6 +25,7 @@ Run from the repository root. Use the owning manifest's name for `<package>` and
 | Run `pnpm dev` and the second company `agency` together, each in its own pane | `pnpm dev:multi` |
 | Run the development Honcho (memory) on 127.0.0.1:5736 with its own model stand-in, stop it or list it | `pnpm dev:honcho` / `pnpm dev:honcho down` / `pnpm dev:honcho status` |
 | Check the Hermes gateway contract against the development Hermes | `pnpm hermes:contract` |
+| Create the isolated second home and check both development gateways | `pnpm dev:setup-hermes --second` / `pnpm hermes:contract:multi` |
 | Check Novogent's Hermes plugin (`hermes-plugin/`) with Hermes's plugin doctor and its Python tests | `pnpm hermes:plugin` |
 | Run every repository gate: names, lint, format, contracts, records, validators, types, tests and build | `pnpm run ci` |
 | Typecheck or test one package | `pnpm --filter <package> check-types` / `pnpm --filter <package> test` |

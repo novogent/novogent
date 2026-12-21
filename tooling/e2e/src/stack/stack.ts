@@ -1,10 +1,16 @@
-import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { dirname, join, resolve, sep } from "node:path";
+import { randomBytes } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { devHermesHome, devHermesLocks, devWorkspace, repository } from "../paths.ts";
+import {
+  developmentHome,
+  fakeModelAt,
+  fakeModelScript,
+  fakeModelSource,
+} from "@novogent/scripts/src/dev-hermes.mjs";
+import { devHermesHome, devHermesLocks, repository } from "../paths.ts";
 import { scratchInstallation } from "./installation.ts";
 import {
   freePort,
@@ -41,116 +47,19 @@ export interface StackOptions {
   readonly buildDir: string;
 }
 
-/** The provider `pnpm dev:setup-hermes` writes; anything else could be a paid model. */
-const FAKE_PROVIDER = "novogent-fake";
-const FAKE_MODEL_ID = "novogent-fake-1";
-const FAKE_MODEL_SCRIPT = resolve(repository, "scripts/dev/fake-model.mjs");
 /**
  * How long a fake model the harness started waits for a call before it exits. It outlives the run
  * because the development gateway does: a model list the gateway fails to fetch while nothing
  * listens stays cached for five minutes without prices, and every turn then costs nothing.
  */
 const FAKE_MODEL_IDLE_S = 1800;
-const DEV_BOTS = ["ada", "bora"] as const;
 
 const bin = (packageDir: string, name: string) =>
   resolve(repository, packageDir, "node_modules/.bin", name);
 
-/**
- * The fake model port the development Hermes is configured for. Refuses a
- * missing home, one inside the production `~/.hermes`, and a home or Bot whose
- * model is not the local fake model, so a run never makes a paid model call.
- */
 export function requireDevHermes(): number {
-  const configs = [
-    join(devHermesHome, "config.yaml"),
-    ...DEV_BOTS.map((bot) => join(devHermesHome, "profiles", bot, "config.yaml")),
-  ];
-  if (!configs.every((file) => existsSync(file)))
-    throw new Error(
-      `The development Hermes home ${devHermesHome} is missing or lacks the Bots ${DEV_BOTS.join(" and ")}. Run \`pnpm dev:setup-hermes\` once, then rerun.`,
-    );
-  const real = realpathSync(devHermesHome);
-  const productionPath = resolve(homedir(), ".hermes");
-  const production = existsSync(productionPath) ? realpathSync(productionPath) : productionPath;
-  if (real === production || real.startsWith(`${production}${sep}`))
-    throw new Error(`${devHermesHome} resolves into ${production}, a production Hermes home.`);
-  const ports = new Set(configs.map((file) => fakeModelPort(readFileSync(file, "utf8"), file)));
-  if (ports.size !== 1)
-    throw new Error(
-      `The development Hermes configs name different fake model ports (${[...ports].join(", ")}); rerun \`pnpm dev:setup-hermes\`.`,
-    );
-  return [...ports][0]!;
+  return developmentHome().port;
 }
-
-/** Reads `model.provider` and that provider's `api` from a Hermes config.yaml without a YAML parser. */
-function fakeModelPort(text: string, file: string): number {
-  const provider = /^model:[ \t]*\n(?:[ \t]+.*\n)*?[ \t]+provider:[ \t]*(\S+)/m.exec(text)?.[1];
-  const api = new RegExp(
-    `^[ \\t]+${FAKE_PROVIDER}:[ \\t]*\\n(?:[ \\t]{3,}.*\\n)*?[ \\t]+api:[ \\t]*(\\S+)`,
-    "m",
-  ).exec(text)?.[1];
-  const url = api && URL.canParse(api) ? new URL(api) : undefined;
-  if (provider !== FAKE_PROVIDER || !url || !["127.0.0.1", "localhost"].includes(url.hostname)) {
-    const uses =
-      provider === FAKE_PROVIDER
-        ? `${FAKE_PROVIDER} at ${api ?? "(no api)"}`
-        : (provider ?? "(none)");
-    // `pnpm dev:setup-hermes` writes the model only into a new home, so it cannot undo a model chosen later.
-    throw new Error(
-      `${file} uses model provider ${uses}, not the local fake model; the harness never runs Bots on a real model. Set it back with \`hermes [-p <bot>] config set model.provider ${FAKE_PROVIDER}\` and \`model.default ${FAKE_MODEL_ID}\` (unset the \`model.base_url\` and \`model.api_mode\` the other provider added), with HERMES_HOME at the development home, or remove that home and run \`pnpm dev:setup-hermes\`.`,
-    );
-  }
-  return Number(url.port || 80);
-}
-
-/**
- * The real path of the development workspace, refused when it lies inside a git repository: Hermes
- * gives a Bot the nearest repository above its working directory as its project, and inside this
- * checkout that is Novogent's own source, which a company's working folder never is.
- */
-function requireOutsideWorkspace(): string {
-  if (!existsSync(devWorkspace))
-    throw new Error(`${devWorkspace} is missing. Run \`pnpm dev:setup-hermes\`, then rerun.`);
-  const real = realpathSync(devWorkspace);
-  for (let at = real; ; at = dirname(at)) {
-    if (existsSync(join(at, ".git")))
-      throw new Error(
-        `The development workspace ${real} is inside the git repository ${at}, so Hermes would give every Bot that repository as its project. Run \`pnpm dev:setup-hermes\`, which moves it outside and links ${devWorkspace} to it.`,
-      );
-    if (dirname(at) === at) return real;
-  }
-}
-
-/** What answers on the fake model's port: nothing, something else, or the fake model. */
-async function fakeModelAt(
-  port: number,
-): Promise<undefined | false | { source: unknown; idleExit: boolean }> {
-  try {
-    const response = await fetch(`http://127.0.0.1:${port}/v1/models`, {
-      signal: AbortSignal.timeout(3_000),
-    });
-    const body: unknown = await response.json().catch(() => null);
-    if (typeof body !== "object" || body === null) return false;
-    const data = "data" in body && Array.isArray(body.data) ? body.data : [];
-    const fake = data.some(
-      (model: unknown) =>
-        typeof model === "object" && model !== null && "id" in model && model.id === FAKE_MODEL_ID,
-    );
-    if (!fake) return false;
-    const own = "novogent" in body && typeof body.novogent === "object" ? body.novogent : null;
-    return {
-      source: own && "source" in own ? own.source : null,
-      idleExit: Boolean(own && "idleExit" in own && own.idleExit === true),
-    };
-  } catch {
-    return undefined;
-  }
-}
-
-/** The first 16 hex digits of SHA-256 of the fake model's script, as the running copy reports it. */
-const fakeModelSource = () =>
-  createHash("sha256").update(readFileSync(FAKE_MODEL_SCRIPT)).digest("hex").slice(0, 16);
 
 /** Runs a one-shot command of the stack to completion, failing with its log on a non-zero exit. */
 async function runToCompletion(options: Parameters<typeof startProcess>[0]): Promise<void> {
@@ -168,8 +77,7 @@ async function runToCompletion(options: Parameters<typeof startProcess>[0]): Pro
  * web app; the fake model stays up (`FAKE_MODEL_IDLE_S`).
  */
 export async function startStack(options: StackOptions): Promise<Stack> {
-  const modelPort = requireDevHermes();
-  const workspace = requireOutsideWorkspace();
+  const { port: modelPort, outside: workspace } = developmentHome();
   mkdirSync(devHermesLocks, { recursive: true, mode: 0o700 });
   const started: StartedProcess[] = [];
   const temp = mkdtempSync(join(tmpdir(), "novogent-smoke-"));
@@ -214,7 +122,7 @@ export async function startStack(options: StackOptions): Promise<Stack> {
       const model = startProcess({
         name: "fake-model",
         command: process.execPath,
-        args: [FAKE_MODEL_SCRIPT, String(modelPort), "--idle-exit", String(FAKE_MODEL_IDLE_S)],
+        args: [fakeModelScript, String(modelPort), "--idle-exit", String(FAKE_MODEL_IDLE_S)],
         cwd: repository,
         env: base,
         logDir: options.logDir,

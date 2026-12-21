@@ -966,6 +966,9 @@ importers:
       '@novogent/config':
         specifier: workspace:*
         version: link:../config
+      '@novogent/scripts':
+        specifier: workspace:*
+        version: link:../../tooling/scripts
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11

@@ -28,7 +28,7 @@ The maintainer's machine also runs Hermes homes for real work, and the Hermes in
 
 ## Implementation and evidence
 
-[setup-hermes.mjs](../../../../scripts/dev/setup-hermes.mjs) creates the home, model configuration and profiles; [fake-model.mjs](../../../../scripts/dev/fake-model.mjs) serves fixed replies; `.dev/` is gitignored. The [single-home contract](../../../../packages/hermes/scripts/contract.ts) checks its configured home. The second fixture and its independent contract need separate verification.
+[setup-hermes.mjs](../../../../scripts/dev/setup-hermes.mjs) creates the home, model configuration and profiles; [fake-model.mjs](../../../../scripts/dev/fake-model.mjs) serves fixed replies; `.dev/` is gitignored. The [single-home contract](../../../../packages/hermes/scripts/contract.ts) checks its configured home. The [two-home contract](../../../../packages/hermes/scripts/two-homes.ts) uses both guarded roots and compares the gateway identity with the API response.
 
 ## Verification
 

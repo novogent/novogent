@@ -4,9 +4,8 @@
 // `--company <name>` creates another company's home instead, in .dev/companies/<name>, with its
 // own lock directory and working folder (scripts/dev/company.mjs runs that company).
 // `--no-test-bots` leaves ada and bora out, for a company a template staffs with its own Bots.
-// Usage: node scripts/dev/setup-hermes.mjs [--company <name>] [--no-test-bots]
+// Usage: node scripts/dev/setup-hermes.mjs [--company <name> | --second] [--no-test-bots]
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
@@ -20,23 +19,24 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { developmentPaths, inspectDevelopmentHome } from "@novogent/scripts/src/dev-hermes.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const company = companyName();
-const base = company ? join(root, ".dev", "companies", company) : join(root, ".dev");
-const home = join(base, "hermes");
-const workspace = join(base, "workspace");
+const second = process.argv.includes("--second");
 const port = Number(process.env.FAKE_MODEL_PORT ?? 5734);
 const bots = process.argv.includes("--no-test-bots") ? [] : ["ada", "bora"];
-
+if (second && (company || !bots.length || port !== 5734))
+  throw new Error("--second needs the dedicated development root, both test Bots and port 5734");
+const { home, workspace, outside, locks } = second
+  ? inspectDevelopmentHome(root, "second", { creating: true })
+  : developmentPaths(root, "primary", company);
+if (second && inspectDevelopmentHome(root, "primary").port !== port)
+  throw new Error("The primary development home must use port 5734");
 mkdirSync(home, { recursive: true });
 linkWorkspace();
-// The development Hermes's own machine registry (HERMES_GATEWAY_LOCK_DIR), owner-only as Hermes
-// wants; each company's gateway keeps its own.
-const locks = join(base, "locks");
 mkdirSync(locks, { recursive: true, mode: 0o700 });
 
 const config = join(home, "config.yaml");
@@ -143,12 +143,15 @@ for (const file of envFiles) {
   if (next !== text) writeFileSync(file, next);
 }
 
+if (second) inspectDevelopmentHome(root, "second");
 console.log(`dev Hermes home: ${home}`);
 console.log(`lock directory:  ${locks}`);
 console.log(`fake model:      ${fakeApi}`);
 console.log(`dev workspace:   ${workspace} -> ${realpathSync(workspace)}`);
 console.log(`novogent plugin:  ${pluginLink} -> ${pluginSource}`);
-if (company) {
+if (second) {
+  console.log("Use this home only through pnpm hermes:contract:multi");
+} else if (company) {
   console.log(`Run this company with: pnpm dev:company ${company}`);
 } else {
   console.log("Set in apps/server/.env:");
@@ -177,14 +180,6 @@ function companyName() {
  * the company keeps in the workspace itself is its own, so the search starts at the parent.
  */
 function linkWorkspace() {
-  const data =
-    process.platform === "win32"
-      ? (process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"))
-      : (process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"));
-  const checkout = createHash("sha256").update(root).digest("hex").slice(0, 12);
-  const outside = company
-    ? join(data, "novogent-dev", checkout, "companies", company, "workspace")
-    : join(data, "novogent-dev", checkout, "workspace");
   mkdirSync(outside, { recursive: true });
   const repo = gitRoot(dirname(realpathSync(outside)));
   if (repo)

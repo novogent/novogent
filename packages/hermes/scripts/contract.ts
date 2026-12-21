@@ -64,18 +64,20 @@ import {
   type BotEvent,
 } from "../src/index";
 import { reloadPlugins } from "../src/control";
-
-// The check starts a turn, so it refuses any Hermes home other than the repository's development
-// home: an unset HERMES_HOME would mean Hermes's default home, which may run a real company.
-const devHome = resolve(import.meta.dirname, "../../../.dev/hermes");
-if (!process.env.HERMES_HOME || resolve(process.env.HERMES_HOME) !== devHome) {
-  console.error(
-    `contract: refusing HERMES_HOME=${process.env.HERMES_HOME ?? "(unset)"}; run \`pnpm hermes:contract\`, which uses ${devHome}`,
-  );
-  process.exit(2);
-}
+import { developmentHome, requireContractModel } from "@novogent/scripts/src/dev-hermes.mjs";
 
 const profile = process.argv[2] ?? "ada";
+const fixture = developmentHome("primary", profile);
+const devHome = fixture.home;
+if (
+  process.env.HERMES_HOME !== devHome ||
+  process.env.HERMES_GATEWAY_LOCK_DIR !== fixture.locks ||
+  process.env.NOVOGENT_WORKSPACE !== fixture.workspace
+) {
+  console.error("contract: refusing non-development paths. Run `pnpm hermes:contract`.");
+  process.exit(2);
+}
+await requireContractModel(fixture.port);
 const hub = await HermesHub.fromEnv(process.env, {
   client: { name: "novogent", version: "0.0.1" },
   cwd: process.env.NOVOGENT_WORKSPACE,
