@@ -17,6 +17,8 @@ const fixtures = useDevelopmentBots();
 const OVERVIEW = /\/rpc\/connections\/overview/;
 const PASSWORDS = /\/rpc\/passwords\/overview/;
 const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
+const connectNotion = (page: Page) =>
+  page.getByRole("button", { name: /^(Connect Notion|Notion bağla)$/ });
 const search = (page: Page) => page.locator('main input[type="search"]');
 const catalogLink = (page: Page, connection: string) =>
   page.locator(`main a[href="/bots/${fixtures.ada}/connections?connection=${connection}"]`);
@@ -77,10 +79,10 @@ test("a connection's page offers its sign-in and says so when the sign-in cannot
   await expect(page).toHaveURL(
     new RegExp(`/bots/${fixtures.ada}/connections\\?connection=notion$`),
   );
-  await expect(page.locator("main form button[type='submit']")).toBeEnabled();
+  await expect(connectNotion(page)).toBeEnabled();
   await capture("connections-detail", async (each) => {
     await openConnections(each, "?connection=notion");
-    await expect(each.locator("main form button[type='submit']")).toBeEnabled();
+    await expect(connectNotion(each)).toBeEnabled();
   });
 
   await capture("connections-connect-failed", async (each) => {
@@ -88,7 +90,7 @@ test("a connection's page offers its sign-in and says so when the sign-in cannot
       route.fulfill({ status: 500, body: "" }),
     );
     await openConnections(each, "?connection=notion");
-    await each.locator("main form button[type='submit']").click();
+    await connectNotion(each).click();
     await expect(each.locator('main [role="alert"]')).toBeVisible();
     // The tab opened for the sign-in closes when the sign-in does not start.
     for (const other of each.context().pages()) if (other !== each) await other.close();
