@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: done
 priority: normal
-owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+owner: null
 dependsOn:
   - p2mnrhms
   - m1wm8rnc
@@ -34,6 +34,18 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-21T13:39:01.122Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T13:39:01.360Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Deliver notifications and links to the intended conversation
@@ -50,10 +62,10 @@ Deduplicate repeated events within the intended device and company. Keep the pay
 
 ## Acceptance criteria
 
-- [ ] Opening a notification from a namesake on another machine brings up that exact conversation.
-- [ ] Presence in one Bot's chat cannot silence another Bot's alert or leak a preview to another company.
-- [ ] Reconnect and wake restore counts without a duplicate notification.
-- [ ] After sign-out or revocation a stale notification cannot regain access or redirect to another Bot.
+- [x] Opening a notification from a namesake on another machine brings up that exact conversation.
+- [x] Presence in one Bot's chat cannot silence another Bot's alert or leak a preview to another company.
+- [x] Reconnect and wake restore counts without a duplicate notification.
+- [x] After sign-out or revocation a stale notification cannot regain access or redirect to another Bot.
 
 ## Verification
 
@@ -61,6 +73,12 @@ Use local push transport fixtures and real deep-link handlers. Open two desktop 
 
 ## Evidence
 
+- 101 API tests and four server socket tests passed, including repeated events, namesake senders, separate device choices and stale session rejection. Four service worker tests covered worker restart, duplicate taps, invalidation and topic boundaries. Desktop rule and shell checks passed 27 tests.
+- The web smoke harness used a local push service and the actual encrypted sender. It checked the recipient, decrypted content, opening the conversation, browser choices and an action without the app in front.
+- All nine selected web cases passed across the initial and focused reruns. Electron on macOS passed first run, tray, preferences, offline return, namesakes, decision buttons and two-company isolation, plus the Turkish address and offline screen. Updated the two-company check for the shared black frame in fd501307. Web now runs the worker suite through its package test command. Type checks passed for API, server, web, translations, desktop and smoke specs.
+
 ## Notes
 
 Keep desktop company selection independent of the selected Hermes machine. Do not send live push notifications or claim native screen coverage from a web test.
+
+6ab65ca4 scopes the delivery and the opening. The desktop spec uses a separate origin with a second session fixture. OS tray and note recording require the Linux harness. On macOS we selected Turkish in the test app's saved settings. No live push provider, iOS or Android was exercised. Notification event deduplication is bounded in server memory and does not survive a process restart. Reconnect refreshes unread counts without generating alerts for turns completed entirely offline.
