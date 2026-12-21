@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: done
 priority: normal
-owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+owner: null
 dependsOn:
   - ye2ewv1u
 plan: d2ggkyjt
@@ -38,6 +38,18 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-21T12:09:12.115Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T12:09:12.357Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Install and maintain Hermes machines independently
@@ -54,10 +66,10 @@ Identify installations sharing the same executable, supervisor, or gateway befor
 
 ## Acceptance criteria
 
-- [ ] A second installation on the same host cannot take over another root's service, plugin, port, or lock.
-- [ ] A failed compatibility check isolates the affected home with an actionable diagnostic.
-- [ ] An update to shared software includes all affected homes in its impact check before changing anything.
-- [ ] An interrupted repair or rollback preserves the selected home, data, and healthy services elsewhere.
+- [x] A second installation on the same host cannot take over another root's service, plugin, port, or lock.
+- [x] A failed compatibility check isolates the affected home with an actionable diagnostic.
+- [x] An update to shared software includes all affected homes in its impact check before changing anything.
+- [x] An interrupted repair or rollback preserves the selected home, data, and healthy services elsewhere.
 
 ## Verification
 
@@ -65,6 +77,12 @@ Inspect generated service and container configurations. Exercise installer, diag
 
 ## Evidence
 
+- 7d651e6d, c09285ed and c0406a94 isolate service identities, home ownership, locks, activation receipts, CLI maintenance, status, diagnostic logs, wake preferences, repair and update state. A local or paired home sharing physical resources is named before a change. Unknown ownership blocks an independent change. The impact check reports known Bot names without returning executable paths.
+- The installer run passed 23 tests and the update, repair and diagnostic run passed 13. The checks include physical aliases, offline resources, cancellation against a replaced hub, two concurrent jobs, partial service operations and recovery. Server and API tests covered denied enrollment and plugin readiness. The wake tests exercised shutdown, relinking and separate preference files.
+- All six selected web cases passed across the run and its accessibility rerun. They covered owner and member access, machine pairing, logs, health and audit, keep-awake, a failed repair in a disposable installation and a simulated update with drain and cancel. Docker and Coolify use their own volume and image update path.
+
 ## Notes
 
 Never run a real Hermes update from this checkout. Development and real installations can share code. Do not change live access settings or claim that a fixture proves an installed service.
+
+Shared or unidentified software requires coordinated maintenance. No running company installation or shared Hermes executable was upgraded. The installer service fixtures and macOS browser tests do not establish native service-manager behavior on Windows or Linux, real OS wake behavior or deployment. Mobile clients remain outside the current platform phase.

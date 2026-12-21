@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: done
 priority: normal
-owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+owner: null
 dependsOn:
   - zhpv48ph
 plan: d2ggkyjt
@@ -32,6 +32,18 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-21T12:03:25.014Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T12:03:25.258Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Run routines and messaging on their owning machine
@@ -48,10 +60,10 @@ Bind incoming webhook addresses and signatures to one immutable target. Preserve
 
 ## Acceptance criteria
 
-- [ ] Identical routine and route names on two machines remain independent in the list and run history.
-- [ ] A correctly signed test hook runs on one intended home and a wrong-home signature starts nothing.
-- [ ] An offline scheduler is visible and reconnect does not duplicate a scheduled run or webhook.
-- [ ] Changing a messaging account or restarting its gateway leaves other installations' sessions and channels intact.
+- [x] Identical routine and route names on two machines remain independent in the list and run history.
+- [x] A correctly signed test hook runs on one intended home and a wrong-home signature starts nothing.
+- [x] An offline scheduler is visible and reconnect does not duplicate a scheduled run or webhook.
+- [x] Changing a messaging account or restarting its gateway leaves other installations' sessions and channels intact.
 
 ## Verification
 
@@ -59,6 +71,12 @@ Exercise a real development cron path and local signed hook. Check job history a
 
 ## Evidence
 
+- d164a16 and c09285ed route scheduler, blueprint, listener, access and channel operations through a verified binding. The communication tests cover two equal names, same job and run IDs, a stopped reader, independent restart and account reservations after lost responses.
+- The API run passed 227 tests. The hook tests delivered exact signed bytes to one of two same-name routes, including a full-size body over the peer link. They rejected the wrong signature, oversized bodies, a foreign subscription and a duplicate after a lost response. The board and routine changes also passed server, web, catalog and smoke type checks.
+- The development browser ran a signed webhook and a scheduled job through the installed gateway and fake model. All ten routine cases passed across the initial and focused reruns. Eight messaging cases passed. The desktop routine case displayed its result in the chat. The plugin suite passed 175 tests.
+
 ## Notes
 
 The owner's company address is the public entry point. Keep raw Hermes listeners private. Preserve the existing webhook authentication and the authorization boundary for real deliveries.
+
+The messaging and delivery tests use local substitutes. No Telegram, WhatsApp or other external message was sent. The physical-machine trial and native iOS and Android evidence remain separate.

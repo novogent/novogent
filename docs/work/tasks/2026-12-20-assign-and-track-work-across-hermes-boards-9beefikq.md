@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: done
 priority: normal
-owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+owner: null
 dependsOn:
   - ye2ewv1u
 plan: d2ggkyjt
@@ -32,6 +32,18 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-21T12:06:52.845Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T12:06:53.131Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Assign and track work across Hermes boards
@@ -48,10 +60,10 @@ For cross-home reassignment, suspend the original claim before transferring exec
 
 ## Acceptance criteria
 
-- [ ] A person assigns a card to a remote Bot and sees one worker's progress and completed result on the same board.
-- [ ] A Bot assigns work across homes and the resulting measurement names the correct project and source file.
-- [ ] A blocked parent, active claim, or interruption cannot leave two runnable copies.
-- [ ] Losing one board labels partial results and does not erase another board's card with the same ID.
+- [x] A person assigns a card to a remote Bot and sees one worker's progress and completed result on the same board.
+- [x] A Bot assigns work across homes and the resulting measurement names the correct project and source file.
+- [x] A blocked parent, active claim, or interruption cannot leave two runnable copies.
+- [x] Losing one board labels partial results and does not erase another board's card with the same ID.
 
 ## Verification
 
@@ -59,6 +71,12 @@ Trace Give task and a plugin assignment through real Hermes dispatch and the car
 
 ## Evidence
 
+- f749a09 and c09285ed keep the company card ID and project link while a worker changes homes. The handoff tests lost the create response, then the assignment response. Each retry kept one runnable copy. The tests cover existing claims, dependencies, namesakes, equal native card IDs, comments, concurrent assignment and unavailable boards.
+- A local TLS run with two installed Hermes gateways and the fake model transferred a blocked card and preserved its earlier comment. The source was archived, and the company board showed one matching card on the destination. A second run assigned work directly to the companion, then used the companion plugin channel to assign a project card to the primary. Each card had exactly one start and completion and its own result. The measurement, source file, goal, project, caller and assignee matched in the isolated store.
+- Seven browser cases passed including the phone form, live completion in a second tab, activity, comments, reassignment, drag, keyboard, offline and partial boards. The Electron card case passed. The focused API rerun passed fourteen tests and four server tests after mapping native IDs for roster and report links.
+
 ## Notes
 
 Do not mount a shared writable SQLite file across machines. Resolve the ownership of a dependency before dispatch. A queued handoff is not a completed card.
+
+Both Hermes homes ran on the same Mac. The account, database, project and measurement were test fixtures. The physical-host journey is tracked separately.
