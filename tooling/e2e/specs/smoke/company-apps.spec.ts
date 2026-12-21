@@ -84,7 +84,7 @@ test("an app published from the working folder opens in its frame, keeps records
 
   // From 900 px the rail lists it in its own Apps section, lit while it is open, with its pages
   // under it; a page opened from the rail or from inside reaches the other side without a reload.
-  const phone = page.viewportSize();
+  const start = page.viewportSize();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/apps/${NAME}`);
   const appRow = page.locator(
@@ -118,8 +118,8 @@ test("an app published from the working folder opens in its frame, keeps records
   await expect(frame.locator("#page"), "an address opens its page").toHaveText("archive/7", {
     timeout: 60_000,
   });
-  if (phone) await page.setViewportSize(phone);
   // A phone has no rail beside the app, so its pages are pills over the frame.
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('button[data-filter="archive"]')).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -127,6 +127,7 @@ test("an app published from the working folder opens in its frame, keeps records
   await page.locator('button[data-filter=""]').click();
   await expect(page).toHaveURL(new RegExp(`/apps/${NAME}$`));
   await expect(frame.locator("#page")).toHaveText("home");
+  if (start) await page.setViewportSize(start);
   await expect(frame.locator("#notes")).toHaveAttribute("data-count", "0", { timeout: 60_000 });
   await expect(frame.locator("#cookie"), "the page never reads the session").toHaveText("refused");
   await frame.locator("#add").click();
