@@ -4,7 +4,8 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
 import { botByProfile, listedBots, rpc } from "../../src/account.ts";
-import { devHermesHome, devWorkspace } from "../../src/paths.ts";
+import { workingFolder } from "../../src/files.ts";
+import { devHermesHome } from "../../src/paths.ts";
 import { expect, test } from "../../src/test.ts";
 
 // A company set up from a plan (ADR-027) on the development Hermes: the ready-made companies are
@@ -16,13 +17,13 @@ import { expect, test } from "../../src/test.ts";
 test.describe.configure({ mode: "serial", timeout: 600_000 });
 
 const ACT = { timeout: 30_000 };
-const COMPANY = join(devWorkspace, "company");
-const PLAN = join(COMPANY, "plan");
+const companyFolder = () => join(workingFolder(), "company");
+const planFolder = () => join(companyFolder(), "plan");
 const tag = randomBytes(3).toString("hex");
 const profileName = `plan-${tag}`;
 const purpose = `Answers the ${tag} questions of the smoke run`;
 
-const inCompany = () => (existsSync(COMPANY) ? readdirSync(COMPANY) : []);
+const inCompany = () => (existsSync(companyFolder()) ? readdirSync(companyFolder()) : []);
 
 async function openPlan(page: Page): Promise<void> {
   await page.goto("/company/plan");
@@ -31,7 +32,7 @@ async function openPlan(page: Page): Promise<void> {
 
 /** Writes over the draft's manifest, as the main Bot edits it. */
 function writePlan(fields: Record<string, unknown>): void {
-  const file = join(PLAN, "template.json");
+  const file = join(planFolder(), "template.json");
   const manifest: unknown = JSON.parse(readFileSync(file, "utf8"));
   writeFileSync(file, `${JSON.stringify(Object.assign({}, manifest, fields), null, 2)}\n`);
 }
@@ -82,9 +83,9 @@ test("a plan comes in with one press once nothing in it is open", async ({
       keeps: [`The ${tag} questions`],
     };
     writePlan({ bots: [bot] });
-    mkdirSync(join(PLAN, "bots"), { recursive: true });
+    mkdirSync(join(planFolder(), "bots"), { recursive: true });
     writeFileSync(
-      join(PLAN, "bots", `${profileName}.md`),
+      join(planFolder(), "bots", `${profileName}.md`),
       `Answer each ${tag} question in one line.\n`,
     );
 
@@ -133,6 +134,6 @@ test("a plan comes in with one press once nothing in it is open", async ({
     }
     if (botId) await rpc(stack, "botAdmin/delete", { botId }, cookies);
     for (const name of inCompany())
-      if (!before.has(name)) rmSync(join(COMPANY, name), { recursive: true, force: true });
+      if (!before.has(name)) rmSync(join(companyFolder(), name), { recursive: true, force: true });
   }
 });

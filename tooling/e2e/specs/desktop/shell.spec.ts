@@ -50,7 +50,7 @@ import {
   sha256Text,
   storedNotesKeyHash,
 } from "../../src/notes-connection.ts";
-import { cacheDir, devHermesHome, devWorkspace, repository } from "../../src/paths.ts";
+import { cacheDir, devHermesHome, repository } from "../../src/paths.ts";
 import { evidenceStamp, stampPng } from "../../src/stamp.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 import { type DesktopSession, openDesktopSession } from "./session.ts";
@@ -1542,7 +1542,7 @@ test("a running reply takes a change of course, a message at its next step, a qu
   await expect(live).toHaveCount(0, { timeout: 30_000 });
 
   // A reply's files: the picture shows in place and the sheet is a card, as in the browser.
-  const folder = join(devWorkspace, "novogent-scratch");
+  const folder = join(workingFolder(), "novogent-scratch");
   mkdirSync(folder, { recursive: true });
   const picture = join(folder, "desktop-picture.png");
   const sheet = join(folder, `desktop-sheet-${tag()}.csv`);
@@ -2249,7 +2249,7 @@ test("in the window: a link brings text to a chat, a message is pinned, two chat
   const tag = Date.now().toString(36);
   const bot = fixtures.bora;
   const routine = `Smoke calendar ${tag}`;
-  const folder = join(devWorkspace, "novogent-scratch");
+  const folder = join(workingFolder(), "novogent-scratch");
   mkdirSync(folder, { recursive: true });
   writeFileSync(
     join(folder, `desktop-card-${tag}.html`),

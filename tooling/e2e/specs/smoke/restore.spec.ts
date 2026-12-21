@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import type { Page, Route } from "@playwright/test";
 
 import { createBot, rpc } from "../../src/account.ts";
-import { devWorkspace } from "../../src/paths.ts";
+import { workingFolder } from "../../src/files.ts";
 import { expect, test } from "../../src/test.ts";
 
 // A reply that changed a file is read and put back from under it, live and read back from the
@@ -62,7 +62,7 @@ test.beforeAll(async ({ stack, owner }) => {
     cookies,
   );
   NOTES = `bots/${testBotId}/notes.md`;
-  notes = join(devWorkspace, NOTES);
+  notes = join(workingFolder(), NOTES);
   mkdirSync(dirname(notes), { recursive: true });
   writeFileSync(notes, `${BEFORE}\n`);
 });

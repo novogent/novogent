@@ -8,7 +8,8 @@ import { rpc, type StateCookie } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
 import { chooseTime } from "../../src/controls.ts";
-import { devHermesHome, devWorkspace } from "../../src/paths.ts";
+import { workingFolder } from "../../src/files.ts";
+import { devHermesHome } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
@@ -274,7 +275,7 @@ test("a routine's page runs it now and shows what it found, then edits it and de
       await expect(sheet(each).locator("textarea")).toBeVisible();
     });
     // The edit also gives the routine a file of the working folder to run before bora.
-    writeFileSync(join(devWorkspace, gate), `echo "$1"\necho '{"wakeAgent": false}'\n`);
+    writeFileSync(join(workingFolder(), gate), `echo "$1"\necho '{"wakeAgent": false}'\n`);
     await page.locator("[data-action=edit]").click();
     await sheet(page).locator("input").first().fill(renamed);
     await sheet(page).locator('[data-field="check"]').fill(`${gate} quiet`);
@@ -324,7 +325,7 @@ test("a routine's page runs it now and shows what it found, then edits it and de
     });
     await expect(card(page, made.id)).toHaveCount(0, { timeout: 60_000 });
   } finally {
-    rmSync(join(devWorkspace, gate), { force: true });
+    rmSync(join(workingFolder(), gate), { force: true });
     await cleanUp(stack, cookies);
   }
 });

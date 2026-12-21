@@ -4,10 +4,12 @@ import { crc32 } from "node:zlib";
 
 import { expect, type Page } from "@playwright/test";
 
-import { devWorkspace } from "./paths.ts";
-
 /** The real working folder of the smoke stack's server (`NOVOGENT_WORKSPACE`). */
-export const workingFolder = (): string => realpathSync(devWorkspace);
+export function workingFolder(): string {
+  const folder = process.env.E2E_WORKSPACE;
+  if (!folder) throw new Error("No smoke workspace. Run specs through `pnpm smoke`.");
+  return realpathSync(folder);
+}
 
 const BLOCK = 8 * 1024 * 1024;
 

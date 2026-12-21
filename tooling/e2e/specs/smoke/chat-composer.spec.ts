@@ -9,7 +9,7 @@ import { describeViolations, scanAccessibility } from "../../src/accessibility.t
 import { rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
-import { devWorkspace } from "../../src/paths.ts";
+import { workingFolder } from "../../src/files.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
@@ -773,7 +773,7 @@ test("a reply draws maths, a diagram and a live page whose button prompts the Bo
 }) => {
   // The page tries to read the app's cookie (its frame has no origin of the app's) and has a button
   // that prompts the Bot the way Hermes teaches widgets to.
-  const dir = join(devWorkspace, "novogent-scratch");
+  const dir = join(workingFolder(), "novogent-scratch");
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     join(dir, "smoke-card.html"),

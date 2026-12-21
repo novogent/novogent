@@ -19,6 +19,7 @@ export default async function globalSetup(config: FullConfig): Promise<() => Pro
     logDir: run.logs,
     buildDir: resolve(run.dir, "web-build"),
   });
+  process.env.E2E_WORKSPACE = stack.workspace;
   process.env.E2E_WEB_URL = stack.web;
   process.env.E2E_SERVER_URL = stack.server;
   process.env.E2E_OWNER_CODE = stack.ownerCode;

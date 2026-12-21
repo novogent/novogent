@@ -15,7 +15,7 @@ import {
   signUp,
   type StateCookie,
 } from "../../src/account.ts";
-import { devWorkspace } from "../../src/paths.ts";
+import { workingFolder } from "../../src/files.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
@@ -1017,7 +1017,7 @@ async function companyParts(page: Page, stack: StackUrls, cookies: readonly Stat
     .locator("[data-roster-group]")
     .evaluateAll((rows) => rows.map((row) => ({ id: row.getAttribute("data-roster-group") })));
   const folder = (name: string) => {
-    const path = join(devWorkspace, name);
+    const path = join(workingFolder(), name);
     return existsSync(path) ? readdirSync(path).map((each) => join(path, each)) : [];
   };
   return {
@@ -1081,7 +1081,7 @@ async function settledPlan(
  * and the Bots of later scenarios would find it there.
  */
 function dropOwnFolder(id: string): void {
-  rmSync(join(devWorkspace, "bots", id), { recursive: true, force: true });
+  rmSync(join(workingFolder(), "bots", id), { recursive: true, force: true });
 }
 
 // A run that was stopped leaves its Bot behind; the next one removes it before it starts.

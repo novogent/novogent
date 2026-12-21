@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -32,6 +32,7 @@ export interface StackUrls {
 }
 
 export interface Stack extends StackUrls {
+  readonly workspace: string;
   /**
    * Whether the fake model was already listening or the harness started it; either way it stays
    * up after the run, one the harness started until it has had no call for half an hour.
@@ -77,7 +78,7 @@ async function runToCompletion(options: Parameters<typeof startProcess>[0]): Pro
  * web app; the fake model stays up (`FAKE_MODEL_IDLE_S`).
  */
 export async function startStack(options: StackOptions): Promise<Stack> {
-  const { port: modelPort, outside: workspace } = developmentHome();
+  const { port: modelPort } = developmentHome();
   mkdirSync(devHermesLocks, { recursive: true, mode: 0o700 });
   const started: StartedProcess[] = [];
   const temp = mkdtempSync(join(tmpdir(), "novogent-smoke-"));
@@ -91,6 +92,13 @@ export async function startStack(options: StackOptions): Promise<Stack> {
   };
 
   try {
+    // A restore covers the entire working folder. Keep other projects out of its snapshots.
+    const workspace = join(realpathSync(temp), "installation", "workspace");
+    for (let at = dirname(workspace); ; at = dirname(at)) {
+      if (existsSync(join(at, ".git"))) throw new Error("Smoke workspace is inside a repository");
+      if (at === dirname(at)) break;
+    }
+    mkdirSync(workspace, { recursive: true, mode: 0o700 });
     const base: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "development" };
     // Only the server gets a Hermes home, and only the development one.
     delete base.HERMES_HOME;
@@ -224,7 +232,7 @@ export async function startStack(options: StackOptions): Promise<Stack> {
       async (response) => response.ok && (await response.text()).includes('id="app"'),
     );
 
-    return { web, server, ownerCode, fakeModel, stop };
+    return { web, server, ownerCode, workspace, fakeModel, stop };
   } catch (error) {
     await stop();
     throw error;

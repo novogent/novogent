@@ -47,8 +47,7 @@ test.describe.configure({ mode: "serial", timeout: 300_000 });
 
 const tag = randomBytes(3).toString("hex");
 const FOLDER = `smoke-files-${tag}`;
-const root = workingFolder();
-const here = join(root, FOLDER);
+let here: string;
 const scratch = mkdtempSync(join(tmpdir(), "novogent-smoke-files-"));
 const PDF = `report-${tag}.pdf`;
 const CSV = `rows-${tag}.csv`;
@@ -96,7 +95,8 @@ async function openFolder(page: Page, path: string): Promise<void> {
 }
 
 test.beforeAll(() => {
-  botDir = join(root, "bots", fixtures.ada, `smoke-files-${tag}`);
+  here = join(workingFolder(), FOLDER);
+  botDir = join(workingFolder(), "bots", fixtures.ada, `smoke-files-${tag}`);
   mkdirSync(join(here, "project"), { recursive: true });
   writeFileSync(join(here, PDF), pdfWithPages(3));
   writeFileSync(join(here, CSV), csvWithRows(ROWS));
@@ -333,7 +333,7 @@ test("search, a new folder, rename, move, delete and its undo, and nothing outsi
     );
     expect(refused, `${path} refuses a path outside the folder`).toBeInstanceOf(Refused);
   }
-  expect(existsSync(join(root, "escaped.pdf"))).toBe(false);
+  expect(existsSync(join(workingFolder(), "escaped.pdf"))).toBe(false);
 });
 
 test("a text file is edited in place, saved, undone, refused over another's change and found by its words", async ({

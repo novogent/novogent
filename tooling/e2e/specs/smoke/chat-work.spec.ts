@@ -4,7 +4,8 @@ import { join } from "node:path";
 
 import type { Page, Route } from "@playwright/test";
 
-import { devHermesHome, devWorkspace } from "../../src/paths.ts";
+import { workingFolder } from "../../src/files.ts";
+import { devHermesHome } from "../../src/paths.ts";
 
 import { describeViolations, scanAccessibility } from "../../src/accessibility.ts";
 import { Refused, rpc } from "../../src/account.ts";
@@ -280,7 +281,7 @@ test("a picture a step looked at shows under its line, served from the workspace
   page,
 }) => {
   // A one-pixel PNG in the development workspace, which the server may serve.
-  const dir = join(devWorkspace, "novogent-scratch");
+  const dir = join(workingFolder(), "novogent-scratch");
   mkdirSync(dir, { recursive: true });
   const picture = join(dir, "smoke-picture.png");
   writeFileSync(
@@ -340,7 +341,7 @@ test("a reply's chart shows in place and its sheet is a card that downloads; a m
   owner,
   stack,
 }) => {
-  const dir = join(devWorkspace, "novogent-scratch");
+  const dir = join(workingFolder(), "novogent-scratch");
   mkdirSync(dir, { recursive: true });
   const name = `smoke-sales-${randomBytes(3).toString("hex")}.csv`;
   const chart = join(dir, "smoke-chart.png");
@@ -492,7 +493,7 @@ async function clipWebm(page: Page): Promise<Buffer> {
 test("a video a reply hands over plays under its card once asked, and closes again", async ({
   page,
 }) => {
-  const dir = join(devWorkspace, "novogent-scratch");
+  const dir = join(workingFolder(), "novogent-scratch");
   mkdirSync(dir, { recursive: true });
   const name = `smoke-clip-${randomBytes(3).toString("hex")}.webm`;
   const clip = join(dir, name);
@@ -851,7 +852,7 @@ test("the side panel's Work tab lists the files the Bot handed over and reads th
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  const dir = join(devWorkspace, "novogent-scratch");
+  const dir = join(workingFolder(), "novogent-scratch");
   mkdirSync(dir, { recursive: true });
   const name = `smoke-work-${randomBytes(3).toString("hex")}.csv`;
   const sheet = join(dir, name);
@@ -896,7 +897,7 @@ test("the side panel's Files tab walks the Bot's own folder, reads its files bes
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const sub = `smoke-files-${randomBytes(3).toString("hex")}`;
-  const dir = join(devWorkspace, "bots", fixtures.bora, sub);
+  const dir = join(workingFolder(), "bots", fixtures.bora, sub);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "plan.md"), "# Launch plan\n\nShip on Friday.\n");
   try {
