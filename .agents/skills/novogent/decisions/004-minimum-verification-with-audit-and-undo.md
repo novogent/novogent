@@ -17,6 +17,7 @@ Minimum verification is the default operating mode for every installation.
 - A person receives only the closed list of risks (by default: spending above the limit and recurring commitments, legal and identity matters, account health, goal conflicts) and the inputs only a person can give (sign-in, two-factor steps, CAPTCHA through takeover).
 - An escalation arrives as a record with the rest of the work done: options, a recommendation, the cost of waiting and the silence default.
 - Safety comes from audit records and easy undo. Do not add a confirmation dialog or an approval step where a record plus undo works. A destructive action with no undo is the case for a record that says so, not for a generic prompt.
+- An action that leaves the company and has no undo (an email, an invitation, a message to someone outside) waits for a person's Send by default. An owner can switch the company to act on its own, and then such an action goes out at once and leaves its record. It waits as a draft a person sends or cancels, while the Bot carries on with the rest.
 - A company may tighten the policy: Hermes approval mode (`manual`, `smart`, `off`, default `off`) and its own closed-list items. Each tightening is itself a decision record.
 
 ## Alternatives and consequences
@@ -29,7 +30,7 @@ Minimum verification is the default operating mode for every installation.
 
 ## Implementation and evidence
 
-Not implemented. Today [packages/hermes](../../../../packages/hermes/src/connection.ts) fails every gateway server request (approval, clarify, secret) with `-32601`, so a Bot never waits on a person; this matches the default but gives a company no way to tighten it yet. The audit log, decision records, closed list and undo are planned company-layer records ([data architecture](../references/data/architecture.md)) for phase 2. The operating policy is written into each Bot's persona (plan 5.4), which is also planned.
+The operating policy, the audit log with its undo, escalations and held sends are implemented; [ADR-024](024-company-layer-on-hermes.md) names their owners. Held sends do not meet the decision yet in two ways: `holdSends` starts off ([policy.ts](../../../../packages/api/src/company/policy.ts)), and the hook in [sends.py](../../../../hermes-plugin/sends.py) knows only the tools it lists. A connection's (MCP) tool, which is how a Bot sends email, says nothing about whether it sends, so it is not held.
 
 ## Verification
 
