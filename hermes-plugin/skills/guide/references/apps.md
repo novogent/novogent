@@ -58,7 +58,7 @@ The app's page runs in a closed frame and reaches the company only through `wind
 - `await novogent.ready` before anything else; it gives `app`, `person` (who is using it), `locale` and `scheme` (`light` or `dark`).
 - `novogent.records("customers")` keeps the app's records: `list({ after, limit })` returns a page of `records` and `next`, `get(id)`, `put(data, { id, revision })` and `remove(id)`. Each record has an `id`, its `data` and a `revision`. Pass the `revision` you read to `put` so a change made since is not overwritten: the write is refused with `CONFLICT`, and you read it again.
 - `novogent.call(action, input)` runs one of the manifest's `actions` and returns its result. A refused call rejects with an error whose `code` says why.
-- `novogent.backend(path, { method, query, body })` calls the app's server part and returns its JSON; an answer outside 2xx rejects with `code` `BACKEND`, its `status` and its `body`.
+- `novogent.backend(path, { method, query, body })` calls the app's server part and returns its JSON; an answer outside 2xx rejects with `code` `BACKEND`, its `status` and its `body`, and with the answer's `detail` as its message (FastAPI's list of field errors as `field: message`).
 - `novogent.send(prompt)` hands a short request (up to 440 characters) to the app's Bot as a hidden turn of the person's chat, at most one a second.
 - `novogent.navigate("/board")` takes the person to a Novogent page (`references/pages.md`).
 - `novogent.storage` keeps small settings of this person on this device; `localStorage` works too.

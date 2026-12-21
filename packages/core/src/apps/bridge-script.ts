@@ -30,9 +30,12 @@ addEventListener("message",receive);D.addEventListener("message",receive);
 function ask(m){return ready.then(function(){return new Promise(function(ok,no){var id=++seq;waiting[id]=[ok,no];m.id=id;
 if(!post(m)){delete waiting[id];var er=new Error("This page is not open in Novogent.");er.code="UNDELIVERED";no(er);}});});}
 function call(a,i){return ask({type:"novogent:call",action:String(a),input:i===undefined?null:i});}
+function said(b,s){var d=b&&b.detail;if(typeof d==="string"&&d)return d;
+if(Array.isArray(d)){var m=d.map(function(x){return x&&x.msg?(Array.isArray(x.loc)?x.loc.join(".")+": ":"")+x.msg:"";}).filter(Boolean).join("; ");if(m)return m;}
+return typeof b==="string"&&b?b:"The server part answered "+s;}
 function backend(p,o){o=o||{};return ask({type:"novogent:backend",method:String(o.method||"GET"),path:String(p==null?"":p),query:o.query,body:o.body}).then(function(r){
-if(r.status>=200&&r.status<300)return r.body;var b=r.body,er=new Error(b&&typeof b.detail==="string"?b.detail:typeof b==="string"&&b?b:"The server part answered "+r.status);
-er.code="BACKEND";er.status=r.status;er.body=b;throw er;});}
+if(r.status>=200&&r.status<300)return r.body;var er=new Error(said(r.body,r.status));
+er.code="BACKEND";er.status=r.status;er.body=r.body;throw er;});}
 function problem(m){m=String(m||"").slice(0,500);if(!m||seen[m])return;seen[m]=1;post({type:"novogent:problem",kind:"error",message:m});}
 addEventListener("error",function(e){problem((e.error&&e.error.stack)||e.message||(e.target&&e.target.src?"Could not load "+e.target.src:""));},true);
 addEventListener("unhandledrejection",function(e){var r=e.reason;problem((r&&r.stack)||(r&&r.message)||String(r));});

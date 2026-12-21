@@ -25,7 +25,10 @@ interface NovogentError extends Error {
   code: string;
 }
 
-/** The server part answered outside 2xx: `code` is BACKEND, with its status and body. */
+/**
+ * The server part answered outside 2xx: `code` is BACKEND, with its status and body; the message is
+ * the answer's `detail`, FastAPI's field errors as "field: message".
+ */
 interface NovogentBackendError extends NovogentError {
   status: number;
   body: unknown;
