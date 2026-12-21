@@ -16,7 +16,7 @@ import {
 } from "../schemas/templates";
 import { readLink } from "../templates/link";
 import { listShares, shareTemplate, stopShare } from "../templates/shares";
-import { makeBot } from "./bot-admin";
+import { makeBot } from "../company/provision";
 import { readyMadeRouter } from "./ready-made";
 
 // The ready-made templates (./ready-made), and Bot templates by link (Hermes rung 1: a profile
@@ -155,6 +155,7 @@ export const templatesRouter = {
         throw errors.TEMPLATE_TOO_BIG();
       }
       const saved = await makeBot(context, {
+        home: "primary",
         profileName: input.profileName,
         name: input.name,
         hue: input.hue,

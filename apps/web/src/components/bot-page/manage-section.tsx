@@ -4,7 +4,7 @@ import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Copy, Download, Share2 } from "lucide-react";
 import { useState } from "react";
@@ -14,20 +14,30 @@ import { BotFace } from "@/components/bot-face";
 import { ShareTemplateSheet } from "@/components/bot-editor/share-template";
 import { Sheet } from "@/components/bot-page/sheet";
 import { Section } from "@/components/page";
+import { HomeChoice, homeOf, useHomeChoice, usePlacement } from "@/components/roster/home-choice";
 import { ButtonRow, ListGroup, Tile } from "@/components/settings/list";
+import { useShell } from "@/components/shell/shell-context";
+import { LoadError } from "@/components/states";
 import { saveFile } from "@/lib/save-file";
-import { client, orpc } from "@/utils/orpc";
+import { client } from "@/utils/orpc";
 
 /**
  * What a person does with the Bot as a whole, at the foot of its page: a file of the Bot to keep
  * (its keys and sign-ins stay here), the Bot as a template to share, a copy under a new name and,
- * for every Bot but the main one, Delete, which asks once because it cannot be undone.
+ * for Bots outside the default profile of each computer, Delete, which cannot be undone.
  */
 export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: readonly string[] }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const bots = useQuery(orpc.bots.list.queryOptions());
+  const { roster } = useShell();
+  const source = roster.rows.find((row) => row.id === bot.id)?.bot;
+  const pending = usePlacement();
+  const [copyHome, setCopyHome] = useState<string | null>(null);
+  const choice = useHomeChoice(copyHome ?? (source ? homeOf(source) : "primary"));
+  const sourceOption = source && choice.options.get(homeOf(source));
+  const sourceReady = sourceOption && !sourceOption.disabled;
+  const canDelete = !bot.isDefault && bot.profileName !== "default";
   const [exporting, setExporting] = useState(false);
   const [copying, setCopying] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -51,28 +61,32 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
   };
 
   const duplicate = async () => {
+    if (!sourceReady || !choice.available || copying) return;
     setCopying(true);
     try {
       let copyName = t("botEditor.copyName", { name: bot.name });
       for (let n = 2; takenNames.includes(copyName); n += 1) {
         copyName = t("botEditor.copyNameN", { name: bot.name, n });
       }
-      const profileName = profileNameFor(
-        copyName,
-        (bots.data ?? []).map((other) => other.profileName),
-      );
-      const saved = await client.botAdmin.duplicate({
-        botId: bot.id,
+      const profileName = profileNameFor(copyName, choice.takenProfiles);
+      const placement = pending.take(JSON.stringify([choice.home, bot.id]), {
         profileName,
         name: copyName,
         hue: hueForBot({ id: profileName }),
       });
+      const saved = await client.botAdmin.duplicate({
+        home: choice.home,
+        botId: bot.id,
+        ...placement,
+      });
+      pending.clear();
       toast.success(t("botEditor.duplicated", { name: saved.bot.name }), {
         description: t("botEditor.duplicatedNote"),
       });
       await queryClient.invalidateQueries();
       void navigate({ to: "/bots/$botId", params: { botId: saved.bot.id } });
-    } catch {
+    } catch (error) {
+      pending.failed(error);
       toast.error(t("botEditor.duplicateFailed", { name: bot.name }));
     } finally {
       setCopying(false);
@@ -81,7 +95,13 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
 
   return (
     <Section title={t("botPage.manage.title")} id="manage">
-      <ListGroup footer={bot.isDefault ? t("botEditor.mainBotStays") : undefined}>
+      <ListGroup
+        footer={
+          canDelete
+            ? undefined
+            : t(bot.isDefault ? "botEditor.mainBotStays" : "botEditor.defaultBotStays")
+        }
+      >
         <ButtonRow
           id="bot-export"
           icon={
@@ -105,6 +125,24 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
           onClick={() => setSharing(true)}
           chevron
         />
+        {roster.status === "ready" && !sourceReady ? (
+          <li className="px-4 py-3 not-first:separator-t">
+            <LoadError
+              message={sourceOption?.detail ?? t("botPage.loadError")}
+              onRetry={roster.retry}
+            />
+          </li>
+        ) : choice.visible ? (
+          <li className="px-4 py-3 not-first:separator-t">
+            <HomeChoice
+              id="duplicate-home"
+              label={t("botEditor.copyTo")}
+              choice={choice}
+              onChange={setCopyHome}
+              disabled={copying}
+            />
+          </li>
+        ) : null}
         <ButtonRow
           id="bot-duplicate"
           icon={
@@ -114,11 +152,11 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
           }
           title={name ? t("botEditor.duplicate", { name }) : t("botEditor.duplicateBot")}
           trailing={copying ? <Spinner className="size-4 text-ink-2" /> : undefined}
-          disabled={copying || bots.isPending}
+          disabled={copying || !sourceReady || !choice.available}
           onClick={() => void duplicate()}
         />
       </ListGroup>
-      {bot.isDefault ? null : (
+      {!canDelete ? null : (
         <ListGroup>
           <ButtonRow
             id="bot-delete"
@@ -133,7 +171,7 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
         onOpenChange={setSharing}
         bot={{ id: bot.id, name: bot.name, hue }}
       />
-      {bot.isDefault ? null : (
+      {!canDelete ? null : (
         <DeleteDialog
           open={confirming}
           onOpenChange={setConfirming}

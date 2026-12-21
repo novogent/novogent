@@ -4,8 +4,6 @@ export const accounts: Catalog["accounts"] = {
   title: "Modeller",
   intro: "Bot’larının düşünürken kullandığı servisler.",
   machine: {
-    label: "Bilgisayar",
-    missing: "#{{id}} numaralı bilgisayar artık listede yok. Başka bir bilgisayar seç.",
     defaultBot: "Varsayılan Bot",
   },
   loadError: "Modeller şu an yüklenemiyor. Hermes’in çalıştığından emin ol, sonra tekrar dene.",

@@ -3,6 +3,8 @@ import type { Catalog } from "../en";
 export const roster: Catalog["roster"] = {
   allBots: "Tüm Bot'lar",
   machine: {
+    label: "Bilgisayar",
+    missing: "#{{id}} numaralı bilgisayar artık listede yok. Başka bir bilgisayar seç.",
     primary: "Ana sunucu",
     unnamed: "Bilgisayar",
     offline: "Bilgisayar çevrimdışı",

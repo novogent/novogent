@@ -88,7 +88,7 @@ import {
   type MemoryModel,
   type LearnedFact,
 } from "../schemas/memory";
-import { makeBot } from "./bot-admin";
+import { makeBot } from "../company/provision";
 
 // The company's memory service (ADR-026): turning it on and off, and the facts each memory keeps,
 // which every signed-in person may read and change as with a Bot's built-in memory. A person's own
@@ -196,6 +196,7 @@ function makeKeeper(
 ) {
   return async (profileName: string) => {
     const saved = await makeBot(context, {
+      home: "primary",
       ...keeper,
       profileName,
       soul: KEEPER_SOUL,

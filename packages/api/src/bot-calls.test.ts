@@ -326,11 +326,15 @@ test("creating a Bot requires a profile name and refuses a proposed Bot ID alone
   assert.ok(creation && "action" in creation);
   const schema = z.object({ required: z.array(z.string()) }).parse(creation.action.input);
   assert.ok(schema.required.includes("profileName"));
+  assert.ok(schema.required.includes("home"));
   await assert.rejects(
     runAction(
       server(),
       { profile: ada, person: null },
-      { action: "botAdmin.createByChat", input: { id: ada, name: "Ada", hue: 45 } },
+      {
+        action: "botAdmin.createByChat",
+        input: { id: ada, name: "Ada", hue: 45, home: "primary" },
+      },
     ),
     refusedWith(/profileName/),
   );

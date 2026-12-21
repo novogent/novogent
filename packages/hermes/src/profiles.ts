@@ -5,6 +5,7 @@ import { isAbsolute, join, relative } from "node:path";
 import { promisify } from "node:util";
 
 import { create as packTar, extract as unpackTar } from "tar";
+import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { z } from "zod";
 
 import { ProfileWriteConflict } from "./activity";
@@ -12,6 +13,7 @@ import {
   readAnswerStyle,
   sameStoredStyle,
   saveAnswerStyle,
+  storedAnswerStyleSchema,
   type StoredAnswerStyle,
 } from "./answer-style";
 import { HermesApiError, type HermesApi } from "./api";
@@ -20,6 +22,7 @@ import type { HermesHub } from "./hub";
 import { hermesProcessEnv } from "./install";
 import { assertProfileName } from "./profile-name";
 import { hermesProfileSchema } from "./schemas";
+import { readText } from "./skill-files";
 
 // Making, shaping and removing a Bot's profile. The gateway's `profiles.*` methods are answered by
 // an older handler on the shared gateway at the installed version (developer-guide/
@@ -66,25 +69,14 @@ export async function readProfileRow(hub: HermesHub, name: string): Promise<Prof
 
 const createdSchema = z.object({ ok: z.boolean().nullish(), name: z.string().nullish() });
 
-/**
- * Creates a fresh profile that starts on the main Bot's model and shares its model accounts, as
- * Bot Mode does (`share_auth`, `mirror_credentials`). With `cloneFrom` it copies that profile's
- * config, SOUL, installed skills and identity files instead (Hermes's `clone_from`); its memory,
- * sessions and messaging channels stay with the original.
- */
+/** A new Bot starts with the receiving installation's main model accounts. */
 export async function createProfile(
   hub: HermesHub,
-  input: { name: string; description: string } & (
-    | { soul: string; cloneFrom?: undefined }
-    | { soul?: undefined; cloneFrom: string }
-  ),
+  input: { name: string; description: string; soul: string },
 ): Promise<void> {
   assertProfileName(input.name);
-  if (input.cloneFrom !== undefined) assertProfileName(input.cloneFrom);
   const params = {
-    name: input.name,
-    description: input.description,
-    ...(input.cloneFrom !== undefined ? { clone_from: input.cloneFrom } : { soul: input.soul }),
+    ...input,
     share_auth: true,
     mirror_credentials: true,
   };
@@ -444,36 +436,165 @@ const inside = (dir: string, path: string) => {
   return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
 };
 
-/** What Hermes's import extracts (`hermes_cli/archive_safe.py`); any other entry fails the import. */
+type ImportMode = "import" | "duplicate";
+
+// Keep the portable parts of Hermes's default-profile export (hermes_cli/profiles.py) for named
+// profiles too. An uploaded file may never have passed through Hermes's export exclusions.
 const IMPORTABLE = new Set(["File", "OldFile", "ContiguousFile", "Directory"]);
-// Named profiles can include a live SQLite store bound to the source profile. As in Hermes's
-// default-profile export, never open another Bot's session database under a new identity.
-const LOCAL_HISTORY = new Set([
-  "sessions",
-  "backups",
-  "checkpoints",
-  "state-snapshots",
-  "logs",
-  "gateway.lock",
-  "gateway.pid",
-  "gateway_state.json",
-  "processes.json",
-  "install_id",
+const PERSONA = new Set([
+  "SOUL.md",
+  "AGENTS.md",
+  "CLAUDE.md",
+  "system_prompt.md",
+  ".cursorrules",
+  "profile.yaml",
+  "config.yaml",
 ]);
-function importable(path: string, entry: object) {
-  if (!("type" in entry) || !IMPORTABLE.has(String(entry.type))) return false;
-  const root = path.split("/")[1];
-  return (
-    !root ||
-    (!LOCAL_HISTORY.has(root) && !/^(?:state|hermes_state|response_store)\.db(?:$|[.-])/.test(root))
+const MEMORY = new Set(["MEMORY.md", "USER.md", "todo.json"]);
+// Credential stores may be nested inside a skill, even when the profile itself has no sign-in.
+const PRIVATE_FILE =
+  /^(?:\.|_netrc$|npmrc$|id_(?:rsa|dsa|ecdsa|ed25519))|(?:\.(?:pem|key|p12|pfx)|_history)$/i;
+const PRIVATE_STORE =
+  /(?:^|[-_.])(?:auth|oauth|credentials?|secrets?|tokens?|api[-_]?key|vault|pairing)(?:$|\.(?:json|ya?ml|env|ini|txt)(?:\.|$))/i;
+const LOCAL_STATE =
+  /^(?:config\.ya?ml|bot-desktop|browser[-_]profiles?|gateway-connections?|install_id|authority\.json|server\.json)(?:\.|$)|\.(?:sqlite3?|db)(?:$|-)/i;
+
+function portableEntry(parts: string[], directory: boolean, mode: ImportMode): boolean {
+  const [root, child] = parts;
+  if (!root) return directory;
+  if (PERSONA.has(root)) return parts.length === 1 && !directory;
+  if (root === "plugins") return parts.length === 1 && directory;
+  if (root === "assets")
+    return parts.length === 2 && !directory && /^avatar\.(png|jpe?g|webp)$/.test(child ?? "");
+  if (mode === "import") {
+    if (MEMORY.has(root)) return parts.length === 1 && !directory;
+    if (root === "memories") return parts.length === 2 && MEMORY.has(child ?? "") && !directory;
+    if (root === "cron") return parts.length === 2 && child === "jobs.json" && !directory;
+  }
+  if (
+    root !== "skills" &&
+    root !== "scripts" &&
+    root !== "preferences" &&
+    !(mode === "import" && root === "knowledge")
+  )
+    return false;
+  return !parts.some(
+    (part) => PRIVATE_FILE.test(part) || PRIVATE_STORE.test(part) || LOCAL_STATE.test(part),
   );
 }
 
+// A provider, channel or plugin can keep credentials alongside ordinary settings. Transfer only
+// the settings that belong to the Bot, leaving connections and permissions to the receiving home.
+const fields = <T extends z.core.$ZodShape>(shape: T) => z.object(shape).partial().nullish();
+const names = z.array(z.string());
+const portableConfig = fields({
+  model: z.union([z.string(), describedSchema.shape.model]),
+  toolsets: names,
+  agent: fields({
+    max_turns: z.number().nullable(),
+    reasoning_effort: z.string().nullable(),
+    temperature: z.number().nullable(),
+    disabled_toolsets: names,
+  }),
+  skills: fields({ auto_load: names, disabled: names, write_approval: z.boolean() }),
+  memory: fields({ write_approval: z.boolean() }),
+  display: fields({ busy_input_mode: z.string(), language: z.string(), theme: z.string() }),
+  voice: fields({ voice_chat_mode: z.string() }),
+  plugins: fields({
+    entries: fields({
+      novogent: fields({ settings: fields({ answer_style: storedAnswerStyleSchema }) }),
+    }),
+  }),
+});
+const portableProfile = fields({
+  display_name: z.string(),
+  description: z.string(),
+  ui_meta: fields({
+    "hermes-bots": fields({ title: z.string(), color: z.string() }),
+    novogent: fields({
+      hue: z.number(),
+      template: z.string(),
+      image: z.number(),
+      avatar: fields({
+        shape: z.string(),
+        tune: z.record(z.string(), z.number()),
+        skin: z.string().nullable(),
+        color: z.string().nullable(),
+        eyeColor: z.string().nullable(),
+        eyeStyle: z.string(),
+        view: z.string(),
+        voiceLook: z.string().nullable(),
+        antenna: fields({ shown: z.boolean(), size: z.number(), bounce: z.number() }),
+        habits: fields({
+          lookAround: z.boolean(),
+          followPointer: z.boolean(),
+          petting: z.boolean(),
+          squeeze: z.boolean(),
+          tug: z.boolean(),
+          sleepAfter: z.number(),
+          wakeOn: z.string(),
+        }),
+        moments: z.record(z.string(), z.string()),
+      }),
+    }),
+  }),
+});
+
+async function portableArchive(dir: string, source: string | Uint8Array, mode: ImportMode) {
+  // node-tar cannot copy a large Hermes export directly into another archive with @archive.
+  const tree = join(dir, "tree");
+  await mkdir(tree);
+  let profile: string | undefined;
+  let expanded = 0;
+  const invalid = () => new ProfileRefused("Invalid Bot archive");
+  try {
+    await unpackTar({
+      ...(typeof source === "string" ? { file: source } : { input: source }),
+      cwd: tree,
+      strict: true,
+      preserveOwner: false,
+      filter(path, entry) {
+        const [root, ...parts] = path.split("/").filter((part) => part && part !== ".");
+        if (!root || path.startsWith("/") || /[\\:]/.test(path) || parts.includes(".."))
+          throw invalid();
+        if (!profile) {
+          assertProfileName(root);
+          profile = root;
+        }
+        if (profile !== root) throw invalid();
+        if (!IMPORTABLE.has(entry.type) || !portableEntry(parts, entry.type === "Directory", mode))
+          return false;
+        // Count expanded content before extracting an untrusted compressed upload.
+        expanded += entry.size;
+        if (!Number.isSafeInteger(expanded) || expanded > 1024 ** 3) throw invalid();
+        return true;
+      },
+    });
+    if (!profile) throw invalid();
+    const files = await readdir(join(tree, profile));
+    for (const [file, schema] of [
+      ["config.yaml", portableConfig],
+      ["profile.yaml", portableProfile],
+    ] as const) {
+      if (!files.includes(file)) continue;
+      const path = join(tree, profile, file);
+      const text = await readText(path);
+      if (text === null) throw invalid();
+      const data: unknown = parseYaml(text, { maxAliasCount: 0, logLevel: "error" });
+      await writeFile(path, stringifyYaml(schema.parse(data ?? {})));
+    }
+    const portable = join(dir, "portable.bot.tar.gz");
+    await packTar({ gzip: true, portable: true, file: portable, cwd: tree }, [profile]);
+    return portable;
+  } catch {
+    // YAML errors may quote a line containing a credential.
+    throw invalid();
+  }
+}
+
 /**
- * The profile as a `.tar.gz` archive. Hermes leaves out its keys, sign-ins and other credentials
- * (`hermes_cli/profiles.py` export exclusions), so the file can be shared. Its export keeps a link
- * as a link, which its own import refuses and which may point anywhere on this machine, so links
- * are left out; the plugin link every Bot has is made again when the file is brought in.
+ * The profile as a `.tar.gz` archive. Hermes scrubs secrets on export. We also leave out links,
+ * runtime state and local history. The receiving home makes its own link to Novogent's plugin.
  */
 export async function exportProfile(
   hub: { api: Pick<HermesApi, "request"> },
@@ -487,27 +608,21 @@ export async function exportProfile(
       timeoutMs: LONG_MS,
     });
     if (!inside(dir, archive)) throw new Error("Hermes wrote the export outside its folder");
-    // Unpacked and packed again: node-tar never settles when it copies a large Hermes export
-    // straight from one archive into another (`@archive`).
-    const tree = join(dir, "tree");
-    await mkdir(tree);
-    await unpackTar({ file: archive, cwd: tree, filter: importable });
-    const portable = join(dir, `${name}.bot.tar.gz`);
-    await packTar({ gzip: true, portable: true, file: portable, cwd: tree }, await readdir(tree));
+    const portable = await portableArchive(dir, archive, "import");
     return new Uint8Array(await readFile(portable));
   });
 }
 
-/** Brings in a profile archive (exported from Novogent or Hermes) as the profile `name`. */
+/** Hermes imports the filtered profile as `name`. A duplicate starts without memory or schedules. */
 export async function importProfile(
   hub: HermesHub,
   archive: Uint8Array,
   name: string,
+  mode: ImportMode = "import",
 ): Promise<string> {
   assertProfileName(name);
   return withScratch(async (dir) => {
-    const path = join(dir, "bot.tar.gz");
-    await writeFile(path, archive);
+    const path = await portableArchive(dir, archive, mode);
     const imported = await hub.api
       .request("POST", "/api/profiles/import", {
         body: { archive: path, name },
@@ -518,7 +633,7 @@ export async function importProfile(
         const reason = refusal(error);
         throw reason ? new ProfileRefused(reason, { cause: error }) : error;
       });
-    assertProfileName(imported.name);
+    if (imported.name !== name) throw new ProfileRefused("Hermes imported a different profile");
     return imported.name;
   });
 }

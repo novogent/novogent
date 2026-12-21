@@ -1,3 +1,12 @@
+import {
+  atProfile,
+  profileAction,
+  profileResult,
+  archiveCommand,
+  archiveHeader,
+  archiveReceipt,
+  beginProfile,
+} from "./profile-actions";
 import { applySetting, settingAction, settingResult } from "./setting-actions";
 import { executeModel, modelAction, modelAnswer } from "./model-host";
 import { pickModel, pickerAction, pickerResult } from "./model-picker";
@@ -5,7 +14,7 @@ import { rosterAction, rosterResult, rosterOperation } from "./filing";
 import { followPresence, presenceFrame, presenceMembers } from "./presence";
 import { inspectSnapshot, snapshotAction, snapshotResult } from "../files/snapshots";
 import { OfferedFiles, chunks, dataChunk, fileQuery, fileSummary } from "../files/downloads";
-import { Attachments, attachmentCommand, attachmentReceipt } from "../files/attachments";
+import { Attachments, Transfers, attachmentCommand, attachmentReceipt } from "../files/attachments";
 import { usageWindowSchema, usageLineSchema } from "../schemas/budget";
 import { budgetAction, budgetResult, controlBudget } from "./budget-actions";
 import { botUsageSchema } from "./spend";
@@ -67,13 +76,15 @@ const sessionId = z.string().min(1).max(200);
 const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
 const spend = z.strictObject({ kind: z.literal("spend"), target });
 const usage = z.strictObject({ kind: z.literal("usage"), target, days: usageWindowSchema });
-const request = z.discriminatedUnion("kind", [
+export const peerRequest = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("modelService"),
     target,
     principal: z.uuid(),
     action: modelAction,
   }),
+  z.strictObject({ kind: z.literal("profile"), target, action: profileAction }),
+  z.strictObject({ kind: z.literal("archive"), target, part: archiveCommand }),
   z.strictObject({ kind: z.literal("settings"), target, action: settingAction }),
   z.strictObject({ kind: z.literal("picker"), target, action: pickerAction }),
   z.strictObject({ kind: z.literal("filing"), target, action: rosterAction }),
@@ -109,9 +120,11 @@ const request = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("set"), target, mode: busyInputSchema }),
   z.strictObject({ kind: z.literal("receipt"), target, write: z.uuid() }),
 ]);
-export type PeerRequest = z.infer<typeof request>;
+export type PeerRequest = z.infer<typeof peerRequest>;
 const outcome = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("modelService"), target, result: modelAnswer }),
+  z.strictObject({ kind: z.literal("profile"), target, result: profileResult }),
+  z.strictObject({ kind: z.literal("archive"), target, receipt: archiveReceipt }),
   z.strictObject({ kind: z.literal("settings"), target, result: settingResult }),
   z.strictObject({ kind: z.literal("picker"), target, result: pickerResult }),
   z.strictObject({ kind: z.literal("filing"), target, result: rosterResult }),
@@ -211,6 +224,7 @@ interface Receipt {
 export class PeerHost {
   private readonly files = new OfferedFiles();
   private readonly attachments = new Attachments();
+  private readonly archives = new Transfers<z.infer<typeof archiveHeader>>();
   private readonly receipts = new Map<string, Receipt>();
   private readonly writing = new Set<string>();
   private active = 0;
@@ -337,6 +351,31 @@ export class PeerHost {
           signal,
         });
         await verify();
+        yield { kind: command.kind, target: bot, result };
+        return;
+      }
+      if (command.kind === "archive") {
+        if (bot.name !== "default") throw new ORPCError("FORBIDDEN");
+        const receipt = await this.archives.receive(
+          fileSource(session, bot),
+          command.part,
+          (bytes, header) => beginProfile(this.hub, { ...header, bytes }),
+        );
+        await verify();
+        yield { kind: command.kind, target: bot, receipt };
+        return;
+      }
+      if (command.kind === "profile") {
+        const result = await atProfile(this.hub, bot.name, command.action);
+        if (result.op === "delete") {
+          const after = await this.hub.discover([]);
+          signal.throwIfAborted();
+          if (
+            after.identity !== session.installation ||
+            after.profiles.some((row) => row.proof === bot.proof)
+          )
+            throw new ORPCError("CONFLICT");
+        } else await verify();
         yield { kind: command.kind, target: bot, result };
         return;
       }
@@ -574,7 +613,7 @@ export const peerRouter = {
     }),
   run: os
     .$context<PeerContext>()
-    .input(z.strictObject({ stamp, command: request }))
+    .input(z.strictObject({ stamp, command: peerRequest }))
     .output(eventIterator(peerEvent))
     .handler(async function* ({ context, input, signal }) {
       if (!sameSession(input.stamp, context.session)) throw new ORPCError("FORBIDDEN");

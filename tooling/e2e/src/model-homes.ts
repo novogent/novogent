@@ -34,12 +34,7 @@ function accounts(id: string, name: string) {
   };
 }
 
-/** Both computers have a default profile. Only the studio's local engine is unavailable. */
-export async function checkModelHomes(
-  page: Page,
-  stack: StackUrls,
-  ids: { main: string; bora: string },
-) {
+async function twoComputers(page: Page, ids: { main: string; bora: string }) {
   const companyId = randomUUID();
   const studio = randomUUID();
   await scriptLiveStream(page, "live.watch", () => [
@@ -84,6 +79,47 @@ export async function checkModelHomes(
     },
   ]);
 
+  return studio;
+}
+
+/** A failed request and a retry must stay on the selected computer. Neither reaches Hermes. */
+export async function checkBotPlacement(
+  page: Page,
+  stack: StackUrls,
+  ids: { main: string; bora: string },
+) {
+  const studio = await twoComputers(page, ids);
+  const submissions: unknown[] = [];
+  await page.route(/\/rpc\/botAdmin\/create$/, async (route) => {
+    const body: unknown = route.request().postDataJSON();
+    submissions.push(body && typeof body === "object" && "json" in body ? body.json : null);
+    await route.abort("connectionrefused");
+  });
+  await page.goto(`${stack.web}/bots/new?start=scratch`);
+  const computer = selectNamed(page, "bot-home");
+  await expect(computer).toHaveAttribute("data-value", "primary", { timeout: 60_000 });
+  await choose(page, computer, studio);
+  await expect(computer).toHaveAttribute("data-value", studio);
+  const field = page.locator("main form input").first();
+  await field.fill("Curator");
+  for (let i = 1; i <= 2; i++) {
+    await page.locator('main button[type="submit"]').click();
+    await expect.poll(() => submissions.length).toBe(i);
+    await expect(page.locator("main").getByRole("alert")).toBeVisible({ timeout: 30_000 });
+    await expect(field).toHaveValue("Curator");
+    await expect(computer).toHaveAttribute("data-value", studio);
+    expect(submissions[i - 1]).toMatchObject({ home: studio, profileName: "curator" });
+  }
+  expect(submissions[1]).toEqual(submissions[0]);
+}
+
+/** Both computers have a default profile. Only the studio's local engine is unavailable. */
+export async function checkModelHomes(
+  page: Page,
+  stack: StackUrls,
+  ids: { main: string; bora: string },
+) {
+  const studio = await twoComputers(page, ids);
   const requests: { path: string; home: string }[] = [];
   await page.route(/\/rpc\/(accounts\/(overview|helpers)|localModels\/overview)$/, (route) => {
     const request = route.request();

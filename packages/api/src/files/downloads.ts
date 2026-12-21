@@ -1,3 +1,4 @@
+import { BOT_FILE_MAX_BYTES } from "../schemas/bots";
 import { isPortrait } from "../schemas/picture";
 import { isAbsolute, join } from "node:path";
 import { isFolderPath } from "../schemas/folder-path";
@@ -30,17 +31,19 @@ export type FileDoor = z.infer<typeof fileDoor>;
 export const fileQuery = z.discriminatedUnion("door", [
   z.strictObject({ door: z.literal("handed") }),
   z.strictObject({ door: z.literal("portrait") }),
+  z.strictObject({ door: z.literal("archive") }),
   z.strictObject({ door: fileDoor, path: z.string().min(1).max(4096) }),
 ]);
 export type FileQuery = z.infer<typeof fileQuery>;
 export const dataChunk = z.strictObject({ offset: z.int().nonnegative(), data: chunkText });
 export const fileSummary = z.strictObject({
-  size: z.int().nonnegative().max(deliverables.MAX_DELIVERABLE_BYTES),
+  size: z.int().nonnegative().max(Math.max(BOT_FILE_MAX_BYTES, deliverables.MAX_DELIVERABLE_BYTES)),
   hash: z.string().regex(/^[0-9a-f]{64}$/),
   name: z.string().max(512),
   type: z.enum([
     "handed",
     "portrait",
+    "archive",
     "image",
     "audio",
     "attachment",
@@ -161,6 +164,11 @@ export class OfferedFiles {
   }
 
   async read(hub: HermesHub, bot: BotConnection, source: string, query: FileQuery) {
+    if (query.door === "archive") {
+      const bytes = await profiles.exportProfile(hub, bot.profile);
+      if (bytes.length > BOT_FILE_MAX_BYTES) throw new BindingError("unsupported");
+      return body("archive", "", bytes, "application/gzip");
+    }
     if (query.door === "portrait") {
       const image = await profiles.readProfileImage(hub, bot.profile);
       return image && isPortrait(image.data)
@@ -226,6 +234,7 @@ export function* chunks(bytes: Uint8Array) {
 }
 
 export class Download {
+  constructor(private readonly archive = false) {}
   private readonly parts: Buffer[] = [];
   private size = 0;
   append(part: z.infer<typeof dataChunk>) {
@@ -234,7 +243,8 @@ export class Download {
       part.offset !== this.size ||
       bytes.toString("base64") !== part.data ||
       bytes.length === 0 ||
-      this.size + bytes.length > deliverables.MAX_DELIVERABLE_BYTES ||
+      this.size + bytes.length >
+        (this.archive ? BOT_FILE_MAX_BYTES : deliverables.MAX_DELIVERABLE_BYTES) ||
       this.size % CHUNK_BYTES !== 0
     )
       throw new BindingError("mismatch");
@@ -247,6 +257,18 @@ export class Download {
       throw new BindingError("mismatch");
     const { type, name, mime } = receipt;
     if (type === "missing") throw new deliverables.DeliverableRefused("no matching grant");
+    if (type === "archive" || query.door === "archive") {
+      if (
+        !this.archive ||
+        query.door !== "archive" ||
+        type !== "archive" ||
+        mime !== "application/gzip" ||
+        bytes[0] !== 0x1f ||
+        bytes[1] !== 0x8b
+      )
+        throw new BindingError("mismatch");
+      return { kind: type, bytes: new Uint8Array(bytes), mime } as const;
+    }
     if (type === "portrait") {
       if (
         query.door !== "portrait" ||

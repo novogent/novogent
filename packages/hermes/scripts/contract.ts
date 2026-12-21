@@ -823,12 +823,11 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
     const shared = await text(probe);
     if (shared.place !== "company" || shared.skill.use !== "always")
       return `a shared skill is ${shared.place}, used ${shared.skill.use}`;
-    // A copy of a Bot takes its settings (the approval mode just written) under its own name.
-    await profiles.createProfile(hub, {
-      name: copy,
-      description: "Contract copy",
-      cloneFrom: probe,
-    });
+    // A copy brings its own settings. The destination supplies approval policy.
+    await profiles.setBusyInput(hub, probe, "queue");
+    await profiles.importProfile(hub, await profiles.exportProfile(hub, probe), copy, "duplicate");
+    await company.setApprovalMode(hub.api, copy, "smart");
+    await company.joinCompanySkills(hub, copy, null, probe);
     const readCopy = async () => ({
       mode: (
         await hub.api.request("GET", "/api/config", {
@@ -837,6 +836,7 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
         })
       ).approvals?.mode,
       style: await answerStyles.readAnswerStyle(hub.api, copy),
+      busy: await profiles.readBusyInput(hub, copy),
     });
     const readSkills = async () => {
       const other = await text(copy);
@@ -889,6 +889,7 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
       .then(async (wrong) => wrong ?? (await readCopy()))
       .finally(() => profiles.deleteProfile(hub, copy));
     if (typeof copied === "string") return copied;
+    if (copied.busy !== "queue") return "the copy lost its input mode";
     if (copied.mode !== "smart")
       return `a copied Bot read back approval mode ${copied.mode ?? "nothing"}, not smart`;
     if (!answerStyles.sameStoredStyle(copied.style, style))

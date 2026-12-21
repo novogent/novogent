@@ -437,7 +437,7 @@ export const accountActions = {
 
   setDefault: modelCommand(
     "setDefault",
-    setDefaultInputSchema.extend({ confirmCostly: z.boolean() }),
+    setDefaultInputSchema,
     setDefaultResultSchema,
     async (hub, input) => {
       const { row } = await connectedService(hub, input.service);

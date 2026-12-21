@@ -1,6 +1,8 @@
 export const roster = {
   allBots: "All Bots",
   machine: {
+    label: "Computer",
+    missing: "Computer #{{id}} is no longer in the list. Choose another computer.",
     primary: "Main server",
     unnamed: "Computer",
     offline: "Computer offline",

@@ -117,6 +117,8 @@ export const botEditor: Catalog["botEditor"] = {
   exportFailed: "{{name}} dışa aktarılamadı. Tekrar dene.",
   duplicate: "{{name}} adlı Bot'un kopyasını oluştur",
   duplicateBot: "Kopyasını oluştur",
+  copyTo: "Kopyanın oluşturulacağı bilgisayar",
+  importTo: "Bot’un aktarılacağı bilgisayar",
   copyName: "{{name}} (kopya)",
   copyNameN: "{{name}} (kopya {{n}})",
   duplicated: "{{name}} oluşturuldu",
@@ -136,6 +138,7 @@ export const botEditor: Catalog["botEditor"] = {
   deleted: "{{name}} silindi",
   deleteFailed: "{{name}} silinemedi. Tekrar dene.",
   mainBotStays: "Ana Bot silinemez.",
+  defaultBotStays: "Bu bilgisayarın varsayılan Bot’u silinemez.",
   share: {
     action: "Şablon olarak paylaş",
     title: "{{name}} adlı Bot'u şablon olarak paylaş",

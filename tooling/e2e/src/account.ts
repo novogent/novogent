@@ -329,7 +329,13 @@ export async function createBot(
   },
   cookies: readonly StateCookie[],
 ): Promise<string> {
-  const event = await rpc(stack, "botAdmin/create", draft, cookies, 300_000);
+  const event = await rpc(
+    stack,
+    "botAdmin/create",
+    { ...draft, home: "primary" },
+    cookies,
+    300_000,
+  );
   if (
     typeof event !== "object" ||
     event === null ||

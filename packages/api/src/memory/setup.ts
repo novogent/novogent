@@ -1,6 +1,7 @@
+import type { CompanySource } from "../company/installations";
+import { runProfile } from "../company/profile-dispatch";
 import { randomBytes } from "node:crypto";
 
-import type { Database } from "@novogent/db";
 import { memoryService, memorySpace } from "@novogent/db/schema/memory";
 import { novogentPlugin, routines, type HermesHub } from "@novogent/hermes";
 import {
@@ -77,15 +78,10 @@ async function setProviders(hub: HermesHub, on: boolean): Promise<string[]> {
   return failed;
 }
 
-/** Gives a new Bot Novogent's memory provider while memory is on; a failure leaves it on built-in memory. */
-export async function joinMemory(
-  db: Pick<Database, "select">,
-  hub: HermesHub,
-  id: string,
-): Promise<void> {
-  const row = await readMemoryRow(db);
-  if (row?.enabled)
-    await novogentPlugin.setMemoryProvider(hub, profileName(hub, id), true).catch(() => undefined);
+/** An enabled company memory provider must be installed before the Bot can be declared ready. */
+export async function joinMemory(source: CompanySource, id: string): Promise<void> {
+  if ((await readMemoryRow(source.db))?.enabled)
+    await runProfile(source, id, { op: "memory", on: true });
 }
 
 /** The memory Bot's daily review, made once; a review that already exists is kept as it is. */

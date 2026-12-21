@@ -98,9 +98,9 @@ test("the saved keeper is a company Bot, even when another profile took its name
     memory_bot: name,
   });
   assert.partialDeepStrictEqual(reviews, [{ deliver: `bot-chat:${name}` }]);
-  await joinMemory(context.db, hub, botIdOf(hub, "default"));
+  await joinMemory(context, botIdOf(hub, "default"));
   assert.equal(configured.at(-1), "default");
-  await assert.rejects(joinMemory(context.db, hub, "default"), NoSuchBot);
+  await assert.rejects(joinMemory(context, "default"), NoSuchBot);
   await connectMemory(context, "u1", input, async () => assert.fail("keeper already exists"));
   assert.equal((await readMemoryRow(context.db))?.memoryBot, keeper);
 

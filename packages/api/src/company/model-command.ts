@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { ACCOUNT_ERROR_CODES } from "../schemas/accounts";
 import { LOCAL_MODEL_ERROR_CODES } from "../schemas/local-models";
-import { modelHomeSchema } from "../schemas/models";
+import { installationChoiceSchema } from "../schemas/enrollment";
 
 export const modelRefusal = z.enum([...ACCOUNT_ERROR_CODES, ...LOCAL_MODEL_ERROR_CODES]);
 export class ModelRefusal extends Error {
@@ -37,7 +37,7 @@ export function modelCommand<
   const request = z.strictObject({ op: z.literal(op), input: fields.strict() });
   const reply = z.strictObject({ op: z.literal(op), value: output });
   return {
-    input: fields.extend({ home: modelHomeSchema }),
+    input: fields.extend({ home: installationChoiceSchema }),
     op,
     output,
     request,

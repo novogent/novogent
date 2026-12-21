@@ -1,4 +1,3 @@
-import { installationOf } from "./identity";
 import { randomUUID } from "node:crypto";
 
 import { ORPCError } from "@orpc/server";
@@ -6,7 +5,7 @@ import type { z } from "zod";
 
 import type { Context, Person } from "../context";
 import { BindingError } from "./bindings";
-import { companyHomes } from "./installations";
+import { selectedHome } from "./installations";
 import { executeModel, type ModelAction } from "./model-host";
 import type { modelRefusal } from "./model-command";
 
@@ -30,31 +29,20 @@ async function ask(
   signal: AbortSignal,
 ) {
   signal.throwIfAborted();
-  if (home === "primary") {
-    const hub = await context.hermes();
-    return executeModel(hub, action, { signal, principal: principal(hub, context.person) });
-  }
-  const member = (await companyHomes(context.db)).find((row) => !row.primary && row.id === home);
-  if (!member?.target) throw new BindingError("unknown");
-  const remote = await context.installations?.remoteBinding(member.target);
-  if (remote) {
-    const value = await remote.home.modelService(
-      remote.bot,
-      action,
-      principal(remote.home, context.person),
-      signal,
-    );
-    await remote.verify();
-    return value;
-  }
-  const hub = await context.hermes(member.target);
-  if (installationOf(hub) !== home) throw new BindingError("mismatch");
-  const result = await executeModel(hub, action, {
-    signal,
-    principal: principal(hub, context.person),
-  });
-  if ((await context.hermes(member.target)) !== hub || installationOf(hub) !== home)
-    throw new BindingError("changed");
+  const selected = await selectedHome(context, home);
+  const result =
+    selected.kind === "remote"
+      ? await selected.home.modelService(
+          selected.bot,
+          action,
+          principal(selected.home, context.person),
+          signal,
+        )
+      : await executeModel(selected.hub, action, {
+          signal,
+          principal: principal(selected.hub, context.person),
+        });
+  await selected.verify();
   return result;
 }
 

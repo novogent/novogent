@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { useImportBot } from "@/components/bot-editor/use-import-bot";
+import { HomeChoice, useHomeChoice } from "@/components/roster/home-choice";
 import { HermesOffline } from "@/components/settings/hermes-offline";
 import { ButtonRow, ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { SettingsPage } from "@/components/settings/settings-page";
@@ -161,7 +162,9 @@ function SettingsFile({ owner }: { owner: boolean }) {
 function BotFiles() {
   const { t } = useTranslation();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const importer = useImportBot();
+  const [home, setHome] = useState("primary");
+  const choice = useHomeChoice(home);
+  const importer = useImportBot(choice);
 
   if (bots.isPending) return <ListSkeleton label={t("common.loading")} rows={2} />;
   if (bots.isError) return <HermesOffline onRetry={() => void bots.refetch()} />;
@@ -170,6 +173,17 @@ function BotFiles() {
       {bots.data.map((bot) => (
         <BotFileRow key={bot.id} bot={bot} />
       ))}
+      {choice.visible ? (
+        <li className="px-4 py-3 not-first:separator-t">
+          <HomeChoice
+            id="import-home"
+            label={t("botEditor.importTo")}
+            choice={choice}
+            onChange={setHome}
+            disabled={importer.busy}
+          />
+        </li>
+      ) : null}
       <ButtonRow
         id="import-bot"
         icon={
@@ -178,7 +192,7 @@ function BotFiles() {
           </Tile>
         }
         title={t("transfer.bots.import")}
-        disabled={importer.busy}
+        disabled={importer.busy || !choice.available}
         onClick={importer.pick}
       />
       {importer.input}

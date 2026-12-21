@@ -1,7 +1,7 @@
 import type { z } from "zod";
 
 import type { MakeStepper } from "../bot-making";
-import { makeBot } from "../routers/bot-admin";
+import { makeBot } from "../company/provision";
 import type { BotSaved } from "../schemas/bots";
 import type { addBotInputSchema } from "../schemas/plans";
 import { bindingKey, madeKey, type ApplyContext } from "./apply";

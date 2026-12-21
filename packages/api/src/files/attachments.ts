@@ -48,17 +48,19 @@ const start = metadata.extend({
   size: z.int().positive().max(MAX_UPLOAD_BYTES),
   hash: z.string().regex(/^[0-9a-f]{64}$/),
 });
-const transfer = z.strictObject({ id: z.uuid() });
+export const transfer = z.strictObject({ id: z.uuid() });
 export const chunkText = z
   .string()
   .min(1)
   .max((CHUNK_BYTES / 3) * 4);
-export const attachmentCommand = z.discriminatedUnion("op", [
-  start,
+const parts = [
   transfer.extend({ op: z.literal("append"), offset: z.int().nonnegative(), data: chunkText }),
   transfer.extend({ op: z.literal("commit") }),
   transfer.extend({ op: z.literal("discard") }),
-]);
+] as const;
+export const transferCommand = <T extends z.ZodObject>(header: T) =>
+  z.discriminatedUnion("op", [header, ...parts]);
+export const attachmentCommand = transferCommand(start);
 export const attachmentReceipt = transfer.extend({
   offset: z.int().nonnegative(),
   upload: uploadSchema.nullable(),
@@ -66,19 +68,29 @@ export const attachmentReceipt = transfer.extend({
 type Command = z.infer<typeof attachmentCommand>;
 type Receipt = z.infer<typeof attachmentReceipt>;
 
-interface Pending {
+type Part = z.infer<(typeof parts)[number]>;
+interface Header {
+  op: "open";
+  size: number;
+  hash: string;
+}
+interface Pending<T> {
   source: string;
-  header: z.infer<typeof start>;
+  header: T;
   chunks: Buffer[];
   offset: number;
   timer: NodeJS.Timeout;
 }
 
 /** Nothing reaches Hermes until all chunks from the original connection have been verified. */
-export class Attachments {
-  private readonly pending = new Map<string, Pending>();
+export class Transfers<T extends Header> {
+  private readonly pending = new Map<string, Pending<T>>();
 
-  async receive(source: string, command: Command, resolve: () => BotConnection): Promise<Receipt> {
+  async receive<R>(
+    source: string,
+    command: T | Part,
+    commit: (bytes: Buffer, header: T) => Promise<R>,
+  ): Promise<{ id: string; offset: number; upload: R | null }> {
     if (command.op === "open") {
       if (this.pending.size >= 4) throw new ORPCError("TOO_MANY_REQUESTS");
       const id = randomUUID();
@@ -109,7 +121,16 @@ export class Attachments {
     if (offset !== header.size) throw new ORPCError("CONFLICT");
     const bytes = Buffer.concat(chunks);
     if (digest(bytes) !== header.hash) throw new ORPCError("CONFLICT");
-    return { id, offset, upload: await stageAttachment(resolve(), bytes, header, null) };
+    return { id, offset, upload: await commit(bytes, header) };
+  }
+}
+
+export class Attachments {
+  private readonly transfers = new Transfers<z.infer<typeof start>>();
+  receive(source: string, command: Command, resolve: () => BotConnection): Promise<Receipt> {
+    return this.transfers.receive(source, command, (bytes, header) =>
+      stageAttachment(resolve(), bytes, header, null),
+    );
   }
 }
 
@@ -118,6 +139,17 @@ export async function transferAttachment(
   fields: Metadata,
   send: (command: Command) => Promise<Receipt>,
 ): Promise<Upload> {
+  const result = await transferBytes(bytes, fields, send);
+  if ((result.kind === "image") !== IMAGE_MIMES.has(fields.mime))
+    throw new BindingError("mismatch");
+  return result;
+}
+
+export async function transferBytes<T extends object, R>(
+  bytes: Uint8Array,
+  fields: T,
+  send: (command: (T & Header) | Part) => Promise<{ id: string; offset: number; upload: R | null }>,
+): Promise<R> {
   const opened = await send({ ...fields, op: "open", size: bytes.length, hash: digest(bytes) });
   const { id } = opened;
   try {
@@ -130,12 +162,7 @@ export async function transferAttachment(
         throw new BindingError("mismatch");
     }
     const done = await send({ op: "commit", id });
-    if (
-      done.id !== id ||
-      done.offset !== bytes.length ||
-      !done.upload ||
-      (done.upload.kind === "image") !== IMAGE_MIMES.has(fields.mime)
-    )
+    if (done.id !== id || done.offset !== bytes.length || !done.upload)
       throw new BindingError("mismatch");
     return done.upload;
   } catch (error) {

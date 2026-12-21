@@ -2,8 +2,6 @@ export const accounts = {
   title: "Models",
   intro: "The services your Bots think with.",
   machine: {
-    label: "Computer",
-    missing: "Computer #{{id}} is no longer in the list. Choose another computer.",
     defaultBot: "The default Bot",
   },
   loadError: "Can’t load models right now. Check that Hermes is running, then try again.",

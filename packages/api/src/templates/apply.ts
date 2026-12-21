@@ -20,7 +20,8 @@ import { viewDesk } from "../company/views";
 import type { Context } from "../context";
 import { abilitiesRouter } from "../routers/abilities";
 import { boardRouter } from "../routers/board";
-import { botAdminRouter, makeBot } from "../routers/bot-admin";
+import { botAdminRouter } from "../routers/bot-admin";
+import { makeBot } from "../company/provision";
 import { groupsRouter } from "../routers/groups";
 import { routinesRouter } from "../routers/routines";
 import {
@@ -485,7 +486,7 @@ export async function applyPlan(
         const making = (at: Parameters<MakeStepper>[0]) => listener.making?.(bot.id, at);
         const saved = await makeBot(
           context,
-          { ...botFields(plan, bot), profileName: bot.id },
+          { ...botFields(plan, bot), profileName: bot.id, home: "primary" },
           making,
           {
             resumeId: here.get(bot.id),

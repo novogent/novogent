@@ -114,6 +114,8 @@ export const botEditor = {
   exportFailed: "Couldn’t export {{name}}. Try again.",
   duplicate: "Make a copy of {{name}}",
   duplicateBot: "Make a copy",
+  copyTo: "Make the copy on",
+  importTo: "Import the Bot to",
   copyName: "{{name}} (copy)",
   copyNameN: "{{name}} (copy {{n}})",
   duplicated: "Made {{name}}",
@@ -133,6 +135,7 @@ export const botEditor = {
   deleted: "Deleted {{name}}",
   deleteFailed: "Couldn’t delete {{name}}. Try again.",
   mainBotStays: "The main Bot can’t be deleted.",
+  defaultBotStays: "This computer’s default Bot can’t be deleted.",
   share: {
     action: "Share as a template",
     title: "Share {{name}} as a template",

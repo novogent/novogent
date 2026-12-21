@@ -15,6 +15,7 @@ import {
   PEER_CONCURRENCY,
   PeerHost,
   peerRouter,
+  peerRequest,
   type PeerClient,
   type PeerRequest,
   type PeerSession,
@@ -73,7 +74,7 @@ function home(
       throw new Error("Unexpected response");
     },
     run: async ({ stamp, command }) => {
-      const source = replies({ stamp, result: list() }, command);
+      const source = replies({ stamp, result: list() }, peerRequest.parse(command));
       return new AsyncIteratorClass(
         () => source.next(),
         async () => {

@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** A chosen companion never falls back to the primary, even when it leaves the company. */
+export const installationChoiceSchema = z.union([z.literal("primary"), z.uuid()]);
+
 export const machineLabel = z
   .string()
   .trim()

@@ -40,7 +40,7 @@ import { evidenceRun, STAMP_KEYWORD, unreached } from "../../src/capture.ts";
 import { createdChat } from "../../src/chat.ts";
 import { choose, selectNamed } from "../../src/controls.ts";
 import { countLiveCalls } from "../../src/live-socket.ts";
-import { checkModelHomes } from "../../src/model-homes.ts";
+import { checkModelHomes, checkBotPlacement } from "../../src/model-homes.ts";
 import { openNamesakes } from "../../src/roster.ts";
 import { fakeMicRecording, fakeMicSwitches } from "../../src/fake-mic.ts";
 import { sha256Of, uploadThroughDrops, workingFolder, writeRandomFile } from "../../src/files.ts";
@@ -1274,6 +1274,13 @@ test("namesakes in the window keep their faces, activity and chat links", async 
   const page = await shell.firstWindow();
   await expect(page.locator("a[data-roster-link]").first()).toBeVisible({ timeout: 60_000 });
   await openNamesakes(page, stack, owner, fixtures);
+});
+
+test("a new Bot in the window and its retry stay on the chosen computer", async ({ stack }) => {
+  shell = await launch(shellData, "en");
+  const page = await shell.firstWindow();
+  await expect(page.locator("a[data-roster-link]").first()).toBeVisible({ timeout: 60_000 });
+  await checkBotPlacement(page, stack, fixtures);
 });
 
 test("Models in the window keeps the selected computer when its local engine is unavailable", async ({

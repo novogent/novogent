@@ -1,3 +1,4 @@
+import type { ProfileAction } from "./profile-actions";
 import type { SettingAction } from "./setting-actions";
 import type { ModelAction } from "./model-host";
 import type { PickerAction } from "./model-picker";
@@ -6,7 +7,7 @@ import { toBot } from "../bot-record";
 import type { RosterBot } from "../schemas/roster";
 import type { SnapshotAction } from "../files/snapshots";
 import { Download, type FileQuery } from "../files/downloads";
-import { transferAttachment } from "../files/attachments";
+import { transferAttachment, transferBytes } from "../files/attachments";
 import type { Publication } from "./publication";
 import type { ReplyFiles } from "./replies";
 import { unavailable, type Invocation, type PluginAnswer } from "./callbacks";
@@ -15,7 +16,7 @@ import { randomUUID } from "node:crypto";
 import { authoredSubmission, type Author, type DiscoveredHome } from "@novogent/hermes";
 import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { compareVersions } from "@novogent/installer";
-import { createORPCClient } from "@orpc/client";
+import { createORPCClient, ORPCError } from "@orpc/client";
 import { RPCLink } from "@orpc/client/websocket";
 
 import type { BudgetAction } from "./budget-actions";
@@ -161,6 +162,15 @@ export class RemoteHome {
       ]);
     } catch (error) {
       if (error instanceof BindingError) throw error;
+      if (
+        (command.kind === "archive" || command.kind === "profile") &&
+        error instanceof ORPCError &&
+        (error.code === "CONFLICT" ||
+          error.code === "PRECONDITION_FAILED" ||
+          error.code === "BAD_REQUEST" ||
+          error.code === "FORBIDDEN")
+      )
+        throw new ORPCError(error.code);
       throw new BindingError("unreachable");
     } finally {
       signal.removeEventListener("abort", stop);
@@ -304,6 +314,17 @@ export class RemoteHome {
     return reply.result;
   }
 
+  async profile(bot: BoundProfile, action: ProfileAction, signal?: AbortSignal) {
+    const reply = await this.request(
+      { kind: "profile", target: destination(bot), action },
+      randomUUID(),
+      signal,
+    );
+    if (reply.kind !== "profile" || reply.result.op !== action.op)
+      throw new BindingError("mismatch");
+    return reply.result;
+  }
+
   async settings(bot: BoundProfile, action: SettingAction, signal?: AbortSignal) {
     const reply = await this.request(
       { kind: "settings", target: destination(bot), action },
@@ -356,7 +377,7 @@ export class RemoteHome {
   }
 
   async download(bot: BoundProfile, query: FileQuery, signal?: AbortSignal) {
-    const data = new Download();
+    const data = new Download(query.door === "archive");
     const result = await this.request(
       { kind: "download", target: destination(bot), query },
       randomUUID(),
@@ -365,6 +386,21 @@ export class RemoteHome {
     );
     if (result.kind !== "download") throw new BindingError("mismatch");
     return data.finish(query, result.summary);
+  }
+
+  async importProfile(
+    bot: BoundProfile,
+    bytes: Uint8Array,
+    fields: { name: string; key: string; mode: "duplicate" | "import" },
+  ) {
+    return transferBytes(bytes, fields, async (part) => {
+      const result = await this.request(
+        { kind: "archive", target: destination(bot), part },
+        randomUUID(),
+      );
+      if (result.kind !== "archive") throw new BindingError("mismatch");
+      return result.receipt;
+    });
   }
 
   async upload(

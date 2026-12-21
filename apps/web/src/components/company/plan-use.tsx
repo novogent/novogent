@@ -4,7 +4,7 @@ import { planSummary } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
 
-import { modelHomeOf } from "@/components/settings/model-home";
+import { homeOf } from "@/components/roster/home-choice";
 import { PlanLine } from "@/components/settings/plan-line";
 import { useShell } from "@/components/shell/shell-context";
 import { orpc } from "@/utils/orpc";
@@ -18,7 +18,7 @@ export function usePlanOf(spend: BotSpend | undefined): (serviceId: string) => S
   const bot = spend?.unpriced.length
     ? roster.rows.find((row) => row.id === spend.botId)?.bot
     : undefined;
-  const home = bot ? modelHomeOf(bot) : "primary";
+  const home = bot ? homeOf(bot) : "primary";
   const available = !!bot && (!bot.machine || bot.machine.state === "online");
   const accounts = useQuery({
     ...orpc.accounts.overview.queryOptions({ input: { home } }),

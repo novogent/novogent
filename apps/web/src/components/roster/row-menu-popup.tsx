@@ -83,7 +83,7 @@ export function RowMenuPopup({
             </MenuItem>
           )
         ) : null}
-        {row.bot.isDefault ? null : (
+        {row.bot.profileName === "default" ? null : (
           <>
             <MenuSeparator />
             <MenuItem data-action="delete" danger icon={<Trash2 aria-hidden />} onClick={toPage}>

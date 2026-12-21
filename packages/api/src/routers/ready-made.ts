@@ -30,7 +30,7 @@ import {
   roleSummary,
   roleView,
 } from "../templates/view";
-import { MAKE_STEPS } from "./bot-admin";
+import { MAKE_STEPS } from "../company/provision";
 
 // The templates this Novogent comes with (templates/README.md). Hermes has profile distributions,
 // which carry no company, goals, views or tasks, so these are Novogent's own (rung 4).

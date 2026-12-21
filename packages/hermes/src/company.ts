@@ -239,6 +239,7 @@ export async function joinCompanySkills(
   hub: HermesHub,
   profile: string,
   reviewBot: string | null,
+  duplicateOf?: string,
 ): Promise<void> {
   const workspace = hub.workspace;
   if (!workspace) return;
@@ -272,7 +273,21 @@ export async function joinCompanySkills(
   )
     return;
   const joins = create !== folder && dirs.length === listed.length && !dirs.includes(folder);
-  const off = joins ? [...(await skillsForChosenBots(folder)), HERMES_OWN_SKILL] : [];
+  const chosen = joins ? await skillsForChosenBots(folder) : [];
+  // A local copy can inherit the source's choices. Never take a workspace path from an archive.
+  const source =
+    joins && duplicateOf
+      ? await hub.api.request("GET", "/api/config", {
+          profile: duplicateOf,
+          schema: skillsConfigSchema,
+        })
+      : null;
+  const off = joins
+    ? [
+        ...chosen.filter((name) => !source || source.skills?.disabled?.includes(name)),
+        HERMES_OWN_SKILL,
+      ]
+    : [];
   const disabled = [...new Set([...(config.skills?.disabled ?? []), ...off])];
   await hub.api.request("PUT", "/api/config", {
     profile,

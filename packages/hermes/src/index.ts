@@ -120,6 +120,7 @@ export * as folder from "./folder";
 export * as appBackends from "./app-backends";
 export * as keys from "./keys";
 export * as profiles from "./profiles";
+export * as provision from "./provision";
 export * as templates from "./templates";
 export * as botModels from "./models";
 export * as setup from "./setup";

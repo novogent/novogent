@@ -1,25 +1,16 @@
-import { profileName } from "./identity";
+import type { CompanySource } from "./installations";
+import { runProfile } from "./profile-dispatch";
+import { BindingError } from "./bindings";
 import type { Database } from "@novogent/db";
 import { auditEntry } from "@novogent/db/schema/company";
-import { answerStyles, profiles, type HermesHub } from "@novogent/hermes";
 import { and, desc, eq, sql } from "drizzle-orm";
 
-import { answerStyleOf, storedAnswerStyle } from "../answer-style";
 import { EntryNotFound, NotUndoable } from "./audit";
 import { entryMoment, recordChange, type Actor } from "./policy";
 import { toldDifference, toldParts, toldSchema, type Told } from "./told";
 
 /** The audit subject of a change to what a Bot is told; the record id is the Bot. */
 export const INSTRUCTIONS = "instructions";
-
-/** Both parts of what a Bot is told, as Hermes holds them. */
-export async function readTold(hub: HermesHub, botId: string): Promise<Required<Told>> {
-  const [{ soul }, style] = await Promise.all([
-    profiles.describeProfile(hub, profileName(hub, botId)),
-    answerStyles.readAnswerStyle(hub.api, profileName(hub, botId)),
-  ]);
-  return { soul, answerStyle: answerStyleOf(style) };
-}
 
 /**
  * Records what changed between `before` and `after` in what `botId` is told, with both texts, so
@@ -56,26 +47,16 @@ export async function recordInstructions(
  * changed.
  */
 export async function changeInstructions(
-  db: Database,
-  hub: HermesHub,
+  source: CompanySource,
   actor: Actor,
   botId: string,
   wanted: Told,
   undoes: string | null = null,
 ): Promise<boolean> {
-  const change = toldDifference(await readTold(hub, botId), wanted);
-  if (!change) return false;
-  const { soul, answerStyle } = change.after;
-  await profiles
-    .configureProfile(hub, profileName(hub, botId), {
-      ...(soul !== undefined ? { soul } : {}),
-      ...(answerStyle ? { answerStyle: storedAnswerStyle(answerStyle) } : {}),
-    })
-    .catch(async (error: unknown) => {
-      // The write can land and the prompt refresh after it fail; a change that landed is recorded.
-      if (toldDifference(await readTold(hub, botId), change.after)) throw error;
-    });
-  await recordInstructions(db, actor, botId, change, undoes);
+  const { result } = await runProfile(source, botId, { op: "instructions", wanted });
+  if (result.op !== "instructions") throw new BindingError("mismatch");
+  if (!result.change) return false;
+  await recordInstructions(source.db, actor, botId, result.change, undoes);
   return true;
 }
 

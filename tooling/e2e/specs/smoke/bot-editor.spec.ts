@@ -7,7 +7,10 @@ import { createBot, rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { createdChat } from "../../src/chat.ts";
 import { devHermesHome } from "../../src/paths.ts";
-import { expect, test } from "../../src/test.ts";
+import { checkBotPlacement } from "../../src/model-homes.ts";
+import { expect, test, useDevelopmentBots } from "../../src/test.ts";
+
+const fixtures = useDevelopmentBots();
 
 // Making and shaping a Bot on /bots/new and /bots/$botId/about against the development Hermes.
 // The run makes its own Bot (and the copy it imports from that Bot's file) under a name no other
@@ -98,6 +101,11 @@ test("the new Bot screen offers the templates, a blank start and an import, by k
   await expect(page, "the cards stand in the order of their titles").toHaveURL(/start=finance/);
   await expect(nameField(page)).not.toHaveValue("");
   await capture("new-bot-template", openTemplate);
+});
+
+test("a new Bot and its retry stay on the chosen computer", async ({ page, stack }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await checkBotPlacement(page, stack, fixtures);
 });
 
 test("a create that fails keeps the draft and says what to do", async ({ capture }) => {

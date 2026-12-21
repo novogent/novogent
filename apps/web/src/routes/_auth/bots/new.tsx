@@ -28,6 +28,8 @@ import { EditorFields } from "@/components/bot-editor/editor-fields";
 import { MakingBot, useBotMaking } from "@/components/bot-editor/making-bot";
 import { TemplateGrid } from "@/components/bot-editor/template-grid";
 import { useImportBot } from "@/components/bot-editor/use-import-bot";
+import { HomeChoice, useHomeChoice, usePlacement } from "@/components/roster/home-choice";
+import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
@@ -46,10 +48,13 @@ function NewBotScreen() {
   const navigate = useNavigate();
   const back = useHistoryBack();
   const queryClient = useQueryClient();
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const takenNames = useMemo(() => (bots.data ?? []).map((bot) => bot.name), [bots.data]);
-  const takenProfiles = useMemo(() => (bots.data ?? []).map((bot) => bot.profileName), [bots.data]);
-  const importer = useImportBot();
+  const { roster } = useShell();
+  const [home, setHome] = useState("primary");
+  const choice = useHomeChoice(home);
+  const pending = usePlacement();
+  const { takenProfiles } = choice;
+  const takenNames = useMemo(() => roster.rows.map(({ bot }) => bot.name), [roster.rows]);
+  const importer = useImportBot(choice);
   const { title, scrolled, under } = usePageScroll<HTMLHeadingElement>();
   const formId = useId();
 
@@ -73,9 +78,9 @@ function NewBotScreen() {
   const editing = scratch || (picked !== undefined && (offered || !roles));
   // A colour no Bot here wears yet, for a Bot started from scratch.
   const freeHue = useMemo(() => {
-    const worn = new Set((bots.data ?? []).map((bot) => bot.hue));
+    const worn = new Set(roster.rows.map(({ bot }) => bot.hue));
     return BOT_HUES.find((hue) => !worn.has(hue)) ?? DEFAULT_BOT_HUE;
-  }, [bots.data]);
+  }, [roster.rows]);
 
   const [draft, setDraft] = useState<BotDraft>(() => blankBotDraft(freeHue));
   const [kept, setKept] = useState<KeptParts>(EVERY_PART);
@@ -87,7 +92,7 @@ function NewBotScreen() {
   // Each way into the editor starts from its own draft. A ready-made Bot's name is the first one
   // free here, so its draft waits for the Bots as well as for the role.
   const [openedFrom, setOpenedFrom] = useState<string | undefined>(undefined);
-  const filled = scratch || (role !== undefined && !bots.isPending);
+  const filled = choice.available && (scratch || role !== undefined);
   if (filled && openedFrom !== start) {
     setOpenedFrom(start);
     setFailure(null);
@@ -100,6 +105,7 @@ function NewBotScreen() {
 
   /** The new Bot's moment, then its chat. */
   const openMade = (saved: BotSaved) => {
+    pending.clear();
     navigator.vibrate?.(10);
     void queryClient.invalidateQueries();
     timers.current.push(
@@ -111,36 +117,50 @@ function NewBotScreen() {
 
   // A Bot made by chat names itself in its chat; until then it wears this name and a free colour.
   const createByChat = async () => {
-    const first = t("botEditor.byChatName");
-    const profileName = profileNameFor(first, takenProfiles);
+    if (!choice.available || making || importer.busy) return;
+    const label = t("botEditor.byChatName");
+    const {
+      profileName,
+      name: first,
+      hue,
+    } = pending.take(`${home}:chat`, {
+      name: label,
+      hue: freeHue,
+      profileName: profileNameFor(label, takenProfiles),
+    });
     try {
       const saved = await make(
-        { name: first, botId: profileName, hue: freeHue, look: null, image: null },
+        { name: first, botId: profileName, hue, look: null, image: null },
         (signal) =>
-          client.botAdmin.createByChat({ profileName, name: first, hue: freeHue }, { signal }),
+          client.botAdmin.createByChat({ home, profileName, name: first, hue }, { signal }),
       );
       if (saved) openMade(saved);
-    } catch {
-      // A Bot partly made before the failure is in the roster now; the names are read again.
+    } catch (error) {
+      pending.failed(error);
       void queryClient.invalidateQueries({ queryKey: orpc.bots.list.key() });
       toast.error(t("botEditor.byChatFailed"));
     }
   };
 
   const create = async () => {
-    if (!botDraftReady(draft) || making) return;
+    if (!choice.available || !botDraftReady(draft) || making || importer.busy) return;
     setFailure(null);
+    const { profileName } = pending.take(JSON.stringify([home, start, name]), {
+      name,
+      hue: draft.hue,
+      profileName: futureProfile,
+    });
     try {
       const saved = await make(
         {
           name: name || t("botEditor.newTitle"),
-          botId: futureProfile,
+          botId: profileName,
           hue: draft.hue,
-          look: draftAvatar(draft.avatar, futureProfile),
+          look: draftAvatar(draft.avatar, profileName),
           image: draft.image,
         },
         (signal) => {
-          const input = { ...newBotInput(draft), profileName: futureProfile };
+          const input = { ...newBotInput(draft), home, profileName };
           if (!role) return client.botAdmin.create(input, { signal });
           const routines = role.routines.map(({ id }) => id).filter((id) => !kept.off.has(id));
           return client.templates.addBot(
@@ -160,6 +180,7 @@ function NewBotScreen() {
       openMade(saved);
     } catch (error) {
       void queryClient.invalidateQueries({ queryKey: orpc.bots.list.key() });
+      pending.failed(error);
       setFailure(error instanceof ORPCError && error.code === "CONFLICT" ? "taken" : "failed");
     }
   };
@@ -195,9 +216,21 @@ function NewBotScreen() {
           {t("botEditor.newTitle")}
         </h1>
 
+        {!making ? (
+          <HomeChoice
+            id="bot-home"
+            choice={choice}
+            className="my-4"
+            disabled={importer.busy}
+            onChange={(next) => {
+              setFailure(null);
+              setHome(next);
+            }}
+          />
+        ) : null}
         {making ? (
           <MakingBot making={making} />
-        ) : editing && !filled ? (
+        ) : !choice.available ? null : editing && !filled ? (
           <div className="pt-6">
             {catalog.isError || opened.isError ? (
               <LoadError
@@ -230,7 +263,11 @@ function NewBotScreen() {
                     : t("botEditor.createFailed", { name: name || t("botEditor.newTitle") })}
                 </Notice>
               ) : null}
-              <CreateButton form={formId} name={draft.name} disabled={!botDraftReady(draft)} />
+              <CreateButton
+                form={formId}
+                name={draft.name}
+                disabled={!botDraftReady(draft) || importer.busy}
+              />
             </div>
           </>
         ) : (

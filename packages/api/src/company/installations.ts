@@ -198,10 +198,11 @@ export class CompanyHermes {
       (candidate) => candidate.botId === botId && candidate.bindingId === binding.bindingId,
     );
     if (!bot) throw new BindingError("changed");
-    const verify = async (): Promise<void> => {
+    const verify = async (): Promise<BoundProfile> => {
       const current = await this.remoteBinding(botId, candidate);
       if (current?.home !== home || current.bot.bindingId !== bot.bindingId)
         throw new BindingError("changed");
+      return current.bot;
     };
     return { bot, home, verify };
   }
@@ -378,6 +379,39 @@ export function companyHomes(db: Database, candidate?: Candidate) {
       ),
     )
     .orderBy(hermesInstallation.enrolledAt, hermesInstallation.id);
+}
+
+/** Resolve an installation-wide action through its default profile, without guessing by name. */
+export async function selectedHome(source: CompanySource, home: string) {
+  if (home === "primary") {
+    const hub = await source.hermes();
+    return {
+      kind: "local" as const,
+      hub,
+      verify: async () => {
+        if ((await source.hermes()) !== hub) throw new BindingError("changed");
+      },
+    };
+  }
+  const member = (await companyHomes(source.db)).find((row) => !row.primary && row.id === home);
+  const target = member?.target;
+  if (!target) throw new BindingError("unknown");
+  const remote = await source.installations?.remoteBinding(target);
+  if (remote) {
+    if (remote.bot.installationId !== home || remote.bot.profile.name !== "default")
+      throw new BindingError("mismatch");
+    return { kind: "remote" as const, ...remote };
+  }
+  const hub = await source.hermes(target);
+  if (installationOf(hub) !== home) throw new BindingError("mismatch");
+  return {
+    kind: "local" as const,
+    hub,
+    verify: async () => {
+      if ((await source.hermes(target)) !== hub || installationOf(hub) !== home)
+        throw new BindingError("changed");
+    },
+  };
 }
 
 export type RosterReader = Awaited<ReturnType<typeof rosterReaders>>[number];

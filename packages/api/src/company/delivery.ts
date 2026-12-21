@@ -38,6 +38,11 @@ function accepted(db: Database) {
   return records;
 }
 
+export function acknowledgedBot(db: Database, bot: BoundProfile, destination: object) {
+  const receipt = accepted(db).get(bot.installationId);
+  return receipt?.destination === destination && receipt.members.get(bot.botId) === bot.bindingId;
+}
+
 export function acknowledged(db: Database, id: string, home: RemoteHome) {
   return !home.signal.aborted && accepted(db).get(id)?.destination === home;
 }
