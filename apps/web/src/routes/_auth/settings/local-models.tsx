@@ -7,18 +7,24 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Cpu, MemoryStick, Wrench } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { useFormat } from "@/components/settings/format";
 import { ListGroup, Row, Tile } from "@/components/settings/list";
 import { LocalModelRow, Progress } from "@/components/settings/local-model-row";
+import {
+  ModelHome,
+  homeSearch,
+  modelSearch,
+  useModelBot,
+  useModelHome,
+} from "@/components/settings/model-home";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
-import { useMainBot } from "@/lib/use-main-bot";
 import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/local-models")({
+  validateSearch: modelSearch,
   component: LocalModelsScreen,
 });
 
@@ -30,24 +36,45 @@ const moving = (overview: LocalModelsOverview | undefined) =>
 
 function LocalModelsScreen() {
   const { t } = useTranslation();
+  const { home } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  return (
+    <SettingsPage
+      title={t("localModels.title")}
+      intro={t("localModels.intro")}
+      backSearch={homeSearch(home ?? "primary")}
+    >
+      <ModelHome
+        home={home}
+        onChange={(next) => void navigate({ search: homeSearch(next), replace: true })}
+      >
+        <LocalModels />
+      </ModelHome>
+    </SettingsPage>
+  );
+}
+
+function LocalModels() {
+  const { t } = useTranslation();
+  const { home, toast } = useModelHome();
   const queryClient = useQueryClient();
   const format = useFormat();
   const overview = useQuery({
-    ...orpc.localModels.overview.queryOptions(),
+    ...orpc.localModels.overview.queryOptions({ input: { home } }),
     meta: { ownErrorState: true },
     refetchInterval: (query) => (moving(query.state.data) ? MOVING_MS : false),
   });
   const models = useQuery({
-    ...orpc.accounts.overview.queryOptions(),
+    ...orpc.accounts.overview.queryOptions({ input: { home } }),
     retry: false,
     meta: { ownErrorState: true },
   });
-  const mainName = useMainBot()?.name ?? t("settings.mainBot.fallback");
+  const mainName = useModelBot()?.name ?? t("accounts.machine.defaultBot");
 
   const refresh = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: orpc.localModels.key() });
-  }, [queryClient]);
-  const setup = useLocalSetup(client, overview.data, refresh);
+    void queryClient.invalidateQueries({ queryKey: orpc.localModels.key({ input: { home } }) });
+  }, [queryClient, home]);
+  const setup = useLocalSetup(client, home, overview.data, refresh);
   const [asking, setAsking] = useState<LocalModel | null>(null);
   const [shownAsk, setShownAsk] = useState<LocalModel | null>(null);
   if (asking && asking !== shownAsk) setShownAsk(asking);
@@ -64,7 +91,7 @@ function LocalModelsScreen() {
               : t("localModels.refused.other"),
       );
     },
-    [t],
+    [t, toast],
   );
   useEffect(() => {
     if (setup.refusal) refuse(setup.refusal);
@@ -77,15 +104,15 @@ function LocalModelsScreen() {
         | { kind: "use"; variant: string }
         | { kind: "engine" },
     ) => {
-      if (action.kind === "engine") return client.localModels.installEngine();
-      if (action.kind === "use") return client.localModels.use({ variant: action.variant });
-      return client.localModels[action.kind]({ jobId: action.job.id });
+      if (action.kind === "engine") return client.localModels.installEngine({ home });
+      if (action.kind === "use") return client.localModels.use({ home, variant: action.variant });
+      return client.localModels[action.kind]({ home, jobId: action.job.id });
     },
     onSuccess: refresh,
     onError: (error) => refuse(error instanceof ORPCError ? error.code : null),
   });
 
-  useSettledToasts(overview.data, mainName);
+  useSettledToasts(overview.isFetchedAfterMount ? overview.data : undefined, mainName);
 
   const data = overview.data;
   const noModel = models.isSuccess && models.data.defaultModel === null;
@@ -93,7 +120,7 @@ function LocalModelsScreen() {
   const engineMoving = engine?.status === "running" || engine?.status === "paused";
 
   return (
-    <SettingsPage title={t("localModels.title")} intro={t("localModels.intro")}>
+    <>
       {overview.isPending ? (
         <ListSkeleton label={t("common.loading")} rows={4} />
       ) : overview.isError || !data ? (
@@ -255,13 +282,15 @@ function LocalModelsScreen() {
           </Sheet>
         </>
       )}
-    </SettingsPage>
+    </>
   );
 }
 
 /** Says so when a download or a switch this screen watched comes to an end. */
 function useSettledToasts(overview: LocalModelsOverview | undefined, mainName: string) {
   const { t } = useTranslation();
+  const { home, toast } = useModelHome();
+  const queryClient = useQueryClient();
   const seen = useRef(new Map<string, LocalJob["status"]>());
   useEffect(() => {
     if (!overview) return;
@@ -273,10 +302,13 @@ function useSettledToasts(overview: LocalModelsOverview | undefined, mainName: s
         const model = overview.models.find((m) => m.id === job.modelId);
         toast.success(t("localModels.downloaded", { name: model?.name ?? job.modelId ?? "" }));
       } else if (job.kind === "switch" && job.modelId) {
+        void queryClient.invalidateQueries({
+          queryKey: orpc.accounts.overview.key({ input: { home } }),
+        });
         toast.success(
           t("localModels.switched", { bot: mainName, model: prettyModel(job.modelId) }),
         );
       }
     }
-  }, [overview, mainName, t]);
+  }, [overview, mainName, t, toast, home, queryClient]);
 }

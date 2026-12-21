@@ -89,7 +89,7 @@ async function mainModel(reads: Reads): Promise<Shape> {
     state: "missing",
     reason: "modelMissing",
     detail:
-      "No model service is connected, so no Bot can answer. Connect one: a service's API key with accounts.addKey (ask for it with request_secret), or a plan's sign-in in a browser with accounts.signInStart.",
+      'The main Bot needs a model on its own computer. Use home "primary" with accounts.addKey (ask for the key with request_secret) or accounts.signInStart for a browser sign-in.',
     bots: named([main]),
     fixes: [fix("accounts.addKey", "key"), fix("accounts.signInStart", "browser")],
   };

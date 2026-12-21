@@ -1,3 +1,4 @@
+import { executeModel, modelAction, modelAnswer } from "./model-host";
 import { pickModel, pickerAction, pickerResult } from "./model-picker";
 import { rosterAction, rosterResult, rosterOperation } from "./filing";
 import { followPresence, presenceFrame, presenceMembers } from "./presence";
@@ -66,6 +67,12 @@ const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
 const spend = z.strictObject({ kind: z.literal("spend"), target });
 const usage = z.strictObject({ kind: z.literal("usage"), target, days: usageWindowSchema });
 const request = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("modelService"),
+    target,
+    principal: z.uuid(),
+    action: modelAction,
+  }),
   z.strictObject({ kind: z.literal("picker"), target, action: pickerAction }),
   z.strictObject({ kind: z.literal("filing"), target, action: rosterAction }),
   z.strictObject({ kind: z.literal("snapshot"), target, action: snapshotAction }),
@@ -102,6 +109,7 @@ const request = z.discriminatedUnion("kind", [
 ]);
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("modelService"), target, result: modelAnswer }),
   z.strictObject({ kind: z.literal("picker"), target, result: pickerResult }),
   z.strictObject({ kind: z.literal("filing"), target, result: rosterResult }),
   z.strictObject({ kind: z.literal("snapshot"), target, result: snapshotResult }),
@@ -319,6 +327,16 @@ export class PeerHost {
         )
           throw new ORPCError("CONFLICT");
       };
+      if (command.kind === "modelService") {
+        if (bot.name !== "default") throw new ORPCError("FORBIDDEN");
+        const result = await executeModel(this.hub, command.action, {
+          principal: command.principal,
+          signal,
+        });
+        await verify();
+        yield { kind: command.kind, target: bot, result };
+        return;
+      }
       if (command.kind === "picker") {
         const result = await pickModel(this.hub, bot.name, command.action);
         await verify();

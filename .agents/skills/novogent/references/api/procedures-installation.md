@@ -2,6 +2,8 @@
 
 The [API architecture](architecture.md) holds the builders these procedures name, the error contract and the server mount.
 
+Every `accounts` and `localModels` input includes `home` plus the fields listed below. Use `"primary"` for the company's main computer, including first-run setup, or the selected companion's installation UUID. Services, helpers, defaults, pictures, plan limits and keys apply only on that computer. The company checks the caller and the binding. The selected computer contacts Hermes and any custom endpoint, including loopback addresses. A sign-in belongs to its caller and connection, and a job handle belongs to the engine that returned it. Neither can be reused on another computer.
+
 | Procedure | Builder | Input | Output | Owner it calls |
 | --- | --- | --- | --- | --- |
 | `setup.state` / `.readiness` | protected | none | company setup state or readiness | [setup](../../../../../packages/api/src/routers/setup.ts) |
@@ -31,7 +33,7 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | `accounts.setDefault` | superadmin | `service`, `model`, `confirmCostly` | `{ outcome: "saved" \| "costly" }`; `SERVICE_UNKNOWN` | `accounts.setMainModel` (`/api/model/set`) |
 | `accounts.helpers` / `.setHelper` | protected / superadmin | none / `task` and a `choice` or null for automatic | `HelperModel[]` / `{ ok }`; `SERVICE_UNKNOWN` for a model no connected service has | `accounts.helperModels`, `setHelperModel` (`/api/model/auxiliary`, `/api/model/set` scope `auxiliary`) |
 | `accounts.disconnect` | superadmin | `service` | `{ ok }`; `SERVICE_UNKNOWN` | sign-out, key removal or endpoint removal, then `adoptIfNone` |
-| `accounts.signInStart`, `signInPoll`, `signInSubmit`, `signInCancel` | superadmin | `provider`, `session`; `code` (the address the provider's page ended on) for a submit | the code (null for a page sign-in), its page and expiry; the sign-in's state (a poll waits up to 20 s); `SIGN_IN_DISABLED`, `SIGN_IN_UNAVAILABLE`, `SIGN_IN_CODE_REJECTED` | `/api/providers/oauth/*` |
+| `accounts.signInStart`, `signInPoll`, `signInSubmit`, `signInCancel` | superadmin | `provider`, `session`; secret `code` (the address the provider's page ended on) for a submit | the code (null for a page sign-in), its page and expiry; the sign-in's state (a poll waits up to 20 s); `SIGN_IN_DISABLED`, `SIGN_IN_UNAVAILABLE`, `SIGN_IN_CODE_REJECTED` | `/api/providers/oauth/*` |
 | `accounts.service` | protected | `service` | the service, its keys and accounts (state, uses, key ending), how they take turns, how to add a key or sign in again, and for a Claude plan what a used-up plan does; `SERVICE_UNKNOWN` | `readAccounts`, `readPool`, `readPoolStrategy`, `readPlanOverage` (`/api/credentials/pool`, `/api/config`) |
 | `accounts.addKey`, `removeCredential`, `setKeyOrder` | superadmin | `service` and a `value`, an `id` or an `order` | `{ verified }` / `{ ok }`; `KEY_UNKNOWN`, `KEY_REJECTED`, `CREDENTIAL_UNKNOWN`; a key is never returned or logged | the first key `PUT /api/env`, later ones `POST /api/credentials/pool`; `DELETE /api/credentials/pool/{provider}/{index}`; `credential_pool_strategies` on every Bot |
 | `accounts.setPlanOverage` | superadmin | `overage` (`stop` or `keepGoing`) | `{ ok }` | the Claude plugin's `extra_usage` (`stop` or `notify`) on every Bot through `PUT /api/config`; a Bot without one gets `stop` when the server starts and a new Bot copies the main Bot's |

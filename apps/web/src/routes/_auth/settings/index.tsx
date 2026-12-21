@@ -179,7 +179,7 @@ function CompanyRow() {
 function ModelsRow() {
   const { t } = useTranslation();
   const overview = useQuery({
-    ...orpc.accounts.overview.queryOptions(),
+    ...orpc.accounts.overview.queryOptions({ input: { home: "primary" } }),
     retry: false,
     meta: { ownErrorState: true },
   });

@@ -1,3 +1,4 @@
+import { useBotModelSearch } from "@/components/settings/model-home";
 import type { ModelInfo, ModelOptions, ModelPick } from "@novogent/api/schemas/models";
 import {
   arrangeModels,
@@ -155,6 +156,7 @@ export function ModelList({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const settings = useBotModelSearch(botId);
   const describe = usePrice();
   const backAt = useBackAt();
   const [query, setQuery] = useState(initialQuery);
@@ -185,7 +187,7 @@ export function ModelList({
     }
   };
 
-  const owner = access.data?.superadmin === true;
+  const owner = access.data?.superadmin === true && settings !== null;
   const count = modelCount(options.groups);
   if (count === 0) {
     return (
@@ -194,7 +196,7 @@ export function ModelList({
         title={t("models.none")}
         action={
           owner ? (
-            <Link to="/settings/models" className={buttonVariants()}>
+            <Link to="/settings/models" search={settings} className={buttonVariants()}>
               {t("models.connect")}
             </Link>
           ) : undefined
@@ -358,7 +360,7 @@ export function ModelList({
               {group.signInExpired && owner ? (
                 <Link
                   to="/settings/models"
-                  search={{ service: group.service }}
+                  search={{ ...settings, service: group.service }}
                   className="flex min-h-12 w-full items-center px-4 text-body text-accent not-first:separator-t hover:bg-fill-2 focus-visible:-outline-offset-2"
                 >
                   {t("accounts.expired.action")}

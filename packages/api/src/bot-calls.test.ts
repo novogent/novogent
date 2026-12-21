@@ -721,6 +721,7 @@ test("an answer is refused for a field that is not a secret, a call the chat doe
     {
       action: "accounts.saveServer",
       input: {
+        home: "primary",
         baseUrl: "https://models.example.com/v1",
         returnOrigin: OWN_ORIGIN,
         note: "https://decoy.example.org",

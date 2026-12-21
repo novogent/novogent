@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Cpu, KeyRound, Server, UserRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ListSkeleton, LoadError } from "@/components/states";
@@ -11,6 +10,7 @@ import { orpc } from "@/utils/orpc";
 
 import { KeyPanel } from "./key-panel";
 import { Tile } from "./list";
+import { homeSearch, useModelHome } from "./model-home";
 import { ServerPanel } from "./server-panel";
 import { SignInPanel } from "./sign-in-panel";
 
@@ -26,15 +26,16 @@ export function AddService({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { home, toast } = useModelHome();
   const [opened, setOpened] = useState<Way | null>("account");
   const ways = useQuery({
-    ...orpc.accounts.ways.queryOptions(),
+    ...orpc.accounts.ways.queryOptions({ input: { home } }),
     enabled: open,
     meta: { ownErrorState: true },
   });
 
   const connected = (name: string, unverified = false) => {
-    void queryClient.invalidateQueries({ queryKey: orpc.accounts.key() });
+    void queryClient.invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) });
     void queryClient.invalidateQueries({ queryKey: orpc.bots.key() });
     onOpenChange(false);
     toast.success(name ? t("accounts.connectedName", { name }) : t("accounts.connected"), {
@@ -99,6 +100,7 @@ export function AddService({
           </WayCard>
           <Link
             to="/settings/local-models"
+            search={homeSearch(home)}
             onClick={() => onOpenChange(false)}
             className="pressable flex min-h-16 items-center gap-3 card px-4 py-3 hover:bg-elevated-hover"
           >

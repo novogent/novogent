@@ -1,12 +1,17 @@
 export const accounts = {
   title: "Models",
   intro: "The services your Bots think with.",
+  machine: {
+    label: "Computer",
+    missing: "Computer #{{id}} is no longer in the list. Choose another computer.",
+    defaultBot: "The default Bot",
+  },
   loadError: "Can’t load models right now. Check that Hermes is running, then try again.",
   readOnly: "Only the person who set up Novogent can change models and services.",
   defaultTitle: "Default model",
   defaultNone: "None yet",
   defaultFooter:
-    "{{name}} thinks with this model, and new Bots start with it. Each Bot can switch on its own page.",
+    "{{name}} uses this model. New Bots on this computer start with it too. Each Bot can switch on its own page.",
   pickTitle: "Default model",
   cancel: "Cancel",
   saved: "{{model}} is the default model now",
@@ -16,7 +21,7 @@ export const accounts = {
     via: "Through {{service}}",
     plan: "Plan",
     planPeriod: "Plan · {{period}}",
-    spent: "On models this month",
+    spent: "Company spend this month",
     limit: "Company limit {{limit}}",
     services: "Connected services",
     resting: "{{name}} at its limit until {{time}}",
@@ -49,7 +54,7 @@ export const accounts = {
   },
   servicesTitle: "Services",
   servicesFooter:
-    "Every Bot can use the services connected here, and each one picks its model on its own page.",
+    "Bots on this computer can use these services. Choose each Bot’s model on its page.",
   empty: "No models are set up yet",
   emptyBody: "Connect a service so your Bots have a model to think with.",
   add: "Add a service",
@@ -178,7 +183,7 @@ export const accounts = {
       keepGoingHint: "Bots go on, and Anthropic bills the account for what they use past the plan.",
     },
     overageSaved: "Saved. Bots on this plan follow it from their next request.",
-    usageTitle: "Last 30 days",
+    usageTitle: "Company usage in the last 30 days",
     usageCost: "Cost",
     usageCalls: "Requests",
     usageTokens: "Tokens",
@@ -190,7 +195,8 @@ export const accounts = {
   },
   disconnect: "Disconnect",
   disconnectTitle: "Disconnect {{name}}?",
-  disconnectBody: "Your Bots won’t be able to use its models until you connect it again.",
+  disconnectBody:
+    "Bots on this computer won’t be able to use its models until you connect it again.",
   disconnectBodyCurrent:
     "{{bot}} is using it right now. Novogent will switch {{bot}} to another service you’ve connected.",
   disconnectFailed: "Couldn’t disconnect {{name}}. Try again.",
@@ -199,7 +205,7 @@ export const accounts = {
   picturesVia: "Draws with {{service}}",
   picturesOn: "Setting up your Bots…",
   picturesOff: "Turning off…",
-  picturesReady: "Ready. Ask any Bot for a picture.",
+  picturesReady: "Ready. Ask a Bot on this computer for a picture.",
   picturesFailed: "Couldn’t change that. Try again.",
   ways: {
     account: "Sign in with an account",
@@ -232,7 +238,8 @@ export const accounts = {
     disabledBody:
       "Turn on sign-in with a device code in your account’s security settings, then try again.",
     failedTitle: "Couldn’t sign in to {{name}}",
-    failedBody: "{{name}} didn’t answer. Check the server’s internet connection, then try again.",
+    failedBody:
+      "{{name}} didn’t answer. Check this computer’s internet connection, then try again.",
     retry: "Try again",
     done: "You’re connected",
     other: "Another account",
@@ -246,9 +253,9 @@ export const accounts = {
     pasteSubmit: "Finish signing in",
     pasteChecking: "Finishing…",
     pasteRejected: "That didn’t work. Copy the whole address from the page and try again.",
-    terminalTitle: "Sign in on the server",
+    terminalTitle: "Sign in on the computer running Hermes",
     terminalBody:
-      "These accounts can only be signed in to from a terminal on the computer Novogent runs on. Run the command there, then check again.",
+      "These accounts require a terminal. Run the command on the computer you’re setting up, then check again.",
     terminalCopy: "Copy the command for {{name}}",
     terminalCopied: "Copied",
     checkAgain: "Check again",
@@ -260,7 +267,8 @@ export const accounts = {
     show: "Show key",
     hide: "Hide key",
     getAt: "Get a key at {{host}}",
-    privacy: "The key goes to Hermes on this server. Novogent never shows it again.",
+    privacy:
+      "The key goes to Hermes on the computer you’re setting up. Novogent never shows it again.",
     connect: "Connect",
     checking: "Checking the key…",
     rejected: "That key didn’t work. Check it and try again.",

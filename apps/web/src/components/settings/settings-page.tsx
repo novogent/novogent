@@ -1,4 +1,5 @@
 import { cn } from "@novogent/ui/lib/utils";
+import type { LinkProps } from "@tanstack/react-router";
 import { createContext, useContext, useId, type ReactNode } from "react";
 
 import { BackButton } from "@/components/back-button";
@@ -19,6 +20,7 @@ export const SettingsFrame = createContext(false);
 export function SettingsPage({
   title,
   intro,
+  backSearch,
   actions,
   aside,
   width = "column",
@@ -26,6 +28,7 @@ export function SettingsPage({
 }: {
   title: string;
   intro?: ReactNode;
+  backSearch?: LinkProps["search"];
   /** Icon buttons at the page's end (a menu). */
   actions?: ReactNode;
   /** A labelled action beside the title. */
@@ -38,7 +41,7 @@ export function SettingsPage({
   const heading = useId();
   const section = settingsSectionAt(path);
   const under = section !== null && path !== section.to;
-  const back = { to: under ? section.to : "/settings" } as const;
+  const back = { to: under ? section.to : "/settings", search: backSearch } as const;
 
   if (!framed) {
     return (

@@ -10,6 +10,8 @@ import { useState } from "react";
 
 import { orpc } from "@/utils/orpc";
 
+import { useModelHome } from "./model-home";
+
 const PROBLEMS = {
   SERVER_ADDRESS: "accounts.server.badAddress",
   SERVER_UNREACHABLE: "accounts.server.unreachable",
@@ -31,6 +33,7 @@ const keyField = (code: string) => code === "SERVER_NEEDS_KEY" || code === "SERV
  */
 export function ServerPanel({ onConnected }: { onConnected: (name: string) => void }) {
   const { t } = useTranslation();
+  const { home } = useModelHome();
   const [address, setAddress] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [found, setFound] = useState<ServerFound | null>(null);
@@ -38,6 +41,7 @@ export function ServerPanel({ onConnected }: { onConnected: (name: string) => vo
 
   const probe = useMutation(
     orpc.accounts.probeServer.mutationOptions({
+      gcTime: 0,
       onSuccess: (server) => {
         setFound(server);
         setModel(server.models[0] ?? "");
@@ -46,6 +50,7 @@ export function ServerPanel({ onConnected }: { onConnected: (name: string) => vo
   );
   const save = useMutation(
     orpc.accounts.saveServer.mutationOptions({
+      gcTime: 0,
       onSuccess: () => {
         if (found) onConnected(found.name);
       },
@@ -62,9 +67,9 @@ export function ServerPanel({ onConnected }: { onConnected: (name: string) => vo
       onSubmit={(event) => {
         event.preventDefault();
         if (found && model) {
-          save.mutate({ baseUrl: found.baseUrl, model, apiKey: apiKey.trim() || undefined });
+          save.mutate({ home, baseUrl: found.baseUrl, model, apiKey: apiKey.trim() || undefined });
         } else if (address.trim()) {
-          probe.mutate({ address: address.trim(), apiKey: apiKey.trim() || undefined });
+          probe.mutate({ home, address: address.trim(), apiKey: apiKey.trim() || undefined });
         }
       }}
     >

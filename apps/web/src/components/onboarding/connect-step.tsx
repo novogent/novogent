@@ -31,9 +31,12 @@ export function ConnectStep({ state }: { state: SetupState }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const go = useWelcomeGo();
-  const ways = useQuery({ ...orpc.accounts.ways.queryOptions(), meta: { ownErrorState: true } });
+  const ways = useQuery({
+    ...orpc.accounts.ways.queryOptions({ input: { home: "primary" } }),
+    meta: { ownErrorState: true },
+  });
   const local = useQuery({
-    ...orpc.localModels.overview.queryOptions(),
+    ...orpc.localModels.overview.queryOptions({ input: { home: "primary" } }),
     meta: { ownErrorState: true },
   });
   const [picked, setPicked] = useState<Way | null | undefined>(undefined);
@@ -45,7 +48,9 @@ export function ConnectStep({ state }: { state: SetupState }) {
   const connected = useCallback(
     async (name: string) => {
       setCheck({ kind: "checking" });
-      void queryClient.invalidateQueries({ queryKey: orpc.accounts.key() });
+      void queryClient.invalidateQueries({
+        queryKey: orpc.accounts.key({ input: { home: "primary" } }),
+      });
       void queryClient.invalidateQueries({ queryKey: orpc.bots.key() });
       try {
         const next = await queryClient.fetchQuery({ ...setupQuery(), staleTime: 0 });

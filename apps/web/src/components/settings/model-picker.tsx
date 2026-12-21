@@ -3,15 +3,15 @@ import { pinKey, prettyModel, samePick } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { CostlyNotice, ModelList } from "@/components/model/model-list";
 import { usePickerOptions } from "@/components/model/use-picker-options";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
-import { useMainBot } from "@/lib/use-main-bot";
 import { orpc } from "@/utils/orpc";
+
+import { useModelBot, useModelHome } from "./model-home";
 
 /** A cached roster can name a Bot while offline. Only a fresh one can direct a model choice. */
 export function MainBotModels({
@@ -23,9 +23,9 @@ export function MainBotModels({
 }) {
   const { t } = useTranslation();
   const { roster } = useShell();
-  const main = useMainBot();
+  const main = useModelBot();
   if (roster.status === "loading") return <ListSkeleton label={t("models.loading")} rows={rows} />;
-  if (roster.status !== "ready" || !main)
+  if (roster.status !== "ready" || !main || (main.machine && main.machine.state !== "online"))
     return <LoadError message={t("models.loadError")} onRetry={roster.retry} />;
   return children(main.id);
 }
@@ -75,6 +75,7 @@ function Picker({
 }: PickerProps & { botId: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { home, toast } = useModelHome();
   const options = usePickerOptions(botId);
   const [costly, setCostly] = useState<ModelChoice | null>(null);
   const [picked, setPicked] = useState<ModelChoice | null>(null);
@@ -86,9 +87,11 @@ function Picker({
           setCostly({ service: input.service, model: input.model });
           return;
         }
-        await queryClient.invalidateQueries({ queryKey: orpc.accounts.key() });
+        await queryClient.invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) });
         await queryClient.invalidateQueries({ queryKey: orpc.bots.key() });
-        await queryClient.invalidateQueries({ queryKey: orpc.models.options.key() });
+        await queryClient.invalidateQueries({
+          queryKey: orpc.models.options.key({ input: { botId } }),
+        });
         toast.success(t("accounts.saved", { model: prettyModel(input.model) }));
         onOpenChange(false);
       },
@@ -99,7 +102,9 @@ function Picker({
   const helper = useMutation(
     orpc.accounts.setHelper.mutationOptions({
       onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: orpc.accounts.helpers.key() });
+        await queryClient.invalidateQueries({
+          queryKey: orpc.accounts.helpers.key({ input: { home } }),
+        });
         toast.success(t("accounts.helpers.saved"));
         onOpenChange(false);
       },
@@ -114,10 +119,10 @@ function Picker({
       setPicked(choice);
       onPick(choice);
     } else if (task) {
-      helper.mutate({ task, choice });
+      helper.mutate({ home, task, choice });
     } else {
       setCostly(null);
-      save.mutate({ ...choice, confirmCostly: false });
+      save.mutate({ home, ...choice, confirmCostly: false });
     }
   };
 
@@ -145,7 +150,7 @@ function Picker({
         <CostlyNotice
           model={costly.model}
           busy={save.isPending}
-          onConfirm={() => save.mutate({ ...costly, confirmCostly: true })}
+          onConfirm={() => save.mutate({ home, ...costly, confirmCostly: true })}
         />
       ) : null}
       <ModelList
@@ -163,7 +168,9 @@ function Picker({
                 selected: current === null,
                 busy: saving === "lead",
                 onPick: () =>
-                  current === null ? onOpenChange(false) : helper.mutate({ task, choice: null }),
+                  current === null
+                    ? onOpenChange(false)
+                    : helper.mutate({ home, task, choice: null }),
               }
             : undefined
         }

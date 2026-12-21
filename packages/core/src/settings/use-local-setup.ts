@@ -28,6 +28,7 @@ const codeOf = (error: unknown): string =>
  */
 export function useLocalSetup(
   client: AppRouterClient,
+  home: string,
   overview: LocalModelsOverview | undefined,
   refresh: () => void,
 ): LocalSetup {
@@ -52,10 +53,10 @@ export function useLocalSetup(
     setBusy(true);
     const request =
       step.kind === "installEngine"
-        ? client.localModels.installEngine()
+        ? client.localModels.installEngine({ home })
         : step.kind === "download"
-          ? client.localModels.download({ modelId: step.modelId })
-          : client.localModels.use({ variant: step.variant });
+          ? client.localModels.download({ home, modelId: step.modelId })
+          : client.localModels.use({ home, variant: step.variant });
     request
       .then(() => refresh())
       .catch((error: unknown) => {
@@ -64,7 +65,7 @@ export function useLocalSetup(
         sent.current = null;
       })
       .finally(() => setBusy(false));
-  }, [intent, overview, busy, client, refresh]);
+  }, [intent, overview, busy, client, home, refresh]);
 
   const begin = useCallback((next: SetupIntent) => {
     sent.current = null;

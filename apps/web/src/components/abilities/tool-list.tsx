@@ -1,3 +1,4 @@
+import { useBotModelSearch } from "@/components/settings/model-home";
 import type { ToolFamily } from "@novogent/api/schemas/abilities";
 import {
   countOn,
@@ -36,6 +37,7 @@ export function ToolList({ botId, name }: { botId: string; name: string }) {
   // The family whose setup sheet is open, kept while it closes so its exit still plays.
   const [setupFor, setSetupFor] = useState<{ family: string; tool: string } | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
+  const settings = useBotModelSearch(botId);
   const input = { botId };
   const tools = useQuery({
     ...orpc.abilities.tools.queryOptions({ input }),
@@ -89,6 +91,7 @@ export function ToolList({ botId, name }: { botId: string; name: string }) {
                   <ToolRow
                     key={family.name}
                     family={family}
+                    settings={settings}
                     title={titleOf(family)}
                     busy={switching.pending.has(family.name)}
                     onToggle={(on) => void switching.change(family, { ...family, on })}
@@ -139,12 +142,14 @@ export function ToolList({ botId, name }: { botId: string; name: string }) {
 }
 
 function ToolRow({
+  settings,
   family,
   title,
   busy,
   onToggle,
   onSetUp,
 }: {
+  settings: ReturnType<typeof useBotModelSearch>;
   family: Family;
   title: string;
   busy: boolean;
@@ -180,9 +185,12 @@ function ToolRow({
             {note}
           </p>
         ) : null}
-        {locked || family.ready ? null : family.setUpElsewhere ? (
+        {locked ||
+        family.ready ||
+        (family.setUpElsewhere && !settings) ? null : family.setUpElsewhere ? (
           <Link
             to="/settings/models"
+            search={settings ?? undefined}
             data-action="set-up-tool"
             className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "mt-2")}
           >

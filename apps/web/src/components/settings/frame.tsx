@@ -11,6 +11,7 @@ import { useShownPath } from "@/components/shell/shown-path";
 import { authClient } from "@/lib/auth-client";
 import { orpc } from "@/utils/orpc";
 
+import { modelSearch } from "./model-home";
 import { SETTINGS_SECTIONS, settingsSectionAt, type SettingsSection } from "./sections";
 import { SettingsFrame } from "./settings-page";
 
@@ -73,6 +74,7 @@ function NavRow({ section, current }: { section: SettingsSection; current: boole
   return (
     <Link
       to={section.to}
+      search={current && section.id === "models" ? modelSearch : undefined}
       aria-current={current ? "page" : undefined}
       data-settings-section={section.id}
       className={cn(

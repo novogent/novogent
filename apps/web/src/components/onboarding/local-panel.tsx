@@ -42,14 +42,16 @@ export function LocalPanel({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const overview = useQuery({
-    ...orpc.localModels.overview.queryOptions(),
+    ...orpc.localModels.overview.queryOptions({ input: { home: "primary" } }),
     meta: { ownErrorState: true },
     refetchInterval: (query) => (moving(query.state.data) ? MOVING_MS : false),
   });
   const refresh = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: orpc.localModels.key() });
+    void queryClient.invalidateQueries({
+      queryKey: orpc.localModels.key({ input: { home: "primary" } }),
+    });
   }, [queryClient]);
-  const setup = useLocalSetup(client, overview.data, refresh);
+  const setup = useLocalSetup(client, "primary", overview.data, refresh);
   const [chosen, setChosen] = useState<string | null>(null);
   const job = useMutation({
     mutationFn: async (
@@ -58,8 +60,8 @@ export function LocalPanel({
         | { kind: "use"; variant: string },
     ): Promise<unknown> =>
       action.kind === "use"
-        ? client.localModels.use({ variant: action.variant })
-        : client.localModels[action.kind]({ jobId: action.job.id }),
+        ? client.localModels.use({ home: "primary", variant: action.variant })
+        : client.localModels[action.kind]({ home: "primary", jobId: action.job.id }),
     onSuccess: refresh,
   });
 

@@ -3,7 +3,7 @@ import type { Catalog } from "../en";
 export const localModels: Catalog["localModels"] = {
   title: "Bu bilgisayardaki modeller",
   intro:
-    "Modeli doğrudan sunucuda çalıştır. Gizli ve ücretsizdir, ama çoğu çevrimiçi servisten yavaştır.",
+    "Modeli ayarladığın bilgisayarda çalıştır. Gizli ve ücretsizdir, ama çoğu çevrimiçi servisten yavaştır.",
   loadError: "Hermes’e şu an ulaşılamıyor. Çalıştığından emin ol, sonra tekrar dene.",
   unsupported: "Hermes’in bu sürümü bu bilgisayarda model çalıştıramıyor.",
   readOnly: "Modelleri yalnız Novogent’i kuran kişi indirebilir.",
@@ -55,7 +55,7 @@ export const localModels: Catalog["localModels"] = {
     storage: "Yeterli depolama alanı yok.",
     memory: "Başlatmak için yeterli boş bellek yok.",
     signIn: "Bu model Hugging Face girişi istiyor.",
-    network: "İndirmeye ulaşılamadı. Sunucunun internet bağlantısını denetle.",
+    network: "İndirmeye ulaşılamadı. Bu bilgisayarın internet bağlantısını denetle.",
     busy: "Başka bir kurulum zaten sürüyor.",
     other: "Bir sorun çıktı. Tekrar dene.",
   },
@@ -67,7 +67,7 @@ export const localModels: Catalog["localModels"] = {
   },
   retry: "Tekrar dene",
   confirmTitle: "{{name}} indirilsin mi?",
-  confirmBody: "Boyutu {{size}}. İndirme sunucuda yapılır ve bu sayfadan ayrılsan da sürer.",
+  confirmBody: "Boyutu {{size}}. Sayfadan ayrılsan da indirme bu bilgisayarda sürer.",
   confirmUse: "Bitince {{bot}} bununla düşünür.",
   confirm: "İndir",
 };

@@ -49,7 +49,7 @@ import { secretsRouter } from "./secrets";
 import { viewsRouter } from "./views";
 import { pagesRouter } from "./pages";
 
-export const appRouter = {
+const company = {
   access: accessRouter,
   backups: backupsRouter,
   actions: actionsRouter,
@@ -66,9 +66,6 @@ export const appRouter = {
   pins: pinsRouter,
   roster: rosterRouter,
   routines: routinesRouter,
-  accounts: accountsRouter,
-  localModels: localModelsRouter,
-  settings: settingsRouter,
   cards: cardsRouter,
   lookout: lookoutRouter,
   templates: templatesRouter,
@@ -107,5 +104,13 @@ export const appRouter = {
     };
   }),
 };
-export type AppRouter = typeof appRouter;
+const installation = {
+  accounts: accountsRouter,
+  localModels: localModelsRouter,
+  settings: settingsRouter,
+};
+
+// Keep the declaration emitter from expanding every procedure in one type.
+export type AppRouter = typeof company & typeof installation;
+export const appRouter: AppRouter = { ...company, ...installation };
 export type AppRouterClient = RouterClient<typeof appRouter>;

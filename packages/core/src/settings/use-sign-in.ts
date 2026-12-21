@@ -33,11 +33,11 @@ const reasonOf = (error: unknown) => {
  * changes, so the loop asks again at once; leaving the screen stops it and cancels the code.
  * `onConnected` runs once the provider has said yes and Hermes has saved the login.
  */
-export function useSignIn(client: AppRouterClient, onConnected: () => void): SignIn {
+export function useSignIn(client: AppRouterClient, home: string, onConnected: () => void): SignIn {
   const [flow, dispatch] = useReducer(signInReducer, initialSignIn);
   const [now, setNow] = useState(() => new Date());
   const run = useRef(0);
-  const session = useRef<string | null>(null);
+  const session = useRef<{ home: string; session: string } | null>(null);
   const connected = useRef(onConnected);
   connected.current = onConnected;
 
@@ -45,10 +45,10 @@ export function useSignIn(client: AppRouterClient, onConnected: () => void): Sig
     run.current += 1;
     const open = session.current;
     session.current = null;
-    if (open) void client.accounts.signInCancel({ session: open }).catch(() => undefined);
+    if (open) void client.accounts.signInCancel(open).catch(() => undefined);
   }, [client]);
 
-  useEffect(() => forget, [forget]);
+  useEffect(() => forget, [forget, home]);
 
   useEffect(() => {
     if (flow.status !== "waiting") return;
@@ -68,22 +68,28 @@ export function useSignIn(client: AppRouterClient, onConnected: () => void): Sig
       void (async () => {
         let started;
         try {
-          started = await client.accounts.signInStart({ provider });
+          started = await client.accounts.signInStart({ home, provider });
         } catch (error) {
           if (run.current === token) dispatch({ type: "refused", reason: reasonOf(error) });
           return;
         }
         if (run.current !== token) {
-          void client.accounts.signInCancel({ session: started.session }).catch(() => undefined);
+          void client.accounts
+            .signInCancel({ home, session: started.session })
+            .catch(() => undefined);
           return;
         }
-        session.current = started.session;
+        session.current = { home, session: started.session };
         setNow(new Date());
         dispatch({ type: "started", ...started });
         while (run.current === token && Date.now() < started.expiresAt.getTime()) {
           let state;
           try {
-            ({ state } = await client.accounts.signInPoll({ provider, session: started.session }));
+            ({ state } = await client.accounts.signInPoll({
+              home,
+              provider,
+              session: started.session,
+            }));
           } catch {
             // A dropped request is not an answer: ask again after a short pause.
             await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -100,21 +106,22 @@ export function useSignIn(client: AppRouterClient, onConnected: () => void): Sig
         if (run.current === token) dispatch({ type: "tick", now: new Date() });
       })();
     },
-    [client, forget],
+    [client, forget, home],
   );
 
   const submit = useCallback(
     async (code: string) => {
       const open = session.current;
-      if (flow.status !== "waiting" || !open) return false;
+      if (flow.status !== "waiting" || !open || open.home !== home) return false;
+      const token = run.current;
       try {
-        await client.accounts.signInSubmit({ provider: flow.provider, session: open, code });
-        return true;
+        await client.accounts.signInSubmit({ ...open, provider: flow.provider, code });
+        return run.current === token;
       } catch {
         return false;
       }
     },
-    [client, flow],
+    [client, flow, home],
   );
 
   const cancel = useCallback(() => {

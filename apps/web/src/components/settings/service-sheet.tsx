@@ -16,7 +16,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { KeyRound, Plus, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ChoiceList } from "@/components/choice-list";
@@ -26,6 +25,7 @@ import { orpc } from "@/utils/orpc";
 
 import { KeyPanel } from "./key-panel";
 import { ButtonRow, ListGroup, Row, Tile } from "./list";
+import { useModelHome } from "./model-home";
 import { PlanWindows, useBackAt } from "./plan-line";
 import { SignInPanel, TerminalSignIns } from "./sign-in-panel";
 
@@ -58,9 +58,10 @@ export function ServiceSheet({
   const [shown, setShown] = useState<Service | null>(service);
   if (service && service !== shown) setShown(service);
   const id = shown?.id ?? "";
+  const { home } = useModelHome();
 
   const detail = useQuery({
-    ...orpc.accounts.service.queryOptions({ input: { service: id } }),
+    ...orpc.accounts.service.queryOptions({ input: { home, service: id } }),
     enabled: service !== null,
     retry: retryTransient,
     meta: { ownErrorState: true },
@@ -260,6 +261,7 @@ function CredentialsSection({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { home, toast } = useModelHome();
   // An expired sign-in opens on the way to sign in again, since that is why the owner came.
   const [adding, setAdding] = useState<"key" | "account" | null>(
     canChange && service.expiredSignIn && (signIn || terminal) ? "account" : null,
@@ -274,7 +276,7 @@ function CredentialsSection({
   }, [confirming]);
 
   const refresh = async () => {
-    await queryClient.invalidateQueries({ queryKey: orpc.accounts.key() });
+    await queryClient.invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) });
     await queryClient.invalidateQueries({ queryKey: orpc.bots.key() });
   };
   const remove = useMutation(
@@ -408,7 +410,7 @@ function CredentialsSection({
             variant="danger"
             size="lg"
             busy={remove.isPending}
-            onClick={() => remove.mutate({ service: service.id, id: confirming.id })}
+            onClick={() => remove.mutate({ home, service: service.id, id: confirming.id })}
           >
             {t("accounts.service.removeCredential")}
           </Button>
@@ -473,11 +475,14 @@ function OrderSection({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { home, toast } = useModelHome();
   const [chosen, setChosen] = useState(order);
   const save = useMutation(
     orpc.accounts.setKeyOrder.mutationOptions({
       onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: orpc.accounts.service.key() });
+        await queryClient.invalidateQueries({
+          queryKey: orpc.accounts.service.key({ input: { home } }),
+        });
         toast.success(t("accounts.service.orderSaved"));
       },
       onError: () => {
@@ -512,7 +517,7 @@ function OrderSection({
         }))}
         onChange={(next) => {
           setChosen(next);
-          save.mutate({ service, order: next });
+          save.mutate({ home, service, order: next });
         }}
       />
       <p className="px-4 text-footnote text-pretty text-ink-2">
@@ -526,11 +531,14 @@ function OrderSection({
 function OverageSection({ overage, canChange }: { overage: PlanOverage; canChange: boolean }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { home, toast } = useModelHome();
   const [chosen, setChosen] = useState(overage);
   const save = useMutation(
     orpc.accounts.setPlanOverage.mutationOptions({
       onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: orpc.accounts.service.key() });
+        await queryClient.invalidateQueries({
+          queryKey: orpc.accounts.service.key({ input: { home } }),
+        });
         toast.success(t("accounts.service.overageSaved"));
       },
       onError: () => {
@@ -565,7 +573,7 @@ function OverageSection({ overage, canChange }: { overage: PlanOverage; canChang
         }))}
         onChange={(next) => {
           setChosen(next);
-          save.mutate({ overage: next });
+          save.mutate({ home, overage: next });
         }}
       />
       <p className="px-4 text-footnote text-pretty text-ink-2">

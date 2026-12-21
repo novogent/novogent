@@ -51,6 +51,7 @@ export const SECRET_ACTIONS = [
   "accounts.addKey",
   "accounts.probeServer",
   "accounts.saveServer",
+  "accounts.signInSubmit",
   "backups.restore",
   "backups.setS3",
   "computer.answerSetup",

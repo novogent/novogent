@@ -150,14 +150,15 @@ function useItemClass() {
 export function LinkRow({
   to,
   params,
+  search,
   id,
   ...content
-}: RowContent & Pick<LinkProps, "to" | "params"> & { id?: string }) {
+}: RowContent & Pick<LinkProps, "to" | "params" | "search"> & { id?: string }) {
   const row = useRowClass(PRESSABLE);
   const item = useItemClass();
   return (
     <li className={item}>
-      <Link id={id} to={to} params={params} className={row}>
+      <Link id={id} to={to} params={params} search={search} className={row}>
         <Body {...content} chevron />
       </Link>
     </li>

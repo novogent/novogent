@@ -4,7 +4,8 @@ import { test } from "node:test";
 import type { Session } from "@novogent/auth";
 import { createTestDatabase } from "@novogent/db/testing";
 import type { accounts, HermesHub, localModels } from "@novogent/hermes";
-import { call } from "@orpc/server";
+import { call, ORPCError } from "@orpc/server";
+import { enrollmentFixture } from "../company/enrollment.fixtures";
 
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
@@ -21,8 +22,8 @@ import {
   toConnectWays,
   toCredential,
   toServices,
-} from "./accounts";
-import { jobErrorOf, toLocalJob, toLocalOverview } from "./local-models";
+} from "../company/account-actions";
+import { jobErrorOf, toLocalJob, toLocalOverview } from "../company/engine-actions";
 
 // The mappings from Hermes's answers to the API's own shapes, fed with rows shaped like the
 // development Hermes's (0.23.6) answers to /api/model/options, /api/providers/oauth, /api/env and
@@ -255,7 +256,7 @@ const expiredCodex = (current: boolean) => ({
  * A Hermes answering the accounts procedures with `options` for `/api/model/options` and the rest
  * from `found()`, its Codex sign-in read as signed out. It records every main model it is told to set.
  */
-function accountsHub(options: unknown) {
+function accountsHub(options: unknown, poll?: () => Promise<unknown>) {
   const base = found();
   const signIns = base.signIns.map((s) =>
     s.id === "openai-codex" ? { ...s, status: { logged_in: false } } : s,
@@ -267,11 +268,27 @@ function accountsHub(options: unknown) {
     "GET /api/providers/custom-endpoints": { endpoints: base.endpoints },
     "GET /api/config": {},
     "GET /api/model/recommended-default": { model: null },
+    "POST /api/providers/oauth/studio/start": {
+      session_id: "session-studio-1",
+      flow: "pkce",
+      auth_url: "https://studio.example.test",
+      expires_in: 90,
+      poll_interval: 2,
+    },
+    "POST /api/providers/oauth/nous/start": {
+      session_id: "session-nous-1",
+      user_code: "example",
+      verification_url: "https://nous.example.test",
+      expires_in: 90,
+      poll_interval: 2,
+    },
     "POST /api/providers/oauth/studio/submit": { ok: true },
     "POST /api/providers/oauth/nous/submit": { ok: true },
     "POST /api/model/set": { ok: true },
+    "DELETE /api/providers/oauth/sessions/session-studio-1": {},
   };
   const set: unknown[] = [];
+  const calls: string[] = [];
   const api = {
     request: async (
       method: string,
@@ -279,6 +296,9 @@ function accountsHub(options: unknown) {
       request: { body?: unknown; schema: { parse: (value: unknown) => unknown } },
     ) => {
       const key = `${method} ${path}`;
+      calls.push(key);
+      if (poll && key === "GET /api/providers/oauth/studio/poll/session-studio-1")
+        return request.schema.parse(await poll());
       if (!(key in answers)) throw new Error(`no answer for ${key}`);
       if (key === "POST /api/model/set") set.push(request.body);
       return request.schema.parse(answers[key]);
@@ -289,8 +309,79 @@ function accountsHub(options: unknown) {
     listBots: () => Promise.reject(new Error("no gateway in this test")),
     bot: () => ({ call: () => Promise.reject(new Error("no gateway in this test")) }),
   };
-  return { hub: hub as unknown as HermesHub, set };
+  return { hub: hub as unknown as HermesHub, set, calls };
 }
+
+test("a sign-in only accepts one return from its own computer and connection", async (t) => {
+  const { db, owner, installations, connect, second } = await enrollmentFixture(t);
+  const started = Promise.withResolvers<void>();
+  const response = Promise.withResolvers<unknown>();
+  const left = accountsHub(found().options);
+  const right = accountsHub(found().options, () => {
+    started.resolve();
+    return response.promise;
+  });
+  const primary = await installations.resolve();
+  for (const [hub, fixture] of [
+    [primary, left],
+    [second, right],
+  ] as const) {
+    Object.assign(hub.api, { request: fixture.hub.api.request });
+    Object.assign(hub, { listBots: async () => [] });
+  }
+  const home = await installations.attachRemote(connect());
+  const as = {
+    context: {
+      db,
+      installations,
+      hermes: installations.resolve,
+      session: owner,
+      trustedOrigins: [],
+    },
+  };
+  const provider = "studio";
+  const api = appRouter.accounts;
+  for (const blocked of ["anthropic", "claude-code"])
+    await assert.rejects(
+      call(api.signInStart, { home, provider: blocked }, as),
+      (error) => error instanceof ORPCError && error.code === "SIGN_IN_DISABLED",
+    );
+  const open = async (target: string) => {
+    const { session } = await call(api.signInStart, { home: target, provider }, as);
+    return { home: target, provider, session };
+  };
+  const local = await open("primary");
+  const remote = await open(home);
+  assert.notEqual(local.session, remote.session);
+  const submit = (input: typeof remote) =>
+    call(api.signInSubmit, { ...input, code: "example" }, as);
+  const refused = (input: typeof remote) =>
+    assert.rejects(
+      submit(input),
+      (error) => error instanceof ORPCError && error.code === "SIGN_IN_CODE_REJECTED",
+    );
+  await refused({ ...remote, home: "primary" });
+  await refused({ ...remote, provider: "nous" });
+  assert.deepEqual(await call(api.signInCancel, { home, session: local.session }, as), {
+    ok: false,
+  });
+  const polling = call(api.signInPoll, remote, as);
+  await started.promise;
+  await submit(remote);
+  response.resolve({ status: "pending" });
+  assert.deepEqual(await polling, { state: "approved" });
+  assert.deepEqual(await call(api.signInPoll, remote, as), { state: "approved" });
+  await refused(remote);
+  assert.equal(right.calls.filter((key) => key.endsWith("/submit")).length, 1);
+  assert.equal(left.calls.filter((key) => key.endsWith("/submit")).length, 0);
+  assert.deepEqual(await call(api.signInCancel, local, as), { ok: true });
+  await refused(local);
+  const stale = await open(home);
+  await installations.disconnect(home);
+  await installations.attachRemote(connect(), home);
+  await refused(stale);
+  assert.deepEqual(await call(api.signInPoll, stale, as), { state: "expired" });
+});
 
 function owner(): Session {
   const now = new Date();
@@ -345,7 +436,7 @@ test("an expired plan sign-in stays the main Bot's service and asks for a sign-i
     ],
   });
   await asOwner(hub, async (asIt) => {
-    const overview = await call(appRouter.accounts.overview, undefined, asIt);
+    const overview = await call(appRouter.accounts.overview, { home: "primary" }, asIt);
     assert.deepEqual(overview.defaultModel, { service: "openai-codex", model: "gpt-5.5" });
     assert.deepEqual(
       overview.services.map((s) => [s.id, s.kind, s.current, s.expiredSignIn]),
@@ -355,9 +446,14 @@ test("an expired plan sign-in stays the main Bot's service and asks for a sign-i
         ["nous", "other", false, null],
       ],
     );
+    const { session } = await call(
+      appRouter.accounts.signInStart,
+      { home: "primary", provider: "nous" },
+      asIt,
+    );
     await call(
       appRouter.accounts.signInSubmit,
-      { provider: "nous", session: "session-nous-1", code: "ABCD-1234" },
+      { home: "primary", provider: "nous", session, code: "ABCD-1234" },
       asIt,
     );
   });
@@ -423,7 +519,7 @@ test("with no model that works the main Bot moves to a working service, never an
     ],
   });
   await asOwner(hub, async (asIt) => {
-    const overview = await call(appRouter.accounts.overview, undefined, asIt);
+    const overview = await call(appRouter.accounts.overview, { home: "primary" }, asIt);
     assert.equal(overview.defaultModel, null, "a key that is gone is not an expired sign-in");
     assert.deepEqual(
       overview.services.map((s) => [s.id, s.current, s.expiredSignIn !== null]),
@@ -432,9 +528,14 @@ test("with no model that works the main Bot moves to a working service, never an
         ["openrouter", false, false],
       ],
     );
+    const { session } = await call(
+      appRouter.accounts.signInStart,
+      { home: "primary", provider: "studio" },
+      asIt,
+    );
     await call(
       appRouter.accounts.signInSubmit,
-      { provider: "studio", session: "session-studio-1", code: "ABCD-1234" },
+      { home: "primary", provider: "studio", session, code: "ABCD-1234" },
       asIt,
     );
   });

@@ -11,6 +11,7 @@ import { useState } from "react";
 import { orpc } from "@/utils/orpc";
 
 import { hostOf } from "./format";
+import { useModelHome } from "./model-home";
 
 /**
  * The person's own API key for a service, pasted into a masked field. It goes to Hermes through
@@ -28,6 +29,7 @@ export function KeyPanel({
   onConnected: (name: string, verified: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const { home } = useModelHome();
   const [key, setKey] = useState(ways[0]?.key ?? "");
   const [value, setValue] = useState("");
   const [reveal, setReveal] = useState(false);
@@ -35,6 +37,7 @@ export function KeyPanel({
 
   const save = useMutation(
     orpc.accounts.addKey.mutationOptions({
+      gcTime: 0,
       onSuccess: (result) => {
         setValue("");
         onConnected(way?.name ?? "", result.verified);
@@ -57,7 +60,7 @@ export function KeyPanel({
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (value.trim() && way) save.mutate({ service: way.service, value: value.trim() });
+        if (value.trim() && way) save.mutate({ home, service: way.service, value: value.trim() });
       }}
     >
       {ways.length > 1 ? (

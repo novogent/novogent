@@ -11,6 +11,8 @@ import { useEffect, useState } from "react";
 
 import { client, orpc } from "@/utils/orpc";
 
+import { useModelHome } from "./model-home";
+
 /** Copies text, or selects it where the page is not a secure context (plain http on a LAN). */
 async function copyText(text: string, fallback: () => void): Promise<boolean> {
   try {
@@ -40,7 +42,8 @@ export function SignInPanel({
   const { t } = useTranslation();
   const [chosen, setChosen] = useState(ways.find((w) => !w.connected)?.id ?? ways[0]?.id ?? "");
   const name = ways.find((w) => w.id === chosen)?.name ?? "";
-  const signIn = useSignIn(client, () => onConnected(name));
+  const { home } = useModelHome();
+  const signIn = useSignIn(client, home, () => onConnected(name));
   const { flow } = signIn;
   const [copied, setCopied] = useState(false);
 
@@ -229,6 +232,7 @@ export function SignInPanel({
 export function TerminalSignIns({ rows }: { rows: TerminalSignIn[] }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { home } = useModelHome();
   const [copied, setCopied] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
 
@@ -290,7 +294,7 @@ export function TerminalSignIns({ rows }: { rows: TerminalSignIn[] }) {
         onClick={() => {
           setChecking(true);
           void queryClient
-            .invalidateQueries({ queryKey: orpc.accounts.key() })
+            .invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) })
             .finally(() => setChecking(false));
         }}
       >

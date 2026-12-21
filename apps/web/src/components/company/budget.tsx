@@ -418,7 +418,7 @@ export function BudgetEditor({
   const changed = cents !== (rule?.limitCents ?? null) || percent !== (rule?.warnPercent ?? null);
   const spend =
     scope.botId === null ? undefined : state.bots.find((bot) => bot.botId === scope.botId);
-  const planOf = usePlanOf((spend?.unpriced.length ?? 0) > 0);
+  const planOf = usePlanOf(spend);
   const stoppedBy = spend?.stoppedBy ?? null;
   const stopTeam = state.teams.find((each) => each.lead === spend?.stopTeam)?.name ?? "";
 

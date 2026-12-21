@@ -8,6 +8,7 @@ import { call, ORPCError } from "@orpc/server";
 
 import type { Context } from "../context";
 import { appRouter } from "./index";
+import { enrollmentFixture } from "../company/enrollment.fixtures";
 
 // Hermes's refusals of a download or a switch as the client's errors: a managed Hermes (a package
 // manager installed it) refuses the switch's config write with its own 409, which is not a model
@@ -19,6 +20,104 @@ beforeEach(() => {
   store = createTestDatabase();
 });
 afterEach(() => store.close());
+
+function engine(hub: HermesHub) {
+  const changes: string[] = [];
+  let unavailable = false;
+  let active = false;
+  const job = {
+    job_id: "matching-job",
+    kind: "model-download",
+    model_id: "small",
+    status: "running",
+  };
+  Object.assign(hub.api, {
+    async request(
+      method: string,
+      path: string,
+      request: { body?: unknown; schema: { parse: (value: unknown) => unknown } },
+    ) {
+      const action = path.slice("/api/local-models/".length);
+      if (unavailable) throw new HermesApiError("missing", 404);
+      if (method === "POST") {
+        changes.push(action);
+        if (action === "download") {
+          active = true;
+          return request.schema.parse({ job_id: job.job_id });
+        }
+        assert.deepEqual(request.body, { job_id: job.job_id });
+        return request.schema.parse({});
+      }
+      switch (action) {
+        case "status":
+          return request.schema.parse({ runtime_installed: true, models: [] });
+        case "catalog":
+          return request.schema.parse({ models: [] });
+        case "hardware":
+          return request.schema.parse({});
+        case "jobs":
+          return request.schema.parse({ jobs: active ? [job] : [] });
+        default:
+          throw new Error("unexpected local model request");
+      }
+    },
+  });
+  return {
+    changes,
+    finish: () => {
+      job.status = "done";
+    },
+    disable: () => {
+      unavailable = true;
+    },
+  };
+}
+
+test("matching local model jobs stay on the selected engine through completion", async (t) => {
+  const { db, owner, installations, connect, second } = await enrollmentFixture(t);
+  const left = engine(await installations.resolve());
+  const right = engine(second);
+  const home = await installations.attachRemote(connect());
+  const as = {
+    context: {
+      db,
+      installations,
+      hermes: installations.resolve,
+      session: owner,
+      trustedOrigins: [],
+    },
+  };
+  const api = appRouter.localModels;
+  const download = async (target: string) => {
+    const { jobId } = await call(api.download, { home: target, modelId: "small" }, as);
+    assert.ok(jobId);
+    return jobId;
+  };
+  const jobId = await download(home);
+  const other = await download("primary");
+  assert.notEqual(jobId, other);
+  for (const action of [api.pause, api.resume, api.cancel]) {
+    await assert.rejects(
+      call(action, { home: "primary", jobId }, as),
+      (error) => code(error) === "MODEL_UNKNOWN",
+    );
+  }
+  await call(api.pause, { home, jobId }, as);
+  await call(api.resume, { home, jobId }, as);
+  const overview = (target: string) => call(api.overview, { home: target }, as);
+  right.finish();
+  assert.equal((await overview("primary")).jobs[0]?.status, "running");
+  const done = (await overview(home)).jobs[0];
+  assert.equal(done?.status, "done");
+  assert.equal(done?.id, jobId);
+  right.disable();
+  assert.equal((await overview(home)).supported, false);
+  assert.equal((await overview("primary")).supported, true);
+  await call(api.cancel, { home: "primary", jobId: other }, as);
+  assert.deepEqual((await overview("primary")).jobs, []);
+  assert.deepEqual(right.changes, ["download", "download/pause", "download/resume"]);
+  assert.deepEqual(left.changes, ["download", "download/pause"]);
+});
 
 function owner(): Session {
   const now = new Date();
@@ -84,11 +183,11 @@ test("a managed Hermes's refusal of a switch is its own error; a model that does
   };
 
   await assert.rejects(
-    call(appRouter.localModels.use, { variant: "qwen3-8b-q4" }, as),
+    call(appRouter.localModels.use, { home: "primary", variant: "qwen3-8b-q4" }, as),
     (error) => code(error) === "HERMES_MANAGED",
   );
   await assert.rejects(
-    call(appRouter.localModels.download, { modelId: "qwen3-8b" }, as),
+    call(appRouter.localModels.download, { home: "primary", modelId: "qwen3-8b" }, as),
     (error) => code(error) === "MODEL_TOO_BIG",
   );
 });

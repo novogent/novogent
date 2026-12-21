@@ -1,7 +1,7 @@
 export const localModels = {
   title: "Models on this computer",
   intro:
-    "Run a model on the server itself. It’s private and free to use, though slower than most online services.",
+    "Run a model on the computer you’re setting up. It’s private and free to use, though slower than most online services.",
   loadError: "Can’t reach Hermes right now. Check that it’s running, then try again.",
   unsupported: "This version of Hermes can’t run models on this computer.",
   readOnly: "Only the person who set up Novogent can download models.",
@@ -53,7 +53,7 @@ export const localModels = {
     storage: "Not enough storage space.",
     memory: "Not enough free memory to start it.",
     signIn: "That model needs a Hugging Face sign-in.",
-    network: "Couldn’t reach the download. Check the server’s internet connection.",
+    network: "Couldn’t reach the download. Check this computer’s internet connection.",
     busy: "Another setup is already running.",
     other: "Something went wrong. Try again.",
   },
@@ -65,8 +65,7 @@ export const localModels = {
   },
   retry: "Try again",
   confirmTitle: "Download {{name}}?",
-  confirmBody:
-    "It’s {{size}}. The download runs on the server and keeps going if you leave this page.",
+  confirmBody: "It’s {{size}}. The download continues on this computer if you leave the page.",
   confirmUse: "When it’s done, {{bot}} thinks with it.",
   confirm: "Download",
 } as const;

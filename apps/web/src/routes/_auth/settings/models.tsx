@@ -16,27 +16,32 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Cpu, Image, KeyRound, Plus, Server, Sparkles, UserRound } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { useMoney } from "@/components/company/budget";
 import { AddService } from "@/components/settings/add-service";
 import { StatusDot } from "@/components/settings/frame";
 import { ButtonRow, LinkRow, ListGroup, Row, Tile } from "@/components/settings/list";
+import {
+  ModelHome,
+  homeSearch,
+  modelSearch,
+  useModelBot,
+  useModelHome,
+} from "@/components/settings/model-home";
 import { ModelPicker } from "@/components/settings/model-picker";
 import { PlanLine, useBackAt, useResetText } from "@/components/settings/plan-line";
 import { ServiceSheet } from "@/components/settings/service-sheet";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 import { VoiceRow } from "@/components/voice/voice-row";
-import { useMainBot } from "@/lib/use-main-bot";
 import { orpc } from "@/utils/orpc";
 
 /** `service` opens that service's sheet, as a link to sign in to it again does. */
 export const Route = createFileRoute("/_auth/settings/models")({
-  validateSearch: (search: Record<string, unknown>): { service?: string } => {
+  validateSearch: (search: Record<string, unknown>): { home?: string; service?: string } => {
     const service = serviceIdSchema.safeParse(search.service);
-    return service.success ? { service: service.data } : {};
+    return { ...modelSearch(search), ...(service.success ? { service: service.data } : {}) };
   },
   component: ModelsScreen,
 });
@@ -47,17 +52,34 @@ const retryTransient = (count: number, error: Error) =>
 
 function ModelsScreen() {
   const { t } = useTranslation();
+  const { home } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  return (
+    <SettingsPage title={t("accounts.title")} intro={t("accounts.intro")} width="wide">
+      <ModelHome
+        home={home}
+        onChange={(next) => void navigate({ search: homeSearch(next), replace: true })}
+      >
+        <Models />
+      </ModelHome>
+    </SettingsPage>
+  );
+}
+
+function Models() {
+  const { t } = useTranslation();
+  const { home } = useModelHome();
   const overview = useQuery({
-    ...orpc.accounts.overview.queryOptions(),
+    ...orpc.accounts.overview.queryOptions({ input: { home } }),
     retry: retryTransient,
     meta: { ownErrorState: true },
   });
-  const main = useMainBot();
-  const mainName = main?.name ?? t("settings.mainBot.fallback");
+  const main = useModelBot();
+  const mainName = main?.name ?? t("accounts.machine.defaultBot");
   const [picking, setPicking] = useState(false);
   const [helperTask, setHelperTask] = useState<HelperTask | null>(null);
   const helpers = useQuery({
-    ...orpc.accounts.helpers.queryOptions(),
+    ...orpc.accounts.helpers.queryOptions({ input: { home } }),
     retry: retryTransient,
     meta: { ownErrorState: true },
   });
@@ -68,7 +90,10 @@ function ModelsScreen() {
   const navigate = Route.useNavigate();
   const opened = overview.data?.services.find((each) => each.id === search.service) ?? null;
   const setOpened = (service: Service | null) =>
-    void navigate({ search: service ? { service: service.id } : {}, replace: true });
+    void navigate({
+      search: { ...homeSearch(home), ...(service ? { service: service.id } : {}) },
+      replace: true,
+    });
   // A model list's link to sign in again opens a service's sheet here; the picker it sat in closes.
   const [sheetFor, setSheetFor] = useState(search.service);
   if (sheetFor !== search.service) {
@@ -84,6 +109,7 @@ function ModelsScreen() {
     <ListGroup>
       <LinkRow
         to="/settings/local-models"
+        search={homeSearch(home)}
         icon={
           <Tile>
             <Cpu />
@@ -96,7 +122,7 @@ function ModelsScreen() {
   );
 
   return (
-    <SettingsPage title={t("accounts.title")} intro={t("accounts.intro")} width="wide">
+    <>
       {overview.isPending ? (
         <ListSkeleton label={t("common.loading")} rows={3} />
       ) : overview.isError ? (
@@ -256,7 +282,7 @@ function ModelsScreen() {
           <DisconnectSheet service={leaving} mainName={mainName} onClose={() => setLeaving(null)} />
         </>
       )}
-    </SettingsPage>
+    </>
   );
 }
 
@@ -440,6 +466,7 @@ function ServiceIcon({ service }: { service: Service }) {
 
 function ServiceRow({ service, onOpen }: { service: Service; onOpen: () => void }) {
   const { t } = useTranslation();
+  const { home } = useModelHome();
   const detail =
     service.kind === "key"
       ? service.keyEnding
@@ -469,6 +496,7 @@ function ServiceRow({ service, onOpen }: { service: Service; onOpen: () => void 
     return (
       <LinkRow
         to="/settings/local-models"
+        search={homeSearch(home)}
         icon={<ServiceIcon service={service} />}
         title={service.name}
         subtitle={subtitle}
@@ -528,13 +556,16 @@ function BackupsGroup({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { home, toast } = useModelHome();
   const [picking, setPicking] = useState(false);
   const [acting, setActing] = useState<number | null>(null);
   const models = backups.models;
   const save = useMutation(
     orpc.accounts.setBackups.mutationOptions({
       onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: orpc.accounts.overview.key() });
+        await queryClient.invalidateQueries({
+          queryKey: orpc.accounts.overview.key({ input: { home } }),
+        });
         setPicking(false);
         setActing(null);
         toast.success(t("accounts.backups.saved"));
@@ -544,6 +575,7 @@ function BackupsGroup({
   );
   const write = (next: ModelChoice[], waitOutShortLimits = backups.waitOutShortLimits) =>
     save.mutate({
+      home,
       models: next.map(({ service, model }) => ({ service, model })),
       waitOutShortLimits,
     });
@@ -690,13 +722,14 @@ function DisconnectSheet({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { home, toast } = useModelHome();
   const [shown, setShown] = useState<Service | null>(service);
   if (service && service !== shown) setShown(service);
 
   const disconnect = useMutation(
     orpc.accounts.disconnect.mutationOptions({
       onSuccess: async (_result, input) => {
-        await queryClient.invalidateQueries({ queryKey: orpc.accounts.key() });
+        await queryClient.invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) });
         await queryClient.invalidateQueries({ queryKey: orpc.bots.key() });
         toast.success(t("accounts.disconnected", { name: shown?.name ?? input.service }));
         onClose();
@@ -721,7 +754,7 @@ function DisconnectSheet({
           variant="danger"
           size="lg"
           busy={disconnect.isPending}
-          onClick={() => shown && disconnect.mutate({ service: shown.id })}
+          onClick={() => shown && disconnect.mutate({ home, service: shown.id })}
         >
           {t("accounts.disconnect")}
         </Button>
@@ -744,11 +777,12 @@ function PicturesRow({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { home, toast } = useModelHome();
   const [ready, setReady] = useState(false);
   const set = useMutation(
     orpc.accounts.setPictures.mutationOptions({
       onSuccess: async (_result, input) => {
-        await queryClient.invalidateQueries({ queryKey: orpc.accounts.key() });
+        await queryClient.invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) });
         setReady(input.on);
       },
       onError: () => toast.error(t("accounts.picturesFailed")),
@@ -782,7 +816,7 @@ function PicturesRow({
           label={t("accounts.pictures")}
           onCheckedChange={(next) => {
             setReady(false);
-            set.mutate({ on: next });
+            set.mutate({ home, on: next });
           }}
         />
       }

@@ -2,7 +2,7 @@ import { accounts, botModels, profiles, type HermesHub } from "@novogent/hermes"
 import { z } from "zod";
 
 import { refreshBotInfo } from "../live/bot-live";
-import { restingModelsOf, restingUntil } from "../routers/accounts";
+import { restingModelsOf, restingUntil } from "./account-actions";
 import {
   modelOptionsSchema,
   modelPickSchema,

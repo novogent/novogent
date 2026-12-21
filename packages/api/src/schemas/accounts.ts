@@ -210,7 +210,7 @@ export const signInSubmitInputSchema = z.object({
   provider: signInProviderIdSchema,
   session: signInSessionSchema,
   /** The address the sign-in page sent the person back to, or the code it showed. */
-  code: z.string().trim().min(1).max(4096),
+  code: secret(z.string().trim().min(1).max(4096)),
 });
 
 /** How a service's keys and accounts take turns. */
