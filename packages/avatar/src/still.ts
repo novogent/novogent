@@ -24,7 +24,8 @@ export interface StillFace {
 /** Each eye around its own centre; `side` is 1 for the left one, whose outer side is at -x. */
 const EYES: Record<StillEyes, (side: 1 | -1) => string> = {
   open: () => "M-27 0A27 29 0 0 1 27 0A27 29 0 0 1 -27 0Z",
-  happy: () => "M-29 8A29 33 0 0 1 29 8Q0 0 -29 8Z",
+  // The engine's happy pose: a circle of 29 with its lower half cut off, corners rounded by 4.
+  happy: () => "M-25 0H25Q29 0 28.725 -3.988A29 29 0 0 0 -28.725 -3.988Q-29 0 -25 0Z",
   closed: () => "M-27 6H27A4.5 4.5 0 0 1 27 15H-27A4.5 4.5 0 0 1 -27 6Z",
   // The lid slopes down toward the outside of the face.
   worried: (side) =>
