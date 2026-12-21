@@ -153,6 +153,8 @@ export interface SubmitOptions {
    * under that person (ADR-026).
    */
   author?: Author;
+  /** A company-issued operation ID on an authenticated companion connection. */
+  operation?: string;
   /**
    * The person whose decision the message carries, when the words are the server's own: the stored
    * row is tied to them by its submission id, so the turn runs with their rights unless `hidden`
@@ -568,7 +570,10 @@ export class BotConnection {
     const chat = await this.open(topic);
     // One id for the whole send, so a retry of a submit that was admitted but not acknowledged is
     // the same submission rather than a second prompt.
-    const submissionId = authoredSubmission(options.author ?? options.onBehalfOf);
+    const submissionId = authoredSubmission(
+      options.author ?? options.onBehalfOf,
+      options.operation,
+    );
     const message = options.author && !options.hidden ? labelled(options.author, text) : text;
     if (options.rewindToRowId !== undefined)
       await this.rewindTo(chat.sessionId, options.rewindToRowId);

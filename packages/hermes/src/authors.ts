@@ -87,8 +87,12 @@ export function withoutRepeatedLabels(text: string, name: string): string {
  * The submission id of a person's message: their author id, then a fresh id. Hermes stores it on
  * the message's row (`display_metadata.submission_id`), which ties the row to the person.
  */
-export function authoredSubmission(author: Author | undefined): string {
-  return author && PERSON_ID.test(author.id) ? `${author.id}/${randomUUID()}` : randomUUID();
+export function authoredSubmission(
+  author: Author | undefined,
+  operation: string = randomUUID(),
+): string {
+  if (operation.includes("/")) throw new Error("A submission operation cannot name an author");
+  return author && PERSON_ID.test(author.id) ? `${author.id}/${operation}` : operation;
 }
 
 /** The author id a stored row's submission id carries; null for any other submission. */

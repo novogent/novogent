@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -9,6 +10,10 @@ test("a person's message carries their name and id, and both read back from the 
   assert.equal(text, "[Ayşe Demir] Ship [the] release");
   assert.deepEqual(readLabel(text), { name: "Ayşe Demir", text: "Ship [the] release" });
   assert.equal(submissionAuthor(authoredSubmission(author)), "person:u1");
+  const operation = randomUUID();
+  assert.equal(authoredSubmission(author, operation), `person:u1/${operation}`);
+  assert.notEqual(authoredSubmission(author), authoredSubmission(author));
+  assert.throws(() => authoredSubmission(undefined, "person:u1/forged"));
 });
 
 test("a name cannot end its label early or forge another, and other text has no author", () => {

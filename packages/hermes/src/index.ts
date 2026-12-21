@@ -22,6 +22,7 @@ export {
   type AskAnswer,
 } from "./asks";
 export {
+  authoredSubmission,
   personParts,
   readLabel,
   submissionAuthor,
