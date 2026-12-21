@@ -5,7 +5,7 @@ import { plainLook } from "@novogent/avatar";
 import type { Ask, ChatEvent } from "../schemas/chat";
 import type { Roster } from "../schemas/roster";
 import type { Routine, RoutineRun } from "../schemas/routines";
-import { BotWatch, type Moment, type WatchSources } from "./watch";
+import { BotWatch, type Moment, type TurnSource, type WatchSources } from "./watch";
 
 // The watcher fed by stand-ins for the roster, each Bot Chat's live view and the routines, the
 // same views the screens read; each test says what Hermes reported and reads what was told.
@@ -87,7 +87,7 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
   let routines: Routine[] = [];
   let offline: string[] = [];
   const runs = new Map<string, RoutineRun>();
-  const turnRoutines = new Map<string, string>();
+  const turnSources = new Map<string, TurnSource>();
   const sources: WatchSources = {
     subscribeRoster(listener) {
       rosterListener = listener;
@@ -112,7 +112,7 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
     },
     routines: async () => ({ listing: { routines, offline }, owners: new Map([["bora", "Bora"]]) }),
     latestRun: async (botId, id) => runs.get(`${botId}/${id}`) ?? null,
-    turnRoutine: async (botId, userRowId) => turnRoutines.get(`${botId}/${userRowId}`) ?? null,
+    turnSource: async (botId, userRowId) => turnSources.get(`${botId}/${userRowId}`) ?? null,
   };
   const watch = new BotWatch(sources, (moment) => told.push(moment), 60 * 60_000);
   watch.start();
@@ -136,7 +136,10 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
       runs.set(`${botId}/${id}`, run);
     },
     setTurnRoutine(botId: string, userRowId: number, name: string) {
-      turnRoutines.set(`${botId}/${userRowId}`, name);
+      turnSources.set(`${botId}/${userRowId}`, { via: "routine", routine: name });
+    },
+    setTurnTeammate(botId: string, userRowId: number) {
+      turnSources.set(`${botId}/${userRowId}`, { via: "teammate" });
     },
   };
 }
@@ -207,7 +210,25 @@ test("a reply a routine's result started is told with that routine, and another 
   w.watch.stop();
 });
 
-test("a reply's note opens the chat at the reply's own stored row, before the message it answered", () => {
+test("a reply to another Bot is not told, and the next reply to a person is", async () => {
+  const w = setup();
+  w.roster([{ id: "ada", name: "Ada" }]);
+  w.setTurnTeammate("ada", 7);
+  w.event("ada", start);
+  w.event("ada", end("Sent you the figures, Bora.", "complete", 7));
+  w.event("ada", start);
+  w.event("ada", end("Hello.", "complete", 9));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(w.told, [
+    {
+      kind: "note",
+      fact: { kind: "reply", botId: "ada", botName: "Ada", text: "Hello.", rowId: 9 },
+    },
+  ]);
+  w.watch.stop();
+});
+
+test("a reply's note opens the chat at the reply's own stored row, before the message it answered", async () => {
   const w = setup();
   w.roster([{ id: "ada", name: "Ada" }]);
   w.event("ada", start);
@@ -218,6 +239,7 @@ test("a reply's note opens the chat at the reply's own stored row, before the me
     userRowId: 11,
     assistantRowId: 14,
   });
+  await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(w.told, [
     {
       kind: "note",

@@ -123,6 +123,8 @@ export const chat = {
   teammate: {
     role: "Teammate",
     to: "To {{name}}",
+    showMore: "Show all",
+    showLess: "Show less",
   },
   board: {
     someone: "A Bot",

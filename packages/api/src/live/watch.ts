@@ -42,9 +42,12 @@ export interface WatchSources {
   }>;
   /** A routine's newest run with what the Bot wrote; null when it has none. */
   latestRun(botId: string, routineId: string, signal: AbortSignal): Promise<RoutineRun | null>;
-  /** The routine a Bot Chat turn answered, by the name (or id) its stored row gives; null for none. */
-  turnRoutine(botId: string, userRowId: number, signal: AbortSignal): Promise<string | null>;
+  /** What a Bot Chat turn answered, by its stored row; null for a person, the board or anything else. */
+  turnSource(botId: string, userRowId: number, signal: AbortSignal): Promise<TurnSource | null>;
 }
+
+/** Another Bot's message, or a routine's result by the name (or id) its stored row gives. */
+export type TurnSource = { via: "teammate" } | { via: "routine"; routine: string | null };
 
 /** How often the routines are read when Hermes says nothing. */
 const ROUTINES_EVERY_MS = 30_000;
@@ -264,7 +267,8 @@ export class BotWatch {
   /**
    * A finished reply, named after the routine that started it when the Bot has routines that
    * deliver to its chat, so a person who muted that routine does not hear its result. Its note
-   * opens the chat at the reply's stored row, or at the message it answered.
+   * opens the chat at the reply's stored row, or at the message it answered. A reply to another Bot
+   * is between the two of them and is not told; one whose source cannot be read is.
    */
   private async reply(
     botId: string,
@@ -272,16 +276,18 @@ export class BotWatch {
     { text, userRowId, assistantRowId }: Extract<ChatEvent, { type: "turn.end" }>,
     eventId?: string,
   ): Promise<void> {
-    const candidates = this.routineList.filter(
-      (routine) => routine.botId === botId && routine.delivery.chat,
-    );
     let routineId: string | undefined;
-    if (userRowId !== undefined && candidates.length > 0) {
-      const named = await this.sources
-        .turnRoutine(botId, userRowId, this.lifetime.signal)
+    if (userRowId !== undefined) {
+      const source = await this.sources
+        .turnSource(botId, userRowId, this.lifetime.signal)
         .catch(() => null);
-      const matches = candidates.filter(
-        (routine) => routine.name === named || routine.id === named,
+      if (source?.via === "teammate") return;
+      const matches = this.routineList.filter(
+        (routine) =>
+          routine.botId === botId &&
+          routine.delivery.chat &&
+          source !== null &&
+          (routine.name === source.routine || routine.id === source.routine),
       );
       if (matches.length === 1) routineId = matches[0]?.id;
     }

@@ -125,6 +125,8 @@ export const chat: Catalog["chat"] = {
   teammate: {
     role: "Ekip arkadaşı",
     to: "Yanıt: {{name}}",
+    showMore: "Tümünü göster",
+    showLess: "Daha az göster",
   },
   board: {
     someone: "Bir Bot",

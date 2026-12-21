@@ -9,6 +9,10 @@ import { companyRoster } from "./company-roster";
 import { streamFrom } from "./stream";
 import type { WatchSources } from "./watch";
 
+/** How far back a finished turn's own message is looked for: a long turn stores many steps after it. */
+const TURN_PAGES = 4;
+const TURN_PAGE_ITEMS = 50;
+
 /** Each subscription belongs to the home that verified this Bot, including its initial replay. */
 export function companyWatch(source: CompanySource): WatchSources {
   return {
@@ -59,18 +63,33 @@ export function companyWatch(source: CompanySource): WatchSources {
       const run = reply.op === "runs" ? reply.value[0] : null;
       return run ? toRun(run) : null;
     },
-    async turnRoutine(botId, userRowId, signal) {
-      const reply = await runChat(
-        source,
-        botId,
-        { kind: "history", action: { op: "history", topic: null, limit: 8 } },
-        signal,
-      );
-      if (reply.kind !== "history" || reply.result.op !== "history") return null;
-      const row = reply.result.items.find(
-        (item) => item.kind === "message" && item.rowId === userRowId,
-      );
-      return row?.kind === "message" && row.via === "routine" ? (row.routine ?? null) : null;
+    async turnSource(botId, userRowId, signal) {
+      let cursor: string | undefined;
+      for (let page = 0; page < TURN_PAGES; page += 1) {
+        const reply = await runChat(
+          source,
+          botId,
+          {
+            kind: "history",
+            action: {
+              op: "history",
+              topic: null,
+              limit: TURN_PAGE_ITEMS,
+              ...(cursor ? { cursor } : {}),
+            },
+          },
+          signal,
+        );
+        if (reply.kind !== "history" || reply.result.op !== "history") return null;
+        for (const item of reply.result.items) {
+          if (item.kind !== "message" || item.rowId !== userRowId) continue;
+          if (item.via === "teammate") return { via: "teammate" };
+          return item.via === "routine" ? { via: "routine", routine: item.routine ?? null } : null;
+        }
+        if (!reply.result.cursor) return null;
+        cursor = reply.result.cursor;
+      }
+      return null;
     },
   };
 }

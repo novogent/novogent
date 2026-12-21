@@ -3,11 +3,12 @@ import { cardStatusSchema } from "@novogent/api/schemas/board";
 import { messageClock, type TimelineEntry } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
+import { Button } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ListTodo } from "lucide-react";
-import { memo } from "react";
+import { memo, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { orpc } from "@/utils/orpc";
@@ -17,11 +18,69 @@ import { Markdown } from "./markdown";
 type Teammate = Extract<TimelineEntry, { kind: "teammate" }>;
 type Wake = Extract<TimelineEntry, { kind: "wake" }>;
 
+/** `max-h-52`, which grows with the text size: a teammate's taller message is folded to it. */
+const FOLDED_REM = 13;
+
 /** Another Bot of the company by its id: its name and colour from the roster, its id while unknown. */
 function useBotOf(botId: string | undefined): { name: string | undefined; hue: number } {
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const bot = botId ? bots.data?.find((each) => each.id === botId) : undefined;
   return { name: bot?.name ?? botId, hue: hueForBot(bot ?? { id: botId ?? "" }) };
+}
+
+/**
+ * A teammate's words, folded to the height of a few lines while they run past it, so one long
+ * handover does not push the person's own conversation off the screen.
+ */
+function TeammateWords({ entry }: { entry: Teammate }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const [long, setLong] = useState(false);
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    const content = box.current?.firstElementChild;
+    if (!content) return;
+    const measure = () => {
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+      setLong(content.getBoundingClientRect().height > FOLDED_REM * rem);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
+  const folded = long && !open;
+  return (
+    <div data-find={entry.id} className="w-fit max-w-full rounded-xl bg-accent-soft px-4 py-3">
+      <div
+        ref={box}
+        id={id}
+        data-folded={folded || undefined}
+        // Focus or a search match inside the hidden part opens it, so neither lands out of sight.
+        onFocus={() => setOpen(true)}
+        onScroll={() => setOpen(true)}
+        className={cn(!open && "max-h-52 overflow-hidden", folded && "mask-b-from-60%")}
+      >
+        <div>
+          <Markdown text={entry.text} at={entry.at} />
+        </div>
+      </div>
+      {long ? (
+        <Button
+          variant="accent"
+          size="sm"
+          aria-expanded={open}
+          aria-controls={id}
+          data-action="unfold-teammate"
+          onClick={() => setOpen((value) => !value)}
+          className="-ms-3 mt-1"
+        >
+          {open ? t("chat.teammate.showLess") : t("chat.teammate.showMore")}
+        </Button>
+      ) : null}
+    </div>
+  );
 }
 
 /** A teammate's message to this Bot: the sender's face and name in its colour, then its words. */
@@ -52,9 +111,7 @@ export const TeammateMessage = memo(function TeammateMessage({
           {entry.at !== null ? ` · ${messageClock(entry.at, i18n.language)}` : null}
         </span>
       </p>
-      <div data-find={entry.id} className="w-fit max-w-full rounded-xl bg-accent-soft px-4 py-3">
-        <Markdown text={entry.text} at={entry.at} />
-      </div>
+      <TeammateWords entry={entry} />
     </div>
   );
 });
