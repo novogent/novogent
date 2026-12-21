@@ -56,7 +56,6 @@ export function useLanguage(): Language {
   return pickLanguage([i18n.resolvedLanguage ?? i18n.language]);
 }
 
-export { routineSubjectWords } from "./routine-subjects";
 export type { en } from "./locales/en";
 export type { Catalog };
 export { useTranslation };

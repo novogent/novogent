@@ -455,8 +455,8 @@ test("a routine's result shows its top as a card in the chat and opens in full b
       "the result's widgets draw in the card",
     ).toBeVisible();
     await expect(card.locator("[data-result-peek]")).toHaveAttribute("inert", "");
-    await expect(card.locator("[data-routine-tile=news]")).toBeVisible();
-    await expect(result(page, broken.name).locator("[data-routine-tile=failed]")).toBeVisible();
+    await expect(card.locator("[data-routine-stripe=ok]")).toBeVisible();
+    await expect(result(page, broken.name).locator("[data-routine-stripe=failed]")).toBeVisible();
     await expect(result(page, broken.name).locator("[data-action=run-again]")).toBeVisible();
     await capture("chat-routine-results", openChat);
 

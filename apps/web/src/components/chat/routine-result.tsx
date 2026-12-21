@@ -1,11 +1,10 @@
-import { messageClock, runOfResult, type TimelineEntry } from "@novogent/core";
+import { messageClock, routineHue, runOfResult, type TimelineEntry } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { MessageSquareQuote, Play } from "lucide-react";
 import { useId, useState } from "react";
 
-import { RoutineTile } from "@/components/routines/routine-tile";
 import { useRunAgain, waitingOn } from "@/components/routines/run-detail";
 
 import { usePanelRun, useChatRuns } from "./panel-run";
@@ -17,8 +16,8 @@ type Result = Extract<TimelineEntry, { kind: "routine" }>;
 type Turn = Extract<TimelineEntry, { kind: "turn" }>;
 
 /**
- * A routine's result in its Bot's chat, as one card: the routine's coloured tile beside its name,
- * the top of the result as the Bot wrote it, and what it waits on the person for.
+ * A routine's result in its Bot's chat, as one card: its name beside a short stripe in the
+ * routine's own colour, the top of the result as the Bot wrote it, and what it waits on the person for.
  * Pressed anywhere, it opens the whole run beside the chat. For a routine the Bot reviews, the
  * Bot's review sits inside the card rather than as a message of its own; a failed run offers to run
  * it again, and a result the Bot never read can be quoted into the message being written, so the
@@ -91,7 +90,14 @@ export function RoutineResult({
       )}
     >
       <header className="flex items-center gap-3">
-        <RoutineTile name={entry.name} at={at} failed={failed} />
+        <span
+          aria-hidden
+          data-routine-stripe={failed ? "failed" : "ok"}
+          style={
+            failed ? undefined : { backgroundColor: `var(--ng-data-${routineHue(entry.name)})` }
+          }
+          className={cn("my-0.5 w-0.75 flex-none self-stretch rounded-full", failed && "bg-danger")}
+        />
         <div className="min-w-0 flex-1">
           <h3 id={titleId} className="line-clamp-2 font-heading text-title break-words">
             {entry.name}
