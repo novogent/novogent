@@ -69,12 +69,7 @@ async function pendingTitled(
   await expect
     .poll(
       async () => {
-        const page = await rpc(
-          stack,
-          "company/decisions",
-          { status: "pending", limit: 50 },
-          cookies,
-        );
+        const page = await rpc(stack, "company/waiting", undefined, cookies);
         const list = isRecord(page) && Array.isArray(page.decisions) ? page.decisions : [];
         const found = list.find((each) => isRecord(each) && each.title === title);
         id = isRecord(found) && typeof found.id === "string" ? found.id : "";

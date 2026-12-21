@@ -24,7 +24,7 @@ function Pending({ className }: { className: string }) {
 function useMonth() {
   const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
   const decisions = useQuery({
-    ...orpc.company.decisions.queryOptions({ input: { status: "pending", limit: 100 } }),
+    ...orpc.company.waiting.queryOptions(),
     meta: { ownErrorState: true },
   });
   const goals = useQuery({ ...orpc.goals.state.queryOptions(), meta: { ownErrorState: true } });

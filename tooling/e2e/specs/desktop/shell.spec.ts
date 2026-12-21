@@ -1621,7 +1621,7 @@ test("an escalation reaches a native note with answer buttons, and a button answ
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
     // The window learns which escalations already wait before it tells about new ones.
-    const firstLoad = page.waitForResponse(/\/rpc\/company\/decisions/, { timeout: 60_000 });
+    const firstLoad = page.waitForResponse(/\/rpc\/company\/waiting/, { timeout: 60_000 });
     await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
       timeout: 60_000,
     });
@@ -2044,7 +2044,7 @@ test("a Bot's login step reaches a native note, the window's card takes the comp
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
     // The window learns which requests already wait before it tells about new ones.
-    const firstLoad = page.waitForResponse(/\/rpc\/company\/decisions/, { timeout: 60_000 });
+    const firstLoad = page.waitForResponse(/\/rpc\/company\/waiting/, { timeout: 60_000 });
     await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
       timeout: 60_000,
     });

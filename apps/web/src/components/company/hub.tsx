@@ -61,10 +61,7 @@ export function HubWaiting({
   const { t } = useTranslation();
   const { roster, access } = useShell();
   const asks = useWaitingEntries(roster.waiting);
-  const decisions = useQuery({
-    ...orpc.company.decisions.queryOptions({ input: { status: "pending", limit: 100 } }),
-    meta: { ownErrorState: true },
-  });
+  const decisions = usePendingDecisions();
   const botOf = (id: string | null) =>
     id ? roster.rows.find((row) => row.id === id)?.bot : undefined;
   const pending = decisions.data?.decisions ?? [];
@@ -585,10 +582,7 @@ export function HubGoals() {
 }
 
 function usePendingDecisions() {
-  return useQuery({
-    ...orpc.company.decisions.queryOptions({ input: { status: "pending", limit: 100 } }),
-    meta: { ownErrorState: true },
-  });
+  return useQuery({ ...orpc.company.waiting.queryOptions(), meta: { ownErrorState: true } });
 }
 
 function useSettledDecisions() {

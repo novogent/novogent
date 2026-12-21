@@ -18,6 +18,7 @@ import {
   escalationArgs,
   findPrecedents,
   listDecisions,
+  listWaiting,
   NotReversible,
   readDecision,
   reviewArgs,
@@ -683,4 +684,48 @@ test("a silence default starts the Bot's turn in nobody's name", async () => {
   await after.idle();
   assert.equal(turns.length, 1);
   assert.equal(turns[0]?.by, undefined);
+});
+
+test("the waiting list holds every pending decision, and a page counts each status beyond itself", async () => {
+  const at = (ms: number) => new Date(ms);
+  await store.db.insert(decision).values([
+    ...Array.from({ length: 105 }, (_, index) => ({
+      id: `wait-${index}`,
+      kind: "escalation" as const,
+      actorKind: "bot" as const,
+      botId: "ada",
+      title: index === 0 ? "Renew the hosting" : `Question ${index}`,
+      status: "pending" as const,
+      createdAt: at(1_000 + index),
+    })),
+    {
+      id: "done",
+      kind: "decision",
+      actorKind: "bot",
+      botId: "bora",
+      title: "Renew the domain",
+      status: "settled",
+      settledAt: at(5_000),
+      createdAt: at(4_000),
+    },
+  ]);
+
+  const waiting = await listWaiting(store.db);
+  assert.equal(waiting.decisions.length, 105);
+  assert.equal(waiting.decisions[0]?.id, "wait-104", "newest first");
+
+  const settled = await listDecisions(store.db, { status: "settled", limit: 1 });
+  assert.deepEqual(
+    settled.decisions.map((view) => view.id),
+    ["done"],
+  );
+  assert.deepEqual(settled.counts, { pending: 105, settled: 1 });
+
+  // A search narrows the counts; the status asked for does not.
+  const found = await listDecisions(store.db, { query: "renew", status: "pending", limit: 30 });
+  assert.deepEqual(
+    found.decisions.map((view) => view.id),
+    ["wait-0"],
+  );
+  assert.deepEqual(found.counts, { pending: 1, settled: 1 });
 });

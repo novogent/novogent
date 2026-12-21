@@ -101,7 +101,7 @@ function useCompanyAreas(): CompanyArea[] {
   const peopleFirst = useCounts(true);
   const { roster } = useShell();
   const pending = useQuery({
-    ...orpc.company.decisions.queryOptions({ input: { status: "pending", limit: 100 } }),
+    ...orpc.company.waiting.queryOptions(),
     meta: { ownErrorState: true },
   });
   const settled = useQuery({

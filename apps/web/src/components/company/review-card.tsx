@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { PLATE, useDecisionWords } from "@/components/company/decisions";
+import { refreshDecisionLists } from "@/components/company/live";
 import { ASK_TEXT, AskDone, useAsker } from "@/components/for-you/ask-card";
 import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
@@ -98,7 +99,7 @@ export function ReviewCard({
         orpc.company.decision.queryKey({ input: { id: decisionId } }),
         answered,
       );
-      void queryClient.invalidateQueries({ queryKey: orpc.company.decisions.key() });
+      refreshDecisionLists(queryClient);
       toast(t("company.decisions.review.sent", { bot: botName(answered.bot) }));
     },
     onError: (error) => {

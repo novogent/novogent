@@ -34,6 +34,7 @@ import {
   decisionDesk,
   DecisionNotFound,
   listDecisions,
+  listWaiting,
   NotReversible,
   OwnerOnly,
   readDecision,
@@ -68,6 +69,7 @@ import {
   policyAppliedSchema,
   policyViewSchema,
   POLICY_MAX_CHARS,
+  waitingDecisionsSchema,
   type PolicyApplied,
   type PolicyView,
 } from "../schemas/company";
@@ -338,6 +340,11 @@ export const companyRouter = {
     .input(decisionsInputSchema)
     .output(decisionsPageSchema)
     .handler(({ context, input }) => listDecisions(context.db, input)),
+
+  /** Every decision waiting for a person, newest first, unpaged: what waits is never cut short. */
+  waiting: protectedProcedure
+    .output(waitingDecisionsSchema)
+    .handler(({ context }) => listWaiting(context.db)),
 
   decision: protectedProcedure
     .input(z.object({ id: z.string().min(1).max(64) }))

@@ -587,7 +587,9 @@ export const ACTION_LINES: {
         "Change the operating policy: the rules every Bot works under, the spending limit, the closed list of what always goes to a person, whether outside messages wait.",
       audit: "Read the change log: who changed what and when.",
       undo: "Undo a change from the change log.",
-      decisions: "List the decisions and the requests that wait for a person.",
+      decisions:
+        "Page through the decisions, newest first, or search them, with how many are waiting and settled.",
+      waiting: "List every decision and request that waits for a person.",
       decision: "Read one decision or request.",
       answer: "Answer a request a Bot brought to people.",
       answerReview: "Give verdicts on the options of a review.",

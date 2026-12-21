@@ -8,6 +8,7 @@ import { kanban, type Author, type HermesApi, type HermesHub } from "@novogent/h
 import {
   and,
   asc,
+  count,
   desc,
   eq,
   inArray,
@@ -34,6 +35,7 @@ import {
   type DecisionView,
   type DecisionsPage,
   type ReviewItem,
+  type WaitingDecisions,
 } from "../schemas/company";
 import { cardHeld } from "./budget";
 import { decisionMark } from "./decision-mark";
@@ -370,30 +372,56 @@ export async function listDecisions(
   },
 ): Promise<DecisionsPage> {
   const after = input.cursor ? parseCursor(input.cursor) : null;
-  const rows = await db
-    .select()
-    .from(decision)
-    .where(
-      and(
-        input.status ? eq(decision.status, input.status) : undefined,
-        input.bot ? eq(decision.botId, input.bot) : undefined,
-        input.query ? holdsEvery(wordsOf(input.query)) : undefined,
-        after
-          ? or(
-              lt(decision.createdAt, after.at),
-              and(eq(decision.createdAt, after.at), lt(decision.id, after.id)),
-            )
-          : undefined,
-      ),
-    )
-    .orderBy(desc(decision.createdAt), desc(decision.id))
-    .limit(input.limit + 1);
+  const narrowed = and(
+    input.bot ? eq(decision.botId, input.bot) : undefined,
+    input.query ? holdsEvery(wordsOf(input.query)) : undefined,
+  );
+  const [rows, tally] = await Promise.all([
+    db
+      .select()
+      .from(decision)
+      .where(
+        and(
+          narrowed,
+          input.status ? eq(decision.status, input.status) : undefined,
+          after
+            ? or(
+                lt(decision.createdAt, after.at),
+                and(eq(decision.createdAt, after.at), lt(decision.id, after.id)),
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(desc(decision.createdAt), desc(decision.id))
+      .limit(input.limit + 1),
+    db
+      .select({ status: decision.status, total: count() })
+      .from(decision)
+      .where(narrowed)
+      .groupBy(decision.status),
+  ]);
   const page = rows.slice(0, input.limit);
   const last = page.at(-1);
+  const counted = (status: "pending" | "settled") =>
+    tally.find((each) => each.status === status)?.total ?? 0;
   return {
     decisions: await viewsOf(db, page),
     next: rows.length > input.limit && last ? cursorOf(last) : null,
+    counts: { pending: counted("pending"), settled: counted("settled") },
   };
+}
+
+/**
+ * Every decision waiting for a person, newest first. It is not paged: each one is the person's to
+ * answer, so a list or a count that left some out would hide work that waits.
+ */
+export async function listWaiting(db: Reader): Promise<WaitingDecisions> {
+  const rows = await db
+    .select()
+    .from(decision)
+    .where(eq(decision.status, "pending"))
+    .orderBy(desc(decision.createdAt), desc(decision.id));
+  return { decisions: await viewsOf(db, rows) };
 }
 
 /** How far apart in time an escalate step and the escalation it recorded may be. */

@@ -7,13 +7,19 @@ import {
   useOrganizationTicks,
   useViewTicks,
 } from "@novogent/core";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import { client, orpc } from "@/utils/orpc";
 
 // Apart from the company screens: the frame calls it on every signed-in route, and a screen's module
 // would bring that screen's code with it.
+
+/** Reads every list of decisions again: the pages, the searches and what waits for a person. */
+export function refreshDecisionLists(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: orpc.company.decisions.key() });
+  void queryClient.invalidateQueries({ queryKey: orpc.company.waiting.key() });
+}
 
 /**
  * Reads the company's decisions, budgets, goals, organization chart, cards, views and apps again
@@ -22,7 +28,7 @@ import { client, orpc } from "@/utils/orpc";
 export function useCompanyLive(): void {
   const queryClient = useQueryClient();
   const decisions = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: orpc.company.decisions.key() });
+    refreshDecisionLists(queryClient);
     void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
   }, [queryClient]);
   const budgets = useCallback(() => {

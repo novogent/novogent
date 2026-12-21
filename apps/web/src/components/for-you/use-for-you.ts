@@ -20,7 +20,7 @@ import { decisionKind, type AskKind } from "./ask-card";
 export function useForYou() {
   const { roster, access } = useShell();
   const decisions = useQuery({
-    ...orpc.company.decisions.queryOptions({ input: { status: "pending", limit: 100 } }),
+    ...orpc.company.waiting.queryOptions(),
     meta: { ownErrorState: true },
   });
   const board = useHubBoard();

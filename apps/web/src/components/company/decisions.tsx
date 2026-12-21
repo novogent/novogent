@@ -40,6 +40,7 @@ import { Markdown } from "@/components/chat/markdown";
 // turn; the cycle is safe because neither side touches the other while its module loads.
 import { ReviewCard } from "@/components/company/review-card";
 import { TakeoverCard } from "@/components/company/takeover-card";
+import { refreshDecisionLists } from "@/components/company/live";
 import { useBotSection } from "@/components/for-you/ask-card";
 import { useRosterWords } from "@/components/roster/words";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
@@ -277,7 +278,7 @@ function useReverse(view: Pick<DecisionView, "id" | "bot">) {
       client.company.reverse({ id: view.id, ...input }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
-      void queryClient.invalidateQueries({ queryKey: orpc.company.decisions.key() });
+      refreshDecisionLists(queryClient);
       toast(t("company.decisions.reversedToast", { bot: botName(view.bot) }));
     },
     onError: () => toast.error(t("company.decisions.reverseFailed")),
@@ -396,7 +397,7 @@ export function useDecisionBrowse({ enabled }: { enabled: boolean }) {
   }, [typed]);
 
   const waiting = useQuery({
-    ...orpc.company.decisions.queryOptions({ input: { status: "pending", limit: 100 } }),
+    ...orpc.company.waiting.queryOptions(),
     enabled,
     meta: { ownErrorState: true },
   });
@@ -409,8 +410,15 @@ export function useDecisionBrowse({ enabled }: { enabled: boolean }) {
     enabled,
     meta: { ownErrorState: true },
   });
-  const found = useQuery({
-    ...orpc.company.decisions.queryOptions({ input: { query, limit: 50 } }),
+  // The filter narrows a search on the server, so each page it reads is full of what shows.
+  const foundStatus =
+    filter === "waiting" ? "pending" : filter === "decided" ? "settled" : undefined;
+  const found = useInfiniteQuery({
+    ...orpc.company.decisions.infiniteOptions({
+      input: (cursor: string | undefined) => ({ query, status: foundStatus, limit: 50, cursor }),
+      initialPageParam: undefined,
+      getNextPageParam: (page) => page.next ?? undefined,
+    }),
     enabled: enabled && query !== "",
     meta: { ownErrorState: true },
   });
@@ -427,18 +435,21 @@ export function useDecisionBrowse({ enabled }: { enabled: boolean }) {
       : waiting.isError || history.isError
         ? "error"
         : "ready";
+  const foundAll = found.data?.pages.flatMap((page) => page.decisions) ?? [];
   const waitingAll = searching
-    ? (found.data?.decisions ?? []).filter((view) => view.status === "pending")
+    ? foundAll.filter((view) => view.status === "pending")
     : (waiting.data?.decisions ?? []);
   const decidedAll = searching
-    ? (found.data?.decisions ?? []).filter((view) => view.status === "settled")
+    ? foundAll.filter((view) => view.status === "settled")
     : (history.data?.pages.flatMap((page) => page.decisions) ?? []);
-  // A count shows only once the list is read and whole; a page still to load would make it wrong.
-  const ready = status === "ready";
-  const waitingKnown = ready && (searching ? !found.data?.next : !waiting.data?.next);
-  const decidedKnown = ready && (searching ? !found.data?.next : !history.hasNextPage);
   const shownWaiting = filter === "decided" ? [] : waitingAll;
   const shownDecided = filter === "waiting" ? [] : decidedAll;
+  // The server counts every page, so the counts hold before the older pages are read.
+  const counted = (searching ? found.data : history.data)?.pages[0]?.counts;
+  const waitingCount = searching ? counted?.pending : waiting.data?.decisions.length;
+  const decidedCount = counted?.settled;
+  const known = (count: number | undefined) => (status === "ready" ? count : undefined);
+  const paged = searching ? found : history;
 
   return {
     typed,
@@ -460,16 +471,21 @@ export function useDecisionBrowse({ enabled }: { enabled: boolean }) {
     waiting: shownWaiting,
     decided: shownDecided,
     counts: {
-      all: waitingKnown && decidedKnown ? waitingAll.length + decidedAll.length : undefined,
-      waiting: waitingKnown ? waitingAll.length : undefined,
-      decided: decidedKnown ? decidedAll.length : undefined,
+      all: known(
+        waitingCount === undefined || decidedCount === undefined
+          ? undefined
+          : waitingCount + decidedCount,
+      ),
+      waiting: known(waitingCount),
+      decided: known(decidedCount),
     },
     /** The decision the wide frame opens when none is named: the list's first. */
     first: shownWaiting[0] ?? shownDecided[0] ?? null,
+    /** The next page of the history, or of what the search found. */
     older: {
-      shown: !searching && filter !== "waiting" && history.hasNextPage,
-      busy: history.isFetchingNextPage,
-      load: () => void history.fetchNextPage(),
+      shown: (searching || filter !== "waiting") && paged.hasNextPage,
+      busy: paged.isFetchingNextPage,
+      load: () => void paged.fetchNextPage(),
     },
   };
 }
@@ -1060,7 +1076,7 @@ export function useAnswer(view: Pick<DecisionView, "id" | "bot">) {
         orpc.company.decision.queryKey({ input: { id: view.id } }),
         answered,
       );
-      void queryClient.invalidateQueries({ queryKey: orpc.company.decisions.key() });
+      refreshDecisionLists(queryClient);
       toast(t("company.decisions.answeredToast", { bot: botName(view.bot) }));
     },
     onError: (error) => {

@@ -15,6 +15,7 @@ import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
 
 import { useAnswer } from "./decisions";
+import { refreshDecisionLists } from "./live";
 
 const codeOf = (error: unknown) =>
   typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
@@ -60,7 +61,7 @@ export function TakeoverCard({
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: orpc.computer.key() });
     void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
-    void queryClient.invalidateQueries({ queryKey: orpc.company.decisions.key() });
+    refreshDecisionLists(queryClient);
   };
   const failed = (fallback: string) => (error: unknown) => {
     const code = codeOf(error);

@@ -35,6 +35,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 
+import { refreshDecisionLists } from "@/components/company/live";
 import { useRosterWords } from "@/components/roster/words";
 import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
@@ -502,7 +503,7 @@ function useDesktopDecisions(
   const router = useRouter();
   const queryClient = useQueryClient();
   const pending = useQuery({
-    ...orpc.company.decisions.queryOptions({ input: { status: "pending", limit: 100 } }),
+    ...orpc.company.waiting.queryOptions(),
     enabled: bridge !== undefined,
     meta: { ownErrorState: true },
   });
@@ -590,7 +591,7 @@ function useDesktopDecisions(
         client.company
           .answer({ id: decision, choice, via: "notification" })
           .then(() => {
-            void queryClient.invalidateQueries({ queryKey: orpc.company.decisions.key() });
+            refreshDecisionLists(queryClient);
             void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
           })
           .catch(() => {

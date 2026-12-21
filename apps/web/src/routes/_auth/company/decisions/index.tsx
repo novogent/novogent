@@ -101,32 +101,32 @@ function PhoneList() {
         onRetry={browse.retry}
       />
     );
-  if (browse.searching)
-    return (
-      <div aria-live="polite">
+  return (
+    <div className="flex flex-col gap-4.5" aria-live={browse.searching ? "polite" : undefined}>
+      {browse.searching ? (
         <Group
           title={t("company.decisions.found")}
           empty={t("company.decisions.foundEmpty")}
           rows={[...browse.waiting, ...browse.decided]}
         />
-      </div>
-    );
-  return (
-    <div className="flex flex-col gap-4.5">
-      {browse.filter === "decided" ? null : (
-        <Group
-          title={t("company.decisions.waiting")}
-          aside={browse.counts.waiting}
-          empty={t("company.decisions.waitingEmpty")}
-          rows={browse.waiting}
-        />
-      )}
-      {browse.filter === "waiting" ? null : (
-        <Group
-          title={t("company.decisions.history")}
-          empty={t("company.decisions.historyEmpty")}
-          rows={browse.decided}
-        />
+      ) : (
+        <>
+          {browse.filter === "decided" ? null : (
+            <Group
+              title={t("company.decisions.waiting")}
+              aside={browse.counts.waiting}
+              empty={t("company.decisions.waitingEmpty")}
+              rows={browse.waiting}
+            />
+          )}
+          {browse.filter === "waiting" ? null : (
+            <Group
+              title={t("company.decisions.history")}
+              empty={t("company.decisions.historyEmpty")}
+              rows={browse.decided}
+            />
+          )}
+        </>
       )}
       {browse.older.shown ? (
         <div className="flex justify-center">

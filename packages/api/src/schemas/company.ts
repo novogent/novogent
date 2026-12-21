@@ -478,8 +478,20 @@ export const decisionsPageSchema = z.object({
   decisions: z.array(decisionViewSchema),
   /** The cursor for the older page; empty at the oldest. */
   next: z.string().nullable(),
+  /**
+   * How many decisions every page together holds, by status: the search and Bot narrow them, the
+   * `status` asked for does not, so a filter can name the count of each status at once.
+   */
+  counts: z.object({
+    pending: z.number().int().nonnegative(),
+    settled: z.number().int().nonnegative(),
+  }),
 });
 export type DecisionsPage = z.infer<typeof decisionsPageSchema>;
+
+/** Every decision waiting for a person, newest first: what For you, the Hub and the badges count. */
+export const waitingDecisionsSchema = z.object({ decisions: z.array(decisionViewSchema) });
+export type WaitingDecisions = z.infer<typeof waitingDecisionsSchema>;
 
 export const decisionsInputSchema = z.object({
   status: z.enum(["pending", "settled"]).optional(),
