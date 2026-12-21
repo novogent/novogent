@@ -29,7 +29,7 @@ Each company runs its own Novogent server, often on a personal computer, install
 
 ## Implementation and evidence
 
-The existing schema uses profile names. ADR-008 requires an atomic change to the registry and its consumers.
+The [installation schema](../../../../packages/db/src/schema/installations.ts) records installations, credentials as digests, trust events and Bot binding intervals. The company stores Bot IDs. A profile name identifies a profile only within its home.
 
 [packages/db/src/index.ts](../../../../packages/db/src/index.ts) creates the client; [drizzle.config.ts](../../../../packages/db/drizzle.config.ts) configures generation; [schema/auth.ts](../../../../packages/db/src/schema/auth.ts) holds the generated better-auth tables. No Novogent table and no migration exist yet, and the database is not read by any procedure. The [data architecture](../references/data/architecture.md) lists the planned records.
 

@@ -6,7 +6,7 @@ Every client uses one oRPC router defined in `packages/api` and hosted by `apps/
 
 [index.ts](../../../../../packages/api/src/index.ts) defines `o = os.$context<Context>()`, `publicProcedure`, `protectedProcedure`, `personProcedure`, `superadminProcedure` and `signedInProcedure`. Every procedure runs under `missingBot`, which answers Hermes's `NoSuchBot` (a call naming a deleted Bot) as `ORPCError("NOT_FOUND", "No such Bot.")` instead of a server failure. `protectedProcedure` uses `requireAuth`, which throws `ORPCError("UNAUTHORIZED")` when the context names neither a signed-in person nor a Bot and gives the handler `person` (the signed-in person, or the person whose message started a Bot's turn, null for a turn no person started) and `actor` (`person` or `bot`, which a recorded change is written under). `personProcedure` adds `requirePerson`, which throws `FORBIDDEN` with a message for the Bot when `person` is null; use it for what belongs to a person, is done in their name or removes what nobody can bring back, so a routine, a card or another Bot never does it alone. `superadminProcedure` adds `requireSuperadmin` on top, which throws `ORPCError("FORBIDDEN")` unless `person.superadmin` is true: only the installation's first account holds it ([ADR-023](../../decisions/023-invite-only-accounts-with-a-first-superadmin.md)). `signedInProcedure` needs a person's own sign-in session and refuses every Bot: writing in a person's name in a chat or on a card, a device's registration and presence, a live stream and taking a Bot's screen over. `signature(context)` is the name a change is signed with where Hermes keeps a name.
 
-[context.ts](../../../../../packages/api/src/context.ts) declares the context: `session` (better-auth session or null), `bot` (set only for a Bot's call: its profile and the person whose message started its turn), `db` (the Drizzle database) and `hermes()` (the company's Hermes hub, connected on first use). The server's [createContext](../../../../../apps/server/src/context.ts) builds it per request from `auth.api.getSession` on the request headers and the shared services.
+[context.ts](../../../../../packages/api/src/context.ts) supplies the session, company database, installation registry and Hermes resolver. A Bot call carries the authenticated company Bot ID and the person who started the turn, if any. [createContext](../../../../../apps/server/src/context.ts) combines the request's sign-in session with shared services. [ADR-007](../../decisions/007-server-only-connection-through-the-installed-gateway-client.md) requires resolving the owning installation for each call, subscription and socket.
 
 ## Bots' calls
 
@@ -49,8 +49,6 @@ A code a person scans with their phone (linking WhatsApp or Telegram to a Bot) f
 - **Smoke.** [smoke.ts](../../../../../packages/api/scripts/smoke.ts) signs a throwaway member up through the invitation link in `SMOKE_INVITATION` and drives list, history, send and the stream against a running server.
 
 ## Known limits
-
-The current context uses a single hub. [ADR-007](../../decisions/007-server-only-connection-through-the-installed-gateway-client.md) requires resolving the owning installation for every call, subscription and socket, including Bot-originated calls.
 
 - `privateData` and the native home screen that calls it are scaffold leftovers.
 - The only roles are superadmin and member, and both can list, read, message and stop every Bot; no procedure removes a member yet.

@@ -33,7 +33,7 @@ For Bots: one tool per setting would duplicate every procedure's contract in the
 
 ## Implementation and evidence
 
-The single-home context in `packages/api/src/context.ts` still needs the resolver and partial-result contract.
+[Context](../../../../packages/api/src/context.ts) carries the company resolver. [Directory reads](../../../../packages/api/src/company/installations.ts) distinguish unavailable installations from empty ones. [Usage](../../../../packages/api/src/company/usage.ts) identifies missing Bots alongside measured totals.
 
 [packages/api](../../../../packages/api/src/routers/index.ts) holds the router, [apps/server](../../../../apps/server/src/index.ts) mounts it at `/rpc` and `/api-reference`, and the [web](../../../../apps/web/src/utils/orpc.ts) and [native](../../../../apps/native/utils/orpc.ts) clients use `AppRouterClient`. [packages/core](../../../../packages/core/src/react/use-bot-chat.ts) holds `useBotChat` and the tested reducer; the web chat uses it, the native app does not yet. The desktop client does not exist. The `core-platform-free` and `client-bundle-purity` validators guard the import rules.
 

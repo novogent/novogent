@@ -39,7 +39,7 @@ A ready-made company is more than Bots: it has goals with numbers somebody reads
 
 ## Implementation and evidence
 
-The current engine applies a plan to one hub. Multi-home placement remains unverified.
+[Placement](../../../../packages/api/src/templates/placement.ts) records each role's target installation before creating a profile and records the confirmed Bot ID for dependent steps. A local two-home run resumed an interrupted role on its selected home and rejected a different placement.
 
 The format is [template-format.ts](../../../../packages/api/src/schemas/template-format.ts). [packages/api/src/templates/](../../../../packages/api/src/templates/) holds the catalog, the plan reader, the check, the changes, the draft and the engine (`apply.ts`), with the records in `installs.ts`; the procedures are [plans.ts](../../../../packages/api/src/routers/plans.ts) and [templates.ts](../../../../packages/api/src/routers/templates.ts). The main Bot's procedure is `references/plan.md` of the plugin's guide; `references/bot.md` fits a Bot to the company, `references/skills.md` holds the shape of a skill with its scripts, and `references/setup.md` has a new Bot write or correct its skill after its first task. `abilities.createSkill` and `abilities.saveSkill` take the files beside SKILL.md and write them through the plugin's `skills/write`, which runs Hermes's own skill writer, because Hermes's HTTP routes write SKILL.md alone. The web has `/company/templates`, `/company/plan`, the ready-made Bots on `/bots/new` and the ready-made views on `/company/views`; native clients have none of them yet. The package and the container ship the folder, and `NOVOGENT_TEMPLATES_DIR` names it.
 

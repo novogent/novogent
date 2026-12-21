@@ -32,7 +32,7 @@ Hermes's gateway protocol changes with Hermes releases, and each company runs th
 
 ## Implementation and evidence
 
-The installed client and local hub exist. Remote enrollment, verification, and revocation require the multi-home implementation in ADR-005.
+The [company endpoint](../../../../apps/server/src/peer-socket.ts) accepts the companion connection. [Enrollment](../../../../packages/api/src/company/enrollment.ts) checks the grant or credential against the company and installation. Revocation retires the bindings and invalidates the channel. The local gateway client and its attach ticket stay on the execution host.
 
 [install.ts](../../../../packages/hermes/src/install.ts) finds the installation and the client path; [gateway-module.ts](../../../../packages/hermes/src/gateway-module.ts) loads it and checks its shape; [connection.ts](../../../../packages/hermes/src/connection.ts) runs the attach through `execFile` and parses the grant with [schemas.ts](../../../../packages/hermes/src/schemas.ts), which keeps the ticket only inside `protocols`. The `hermes-server-only` validator guards the import boundary. The commit that added the package reports a contract pass against Hermes 0.23.4; that run was not repeated in this review. `hermesProcessEnv` filters the child environment. The [connection architecture](../references/hermes/architecture.md) records the remaining gap in checking `code_sha` after an update.
 

@@ -31,7 +31,7 @@ Reserving the name now would publish a placeholder before the product exists; ph
 
 ## Implementation and evidence
 
-The installer currently selects one home per company server. Maintenance across enrolled machines requires separate proof.
+Onboarding creates the company server. The [companion installer](../../../../packages/installer/src/companion.ts) sets up a named service, its own working folder, locks and Hermes home. [Maintenance](../../../../packages/installer/src/companion-maintenance.ts) runs at the target. Cross-computer service upgrades still need verification.
 
 The installer, its services and `novogent update` exist ([operations architecture](../references/operations/architecture.md)). The desktop app's release channel is the public GitHub repository `novogent/novogent`, published by `pnpm desktop:release` from a commit with a green `pnpm run ci`; nothing is published there without explicit authorization. The workspace packages are private `@novogent/*` names and are not published. How the installer installs and updates Hermes on each system is open (S21). The [operations architecture](../references/operations/architecture.md) lists the planned steps.
 

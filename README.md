@@ -190,10 +190,10 @@ A Bot's reply can carry more than text:
 
 ### Keep it yours
 
-- **Your machine, your data.** Novogent and its data stay on the computer or server you install it on. Notifications travel encrypted.
+- **Your machines, your data.** The company server keeps the company records. Each enrolled Hermes keeps its own profiles, conversations and model credentials. Notifications travel encrypted.
 - **People.** Invite people with single-use links; they sign in with a passkey or a password.
 - **Reach it from anywhere.** Local network, Cloudflare Tunnel, Tailscale or your own domain.
-- **Backups.** Encrypted, on a schedule, with a recovery key, to a folder or S3.
+- **Backups.** Each participating Hermes encrypts its recovery data for the owner. Settings lists any missing parts. Keep copies in a folder or on S3.
 - **Changes and handover.** Changes to the company's settings, a Bot's included, land in a change log, and the latest undoes in one step. Export the company or hand it to a new owner.
 
 ## Feature status
@@ -207,6 +207,7 @@ A Bot's reply can carry more than text:
 | Turkish and English                                                                           | Done        | Every screen in both languages.                                                                                                                                     |
 | Desktop app                                                                                   | In progress | Verified on Linux and macOS (Apple silicon), including installing Novogent on its own computer. Not run on Windows yet; the automatic updates have only unit tests. |
 | Native iOS and Android apps                                                                   | In progress | The app's frame exists; its screens are not built yet. Use the web app on a phone meanwhile.                                                                        |
+| [Multiple Hermes installations in one company](deploy/README.md#connect-another-hermes)       | In progress | Web and desktop support separate homes. Verification on a second physical computer is pending.                                                                      |
 | Bots, chat, topics and questions                                                              | Done        |                                                                                                                                                                     |
 | Rich replies: widget cards, charts, live pages, views                                         | Done        |                                                                                                                                                                     |
 | Voice notes, read aloud and calls                                                             | Done        |                                                                                                                                                                     |
@@ -220,9 +221,9 @@ A Bot's reply can carry more than text:
 | Abilities, connections and passwords                                                          | Done        |                                                                                                                                                                     |
 | Messaging platforms                                                                           | In progress | Set up from a Bot's page; not yet run against a real platform.                                                                                                      |
 | A Bot's own computer                                                                          | Done        | On a Linux server, or in the Docker container a Bot runs its commands in, which also works on macOS.                                                                |
-| Invitations, passkeys and notifications                                                       | Done        | Desktop notifications do not follow the notification settings yet.                                                                                                  |
+| Invitations, passkeys and notifications                                                       | Done        | Device registration follows the company and sign-in. Actual push delivery depends on the device and provider.                                                       |
 | Remote access                                                                                 | Done        |                                                                                                                                                                     |
-| Backups                                                                                       | Done        | On an installed Linux server. Not verified on macOS or Windows; in a container the platform backs up the volume.                                                    |
+| Backups                                                                                       | In progress | Encrypted backups include each home. Physical recovery and Windows services still need verification. Containers use volume backups.                                 |
 | Change log, undo and handover                                                                 | Done        |                                                                                                                                                                     |
 | The `novogent` command                                                                        | In progress | Built from this repository, not on npm yet. Verified on Linux with systemd and on macOS with launchd; the Windows service is not.                                   |
 | Docker Compose and Coolify                                                                    | In progress | The image is verified on Linux; a deploy on a real Coolify server is not.                                                                                           |

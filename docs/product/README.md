@@ -10,7 +10,7 @@ The owner of a one-person or small company, including someone who is not technic
 
 ## Layers
 
-A company has one server, one workspace and one main Bot. Its Bots can belong to different Hermes installations under [ADR-005](../../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md). The current server connects only the first home.
+A company has one server, one workspace and one main Bot. Its Bots can belong to different Hermes installations under [ADR-005](../../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md). The owner connects additional installations in Settings, Server. Bots keep their identity when another installation uses the same profile name. Work that requires an unavailable machine waits for it.
 
 | Layer   | What a person sees                                                                                                                                          |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,7 +33,7 @@ These principles shape every feature, and the ones agents meet most often are en
 - Ask less of the person: every feature is tested by whether it helped them hand work off or gave them one more thing to manage.
 - State shows in the face, detail on request.
 - The interface is Novogent's, the capability is Hermes's, in the order Hermes API, Hermes catalog plugin, Novogent's Hermes plugin, Novogent server, shared client code, platform code.
-- Data stays on the machine where Novogent is installed; notifications travel encrypted.
+- The company server keeps the company records. Enrolled machines keep their local profiles, credentials and conversations. Owners can collect encrypted backups.
 - A general core, companies through templates: nothing company-specific is written into Novogent.
 - Native feel on every platform, the same day everywhere: a feature is not done until it passes on web, iOS and Android.
 - Simple and elegant, with human words on main screens.

@@ -79,7 +79,7 @@ From the installed `user-guide/bot-mode.md` and `user-guide/profiles.md`:
 - Server requests Novogent does not show a person (`terminal.read`, `preview.*`, `theme.*`, `tour`, `window.read`, `setup_beat`, `display.install.sudo`) are failed at once with `-32601`.
 - A canonical clarify prompt carries one question and takes one answer string; a multi-question form arrives only as a `clarify` server request.
 - The attach output's `client_code_sha` and `endpoint.code_sha` are not compared, so a gateway that outlived a Hermes update keeps serving old code without a warning.
-- The current server discovers one home through its `default` gateway. [ADR-005](../../decisions/005-self-hosted-installation-per-company.md) requires discovery per enrolled home and a single company roster.
+- Each home discovers its own profiles. The company combines verified bindings and cached entries for offline homes in one roster under [ADR-005](../../decisions/005-self-hosted-installation-per-company.md).
 - Between turns the chat shows the model in the Bot's profile, which its next turn runs because the Bot Chat follows its profile. Hermes runs a slash command it receives as a message, so a typed `/model` would switch only that session and `/new` would put a new session in the Bot Chat's place: the chat runs `/model` itself (it opens the model sheet), and the server refuses `UNAVAILABLE_COMMANDS` ([schemas/chat.ts](../../../../../packages/api/src/schemas/chat.ts)) at send, resend and command.
 - Hermes's history keeps a tool step's arguments but drops its output, except for `write_file`, `patch`, `skill_manage` and `clarify`; the history procedure matches a stored `escalate` step to its decision by Bot, title and time, and a stored held send to its draft by Bot, tool and time (`attachEscalations`).
 - `history` reads the stored session id when present; a Bot Chat that never had a prompt returns no rows instead of failing.
@@ -87,7 +87,7 @@ From the installed `user-guide/bot-mode.md` and `user-guide/profiles.md`:
 - Creating or editing a Bot writes `ui_meta['hermes-bots']`, Bot Mode's marker, so from the first such Bot the install is Bot-Mode-managed and `message_agent` reaches its Bot Chats. The development home holds no such Bot unless one was made there and kept.
 - Filing a Bot on a roster section writes `sectionId` and `sectionName` into the same record, so filing alone also makes the install Bot-Mode-managed; taking the Bot off every section removes the record again when nothing else is in it.
 - `BotConnection.setConfig(key, value, "global")` sends no session, which the shared gateway refuses for `reasoning`; `botModels.setBotEffort` names the Bot Chat instead.
-- A group's attachments (`groups.attachment.upload`, `groups.attachment.download`), its peers on other machines (`groups.peer.*`) and Discard of a member turn Hermes cannot account for (`groups.discard`) are not used.
+- Cross-home groups use `groups.peer.invite`, `groups.peer.register` and `groups.peer.revoke` over a separately reachable Hermes room route. Novogent does not call `groups.attachment.upload`, `groups.attachment.download` or `groups.discard`.
 
 ## Planned
 

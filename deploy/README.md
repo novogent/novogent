@@ -33,7 +33,7 @@ node apps/cli/dist/package/bin/novogent.mjs onboard
 
 `onboard` checks the machine, finds or installs Hermes, asks where the company's Bots live (a Hermes home of their own, or your existing Hermes, whose agents become Bots) and how people reach Novogent, installs a background service (systemd, launchd or Task Scheduler) and waits until the server answers. It ends with the owner link and its QR code. Run it again at any time to change an answer; the company's data stays.
 
-This selects the initial home. Running onboarding on another computer creates another company. The [multi-home architecture](../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md) requires pairing through the original company. The installer does not yet support that step.
+This selects the initial home. Running onboarding on another computer creates another company. To add Hermes to the same company, [pair a companion](#connect-another-hermes) with the original server.
 
 On a machine that already runs Hermes, the agent there can do this: `hermes skills install novogent/novogent/deploy/hermes-skill/install-novogent` adds the [install-novogent](hermes-skill/install-novogent/SKILL.md) skill, and asked to install Novogent, the agent builds the package, runs `onboard` onto that Hermes, whose agents become Bots, and sends the owner link and its QR code back in the chat.
 
@@ -49,15 +49,29 @@ How people reach Novogent, chosen at install or later with `novogent connect`:
 
 `novogent tunnel --quick` opens a temporary public address until Ctrl+C, without a Cloudflare account, for a first try from a phone.
 
-Other commands: `novogent status` (and the owner link until the first account exists), `start`, `stop`, `restart`, `logs [-f]`, `update`, `rollback`, `backup`, `restore <file>`, `doctor` (checks and changes nothing), `uninstall [--purge]`. `--home <folder>` runs a second installation beside the first.
+Other commands include `novogent status` (and the owner link until the first account exists), `start`, `stop`, `restart`, `logs [-f]`, `update`, `rollback`, `backup`, `restore <file>`, `doctor` (checks and changes nothing), `uninstall [--purge]`. `--home <folder>` runs a second installation beside the first.
+
+### Connect another Hermes
+
+Keep one company server and one owner account. Additional installations can share a computer or run on separate networks. Verification across two physical computers is pending.
+
+1. On the company server, open **Settings > Server** as the owner. Add a machine, give it a label and keep the one-time code private. It expires in five minutes.
+2. On the other computer, choose **Connect Hermes to an existing company** in the desktop installer or run `novogent companion`. Enter the company's HTTPS address, a local installation name and the code. Each name gets a separate Hermes home, working folder and service.
+3. Check the machine's status in **Settings > Server**. Bots appear after the plugin, files, company policy and budget checks succeed. A disconnected machine keeps its Bot identities. Its work waits for that machine.
+
+The companion opens an outbound WebSocket to `/api/hermes/peer`. The company's reverse proxy must pass the upgrade and preserve the original host and HTTPS scheme. A local test can use `http://127.0.0.1` with the server port. A different computer needs the reachable company address. Pairing requires no SSH access. A group spanning installations also needs a working route between the Hermes room peers.
 
 ### Backups and moving to another computer
 
-Settings, Backups in the app turns nightly backups on. It shows a recovery key once: keep it in a password manager, because every backup is encrypted with it and Novogent keeps only its public half. A backup holds the whole company: every Bot with its conversations, memory, skills, routines, keys and sign-ins, Novogent's records and people, the working folder and memory's Honcho database. Backups are kept in `backups/` in the installation folder, and Settings can also copy each one into a folder (another disk, a synced folder) and upload it to S3-compatible storage (Amazon S3, Cloudflare R2, Backblaze B2, MinIO). `novogent backup` makes one at once.
+In **Settings > Backups**, save the recovery key when it appears. Only its public half stays on the server. A full backup holds the company database and files, each enrolled Hermes with its workspace and the memory database Novogent manages. Treat the archive and key together as access to every included machine. Back up external memory with its operator. Keep copies in the installation's `backups/`, a separate folder or S3-compatible storage.
 
-Settings, Backups also restores one: the owner picks a backup the server keeps, one in the folder or the S3 storage, or uploads a backup file from their device, and types the recovery key. A key that does not open the backup is refused before anything stops. Novogent then backs up what is there first (the backup whose name ends in `-before-restore`, which undoes the restore when it is restored the same way), stops, puts the backup in place and starts again; the page follows it through the restart and shows how it ended. The owner can ask a Bot for the same in chat, and types the key on the card the Bot opens. Signing in afterwards takes an account as it was in the backup.
+Run `novogent backup` for an immediate backup. Keep the company server running and the companions online. A run missing a machine, Hermes files or managed memory is marked partial. A partial copy cannot replace the company or displace a complete copy from retention.
 
-To move the company to another computer, run `novogent onboard` there, open Settings, Backups, and restore the backup from an uploaded file or from the folder or storage it is in. Then stop Novogent on the old computer, so the Bots don't run in two places. Remote access stays as the new computer set it up.
+To restore the company, choose a local, folder or S3 backup in **Settings > Backups**, or upload the archive. Supply the recovery key. Novogent checks versions, contents and access, then takes a complete undo backup before stopping services. It imports the primary home and working folder in isolation and keeps the previous generation. If the switch is interrupted, startup finishes it or rolls it back. Sign in again and renew each companion's code before it can work.
+
+To move the company, install matching versions on the new computer with `novogent onboard`. Stop the old company before activating its replacement. Restore the complete backup on the new computer. The new server keeps its own remote access settings.
+
+To replace just one failed machine, stop the old copy. In **Settings > Server**, renew the code for the existing machine and copy its installation ID. On the replacement, start the interactive companion installer with an unused local name. Choose restore, provide the full path to the archive, the installation ID and the recovery key, then finish pairing. The replacement needs the same Hermes version and the complete part for that installation. Other homes stay in place.
 
 The same restore runs from the server's terminal, which an installation without a service (`novogent onboard --no-service`) needs, since nothing would start its server again:
 

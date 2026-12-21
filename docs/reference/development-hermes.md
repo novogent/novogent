@@ -31,6 +31,8 @@ Development, tests and UI evidence never use a Hermes home that runs a real comp
 
 Create the second fixture with `pnpm dev:setup-hermes --second`. With the fake model running on port 5734, run `pnpm hermes:contract:multi`. The check compares the installation IDs returned by each gateway and its local API, reads different files at the same path, then checks the two `ada` histories across a disconnect. It proves local isolation only.
 
+Run `pnpm smoke --config multi.config.ts --evidence` with the primary fixture selected and the secondary fixture free of other companies, active company channels, extra profiles and scheduled work. The test starts a disposable company and pairs a real companion over loopback. Chromium and the desktop app open the same Bot's attachment. A second desktop window checks cookie isolation against a local test endpoint. The test cuts the companion connection, restarts the isolated company server with a decision waiting, verifies the pause and report, then revokes access. Use a separate physical computer to verify remote operation.
+
 Both contracts take the same `smoke` lock as `pnpm smoke` and `pnpm bots:eval`. A scenario can remove profiles created since it started. Let the holder finish before exercising the shared Bots.
 
 ### A second company

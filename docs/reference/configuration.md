@@ -2,7 +2,7 @@
 
 One owner per setting. Change a setting at its owner and regenerate what is generated from it (AGENTS.md "Generate through the owning tool").
 
-`HERMES_HOME` selects the initial local root. `NOVOGENT_WORKSPACE` names the company's working folder. [ADR-005](../../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md) assigns additional homes to the company registry. The current server has no enrollment setting.
+`HERMES_HOME` selects the initial local root. `NOVOGENT_WORKSPACE` names the company's working folder. [ADR-005](../../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md) assigns additional homes to the company registry. The owner issues a one-time code in **Settings > Server** and enters it in the [companion installer](../../deploy/README.md#connect-another-hermes).
 
 | Concern                                  | Owner                                                                                                            | Generated from it                                                                                                   |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

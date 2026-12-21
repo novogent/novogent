@@ -30,6 +30,8 @@ The maintainer's machine also runs Hermes homes for real work, and the Hermes in
 
 [setup-hermes.mjs](../../../../scripts/dev/setup-hermes.mjs) creates the home, model configuration and profiles; [fake-model.mjs](../../../../scripts/dev/fake-model.mjs) serves fixed replies; `.dev/` is gitignored. The [single-home contract](../../../../packages/hermes/scripts/contract.ts) checks its configured home. The [two-home contract](../../../../packages/hermes/scripts/two-homes.ts) uses both guarded roots and compares the gateway identity with the API response.
 
+The [two-home smoke test](../../../../tooling/e2e/specs/multi/company.spec.ts) pairs a [companion](../../../../apps/server/scripts/smoke-companion.ts) with a disposable company over loopback. Run `pnpm smoke --config multi.config.ts --evidence` with the second root free. This verifies separate homes on one machine. Transport between physical computers still needs a separate run.
+
 ## Verification
 
 A mismatched root, a symlink outside the approved home, a shared lock directory, or a non-test model must fail before attach. Check two distinguishable responses and interrupt one connection while the other completes.

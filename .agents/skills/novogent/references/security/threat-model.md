@@ -32,7 +32,7 @@ Each row names the control that owns a class and the negative case that shows th
 | Class | Control | State | Negative case |
 | --- | --- | --- | --- |
 | Ticket disclosure | Grant parsed with the ticket only in `protocols`; nothing logs the attach stdout ([connection.ts](../../../../../packages/hermes/src/connection.ts)) | Exists | A full turn's server log contains no ticket or `hermes-gateway-ticket.` string. |
-| Argument injection into `hermes -p` | `botIdSchema` and `PROFILE_NAME`; `execFile` without a shell | Exists | `botId` values `-p`, `../x` and `Ada` are refused before any child process starts. |
+| Argument injection into `hermes -p` | Company ID validation, binding lookup and `assertProfileName` before `execFile` without a shell | Exists | Local profile names `-p`, `../x` and `Ada` are refused before any child process starts. |
 | Client reaching Hermes | `hermes-server-only` validator; gateway on loopback | Exists | A client import of `@novogent/hermes` fails `pnpm validate`. |
 | Server secrets in Hermes processes | An allowlisted environment for `hermes` children | Missing | A gateway started by the server has no `BETTER_AUTH_SECRET` or `DATABASE_URL` in its environment. |
 | Development against a real company | `HERMES_HOME` set to `.dev/hermes` on every command ([ADR-009](../../decisions/009-development-against-the-development-hermes.md)) | Rule only; no guard in the scripts | The contract script refuses to run without the development home. |

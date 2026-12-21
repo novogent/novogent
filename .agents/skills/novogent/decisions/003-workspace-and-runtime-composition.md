@@ -31,7 +31,7 @@ Keep one pnpm workspace in TypeScript with Turborepo task orchestration. Manifes
 
 ## Implementation and evidence
 
-The current composition in `apps/server/src/services.ts` builds a single local hub.
+[services.ts](../../../../apps/server/src/services.ts) creates one company registry and its local hub. Each [companion](../../../../apps/server/src/companion-link.ts) opens its own hub beside Hermes and connects to the company server.
 
 [package.json](../../../../package.json), [pnpm-workspace.yaml](../../../../pnpm-workspace.yaml) and [turbo.json](../../../../turbo.json) define the selection; [runtime composition](../references/architecture/runtime-composition.md) describes the current graph and processes. `apps/desktop`, `packages/ui-native` and `hermes-plugin/` do not exist yet. The `hermes-server-only`, `core-platform-free` and `client-bundle-purity` validators are the mechanical guards on the import boundaries.
 
