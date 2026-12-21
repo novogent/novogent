@@ -49,7 +49,8 @@ import {
   type GatewayGrant,
   type RawServerRequest,
 } from "./gateway-module";
-import { hermesProcessEnv, profileFolder, type HermesInstall } from "./install";
+import { profileDirectory } from "./discovery";
+import { hermesProcessEnv, hermesRoot, type HermesInstall } from "./install";
 import { assertProfileName } from "./profile-name";
 import { relayReceiptSchema, type RelayReceipt, type TeammateDelivery } from "./teammates";
 import {
@@ -171,6 +172,8 @@ export interface BotConnectionOptions {
   log?: (line: string) => void;
   /** Spaces out the attach runs of the company's Bots. */
   attaches: AttachQueue;
+  /** Pin a first attach, then compare every reconnect with the last verified roster. */
+  confirmProof: (proof: string) => boolean;
   /**
    * Whether Hermes still lists `profile`, asked once its attach failed: a folder Hermes left behind
    * (a cache written after a delete) is no profile, and only Hermes's own list says so.
@@ -1549,7 +1552,21 @@ export class BotConnection {
     );
   }
 
+  private async verifyProfile(): Promise<string> {
+    this.requireActive();
+    const root = await realpath(hermesRoot(this.options.install));
+    const { path, proof } = await profileDirectory(root, this.profile).catch((error: unknown) => {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT")
+        throw new NoSuchBot("The profile directory is missing", { cause: error });
+      throw error;
+    });
+    this.requireActive();
+    if (!this.options.confirmProof(proof)) throw new NoSuchBot("The profile directory changed");
+    return path;
+  }
+
   private async startClient(): Promise<GatewayClient> {
+    await this.verifyProfile();
     const GatewayClientClass = await loadGatewayClient(this.options.install.agentDir);
     this.requireActive();
     const gw = new GatewayClientClass({
@@ -1629,7 +1646,8 @@ export class BotConnection {
   }
 
   private async runAttach(start: boolean, recover: boolean): Promise<GatewayGrant> {
-    this.requireActive();
+    // A replacement may take the same path while this attach waits in the queue or in Hermes.
+    await this.verifyProfile();
     const flags = start ? ["--start"] : recover ? ["--recover"] : [];
     const { install } = this.options;
     let stdout: string;
@@ -1647,7 +1665,7 @@ export class BotConnection {
       });
     }
     const grant = attachGrantSchema.parse(JSON.parse(stdout));
-    const expected = await realpath(profileFolder(install, this.profile));
+    const expected = await this.verifyProfile();
     this.requireActive();
     if (grant.endpoint.profile_id !== expected)
       throw new NoSuchBot("Hermes returned a grant for another profile");

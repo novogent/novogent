@@ -51,6 +51,7 @@ test("a replacement retires the old handle even if the gateway never listed the 
   assert.equal(hub.bot("ada"), old);
   await rename(dir("ada"), dir("old"));
   await mkdir(dir("ada"));
+  await assert.rejects(old.openBotChat(), NoSuchBot);
   await hub.discover();
   assert.notEqual(hub.bot("ada"), old);
   await assert.rejects(old.openBotChat(), NoSuchBot);

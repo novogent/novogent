@@ -18,12 +18,14 @@ export interface DiscoveredHome {
 
 // A Hermes rename moves the directory. A clone can copy previous_names and every file in it.
 // Reject links and filesystems without an observable directory identity.
-async function directoryProof(path: string) {
+export async function profileDirectory(root: string, profile: string) {
+  const path = profileFolder({ home: root }, profile);
+  if ((await realpath(path)) !== path) throw new Error("Inconsistent Hermes profile directory");
   const stat = await lstat(path, { bigint: true });
   if (!stat.isDirectory() || !stat.ino || stat.birthtimeNs <= 0n) {
     throw new Error("Cannot verify the Hermes profile directory");
   }
-  return `${stat.dev}:${stat.ino}:${stat.birthtimeNs}`;
+  return { path, proof: `${stat.dev}:${stat.ino}:${stat.birthtimeNs}` };
 }
 
 /** Only an intact roster from the configured root can retire a missing profile. */
@@ -38,16 +40,14 @@ export async function verifyHome(
   const proofs = new Set<string>();
   const profiles: DiscoveredProfile[] = [];
   for (const { path, previous_names, ...profile } of listing.profiles) {
-    const expected = profileFolder({ home: root }, profile.name);
+    const { path: expected, proof } = await profileDirectory(root, profile.name);
     if (
       profile.is_default !== (profile.name === "default") ||
       names.has(profile.name) ||
-      (await realpath(path)) !== expected ||
-      (await realpath(expected)) !== expected
+      (await realpath(path)) !== expected
     ) {
       throw new Error("Inconsistent Hermes profile roster");
     }
-    const proof = await directoryProof(expected);
     if (proofs.has(proof)) throw new Error("Ambiguous Hermes profile directory");
     names.add(profile.name);
     proofs.add(proof);

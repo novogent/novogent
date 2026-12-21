@@ -7,7 +7,7 @@ import { profilesListSchema, type HermesProfile } from "./schemas";
 
 export interface HermesHubOptions extends Omit<
   BotConnectionOptions,
-  "profile" | "install" | "attaches" | "listed"
+  "profile" | "install" | "attaches" | "listed" | "confirmProof"
 > {
   install: HermesInstall;
 }
@@ -47,6 +47,12 @@ export class HermesHub {
         ...this.options,
         profile,
         attaches: this.attaches,
+        confirmProof: (proof) => {
+          const known = this.proofs.get(profile);
+          if (known !== undefined) return known === proof;
+          this.proofs.set(profile, proof);
+          return true;
+        },
         listed: async (name) => (await this.listBots()).some((row) => row.name === name),
       });
       this.connections.set(profile, connection);
