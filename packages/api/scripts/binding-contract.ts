@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { createDb, type Database } from "@novogent/db";
 import { createTestDatabase } from "@novogent/db/testing";
-import { HermesHub } from "@novogent/hermes";
+import { HermesHub, profiles } from "@novogent/hermes";
 import {
   developmentHome,
   requireContractModel,
@@ -10,8 +10,9 @@ import {
 } from "@novogent/scripts/src/dev-hermes.mjs";
 
 import { call, ORPCError } from "@orpc/server";
-import { activeBinding, BindingError, type BoundProfile } from "../src/company/bindings";
-import { bindPrimary, bindingOf, directoryOf, verifyTargets } from "../src/company/identity";
+import { BindingError, type BoundProfile } from "../src/company/bindings";
+import { directoryOf, verifyTargets } from "../src/company/identity";
+import { CompanyHermes } from "../src/company/installations";
 import type { Context } from "../src/context";
 import { appRouter } from "../src/routers/index";
 
@@ -35,10 +36,11 @@ function ada(bots: BoundProfile[]) {
 
 async function check(db: Database, ids?: { primary: string; second: string }) {
   const directory = directoryOf(db);
-  const a = await open(first);
-  const b = await open(second);
+  const original = [process.env.HERMES_HOME, process.env.HERMES_GATEWAY_LOCK_DIR];
+  const company = new CompanyHermes(db, () => open(first));
   try {
-    const bots = await bindPrimary(db, a);
+    const a = await company.resolve();
+    const bots = await verifyTargets(a);
     const main = bots.find((bot) => bot.main);
     assert.ok(main);
     const left = { installationId: main.installationId, bots };
@@ -47,15 +49,11 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
       session: null,
       bot: { profile: main.botId, person: null },
       trustedOrigins: [],
-      hermes: async (target) => {
-        if (target !== undefined) {
-          await activeBinding(db, target);
-          await verifyTargets(a);
-          bindingOf(a, target);
-        }
-        return a;
-      },
+      hermes: company.resolve,
     };
+    const b = await open(second);
+    const installationId = await company.attach(async () => b, ids?.second);
+    const right = { installationId, bots: await verifyTargets(b) };
     const roster = await call(appRouter.bots.list, undefined, { context });
     const firstBot = roster.find((bot) => bot.profileName === "ada");
     assert.ok(firstBot && firstBot.id === ada(bots));
@@ -68,7 +66,6 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
       call(appRouter.bots.history, { botId: "b~" + "0".repeat(32) }, { context }),
       (error: unknown) => error instanceof ORPCError && error.code === "NOT_FOUND",
     );
-    const right = ids ? await directory.refresh(ids.second, b) : await directory.enroll(b);
     const homes = new Map([
       [left.installationId, a],
       [right.installationId, b],
@@ -76,6 +73,31 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
     const one = ada(left.bots);
     const two = ada(right.bots);
     assert.ok(one !== two);
+    assert.deepEqual(
+      roster.filter((row) => row.profileName === "ada").map((row) => row.id),
+      [one, two],
+    );
+    assert.equal(roster.filter((row) => row.isDefault).length, 1);
+    await call(appRouter.bots.history, { botId: two }, { context });
+    const checkSetting = async (target: string, home: HermesHub, peer: HermesHub) => {
+      const before = await profiles.readBusyInput(home, "ada");
+      const unchanged = await profiles.readBusyInput(peer, "ada");
+      const mode = before === "queue" ? "steer" : "queue";
+      const save = (next: typeof before) =>
+        call(appRouter.bots.setBusyInput, { botId: target, mode: next }, { context });
+      try {
+        await save(mode);
+        assert.equal(await profiles.readBusyInput(home, "ada"), mode);
+        assert.equal(await profiles.readBusyInput(peer, "ada"), unchanged);
+      } finally {
+        if ((await profiles.readBusyInput(home, "ada")) === mode) await save(before);
+        assert.equal(await profiles.readBusyInput(home, "ada"), before);
+      }
+    };
+    if (!ids) {
+      await checkSetting(one, a, b);
+      await checkSetting(two, b, a);
+    }
     assert.equal([...left.bots, ...right.bots].filter((row) => row.main).length, 1);
     const chat = (id: string) =>
       directory.run(
@@ -96,9 +118,19 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
       ),
       (error: unknown) => error instanceof BindingError && error.reason === "mismatch",
     );
+    await company.disconnect(installationId);
+    await assert.rejects(
+      call(appRouter.bots.list, undefined, { context }),
+      (error: unknown) => error instanceof ORPCError && error.code === "SERVICE_UNAVAILABLE",
+    );
+    await call(appRouter.bots.history, { botId: one }, { context });
+    assert.ok(
+      process.env.HERMES_HOME === original[0] &&
+        process.env.HERMES_GATEWAY_LOCK_DIR === original[1],
+    );
     return { ids: { primary: left.installationId, second: right.installationId }, one, two, chats };
   } finally {
-    await Promise.all([a.close(), b.close()]);
+    await company.close();
   }
 }
 
@@ -113,7 +145,7 @@ try {
     assert.ok(before.ids.primary === after.ids.primary && before.ids.second === after.ids.second);
     assert.ok(before.chats.every((id, index) => id === after.chats[index]));
     console.log(
-      "bindings: one main, two namesakes, both Bot Chats reopened and wrong home refused",
+      "bindings: namesakes routed, reversible writes isolated, both chats reopened, wrong and offline homes refused",
     );
   } finally {
     reopened.$client.close();

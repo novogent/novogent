@@ -30,7 +30,8 @@ export class BindingError extends Error {
       | "mismatch"
       | "duplicate"
       | "changed"
-      | "unbound",
+      | "unbound"
+      | "incompatible",
   ) {
     super(`Bot binding ${reason}`);
   }
@@ -124,6 +125,7 @@ export async function activeBinding(reader: Pick<Database, "select">, botId: str
     .select({
       installationId: botBinding.installationId,
       bindingId: botBinding.id,
+      primary: hermesInstallation.primary,
       retiredAt: botBinding.retiredAt,
       revokedAt: hermesInstallation.revokedAt,
     })

@@ -7,6 +7,7 @@ import { ORPCError, eventIterator } from "@orpc/server";
 import { z } from "zod";
 
 import { freshBots } from "../bot-record";
+import { companyHubs } from "../company/installations";
 import { AnswerNotUndoable, listAnswers, recordAnswer, undoAnswer } from "../company/answers";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
 import { attachEscalations } from "../company/decisions";
@@ -360,10 +361,11 @@ async function sendAgain(
 }
 
 export const botsRouter = {
-  /** Every Bot of this company (one Hermes profile each), from the main profile's one list. */
-  list: protectedProcedure
-    .output(z.array(botSchema))
-    .handler(async ({ context }) => freshBots(await context.hermes())),
+  /** All active homes, primary first. Never substitute one roster for a missing home. */
+  list: protectedProcedure.output(z.array(botSchema)).handler(async ({ context }) => {
+    const homes = await companyHubs(context);
+    return (await Promise.all(homes.map((home) => freshBots(home)))).flat();
+  }),
 
   /** A page of the chat's stored history, oldest first; `cursor` reads the page before it. */
   history: protectedProcedure

@@ -81,6 +81,20 @@ export async function bindPrimary(db: Database, hub: HermesHub) {
   return remember(hub, directory, await directory.primary(hub));
 }
 
+/** A companion is either freshly enrolled or checked against its stored identity. */
+export async function bindCompanion(db: Database, hub: HermesHub, id?: string) {
+  const directory = directoryOf(db);
+  const roster = id === undefined ? await directory.enroll(hub) : await directory.refresh(id, hub);
+  if (roster.bots.some((bot) => bot.main))
+    throw new Error("Cannot replace the primary installation");
+  remember(hub, directory, roster);
+  return roster.installationId;
+}
+
+export function installationOf(hub: HermesHub): string {
+  return indexOf(hub).installationId;
+}
+
 function indexOf(hub: HermesHub): Index {
   const index = verified.get(hub);
   if (!index) throw new Error("Unverified Hermes installation");
