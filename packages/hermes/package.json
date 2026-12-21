@@ -10,8 +10,8 @@
   "scripts": {
     "build": "tsc -b",
     "check-types": "heavy-lock tsc -b",
-    "contract": "tsx scripts/contract.ts",
-    "contract:multi": "tsx scripts/two-homes.ts",
+    "contract": "heavy-lock --lock smoke tsx scripts/contract.ts",
+    "contract:multi": "heavy-lock --lock smoke tsx scripts/two-homes.ts",
     "plugin-check": "tsx scripts/plugin-check.ts",
     "test": "heavy-lock tsx --test src/*.test.ts"
   },
