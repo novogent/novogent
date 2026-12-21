@@ -161,6 +161,33 @@ const procedureOf = (
   return undefined;
 };
 
+/** A factory with one direct return gives every mounted key the same builder contract. */
+function localFactories(source: ts.SourceFile) {
+  const found = new Map<string, ProcedureShape>();
+  function read(name: string, body: ts.ConciseBody) {
+    const value = ts.isBlock(body)
+      ? body.statements.length === 1 &&
+        body.statements[0] &&
+        ts.isReturnStatement(body.statements[0])
+        ? body.statements[0].expression
+        : undefined
+      : body;
+    const shape = value && procedureOf(value, source);
+    if (shape) found.set(name, shape);
+  }
+  for (const statement of source.statements) {
+    if (ts.isFunctionDeclaration(statement) && statement.name && statement.body)
+      read(statement.name.text, statement.body);
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const entry of statement.declarationList.declarations) {
+      if (!ts.isIdentifier(entry.name) || !entry.initializer) continue;
+      const fn = unwrap(entry.initializer);
+      if (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) read(entry.name.text, fn.body);
+    }
+  }
+  return found;
+}
+
 /** `o.router({…})` / `os.router({…})`: the object it composes. */
 const routerCallObject = (expression: ts.Expression): ts.ObjectLiteralExpression | undefined => {
   if (!ts.isCallExpression(expression) || calleeName(expression) !== "router") return undefined;
@@ -177,6 +204,7 @@ const routerCallObject = (expression: ts.Expression): ts.ObjectLiteralExpression
 const readRouter = (
   router: string,
   object: ts.ObjectLiteralExpression,
+  factories: ReadonlyMap<string, ProcedureShape>,
   source: ts.SourceFile,
   path: string,
 ): { procedures: ProcedureRecord[]; refs: RouterRefRecord[] } => {
@@ -210,7 +238,11 @@ const readRouter = (
         walk(nested, full, depth + 1);
         continue;
       }
-      const shape = procedureOf(value, source);
+      const shape =
+        procedureOf(value, source) ??
+        (ts.isCallExpression(value) && ts.isIdentifier(value.expression)
+          ? factories.get(value.expression.text)
+          : undefined);
       if (shape)
         procedures.push({
           router,
@@ -466,6 +498,7 @@ export const extractFile = (path: string, content: string): FileExtraction => {
     tableDeclarations: [],
   };
   const topLevel = new Set<string>();
+  const factories = localFactories(source);
 
   for (const statement of source.statements) {
     if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
@@ -553,9 +586,13 @@ export const extractFile = (path: string, content: string): FileExtraction => {
             ? literal
             : routerCallObject(literal);
           if (object) {
-            const { procedures, refs } = readRouter(name, object, source, path);
+            const { procedures, refs } = readRouter(name, object, factories, source, path);
             // Plain objects of identifiers (catalogs, resource maps) are not routers.
-            if (procedures.length || /router/i.test(name)) {
+            if (
+              procedures.length ||
+              /router/i.test(name) ||
+              refs.some((ref) => ref.target.endsWith("Router"))
+            ) {
               record.procedures.push(...procedures);
               record.routerRefs.push(...refs);
             }

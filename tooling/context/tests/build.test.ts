@@ -59,14 +59,22 @@ export const protectedProcedure = os.use(() => null);
   "packages/api/src/routers/index.ts": `import { publicProcedure } from "../index";
 import { botsRouter } from "./bots";
 
+const company = {bots:botsRouter};
 export const appRouter = {
-  bots: botsRouter,
+  ...company,
   healthCheck: publicProcedure.handler(() => "OK"),
 };
 `,
   "packages/api/src/routers/bots.ts": `import { protectedProcedure, publicProcedure } from "../index";
 
+function download(kind: string) {
+  return protectedProcedure.input(fileSchema).handler(() => kind);
+}
+const status = () => publicProcedure.handler(() => "ready");
 export const botsRouter = {
+  image:download("image"),
+  audio:download("audio"),
+  status:status(),
   /** Every Bot. */
   list: protectedProcedure.handler(() => []),
   settings: { read: publicProcedure.handler(() => ({})) },
@@ -153,8 +161,11 @@ describe("index build over a fixture workspace", () => {
       .sort();
     expect(paths).toEqual([
       "(unmounted orphanRouter.lost)",
+      "bots.audio",
+      "bots.image",
       "bots.list",
       "bots.settings.read",
+      "bots.status",
       "healthCheck",
     ]);
     const [list] = findProcedures(first.index, "bots.list");
@@ -229,6 +240,6 @@ describe("index build over a fixture workspace", () => {
       ["--import", "tsx", "src/cli.ts", "stats", "--json"],
       { cwd: packageDir, env: { ...process.env, NOVOGENT_CTX_ROOT: root } },
     );
-    expect(JSON.parse(stdout)).toMatchObject({ units: 3, tables: 2, procedures: 4, mounted: 3 });
+    expect(JSON.parse(stdout)).toMatchObject({ units: 3, tables: 2, procedures: 7, mounted: 6 });
   });
 });

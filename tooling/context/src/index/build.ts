@@ -11,7 +11,7 @@ import type { ContextIndex, FileRecord, SymbolRef, TableRecord, UnitRecord } fro
 
 const FILES_CACHE = join(CACHE_DIR, "files.json");
 const TABLES_CACHE = join(CACHE_DIR, "tables.json");
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 
 interface CachedFile {
   hash: string;
