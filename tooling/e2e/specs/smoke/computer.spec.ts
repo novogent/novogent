@@ -1,15 +1,14 @@
-import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 
 import type { Page, Route } from "@playwright/test";
 
 import { unreached } from "../../src/capture.ts";
-import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
+import { testComputer } from "../../src/computer.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
 
-// A Bot's computer (/bots/$botId/computer) on the development Hermes, whose host has the screen's
-// programs: ada's computer is really turned on, watched live through the server's relay, taken
+// A temporary Bot's computer is turned on, watched live through the server's relay, taken
 // over, given back and turned off. Setting computers up installs programs for the whole machine,
 // so every setup state is answered here by a mocked API and a real setup is never started: each
 // page that can show the setup button has `setUp` and `answerSetup` answered before it loads.
@@ -78,33 +77,33 @@ async function openWith(page: Page, status: unknown, bot = fixtures.ada): Promis
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 }
 
-async function openReal(page: Page, query = ""): Promise<void> {
+async function openReal(page: Page, query = "", botId = fixtures.ada): Promise<void> {
   await guardSetup(page);
-  await page.goto(`/bots/${fixtures.ada}/computer${query}`);
+  await page.goto(`/bots/${botId}/computer${query}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 }
 
-/** Leaves ada's computer off after the run, whatever happened in it. */
-test.afterAll(() => {
-  try {
-    execFileSync("hermes", ["-p", "ada", "computer-use", "screen", "stop", "--force"], {
-      env: { ...process.env, HERMES_HOME: devHermesHome, HERMES_GATEWAY_LOCK_DIR: devHermesLocks },
-      stdio: "ignore",
-      timeout: 60_000,
-    });
-  } catch {
-    // Already off.
-  }
+let screen: Awaited<ReturnType<typeof testComputer>> | undefined;
+test.afterEach(async () => {
+  const completed = screen;
+  screen = undefined;
+  await completed?.remove();
 });
 
-test("ada's computer turns on, is watched live, taken over, given back and turned off", async ({
+test("a Bot's computer turns on, is watched live, taken over, given back and turned off", async ({
   page,
   capture,
+  stack,
+  owner,
 }, info) => {
-  await openReal(page);
+  const profileName = `screen-${randomBytes(5).toString("hex")}`;
+  screen = await testComputer(stack, (await owner.session()).cookies, profileName, "Screen");
+  const { botId } = screen;
+  const show = (each: Page, query = "") => openReal(each, query, botId);
+  await show(page);
   await expect(action(page, "start")).toBeVisible({ timeout: 60_000 });
   await capture("computer-off", async (each) => {
-    await openReal(each);
+    await show(each);
     await expect(action(each, "start")).toBeVisible({ timeout: 60_000 });
   });
 
@@ -116,7 +115,7 @@ test("ada's computer turns on, is watched live, taken over, given back and turne
     timeout: 30_000,
   });
   await capture("computer-on", async (each) => {
-    await openReal(each);
+    await show(each);
     await expect(action(each, "take-over")).toBeVisible({ timeout: 60_000 });
     await expect(each.locator("main img[src^='data:image/jpeg']").first()).toBeVisible({
       timeout: 30_000,
@@ -128,12 +127,12 @@ test("ada's computer turns on, is watched live, taken over, given back and turne
   await expect(viewer(page)).toHaveAttribute("data-live-state", "live", { timeout: 60_000 });
   await expect(viewer(page)).toHaveAttribute("data-control", "bot");
   await capture("computer-live", async (each) => {
-    await openReal(each, "?watch=true");
+    await show(each, "?watch=true");
     await expect(viewer(each)).toHaveAttribute("data-live-state", "live", { timeout: 60_000 });
   });
 
   // Taking over: the frame is this page's; Shift+Escape leaves the screen for the action button.
-  await openReal(page, "?watch=true");
+  await show(page, "?watch=true");
   await expect(viewer(page)).toHaveAttribute("data-live-state", "live", { timeout: 60_000 });
   await inViewer(page, "take-over").click({ timeout: 30_000 });
   await expect(viewer(page)).toHaveAttribute("data-control", "you", { timeout: 30_000 });
@@ -142,21 +141,21 @@ test("ada's computer turns on, is watched live, taken over, given back and turne
   await page.keyboard.press("Shift+Escape");
   await expect(inViewer(page, "give-back")).toBeFocused();
   await capture("computer-yours", async (each) => {
-    await openReal(each, "?watch=true");
+    await show(each, "?watch=true");
     await expect(viewer(each)).toHaveAttribute("data-live-state", "live", { timeout: 60_000 });
     await inViewer(each, "take-over").click();
     await expect(viewer(each)).toHaveAttribute("data-control", "you", { timeout: 30_000 });
   });
 
   // Each capture took it over in its own page and handed it back on closing; take it again here.
-  await openReal(page, "?watch=true");
+  await show(page, "?watch=true");
   await expect(viewer(page)).toHaveAttribute("data-live-state", "live", { timeout: 60_000 });
   if ((await viewer(page).getAttribute("data-control")) !== "you") {
     await inViewer(page, "take-over").click();
     await expect(viewer(page)).toHaveAttribute("data-control", "you", { timeout: 30_000 });
   }
 
-  // Giving it back: the toast offers to tell ada to carry on, which goes to ada's chat.
+  // Giving it back: the toast offers to tell the Bot to carry on in its chat.
   await page.route(/\/rpc\/bots\/send/, answer({ mode: "sent" }));
   const told = page.waitForRequest(/\/rpc\/bots\/send/);
   await inViewer(page, "give-back").click();

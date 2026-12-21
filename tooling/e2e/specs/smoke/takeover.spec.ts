@@ -1,12 +1,11 @@
-import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 
 import type { Page, Route } from "@playwright/test";
 
-import { createBot, rpc, type StateCookie } from "../../src/account.ts";
+import { rpc, type StateCookie } from "../../src/account.ts";
 import { chooseChromium } from "../../src/browser.ts";
 import { unreached } from "../../src/capture.ts";
-import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
+import { testComputer } from "../../src/computer.ts";
 import { browserKeys, fakePushManager, pushService, turnOnNotes } from "../../src/push.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { expect, test } from "../../src/test.ts";
@@ -40,11 +39,7 @@ const SIGN_IN = "Sign in to the notes site";
 const CODE = "Enter the code sent to your phone";
 const DETAIL = "The sign-in page is open in my browser. Leave the page open when you are done.";
 const STATUS = /\/rpc\/computer\/status/;
-const hermesEnv = {
-  ...process.env,
-  HERMES_HOME: devHermesHome,
-  HERMES_GATEWAY_LOCK_DIR: devHermesLocks,
-};
+let screen: Awaited<ReturnType<typeof testComputer>> | undefined;
 
 const log = (page: Page) => page.getByRole("log");
 const card = (page: Page, state?: string) =>
@@ -113,27 +108,12 @@ const mockedStatus = (extra: Record<string, unknown>) => (route: Route) =>
 
 test.beforeAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
-  testBotId = await createBot(
-    stack,
-    { profileName, name: NAME, hue: 200, role: "", soul: "" },
-    cookies,
-  );
+  screen = await testComputer(stack, cookies, profileName, NAME);
+  testBotId = screen.botId;
 });
 
-test.afterAll(async ({ stack, owner }) => {
-  try {
-    execFileSync("hermes", ["-p", profileName, "computer-use", "screen", "stop", "--force"], {
-      env: hermesEnv,
-      stdio: "ignore",
-      timeout: 60_000,
-    });
-  } catch {
-    // Already off.
-  }
-  const { cookies } = await owner.session();
-  await rpc(stack, "botAdmin/delete", { botId: testBotId }, cookies, 300_000).catch(
-    () => undefined,
-  );
+test.afterAll(async () => {
+  await screen?.remove();
 });
 
 test("a Bot's login step reaches the person, who takes the computer over, does it and hands it back, and the Bot carries on", async ({

@@ -1,5 +1,6 @@
 import type { Page, Route, WebSocketRoute } from "@playwright/test";
 
+import { signIn } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { fakeMicLaunch, fakeMicRecording, wav } from "../../src/fake-mic.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
@@ -132,12 +133,81 @@ test("Settings › Voice opens the voice sheet; a voice that needs a key asks fo
   });
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
+  await row.click();
+  const scope = sheet.locator("#voice-every-bot");
+  await expect(scope).toHaveAttribute("aria-checked", "false");
+  await openai.click();
+  await key.fill("not-a-credential");
+  await scope.click();
+  await expect(scope).toHaveAttribute("aria-checked", "true");
+  await expect(key).toHaveCount(0);
+  await openai.click();
+  await expect(key).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await row.click();
+  await expect(scope).toHaveAttribute("aria-checked", "false");
+  await expect(key).toHaveCount(0);
+  await page.keyboard.press("Escape");
   unreached(info(), "voice-key-rejected", "a key check needs a real key, which a spec never types");
   unreached(
     info(),
     "voice-setting-up",
     "setting up would install speech recognition on the server",
   );
+});
+
+test("signing out closes this session's voice socket and refuses both media routes", async ({
+  browser,
+  stack,
+  owner,
+}) => {
+  const cookies = await signIn(stack, owner);
+  const context = await browser.newContext({
+    baseURL: stack.web,
+    serviceWorkers: "block",
+    storageState: { cookies, origins: [] },
+  });
+  try {
+    const media = await context.newPage();
+    await media.goto("/api/health");
+    const voice = await media.evaluateHandle(async (bot) => {
+      const socket = new WebSocket(`/voice/${bot}`);
+      return new Promise<WebSocket>((resolve, reject) => {
+        socket.onopen = () => resolve(socket);
+        socket.onerror = () => reject(new Error("voice connection refused"));
+      });
+    }, fixtures.ada);
+    const closed = voice.evaluate(
+      (socket) =>
+        new Promise<number>((resolve) => {
+          socket.onclose = (event) => resolve(event.code);
+        }),
+    );
+    const settings = await context.newPage();
+    await settings.goto("/settings/profile");
+    await settings.locator("#settings-sign-out").click();
+    await expect(settings).toHaveURL(/\/login/, { timeout: 30_000 });
+    expect(await closed).toBe(4401);
+    const refused = await media.evaluate(async (bot) => {
+      const probe = (url: string) =>
+        new Promise<boolean>((resolve) => {
+          const socket = new WebSocket(url);
+          socket.onopen = () => {
+            resolve(false);
+            socket.close();
+          };
+          socket.onerror = () => resolve(true);
+        });
+      return Promise.all([
+        probe(`/voice/${bot}`),
+        probe(`/screen/${bot}?viewer=${crypto.randomUUID()}`),
+      ]);
+    }, fixtures.ada);
+    expect(refused).toEqual([true, true]);
+  } finally {
+    await context.close();
+  }
 });
 
 test("the composer's microphone turns speech into text to read over, and says when it cannot", async ({
