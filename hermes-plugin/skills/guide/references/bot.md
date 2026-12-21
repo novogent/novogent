@@ -1,6 +1,6 @@
 # Making a Bot
 
-Use it for one new Bot once a person said yes to it (`references/extend.md` says when a Bot is right), and for each Bot of a company plan (`references/company.md`). "Rules for every setup" in `references/setup.md` hold here. Find each action and its input with `find_novogent_action` and run it with `run_novogent_action`.
+Use it for one new Bot once a Bot is right for the work ("A new Bot" in `references/extend.md`) and a person said yes to it, and for each Bot of a company plan (`references/company.md`). Asked for a Bot for a job that happens once, do the job, say that it needs no Bot, and make one only if they still want it. "Rules for every setup" in `references/setup.md` hold here. Find each action and its input with `find_novogent_action` and run it with `run_novogent_action`.
 
 ## Fit it to this company
 
