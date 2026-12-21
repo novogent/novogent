@@ -134,7 +134,9 @@ test("the owner's request changes an owner's setting through the Bot; a member's
       { profile: "ada", person: null },
       { action: "company.setAppearance", input },
     ),
-    refusedWith(/only an owner of the installation changes this, while their own message asks you/),
+    refusedWith(
+      /only an owner of the installation changes this, while their own message in your Bot Chat or a topic asks you to\./,
+    ),
   );
 });
 
