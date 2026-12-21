@@ -1322,7 +1322,7 @@ export class DecisionDesk extends CompanyDesk {
     if (card) {
       await kanban.comment(hub.api, card, cardText(row, original ?? null, who), "novogent");
       const now = await kanban.readCard(hub.api, card);
-      if (now?.status === "scheduled" && !(await cardHeld(this.db, card, { decision: row.id })))
+      if (now?.status === "scheduled" && !(await cardHeld(this.db, row.botId, card, row.id)))
         await kanban.makeReady(hub.api, card);
     }
     // A person's decision starts the Bot's turn with that person's rights; a silence default has none.

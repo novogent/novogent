@@ -9,6 +9,7 @@ import {
   COMPANY_BUDGET,
   type StoredUsage,
 } from "@novogent/db/schema/budget";
+import { botBinding } from "@novogent/db/schema/installations";
 import { auditEntry, decision } from "@novogent/db/schema/company";
 import type { botModels } from "@novogent/hermes";
 import { and, asc, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
@@ -202,30 +203,34 @@ export async function activeStops(
   return [...latest.values()].filter((row) => row.kind === "stopped");
 }
 
-/**
- * Whether something other than `except` still holds a parked card: an escalation waiting on it,
- * or a budget stop that parked it. Only an unheld card goes back to `ready`.
- */
+/** An escalation and a budget can hold the same card, even across a reassignment on its board. */
 export async function cardHeld(
   db: Pick<Database, "select">,
+  botId: string,
   cardId: string,
-  except: { decision?: string; stop?: string } = {},
+  exceptDecision?: string,
 ): Promise<boolean> {
-  const [waiting] = await db
-    .select({ id: decision.id })
+  const waiting = await db
+    .select({ botId: decision.botId })
     .from(decision)
     .where(
       and(
         eq(decision.cardId, cardId),
         eq(decision.status, "pending"),
-        except.decision ? ne(decision.id, except.decision) : undefined,
+        exceptDecision ? ne(decision.id, exceptDecision) : undefined,
       ),
-    )
+    );
+  const stopped = (await activeStops(db)).filter((stop) => stop.data?.cards?.includes(cardId));
+  const owners = [...waiting, ...stopped].flatMap((row) => (row.botId ? [row.botId] : []));
+  if (!owners.length) return false;
+  if (owners.includes(botId)) return true;
+  const { installationId } = await activeBinding(db, botId);
+  const [held] = await db
+    .select({ id: botBinding.id })
+    .from(botBinding)
+    .where(and(eq(botBinding.installationId, installationId), inArray(botBinding.botId, owners)))
     .limit(1);
-  if (waiting) return true;
-  return (await activeStops(db)).some(
-    (stop) => stop.id !== except.stop && (stop.data?.cards ?? []).includes(cardId),
-  );
+  return !!held;
 }
 
 /**
@@ -868,7 +873,7 @@ export class BudgetDesk extends CompanyDesk {
           await hermes.resume(botId);
           for (const id of routines) await hermes.setRoutine(botId, id, true);
           for (const card of cards)
-            if (!(await cardHeld(this.db, card))) await hermes.release(botId, card);
+            if (!(await cardHeld(this.db, botId, card))) await hermes.release(botId, card);
         }
         const after = await hermes.connection(botId);
         if (!after || after.binding !== target.binding || after.home !== target.home)

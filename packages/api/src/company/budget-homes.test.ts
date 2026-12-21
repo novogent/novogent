@@ -6,11 +6,13 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { budgetEvent, companyPauseEvent } from "@novogent/db/schema/budget";
+import { decision } from "@novogent/db/schema/company";
+import { eq } from "drizzle-orm";
 import { budget } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
 import { appRouter } from "../routers";
-import { BudgetDesk, budgetHermes, budgetDesk } from "./budget";
+import { BudgetDesk, budgetHermes, budgetDesk, cardHeld } from "./budget";
 import { enrollmentFixture } from "./enrollment.fixtures";
 import { writeMemberIn } from "./organization";
 import { localDay } from "./usage";
@@ -87,6 +89,34 @@ async function setup(t: TestContext) {
     roots,
   };
 }
+
+test("a local card number cannot hold the same number on another installation", async (t) => {
+  const {
+    context: { db },
+    first,
+    other,
+    rule,
+  } = await setup(t);
+  const card = "card-1";
+  await db.insert(decision).values({
+    id: "waiting",
+    kind: "escalation",
+    actorKind: "bot",
+    actorId: first.id,
+    botId: first.id,
+    cardId: card,
+    status: "pending",
+  });
+  assert.equal(await cardHeld(db, first.id, card), true);
+  assert.equal(await cardHeld(db, other.id, card), false);
+  await rule(other.id, null, 40);
+  await db
+    .update(budgetEvent)
+    .set({ data: { cards: [card], routines: [] } })
+    .where(eq(budgetEvent.kind, "stopped"));
+  assert.equal(await cardHeld(db, other.id, card), true);
+  assert.equal(await cardHeld(db, first.id, card, "waiting"), false);
+});
 
 test("a company pause survives a partition and desk restart and leaves a narrower stop intact", async (t) => {
   const { context, actor, other, desk, flags, rule, id, connect, roots } = await setup(t);
