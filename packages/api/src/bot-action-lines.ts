@@ -693,13 +693,14 @@ export const ACTION_LINES: {
   },
   apps: {
     about:
-      "The company's own web apps, built in the working folder and opened from the rail: list them, publish a build as a new version, read what went wrong in one, remove one, and read or change the records an app keeps.",
+      "The company's own web apps, built in the working folder and opened from the rail: list them, publish a build as a new version, read what went wrong in one, remove one, read or change the records an app keeps, and call an app's server part.",
     actions: {
       list: "List the company's apps with their versions, icons and record collections.",
-      get: "Read one app: who published it, its actions, outside addresses, files and problems.",
+      get: "Read one app: who published it, its actions, outside addresses, files, server part and problems.",
       history: "List an app's versions.",
       publish: "Publish an app from its folder in the working folder, or a new version of one.",
       remove: "Remove an app from the rail.",
+      backend: "Call an app's server part, as the person you work for, to test it.",
       problems: "Read the errors people's screens met in an app's current version.",
       open: "Open an app on a person's screen.",
       call: "Run an action for an app's page on a person's screen.",

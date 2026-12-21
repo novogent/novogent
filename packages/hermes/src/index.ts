@@ -114,6 +114,7 @@ export * as routineCheck from "./routine-check";
 export { ImageRefused, MAX_IMAGE_BYTES, readImage } from "./files";
 export * as deliverables from "./deliverables";
 export * as folder from "./folder";
+export * as appBackends from "./app-backends";
 export * as keys from "./keys";
 export * as profiles from "./profiles";
 export * as templates from "./templates";

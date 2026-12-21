@@ -1,0 +1,1 @@
+ALTER TABLE `app_version` ADD `backend` text DEFAULT '{}' NOT NULL;

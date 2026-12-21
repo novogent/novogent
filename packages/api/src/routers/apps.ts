@@ -1,14 +1,16 @@
-import { folder } from "@novogent/hermes";
+import { appBackends, folder } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { pageActionNames, runPageAction } from "../bot-calls";
-import { appDesk, AppNotFound, AppRefused } from "../apps/desk";
+import { appDesk, AppHasNoBackend, AppNeedsOwner, AppNotFound, AppRefused } from "../apps/desk";
 import { appFrameUrl, frameKeyOf } from "../apps/frame";
 import { RecordDesk, RecordMoved, RecordNotFound, RecordRefused } from "../apps/records";
 import type { Context } from "../context";
 import { protectedProcedure, signedInProcedure } from "../index";
 import {
+  appBackendAnswerSchema,
+  appBackendInputSchema,
   appCallInputSchema,
   appHistorySchema,
   appNameSchema,
@@ -28,7 +30,8 @@ import {
 // Company apps (ADR-028): web projects Bots publish from the working folder, opened from the rail in
 // a frame that reaches the company only through `apps.call`, as the person looking at it. Every
 // person and Bot may publish, change and remove one, since each change is an audit entry an owner
-// can undo; nobody approves a publish.
+// can undo; nobody approves a publish. A server part is the exception: Hermes runs its code with the
+// installation's authority, so only an owner's own message publishes or changes one.
 
 const named = z.object({ name: appNameSchema });
 
@@ -94,7 +97,8 @@ export const appsRouter = {
   /**
    * Publishes the app whose folder in the working folder holds `novogent-app.json` and its built
    * pages: they become the app's next version, on the rail of every person. What the build gets
-   * wrong without stopping it comes back as `problems`.
+   * wrong without stopping it comes back as `problems`. A new or changed server part is published
+   * only while an owner's own message asks for it, and only once Hermes runs it.
    */
   publish: protectedProcedure
     .input(publishAppInputSchema)
@@ -106,10 +110,13 @@ export const appsRouter = {
           context.actor,
           input.folder,
           pageActionNames(),
+          { owner: context.person?.superadmin === true },
         );
       } catch (error) {
         if (error instanceof AppRefused)
           throw new ORPCError("BAD_REQUEST", { message: error.message });
+        if (error instanceof AppNeedsOwner)
+          throw new ORPCError("FORBIDDEN", { message: error.message });
         if (error instanceof folder.FolderUnavailable)
           throw new ORPCError("SERVICE_UNAVAILABLE", {
             message: "There is no working folder to publish from.",
@@ -118,14 +125,51 @@ export const appsRouter = {
       }
     }),
 
-  /** Takes an app off the rail; its records stay, and the change log brings it back. */
+  /**
+   * Takes an app off the rail and its server part out of Hermes; its records stay, and the change
+   * log brings it back.
+   */
   remove: protectedProcedure
     .input(named)
     .output(z.array(appSummarySchema))
     .handler(async ({ context, input }) => {
       const desk = appDesk(context.db);
-      await published(() => desk.remove(context.actor, input.name));
+      const hub = await context.hermes();
+      await published(() => desk.remove(hub, context.actor, input.name));
       return desk.list();
+    }),
+
+  /**
+   * Calls the app's server part, as the person the call is made for (`X-Novogent-Person`, with the
+   * calling Bot as `X-Novogent-Bot`); its answer comes back with its status, whatever it is. An
+   * answer of 500 or more is kept among the app's problems.
+   */
+  backend: protectedProcedure
+    .input(appBackendInputSchema)
+    .output(appBackendAnswerSchema)
+    .handler(async ({ context, input }) => {
+      const person = context.person;
+      try {
+        return await published(async () =>
+          appDesk(context.db).callBackend(
+            await context.hermes(),
+            input.app,
+            { method: input.method, path: input.path, query: input.query, body: input.body },
+            {
+              person: person
+                ? { id: person.id, name: person.name, owner: person.superadmin === true }
+                : null,
+              bot: context.actor.kind === "bot" ? context.actor.id : null,
+            },
+          ),
+        );
+      } catch (error) {
+        if (error instanceof AppHasNoBackend)
+          throw new ORPCError("NOT_FOUND", { message: "The app has no server part." });
+        if (error instanceof appBackends.AppBackendTimeout)
+          throw new ORPCError("GATEWAY_TIMEOUT", { message: error.message });
+        throw error;
+      }
     }),
 
   /** What went wrong while people used the app's current version, the latest first. */

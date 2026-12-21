@@ -39,6 +39,9 @@ export const apps = {
     files_other: "{{count}} files, {{size}}",
     none: "Only its own records",
     noNetwork: "None",
+    backend: "Server part",
+    backendNote: "Hermes runs its code. Only an owner publishes a change to it.",
+    noBackend: "None",
   },
   problems: {
     title: "What went wrong",

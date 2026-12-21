@@ -56,6 +56,14 @@ export const appVersion = sqliteTable(
       .notNull(),
     /** The build's files by their path in it; the entry is `index.html`. */
     files: text("files", { mode: "json" }).$type<Record<string, StoredAppFile>>().notNull(),
+    /**
+     * The server part's files by their path in it, run by Hermes as a plugin; the entry is
+     * `app.py`. Empty for an app with none.
+     */
+    backend: text("backend", { mode: "json" })
+      .$type<Record<string, StoredAppFile>>()
+      .default({})
+      .notNull(),
     problems: text("problems", { mode: "json" }).$type<StoredAppProblem[]>().default([]).notNull(),
     actorKind: text("actor_kind", { enum: ACTOR_KINDS }).notNull(),
     actorId: text("actor_id"),

@@ -1,8 +1,8 @@
 /**
  * The bridge the server puts first in an app's page (ADR-028), apart from its host so the server
  * imports no client code. Storage a sandboxed frame lacks is kept in memory and mirrored to the
- * host, `window.novogent` carries the calls, the prompts and the theme, and an uncaught error is
- * reported once per message.
+ * host, `window.novogent` carries the calls, the server part's requests, the prompts and the theme,
+ * and an uncaught error is reported once per message.
  */
 export const APP_BRIDGE = `(function(){
 var D=document,R=D.documentElement,seq=0,waiting={},themed=[],seen={},helloed,hello=null;
@@ -30,6 +30,9 @@ addEventListener("message",receive);D.addEventListener("message",receive);
 function ask(m){return ready.then(function(){return new Promise(function(ok,no){var id=++seq;waiting[id]=[ok,no];m.id=id;
 if(!post(m)){delete waiting[id];var er=new Error("This page is not open in Novogent.");er.code="UNDELIVERED";no(er);}});});}
 function call(a,i){return ask({type:"novogent:call",action:String(a),input:i===undefined?null:i});}
+function backend(p,o){o=o||{};return ask({type:"novogent:backend",method:String(o.method||"GET"),path:String(p==null?"":p),query:o.query,body:o.body}).then(function(r){
+if(r.status>=200&&r.status<300)return r.body;var b=r.body,er=new Error(b&&typeof b.detail==="string"?b.detail:typeof b==="string"&&b?b:"The server part answered "+r.status);
+er.code="BACKEND";er.status=r.status;er.body=b;throw er;});}
 function problem(m){m=String(m||"").slice(0,500);if(!m||seen[m])return;seen[m]=1;post({type:"novogent:problem",kind:"error",message:m});}
 addEventListener("error",function(e){problem((e.error&&e.error.stack)||e.message||(e.target&&e.target.src?"Could not load "+e.target.src:""));},true);
 addEventListener("unhandledrejection",function(e){var r=e.reason;problem((r&&r.stack)||(r&&r.message)||String(r));});
@@ -38,7 +41,7 @@ function rec(c){return {list:function(o){o=o||{};return call("apps.records.list"
 get:function(id){return call("apps.records.get",{collection:c,id:id});},
 put:function(data,o){o=o||{};return call("apps.records.put",{collection:c,id:o.id,data:data,revision:o.revision});},
 remove:function(id){return call("apps.records.remove",{collection:c,id:id});}};}
-window.novogent={ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",call:call,records:rec,
+window.novogent={ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",call:call,records:rec,backend:backend,
 send:function(p){return ask({type:"novogent:send",prompt:String(p==null?"":p)});},
 navigate:function(to){post({type:"novogent:navigate",to:String(to)});},
 storage:{get:function(k){return local.getItem(k);},set:function(k,v){local.setItem(k,v);},remove:function(k){local.removeItem(k);}},

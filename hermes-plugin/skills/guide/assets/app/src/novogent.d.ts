@@ -25,6 +25,12 @@ interface NovogentError extends Error {
   code: string;
 }
 
+/** The server part answered outside 2xx: `code` is BACKEND, with its status and body. */
+interface NovogentBackendError extends NovogentError {
+  status: number;
+  body: unknown;
+}
+
 interface Novogent {
   /** Resolves once Novogent greeted the page; read nothing before it. */
   ready: Promise<Novogent>;
@@ -35,6 +41,18 @@ interface Novogent {
   records<T = unknown>(collection: string): NovogentCollection<T>;
   /** Runs one of the actions the manifest names, as the person using the app. */
   call<T = unknown>(action: string, input?: unknown): Promise<T>;
+  /**
+   * Calls the app's server part at `path` (such as "orders/42"), as the person using the app, and
+   * returns its JSON. An answer outside 2xx rejects with a NovogentBackendError.
+   */
+  backend<T = unknown>(
+    path: string,
+    options?: {
+      method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+      query?: Record<string, string>;
+      body?: unknown;
+    },
+  ): Promise<T>;
   /** Hands a short request to the app's Bot as a hidden turn; at most one a second. */
   send(prompt: string): Promise<null>;
   /** Opens a Novogent page, such as "/board". */

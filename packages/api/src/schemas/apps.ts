@@ -24,6 +24,14 @@ export const APP_BUILD_LIMITS = {
   fileBytes: 10 * 1024 * 1024,
   totalBytes: 25 * 1024 * 1024,
 } as const;
+/** The most an app's server part holds: Python and the small files it reads beside it. */
+export const APP_BACKEND_LIMITS = {
+  files: 200,
+  fileBytes: 1024 * 1024,
+  totalBytes: 5 * 1024 * 1024,
+} as const;
+/** The largest body a page sends its server part, in characters of JSON. */
+export const APP_BACKEND_BODY_MAX = 256 * 1024;
 /** The largest record, in characters of JSON, and the most records one page of a list returns. */
 export const APP_RECORD_MAX = 64 * 1024;
 export const APP_RECORDS_PAGE_MAX = 500;
@@ -114,6 +122,16 @@ export const appManifestSchema = z
       .transform((path) => path.replace(/\/+$/, ""))
       .refine((path) => path !== "" && isFolderPath(path), "A folder inside the app's folder")
       .default("dist"),
+    /**
+     * The server part's folder inside the app's folder, holding `app.py`; Hermes runs it. Only an
+     * owner's own message publishes one or changes it.
+     */
+    backend: z
+      .string()
+      .max(200)
+      .transform((path) => path.replace(/\/+$/, ""))
+      .refine((path) => path !== "" && isFolderPath(path), "A folder inside the app's folder")
+      .optional(),
     actions: z.array(appActionPatternSchema).max(APP_ACTIONS_MAX).default([]),
     network: z.array(appOriginSchema).max(APP_NETWORK_MAX).default([]),
     collections: z
@@ -181,6 +199,8 @@ export const appSummarySchema = z.object({
   collections: z.array(z.object({ name: z.string(), schema: z.boolean() })),
   files: z.number().int().min(0),
   bytes: z.number().int().min(0),
+  /** The server part Hermes runs for the app; null for an app with none. */
+  backend: z.object({ files: z.number().int().min(1), bytes: z.number().int().min(0) }).nullable(),
   problems: z.array(appBuildProblemSchema),
 });
 export type AppSummary = z.infer<typeof appSummarySchema>;
@@ -217,6 +237,36 @@ export const appCallInputSchema = z.object({
   app: appNameSchema,
   action: z.string().min(1).max(80),
   input: z.unknown().optional(),
+});
+
+/** A path below the server part's address: segments of letters, digits and `_~.-`, none led by a dot. */
+export const appBackendPathSchema = z
+  .string()
+  .max(200)
+  .regex(
+    /^(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/,
+    "A path such as orders/42, without a leading slash",
+  );
+
+/** A request an app's page or a Bot makes to the app's server part, as the person it is made for. */
+export const appBackendInputSchema = z.object({
+  app: appNameSchema,
+  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]).default("GET"),
+  path: appBackendPathSchema.default(""),
+  query: z.record(z.string().max(100), z.string().max(2000)).optional(),
+  body: z
+    .unknown()
+    .optional()
+    .refine(
+      (value) => value === undefined || jsonLength(value) <= APP_BACKEND_BODY_MAX,
+      `At most ${APP_BACKEND_BODY_MAX} characters of JSON`,
+    ),
+});
+
+/** The server part's answer: its status and its body, JSON parsed and anything else as text. */
+export const appBackendAnswerSchema = z.object({
+  status: z.number().int(),
+  body: z.unknown(),
 });
 
 export const appRecordSchema = z.object({

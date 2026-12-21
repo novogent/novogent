@@ -313,7 +313,13 @@ export const companyRouter = {
         viewDesk(context.db).settled();
         return { subject: "view" as const };
       }
-      if (undone.subject === "app" || undone.subject === "appRecord") {
+      if (undone.subject === "app") {
+        const desk = appDesk(context.db);
+        desk.settled();
+        await desk.syncBackend(await context.hermes(), undone.name);
+        return { subject: undone.subject };
+      }
+      if (undone.subject === "appRecord") {
         appDesk(context.db).settled();
         return { subject: undone.subject };
       }

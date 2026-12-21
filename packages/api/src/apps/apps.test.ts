@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -110,7 +110,7 @@ test("a publish keeps the build as a version, the same build adds nothing, and a
   );
   assert.equal((await desk.publish(hub, ada, "apps/notes", ["board.list"])).changed, false);
 
-  await desk.remove({ kind: "person", id: "u1" }, "notes");
+  await desk.remove(hub, { kind: "person", id: "u1" }, "notes");
   assert.deepEqual(await desk.list(), []);
   const [removal] = (await listAudit(store.db, { limit: 5, subjects: ["app"] })).entries;
   assert.ok(removal?.subject === "app" && removal.after === null);
@@ -231,4 +231,73 @@ test("an app's page runs only the actions its manifest names, and never one only
     await new RecordDesk(store.db).list({ app: "notes", collection: "notes", limit: 5 })
   ).records;
   assert.deepEqual(kept?.data, { text: "hello" });
+});
+
+test("only an owner's message publishes a server part, which Hermes runs before the version is kept and reaches as the person", async () => {
+  notesApp({ backend: "server" });
+  write("apps/notes/server/app.py", "from fastapi import APIRouter\nrouter = APIRouter()\n");
+  const home = mkdtempSync(join(tmpdir(), "novogent-hermes-"));
+  const plugin = join(home, "plugins", "novogent-app-notes");
+  const asked: string[] = [];
+  // Hermes at its HTTP boundary: it loads the entry Novogent wrote and serves its state route.
+  const hermes = {
+    install: { home },
+    api: {
+      filesRoot: root,
+      request: async (method: string, path: string) => {
+        asked.push(`${method} ${path}`);
+        if (path.endsWith("/_novogent/state")) {
+          const entry = readFileSync(join(plugin, "dashboard", "novogent_entry.py"), "utf8");
+          return { digest: /^DIGEST = "(\w+)"$/m.exec(entry)?.[1], error: null };
+        }
+        return { ok: true, unchanged: false };
+      },
+      fetch: async (_method: string, path: string, init: { headers: Record<string, string> }) => {
+        asked.push(`call ${path}`);
+        const person = init.headers["x-novogent-person"] ?? "";
+        return Response.json({ person: JSON.parse(Buffer.from(person, "base64url").toString()) });
+      },
+    },
+  } as unknown as HermesHub;
+  const session = await owner();
+  const asOwner: Context = {
+    session,
+    db: store.db,
+    trustedOrigins: [env.CORS_ORIGIN],
+    hermes: () => Promise.resolve(hermes),
+  };
+  // A Bot whose turn no person started acts for no owner.
+  const asRoutine: Context = { ...asOwner, session: null, bot: { profile: "ada", person: null } };
+  try {
+    await assert.rejects(
+      call(appRouter.apps.publish, { folder: "apps/notes" }, { context: asRoutine }),
+      (error: unknown) => error instanceof ORPCError && error.code === "FORBIDDEN",
+    );
+    assert.equal(existsSync(plugin), false);
+
+    const { app } = await call(
+      appRouter.apps.publish,
+      { folder: "apps/notes" },
+      { context: asOwner },
+    );
+    assert.equal(app.backend?.files, 1);
+    assert.ok(existsSync(join(plugin, "dashboard", "app.py")));
+    assert.ok(asked.includes("POST /api/dashboard/agent-plugins/novogent-app-notes/enable"));
+
+    const answer = await call(
+      appRouter.apps.backend,
+      { app: "notes", method: "POST", path: "orders", body: { n: 1 } },
+      { context: asOwner },
+    );
+    assert.equal(answer.status, 200);
+    assert.deepEqual(answer.body, {
+      person: { id: session.user.id, name: "Test owner", owner: true },
+    });
+    assert.ok(asked.includes("call /api/plugins/novogent-app-notes/orders"));
+
+    await call(appRouter.apps.remove, { name: "notes" }, { context: asOwner });
+    assert.ok(asked.includes("DELETE /api/dashboard/agent-plugins/novogent-app-notes"));
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 });

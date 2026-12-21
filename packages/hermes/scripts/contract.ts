@@ -31,6 +31,7 @@ import { z } from "zod";
 import {
   accounts,
   answerStyles,
+  appBackends,
   audio,
   BOT_CHAT_TITLE,
   botModels,
@@ -1229,6 +1230,90 @@ try {
   await jobs.remove(profile, job.id).catch(() => undefined);
 }
 console.log(`routine cancel: ${job.id} answered with nothing in flight and was removed`);
+
+// An app's server part: placed as a plugin of the main profile, called as its person, refused
+// with its traceback when a new app.py does not load while the earlier part answers on, reloaded
+// with a good one and removed.
+const backendApp = `contract-${randomBytes(3).toString("hex")}`;
+// A key the main Bot holds, as `passwords.addKey` stores it, which the part reads at each call.
+const backendKey = {
+  name: `CONTRACT_APP_${randomBytes(3).toString("hex").toUpperCase()}`,
+  value: randomBytes(12).toString("hex"),
+};
+const echo = (answer: string) =>
+  Buffer.from(
+    `from fastapi import APIRouter, Request\nfrom hermes_cli.config import get_env_value_prefer_dotenv\nrouter = APIRouter()\n\n\n@router.post("/echo")\nasync def echo(request: Request, body: dict):\n    return {"answer": ${JSON.stringify(answer)}, "person": request.headers.get("x-novogent-person"), "key": get_env_value_prefer_dotenv(${JSON.stringify(backendKey.name)}), "body": body}\n`,
+  );
+const caller = { person: { id: "contract", name: "Contract", owner: true }, bot: null };
+const backendAsked = () =>
+  appBackends.callAppBackend(hub, backendApp, {
+    method: "POST",
+    path: "echo",
+    body: { n: 1 },
+    caller,
+  });
+const answered = (
+  answer: { status: number; body: unknown },
+  expected: string,
+  key: string | null,
+) => {
+  const body = z
+    .object({
+      answer: z.string(),
+      person: z.string(),
+      key: z.string().nullable(),
+      body: z.unknown(),
+    })
+    .safeParse(answer.body);
+  if (answer.status !== 200 || !body.success || body.data.answer !== expected)
+    fail(`app backend: expected ${expected}, got ${answer.status} ${JSON.stringify(answer.body)}`);
+  else if (Buffer.from(body.data.person, "base64url").toString() !== JSON.stringify(caller.person))
+    fail("app backend: the person header did not arrive whole");
+  else if (body.data.key !== key)
+    fail(`app backend: read the main Bot's key as ${String(body.data.key)}, not ${String(key)}`);
+};
+const placed = (digest: string, bytes: Buffer) =>
+  appBackends.installAppBackend(hub, backendApp, {
+    title: "Contract",
+    digest,
+    files: [{ path: "app.py", bytes }],
+  });
+try {
+  const first = await placed("none", Buffer.from("router = None\n")).then(
+    () => null,
+    (error: unknown) => error,
+  );
+  if (!(first instanceof appBackends.AppBackendRefused))
+    fail(`app backend: an app.py without a router was taken: ${String(first)}`);
+  if ((await backendAsked()).status !== 404)
+    fail("app backend: a refused first part still answers");
+  await placed("one", echo("one"));
+  answered(await backendAsked(), "one", null);
+  await keys.addBotKey(hub.api, "default", backendKey.name, backendKey.value);
+  answered(await backendAsked(), "one", backendKey.value);
+  const refused = await placed(
+    "broken",
+    Buffer.from("raise RuntimeError('contract: broken app')\n"),
+  ).then(
+    () => null,
+    (error: unknown) => error,
+  );
+  if (
+    !(refused instanceof appBackends.AppBackendRefused) ||
+    !/contract: broken app/.test(refused.message)
+  )
+    fail(`app backend: a broken app.py was not refused with its traceback: ${String(refused)}`);
+  answered(await backendAsked(), "one", backendKey.value);
+  await placed("two", echo("two"));
+  answered(await backendAsked(), "two", backendKey.value);
+} finally {
+  await keys.removeBotKey(hub.api, "default", backendKey.name).catch(() => undefined);
+  await appBackends
+    .removeAppBackend(hub, backendApp)
+    .catch((error: unknown) => fail(`app backend removal: ${String(error)}`));
+}
+if ((await backendAsked()).status !== 404) fail("app backend: still answering after its removal");
+console.log(`app backend: ${backendApp} placed, called, refused when broken, reloaded and removed`);
 
 await hub.close();
 console.log(`contract: ok (admission ${sent.admissionId ?? "-"})`);

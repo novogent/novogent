@@ -10,7 +10,7 @@ import {
   type StoredAppFile,
   type StoredAppProblem,
 } from "@novogent/db/schema/apps";
-import { folder, profiles, type HermesHub } from "@novogent/hermes";
+import { appBackends, folder, profiles, type HermesHub } from "@novogent/hermes";
 import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { z } from "zod";
 
@@ -18,6 +18,7 @@ import { iconMask } from "../company/page-styles";
 import { CompanyDesk } from "../company/desk";
 import { entryMoment, recordChange, type Actor, type Tx } from "../company/policy";
 import {
+  APP_BACKEND_LIMITS,
   APP_BUILD_LIMITS,
   APP_MANIFEST,
   APP_MANIFEST_MAX,
@@ -45,6 +46,16 @@ export class AppRefused extends Error {
   override name = "AppRefused";
 }
 
+/** A publish that would change the code Hermes runs for an app, asked for by someone not an owner. */
+export class AppNeedsOwner extends Error {
+  override name = "AppNeedsOwner";
+}
+
+/** A call to the server part of an app that has none. */
+export class AppHasNoBackend extends Error {
+  override name = "AppHasNoBackend";
+}
+
 type VersionRow = typeof appVersion.$inferSelect;
 type VersionContent = Omit<VersionRow, "id" | "name" | "at" | "removed" | "actorKind" | "actorId">;
 
@@ -54,6 +65,10 @@ const MAIN_BOT = "default";
 const FALLBACK_ICON = "app-window";
 /** Built files a browser never asks for, kept out of the version. */
 const SKIPPED = /\.map$/i;
+/** What Python leaves beside a server part it ran, kept out of the version. */
+const SKIPPED_BACKEND = /(?:^|\/)__pycache__\/|\.py[co]$/i;
+/** The names Novogent writes beside a server part's files in its Hermes plugin. */
+const RESERVED_BACKEND = new Set(["manifest.json", "novogent_entry.py"]);
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -105,6 +120,7 @@ const sameContent = (a: VersionContent, b: VersionContent) =>
     a.network,
     a.collections,
     a.files,
+    a.backend,
   ]) ===
   JSON.stringify([
     b.title,
@@ -116,7 +132,20 @@ const sameContent = (a: VersionContent, b: VersionContent) =>
     b.network,
     b.collections,
     b.files,
+    b.backend,
   ]);
+
+/** One string for a server part's files, the same for the same files in any order. */
+const backendDigest = (backend: Record<string, StoredAppFile>) =>
+  hashOf(
+    Buffer.from(
+      JSON.stringify(
+        Object.entries(backend)
+          .map(([path, file]): [string, string] => [path, file.hash])
+          .sort(([a], [b]) => (a < b ? -1 : 1)),
+      ),
+    ),
+  );
 
 const valuesOf = (row: VersionRow | undefined): AppValues | null =>
   row && !row.removed ? { version: row.id, title: row.title } : null;
@@ -167,6 +196,7 @@ export async function writeAppIn(
     network: content.network,
     collections: content.collections,
     files: content.files,
+    backend: content.backend,
     problems: content.problems,
     actorKind: actor.kind,
     actorId: actor.id,
@@ -269,6 +299,35 @@ async function readBuild(hub: HermesHub, path: string) {
   }
 }
 
+/** Reads the server part, refusing one that is missing, without `app.py` or too large. */
+async function readBackend(hub: HermesHub, path: string) {
+  try {
+    const files = (await folder.readTree(hub.api, path, APP_BACKEND_LIMITS)).filter(
+      (file) => !SKIPPED_BACKEND.test(file.path),
+    );
+    if (!files.some((file) => file.path === appBackends.APP_BACKEND_ENTRY))
+      throw new AppRefused(
+        `${path} has no ${appBackends.APP_BACKEND_ENTRY}, the file that defines the server part's router.`,
+      );
+    const reserved = files.find((file) => RESERVED_BACKEND.has(file.path));
+    if (reserved)
+      throw new AppRefused(`${path}/${reserved.path}: Novogent writes this name; rename the file.`);
+    return files;
+  } catch (error) {
+    if (error instanceof folder.FolderRefused)
+      throw new AppRefused(
+        error.reason === "too-large"
+          ? `${path} holds more than a server part may: ${APP_BACKEND_LIMITS.files} files, ` +
+              `${APP_BACKEND_LIMITS.fileBytes / 1024 / 1024} MB a file, ` +
+              `${APP_BACKEND_LIMITS.totalBytes / 1024 / 1024} MB in all.`
+          : error.reason === "missing"
+            ? `${path} does not exist, though the manifest names it as "backend".`
+            : `${path} is not a folder inside the working folder.`,
+      );
+    throw error;
+  }
+}
+
 /** What in `index.html` would load from the server's root instead of the app's own folder. */
 function rootedReferences(page: string): string[] {
   return [...page.matchAll(/\b(?:src|href)\s*=\s*["'](\/(?!\/)[^"']*)["']/gi)].map(
@@ -323,6 +382,7 @@ async function botOf(hub: HermesHub, manifest: AppManifest, actor: Actor): Promi
 
 const summaryOf = (row: VersionRow, by: AppSummary["by"]): AppSummary => {
   const files = Object.values(row.files);
+  const backend = Object.values(row.backend);
   return {
     name: row.name,
     title: row.title,
@@ -342,9 +402,19 @@ const summaryOf = (row: VersionRow, by: AppSummary["by"]): AppSummary => {
     })),
     files: files.length,
     bytes: files.reduce((total, file) => total + file.size, 0),
+    backend:
+      backend.length > 0
+        ? {
+            files: backend.length,
+            bytes: backend.reduce((total, file) => total + file.size, 0),
+          }
+        : null,
     problems: row.problems,
   };
 };
+
+/** Who a call to a server part is made for, as the part reads it. */
+export type AppBackendCaller = appBackends.AppBackendCaller;
 
 /** The company's apps: their versions, the current ones, publishing and removing them. */
 export class AppDesk extends CompanyDesk {
@@ -451,19 +521,27 @@ export class AppDesk extends CompanyDesk {
     return row?.bytes ?? null;
   }
 
+  /** The digest of the server part each app's Hermes plugin was last seen running. */
+  private readonly running = new Map<string, string>();
+
   /**
    * Publishes the app in `folderPath`: its manifest and its build become the app's next version.
    * The same manifest and build as the current version add nothing. `callable` names the actions
-   * an app may run, which the manifest's `actions` are checked against.
+   * an app may run, which the manifest's `actions` are checked against. A publish that changes the
+   * server part needs `owner`, and Hermes runs the new part before the version is kept.
    */
   async publish(
     hub: HermesHub,
     actor: Actor,
     folderPath: string,
     callable: readonly string[],
+    { owner = false }: { owner?: boolean } = {},
   ): Promise<{ app: AppSummary; changed: boolean }> {
     const manifest = await readManifest(hub, folderPath);
     const built = await readBuild(hub, `${folderPath}/${manifest.build}`);
+    const server = manifest.backend
+      ? await readBackend(hub, `${folderPath}/${manifest.backend}`)
+      : [];
     for (const [name, collection] of Object.entries(manifest.collections)) {
       const problem = collection.schema ? jsonSchemaProblem(collection.schema) : null;
       if (problem) throw new AppRefused(`${APP_MANIFEST}: collections.${name}.schema: ${problem}`);
@@ -471,13 +549,29 @@ export class AppDesk extends CompanyDesk {
     const bot = await botOf(hub, manifest, actor);
     const index = built.find((file) => file.path === "index.html")?.bytes.toString("utf8") ?? "";
     const iconFound = iconMask(manifest.icon) !== null;
-    const files: Record<string, StoredAppFile> = {};
     const blobs = new Map<string, Buffer>();
-    for (const file of built) {
-      const hash = hashOf(file.bytes);
-      files[file.path] = { hash, size: file.bytes.byteLength, type: fileType(file.path) };
-      blobs.set(hash, file.bytes);
-    }
+    const keep = (path: string, bytes: Buffer): StoredAppFile => {
+      const hash = hashOf(bytes);
+      blobs.set(hash, bytes);
+      return { hash, size: bytes.byteLength, type: fileType(path) };
+    };
+    const files: Record<string, StoredAppFile> = {};
+    for (const file of built) files[file.path] = keep(file.path, file.bytes);
+    const backend: Record<string, StoredAppFile> = {};
+    for (const file of server) backend[file.path] = keep(file.path, file.bytes);
+    const current = await this.current(manifest.name);
+    const digest = backendDigest(backend);
+    const newBackend = digest !== backendDigest(current?.backend ?? {});
+    if (newBackend && !owner)
+      throw new AppNeedsOwner(
+        "Only an owner's own message publishes or changes an app's server part, since Hermes runs its code. " +
+          "Ask an owner to ask you for it, or publish the app without the change to its backend folder.",
+      );
+    // Hermes changes first: a refusal leaves the current version as it is, and a version kept
+    // after Hermes took the part is brought in line again by the next call.
+    if (newBackend && server.length > 0)
+      await this.install(hub, manifest.name, manifest.title, digest, server);
+    if (newBackend && server.length === 0) await this.uninstall(hub, manifest.name);
     const content: VersionContent = {
       title: manifest.title,
       description: manifest.description,
@@ -493,6 +587,7 @@ export class AppDesk extends CompanyDesk {
         ]),
       ),
       files,
+      backend,
       problems: buildProblems(manifest, index, iconFound ? manifest.icon : null, callable),
     };
     const entry = await this.db.transaction(
@@ -516,8 +611,120 @@ export class AppDesk extends CompanyDesk {
     return { app: await this.summary(manifest.name), changed: entry !== null };
   }
 
-  /** Takes an app off the rail; its records stay, and an undo brings the version back. */
-  async remove(actor: Actor, name: string): Promise<void> {
+  private async uninstall(hub: HermesHub, name: string): Promise<void> {
+    await appBackends.removeAppBackend(hub, name);
+    this.running.delete(name);
+  }
+
+  private async install(
+    hub: HermesHub,
+    name: string,
+    title: string,
+    digest: string,
+    files: readonly { path: string; bytes: Buffer }[],
+  ): Promise<void> {
+    try {
+      await appBackends.installAppBackend(hub, name, { title, digest, files });
+      this.running.set(name, digest);
+    } catch (error) {
+      if (error instanceof appBackends.AppBackendRefused)
+        throw new AppRefused(`Hermes would not run the server part:\n${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * Brings the Hermes plugin of `name` in line with its current version after an undo or before a
+   * call: the server part it holds running, or none for an app without one or removed. What fails
+   * is kept as a problem of the version, and the next call to the part tries again.
+   */
+  async syncBackend(hub: HermesHub, name: string): Promise<void> {
+    const row = await this.current(name);
+    const files = Object.entries(row?.backend ?? {});
+    try {
+      if (!row || files.length === 0) {
+        await this.uninstall(hub, name);
+        return;
+      }
+      const digest = backendDigest(row.backend);
+      if ((await appBackends.runningAppBackend(hub, name)) === digest) {
+        this.running.set(name, digest);
+        return;
+      }
+      const stored = await Promise.all(
+        files.map(async ([path, file]) => {
+          const bytes = await this.file(file.hash);
+          if (!bytes) throw new Error(`the stored copy of ${path} is missing`);
+          return { path, bytes };
+        }),
+      );
+      await this.install(hub, name, row.title, digest, stored);
+    } catch (error) {
+      // A removed app has no version to keep the problem on; its plugin goes at the next sync.
+      if (!row) return;
+      await this.report(row.id, [
+        {
+          kind: "call",
+          message:
+            `Hermes did not take the server part: ${error instanceof Error ? error.message : String(error)}`.slice(
+              0,
+              500,
+            ),
+        },
+      ]);
+    }
+  }
+
+  /**
+   * Calls the server part of `name` for `caller`; its answer comes back whatever its status, and
+   * an answer of 500 or more is kept as a problem of the version for its Bot to read.
+   */
+  async callBackend(
+    hub: HermesHub,
+    name: string,
+    request: {
+      method: string;
+      path: string;
+      query?: Record<string, string>;
+      body?: unknown;
+    },
+    caller: AppBackendCaller,
+  ): Promise<{ status: number; body: unknown }> {
+    const row = await this.current(name);
+    if (!row) throw new AppNotFound(name);
+    if (Object.keys(row.backend).length === 0) throw new AppHasNoBackend(name);
+    if (this.running.get(name) !== backendDigest(row.backend)) await this.syncBackend(hub, name);
+    const where = `${request.method} /${request.path}`;
+    try {
+      const answer = await appBackends.callAppBackend(hub, name, { ...request, caller });
+      if (answer.status >= 500) {
+        const body = typeof answer.body === "string" ? answer.body : JSON.stringify(answer.body);
+        await this.report(row.id, [
+          {
+            kind: "call",
+            message: `The server part answered ${answer.status} to ${where}: ${body ?? ""}`.slice(
+              0,
+              500,
+            ),
+          },
+        ]);
+      }
+      return answer;
+    } catch (error) {
+      if (error instanceof appBackends.AppBackendTimeout)
+        await this.report(row.id, [{ kind: "call", message: `${where}: ${error.message}` }]);
+      throw error;
+    }
+  }
+
+  /**
+   * Takes an app off the rail and its server part out of Hermes; its records stay, and an undo
+   * brings the version back.
+   */
+  async remove(hub: HermesHub, actor: Actor, name: string): Promise<void> {
+    const row = await this.current(name);
+    if (!row) throw new AppNotFound(name);
+    if (Object.keys(row.backend).length > 0) await this.uninstall(hub, name);
     await this.db.transaction(
       async (tx) => {
         if (!(await writeAppIn(tx, actor, name, null, { now: this.now() })))

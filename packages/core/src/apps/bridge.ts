@@ -1,4 +1,9 @@
-import { APP_PROMPT_GAP_MS, APP_PROMPT_MAX, type OpenApp } from "@novogent/api/schemas/apps";
+import {
+  APP_PROMPT_GAP_MS,
+  APP_PROMPT_MAX,
+  appBackendInputSchema,
+  type OpenApp,
+} from "@novogent/api/schemas/apps";
 import type { AppRouterClient } from "@novogent/api/routers/index";
 
 import type { FrameTheme, PageFontFace } from "../chat/frame.ts";
@@ -12,6 +17,14 @@ import type { FrameTheme, PageFontFace } from "../chat/frame.ts";
 export type AppMessage =
   | { type: "novogent:ready" }
   | { type: "novogent:call"; id: number; action: string; input: unknown }
+  | {
+      type: "novogent:backend";
+      id: number;
+      method: string;
+      path: string;
+      query: unknown;
+      body: unknown;
+    }
   | { type: "novogent:send"; id: number; prompt: string }
   | { type: "novogent:navigate"; to: string }
   | { type: "novogent:storage"; key: string; value: string | null }
@@ -39,6 +52,17 @@ export function readAppMessage(data: unknown): AppMessage | null {
     case "novogent:call":
       return counted && typeof value.action === "string"
         ? { type: value.type, id: id as number, action: value.action, input: value.input }
+        : null;
+    case "novogent:backend":
+      return counted && typeof value.method === "string" && typeof value.path === "string"
+        ? {
+            type: value.type,
+            id: id as number,
+            method: value.method,
+            path: value.path,
+            query: value.query,
+            body: value.body,
+          }
         : null;
     case "novogent:send":
       return counted && typeof value.prompt === "string"
@@ -177,6 +201,32 @@ export function createAppHost({
     }
   };
 
+  // The answer comes back with its status; the page's bridge rejects one outside 2xx.
+  const backend = async (message: Extract<AppMessage, { type: "novogent:backend" }>) => {
+    const where = `${message.method} /${message.path}`;
+    const request = appBackendInputSchema.safeParse({
+      app: app.name,
+      method: message.method.toUpperCase(),
+      path: message.path.replace(/^\/+/, ""),
+      query: message.query ?? undefined,
+      body: message.body ?? undefined,
+    });
+    if (!request.success) {
+      const issue = request.error.issues[0];
+      return fail(message.id, "BAD_REQUEST", `${issue?.path.join(".")}: ${issue?.message}`);
+    }
+    try {
+      const answer = await client.apps.backend(request.data);
+      post({ type: "novogent:result", id: message.id, ok: true, value: answer });
+    } catch (error) {
+      const code =
+        isRecord(error) && typeof error.code === "string" ? error.code : "INTERNAL_SERVER_ERROR";
+      const text = error instanceof Error ? error.message : String(error);
+      problem("call", `server part ${where}: ${code} ${text}`);
+      fail(message.id, code, text);
+    }
+  };
+
   const send = async (id: number, prompt: string) => {
     const text = prompt.trim();
     if (!text) return fail(id, "BAD_REQUEST", "The prompt is empty.");
@@ -219,6 +269,9 @@ export function createAppHost({
           return;
         case "novogent:call":
           void run(message.id, message.action, message.input);
+          return;
+        case "novogent:backend":
+          void backend(message);
           return;
         case "novogent:send":
           void send(message.id, message.prompt);

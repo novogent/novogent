@@ -49,6 +49,7 @@ A publish copies the manifest and the build into Novogent, so changing the folde
 - `actions`: the Novogent actions the app calls besides its own records, by name or a whole area (`board.*`). Find them with `find_novogent_action`. An app runs an action with the rights of the person using it; actions only an owner may run are never open to an app.
 - `collections`: the kinds of records the app keeps, each with an optional JSON Schema every record must meet.
 - `network`: the outside origins its page reaches, such as `https://api.example.com`. Every other address is blocked. Leave it empty when the app needs nothing outside.
+- `backend`: the folder of its server part, such as `server` (below). Leave it out when the page's records and actions are enough.
 
 ## The bridge
 
@@ -57,12 +58,52 @@ The app's page runs in a closed frame and reaches the company only through `wind
 - `await novogent.ready` before anything else; it gives `app`, `person` (who is using it), `locale` and `scheme` (`light` or `dark`).
 - `novogent.records("customers")` keeps the app's records: `list({ after, limit })` returns a page of `records` and `next`, `get(id)`, `put(data, { id, revision })` and `remove(id)`. Each record has an `id`, its `data` and a `revision`. Pass the `revision` you read to `put` so a change made since is not overwritten: the write is refused with `CONFLICT`, and you read it again.
 - `novogent.call(action, input)` runs one of the manifest's `actions` and returns its result. A refused call rejects with an error whose `code` says why.
+- `novogent.backend(path, { method, query, body })` calls the app's server part and returns its JSON; an answer outside 2xx rejects with `code` `BACKEND`, its `status` and its `body`.
 - `novogent.send(prompt)` hands a short request (up to 440 characters) to the app's Bot as a hidden turn of the person's chat, at most one a second.
 - `novogent.navigate("/board")` takes the person to a Novogent page (`references/pages.md`).
 - `novogent.storage` keeps small settings of this person on this device; `localStorage` works too.
 - `novogent.format.number`, `money`, `percent`, `compact` and `date` write figures in the person's language.
 
 There is no cookie and no address of Novogent the page can call itself: only the bridge. Use hash routing (`#/orders/12`) for the app's own pages.
+
+## A server part
+
+Give an app a server part only for what its page cannot do: a key the page must not see, an outside API that refuses browsers, work that runs longer than a click. Hermes runs its code with the installation's full rights, so it is published or changed only while an owner's own message asks for it; for anyone else `apps.publish` answers `FORBIDDEN`, and you tell them an owner has to ask. The page and the records stay open to everyone.
+
+The server part is a folder, such as `server`, named by the manifest's `backend`. Its `app.py` defines `router`, a FastAPI `APIRouter`; Novogent serves it to the page and to `apps.backend` under the app, so `@router.get("/orders")` answers `novogent.backend("orders")`:
+
+```python
+import base64
+import json
+
+from fastapi import APIRouter, HTTPException, Request
+from hermes_cli.config import get_env_value_prefer_dotenv
+
+router = APIRouter()
+
+
+def person(request: Request):
+    """Who uses the app: {"id", "name", "owner"}, or None for a Bot's own call."""
+    sent = request.headers.get("x-novogent-person")
+    return json.loads(base64.urlsafe_b64decode(sent + "==")) if sent else None
+
+
+@router.get("/orders")
+async def orders(request: Request):
+    if person(request) is None:
+        raise HTTPException(status_code=403, detail="Open the app to see the orders.")
+    key = get_env_value_prefer_dotenv("SHOP_API_KEY")
+    if not key:
+        raise HTTPException(status_code=503, detail="The shop's key is not set yet.")
+    return {"orders": []}
+```
+
+- Write handlers `async def`, and run a slow or blocking call with `await asyncio.to_thread(...)`: a handler that blocks holds every other request to Hermes while it runs. A call has 30 seconds.
+- Python's standard library and what Hermes already has (FastAPI, Pydantic, httpx) are there; nothing else is installed. Keep the code in `app.py`; other files beside it are data it reads by its own path.
+- Only Novogent reaches the server part, so the `x-novogent-person` header is who uses the app. A Bot's call carries `x-novogent-bot` too.
+- A key it needs: `request_secret` for `passwords.addKey` with the main Bot (`botId` `default`) and the key's name, then read it with `get_env_value_prefer_dotenv`. Never write a key in the code.
+- Publishing checks that Hermes loads it: a file that fails to import refuses the publish with its traceback, and the version before keeps running. Test each route with `apps.backend`, such as `{"app": "shop", "path": "orders"}`, which answers with the status and body.
+- An answer of 500 or more and a call that times out are kept in `apps.problems`.
 
 ## Its look
 

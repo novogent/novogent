@@ -40,6 +40,9 @@ export const apps: Catalog["apps"] = {
     files_other: "{{count}} dosya, {{size}}",
     none: "Yalnızca kendi kayıtları",
     noNetwork: "Yok",
+    backend: "Sunucu tarafı",
+    backendNote: "Kodunu Hermes çalıştırır. Bir değişikliği yalnızca bir sahip yayımlar.",
+    noBackend: "Yok",
   },
   problems: {
     title: "Ters gidenler",

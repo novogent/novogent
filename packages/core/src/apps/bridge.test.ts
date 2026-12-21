@@ -29,12 +29,17 @@ test("the host runs the page's calls as its app, greets it with the theme and re
   const posted: AppHostMessage[] = [];
   const calls: unknown[] = [];
   const sent: unknown[] = [];
+  const served: { app: string; method: string; path: string; body: unknown }[] = [];
   const host = createAppHost({
     client: {
       apps: {
         call: async (input: unknown) => {
           calls.push(input);
           return { result: ["card"] };
+        },
+        backend: async (input: (typeof served)[number]) => {
+          served.push(input);
+          return { status: 201, body: { id: 7 } };
         },
         report: async () => ({ ok: true as const }),
       },
@@ -63,13 +68,36 @@ test("the host runs the page's calls as its app, greets it with the theme and re
   host.receive({ type: "novogent:ready" });
   host.receive({ type: "novogent:call", id: 1, action: "board.list", input: { limit: 5 } });
   host.receive({ type: "novogent:send", id: 2, prompt: "x".repeat(441) });
+  host.receive({
+    type: "novogent:backend",
+    id: 3,
+    method: "post",
+    path: "/orders",
+    body: { n: 1 },
+  });
+  host.receive({ type: "novogent:backend", id: 4, method: "TRACE", path: "orders" });
   await new Promise((resolve) => setTimeout(resolve, 0));
 
+  // The server part is reached as the app's own, and a request its schema refuses never leaves.
+  assert.deepEqual(
+    served.map(({ app, method, path, body }) => ({ app, method, path, body })),
+    [{ app: "notes", method: "POST", path: "orders", body: { n: 1 } }],
+  );
+  const result = (id: number) =>
+    posted.find((message) => message.type === "novogent:result" && message.id === id);
+  assert.deepEqual(result(3), {
+    type: "novogent:result",
+    id: 3,
+    ok: true,
+    value: { status: 201, body: { id: 7 } },
+  });
+  const refused = result(4);
+  assert.ok(refused?.type === "novogent:result" && !refused.ok);
   assert.deepEqual(calls, [{ app: "notes", action: "board.list", input: { limit: 5 } }]);
   assert.equal(sent.length, 0);
   assert.ok(posted.some((message) => message.type === "novogent:hello"));
   assert.deepEqual(
-    posted.filter((message) => message.type === "novogent:result"),
+    posted.filter((message) => message.type === "novogent:result" && message.id < 3),
     [
       {
         type: "novogent:result",

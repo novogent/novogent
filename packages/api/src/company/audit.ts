@@ -368,7 +368,7 @@ export type UndoneChange =
   | { subject: "member" }
   | { subject: "owner" }
   | { subject: "view" }
-  | { subject: "app" }
+  | { subject: "app"; name: string }
   | { subject: "appRecord" };
 
 /**
@@ -437,7 +437,7 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
             throw error;
           },
         );
-        return { subject: "app" };
+        return { subject: "app", name: entry.subjectId };
       }
       if (entry.subject === "appRecord") {
         const before = recordValues(entry.before);

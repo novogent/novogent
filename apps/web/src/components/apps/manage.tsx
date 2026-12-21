@@ -203,6 +203,21 @@ export function AppDetail({ app }: { app: AppSummary }) {
               {t("apps.facts.files", { count: app.files, size: fileSize(app.bytes, locale) })}
             </span>
           </Fact>
+          <Fact label={t("apps.facts.backend")}>
+            {app.backend ? (
+              <>
+                <span className="text-subhead">
+                  {t("apps.facts.files", {
+                    count: app.backend.files,
+                    size: fileSize(app.backend.bytes, locale),
+                  })}
+                </span>
+                <span className="text-footnote text-ink-2">{t("apps.facts.backendNote")}</span>
+              </>
+            ) : (
+              <span className="text-subhead">{t("apps.facts.noBackend")}</span>
+            )}
+          </Fact>
         </dl>
         <p className="py-2.5 text-footnote text-ink-2 separator-t">
           {t("apps.by", { name: maker(app.by) })} ·{" "}
