@@ -1041,6 +1041,17 @@ export class BotConnection {
     topic: string | null = null,
   ): Promise<{ refText: string; name: string; path: string }> {
     const chat = await this.open(topic);
+    // Another client can move an already open chat. Hermes copies a file outside the
+    // current workspace to its attachment cache, losing the company's Files link.
+    if (this.options.cwd) {
+      const sessionId = chat.storedSessionId ?? chat.sessionId;
+      const place = await this.request(
+        "session.resume",
+        { session_id: sessionId, omit_messages: true },
+        openedPlaceSchema,
+      );
+      if (!(await this.keepInWorkspace(sessionId, place))) this.unsettled.add(chat.sessionId);
+    }
     const result = await this.request(
       "file.attach",
       { session_id: chat.sessionId, path },

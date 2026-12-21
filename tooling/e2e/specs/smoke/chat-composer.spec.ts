@@ -524,9 +524,14 @@ test("files go with a message: a picture and a document, picked or dropped", asy
   await stored.locator("[data-attached]").click();
   const reader = page.locator("aside[data-chat-panel] [data-panel-reader]");
   await expect(reader).toContainText("Milk, eggs, bread", { timeout: 60_000 });
-  await expect(page.locator("aside[data-chat-panel] [data-panel-full]")).toHaveAttribute(
-    "href",
-    new RegExp(`path=bots(%2F|/)${fixtures.bora}(%2F|/)uploads(%2F|/)notes`),
+  const full = page.locator("aside[data-chat-panel] [data-panel-full]");
+  await expect(full).toBeVisible();
+  const href = await full.getAttribute("href");
+  if (!href) throw new Error("Missing Files link");
+  const file = new URL(href, page.url());
+  expect(file.pathname).toBe("/files/view");
+  expect(file.searchParams.get("path")).toMatch(
+    new RegExp(`^bots/${fixtures.bora}/uploads/notes( \\(\\d+\\))?\\.txt$`),
   );
   await stored.locator("[data-picture]").click();
   const lightbox = page.locator("dialog[data-lightbox]");

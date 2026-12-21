@@ -140,45 +140,55 @@ test("a message written while a question waits takes its place, without a Stoppe
 test("ask first can be switched off for this chat from the chat's menu, and back from the composer; beside the side panel its chip folds into the plus", async ({
   page,
   capture,
+  stack,
+  owner,
 }) => {
-  await settleChat(page, fixtures.bora);
-  // While the Bot asks first the composer shows no chip; going ahead without asking shows one.
-  const chip = page.locator('[data-chip="ask-first"]');
-  await page.locator('[data-composer="add"]').click();
-  await expect(page.locator('[data-ask="on"]')).toHaveAttribute("aria-checked", "true", {
-    timeout: 30_000,
-  });
-  await page.keyboard.press("Escape");
-  await expect(chip).toHaveCount(0);
-  await page.locator("#chat-menu").click();
-  await page.locator('[data-item="ask-first"]').click();
-  await expect(chip).toHaveAttribute("data-asks", "off", { timeout: 30_000 });
-  // A phone's pill has no room for the chip: its "+" holds the choice.
-  await capture("chat-not-asking-first", async (each) => {
-    await openChat(each);
-    await each.locator('[data-composer="add"]').click();
-    await expect(each.locator('[data-ask="off"]')).toHaveAttribute("aria-checked", "true", {
-      timeout: 60_000,
+  const { cookies } = await owner.session();
+  const ask = () => rpc(stack, "bots/setAskFirst", { botId: fixtures.bora, on: true }, cookies);
+  await ask();
+  try {
+    await settleChat(page, fixtures.bora);
+    // While the Bot asks first the composer shows no chip; going ahead without asking shows one.
+    const chip = page.locator('[data-chip="ask-first"]');
+    await page.locator('[data-composer="add"]').click();
+    await expect(page.locator('[data-ask="on"]')).toHaveAttribute("aria-checked", "true", {
+      timeout: 30_000,
     });
-  });
-  // Beside the side panel the box has no room for the chip: "+" carries its dot instead, Send keeps
-  // only its arrow and the row stays inside the box.
-  await page.setViewportSize({ width: 1200, height: 800 });
-  const panel = page.locator('[data-tool="panel"]');
-  const dot = page.locator('[data-composer="add"] > span');
-  await panel.click();
-  await expect(dot).toBeVisible();
-  await expect(chip).toBeHidden();
-  await expect(
-    page.locator("#chat-send-menu").locator("..").locator('button[type="submit"] svg'),
-  ).toBeVisible();
-  const row = page.locator('[data-composer="add"]').locator("..");
-  expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-  await panel.click();
-  await expect(dot).toBeHidden();
-  await chip.click();
-  await page.locator('[data-ask="on"]').click();
-  await expect(chip).toHaveCount(0, { timeout: 30_000 });
+    await page.keyboard.press("Escape");
+    await expect(chip).toHaveCount(0);
+    await page.locator("#chat-menu").click();
+    await page.locator('[data-item="ask-first"]').click();
+    await expect(chip).toHaveAttribute("data-asks", "off", { timeout: 30_000 });
+    // A phone's pill has no room for the chip: its "+" holds the choice.
+    await capture("chat-not-asking-first", async (each) => {
+      await openChat(each);
+      await each.locator('[data-composer="add"]').click();
+      await expect(each.locator('[data-ask="off"]')).toHaveAttribute("aria-checked", "true", {
+        timeout: 60_000,
+      });
+    });
+    // Beside the side panel the box has no room for the chip: "+" carries its dot instead, Send keeps
+    // only its arrow and the row stays inside the box.
+    await page.setViewportSize({ width: 1200, height: 800 });
+    const panel = page.locator('[data-tool="panel"]');
+    const dot = page.locator('[data-composer="add"] > span');
+    await panel.click({ timeout: 15_000 });
+    await expect(dot).toBeVisible();
+    await expect(chip).toBeHidden();
+    await expect(
+      page.locator("#chat-send-menu").locator("..").locator('button[type="submit"] svg'),
+    ).toBeVisible();
+    const row = page.locator('[data-composer="add"]').locator("..");
+    expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    await panel.click({ timeout: 15_000 });
+    await expect(dot).toBeHidden();
+    await chip.click({ timeout: 15_000 });
+    await page.locator('[data-ask="on"]').click({ timeout: 15_000 });
+    await expect(chip).toHaveCount(0, { timeout: 30_000 });
+    expect(await rpc(stack, "bots/askFirst", { botId: fixtures.bora }, cookies)).toBe("on");
+  } finally {
+    await ask();
+  }
 });
 
 test("a Bot's request for a secret is a masked card; what is typed is saved from the person's device and never shows in the chat", async ({
