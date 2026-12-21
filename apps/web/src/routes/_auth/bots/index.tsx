@@ -19,6 +19,7 @@ import {
   type BotsFilter,
 } from "@/components/roster/all-bots/filters";
 import { BotSummary } from "@/components/roster/all-bots/summary";
+import { useBotMachines } from "@/components/roster/machines";
 import { RosterEmpty, RosterProblem } from "@/components/roster/states";
 import { useShell } from "@/components/shell/shell-context";
 import { orpc } from "@/utils/orpc";
@@ -29,8 +30,8 @@ export const Route = createFileRoute("/_auth/bots/")({
 
 /**
  * Every Bot as a card, the main Bot first and then whoever was talked to last, with this month's
- * spend under the title. A search narrows the cards by name, role or section; in the wide frame
- * pills keep the Bots in one state or one section. On a phone a card opens the Bot's page; in the
+ * spend under the title. Search by name, machine, role or section. In the wide frame, pills keep
+ * the Bots in one state or one section. On a phone a card opens the Bot's page; in the
  * wide frame it chooses the Bot for the summary beside the cards. The last card, and New Bot beside
  * the title in the wide frame, make a new Bot.
  */
@@ -43,6 +44,7 @@ function AllBotsScreen() {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
 
+  const machines = useBotMachines();
   const sectionNames = useMemo(
     () => new Map(roster.sections.map((section) => [section.id, section.name])),
     [roster.sections],
@@ -51,9 +53,13 @@ function AllBotsScreen() {
   const matched = useMemo(
     () =>
       searched
-        ? roster.rows.filter((row) => findIn(searchable(row, sectionNames), searched).length > 0)
+        ? roster.rows.filter(
+            (row) =>
+              findIn(searchable(row, sectionNames, machines.get(row.id)?.label), searched).length >
+              0,
+          )
         : roster.rows,
-    [roster.rows, sectionNames, searched],
+    [roster.rows, sectionNames, machines, searched],
   );
   const shelves = layout.sections.filter((section) =>
     roster.rows.some((row) => row.sectionId === section.id),
@@ -161,6 +167,7 @@ function AllBotsScreen() {
                     <BotCard
                       key={row.id}
                       row={row}
+                      machine={machines.get(row.id)}
                       index={index}
                       now={roster.now}
                       spend={spendOf(row)}
@@ -182,6 +189,7 @@ function AllBotsScreen() {
         <BotSummary
           key={chosen.id}
           row={chosen}
+          machine={machines.get(chosen.id)}
           section={chosen.sectionId ? (sectionNames.get(chosen.sectionId) ?? null) : null}
           now={roster.now}
           spend={spendOf(chosen)}
@@ -193,8 +201,12 @@ function AllBotsScreen() {
   );
 }
 
-/** What a search reads for a Bot: its name, its role and the name of its section. */
-function searchable(row: RosterRow, sectionNames: ReadonlyMap<string, string>): string {
+/** A search includes the machine label shown on the card. */
+function searchable(
+  row: RosterRow,
+  sectionNames: ReadonlyMap<string, string>,
+  machine: string | undefined,
+): string {
   const section = row.sectionId ? sectionNames.get(row.sectionId) : undefined;
-  return [row.bot.name, row.bot.description, section].filter(Boolean).join("\n");
+  return [row.bot.name, row.bot.description, section, machine].filter(Boolean).join("\n");
 }

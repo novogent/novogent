@@ -1,3 +1,4 @@
+import { sectionIdSchema } from "../schemas/section-id";
 import { hermesProfileSchema } from "@novogent/hermes";
 import { z } from "zod";
 
@@ -13,6 +14,7 @@ const presentation = z.object({
       title: z.string().nullish(),
       color: z.string().nullish(),
       sectionName: z.string().nullish(),
+      sectionId: sectionIdSchema.nullish().catch(undefined),
     })
     .nullish(),
   [NOVOGENT_KEY]: z

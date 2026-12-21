@@ -36,6 +36,16 @@ export class CompanyHermes {
   private readonly pending = new Set<Promise<string>>();
   private closed = false;
   readonly enrollment: Enrollment;
+  private readonly changes = new Set<() => void>();
+
+  followConnections(listener: () => void) {
+    this.changes.add(listener);
+    return () => this.changes.delete(listener);
+  }
+
+  private changed() {
+    if (!this.closed) for (const listener of this.changes) listener();
+  }
 
   constructor(
     private readonly db: Database,
@@ -98,10 +108,14 @@ export class CompanyHermes {
         home.signal.addEventListener(
           "abort",
           () => {
-            if (this.remotes.get(key) === home) this.remotes.delete(key);
+            if (this.remotes.get(key) === home) {
+              this.remotes.delete(key);
+              this.changed();
+            }
           },
           { once: true },
         );
+        this.changed();
         return key;
       }, id);
     } catch (error) {
@@ -134,6 +148,7 @@ export class CompanyHermes {
       throw new BindingError(this.companions.has(key) ? "duplicate" : "unreachable");
     }
     this.companions.set(key, hub);
+    this.changed();
     return key;
   }
 
@@ -238,7 +253,7 @@ export class CompanyHermes {
     this.remotes.get(id)?.close();
     this.reconnecting.get(id)?.abort(new BindingError("unreachable"));
     const hub = this.companions.get(id);
-    this.companions.delete(id);
+    if (this.companions.delete(id)) this.changed();
     await hub?.close();
   }
 

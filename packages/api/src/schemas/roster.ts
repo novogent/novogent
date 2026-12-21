@@ -90,6 +90,7 @@ export const sectionSchema = z.object({ id: sectionIdSchema, name: z.string() })
 export type Section = z.infer<typeof sectionSchema>;
 
 export const rosterSchema = z.object({
+  companyId: z.uuid().optional(),
   /** `loading` until Hermes first answers; `unreachable` while it does not (the last Bots stay). */
   status: z.enum(["loading", "ready", "unreachable"]),
   bots: z.array(rosterBotSchema),

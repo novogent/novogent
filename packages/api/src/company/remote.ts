@@ -1,3 +1,5 @@
+import { toBot } from "../bot-record";
+import type { RosterBot } from "../schemas/roster";
 import type { SnapshotAction } from "../files/snapshots";
 import { Download, type FileQuery } from "../files/downloads";
 import { transferAttachment } from "../files/attachments";
@@ -21,6 +23,7 @@ import {
   PEER_TIMEOUT_MS,
   peerEvent,
   pluginEvent,
+  presenceEvent,
   peerSessionSchema,
   sameSession,
   sameTarget,
@@ -236,6 +239,46 @@ export class RemoteHome {
     signal.throwIfAborted();
     if (!final || this.signal.aborted) throw new BindingError("unreachable");
     return final;
+  }
+
+  async followRoster(
+    bots: BoundProfile[],
+    since: ReadonlyMap<string, number>,
+    signal: AbortSignal,
+    emit: (bots: RosterBot[]) => void,
+  ) {
+    const operation = randomUUID();
+    const members = bots.map((bot) => {
+      const start = since.get(bot.botId);
+      if (start === undefined) throw new BindingError("changed");
+      return { ...destination(bot), botId: bot.botId, bindingId: bot.bindingId, since: start };
+    });
+    const targets = new Map(bots.map((bot) => [bot.bindingId, bot]));
+    const pending = new Map<string, RosterBot>();
+    let sequence = 0;
+    const input = { stamp: { ...this.session, operation }, members };
+    const events = await this.client.presence(input, { signal });
+    for await (const raw of events) {
+      this.signal.throwIfAborted();
+      signal.throwIfAborted();
+      const { stamp, frame } = presenceEvent.parse(raw);
+      if (!sameSession(this.session, stamp) || stamp.operation !== operation)
+        throw new BindingError("mismatch");
+      if (frame.kind === "bot") {
+        const member = targets.get(frame.bindingId);
+        if (!member || pending.has(frame.bindingId)) throw new BindingError("mismatch");
+        pending.set(frame.bindingId, {
+          ...frame.state,
+          bot: { ...toBot(member), section: frame.section },
+        });
+        continue;
+      }
+      if (frame.sequence !== sequence++ || pending.size !== targets.size)
+        throw new BindingError("mismatch");
+      emit([...pending.values()]);
+      pending.clear();
+    }
+    throw new BindingError("unreachable");
   }
 
   async snapshot(bot: BoundProfile, action: SnapshotAction, signal?: AbortSignal) {

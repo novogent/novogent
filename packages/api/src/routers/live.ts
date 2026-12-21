@@ -14,7 +14,7 @@ import { appDesk } from "../apps/desk";
 import type { Context } from "../context";
 import { signedInProcedure } from "../index";
 import { groupsWatch } from "../live/group-live";
-import { rosterWatch } from "../live/roster";
+import { companyRoster } from "../live/company-roster";
 import { streamFrom } from "../live/stream";
 import { liveEventSchema, type LiveEvent } from "../schemas/live";
 import { toRequest } from "./messaging";
@@ -56,11 +56,8 @@ function followHermes(context: Context, emit: Emit, requests: boolean): () => vo
     if (stopped) release();
     else releases.push(release);
   };
+  hold(companyRoster(context).subscribe((roster) => emit({ type: "roster", roster })));
   const followed = (hub: HermesHub) => {
-    const roster = rosterWatch(hub);
-    emit({ type: "roster", roster: roster.current() });
-    hold(roster.subscribe((next) => emit({ type: "roster", roster: next })));
-
     const groups = groupsWatch(hub);
     void groups
       .ready()
@@ -99,10 +96,6 @@ function followHermes(context: Context, emit: Emit, requests: boolean): () => vo
         return;
       } catch {
         if (stopped) return;
-        emit({
-          type: "roster",
-          roster: { status: "unreachable", bots: [], sections: [], canSort: false },
-        });
         emit({ type: "groups", groups: { status: "unreachable", groups: [] } });
         if (requests) emit({ type: "requests", requests: null });
       }

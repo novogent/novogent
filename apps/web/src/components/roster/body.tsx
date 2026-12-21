@@ -7,6 +7,7 @@ import { HermesRepairLink } from "@/components/settings/hermes-offline";
 import { useShell } from "@/components/shell/shell-context";
 
 import { RosterList } from "./list";
+import { RosterMachines, useBotMachines } from "./machines";
 import type { Density } from "./row";
 import { RosterEmpty, RosterProblem, RosterSkeleton } from "./states";
 
@@ -36,6 +37,7 @@ function useHeldForGroups(rowsReady: boolean, groupsKnown: boolean): boolean {
 export function RosterBody({ density, faces = false }: { density: Density; faces?: boolean }) {
   const { t } = useTranslation();
   const { roster, groups } = useShell();
+  const machines = useBotMachines();
   const problem =
     roster.status === "offline" || roster.status === "unreachable" ? roster.status : null;
   const held = useHeldForGroups(
@@ -78,7 +80,9 @@ export function RosterBody({ density, faces = false }: { density: Density; faces
           ) : null}
         </p>
       ) : null}
-      <RosterList density={density} faces={faces} />
+      <RosterMachines value={machines}>
+        <RosterList density={density} faces={faces} />
+      </RosterMachines>
     </>
   );
 }

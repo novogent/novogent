@@ -2,6 +2,14 @@ import type { Catalog } from "../en";
 
 export const roster: Catalog["roster"] = {
   allBots: "Tüm Bot'lar",
+  machine: {
+    primary: "Ana sunucu",
+    unnamed: "Bilgisayar",
+    offline: "Bilgisayar çevrimdışı",
+    checking: "Bağlantı kontrol ediliyor…",
+    never: "Henüz bağlantı kurulmadı",
+    seen: "Son bağlantı {{when}}",
+  },
   today: {
     title: "Bugünün işleri",
     progress: "{{total}} işten {{done}} tanesi bitti",

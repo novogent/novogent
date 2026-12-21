@@ -1,3 +1,4 @@
+import { followPresence, presenceFrame, presenceMembers } from "./presence";
 import { inspectSnapshot, snapshotAction, snapshotResult } from "../files/snapshots";
 import { OfferedFiles, chunks, dataChunk, fileQuery, fileSummary } from "../files/downloads";
 import { Attachments, attachmentCommand, attachmentReceipt } from "../files/attachments";
@@ -203,6 +204,21 @@ export class PeerHost {
     private readonly owner: Pick<PeerSession, "company" | "installation">,
     private readonly enrollment?: { confirm: () => void },
   ) {}
+
+  async *presence(
+    session: PeerSession,
+    members: z.infer<typeof presenceMembers>,
+    signal: AbortSignal,
+  ) {
+    if (
+      (this.enrollment && !this.confirmed) ||
+      session.company !== this.owner.company ||
+      session.installation !== this.owner.installation ||
+      session.hermes !== this.hub.install.version
+    )
+      throw new ORPCError("FORBIDDEN");
+    yield* followPresence(this.hub, session.installation, members, signal);
+  }
 
   private async receiveAttachment(
     session: PeerSession,
@@ -465,10 +481,27 @@ interface PeerContext {
   lifetime: AbortSignal;
 }
 
+export const presenceEvent = z.strictObject({ stamp, frame: presenceFrame });
 export const pluginEvent = z.strictObject({ stamp, event: callbackEvent });
 
 // Mounted on the authenticated server-to-server socket only, outside the app and Bot routers.
 export const peerRouter = {
+  presence: os
+    .$context<PeerContext>()
+    .input(z.strictObject({ stamp, members: presenceMembers }))
+    .output(eventIterator(presenceEvent))
+    .handler(async function* ({ context, input, signal }) {
+      if (!sameSession(context.session, input.stamp)) throw new ORPCError("FORBIDDEN");
+      const live = signal ? AbortSignal.any([signal, context.lifetime]) : context.lifetime;
+      try {
+        for await (const frame of context.host.presence(context.session, input.members, live)) {
+          live.throwIfAborted();
+          yield { stamp: input.stamp, frame };
+        }
+      } catch {
+        throw new ORPCError("SERVICE_UNAVAILABLE");
+      }
+    }),
   callbacks: os
     .$context<PeerContext>()
     .input(stamp)

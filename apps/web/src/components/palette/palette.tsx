@@ -15,6 +15,7 @@ import { Check, RotateCw, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { BotFace } from "@/components/bot-face";
+import { MachineLabel, MachineStatus } from "@/components/roster/machines";
 import { EmptyState } from "@/components/states";
 import { useBackdropPress } from "@/lib/backdrop-press";
 
@@ -397,6 +398,7 @@ function Row({
               <span className="font-normal text-ink-2">{` · ${entry.passage.chat}`}</span>
             ) : null}
           </span>
+          <MachineLabel machine={entry.machine} inline />
           {entry.passage?.time ? (
             <span className="flex-none text-caption text-ink-2 tabular-nums">
               {entry.passage.time}
@@ -421,6 +423,7 @@ function Row({
         ) : entry.subtitle ? (
           <span className="block truncate text-footnote text-ink-2">{entry.subtitle}</span>
         ) : null}
+        <MachineStatus machine={entry.machine} />
       </span>
       {entry.current ? (
         <span className="flex flex-none items-center gap-1 text-caption text-ink-2">

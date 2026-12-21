@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { FacePeek } from "./face-peek";
+import { MachineLabel, MachineStatus, useRosterMachine } from "./machines";
 import { RowMenu } from "./row-menu";
 import { useLongPress } from "./use-long-press";
 import { useRosterWords } from "./words";
@@ -93,6 +94,7 @@ export function RosterRowView({
 }) {
   const { t } = useTranslation();
   const words = useRosterWords();
+  const machine = useRosterMachine(row.id);
   const [menu, setMenu] = useState(false);
   const press = useLongPress(() => setMenu(true));
   const roomy = density === "roomy";
@@ -101,6 +103,7 @@ export function RosterRowView({
   const live = row.subtitle.kind === "activity" || row.subtitle.kind === "elsewhere";
   const need = row.subtitle.kind === "ask" ? row.subtitle.need : null;
   const line = need ? (need.detail ?? words.need(need)) : words.subtitle(row.subtitle);
+  const unavailable = machine?.status && row.subtitle.kind === "unreachable";
 
   return (
     <div
@@ -119,6 +122,7 @@ export function RosterRowView({
         className={cn(
           "relative flex w-full items-center text-left transition-colors duration-150 select-none [-webkit-touch-callout:none]",
           ROW_LINK[density],
+          roomy && machine?.status && "py-2",
           roomy ? "group-hover/row:bg-fill-1 active:bg-fill-2" : "active:bg-fill-2",
           !roomy && !selected && "group-hover/row:bg-fill-1/50",
           menu && "bg-fill-2",
@@ -127,7 +131,7 @@ export function RosterRowView({
         {/* The face's place; the face itself is the button after the link. */}
         <span
           aria-hidden
-          className={cn("flex-none", roomy && "my-2.5")}
+          className={cn("flex-none", roomy && !machine?.status && "my-2.5")}
           style={{ width: faceSize, height: faceSize }}
         />
         <span
@@ -137,16 +141,18 @@ export function RosterRowView({
             roomy && !last && "hairline-b",
           )}
         >
-          <span className="flex items-baseline gap-2">
+          <span className={cn("flex items-baseline gap-2", machine && "flex-wrap gap-y-0")}>
             <span
               className={cn(
                 ROW_NAME[density],
                 "flex-1 transition-colors duration-300",
+                machine && "min-w-1/3",
                 row.face === "offline" && "text-ink-2",
               )}
             >
               {row.bot.name}
             </span>
+            <MachineLabel machine={machine} inline />
             {time ? (
               <span
                 className={cn(
@@ -158,19 +164,26 @@ export function RosterRowView({
               </span>
             ) : null}
           </span>
-          <span className={ROW_LINE}>
+          <span
+            className={unavailable ? "flex min-w-0 items-center justify-between gap-1.5" : ROW_LINE}
+          >
             {need ? <NeedTag need={need} grows={!roomy} /> : null}
-            <span
-              key={line}
-              className={cn(ROW_LINE_TEXT[density], live ? "text-shimmer" : "text-ink-2")}
-            >
-              {line}
-            </span>
+            {unavailable ? (
+              <MachineStatus machine={machine} />
+            ) : (
+              <span
+                key={line}
+                className={cn(ROW_LINE_TEXT[density], live ? "text-shimmer" : "text-ink-2")}
+              >
+                {line}
+              </span>
+            )}
             {row.unread ? (
               // The "…" button takes the row's end under the pointer.
               <UnreadDot className="transition-opacity duration-150 pointer-fine:group-hover/row:opacity-0" />
             ) : null}
           </span>
+          {unavailable ? null : <MachineStatus machine={machine} />}
         </span>
         {row.unread ? <span className="sr-only">{t("roster.unread")}</span> : null}
       </Link>

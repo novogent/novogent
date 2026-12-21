@@ -51,6 +51,7 @@ import { useChatVoice } from "@/components/call/chat-voice";
 import { PausedNotice } from "@/components/company/pause";
 import { useWarmPickerOptions } from "@/components/model/use-picker-options";
 import { useOnline, useWide } from "@/components/shell/browser";
+import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { useBranchTopic, useStartTopic } from "@/components/topics/use-topics";
 import { authClient } from "@/lib/auth-client";
@@ -158,7 +159,12 @@ export function ChatScreen({
   const online = useOnline();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   useWarmPickerOptions(botId);
-  const bot = bots.data?.find((each) => each.id === botId);
+  const { roster, lookout: lookoutChoice } = useShell();
+  const machine = useBotMachines().get(botId);
+  const bot =
+    roster.rows.find((row) => row.id === botId)?.bot ??
+    bots.data?.find((each) => each.id === botId);
+  const offline = bot?.machine?.state === "offline";
   const name = bot?.name ?? botId;
   const hue = hueForBot(bot ?? { id: botId });
   const at = useMemo(() => (topic ? { botId, topic } : { botId }), [botId, topic]);
@@ -197,7 +203,6 @@ export function ChatScreen({
   // The lookout note the person put in the message box, kept to the chat it was taken in; it goes
   // with the message while the box still opens with its quote.
   const [carriedAt, setCarriedAt] = useState<{ chat: string; id: string } | null>(null);
-  const { lookout: lookoutChoice } = useShell();
   const showFile = useCallback(
     (file: PanelFile | null) => {
       if (file === null) return setPanelFile(null);
@@ -418,7 +423,11 @@ export function ChatScreen({
   );
   // How its face takes a reaction the person gives it.
   const [playing, setPlaying] = useState<FacePlay | null>(null);
-  const faceState = useFaceState(chat.state, draft.length > 0, chat.connected || !chat.loaded);
+  const faceState = useFaceState(
+    chat.state,
+    draft.length > 0,
+    !offline && (chat.connected || !chat.loaded),
+  );
   const liveStep = useMemo(() => {
     const steps = chat.turn ? Object.values(chat.turn.steps) : [];
     return steps.reverse().find((step) => step.status === "running");
@@ -857,10 +866,10 @@ export function ChatScreen({
           <ChatHeader
             botId={botId}
             hue={hue}
-            name={name}
+            name={machine?.botName ?? name}
             faceState={faceState}
             playing={playing}
-            status={status}
+            status={machine?.status ?? status}
             wide={wide}
             showBack={!wide}
             scrolled={scrolled}
@@ -903,15 +912,23 @@ export function ChatScreen({
           ref={scroller}
           role="log"
           aria-label={t("chat.messages")}
-          aria-busy={(!chat.loaded && !chat.historyFailed) || drawing || undefined}
+          aria-busy={(!chat.loaded && !offline && !chat.historyFailed) || drawing || undefined}
           tabIndex={0}
           onScroll={onScroll}
           className="relative flex-1 overflow-x-hidden overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus-ring"
         >
           <div className="mx-auto max-w-184 px-4 pt-6 pb-10 sm:px-6">
             {!chat.loaded || drawing ? (
-              chat.historyFailed ? (
-                <CantOpen botId={botId} hue={hue} onRetry={chat.retryHistory} />
+              chat.historyFailed || offline ? (
+                <CantOpen
+                  botId={botId}
+                  hue={hue}
+                  detail={machine?.status}
+                  onRetry={() => {
+                    if (offline) roster.retry();
+                    chat.retryHistory();
+                  }}
+                />
               ) : (
                 <ChatSkeleton />
               )

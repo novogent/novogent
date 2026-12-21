@@ -1,4 +1,4 @@
-import { machineSchema } from "./enrollment";
+import { machineSchema } from "./enrollment.ts";
 import {
   ANTENNA_BOUNCE,
   ANTENNA_SIZE,

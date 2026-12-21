@@ -50,6 +50,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { useBotMachines, type MachineText } from "@/components/roster/machines";
 import { useRosterWords } from "@/components/roster/words";
 import { useTopicName } from "@/components/topics/use-topics";
 import { useShell } from "@/components/shell/shell-context";
@@ -64,6 +65,7 @@ export type Lead =
 export interface WebEntry extends PaletteEntry {
   target: PaletteTarget;
   lead: Lead;
+  machine?: MachineText;
   /** The choice in use now: a tick instead of a shortcut. */
   current?: boolean;
   /** The combination that also runs it, shown on devices with a keyboard. */
@@ -145,6 +147,7 @@ export function usePaletteEntries({
   const { t } = useTranslation();
   const { roster, selectedId } = useShell();
   const rosterWords = useRosterWords();
+  const machines = useBotMachines();
   const chatName = useTopicName();
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
   const trimmed = query.trim();
@@ -348,10 +351,20 @@ export function usePaletteEntries({
     });
   }, [current, messages.data, byId, rosterWords, roster.now, chatName]);
 
-  const entries = useMemo(
-    () => [...botEntries, ...commandEntries, ...routineEntries, ...messageEntries],
-    [botEntries, commandEntries, routineEntries, messageEntries],
-  );
+  const entries = useMemo((): WebEntry[] => {
+    const all = [...botEntries, ...commandEntries, ...routineEntries, ...messageEntries];
+    if (!machines.size) return all;
+    return all.map((entry) => {
+      if (!("botId" in entry.target)) return entry;
+      const machine = machines.get(entry.target.botId);
+      if (!machine) return entry;
+      return {
+        ...entry,
+        machine,
+        keywords: [entry.keywords, machine.label].filter(Boolean).join(" "),
+      };
+    });
+  }, [botEntries, commandEntries, routineEntries, messageEntries, machines]);
   const prepared = useMemo(() => prepareRankable(entries), [entries]);
 
   const states: Partial<Record<PaletteSection, SourceState>> = {

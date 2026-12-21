@@ -1,5 +1,13 @@
 export const roster = {
   allBots: "All Bots",
+  machine: {
+    primary: "Main server",
+    unnamed: "Computer",
+    offline: "Computer offline",
+    checking: "Checking connection…",
+    never: "No contact yet",
+    seen: "Last seen {{when}}",
+  },
   today: {
     title: "Today’s work",
     progress: "{{done}} of {{total}} done",

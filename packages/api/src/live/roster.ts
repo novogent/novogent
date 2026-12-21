@@ -32,7 +32,7 @@ import type {
   Section,
   SectionUndo,
 } from "../schemas/roster";
-import { botLive } from "./bot-live";
+import { connectionLive } from "./bot-live";
 
 /** How often the Bots' live sessions are read while something runs, and while all rest. */
 const BUSY_POLL_MS = 2_500;
@@ -54,8 +54,6 @@ const QUIET_TURN_MS = 20_000;
  * once. Hermes already sends `sessions.changed` at most every 2 s; a longer pause only delays faces.
  */
 const CHANGED_DELAY_MS = 120;
-/** Polling stops this long after the last watcher leaves. */
-const LINGER_MS = 30_000;
 /** How long a Bot deleted here stays off the list: Hermes's gateway rescans profiles every 30 s. */
 const GONE_MS = 60_000;
 /** A routine run may be listed before Hermes marks its job as running; its name is asked again. */
@@ -255,7 +253,6 @@ export class RosterWatch {
   private again = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private emitTimer: ReturnType<typeof setTimeout> | null = null;
-  private stopTimer: ReturnType<typeof setTimeout> | null = null;
   private changedTimer: ReturnType<typeof setTimeout> | null = null;
   private lastSent = "";
   private writes: Promise<unknown> = Promise.resolve();
@@ -269,7 +266,14 @@ export class RosterWatch {
   private runningCards: BoardCard[] = [];
   private boardReadAt = 0;
 
-  constructor(private readonly hub: HermesHub) {}
+  constructor(
+    private readonly hub: HermesHub,
+    private readonly companion?: {
+      discover(): Promise<BoundProfile[]>;
+      owner(name: string, at: number | null): string | undefined;
+      signal: AbortSignal;
+    },
+  ) {}
 
   /** The roster as it stands. */
   current(): Roster {
@@ -285,8 +289,6 @@ export class RosterWatch {
   /** Receives the roster on every change while subscribed; polling runs while anyone is. */
   subscribe(listener: (roster: Roster) => void): () => void {
     this.listeners.add(listener);
-    if (this.stopTimer) clearTimeout(this.stopTimer);
-    this.stopTimer = null;
     if (!this.running) {
       this.running = true;
       void this.cycle();
@@ -294,12 +296,16 @@ export class RosterWatch {
     return () => {
       this.listeners.delete(listener);
       if (this.listeners.size > 0) return;
-      this.stopTimer = setTimeout(() => {
-        if (this.listeners.size > 0) return;
-        this.running = false;
-        if (this.timer) clearTimeout(this.timer);
-        this.timer = null;
-      }, LINGER_MS);
+      this.running = false;
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null;
+      if (this.changedTimer) clearTimeout(this.changedTimer);
+      this.changedTimer = null;
+      if (this.companion) {
+        if (this.emitTimer) clearTimeout(this.emitTimer);
+        for (const entry of this.entries.values()) for (const release of entry.release) release();
+        this.entries.clear();
+      }
     };
   }
 
@@ -468,7 +474,11 @@ export class RosterWatch {
   private async relist(): Promise<void> {
     let rows: BoundProfile[];
     try {
-      rows = await withTimeout(discoverBots(this.hub), LIST_TIMEOUT_MS);
+      rows = await withTimeout(
+        this.companion?.discover() ?? discoverBots(this.hub),
+        LIST_TIMEOUT_MS,
+      );
+      if (this.companion?.signal.aborted) return;
     } catch {
       this.status = "unreachable";
       this.failures += 1;
@@ -510,7 +520,7 @@ export class RosterWatch {
       };
       this.entries.set(row.botId, entry);
       entry.release.push(
-        companyBot(this.hub, row.botId).subscribe((event) => {
+        this.hub.bot(row.profile.name).subscribe((event) => {
           if (event.type === "changed" && event.what === "sessions") this.changed(entry);
         }),
       );
@@ -518,9 +528,9 @@ export class RosterWatch {
   }
 
   private async poll(entry: Entry, now: number): Promise<void> {
-    const bot = companyBot(this.hub, entry.id);
     const reread = entry.stale || now - entry.readAt >= PROFILE_EVERY_MS;
     try {
+      const bot = this.hub.bot(entry.listed.profile.name);
       const [sessions, profile] = await Promise.all([
         withTimeout(activeSessions(bot), CALL_TIMEOUT_MS),
         reread ? withTimeout(readRosterProfile(bot), CALL_TIMEOUT_MS) : Promise.resolve(undefined),
@@ -569,8 +579,10 @@ export class RosterWatch {
       if (tries >= ROUTINE_NAME_TRIES) continue;
       this.naming.add(key);
       this.routineTries.set(key, tries + 1);
+      const profile = this.entries.get(botId)?.listed.profile.name;
+      if (!profile) continue;
       new hermesRoutines.HermesRoutines(this.hub.api)
-        .routineOfRun(profileName(this.hub, botId), sessionId)
+        .routineOfRun(profile, sessionId)
         .then(
           (job) => {
             const name = job ? hermesRoutines.routineName(job) : "";
@@ -600,7 +612,7 @@ export class RosterWatch {
     if (now - this.boardReadAt < BOARD_EVERY_MS) return;
     this.boardReadAt = now;
     try {
-      const board = await withTimeout(readBoard(this.hub), CALL_TIMEOUT_MS);
+      const board = await withTimeout(readBoard(this.hub, this.companion?.owner), CALL_TIMEOUT_MS);
       this.runningCards = board.columns.find((column) => column.status === "running")?.cards ?? [];
     } catch {
       // The board out of reach leaves the cards as last read; the next read tries again.
@@ -609,9 +621,14 @@ export class RosterWatch {
 
   /** A Bot whose Bot Chat exists is followed through its live view, as the chat screen follows it. */
   private startLive(entry: Entry): void {
-    if (entry.liveStarted || !entry.profile?.canonical_session) return;
+    if (
+      entry.liveStarted ||
+      !entry.profile?.canonical_session ||
+      this.entries.get(entry.id) !== entry
+    )
+      return;
     entry.liveStarted = true;
-    const live = botLive(this.hub, entry.id);
+    const live = connectionLive(this.hub, this.hub.bot(entry.listed.profile.name));
     live.start().then(
       () => {
         if (this.entries.get(entry.id) !== entry) return;
@@ -695,7 +712,7 @@ export class RosterWatch {
   }
 
   private emitSoon(): void {
-    if (this.emitTimer) return;
+    if (this.emitTimer || this.companion?.signal.aborted) return;
     this.emitTimer = setTimeout(() => {
       this.emitTimer = null;
       const roster = this.current();
@@ -708,7 +725,7 @@ export class RosterWatch {
 
   private toRosterBot(entry: Entry): RosterBot {
     const profile = entry.profile;
-    const placement = profile ? sectionPlacement(profile) : null;
+    const placement = sectionPlacement(profile ?? entry.listed.profile);
     return {
       bot: toBot({ ...entry.listed, profile: profile ?? entry.listed.profile }),
       live: this.liveOf(entry),
@@ -760,7 +777,9 @@ export class RosterWatch {
    * (made in another app). A section takes the name its Bots carry when they all agree on one.
    */
   private sections(
-    stored = sectionList(this.entries.get(botIdOf(this.hub, "default"))?.profile ?? null),
+    stored = this.companion
+      ? []
+      : sectionList(this.entries.get(botIdOf(this.hub, "default"))?.profile ?? null),
   ): Section[] {
     const names = new Map<string, Set<string>>();
     for (const entry of this.entries.values()) {

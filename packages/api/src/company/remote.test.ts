@@ -63,6 +63,9 @@ function home(
   link = session,
 ) {
   const client: PeerClient = {
+    presence: async () => {
+      throw new Error("Unexpected roster stream");
+    },
     callbacks: async () => {
       throw new Error("Unexpected subscription");
     },

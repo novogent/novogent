@@ -39,10 +39,14 @@ function open(client: AppRouterClient): Feed {
     feed.stop.signal,
     async ({ signal, opened }) => {
       const stream = await client.live.watch(undefined, { signal });
-      opened();
-      feed.link = "open";
-      tell({ type: "open" });
+      // Even a cancelled stream must enter the iterator so the transport can release it.
+      if (!signal.aborted) {
+        opened();
+        feed.link = "open";
+        tell({ type: "open" });
+      }
       for await (const event of stream) {
+        if (signal.aborted) return;
         if (event.type !== "company" && event.type !== "proof") feed.latest.set(event.type, event);
         tell(event);
       }

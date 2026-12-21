@@ -8,6 +8,7 @@ import { Plus } from "lucide-react";
 
 import { BotFace } from "@/components/bot-face";
 import { useMoney } from "@/components/company/budget";
+import { MachineLabel, MachineStatus, type MachineText } from "@/components/roster/machines";
 import { NeedTag, STATE_DOT } from "@/components/roster/row";
 import { useRosterWords } from "@/components/roster/words";
 
@@ -40,6 +41,7 @@ const STATE_WORDS: Record<RosterFace, StateKey> = {
  */
 export function BotCard({
   row,
+  machine,
   index,
   now,
   spend,
@@ -47,6 +49,7 @@ export function BotCard({
   onSelect,
 }: {
   row: RosterRow;
+  machine: MachineText | undefined;
   index: number;
   now: number;
   spend: BudgetStanding | null | undefined;
@@ -81,10 +84,14 @@ export function BotCard({
       <span className="mt-3 truncate font-heading text-body leading-5 font-medium compact:text-title min-[900px]:mt-3.5">
         {row.bot.name}
       </span>
+      <MachineLabel machine={machine} />
       <span className="min-h-4.5 truncate text-footnote text-ink-2 compact:min-h-5 compact:text-subhead">
         {role}
       </span>
-      {wide ? <LiveLine row={row} now={now} /> : null}
+      <MachineStatus machine={machine} />
+      {wide && !(machine?.status && row.subtitle.kind === "unreachable") ? (
+        <LiveLine row={row} now={now} />
+      ) : null}
       {spend === null ? null : wide ? (
         <span className="mt-3.5 block pt-3 hairline-t">
           <span className="flex items-baseline gap-1">

@@ -101,7 +101,9 @@ export function useRoster({
   const [connected, setConnected] = useState(false);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const [seen, setSeen] = useState<SeenMarks>(() => read(storage, SEEN_KEY));
+  const [seen, setSeen] = useState<SeenMarks>({});
+  const scope = useRef<string | null>(null);
+  const seenKey = roster?.companyId ? `${SEEN_KEY}:${roster.companyId}` : null;
   const [filing, setFiling] = useState<Filing>(NO_FILING);
   const [doneUntil, setDoneUntil] = useState<Record<string, number>>({});
   const rested = useRef<RestedAt>({});
@@ -121,10 +123,19 @@ export function useRoster({
           setFailed(true);
         } else if (signal.type === "roster") {
           setFailed(false);
+          const id = signal.roster.companyId;
+          if (id && id !== scope.current) {
+            scope.current = id;
+            rested.current = {};
+            endings.current = null;
+            setSeen(read(storage, `${SEEN_KEY}:${id}`));
+            setFiling(NO_FILING);
+            setDoneUntil({});
+          }
           setRoster(signal.roster);
         }
       }),
-    [client],
+    [client, storage],
   );
 
   // A reply that ended while the person watched smiles for a moment; the first roster only notes them.
@@ -161,11 +172,14 @@ export function useRoster({
   // Bots met for the first time start as read.
   useEffect(() => {
     if (!roster || roster.status !== "ready") return;
-    const next = welcomeBots(seen, roster.bots);
+    const next = welcomeBots(
+      seen,
+      roster.bots.filter((entry) => entry.reachable),
+    );
     if (!next) return;
     setSeen(next);
-    write(storage, SEEN_KEY, next);
-  }, [roster, seen, storage]);
+    if (seenKey) write(storage, seenKey, next);
+  }, [roster, seen, storage, seenKey]);
 
   const view = useMemo(() => {
     const bots = (roster?.bots ?? []).map((entry) => {
@@ -193,11 +207,11 @@ export function useRoster({
       setSeen((current) => {
         const next = markSeen(current, botId, at);
         if (!next) return current;
-        write(storage, SEEN_KEY, next);
+        if (seenKey) write(storage, seenKey, next);
         return next;
       });
     },
-    [roster, storage],
+    [roster, storage, seenKey],
   );
 
   // The chat on screen reads as seen whenever it moves.

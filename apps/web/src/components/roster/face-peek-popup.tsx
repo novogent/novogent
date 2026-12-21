@@ -24,6 +24,7 @@ import type { ReactNode } from "react";
 import type { DeferredPopupProps } from "@/components/deferred-popup";
 import { useShell } from "@/components/shell/shell-context";
 
+import { MachineLabel, MachineStatus, useRosterMachine } from "./machines";
 import { useRosterWords } from "./words";
 
 const WORK_ICONS: Record<RosterWork["kind"], LucideIcon> = {
@@ -51,6 +52,7 @@ export function FacePeekPopup({
 }: DeferredPopupProps & { row: RosterRow }) {
   const { t } = useTranslation();
   const words = useRosterWords();
+  const machine = useRosterMachine(row.id);
   const { groups } = useShell();
   const state = t(`botState.${row.face}`);
   const close = () => onOpenChange(false);
@@ -73,6 +75,8 @@ export function FacePeekPopup({
           <PopoverTitle className="truncate text-subhead font-semibold">
             {row.bot.name}
           </PopoverTitle>
+          <MachineLabel machine={machine} />
+          <MachineStatus machine={machine} />
           <p className="flex items-center gap-1.5 text-footnote text-ink-2">
             <span aria-hidden className={cn("size-2 flex-none rounded-full", DOTS[row.face])} />
             {state}

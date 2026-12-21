@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 import { BotFace } from "@/components/bot-face";
 import { deferPopup } from "@/components/deferred-popup";
 
+import { useRosterMachine } from "./machines";
+
 /** The panel of what a Bot is doing now, opened by whatever `trigger` a caller draws. */
 export const BotPeek = deferPopup("dialog", () =>
   import("./face-peek-popup").then((module) => module.FacePeekPopup),
@@ -29,13 +31,14 @@ export function FacePeek({
   badge?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const machine = useRosterMachine(row.id);
   return (
     <BotPeek
       row={row}
       trigger={{
         "data-face-peek": row.id,
         "aria-label": t("roster.now.open", {
-          name: row.bot.name,
+          name: machine?.botName ?? row.bot.name,
           state: t(`botState.${row.face}`),
         }),
         className: cn(

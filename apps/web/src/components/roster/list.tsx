@@ -12,6 +12,7 @@ import { hueForBot } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link, useParams } from "@tanstack/react-router";
 import {
+  useContext,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -27,6 +28,7 @@ import { FaceStack } from "@/components/group/faces";
 
 import { RosterDrag, useBlockSort, useBotDrag } from "./drag";
 import { GroupRowView } from "./group-row";
+import { RosterMachines } from "./machines";
 import { RosterRowView, UnreadMark, type Density } from "./row";
 import { RowTopics } from "./row-topics";
 import { EmptySection, SectionHead, SectionNameField } from "./section";
@@ -268,6 +270,11 @@ function FacesList({
   selectedGroup: string | null;
 }) {
   const { roster, selectedId } = useShell();
+  const machines = useContext(RosterMachines);
+  const title = (row: RosterRow) => {
+    const machine = machines.get(row.id);
+    return machine ? [machine.botName, machine.status].filter(Boolean).join(" · ") : row.bot.name;
+  };
   const items = blocks.flatMap((block) => block.lines);
   const tile =
     "pressable relative grid size-12 place-items-center rounded-xl hover:bg-fill-2 aria-[current=page]:bg-accent-soft";
@@ -280,8 +287,8 @@ function FacesList({
               to="/bots/$botId"
               params={{ botId: item.row.id }}
               aria-current={item.row.id === selectedId ? "page" : undefined}
-              aria-label={item.row.bot.name}
-              title={item.row.bot.name}
+              aria-label={title(item.row)}
+              title={title(item.row)}
               className={tile}
             >
               <BotFace

@@ -123,10 +123,12 @@ export function BotGone({ botId }: { botId: string }) {
 export function CantOpen({
   botId,
   hue,
+  detail,
   onRetry,
 }: {
   botId: string;
   hue: number;
+  detail?: string | null;
   onRetry: () => void;
 }) {
   const { t } = useTranslation();
@@ -138,7 +140,7 @@ export function CantOpen({
         title={t("chat.cantOpen.title")}
         action={<Button onClick={onRetry}>{t("chat.tryAgain")}</Button>}
       >
-        {t("chat.cantOpen.body")}
+        {detail ?? t("chat.cantOpen.body")}
       </EmptyState>
     </div>
   );

@@ -55,12 +55,12 @@ function toCard(owner: OwnerAt, card: kanban.BoardCard, assignedAt?: number): Bo
 }
 
 /** Every column of the board with its cards. */
-export async function readBoard(hub: HermesHub): Promise<Board> {
+export async function readBoard(hub: HermesHub, currentOwner?: OwnerAt): Promise<Board> {
   const board = await kanban.readBoard(hub.api);
   const names = new Set<string>();
   for (const column of board.columns)
     for (const { assignee } of column.cards) if (assignee) names.add(assignee);
-  const owner = await ownersAt(hub, names);
+  const owner = currentOwner ?? (await ownersAt(hub, names));
   const byName = new Map(board.columns.map((column) => [column.name, column.cards]));
   return {
     columns: BOARD_COLUMNS.map((status) => ({

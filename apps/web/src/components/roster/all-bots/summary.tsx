@@ -17,6 +17,7 @@ import { useId, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { useMoney } from "@/components/company/budget";
+import { MachineLabel, MachineStatus, type MachineText } from "@/components/roster/machines";
 import { NeedTag, STATE_DOT } from "@/components/roster/row";
 import { useRosterWords } from "@/components/roster/words";
 import { useRoutineWords } from "@/components/routines/use-words";
@@ -34,6 +35,7 @@ import { SpendBar, SUMMARY_ID } from "./card";
  */
 export function BotSummary({
   row,
+  machine,
   section,
   now,
   spend,
@@ -41,6 +43,7 @@ export function BotSummary({
   onClose,
 }: {
   row: RosterRow;
+  machine: MachineText | undefined;
   section: string | null;
   now: number;
   spend: BudgetStanding | null | undefined;
@@ -61,7 +64,7 @@ export function BotSummary({
     <aside
       id={SUMMARY_ID}
       data-bot-summary={row.id}
-      aria-label={t("bots.summary.label", { name: row.bot.name })}
+      aria-label={t("bots.summary.label", { name: machine?.botName ?? row.bot.name })}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         event.preventDefault();
@@ -75,6 +78,8 @@ export function BotSummary({
           <BotFace botId={row.id} hue={hueForBot(row.bot)} size={64} state={row.face} />
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-heading text-headline">{row.bot.name}</h2>
+            <MachineLabel machine={machine} />
+            <MachineStatus machine={machine} />
             {role || section ? (
               <p className="truncate text-footnote text-ink-2 compact:text-subhead">
                 {[role, section].filter(Boolean).join(" · ")}

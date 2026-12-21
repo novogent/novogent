@@ -1,3 +1,4 @@
+import { companyRoster } from "../live/company-roster";
 import { discoverBots, profileName } from "../company/identity";
 import {
   ProfileWriteConflict,
@@ -73,7 +74,7 @@ function toChatMatch(botId: string, hit: ChatSearchHit): ChatMatch {
 export const rosterRouter = {
   /** Reads the Bots again now (after a Bot was made, or when the app comes back to the front). */
   refresh: protectedProcedure.output(okSchema).handler(async ({ context }) => {
-    await rosterWatch(await context.hermes()).refresh();
+    await companyRoster(context).refresh();
     return { ok: true };
   }),
 

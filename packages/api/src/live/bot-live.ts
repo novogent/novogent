@@ -508,7 +508,15 @@ const registries = new WeakMap<BotConnection, Map<string | null, BotLive>>();
  * the lifetime of that profile connection.
  */
 export function botLive(hub: HermesHub, botId: string, topic: string | null = null): BotLive {
-  const bot = companyBot(hub, botId);
+  return connectionLive(hub, companyBot(hub, botId), topic);
+}
+
+/** A companion already verified the profile on its own hub. Both paths reuse the same listener. */
+export function connectionLive(
+  hub: HermesHub,
+  bot: BotConnection,
+  topic: string | null = null,
+): BotLive {
   let lives = registries.get(bot);
   if (!lives) {
     lives = new Map();

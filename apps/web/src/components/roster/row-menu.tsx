@@ -6,6 +6,8 @@ import { Ellipsis } from "lucide-react";
 
 import { deferPopup } from "@/components/deferred-popup";
 
+import { useRosterMachine } from "./machines";
+
 const Menu = deferPopup("menu", () =>
   import("./row-menu-popup").then((module) => module.RowMenuPopup),
 );
@@ -26,6 +28,7 @@ export function RowMenu({
   roomy: boolean;
 }) {
   const { t } = useTranslation();
+  const name = useRosterMachine(row.id)?.botName ?? row.bot.name;
   return (
     <Menu
       row={row}
@@ -33,8 +36,8 @@ export function RowMenu({
       onOpenChange={onOpenChange}
       trigger={{
         "data-row-menu": row.id,
-        "aria-label": t("roster.more", { name: row.bot.name }),
-        title: t("roster.more", { name: row.bot.name }),
+        "aria-label": t("roster.more", { name }),
+        title: t("roster.more", { name }),
         className: cn(
           iconButtonVariants({ size: "sm" }),
           "absolute top-1/2 -translate-y-1/2 [&_svg]:size-4.5",
