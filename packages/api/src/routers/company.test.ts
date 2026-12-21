@@ -571,6 +571,23 @@ test("the channel file is the server's alone, and only a call from this machine 
     ).status,
     403,
   );
+  for (const key of [
+    "origin",
+    "cookie",
+    "forwarded",
+    "x-forwarded-host",
+    "x-real-ip",
+    "x-forwarded-proto",
+  ]) {
+    const response = await toolCall(channel, "record_decision", valid, {
+      headers: { [key]: "relayed" },
+    });
+    assert.equal(response.status, 403);
+  }
+  for (const key of ["botId", "installation", "person", "submission"]) {
+    const response = await toolCall(channel, "record_decision", { ...valid, [key]: "supplied" });
+    assert.equal(response.status, 422);
+  }
   assert.equal((await toolCall(channel, "delete_everything", valid)).status, 404);
 
   const wrong = await toolCall(channel, "record_decision", { profile: "ada", args: { level: 5 } });
@@ -599,6 +616,8 @@ test("the channel file is the server's alone, and only a call from this machine 
   assert.equal(row?.level, 2);
 
   await channel.close();
+  await channel.check();
+  assert.equal(channel.holding(), false);
   assert.equal(existsSync(file), false);
 });
 
@@ -617,6 +636,7 @@ test("one running server holds the channel file: a later one waits, a test stack
   // One started to take it (a smoke stack) takes it at once, and the holder steps back.
   const stack = await openToolChannel(hub, { port: 5742, take: true, ...quiet });
   assert.match(readFileSync(file, "utf8"), /5742/);
+  await assert.rejects(first.identify("ada"), /Inactive channel/);
   await first.check();
   assert.equal(first.holding(), false);
   await first.close();
@@ -634,11 +654,20 @@ test("one running server holds the channel file: a later one waits, a test stack
   assert.match(readFileSync(file, "utf8"), /5741/);
   assert.equal(statSync(file).mode & 0o777, 0o600);
 
+  const previous = waiting.token;
   // A holder whose process is gone, or whose file nobody marked for a while, is replaced.
   const { pid: gone } = spawnSync(process.execPath, ["-e", ""]);
   writeFileSync(file, JSON.stringify({ url: "http://127.0.0.1:5750", token: "gone", pid: gone }));
   await waiting.check();
   assert.equal(waiting.holding(), true);
+  assert.notEqual(waiting.token, previous);
+  const old = await toolCall(
+    waiting,
+    "find_novogent_action",
+    { profile: "ada", args: {} },
+    { token: previous },
+  );
+  assert.equal(old.status, 401);
   assert.match(readFileSync(file, "utf8"), /5741/);
   writeFileSync(
     file,

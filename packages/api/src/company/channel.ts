@@ -92,7 +92,7 @@ const TOOL_NAMES: ReadonlySet<string> = new Set(
   toolCall.options.map((each) => each.shape.name.value),
 );
 
-const callSchema = z.object({
+const callSchema = z.strictObject({
   /** The calling Bot, as Hermes names the profile the turn runs for. */
   profile: profileNameSchema,
   /** The calling turn's session, as Hermes names it to the tool. */
@@ -141,8 +141,8 @@ export async function openToolChannel(
   },
 ): Promise<ToolChannel> {
   const log = options.log ?? (() => {});
-  const token = randomBytes(32).toString("base64url");
-  const content = `${JSON.stringify({ url: `http://127.0.0.1:${options.port}`, token, pid: process.pid })}\n`;
+  let token = "";
+  let closed = false;
   const path = company.companyFilePath(hub, "server.json");
   let holds = false;
   let waiting = false;
@@ -150,25 +150,31 @@ export async function openToolChannel(
   tiePromptFiles(hub, () => holds);
 
   const took = async () => {
+    if (closed) return;
     holds = true;
     await options.onHold?.().catch((error: unknown) => {
       log(`company: the prompt files were not written (${String(error)})`);
     });
   };
   const hold = async () => {
-    await company.writeCompanyFile(hub, "server.json", content);
+    if (closed) return;
+    token = randomBytes(32).toString("base64url");
+    const content = { url: `http://127.0.0.1:${options.port}`, token, pid: process.pid };
+    await company.writeCompanyFile(hub, "server.json", `${JSON.stringify(content)}\n`);
     // Two servers that found the holder gone at once both write; the later rename holds.
     if ((await holderOf(path))?.token === token) await took();
   };
   const once = async () => {
     const holder = await holderOf(path);
-    if (holder?.token === token) {
+    if (closed) return;
+    if (token && holder?.token === token) {
       const now = new Date();
       await utimes(path, now, now).catch(() => {});
       if (!holds) await took();
       return;
     }
     holds = false;
+    token = "";
     if (holder && alive(holder.pid) && Date.now() - holder.marked < STALE_MS) {
       if (!waiting)
         log(`company: the Bots' channel is held by Novogent server pid ${holder.pid}; waiting`);
@@ -193,20 +199,27 @@ export async function openToolChannel(
   }, options.checkMs ?? CHECK_MS);
   timer.unref();
   return {
-    token,
-    holding: () => holds,
+    get token() {
+      return token;
+    },
+    holding: () => !closed && holds,
     async identify(profile) {
-      if (!holds) throw new Error("Inactive channel");
+      const grant = token;
+      const active = async () =>
+        (await holderOf(path))?.token === grant && !closed && holds && token === grant;
+      if (!(await active())) throw new Error("Inactive channel");
       await discoverBots(hub);
-      if (!holds) throw new Error("Inactive channel");
+      if (!(await active())) throw new Error("Inactive channel");
       return botIdOf(hub, profile);
     },
     check,
     async close() {
+      closed = true;
+      holds = false;
       clearInterval(timer);
       await running.catch(() => {});
-      holds = false;
-      if ((await holderOf(path))?.token === token) await unlink(path).catch(() => {});
+      if (token && (await holderOf(path))?.token === token) await unlink(path).catch(() => {});
+      token = "";
     },
   };
 }
@@ -231,7 +244,16 @@ function refuseCaller(
   options: { remote: string | undefined; channel: ToolChannel | null },
 ): Response | null {
   const { channel } = options;
-  const relayed = request.headers.has("x-forwarded-for") || request.headers.has("cf-connecting-ip");
+  const relayed = [
+    "forwarded",
+    "x-forwarded-for",
+    "x-forwarded-host",
+    "x-forwarded-proto",
+    "cf-connecting-ip",
+    "x-real-ip",
+    "cookie",
+    "origin",
+  ].some((key) => request.headers.has(key));
   if (!options.remote || !LOOPBACK.has(options.remote) || relayed)
     return answer(403, { ok: false, error: "Tool calls come from this machine only." });
   const bearer = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
@@ -257,11 +279,14 @@ async function readCall<T>(
   const refused = refuseCaller(request, options);
   if (refused) return refused;
   if (read.missing) return answer(404, { ok: false, error: read.missing });
+  const grant = options.channel?.token;
   const body = callSchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return answer(422, { ok: false, error: problem(body.error) });
   const args = read.schema.safeParse(read.input ? read.input(body.data.args) : body.data.args);
   if (!args.success) return answer(422, { ok: false, error: problem(args.error) });
   const botId = await options.channel?.identify(body.data.profile).catch(() => null);
+  if (grant !== options.channel?.token || !options.channel?.holding())
+    return answer(401, { ok: false, error: "The Novogent token is out of date." });
   if (!botId) return answer(403, { ok: false, error: "Unknown Bot on this installation." });
   return { call: body.data, botId, args: args.data };
 }
@@ -277,7 +302,7 @@ export async function handleMemoryCall(
     remote: string | undefined;
     channel: ToolChannel | null;
     db: Database;
-    hermes: () => Promise<HermesHub>;
+    hermes: ServerContext["hermes"];
   },
 ): Promise<Response> {
   const read = await readCall(request, options, {
@@ -322,7 +347,7 @@ export async function handleReplyCheck(
   options: {
     remote: string | undefined;
     channel: ToolChannel | null;
-    hermes: () => Promise<HermesHub>;
+    hermes: ServerContext["hermes"];
     markdown: (text: string) => ReplyMarkdown;
     viewNamed: ViewNamed;
     proofs?: PageProofs;
@@ -331,7 +356,7 @@ export async function handleReplyCheck(
   const read = await readCall(request, options, { schema: replyArgs });
   if (read instanceof Response) return read;
   const { session } = read.call;
-  const hub = await options.hermes();
+  const hub = await options.hermes(read.botId);
   const draw = async (proof: PageProof) => {
     const running = session
       ? await companyBot(hub, read.botId)
