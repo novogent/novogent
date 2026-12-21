@@ -94,7 +94,7 @@ export interface UseCallOptions {
   language: SpeechLanguage;
   /** Made inside the tap that starts the call: phones only start audio a tap starts. */
   makeEar: (events: EarEvents) => CallEar;
-  makeMouth: () => CallMouth;
+  makeMouth: (disconnected: () => void) => CallMouth;
   /** Hears a turn live in `language`, telling the words so far to `partial`. */
   listen: (language: SpeechLanguage, partial: (text: string) => void) => LiveHearing;
   /** Hears a finished turn's recording, where it could not be heard live. */
@@ -163,7 +163,7 @@ export function useCall(options: UseCallOptions): Call {
   const live = useRef<LiveHearing | null>(null);
   const following = useRef<Following | null>(null);
   const openRef = useRef(false);
-  const lease = useRef<string | null>(null);
+  const lease = useRef<{ botId: string; id: string } | null>(null);
   const run = useRef(0);
   const sentences = useRef(0);
   const levelNow = useRef(0);
@@ -171,10 +171,10 @@ export function useCall(options: UseCallOptions): Call {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
 
   const warm = useCallback((active: boolean) => {
-    const id = lease.current;
-    if (!id) return;
+    const target = lease.current;
+    if (!target) return;
     void opts.current.client.voice
-      .warm({ botId: opts.current.botId, lease: id, active })
+      .warm({ botId: target.botId, lease: target.id, active })
       .catch(() => undefined);
   }, []);
 
@@ -254,6 +254,12 @@ export function useCall(options: UseCallOptions): Call {
     [send],
   );
 
+  const end = useCallback(() => {
+    if (!openRef.current) return;
+    dispatch({ type: "hangUp", at: Date.now() });
+    close();
+  }, [close]);
+
   const start = useCallback(() => {
     if (openRef.current) return;
     release();
@@ -261,9 +267,14 @@ export function useCall(options: UseCallOptions): Call {
     openRef.current = true;
     sentences.current = 0;
     dispatch({ type: "start", at: Date.now(), language: opts.current.language });
-    lease.current = `novogent-call-${Math.random().toString(36).slice(2, 12)}`;
+    lease.current = {
+      botId: opts.current.botId,
+      id: `novogent-call-${Math.random().toString(36).slice(2, 12)}`,
+    };
     warm(true);
-    const voice = opts.current.makeMouth();
+    const voice = opts.current.makeMouth(() => {
+      if (mine === run.current) end();
+    });
     voice.onStart = (sentence) => {
       if (mine !== run.current) return;
       sentences.current += 1;
@@ -350,7 +361,7 @@ export function useCall(options: UseCallOptions): Call {
       },
     );
     rerender();
-  }, [heard, release, send, warm]);
+  }, [end, heard, release, send, warm]);
 
   const restart = useCallback(() => {
     openRef.current = false;
@@ -368,12 +379,6 @@ export function useCall(options: UseCallOptions): Call {
         dispatch({ type: "problem", problem: opts.current.micProblem(error) }),
     );
   }, []);
-
-  const end = useCallback(() => {
-    if (!openRef.current) return;
-    dispatch({ type: "hangUp", at: Date.now() });
-    close();
-  }, [close]);
 
   // The microphone follows the call: the person's turn, talking over the Bot, or nothing.
   const mode = listenModeFor(state);
@@ -447,8 +452,8 @@ export function useCall(options: UseCallOptions): Call {
     return () => clearTimeout(timer);
   }, [state.phase, close]);
 
-  // Leaving the chat hangs up.
-  useEffect(() => () => release(), [release]);
+  // A reused chat panel must stop the previous microphone and its vendor transport.
+  useEffect(() => end, [end, options.botId, options.topic]);
 
   return {
     state,

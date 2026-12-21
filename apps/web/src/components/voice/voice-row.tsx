@@ -9,7 +9,7 @@ import { orpc } from "@/utils/orpc";
 
 import { useVoiceName, VoiceSheet } from "./voice-sheet";
 
-/** Settings › Voice: which voice the Bots talk with, read from the main Bot, opening the voice sheet. */
+/** Settings opens the voice sheet for the named Bot on the selected computer. */
 export function VoiceRow({ botId, name }: { botId: string; name: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -30,6 +30,7 @@ export function VoiceRow({ botId, name }: { botId: string; name: string }) {
           </Tile>
         }
         title={t("voice.title")}
+        subtitle={name}
         {...(detail ? { detail } : {})}
         chevron
       />

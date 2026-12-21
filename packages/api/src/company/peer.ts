@@ -1,3 +1,5 @@
+import { mediaView, mediaInput, mediaOutput } from "./media";
+import { MediaHost } from "./media-host";
 import { companionCard } from "./connection-actions";
 import { transfer, transferCommand } from "../files/attachments";
 import { abilityRequest, abilityReply, executeAbility } from "./ability-actions";
@@ -64,6 +66,12 @@ export type PeerSession = z.infer<typeof peerSessionSchema>;
 export const PEER_CONCURRENCY = 16;
 export const PEER_TIMEOUT_MS = 120_000;
 const stamp = peerSessionSchema.extend({ operation: z.uuid() });
+const mediaWrite = z.strictObject({
+  kind: z.literal("mediaWrite"),
+  target,
+  channel: z.uuid(),
+  index: z.int().nonnegative(),
+});
 const proof = target.shape.proof;
 
 const profile = publicProfile.extend({ is_default: z.boolean() });
@@ -89,6 +97,8 @@ const payload = fileSummary.pick({ size: true, hash: true });
 const header = payload.extend({ op: z.literal("open") });
 const abilityPart = transferCommand(header);
 export const peerRequest = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("media"), target, view: mediaView }),
+  mediaWrite.extend({ frame: mediaInput }),
   z.strictObject({
     kind: z.literal("modelService"),
     target,
@@ -136,7 +146,20 @@ export const peerRequest = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("receipt"), target, write: z.uuid() }),
 ]);
 export type PeerRequest = z.infer<typeof peerRequest>;
+// Speech engines can spend two minutes on a recording after its final byte arrives.
+export function peerDeadline(command: PeerRequest) {
+  return (
+    PEER_TIMEOUT_MS + (command.kind === "ability" && command.part.op === "commit" ? 15_000 : 0)
+  );
+}
 const outcome = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("media"),
+    target,
+    index: z.int().nonnegative(),
+    frame: mediaOutput,
+  }),
+  mediaWrite,
   z.strictObject({
     kind: z.literal("ability"),
     target,
@@ -254,6 +277,7 @@ interface Receipt {
 
 /** One host per paired company and home. Receipts outlive an individual socket. */
 export class PeerHost {
+  private readonly media = new MediaHost();
   private readonly files = new OfferedFiles();
   private readonly abilities = new Transfers<z.infer<typeof header>>();
   private readonly attachments = new Attachments();
@@ -309,7 +333,8 @@ export class PeerHost {
       session.hermes !== this.hub.install.version
     )
       throw new ORPCError("FORBIDDEN");
-    if (command.kind === "watch") {
+    const streaming = command.kind === "watch" || command.kind === "media";
+    if (streaming) {
       if (this.watching >= 256) throw new ORPCError("TOO_MANY_REQUESTS");
       this.watching++;
     } else {
@@ -341,6 +366,12 @@ export class PeerHost {
         (command.part.op === "append" || command.part.op === "discard")
       ) {
         yield await this.receiveAttachment(session, command);
+        return;
+      }
+      if (command.kind === "mediaWrite") {
+        const { target, channel, index, frame } = command;
+        this.media.write(fileSource(session, target), channel, index, frame);
+        yield { kind: "mediaWrite", target, channel, index };
         return;
       }
       const home = await this.hub.discover(
@@ -384,6 +415,21 @@ export class PeerHost {
         )
           throw new ORPCError("CONFLICT");
       };
+      if (command.kind === "media") {
+        let index = 0;
+        for await (const frame of this.media.open(
+          this.hub,
+          bot.name,
+          fileSource(session, bot),
+          operation,
+          command.view,
+          signal,
+        )) {
+          signal.throwIfAborted();
+          yield { kind: "media", target: bot, index: index++, frame };
+        }
+        return;
+      }
       if (command.kind === "ability") {
         const receipt = await this.abilities.receive(
           fileSource(session, bot),
@@ -680,7 +726,7 @@ export class PeerHost {
         this.writing.delete(bot.proof);
       }
     } finally {
-      if (command.kind === "watch") this.watching--;
+      if (streaming) this.watching--;
       else this.active--;
     }
   }
@@ -747,7 +793,9 @@ export const peerRouter = {
       if (!sameSession(input.stamp, context.session)) throw new ORPCError("FORBIDDEN");
       const live = AbortSignal.any([
         context.lifetime,
-        ...(input.command.kind === "watch" ? [] : [AbortSignal.timeout(PEER_TIMEOUT_MS)]),
+        ...(input.command.kind === "watch" || input.command.kind === "media"
+          ? []
+          : [AbortSignal.timeout(peerDeadline(input.command))]),
         ...(signal ? [signal] : []),
       ]);
       try {

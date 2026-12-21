@@ -30,6 +30,7 @@ export interface SocketPerson {
 export interface SocketRoute<Target> {
   /** The path's start, such as `/screen/`. */
   prefix: string;
+  requireOrigin?: boolean;
   /** The target the rest of the address names, or null for a bad request. */
   parse: (rest: string, query: URLSearchParams) => Target | null;
   serve: (browser: WebSocket, target: Target, person: SocketPerson) => void;
@@ -38,6 +39,7 @@ export interface SocketRoute<Target> {
 /** A route as the gate holds it: its target is read before the person is known. */
 export interface MountedRoute {
   prefix: string;
+  requireOrigin?: boolean;
   open: (
     rest: string,
     query: URLSearchParams,
@@ -47,6 +49,7 @@ export interface MountedRoute {
 export function socketRoute<Target>(route: SocketRoute<Target>): MountedRoute {
   return {
     prefix: route.prefix,
+    requireOrigin: route.requireOrigin === true,
     open: (rest, query) => {
       const target = route.parse(rest, query);
       return target === null ? null : (browser, person) => route.serve(browser, target, person);
@@ -100,7 +103,8 @@ export function attachSockets(
     const opened = serve;
     // A browser sends its page's origin with every socket; a page of another site never gets one.
     const origin = request.headers.origin;
-    if (origin !== undefined && !origins.has(origin)) return refuse(socket, 403, "Forbidden");
+    if (origin === undefined ? route.requireOrigin : !origins.has(origin))
+      return refuse(socket, 403, "Forbidden");
     const headers = headersOf(request);
     void signIn.getSession(headers).then(
       (session) => {
@@ -123,15 +127,18 @@ export function attachSockets(
 export function watchSocket(
   browser: WebSocket,
   person: SocketPerson,
-  ends: { signedOut: () => void; gone: () => void },
+  ends: { signedOut: () => void; gone: () => void; checked?: () => void },
 ): () => void {
   const session = setInterval(() => {
-    void signIn.getSession(person.headers).then(
-      (found) => {
-        if (found?.user.id !== person.userId) ends.signedOut();
-      },
-      () => undefined,
-    );
+    void signIn.getSession(person.headers).then((found) => {
+      if (
+        found?.user.id !== person.userId ||
+        found.session.id !== person.session.session.id ||
+        found.session.expiresAt.getTime() <= Date.now()
+      )
+        ends.signedOut();
+      else ends.checked?.();
+    }, ends.gone);
   }, SESSION_CHECK_MS);
   let alive = true;
   browser.on("pong", () => {

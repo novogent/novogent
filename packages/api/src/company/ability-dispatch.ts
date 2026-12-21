@@ -1,3 +1,9 @@
+import { NoSuchBot } from "@novogent/hermes";
+import { ORPCError } from "@orpc/server";
+
+import type { ComputerAction, ComputerResult } from "./computer-actions";
+
+import type { SpeechAction, SpeechResult } from "./speech-actions";
 import type { ConnectionAction, ConnectionResult } from "./connection-actions";
 
 import type { ScanAction, ScanResult } from "./scan-actions";
@@ -16,7 +22,11 @@ async function atBot(
   request: AbilityRequest,
   signal?: AbortSignal,
 ) {
-  const target = await locateProfile(source, id);
+  const target = await locateProfile(source, id).catch((error: unknown) => {
+    if (error instanceof NoSuchBot || error instanceof BindingError || error instanceof ORPCError)
+      throw error;
+    throw new BindingError("unreachable");
+  });
   signal?.throwIfAborted();
   const reply =
     target.kind === "remote"
@@ -57,6 +67,29 @@ export async function runConnectionAction(
 ): Promise<ConnectionResult> {
   const reply = await atBot(source, id, { kind: "connection", action }, signal);
   if (reply.kind !== "connection" || reply.result.op !== action.op)
+    throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runSpeechAction(
+  source: CompanySource,
+  id: string,
+  action: SpeechAction,
+  signal?: AbortSignal,
+): Promise<SpeechResult> {
+  const reply = await atBot(source, id, { kind: "speech", action }, signal);
+  if (reply.kind !== "speech" || reply.result.op !== action.op) throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runComputerAction(
+  source: CompanySource,
+  id: string,
+  action: ComputerAction,
+  signal?: AbortSignal,
+): Promise<ComputerResult> {
+  const reply = await atBot(source, id, { kind: "computer", action }, signal);
+  if (reply.kind !== "computer" || (reply.result.op !== "refused" && reply.result.op !== action.op))
     throw new BindingError("mismatch");
   return reply.result;
 }

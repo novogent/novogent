@@ -129,10 +129,10 @@ export function useBotCall({
     linkWord: t("voice.linkWord"),
     language: speechLanguage.spoken,
     makeEar: (events) => liveCall.current?.ear(events) ?? new MicEar(events),
-    makeMouth: () => {
+    makeMouth: (disconnected) => {
       wire.current?.close();
       player.current?.close();
-      wire.current = null;
+      wire.current = new VoiceWire(botId, disconnected);
       liveCall.current = null;
       if (engineNow.current) {
         const live = new LiveCall(engineNow.current, line, historyNow.current);
@@ -140,7 +140,6 @@ export function useBotCall({
         player.current = live;
         return live;
       }
-      wire.current = new VoiceWire(botId);
       const mouth = new VoicePlayer(wire.current);
       player.current = mouth;
       return mouth;

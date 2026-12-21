@@ -356,7 +356,8 @@ export class ScreenViewers {
       const oldest = [...viewers.values()]
         .filter((viewer) => !viewer.reconnect)
         .toSorted((a, b) => a.lastSeen - b.lastSeen)[0];
-      if (oldest) viewers.delete(oldest.key);
+      if (!oldest) return null;
+      viewers.delete(oldest.key);
     }
     const viewer: ScreenViewer = {
       key,
@@ -513,24 +514,29 @@ export async function installScreen(
   install: HermesInstall,
   profile: string,
   watch: InstallWatch,
+  signal?: AbortSignal,
 ): Promise<{ command: string | null }> {
   assertProfileName(profile);
   const Client = await loadGatewayClient(install.agentDir);
+  signal?.throwIfAborted();
   const gateway = new Client({
     connect: (start, recover) => attachGrant(install, profile, start, recover),
     client: { name: "novogent", version: "0.0.1" },
   });
   let key: string | null = null;
   let ended = false;
+  const abort = () => end({ code: -9, status: null });
   const end = (result: InstallEnd) => {
     if (ended) return;
     ended = true;
     clearTimeout(giveUp);
+    signal?.removeEventListener("abort", abort);
     gateway.kill("novogent: screen setup ended");
     watch.done(result);
   };
   const giveUp = setTimeout(() => end({ code: -9, status: null }), INSTALL_GIVE_UP_MS);
   giveUp.unref();
+  signal?.addEventListener("abort", abort, { once: true });
 
   gateway.on("event", (event) => {
     if (event.type === "display.install.log") {
@@ -564,15 +570,18 @@ export async function installScreen(
 
   try {
     const status = statusSchema.parse(await gateway.request("display.status", { profile }));
+    signal?.throwIfAborted();
     key = status.profile_key;
     const started = installStartSchema.parse(
       await gateway.request("display.install", { profile }, 60_000),
     );
+    signal?.throwIfAborted();
     if (!started.started) throw new ScreenError("failed");
     return { command: started.command ?? null };
   } catch (error) {
     ended = true;
     clearTimeout(giveUp);
+    signal?.removeEventListener("abort", abort);
     gateway.kill("novogent: screen setup refused");
     throw error instanceof ScreenError || error instanceof z.ZodError
       ? error

@@ -4,16 +4,19 @@ import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Spinner } from "@novogent/ui/components/spinner";
+import { Switch } from "@novogent/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Eye, EyeOff } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
+import { ListGroup, Row } from "@/components/settings/list";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
-import { CallModes } from "./call-modes";
+import { CallModes, useCallModeChoice } from "./call-modes";
+import { clearLiveGrants } from "./live/voice-live-grant";
 import { VoicePlayer } from "./voice-player";
 import { VoiceWire } from "./voice-wire";
 
@@ -29,7 +32,7 @@ export function useVoiceName(status: VoiceStatus | undefined): string | undefine
 /**
  * Which voice the Bots hear and speak with: Hermes's own, or a service's API with the person's key.
  * A tap saves (there is no Done) and a voice that can speak says hello, which is the test that it
- * works. `botId` is the Bot whose state the sheet reads; a choice applies to every Bot.
+ * works. The sheet always reads and previews the named Bot, even when saving for every Bot.
  */
 export function VoiceSheet({
   open,
@@ -50,10 +53,10 @@ export function VoiceSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={t("voice.title")}
-      description={t("voice.sheet.description")}
+      description={<span className="break-words">{t("voice.sheet.description", { name })}</span>}
       {...(hue === undefined ? {} : { hue })}
     >
-      <VoiceChoices botId={botId} name={name} />
+      <VoiceChoices key={botId} botId={botId} name={name} />
     </Sheet>
   );
 }
@@ -69,6 +72,8 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
   });
   const [keyFor, setKeyFor] = useState<VoiceChoice | null>(null);
   const owner = access.data?.superadmin === true;
+  const [everyBot, setEveryBot] = useState(false);
+  const callMode = useCallModeChoice(name);
   // Made inside the tap, so a phone lets the hello play once the voice is saved.
   const hello = useRef<{ player: VoicePlayer; done: () => void } | null>(null);
   const prepareHello = () => {
@@ -76,6 +81,7 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
     const wire = new VoiceWire(botId);
     const player = new VoicePlayer(wire, { playback: true });
     const done = () => {
+      if (hello.current?.player === player) hello.current = null;
       player.close();
       wire.close();
     };
@@ -83,26 +89,46 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
     player.onProblem = done;
     hello.current = { player, done };
   };
-  useEffect(() => () => hello.current?.done(), []);
+  useLayoutEffect(() => () => hello.current?.done(), []);
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.voice.status.key() });
+  const refresh = (all: boolean) => {
+    const target = all ? undefined : { input: { botId } };
+    void queryClient.invalidateQueries({ queryKey: orpc.voice.status.key(target) });
+    void queryClient.invalidateQueries({ queryKey: orpc.voice.live.status.key(target) });
+  };
   const choose = useMutation(
     orpc.voice.choose.mutationOptions({
-      onSuccess: (_result, input) => {
+      gcTime: 0,
+      onSuccess: ({ ok }, input) => {
         setKeyFor(null);
-        void refresh();
-        toast(t("voice.sheet.saved", { name: t(`voice.sheet.options.${input.choice}`) }));
+        if (input.key) clearLiveGrants();
+        refresh(input.everyBot === true);
+        if (!ok) {
+          hello.current?.done();
+          toast.error(
+            !input.everyBot
+              ? t("voice.sheet.failed")
+              : input.key
+                ? t("voice.sheet.partialKey")
+                : t("voice.sheet.partial"),
+          );
+          return;
+        }
+        const voice = t(`voice.sheet.options.${input.choice}`);
+        toast(t(input.everyBot ? "voice.sheet.savedAll" : "voice.sheet.saved", { name, voice }));
         hello.current?.player.say(t("voice.sheet.hello", { name }));
       },
-      onError: (error) => {
-        if (errorCode(error) === "KEY_NEEDED") return;
-        if (errorCode(error) !== "KEY_REJECTED") toast.error(t("voice.sheet.failed"));
+      onError: (error, input) => {
+        hello.current?.done();
+        const code = errorCode(error);
+        if (code === "KEY_NEEDED" || code === "KEY_REJECTED") setKeyFor(input.choice);
+        else toast.error(t("voice.sheet.failed"));
       },
     }),
   );
   const setUp = useMutation(
     orpc.voice.setUp.mutationOptions({
-      onSuccess: () => void refresh(),
+      onSuccess: () => refresh(false),
       onError: () => toast.error(t("voice.sheet.failed")),
     }),
   );
@@ -117,24 +143,54 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
       />
     );
   const voice = status.data;
+  const saving = choose.isPending || callMode.isPending || setUp.isPending;
 
   const pick = (option: VoiceOption) => {
-    if (!owner || choose.isPending) return;
-    if (option.needs === "key") {
+    if (!owner || saving) return;
+    if (option.needs === "key" || keyFor === option.id) {
       setKeyFor(keyFor === option.id ? null : option.id);
       choose.reset();
       return;
     }
+    setKeyFor(null);
     if (option.needs === "setup") {
       if (!voice.settingUp) setUp.mutate({ botId });
       return;
     }
     prepareHello();
-    choose.mutate({ choice: option.id });
+    choose.mutate({ botId, everyBot, choice: option.id });
   };
 
   return (
     <div className="space-y-3 pb-1">
+      {owner ? (
+        <ListGroup>
+          <Row
+            title={t("voice.sheet.everyBot")}
+            subtitle={
+              <span id="voice-scope" className="break-words">
+                {t(everyBot ? "voice.sheet.all" : "voice.sheet.only", { name })}
+              </span>
+            }
+            trailing={
+              <Switch
+                id="voice-every-bot"
+                describedBy="voice-scope"
+                label={t("voice.sheet.everyBot")}
+                checked={everyBot}
+                disabled={saving}
+                onCheckedChange={(next) => {
+                  hello.current?.done();
+                  setKeyFor(null);
+                  choose.reset();
+                  setEveryBot(next);
+                }}
+              />
+            }
+            wrap
+          />
+        </ListGroup>
+      ) : null}
       <ul className="card overflow-hidden">
         {voice.options.map((option) => {
           const inUse = voice.inUse === option.id;
@@ -144,9 +200,11 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
               <button
                 type="button"
                 onClick={() => pick(option)}
-                disabled={!owner}
+                disabled={!owner || saving}
                 aria-current={inUse || undefined}
-                aria-expanded={option.needs === "key" ? keyFor === option.id : undefined}
+                aria-expanded={
+                  option.needs === "key" || keyFor === option.id ? keyFor === option.id : undefined
+                }
                 className="flex min-h-15 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors select-none hover:bg-fill-2 focus-visible:-outline-offset-2 disabled:hover:bg-transparent"
               >
                 <span className="min-w-0 flex-1">
@@ -154,8 +212,8 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
                   <span className="block text-footnote text-pretty text-ink-2">
                     {option.needs === "setup"
                       ? voice.settingUp
-                        ? t("voice.sheet.settingUpNote")
-                        : t("voice.sheet.needsSetupNote")
+                        ? t("voice.sheet.settingUpNote", { name })
+                        : t("voice.sheet.needsSetupNote", { name })
                       : t(`voice.sheet.notes.${option.id}`)}
                   </span>
                 </span>
@@ -169,7 +227,9 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
               {keyFor === option.id && owner ? (
                 <KeyForm
                   choice={option.id}
-                  pending={choose.isPending}
+                  name={name}
+                  everyBot={everyBot}
+                  pending={saving}
                   error={
                     errorCode(choose.error) === "KEY_REJECTED"
                       ? t("voice.sheet.keyRejected")
@@ -179,7 +239,7 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
                   }
                   onKey={(key) => {
                     prepareHello();
-                    choose.mutate({ choice: option.id, key });
+                    choose.mutate({ botId, everyBot, choice: option.id, key });
                   }}
                 />
               ) : null}
@@ -198,6 +258,7 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
       </ul>
       <p className="px-4 text-footnote text-pretty text-ink-2">
         {t("voice.sheet.details", {
+          name,
           hearing: voice.hearing ?? t("voice.sheet.nothing"),
           speaking: voice.speaking ?? t("voice.sheet.nothing"),
         })}
@@ -207,7 +268,13 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
       {!owner && access.isSuccess ? (
         <p className="px-4 text-footnote text-pretty text-ink-2">{t("voice.sheet.member")}</p>
       ) : null}
-      <CallModes botId={botId} owner={owner} />
+      <CallModes
+        botId={botId}
+        name={name}
+        everyBot={everyBot}
+        disabled={!owner || saving}
+        choose={callMode}
+      />
     </div>
   );
 }
@@ -235,13 +302,17 @@ function Trailing({
   return null;
 }
 
-/** A service's API key in a masked field; it goes to Hermes for every Bot and is never shown again. */
+/** Changing the scope unmounts this form so a pasted key cannot follow the switch. */
 function KeyForm({
+  name,
+  everyBot,
   choice,
   pending,
   error,
   onKey,
 }: {
+  name: string;
+  everyBot: boolean;
   choice: VoiceChoice;
   pending: boolean;
   error: string | null;
@@ -255,12 +326,12 @@ function KeyForm({
       className="space-y-3 px-4 pt-1 pb-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (value.trim()) onKey(value.trim());
+        if (!pending && value.trim()) onKey(value.trim());
       }}
     >
       <Field
         label={t("voice.sheet.keyLabel", { name: t(`voice.sheet.options.${choice}`) })}
-        hint={t("voice.sheet.keyPrivacy")}
+        hint={t(everyBot ? "voice.sheet.keyPrivacyAll" : "voice.sheet.keyPrivacy", { name })}
         error={error}
       >
         {({ id, describedBy, invalid }) => (
@@ -269,6 +340,7 @@ function KeyForm({
               id={id}
               type={reveal ? "text" : "password"}
               value={value}
+              disabled={pending}
               onChange={(event) => setValue(event.target.value)}
               placeholder={t("voice.sheet.keyPlaceholder")}
               aria-describedby={describedBy}
@@ -291,7 +363,9 @@ function KeyForm({
         )}
       </Field>
       <Button variant="primary" size="lg" type="submit" disabled={!value.trim()} busy={pending}>
-        {pending ? t("voice.sheet.checking") : t("voice.sheet.useKey")}
+        {pending
+          ? t("voice.sheet.checking")
+          : t(everyBot ? "voice.sheet.useKeyAll" : "voice.sheet.useKey")}
       </Button>
     </form>
   );

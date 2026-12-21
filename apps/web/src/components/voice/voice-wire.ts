@@ -56,8 +56,13 @@ export class VoiceWire {
   private binaryFor: { id: number; mime: string | null } | null = null;
   sink: SpeechSink | null = null;
 
-  constructor(botId: string) {
+  constructor(
+    botId: string,
+    private readonly disconnected?: () => void,
+  ) {
     this.botId = botId;
+    // A vendor call still needs the company's live session and an authorized Bot binding.
+    if (disconnected) this.open();
   }
 
   /** Hears one turn live in `language`; its PCM follows through `push`. */
@@ -120,6 +125,7 @@ export class VoiceWire {
   close(): void {
     this.settleHearing(null);
     this.saying.clear();
+    this.binaryFor = null;
     this.outbox = [];
     const socket = this.socket;
     this.socket = null;
@@ -143,13 +149,18 @@ export class VoiceWire {
     const socket = new WebSocket(socketUrl(this.botId));
     socket.binaryType = "arraybuffer";
     socket.onopen = () => {
+      if (this.socket !== socket) return;
       for (const data of this.outbox.splice(0)) socket.send(data);
     };
-    socket.onmessage = (message: MessageEvent<ArrayBuffer | string>) => this.receive(message.data);
+    socket.onmessage = (message: MessageEvent<ArrayBuffer | string>) => {
+      if (this.socket === socket) this.receive(message.data);
+    };
     socket.onclose = () => {
       if (this.socket !== socket) return;
       this.socket = null;
+      this.binaryFor = null;
       this.outbox = [];
+      this.disconnected?.();
       this.settleHearing(null);
       const lost = [...this.saying];
       this.saying.clear();

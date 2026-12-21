@@ -1,3 +1,14 @@
+import {
+  blocks,
+  MEDIA_BACKLOG,
+  MediaBuffer,
+  type MediaView,
+  type MediaPort,
+  type MediaSink,
+  type MediaInput,
+} from "./media";
+import { LIVE_CLOSE as CLOSE } from "../schemas/computer";
+import { MAX_RECORDING_BYTES } from "../schemas/voice";
 import { abilityReply, type AbilityRequest } from "./ability-actions";
 import { chatResult, turnOf, type ChatAction } from "./chat-actions";
 import { chatEventSchema } from "../schemas/chat";
@@ -29,6 +40,7 @@ import { BindingError, type BoundProfile } from "./bindings";
 import {
   PEER_CONCURRENCY,
   PEER_TIMEOUT_MS,
+  peerDeadline,
   peerEvent,
   pluginEvent,
   presenceEvent,
@@ -149,7 +161,7 @@ export class RemoteHome {
     // oRPC sends an abort frame for a cancelled call. Closing the transport already ends all
     // calls, and trying to send that frame after a disconnect rejects outside the caller.
     const wire = AbortSignal.any([
-      AbortSignal.timeout(PEER_TIMEOUT_MS),
+      AbortSignal.timeout(peerDeadline(command)),
       ...(caller ? [caller] : []),
     ]);
     const signal = AbortSignal.any([this.signal, wire]);
@@ -342,6 +354,125 @@ export class RemoteHome {
     )
       throw new BindingError("mismatch");
     return reply.result;
+  }
+
+  openMedia(bot: BoundProfile, view: MediaView, sink: MediaSink): MediaPort {
+    const target = destination(bot);
+    const channel = randomUUID();
+    const stamp = { ...this.session, operation: channel };
+    const controller = new AbortController();
+    const wire = controller.signal;
+    let ended = false;
+    let ready = false;
+    let incoming = 0;
+    let outgoing = 0;
+    let closing = false;
+    const pending: MediaInput[] = [];
+    const timer = setTimeout(() => end(CLOSE.dropped), PEER_TIMEOUT_MS);
+    const lost = () => end(CLOSE.dropped);
+    const end = (code: number) => {
+      if (ended) return;
+      ended = true;
+      clearTimeout(timer);
+      pending.length = 0;
+      this.signal.removeEventListener("abort", lost);
+      if (!this.signal.aborted) controller.abort();
+      sink.end(code);
+    };
+    this.signal.throwIfAborted();
+    this.signal.addEventListener("abort", lost, { once: true });
+    let sending = false;
+    let queued = 0;
+    const pump = async () => {
+      if (sending || !ready || ended) return;
+      sending = true;
+      try {
+        while (!ended) {
+          const frame = pending.shift();
+          if (!frame) break;
+          if (frame.kind === "bytes") queued -= frame.data.length;
+          const index = outgoing++;
+          const result = await this.request(
+            { kind: "mediaWrite", target, channel, index, frame },
+            randomUUID(),
+            wire,
+          );
+          if (result.kind !== "mediaWrite" || result.channel !== channel || result.index !== index)
+            throw new BindingError("mismatch");
+          if (frame.kind === "close") return end(1000);
+        }
+      } catch {
+        end(CLOSE.dropped);
+      } finally {
+        sending = false;
+      }
+    };
+    const read = async () => {
+      const events = await this.client.run(
+        { stamp, command: { kind: "media", target, view } },
+        { signal: wire },
+      );
+      const buffer = new MediaBuffer(MAX_RECORDING_BYTES);
+      for await (const raw of events) {
+        if (ended || this.signal.aborted) return;
+        const parsed = peerEvent.safeParse(raw);
+        if (
+          !parsed.success ||
+          !sameSession(parsed.data.stamp, this.session) ||
+          parsed.data.stamp.operation !== channel
+        )
+          throw new BindingError("mismatch");
+        const { result } = parsed.data;
+        if (
+          result.kind !== "media" ||
+          !sameTarget(target, result.target) ||
+          result.index !== incoming++
+        )
+          throw new BindingError("mismatch");
+        const { frame } = result;
+        if (frame.kind === "closed") return end(frame.code);
+        if (frame.kind === "ready") {
+          if (ready) throw new BindingError("mismatch");
+          ready = true;
+          clearTimeout(timer);
+          void pump();
+          continue;
+        }
+        if (!ready) throw new BindingError("mismatch");
+        if (closing) continue;
+        if (frame.kind === "bytes") {
+          const bytes = buffer.accept(frame);
+          if (bytes) sink.send(bytes);
+        } else {
+          buffer.boundary();
+          if (view.kind !== "voice") throw new BindingError("mismatch");
+          sink.send(frame.message);
+        }
+      }
+      end(CLOSE.dropped);
+    };
+    void read().catch(lost);
+    return {
+      write: (message) => {
+        if (ended || closing) return;
+        if (message instanceof Uint8Array) {
+          for (const part of blocks(message)) {
+            queued += part.data.length;
+            pending.push(part);
+          }
+        } else pending.push({ kind: "voice", message });
+        if (queued > MEDIA_BACKLOG || pending.length > 512) return end(1009);
+        void pump();
+      },
+      close: (clean) => {
+        if (ended || closing) return;
+        closing = true;
+        pending.length = 0;
+        if (!ready || !clean) return end(CLOSE.dropped);
+        pending.push({ kind: "close", clean });
+        void pump();
+      },
+    };
   }
 
   async *followChat(bot: BoundProfile, topic: string | null, signal: AbortSignal) {

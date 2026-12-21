@@ -52,7 +52,9 @@ const voiceKeySchema = z
   .max(512)
   .regex(/^[\x21-\x7e]+$/, "A key has no spaces");
 
-export const chooseVoiceInputSchema = z.object({
+const voiceSelection = voiceBotInputSchema.extend({ everyBot: z.boolean().default(false) });
+
+export const chooseVoiceInputSchema = voiceSelection.extend({
   choice: voiceChoiceSchema,
   key: secret(voiceKeySchema).optional(),
 });
@@ -211,4 +213,4 @@ export const liveReleaseInputSchema = z.object({
   releaseId: z.string().min(1).max(500),
 });
 
-export const chooseCallModeInputSchema = z.object({ mode: callModeSchema });
+export const chooseCallModeInputSchema = voiceSelection.extend({ mode: callModeSchema });

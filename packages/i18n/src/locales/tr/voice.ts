@@ -49,8 +49,11 @@ export const voice: Catalog["voice"] = {
   },
   calls: {
     title: "Aramalar",
-    saved: "Aramalar artık: {{mode}}",
-    now: "Sıradaki arama: {{mode}}.",
+    saved: "{{name}} için arama modu kaydedildi · {{mode}}",
+    savedAll: "Tüm Bot’lar için arama modu kaydedildi · {{mode}}",
+    now: "{{name}} ile sonraki arama · {{mode}}",
+    failed: "Arama modu kaydedilemedi. Tekrar dene.",
+    partial: "Arama modu tüm Bot’lara uygulanamadı. Bazı Bot’ların ayarları değişmiş olabilir.",
     modes: {
       chained: "Sırayla",
       auto: "Hazır olduğunda canlı ses",
@@ -75,8 +78,10 @@ export const voice: Catalog["voice"] = {
     },
   },
   sheet: {
-    description:
-      "Bot’ların seni nasıl duyup sana nasıl cevap verdiği: aramalarda, sesle yazarken ve sesli okurken.",
+    description: "{{name}} sesle yazarken, aramalarda ve sesli okurken bu ayarları kullanır.",
+    everyBot: "Tüm Bot’lara uygula",
+    only: "Ses ve arama modu seçimlerin yalnızca {{name}} için geçerli.",
+    all: "Seçimlerin tüm bilgisayarlardaki Bot’lar için geçerli. İşaretler {{name}} adlı Bot’un ayarlarını gösterir.",
     options: {
       hermes: "Hermes’in kendi sesi",
       openai: "OpenAI API",
@@ -94,24 +99,31 @@ export const voice: Catalog["voice"] = {
     setUp: "Kur",
     settingUp: "Kuruluyor…",
     settingUpNote:
-      "Sunucuya konuşma tanıma kuruluyor. Birkaç dakika sürebilir; sayfadan çıksan da devam eder.",
-    needsSetupNote: "Duyabilmesi için sunucuda bir kerelik kurulum gerekir",
+      "{{name}} adlı Bot’un bilgisayarına konuşma tanıma kuruluyor. Birkaç dakika sürebilir. Sayfadan çıksan da kurulum sürer.",
+    needsSetupNote:
+      "{{name}} adlı Bot’un seni duyabilmesi için kendi bilgisayarında bir kez kurulum gerekir.",
     cantHear: "Henüz duyamıyor",
     cantSpeak: "Henüz konuşamıyor",
-    details: "{{hearing}} ile duyuyor · {{speaking}} ile konuşuyor",
+    details: "{{name}} · {{hearing}} ile duyuyor · {{speaking}} ile konuşuyor",
     nothing: "henüz hiçbir şey",
     keyLabel: "{{name}} anahtarı",
     keyPlaceholder: "Anahtarı yapıştır",
     showKey: "Anahtarı göster",
     hideKey: "Anahtarı gizle",
     useKey: "Bu anahtarı kullan",
+    useKeyAll: "Tüm Bot’lar için kullan",
     checking: "Deneniyor…",
     keyPrivacy:
-      "Anahtar, her Bot için sunucundaki Hermes’e gider. Novogent onu bir daha göstermez.",
+      "Hermes bu anahtarı yalnızca {{name}} için kaydeder. Novogent anahtarı bir daha göstermez.",
+    keyPrivacyAll:
+      "Hermes bu anahtarı tüm bilgisayarlarda her Bot için kaydeder. Novogent anahtarı bir daha göstermez.",
     keyRejected: "Bu anahtar çalışmadı. Kontrol edip tekrar yapıştır.",
     keyNeeded: "Önce bu ses için bir anahtar yapıştır.",
     failed: "Ses değiştirilemedi. Tekrar dene.",
-    saved: "Artık bütün Bot’lar {{name}} ile konuşuyor.",
+    partial: "Ses tüm Bot’lara uygulanamadı. Bazı Bot’ların ayarları değişmiş olabilir.",
+    partialKey: "Ses tüm Bot’lara uygulanamadı. Bazı Bot’ların anahtarı kaydedilmiş olabilir.",
+    saved: "{{name}} için ses kaydedildi · {{voice}}",
+    savedAll: "Tüm Bot’lar için ses kaydedildi · {{voice}}",
     hello: "Merhaba, ben {{name}}. Sesim böyle.",
     member: "Sesi, Novogent’i kuran kişi seçer.",
     loadError: "Ses ayarları okunamıyor. Hermes’in çalıştığından emin ol, sonra tekrar dene.",

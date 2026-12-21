@@ -23,28 +23,50 @@ function blocked(status: LiveStatus, mode: CallMode): LiveEngine | null {
   return engine && !status.engines.find((row) => row.engine === engine)?.available ? engine : null;
 }
 
-/**
- * How calls talk, under the voice choices: turn by turn in the Bot's own voice, or on a vendor's
- * live voice that talks with the person and hands each request to the Bot. An engine its keys
- * cannot start shows what it needs. A tap saves for every Bot; `owner` alone may change it.
- */
-export function CallModes({ botId, owner }: { botId: string; owner: boolean }) {
+/** The scope switch stays locked until a voice or call choice has finished saving. */
+export function useCallModeChoice(name: string) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  return useMutation(
+    orpc.voice.live.choose.mutationOptions({
+      onSuccess: ({ ok }, input) => {
+        clearLiveGrants();
+        void queryClient.invalidateQueries({
+          queryKey: input.everyBot
+            ? orpc.voice.live.status.key()
+            : orpc.voice.live.status.key({ input: { botId: input.botId } }),
+        });
+        if (!ok) {
+          toast.error(t(input.everyBot ? "voice.calls.partial" : "voice.calls.failed"));
+          return;
+        }
+        const mode = t(`voice.calls.modes.${input.mode}`);
+        toast(t(input.everyBot ? "voice.calls.savedAll" : "voice.calls.saved", { mode, name }));
+      },
+      onError: () => toast.error(t("voice.calls.failed")),
+    }),
+  );
+}
+
+/** Availability and the current mode always describe the named Bot, even when applying to all. */
+export function CallModes({
+  botId,
+  name,
+  everyBot,
+  disabled,
+  choose,
+}: {
+  botId: string;
+  name: string;
+  everyBot: boolean;
+  disabled: boolean;
+  choose: ReturnType<typeof useCallModeChoice>;
+}) {
+  const { t } = useTranslation();
   const status = useQuery({
     ...orpc.voice.live.status.queryOptions({ input: { botId } }),
     meta: { ownErrorState: true },
   });
-  const choose = useMutation(
-    orpc.voice.live.choose.mutationOptions({
-      onSuccess: (_result, input) => {
-        clearLiveGrants();
-        void queryClient.invalidateQueries({ queryKey: orpc.voice.live.status.key() });
-        toast(t("voice.calls.saved", { mode: t(`voice.calls.modes.${input.mode}`) }));
-      },
-      onError: () => toast.error(t("voice.sheet.failed")),
-    }),
-  );
   if (!status.data) return null;
   const live = status.data;
 
@@ -62,8 +84,8 @@ export function CallModes({ botId, owner }: { botId: string; owner: boolean }) {
             <li key={mode} className="not-first:separator-t" data-call-mode={mode}>
               <button
                 type="button"
-                onClick={() => !chosen && choose.mutate({ mode })}
-                disabled={!owner || needs !== null || choose.isPending}
+                onClick={() => (!chosen || everyBot) && choose.mutate({ botId, everyBot, mode })}
+                disabled={disabled || needs !== null}
                 aria-current={chosen || undefined}
                 className="flex min-h-15 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors select-none hover:bg-fill-2 focus-visible:-outline-offset-2 disabled:hover:bg-transparent"
               >
@@ -89,7 +111,7 @@ export function CallModes({ botId, owner }: { botId: string; owner: boolean }) {
         })}
       </ul>
       <p className="px-4 text-footnote text-pretty text-ink-2">
-        {t("voice.calls.now", { mode: t(`voice.calls.modes.${live.mode}`) })}
+        {t("voice.calls.now", { name, mode: t(`voice.calls.modes.${live.mode}`) })}
       </p>
     </section>
   );

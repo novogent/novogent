@@ -185,7 +185,7 @@ test("an answer with no setup asking for one is not sent anywhere", async () => 
     { context: context(person(true), installation) },
   );
   assert.deepEqual(result, { answered: false });
-  assert.equal(reached, 1, "only the requested machine was checked");
+  assert.equal(reached, 2, "the requested Bot was verified before and after the refused answer");
 });
 
 test("a page key that is not one is refused before the take over", async () => {

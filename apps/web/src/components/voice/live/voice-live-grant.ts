@@ -17,6 +17,7 @@ import type { LiveEngineMode, LiveHistoryMessage } from "./voice-live";
  */
 
 interface CachedGrant {
+  engine: LiveEngineMode;
   historyKey: string;
   mintedAt: number;
   promise: Promise<LiveGrant>;
@@ -31,11 +32,8 @@ export const GRANT_TTL_MS: Partial<Record<LiveEngineMode, number>> = {
   "grok-live": 240_000,
 };
 
-const cache = new Map<string, CachedGrant>();
-
-function cacheKey(engine: LiveEngineMode, line: LiveLine): string {
-  return `${engine}|${line.botId}`;
-}
+// A new chat or a new sign-in must never inherit the previous caller's credential.
+let cache = new WeakMap<LiveLine, CachedGrant>();
 
 // The grant bakes the history into the persona, so only the exact same history may reuse it:
 // a shape summary collides across chats once their replies hit the history caps.
@@ -64,18 +62,21 @@ export function prewarmLiveGrant(
     return;
   }
 
-  const key = cacheKey(engine, line);
-  const cached = cache.get(key);
+  const cached = cache.get(line);
   const wanted = historyKey(history);
 
-  if (cached && cached.historyKey === wanted && Date.now() - cached.mintedAt < ttl) {
+  if (
+    cached?.engine === engine &&
+    cached.historyKey === wanted &&
+    Date.now() - cached.mintedAt < ttl
+  ) {
     return;
   }
 
   const promise = mintLiveGrant(engine, line, history.length ? { history } : {});
   // A failed prewarm is not an error the user sees: the call mints again and reports that one.
-  promise.catch(() => cache.get(key)?.promise === promise && cache.delete(key));
-  cache.set(key, { historyKey: wanted, mintedAt: Date.now(), promise });
+  promise.catch(() => cache.get(line)?.promise === promise && cache.delete(line));
+  cache.set(line, { engine, historyKey: wanted, mintedAt: Date.now(), promise });
 }
 
 /** The prewarmed grant when it is fresh and was minted for this history, else a new mint. */
@@ -84,12 +85,15 @@ export async function takeLiveGrant(
   line: LiveLine,
   history: LiveHistoryMessage[],
 ): Promise<LiveGrant> {
-  const key = cacheKey(engine, line);
-  const cached = cache.get(key);
-  cache.delete(key);
+  const cached = cache.get(line);
+  cache.delete(line);
   const ttl = GRANT_TTL_MS[engine] ?? 0;
 
-  if (cached && cached.historyKey === historyKey(history) && Date.now() - cached.mintedAt < ttl) {
+  if (
+    cached?.engine === engine &&
+    cached.historyKey === historyKey(history) &&
+    Date.now() - cached.mintedAt < ttl
+  ) {
     try {
       return await cached.promise;
     } catch {
@@ -102,5 +106,5 @@ export async function takeLiveGrant(
 
 /** Drop every prewarmed grant (a config change invalidates their persona/voice). */
 export function clearLiveGrants(): void {
-  cache.clear();
+  cache = new WeakMap();
 }
