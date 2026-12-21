@@ -13,6 +13,7 @@ import { ServerHealth } from "@/components/settings/server-health";
 import { ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { ListSkeleton } from "@/components/states";
+import { useMainBot } from "@/lib/use-main-bot";
 import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/server")({
@@ -77,10 +78,9 @@ function ServerScreen() {
     retry: 1,
     meta: { ownErrorState: true },
   });
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  const mainName = useMainBot()?.name ?? t("settings.mainBot.fallback");
   // Hermes can answer its status while the server can't attach to it; the owner sees the repair then.
   const reach = useHermesReach();
-  const mainName = bots.data?.find((bot) => bot.isDefault)?.name ?? t("settings.mainBot.fallback");
 
   const pressureNote = (kind: "memory" | "disk", pressure: Pressure) =>
     pressure === "critical"

@@ -1,3 +1,4 @@
+import { companyMain } from "@novogent/api/schemas/bot-id";
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { Ask } from "@novogent/api/schemas/chat";
 import type { RosterActivity, RosterBot, RosterWork, Section } from "@novogent/api/schemas/roster";
@@ -60,6 +61,11 @@ export interface RosterRow {
   busy: boolean;
   unread: boolean;
   sectionId: string | null;
+}
+
+export function mainRosterRow(rows: readonly RosterRow[]): RosterRow | null {
+  const main = companyMain(rows.map((row) => row.bot));
+  return rows.find((row) => row.bot === main) ?? null;
 }
 
 const clean = (value: string | undefined | null) => {

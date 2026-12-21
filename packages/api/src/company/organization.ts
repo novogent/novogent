@@ -6,6 +6,7 @@ import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { freshBots } from "../bot-record";
+import { companyMain } from "../schemas/bot-id";
 import type { Bot } from "../schemas/bots";
 import { isPicture } from "../schemas/picture";
 import {
@@ -368,7 +369,7 @@ export class OrganizationDesk extends CompanyDesk {
     const lines = new Map(members.map((member) => [member.key, member.reportsTo]));
     return {
       chart: { members, teams: [...teamLeads(lines)].sort(), botsRead: bots !== null, canEdit },
-      main: bots?.find((bot) => bot.isDefault)?.id ?? null,
+      main: companyMain(bots ?? [])?.id ?? null,
     };
   }
 

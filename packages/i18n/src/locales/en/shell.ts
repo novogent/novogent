@@ -49,6 +49,7 @@ export const shell = {
     what: "What should be done?",
     whatHint: "Pick the 10 best sellers for New Year and prepare an Instagram post.",
     needWords: "Write what should be done.",
+    needBot: "Choose a Bot for this task.",
     attach: "Attach a file",
     detach: "Remove {{name}}",
     dropHint: "or drop a file here",

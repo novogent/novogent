@@ -3,6 +3,7 @@ import { goal } from "@novogent/db/schema/goals";
 import { orgMember } from "@novogent/db/schema/organization";
 import { setup, type Author, type HermesHub } from "@novogent/hermes";
 
+import { primaryProfile } from "../bot-record";
 import { sendToBotChat } from "../live/submit";
 import { readPolicy } from "./policy";
 
@@ -87,7 +88,7 @@ export async function readCompanyFacts(
     db.select({ id: orgMember.id }).from(orgMember).limit(1),
     readPolicy(db),
   ]);
-  const main = listed.find((row) => row.is_default) ?? listed[0];
+  const main = primaryProfile(listed);
   if (!main) return null;
   return {
     main: main.name,

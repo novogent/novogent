@@ -25,6 +25,12 @@ const record = (value: unknown): Record<string, unknown> | null =>
     : null;
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
+/** Only for the primary installation. Each other Hermes also has its own default profile. */
+export function primaryProfile(listed: readonly HermesProfile[]): HermesProfile | undefined {
+  const marked = listed.filter((profile) => profile.is_default);
+  return marked.length === 1 && marked[0]?.name === "default" ? marked[0] : undefined;
+}
+
 /** A Hermes profile as the Bot every client shows. */
 export function toBot(profile: HermesProfile): Bot {
   const meta = record(profile.ui_meta);

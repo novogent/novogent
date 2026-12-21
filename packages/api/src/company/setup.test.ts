@@ -55,6 +55,12 @@ test("a new company's main Bot starts the setup once, out of sight and in no per
   assert.match(sent[0]?.text ?? "", /Write to them in Turkish\./);
 });
 
+test("setup never hands company instructions to the first available Bot", async () => {
+  const { db, hub, sent } = company(["ada"]);
+  assert.equal(await beginSetup(db, hub, OWNER, "en"), false);
+  assert.deepEqual(sent, []);
+});
+
 test("a company with a goal or a second Bot is not set up again", async () => {
   const withGoal = company();
   await withGoal.db

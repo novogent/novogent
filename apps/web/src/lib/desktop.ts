@@ -23,6 +23,7 @@ import {
 import {
   budgetStanding,
   COMPANY_SCOPE,
+  mainRosterRow,
   noteText,
   type RosterRow,
   type RosterState,
@@ -346,7 +347,7 @@ export function useDesktopShell(roster: RosterState): void {
       name: row.bot.name,
       line: lineOf(row.subtitle),
     });
-    const quick = roster.rows.find((row) => row.bot.isDefault)?.bot;
+    const quick = mainRosterRow(roster.rows)?.bot;
     bridge.setAttention({
       waiting: roster.rows.filter((row) => row.face === "waiting").map(item),
       unread: roster.rows.filter((row) => row.unread && row.face !== "waiting").map(item),

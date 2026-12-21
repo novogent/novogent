@@ -29,6 +29,7 @@ import { ServiceSheet } from "@/components/settings/service-sheet";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 import { VoiceRow } from "@/components/voice/voice-row";
+import { useMainBot } from "@/lib/use-main-bot";
 import { orpc } from "@/utils/orpc";
 
 /** `service` opens that service's sheet, as a link to sign in to it again does. */
@@ -51,8 +52,7 @@ function ModelsScreen() {
     retry: retryTransient,
     meta: { ownErrorState: true },
   });
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const main = bots.data?.find((bot) => bot.isDefault);
+  const main = useMainBot();
   const mainName = main?.name ?? t("settings.mainBot.fallback");
   const [picking, setPicking] = useState(false);
   const [helperTask, setHelperTask] = useState<HelperTask | null>(null);

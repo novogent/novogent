@@ -12,6 +12,7 @@ import {
   filteredLines,
   groupRosterRow,
   LOOSE_PLACE,
+  mainRosterRow,
   markSeen,
   neighbourBot,
   nowOf,
@@ -164,6 +165,14 @@ test("the second line falls back from the last message to the role to the main B
     work: routineRun,
   });
   assert.deepEqual(subtitleOf(bot("bora", { reachable: false })), { kind: "unreachable" });
+});
+
+test("only a unique company main can receive work by default", () => {
+  const main = bot("first", {}, { isDefault: true });
+  const other = bot("second", {}, { isDefault: false, profileName: "default" });
+  assert.equal(mainRosterRow(rows([other]).rows), null);
+  assert.equal(mainRosterRow(rows([other, main]).rows)?.id, "first");
+  assert.equal(mainRosterRow(rows([main, bot("default")]).rows), null);
 });
 
 test("the main Bot leads the rows, the rest are newest first, and a Bot at work keeps its place", () => {

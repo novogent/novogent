@@ -16,6 +16,7 @@ import { memoryRouter } from "../routers/memory";
 import { messagingRouter } from "../routers/messaging";
 import { voiceRouter } from "../routers/voice";
 import type { ToolFamily, ToolService } from "../schemas/abilities";
+import { companyMain } from "../schemas/bot-id";
 import type { Bot } from "../schemas/bots";
 import {
   READINESS_ITEMS,
@@ -579,8 +580,8 @@ export async function readReadiness(context: ReadinessContext): Promise<Readines
   const bots = once(async () => freshBots(await hub()));
   const main = once(async () => {
     const listed = await bots();
-    const found = listed.find((bot) => bot.isDefault) ?? listed[0];
-    if (!found) throw new Error("Hermes listed no Bot");
+    const found = companyMain(listed);
+    if (!found) throw new Error("Cannot identify the main Bot");
     return found;
   });
   const reads: Reads = { context, hub, bots, main };

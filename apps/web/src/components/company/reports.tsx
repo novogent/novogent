@@ -1,3 +1,4 @@
+import { companyMain } from "@novogent/api/schemas/bot-id";
 import type { Bot } from "@novogent/api/schemas/bots";
 import type {
   ReportKind,
@@ -822,8 +823,7 @@ export function ReportsScreen({
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const botsById = new Map((bots.data ?? []).map((bot) => [bot.id, bot]));
   const data = state.data;
-  const voice =
-    bots.data?.find((bot) => bot.id === data?.reviewBot) ?? bots.data?.find((bot) => bot.isDefault);
+  const voice = data?.reviewBot ? botsById.get(data.reviewBot) : companyMain(bots.data ?? []);
   // The saved choice is the picker's start, so a change saved anywhere resets it.
   const picker = data ? (
     <ReviewBotPicker

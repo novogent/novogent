@@ -1,5 +1,5 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { stagedInput, type StagedFile } from "@novogent/core";
+import { mainRosterRow, stagedInput, type StagedFile } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { DEFAULT_BOT_HUE, hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
@@ -100,7 +100,7 @@ function PhoneHome() {
 function WidePane() {
   const { t } = useTranslation();
   const { roster } = useShell();
-  const main = roster.rows.find((row) => row.bot.isDefault) ?? roster.rows[0];
+  const main = mainRosterRow(roster.rows);
   const problem =
     roster.status === "offline" || roster.status === "unreachable" ? roster.status : null;
   // The list beside it shows bones while the roster comes; the pane stays empty meanwhile.

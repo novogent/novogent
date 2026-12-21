@@ -15,6 +15,7 @@ import { ListGroup, Row, Tile } from "@/components/settings/list";
 import { LocalModelRow, Progress } from "@/components/settings/local-model-row";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
+import { useMainBot } from "@/lib/use-main-bot";
 import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/local-models")({
@@ -41,8 +42,7 @@ function LocalModelsScreen() {
     retry: false,
     meta: { ownErrorState: true },
   });
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const mainName = bots.data?.find((bot) => bot.isDefault)?.name ?? t("settings.mainBot.fallback");
+  const mainName = useMainBot()?.name ?? t("settings.mainBot.fallback");
 
   const refresh = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.localModels.key() });

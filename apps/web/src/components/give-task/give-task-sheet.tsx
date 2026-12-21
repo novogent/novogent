@@ -13,6 +13,7 @@ import {
   draftWhen,
   EVERY_DAY,
   fileSize,
+  mainRosterRow,
   nameFromInstruction,
   normalizeDays,
   ownDraft,
@@ -222,7 +223,7 @@ function GiveTask({ close }: { close: () => void }) {
   };
 
   const rows = roster.rows;
-  const main = rows.find((row) => row.bot.isDefault) ?? null;
+  const main = mainRosterRow(rows);
   const members = chart.data?.members ?? [];
   const handsOn = (row: RosterRow) =>
     row === main || teamOf(members, row.id).members.some((each) => each.kind === "bot");
@@ -230,9 +231,9 @@ function GiveTask({ close }: { close: () => void }) {
     row,
     chooses: handsOn(row),
   }));
-  const botId =
-    picked && rows.some((row) => row.id === picked) ? picked : (options[0]?.row.id ?? null);
+  const botId = picked ?? main?.id ?? null;
   const pickedRow = rows.find((row) => row.id === botId) ?? null;
+  const needsTarget = !pickedRow && (picked !== null || rows.length > 0 || when !== "now");
   const choosing = pickedRow !== null && handsOn(pickedRow);
   const nameOf = (id: string | null) => rows.find((row) => row.id === id)?.bot.name ?? "";
   const busy = uploading || card.isPending || routine.isPending;
@@ -335,7 +336,7 @@ function GiveTask({ close }: { close: () => void }) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || needsTarget) return;
     const words = text.trim();
     if (!words) {
       setMissing(true);
@@ -563,6 +564,11 @@ function GiveTask({ close }: { close: () => void }) {
         ) : null}
       </div>
 
+      {needsTarget ? (
+        <p role="alert" className={cn(NOTE, "text-danger")}>
+          {t("shell.give.needBot")}
+        </p>
+      ) : null}
       {options.length > 0 ? (
         <div>
           <p id={ids.who} className={LABEL}>
@@ -571,7 +577,7 @@ function GiveTask({ close }: { close: () => void }) {
           <div
             role="radiogroup"
             aria-labelledby={ids.who}
-            aria-describedby={ids.whoNote}
+            aria-describedby={pickedRow ? ids.whoNote : undefined}
             className="scroll-fade-x -mx-4 -my-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] min-[900px]:mx-0 min-[900px]:flex-wrap min-[900px]:gap-1.5 min-[900px]:px-0"
           >
             {options.map((option) => (
@@ -717,7 +723,7 @@ function GiveTask({ close }: { close: () => void }) {
         </Button>
         <MainAction
           type="submit"
-          disabled={busy}
+          disabled={busy || needsTarget}
           aria-busy={busy || undefined}
           icon={busy ? <Spinner /> : <ArrowUpRight aria-hidden />}
           className="h-14 w-full justify-between ps-5.5 pe-2 text-body min-[900px]:h-12 min-[900px]:w-auto min-[900px]:justify-start min-[900px]:gap-3.5 min-[900px]:ps-5 min-[900px]:pe-1.5 [&>span]:size-10 min-[900px]:[&>span]:size-9"

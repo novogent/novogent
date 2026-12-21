@@ -1,6 +1,6 @@
 import { setup, type HermesProfile } from "@novogent/hermes";
 
-import { toBot } from "../bot-record";
+import { primaryProfile, toBot } from "../bot-record";
 import { readReadiness } from "../company/readiness";
 import { beginSetup } from "../company/setup";
 import { protectedProcedure, superadminProcedure } from "../index";
@@ -44,8 +44,8 @@ export const setupRouter = {
       setup.modelReadiness(hub),
       setup.conversationCounts(hub).catch(() => null),
     ]);
-    const listedMain = listed.find((row) => row.is_default) ?? listed[0];
-    if (!listedMain) throw new Error("Hermes listed no profile");
+    const listedMain = primaryProfile(listed);
+    if (!listedMain) throw new Error("Cannot identify the main Bot");
     return {
       canSetUp: context.person?.superadmin === true,
       model,

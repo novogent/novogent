@@ -3,6 +3,7 @@ import { toolsets } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { primaryProfile } from "../bot-record";
 import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { sendToBotChat } from "../live/submit";
@@ -59,7 +60,7 @@ async function toolsOf({ hermes }: Pick<Reads, "hermes">): Promise<Set<string> |
   try {
     const hub = await hermes();
     const bots = await hub.listBots();
-    const main = bots.find((bot) => bot.is_default) ?? bots[0];
+    const main = primaryProfile(bots);
     if (!main) return undefined;
     return new Set((await toolsets.listToolsets(hub.api, main.name)).map((tool) => tool.name));
   } catch {
@@ -165,7 +166,7 @@ async function bringIn(
     },
   );
   settle();
-  const main = (await hub.listBots()).find((row) => row.is_default);
+  const main = primaryProfile(await hub.listBots());
   if (main)
     await sendToBotChat(hub, main.name, appliedPrompt(plan, made, problems), { hidden: true });
 }

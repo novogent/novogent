@@ -51,6 +51,7 @@ export const shell: Catalog["shell"] = {
     what: "Ne yapılmasını istiyorsun?",
     whatHint: "Yılbaşı için en çok satan 10 ürünü seç, Instagram’da bir gönderi hazırla.",
     needWords: "Ne yapılacağını yaz.",
+    needBot: "Bu görev için bir Bot seç.",
     attach: "Dosya ekle",
     detach: "{{name}} dosyasını çıkar",
     dropHint: "ya da dosyayı buraya bırak",
