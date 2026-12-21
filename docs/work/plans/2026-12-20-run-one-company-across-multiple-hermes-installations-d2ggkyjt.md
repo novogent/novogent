@@ -1,10 +1,10 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: blocked
 priority: normal
-owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+owner: null
 dependsOn: []
-reason: null
+reason: Member 9u1fg5ca needs an independent physical computer for the deferred cross-network verification and recovery run.
 history:
   - at: 2026-12-20T23:26:03.849Z
     actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
@@ -72,6 +72,18 @@ history:
     from: in_progress
     to: in_progress
     reason: null
+  - at: 2026-12-21T14:32:22.852Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T14:32:32.781Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: blocked
+    reason: Member 9u1fg5ca needs an independent physical computer for the deferred cross-network verification and recovery run.
 ---
 
 # Run one company across multiple Hermes installations
@@ -128,13 +140,13 @@ Use this table to find the task responsible for a path. A named procedure takes 
 
 ## Acceptance criteria
 
-- [ ] One installation works end to end without pairing or an extra machine choice.
+- [x] One installation works end to end without pairing or an extra machine choice.
 - [ ] One sign-in reaches all enrolled homes, including two with the same profile names and a third added after setup.
 - [ ] Every operation reaches the intended Bot even when both homes return the same local resource identifier.
 - [ ] A team completes work across machines with one traceable outcome and the right actors, permissions, costs, and files.
 - [ ] Every existing feature has evidence through its real entry point at the supported level on both local and remote installations.
 - [ ] A disconnected, incompatible, or revoked home cannot redirect work or grant authority to another home.
-- [ ] A healthy home remains usable during a partial outage, with incomplete totals and undelivered controls visible.
+- [x] A healthy home remains usable during a partial outage, with incomplete totals and undelivered controls visible.
 - [ ] Reconnect reconciles ambiguous writes and missed events without duplicating effects.
 - [ ] Recovery restores the company and its verified homes without merging identities or reviving revoked access.
 - [ ] A second company on the same client receives no data, credentials, or notifications from the first.
@@ -147,8 +159,12 @@ Each task owns its API, consumers, translations, tests, and reference updates. R
 
 ## Evidence
 
+- Twenty-seven member tasks are done. The [integrated verification](../tasks/2026-12-20-verify-feature-parity-under-failure-and-recovery-9u1fg5ca.md) records the remaining physical test. The final API, Bot and documentation comparison found 424 procedures across 49 mounted router keys, eight additions since the planning snapshot, no removals and no unmatched path. The historical table above stays at its original counts.
+- `pnpm smoke --config multi.config.ts --evidence` passed on macOS with two development Hermes 1.0.7 homes on loopback. Web and desktop opened the same second-home attachment. The primary namesake ran the assigned card once while the companion was unavailable. The company recorded the answer, retained the pause through a server restart and delivered the decision on reconnect. Both homes acknowledged the pause. The report, measured call, encrypted local notification, pair and revoke events had the expected identities. The old credential stopped working. The other desktop origin received no sign-in or navigation from this company.
+- Fourteen single-home web checks and five desktop checks passed. The two-home contract passed after f63904ae fixed an abort during revocation. A third home was exercised by a registry fixture. Disconnection, recovery and replacement were also exercised separately with a local TLS proxy and isolated backup fixtures (1rarhkyg). No independent physical computer took part.
+
 - e0a46c8 amended the architecture decisions. The entry-point review (7a5d262) traced 417 procedures under 49 keys, including `apps.backend` added after the planning snapshot. 294380e and 2260761 established the two-home development contract. The first three tasks are complete.
-- The identity task xnwojfhr passed the single-home browser, name-reuse and two-home binding checks. An isolated SQLite database and two local Hermes 1.0.7 installations kept distinct identities and Bot Chats across reconnects. f7ce72e switched public requests and links to company Bot IDs. No integrated company journey has run across machines. Desktop, iOS and Android lack that proof.
+- The identity task xnwojfhr passed the single-home browser, name-reuse and two-home binding checks. An isolated SQLite database and two local Hermes 1.0.7 installations kept distinct identities and Bot Chats across reconnects. f7ce72e switched public requests and links to company Bot IDs. At this stage the cross-machine journey still lacked client evidence.
 
 The initial review on 2026-12-20 found one hub in `apps/server/src/services.ts`, one installation per hub in `packages/hermes/src/hub.ts`, and a profile name as the public Bot ID in `packages/api/src/bot-record.ts`. The installed Hermes release stamp and repository tag identify 1.0.7. At planning time the entry-point mapping covered 416 indexed procedures under 49 router keys. No multi-machine behavior has been verified by this review.
 
@@ -156,4 +172,4 @@ The initial review on 2026-12-20 found one hub in `apps/server/src/services.ts`,
 
 The amended [company boundary](../../../.agents/skills/novogent/decisions/005-self-hosted-installation-per-company.md) governs implementation. The installed Hermes guide covers cross-machine work in `user-guide/bot-mode.md` under `hermes peer`. Peer messaging alone cannot supply the company roster, all management operations, or company authorization. A company must never need an open desktop app to keep its Bots working.
 
-Continue in this checkout. The development database was preserved and replaced with a fresh schema, as authorized. Continue with server routing (9vwa5slu). Keep the integrated acceptance criteria open until verified through the product.
+Continue in this checkout. The development databases and the demo template marker were preserved before fresh schemas were initialized. Resume the plan before resuming 9u1fg5ca. Use an independent test computer for the third home, retain both local controls, and repeat the combined journey with cross-network disconnect and recovery. Keep native iOS and Android, live provider delivery, real operating-system service upgrades and production recovery outside the local verification claim.
