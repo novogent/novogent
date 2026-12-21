@@ -28,6 +28,7 @@ export const groups = {
   stop: "Stop the group",
   stopFailed: "The group could not be stopped. Try again.",
   sendTo: "Send to {{names}}",
+  whichBot: "More than one Bot has that name. Type @ and pick a Bot from the list.",
   line: {
     stopping: "Stopping…",
     needsOk: "{{name}} needs your OK",

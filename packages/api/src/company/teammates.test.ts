@@ -59,6 +59,24 @@ test("an unknown teammate, the Bot itself and a question from the Bot Chat are r
   assert.deepEqual(delivered, []);
 });
 
+test("namesakes require a handle and cannot intercept a different Bot's handle", async () => {
+  const { hermes, delivered } = hub();
+  const local = await hermes();
+  local.listBots = async () => [
+    { name: "ada" },
+    { name: "other", display_name: "Bora" },
+    { name: "bora", display_name: "Bora" },
+  ];
+  await assert.rejects(
+    askTeammate(hermes, "ada", { teammate: "Bora", message: "?" }, "ambiguous"),
+    (error: unknown) => error instanceof ToolRefusal && /Several Bots/.test(error.message),
+  );
+  assert.equal(delivered.length, 0);
+  const answer = await askTeammate(hermes, "ada", { teammate: "@bora", message: "?" }, "ambiguous");
+  assert.equal(answer.teammate, "bora");
+  assert.equal(delivered.length, 1);
+});
+
 test("a fourth question to the same teammate from one chat within half an hour is refused", async () => {
   const { hermes, delivered } = hub();
   const ask = (now: number) =>

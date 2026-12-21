@@ -51,13 +51,25 @@ export async function askTeammate(
   // Bot Mode keeps a Bot's name in its own record, not always in the profile's display name.
   const bots = await freshBots(hub);
   const wanted = args.teammate.replace(/^@/, "").toLowerCase();
-  const target = bots.find((bot) => bot.id === wanted || bot.name.toLowerCase() === wanted);
+  const handleMatches = bots.filter((bot) => bot.profileName === wanted);
+  const matches =
+    args.teammate.startsWith("@") && handleMatches.length
+      ? handleMatches
+      : bots.filter((bot) => bot.profileName === wanted || bot.name.toLowerCase() === wanted);
   const others = bots
-    .filter((bot) => bot.id !== profile)
-    .map((bot) => (bot.name !== bot.id ? `${bot.name} (@${bot.id})` : `@${bot.id}`));
+    .filter((bot) => bot.profileName !== profile)
+    .map((bot) =>
+      bot.name !== bot.profileName ? `${bot.name} (@${bot.profileName})` : `@${bot.profileName}`,
+    );
+  const [target] = matches;
   if (!target)
     throw new ToolRefusal(`No teammate named ${args.teammate}. Teammates: ${others.join(", ")}.`);
-  if (target.id === profile) throw new ToolRefusal("You can't ask yourself; pick a teammate.");
+  if (matches.length > 1)
+    throw new ToolRefusal(
+      `Several Bots match ${args.teammate}. Use one handle from ${others.join(", ")}.`,
+    );
+  if (target.profileName === profile)
+    throw new ToolRefusal("You can't ask yourself; pick a teammate.");
   if (session) {
     const chat = await hub.bot(profile).openBotChat();
     if (session === chat.sessionId || session === chat.storedSessionId)
@@ -69,15 +81,18 @@ export async function askTeammate(
         "Put further results or corrections in your own work (on a card, its completion summary) " +
         "and ask again only with a new question.",
     );
-  const handle = bots.find((bot) => bot.id === profile)?.name || profile;
+  const handle = bots.find((bot) => bot.profileName === profile)?.name || profile;
   const delivery = {
     id: teammates.deliveryId(),
     message: `Message from ${handle} (@${profile}): ${args.message}`,
     from: { profile, handle },
   };
-  const answer = await teammates.askTeammate(() => hub.bot(target.id).relayDelivery(delivery), {
-    timeoutMs,
-  });
+  const answer = await teammates.askTeammate(
+    () => hub.bot(target.profileName).relayDelivery(delivery),
+    {
+      timeoutMs,
+    },
+  );
   const name = target.name;
   switch (answer.status) {
     case "answered":

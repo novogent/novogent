@@ -7,6 +7,7 @@ import {
   insertMention,
   mentionOptions,
   mentionRanges,
+  mentionWord,
   outgoingText,
   toHandles,
   toNames,
@@ -25,6 +26,31 @@ test("typed names become handles on the way out and names on the way back", () =
   // The longest name wins, so a name with a space is one mention.
   assert.equal(toHandles("Ask @Research Desk now", members), "Ask @research-desk now");
   assert.equal(toNames("(@research-desk)", members), "(@Research Desk)");
+});
+
+test("a shared name cannot broadcast or change the member chosen by handle", () => {
+  const first = { id: "one", name: "Analyst", handle: "ada" };
+  const second = { id: "two", name: "Analyst", handle: "bora" };
+  const team = [first, second];
+  assert.equal(mentionWord(second, team), "bora");
+  assert.equal(outgoingText("@Analyst please check", team), null);
+  assert.deepEqual(addressed("@Analyst", team), { everyone: false, ids: [] });
+  assert.equal(
+    outgoingText("> @Analyst\n@bora please check", team),
+    "> Analyst\n@bora please check",
+  );
+  assert.equal(toNames("@ada and @bora", team), "@ada and @bora");
+  assert.deepEqual(addressed("@bora", team), { everyone: false, ids: ["two"] });
+});
+
+test("a display name cannot displace another member's handle or the whole group", () => {
+  const first = { id: "one", name: "Everyone", handle: "ada" };
+  const second = { id: "two", name: "Ada", handle: "bora" };
+  const team = [first, second];
+  assert.equal(mentionWord(first, team), "ada");
+  assert.equal(mentionWord(second, team), "bora");
+  assert.deepEqual(addressed("@ada", team), { everyone: false, ids: ["one"] });
+  assert.equal(toNames("@bora", team), "@bora");
 });
 
 test("e-mail addresses and unknown handles stay as written", () => {

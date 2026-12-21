@@ -17,8 +17,8 @@ export interface GroupRoom extends RoomState {
   /** The conversation could not be read. */
   historyFailed: boolean;
   loadingOlder: boolean;
-  /** Sends the person's words; `members` (the Bots' names now) turn typed names into handles. */
-  send: (text: string, members: readonly Mentionable[]) => Promise<void>;
+  /** Returns false when no unique addressee can be chosen. The composer then keeps its draft. */
+  send: (text: string, members: readonly Mentionable[]) => boolean;
   /** Sends a message that failed again. */
   retrySend: (pendingId: string) => Promise<void>;
   /** Takes a failed message back; returns its text for the composer. */
@@ -121,12 +121,15 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
   );
 
   const send = useCallback(
-    async (text: string, members: readonly Mentionable[]) => {
+    (text: string, members: readonly Mentionable[]) => {
       const trimmed = text.trim();
-      if (!trimmed) return;
-      const out = { id: messageId(), text: outgoingText(trimmed, members) };
+      if (!trimmed) return false;
+      const words = outgoingText(trimmed, members);
+      if (words === null) return false;
+      const out = { id: messageId(), text: words };
       dispatch({ type: "sent", id: out.id, text: trimmed, at: Date.now() });
-      await deliver(out.id, out);
+      void deliver(out.id, out);
+      return true;
     },
     [deliver],
   );

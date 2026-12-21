@@ -3,6 +3,7 @@ import {
   insertMention,
   mentionOptions,
   mentionRanges,
+  mentionWord,
   type MentionOption,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
@@ -120,7 +121,7 @@ export const RoomComposer = forwardRef<
     const next = insertMention(
       draft,
       { start: mention.start, caret },
-      option.kind === "everyone" ? EVERYONE : option.member.name,
+      option.kind === "everyone" ? EVERYONE : mentionWord(option.member, members),
     );
     setActive(0);
     place(next.text, next.caret);
@@ -281,7 +282,7 @@ export const RoomComposer = forwardRef<
                 <span className="flex min-w-0 flex-1 items-center gap-3">
                   <BotFace botId={option.member.id} hue={option.member.hue} size={24} />
                   <span className="min-w-0 flex-1 truncate text-subhead font-medium text-accent">
-                    {option.member.name}
+                    {mentionWord(option.member, members)}
                   </span>
                 </span>
               )}

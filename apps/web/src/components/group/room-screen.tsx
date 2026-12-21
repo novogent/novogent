@@ -2,6 +2,7 @@ import type { Ask } from "@novogent/api/schemas/chat";
 import {
   memberFace,
   membersLive,
+  mentionWord,
   nextSpeakers,
   pausedRound,
   roomLine,
@@ -62,10 +63,14 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   );
   const addressing = asked.everyone ? [] : asked.ids;
   const joinNames = useJoinNames();
-  const nameOf = (id: string) => members.find((member) => member.id === id)?.name ?? id;
-  const sendTo = asked.everyone
-    ? undefined
-    : t("groups.sendTo", { names: joinNames(asked.ids.map(nameOf)) });
+  const nameOf = (id: string) => {
+    const member = members.find((each) => each.id === id);
+    return member ? mentionWord(member, members) : id;
+  };
+  const sendTo =
+    asked.everyone || !asked.ids.length
+      ? undefined
+      : t("groups.sendTo", { names: joinNames(asked.ids.map(nameOf)) });
 
   const lineWords = useRoomLineWords(members);
   const line = lineWords(
@@ -97,11 +102,14 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   const { send, stop, continueRound, approve, retryTurn, rename, setup, remove } = room;
   const submit = useCallback(
     (text: string) => {
+      if (!send(text, members)) {
+        if (text.trim()) toast.error(t("groups.whichBot"));
+        return;
+      }
       setDraft("");
       follow.stick();
-      void send(text, members);
     },
-    [send, members, follow],
+    [send, members, follow, t],
   );
   const onStop = useCallback(() => {
     stop().catch(() => toast.error(t("groups.stopFailed")));

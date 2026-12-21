@@ -1,7 +1,7 @@
 /**
  * Mentions in a group. People write a Bot's name ("@Nova"); Hermes routes a group's message on the
- * handles it was made with ("@nova"). Text goes out with handles and comes back with names, so a
- * person never has to know a handle. Only the person's own words address anyone: a quoted line or
+ * handles it was made with ("@nova"). The picker uses handles when names collide.
+ * Only the person's own words address anyone: a quoted line or
  * code names a Bot without asking it. An e-mail address or an unknown "@word" stays as written.
  */
 
@@ -12,11 +12,12 @@ export interface Mentionable {
   handle: string;
 }
 
-/** Where a mention sits in a text; `member` is unset for "@everyone" or "@all". */
+/** A name shared by several members cannot be sent until the person picks a handle. */
 export interface MentionRange<M extends Mentionable = Mentionable> {
   start: number;
   end: number;
   member?: M;
+  ambiguous?: true;
 }
 
 const EVERYONE_WORDS = ["everyone", "all"];
@@ -29,8 +30,9 @@ const opensWord = (before: string | undefined) =>
 
 interface Matcher {
   pattern: RegExp | null;
-  /** Each lower-cased name and handle, to the member's place in the list. */
-  byWord: Map<string, number>;
+  /** A null index marks a word owned by more than one member. */
+  byWord: Map<string, number | null>;
+  labels: Map<string, string>;
 }
 
 // Built once per member list: a thread's text is scanned on every streamed word.
@@ -39,11 +41,27 @@ const matchers = new WeakMap<readonly Mentionable[], Matcher>();
 function matcher(members: readonly Mentionable[]): Matcher {
   const known = matchers.get(members);
   if (known) return known;
-  const byWord = new Map<string, number>();
+  const byWord = new Map<string, number | null>();
+  const handles = new Map<string, number | null>();
+  const add = (map: Map<string, number | null>, word: string, index: number) => {
+    const key = word.toLowerCase();
+    map.set(key, map.has(key) ? null : index);
+  };
   members.forEach((member, index) => {
-    byWord.set(member.handle.toLocaleLowerCase(), index);
-    byWord.set(member.name.toLocaleLowerCase(), index);
+    add(byWord, member.name, index);
+    add(handles, member.handle, index);
   });
+  const labels = new Map<string, string>();
+  members.forEach((member, index) => {
+    const key = member.name.toLowerCase();
+    const distinct =
+      byWord.get(key) === index &&
+      !EVERYONE_WORDS.includes(key) &&
+      (!handles.has(key) || handles.get(key) === index);
+    labels.set(member.id, distinct ? member.name : member.handle);
+  });
+  // A stored handle must still address the same member after someone else adopts that name.
+  for (const [handle, index] of handles) byWord.set(handle, index);
   // Longest first, so "@Research Desk" wins over "@Research".
   const words = [...new Set([...byWord.keys(), ...EVERYONE_WORDS])]
     .filter(Boolean)
@@ -51,7 +69,7 @@ function matcher(members: readonly Mentionable[]): Matcher {
   const pattern = words.length
     ? new RegExp(`@(${words.map(escape).join("|")})(?![\\p{L}\\p{N}_-])`, "giu")
     : null;
-  const made = { pattern, byWord };
+  const made = { pattern, byWord, labels };
   matchers.set(members, made);
   return made;
 }
@@ -68,9 +86,13 @@ export function mentionRanges<M extends Mentionable>(
   for (const match of text.matchAll(pattern)) {
     const start = match.index;
     if (!opensWord(start > 0 ? text[start - 1] : undefined)) continue;
-    const word = (match[1] ?? "").toLocaleLowerCase();
+    const word = (match[1] ?? "").toLowerCase();
     const everyone = EVERYONE_WORDS.includes(word);
     const index = everyone ? undefined : byWord.get(word);
+    if (index === null) {
+      out.push({ start, end: start + match[0].length, ambiguous: true });
+      continue;
+    }
     const member = index === undefined ? undefined : members[index];
     if (!everyone && !member) continue;
     out.push({ start, end: start + match[0].length, ...(member ? { member } : {}) });
@@ -93,16 +115,23 @@ function replaceRanges(
 }
 
 /** "@Nova, thoughts?" becomes "@nova, thoughts?". */
-export function toHandles(text: string, members: readonly Mentionable[]): string {
-  return replaceRanges(text, mentionRanges(text, members), (range) =>
+export function toHandles(text: string, members: readonly Mentionable[]): string | null {
+  const ranges = mentionRanges(text, members);
+  if (ranges.some((range) => range.ambiguous)) return null;
+  return replaceRanges(text, ranges, (range) =>
     range.member ? `@${range.member.handle}` : text.slice(range.start, range.end).toLowerCase(),
   );
+}
+
+/** What the picker inserts and a reopened message can address again. */
+export function mentionWord(member: Mentionable, members: readonly Mentionable[]): string {
+  return matcher(members).labels.get(member.id) ?? member.handle;
 }
 
 /** "@nova, thoughts?" becomes "@Nova, thoughts?". */
 export function toNames(text: string, members: readonly Mentionable[]): string {
   return replaceRanges(text, mentionRanges(text, members), (range) =>
-    range.member ? `@${range.member.name}` : text.slice(range.start, range.end),
+    range.member ? `@${mentionWord(range.member, members)}` : text.slice(range.start, range.end),
   );
 }
 
@@ -131,16 +160,17 @@ const QUOTED = /```[\s\S]*?(?:```|$)|`[^`\n]*`|^[ \t]*>.*$/gm;
  * The text a group receives: mentions in the person's own words become handles, and quoted lines
  * and code lose their "@", so Hermes routes the message only to whom the person asks.
  */
-export function outgoingText(text: string, members: readonly Mentionable[]): string {
+export function outgoingText(text: string, members: readonly Mentionable[]): string | null {
   let out = "";
   let at = 0;
   for (const match of text.matchAll(QUOTED)) {
-    out +=
-      toHandles(text.slice(at, match.index), members) +
-      quiet(unmention(match[0], members), members);
+    const own = toHandles(text.slice(at, match.index), members);
+    if (own === null) return null;
+    out += own + quiet(unmention(match[0], members), members);
     at = match.index + match[0].length;
   }
-  return out + toHandles(text.slice(at), members);
+  const tail = toHandles(text.slice(at), members);
+  return tail === null ? null : out + tail;
 }
 
 /** Who a message asks: the members it names in the person's own words, or everyone. */
@@ -150,6 +180,7 @@ export function addressed(
 ): { everyone: boolean; ids: string[] } {
   const own = text.replace(QUOTED, " ");
   const ranges = mentionRanges(own, members);
+  if (ranges.some((range) => range.ambiguous)) return { everyone: false, ids: [] };
   if (ranges.length === 0 || ranges.some((range) => !range.member))
     return { everyone: true, ids: members.map((member) => member.id) };
   const named = new Set(ranges.flatMap((range) => (range.member ? [range.member.id] : [])));

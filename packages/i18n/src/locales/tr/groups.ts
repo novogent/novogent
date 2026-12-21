@@ -30,6 +30,7 @@ export const groups: Catalog["groups"] = {
   stop: "Grubu durdur",
   stopFailed: "Grup durdurulamadı. Tekrar dene.",
   sendTo: "{{names}} için gönder",
+  whichBot: "Bu adı birden fazla Bot kullanıyor. @ yazıp listeden bir Bot seç.",
   line: {
     stopping: "Durduruluyor…",
     needsOk: "{{name}} senden onay bekliyor",
