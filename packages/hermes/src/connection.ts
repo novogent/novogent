@@ -1172,6 +1172,16 @@ export class BotConnection {
     return (await this.openBotChat()).sessionId;
   }
 
+  /** A profile CLI read can outlive deletion even if its process reports success. */
+  async readProfile<T>(read: () => Promise<T>): Promise<T> {
+    await this.verifyProfile();
+    try {
+      return await read();
+    } finally {
+      await this.verifyProfile();
+    }
+  }
+
   /** A closed socket can reconnect. A removed Bot must never attach to a namesake. */
   retire(): void {
     this.retired = true;

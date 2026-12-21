@@ -58,6 +58,25 @@ test("a replacement retires the old handle even if the gateway never listed the 
   assert.equal(hub.bot("default"), primary);
 });
 
+test("a plugin read cannot return a late result for a replaced profile", async (t) => {
+  const { home, dir } = await setup(t);
+  const hub = new HermesHub({ install: { home, bin: "unused", agentDir: home } });
+  t.after(() => hub.close());
+  const bot = hub.bot("ada");
+  await assert.rejects(
+    bot.readProfile(async () => {
+      await rename(dir("ada"), dir("old"));
+      await mkdir(dir("ada"));
+      return true;
+    }),
+    NoSuchBot,
+  );
+  await assert.rejects(
+    bot.readProfile(async () => assert.fail("ran on the replacement")),
+    NoSuchBot,
+  );
+});
+
 test("a stale gateway row stays retired until Hermes clears the completed deletion", async (t) => {
   const { home, dir, list } = await setup(t);
   const marker = join(dir(".deleted"), "ada");

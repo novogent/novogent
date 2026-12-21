@@ -73,12 +73,13 @@ const listedSchema = z.array(z.object({ name: z.string(), status: z.string() }).
  * Hermes's own listing reports it (`plugins list --json`, status `enabled`).
  */
 export async function isEnabled(hub: HermesHub, name: string): Promise<boolean> {
-  assertProfileName(name);
-  const { stdout } = await run(hub.install.bin, ["-p", name, "plugins", "list", "--json"], {
-    env: hermesProcessEnv(hub.install),
-    timeout: 60_000,
-    maxBuffer: 4 << 20,
-  });
+  const { stdout } = await hub.bot(name).readProfile(() =>
+    run(hub.install.bin, ["-p", name, "plugins", "list", "--json"], {
+      env: hermesProcessEnv(hub.install),
+      timeout: 60_000,
+      maxBuffer: 4 << 20,
+    }),
+  );
   const listed = listedSchema.parse(JSON.parse(stdout));
   return listed.some((plugin) => plugin.name === PLUGIN && plugin.status === "enabled");
 }
