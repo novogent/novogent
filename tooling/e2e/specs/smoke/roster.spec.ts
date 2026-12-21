@@ -5,6 +5,7 @@ import { rpc, type StateCookie } from "../../src/account.ts";
 import { describeViolations, scanAccessibility } from "../../src/accessibility.ts";
 import { unreached } from "../../src/capture.ts";
 import { steerLiveStream } from "../../src/live-socket.ts";
+import { openNamesakes } from "../../src/roster.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
@@ -89,6 +90,15 @@ async function asksOf(
   const asks = at(entry, "live", "asks");
   return Array.isArray(asks) ? asks.map((ask) => String(at(ask, "id"))) : [];
 }
+
+test("namesakes on the phone keep their faces, activity and chat links", async ({
+  page,
+  stack,
+  owner,
+}) => {
+  await page.setViewportSize(PHONE);
+  await openNamesakes(page, stack, owner, fixtures);
+});
 
 test("the phone home lists the Bots, the main Bot first and then the newest conversation, and opens a chat by keyboard", async ({
   page,

@@ -32,7 +32,9 @@ test(
     const both = Promise.withResolvers<Roster>();
     const offline = Promise.withResolvers<Roster>();
     const recovered = Promise.withResolvers<Roster>();
+    let updates = 0;
     const unsubscribe = roster.subscribe((snapshot) => {
+      updates++;
       if (snapshot.bots.length === 1 && snapshot.bots[0]?.reachable) first.resolve(snapshot);
       if (snapshot.bots.length !== 2) return;
       const remote = snapshot.bots.find((row) => !row.bot.isDefault);
@@ -44,7 +46,15 @@ test(
       const single = await first.promise;
       assert.equal(single.companyId, primary.id);
       assert.equal(single.bots[0]?.bot.machine, undefined);
-      const id = await installations.attachRemote(connect());
+      const link = connect();
+      const delayed = Promise.withResolvers<() => void>();
+      const follow = link.followRoster.bind(link);
+      link.followRoster = (bots, since, signal, emit) =>
+        follow(bots, since, signal, (rows) => {
+          if (rows.some((row) => row.live.running)) delayed.resolve(() => emit(rows));
+          emit(rows);
+        });
+      const id = await installations.attachRemote(link);
       const joined = await both.promise;
       const [main, sibling] = joined.bots;
       assert.ok(main && sibling);
@@ -64,6 +74,10 @@ test(
         next.bots.map((row) => row.bot.id),
         [main.bot.id, sibling.bot.id],
       );
+      const late = await delayed.promise;
+      const before = updates;
+      late();
+      assert.equal(updates, before, "the retired link cannot issue a stale snapshot");
     } finally {
       unsubscribe();
     }

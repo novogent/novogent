@@ -26,6 +26,7 @@ function home(key: string, version = "1.0.7") {
       proof: name,
     })),
   };
+  tiePromptFiles(hub, () => false);
   hub.discover = async () => roster;
   return hub;
 }
@@ -101,6 +102,18 @@ test("reconnect checks the installation and a missing home cannot empty the rost
   assert.equal(await company.resolve(b), restored);
   assert.equal(installationOf(restored), id);
   assert.equal((await list()).filter((bot) => bot.id === b).length, 1);
+  const discovered = await first.discover();
+  first.discover = async () => ({
+    ...discovered,
+    profiles: discovered.profiles.filter((item) => item.profile.name !== "ada"),
+  });
+  await company.resolve();
+  const after = await list();
+  assert.deepEqual(
+    after.filter((bot) => bot.profileName === "ada").map((bot) => bot.id),
+    [b],
+  );
+  assert.equal(await company.resolve(b), restored);
   await company.close();
   assert.ok(!first.isCurrent(original));
   await assert.rejects(company.resolve(), reason("unreachable"));

@@ -40,6 +40,7 @@ import { evidenceRun, STAMP_KEYWORD, unreached } from "../../src/capture.ts";
 import { createdChat } from "../../src/chat.ts";
 import { choose, selectNamed } from "../../src/controls.ts";
 import { countLiveCalls } from "../../src/live-socket.ts";
+import { openNamesakes } from "../../src/roster.ts";
 import { fakeMicRecording, fakeMicSwitches } from "../../src/fake-mic.ts";
 import { sha256Of, uploadThroughDrops, workingFolder, writeRandomFile } from "../../src/files.ts";
 import { giveFakeVoice } from "../../src/fake-voice.ts";
@@ -1262,6 +1263,16 @@ test("a routine set up in the window's chat runs on time, and its result arrives
   } finally {
     await removeMine().catch(() => undefined);
   }
+});
+
+test("namesakes in the window keep their faces, activity and chat links", async ({
+  stack,
+  owner,
+}) => {
+  shell = await launch(shellData, "en");
+  const page = await shell.firstWindow();
+  await expect(page.locator("a[data-roster-link]").first()).toBeVisible({ timeout: 60_000 });
+  await openNamesakes(page, stack, owner, fixtures);
 });
 
 test("a Bot's page in the window changes its name, title, look, model, abilities and connections, and the Bot list shows them", async ({
