@@ -34,7 +34,8 @@ import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { compareVersions } from "@novogent/installer";
 import { captureRequestSchema, type CaptureRequest } from "@novogent/installer/backup";
 import { createORPCClient, ORPCError } from "@orpc/client";
-import { RPCLink } from "@orpc/client/websocket";
+import { StandardRPCLink } from "@orpc/client/standard";
+import { ClientPeer } from "@orpc/standard-server-peer";
 
 import type { BudgetAction } from "./budget-actions";
 import type { UsageWindow } from "../schemas/budget";
@@ -74,8 +75,45 @@ export class RemoteHome {
       "addEventListener" | "removeEventListener" | "send" | "readyState" | "close"
     >,
   ): RemoteHome {
-    const client: PeerClient = createORPCClient(new RPCLink({ websocket: socket }));
-    const home = new RemoteHome(session, client, () => socket.close());
+    // oRPC can finish encoding a cancellation after revocation. Reject the pending calls
+    // through the peer instead of throwing from its asynchronous abort listener.
+    const peer = new ClientPeer((frame) => {
+      if (home.signal.aborted || socket.readyState !== WebSocket.OPEN) return home.close();
+      try {
+        if (typeof frame === "string" || frame instanceof ArrayBuffer) socket.send(frame);
+        else if (frame instanceof Uint8Array) socket.send(Uint8Array.from(frame));
+        else socket.send(new Uint8Array(frame).slice());
+      } catch {
+        home.close();
+      }
+    });
+    const link = new StandardRPCLink(
+      {
+        async call(request) {
+          home.signal.throwIfAborted();
+          const response = await peer.request(request);
+          return { ...response, body: async () => response.body };
+        },
+      },
+      { url: "http://orpc" },
+    );
+    const home: RemoteHome = new RemoteHome(session, createORPCClient(link), () => {
+      peer.close({ reason: home.signal.reason });
+      socket.close();
+    });
+    const receive = async (data: unknown) => {
+      const frame = data instanceof Blob ? await data.arrayBuffer() : data;
+      if (
+        typeof frame !== "string" &&
+        !(frame instanceof ArrayBuffer) &&
+        !(frame instanceof Uint8Array)
+      )
+        return home.close();
+      if (!home.signal.aborted) await peer.message(frame);
+    };
+    socket.addEventListener("message", (event) => {
+      void receive(event.data).catch(() => home.close());
+    });
     socket.addEventListener("close", () => home.close(), { once: true });
     return home;
   }

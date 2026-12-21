@@ -86,6 +86,55 @@ function home(
   return new RemoteHome(link, client, () => undefined);
 }
 
+test("a closing socket settles an in-flight call even when its abort frame is still encoding", async () => {
+  const sent = Promise.withResolvers<void>();
+  let sends = 0;
+  class ClosingSocket extends EventTarget {
+    readyState = 1;
+    send() {
+      sends++;
+      sent.resolve();
+    }
+    close() {
+      this.readyState = 2;
+    }
+  }
+  const socket = new ClosingSocket();
+  const remote = RemoteHome.connected(session, socket);
+  const cancel = new AbortController();
+  const pending = assert.rejects(remote.probe(cancel.signal), reason("unreachable"));
+  await sent.promise;
+  await new Promise<void>((done) => setImmediate(done));
+  cancel.abort();
+  remote.close();
+  await pending;
+  await new Promise<void>((done) => setImmediate(done));
+  socket.dispatchEvent(new Event("close"));
+  await assert.rejects(remote.probe(AbortSignal.timeout(1000)), reason("unreachable"));
+  assert.equal(sends, 1);
+});
+
+test("an unavailable transport closes only its own pending calls", async () => {
+  for (const loss of ["send", "malformed"]) {
+    class BrokenSocket extends EventTarget {
+      readyState = 1;
+      send() {
+        if (loss === "send") throw new Error("transport lost");
+        this.dispatchEvent(new MessageEvent("message", { data: "invalid" }));
+      }
+      close() {
+        this.readyState = 3;
+        this.dispatchEvent(new Event("close"));
+      }
+    }
+    const socket = new BrokenSocket();
+    const remote = RemoteHome.connected(session, socket);
+    await assert.rejects(remote.probe(AbortSignal.timeout(1000)), reason("unreachable"));
+    assert.equal(socket.readyState, 3);
+    assert.ok(remote.signal.aborted);
+  }
+});
+
 test("usage replies must match the requested window, profile proof and operation exactly once", async () => {
   for (const defect of ["window", "proof", "duplicate"]) {
     const remote = home(async function* ({ stamp }, command) {

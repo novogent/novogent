@@ -24,6 +24,7 @@ catalog:
   "@types/node": ^26.6.6
   varlock: 1.25.0
   "@orpc/server": ^1.16.2
+  "@orpc/standard-server-peer": ^1.16.2
   "@orpc/openapi": ^1.16.2
   "@orpc/zod": ^1.16.2
   better-auth: 1.7.22

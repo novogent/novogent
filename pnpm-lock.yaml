@@ -75,6 +75,9 @@ catalogs:
     '@orpc/server':
       specifier: ^1.16.2
       version: 1.16.6
+    '@orpc/standard-server-peer':
+      specifier: ^1.16.2
+      version: 1.16.6
     '@orpc/tanstack-query':
       specifier: ^1.16.2
       version: 1.16.6
@@ -796,6 +799,9 @@ importers:
       '@orpc/server':
         specifier: 'catalog:'
         version: 1.16.6(ws@8.23.0)
+      '@orpc/standard-server-peer':
+        specifier: 'catalog:'
+        version: 1.16.6
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.5(@libsql/client@0.18.0)(zod@4.6.7)

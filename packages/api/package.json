@@ -23,6 +23,7 @@
     "@novogent/tokens": "workspace:*",
     "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
+    "@orpc/standard-server-peer": "catalog:",
     "drizzle-orm": "catalog:",
     "minisearch": "catalog:",
     "tailwindcss": "catalog:",
