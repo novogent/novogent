@@ -12,8 +12,8 @@ Every `accounts` and `localModels` input includes `home` plus the fields listed 
 | `settings.setPicture` | person | picture or null | the person's picture | [settings](../../../../../packages/api/src/routers/settings.ts) |
 | `settings.hermesReach` / `.repairHermes` / `.updateHermes` | superadmin | maintenance options or update request | affected work, repair or update stream | [settings](../../../../../packages/api/src/routers/settings.ts) |
 | `settings.stopWorkForHermesUpdate` / `.cancelHermesUpdate` | superadmin | update control | stop or cancellation result | [settings](../../../../../packages/api/src/routers/settings.ts) |
-| `hermesSettings.list` | protected | settings selection | available settings | [hermesSettings](../../../../../packages/api/src/routers/hermes-settings.ts) |
-| `hermesSettings.set` | superadmin | setting and value | updated setting | [hermesSettings](../../../../../packages/api/src/routers/hermes-settings.ts) |
+| `hermesSettings.list` | protected | `botId`, optional `within` | sections and settings from the bound profile, secret values hidden | [hermesSettings](../../../../../packages/api/src/routers/hermes-settings.ts) |
+| `hermesSettings.set` | superadmin | `botId`, `key`, `value` | the target checks ownership and type. The company records the change and routes undo to the same Bot | [hermesSettings](../../../../../packages/api/src/routers/hermes-settings.ts) |
 | `secrets.request` / `.submit` | signed-in | request reference or values from a person | request details or action result | [secrets](../../../../../packages/api/src/routers/secrets.ts) |
 | `scans.request` / `.start` | signed-in | request reference or link selection | request details or scan progress | [scans](../../../../../packages/api/src/routers/scans.ts) |
 | `backups.status` / `.restorable` / `.previewSchedule` | superadmin | schedule or restore selection where needed | configuration, restore points or next runs | [backups](../../../../../packages/api/src/routers/backups.ts) |

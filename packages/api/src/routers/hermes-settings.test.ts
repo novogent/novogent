@@ -14,11 +14,13 @@ import { z } from "zod";
 
 import { actionsOf, runAction } from "../bot-calls";
 import { ToolRefusal } from "../company/desk";
+import { enrollmentFixture } from "../company/enrollment.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context, ServerContext } from "../context";
 import { companyRouter } from "./company";
-import { SETTING_RULES, hermesSettingsRouter, settingRefusal } from "./hermes-settings";
+import { SETTING_RULES, settingRefusal } from "../company/setting-actions";
+import { hermesSettingsRouter } from "./hermes-settings";
 import { appRouter } from "./index";
 
 // A Bot's Hermes settings through their real callers: the procedures with sessions better-auth's
@@ -298,6 +300,51 @@ test("set checks Hermes's type, records the value before and after, and the chan
   assert.deepEqual(
     writes().map((entry) => entry.profile),
     ["ada", "ada"],
+  );
+});
+
+test("a companion enforces model ownership and the company undoes only its own Bot's setting", async (t) => {
+  const { db, owner, installations, connect, second, roster } = await enrollmentFixture(t);
+  Object.assign(second.api, { request: hub.api.request.bind(hub.api) });
+  const home = await installations.attachRemote(connect());
+  const bot = (await roster()).find((bot) => !bot.isDefault);
+  assert.ok(bot);
+  const asOwner = {
+    context: {
+      db,
+      installations,
+      hermes: installations.resolve,
+      session: owner,
+      trustedOrigins: [],
+    },
+  };
+  const set = (key: string, value: string) =>
+    call(hermesSettingsRouter.set, { botId: bot.id, key, value }, asOwner);
+  const list = (within: string) =>
+    call(hermesSettingsRouter.list, { botId: bot.id, within }, asOwner);
+  await assert.rejects(set("model", "blocked"), refused(/models\.set/));
+  await assert.rejects(set("auxiliary.vision.api_key", "blocked"), refused(/secret/));
+  const models = await list("model");
+  assert.match(models.settings[0]?.refused ?? "", /models\.set/);
+  const hidden = await list("auxiliary");
+  assert.equal(hidden.settings[0]?.value, null);
+  assert.equal(writes().length, 0);
+  assert.equal((await set("timezone", "UTC")).changed, true);
+  const [entry] = (await call(companyRouter.audit, {}, asOwner)).entries;
+  assert.ok(entry?.subject === "hermesSetting");
+  assert.equal(entry.botId, bot.id);
+  await installations.disconnect(home);
+  await assert.rejects(
+    call(companyRouter.undo, { id: entry.id }, asOwner),
+    (error: unknown) => error instanceof ORPCError && error.code === "SERVICE_UNAVAILABLE",
+  );
+  assert.equal(writes().length, 1);
+  await installations.attachRemote(connect(), home);
+  await call(companyRouter.undo, { id: entry.id }, asOwner);
+  assert.equal((await list("timezone")).settings[0]?.value, "");
+  assert.deepEqual(
+    writes().map((entry) => entry.profile),
+    ["default", "default"],
   );
 });
 

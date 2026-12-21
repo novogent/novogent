@@ -91,7 +91,7 @@ const fail = (message: string): never => {
 console.log(`hermes ${hub.install.version ?? "?"} at ${hub.install.agentDir}`);
 if (hub.install.version !== hermesSettings.RULES_REVIEWED_AT)
   fail(
-    `the settings rules were reviewed at Hermes ${hermesSettings.RULES_REVIEWED_AT}: review SETTING_RULES in packages/api/src/routers/hermes-settings.ts against this Hermes's settings (GET /api/config/schema), guard any that changes the approval rules, lets a Bot's commands out of their container or that the Novogent server runs on, then set RULES_REVIEWED_AT in packages/hermes/src/settings.ts to ${hub.install.version ?? "?"}`,
+    `the settings rules were reviewed at Hermes ${hermesSettings.RULES_REVIEWED_AT}: review SETTING_RULES in packages/api/src/company/setting-actions.ts against this Hermes's settings (GET /api/config/schema), guard any that changes the approval rules, lets a Bot's commands out of their container or that the Novogent server runs on, then set RULES_REVIEWED_AT in packages/hermes/src/settings.ts to ${hub.install.version ?? "?"}`,
   );
 const bots = await hub.listBots();
 console.log(`bots: ${bots.map((b) => b.name).join(", ")}`);

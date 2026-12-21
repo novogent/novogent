@@ -1,8 +1,6 @@
-import { profileName } from "./identity";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
-import { hermesSettings, type HermesHub } from "@novogent/hermes";
 import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -463,33 +461,21 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
   );
 }
 
-/**
- * Writes one setting of a Bot's Hermes config and records the change with the value it replaced.
- * Hermes is written first, so a refused write leaves no record; a value the setting already had
- * records nothing. Returns both values as Hermes holds them.
- */
-export async function changeHermesSetting(
+export async function recordSettingChange(
   db: Database,
-  hub: HermesHub,
   actor: Actor,
-  setting: { botId: string; key: string },
-  value: unknown,
-  undoes: string | null = null,
-): Promise<{ before: unknown; after: unknown; changed: boolean }> {
-  const written = await hermesSettings.writeSetting(
-    hub.api,
-    profileName(hub, setting.botId),
-    setting.key,
-    value,
-  );
-  if (!written.changed) return written;
+  botId: string,
+  written: { key: string; before: unknown; after: unknown; changed: boolean },
+  undoes: string | null,
+) {
+  if (!written.changed) return;
   await db.transaction(
     async (tx) => {
       await recordChange(tx, {
         actor,
         at: await entryMoment(tx),
         subject: HERMES_SETTING,
-        subjectId: `${setting.botId}:${setting.key}`,
+        subjectId: `${botId}:${written.key}`,
         before: { value: written.before },
         after: { value: written.after },
         undoes,
@@ -497,7 +483,6 @@ export async function changeHermesSetting(
     },
     { behavior: "immediate" },
   );
-  return written;
 }
 
 /**

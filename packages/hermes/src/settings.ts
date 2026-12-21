@@ -13,7 +13,7 @@ import { assertProfileName } from "./profile-name";
 // setting a later Hermes adds is listed here with no change to Novogent.
 
 /**
- * The Hermes version whose settings `SETTING_RULES` (packages/api/src/routers/hermes-settings.ts)
+ * The Hermes version whose settings `SETTING_RULES` (packages/api/src/company/setting-actions.ts)
  * was last reviewed against. A setting a newer Hermes adds is open to `hermesSettings.set` until a
  * rule guards it, so `pnpm hermes:contract` fails on any other version until the list is reviewed.
  */

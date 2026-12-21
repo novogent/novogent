@@ -1,15 +1,16 @@
+import { changeHermesSetting } from "./hermes-settings";
+import { BindingError } from "../company/bindings";
 import { publishCompany } from "../company/delivery";
 import { discoverBots, profileName } from "../company/identity";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
-import { HermesApiError, hermesSettings, novogentPlugin, profiles } from "@novogent/hermes";
+import { hermesSettings, novogentPlugin, profiles } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { readAppearance, writeAppearance, writeLogo, writeName } from "../company/appearance";
 import {
-  changeHermesSetting,
   EntryNotFound,
   listAudit,
   NotUndoable,
@@ -257,20 +258,17 @@ export const companyRouter = {
         throw error;
       });
       if (setting) {
-        const hub = await context.hermes(setting.botId);
-        await changeHermesSetting(
-          context.db,
-          hub,
-          context.actor,
-          setting,
-          setting.value,
-          input.id,
-        ).catch((error: unknown) => {
-          // A Bot that is gone, or a value Hermes no longer takes, cannot come back.
-          const gone = error instanceof HermesApiError && error.status === 404;
-          if (gone || error instanceof hermesSettings.SettingRefused) throw errors.NOT_UNDOABLE();
-          throw error;
-        });
+        await changeHermesSetting(context, context.actor, setting, input.id).catch(
+          (error: unknown) => {
+            // A Bot that is gone, or a value Hermes no longer takes, cannot come back.
+            const gone =
+              (error instanceof ORPCError && error.code === "NOT_FOUND") ||
+              (error instanceof BindingError &&
+                (error.reason === "unknown" || error.reason === "removed"));
+            if (gone || error instanceof hermesSettings.SettingRefused) throw errors.NOT_UNDOABLE();
+            throw error;
+          },
+        );
         return { subject: "hermesSetting" as const };
       }
       const undone = await undoChange(context.db, context.actor, input.id).catch(

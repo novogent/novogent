@@ -1,3 +1,4 @@
+import type { SettingAction } from "./setting-actions";
 import type { ModelAction } from "./model-host";
 import type { PickerAction } from "./model-picker";
 import type { RosterAction } from "./filing";
@@ -298,6 +299,21 @@ export class RemoteHome {
     if (
       reply.kind !== "modelService" ||
       (reply.result.op !== action.op && reply.result.op !== "refused")
+    )
+      throw new BindingError("mismatch");
+    return reply.result;
+  }
+
+  async settings(bot: BoundProfile, action: SettingAction, signal?: AbortSignal) {
+    const reply = await this.request(
+      { kind: "settings", target: destination(bot), action },
+      randomUUID(),
+      signal,
+    );
+    if (
+      reply.kind !== "settings" ||
+      (reply.result.op !== action.op && reply.result.op !== "refused") ||
+      (reply.result.op === "set" && (action.op !== "set" || reply.result.change.key !== action.key))
     )
       throw new BindingError("mismatch");
     return reply.result;
