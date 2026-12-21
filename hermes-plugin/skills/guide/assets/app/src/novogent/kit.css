@@ -1,0 +1,17 @@
+/* Novogent's base styles, copied from packages/ui/src/styles/globals.css by `pnpm app-kit`. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./variants.css";
+@import "./tokens.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Every primitive draws from Novogent's tokens (packages/tokens), where the themes live. */
+@layer base {
+  * {
+    border-color: var(--ng-line);
+  }
+  body {
+    font-family: var(--font-sans);
+  }
+}

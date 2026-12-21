@@ -83,7 +83,8 @@ export function AppFrame({ app, className }: { app: AppSummary; className?: stri
       post,
       navigate: (to) => void router.history.push(to),
       storage: deviceStorage(storageKey(person.id, app.name)),
-      fonts: () => pageFontFaces(["Inter", "Geist Mono"]),
+      // The fonts of Novogent's own screens, which the template's kit sets its text and titles in.
+      fonts: () => pageFontFaces(["Inter", "Roundo", "Geist Mono"]),
     });
     hostRef.current = host;
     // The frame's origin is opaque, so only its window tells its messages from another page's.

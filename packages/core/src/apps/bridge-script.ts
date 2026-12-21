@@ -2,7 +2,9 @@
  * The bridge the server puts first in an app's page (ADR-028), apart from its host so the server
  * imports no client code. Storage a sandboxed frame lacks is kept in memory and mirrored to the
  * host, `window.novogent` carries the calls, the server part's requests, the prompts and the theme,
- * and an uncaught error is reported once per message.
+ * and an uncaught error is reported once per message. The scheme the page was asked for (`?scheme=`)
+ * is on the root as `light` or `dark` before the app draws, so Novogent's tokens follow the person's
+ * theme from the first frame rather than the device's.
  */
 export const APP_BRIDGE = `(function(){
 var D=document,R=D.documentElement,seq=0,waiting={},themed=[],seen={},helloed,hello=null;
@@ -16,7 +18,9 @@ Object.defineProperty(s,"length",{get:function(){return Object.keys(d).length;}}
 var local=memory(true),session=memory(false);
 try{window.localStorage.getItem("novogent");}catch(x){try{Object.defineProperty(window,"localStorage",{value:local,configurable:true});}catch(y){}}
 try{window.sessionStorage.getItem("novogent");}catch(x){try{Object.defineProperty(window,"sessionStorage",{value:session,configurable:true});}catch(y){}}
-function paint(t){R.setAttribute("data-scheme",t.scheme);R.classList.toggle("dark",t.scheme==="dark");R.style.colorScheme=t.scheme;
+function scheme(s){R.setAttribute("data-scheme",s);R.classList.toggle("dark",s==="dark");R.classList.toggle("light",s==="light");R.style.colorScheme=s;}
+var asked=/[?&]scheme=(dark|light)(?:&|$)/.exec(location.search);if(asked)scheme(asked[1]);
+function paint(t){scheme(t.scheme);
 Object.keys(t.colors).forEach(function(n){R.style.setProperty(n,t.colors[n]);});themed.forEach(function(f){try{f(t.scheme);}catch(x){}});}
 var ready=new Promise(function(r){helloed=r;});
 function receive(e){var d=e.data;if(typeof d==="string"){try{d=JSON.parse(d);}catch(x){return;}}if(!d||typeof d.type!=="string")return;

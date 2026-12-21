@@ -59,6 +59,7 @@ test("the gate runs the brief's steps in order, ending with the turbo tasks", ()
       "emoji",
       "attribution",
       "deps",
+      "app-kit",
       "migrations",
       "ctx",
       "validate",

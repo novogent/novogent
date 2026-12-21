@@ -8,7 +8,7 @@ Build an app when people come back to the same tool again and again and its data
 
 ## Start from the template
 
-Read each file of `assets/app/` with skill_view (name `novogent:guide`, file_path such as `assets/app/package.json`) and write it into a folder of the working folder, such as `apps/customer-list`. The files are `novogent-app.json`, `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `src/main.tsx`, `src/novogent.d.ts` and `src/styles.css`: a Vite, React and TypeScript project with the bridge typed and the company's look wired in. Then:
+Copy the template folder whole into a folder of the working folder, such as `apps/customer-list`, with the terminal: `cp -R <guide>/assets/app apps/customer-list`, where `<guide>` is the guide skill's directory, which Hermes names after the guide as `[Skill directory: …]` and skill_view of `novogent:guide` returns as `skill_dir`. It is a Vite, React and TypeScript project with the bridge typed (`src/novogent.d.ts`), a starting screen (`src/main.tsx`) and Novogent's own controls and design (`src/novogent/`). If the terminal cannot reach that folder, read each file of `assets/app/` with skill_view (name `novogent:guide`, file_path such as `assets/app/src/novogent/ui/button.tsx`; the skill's file list names them all) and write it into the app's folder unchanged. Then:
 
 1. Write `novogent-app.json` (below).
 2. Build the screens in `src/`. Keep the project's `base: "./"` in `vite.config.ts`: the app is served under its own address, and a file it names from `/` is not found.
@@ -107,7 +107,13 @@ async def orders(request: Request):
 
 ## Its look
 
-The app sits on Novogent's grey ground: draw white cards on it, as Novogent's own screens do, and follow "Designing a page" in `references/live-pages.md`. The bridge sets the colours of the person's light or dark theme as CSS variables on the page (`--background`, `--foreground`, `--card`, `--fill`, `--muted-foreground`, `--border`, `--accent`, `--accent-foreground`, `--success`, `--warning`, `--danger` and the rest named there, `--chart-1` to `--chart-8` for data), adds the `dark` class and `data-scheme="dark"` in the dark theme, and loads Inter and Geist Mono. The template's `src/styles.css` already uses them. Write every word in the people's language, and make each screen work at 375 pixels wide with targets at least 44 pixels high.
+An app looks like the rest of Novogent: it is drawn with Novogent's own controls and design, which the template carries in `src/novogent/`. Leave those files as they are; style your screens with classes around them.
+
+- **Controls.** Import them from `src/novogent/ui/`: `Button` and `IconButton` (`button.tsx`; `variant="primary"` for the screen's one main action, `secondary` for the rest, `quiet` for a text action, `quietDanger` for Remove), `Input`, `Textarea` and `Field` (`field.tsx`, a field with its label and error line), `Switch`, `Segmented` (two to five choices), `Select`, `SearchField`, `FilterPills`, `Slider`, menus (`dropdown-menu.tsx`, `context-menu.tsx`), `Popover`, `Spinner`, `Skeleton` and `SkeletonGroup`. `Select` and `SearchField` say a few words themselves: set them in the people's language in `WORDS` in `src/main.tsx`.
+- **Surfaces and type.** Tailwind classes name Novogent's design: the grey ground is the page's own; put content on white cards (`card`, with the padding you choose) and list rows inside a card as `src/main.tsx` draws them (`not-first:separator-t` between rows). Colours are `bg`, `elevated`, `fill-1` to `fill-3`, `ink`, `ink-2`, `ink-3`, `line`, `accent`, `highlight`, `success`, `warning`, `danger` and their `-soft` grounds (`text-ink-2`, `bg-fill-1`); text sizes are `text-caption`, `text-footnote`, `text-subhead`, `text-body`, `text-title`, `text-headline` and `text-large`; `font-heading` sets a title in Roundo and `tabular-nums` lines figures up. Icons come from `lucide-react`, as in Novogent.
+- **Theme and fonts.** Novogent puts the person's light or dark theme on the page (the `light` or `dark` class and `data-scheme`) and hands it Inter, Roundo and Geist Mono, so the controls and classes follow both with nothing to set. The theme's colours are also CSS variables for hand-written styles (`--background`, `--foreground`, `--card`, `--fill`, `--muted-foreground`, `--border`, `--accent`, `--accent-foreground`, `--success`, `--warning`, `--danger`, `--chart-1` to `--chart-8` for data, and the rest named in "Designing a page" in `references/live-pages.md`).
+
+Write every word in the people's language, and make each screen work at 375 pixels wide with targets at least 44 pixels high.
 
 ## Keep it working
 

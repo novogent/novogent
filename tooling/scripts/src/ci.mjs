@@ -38,6 +38,7 @@ export const steps = [
   { id: "emoji", title: "emoji", script: "emoji:check" },
   { id: "attribution", title: "no attribution to a person", script: "attribution:check" },
   { id: "deps", title: "dependency catalog", script: "deps:check" },
+  { id: "app-kit", title: "app template kit", script: "app-kit:check" },
   { id: "migrations", title: "migrations reach the schema", script: "db:check" },
   { id: "ctx", title: "knowledge index and memory", script: "ctx:check" },
   { id: "validate", title: "architecture validators", script: "validate" },

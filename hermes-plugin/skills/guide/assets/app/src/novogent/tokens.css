@@ -1,0 +1,761 @@
+/* Novogent's design tokens, copied from packages/tokens/src/tokens.css by `pnpm app-kit`. */
+/*
+ * Novogent design tokens (.agents/skills/novogent/references/web-ui/design-system.md, motion.md).
+ * Raw tokens are --ng-*; Tailwind utilities are mapped in @theme below (bg-bg, text-ink, bg-accent, …).
+ * Dark: the system setting, unless html has class "light"/"dark" or data-theme="light"/"dark".
+ * `.scheme-dark` gives a subtree the dark palette in either theme: the navigation frame is black in
+ * both, so every control drawn on it reads the dark values. `.scheme-light` does the same with the
+ * light palette.
+ */
+
+:root {
+  color-scheme: light dark;
+}
+
+:root,
+.scheme-light {
+  --ng-dark: 0;
+
+  /* A cool grey ground under white cards; the neutrals lean a hair toward violet (hue 286). */
+  --ng-bg: oklch(0.951 0.004 301);
+  --ng-elevated: oklch(1 0 0);
+  --ng-sunken: oklch(0.968 0.003 286);
+  /* A white panel inside the grey ground (`.scheme-panel`) and the grey of the cards on it. */
+  --ng-panel: oklch(1 0 0);
+  --ng-panel-card: oklch(0.968 0.003 286);
+  --ng-ink-base: 0.179 0.006 286;
+  --ng-scrim: oklch(0.179 0.006 286 / 0.34);
+  --ng-field: oklch(1 0 0);
+  --ng-field-hover: oklch(0.975 0.002 286);
+  /* A field's own edge, 3:1 on its ground; a button's edge is `line`, its label identifies it. */
+  --ng-field-line: oklch(0.86 0.004 286);
+  --ng-accent-ink: oklch(1 0 0);
+  /* Keyboard focus and the text selection: the one blue, in both themes the frame and the page. */
+  --ng-focus: oklch(0.504 0.199 259);
+  --ng-selection: oklch(0.9 0.05 255);
+  --ng-danger: oklch(0.53 0.21 25);
+  /* Words on a solid danger fill, 4.5:1 or more in both themes. */
+  --ng-danger-ink: oklch(1 0 0);
+  --ng-success: oklch(0.5 0.13 150);
+  --ng-warning: oklch(0.54 0.15 65);
+  --ng-info: oklch(0.504 0.199 259);
+  /* Solid tints rather than an alpha over whatever lies behind, so a pill reads the same everywhere. */
+  --ng-danger-soft: oklch(0.955 0.03 25);
+  --ng-success-soft: oklch(0.955 0.035 150);
+  --ng-warning-soft: oklch(0.955 0.05 85);
+  /* Code in replies; each keeps 4.5:1 on --ng-sunken, where code blocks sit. */
+  --ng-code-keyword: oklch(0.5 0.17 300);
+  --ng-code-string: oklch(0.5 0.13 150);
+  --ng-code-number: oklch(0.52 0.13 55);
+  --ng-code-name: oklch(0.5 0.12 250);
+  --ng-code-type: oklch(0.5 0.085 200);
+  /*
+   * The data in what a Bot sends (a chart's series, a widget's figures): eight hues, each 3:1 or
+   * more on --ng-sunken. The one-accent rule is the app's own; a Bot's content takes every hue.
+   */
+  --ng-data-1: oklch(0.58 0.17 258);
+  --ng-data-2: oklch(0.64 0.16 55);
+  --ng-data-3: oklch(0.6 0.15 150);
+  --ng-data-4: oklch(0.6 0.19 350);
+  --ng-data-5: oklch(0.56 0.17 295);
+  --ng-data-6: oklch(0.6 0.1 195);
+  --ng-data-7: oklch(0.64 0.14 85);
+  --ng-data-8: oklch(0.56 0.19 25);
+  /* The navigation frame around the page: the ink's black in both themes, so it reads as a frame. */
+  --ng-frame: oklch(0.179 0.006 286);
+  /*
+   * The one highlight, lime, the same in both themes with the dark ink on it: where the person is
+   * (the current rail item), what counts for them (a count badge) and Give a task. Never a page fill.
+   */
+  --ng-highlight: oklch(0.913 0.185 118);
+  --ng-highlight-ink: oklch(0.179 0.006 286);
+  /*
+   * The antenna ball of Novogent's mark (NOVOGENT_MARK in index.ts): the highlight's lime on a dark
+   * ground; on a light one the lime fades, so the ball takes it darkened to 3:1 on white.
+   */
+  --ng-mark: oklch(0.64 0.17 126);
+
+  /* A card is told apart by its white on the grey ground; a 4 % edge keeps it on a white sheet. */
+  --ng-shadow-card: 0 0 0 1px oklch(0.179 0.006 286 / 0.04);
+  /* Menus, popovers, the composer and a switch's thumb: an 8 % edge under soft drops. */
+  --ng-shadow-float:
+    0 0 0 1px oklch(0 0 0 / 0.08), 0 2px 3px -1px oklch(0 0 0 / 0.06),
+    0 4px 6px -2px oklch(0 0 0 / 0.06), 0 12px 24px -6px oklch(0 0 0 / 0.08);
+  --ng-shadow-sheet:
+    0 0 0 1px oklch(0 0 0 / 0.08), 0 2px 3px -1px oklch(0 0 0 / 0.06),
+    0 8px 12px -4px oklch(0 0 0 / 0.06), 0 16px 24px -6px oklch(0 0 0 / 0.06),
+    0 32px 48px -8px oklch(0 0 0 / 0.08);
+  --ng-shadow-field: 0 1px 2px 0 oklch(0 0 0 / 0.04);
+}
+
+:root {
+  /*
+   * Two densities. A finger gets the comfortable sizes: 44 px targets and text at the phone's
+   * sizes. A mouse on a wide window gets the admin's: 32 px controls and 13 px rows. Everything is
+   * in rem, so the text-size setting scales both.
+   */
+  --ng-text-caption: 0.75rem;
+  --ng-lh-caption: 1rem;
+  --ng-text-footnote: 0.8125rem;
+  --ng-lh-footnote: 1.125rem;
+  --ng-text-subhead: 0.9375rem;
+  --ng-lh-subhead: 1.25rem;
+  --ng-text-body: 1rem;
+  --ng-lh-body: 1.5rem;
+  --ng-text-title: 1.125rem;
+  --ng-lh-title: 1.5rem;
+  --ng-text-headline: 1.375rem;
+  --ng-lh-headline: 1.75rem;
+  --ng-text-large: 1.75rem;
+  --ng-lh-large: 2.125rem;
+  --ng-text-figure: 2.5rem;
+  --ng-lh-figure: 2.75rem;
+  --ng-control-sm: 2rem;
+  --ng-control-md: 2.75rem;
+  --ng-control-lg: 3.125rem;
+  --ng-control-field: 2.75rem;
+  --ng-control-row: 2.75rem;
+}
+
+@media (min-width: 900px) and (pointer: fine) {
+  :root {
+    --ng-text-caption: 0.6875rem;
+    --ng-lh-caption: 0.875rem;
+    --ng-text-footnote: 0.75rem;
+    --ng-lh-footnote: 1rem;
+    --ng-text-subhead: 0.8125rem;
+    --ng-lh-subhead: 1.25rem;
+    --ng-text-body: 0.875rem;
+    --ng-lh-body: 1.25rem;
+    --ng-text-title: 0.9375rem;
+    --ng-lh-title: 1.375rem;
+    --ng-control-sm: 1.75rem;
+    --ng-control-md: 2rem;
+    --ng-control-lg: 2.25rem;
+    --ng-control-field: 2rem;
+    --ng-control-row: 2rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme="light"]) {
+    --ng-dark: 1;
+    --ng-bg: oklch(0.155 0.004 286);
+    --ng-elevated: oklch(0.224 0.008 286);
+    --ng-sunken: oklch(0.18 0.005 286);
+    --ng-panel: oklch(0.224 0.008 286);
+    --ng-panel-card: oklch(0.271 0.009 286);
+    --ng-ink-base: 0.965 0.003 286;
+    --ng-scrim: oklch(0 0 0 / 0.55);
+    --ng-field: oklch(0.19 0.006 286);
+    --ng-field-hover: oklch(0.215 0.007 286);
+    --ng-field-line: oklch(0.5 0.006 286);
+    --ng-accent-ink: oklch(0.179 0.006 286);
+    --ng-mark: var(--ng-highlight);
+    --ng-focus: oklch(0.7 0.158 259);
+    --ng-selection: oklch(0.35 0.07 255);
+    --ng-danger: oklch(0.68 0.18 25);
+    --ng-danger-ink: oklch(0.14 0 0);
+    --ng-success: oklch(0.72 0.14 150);
+    --ng-warning: oklch(0.81 0.14 75);
+    --ng-info: oklch(0.7 0.158 259);
+    --ng-danger-soft: oklch(0.27 0.06 25);
+    --ng-success-soft: oklch(0.27 0.05 150);
+    --ng-warning-soft: oklch(0.28 0.05 85);
+    --ng-code-keyword: oklch(0.78 0.13 300);
+    --ng-code-string: oklch(0.8 0.13 150);
+    --ng-code-number: oklch(0.8 0.12 65);
+    --ng-code-name: oklch(0.78 0.1 250);
+    --ng-code-type: oklch(0.8 0.1 200);
+    --ng-data-1: oklch(0.72 0.15 258);
+    --ng-data-2: oklch(0.76 0.14 55);
+    --ng-data-3: oklch(0.74 0.15 150);
+    --ng-data-4: oklch(0.72 0.17 350);
+    --ng-data-5: oklch(0.72 0.15 295);
+    --ng-data-6: oklch(0.78 0.1 195);
+    --ng-data-7: oklch(0.82 0.14 85);
+    --ng-data-8: oklch(0.7 0.17 25);
+    --ng-shadow-card: inset 0 0 0 1px oklch(1 0 0 / 0.04);
+    --ng-shadow-float:
+      0 0 0 1px oklch(1 0 0 / 0.1), 0 8px 16px -4px oklch(0 0 0 / 0.5),
+      0 16px 32px -8px oklch(0 0 0 / 0.4);
+    --ng-shadow-sheet:
+      0 0 0 1px oklch(1 0 0 / 0.1), 0 8px 16px -4px oklch(0 0 0 / 0.5),
+      0 32px 64px -12px oklch(0 0 0 / 0.6);
+    --ng-shadow-field: 0 1px 0 0 oklch(0 0 0 / 0.3);
+  }
+}
+
+/* A theme chosen in the app sets the scheme too: frames and form controls follow it, not the system. */
+:root.light,
+:root[data-theme="light"],
+.scheme-light {
+  color-scheme: light;
+}
+
+:root.dark,
+:root[data-theme="dark"],
+.scheme-dark {
+  color-scheme: dark;
+  --ng-dark: 1;
+  --ng-bg: oklch(0.155 0.004 286);
+  --ng-elevated: oklch(0.224 0.008 286);
+  --ng-sunken: oklch(0.18 0.005 286);
+  --ng-panel: oklch(0.224 0.008 286);
+  --ng-panel-card: oklch(0.271 0.009 286);
+  --ng-ink-base: 0.965 0.003 286;
+  --ng-scrim: oklch(0 0 0 / 0.55);
+  --ng-field: oklch(0.19 0.006 286);
+  --ng-field-hover: oklch(0.215 0.007 286);
+  --ng-field-line: oklch(0.5 0.006 286);
+  --ng-accent-ink: oklch(0.179 0.006 286);
+  --ng-mark: var(--ng-highlight);
+  --ng-focus: oklch(0.7 0.158 259);
+  --ng-selection: oklch(0.35 0.07 255);
+  --ng-danger: oklch(0.68 0.18 25);
+  --ng-danger-ink: oklch(0.14 0 0);
+  --ng-success: oklch(0.72 0.14 150);
+  --ng-warning: oklch(0.81 0.14 75);
+  --ng-info: oklch(0.7 0.158 259);
+  --ng-danger-soft: oklch(0.27 0.06 25);
+  --ng-success-soft: oklch(0.27 0.05 150);
+  --ng-warning-soft: oklch(0.28 0.05 85);
+  --ng-code-keyword: oklch(0.78 0.13 300);
+  --ng-code-string: oklch(0.8 0.13 150);
+  --ng-code-number: oklch(0.8 0.12 65);
+  --ng-code-name: oklch(0.78 0.1 250);
+  --ng-code-type: oklch(0.8 0.1 200);
+  --ng-data-1: oklch(0.72 0.15 258);
+  --ng-data-2: oklch(0.76 0.14 55);
+  --ng-data-3: oklch(0.74 0.15 150);
+  --ng-data-4: oklch(0.72 0.17 350);
+  --ng-data-5: oklch(0.72 0.15 295);
+  --ng-data-6: oklch(0.78 0.1 195);
+  --ng-data-7: oklch(0.82 0.14 85);
+  --ng-data-8: oklch(0.7 0.17 25);
+  --ng-shadow-card: inset 0 0 0 1px oklch(1 0 0 / 0.04);
+  --ng-shadow-float:
+    0 0 0 1px oklch(1 0 0 / 0.1), 0 8px 16px -4px oklch(0 0 0 / 0.5),
+    0 16px 32px -8px oklch(0 0 0 / 0.4);
+  --ng-shadow-sheet:
+    0 0 0 1px oklch(1 0 0 / 0.1), 0 8px 16px -4px oklch(0 0 0 / 0.5),
+    0 32px 64px -12px oklch(0 0 0 / 0.6);
+  --ng-shadow-field: 0 1px 0 0 oklch(0 0 0 / 0.3);
+}
+
+/*
+ * The page's own ground and ink, read where the root declares them, so a part of the frame that
+ * belongs to the page (the open tab that joins it) takes them back inside the dark frame with
+ * `.scheme-page`.
+ */
+:root {
+  --ng-page-dark: var(--ng-dark);
+  --ng-page-bg: var(--ng-bg);
+  --ng-page-ink-base: var(--ng-ink-base);
+  /*
+   * The ink plate a summary or a waiting decision leads with (`bg-plate` under `.scheme-dark`):
+   * the frame's black on a light page, a lifted grey on a dark one. Resolved here, so it keeps
+   * the page's scheme inside the plate's own dark one.
+   */
+  --ng-plate: color-mix(
+    in oklab,
+    var(--ng-frame),
+    oklch(0.296 0.011 286) calc(var(--ng-page-dark) * 100%)
+  );
+}
+.scheme-page {
+  --ng-dark: var(--ng-page-dark);
+  --ng-bg: var(--ng-page-bg);
+  --ng-ink-base: var(--ng-page-ink-base);
+}
+/* A white panel inside the grey ground: its ground is the panel and its cards the panel's grey. */
+.scheme-panel {
+  --ng-bg: var(--ng-panel);
+  --ng-elevated: var(--ng-panel-card);
+}
+
+/*
+ * The tokens derived from the ink. A custom property resolves where it is declared, so these are
+ * declared again wherever the ink changes (a `.scheme-dark` or `.scheme-page` subtree, say);
+ * otherwise a subtree would inherit the page's ink. The accent is the ink: Novogent's controls are
+ * monochrome, and the only colours on screen are the Bots' faces, the lime highlight, the status
+ * colours, the focus blue and the mark.
+ */
+:root,
+.scheme-light,
+.scheme-dark,
+.scheme-page,
+.scheme-panel {
+  --ng-ink: oklch(var(--ng-ink-base));
+  --ng-ink-2: oklch(var(--ng-ink-base) / calc(0.7 - 0.02 * var(--ng-dark)));
+  --ng-ink-3: oklch(var(--ng-ink-base) / calc(0.62 - 0.06 * var(--ng-dark)));
+  --ng-fill-1: oklch(var(--ng-ink-base) / calc(0.04 + 0.01 * var(--ng-dark)));
+  --ng-fill-2: oklch(var(--ng-ink-base) / calc(0.07 + 0.02 * var(--ng-dark)));
+  --ng-fill-3: oklch(var(--ng-ink-base) / calc(0.11 + 0.03 * var(--ng-dark)));
+  --ng-line: oklch(var(--ng-ink-base) / calc(0.1 + 0.02 * var(--ng-dark)));
+  --ng-line-strong: oklch(var(--ng-ink-base) / calc(0.15 + 0.03 * var(--ng-dark)));
+  --ng-glass: color-mix(in oklab, var(--ng-bg) 76%, transparent);
+  --ng-accent: oklch(var(--ng-ink-base));
+  /* The person's own message: the ink, with the accent's words on it. */
+  --ng-bubble: oklch(var(--ng-ink-base));
+  --ng-bubble-ink: var(--ng-accent-ink);
+  --ng-accent-soft: oklch(var(--ng-ink-base) / calc(0.07 + 0.05 * var(--ng-dark)));
+  /* A mention's name in its Bot's hue: 4.5:1 or more on the grounds a reply or a note sits on. */
+  --ng-mention-l: calc(0.5 + 0.3 * var(--ng-dark));
+  /* A card under the pointer: its own surface a step toward the ink, opaque so the page stays under it. */
+  --ng-elevated-hover: color-mix(in oklab, var(--ng-elevated), oklch(var(--ng-ink-base)) 5%);
+  /* A Bot face's outline (bot-face.css): on a light page around light parts, on a dark one around dark parts. */
+  --ng-face-edge-light: oklch(var(--ng-ink-base) / calc(0.2 * (1 - var(--ng-dark))));
+  --ng-face-edge-dark: oklch(var(--ng-ink-base) / calc(0.32 * var(--ng-dark)));
+}
+
+/*
+ * A surface in a colour a person chose (a company's own colour): its text, icons and fills take the
+ * ink that reads on it in either theme. inkOn() in index.ts picks the class; ink-2 icons keep 3:1
+ * on any colour, ink text 4:1 on the worst (a pure red, which neither ink reaches 4.5:1 on).
+ */
+.on-light,
+.on-dark {
+  --ng-ink: oklch(var(--ng-ink-base));
+  --ng-ink-2: oklch(var(--ng-ink-base) / 0.88);
+  --ng-ink-3: oklch(var(--ng-ink-base) / 0.76);
+  --ng-accent: oklch(var(--ng-ink-base));
+}
+.on-light {
+  --ng-ink-base: 0.179 0.006 286;
+  --ng-accent-ink: oklch(1 0 0);
+}
+.on-dark {
+  --ng-ink-base: 0.965 0.003 286;
+  --ng-accent-ink: oklch(0.179 0.006 286);
+}
+
+/* The density for one-off sizes the shared components do not carry: `h-11 compact:h-8`. */
+@custom-variant compact {
+  @media (min-width: 900px) and (pointer: fine) {
+    @slot;
+  }
+}
+
+@theme inline {
+  --font-sans:
+    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  /* Page and sheet titles; Roundo has no ₺, which Inter draws. */
+  --font-heading:
+    "Roundo Variable", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+    sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  /* The app sets type in two weights only, 400 and 500, so a semibold reads as the medium. */
+  --font-weight-semibold: 500;
+
+  --color-bg: var(--ng-bg);
+  --color-elevated: var(--ng-elevated);
+  --color-elevated-hover: var(--ng-elevated-hover);
+  --color-sunken: var(--ng-sunken);
+  --color-frame: var(--ng-frame);
+  --color-plate: var(--ng-plate);
+  --color-ink: var(--ng-ink);
+  --color-ink-2: var(--ng-ink-2);
+  --color-ink-3: var(--ng-ink-3);
+  --color-fill-1: var(--ng-fill-1);
+  --color-fill-2: var(--ng-fill-2);
+  --color-fill-3: var(--ng-fill-3);
+  --color-line: var(--ng-line);
+  --color-line-strong: var(--ng-line-strong);
+  --color-field: var(--ng-field);
+  --color-field-hover: var(--ng-field-hover);
+  --color-field-line: var(--ng-field-line);
+  --color-glass: var(--ng-glass);
+  --color-scrim: var(--ng-scrim);
+  --color-danger: var(--ng-danger);
+  --color-danger-ink: var(--ng-danger-ink);
+  --color-success: var(--ng-success);
+  --color-warning: var(--ng-warning);
+  --color-info: var(--ng-info);
+  --color-danger-soft: var(--ng-danger-soft);
+  --color-warning-soft: var(--ng-warning-soft);
+  --color-success-soft: var(--ng-success-soft);
+  --color-focus-ring: var(--ng-focus);
+  --color-selection: var(--ng-selection);
+  --color-code-keyword: var(--ng-code-keyword);
+  --color-code-string: var(--ng-code-string);
+  --color-code-number: var(--ng-code-number);
+  --color-code-name: var(--ng-code-name);
+  --color-code-type: var(--ng-code-type);
+  --color-accent: var(--ng-accent);
+  /* A filled button's hover: the accent 12 % toward the ground, so its label keeps 4.5:1. */
+  --color-accent-hover: color-mix(in oklab, var(--ng-accent) 86%, var(--ng-bg));
+  --color-accent-soft: var(--ng-accent-soft);
+  --color-accent-ink: var(--ng-accent-ink);
+  --color-highlight: var(--ng-highlight);
+  --color-highlight-ink: var(--ng-highlight-ink);
+  --color-mark: var(--ng-mark);
+
+  /*
+   * Each size carries its own tracking, tighter as Inter grows (its dynamic metrics), and the two
+   * heading sizes their weight, so a role is one class: `text-large`, not three.
+   */
+  --text-caption: var(--ng-text-caption);
+  --text-caption--line-height: var(--ng-lh-caption);
+  --text-caption--letter-spacing: 0em;
+  --text-footnote: var(--ng-text-footnote);
+  --text-footnote--line-height: var(--ng-lh-footnote);
+  --text-footnote--letter-spacing: -0.003em;
+  --text-subhead: var(--ng-text-subhead);
+  --text-subhead--line-height: var(--ng-lh-subhead);
+  --text-subhead--letter-spacing: -0.009em;
+  --text-body: var(--ng-text-body);
+  --text-body--line-height: var(--ng-lh-body);
+  --text-body--letter-spacing: -0.011em;
+  --text-title: var(--ng-text-title);
+  --text-title--line-height: var(--ng-lh-title);
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 500;
+  /* A sheet's, a dialog's or a detail pane's title, between a card's `title` and a page's `large`. */
+  --text-headline: var(--ng-text-headline);
+  --text-headline--line-height: var(--ng-lh-headline);
+  --text-headline--letter-spacing: -0.02em;
+  --text-headline--font-weight: 500;
+  --text-large: var(--ng-text-large);
+  --text-large--line-height: var(--ng-lh-large);
+  --text-large--letter-spacing: -0.02em;
+  --text-large--font-weight: 500;
+  /* The one figure a summary card leads with (the month's spend), in Roundo at its regular weight. */
+  --text-figure: var(--ng-text-figure);
+  --text-figure--line-height: var(--ng-lh-figure);
+  --text-figure--letter-spacing: -0.03em;
+  --text-figure--font-weight: 400;
+  /* A phone tab's name under its icon; the tab bar shows on phones only, so it has one size. */
+  --text-tab: 0.625rem;
+  --text-tab--line-height: 0.875rem;
+  --text-tab--letter-spacing: 0em;
+  /* Codes a person reads out or types back (a device code, a one-time code), letter by letter. */
+  --tracking-code: 0.2em;
+
+  /* Control heights that follow the density: `h-control-md`, `size-control-sm`, `min-h-control-row`. */
+  --spacing-control-sm: var(--ng-control-sm);
+  --spacing-control-md: var(--ng-control-md);
+  --spacing-control-lg: var(--ng-control-lg);
+  --spacing-control-field: var(--ng-control-field);
+  --spacing-control-row: var(--ng-control-row);
+
+  /* A regular scale; nested surfaces pick the step their inset lands on (outer = inner + padding). */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
+  /* The Bot face's squircle, at a third of its size. */
+  --radius-face: 32%;
+
+  --shadow-card: var(--ng-shadow-card);
+  --shadow-float: var(--ng-shadow-float);
+  --shadow-sheet: var(--ng-shadow-sheet);
+  --shadow-field: var(--ng-shadow-field);
+
+  --ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ease-sheet: cubic-bezier(0.3, 0.7, 0, 1);
+  --ease-spring: cubic-bezier(0.3, 1.35, 0.6, 1);
+
+  --animate-rise: ng-rise 400ms var(--ease-out) both;
+  --animate-drawer: ng-drawer 300ms var(--ease-sheet) both;
+  --animate-menu: ng-menu 300ms var(--ease-sheet) both;
+  --animate-panel: ng-panel 300ms var(--ease-sheet) both;
+  --animate-pop: ng-pop 340ms var(--ease-out) both;
+  --animate-fade: ng-fade 220ms var(--ease-out) both;
+  --animate-shimmer: ng-shimmer 2.2s linear infinite;
+}
+
+@keyframes ng-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes ng-drawer {
+  from {
+    transform: translateY(100%);
+  }
+}
+/* The phone's menu, from the start edge. */
+@keyframes ng-menu {
+  from {
+    transform: translateX(-100%);
+  }
+}
+/* A wide window's drawer, from the end edge. */
+@keyframes ng-panel {
+  from {
+    transform: translateX(calc(100% + 8px));
+  }
+}
+@keyframes ng-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@keyframes ng-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ng-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@layer base {
+  html {
+    background: var(--ng-bg);
+    color: var(--ng-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.011em;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--ng-bg);
+    color: var(--ng-ink);
+    touch-action: manipulation;
+  }
+  ::selection {
+    background: var(--ng-selection);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ng-focus);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ng-fill-3) transparent;
+  }
+}
+
+/*
+ * Novogent's own utilities. `@utility` (not plain classes) so variants work on them:
+ * `not-first:separator-t` draws the separator between rows of a list.
+ */
+@utility text-shimmer {
+  background: linear-gradient(90deg, var(--ng-ink-3) 0%, var(--ng-ink) 50%, var(--ng-ink-3) 100%) 0
+    0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: var(--animate-shimmer);
+}
+@utility glass {
+  background: var(--ng-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+}
+/*
+ * A bar content scrolls under. With `data-scrolled` it takes its scheme's ground and fades 24 px
+ * into the content below, as a dock over the content's end does: no plate edge, no hairline. The
+ * bar is sticky or relative, so the fade sits under it.
+ */
+@utility scroll-edge {
+  transition: background-color 300ms var(--ease-out);
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 24px;
+    background: linear-gradient(to bottom, var(--ng-bg), transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms var(--ease-out);
+  }
+  &[data-scrolled] {
+    background-color: var(--ng-bg);
+  }
+  &[data-scrolled]::after {
+    opacity: 1;
+  }
+}
+@utility hairline-b {
+  box-shadow: inset 0 -1px 0 var(--ng-line);
+}
+@utility hairline-t {
+  box-shadow: inset 0 1px 0 var(--ng-line);
+}
+/*
+ * The separator between rows of a list card, 16 px in from both edges unless the row sets
+ * `--ng-separator-start` (where its words start, past a tile) and `--ng-separator-end`: a
+ * background image, which can stop short of the edges where an inset shadow cannot.
+ */
+@utility separator-t {
+  background-image: linear-gradient(var(--ng-line), var(--ng-line));
+  background-repeat: no-repeat;
+  background-position: var(--ng-separator-start, 1rem) top;
+  background-size: calc(100% - var(--ng-separator-start, 1rem) - var(--ng-separator-end, 1rem)) 1px;
+}
+/*
+ * A card: the elevated surface on the grey ground, `3xl` corners and a faint edge drawn as
+ * Tailwind's shadow so a `ring-*` on the card adds to it. Forced-colours mode drops shadows, so
+ * there it gets a border instead. Padding is the caller's.
+ */
+@utility card {
+  background-color: var(--ng-elevated);
+  border-radius: var(--radius-3xl);
+  @apply shadow-card;
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+  }
+}
+/*
+ * The person's own message: the ink as its ground and the accent's words on it. The ground is the
+ * other theme's, so a mention inside takes the other theme's lightness.
+ */
+@utility bubble {
+  background-color: var(--ng-bubble);
+  color: var(--ng-bubble-ink);
+  --ng-accent: var(--ng-bubble-ink);
+  --ng-mention-l: calc(0.8 - 0.3 * var(--ng-dark));
+}
+/*
+ * A Bot's name where words mention it, in the Bot's own hue (`--ng-mention-hue`, set per mention):
+ * the one place outside its face that the hue colours words (design-system.md §2.2).
+ */
+@utility mention {
+  color: oklch(var(--ng-mention-l) 0.13 var(--ng-mention-hue));
+}
+/*
+ * A text field's surface: white with the field's edge and a soft drop, greying on hover, and the
+ * focus blue for its edge with a faint halo while focused. An invalid field takes the danger edge.
+ */
+@utility field-surface {
+  background: var(--ng-field);
+  box-shadow:
+    inset 0 0 0 1px var(--ng-field-line),
+    var(--ng-shadow-field);
+  transition:
+    background-color 150ms var(--ease-out),
+    box-shadow 150ms var(--ease-out);
+  &:hover:not(:focus-within, :disabled, [data-disabled]) {
+    background: var(--ng-field-hover);
+  }
+  &:focus-within,
+  &[data-popup-open] {
+    background: var(--ng-field);
+    box-shadow:
+      inset 0 0 0 1px var(--ng-focus),
+      0 0 0 3px color-mix(in oklab, var(--ng-focus) 14%, transparent);
+  }
+  &[aria-invalid="true"],
+  &:has([aria-invalid="true"]) {
+    box-shadow:
+      inset 0 0 0 1px var(--ng-danger),
+      var(--ng-shadow-field);
+  }
+}
+/* Press feedback: scales to 0.97 over 90 ms; fills and colours follow within 150 ms. */
+@utility pressable {
+  transition:
+    transform 90ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    opacity 150ms var(--ease-out);
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+}
+/*
+ * The desktop app's title bar: dragging it moves the window and a double click acts as on the
+ * system's own title bar. Controls inside keep their clicks.
+ */
+@utility title-bar {
+  -webkit-app-region: drag;
+  app-region: drag;
+  user-select: none;
+  & :is(a, button, input, select, textarea, label, [role="button"], [role="tab"]) {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+}
+
+/*
+ * A row that scrolls sideways with its scrollbar hidden fades at the edge where more lies beyond.
+ * Its own scroll position drives the fade, so a row that fits, or a browser without scroll
+ * timelines, shows none.
+ */
+@property --ng-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --ng-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes ng-scroll-fade {
+  from {
+    --ng-fade-start: 0px;
+    --ng-fade-end: 1.5rem;
+  }
+  8% {
+    --ng-fade-start: 1.5rem;
+  }
+  92% {
+    --ng-fade-end: 1.5rem;
+  }
+  to {
+    --ng-fade-start: 1.5rem;
+    --ng-fade-end: 0px;
+  }
+}
+@utility scroll-fade-x {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--ng-fade-start),
+      black calc(100% - var(--ng-fade-end)),
+      transparent
+    );
+    animation: ng-scroll-fade linear both;
+    animation-timeline: scroll(self inline);
+    &:dir(rtl) {
+      mask-image: linear-gradient(
+        to left,
+        transparent,
+        black var(--ng-fade-start),
+        black calc(100% - var(--ng-fade-end)),
+        transparent
+      );
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .animate-rise,
+  .animate-drawer,
+  .animate-menu,
+  .animate-panel,
+  .animate-pop,
+  .animate-fade {
+    animation: ng-fade 150ms linear both !important;
+  }
+  .text-shimmer {
+    animation: none !important;
+    background: none;
+    color: var(--ng-ink-2);
+  }
+}
