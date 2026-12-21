@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: done
 priority: normal
-owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+owner: null
 dependsOn:
   - 9beefikq
   - 449vym59
@@ -34,6 +34,18 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-21T12:48:58.757Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T12:48:59.007Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Carry decisions and results across the company
@@ -50,10 +62,10 @@ Combine tool activity, reviews, weekly results, reports, scorecards, morning bri
 
 ## Acceptance criteria
 
-- [ ] An escalation from another home appears once and the answer returns to the originating work only.
-- [ ] A deadline crossed while the server is absent resolves once when it returns.
-- [ ] A held send stays held across a disconnect and cannot send twice after a lost receipt.
-- [ ] A person follows a report, reminder, or activity entry to its own Bot and can undo the latest eligible change.
+- [x] An escalation from another home appears once and the answer returns to the originating work only.
+- [x] A deadline crossed while the server is absent resolves once when it returns.
+- [x] A held send stays held across a disconnect and cannot send twice after a lost receipt.
+- [x] A person follows a report, reminder, or activity entry to its own Bot and can undo the latest eligible change.
 
 ## Verification
 
@@ -61,6 +73,11 @@ Raise a real plugin escalation from a remote card. Answer it while its host is o
 
 ## Evidence
 
+- On two development Hermes homes over TLS, escalations from a companion card and a separate topic persisted while offline. After reconnect and two catch-ups the card reopened with one comment, each answer appeared once in its intended conversation and neither reached the primary namesake.
+- 84 API tests and 181 plugin tests passed, including deadlines after restart, competing answers, reminders, undo, report attribution and a refused second external send after receipt loss. The browser card journey passed rating, postponement, undo and completion.
+
 ## Notes
 
 One company owns the decision clock. Do not copy its schedulers into each installation or report a saved answer as a delivered message.
+
+A delivered answer means Hermes accepted that turn. It does not assert that a tool ran. Wait for the transcript before closing the test companion because a disconnected policy check blocks model work.
