@@ -11,7 +11,6 @@ import {
   Settings,
 } from "lucide-react";
 import {
-  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -41,19 +40,15 @@ import { HistoryButtons, RAIL_CONTROL } from "./history-buttons";
 import {
   RAIL_COUNT,
   RAIL_ICON,
-  RAIL_LINK_ACTIVE,
   RailFolded,
   railCurrent,
   railItem,
   railLabel,
   railName,
-  railSubCurrent,
-  railSubItem,
   type RailPlace,
 } from "./rail-item";
 import {
   railAppAt,
-  railAppPage,
   railAppPath,
   railLayout,
   railPageAt,
@@ -107,21 +102,14 @@ export function Rail({
   const at: RailPlace = drawer ? "drawer" : folded ? "folded" : "frame";
   const iconOnly = at === "folded";
   const app = railAppAt(path);
-  const here = app ? railAppPath(app) : railPageAt(path);
+  const here = app ? `/apps/${app}` : railPageAt(path);
   const settings = /^\/settings(\/|$)/.test(path) || path === "/invitations";
   const pages = useRef<HTMLDivElement>(null);
   const apps =
     useQuery({ ...orpc.apps.list.queryOptions(), meta: { ownErrorState: true } }).data ?? NO_APPS;
-  // The open app's pages stand under its row, except on the folded rail, which shows only icons.
-  const open = iconOnly ? null : (app?.name ?? null);
-  const openPages = apps.find((each) => each.name === app?.name)?.pages ?? [];
-  const subHere = app ? railAppPage(openPages, app.page) : null;
   // Chats takes the column's first row, so the pages and apps have one fewer.
-  const fit = Math.max(0, useRowsThatFit(pages, railRows(apps, open) + 1) - 1);
-  const layout = useMemo(
-    () => railLayout(apps, drawer ? null : fit, open),
-    [apps, drawer, fit, open],
-  );
+  const fit = Math.max(0, useRowsThatFit(pages, railRows(apps) + 1) - 1);
+  const layout = useMemo(() => railLayout(apps, drawer ? null : fit), [apps, drawer, fit]);
   const { more } = layout;
   const moreHere =
     more.pages.some((page) => page.to === here) ||
@@ -165,7 +153,6 @@ export function Rail({
             to={lastChat?.to ?? "/"}
             params={lastChat?.params}
             search={lastChat?.search}
-            activeOptions={RAIL_LINK_ACTIVE}
             data-rail-link="chats"
             aria-current={chats ? "page" : undefined}
             title={tip(t("shell.rail.chats"))}
@@ -186,7 +173,6 @@ export function Rail({
               <Link
                 key={page.to}
                 to={page.to}
-                activeOptions={RAIL_LINK_ACTIVE}
                 data-rail-link={page.to}
                 aria-label={
                   count > 0
@@ -224,7 +210,6 @@ export function Rail({
             <MoreMenu
               more={more}
               current={here}
-              page={subHere}
               trigger={{
                 "data-menu": "rail-more",
                 title: tip(t("shell.rail.more")),
@@ -255,45 +240,19 @@ export function Rail({
               )}
               {layout.apps.map((each) => {
                 const to = railAppPath(each);
-                const lit = here === to;
                 return (
-                  <Fragment key={to}>
-                    <Link
-                      to="/apps/$app"
-                      params={{ app: each.name }}
-                      activeOptions={RAIL_LINK_ACTIVE}
-                      data-rail-link={to}
-                      // On one of its pages the app stays the place, and the page is the current one.
-                      aria-current={lit ? (subHere ? "true" : "page") : undefined}
-                      title={tip(each.title)}
-                      className={cn(railItem(at), lit && railCurrent)}
-                    >
-                      <AppIcon mask={each.iconMask} className={RAIL_ICON} />
-                      <span className={railName(at, "min-w-0 flex-1 truncate")}>{each.title}</span>
-                    </Link>
-                    {each.name === open && each.pages.length > 0 ? (
-                      <div
-                        role="group"
-                        aria-label={each.title}
-                        data-rail-app-pages={each.name}
-                        className="flex flex-none flex-col gap-px"
-                      >
-                        {each.pages.map((sub) => (
-                          <Link
-                            key={sub.path}
-                            to="/apps/$app/$"
-                            params={{ app: each.name, _splat: sub.path }}
-                            activeOptions={RAIL_LINK_ACTIVE}
-                            data-rail-link={`${to}/${sub.path}`}
-                            aria-current={subHere === sub.path ? "page" : undefined}
-                            className={cn(railSubItem(at), subHere === sub.path && railSubCurrent)}
-                          >
-                            <span className="min-w-0 flex-1 truncate">{sub.title}</span>
-                          </Link>
-                        ))}
-                      </div>
-                    ) : null}
-                  </Fragment>
+                  <Link
+                    key={to}
+                    to="/apps/$app"
+                    params={{ app: each.name }}
+                    data-rail-link={to}
+                    aria-current={here === to ? "page" : undefined}
+                    title={tip(each.title)}
+                    className={cn(railItem(at), here === to && railCurrent)}
+                  >
+                    <AppIcon mask={each.iconMask} className={RAIL_ICON} />
+                    <span className={railName(at, "min-w-0 flex-1 truncate")}>{each.title}</span>
+                  </Link>
                 );
               })}
             </div>
@@ -309,7 +268,6 @@ export function Rail({
           {/* People and help live in Settings, so it stays lit on the people page. */}
           <Link
             to="/settings"
-            activeOptions={RAIL_LINK_ACTIVE}
             aria-current={settings ? "page" : undefined}
             title={tip(t("shell.settings"))}
             className={cn(railItem(at), settings && railCurrent)}
@@ -467,7 +425,6 @@ function PausedRow({ place }: { place: RailPlace }) {
   return (
     <Link
       to="/company/budget"
-      activeOptions={RAIL_LINK_ACTIVE}
       data-rail-link="paused"
       title={place === "folded" ? t("company.pause.rail") : undefined}
       className={railItem(place)}
@@ -517,7 +474,6 @@ function SpendRing({ place }: { place: RailPlace }) {
   return (
     <Link
       to="/company/budget"
-      activeOptions={RAIL_LINK_ACTIVE}
       data-rail-link="/company/budget"
       title={folded ? label : undefined}
       className={cn(
