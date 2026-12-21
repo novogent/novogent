@@ -90,12 +90,12 @@ test("the copy's name is safe on every file system and keeps its extension", () 
   assert.equal(localName("a/b.ex:e"), "b.exe", "the cleaned name is checked again before opening");
 });
 
-test("a copy is keyed by the file's path, size and last change", () => {
-  const key = copyKey({ path: "a.txt", size: 1, at: 2 });
+test("a copy is keyed by workspace address, path, size and last change", () => {
+  const key = copyKey("https://n.example.com", { path: "a.txt", size: 1, at: 2 });
   assert.match(key, /^[0-9a-f]{16}$/);
-  assert.equal(copyKey({ path: "a.txt", size: 1, at: 2 }), key);
-  assert.notEqual(copyKey({ path: "a.txt", size: 1, at: 3 }), key);
-  assert.notEqual(copyKey({ path: "a.txt", size: 2, at: 2 }), key);
+  assert.equal(copyKey("https://n.example.com", { path: "a.txt", size: 1, at: 2 }), key);
+  assert.notEqual(copyKey("https://n.example.com", { path: "a.txt", size: 1, at: 3 }), key);
+  assert.notEqual(copyKey("https://n.example.com", { path: "a.txt", size: 2, at: 2 }), key);
   assert.equal(
     rawFileUrl("https://n.example.com", "a b/ç&x.txt"),
     "https://n.example.com/files/raw?path=a%20b%2F%C3%A7%26x.txt",
@@ -248,7 +248,7 @@ test("a remote file is read once into a read-only copy, and a refused one leaves
   try {
     const listed = { path: "reports/plan.pdf", size: 12, at: 1 };
     const copy = await fetchCopy(root, listed, "https://n.example.com", serve(200));
-    assert.equal(copy, join(root, copyKey(listed), "plan.pdf"));
+    assert.equal(copy, join(root, copyKey("https://n.example.com", listed), "plan.pdf"));
     assert.equal(readFileSync(copy ?? "", "utf8"), "hello, world");
     if (process.platform !== "win32") assert.equal(statSync(copy ?? "").mode & 0o777, 0o444);
     assert.deepEqual(asked, [
@@ -256,11 +256,13 @@ test("a remote file is read once into a read-only copy, and a refused one leaves
     ]);
     assert.equal(await fetchCopy(root, listed, "https://n.example.com", serve(500)), copy);
     assert.equal(asked.length, 1, "the complete copy is used again");
+    assert.equal(await fetchCopy(root, listed, "https://other.example.com", serve(401)), null);
+    assert.equal(asked.length, 2, "a different workspace must authorize its own copy");
 
     const refused = { path: "reports/secret.pdf", size: 3, at: 1 };
     assert.equal(await fetchCopy(root, refused, "https://n.example.com", serve(401)), null);
-    assert.equal(existsSync(join(root, copyKey(refused))), false);
-    assert.deepEqual(readdirSync(root), [copyKey(listed)]);
+    assert.equal(existsSync(join(root, copyKey("https://n.example.com", refused))), false);
+    assert.deepEqual(readdirSync(root), [copyKey("https://n.example.com", listed)]);
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

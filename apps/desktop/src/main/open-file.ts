@@ -104,9 +104,12 @@ export function localName(path: string): string {
 }
 
 /** Names the copy of one version of one file: a changed file gets a new copy. */
-export function copyKey(request: Pick<OpenFileRequest, "path" | "size" | "at">): string {
+export function copyKey(
+  server: string,
+  request: Pick<OpenFileRequest, "path" | "size" | "at">,
+): string {
   return createHash("sha256")
-    .update(JSON.stringify([request.path, request.size, request.at]))
+    .update(JSON.stringify([new URL(server).origin, request.path, request.size, request.at]))
     .digest("hex")
     .slice(0, 16);
 }
@@ -210,13 +213,14 @@ export function fetchCopy(
   server: string,
   fetcher: Fetcher,
 ): Promise<string | null> {
-  const key = copyKey(request);
-  const running = downloads.get(key);
+  const key = copyKey(server, request);
+  const destination = join(root, key);
+  const running = downloads.get(destination);
   if (running) return running;
   const started = downloadCopy(root, key, request.path, server, fetcher)
     .catch(() => null)
-    .finally(() => downloads.delete(key));
-  downloads.set(key, started);
+    .finally(() => downloads.delete(destination));
+  downloads.set(destination, started);
   return started;
 }
 
