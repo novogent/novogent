@@ -64,12 +64,16 @@ class GuideTest(unittest.TestCase):
         # The memory provider's, which a Bot has while the company's memory is on.
         memory = {"memory_save"}
         inputs = {"for_owner", "file_path", "answer_style"}
+        # What skill_view returns, and Hermes's own function an app's server part reads a key with.
+        named_not_tools = {"skill_dir", "get_env_value_prefer_dotenv"}
         folder = guide.SKILL_MD.parent
         for path in (guide.SKILL_MD, *sorted((folder / "references").glob("*.md"))):
             with self.subTest(path.name):
                 text = path.read_text(encoding="utf-8")
                 named = set(re.findall(r"`([a-z]+(?:_[a-z]+)+)`", text))
-                self.assertEqual(sorted(named - tools - hermes - memory - inputs), [])
+                self.assertEqual(
+                    sorted(named - tools - hermes - memory - inputs - named_not_tools), []
+                )
 
 
 if __name__ == "__main__":

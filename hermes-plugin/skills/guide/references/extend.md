@@ -56,7 +56,7 @@ Do not write code that runs inside Hermes to enforce a rule. Nobody at the compa
 
 ## A connection or a plugin
 
-Look among connections first, then plugins (`find_novogent_action` with "connections" or "plugins"). Both bring code or a connection from outside the company, so say first, in one sentence, what it adds and why the work needs it, and wait for the person's yes. Installing a plugin is the owner's action. When it needs a key or a token, never ask for it in a message: call `request_secret` with the action that saves it, and the person types it on a card. When a person's phone has to scan a code, as linking WhatsApp or Telegram to a Bot does, call `request_scan` with the action that shows it, and the person scans it on a card.
+Look among connections first, then plugins (`find_novogent_action` with "connections" or "plugins"). Both bring code or a connection from outside the company, so say first, in one sentence, what it adds and why the work needs it, and wait for the person's yes. A connection that signs in in a browser is connected by the person, on the Bot's Connections page (`/bots/<id>/connections`): after their yes, link it and stop there. Installing a plugin is the owner's action. When it needs a key or a token, never ask for it in a message: call `request_secret` with the action that saves it, and the person types it on a card. When a person's phone has to scan a code, as linking WhatsApp or Telegram to a Bot does, call `request_scan` with the action that shows it, and the person scans it on a card.
 
 ## An app of the company's own
 
