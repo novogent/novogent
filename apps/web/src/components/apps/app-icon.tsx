@@ -1,21 +1,27 @@
 import { cn } from "@novogent/ui/lib/utils";
 
 /**
- * A company app's Lucide icon, drawn from the SVG the server sends as a mask, so it takes the ink
- * of the place it sits in as a drawn icon does.
+ * A company app's Lucide icon, drawn from the SVG the server sends as a mask over a rect of the
+ * current colour. It is an `svg` itself, so every rule that colours or sizes a row's drawn icons
+ * (`[&_svg]:…`, such as the current rail row's ink) reaches it too.
  */
 export function AppIcon({ mask, className }: { mask: string; className?: string }) {
   return (
-    <span
+    <svg
       aria-hidden
       data-app-icon
-      className={cn("inline-block shrink-0 bg-current", className)}
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      className={cn("inline-block shrink-0", className)}
       style={{
         maskImage: `url("${mask}")`,
         maskSize: "contain",
         maskRepeat: "no-repeat",
         maskPosition: "center",
       }}
-    />
+    >
+      <rect width="24" height="24" fill="currentColor" />
+    </svg>
   );
 }
