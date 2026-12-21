@@ -6,10 +6,10 @@ import { useCallback } from "react";
 export function useChatWords() {
   const { t } = useTranslation();
   const duration = useCallback(
-    (seconds: number) => {
-      const { unit, value } = durationParts(seconds);
-      return t(`chat.duration.${unit}`, { value });
-    },
+    (seconds: number) =>
+      durationParts(seconds)
+        .map(({ unit, value }) => t(`chat.duration.${unit}`, { value }))
+        .join(" "),
     [t],
   );
   const step = useCallback(

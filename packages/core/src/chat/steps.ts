@@ -181,11 +181,15 @@ export function stepLabel(
   return { key: `steps.${stepFamily(step.tool)}.${phase}`, ...(detail ? { detail } : {}) };
 }
 
-/** A duration as a chat shows it: seconds under a minute, then minutes, then hours. */
-export function durationParts(seconds: number): { unit: "s" | "m" | "h"; value: number } {
-  if (seconds < 60) return { unit: "s", value: Math.max(1, Math.round(seconds)) };
-  if (seconds < 3600) return { unit: "m", value: Math.round(seconds / 60) };
-  return { unit: "h", value: Math.round(seconds / 360) / 10 };
+/** A duration as a chat shows it: seconds under a minute, then minutes, then hours and minutes. */
+export function durationParts(seconds: number): { unit: "s" | "m" | "h"; value: number }[] {
+  if (seconds < 59.5) return [{ unit: "s", value: Math.max(1, Math.round(seconds)) }];
+  const minutes = Math.round(seconds / 60);
+  const parts = [
+    { unit: "h" as const, value: Math.floor(minutes / 60) },
+    { unit: "m" as const, value: minutes % 60 },
+  ];
+  return parts.filter(({ value }) => value > 0);
 }
 
 /** Something a step made that the company keeps, shown in the chat as an event of its own. */

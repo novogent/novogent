@@ -59,11 +59,13 @@ test("a label is a key per family and phase", () => {
   assert.equal(stepLabel({ tool: "terminal" }, "failed").key, "steps.command.failed");
 });
 
-test("durations read in seconds, minutes, then hours", () => {
-  assert.deepEqual(durationParts(0.2), { unit: "s", value: 1 });
-  assert.deepEqual(durationParts(19.4), { unit: "s", value: 19 });
-  assert.deepEqual(durationParts(150), { unit: "m", value: 3 });
-  assert.deepEqual(durationParts(5400), { unit: "h", value: 1.5 });
+test("durations read in seconds, minutes, then whole hours with their minutes", () => {
+  const said = (seconds: number) =>
+    durationParts(seconds)
+      .map(({ unit, value }) => `${value}${unit}`)
+      .join(" ");
+  assert.deepEqual([0.2, 19.4, 59.8, 150].map(said), ["1s", "19s", "1m", "3m"]);
+  assert.deepEqual([3599, 3900, 7200].map(said), ["1h", "1h 5m", "2h"]);
 });
 
 test("a routine step names its routine, never Hermes's own English label", () => {
