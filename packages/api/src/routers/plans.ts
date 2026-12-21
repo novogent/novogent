@@ -1,5 +1,5 @@
 import type { Database } from "@novogent/db";
-import { toolsets } from "@novogent/hermes";
+import { planTargets, previewPlacement } from "../templates/placement";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -10,6 +10,8 @@ import { protectedProcedure, superadminProcedure } from "../index";
 import { sendToBotChat } from "../live/submit";
 import { newProfileNameSchema } from "../schemas/bots";
 import {
+  placementInput,
+  planPlacement,
   planCheckSchema,
   planPartSchema,
   planStateSchema,
@@ -18,7 +20,7 @@ import {
 } from "../schemas/plans";
 import { templateLanguageSchema, templateSlugSchema } from "../schemas/template-format";
 import { templateTextSchema } from "../schemas/templates";
-import { planBindings, type ApplyContext, type ApplyProblem } from "../templates/apply";
+import type { ApplyContext, ApplyProblem } from "../templates/apply";
 import { templateCatalog } from "../templates/catalog";
 import { planCost } from "../templates/check";
 import {
@@ -45,7 +47,7 @@ const PLAN_ERRORS = {
   APPLYING: { status: 409 },
 } as const;
 
-type Reads = Pick<Context, "db" | "hermes" | "templatesDir">;
+type Reads = Pick<Context, "db" | "hermes" | "installations" | "templatesDir">;
 
 /** The run that brings the plan in, one a company; it goes on when the person leaves. */
 const runs = new WeakMap<Database, { steps: ApplyStep[] }>();
@@ -56,27 +58,11 @@ async function placeOf(context: Pick<Reads, "hermes" | "templatesDir">) {
   return { hub, workspace: hub.workspace ?? null, catalog: templateCatalog(context.templatesDir) };
 }
 
-/** The tool families this Hermes has, read from its main Bot; undefined when it could not say. */
-async function toolsOf({ hermes }: Pick<Reads, "hermes">): Promise<Set<string> | undefined> {
-  try {
-    const hub = await hermes();
-    const main = primaryProfile(await discoverBots(hub));
-    if (!main) return undefined;
-    return new Set(
-      (await toolsets.listToolsets(hub.api, main.profile.name)).map((tool) => tool.name),
-    );
-  } catch {
-    return undefined;
-  }
-}
-
 async function draftOf(context: Reads): Promise<{ draft: Draft; install: Install | null } | null> {
   const { workspace, catalog } = await placeOf(context);
   if (!workspace) return null;
   const install = await currentPlan(context.db);
-  const tools = await toolsOf(context);
   const draft = await readDraft(workspace, catalog, {
-    ...(tools ? { tools } : {}),
     applied: install?.appliedAt != null,
   });
   return draft && { draft, install };
@@ -86,7 +72,11 @@ async function stateOf(context: Reads): Promise<PlanState | null> {
   const found = await draftOf(context);
   if (!found) return null;
   const { draft, install } = found;
-  const { here } = planBindings(await discoverBots(await context.hermes()), install?.done ?? []);
+  const here = new Map<string, string>();
+  if (draft.plan) {
+    const { roles } = await planTargets(context, draft.plan, install?.done ?? [], {});
+    for (const role of roles) if (role.botId && !role.issue) here.set(role.id, role.botId);
+  }
   return {
     plan: draft.plan && planView(draft.plan, here),
     ready: isReady(draft),
@@ -131,6 +121,7 @@ export function appliedPrompt(
 async function bringIn(
   context: ApplyContext,
   whole: Plan,
+  homes: Record<string, string>,
   run: { steps: ApplyStep[] },
 ): Promise<void> {
   const { db, actor } = context;
@@ -151,7 +142,7 @@ async function bringIn(
   const { problems } = await applyInstall(
     { context, catalog },
     install,
-    { plan, whole },
+    { plan, whole, homes },
     {
       steps: (steps) => {
         run.steps = steps.map((step) => ({ ...step, state: "waiting" }));
@@ -247,15 +238,32 @@ export const plansRouter = {
       return { start: input.start };
     }),
 
+  /** Read the receiving Hermes before making a profile or applying a dependent part. */
+  placement: superadminProcedure
+    .input(placementInput)
+    .output(planPlacement)
+    .errors(PLAN_ERRORS)
+    .handler(async ({ context, input, errors }) => {
+      const found = await draftOf(context);
+      if (!found?.draft.plan) throw errors.NO_PLAN();
+      return previewPlacement(
+        context,
+        startingPlan(found.draft.plan),
+        found.install?.done ?? [],
+        input.homes,
+      );
+    }),
+
   /**
    * Brings the plan in: its Bots, rules, goals, skills, routines and first tasks. It adds what is
    * missing and changes nothing that is there. The answer comes at once; `read` shows the steps,
    * and the main Bot hears when it is done.
    */
   apply: superadminProcedure
+    .input(placementInput)
     .output(z.object({ started: z.literal(true) }))
     .errors(PLAN_ERRORS)
-    .handler(async ({ context, errors }) => {
+    .handler(async ({ context, input, errors }) => {
       const { db } = context;
       if (runs.has(db)) throw errors.APPLYING();
       const run: { steps: ApplyStep[] } = { steps: [] };
@@ -265,7 +273,19 @@ export const plansRouter = {
         if (!found) throw errors.NO_PLAN();
         const { plan } = found.draft;
         if (!plan || !isReady(found.draft)) throw errors.NOT_READY();
-        void bringIn(context, plan, run)
+        const { roles } = await previewPlacement(
+          context,
+          startingPlan(plan),
+          found.install?.done ?? [],
+          input.homes,
+        );
+        if (roles.some((role) => role.issue)) throw errors.NOT_READY();
+        void bringIn(
+          context,
+          plan,
+          Object.fromEntries(roles.map((role) => [role.id, role.home])),
+          run,
+        )
           .catch((error: unknown) => {
             // The plan's page shows it as not applied; the server's log keeps why.
             // @allow-console

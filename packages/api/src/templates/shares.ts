@@ -7,10 +7,13 @@ import {
   type StoredTemplateFile,
   type StoredTemplateParts,
 } from "@novogent/db/schema/templates";
-import { templates, type HermesHub } from "@novogent/hermes";
+import { templates } from "@novogent/hermes";
 import { and, desc, eq, isNull } from "drizzle-orm";
 
-import { profileName } from "../company/identity";
+import { runTemplateAction } from "../company/ability-dispatch";
+import { BindingError } from "../company/bindings";
+import type { CompanySource } from "../company/installations";
+import { selectedTemplateFiles } from "../company/template-actions";
 import type { TemplateChoiceInput, TemplateShare } from "../schemas/templates";
 import { TEMPLATE_TOKEN } from "./link";
 
@@ -63,7 +66,8 @@ export async function storeShare(
 ): Promise<{ id: string; token: string }> {
   const token = randomBytes(32).toString("base64url");
   const id = randomBytes(9).toString("base64url");
-  await db.insert(templateShare).values({ id, tokenHash: hashOf(token), ...share });
+  const files = selectedTemplateFiles(share.files);
+  await db.insert(templateShare).values({ id, tokenHash: hashOf(token), ...share, files });
   return { id, token };
 }
 
@@ -72,26 +76,29 @@ export async function storeShare(
  * shared even as the Bot changes.
  */
 export async function shareTemplate(
-  db: Database,
-  hub: HermesHub,
+  source: CompanySource,
   sharedBy: string,
   input: TemplateChoiceInput & { botId: string },
 ): Promise<{ share: TemplateShare; token: string }> {
-  const profile = profileName(hub, input.botId);
-  const sources = await templates.templateSources(hub, profile);
-  const files = await templates.snapshotTemplate(hub, profile, input);
+  const { botId, ...choice } = input;
+  const reply = await runTemplateAction(source, botId, { op: "snapshot", choice });
+  if (reply.op !== "snapshot") throw new BindingError("mismatch");
+  if ("problem" in reply.value)
+    throw new templates.TemplateError(reply.value.problem, "The template could not be shared.");
+  const files = selectedTemplateFiles(reply.value.files, choice);
+  const sources = templates.readTemplate(files);
   const routineNames = new Map(sources.routines.map((routine) => [routine.id, routine.name]));
-  const { id, token } = await storeShare(db, {
-    botId: input.botId,
+  const { id, token } = await storeShare(source.db, {
+    botId,
     files,
     parts: {
-      instructions: input.instructions && sources.instructions,
+      instructions: sources.instructions !== null,
       skills: [...input.skills],
       routines: input.routines.map((routine) => routineNames.get(routine) ?? routine),
     },
     sharedBy,
   });
-  const [share] = await listShares(db, input.botId, id);
+  const [share] = await listShares(source.db, botId, id);
   if (!share) throw new Error("The new share was not stored");
   return { share, token };
 }

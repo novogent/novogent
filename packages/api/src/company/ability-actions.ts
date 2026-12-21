@@ -1,4 +1,5 @@
 import { memoryAction, memoryResult, executeMemory } from "./memory-actions";
+import { templateAction, templateResult, executeTemplate } from "./template-actions";
 import { wakeAction, wakeResult, executeWake } from "./wake-actions";
 
 import { healthAction, healthResult, executeHealth } from "./health-actions";
@@ -46,6 +47,7 @@ export const abilityRequest = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("health"), action: healthAction }),
   z.strictObject({ kind: z.literal("wake"), action: wakeAction }),
   z.strictObject({ kind: z.literal("memory"), action: memoryAction }),
+  z.strictObject({ kind: z.literal("template"), action: templateAction }),
   z.strictObject({ kind: z.literal("tool"), action: toolAction }),
   z.strictObject({ kind: z.literal("skill"), action: skillAction }),
   z.strictObject({ kind: z.literal("capabilities") }),
@@ -68,6 +70,7 @@ export const abilityReply = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("health"), result: healthResult }),
   z.strictObject({ kind: z.literal("wake"), result: wakeResult }),
   z.strictObject({ kind: z.literal("memory"), result: memoryResult }),
+  z.strictObject({ kind: z.literal("template"), result: templateResult }),
   z.strictObject({ kind: z.literal("tool"), result: toolResult }),
   z.strictObject({ kind: z.literal("skill"), result: skillResult }),
   z.strictObject({ kind: z.literal("capabilities"), result: capabilitiesSchema }),
@@ -115,6 +118,8 @@ export async function executeAbility(
       return { kind, result: await executeHealth(hub, profile, input.action) };
     case "wake":
       return { kind, result: await executeWake(hub, profile, input.action) };
+    case "template":
+      return { kind, result: await executeTemplate(hub, profile, input.action) };
     case "memory":
       return { kind, result: await executeMemory(hub, profile, input.action) };
     case "tool":

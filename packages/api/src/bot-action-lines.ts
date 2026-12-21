@@ -390,6 +390,8 @@ export const ACTION_LINES: {
         "Check the company's plan after editing it: what is wrong, what changed from the template, what it costs.",
       read: "Read the company's plan as its page shows it, and how far it is brought in.",
       text: "Read the long texts of one part of the plan.",
+      placement:
+        "Check each starting role's chosen installation, existing Bot and unmet requirements before applying the plan.",
       setBot: "Put a Bot of the plan on the starting team, or leave it for later.",
       apply:
         "Set the company up from its plan once the owner said yes: make its Bots, goals, rules, routines and first tasks.",
@@ -748,6 +750,7 @@ export const READ_FIRST: Readonly<Record<string, string>> = {
   "hermesSettings.set": "references/extend.md",
   "setup.readiness": "references/company.md",
   "plans.start": "references/plan.md",
+  "plans.placement": "references/plan.md",
   "plans.apply": "references/plan.md",
   "templates.addBot": "references/bot.md",
   "views.save": "references/views.md",

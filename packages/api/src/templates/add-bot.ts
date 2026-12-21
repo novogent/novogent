@@ -1,10 +1,11 @@
+import { bindingKey } from "./placement";
 import type { z } from "zod";
 
 import type { MakeStepper } from "../bot-making";
 import { makeBot } from "../company/provision";
 import type { BotSaved } from "../schemas/bots";
 import type { addBotInputSchema } from "../schemas/plans";
-import { bindingKey, madeKey, type ApplyContext } from "./apply";
+import { madeKey, type ApplyContext } from "./apply";
 import type { Role, TemplateCatalog } from "./catalog";
 import { applyInstall, recordInstall } from "./installs";
 import { planOfRole, type Plan } from "./plan";

@@ -79,7 +79,7 @@ The page shows the whole plan: every change with its reason, the goals, the rule
 
 ## Set it up
 
-On their yes, run `plans.apply`, the owner's action, unless they pressed the button on the page. It answers at once and goes on by itself, about a minute for each Bot. Do not make anything of the plan yourself meanwhile. It adds what is missing and never writes over what is there: the records, the rules and budgets, each Bot with its tools, place, know-how, routines and first task, your own routines and instructions, the views and the groups.
+Check `plans.placement` with `homes` mapping starting role IDs to their chosen installation IDs. Leave out roles that keep their saved placement or start on the primary. Resolve any issue first. On their yes, pass the same `homes` to `plans.apply`, the owner's action, unless they pressed the button on the page. It answers at once and goes on by itself, about a minute for each Bot. Do not make anything of the plan yourself meanwhile. It adds what is missing and never writes over what is there: the records, the rules and budgets, each Bot with its tools, place, know-how, routines and first task, your own routines and instructions, the views and the groups.
 
 You get a message when it is done, with what did not arrive. Correct the file or the cause and run `plans.apply` again: it goes on with the missing parts only. Then go on with step 5 of `references/company.md`.
 

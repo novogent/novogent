@@ -19,6 +19,22 @@ import {
 // Ready-made templates and a company's plan as people and Bots read them. The folder they come from
 // is described in ./template-format.
 
+export const placementInput = z.strictObject({
+  homes: z.record(newProfileNameSchema, installationChoiceSchema),
+});
+export const planPlacement = z.strictObject({
+  roles: z.array(
+    z.strictObject({
+      id: newProfileNameSchema,
+      home: installationChoiceSchema,
+      botId: botIdSchema.nullable(),
+      locked: z.boolean(),
+      issue: z.enum(["offline", "profile", "model", "tools", "skills", "missing"]).nullable(),
+    }),
+  ),
+});
+export type PlanPlacement = z.infer<typeof planPlacement>;
+
 const nameAndAbout = z.object({ name: z.string(), about: z.string() });
 
 const routineViewSchema = z.object({

@@ -57,6 +57,25 @@ export const plan: Catalog["plan"] = {
   open_other: "Planda hâlâ {{count}} açık konu var. Önce {{bot}} onları çözmeli.",
   talk: "{{bot}} ile konuş",
   ownerOnly: "Bunu yalnızca bir sahip kurabilir.",
+  placement: {
+    title: "Ekibin çalışacağı bilgisayarlar",
+    before: "Kurulumdan önce",
+    home: "{{bot}} için bilgisayar",
+    existing: "Bu işi ekipten {{bot}} üstlenecek",
+    checking: "Bot’ların ihtiyaçları kontrol ediliyor…",
+    blocked: "Şirketi kurmadan önce aşağıdaki başlangıç ekibini kontrol et.",
+    failed: "Başlangıç ekibi kontrol edilemedi. Bağlantıyı kontrol edip tekrar dene.",
+    issue: {
+      offline: "Bu bilgisayara ulaşılamıyor. Bağlantıyı kurup tekrar dene.",
+      profile:
+        "Bu rol, bilgisayardaki bir Bot ile çakışıyor. Ana Bot’tan planı güncellemesini iste.",
+      model: "Bu Bot için bu bilgisayarda bir model ayarla.",
+      tools: "Bot’un ihtiyaç duyduğu araçlar bu bilgisayarda eksik. Araçları kurup tekrar dene.",
+      skills:
+        "Bu bilgisayarda aynı adla başka bilgiler kayıtlı. Ana Bot’tan plandaki adı değiştirmesini iste.",
+      missing: "Bot veya çalışacağı bilgisayar bulunamadı. Ekibi kontrol edip tekrar dene.",
+    },
+  },
   steps: {
     title: "Şirket kuruluyor",
     now: "Şimdi: {{step}}",

@@ -1,4 +1,4 @@
-import { publishCompany } from "../company/delivery";
+import { changeKnowledge, publishCompany } from "../company/delivery";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -10,7 +10,11 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import type { MakeStepper } from "../bot-making";
 import { primaryProfile } from "../bot-record";
-import type { BoundProfile } from "../company/bindings";
+import { activeBinding, type BoundProfile } from "../company/bindings";
+import { runSkillAction } from "../company/ability-dispatch";
+import { chooseUse, savedUse } from "../company/skill-choices";
+import { locateProfile } from "../company/profile-dispatch";
+import { bindingKey, homeKey, savedBindings, planTargets } from "./placement";
 import { budgetDesk } from "../company/budget";
 import { goalDesk } from "../company/goals";
 import { discoverBots, profileName } from "../company/identity";
@@ -19,17 +23,12 @@ import { changePolicy, readPolicy, type Actor } from "../company/policy";
 import { viewDesk } from "../company/views";
 import type { Context } from "../context";
 import { abilitiesRouter } from "../routers/abilities";
-import { boardRouter } from "../routers/board";
+import { createCompanyCard } from "../company/company-board";
 import { botAdminRouter } from "../routers/bot-admin";
 import { makeBot } from "../company/provision";
 import { groupsRouter } from "../routers/groups";
 import { routinesRouter } from "../routers/routines";
-import {
-  botIdSchema,
-  newProfileNameSchema,
-  type BotDraftInput,
-  type BotSaved,
-} from "../schemas/bots";
+import { type BotDraftInput, type BotSaved } from "../schemas/bots";
 import type { OperatingPolicy } from "../schemas/company";
 import { AS_INSTRUCTED, instructionsOpening, startingInstructions } from "../schemas/instructions";
 import { applyStageSchema, type ApplyStage } from "../schemas/plans";
@@ -130,26 +129,11 @@ export const madeKey = (id: string) => `made@${id}`;
 /** The ledger's word for a Bot whose making began; without {@link madeKey} a stop cut it short. */
 const begunKey = (id: string) => `begun@${id}`;
 
-/** Portable role names identify plan parts. Each install pins its own company Bot for that role. */
-export const bindingKey = (role: string, botId: string) => `bound@${role}=${botId}`;
-
 /** A proven rename keeps the role. A namesake cannot inherit it from a retired Bot. */
 export function planBindings(listed: readonly BoundProfile[], done: readonly string[]) {
-  const here = new Map(listed.map(({ profile, botId }) => [profile.name, botId]));
-  const active = new Set(here.values());
-  const missing = new Set<string>();
-  for (const key of done) {
-    if (!key.startsWith("bound@")) continue;
-    const [alias, target] = key.slice("bound@".length).split("=");
-    const role = newProfileNameSchema.parse(alias);
-    const botId = botIdSchema.parse(target);
-    if (active.has(botId)) here.set(role, botId);
-    else {
-      here.delete(role);
-      missing.add(role);
-    }
-  }
-  return { here, missing };
+  const active = new Set(listed.map((bot) => bot.botId));
+  const here = new Map([...savedBindings(done)].filter(([, id]) => active.has(id)));
+  return { here };
 }
 
 /** What {@link applyPlan} needs to know of the company before it starts. */
@@ -167,7 +151,7 @@ interface Place {
 /** Everything of `plan` as parts in the order they are brought in. `plan` is a starting plan. */
 export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
   const { context, catalog, hub, workspace, main, log } = place;
-  const { db, hermes, actor } = context;
+  const { db, actor } = context;
   const botIdFor = (role: string) => {
     const id = role === PLAN_MAIN ? main : place.bindings.get(role);
     if (!id) throw new Error(`The plan role ${role} has no active Bot`);
@@ -250,10 +234,31 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
     for (const id of skill.bots)
       add("skills", `skill:${skill.name}@${id}`, `skills.${skill.name}`, [id], async () => {
         const botId = botIdFor(id);
-        const target = await hermes(botId);
-        await skillWriting.addCompanySkill(target, skill.name, skill.files, [
-          profileName(target, botId),
-        ]);
+        const target = await locateProfile(context, botId);
+        const { primary } = await activeBinding(db, botId);
+        const reader = await runSkillAction(context, botId, { op: "reader", name: skill.name });
+        if (reader.other) throw new skillWriting.SkillTaken(skill.name);
+        await changeKnowledge(context, async () => {
+          await target.verify();
+          await skillWriting.addCompanySkill(
+            hub,
+            skill.name,
+            skill.files,
+            primary ? [target.bot.profile.name] : [],
+          );
+          if (!primary) {
+            const use = await savedUse(db, botId, skill.name);
+            await chooseUse(db, botId, skill.name, use === "always" ? "always" : "needed");
+          }
+        });
+        if (!primary) {
+          const installed = await runSkillAction(context, botId, {
+            op: "reader",
+            name: skill.name,
+          });
+          if (installed.other || installed.use === "off")
+            throw new Error("The Bot has not received its skill.");
+        }
       });
 
   for (const routine of plan.routines) {
@@ -336,11 +341,13 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
   for (const { id, firstTask } of plan.bots)
     if (firstTask)
       add("tasks", `task@${id}`, `bots.${id}.firstTask`, [id], () =>
-        call(
-          boardRouter.create,
-          { ...firstTask, botId: botIdFor(id), goalMode: false },
-          { context },
-        ),
+        createCompanyCard(context, {
+          ...firstTask,
+          botId: botIdFor(id),
+          goalMode: false,
+          // A first task belongs to the new Bot even when its creation reply never arrived.
+          idempotencyKey: `template-first-${botIdFor(id)}`,
+        }),
       );
   return parts;
 }
@@ -408,12 +415,14 @@ export async function applyPlan(
     plan,
     whole = plan,
     done: already = [],
+    homes = {},
     log = () => undefined,
   }: {
     /** What stands now (`startingPlan`), and the plan with everyone added later. */
     plan: Plan;
     whole?: Plan;
     done?: readonly string[];
+    homes?: Record<string, string>;
     log?: (line: string) => void;
   },
   listener: ApplyListener = {},
@@ -424,13 +433,24 @@ export async function applyPlan(
   const listed = await discoverBots(hub);
   const main = primaryProfile(listed)?.botId;
   if (!main) throw new Error("Cannot identify the main Bot");
-  const { here, missing } = planBindings(listed, already);
+  const { roles } = await planTargets(context, plan, already, homes);
+  const here = new Map<string, string>();
+  const missing = new Set<string>();
+  const destinations = new Map<string, string>();
 
   const bots = leadsFirst(plan.bots);
   const done = new Set(already);
-  for (const { id } of bots) {
-    const botId = here.get(id);
-    if (botId) done.add(bindingKey(id, botId));
+  for (const { id, home, botId, issue } of roles) {
+    if (issue) {
+      missing.add(id);
+      continue;
+    }
+    destinations.set(id, home);
+    done.add(homeKey(id, home));
+    if (botId) {
+      here.set(id, botId);
+      done.add(bindingKey(id, botId));
+    }
   }
   if (done.size !== already.length) await listener.done?.([...done]);
 
@@ -475,7 +495,11 @@ export async function applyPlan(
     listener.problem?.(problem);
   };
   for (const { id } of bots)
-    if (missing.has(id)) failed(`bots.${id}`, "The Bot bound to this role is no longer available.");
+    if (missing.has(id))
+      failed(
+        `bots.${id}`,
+        `Cannot place this role: ${roles.find((role) => role.id === id)?.issue}.`,
+      );
 
   // One Bot at a time: Hermes takes about a minute for a new profile and times out on several.
   for (const step of steps) {
@@ -484,9 +508,11 @@ export async function applyPlan(
     if (bot && toMake(bot.id)) {
       try {
         const making = (at: Parameters<MakeStepper>[0]) => listener.making?.(bot.id, at);
+        const home = destinations.get(bot.id);
+        if (!home) throw new Error("No verified destination for this role.");
         const saved = await makeBot(
           context,
-          { ...botFields(plan, bot), profileName: bot.id, home: "primary" },
+          { ...botFields(plan, bot), profileName: bot.id, home },
           making,
           {
             resumeId: here.get(bot.id),

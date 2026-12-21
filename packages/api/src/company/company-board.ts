@@ -170,7 +170,13 @@ export async function companyCard(source: CompanySource, id: string): Promise<Ca
 
 export async function createCompanyCard(
   source: CompanySource,
-  input: { botId: string | null; title: string; body: string; goalMode: boolean },
+  input: {
+    botId: string | null;
+    title: string;
+    body: string;
+    goalMode: boolean;
+    idempotencyKey?: string;
+  },
 ) {
   const { botId, ...fields } = input;
   const home = await homeOf(

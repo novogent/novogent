@@ -2,7 +2,10 @@ import { templates } from "@novogent/hermes";
 import { z } from "zod";
 
 import { answerStyleOf } from "../answer-style";
-import { profileName } from "../company/identity";
+import { runTemplateAction } from "../company/ability-dispatch";
+import { BindingError } from "../company/bindings";
+import { makeBot } from "../company/provision";
+import { selectedTemplateFiles } from "../company/template-actions";
 import { personProcedure, protectedProcedure } from "../index";
 import { BOT_SOUL_MAX, botIdSchema, botSavedSchema } from "../schemas/bots";
 import {
@@ -16,7 +19,6 @@ import {
 } from "../schemas/templates";
 import { readLink } from "../templates/link";
 import { listShares, shareTemplate, stopShare } from "../templates/shares";
-import { makeBot } from "../company/provision";
 import { readyMadeRouter } from "./ready-made";
 
 // The ready-made templates (./ready-made), and Bot templates by link (Hermes rung 1: a profile
@@ -63,12 +65,9 @@ export const templatesRouter = {
     .input(botInput)
     .output(templateSourcesSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes(input.botId);
-      const { instructions, skills, routines } = await templates.templateSources(
-        hub,
-        profileName(hub, input.botId),
-      );
-      return { instructions, skills, routines };
+      const reply = await runTemplateAction(context, input.botId, { op: "sources" });
+      if (reply.op !== "sources") throw new BindingError("mismatch");
+      return reply.value;
     }),
 
   /** The Bot's open template links. */
@@ -83,8 +82,7 @@ export const templatesRouter = {
     .output(newTemplateShareSchema)
     .errors(TEMPLATE_ERRORS)
     .handler(async ({ context, input, errors }) => {
-      const hub = await context.hermes(input.botId);
-      return shareTemplate(context.db, hub, context.person.id, input).catch((error: unknown) =>
+      return shareTemplate(context, context.person.id, input).catch((error: unknown) =>
         refusal(error, errors),
       );
     }),
@@ -103,7 +101,10 @@ export const templatesRouter = {
     .handler(async ({ input, errors }) => {
       try {
         const { source, files, others } = await readLink(input.link);
-        const template = templates.readTemplate(files, others);
+        const template = templates.readTemplate(selectedTemplateFiles(files), [
+          ...others,
+          ...files.map(({ path }) => path.split("/")[0] ?? ""),
+        ]);
         return {
           source,
           name: template.name,
@@ -137,25 +138,17 @@ export const templatesRouter = {
       let template: templates.BotTemplate;
       try {
         const read = await readLink(input.link);
-        files = read.files;
-        template = templates.readTemplate(read.files, read.others);
+        files = selectedTemplateFiles(read.files, input);
+        template = templates.readTemplate(files);
       } catch (error) {
         return refusal(error, errors);
-      }
-      const skills = new Set(template.skills.map((skill) => skill.name));
-      const routines = new Set(template.routines.map((routine) => routine.id));
-      if (
-        !input.skills.every((name) => skills.has(name)) ||
-        !input.routines.every((id) => routines.has(id))
-      ) {
-        throw errors.UNKNOWN_PART();
       }
       // Hermes reads the whole SOUL into every turn; a Bot's own is held to the editor's limit.
       if (input.instructions && (template.instructions?.length ?? 0) > BOT_SOUL_MAX) {
         throw errors.TEMPLATE_TOO_BIG();
       }
       const saved = await makeBot(context, {
-        home: "primary",
+        home: input.home,
         profileName: input.profileName,
         name: input.name,
         hue: input.hue,
@@ -164,19 +157,15 @@ export const templatesRouter = {
         ...(input.instructions ? { answerStyle: answerStyleOf(template.answerStyle) } : {}),
         template: null,
       });
-      const hub = await context.hermes(saved.bot.id);
-      const partsInstalled = await templates
-        .installTemplate(hub, profileName(hub, saved.bot.id), files, input)
-        .then(() => true)
-        .catch((error: unknown) => {
-          // The person is told the parts did not arrive; the server's log keeps why.
-          // @allow-console
-          console.error(
-            "Installing a template's skills and routines failed:",
-            error instanceof Error ? error.message : "unknown error",
-          );
-          return false;
-        });
+      if (!template.skills.length && !template.routines.length)
+        return { ...saved, partsInstalled: true };
+      const partsInstalled = await runTemplateAction(context, saved.bot.id, {
+        op: "install",
+        files,
+      }).then(
+        (reply) => reply.op === "install" && reply.installed,
+        () => false,
+      );
       return { ...saved, partsInstalled };
     }),
 };

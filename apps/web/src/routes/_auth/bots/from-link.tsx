@@ -6,7 +6,7 @@ import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Switch } from "@novogent/ui/components/switch";
 import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -14,7 +14,9 @@ import { toast } from "sonner";
 import { BackButton } from "@/components/back-button";
 import { PageBar } from "@/components/bot-page/page-bar";
 import { usePageScroll } from "@/components/bot-page/use-page-scroll";
+import { HomeChoice, useHomeChoice, usePlacement } from "@/components/roster/home-choice";
 import { ListGroup, Row } from "@/components/settings/list";
+import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, Notice } from "@/components/states";
 import { TextFiles } from "@/components/text-files";
 import { client, orpc } from "@/utils/orpc";
@@ -125,7 +127,10 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  const { roster } = useShell();
+  const [home, setHome] = useState("primary");
+  const choice = useHomeChoice(home);
+  const pending = usePlacement();
   const [name, setName] = useState(() => nameOf(template.name));
   const [instructions, setInstructions] = useState(template.instructions !== null);
   const [skills, setSkills] = useState(() => new Set(template.skills.map((skill) => skill.name)));
@@ -133,25 +138,30 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
     () => new Set(template.routines.map((routine) => routine.id)),
   );
   const hue = useMemo(() => {
-    const worn = new Set((bots.data ?? []).map((bot) => bot.hue));
+    const worn = new Set(roster.rows.map(({ bot }) => bot.hue));
     return BOT_HUES.find((each) => !worn.has(each)) ?? DEFAULT_BOT_HUE;
-  }, [bots.data]);
+  }, [roster.rows]);
   const install = useMutation({
     mutationFn: () =>
       client.templates.install({
+        home,
         link,
-        profileName: profileNameFor(
-          name.trim(),
-          (bots.data ?? []).map((bot) => bot.profileName),
-        ),
-        name: name.trim(),
-        hue,
+        ...pending.take(JSON.stringify([home, name.trim(), instructions]), {
+          profileName: profileNameFor(name.trim(), choice.takenProfiles),
+          name: name.trim(),
+          hue,
+        }),
         role: template.description.slice(0, 80),
         instructions,
         skills: [...skills],
         routines: [...routines],
       }),
+    onError: (error) => {
+      pending.failed(error);
+      void queryClient.invalidateQueries({ queryKey: orpc.bots.list.key() });
+    },
     onSuccess: async (saved) => {
+      pending.clear();
       if (saved.partsInstalled)
         toast.success(t("botEditor.fromLink.added", { name: saved.bot.name }));
       else toast.error(t("botEditor.fromLink.partsFailed", { name: saved.bot.name }));
@@ -167,7 +177,7 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
   };
   const empty =
     template.instructions === null && template.skills.length + template.routines.length === 0;
-  const ready = name.trim() !== "" && bots.isSuccess && !empty;
+  const ready = name.trim() !== "" && choice.available && !empty;
   const { tone, length, rules } = template.answerStyle;
   const answers = [
     tone && `${t("botEditor.tone")}: ${t(`botEditor.tones.${tone}`)}`,
@@ -295,6 +305,12 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
             if (ready && !install.isPending) install.mutate();
           }}
         >
+          <HomeChoice
+            id="template-home"
+            choice={choice}
+            onChange={setHome}
+            disabled={install.isPending}
+          />
           <Field label={t("botEditor.fromLink.name")}>
             {({ id, describedBy }) => (
               <Input

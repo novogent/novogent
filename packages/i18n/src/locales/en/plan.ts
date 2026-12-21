@@ -56,6 +56,25 @@ export const plan = {
   open_other: "{{count}} things are still open in the plan. {{bot}} has to settle them first.",
   talk: "Talk it over with {{bot}}",
   ownerOnly: "Only an owner can set it up.",
+  placement: {
+    title: "Where the team works",
+    before: "Before setup",
+    home: "Computer for {{bot}}",
+    existing: "Already on the team as {{bot}}",
+    checking: "Checking what each Bot needs…",
+    blocked: "Check the starting team below before setting up the company.",
+    failed: "Couldn’t check the starting team. Check the connection and try again.",
+    issue: {
+      offline: "Can’t reach this computer. Reconnect it and try again.",
+      profile:
+        "This role conflicts with a Bot on this computer. Ask the main Bot to update the plan.",
+      model: "Set up a model on this computer for this Bot.",
+      tools: "This computer is missing tools the Bot needs. Set them up and try again.",
+      skills:
+        "This computer has different know-how under the same name. Ask the main Bot to rename it in the plan.",
+      missing: "Can’t find this Bot or its computer. Check the team before trying again.",
+    },
+  },
   steps: {
     title: "Setting the company up",
     now: "Now: {{step}}",

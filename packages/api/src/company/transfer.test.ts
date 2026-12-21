@@ -2,21 +2,25 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { user } from "@novogent/db/schema/auth";
-import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import type { HermesHub } from "@novogent/hermes";
 import { eq } from "drizzle-orm";
 
-import { settingsFileSchema } from "../schemas/transfer";
+import { settingsFileSchema, type SettingsMapping } from "../schemas/transfer";
 import { listAudit, NotUndoable, undoChange } from "./audit";
 import { budgetDesk } from "./budget";
 import { goalDesk } from "./goals";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
-import { organizationDesk } from "./organization";
+import { organizationDesk, ReportingCycle } from "./organization";
 import { LastOwner, OwnerNotFound, OwnerUnchanged, writeOwnerIn } from "./owner";
 import { changePolicy, readPolicy, type Actor } from "./policy";
-import { exportSettings, importSettings } from "./transfer";
+import {
+  exportSettings,
+  importSettings,
+  SettingsNeedHermes,
+  SettingsNeedMapping,
+} from "./transfer";
 
 // Moving a company's settings between two installations, and handing one to another person,
 // through the desks the transfer router calls. The Hermes here only lists Bots.
@@ -49,7 +53,7 @@ async function hubWith(store: TestDatabase, names: string[]) {
   return async () => hub;
 }
 
-test("settings travel to another Novogent as the importer's changes, skipping a Bot it lacks", async () => {
+test("the owner maps every Bot across companies, even when the names match", async () => {
   const source = await hubWith(from, ["default", "ada", "bora", "basil"]);
   const hub = await source();
   const adaId = botIdOf(hub, "ada");
@@ -99,6 +103,11 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
   );
 
   const file = settingsFileSchema.parse(JSON.parse(JSON.stringify(await exportSettings(from.db))));
+  assert.deepEqual(file.labels, { [adaId]: "ada", [boraId]: "bora", [basilId]: "basil" });
+  assert.equal(
+    settingsFileSchema.safeParse({ ...file, labels: { [adaId]: "https://example.test" } }).success,
+    false,
+  );
   assert.deepEqual(
     file.bots.map((bot) => bot.id),
     [adaId, basilId].sort(),
@@ -114,41 +123,143 @@ test("settings travel to another Novogent as the importer's changes, skipping a 
     "a team a person leads stays behind",
   );
 
-  // This installation kept the company directory. A Bot with only the same name cannot match.
-  await to.db.insert(hermesInstallation).values(await from.db.select().from(hermesInstallation));
-  await to.db.insert(botBinding).values(await from.db.select().from(botBinding));
-  const target = await hubWith(to, ["default", "ada", "bora"]);
-  const first = await importSettings({ db: to.db, hermes: target }, owner, file, () => undefined);
+  const target = await hubWith(to, ["default", "ada", "bora", "basil"]);
+  const destination = { db: to.db, hermes: target };
+  const next = await target();
+  const employee = botIdOf(next, "bora");
+  const lead = botIdOf(next, "ada");
+  const reviewer = botIdOf(next, "basil");
+  assert.notEqual(lead, adaId);
+  const mapping = [
+    { source: adaId, target: employee },
+    { source: boraId, target: lead },
+    { source: basilId, target: reviewer },
+  ];
+  const before = await exportSettings(to.db, 0);
+  await assert.rejects(
+    importSettings(destination, owner, file, () => undefined),
+    (error) => {
+      assert.ok(error instanceof SettingsNeedMapping);
+      assert.deepEqual(
+        error.choices.sources.map(({ id }) => id).sort(),
+        [adaId, boraId, basilId].sort(),
+      );
+      return true;
+    },
+  );
+  assert.deepEqual(await exportSettings(to.db, 0), before);
+  assert.equal((await listAudit(to.db, { limit: 20 })).entries.length, 0);
+  const first = await importSettings(destination, owner, file, () => undefined, mapping);
   assert.deepEqual(first, {
     policy: true,
     goals: 1,
     projects: 1,
-    bots: 1,
-    budgets: 2,
-    missingBots: [basilId],
+    bots: 2,
+    budgets: 3,
   });
   assert.deepEqual(
     (await budgetDesk({ db: to.db, hermes: target }).state()).rules.map((rule) => [
+      rule.botId,
       rule.team,
       rule.limitCents,
     ]),
     [
-      [null, 5000],
-      [boraKey, 2000],
+      [reviewer, null, 900],
+      [null, null, 5000],
+      [null, `bot:${lead}`, 2000],
     ],
   );
   const imported = (await readPolicy(to.db)).policy;
   assert.equal(imported.holdSends, true);
-  assert.equal(imported.reviewBot, null, "the review Bot is not here");
+  assert.equal(imported.reviewBot, reviewer);
   const ada = (await organizationDesk({ db: to.db, hermes: target }).chart(true)).members.find(
-    (member) => member.key === adaKey,
+    (member) => member.key === `bot:${employee}`,
   );
-  assert.deepEqual([ada?.reportsTo, ada?.keeps], [boraKey, "The price list"]);
+  assert.deepEqual([ada?.reportsTo, ada?.keeps], [`bot:${lead}`, "The price list"]);
   const { entries } = await listAudit(to.db, { limit: 20 });
   assert.ok(entries.length >= 5 && entries.every((entry) => entry.actor.id === "u1"));
 
-  const again = await importSettings({ db: to.db, hermes: target }, owner, file, () => undefined);
+  const local = await exportSettings(to.db);
+  const again = await importSettings(destination, owner, local, () => undefined);
   assert.deepEqual([again.policy, again.goals, again.projects], [false, 0, 0]);
+});
+
+test("each reference needs a distinct live destination before any setting can change", async () => {
+  const foreign = await (await hubWith(from, ["default", "lead", "spender", "team"]))();
+  const review = botIdOf(foreign, "default");
+  const lead = botIdOf(foreign, "lead");
+  const spender = botIdOf(foreign, "spender");
+  const team = botIdOf(foreign, "team");
+  const names = ["default", "lead", "spender", "team", "worker"];
+  const old = await (await hubWith(to, [...names, "retired"]))();
+  const retired = botIdOf(old, "retired");
+  const hermes = await hubWith(to, names);
+  const local = await hermes();
+  const worker = botIdOf(local, "worker");
+  const target = (name: string) => botIdOf(local, name);
+  const before = await exportSettings(to.db, 0);
+  const file = settingsFileSchema.parse({
+    ...before,
+    policy: { ...before.policy, reviewBot: review, holdSends: true },
+    goals: [{ title: "Orders", target: 10, unit: "boxes", sourceFile: null, projects: [] }],
+    bots: [{ id: worker, reportsTo: lead, keeps: "Orders" }],
+    budgets: [
+      { botId: spender, team: null, limitCents: 500, warnPercent: 80 },
+      { botId: null, team, limitCents: 600, warnPercent: 80 },
+    ],
+  });
+  const choices = [
+    { source: lead, target: target("lead") },
+    { source: spender, target: target("spender") },
+    { source: team, target: target("team") },
+  ];
+  const submit = (mapping: SettingsMapping) =>
+    importSettings({ db: to.db, hermes }, owner, file, () => undefined, mapping);
+  const complete = [...choices, { source: review, target: target("default") }];
+  for (const invalid of [
+    ...complete.map((_, index) => complete.filter((_, position) => position !== index)),
+    ...[worker, target("team"), retired, review].map((id) => [
+      ...choices,
+      { source: review, target: id },
+    ]),
+    [...choices, { source: lead, target: target("default") }],
+    [...choices, { source: worker, target: target("default") }],
+  ]) {
+    await assert.rejects(submit(invalid), SettingsNeedMapping);
+  }
+  await assert.rejects(
+    importSettings(
+      {
+        db: to.db,
+        hermes: async () => {
+          throw new Error("offline");
+        },
+      },
+      owner,
+      file,
+      () => undefined,
+      complete,
+    ),
+    SettingsNeedHermes,
+  );
+  const cyclic = { ...file, bots: [...file.bots, { id: lead, reportsTo: worker, keeps: null }] };
+  await assert.rejects(
+    importSettings({ db: to.db, hermes }, owner, cyclic, () => undefined, complete),
+    ReportingCycle,
+  );
+  assert.deepEqual(await exportSettings(to.db, 0), before);
+  assert.equal((await listAudit(to.db, { limit: 20 })).entries.length, 0);
+  await submit(complete);
+  const after = await exportSettings(to.db, 0);
+  assert.equal(after.policy.reviewBot, target("default"));
+  assert.deepEqual(after.bots, [{ id: worker, reportsTo: target("lead"), keeps: "Orders" }]);
+  assert.deepEqual(
+    after.budgets.map(({ botId, team }) => [botId, team]),
+    [
+      [target("spender"), null],
+      [null, target("team")],
+    ],
+  );
 });
 
 test("an owner makes another person an owner, steps down, and the change log puts both back", async () => {

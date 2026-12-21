@@ -1,3 +1,4 @@
+import { bindingKey } from "./placement";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -14,14 +15,7 @@ import { botIdOf, discoverBots } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import { organizationDesk } from "../company/organization";
 import { viewDesk } from "../company/views";
-import {
-  applyPlan,
-  bindingKey,
-  leadsFirst,
-  madeKey,
-  planBindings,
-  type ApplyContext,
-} from "./apply";
+import { applyPlan, leadsFirst, madeKey, planBindings, type ApplyContext } from "./apply";
 import { templateCatalog } from "./catalog";
 import { startingPlan } from "./plan";
 import { planView } from "./view";

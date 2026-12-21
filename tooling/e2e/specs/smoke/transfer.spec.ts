@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 
 import {
   createInvitationToken,
+  developmentBots,
   newCredentials,
   Refused,
   rpc,
@@ -16,7 +17,7 @@ import { expect, test } from "../../src/test.ts";
 
 // Move and hand over (ADR-024, ADR-023) on the development Hermes. The owner reaches the page from
 // Settings, exports the company's settings as a file and imports one that adds a goal and names a
-// Bot this installation lacks, which the page names; a file that is not settings is refused. Then
+// Bot this installation lacks, which the owner maps before any changes; a file that is not settings is refused. Then
 // an owner makes an invited person an owner and a member again.
 // Elements are found by id, name, value and data attributes, never by translated text.
 
@@ -25,7 +26,7 @@ test.describe.configure({ mode: "serial", timeout: 240_000 });
 const tag = randomBytes(3).toString("hex");
 const PERSON = `Smoke heir ${tag}`;
 const GOAL = `Smoke move ${tag}`;
-const GHOST = `ghost-${tag}`;
+const GHOST = `b~${randomBytes(16).toString("hex")}`;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -78,6 +79,7 @@ test("the owner exports the settings and imports a file, which names a Bot it la
 
   const file = {
     ...exported,
+    labels: { [GHOST]: "transferred" },
     goals: [
       ...exported.goals,
       { title: GOAL, target: 40, unit: "orders", sourceFile: null, projects: ["Shop"] },
@@ -91,8 +93,15 @@ test("the owner exports the settings and imports a file, which names a Bot it la
       buffer: Buffer.from(JSON.stringify(file)),
     });
     const result = page.locator("#settings-imported");
+    const match = page.locator("#settings-mapping");
+    await expect(match).toContainText(GHOST, { timeout: 60_000 });
+    await expect(page.locator("#apply-settings")).toBeDisabled();
+    expect(await goalIds(stack, cookies)).toHaveLength(0);
+    const { ada } = await developmentBots(stack, owner);
+    await match.getByRole("combobox").click();
+    await page.locator(`[role="option"][data-value="${ada}"]`).click();
+    await page.locator("#apply-settings").click();
     await expect(result).toBeVisible({ timeout: 60_000 });
-    await expect(result.locator("[data-missing]")).toContainText(GHOST);
     expect(await goalIds(stack, cookies)).toHaveLength(1);
     await capture("transfer-imported", async (each) => {
       await openTransfer(each);

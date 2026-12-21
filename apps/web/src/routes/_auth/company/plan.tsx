@@ -20,6 +20,7 @@ import {
   usePlan,
 } from "@/components/company/company-plan";
 import { PLATE } from "@/components/company/decisions";
+import { PlacementReview, usePlanPlacement } from "@/components/company/plan-placement";
 import { Page, Section } from "@/components/page";
 import { ListGroup, Row } from "@/components/settings/list";
 import { EmptyState, Loaded, Notice } from "@/components/states";
@@ -59,7 +60,7 @@ function PlanScreen() {
               {t("plan.none", { bot })}
             </EmptyState>
           ) : state.plan ? (
-            <Plan state={state} view={state.plan} bot={bot} />
+            <Plan key={state.plan.id} state={state} view={state.plan} bot={bot} />
           ) : (
             <EmptyState
               id="plan-broken"
@@ -108,7 +109,7 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
   const { steps, problems, issues } = state;
   const errors = issues.filter((issue) => issue.level === "error").length;
   const joining = view.bots.filter((each) => each.start === "now" && !each.botId);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.plans.read.key() });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.plans.key() });
 
   // What the plan made shows across the app, so every screen reads again once its run is over.
   const wasRunning = useRef(false);
@@ -119,7 +120,7 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
   }, [running, queryClient]);
 
   const apply = useMutation({
-    mutationFn: () => client.plans.apply(),
+    mutationFn: (homes: Record<string, string>) => client.plans.apply({ homes }),
     onSettled: refresh,
     onError: () => toast.error(t("plan.applyFailed")),
   });
@@ -138,9 +139,18 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
         : joining.length > 0
           ? t("plan.applyMore", { count: joining.length })
           : null;
+  const placement = usePlanPlacement(view, owner && !running && !!press && !errors);
+  const busy = setBot.isPending || apply.isPending;
   const openLine = errors > 0 ? t("plan.open", { count: errors, bot }) : null;
   const note =
-    openLine ?? (stage === "applied" && !press ? t("plan.applied") : t("plan.applyTakes"));
+    openLine ??
+    (placement.checking
+      ? t("plan.placement.checking")
+      : placement.enabled && placement.blocked
+        ? t("plan.placement.blocked")
+        : stage === "applied" && !press
+          ? t("plan.applied")
+          : t("plan.applyTakes"));
   const nameOf = (id: string | null) => view.bots.find((each) => each.id === id)?.name ?? id ?? "";
   const stepLabel = (step: ApplyStep) =>
     step.stage === "bot"
@@ -187,17 +197,17 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
                 <Button
                   variant="primary"
                   data-action="apply-plan"
-                  disabled={errors > 0}
+                  disabled={errors > 0 || busy || placement.checking || placement.blocked}
                   aria-describedby="plan-note"
                   busy={apply.isPending}
-                  onClick={() => apply.mutate()}
+                  onClick={() => apply.mutate(placement.homes)}
                 >
                   {press}
                 </Button>
               ) : null}
               <TalkButton bot={bot} />
             </div>
-            <p id="plan-note" className="text-footnote text-pretty text-ink-2">
+            <p id="plan-note" role="status" className="text-footnote text-pretty text-ink-2">
               {press && access.data && !owner ? t("plan.ownerOnly") : note}
             </p>
           </div>
@@ -236,6 +246,8 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
         </Notice>
       ) : null}
 
+      <PlacementReview placement={placement} view={view} disabled={busy} />
+
       <PlanParts
         view={view}
         lead={view.id === OWN_PLAN ? null : <PlanChanges changes={state.changes} bot={bot} />}
@@ -245,7 +257,11 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
                 <Switch
                   checked={each.start === "now"}
                   busy={setBot.isPending && setBot.variables.id === each.id}
-                  disabled={setBot.isPending}
+                  disabled={
+                    busy ||
+                    placement.checking ||
+                    placement.roles.some((role) => role.id === each.id && role.locked)
+                  }
                   onCheckedChange={(on) =>
                     setBot.mutate({ id: each.id, name: each.name, start: on ? "now" : "later" })
                   }

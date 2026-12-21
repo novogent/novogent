@@ -1,11 +1,16 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { OrgMember } from "@novogent/api/schemas/organization";
-import type { SettingsImport } from "@novogent/api/schemas/transfer";
+import type {
+  SettingsChoices,
+  SettingsImport,
+  SettingsMapping,
+} from "@novogent/api/schemas/transfer";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
+import { Select } from "@novogent/ui/components/select";
 import { Switch } from "@novogent/ui/components/switch";
-import { ORPCError } from "@orpc/client";
+import { isDefinedError, ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Download, FileUp, Upload } from "lucide-react";
@@ -14,12 +19,15 @@ import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { useImportBot } from "@/components/bot-editor/use-import-bot";
+import { useBotOption } from "@/components/bot-options";
 import { HomeChoice, useHomeChoice } from "@/components/roster/home-choice";
 import { HermesOffline } from "@/components/settings/hermes-offline";
 import { ButtonRow, ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { SettingsPage } from "@/components/settings/settings-page";
-import { ListSkeleton } from "@/components/states";
+import { useShell } from "@/components/shell/shell-context";
+import { ListSkeleton, LoadError } from "@/components/states";
 import { saveFile } from "@/lib/save-file";
+import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/transfer")({
@@ -73,32 +81,44 @@ function SettingsFile({ owner }: { owner: boolean }) {
   const picker = useRef<HTMLInputElement>(null);
   const imported = useImported();
   const [result, setResult] = useState<SettingsImport | null>(null);
+  const [pending, setPending] = useState<{ file: File; choices: SettingsChoices } | null>(null);
   const exporting = useMutation({
     mutationFn: () => client.transfer.exportSettings(),
     onSuccess: ({ file }) => saveFile(file, file.name),
     onError: () => toast.error(t("transfer.settings.exportFailed")),
   });
-  const importing = useMutation({
-    mutationFn: (file: File) => client.transfer.importSettings({ file }),
-    onMutate: () => setResult(null),
-    onSuccess: (next) => {
-      setResult(next);
-      toast(t("transfer.settings.done"));
-      void queryClient.invalidateQueries();
-    },
-    onError: (error) => {
-      const code = error instanceof ORPCError ? error.code : null;
-      toast.error(
-        code === "NOT_SETTINGS"
-          ? t("transfer.settings.notSettings")
-          : code === "TOO_LONG"
-            ? t("transfer.settings.tooLong")
-            : code === "HERMES_UNREACHABLE"
-              ? t("transfer.settings.unreachable")
-              : t("transfer.settings.importFailed"),
-      );
-    },
-  });
+  const importing = useMutation(
+    orpc.transfer.importSettings.mutationOptions({
+      onSuccess: (next) => {
+        setPending(null);
+        setResult(next);
+        toast(t("transfer.settings.done"));
+        void queryClient.invalidateQueries();
+      },
+      onError: (error, input) => {
+        if (
+          isDefinedError(error) &&
+          error.code === "MAPPING_REQUIRED" &&
+          error.data.sources.length
+        ) {
+          setPending({ file: input.file, choices: error.data });
+          return;
+        }
+        const code = error instanceof ORPCError ? error.code : null;
+        toast.error(
+          code === "NOT_SETTINGS"
+            ? t("transfer.settings.notSettings")
+            : code === "TOO_LONG"
+              ? t("transfer.settings.tooLong")
+              : code === "HERMES_UNREACHABLE"
+                ? t("transfer.settings.unreachable")
+                : code === "REPORTING_CYCLE"
+                  ? t("transfer.settings.cycle")
+                  : t("transfer.settings.importFailed"),
+        );
+      },
+    }),
+  );
 
   return (
     <ListGroup
@@ -133,14 +153,17 @@ function SettingsFile({ owner }: { owner: boolean }) {
           onClick={() => picker.current?.click()}
         />
       ) : null}
+      {owner && pending ? (
+        <BotMapping
+          choices={pending.choices}
+          busy={importing.isPending}
+          cancel={() => setPending(null)}
+          apply={(mapping) => importing.mutate({ file: pending.file, mapping })}
+        />
+      ) : null}
       {result ? (
         <li id="settings-imported" role="status" className="px-4 py-3 not-first:separator-t">
           <p className="text-subhead text-pretty">{imported(result)}</p>
-          {result.missingBots.length > 0 ? (
-            <p data-missing className="mt-1 text-footnote text-pretty text-ink-2">
-              {t("transfer.settings.missing", { bots: result.missingBots.join(", ") })}
-            </p>
-          ) : null}
         </li>
       ) : null}
       <input
@@ -152,15 +175,102 @@ function SettingsFile({ owner }: { owner: boolean }) {
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) importing.mutate(file);
+          if (!file || !owner || importing.isPending) return;
+          setPending(null);
+          setResult(null);
+          importing.mutate({ file });
         }}
       />
     </ListGroup>
   );
 }
 
+function BotMapping({
+  choices,
+  busy,
+  cancel,
+  apply,
+}: {
+  choices: SettingsChoices;
+  busy: boolean;
+  cancel: () => void;
+  apply: (mapping: SettingsMapping) => void;
+}) {
+  const { t } = useTranslation();
+  const { roster } = useShell();
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const allowed = new Set(choices.targets);
+  const botOption = useBotOption();
+  const options = roster.rows.flatMap(({ bot }) =>
+    allowed.has(bot.id) && (!bot.machine || bot.machine.state === "online")
+      ? [{ ...botOption(bot), detail: bot.profileName }]
+      : [],
+  );
+  const available = new Set(options.map(({ value }) => value));
+  const mapping = choices.sources.flatMap(({ id }) => {
+    const target = picked[id];
+    return target && available.has(target) ? [{ source: id, target }] : [];
+  });
+  const used = new Set(mapping.map(({ target }) => target));
+  const ready = roster.status === "ready" && used.size === choices.sources.length;
+  return (
+    <li id="settings-mapping" className="space-y-3 px-4 py-3 not-first:separator-t">
+      <p role="status" className="text-subhead text-pretty">
+        {t("transfer.settings.match")}
+      </p>
+      {choices.sources.map(({ id, label }) => {
+        const target = picked[id];
+        const name = `mapping-${id}`;
+        return (
+          <div key={id} className="space-y-1.5">
+            <label htmlFor={name} className="block text-footnote font-medium break-all text-ink-2">
+              {label ? `${label} · ${id}` : id}
+            </label>
+            <Select
+              id={name}
+              name={name}
+              value={target && available.has(target) ? target : ""}
+              options={[
+                { value: "", label: t("transfer.settings.choose") },
+                ...options.map((option) => ({
+                  ...option,
+                  disabled: option.value !== target && used.has(option.value),
+                })),
+              ]}
+              disabled={busy || roster.status !== "ready"}
+              onValueChange={(value) => setPicked((current) => ({ ...current, [id]: value }))}
+            />
+          </div>
+        );
+      })}
+      {roster.status === "loading" ? (
+        <ListSkeleton rows={1} />
+      ) : roster.status !== "ready" ? (
+        <LoadError message={t("transfer.settings.unreachable")} onRetry={roster.retry} />
+      ) : available.size < choices.sources.length ? (
+        <p className="text-footnote text-pretty text-ink-2">{t("transfer.settings.notEnough")}</p>
+      ) : null}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button disabled={busy} onClick={cancel}>
+          {t("accounts.cancel")}
+        </Button>
+        <Button
+          id="apply-settings"
+          variant="primary"
+          busy={busy}
+          disabled={!ready}
+          onClick={() => apply(mapping)}
+        >
+          {t("transfer.settings.import")}
+        </Button>
+      </div>
+    </li>
+  );
+}
+
 function BotFiles() {
   const { t } = useTranslation();
+  const botName = useBotNames();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const [home, setHome] = useState("primary");
   const choice = useHomeChoice(home);
@@ -171,7 +281,7 @@ function BotFiles() {
   return (
     <ListGroup title={t("transfer.bots.title")} footer={t("transfer.bots.explain")}>
       {bots.data.map((bot) => (
-        <BotFileRow key={bot.id} bot={bot} />
+        <BotFileRow key={bot.id} bot={bot} name={botName(bot.id)} />
       ))}
       {choice.visible ? (
         <li className="px-4 py-3 not-first:separator-t">
@@ -200,13 +310,13 @@ function BotFiles() {
   );
 }
 
-function BotFileRow({ bot }: { bot: Bot }) {
+function BotFileRow({ bot, name }: { bot: Bot; name: string }) {
   const { t } = useTranslation();
   const hue = hueForBot(bot);
   const exporting = useMutation({
     mutationFn: () => client.botAdmin.export({ botId: bot.id }),
     onSuccess: ({ file }) => saveFile(file, file.name),
-    onError: () => toast.error(t("transfer.bots.exportFailed", { name: bot.name })),
+    onError: () => toast.error(t("transfer.bots.exportFailed", { name })),
   });
   return (
     <Row
@@ -216,7 +326,7 @@ function BotFileRow({ bot }: { bot: Bot }) {
           <BotFace botId={bot.id} hue={hue} size={28} />
         </span>
       }
-      title={bot.name}
+      title={name}
       trailing={
         <Button
           size="sm"
@@ -225,7 +335,7 @@ function BotFileRow({ bot }: { bot: Bot }) {
           onClick={() => exporting.mutate()}
         >
           {t("transfer.bots.export")}
-          <span className="sr-only"> {bot.name}</span>
+          <span className="sr-only"> {name}</span>
         </Button>
       }
     />

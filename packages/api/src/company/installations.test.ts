@@ -1,3 +1,5 @@
+import { templateCatalog } from "../templates/catalog";
+import { planTargets, bindingKey, homeKey } from "../templates/placement";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
@@ -52,11 +54,36 @@ async function setup(t: TestContext) {
     installations: company,
   };
   const list = () => call(appRouter.bots.list, undefined, { context });
-  return { company, first, second, id, a, b, list };
+  return { company, first, second, id, a, b, list, context };
 }
 
 const reason = (expected: BindingError["reason"]) => (error: unknown) =>
   error instanceof BindingError && error.reason === expected;
+
+test("a plan resumes a pinned role only on its recorded installation", async (t) => {
+  const { company, context, id, a, b } = await setup(t);
+  const agency = templateCatalog().company("agency", "en")?.plan;
+  assert.ok(agency?.bots[0]);
+  const plan = { ...agency, bots: [{ ...agency.bots[0], id: "ada" }] };
+  const role = async (done: string[], homes: Record<string, string>) =>
+    (await planTargets(context, plan, done, homes)).roles[0];
+  assert.equal((await role([], { ada: id }))?.issue, "profile");
+  const pending = [homeKey("ada", id)];
+  assert.equal((await role(pending, {}))?.botId, null);
+  assert.equal((await role(pending, { ada: "primary" }))?.issue, "profile");
+  const done = [...pending, bindingKey("ada", b)];
+  assert.deepEqual(await role(done, {}), {
+    id: "ada",
+    botId: b,
+    home: id,
+    locked: true,
+    issue: null,
+  });
+  assert.equal((await role([...pending, bindingKey("ada", a)], {}))?.issue, "missing");
+  await company.disconnect(id);
+  assert.equal((await role(done, {}))?.issue, "offline");
+  assert.equal((await role(done, {}))?.botId, b);
+});
 
 test("the company roster groups namesakes by verified installation and preserves one main", async (t) => {
   const { company, first, second, a, b, list } = await setup(t);

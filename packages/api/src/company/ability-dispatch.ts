@@ -1,4 +1,5 @@
 import type { MemoryAction, MemoryResult } from "./memory-actions";
+import type { TemplateAction, TemplateResult } from "./template-actions";
 import type { WakeAction, WakeResult } from "./wake-actions";
 
 import type { HealthAction, HealthResult } from "./health-actions";
@@ -244,6 +245,17 @@ export async function runMemoryAction(
 ): Promise<MemoryResult> {
   const reply = await atBot(source, id, { kind: "memory", action }, signal);
   if (reply.kind !== "memory" || reply.result.op !== action.op) throw new BindingError("mismatch");
+  return reply.result;
+}
+export async function runTemplateAction(
+  source: CompanySource,
+  id: string,
+  action: TemplateAction,
+  signal?: AbortSignal,
+): Promise<TemplateResult> {
+  const reply = await atBot(source, id, { kind: "template", action }, signal);
+  if (reply.kind !== "template" || reply.result.op !== action.op)
+    throw new BindingError("mismatch");
   return reply.result;
 }
 

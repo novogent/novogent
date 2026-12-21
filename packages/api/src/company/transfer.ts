@@ -1,15 +1,23 @@
-import { publishCompany } from "./delivery";
-import { companyBots, type CompanySource } from "./installations";
 import type { Database } from "@novogent/db";
 import { budgetRule } from "@novogent/db/schema/budget";
 import { goal, project } from "@novogent/db/schema/goals";
+import { botBinding } from "@novogent/db/schema/installations";
 import { orgMember } from "@novogent/db/schema/organization";
 import { and, asc, eq, isNull } from "drizzle-orm";
 
-import { SETTINGS_FILE_KIND, type SettingsFile, type SettingsImport } from "../schemas/transfer";
+import { profileNameSchema } from "../schemas/bots";
+import {
+  SETTINGS_FILE_KIND,
+  type SettingsChoices,
+  type SettingsFile,
+  type SettingsImport,
+  type SettingsMapping,
+} from "../schemas/transfer";
 import { budgetDesk } from "./budget";
+import { publishCompany } from "./delivery";
 import { goalDesk } from "./goals";
-import { organizationDesk, ReportingCycle } from "./organization";
+import { companyBots, type CompanySource } from "./installations";
+import { organizationDesk, ReportingCycle, reportingLines } from "./organization";
 import { changePolicy, readPolicy, type Actor } from "./policy";
 
 // The company's settings as a file (ADR-024): what one Novogent exports, another brings in as the
@@ -21,8 +29,29 @@ export class SettingsNeedHermes extends Error {
   override name = "SettingsNeedHermes";
 }
 
+export class SettingsNeedMapping extends Error {
+  override name = "SettingsNeedMapping";
+  constructor(readonly choices: SettingsChoices) {
+    super();
+  }
+}
+
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const BOT_KEY = "bot:";
+
+function references(file: SettingsFile) {
+  const ids = new Set<string>();
+  if (file.policy.reviewBot) ids.add(file.policy.reviewBot);
+  for (const { id, reportsTo } of file.bots) {
+    ids.add(id);
+    if (reportsTo) ids.add(reportsTo);
+  }
+  for (const { botId, team } of file.budgets) {
+    if (botId) ids.add(botId);
+    if (team) ids.add(team);
+  }
+  return ids;
+}
 
 /** The settings of the company that owns `db`, ready to write to a file. */
 export async function exportSettings(db: Database, now = Date.now()): Promise<SettingsFile> {
@@ -39,9 +68,10 @@ export async function exportSettings(db: Database, now = Date.now()): Promise<Se
     .orderBy(asc(project.createdAt), asc(project.id));
   const members = await db.select().from(orgMember).orderBy(asc(orgMember.id));
   const rules = await db.select().from(budgetRule).orderBy(asc(budgetRule.id));
-  return {
+  const file: SettingsFile = {
     kind: SETTINGS_FILE_KIND,
     exportedAt: now,
+    labels: {},
     policy,
     goals: goals.map((row) => ({
       title: row.title,
@@ -76,40 +106,92 @@ export async function exportSettings(db: Database, now = Date.now()): Promise<Se
         : [],
     ),
   };
+  const ids = references(file);
+  const labels = await db
+    .select({ id: botBinding.botId, label: botBinding.profile })
+    .from(botBinding)
+    .where(isNull(botBinding.retiredAt));
+  for (const { id, label } of labels)
+    if (ids.has(id) && profileNameSchema.safeParse(label).success) file.labels[id] = label;
+  return file;
+}
+
+/** Recheck the live directory on every submission, including after the owner has chosen. */
+async function destinations(source: CompanySource, file: SettingsFile, mapping: SettingsMapping) {
+  const listed = await companyBots(source).catch(() => {
+    throw new SettingsNeedHermes();
+  });
+  const available = new Set(listed.map(({ id }) => id));
+  if (available.size !== listed.length) throw new SettingsNeedHermes();
+  const targets = new Map<string, string>();
+  const missing = new Set<string>();
+  for (const id of references(file)) {
+    if (available.delete(id)) targets.set(id, id);
+    else missing.add(id);
+  }
+  const refused = () =>
+    new SettingsNeedMapping({
+      sources: [...missing].map((id) => ({ id, label: file.labels[id] ?? null })),
+      targets: [...available],
+    });
+  if (mapping.length !== missing.size) throw refused();
+  const taken = new Set<string>();
+  for (const { source: id, target } of mapping) {
+    if (!missing.has(id) || targets.has(id) || !available.has(target) || taken.has(target))
+      throw refused();
+    targets.set(id, target);
+    taken.add(target);
+  }
+  return (id: string) => {
+    const target = targets.get(id);
+    if (!target) throw refused();
+    return target;
+  };
+}
+
+/** Check the resulting chart before any change, then apply leads before their reports. */
+async function memberChanges(db: Database, file: SettingsFile, resolve: (id: string) => string) {
+  const lines = await reportingLines(db);
+  const members = file.bots.map(({ id, reportsTo, keeps }) => ({
+    key: `${BOT_KEY}${resolve(id)}`,
+    reportsTo: reportsTo === null ? null : `${BOT_KEY}${resolve(reportsTo)}`,
+    keeps,
+  }));
+  for (const { key, reportsTo } of members) lines.set(key, reportsTo);
+  const depth = new Map<string, number>();
+  for (const { key } of members) {
+    const path = new Set<string>();
+    for (let next: string | null = key; next !== null; next = lines.get(next) ?? null) {
+      if (path.has(next)) throw new ReportingCycle(key);
+      path.add(next);
+    }
+    depth.set(key, path.size);
+  }
+  return members.sort((a, b) => (depth.get(a.key) ?? 0) - (depth.get(b.key) ?? 0));
 }
 
 /**
  * Brings a settings file in as `actor`'s changes: the operating policy replaces this one, goals
  * and projects whose title is not here yet are added, each Bot here takes its line and directory
- * entry, and each budget is set. What names a Bot this installation lacks is skipped and listed;
- * a line that would loop here is skipped too. Every change is an entry in the change log.
+ * entry, and each budget is set. Every change is an entry in the change log.
  */
 export async function importSettings(
   source: CompanySource,
   actor: Actor,
   file: SettingsFile,
   log: (line: string) => void,
+  mapping: SettingsMapping = [],
 ): Promise<SettingsImport> {
   const { db } = source;
+  const resolve = await destinations(source, file, mapping);
+  const members = await memberChanges(db, file, resolve);
   const { updatedAt } = await readPolicy(db);
-  const listed = await companyBots(source).catch(() => {
-    throw new SettingsNeedHermes();
-  });
-  const here = new Set(listed.map((row) => row.id));
-  const missing = new Set<string>();
-  const known = (id: string) => {
-    if (here.has(id)) return true;
-    missing.add(id);
-    return false;
-  };
-
-  const kept = (id: string | null) => (id !== null && known(id) ? id : null);
   const change = await changePolicy(
     db,
     actor,
     {
       ...file.policy,
-      reviewBot: kept(file.policy.reviewBot),
+      reviewBot: file.policy.reviewBot === null ? null : resolve(file.policy.reviewBot),
     },
     updatedAt?.getTime() ?? null,
   );
@@ -143,28 +225,15 @@ export async function importSettings(
     }
   }
 
-  let bots = 0;
-  for (const each of file.bots) {
-    if (!known(each.id)) continue;
-    const reportsTo =
-      each.reportsTo && known(each.reportsTo) ? `${BOT_KEY}${each.reportsTo}` : null;
-    try {
-      await organization.set(actor, { key: `${BOT_KEY}${each.id}`, reportsTo, keeps: each.keeps });
-      bots += 1;
-    } catch (error) {
-      if (!(error instanceof ReportingCycle)) throw error;
-    }
-  }
+  for (const member of members) await organization.set(actor, member);
 
   const budgets = budgetDesk(source, { log });
   let budgetsSet = 0;
   for (const rule of file.budgets) {
-    if (rule.botId !== null && !known(rule.botId)) continue;
-    if (rule.team !== null && !known(rule.team)) continue;
     const scope =
       rule.team !== null
-        ? { botId: null, team: `${BOT_KEY}${rule.team}` }
-        : { botId: rule.botId, team: null };
+        ? { botId: null, team: `${BOT_KEY}${resolve(rule.team)}` }
+        : { botId: rule.botId === null ? null : resolve(rule.botId), team: null };
     await budgets.setRule(actor, scope, {
       limitCents: rule.limitCents,
       warnPercent: rule.warnPercent,
@@ -176,8 +245,7 @@ export async function importSettings(
     policy: change.entry !== null,
     goals: goalsAdded,
     projects: projectsAdded,
-    bots,
+    bots: members.length,
     budgets: budgetsSet,
-    missingBots: [...missing].sort(),
   };
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { botIdSchema } from "./bots";
+import { botIdSchema, profileNameSchema } from "./bots";
 import {
   budgetLimitSchema,
   goalNumberSchema,
@@ -17,15 +17,21 @@ export const SETTINGS_FILE_KIND = "novogent-settings";
 
 /** The largest settings file an import reads; the company's settings are a few kilobytes. */
 export const SETTINGS_FILE_MAX_BYTES = 2 * 1024 * 1024;
+const MAX_MEMBERS = 1000;
+const MAX_BUDGETS = 1001;
+// A review Bot, both ends of each reporting line and one Bot per budget.
+const MAX_REFERENCES = 1 + MAX_MEMBERS * 2 + MAX_BUDGETS;
 
 /**
  * The company's settings as a file another Novogent brings in: the operating policy, the goals
  * with their projects, each Bot's reporting line to another Bot and its directory entry, and the
  * budgets. People, their titles and the company's history stay with the installation they are in.
  */
-export const settingsFileSchema = z.object({
+export const settingsFileSchema = z.strictObject({
   kind: z.literal(SETTINGS_FILE_KIND),
   exportedAt: z.number().int(),
+  /** Source labels help the owner choose. Only the keys identify Bots. */
+  labels: z.record(botIdSchema, profileNameSchema),
   policy: operatingPolicySchema,
   goals: z
     .array(
@@ -47,7 +53,8 @@ export const settingsFileSchema = z.object({
         keeps: memberKeepsSchema.nullable(),
       }),
     )
-    .max(1000),
+    .max(MAX_MEMBERS)
+    .refine((rows) => new Set(rows.map(({ id }) => id)).size === rows.length),
   budgets: z
     .array(
       z.object({
@@ -59,11 +66,30 @@ export const settingsFileSchema = z.object({
         warnPercent: warnPercentSchema,
       }),
     )
-    .max(1001),
+    .max(MAX_BUDGETS)
+    .refine((rows) => rows.every(({ botId, team }) => botId === null || team === null))
+    .refine(
+      (rows) =>
+        new Set(rows.map(({ botId, team }) => JSON.stringify([botId, team]))).size === rows.length,
+    ),
 });
 export type SettingsFile = z.infer<typeof settingsFileSchema>;
 
-/** What an import changed, each as an entry in the change log, and the Bots it found missing. */
+export const settingsMappingSchema = z
+  .array(z.strictObject({ source: botIdSchema, target: botIdSchema }))
+  .max(MAX_REFERENCES);
+export type SettingsMapping = z.infer<typeof settingsMappingSchema>;
+
+/** Unmatched source references and verified destinations left after exact matches. */
+export const settingsChoicesSchema = z.object({
+  sources: z
+    .array(z.object({ id: botIdSchema, label: profileNameSchema.nullable() }))
+    .max(MAX_REFERENCES),
+  targets: z.array(botIdSchema),
+});
+export type SettingsChoices = z.infer<typeof settingsChoicesSchema>;
+
+/** What an import changed, each as an entry in the change log. */
 export const settingsImportSchema = z.object({
   /** Whether the operating policy changed. */
   policy: z.boolean(),
@@ -72,8 +98,6 @@ export const settingsImportSchema = z.object({
   /** Bots whose reporting line and directory entry came from the file. */
   bots: z.number().int(),
   budgets: z.number().int(),
-  /** Bots the file names that this installation does not have; what concerns them is skipped. */
-  missingBots: z.array(z.string()),
 });
 export type SettingsImport = z.infer<typeof settingsImportSchema>;
 

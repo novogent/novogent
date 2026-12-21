@@ -19,7 +19,13 @@ export const transfer = {
     done: "Settings imported.",
     broughtIn: "Brought in: {{list}}.",
     nothing: "Nothing new: this company already has these settings.",
-    missing: "Not here: {{bots}}. Bring in their Bot files, then import the settings again.",
+    match:
+      "Nothing has changed yet. Choose a different Bot here for each Bot from the file. Bots with matching IDs keep their settings from the file.",
+    choose: "Choose a Bot",
+    notEnough:
+      "There aren’t enough available Bots. Connect their computers or import the missing Bot files, then choose the settings file again.",
+    cycle:
+      "These reporting lines would create a loop. Check the Bot choices and the company chart.",
     summary: {
       policy: "the operating policy",
       goals_one: "{{count}} goal",

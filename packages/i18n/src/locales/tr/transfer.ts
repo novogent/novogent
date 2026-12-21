@@ -21,8 +21,13 @@ export const transfer: Catalog["transfer"] = {
     done: "Ayarlar içe aktarıldı.",
     broughtIn: "Alınanlar: {{list}}.",
     nothing: "Yeni bir şey yok: bu şirkette bu ayarlar zaten var.",
-    missing:
-      "Burada olmayanlar: {{bots}}. Önce Bot dosyalarını al, sonra ayarları tekrar içe aktar.",
+    match:
+      "Henüz hiçbir ayar değişmedi. Dosyadaki her Bot için burada farklı bir Bot seç. Kimliği eşleşen Bot’lara dosyadaki ayarlar uygulanır.",
+    choose: "Bot seç",
+    notEnough:
+      "Yeterli sayıda kullanılabilir Bot yok. Bilgisayarlarını bağla veya eksik Bot dosyalarını içe aktar, sonra ayar dosyasını yeniden seç.",
+    cycle:
+      "Bu eşleştirme bağlılık zincirinde döngü oluşturur. Seçtiğin Bot’ları ve şirket şemasını kontrol et.",
     summary: {
       policy: "çalışma kuralları",
       goals_one: "{{count}} hedef",
