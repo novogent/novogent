@@ -20,3 +20,4 @@ export * from "./server";
 export * from "./views";
 export * from "./apps";
 export * from "./installations";
+export * from "./knowledge";
