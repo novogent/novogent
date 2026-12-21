@@ -250,12 +250,20 @@ if (!["profile list","plugins enable novogent"].includes(process.argv.slice(2).j
   assert.ok(readFileSync(childLayout.ownerCode, "utf8").trim() !== code);
   assert.ok(!readFileSync(join(home, "workspaces.json"), "utf8").includes(code));
   assert.deepEqual((await post(port, child, list, second.cookie)).body, null);
+  const web = "http://localhost:5732";
+  const fromWeb = () => post(port, host, list, primary.cookie, {}, { origin: web });
+  assert.equal((await fromWeb()).body, null);
   await server.close();
   rmSync(childLayout.database);
-  server = await startWorkspaceServer(env);
-  assert.deepEqual((await post(port, host, list, primary.cookie)).body, [
-    { ...entry, available: false },
-  ]);
+  server = await startWorkspaceServer({
+    ...env,
+    NODE_ENV: "development",
+    CORS_ORIGIN: web,
+    TRUSTED_ORIGINS: root,
+  });
+  const offline = [{ ...entry, available: false }];
+  assert.deepEqual((await post(port, host, list, primary.cookie)).body, offline);
+  assert.deepEqual((await fromWeb()).body, offline);
   assert.equal((await post(port, child, status, second.cookie)).status, 421);
   assert.equal(existsSync(childLayout.database), false);
 });

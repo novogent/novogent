@@ -273,11 +273,13 @@ function localOwnerRequest(headers: Headers, address: string | undefined, env: C
   const port = env.PORT ?? 5731;
   if (address !== "127.0.0.1" && address !== "::1" && address !== "::ffff:127.0.0.1") return false;
   const host = headers.get("host");
+  // Vite forwards the browser's Origin but rewrites Host to the API's loopback address.
   const devWeb =
-    env.NODE_ENV === "development" &&
-    host?.startsWith("localhost:") &&
-    env.CORS_ORIGIN === "http://" + host;
-  if (!devWeb && host !== "localhost:" + port && host !== "127.0.0.1:" + port) return false;
+    env.NODE_ENV === "development" && /^http:\/\/localhost:\d+$/.test(env.CORS_ORIGIN)
+      ? env.CORS_ORIGIN
+      : undefined;
+  if (host !== "localhost:" + port && host !== "127.0.0.1:" + port && devWeb !== "http://" + host)
+    return false;
   if (
     headers.has("forwarded") ||
     headers.has("x-forwarded-for") ||
@@ -288,7 +290,7 @@ function localOwnerRequest(headers: Headers, address: string | undefined, env: C
   )
     return false;
   const origin = headers.get("origin");
-  return !origin || origin === "http://" + host;
+  return !origin || origin === "http://" + host || origin === devWeb;
 }
 
 export type WorkspaceApplication = Awaited<ReturnType<typeof workspaceApplication>>;
