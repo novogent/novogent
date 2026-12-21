@@ -28,6 +28,18 @@ async function profileFolder(): Promise<string> {
   await mkdir(join(profile, "skills", LONG), { recursive: true });
   await writeFile(join(profile, "SOUL.md"), "You keep the books.\n");
   await writeFile(join(profile, "skills", LONG, "SKILL.md"), "# Close the month\n");
+  for (const dir of ["cron", "sessions", "memories"]) await mkdir(join(profile, dir));
+  for (const file of [
+    "state.db",
+    "state.db-wal",
+    "state.db-shm",
+    "sessions/old.json",
+    "memories/MEMORY.md",
+    "cron/jobs.json",
+    "gateway.lock",
+    "install_id",
+  ])
+    await writeFile(join(profile, file), "fixture");
   await symlink(plugin, join(profile, "plugins", "novogent"), "dir");
   await symlink(join(work, "elsewhere.txt"), join(profile, "notes.txt"));
   return profile;
@@ -49,7 +61,7 @@ const host = (profile: string) => ({
   },
 });
 
-test("an exported Bot leaves out the links Hermes's import refuses and keeps every file", async () => {
+test("an exported Bot keeps its portable files and leaves links, runtime identity and chat history behind", async () => {
   const file = join(work, "ledger.tar.gz");
   await writeFile(file, await exportProfile(host(await profileFolder()), "ledger"));
 
@@ -65,6 +77,12 @@ test("an exported Bot leaves out the links Hermes's import refuses and keeps eve
   const paths = entries.map((entry) => entry.path.replace(/\/$/, ""));
   assert.ok(!paths.includes("ledger/plugins/novogent"), "the plugin link is left out");
   assert.ok(!paths.includes("ledger/notes.txt"), "a link out of the profile is left out");
+  assert.ok(paths.includes("ledger/cron/jobs.json"));
+  assert.ok(paths.includes("ledger/memories/MEMORY.md"));
+  assert.deepEqual(
+    paths.filter((path) => /^ledger\/(?:state\.db|sessions|gateway\.lock|install_id)/.test(path)),
+    [],
+  );
   assert.ok(paths.includes("ledger/plugins"), "the folder that held the link stays");
 
   const out = join(work, "out");

@@ -304,6 +304,12 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
       copy = imported.id;
       made.unshift(copy);
       expect(imported.profileName).toBe(`${profileName}-2`);
+      expect(await rpc(stack, "bots/history", { botId: copy }, cookies)).toMatchObject({
+        items: [],
+      });
+      expect(await rpc(stack, "botAdmin/week", { botId: copy }, cookies)).toMatchObject({
+        messages: [],
+      });
       await page.goto(`/bots/${copy}/about`);
       await expect(page.locator("main h1"), "it keeps its name").toHaveText(name, {
         timeout: 60_000,

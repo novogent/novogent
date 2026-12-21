@@ -113,7 +113,7 @@ export const botEditor: Catalog["botEditor"] = {
   export: "{{name}} adlı Bot'u dışa aktar",
   exportBot: "Bot'u dışa aktar",
   exported: "{{name}} dışa aktarıldı",
-  exportedNote: "Anahtarları ve oturumları burada kalır.",
+  exportedNote: "Sohbet geçmişi, anahtarları ve oturumları burada kalır.",
   exportFailed: "{{name}} dışa aktarılamadı. Tekrar dene.",
   duplicate: "{{name}} adlı Bot'un kopyasını oluştur",
   duplicateBot: "Kopyasını oluştur",

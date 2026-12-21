@@ -446,8 +446,28 @@ const inside = (dir: string, path: string) => {
 
 /** What Hermes's import extracts (`hermes_cli/archive_safe.py`); any other entry fails the import. */
 const IMPORTABLE = new Set(["File", "OldFile", "ContiguousFile", "Directory"]);
-// Unpacking passes only entries read from the archive, never a file on disk (Stats).
-const importable = (entry: object) => "type" in entry && IMPORTABLE.has(String(entry.type));
+// Named profiles can include a live SQLite store bound to the source profile. As in Hermes's
+// default-profile export, never open another Bot's session database under a new identity.
+const LOCAL_HISTORY = new Set([
+  "sessions",
+  "backups",
+  "checkpoints",
+  "state-snapshots",
+  "logs",
+  "gateway.lock",
+  "gateway.pid",
+  "gateway_state.json",
+  "processes.json",
+  "install_id",
+]);
+function importable(path: string, entry: object) {
+  if (!("type" in entry) || !IMPORTABLE.has(String(entry.type))) return false;
+  const root = path.split("/")[1];
+  return (
+    !root ||
+    (!LOCAL_HISTORY.has(root) && !/^(?:state|hermes_state|response_store)\.db(?:$|[.-])/.test(root))
+  );
+}
 
 /**
  * The profile as a `.tar.gz` archive. Hermes leaves out its keys, sign-ins and other credentials
@@ -471,7 +491,7 @@ export async function exportProfile(
     // straight from one archive into another (`@archive`).
     const tree = join(dir, "tree");
     await mkdir(tree);
-    await unpackTar({ file: archive, cwd: tree, filter: (_, entry) => importable(entry) });
+    await unpackTar({ file: archive, cwd: tree, filter: importable });
     const portable = join(dir, `${name}.bot.tar.gz`);
     await packTar({ gzip: true, portable: true, file: portable, cwd: tree }, await readdir(tree));
     return new Uint8Array(await readFile(portable));

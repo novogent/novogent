@@ -110,7 +110,7 @@ export const botEditor = {
   export: "Export {{name}}",
   exportBot: "Export Bot",
   exported: "Exported {{name}}",
-  exportedNote: "Its keys and sign-ins stay here.",
+  exportedNote: "Its chat history, keys and sign-ins stay here.",
   exportFailed: "Couldn’t export {{name}}. Try again.",
   duplicate: "Make a copy of {{name}}",
   duplicateBot: "Make a copy",
