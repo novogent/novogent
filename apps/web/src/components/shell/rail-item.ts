@@ -43,6 +43,26 @@ export function railLabel(place: RailPlace): string {
   );
 }
 
+/**
+ * A page of the open app under its row: a row of the rail's height, so its count of the rows that
+ * fit stays true, with its name in line with the app's and in a list's quieter ink.
+ */
+export function railSubItem(place: RailPlace): string {
+  return railItem(place, "ps-10.5 text-ink-2");
+}
+
+/**
+ * The open app's page the person is on, while the lime stays on the app's row: a list's selected
+ * row, as an open Bot's topic is under its row.
+ */
+export const railSubCurrent = "bg-fill-2 font-medium text-ink";
+
+/**
+ * The router's own marking of a rail row's link, kept to its exact address: the rail decides which
+ * row is current, and the router would also mark every row whose address the page is under.
+ */
+export const RAIL_LINK_ACTIVE = { exact: true } as const;
+
 /** A rail row's name: beside its icon, or only for assistive technology on the folded rail. */
 export function railName(place: RailPlace, className = "truncate"): string {
   return place === "folded" ? "sr-only" : className;
@@ -60,4 +80,4 @@ export const RAIL_COUNT =
  * turns to dark with lime figures, and Chats' unread dot to dark, since white reads poorly on lime.
  */
 export const railCurrent =
-  "bg-highlight font-medium text-highlight-ink hover:bg-highlight hover:text-highlight-ink [&_svg]:text-highlight-ink [&_[data-count]]:bg-highlight-ink [&_[data-count]]:text-highlight [&_[data-chats-badge]]:bg-highlight-ink";
+  "bg-highlight font-medium text-highlight-ink hover:bg-highlight hover:text-highlight-ink data-popup-open:bg-highlight [&_svg]:text-highlight-ink [&_[data-count]]:bg-highlight-ink [&_[data-count]]:text-highlight [&_[data-chats-badge]]:bg-highlight-ink";
