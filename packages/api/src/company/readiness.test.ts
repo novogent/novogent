@@ -124,6 +124,7 @@ function freshHermes(): HermesHub {
   const main: HermesProfile = { name: "default", is_default: true, model: null };
   return {
     listBots: async () => [main],
+    channelSetups: { telegram: { get: () => null }, whatsapp: { get: () => null } },
     bot: (profile: string) => ({
       profile,
       call: async (method: string, _params: unknown, schema: z.ZodType) => {
