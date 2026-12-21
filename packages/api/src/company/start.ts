@@ -8,7 +8,7 @@ import { discoverBots, directoryOf } from "./identity";
 import type { Database } from "@novogent/db";
 import { accounts, audio, company, routines, type HermesHub } from "@novogent/hermes";
 
-import { budgetDesk } from "./budget";
+import { budgetDesk, budgetHermes } from "./budget";
 import { cardDesk } from "./cards";
 import { executePlugin, openToolChannel, type PluginServices, type ToolChannel } from "./channel";
 import { decisionDesk } from "./decisions";
@@ -18,10 +18,10 @@ import { organizationDesk, type OrganizationFile } from "./organization";
 import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./reports";
 
-/** Only a linked and admitted installation can start a callback stream. */
+/** Hold callbacks until this connection has acknowledged the current policy and budget. */
 export async function startCompanion(services: PluginServices, id: string, home: RemoteHome) {
   const { db, installations } = services.server;
-  if (!installations || !(await installations.enrollment.admitted(id, home))) return;
+  if (!installations) return;
   const ready = Promise.withResolvers<boolean>();
   await home.listen(async (call) => {
     if (!(await ready.promise)) return unavailable();
@@ -50,10 +50,20 @@ export async function startCompanion(services: PluginServices, id: string, home:
     return executePlugin(services, bot.botId, origin, call);
   });
   try {
-    await installations.attachRemote(home, id);
-    await budgetDesk(services.server).check();
-    await publishCompany(services.server);
-    if (!acknowledged(db, id, home)) throw new BindingError("unreachable");
+    const preparing = { ...services.server, candidate: { id, home } };
+    const before = await directoryOf(db).refresh(id, home, home.signal);
+    await budgetDesk(services.server).prepare(
+      budgetHermes(preparing),
+      before.bots.map((bot) => bot.botId),
+    );
+    await publishCompany(preparing);
+    const expected = new Set(before.bots.map((bot) => bot.bindingId));
+    await installations.attachRemote(home, id, async (bots) => {
+      if (bots.length !== expected.size || bots.some((bot) => !expected.has(bot.bindingId)))
+        throw new BindingError("changed");
+      if (!acknowledged(db, id, home)) throw new BindingError("unreachable");
+      await installations.enrollment.admit(id, home);
+    });
     ready.resolve(true);
   } finally {
     ready.resolve(false);

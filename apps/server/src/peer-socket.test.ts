@@ -86,6 +86,49 @@ test("a companion proves its company before enrollment and loses the live socket
 });
 
 test(
+  "a missing profile plugin or an unreadable meter keeps the home quarantined",
+  { timeout: 15000 },
+  async (t) => {
+    const { db, owner, issue, connect, machines, second, authority, installations } =
+      await setup(t);
+    const home = await mkdtemp(join(tmpdir(), "novogent-unready-"));
+    const bin = join(home, "hermes.mjs");
+    const main = await installations.resolve();
+    main.install.home = join(home, "primary");
+    main.install.bin = bin;
+    second.install.home = home;
+    second.install.bin = bin;
+    await mkdir(main.install.home);
+    t.after(() => rm(home, { recursive: true, force: true }));
+    await writeFile(
+      bin,
+      FAKE_HERMES.replace('status:"enabled"', 'status:"disabled"').replace(
+        "{daily:[]}",
+        "{daily:null}",
+      ),
+      { mode: 0o700 },
+    );
+    const first = await connect(await issue());
+    const machine = (await machines())[1];
+    assert.ok(machine);
+    await authority.manage(owner, { id: machine.id, action: "disconnect" });
+    await first.closed;
+    await authority.manage(owner, { id: machine.id, action: "reconnect" });
+    const check = async () => {
+      const session = await connect();
+      await session.closed;
+      assert.equal((await db.select().from(hermesPeer))[0]?.admittedAt, null);
+      assert.equal(installations.destination(machine.id), undefined);
+      assert.equal(existsSync(join(home, "novogent", "server.json")), false);
+      assert.equal(existsSync(join(home, "novogent", "authority.json")), false);
+    };
+    await check();
+    await writeFile(bin, FAKE_HERMES.replace("{daily:[]}", "{daily:null}"));
+    await check();
+  },
+);
+
+test(
   "an admitted companion isolates callbacks on loopback and retires the grant on disconnect",
   { timeout: 15_000 },
   async (t) => {
@@ -120,8 +163,8 @@ test(
       authority.manage(owner, { id: machine.id, action });
     await manage("disconnect");
     await pair.closed;
-    // Readiness is a prerequisite. This fixture has exactly one companion.
-    await db.update(hermesPeer).set({ admittedAt: new Date() });
+    assert.equal((await db.select().from(hermesPeer))[0]?.admittedAt, null);
+    assert.equal(installations.destination(machine.id), undefined);
     const lease = z.object({
       url: z.string().regex(/^http:\/\/127\.0\.0\.1:[0-9]+$/),
       token: z.string().length(43),
@@ -176,6 +219,8 @@ test(
     assert.equal((await submit(first, "record_decision", valid, { profile: "other" })).status, 403);
     const search = await submit(first, "find_novogent_action", { words: "company.setAppearance" });
     assert.equal(search.status, 200);
+    assert.ok((await db.select().from(hermesPeer))[0]?.admittedAt);
+    assert.equal((await machines())[1]?.state, "online");
     assert.match(await search.text(), /company\.setAppearance/);
     const change = await submit(first, "run_novogent_action", {
       action: "company.setAppearance",

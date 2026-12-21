@@ -79,7 +79,7 @@ export class RemoteHome {
     this.shutdown();
   }
 
-  /** Start only after admission. Each event can run once and only on this connection. */
+  /** Each event can run once and only on this connection. */
   async listen(execute: (call: Invocation) => Promise<PluginAnswer>) {
     const ready = Promise.withResolvers<void>();
     const fail = () => {

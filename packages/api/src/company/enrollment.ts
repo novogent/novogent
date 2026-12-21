@@ -351,8 +351,8 @@ export class Enrollment {
     }
   }
 
-  async admitted(id: string, home: RemoteHome) {
-    const { peer, identity } = await activePeer(this.db, id);
+  private async linked(db: Database | Tx, id: string, home: RemoteHome) {
+    const { peer, identity } = await activePeer(db, id);
     if (
       this.closed ||
       home.signal.aborted ||
@@ -361,7 +361,27 @@ export class Enrollment {
       peer.paused
     )
       throw new BindingError("unreachable");
-    return peer.admittedAt !== null;
+    return peer;
+  }
+
+  async admitted(id: string, home: RemoteHome) {
+    const peer = await this.linked(this.db, id, home);
+    return peer.admittedAt !== null && this.company.destination(id) === home;
+  }
+
+  async admit(id: string, home: RemoteHome) {
+    await this.db.transaction(
+      async (tx) => {
+        const peer = await this.linked(tx, id, home);
+        if (!peer.admittedAt)
+          await tx
+            .update(hermesPeer)
+            .set({ admittedAt: new Date() })
+            .where(eq(hermesPeer.installationId, id));
+        home.signal.throwIfAborted();
+      },
+      { behavior: "immediate" },
+    );
   }
 
   async list(owner: Session): Promise<Machine[]> {
@@ -385,7 +405,7 @@ export class Enrollment {
             ? "paused"
             : !link
               ? "offline"
-              : peer.admittedAt
+              : peer.admittedAt && this.company.destination(record.id) === link.home
                 ? "online"
                 : "pending";
       return {

@@ -14,8 +14,8 @@ from hermes_yaml import safe_load
 PLUGIN = "novogent"
 VERSION = str(safe_load((Path(__file__).resolve().parent.parent / "plugin.yaml").read_text())["version"])
 
-# The Novogent modules this plugin serves routes for, by the ids the server knows.
-MODULES: tuple[str, ...] = ("files",)
+# The companion also needs the hooks that guard turns and tool calls.
+MODULES: tuple[str, ...] = ("files", "authority", "budget")
 
 
 def _load(name: str):

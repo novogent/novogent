@@ -1,7 +1,7 @@
 import { serve } from "@hono/node-server";
 import { PluginRelay } from "@novogent/api/company/callbacks";
 import { PEER_CONCURRENCY } from "@novogent/api/company/peer";
-import type { HermesHub } from "@novogent/hermes";
+import { folder, novogentPlugin, type HermesHub } from "@novogent/hermes";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import {
   ACTION_ROUTE,
@@ -31,6 +31,30 @@ export function pluginRoutes(app: Hono, options: () => PluginEndpoint) {
 /** The companion's only HTTP surface is a fresh, loopback-only plugin channel. */
 export function companionRelay(hub: HermesHub, identity: string) {
   return new PluginRelay(async (forward, signal) => {
+    const discovery = await hub.discover();
+    if (discovery.identity !== identity) throw new Error("Hermes identity changed");
+    const [health, capabilities] = await Promise.all([
+      novogentPlugin.readHealth(hub.api),
+      novogentPlugin.readCapabilities(hub.api),
+      folder.list(hub.api, ""),
+    ]);
+    if (
+      !health ||
+      !capabilities ||
+      health.version !== capabilities.version ||
+      !["files", "authority", "budget"].every((feature) => capabilities.modules.includes(feature))
+    )
+      throw new Error("Companion plugin unavailable");
+    for (let i = 0; i < discovery.profiles.length; i += 4) {
+      signal.throwIfAborted();
+      const enabled = await Promise.all(
+        discovery.profiles
+          .slice(i, i + 4)
+          .map(({ profile }) => novogentPlugin.isEnabled(hub, profile.name)),
+      );
+      if (!enabled.every(Boolean)) throw new Error("A Bot lacks the companion plugin");
+    }
+    signal.throwIfAborted();
     const app = new Hono();
     let channel: ToolChannel | null = null;
     pluginRoutes(app, () => ({ channel, forward }));

@@ -51,7 +51,7 @@ class RoutesTest(unittest.TestCase):
         answer = self.client.get(f"{PREFIX}/capabilities")
         self.assertEqual(answer.status_code, 200)
         self.assertEqual(
-            answer.json(), {"plugin": "novogent", "version": self.version, "modules": ["files"]}
+            answer.json(), {"plugin": "novogent", "version": self.version, "modules": ["files", "authority", "budget"]}
         )
 
     def test_a_route_the_plugin_lacks_is_not_found(self):

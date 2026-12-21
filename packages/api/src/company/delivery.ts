@@ -85,7 +85,7 @@ async function deliver(source: CompanySource, change?: PolicyChange): Promise<Po
   const updatedAt = stored.updatedAt?.getTime() ?? null;
   if (change && change.updatedAt !== updatedAt) return missed();
   const primary = await source.hermes().catch(() => null);
-  const homes = await companyHomes(db);
+  const homes = await companyHomes(db, source.candidate);
   if (!homes.length) return missed();
   const managed =
     homes.length > 1 ||
@@ -99,14 +99,14 @@ async function deliver(source: CompanySource, change?: PolicyChange): Promise<Po
   if (!change && !managed) return { written: true, everyBot: true, failed: [] };
   const shared = managed
     ? await Promise.all([
-        organizationDesk(source).sections(),
+        organizationDesk(source).sections(source.candidate),
         goalDesk(db, source.hermes).rendered(),
         cardDesk(db, source.hermes).ratings(),
       ])
     : null;
 
   const send = async (id: string, main: boolean, identity: string) => {
-    const target = main ? primary : installations?.destination(id);
+    const target = main ? primary : installations?.destination(id, source.candidate);
     if (!target) throw new BindingError("unreachable");
     const remote = target instanceof RemoteHome;
     const bots: BoundProfile[] = remote

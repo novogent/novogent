@@ -318,8 +318,9 @@ export class OrganizationDesk extends CompanyDesk {
       });
   }
 
-  private bots() {
+  private bots(candidate?: CompanySource["candidate"]) {
     return companyDirectory({
+      candidate,
       db: this.db,
       hermes: this.hermes,
       installations: this.installations,
@@ -334,13 +335,14 @@ export class OrganizationDesk extends CompanyDesk {
   /** Only publish instructions when every home is represented. */
   private async read(
     canEdit: boolean,
+    candidate?: CompanySource["candidate"],
   ): Promise<{ chart: Organization; main: string | null; complete: boolean }> {
     const people = await this.db
       .select({ id: user.id, name: user.name, superadmin: user.superadmin, image: user.image })
       .from(user)
       .orderBy(asc(user.createdAt));
     const rows = new Map((await this.db.select().from(orgMember)).map((row) => [row.id, row]));
-    const { bots, current, complete } = await this.bots();
+    const { bots, current, complete } = await this.bots(candidate);
     const members: OrgMember[] = [
       ...people.map((person) => {
         const key = `person:${person.id}`;
@@ -468,8 +470,8 @@ export class OrganizationDesk extends CompanyDesk {
   /**
    * The directory every Bot reads and each Bot's place, from a single complete chart.
    */
-  async sections() {
-    const { chart, main, complete } = await this.read(false);
+  async sections(candidate?: CompanySource["candidate"]) {
+    const { chart, main, complete } = await this.read(false, candidate);
     if (!complete) return null;
     const kept = chart.members.flatMap((member) =>
       member.kind === "bot" && member.keeps

@@ -47,7 +47,7 @@ export async function rootPauses(
           .hermes(scope && scope !== "primary" ? scope.botId : undefined)
           .catch(() => null)
       : null;
-  const homes = await companyHomes(context.db);
+  const homes = await companyHomes(context.db, context.candidate);
   const company = homes.find((home) => home.primary)?.id;
   if (!company) return ["pending"];
   const target = scope === "primary" ? company : binding?.installationId;
@@ -55,14 +55,19 @@ export async function rootPauses(
   if (!selected.length) throw new BindingError("unknown");
   return Promise.all(
     selected.map(async (home): Promise<RootState> => {
-      const destination = home.primary ? primary : context.installations?.destination(home.id);
+      const destination = home.primary
+        ? primary
+        : context.installations?.destination(home.id, context.candidate);
       if (!destination) return "pending";
       try {
         const observed =
           "reconcilePause" in destination
             ? await destination.reconcilePause(desired)
             : await budget.reconcilePause(destination, company, desired);
-        if (!home.primary && context.installations?.destination(home.id) !== destination)
+        if (
+          !home.primary &&
+          context.installations?.destination(home.id, context.candidate) !== destination
+        )
           return "pending";
         return observed;
       } catch {

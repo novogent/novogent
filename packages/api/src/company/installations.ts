@@ -12,7 +12,7 @@ import type { Bot, BusyInput } from "../schemas/bots";
 import { Enrollment } from "./enrollment";
 import type { RemoteHome } from "./remote";
 import type { Context } from "../context";
-import { activeBinding, BindingError, savedRoster } from "./bindings";
+import { activeBinding, BindingError, savedRoster, type BoundProfile } from "./bindings";
 import {
   bindCompanion,
   bindPrimary,
@@ -21,6 +21,9 @@ import {
   installationOf,
   verifyTargets,
 } from "./identity";
+
+// Only a startup pass may address a linked home before it is in the public directory.
+type Candidate = { id: string; home: RemoteHome };
 
 type Connect = (signal: AbortSignal) => Promise<HermesHub>;
 
@@ -87,7 +90,11 @@ export class CompanyHermes {
     return this.reserve(() => this.add(connect, id), id);
   }
 
-  async attachRemote(home: RemoteHome, id?: string) {
+  async attachRemote(
+    home: RemoteHome,
+    id?: string,
+    admit?: (bots: BoundProfile[]) => Promise<void>,
+  ) {
     try {
       return await this.reserve(async () => {
         await this.original();
@@ -104,6 +111,8 @@ export class CompanyHermes {
             : await directory.refresh(id, home, signal);
         signal.throwIfAborted();
         const key = roster.installationId;
+        if (admit) await admit(roster.bots);
+        signal.throwIfAborted();
         this.remotes.set(key, home);
         home.signal.addEventListener(
           "abort",
@@ -172,20 +181,25 @@ export class CompanyHermes {
     return hub;
   };
 
-  async remoteBinding(botId: string) {
-    if (!this.remotes.size) return null;
+  private remote(id: string, candidate?: Candidate) {
+    if (candidate?.id === id && !candidate.home.signal.aborted) return candidate.home;
+    return this.remotes.get(id);
+  }
+
+  async remoteBinding(botId: string, candidate?: Candidate) {
+    if (!candidate && !this.remotes.size) return null;
     const binding = await activeBinding(this.db, botId);
-    const home = this.remotes.get(binding.installationId);
+    const home = this.remote(binding.installationId, candidate);
     if (!home) return null;
     const { bots } = await directoryOf(this.db).refresh(binding.installationId, home, home.signal);
-    if (this.closed || this.remotes.get(binding.installationId) !== home)
+    if (this.closed || this.remote(binding.installationId, candidate) !== home)
       throw new BindingError("unreachable");
     const bot = bots.find(
       (candidate) => candidate.botId === botId && candidate.bindingId === binding.bindingId,
     );
     if (!bot) throw new BindingError("changed");
     const verify = async (): Promise<void> => {
-      const current = await this.remoteBinding(botId);
+      const current = await this.remoteBinding(botId, candidate);
       if (current?.home !== home || current.bot.bindingId !== bot.bindingId)
         throw new BindingError("changed");
     };
@@ -193,15 +207,15 @@ export class CompanyHermes {
   }
 
   /** Only the trusted company layer can publish to a verified connection. */
-  destination(id: string) {
-    return this.remotes.get(id) ?? this.companions.get(id);
+  destination(id: string, candidate?: Candidate) {
+    return this.remote(id, candidate) ?? this.companions.get(id);
   }
 
-  async remoteRoster(id: string) {
-    const home = this.remotes.get(id);
+  async remoteRoster(id: string, candidate?: Candidate) {
+    const home = this.remote(id, candidate);
     if (!home) return null;
     const { bots } = await directoryOf(this.db).refresh(id, home, home.signal);
-    if (this.closed || this.remotes.get(id) !== home) throw new BindingError("unreachable");
+    if (this.closed || this.remote(id, candidate) !== home) throw new BindingError("unreachable");
     return { home, bots };
   }
 
@@ -282,18 +296,20 @@ export class CompanyHermes {
   }
 }
 
-export type CompanySource = Pick<Context, "db" | "hermes" | "installations">;
+export type CompanySource = Pick<Context, "db" | "hermes" | "installations"> & {
+  candidate?: Candidate;
+};
 
 export async function rosterReaders(context: CompanySource) {
   const opening = context.hermes().then(
     (hub) => ({ hub }),
     (error: unknown) => ({ error }),
   );
-  let members = await companyHomes(context.db);
+  let members = await companyHomes(context.db, context.candidate);
   // Only the very first connection has to enroll before the company can name its primary.
   if (!members.length) {
     await opening;
-    members = await companyHomes(context.db);
+    members = await companyHomes(context.db, context.candidate);
   }
   const main = members.find((home) => home.primary);
   return [
@@ -315,7 +331,7 @@ export async function rosterReaders(context: CompanySource) {
         label,
         primary: false,
         read: async () => {
-          const remote = await context.installations?.remoteRoster(id);
+          const remote = await context.installations?.remoteRoster(id, context.candidate);
           if (remote) return remote;
           if (!target) throw new BindingError("mismatch");
           const hub = await context.hermes(target);
@@ -326,7 +342,7 @@ export async function rosterReaders(context: CompanySource) {
   ];
 }
 
-export function companyHomes(db: Database) {
+export function companyHomes(db: Database, candidate?: Candidate) {
   return db
     .select({
       id: hermesInstallation.id,
@@ -348,7 +364,17 @@ export function companyHomes(db: Database) {
     .where(
       and(
         isNull(hermesInstallation.revokedAt),
-        or(isNull(hermesPeer.installationId), isNotNull(hermesPeer.admittedAt)),
+        or(
+          isNull(hermesPeer.installationId),
+          isNotNull(hermesPeer.admittedAt),
+          candidate
+            ? and(
+                eq(hermesPeer.installationId, candidate.id),
+                eq(hermesPeer.paused, false),
+                eq(hermesInstallation.identity, candidate.home.session.installation),
+              )
+            : undefined,
+        ),
       ),
     )
     .orderBy(hermesInstallation.enrolledAt, hermesInstallation.id);

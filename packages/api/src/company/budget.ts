@@ -121,7 +121,7 @@ export function budgetHermes(context: CompanySource): BudgetHermes {
   let readings: ReturnType<typeof companySpend> | undefined;
   const snapshots = () => (readings ??= companySpend(context));
   const run = async (botId: string, action: BudgetAction) => {
-    const remote = await context.installations?.remoteBinding(botId);
+    const remote = await context.installations?.remoteBinding(botId, context.candidate);
     if (remote) return remote.home.budget(remote.bot, action);
     const hub = await context.hermes(botId);
     return controlBudget(hub, profileName(hub, botId), action);
@@ -131,7 +131,7 @@ export function budgetHermes(context: CompanySource): BudgetHermes {
       const binding = await activeBinding(context.db, botId);
       const home = binding.primary
         ? await context.hermes()
-        : context.installations?.destination(binding.installationId);
+        : context.installations?.destination(binding.installationId, context.candidate);
       if (!home || ("signal" in home && home.signal.aborted)) return null;
       return { home, binding: binding.bindingId };
     },
@@ -305,6 +305,31 @@ export class BudgetDesk extends CompanyDesk {
       return this.check();
     });
     return this.queued;
+  }
+
+  /** A reconnect cannot trust a previous link's budget receipts, even on the same machine. */
+  prepare(hermes: BudgetHermes, ids: string[]) {
+    return this.exclusive(async () => {
+      const first = ids[0];
+      if (!first) throw new BindingError("unreachable");
+      await this.notePause(hermes);
+      await this.read(hermes);
+      const measured = new Set(await hermes.bots());
+      if (ids.some((id) => !measured.has(id) || this.missing.has(id)))
+        throw new BindingError("unreachable");
+      await this.apply(hermes);
+      const rows = await this.delivery(await activeStops(this.db), hermes);
+      if (
+        rows.some(
+          (row) => ids.includes(row.botId) && (row.status !== "applied" || row.workEnded === false),
+        )
+      )
+        throw new BindingError("unreachable");
+      const [state] = await hermes.pauses(null, { botId: first });
+      const decision = await latestPause(this.db);
+      const desired = decision?.paused ? "paused" : "running";
+      if (state !== desired && state !== "independent") throw new BindingError("unreachable");
+    });
   }
 
   private async pass(): Promise<void> {
@@ -790,8 +815,11 @@ export class BudgetDesk extends CompanyDesk {
     return byBot;
   }
 
-  private async delivery(stops: EventRow[]): Promise<BudgetState["delivery"]> {
-    const hermes = await this.hermes();
+  private async delivery(
+    stops: EventRow[],
+    source?: BudgetHermes,
+  ): Promise<BudgetState["delivery"]> {
+    const hermes = source ?? (await this.hermes());
     const rows: BudgetState["delivery"] = [];
     for (const [botId, entries] of await this.effects(stops)) {
       const action = entries.some((row) => row.kind === "stopped") ? "stop" : "resume";
