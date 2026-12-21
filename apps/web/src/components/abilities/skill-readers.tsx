@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useBotOf } from "@/components/connections/bot-subpage";
+import { useBotMachines } from "@/components/roster/machines";
 import { BotFace } from "@/components/bot-face";
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
 import { ListGroup, Row } from "@/components/settings/list";
@@ -46,6 +47,7 @@ export function SkillReadersCard({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { others } = useBotOf(botId);
+  const machines = useBotMachines();
   const title = readableName(skillName);
   const options = orpc.abilities.skillReaders.queryOptions({ input: { botId, name: skillName } });
   const readers = useQuery({ ...options, meta: { ownErrorState: true } });
@@ -93,11 +95,15 @@ export function SkillReadersCard({
   // Giving an installed one to more Bots is the owner's, as installing it is.
   const ownerOnly = place === "installed" && access.data?.superadmin !== true;
   const words = (bot: SkillReader) =>
-    bot.other
-      ? t("abilities.readers.other")
-      : bot.use === "always"
-        ? t("abilities.use.always")
-        : undefined;
+    bot.state === "localOnly"
+      ? t("abilities.readers.localOnly")
+      : bot.state === "pending"
+        ? t("abilities.readers.pending")
+        : bot.other
+          ? t("abilities.readers.other")
+          : bot.use === "always"
+            ? t("abilities.use.always")
+            : undefined;
 
   return (
     <ListGroup
@@ -110,7 +116,8 @@ export function SkillReadersCard({
     >
       {readers.data.bots.map((reader) => {
         const bot = others.find((each) => each.id === reader.id);
-        const botName = bot?.name ?? reader.id;
+        const machine = machines.get(reader.id);
+        const botName = machine?.botName ?? bot?.name ?? reader.id;
         return (
           <Row
             key={reader.id}
@@ -119,15 +126,15 @@ export function SkillReadersCard({
                 <BotFace botId={reader.id} hue={hueForBot(bot ?? { id: reader.id })} size={32} />
               </span>
             }
-            title={botName}
-            detail={words(reader)}
+            title={bot?.name ?? reader.id}
+            detail={[machine?.label, words(reader)].filter(Boolean).join(" · ") || undefined}
             trailing={
-              reader.other ? undefined : (
+              reader.other || reader.state === "localOnly" ? undefined : (
                 <span data-reader={reader.id}>
                   <Switch
                     checked={reader.use !== "off"}
                     label={t("abilities.readers.uses", { name: botName, title })}
-                    disabled={ownerOnly && reader.use === "off"}
+                    disabled={(ownerOnly || reader.state === "pending") && reader.use === "off"}
                     onCheckedChange={(on) => change.mutate({ botId: reader.id, on })}
                   />
                 </span>

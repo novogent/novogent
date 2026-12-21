@@ -609,6 +609,8 @@ export const settings: Catalog["settings"] = {
     seen: "Son bağlantı",
     never: "Hiç bağlanmadı",
     capabilities: "Bildirilen özellikler",
+    pluginFailed: "Novogent eklentisi kontrol edilemedi.",
+    noModules: "Modül yok",
     roster: "Bot listesi",
     busyInput: "Bot çalışırken mesaj gönderme",
     none: "Özellik bildirilmedi",

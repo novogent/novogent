@@ -1,3 +1,11 @@
+import { ORPCError } from "@orpc/server";
+import type { CallerActor } from "../index";
+import { skillAction } from "./skill-actions";
+import { runSkillAction } from "./ability-dispatch";
+import { BindingError, type BoundProfile } from "./bindings";
+import type { CompanySource } from "./installations";
+import { locateProfile } from "./profile-dispatch";
+import { changeKnowledge } from "./delivery";
 import type { Database } from "@novogent/db";
 import { auditEntry } from "@novogent/db/schema/company";
 import { HermesApiError, NoSuchBot, skills, skillWriting, type HermesHub } from "@novogent/hermes";
@@ -50,13 +58,18 @@ function mapStep(
 /** Records a change to the skill `name`; the entry's id undoes it. */
 export async function recordSkill(
   db: Database,
-  hub: HermesHub,
+  owner: HermesHub | BoundProfile,
   actor: Actor,
   name: string,
   change: skillWriting.SkillStep,
   undoes: string | null = null,
 ): Promise<string> {
-  const step = mapStep(change, (profile) => botIdOf(hub, profile));
+  const step = mapStep(change, (profile) => {
+    if (!("botId" in owner)) return botIdOf(owner, profile);
+    if (owner.profile.name !== profile) throw new BindingError("mismatch");
+    return owner.botId;
+  });
+  if ("botId" in owner && step.holder !== owner.botId) throw new BindingError("mismatch");
   return db.transaction(
     async (tx) =>
       recordChange(tx, {
@@ -77,12 +90,12 @@ export async function recordSkill(
  * {@link NotUndoable} once the skill changed since, or its Bot is gone.
  */
 export async function undoSkill(
-  db: Database,
-  hermes: (botId?: string) => Promise<HermesHub>,
-  actor: Actor,
+  source: CompanySource,
+  actor: CallerActor,
   id: string,
   expectedBotId?: string,
 ): Promise<boolean> {
+  const { db } = source;
   const [entry] = await db.select().from(auditEntry).where(eq(auditEntry.id, id)).limit(1);
   if (!entry) throw new EntryNotFound(id);
   if (entry.subject !== SKILL) return false;
@@ -90,12 +103,34 @@ export async function undoSkill(
   const { botId, skill } = skillOf(entry.subjectId);
   if (expectedBotId && botId && botId !== expectedBotId) throw new NotUndoable(id);
   try {
-    const hub = await hermes(botId ?? expectedBotId);
-    const step = mapStep(skillStep(entry), (id) => profileName(hub, id));
-    const back = await skillWriting.undoSkillStep(hub, skill, step);
-    await recordSkill(db, hub, actor, skill, back, id);
+    if (botId) {
+      const target = await locateProfile(source, botId);
+      const step = mapStep(skillStep(entry), (reader) => {
+        if (reader !== botId) throw new NotUndoable(id);
+        return target.bot.profile.name;
+      });
+      const action = skillAction.parse({ op: "undo", name: skill, step, actor: actor.kind });
+      if (action.op !== "undo") throw new NotUndoable(id);
+      const back = await runSkillAction(source, botId, action);
+      await recordSkill(db, target.bot, actor, skill, back.step, id);
+    } else {
+      const hub = await source.hermes();
+      const step = mapStep(skillStep(entry), (id) => profileName(hub, id));
+      if (actor.kind === "bot" && step.after) {
+        const reader = await skillWriting.readerOf(hub, skill);
+        if ((await skillWriting.readSkill(hub, reader, skill)).skill.locked)
+          throw new NotUndoable(id);
+      }
+      await changeKnowledge(source, async () => {
+        const back = await skillWriting.undoSkillStep(hub, skill, step);
+        await recordSkill(db, hub, actor, skill, back, id);
+      });
+    }
   } catch (error) {
     if (
+      (error instanceof ORPCError && error.code === "NOT_UNDOABLE") ||
+      (error instanceof BindingError &&
+        (error.reason === "unknown" || error.reason === "removed")) ||
       error instanceof NoSuchBot ||
       error instanceof skillWriting.SkillChanged ||
       error instanceof skillWriting.SkillTaken ||
@@ -118,13 +153,13 @@ const BY = { agent: "bot", curator: "review", user: "person" } as const;
  * Hermes's ledger, and what was written through Novogent, its own skills' and the company's.
  */
 export async function recentSkillChanges(
-  db: Database,
-  hub: HermesHub,
+  source: CompanySource,
   botId: string,
   limit: number,
 ): Promise<SkillChange[]> {
-  const [learned, written, shared] = await Promise.all([
-    skills.skillChanges(hub, profileName(hub, botId), limit),
+  const { db } = source;
+  const [ledger, written, list] = await Promise.all([
+    runSkillAction(source, botId, { op: "ledger", limit }),
     db
       .select()
       .from(auditEntry)
@@ -136,8 +171,12 @@ export async function recentSkillChanges(
       )
       .orderBy(desc(auditEntry.at), desc(auditEntry.id))
       .limit(limit),
-    skillWriting.companySkillNames(hub),
+    runSkillAction(source, botId, { op: "list" }),
   ]);
+  const shared = new Set(
+    list.skills.filter((item) => item.origin === "company").map((item) => item.name),
+  );
+  const learned = ledger.changes.map((row) => ({ ...row, at: new Date(row.at) }));
   const latest = await latestOf(db, written);
   // A removal Novogent made stands in Hermes's ledger too, and so does its undo.
   const ledgered = new Set(

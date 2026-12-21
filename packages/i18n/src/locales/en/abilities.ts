@@ -186,6 +186,8 @@ export const abilities = {
     failed: "Couldn’t save it. Try again.",
   },
   readers: {
+    pending: "Waiting for this machine to apply the change",
+    localOnly: "Available only on the source machine",
     title: "Other Bots that use it",
     loadFailed: "Can’t load which Bots use it right now.",
     uses: "{{name}} uses {{title}}",

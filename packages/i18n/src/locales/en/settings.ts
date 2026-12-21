@@ -611,6 +611,8 @@ export const settings = {
     seen: "Last connected",
     never: "Never",
     capabilities: "Reported features",
+    pluginFailed: "Couldn’t check the Novogent plugin.",
+    noModules: "No modules",
     roster: "Bot list",
     busyInput: "Messages while a Bot is working",
     none: "None reported",

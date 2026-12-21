@@ -1,3 +1,6 @@
+import { skills, skillCache } from "@novogent/hermes";
+import { choicesFor } from "./skill-choices";
+import { knowledgeRevision, applyKnowledge } from "./knowledge";
 import { randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
@@ -17,6 +20,27 @@ import { organizationDesk } from "./organization";
 import { applyHomePolicy, readPolicy, type PolicyChange } from "./policy";
 import { publication, publishAt } from "./publication";
 import { RemoteHome } from "./remote";
+
+const generations = new WeakMap<Database, number>();
+
+/** Invalidate live authority before an edit can race an earlier publication's acknowledgement. */
+export function invalidateKnowledge(db: Database) {
+  generations.set(db, (generations.get(db) ?? 0) + 1);
+  accepted(db).clear();
+}
+
+/** Publication runs even on failure. A partially written revision must be reconciled before use. */
+export function changeKnowledge<T>(source: CompanySource, change: () => Promise<T>) {
+  return skills.inTurn("company:knowledge", async () => {
+    invalidateKnowledge(source.db);
+    try {
+      return await change();
+    } finally {
+      invalidateKnowledge(source.db);
+      await publishCompany(source);
+    }
+  });
+}
 
 interface Receipt {
   revision: string;
@@ -86,6 +110,7 @@ export async function publishCompany(source: CompanySource, change?: PolicyChang
 
 async function deliver(source: CompanySource, change?: PolicyChange): Promise<PolicyApplied> {
   const { db, installations } = source;
+  const generation = generations.get(db);
   const stored = await readPolicy(db);
   const updatedAt = stored.updatedAt?.getTime() ?? null;
   if (change && change.updatedAt !== updatedAt) return missed();
@@ -110,6 +135,12 @@ async function deliver(source: CompanySource, change?: PolicyChange): Promise<Po
       ])
     : null;
 
+  const library =
+    managed && primary?.workspace
+      ? await skillCache.readCompanySkills(primary, new Set()).catch(() => null)
+      : primary
+        ? []
+        : null;
   const send = async (id: string, main: boolean, identity: string) => {
     const target = main ? primary : installations?.destination(id, source.candidate);
     if (!target) throw new BindingError("unreachable");
@@ -139,7 +170,10 @@ async function deliver(source: CompanySource, change?: PolicyChange): Promise<Po
     const [organization, goals] = shared;
     if (!organization) throw new BindingError("unreachable");
     const data = { policy, members, goals, directory: organization.directory };
-    const snapshot = JSON.stringify(data);
+    if (!main && !library) throw new BindingError("unreachable");
+    const reading = main || !library ? null : await choicesFor(db, bots, library);
+    const version = reading ? knowledgeRevision(reading) : null;
+    const snapshot = JSON.stringify([data, version]);
     const prior = accepted(db).get(id);
     if (
       prior?.destination === target &&
@@ -148,12 +182,23 @@ async function deliver(source: CompanySource, change?: PolicyChange): Promise<Po
     )
       return { applied: { written: true, everyBot: true, failed: [] }, count: bots.length };
     accepted(db).delete(id);
+    if (reading) {
+      const owner = bots.find((bot) => bot.profile.name === "default");
+      if (!owner) throw new BindingError("mismatch");
+      if (remote) {
+        const result = await target.ability(owner, { kind: "knowledge", value: reading });
+        if (result.kind !== "knowledge" || result.revision !== version)
+          throw new BindingError("mismatch");
+      } else if ((await applyKnowledge(target, reading)) !== version)
+        throw new BindingError("mismatch");
+    }
     const revision = randomUUID();
     const value = publication.parse({ kind: "publish", revision, ...data });
     const applied = remote
       ? await target.publish(value)
       : await publishAt(target, identity, value, new AbortController().signal, main);
     if (remote && target.signal.aborted) throw new BindingError("unreachable");
+    if (generation !== generations.get(db)) throw new BindingError("changed");
     if (applied.written && applied.everyBot && applied.failed.length === 0)
       accepted(db).set(id, {
         revision,
@@ -167,7 +212,10 @@ async function deliver(source: CompanySource, change?: PolicyChange): Promise<Po
 
   const results = await Promise.all(
     homes.map(({ id, primary, identity }) =>
-      send(id, primary, identity).catch(() => ({ applied: missed(), count: 0 })),
+      send(id, primary, identity).catch(() => {
+        accepted(db).delete(id);
+        return { applied: missed(), count: 0 };
+      }),
     ),
   );
   if (((await readPolicy(db)).updatedAt?.getTime() ?? null) !== updatedAt) return missed();

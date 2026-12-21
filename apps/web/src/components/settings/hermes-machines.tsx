@@ -21,7 +21,30 @@ const dot = {
   unpaired: "bg-warning",
 } satisfies Record<Machine["state"], string>;
 
-function MachineStatus({ machine }: { machine: Machine }) {
+function PluginStatus({ machine }: { machine: Machine }) {
+  const { t } = useTranslation();
+  const capabilities = useQuery({
+    ...orpc.capabilities.read.queryOptions({ input: { home: machine.id } }),
+    staleTime: 0,
+    retry: 1,
+    meta: { ownErrorState: true },
+  });
+  if (capabilities.isError || capabilities.isPaused) return t("settings.machines.pluginFailed");
+  const parts: string[] = [t("settings.server.plugin")];
+  if (capabilities.isPending || capabilities.isFetching) {
+    parts.push(t("settings.server.checking"));
+  } else if (capabilities.data.plugin) {
+    parts.push(
+      capabilities.data.plugin.version,
+      capabilities.data.modules.join(", ") || t("settings.machines.noModules"),
+    );
+  } else {
+    parts.push(t("settings.server.pluginOff"));
+  }
+  return parts.join(" · ");
+}
+
+function MachineStatus({ machine, details = false }: { machine: Machine; details?: boolean }) {
   const { t } = useTranslation();
   return (
     <>
@@ -29,6 +52,11 @@ function MachineStatus({ machine }: { machine: Machine }) {
         <span aria-hidden className={`size-2 shrink-0 rounded-full ${dot[machine.state]}`} />
         {t(`settings.machines.state.${machine.state}`)}
       </span>
+      {details && !machine.primary && machine.state === "online" ? (
+        <span className="mt-1 block break-words">
+          <PluginStatus machine={machine} />
+        </span>
+      ) : null}
       {machine.state === "pending" ? (
         <span className="mt-1 block">{t("settings.machines.pending")}</span>
       ) : null}
@@ -292,7 +320,7 @@ function MachinePanel({
       ) : (
         <>
           <div className="text-subhead text-ink-2">
-            <MachineStatus machine={machine} />
+            <MachineStatus machine={machine} details />
           </div>
           <ListGroup>
             {machine.address ? (

@@ -158,6 +158,7 @@ export const skillReaderSchema = z.object({
   id: botIdSchema,
   use: skillUseSchema,
   other: z.boolean(),
+  state: z.enum(["current", "pending", "localOnly"]),
 });
 export type SkillReader = z.infer<typeof skillReaderSchema>;
 

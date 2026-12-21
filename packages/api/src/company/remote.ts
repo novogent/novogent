@@ -1,3 +1,4 @@
+import { abilityReply, type AbilityRequest } from "./ability-actions";
 import { chatResult, turnOf, type ChatAction } from "./chat-actions";
 import { chatEventSchema } from "../schemas/chat";
 import type { ProfileAction } from "./profile-actions";
@@ -165,16 +166,37 @@ export class RemoteHome {
     } catch (error) {
       if (error instanceof BindingError) throw error;
       if (
-        (command.kind === "archive" || command.kind === "profile" || command.kind === "chat") &&
+        (command.kind === "archive" ||
+          command.kind === "profile" ||
+          command.kind === "chat" ||
+          command.kind === "ability") &&
         error instanceof ORPCError &&
         (error.code === "CONFLICT" ||
           error.code === "PRECONDITION_FAILED" ||
           error.code === "BAD_REQUEST" ||
           error.code === "NOT_FOUND" ||
           error.code === "NOT_TAKEN" ||
+          error.code === "BAD_GATEWAY" ||
+          (command.kind === "ability" &&
+            [
+              "SKILL_FIXED",
+              "SKILL_TAKEN",
+              "SKILL_CHANGED",
+              "SKILL_REFUSED",
+              "NOT_UNDOABLE",
+            ].includes(error.code)) ||
           error.code === "FORBIDDEN")
       )
-        throw new ORPCError(error.code, error.code === "NOT_TAKEN" ? { status: 409 } : {});
+        throw new ORPCError(
+          error.code,
+          error.code === "SKILL_REFUSED"
+            ? { status: 422 }
+            : error.code === "NOT_TAKEN" ||
+                error.code.startsWith("SKILL_") ||
+                error.code === "NOT_UNDOABLE"
+              ? { status: 409 }
+              : {},
+        );
       throw new BindingError("unreachable");
     } finally {
       signal.removeEventListener("abort", stop);
@@ -237,7 +259,7 @@ export class RemoteHome {
           throw new BindingError("mismatch");
         if (
           result.kind === "chunk" &&
-          (command.kind === "download" || command.kind === "chat") &&
+          (command.kind === "download" || command.kind === "chat" || command.kind === "ability") &&
           download
         ) {
           download.append(result.part);
@@ -382,6 +404,24 @@ export class RemoteHome {
       return { value: parsed.data, sessions: result.sessions };
     };
     return turn ? this.withTurn(bot, turn.author, operation, read) : (await read()).value;
+  }
+
+  async ability(bot: BoundProfile, request: AbilityRequest, signal?: AbortSignal) {
+    const target = destination(bot);
+    const data = new Download(true);
+    const summary = await transferBytes(Buffer.from(JSON.stringify(request)), {}, async (part) => {
+      const result = await this.request(
+        { kind: "ability", target, part },
+        randomUUID(),
+        signal,
+        data,
+      );
+      if (result.kind !== "ability") throw new BindingError("mismatch");
+      return result.receipt;
+    });
+    const reply = abilityReply.safeParse(JSON.parse(data.complete(summary).toString()));
+    if (!reply.success || reply.data.kind !== request.kind) throw new BindingError("mismatch");
+    return reply.data;
   }
 
   async profile(bot: BoundProfile, action: ProfileAction, signal?: AbortSignal) {

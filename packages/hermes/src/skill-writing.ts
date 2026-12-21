@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { access, cp, mkdir, realpath, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 
 import { parseDocument, stringify as stringifyYaml } from "yaml";
@@ -306,7 +306,7 @@ function filesOf(
 }
 
 /** What a Bot reads under a skill's name: the company's skill, another one, or none. */
-async function readsUnder(
+export async function readsUnder(
   hub: HermesHub,
   profile: string,
   name: string,
@@ -361,6 +361,45 @@ async function command(
 const tell = (hub: HermesHub, holder: string | null): Promise<unknown> =>
   holder ? refreshPromptsAfterSave(hub, holder) : refreshEveryPrompt(hub);
 
+type WritablePlace = "own" | "company";
+
+const creationConfig = z.object({
+  skills: z.object({ create_dir: z.string().nullish() }).nullish(),
+});
+
+/** The review Bot may write into the company folder. Check before changing even its index. */
+async function checkDestination(
+  hub: HermesHub,
+  profile: string,
+  name: string,
+  expected: WritablePlace,
+) {
+  const config = await hub.api.request("GET", "/api/config", { profile, schema: creationConfig });
+  const home = await real(resolve(profileFolder(hub.install, profile)));
+  const folder = await real(resolve(home, config.skills?.create_dir?.trim() || "skills"));
+  const company = hub.workspace && (await real(companySkillsFolder(hub.workspace)));
+  const place = folder === company ? "company" : folder === join(home, "skills") ? "own" : "fixed";
+  if (place !== expected || !within(folder, await real(join(folder, name))))
+    throw new SkillFixed(name);
+}
+
+interface WriteGuard {
+  place: WritablePlace;
+  actor: "bot" | "person";
+  version?: string;
+}
+
+/** A skill can move between reading its detail and acquiring the shared write lock. */
+function checkWrite(
+  { place, skill, version }: Awaited<ReturnType<typeof readSkill>>,
+  guard?: WriteGuard,
+) {
+  if (!guard) return;
+  const { name } = skill;
+  if (place !== guard.place || (skill.locked && guard.actor === "bot")) throw new SkillFixed(name);
+  if (guard.version !== undefined && guard.version !== version) throw new SkillChanged(name);
+}
+
 /**
  * Writes a new skill, used when it fits the work, from the next turn, with the files beside its
  * SKILL.md (the scripts its steps run, the references they read). It is the Bot's own; the review
@@ -370,12 +409,14 @@ export function createSkill(
   hub: HermesHub,
   profile: string,
   written: { name: string; description: string; body: string; files?: readonly SkillFile[] },
+  expected?: WritablePlace,
 ): Promise<SkillStep> {
   return inTurn(SKILLS, async () => {
     const { name, description, body } = written;
     const files = filesOf(written.files);
     const held = (await listSkills(hub.api, profile)).some((each) => each.name === name);
     if (held || (await companySkillNames(hub)).has(name)) throw new SkillTaken(name);
+    if (expected) await checkDestination(hub, profile, name, expected);
     // Hermes refuses a description wider than the Bot's own list of skills shows.
     await widenSkillIndex(hub, profile);
     const content = skillDocument(name, description, body);
@@ -414,8 +455,11 @@ async function replaceText(
   name: string,
   next: (content: string, version: string) => string,
   files: SkillFilesAt = {},
+  guard?: WriteGuard,
 ): Promise<SkillStep> {
-  const { content, version, path, place } = await readSkill(hub, profile, name);
+  const current = await readSkill(hub, profile, name);
+  checkWrite(current, guard);
+  const { content, version, path, place } = current;
   if (place !== "own" && place !== "company") throw new SkillFixed(`${name} is not written here`);
   const after = next(content, version);
   const paths = Object.keys(files);
@@ -459,6 +503,7 @@ export function saveSkill(
     files?: readonly SkillFile[];
     remove?: readonly string[];
   },
+  guard?: WriteGuard,
 ): Promise<SkillStep> {
   return inTurn(SKILLS, () =>
     replaceText(
@@ -470,6 +515,7 @@ export function saveSkill(
         return rewriteSkill(content, saved.description, saved.body);
       },
       filesOf(saved.files, saved.remove),
+      guard,
     ),
   );
 }
@@ -493,8 +539,15 @@ async function forgetUses(
   return uses;
 }
 
-async function takeAway(hub: HermesHub, profile: string, name: string): Promise<SkillStep> {
-  const { skill, content, path, place } = await readSkill(hub, profile, name);
+async function takeAway(
+  hub: HermesHub,
+  profile: string,
+  name: string,
+  guard?: WriteGuard,
+): Promise<SkillStep> {
+  const current = await readSkill(hub, profile, name);
+  checkWrite(current, guard);
+  const { skill, content, path, place } = current;
   if (place === "company") {
     const root = await real(hub.workspace ?? "");
     const id = await trash(hub.api, relative(root, path).split(sep).join("/"));
@@ -525,12 +578,17 @@ async function takeAway(hub: HermesHub, profile: string, name: string): Promise<
 }
 
 /** Removes a Bot's own skill, or a company one from every Bot. */
-export function removeSkill(hub: HermesHub, profile: string, name: string): Promise<SkillStep> {
-  return inTurn(SKILLS, () => takeAway(hub, profile, name));
+export function removeSkill(
+  hub: HermesHub,
+  profile: string,
+  name: string,
+  guard?: WriteGuard,
+): Promise<SkillStep> {
+  return inTurn(SKILLS, () => takeAway(hub, profile, name, guard));
 }
 
 /** A Bot that reads the company's skill of this name, to reach it through. */
-async function readerOf(hub: HermesHub, name: string): Promise<string> {
+export async function readerOf(hub: HermesHub, name: string): Promise<string> {
   for (const bot of await hub.listBots())
     if ((await readsUnder(hub, bot.name, name)) === "company") return bot.name;
   throw new SkillChanged(name);

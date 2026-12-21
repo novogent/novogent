@@ -187,6 +187,8 @@ export const abilities: Catalog["abilities"] = {
     failed: "Kaydedilemedi. Tekrar dene.",
   },
   readers: {
+    pending: "Bu makinenin değişikliği uygulaması bekleniyor",
+    localOnly: "Yalnızca kaynak makinede kullanılabilir",
     title: "Kullanan diğer Bot’lar",
     loadFailed: "Hangi Bot’ların kullandığı şu an yüklenemiyor.",
     uses: "{{name}}, {{title}} becerisini kullanır",

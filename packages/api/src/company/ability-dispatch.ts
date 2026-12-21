@@ -1,0 +1,64 @@
+import { BindingError } from "./bindings";
+import { selectedHome, type CompanySource } from "./installations";
+import { locateProfile } from "./profile-dispatch";
+import { executeAbility, type AbilityRequest } from "./ability-actions";
+import type { ToolAction, ToolResult } from "./tool-actions";
+import type { SkillAction, SkillResult } from "./skill-actions";
+
+async function atBot(
+  source: CompanySource,
+  id: string,
+  request: AbilityRequest,
+  signal?: AbortSignal,
+) {
+  const target = await locateProfile(source, id);
+  signal?.throwIfAborted();
+  const reply =
+    target.kind === "remote"
+      ? await target.home.ability(target.bot, request, signal)
+      : await executeAbility(target.hub, target.bot.profile.name, request);
+  await target.verify();
+  return reply;
+}
+
+export async function runToolAction(
+  source: CompanySource,
+  id: string,
+  action: ToolAction,
+  signal?: AbortSignal,
+): Promise<ToolResult> {
+  const reply = await atBot(source, id, { kind: "tool", action }, signal);
+  if (reply.kind !== "tool" || reply.result.op !== action.op) throw new BindingError("mismatch");
+  return reply.result;
+}
+
+function matched<T extends SkillAction["op"]>(
+  result: SkillResult,
+  op: T,
+): result is Extract<SkillResult, { op: T }> {
+  return result.op === op;
+}
+
+export async function runSkillAction<T extends SkillAction>(
+  source: CompanySource,
+  id: string,
+  action: T,
+  signal?: AbortSignal,
+): Promise<Extract<SkillResult, { op: T["op"] }>> {
+  const reply = await atBot(source, id, { kind: "skill", action }, signal);
+  if (reply.kind !== "skill" || !matched<T["op"]>(reply.result, action.op))
+    throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function readCapabilities(source: CompanySource, home: string, signal?: AbortSignal) {
+  const target = await selectedHome(source, home);
+  const request = { kind: "capabilities" } as const;
+  const reply =
+    target.kind === "remote"
+      ? await target.home.ability(target.bot, request, signal)
+      : await executeAbility(target.hub, "default", request);
+  await target.verify();
+  if (reply.kind !== "capabilities") throw new BindingError("mismatch");
+  return reply.result;
+}

@@ -247,12 +247,10 @@ export const companyRouter = {
         });
         return { subject: "instructions" as const };
       }
-      const skill = await undoSkill(context.db, context.hermes, context.actor, input.id).catch(
-        (error: unknown) => {
-          if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
-          throw error;
-        },
-      );
+      const skill = await undoSkill(context, context.actor, input.id).catch((error: unknown) => {
+        if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
+        throw error;
+      });
       if (skill) return { subject: "skill" as const };
       const setting = await replacedHermesSetting(context.db, input.id).catch((error: unknown) => {
         if (error instanceof EntryNotFound) throw errors.NOT_FOUND();

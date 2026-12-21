@@ -75,7 +75,7 @@ function ServerScreen() {
   });
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
   const capabilities = useQuery({
-    ...orpc.capabilities.read.queryOptions(),
+    ...orpc.capabilities.read.queryOptions({ input: { home: "primary" } }),
     retry: 1,
     meta: { ownErrorState: true },
   });

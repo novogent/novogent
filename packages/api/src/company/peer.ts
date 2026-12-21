@@ -1,3 +1,5 @@
+import { transfer, transferCommand } from "../files/attachments";
+import { abilityRequest, abilityReply, executeAbility } from "./ability-actions";
 import { chatAction, chatResult, executeChat, turnOf } from "./chat-actions";
 import { connectionLive } from "../live/bot-live";
 import { streamFrom } from "../live/stream";
@@ -83,6 +85,8 @@ const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
 const spend = z.strictObject({ kind: z.literal("spend"), target });
 const usage = z.strictObject({ kind: z.literal("usage"), target, days: usageWindowSchema });
 const payload = fileSummary.pick({ size: true, hash: true });
+const header = payload.extend({ op: z.literal("open") });
+const abilityPart = transferCommand(header);
 export const peerRequest = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("modelService"),
@@ -90,6 +94,7 @@ export const peerRequest = z.discriminatedUnion("kind", [
     principal: z.uuid(),
     action: modelAction,
   }),
+  z.strictObject({ kind: z.literal("ability"), target, part: abilityPart }),
   z.strictObject({ kind: z.literal("chat"), target, request: chatAction }),
   z.strictObject({ kind: z.literal("watch"), target, topic: topicIdSchema.nullable() }),
   z.strictObject({ kind: z.literal("profile"), target, action: profileAction }),
@@ -131,6 +136,11 @@ export const peerRequest = z.discriminatedUnion("kind", [
 ]);
 export type PeerRequest = z.infer<typeof peerRequest>;
 const outcome = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("ability"),
+    target,
+    receipt: transfer.extend({ offset: z.int().nonnegative(), upload: payload.nullable() }),
+  }),
   z.strictObject({ kind: z.literal("modelService"), target, result: modelAnswer }),
   z.strictObject({
     kind: z.literal("chat"),
@@ -244,6 +254,7 @@ interface Receipt {
 /** One host per paired company and home. Receipts outlive an individual socket. */
 export class PeerHost {
   private readonly files = new OfferedFiles();
+  private readonly abilities = new Transfers<z.infer<typeof header>>();
   private readonly attachments = new Attachments();
   private readonly archives = new Transfers<z.infer<typeof archiveHeader>>();
   private readonly receipts = new Map<string, Receipt>();
@@ -371,6 +382,38 @@ export class PeerHost {
         )
           throw new ORPCError("CONFLICT");
       };
+      if (command.kind === "ability") {
+        const receipt = await this.abilities.receive(
+          fileSource(session, bot),
+          command.part,
+          async (bytes) => {
+            const input = abilityRequest.safeParse(JSON.parse(bytes.toString()));
+            if (!input.success) throw new ORPCError("BAD_REQUEST");
+            const reply = await executeAbility(this.hub, bot.name, input.data, signal);
+            const result = abilityReply.safeParse(reply);
+            if (!result.success) throw new ORPCError("BAD_GATEWAY");
+            return Buffer.from(JSON.stringify(result.data));
+          },
+        );
+        const { id, offset, upload } = receipt;
+        if (upload) {
+          await verify();
+          for (const part of chunks(upload)) {
+            signal.throwIfAborted();
+            yield { kind: "chunk", target: bot, part };
+          }
+        }
+        yield {
+          kind: "ability",
+          target: bot,
+          receipt: {
+            id,
+            offset,
+            upload: upload ? { size: upload.length, hash: digest(upload) } : null,
+          },
+        };
+        return;
+      }
       if (command.kind === "watch" || command.kind === "chat") {
         const connection = this.hub.bot(bot.name);
         const source = fileSource(session, bot);
