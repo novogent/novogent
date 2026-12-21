@@ -1,6 +1,8 @@
 // The web app's own Vite config with the smoke stack's dependency cache, so the
 // stack's Vite never re-optimizes, or takes the process lock on, the cache of
-// the maintainer's own dev server in apps/web/node_modules/.vite.
+// the maintainer's own dev server in apps/web/node_modules/.vite. It watches no
+// files: other agents edit the shared checkout during a run, and each edit would
+// reload the page a spec is waiting on.
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,4 +14,5 @@ export default {
   ...web,
   root: resolve(repository, "apps/web"),
   cacheDir: resolve(repository, ".cache/smoke/vite"),
+  server: { ...web.server, watch: null },
 };
