@@ -140,9 +140,10 @@ export function menuTemplate({
           flow("repair"),
           separator,
           flow("onboard", "setup.flowReinstall"),
+          flow("companion"),
           flow("uninstall"),
         ]
-      : [flow("onboard"), flow("doctor")],
+      : [flow("onboard"), flow("companion"), flow("doctor")],
   };
 
   const appMenu: Item[] = mac

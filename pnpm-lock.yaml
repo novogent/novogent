@@ -551,6 +551,9 @@ importers:
       '@novogent/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@novogent/installer':
+        specifier: workspace:*
+        version: link:../../packages/installer
       '@orpc/openapi':
         specifier: 'catalog:'
         version: 1.16.6(ws@8.23.0)

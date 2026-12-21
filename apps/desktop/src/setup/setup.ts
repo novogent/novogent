@@ -132,6 +132,7 @@ async function start(bridge: SetupBridge): Promise<void> {
   const hereIntro = element("here-intro", HTMLParagraphElement);
   const hereError = element("here-error", HTMLParagraphElement);
   const hereButton = element("here-button", HTMLButtonElement);
+  const companion = element("companion", HTMLButtonElement);
 
   drawMark("mark");
   drawMark("installer-mark");
@@ -144,6 +145,7 @@ async function start(bridge: SetupBridge): Promise<void> {
   connect.textContent = t("connect");
   retry.textContent = t("retry");
   repair.textContent = t("repairHere");
+  companion.textContent = t("flowCompanion");
   another.textContent = t("another");
   back.textContent = t("back", { host });
   element("startup-label", HTMLSpanElement).textContent = t("openAtLogin");
@@ -251,6 +253,10 @@ async function start(bridge: SetupBridge): Promise<void> {
     });
   });
 
+  companion.addEventListener("click", () => {
+    page.hidden = true;
+    installer.run("companion");
+  });
   retry.addEventListener("click", () => bridge.back());
   repair.addEventListener("click", () => {
     page.hidden = true;

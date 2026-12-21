@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc -b ../../packages/api && tsdown",
     "check-types": "heavy-lock sh -c 'tsc -b ../../packages/api && tsc --noEmit'",
+    "test": "heavy-lock tsx --test 'src/**/*.test.ts'",
     "compile": "bun build --compile --no-compile-autoload-dotenv --minify --sourcemap --bytecode ./src/index.ts --outfile server",
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.mjs",
@@ -21,6 +22,7 @@
     "@novogent/db": "workspace:*",
     "@novogent/hermes": "workspace:*",
     "@novogent/i18n": "workspace:*",
+    "@novogent/installer": "workspace:*",
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",

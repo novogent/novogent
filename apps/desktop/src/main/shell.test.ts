@@ -276,12 +276,17 @@ test("the menu runs the installer for this computer's Novogent, or offers to ins
   };
   assert.deepEqual(
     submenu(false).map((entry) => entry.label),
-    ["Install Novogent on this computer", "Check this computer"],
+    [
+      "Install Novogent on this computer",
+      "Connect Hermes to an existing company",
+      "Check this computer",
+    ],
   );
   const installed = submenu(true);
   assert.ok(installed.some((entry) => entry.label === "Remove Novogent from this computer"));
   press(installed.find((entry) => entry.id === "computer:restart"));
-  assert.deepEqual(ran, ["restart"]);
+  press(installed.find((entry) => entry.id === "computer:companion"));
+  assert.deepEqual(ran, ["restart", "companion"]);
 });
 
 test("the menu checks for an update, or installs the one waiting, where the app updates itself", async () => {

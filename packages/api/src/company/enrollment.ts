@@ -12,6 +12,7 @@ import {
   hermesTrustEvent,
 } from "@novogent/db/schema/installations";
 import { orgMember } from "@novogent/db/schema/organization";
+import { companionKey } from "@novogent/installer/companion-config";
 import { ORPCError } from "@orpc/server";
 import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
@@ -27,11 +28,10 @@ import type { CompanyHermes } from "./installations";
 import type { Tx } from "./policy";
 import type { RemoteHome } from "./remote";
 
-const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const machineProof = z.strictObject({
   address: machineLabel,
-  credential: token,
-  grant: token.optional(),
+  credential: companionKey,
+  grant: companionKey.optional(),
 });
 type Proof = z.infer<typeof machineProof>;
 type Actor = { person: string; session: string };
@@ -161,6 +161,11 @@ export class Enrollment {
     private readonly db: Database,
     private readonly company: CompanyHermes,
   ) {}
+
+  async companyId() {
+    if (this.closed) throw new BindingError("unreachable");
+    return primaryId(this.db);
+  }
 
   private invalidate(id?: string, owner?: string) {
     for (const [hash, grant] of this.grants) {

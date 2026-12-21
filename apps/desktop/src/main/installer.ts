@@ -7,6 +7,7 @@ import {
   doctor,
   logs,
   onboard,
+  pairCompanion,
   relayLines,
   repair,
   rollback,
@@ -265,6 +266,9 @@ export async function runFlow(
         ok = done !== null && done.running;
         break;
       }
+      case "companion":
+        ok = (await pairCompanion(ui, { home, source })) === 0;
+        break;
       case "status":
         ok = (await status(ui, home)) === 0;
         break;

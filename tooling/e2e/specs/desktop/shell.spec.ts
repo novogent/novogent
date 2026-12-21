@@ -18,7 +18,14 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { _electron, type ElectronApplication, type Page, type TestInfo } from "@playwright/test";
 
-import { createBot, answerDesktopCode, rpc } from "../../src/account.ts";
+import {
+  createBot,
+  answerDesktopCode,
+  createInvitationToken,
+  newCredentials,
+  signUp,
+  rpc,
+} from "../../src/account.ts";
 import AxeBuilder from "@axe-core/playwright";
 
 import {
@@ -418,6 +425,51 @@ let shellData = "";
 test.afterEach(async () => {
   await shell?.close().catch(() => undefined);
   shell = null;
+});
+
+test("only the signed-in owner can pair a Hermes in the desktop window", async ({
+  stack,
+  owner,
+}) => {
+  const people = (await owner.session()).cookies;
+  const invitation = await createInvitationToken(stack, people, "Desktop member");
+  const member = await signUp(stack, newCredentials("Desktop member"), invitation);
+  for (const [cookies, admin] of [
+    [people, true],
+    [member, false],
+  ] as const) {
+    const app = await launch(
+      userDataDir({ companies: [{ id: randomUUID(), server: stack.web }], language: "en" }),
+      "en",
+    );
+    try {
+      const page = await app.firstWindow();
+      await page.locator('button[name="browser"]').click();
+      await expect(page.locator("#desktop-code")).toBeVisible({ timeout: 30_000 });
+      await expect.poll(async () => (await opened(app)).length).toBe(1);
+      const [approval = ""] = await opened(app);
+      const code = new URL(approval).searchParams.get("user_code");
+      if (!code) throw new Error("Missing desktop approval");
+      await answerDesktopCode(stack, cookies, code, true);
+      await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`).first()).toBeVisible({
+        timeout: 60_000,
+      });
+      await page.goto(new URL("/settings/server", stack.web).href);
+      await expect(page.locator("#novogent-plugin")).toBeVisible({ timeout: 60_000 });
+      if (admin) {
+        await page.locator("#pair-machine").click();
+        await page.locator("#machine-label").fill("Studio");
+        await page.locator("#issue-machine-code").click();
+        await expect(page.locator("#machine-code")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.locator("#machine-code")).toHaveCount(0);
+      } else {
+        await expect(page.locator("#hermes-machines")).toHaveCount(0);
+      }
+    } finally {
+      await app.close();
+    }
+  }
 });
 
 test("the first run asks which Novogent, refuses what is not one, and opens it signed in", async ({

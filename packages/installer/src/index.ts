@@ -6,6 +6,7 @@
  */
 export type { AccessFlags, AccessKind } from "./access";
 export { isAccessKind } from "./access";
+export { pairCompanion } from "./companion";
 export { compareVersions } from "./detect/system";
 export { setupLink, waitForServer, waitsForOwner } from "./finish";
 export {

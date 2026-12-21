@@ -1,116 +1,18 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
-import { test, type TestContext } from "node:test";
+import { test } from "node:test";
 
-import type { Session } from "@novogent/auth";
-import { session, user } from "@novogent/db/schema/auth";
+import { session } from "@novogent/db/schema/auth";
 import { botBinding, hermesPeer, hermesTrustEvent } from "@novogent/db/schema/installations";
-import { createTestDatabase } from "@novogent/db/testing";
-import { HermesHub } from "@novogent/hermes";
-import { createRouterClient } from "@orpc/server";
 import { eq } from "drizzle-orm";
 
-import { NOVOGENT_VERSION } from "../version";
-import { bindTestProfiles } from "./identity.fixtures";
-import { CompanyHermes, companyBots } from "./installations";
-import { PeerHost, peerRouter, type PeerSession } from "./peer";
-import { RemoteHome } from "./remote";
+import { enrollmentFixture } from "./enrollment.fixtures";
 
 const secret = () => randomBytes(32).toString("base64url");
-const identity = "b".repeat(32);
-
-async function setup(t: TestContext) {
-  const store = createTestDatabase();
-  const { db } = store;
-  const [person] = await db
-    .insert(user)
-    .values({
-      id: randomUUID(),
-      name: "Owner",
-      email: randomUUID() + "@example.test",
-      superadmin: true,
-    })
-    .returning();
-  assert.ok(person);
-  const [account] = await db
-    .insert(session)
-    .values({
-      id: randomUUID(),
-      token: secret(),
-      userId: person.id,
-      expiresAt: new Date(Date.now() + 3600_000),
-      updatedAt: new Date(),
-    })
-    .returning();
-  assert.ok(account);
-  const owner: Session = { user: { ...person, superadmin: true }, session: account };
-  const hub = () =>
-    new HermesHub({
-      install: { home: "unused", bin: "unused", agentDir: "unused", version: "1.0.7" },
-    });
-  const first = hub();
-  const second = hub();
-  await bindTestProfiles(db, first, ["default"]);
-  const installations = new CompanyHermes(db, async () => first);
-  await installations.resolve();
-  t.after(async () => {
-    await installations.close();
-    await second.close();
-    store.close();
-  });
-  const authority = installations.enrollment;
-  const machines = () => authority.list(owner);
-  const primary = (await machines())[0];
-  assert.ok(primary);
-  const company = primary.id;
-  const issue = async (id?: string) => {
-    const { code } = await authority.issue(owner, id ? { id } : { label: "Studio" });
-    const [root, grant] = code.split(".");
-    assert.equal(root, company);
-    assert.ok(grant);
-    return grant;
-  };
-  let contacts = 0;
-  second.discover = async () => {
-    contacts++;
-    return {
-      identity,
-      profiles: [
-        { profile: { name: "default", is_default: true }, previousNames: [], proof: "1:2:3" },
-      ],
-    };
-  };
-  const connect = (installation = identity, root = company) => {
-    const link: PeerSession = {
-      company: root,
-      installation,
-      connection: randomUUID(),
-      version: NOVOGENT_VERSION,
-      hermes: "1.0.7",
-    };
-    const lifetime = new AbortController();
-    const client = createRouterClient(peerRouter, {
-      context: { session: link, host: new PeerHost(second, link), lifetime: lifetime.signal },
-    });
-    return new RemoteHome(link, client, () => lifetime.abort());
-  };
-  const roster = () => companyBots({ db, installations, hermes: installations.resolve });
-  return {
-    db,
-    owner,
-    authority,
-    connect,
-    issue,
-    machines,
-    roster,
-    primary,
-    second,
-    contacts: () => contacts,
-  };
-}
 
 test("single-use trust, a changed address and rotation never give a pending peer work", async (t) => {
-  const { db, owner, authority, connect, issue, machines, roster, primary } = await setup(t);
+  const { db, owner, authority, connect, issue, machines, roster, primary } =
+    await enrollmentFixture(t);
   const credential = secret();
   const proof = { credential, address: "Studio 1", grant: await issue() };
   const home = connect();
@@ -158,9 +60,9 @@ test("single-use trust, a changed address and rotation never give a pending peer
 });
 
 test("foreign, expired and signed-out grants fail before reading any home data", async (t) => {
-  const { db, owner, authority, connect, issue, contacts } = await setup(t);
+  const { db, owner, authority, connect, issue, contacts } = await enrollmentFixture(t);
   const proof = { credential: secret(), address: "Office", grant: await issue() };
-  await assert.rejects(authority.accept(connect(identity, randomUUID()), proof));
+  await assert.rejects(authority.accept(connect(undefined, randomUUID()), proof));
   const now = Date.now();
   const clock = t.mock.method(Date, "now", () => now + 301_000);
   await assert.rejects(authority.accept(connect(), proof));
@@ -173,7 +75,7 @@ test("foreign, expired and signed-out grants fail before reading any home data",
 });
 
 test("a lost probe cannot enroll a home or return a result after revocation", async (t) => {
-  const { owner, authority, connect, issue, second, machines } = await setup(t);
+  const { owner, authority, connect, issue, second, machines } = await enrollmentFixture(t);
   const proof = { credential: secret(), address: "Studio", grant: await issue() };
   const lost = connect();
   lost.close();

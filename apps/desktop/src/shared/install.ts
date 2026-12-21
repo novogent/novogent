@@ -8,6 +8,7 @@ import type { en } from "@novogent/i18n";
 /** The installer's flows the app runs, in the order the menu lists them. */
 export const INSTALL_FLOWS = [
   "onboard",
+  "companion",
   "status",
   "start",
   "stop",
@@ -28,6 +29,7 @@ export const isInstallFlow = (value: unknown): value is InstallFlow =>
 /** Each flow's title in the `desktop.setup` group, for the page and the menu. */
 export const FLOW_TITLES = {
   onboard: "flowOnboard",
+  companion: "flowCompanion",
   status: "flowStatus",
   start: "flowStart",
   stop: "flowStop",

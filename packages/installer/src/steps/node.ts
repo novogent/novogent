@@ -14,7 +14,7 @@ import { Stop, type Ui } from "../ui";
 // capabilities"). A Node already on the computer serves only where Hermes has none.
 
 const isWindows = process.platform === "win32";
-const nodeIn = (folder: string) => join(folder, isWindows ? "node.exe" : "node");
+export const nodeIn = (folder: string) => join(folder, isWindows ? "node.exe" : "node");
 const npmIn = (folder: string) => join(folder, isWindows ? "npm.cmd" : "npm");
 
 const pmEnvSchema = z.object({ PATH: z.string().optional() });

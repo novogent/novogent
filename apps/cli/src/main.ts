@@ -13,6 +13,7 @@ import {
   doctor,
   logs,
   NeedsAnswer,
+  pairCompanion,
   quickTunnel,
   readPackage,
   repair,
@@ -32,6 +33,7 @@ import { createUi } from "./ui";
 
 const COMMANDS = [
   "onboard",
+  "companion",
   "doctor",
   "repair",
   "status",
@@ -63,6 +65,7 @@ const options = {
   port: { type: "string" },
   access: { type: "string" },
   hostname: { type: "string" },
+  name: { type: "string" },
   url: { type: "string" },
   "remote-proxy": { type: "boolean" },
   "overwrite-dns": { type: "boolean" },
@@ -86,6 +89,7 @@ const options = {
 function help(t: Translate): string {
   const rows: Array<[string, string]> = [
     ["onboard", t("help.onboard")],
+    ["companion [--url <origin>] [--name <name>] [--stdin]", t("help.companion")],
     ["doctor", t("help.doctor")],
     ["repair", t("help.repair")],
     ["status", t("help.status")],
@@ -169,6 +173,15 @@ async function main(argv: string[]): Promise<number> {
           open: !values["no-open"],
           skipBrowser: values["skip-browser"] ?? false,
           ...(values.memory ? { memory: true } : values["no-memory"] ? { memory: false } : {}),
+        });
+      case "companion":
+        return await pairCompanion(ui, {
+          home,
+          source: packageRoot(),
+          address: values.name,
+          origin: values.url,
+          hermesBin: values["hermes-bin"],
+          readCode: values.stdin ? () => readFileSync(0, "utf8").trim() : undefined,
         });
       case "doctor":
         return await doctor(ui, home);

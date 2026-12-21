@@ -1,0 +1,86 @@
+import { once } from "node:events";
+
+import { PeerHost, peerRouter, peerSessionSchema } from "@novogent/api/company/peer";
+import type { HermesHub } from "@novogent/hermes";
+import { companionOrigin, type CompanionConfig } from "@novogent/installer/companion-config";
+import { RPCHandler } from "@orpc/server/ws";
+import { WebSocket } from "ws";
+
+import { challengeSchema, destinationFor, PEER_LIMIT, PEER_PATH, readFrame } from "./peer-socket";
+
+function endpoint(origin: string) {
+  const url = new URL(PEER_PATH, companionOrigin.parse(origin));
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  return url;
+}
+
+/** One outbound channel. A TLS redirect must never take a grant to a different address. */
+export async function connectCompanion(
+  config: CompanionConfig,
+  hub: HermesHub,
+  identity: string,
+  signal: AbortSignal,
+  grant?: string,
+) {
+  signal.throwIfAborted();
+  const socket = new WebSocket(endpoint(config.origin), {
+    followRedirects: false,
+    rejectUnauthorized: true,
+    perMessageDeflate: false,
+    maxPayload: PEER_LIMIT,
+    handshakeTimeout: 10_000,
+  });
+  const lifetime = new AbortController();
+  const stop = () => socket.terminate();
+  socket.on("error", stop);
+  signal.addEventListener("abort", stop, { once: true });
+  const closed = new Promise<void>((done) =>
+    socket.once("close", () => {
+      lifetime.abort();
+      signal.removeEventListener("abort", stop);
+      done();
+    }),
+  );
+  const deadline = AbortSignal.any([signal, lifetime.signal, AbortSignal.timeout(20_000)]);
+  try {
+    const [data, binary] = await once(socket, "message", { signal: deadline });
+    const challenge = challengeSchema.safeParse(
+      !binary && Buffer.isBuffer(data) ? readFrame(data.toString()) : null,
+    );
+    if (
+      !challenge.success ||
+      challenge.data.destination !== destinationFor(config.company, challenge.data.connection)
+    )
+      throw new Error("Unrecognized company");
+    const { version, connection } = challenge.data;
+    const session = peerSessionSchema.parse({
+      version,
+      connection,
+      company: config.company,
+      installation: identity,
+      hermes: hub.install.version,
+    });
+    const ready = Promise.withResolvers<void>();
+    const host = new PeerHost(hub, session, { confirm: ready.resolve });
+    const handler = new RPCHandler(peerRouter);
+    await handler.upgrade(socket, { context: { host, session, lifetime: lifetime.signal } });
+    deadline.throwIfAborted();
+    socket.send(
+      JSON.stringify({
+        session,
+        proof: { address: config.address, credential: config.credential, grant },
+      }),
+    );
+    const cancel = () => ready.reject(new Error("Pairing interrupted"));
+    deadline.addEventListener("abort", cancel, { once: true });
+    try {
+      await ready.promise;
+    } finally {
+      deadline.removeEventListener("abort", cancel);
+    }
+    return { closed, close: () => socket.close() };
+  } catch {
+    stop();
+    throw new Error("Could not verify the company connection");
+  }
+}

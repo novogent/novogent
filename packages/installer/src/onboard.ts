@@ -94,7 +94,7 @@ function insideGitRepository(folder: string): string | null {
   }
 }
 
-async function checkSystem(ui: Ui): Promise<SystemReport> {
+export async function checkSystem(ui: Ui): Promise<SystemReport> {
   const { t } = ui;
   const system = await ui.task(t("system.checking"), detectSystem, () => t("system.checked"));
   ui.note(systemLines(t, system).join("\n"), t("system.title"));
@@ -191,9 +191,9 @@ export async function settleHermes(
  * Which Hermes home the company lives in. An existing home brings its agents along as Bots; a
  * separate home keeps the person's own Hermes untouched and gets its own machine registry.
  */
-async function chooseHome(
+export async function chooseHome(
   ui: Ui,
-  flags: OnboardFlags,
+  flags: Pick<OnboardFlags, "hermes">,
   layout: Layout,
   hermes: HermesCandidate,
   previous: HermesChoice | undefined,

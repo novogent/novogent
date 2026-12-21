@@ -6,7 +6,8 @@ import type { ServerType } from "@hono/node-server";
 import { WebSocketServer, type WebSocket } from "ws";
 
 import { ENV } from "./env.server";
-import { signIn } from "./services";
+import { installations, signIn } from "./services";
+import { PEER_PATH, peerUpgrade } from "./peer-socket";
 
 // The sockets a browser opens on the server, each under its own path: the gate every one of them
 // passes (a path the server serves, a page of a trusted origin, a signed-in person) is here once.
@@ -69,6 +70,10 @@ function refuse(socket: Duplex, status: number, text: string) {
 export function attachSockets(server: ServerType, routes: MountedRoute[]): void {
   if (!(server instanceof Server)) return;
   const origins = new Set(trustedOriginsFor(ENV).filter((origin) => /^https?:\/\//.test(origin)));
+  const acceptPeer = peerUpgrade(
+    installations.enrollment,
+    new Set([...origins, ENV.BETTER_AUTH_URL]),
+  );
   const sockets = new WebSocketServer({
     noServer: true,
     maxPayload: BROWSER_MAX_PAYLOAD,
@@ -76,6 +81,7 @@ export function attachSockets(server: ServerType, routes: MountedRoute[]): void 
   });
 
   server.on("upgrade", (request: IncomingMessage, socket: Duplex, head: Buffer) => {
+    if (request.url === PEER_PATH) return acceptPeer(request, socket, head);
     const url = new URL(request.url ?? "/", "http://socket.invalid");
     const route = routes.find((each) => url.pathname.startsWith(each.prefix));
     if (!route) return refuse(socket, 404, "Not Found");

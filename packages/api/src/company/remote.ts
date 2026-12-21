@@ -30,7 +30,13 @@ export class RemoteHome {
   private active = 0;
   readonly session: PeerSession;
 
-  static connected(session: PeerSession, socket: WebSocket): RemoteHome {
+  static connected(
+    session: PeerSession,
+    socket: Pick<
+      WebSocket,
+      "addEventListener" | "removeEventListener" | "send" | "readyState" | "close"
+    >,
+  ): RemoteHome {
     const client: PeerClient = createORPCClient(new RPCLink({ websocket: socket }));
     const home = new RemoteHome(session, client, () => socket.close());
     socket.addEventListener("close", () => home.close(), { once: true });
@@ -63,26 +69,25 @@ export class RemoteHome {
     operation: string,
     caller?: AbortSignal,
   ): Promise<PeerResult> {
-    const controller = new AbortController();
-    const signal = AbortSignal.any([
-      this.signal,
-      controller.signal,
+    // oRPC sends an abort frame for a cancelled call. Closing the transport already ends all
+    // calls, and trying to send that frame after a disconnect rejects outside the caller.
+    const wire = AbortSignal.any([
       AbortSignal.timeout(PEER_TIMEOUT_MS),
       ...(caller ? [caller] : []),
     ]);
+    const signal = AbortSignal.any([this.signal, wire]);
     if (signal.aborted || this.active >= PEER_CONCURRENCY) throw new BindingError("unreachable");
     this.active++;
     const cancelled = Promise.withResolvers<never>();
     const stop = () => cancelled.reject(new BindingError("unreachable"));
     signal.addEventListener("abort", stop, { once: true });
     try {
-      return await Promise.race([this.receive(command, operation, signal), cancelled.promise]);
+      return await Promise.race([this.receive(command, operation, wire), cancelled.promise]);
     } catch (error) {
       if (error instanceof BindingError) throw error;
       throw new BindingError("unreachable");
     } finally {
       signal.removeEventListener("abort", stop);
-      controller.abort();
       this.active--;
     }
   }
@@ -99,13 +104,16 @@ export class RemoteHome {
     let final: PeerResult | undefined;
     let started = false;
     for await (const raw of events) {
+      this.signal.throwIfAborted();
       signal.throwIfAborted();
       const parsed = peerEvent.safeParse(raw);
       if (!parsed.success || final) throw new BindingError("mismatch");
       const { stamp, result } = parsed.data;
       if (!sameSession(this.session, stamp) || stamp.operation !== operation)
         throw new BindingError("mismatch");
-      if (command.kind === "probe") {
+      if (command.kind === "confirm") {
+        if (result.kind !== "confirm") throw new BindingError("mismatch");
+      } else if (command.kind === "probe") {
         if (result.kind !== "probe" || result.identity !== this.session.installation)
           throw new BindingError("mismatch");
       } else if (command.kind === "roster") {
@@ -113,6 +121,7 @@ export class RemoteHome {
           throw new BindingError("mismatch");
       } else {
         if (
+          result.kind === "confirm" ||
           result.kind === "probe" ||
           result.kind === "roster" ||
           !sameTarget(command.target, result.target)
@@ -134,8 +143,13 @@ export class RemoteHome {
       final = result;
     }
     signal.throwIfAborted();
-    if (!final) throw new BindingError("unreachable");
+    if (!final || this.signal.aborted) throw new BindingError("unreachable");
     return final;
+  }
+
+  async confirm(signal: AbortSignal) {
+    const reply = await this.request({ kind: "confirm" }, randomUUID(), signal);
+    if (reply.kind !== "confirm") throw new BindingError("mismatch");
   }
 
   async probe(signal: AbortSignal) {

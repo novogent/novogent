@@ -118,6 +118,7 @@ export const desktop = {
       "Or run your company on this computer: Hermes and Novogent are set up here and keep running in the background.",
     hereInstalledIntro: "Novogent is installed on this computer.",
     flowOnboard: "Install Novogent on this computer",
+    flowCompanion: "Connect Hermes to an existing company",
     flowReinstall: "Run the installation again",
     flowStatus: "Status",
     flowStart: "Start",

@@ -9,7 +9,25 @@ export const installer: Catalog["installer"] = {
     needsAnswer:
       '"{{question}}" sorusunun cevabı yok. Komutu bir terminalde çalıştır ya da cevabı seçenek olarak ver (novogent help).',
   },
+  companion: {
+    title: "Hermes'i mevcut bir şirkete bağla",
+    origin:
+      "Şirketinin HTTPS adresini gir. Sunucu bu bilgisayardaysa http://127.0.0.1 ve sunucu bağlantı noktasını kullanabilirsin.",
+    name: "Bu bilgisayarda Hermes kurulumu için bir ad gir. Aynı adı tekrar kullandığında aynı kurulum bağlanır.",
+    invalidName:
+      "1–32 küçük İngilizce harf, rakam veya kısa çizgi kullan. Harf veya rakamla başla.",
+    invalidOrigin: "Yalnızca şirket adresini gir. Uzaktan bağlantı için HTTPS gerekir.",
+    secret:
+      "Şirketin Ayarlar > Sunucu ekranından tek kullanımlık eşleştirme kodunu alıp buraya gir.",
+    code: "Eşleştirme kodunu tam olarak gir.",
+    foreign: "Bu ad başka bir şirkete ait. Yeni bir ad seç.",
+    unavailable: "Bu bilgisayarda arka plan hizmeti kurulamıyor.",
+    pairing: "Şirket ve Hermes kimlikleri doğrulanıyor",
+    failed: "Bağlantı doğrulanamadı. Adresi kontrol et ve şirket sahibinden yeni bir kod al.",
+    done: "Hermes eşleşti. Erişim kontrollerinin durumunu Ayarlar > Sunucu ekranında görebilirsin.",
+  },
   help: {
+    companion: "Ayrı bir Hermes kurulumunu mevcut bir şirkete bağlar",
     usage: "Kullanım: novogent <komut> [seçenekler]",
     onboard: "Novogent'i bu makineye kurar ya da kurulumu yeniden çalıştırır",
     doctor: "Bu makineyi, Hermes'i ve kurulumu hiçbir şeyi değiştirmeden denetler",

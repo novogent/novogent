@@ -11,7 +11,25 @@ export const installer = {
     needsAnswer:
       'No answer for "{{question}}". Run the command in a terminal, or give the answer as an option (novogent help).',
   },
+  companion: {
+    title: "Connect Hermes to an existing company",
+    origin:
+      "Enter the company’s HTTPS address. On the server itself you can use http://127.0.0.1 with the server port.",
+    name: "Name the Hermes installation on this computer. Use the same name to reconnect it.",
+    invalidName:
+      "Use 1–32 lowercase letters a to z, digits or hyphens. Start with a letter or digit.",
+    invalidOrigin: "Enter the company address alone. A remote connection requires HTTPS.",
+    secret: "Enter the one-time pairing code from Settings > Server in your company.",
+    code: "Enter the complete pairing code.",
+    foreign: "This name belongs to another company. Choose a new name.",
+    unavailable: "This computer cannot run a background service.",
+    pairing: "Checking the company and Hermes installation",
+    failed:
+      "Couldn’t verify the connection. Check the address and get a new code from the company owner.",
+    done: "Hermes is paired. Check the status of the access checks in Settings > Server.",
+  },
   help: {
+    companion: "Connect a separate Hermes installation to an existing company",
     usage: "Usage: novogent <command> [options]",
     onboard: "Install Novogent on this machine, or run the installation again",
     doctor: "Check this machine, its Hermes and the installation without changing anything",

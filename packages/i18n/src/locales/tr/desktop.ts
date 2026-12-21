@@ -117,6 +117,7 @@ export const desktop: Catalog["desktop"] = {
       "Ya da şirketini bu bilgisayarda çalıştır: Hermes ve Novogent buraya kurulur ve arka planda çalışmaya devam eder.",
     hereInstalledIntro: "Novogent bu bilgisayarda kurulu.",
     flowOnboard: "Novogent'i bu bilgisayara kur",
+    flowCompanion: "Hermes'i mevcut bir şirkete bağla",
     flowReinstall: "Kurulumu yeniden çalıştır",
     flowStatus: "Durum",
     flowStart: "Başlat",

@@ -69,6 +69,7 @@ const roster = z
   );
 const request = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("probe") }),
+  z.strictObject({ kind: z.literal("confirm") }),
   z.strictObject({ kind: z.literal("roster"), expected: z.array(profileNameSchema) }),
   z.strictObject({ kind: z.literal("read"), target }),
   z.strictObject({ kind: z.literal("set"), target, mode: busyInputSchema }),
@@ -76,6 +77,7 @@ const request = z.discriminatedUnion("kind", [
 ]);
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("confirm") }),
   z.strictObject({
     kind: z.literal("probe"),
     identity: installIdSchema,
@@ -128,6 +130,7 @@ export class PeerHost {
   constructor(
     private readonly hub: HermesHub,
     private readonly owner: Pick<PeerSession, "company" | "installation">,
+    private readonly enrollment?: { confirm: () => void },
   ) {}
 
   async *execute(
@@ -146,6 +149,13 @@ export class PeerHost {
     this.active++;
     try {
       signal.throwIfAborted();
+      if (this.enrollment && command.kind !== "probe" && command.kind !== "confirm")
+        throw new ORPCError("FORBIDDEN");
+      if (command.kind === "confirm") {
+        this.enrollment?.confirm();
+        yield { kind: "confirm" };
+        return;
+      }
       const home = await this.hub.discover(
         command.kind === "probe"
           ? []
