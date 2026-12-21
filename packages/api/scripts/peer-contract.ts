@@ -70,6 +70,9 @@ export async function checkPeer(
       call(appRouter.bots.history, { botId }, { context }),
       (error: unknown) => error instanceof ORPCError && error.code === "NOT_IMPLEMENTED",
     );
+    const options = await call(appRouter.models.options, { botId }, { context });
+    const fake = options.groups.find((service) => service.service === "novogent-fake");
+    assert.ok(fake?.models.some(({ id }) => id === "novogent-fake-free"));
     await checkSetting();
     const roster = await directoryOf(context.db).refresh(id, home, home.signal);
     const target = roster.bots.find((row) => row.botId === botId);

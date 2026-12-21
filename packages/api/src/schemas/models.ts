@@ -2,6 +2,9 @@ import { z } from "zod";
 
 import { botIdSchema } from "./bots";
 
+/** Setup names the primary explicitly. A selected companion never falls back to it. */
+export const modelHomeSchema = z.union([z.literal("primary"), z.uuid()]);
+
 /**
  * How hard a Bot thinks before it answers. `auto` is Hermes's own default; the others ask for
  * less or more. Hermes's effort words do not reach clients.

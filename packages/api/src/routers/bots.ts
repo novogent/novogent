@@ -1055,7 +1055,7 @@ export const botsRouter = {
         return { ok: true };
       const hub = await context.hermes(input.botId);
       await profiles.setBusyInput(hub, profileName(hub, input.botId), input.mode);
-      await refreshBotInfo(hub, input.botId);
+      await refreshBotInfo(companyBot(hub, input.botId));
       return { ok: true };
     }),
 };

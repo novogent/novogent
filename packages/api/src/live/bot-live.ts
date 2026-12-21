@@ -543,8 +543,7 @@ export function connectionLive(
  * Reads the chat facts again (model, thinking, what a busy send does) in the Bot Chat and in every
  * topic of the Bot whose live view is open, after a change to the Bot that all its chats share.
  */
-export async function refreshBotInfo(hub: HermesHub, botId: string): Promise<void> {
-  const main = botLive(hub, botId);
-  const lives = registries.get(companyBot(hub, botId));
-  await Promise.all([...(lives?.values() ?? [main])].map((live) => live.refreshInfo()));
+export async function refreshBotInfo(bot: BotConnection): Promise<void> {
+  const lives = registries.get(bot);
+  if (lives) await Promise.all([...lives.values()].map((live) => live.refreshInfo()));
 }

@@ -52,7 +52,7 @@ import {
   type When,
 } from "../schemas/routines";
 import { thinkingOf } from "../schemas/models";
-import { EFFORT } from "./models";
+import { EFFORT } from "../company/model-picker";
 
 type Blueprint = hermesRoutines.Blueprint;
 type CronJob = hermesRoutines.CronJob;

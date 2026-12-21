@@ -172,7 +172,7 @@ export function ModelList({
         }))
       )?.pins ?? options.pins;
     try {
-      const { pins } = await client.models.pin({ ...pick, pinned });
+      const { pins } = await client.models.pin({ botId, ...pick, pinned });
       queryClient.setQueryData<ModelOptions>(key, (data) => (data ? { ...data, pins } : data));
       void queryClient.invalidateQueries({ queryKey: orpc.models.options.key() });
     } catch {

@@ -1,3 +1,4 @@
+import { pickModel, pickerAction, pickerResult } from "./model-picker";
 import { rosterAction, rosterResult, rosterOperation } from "./filing";
 import { followPresence, presenceFrame, presenceMembers } from "./presence";
 import { inspectSnapshot, snapshotAction, snapshotResult } from "../files/snapshots";
@@ -65,6 +66,7 @@ const cardQuery = cardPage.extend({ kind: z.literal("cardRows"), target });
 const spend = z.strictObject({ kind: z.literal("spend"), target });
 const usage = z.strictObject({ kind: z.literal("usage"), target, days: usageWindowSchema });
 const request = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("picker"), target, action: pickerAction }),
   z.strictObject({ kind: z.literal("filing"), target, action: rosterAction }),
   z.strictObject({ kind: z.literal("snapshot"), target, action: snapshotAction }),
   z.strictObject({ kind: z.literal("download"), target, query: fileQuery }),
@@ -100,6 +102,7 @@ const request = z.discriminatedUnion("kind", [
 ]);
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("picker"), target, result: pickerResult }),
   z.strictObject({ kind: z.literal("filing"), target, result: rosterResult }),
   z.strictObject({ kind: z.literal("snapshot"), target, result: snapshotResult }),
   z.strictObject({ kind: z.literal("chunk"), target, part: dataChunk }),
@@ -316,6 +319,12 @@ export class PeerHost {
         )
           throw new ORPCError("CONFLICT");
       };
+      if (command.kind === "picker") {
+        const result = await pickModel(this.hub, bot.name, command.action);
+        await verify();
+        yield { kind: command.kind, target: bot, result };
+        return;
+      }
       if (command.kind === "filing") {
         const result = await rosterOperation(this.hub, bot.name, command.action);
         await verify();

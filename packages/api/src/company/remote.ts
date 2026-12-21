@@ -1,3 +1,4 @@
+import type { PickerAction } from "./model-picker";
 import type { RosterAction } from "./filing";
 import { toBot } from "../bot-record";
 import type { RosterBot } from "../schemas/roster";
@@ -280,6 +281,20 @@ export class RemoteHome {
       pending.clear();
     }
     throw new BindingError("unreachable");
+  }
+
+  async picker(bot: BoundProfile, action: PickerAction, signal?: AbortSignal) {
+    const reply = await this.request(
+      { kind: "picker", target: destination(bot), action },
+      randomUUID(),
+      signal,
+    );
+    if (
+      reply.kind !== "picker" ||
+      (reply.result.op !== action.op && reply.result.op !== "unavailable")
+    )
+      throw new BindingError("mismatch");
+    return reply.result;
   }
 
   async filing(bot: BoundProfile, action: RosterAction, signal?: AbortSignal) {
