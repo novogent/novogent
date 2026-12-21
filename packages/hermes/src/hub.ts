@@ -2,7 +2,8 @@ import { HermesApi } from "./api";
 import { AttachQueue } from "./attach-queue";
 import { BotConnection, type BotConnectionOptions } from "./connection";
 import { resolveHermesInstall, type HermesEnv, type HermesInstall } from "./install";
-import type { HermesProfile } from "./schemas";
+import { verifyHome, type DiscoveredHome } from "./discovery";
+import { profilesListSchema, type HermesProfile } from "./schemas";
 
 export interface HermesHubOptions extends Omit<
   BotConnectionOptions,
@@ -11,7 +12,7 @@ export interface HermesHubOptions extends Omit<
   install: HermesInstall;
 }
 
-/** The company's Hermes: one connection per Bot, created on first use. */
+/** One Hermes installation: one connection per Bot, created on first use. */
 export class HermesHub {
   private readonly connections = new Map<string, BotConnection>();
   private readonly attaches = new AttachQueue();
@@ -68,8 +69,17 @@ export class HermesHub {
   }
 
   /** Every Hermes profile is a Bot. Discovery runs on the default profile's gateway. */
-  listBots(): Promise<HermesProfile[]> {
-    return this.bot("default").listProfiles();
+  async listBots(): Promise<HermesProfile[]> {
+    return (await this.discover()).profiles.map(({ profile }) => profile);
+  }
+
+  async discover(): Promise<DiscoveredHome> {
+    const listing = await this.bot("default").call(
+      "profiles.list",
+      { include_sessions: true },
+      profilesListSchema,
+    );
+    return verifyHome(this.install, listing);
   }
 
   /**

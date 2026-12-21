@@ -10,6 +10,7 @@ import type { Database } from "./index";
  * Drizzle records each applied migration in the database, so a second run applies nothing.
  */
 export async function applyMigrations(db: Database, folder: string): Promise<void> {
+  await requireCompatibleStore(db.$client);
   await migrate(db, { migrationsFolder: folder });
 }
 
@@ -22,6 +23,28 @@ export interface MigrationTrial {
 }
 
 const MIGRATIONS_TABLE = "__drizzle_migrations";
+
+/** A profile name cannot tell us which installation owned an existing record. */
+async function requireCompatibleStore(client: Client): Promise<void> {
+  const { rows } = await client.execute({
+    sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT GLOB 'sqlite_*' AND name <> ?",
+    args: [MIGRATIONS_TABLE],
+  });
+  const tables = new Set(rows.map(({ name }) => String(name)));
+  const installations = tables.has("hermes_installation");
+  const bindings = tables.has("bot_binding");
+  if (installations !== bindings) throw new Error("Incomplete Hermes installation registry");
+  if (installations) return;
+  for (const table of tables) {
+    const quoted = table.replaceAll('"', '""');
+    const result = await client.execute(`SELECT 1 FROM "${quoted}" LIMIT 1`);
+    if (result.rows.length) {
+      throw new Error(
+        "This nonempty database predates company Bot IDs. Keep it with its original version and start with an empty database.",
+      );
+    }
+  }
+}
 
 async function appliedNames(client: Client): Promise<string[]> {
   const table = await client.execute({
@@ -52,6 +75,7 @@ async function danglingKeys(client: Client): Promise<Set<string>> {
 export async function trialMigrations(file: string, folder: string): Promise<MigrationTrial> {
   const client = createClient({ url: `file:${file}` });
   try {
+    await requireCompatibleStore(client);
     const before = await appliedNames(client);
     const danglingBefore = await danglingKeys(client);
     await migrate(drizzle({ client }), { migrationsFolder: folder });

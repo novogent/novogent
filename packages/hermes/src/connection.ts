@@ -63,7 +63,6 @@ import {
   messageReactSchema,
   openedPlaceSchema,
   processListSchema,
-  profilesListSchema,
   readPending,
   sessionOpenSchema,
   sessionPendingSchema,
@@ -76,7 +75,6 @@ import {
   type CommandResult,
   type CommandsCatalog,
   type HermesProcess,
-  type HermesProfile,
   type LostPrompt,
   type PendingAdmissions,
   type StoredRow,
@@ -293,16 +291,6 @@ export class BotConnection {
     return () => {
       this.listeners.delete(listener);
     };
-  }
-
-  /** Every profile on this Hermes, with its Bot Chat when it has one. */
-  async listProfiles(): Promise<HermesProfile[]> {
-    const result = await this.request(
-      "profiles.list",
-      { include_sessions: true },
-      profilesListSchema,
-    );
-    return result.profiles;
   }
 
   /** Opens the Bot Chat, creating it on first use. Concurrent callers share one open. */

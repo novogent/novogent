@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 
 import { createClient } from "@libsql/client";
 
-import { trialMigrations } from "./migrate.ts";
+import { createDb } from "./index.ts";
+import { applyMigrations, trialMigrations } from "./migrate.ts";
 
 const committed = join(dirname(fileURLToPath(import.meta.url)), "migrations");
 
@@ -49,4 +50,24 @@ test("a migration that fails throws and leaves the database as it was", async (t
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'trial_marker'",
   );
   assert.equal(marker.rows.length, 0, "the failed batch rolled back");
+});
+
+test("trial and startup refuse a populated pre-binding store before changing it", async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "novogent-pre-binding-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, "novogent.db");
+  const db = createDb({ DATABASE_URL: `file:${file}` });
+  t.after(() => db.$client.close());
+  await db.$client.execute("CREATE TABLE org_member (id TEXT PRIMARY KEY)");
+  await db.$client.execute("INSERT INTO org_member VALUES ('bot:ada')");
+  const before = await db.$client.execute("SELECT name FROM sqlite_master ORDER BY name");
+  await assert.rejects(trialMigrations(file, committed), /predates company Bot IDs/);
+  await assert.rejects(applyMigrations(db, committed), /predates company Bot IDs/);
+  const after = await db.$client.execute("SELECT name FROM sqlite_master ORDER BY name");
+  assert.deepEqual(after.rows, before.rows);
+  const kept = await db.$client.execute("SELECT id FROM org_member");
+  assert.deepEqual(
+    kept.rows.map((row) => row.id),
+    ["bot:ada"],
+  );
 });

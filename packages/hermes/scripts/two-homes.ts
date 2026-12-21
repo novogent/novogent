@@ -10,7 +10,7 @@ import {
   type DevelopmentHome,
 } from "@novogent/scripts/src/dev-hermes.mjs";
 import { folder, groups, HermesHub, hermesSettings, novogentPlugin, plugins } from "../src/index";
-import { profilesListSchema } from "../src/schemas";
+import { installIdSchema } from "../src/schemas";
 
 const first = developmentHome();
 const second = developmentHome("second");
@@ -24,24 +24,22 @@ const open = (fixture: DevelopmentHome) =>
     { client: { name: "novogent-contract", version: "0.0.1" }, cwd: fixture.outside },
   );
 
-const identity = z.string().regex(/^[a-f0-9]{32}$/);
-const listed = profilesListSchema.extend({ install_id: identity });
 const file = `contract-${randomUUID()}.txt`;
 
 async function verify(hub: HermesHub, fixture: DevelopmentHome, marker: string) {
   assert.equal(hub.install.version, hermesSettings.RULES_REVIEWED_AT);
-  const local = await hub.bot("default").call("profiles.list", { include_sessions: true }, listed);
+  const local = await hub.discover();
   for (const name of ["default", "ada", "bora"]) {
     assert.ok(
-      local.profiles.some((row) => row.name === name),
+      local.profiles.some(({ profile }) => profile.name === name),
       `missing ${name}`,
     );
   }
   const status = await hub.api.request("GET", "/api/status", {
-    schema: z.object({ hermes_home: z.string(), version: z.string(), install_id: identity }),
+    schema: z.object({ hermes_home: z.string(), version: z.string(), install_id: installIdSchema }),
   });
   assert.equal(status.hermes_home, fixture.home);
-  assert.ok(status.install_id === local.install_id, "HTTP and gateway disagree about the home");
+  assert.ok(status.install_id === local.identity, "HTTP and gateway disagree about the home");
   assert.equal(status.version, hub.install.version);
   const health = await novogentPlugin.readHealth(hub.api);
   const offered = await novogentPlugin.readCapabilities(hub.api);
@@ -53,7 +51,7 @@ async function verify(hub: HermesHub, fixture: DevelopmentHome, marker: string) 
   console.log(
     `${marker}: Hermes ${status.version}, plugin ${health.version}, room driver ${rooms.driver}`,
   );
-  return local.install_id;
+  return local.identity;
 }
 
 async function turn(hub: HermesHub, marker: string, onStart?: () => void) {

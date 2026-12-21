@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { readLabel, type WrittenBy } from "./authors";
+import { PROFILE_NAME } from "./profile-name";
 
 /** `hermes gateway attach --json` on success. The ticket travels only inside `protocols`. */
 export const attachGrantSchema = z.object({
@@ -29,7 +30,21 @@ export const hermesProfileSchema = z.object({
 });
 export type HermesProfile = z.infer<typeof hermesProfileSchema>;
 
-export const profilesListSchema = z.object({ profiles: z.array(hermesProfileSchema) });
+export const installIdSchema = z.string().regex(/^[a-f0-9]{32}$/);
+export const profilesListSchema = z.object({
+  install_id: installIdSchema,
+  profiles: z
+    .array(
+      hermesProfileSchema.extend({
+        name: z.string().regex(PROFILE_NAME),
+        path: z.string().min(1),
+        is_default: z.boolean(),
+        // A shared gateway may omit the history. Without it no rename is proven.
+        previous_names: z.array(z.string().regex(PROFILE_NAME)).default([]),
+      }),
+    )
+    .min(1),
+});
 
 export const storedRowSchema = z.object({
   role: z.string(),

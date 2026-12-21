@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+
+import { createDb, type Database } from "@novogent/db";
+import { createTestDatabase } from "@novogent/db/testing";
+import { HermesHub } from "@novogent/hermes";
+import {
+  developmentHome,
+  requireContractModel,
+  type DevelopmentHome,
+} from "@novogent/scripts/src/dev-hermes.mjs";
+
+import { BindingError, BotDirectory, type BoundProfile } from "../src/company/bindings";
+
+const first = developmentHome();
+const second = developmentHome("second");
+assert.equal(first.port, 5734);
+assert.equal(second.port, first.port);
+await requireContractModel(first.port);
+
+const open = (fixture: DevelopmentHome) =>
+  HermesHub.fromEnv(
+    { HERMES_HOME: fixture.home, HERMES_GATEWAY_LOCK_DIR: fixture.locks },
+    { client: { name: "novogent-contract", version: "0.0.1" }, cwd: fixture.outside },
+  );
+
+function ada(bots: BoundProfile[]) {
+  const match = bots.find((row) => row.profile.name === "ada");
+  assert.ok(match);
+  return match.botId;
+}
+
+async function check(db: Database, ids?: { primary: string; second: string }) {
+  const directory = new BotDirectory(db);
+  const a = await open(first);
+  const b = await open(second);
+  try {
+    const left = await directory.primary(a);
+    const right = ids ? await directory.refresh(ids.second, b) : await directory.enroll(b);
+    const homes = new Map([
+      [left.installationId, a],
+      [right.installationId, b],
+    ]);
+    const one = ada(left.bots);
+    const two = ada(right.bots);
+    assert.ok(one !== two);
+    assert.equal([...left.bots, ...right.bots].filter((row) => row.main).length, 1);
+    const chat = async (id: string) => {
+      const row = await directory.resolve(id, async (owner) => homes.get(owner) ?? null);
+      const hub = homes.get(row.installationId);
+      assert.ok(hub);
+      const { storedSessionId } = await hub.bot(row.profile.name).openBotChat();
+      assert.ok(storedSessionId);
+      return storedSessionId;
+    };
+    const chats = await Promise.all([chat(one), chat(two)]);
+    await assert.rejects(
+      directory.resolve(one, async () => b),
+      (error: unknown) => error instanceof BindingError && error.reason === "mismatch",
+    );
+    return { ids: { primary: left.installationId, second: right.installationId }, one, two, chats };
+  } finally {
+    await Promise.all([a.close(), b.close()]);
+  }
+}
+
+const store = createTestDatabase();
+try {
+  const before = await check(store.db);
+  store.db.$client.close();
+  const reopened = createDb({ DATABASE_URL: store.url });
+  try {
+    const after = await check(reopened, before.ids);
+    assert.ok(before.one === after.one && before.two === after.two);
+    assert.ok(before.ids.primary === after.ids.primary && before.ids.second === after.ids.second);
+    assert.ok(before.chats.every((id, index) => id === after.chats[index]));
+    console.log(
+      "bindings: one main, two namesakes, both Bot Chats reopened and wrong home refused",
+    );
+  } finally {
+    reopened.$client.close();
+  }
+} finally {
+  store.close();
+}

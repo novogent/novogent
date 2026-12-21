@@ -10,7 +10,7 @@ The development gateway is started on demand by `attach --start` under the devel
 
 The Hermes installation itself (the `hermes` executable and `~/.hermes/hermes-agent`) is shared with any other Hermes home on the machine, including one that runs a real company. Only `HERMES_HOME` separates them, which is why every command below sets it: the root `hermes:contract` script sets it to `.dev/hermes`, and [the contract script](../../../../../packages/hermes/scripts/contract.ts) exits with status 2 for any other home.
 
-For the two-home fixture follow [ADR-009](../../decisions/009-development-against-the-development-hermes.md). Keep the original contract restricted to its primary home and never pass it a second company's data. Create the other root with `pnpm dev:setup-hermes --second`. Run `pnpm hermes:contract:multi` to compare discovery, local API and CLI, plugin, workspace and Bot Chat on both.
+For the two-home fixture follow [ADR-009](../../decisions/009-development-against-the-development-hermes.md). Keep the original contract restricted to its primary home and never pass it a second company's data. Create the other root with `pnpm dev:setup-hermes --second`. Run `pnpm hermes:contract:multi` to compare discovery, local API and CLI, plugin, workspace and Bot Chat on both. The [binding contract](../../../../../packages/api/scripts/binding-contract.ts) then reopens both gateways and a disposable company database. Both same-named Bots must keep their IDs and Bot Chats, and the wrong home must be refused.
 
 ## Contract check
 

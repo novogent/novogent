@@ -1,0 +1,182 @@
+import { randomBytes, randomUUID } from "node:crypto";
+
+import type { Database } from "@novogent/db";
+import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
+import type { DiscoveredHome, HermesHub, HermesProfile } from "@novogent/hermes";
+import { and, eq, inArray, isNull } from "drizzle-orm";
+
+import { COMPANY_BOT_ID } from "../schemas/bot-id";
+import type { Tx } from "./policy";
+
+type Installation = typeof hermesInstallation.$inferSelect;
+type Discovery = Pick<HermesHub, "discover">;
+
+export interface BoundProfile {
+  botId: string;
+  installationId: string;
+  main: boolean;
+  profile: HermesProfile;
+}
+
+export class BindingError extends Error {
+  constructor(readonly reason: "unknown" | "removed" | "unreachable" | "mismatch" | "duplicate") {
+    super(`Bot binding ${reason}`);
+  }
+}
+
+type Destination = { kind: "primary" } | { kind: "enroll" } | { kind: "known"; id: string };
+
+async function installation(tx: Tx, target: Destination, identity: string): Promise<Installation> {
+  const active = await tx
+    .select()
+    .from(hermesInstallation)
+    .where(isNull(hermesInstallation.revokedAt));
+  const primary = active.find((row) => row.primary);
+  if (target.kind === "known" || (target.kind === "primary" && primary)) {
+    const current = target.kind === "known" ? active.find((row) => row.id === target.id) : primary;
+    if (!current) throw new BindingError("removed");
+    if (current.identity !== identity) throw new BindingError("mismatch");
+    return current;
+  }
+  if (target.kind === "enroll" && !primary) throw new BindingError("unknown");
+  if (active.some((row) => row.identity === identity)) throw new BindingError("duplicate");
+  const [created] = await tx
+    .insert(hermesInstallation)
+    .values({
+      id: randomUUID(),
+      identity,
+      primary: target.kind === "primary",
+    })
+    .returning();
+  if (!created) throw new Error("Hermes installation was not recorded");
+  return created;
+}
+
+/** All old intervals close before any new one opens, including a rename followed by name reuse. */
+async function reconcile(tx: Tx, home: Installation, roster: DiscoveredHome) {
+  const current = await tx
+    .select()
+    .from(botBinding)
+    .where(and(eq(botBinding.installationId, home.id), isNull(botBinding.retiredAt)));
+  const byProof = new Map(current.map((row) => [row.proof, row]));
+  const retained = new Set<string>();
+  const next: (typeof botBinding.$inferInsert)[] = [];
+  const now = new Date();
+  const bots = roster.profiles.map(({ profile, proof, previousNames }): BoundProfile => {
+    const old = byProof.get(proof);
+    const main = home.primary && profile.name === "default";
+    const sameName = old?.profile === profile.name;
+    const continuing = old && (sameName || previousNames.includes(old.profile));
+    const botId = continuing ? old.botId : `b~${randomBytes(16).toString("hex")}`;
+    if (old && sameName) retained.add(old.id);
+    else
+      next.push({
+        id: randomUUID(),
+        botId,
+        installationId: home.id,
+        profile: profile.name,
+        proof,
+        main,
+        boundAt: now,
+      });
+    return { botId, installationId: home.id, profile, main };
+  });
+  const retired = current.filter((row) => !retained.has(row.id));
+  // A replaced root requires explicit recovery, even if a copy carries the old install_id.
+  if (
+    retired.some((row) => row.profile === "default") ||
+    !bots.some((bot) => bot.profile.name === "default")
+  )
+    throw new BindingError("mismatch");
+  if (retired.length) {
+    await tx
+      .update(botBinding)
+      .set({ retiredAt: now })
+      .where(
+        inArray(
+          botBinding.id,
+          retired.map((row) => row.id),
+        ),
+      );
+  }
+  if (next.length) await tx.insert(botBinding).values(next);
+  return { installationId: home.id, bots };
+}
+
+/** One per company. Slow gateways never hold SQLite's write lock or delay another home's reads. */
+export class BotDirectory {
+  private readonly reads = new Map<string, Promise<unknown>>();
+  private writing: Promise<unknown> = Promise.resolve();
+
+  constructor(private readonly db: Database) {}
+
+  primary(hub: Discovery) {
+    return this.discover({ kind: "primary" }, hub);
+  }
+
+  enroll(hub: Discovery) {
+    return this.discover({ kind: "enroll" }, hub);
+  }
+
+  async refresh(id: string, hub: Discovery) {
+    const [existing] = await this.db
+      .select({ primary: hermesInstallation.primary })
+      .from(hermesInstallation)
+      .where(and(eq(hermesInstallation.id, id), isNull(hermesInstallation.revokedAt)));
+    if (!existing) throw new BindingError("removed");
+    return this.discover({ kind: "known", id }, hub, existing.primary ? "primary" : id);
+  }
+
+  private async discover(target: Destination, hub: Discovery, key: string = target.kind) {
+    const previous = this.reads.get(key);
+    const run = async () => {
+      const roster = await hub.discover().catch(() => {
+        throw new BindingError("unreachable");
+      });
+      const write = () =>
+        this.db.transaction(
+          async (tx) => {
+            const home = await installation(tx, target, roster.identity);
+            return reconcile(tx, home, roster);
+          },
+          { behavior: "immediate" },
+        );
+      const pending = this.writing.then(write, write);
+      this.writing = pending.then(
+        () => undefined,
+        () => undefined,
+      );
+      return pending;
+    };
+    const pending = previous ? previous.then(run, run) : run();
+    this.reads.set(key, pending);
+    try {
+      return await pending;
+    } finally {
+      if (this.reads.get(key) === pending) this.reads.delete(key);
+    }
+  }
+
+  /** Match the requested owner before opening a transport, then verify the live profile again. */
+  async resolve(botId: string, connect: (installationId: string) => Promise<Discovery | null>) {
+    if (!COMPANY_BOT_ID.test(botId)) throw new BindingError("unknown");
+    const rows = await this.db
+      .select({
+        installationId: botBinding.installationId,
+        retiredAt: botBinding.retiredAt,
+        revokedAt: hermesInstallation.revokedAt,
+      })
+      .from(botBinding)
+      .innerJoin(hermesInstallation, eq(botBinding.installationId, hermesInstallation.id))
+      .where(eq(botBinding.botId, botId));
+    if (!rows.length) throw new BindingError("unknown");
+    const active = rows.find((row) => !row.retiredAt && !row.revokedAt);
+    if (!active) throw new BindingError("removed");
+    const hub = await connect(active.installationId).catch(() => null);
+    if (!hub) throw new BindingError("unreachable");
+    const { bots } = await this.refresh(active.installationId, hub);
+    const result = bots.find((bot) => bot.botId === botId);
+    if (!result) throw new BindingError("removed");
+    return result;
+  }
+}
