@@ -388,9 +388,7 @@ export const botsRouter = {
         await attributeHistory(hub, page.rows.flatMap(toHistoryItems)),
       );
       return {
-        items: await Promise.all(
-          items.map((item) => withDeliverables(item, hub.install, bot.workspace)),
-        ),
+        items: await Promise.all(items.map((item) => withDeliverables(item, hub.install, bot))),
         cursor: page.nextCursor,
       };
     }),

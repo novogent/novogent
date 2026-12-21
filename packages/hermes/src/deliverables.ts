@@ -1,8 +1,9 @@
-import { open, readdir, realpath } from "node:fs/promises";
+import { open, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
 
-import { hermesRoot, type HermesInstall } from "./install";
+import { fileRoots, servedPath, type FileOwner } from "./file-roots";
+import type { HermesInstall } from "./install";
 import { withPictures } from "./page-pictures";
 
 // A Bot hands a file over by naming it in its reply: a `MEDIA:<path>` line, or a bare absolute or
@@ -40,9 +41,6 @@ const BARE_PATH = new RegExp(
   `(?<![/:\\w.])(?:~/|/)(?:[\\w.\\-]+/)*[\\w.\\-]+\\.(?:${ALTERNATION})\\b`,
   "gi",
 );
-
-// Secret-bearing env files are never handed over, wherever they sit (agent/file_safety.py).
-const ENV_FILE = /^\.env(\..+)?$|^\.envrc$/i;
 
 /** The largest file a person can download from a chat. */
 export const MAX_DELIVERABLE_BYTES = 50 * 1024 * 1024;
@@ -100,31 +98,7 @@ const inside = (spans: [number, number][], at: number) =>
 const unquote = (path: string) => path.replace(/^[`"']|[`"']$/g, "").trim();
 const expand = (path: string) => (path.startsWith("~/") ? join(homedir(), path.slice(2)) : path);
 
-/** The folders a Bot's files are served from: Hermes's caches and the working folder. */
-async function servedRoots(install: HermesInstall, workspace: string | undefined) {
-  const home = hermesRoot(install);
-  const profiles = await readdir(join(home, "profiles")).catch(() => [] as string[]);
-  const roots = [
-    join(home, "cache"),
-    ...["image_cache", "audio_cache", "video_cache", "document_cache", "browser_screenshots"].map(
-      (dir) => join(home, dir),
-    ),
-    ...profiles.map((profile) => join(home, "profiles", profile, "cache")),
-    ...(workspace ? [workspace] : []),
-  ];
-  const real = await Promise.all(roots.map((root) => realpath(root).catch(() => null)));
-  return real.filter((root): root is string => root !== null);
-}
-
-/** The real path of a file a person may receive, or null. */
-async function servable(path: string, roots: string[]): Promise<string | null> {
-  const expanded = expand(path);
-  if (!isAbsolute(expanded) || expanded.includes("\0")) return null;
-  const real = await realpath(expanded).catch(() => null);
-  if (!real || ENV_FILE.test(basename(real))) return null;
-  if (!roots.some((root) => real === root || real.startsWith(root + sep))) return null;
-  return real;
-}
+const servable = (path: string, roots: string[]) => servedPath(expand(path), roots);
 
 /**
  * Splits a reply into the words a person reads and the files it hands over. A named file counts
@@ -133,7 +107,7 @@ async function servable(path: string, roots: string[]): Promise<string | null> {
  */
 export async function findDeliverables(
   install: HermesInstall,
-  workspace: string | undefined,
+  bot: FileOwner,
   text: string,
 ): Promise<{ text: string; files: Deliverable[]; unserved: string[] }> {
   if (!text.includes("/")) return { text, files: [], unserved: [] };
@@ -150,14 +124,14 @@ export async function findDeliverables(
   }
   if (found.length === 0) return { text, files: [], unserved: [] };
 
-  const roots = await servedRoots(install, workspace);
-  const folder = await realFolder(workspace);
+  const roots = await fileRoots(install, bot, "reply");
+  const folder = await realFolder(bot.workspace);
   const files: Deliverable[] = [];
   const unserved: string[] = [];
   let words = text;
   for (const { raw, path, tagged } of found) {
     const real = await servable(path, roots);
-    if (!real) {
+    if (!real || !EXTENSIONS.includes(extname(real).toLowerCase())) {
       if (tagged) unserved.push(path);
       continue;
     }
@@ -211,16 +185,16 @@ const PAGES = [".html", ".htm"];
 /** The served file a preview line names, or why the chat shows nothing for it. */
 async function previewFile(
   install: HermesInstall,
-  workspace: string | undefined,
+  bot: FileOwner,
   path: string,
 ): Promise<{ real: string; size: number; roots: string[] } | string> {
   const named = expand(path.trim());
-  const absolute = isAbsolute(named) ? named : workspace ? join(workspace, named) : null;
+  const absolute = isAbsolute(named) ? named : bot.workspace ? join(bot.workspace, named) : null;
   if (!absolute || !EXTENSIONS.includes(extname(absolute).toLowerCase()))
     return "not a deliverable name";
-  const roots = await servedRoots(install, workspace);
+  const roots = await fileRoots(install, bot, "reply");
   const real = await servable(absolute, roots);
-  const size = real ? await sizeOf(real) : null;
+  const size = real && EXTENSIONS.includes(extname(real).toLowerCase()) ? await sizeOf(real) : null;
   return real && size !== null
     ? { real, size, roots }
     : "outside the folders a Bot hands files from";
@@ -229,10 +203,10 @@ async function previewFile(
 /** Whether the chat shows the file a `::preview` line names, under the rules of `readPreview`. */
 export async function previewShows(
   install: HermesInstall,
-  workspace: string | undefined,
+  bot: FileOwner,
   path: string,
 ): Promise<boolean> {
-  return typeof (await previewFile(install, workspace, path)) !== "string";
+  return typeof (await previewFile(install, bot, path)) !== "string";
 }
 
 /** What a `::preview{file="…"}` line shows: a page to draw, or any other file to hand over. */
@@ -247,14 +221,14 @@ export type Preview =
  */
 export async function readPreview(
   install: HermesInstall,
-  workspace: string | undefined,
+  bot: FileOwner,
   path: string,
 ): Promise<Preview> {
-  const served = await previewFile(install, workspace, path);
+  const served = await previewFile(install, bot, path);
   if (typeof served === "string") throw new DeliverableRefused(served);
   const { real, size, roots } = served;
   if (!PAGES.includes(extname(real).toLowerCase()) || size > MAX_PREVIEW_BYTES)
-    return { kind: "file", file: deliverable(real, size, await realFolder(workspace)) };
+    return { kind: "file", file: deliverable(real, size, await realFolder(bot.workspace)) };
   const file = await open(real, "r");
   const text = await file.readFile("utf8").finally(() => file.close());
   return {
@@ -270,12 +244,15 @@ export async function readPreview(
  */
 export async function readDeliverable(
   install: HermesInstall,
-  workspace: string | undefined,
+  bot: FileOwner,
   path: string,
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; name: string }> {
   if (!EXTENSIONS.includes(extname(path).toLowerCase()))
     throw new DeliverableRefused("not a deliverable name");
-  return readServed(path, await servedRoots(install, workspace));
+  const file = await readServed(path, await fileRoots(install, bot, "reply"));
+  if (!EXTENSIONS.includes(extname(file.name).toLowerCase()))
+    throw new DeliverableRefused("not a deliverable name");
+  return file;
 }
 
 /**
@@ -285,16 +262,15 @@ export async function readDeliverable(
  */
 export async function readRecording(
   install: HermesInstall,
-  workspace: string | undefined,
+  bot: FileOwner,
   path: string,
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; name: string; type: string }> {
   const type = audioType(path);
   if (!type) throw new DeliverableRefused("not a recording");
-  const roots = [
-    ...(await servedRoots(install, workspace)),
-    ...(await stagedRoots(install, workspace)),
-  ];
-  return { ...(await readServed(path, roots)), type };
+  const file = await readServed(path, await fileRoots(install, bot, "recording"));
+  if (audioType(file.name) !== type)
+    throw new DeliverableRefused("not the declared recording type");
+  return { ...file, type };
 }
 
 /**
@@ -306,27 +282,13 @@ export async function readRecording(
  */
 export async function readAttachment(
   install: HermesInstall,
-  workspace: string | undefined,
+  bot: FileOwner,
   path: string,
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; name: string }> {
   const named = expand(path.trim());
   if (!isAbsolute(named))
     throw new DeliverableRefused("not a path Hermes stages attachments under");
-  return readServed(named, await stagedRoots(install, workspace));
-}
-
-/** The folders Hermes stages a chat's attachments in, as real paths. */
-async function stagedRoots(install: HermesInstall, workspace: string | undefined) {
-  const home = hermesRoot(install);
-  const profiles = await readdir(join(home, "profiles")).catch(() => [] as string[]);
-  const staged = [
-    ...[home, ...profiles.map((profile) => join(home, "profiles", profile))].map((dir) =>
-      join(dir, "attachments"),
-    ),
-    ...(workspace ? [join(workspace, ".hermes", "attachments")] : []),
-  ];
-  const real = await Promise.all(staged.map((root) => realpath(root).catch(() => null)));
-  return real.filter((root): root is string => root !== null);
+  return readServed(named, await fileRoots(install, bot, "staged"));
 }
 
 async function readServed(

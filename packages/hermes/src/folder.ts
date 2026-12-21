@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { HermesApiError, type HermesApi } from "./api";
 import { MAX_PREVIEW_BYTES } from "./deliverables";
+import { protectedPath } from "./file-roots";
 import { writeInOrder } from "./file-writes";
 import { withPictures } from "./page-pictures";
 
@@ -315,13 +316,6 @@ export async function find(
     }),
   );
   return { entries: answer.entries.map(toEntry), total: answer.total, truncated: answer.truncated };
-}
-
-// Names the plugin's own writes refuse: an env file holds secrets, `.git` is the repository itself.
-const REFUSED_NAME = /^\.env(\..*)?$/i;
-
-function protectedPath(parts: string[]) {
-  return parts.some((part) => part.toLowerCase() === ".git" || REFUSED_NAME.test(part));
 }
 
 /** A file of the working folder as the absolute path Hermes's text routes take. */

@@ -1,7 +1,8 @@
-import { open, realpath } from "node:fs/promises";
+import { open } from "node:fs/promises";
 import { extname, isAbsolute, join, sep } from "node:path";
 
-import { hermesRoot, type HermesInstall } from "./install";
+import { fileRoots, servedPath, type FileOwner } from "./file-roots";
+import type { HermesInstall } from "./install";
 
 /** The largest picture the server hands a chat. */
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
@@ -33,32 +34,25 @@ export class ImageRefused extends Error {}
 
 /**
  * Reads a picture a Bot's step produced or a person attached, from where Hermes keeps such files:
- * the Hermes home (profile caches, attachments) or the company's working folder, which a path
+ * the selected profile (images, caches, attachments) or the company's working folder, which a path
  * relative to it names (a picture a person sent, by its `@file:` reference). A path is served
  * only when it resolves, links followed, inside one of those folders, is an image by both its name
  * and its bytes, and is no larger than `MAX_IMAGE_BYTES`; anything else is `ImageRefused`.
  */
 export async function readImage(
   install: HermesInstall,
-  workspace: string | undefined,
+  bot: FileOwner,
   path: string,
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; mime: string; name: string }> {
+  const { workspace } = bot;
   if (path.includes("\0")) throw new ImageRefused("not a path");
   const named = isAbsolute(path) ? path : workspace ? join(workspace, path) : null;
   if (!named) throw new ImageRefused("a relative path without a working folder");
   const declared = IMAGE_TYPES[extname(named).toLowerCase()];
   if (!declared) throw new ImageRefused("not an image name");
-  const roots = await Promise.all(
-    [hermesRoot(install), workspace]
-      .filter((root): root is string => Boolean(root))
-      .map((root) => realpath(root).catch(() => null)),
-  );
-  const real = await realpath(named).catch(() => {
-    throw new ImageRefused("no such file");
-  });
-  if (!roots.some((root) => root && (real === root || real.startsWith(root + sep)))) {
-    throw new ImageRefused("outside the folders Hermes keeps files in");
-  }
+  const real = await servedPath(named, await fileRoots(install, bot, "image"));
+  if (!real || IMAGE_TYPES[extname(real).toLowerCase()] !== declared)
+    throw new ImageRefused("outside the profile or not an image");
   const file = await open(real, "r");
   try {
     const info = await file.stat();
@@ -66,7 +60,7 @@ export async function readImage(
     const bytes = new Uint8Array(info.size);
     await file.read(bytes, 0, info.size, 0);
     const mime = pictureType(bytes.subarray(0, 16));
-    if (!mime) throw new ImageRefused("not image bytes");
+    if (mime !== declared) throw new ImageRefused("not the declared image type");
     return { bytes, mime, name: real.split(sep).pop() ?? "image" };
   } finally {
     await file.close();

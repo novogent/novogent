@@ -72,15 +72,14 @@ export interface ReplyFiles {
 }
 
 export function replyFiles(hub: HermesHub, bot: BotConnection): ReplyFiles {
-  const { workspace } = bot;
   return {
     shown: async (text) => {
-      const shown = await deliverables.findDeliverables(hub.install, workspace, text);
+      const shown = await deliverables.findDeliverables(hub.install, bot, text);
       return { text: shown.text, unserved: shown.unserved };
     },
-    shows: (file) => deliverables.previewShows(hub.install, workspace, file),
+    shows: (file) => deliverables.previewShows(hub.install, bot, file),
     page: async (file) => {
-      const preview = await deliverables.readPreview(hub.install, workspace, file);
+      const preview = await deliverables.readPreview(hub.install, bot, file);
       return preview.kind === "page" ? preview.text : null;
     },
   };

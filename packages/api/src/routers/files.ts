@@ -79,11 +79,7 @@ async function handedOver(hub: HermesHub): Promise<HandedOver> {
       const found: HandedOver["files"] = [];
       for (const item of page.rows.flatMap(toHistoryItems)) {
         if (item.kind !== "message" || item.role !== "assistant") continue;
-        const { files } = await deliverables.findDeliverables(
-          hub.install,
-          bot.workspace,
-          item.text,
-        );
+        const { files } = await deliverables.findDeliverables(hub.install, bot, item.text);
         for (const file of files) {
           found.push({ botId, ...file, at: item.at === null ? null : Math.round(item.at * 1000) });
         }
@@ -337,13 +333,9 @@ export const filesRouter = {
     .input(imageInputSchema)
     .output(z.instanceof(File))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       try {
-        const image = await readImage(
-          hub.install,
-          companyBot(hub, input.botId).workspace,
-          input.path,
-        );
+        const image = await readImage(hub.install, companyBot(hub, input.botId), input.path);
         return new File([image.bytes], image.name, { type: image.mime });
       } catch (error) {
         if (error instanceof ImageRefused)
@@ -360,9 +352,9 @@ export const filesRouter = {
     .input(imageInputSchema)
     .output(previewSchema)
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const preview = await found("No such file.", () =>
-        deliverables.readPreview(hub.install, companyBot(hub, input.botId).workspace, input.path),
+        deliverables.readPreview(hub.install, companyBot(hub, input.botId), input.path),
       );
       if (preview.kind === "file") return preview;
       return {
@@ -381,13 +373,9 @@ export const filesRouter = {
     .input(imageInputSchema)
     .output(z.instanceof(File))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const file = await found("No such file.", () =>
-        deliverables.readDeliverable(
-          hub.install,
-          companyBot(hub, input.botId).workspace,
-          input.path,
-        ),
+        deliverables.readDeliverable(hub.install, companyBot(hub, input.botId), input.path),
       );
       return new File([file.bytes], file.name, { type: "application/octet-stream" });
     }),
@@ -400,13 +388,9 @@ export const filesRouter = {
     .input(imageInputSchema)
     .output(z.instanceof(File))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const file = await found("No such file.", () =>
-        deliverables.readAttachment(
-          hub.install,
-          companyBot(hub, input.botId).workspace,
-          input.path,
-        ),
+        deliverables.readAttachment(hub.install, companyBot(hub, input.botId), input.path),
       );
       return new File([file.bytes], file.name, { type: "application/octet-stream" });
     }),
@@ -420,9 +404,9 @@ export const filesRouter = {
     .input(imageInputSchema)
     .output(z.instanceof(File))
     .handler(async ({ context, input }) => {
-      const hub = await context.hermes();
+      const hub = await context.hermes(input.botId);
       const file = await found("No such recording.", () =>
-        deliverables.readRecording(hub.install, companyBot(hub, input.botId).workspace, input.path),
+        deliverables.readRecording(hub.install, companyBot(hub, input.botId), input.path),
       );
       return new File([file.bytes], file.name, { type: file.type });
     }),

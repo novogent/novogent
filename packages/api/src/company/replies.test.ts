@@ -51,7 +51,8 @@ const channel: ToolChannel = {
 const hub = () =>
   ({
     install: { bin: "hermes", agentDir: "/opt/hermes", home: join(base, "hermes") },
-    bot: () => ({
+    bot: (profile: string) => ({
+      profile,
       workspace,
       runningSubmission: async (session: string) => (session === "s1" ? active : null),
       transcript: async () => ({

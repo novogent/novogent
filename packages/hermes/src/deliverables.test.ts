@@ -1,3 +1,4 @@
+import { ImageRefused, readImage } from "./files.ts";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,6 +18,7 @@ import {
 let base = "";
 let home = "";
 let workspace = "";
+const owner = (profile = "default") => ({ profile, workspace });
 const install = () => ({ bin: "hermes", agentDir: "/opt/hermes", home });
 
 before(async () => {
@@ -46,7 +48,7 @@ test("a MEDIA line and a bare path hand files over and leave the reply's words",
   const sheet = join(workspace, "reports", "sales.csv");
   const found = await findDeliverables(
     install(),
-    workspace,
+    owner(),
     `Here is the chart.\n\nMEDIA:${chart}\n\nThe numbers are in ${sheet}.`,
   );
   assert.deepEqual(
@@ -70,7 +72,7 @@ test("a path in code, a missing file and a file outside the served folders stay 
     "MEDIA:" + join(workspace, "linked.pdf"),
     "MEDIA:" + join(home, "auth.json"),
   ].join("\n");
-  const found = await findDeliverables(install(), workspace, text);
+  const found = await findDeliverables(install(), owner(), text);
   assert.deepEqual(found.files, []);
   assert.equal(found.text, text);
   assert.deepEqual(
@@ -85,11 +87,13 @@ test("a path in code, a missing file and a file outside the served folders stay 
   );
 });
 
-test("another profile's cache counts; the same file named twice is handed over once", async () => {
+test("a profile hands over a file from its own cache once", async () => {
   const notes = join(home, "profiles", "ada", "cache", "documents", "notes.pdf");
+  assert.deepEqual((await findDeliverables(install(), owner(), `MEDIA:${notes}`)).files, []);
+  await assert.rejects(readDeliverable(install(), owner(), notes), DeliverableRefused);
   const found = await findDeliverables(
     install(),
-    workspace,
+    owner("ada"),
     `**MEDIA:${notes}**\nAlso at ${notes}`,
   );
   assert.deepEqual(
@@ -99,11 +103,7 @@ test("another profile's cache counts; the same file named twice is handed over o
 });
 
 test("a download reads only what could be handed over", async () => {
-  const sheet = await readDeliverable(
-    install(),
-    workspace,
-    join(workspace, "reports", "sales.csv"),
-  );
+  const sheet = await readDeliverable(install(), owner(), join(workspace, "reports", "sales.csv"));
   assert.equal(sheet.name, "sales.csv");
   assert.equal(new TextDecoder().decode(sheet.bytes), "a,b\n1,2\n");
   for (const path of [
@@ -113,13 +113,13 @@ test("a download reads only what could be handed over", async () => {
     join(base, "outside.pdf"),
     "relative/sales.csv",
   ])
-    await assert.rejects(readDeliverable(install(), workspace, path), DeliverableRefused, path);
+    await assert.rejects(readDeliverable(install(), owner(), path), DeliverableRefused, path);
 });
 
 test("a recording plays from a person's attachments or what a Bot handed over, and nothing else", async () => {
   const note = await readRecording(
     install(),
-    workspace,
+    owner("ada"),
     join(home, "profiles", "ada", "attachments", "voice-note-1.webm"),
   );
   assert.equal(note.type, "audio/webm");
@@ -129,11 +129,11 @@ test("a recording plays from a person's attachments or what a Bot handed over, a
     join(home, "profiles", "ada", "cache", "documents", "notes.pdf"),
     join(base, "outside.ogg"),
   ])
-    await assert.rejects(readRecording(install(), workspace, path), DeliverableRefused, path);
+    await assert.rejects(readRecording(install(), owner("ada"), path), DeliverableRefused, path);
   await assert.rejects(
     readDeliverable(
       install(),
-      workspace,
+      owner("ada"),
       join(home, "profiles", "ada", "attachments", "notes.txt"),
     ),
     DeliverableRefused,
@@ -144,7 +144,7 @@ test("a recording plays from a person's attachments or what a Bot handed over, a
 test("a person's attachment reads from where Hermes staged it, and nothing else", async () => {
   const notes = await readAttachment(
     install(),
-    workspace,
+    owner("ada"),
     join(home, "profiles", "ada", "attachments", "notes.txt"),
   );
   assert.equal(new TextDecoder().decode(notes.bytes), "notes");
@@ -152,7 +152,7 @@ test("a person's attachment reads from where Hermes staged it, and nothing else"
   await writeFile(join(workspace, ".hermes", "attachments", "brief.md"), "# Brief");
   const brief = await readAttachment(
     install(),
-    workspace,
+    owner(),
     join(workspace, ".hermes", "attachments", "brief.md"),
   );
   assert.equal(brief.name, "brief.md", "staged in the working folder for a profile that says so");
@@ -164,28 +164,63 @@ test("a person's attachment reads from where Hermes staged it, and nothing else"
     // A reference relative to the working folder is a file of the folder, never read here.
     ".hermes/attachments/brief.md",
   ])
-    await assert.rejects(readAttachment(install(), workspace, path), DeliverableRefused, path);
+    await assert.rejects(readAttachment(install(), owner("ada"), path), DeliverableRefused, path);
 });
 
 test("a preview line draws a page from the working folder and is never handed over as a file", async () => {
   await writeFile(join(workspace, "reports", "chart.html"), "<p>Sales</p>");
   const page = join(workspace, "reports", "chart.html");
   const line = `::preview{file="${page}"}`;
-  const found = await findDeliverables(install(), workspace, `The chart:\n${line}`);
+  const found = await findDeliverables(install(), owner(), `The chart:\n${line}`);
   assert.deepEqual(found.files, []);
   assert.ok(found.text.includes(line), "the preview line stays in the reply");
-  assert.deepEqual(await readPreview(install(), workspace, "reports/chart.html"), {
+  assert.deepEqual(await readPreview(install(), owner(), "reports/chart.html"), {
     kind: "page",
     name: "chart.html",
     text: "<p>Sales</p>",
   });
-  const sheet = await readPreview(install(), workspace, "reports/sales.csv");
+  const sheet = await readPreview(install(), owner(), "reports/sales.csv");
   assert.equal(sheet.kind === "file" && sheet.file.name, "sales.csv");
 });
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]);
 const address = (type: string, bytes: Buffer) => `data:${type};base64,${bytes.toString("base64")}`;
+
+test("media and attachments stay with their profile after resolving paths and cache links", async () => {
+  const dir = join(home, "profiles", "ada");
+  const images = join(dir, "images");
+  await mkdir(images);
+  const own = join(images, "test.png");
+  await writeFile(own, PNG);
+  assert.equal((await readImage(install(), owner("ada"), own)).mime, "image/png");
+  await assert.rejects(readImage(install(), owner(), own), ImageRefused);
+  const staged = join(dir, "attachments", "notes.txt");
+  await assert.rejects(readAttachment(install(), owner(), staged), DeliverableRefused);
+  await assert.rejects(
+    readRecording(install(), owner(), join(dir, "attachments", "voice-note-1.webm")),
+    DeliverableRefused,
+  );
+  await symlink(images, join(home, "images"));
+  await assert.rejects(
+    readImage(install(), owner(), join(home, "images", "test.png")),
+    ImageRefused,
+  );
+  const hidden = join(workspace, ".env.png");
+  await writeFile(hidden, PNG);
+  await symlink(hidden, join(workspace, "alias.png"));
+  await assert.rejects(readImage(install(), owner(), "alias.png"), ImageRefused);
+  const alternate = join(workspace, "renamed.jpg");
+  await writeFile(alternate, PNG);
+  await assert.rejects(readImage(install(), owner(), alternate), ImageRefused);
+  const data = join(workspace, "private.sqlite");
+  await writeFile(data, "data");
+  const link = join(workspace, "visible.pdf");
+  await symlink(data, link);
+  await assert.rejects(readDeliverable(install(), owner(), link), DeliverableRefused);
+  await assert.rejects(readPreview(install(), owner(), link), DeliverableRefused);
+  assert.deepEqual((await findDeliverables(install(), owner(), `MEDIA:${link}`)).files, []);
+});
 
 test("a page comes with the pictures it names from the served folders, and only those", async () => {
   const shop = join(workspace, "shop");
@@ -209,7 +244,7 @@ test("a page comes with the pictures it names from the served folders, and only 
   ];
   await writeFile(join(shop, "index.html"), page.join("\n"));
   const [png, jpeg] = [address("image/png", PNG), address("image/jpeg", JPEG)];
-  const preview = await readPreview(install(), workspace, "shop/index.html");
+  const preview = await readPreview(install(), owner(), "shop/index.html");
   assert.equal(
     preview.kind === "page" && preview.text,
     [
@@ -224,8 +259,8 @@ test("a page comes with the pictures it names from the served folders, and only 
 
 test("a preview outside the served folders, or through a link out of them, is refused", async () => {
   for (const path of [join(base, "outside.pdf"), "../outside.pdf", "linked.pdf", ".env"]) {
-    await assert.rejects(readPreview(install(), workspace, path), DeliverableRefused);
-    assert.equal(await previewShows(install(), workspace, path), false);
+    await assert.rejects(readPreview(install(), owner(), path), DeliverableRefused);
+    assert.equal(await previewShows(install(), owner(), path), false);
   }
-  assert.equal(await previewShows(install(), workspace, "reports/sales.csv"), true);
+  assert.equal(await previewShows(install(), owner(), "reports/sales.csv"), true);
 });

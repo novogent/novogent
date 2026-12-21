@@ -11,6 +11,7 @@ import {
   toTodoItems,
   type Ask as HermesAsk,
   type BotEvent,
+  type BotConnection,
   type HermesInstall,
   type TranscriptRow,
 } from "@novogent/hermes";
@@ -503,10 +504,10 @@ function unbridged(row: TranscriptRow): TranscriptRow {
 export async function withDeliverables(
   item: HistoryItem,
   install: HermesInstall,
-  workspace: string | undefined,
+  bot: BotConnection,
 ): Promise<HistoryItem> {
   if (item.kind !== "message" || item.role !== "assistant") return item;
-  const { text, files } = await deliverables.findDeliverables(install, workspace, item.text);
+  const { text, files } = await deliverables.findDeliverables(install, bot, item.text);
   return files.length ? { ...item, text, files } : item;
 }
 
