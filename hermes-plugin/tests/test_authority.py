@@ -37,6 +37,17 @@ class AuthorityTest(unittest.TestCase):
         self.assertTrue(verdict["message"].strip())
         self.assertNotIn("server detail", verdict["message"])
 
+    def test_a_budget_stop_also_blocks_tools_in_an_existing_turn(self):
+        budget = module("budget")
+        hooks = registrations().hooks
+        self.assertIn(budget.gate, hooks["pre_llm_call"])
+        self.assertIn(budget.gate, hooks["pre_tool_call"])
+        with mock.patch.object(budget, "_home", return_value=self.root):
+            self.assertIsNone(budget.gate(tool_name="read_file"))
+            stop = self.root / "novogent" / budget.STOP_FILE
+            stop.write_text("{}", encoding="utf-8")
+            self.blocked(budget.gate(tool_name="read_file"))
+
     def test_a_home_without_a_grant_keeps_its_existing_behavior(self):
         self.held.write_text('{"hold":true}', encoding="utf-8")
         self.assertIsNone(self.turn())

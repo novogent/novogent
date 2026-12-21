@@ -58,8 +58,9 @@ def register(ctx):
     ctx.register_skill(guide.NAME, guide.SKILL_MD, front.get("description", ""), front)
     ctx.register_hook("pre_llm_call", authority.gate)
     ctx.register_hook("pre_tool_call", authority.gate)
-    # A Bot its budget stopped takes no turn, whatever started it.
+    # A stop can arrive after the turn starts, before its next tool call.
     ctx.register_hook("pre_llm_call", budget.gate)
+    ctx.register_hook("pre_tool_call", budget.gate)
     # A change to the sections above reaches a chat whose prompt Hermes kept as it was.
     ctx.register_hook(
         "pre_llm_call", standing.telling(lambda: ctx.get_config(style.KEY), ctx.in_delegated_child)
