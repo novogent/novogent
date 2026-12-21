@@ -38,6 +38,15 @@ export const budgetRule = sqliteTable("budget_rule", {
   updatedBy: text("updated_by"),
 });
 
+/** Each company pause or resume is one decision. A home's sentinel only confirms its delivery. */
+export const companyPauseEvent = sqliteTable("company_pause_event", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  paused: integer("paused", { mode: "boolean" }).notNull(),
+  actorKind: text("actor_kind", { enum: ACTOR_KINDS }).notNull(),
+  actorId: text("actor_id"),
+  at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
+});
+
 /** What a budget event did: told people, stopped a Bot, or let it run again. */
 export const BUDGET_EVENT_KINDS = ["warned", "stopped", "resumed", "lifted"] as const;
 
@@ -60,7 +69,7 @@ export const budgetEvent = sqliteTable(
     limitCents: integer("limit_cents").notNull(),
     actorKind: text("actor_kind", { enum: ACTOR_KINDS }).notNull(),
     actorId: text("actor_id"),
-    /** A stop's Kanban cards it parked and routines it paused, by id. */
+    /** A stop holds these cards and routines. A lift keeps them until its home acknowledges release. */
     data: text("data", { mode: "json" }).$type<{ cards?: string[]; routines?: string[] }>(),
     at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
   },
