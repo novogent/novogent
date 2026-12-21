@@ -212,7 +212,7 @@ export function ChatHeader({
           wide ? "gap-3 py-3.5 ps-5 pe-4" : "mx-auto h-13 max-w-184 gap-2.5 px-4",
         )}
       >
-        {showBack ? <BackButton fallback={{ to: "/" }} /> : null}
+        {showBack ? <BackButton destination={{ to: "/" }} /> : null}
         <Link
           to="/bots/$botId/about"
           params={{ botId }}

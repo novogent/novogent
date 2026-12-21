@@ -14,16 +14,20 @@ export function useHistoryBack(): (() => void) | null {
   return useCanGoBack() ? () => router.history.back() : null;
 }
 
-/**
- * Every page's Back: a white disc with a chevron, named Back. It returns to the page before this one; on a
- * page the app opened first it goes to `fallback`, the page this one sits under, in place of this
- * one, so that page's own Back leads further up instead of here again.
- */
-export function BackButton({ fallback, className }: { fallback: LinkProps; className?: string }) {
+type BackTarget =
+  | { destination: LinkProps; fallback?: never }
+  | { fallback: LinkProps; destination?: never };
+
+/** Back always opens `destination` when set. With `fallback` it follows history first. */
+export function BackButton({
+  destination,
+  fallback,
+  className,
+}: BackTarget & { className?: string }) {
   const { t } = useTranslation();
   const back = useHistoryBack();
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    // A modified or middle click keeps the link's own meaning: the fallback in a new tab.
+    // Leave modified and middle clicks to the browser.
     const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
     if (!back || event.button !== 0 || modified) return;
     event.preventDefault();
@@ -31,9 +35,9 @@ export function BackButton({ fallback, className }: { fallback: LinkProps; class
   };
   return (
     <Link
-      {...fallback}
+      {...(destination ?? fallback)}
       replace
-      onClick={onClick}
+      onClick={destination ? undefined : onClick}
       data-back
       aria-label={t("common.back")}
       title={t("common.back")}
