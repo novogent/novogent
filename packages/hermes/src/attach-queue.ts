@@ -12,43 +12,80 @@ export function attachLimit(): number {
 
 const PREFERRED_KEPT = 64;
 
+export class AttachUnavailable extends Error {}
+
 interface Waiting {
+  urgent: boolean;
   profile: string;
   start: () => void;
 }
 
 /**
- * Spaces out the attach runs of one Hermes: at most `limit` at once, in the order they were asked
- * for, except that a profile `prefer` names starts at once, since a person waits on its chat.
+ * A foreground chat has one extra slot. Repeated changes of focus cannot start a process
+ * per click or use up the attach capacity of another installation.
  */
 export class AttachQueue {
   private running = 0;
   private readonly waiting: Waiting[] = [];
   private readonly preferred = new Set<string>();
 
-  constructor(private readonly limit: number = attachLimit()) {}
+  constructor(
+    private readonly limit: number = attachLimit(),
+    private readonly capacity = limit * 32,
+    private readonly waitMs = 120_000,
+  ) {}
 
   /** Runs `task`, the attach of `profile`, when its turn comes. */
-  run<T>(profile: string, task: () => Promise<T>): Promise<T> {
+  run<T>(profile: string, task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
     return new Promise<T>((resolve, reject) => {
-      const start = () => {
-        this.running += 1;
-        task()
-          .then(resolve, reject)
-          .finally(() => {
-            this.running -= 1;
-            this.next();
-          });
+      signal?.throwIfAborted();
+      const urgent = this.preferred.delete(profile);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const clean = () => {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", cancel);
       };
-      if (this.preferred.delete(profile) || this.running < this.limit) start();
-      else this.waiting.push({ profile, start });
+      const cancel = () => {
+        const at = this.waiting.indexOf(entry);
+        if (at < 0) return;
+        this.waiting.splice(at, 1);
+        clean();
+        reject(signal?.reason ?? new AttachUnavailable("Hermes attach queue timed out"));
+      };
+      const entry: Waiting = {
+        profile,
+        urgent,
+        start: () => {
+          clean();
+          this.running++;
+          const execute = async () => {
+            try {
+              resolve(await task());
+            } catch (error) {
+              reject(error);
+            } finally {
+              this.running--;
+              this.next();
+            }
+          };
+          void execute();
+        },
+      };
+      if (this.canStart(entry)) return entry.start();
+      if (this.waiting.length >= this.capacity)
+        return reject(new AttachUnavailable("Hermes attach queue is full"));
+      timer = setTimeout(cancel, this.waitMs);
+      signal?.addEventListener("abort", cancel, { once: true });
+      if (urgent) this.waiting.unshift(entry);
+      else this.waiting.push(entry);
     });
   }
 
-  /**
-   * Moves `profile`'s attach ahead of the others: a waiting one starts now, and one not asked for
-   * yet starts as soon as it is.
-   */
+  private canStart(entry: Waiting): boolean {
+    return this.running < this.limit || (entry.urgent && this.running === this.limit);
+  }
+
+  /** Move the chat a person just opened to the first free slot. */
   prefer(profile: string): void {
     const at = this.waiting.findIndex((entry) => entry.profile === profile);
     if (at === -1) {
@@ -60,14 +97,15 @@ export class AttachQueue {
       return;
     }
     const [entry] = this.waiting.splice(at, 1);
-    entry?.start();
+    if (!entry) return;
+    entry.urgent = true;
+    this.waiting.unshift(entry);
+    this.next();
   }
 
   private next(): void {
-    while (this.running < this.limit) {
-      const entry = this.waiting.shift();
-      if (!entry) return;
-      entry.start();
+    while (this.waiting[0] && this.canStart(this.waiting[0])) {
+      this.waiting.shift()?.start();
     }
   }
 }

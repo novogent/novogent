@@ -31,7 +31,7 @@ import {
   type SessionRow,
   type Topic,
 } from "./chats";
-import type { AttachQueue } from "./attach-queue";
+import { AttachUnavailable, type AttachQueue } from "./attach-queue";
 import { authoredSubmission, labelled, readLabel, type Author } from "./authors";
 import { readConnectionOperation, type ConnectionOperation } from "./connectors";
 import {
@@ -259,7 +259,7 @@ export class NoSuchBot extends Error {}
 export class BotConnection {
   readonly profile: string;
   private readonly options: BotConnectionOptions;
-  private retired = false;
+  private readonly lifetime = new AbortController();
   private client: GatewayClient | null = null;
   private starting: Promise<GatewayClient> | null = null;
   private botChat: Promise<BotChat> | null = null;
@@ -1184,14 +1184,14 @@ export class BotConnection {
 
   /** A closed socket can reconnect. A removed Bot must never attach to a namesake. */
   retire(): void {
-    this.retired = true;
+    this.lifetime.abort();
     this.close();
     for (const settle of this.sideWaits.values()) settle(null);
     this.listeners.clear();
   }
 
   private requireActive(): void {
-    if (this.retired) throw new NoSuchBot("The profile binding was removed");
+    if (this.lifetime.signal.aborted) throw new NoSuchBot("The profile binding was removed");
   }
 
   close(): void {
@@ -1646,9 +1646,14 @@ export class BotConnection {
   /** Runs `hermes gateway attach --json` for this profile and returns its single-use grant. */
   private async attach(start: boolean, recover: boolean): Promise<GatewayGrant> {
     try {
-      return await this.options.attaches.run(this.profile, () => this.runAttach(start, recover));
+      return await this.options.attaches.run(
+        this.profile,
+        () => this.runAttach(start, recover),
+        this.lifetime.signal,
+      );
     } catch (error) {
       this.requireActive();
+      if (error instanceof AttachUnavailable) throw error;
       // Asked outside the queue: the main Bot's own attach may be waiting in it.
       const gone =
         this.profile !== "default" && !(await this.options.listed(this.profile).catch(() => true));
@@ -1667,7 +1672,12 @@ export class BotConnection {
       ({ stdout } = await run(
         install.bin,
         ["-p", this.profile, "gateway", "attach", "--json", ...flags],
-        { env: hermesProcessEnv(install), timeout: 120_000, maxBuffer: 1 << 20 },
+        {
+          env: hermesProcessEnv(install),
+          timeout: 120_000,
+          maxBuffer: 1 << 20,
+          signal: this.lifetime.signal,
+        },
       ));
     } catch (error) {
       // A refusal prints its verdict on stdout; it never carries a ticket.
