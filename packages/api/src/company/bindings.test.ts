@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
 import { createDb } from "@novogent/db";
+import { UNBOUND_BOT } from "@novogent/db/binding-schema";
 import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
+import { orgMember } from "@novogent/db/schema/organization";
 import { createTestDatabase } from "@novogent/db/testing";
 import type { DiscoveredHome } from "@novogent/hermes";
 import { eq, isNull } from "drizzle-orm";
@@ -30,6 +32,14 @@ const readTarget = async (_home: unknown, target: BoundProfile) => target;
 
 const reason = (expected: BindingError["reason"]) => (error: unknown) =>
   error instanceof BindingError && error.reason === expected;
+
+test("first discovery cannot assign existing organization records to a namesake", async (t) => {
+  const { directory, db } = setup(t);
+  await db.insert(orgMember).values({ id: "bot:ada" });
+  await assert.rejects(directory.primary(home("a")), reason("unbound"));
+  assert.deepEqual(await db.select().from(hermesInstallation), []);
+  assert.deepEqual(await db.select().from(botBinding), []);
+});
 
 test("concurrent discovery and reopening keep one main and distinct namesakes", async (t) => {
   const { directory, db, url } = setup(t);
@@ -125,6 +135,7 @@ test("offline, foreign and revoked homes never take ownership of an old link", a
     reason("mismatch"),
   );
   assert.deepEqual(await directory.run(bot.botId, async () => b, readTarget), bot);
+  await db.insert(orgMember).values({ id: `bot:${bot.botId}` });
   b.roster.profiles.pop();
   await directory.refresh(installationId, b);
   b.roster.profiles.push({ profile: { name: "ada" }, previousNames: [], proof: "first" });
@@ -133,6 +144,8 @@ test("offline, foreign and revoked homes never take ownership of an old link", a
   } = await directory.refresh(installationId, b);
   assert.ok(replacement);
   assert.notEqual(replacement.botId, bot.botId);
+  assert.equal((await db.select().from(orgMember))[0]?.id, `bot:${bot.botId}`);
+  assert.equal(await db.get(UNBOUND_BOT), undefined);
   await assert.rejects(directory.run(bot.botId, unexpected, readTarget), reason("removed"));
   await db
     .update(hermesInstallation)

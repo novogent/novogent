@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
+import { UNBOUND_BOT } from "@novogent/db/binding-schema";
 import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
 import type { DiscoveredHome, HermesHub, HermesProfile } from "@novogent/hermes";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -22,7 +23,14 @@ export interface BoundProfile {
 
 export class BindingError extends Error {
   constructor(
-    readonly reason: "unknown" | "removed" | "unreachable" | "mismatch" | "duplicate" | "changed",
+    readonly reason:
+      | "unknown"
+      | "removed"
+      | "unreachable"
+      | "mismatch"
+      | "duplicate"
+      | "changed"
+      | "unbound",
   ) {
     super(`Bot binding ${reason}`);
   }
@@ -44,6 +52,7 @@ async function installation(tx: Tx, target: Destination, identity: string): Prom
   }
   if (target.kind === "enroll" && !primary) throw new BindingError("unknown");
   if (active.some((row) => row.identity === identity)) throw new BindingError("duplicate");
+  if (target.kind === "primary" && (await tx.get(UNBOUND_BOT))) throw new BindingError("unbound");
   const [created] = await tx
     .insert(hermesInstallation)
     .values({
