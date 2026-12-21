@@ -8,6 +8,7 @@ import { call } from "@orpc/server";
 import { and, eq, isNull } from "drizzle-orm";
 
 import type { MakeStepper } from "../bot-making";
+import { primaryProfile } from "../bot-record";
 import { budgetDesk } from "../company/budget";
 import { goalDesk } from "../company/goals";
 import { organizationDesk } from "../company/organization";
@@ -75,10 +76,9 @@ async function addRecords(workspace: string, records: RecordsPart): Promise<void
 }
 
 /** The fields {@link makeBot} takes for a Bot of the plan. */
-export function botFields(plan: Plan, bot: PlanBot): BotDraftInput & { id: string } {
+export function botFields(plan: Plan, bot: PlanBot): BotDraftInput {
   const about = plan.company ? `The company: ${plan.company}\n\n` : "";
   return {
-    id: bot.id,
     name: bot.name,
     hue: bot.hue,
     role: bot.purpose,
@@ -378,8 +378,8 @@ export async function applyPlan(
   const { workspace } = hub;
   if (!workspace) throw new Error("This company has no working folder");
   const listed = await hub.listBots();
-  const main = (listed.find((row) => row.is_default) ?? listed[0])?.name;
-  if (!main) throw new Error("Hermes listed no profile");
+  const main = primaryProfile(listed)?.name;
+  if (!main) throw new Error("Cannot identify the main Bot");
   const here = new Set(listed.map((row) => row.name));
 
   const bots = leadsFirst(plan.bots);
@@ -433,7 +433,12 @@ export async function applyPlan(
         done.add(begunKey(bot.id));
         await listener.done?.([...done]);
         const making = (at: Parameters<MakeStepper>[0]) => listener.making?.(bot.id, at);
-        const saved = await makeBot(context, botFields(plan, bot), making, { begun });
+        const saved = await makeBot(
+          context,
+          { ...botFields(plan, bot), profileName: bot.id },
+          making,
+          { begun },
+        );
         listener.made?.(bot.id, saved);
         done.add(madeKey(bot.id));
         await listener.done?.([...done]);

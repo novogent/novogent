@@ -159,8 +159,8 @@ async function startPlan(from: Plan) {
     role && name ? planOfRole(catalog, role, { id: MAIN_PROFILE, name }, LANGUAGE) : null;
   const [bot] = main?.bots ?? [];
   if (!main || !bot) throw new Error("There is no ready-made main Bot.");
-  const { id: botId, ...fields } = botFields(main, bot);
-  await api.botAdmin.update({ ...fields, botId });
+  const { id: botId } = (await api.setup.state()).main;
+  await api.botAdmin.update({ ...botFields(main, bot), botId });
   await api.company.joinBot({ botId });
   return recordInstall(db, actor, { kind: "company", template: id, version: from.version });
 }

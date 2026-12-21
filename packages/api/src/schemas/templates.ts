@@ -88,10 +88,10 @@ export const templatePreviewSchema = z.object({
 });
 export type TemplatePreview = z.infer<typeof templatePreviewSchema>;
 
-/** Makes the Bot `id` from the template at `link`, with the parts the person kept. */
+/** Creates `profileName` from the template at `link`, with the parts the person kept. */
 export const installTemplateInputSchema = templateChoiceSchema.extend({
   link: templateLinkSchema,
-  id: newProfileNameSchema,
+  profileName: newProfileNameSchema,
   name: botDraftSchema.shape.name,
   hue: botDraftSchema.shape.hue,
   role: botDraftSchema.shape.role,

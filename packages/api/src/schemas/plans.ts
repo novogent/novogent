@@ -256,7 +256,7 @@ export const planPartSchema = z.string().regex(/^(?:main|guide|files|(?:bots|ski
 
 /** Makes a Bot from a ready-made one: the editor's fields, and what of the role comes with it. */
 export const addBotInputSchema = botDraftSchema.extend({
-  id: newProfileNameSchema,
+  profileName: newProfileNameSchema,
   template: templateSlugSchema,
   /** The language of the routines, the records and the first task that come with it. */
   language: templateLanguageSchema,

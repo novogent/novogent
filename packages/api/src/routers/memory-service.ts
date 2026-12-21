@@ -285,7 +285,12 @@ export const memoryServiceProcedures = {
           context,
           turnOn: (url, key) =>
             connectLocalMemory(context, person, url, key, async (id) => {
-              await makeBot(context, { ...input.keeper, id, soul: KEEPER_SOUL, template: null });
+              await makeBot(context, {
+                ...input.keeper,
+                profileName: id,
+                soul: KEEPER_SOUL,
+                template: null,
+              });
             }),
         },
         signal,
@@ -312,7 +317,12 @@ export const memoryServiceProcedures = {
       if (isOwnAddress(input.url, context.serverPort)) throw errors.MEMORY_OWN_ADDRESS();
       try {
         return await connectMemory(context, context.person.id, input, async (id) => {
-          await makeBot(context, { ...input.keeper, id, soul: KEEPER_SOUL, template: null });
+          await makeBot(context, {
+            ...input.keeper,
+            profileName: id,
+            soul: KEEPER_SOUL,
+            template: null,
+          });
         });
       } catch (error) {
         if (error instanceof MemoryKeyRefused) throw errors.MEMORY_KEY_REFUSED();

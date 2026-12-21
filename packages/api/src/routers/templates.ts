@@ -129,7 +129,7 @@ export const templatesRouter = {
     }),
 
   /**
-   * Makes the Bot `id` from the template at `link` with the parts the person kept: its
+   * Creates `profileName` from the template at `link` with the parts the person kept: its
    * instructions as the Bot's own, then the skills and routines through Hermes's installer, the
    * routines paused. `partsInstalled` is false when the Bot was made but its parts did not arrive.
    */
@@ -160,7 +160,7 @@ export const templatesRouter = {
         throw errors.TEMPLATE_TOO_BIG();
       }
       const saved = await makeBot(context, {
-        id: input.id,
+        profileName: input.profileName,
         name: input.name,
         hue: input.hue,
         role: input.role,
@@ -170,7 +170,7 @@ export const templatesRouter = {
       });
       const hub = await context.hermes();
       const partsInstalled = await templates
-        .installTemplate(hub, input.id, files, input)
+        .installTemplate(hub, saved.bot.profileName, files, input)
         .then(() => true)
         .catch((error: unknown) => {
           // The person is told the parts did not arrive; the server's log keeps why.

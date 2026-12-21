@@ -14,7 +14,7 @@ Say in your proposal, in a line, what you fitted to the company: "It reads the o
 
 ## Start from a ready-made Bot
 
-A ready-made Bot is a tested start. Read `templates.catalog`. When one of its roles does this job, read it with `templates.role`: its `guide` says when the Bot is needed and what to fit to the company. Make it with `templates.addBot`, which brings its know-how, routines, views, records and first task with it. Give it the id, the name, the hue, the title and how it answers as in step 1 below, its instructions with this company's line and what differs, and the `routines` it should have when not all of them fit. Then do steps 2, 3, 4 and 7. What its answer lists under `missed` did not arrive: do that part yourself.
+A ready-made Bot is a tested start. Read `templates.catalog`. When one of its roles does this job, read it with `templates.role`: its `guide` says when the Bot is needed and what to fit to the company. Make it with `templates.addBot`, which brings its know-how, routines, views, records and first task with it. Give it `profileName`, the name, the hue, the title and how it answers as in step 1 below, its instructions with this company's line and what differs, and the `routines` it should have when not all of them fit. Then do steps 2, 3, 4 and 7. What its answer lists under `missed` did not arrive: do that part yourself.
 
 When no role fits, or the job is a small part of one, make the Bot from nothing as below. For a Bot that waits in the company's plan, see "Later" in `references/plan.md`.
 
@@ -22,7 +22,7 @@ When no role fits, or the job is a small part of one, make the Bot from nothing 
 
 | What               | How                                                                                                                                              |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Id                 | Lowercase letters, digits and hyphens, from its name; not an id the roster has.                                                                  |
+| Profile name       | Choose a free `profileName` on this installation using lowercase letters, digits and hyphens.                                                    |
 | Name               | A short first name people remember; not one another Bot uses.                                                                                    |
 | Title              | What it does in a few words, in the people's language.                                                                                           |
 | What it keeps      | The records, files, folders, accounts and areas it looks after, one per line. Nothing another Bot keeps.                                         |
@@ -37,7 +37,7 @@ When no role fits, or the job is a small part of one, make the Bot from nothing 
 
 ## Steps
 
-1. `botAdmin.create`: the id, the name, a `hue` (0 to 359) far from the hues the roster shows, the title as its `role`, `template` null, its instructions as `soul`, in the shape below, and how it answers as `answerStyle`.
+1. Call `botAdmin.create` with `profileName`, the name, a `hue` (0 to 359) far from the hues the roster shows, the title as `role`, instructions as `soul` and the way it answers as `answerStyle`. After creation or installation, use the returned Bot's `id` for every action that asks for a `botId`.
 2. Tools: `abilities.setTool` for each tool to turn on or off. A tool that reads not ready needs its service: `abilities.toolSetup` lists the services and what each needs, and `abilities.setUpTool`, the owner's action, picks one, sets the values that are not secrets and turns the tool on; ask for its secrets with `request_secret` on that action. Pictures, voice and the model that reads images are set up for every Bot on the Models page instead.
 3. What it works with: `connections.connect` for each service the job uses (a service that signs in in a browser is connected by a person on the Bot's Connections page: name it in step 7), each key its scripts read with `request_secret` on `passwords.addKey` under the name the script reads, and the skills it starts with, as "Its know-how" says.
 4. Place: `organization.set` with the key `bot:<id>`, whom it reports to (`bot:<id>` or `person:<id>` from `organization.chart`) and what it keeps. This is the owner's action.

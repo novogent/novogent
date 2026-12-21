@@ -277,6 +277,21 @@ test("every action a chat shows as a change names a procedure a Bot can run", ()
   );
 });
 
+test("creating a Bot requires a profile name and refuses a proposed Bot ID alone", async () => {
+  const creation = actionsOf(appRouter).get("botAdmin.createByChat");
+  assert.ok(creation && "action" in creation);
+  const schema = z.object({ required: z.array(z.string()) }).parse(creation.action.input);
+  assert.ok(schema.required.includes("profileName"));
+  await assert.rejects(
+    runAction(
+      server(),
+      { profile: "ada", person: null },
+      { action: "botAdmin.createByChat", input: { id: "ada", name: "Ada", hue: 45 } },
+    ),
+    refusedWith(/profileName/),
+  );
+});
+
 test("a search finds the action by its words with its input, and no words list every area", () => {
   const found = z
     // One a Bot cannot run comes with the reason in place of an input.

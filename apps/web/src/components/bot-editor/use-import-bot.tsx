@@ -26,7 +26,7 @@ export function useImportBot() {
       const bots = await queryClient.ensureQueryData(orpc.bots.list.queryOptions());
       const taken = bots.map((bot) => bot.profileName);
       const saved = await client.botAdmin.import({
-        id: profileNameFor(botNameFromFile(file.name), taken),
+        profileName: profileNameFor(botNameFromFile(file.name), taken),
         file,
       });
       toast.success(t("botEditor.imported", { name: saved.bot.name }), { id: pending });

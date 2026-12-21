@@ -112,11 +112,12 @@ function NewBotScreen() {
   // A Bot made by chat names itself in its chat; until then it wears this name and a free colour.
   const createByChat = async () => {
     const first = t("botEditor.byChatName");
-    const id = profileNameFor(first, takenProfiles);
+    const profileName = profileNameFor(first, takenProfiles);
     try {
       const saved = await make(
-        { name: first, botId: id, hue: freeHue, look: null, image: null },
-        (signal) => client.botAdmin.createByChat({ id, name: first, hue: freeHue }, { signal }),
+        { name: first, botId: profileName, hue: freeHue, look: null, image: null },
+        (signal) =>
+          client.botAdmin.createByChat({ profileName, name: first, hue: freeHue }, { signal }),
       );
       if (saved) openMade(saved);
     } catch {
@@ -139,7 +140,7 @@ function NewBotScreen() {
           image: draft.image,
         },
         (signal) => {
-          const input = { ...newBotInput(draft), id: futureProfile };
+          const input = { ...newBotInput(draft), profileName: futureProfile };
           if (!role) return client.botAdmin.create(input, { signal });
           const routines = role.routines.map(({ id }) => id).filter((id) => !kept.off.has(id));
           return client.templates.addBot(

@@ -36,7 +36,7 @@ export async function addBot(
   const { db, actor } = context;
   const saved = await makeBot(context, draft, at);
   at("parts");
-  const { id, name, hue, role: purpose } = draft;
+  const { profileName: id, name, hue, role: purpose } = draft;
   const plan = partsKept(planOfRole(catalog, role, { id, name, hue, purpose }, language), {
     ...(routines ? { routines } : {}),
     ...(firstTask === undefined ? {} : { firstTask }),
@@ -45,7 +45,7 @@ export async function addBot(
     kind: "role",
     template: role.manifest.id,
     version: role.manifest.version,
-    subject: id,
+    subject: saved.bot.id,
   });
   const { problems } = await applyInstall(
     { context, catalog },

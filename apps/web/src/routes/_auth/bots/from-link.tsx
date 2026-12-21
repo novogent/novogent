@@ -140,7 +140,7 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
     mutationFn: () =>
       client.templates.install({
         link,
-        id: profileNameFor(
+        profileName: profileNameFor(
           name.trim(),
           (bots.data ?? []).map((bot) => bot.profileName),
         ),

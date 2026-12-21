@@ -57,15 +57,15 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
       for (let n = 2; takenNames.includes(copyName); n += 1) {
         copyName = t("botEditor.copyNameN", { name: bot.name, n });
       }
-      const id = profileNameFor(
+      const profileName = profileNameFor(
         copyName,
         (bots.data ?? []).map((other) => other.profileName),
       );
       const saved = await client.botAdmin.duplicate({
         botId: bot.id,
-        id,
+        profileName,
         name: copyName,
-        hue: hueForBot({ id }),
+        hue: hueForBot({ id: profileName }),
       });
       toast.success(t("botEditor.duplicated", { name: saved.bot.name }), {
         description: t("botEditor.duplicatedNote"),
