@@ -115,7 +115,7 @@ export const returnOriginSchema = z
   .refine((value) => new URL(value).origin === value.replace(/\/$/, ""), "An origin only")
   .meta({
     description:
-      "Sent only by a person's own device: where a connection's browser sign-in returns. Leave it out.",
+      "Sent only by a person's own device: where a connection's browser sign-in returns. A Bot's call leaves it out; one it sends is ignored.",
   })
   .optional();
 

@@ -122,10 +122,15 @@ test("a connection Novogent offers is added to the Bot at its maker's address", 
   ]);
 });
 
-test("a call with no return origin, as a Bot's, adds an open connection but starts no browser sign-in", async () => {
+test("a Bot's call adds an open connection but starts no browser sign-in, even naming a return origin", async () => {
   const session = await owner();
   const { hub, posted } = connectionsHub();
-  const bots = { ...context(session), hermes: () => Promise.resolve(hub) };
+  const bots: Context = {
+    ...context(session),
+    session: null,
+    bot: { profile: "ada", person: session.user },
+    hermes: () => Promise.resolve(hub),
+  };
   const open = await call(
     appRouter.connections.connect,
     { botId: "ada", connection: "context7" },
@@ -133,7 +138,11 @@ test("a call with no return origin, as a Bot's, adds an open connection but star
   );
   assert.deepEqual(open, { state: "connected" });
   await assert.rejects(
-    call(appRouter.connections.connect, { botId: "ada", connection: "linear" }, { context: bots }),
+    call(
+      appRouter.connections.connect,
+      { botId: "ada", connection: "linear", returnOrigin: env.CORS_ORIGIN },
+      { context: bots },
+    ),
     (error: unknown) =>
       error instanceof ORPCError &&
       error.code === "BAD_REQUEST" &&

@@ -3,6 +3,7 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { CONNECTION_DIRECTORY, directoryConnection } from "../connection-directory";
+import type { Context } from "../context";
 import { personProcedure, protectedProcedure } from "../index";
 import {
   addByAddressResultSchema,
@@ -59,11 +60,13 @@ const returnUrl = (origin: string, connection: string) =>
 /**
  * The sign-in comes back with its code to the return page, so it may only point at an origin this
  * installation serves; any other address would hand the code to a site Novogent does not control.
+ * A Bot's call never sets it: the Bot can only guess it on the server, and a sign-in that came back
+ * there would reach no page a person has open.
  */
-function trustedReturn(origin: string | undefined, trusted: readonly string[]): string | null {
-  if (origin === undefined) return null;
+function trustedReturn(context: Context, origin: string | undefined): string | null {
+  if (origin === undefined || context.bot) return null;
   const wanted = new URL(origin).origin;
-  if (!trusted.some((each) => new URL(each).origin === wanted)) {
+  if (!context.trustedOrigins.some((each) => new URL(each).origin === wanted)) {
     throw new ORPCError("BAD_REQUEST", {
       message: "This address is not one Novogent serves; open Novogent from its own address.",
     });
@@ -217,7 +220,7 @@ export const connectionsRouter = {
     .output(connectResultSchema)
     .handler(async ({ context, input }) => {
       // Checked before anything changes, so a refused sign-in leaves the Bot as it was.
-      const origin = trustedReturn(input.returnOrigin, context.trustedOrigins);
+      const origin = trustedReturn(context, input.returnOrigin);
       const hub = await context.hermes();
       const own = await mcp.botServers(hub.api, input.botId);
       const existing = own.find((server) => server.name === input.connection);
@@ -260,7 +263,7 @@ export const connectionsRouter = {
     .output(addByAddressResultSchema)
     .handler(async ({ context, input }) => {
       // Checked before anything changes, so a refused sign-in leaves the Bot as it was.
-      const origin = trustedReturn(input.returnOrigin, context.trustedOrigins);
+      const origin = trustedReturn(context, input.returnOrigin);
       const hub = await context.hermes();
       const own = await mcp.botServers(hub.api, input.botId);
       if (own.some((server) => server.name === input.name)) return { state: "taken" as const };
