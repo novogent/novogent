@@ -6,16 +6,22 @@ import { z } from "zod";
 export const cardIdSchema = z.string().regex(CARD_ID);
 
 /**
- * A Kanban card a Bot blocked on a person: it needs an answer, something no agent can do, the end of
- * a passing problem, or, with no kind, a look.
+ * Why a card stands still until a person acts: its Bot asked, it was blocked again and again for the
+ * same cause, or its attempts failed and no other starts.
+ */
+export const stuckSchema = z.enum(["asked", "loop", "failed"]);
+
+/**
+ * A Kanban card waiting on a person: its Bot needs an answer, something no agent can do, the end of
+ * a passing problem, or, with no kind, a look; or the card is stuck in a loop or failed.
  */
 export const blockedCardSchema = z.object({
   id: cardIdSchema,
   title: z.string(),
   /** The company Bot assigned to this card, or null when unassigned. */
   botId: botIdSchema.nullable(),
-  kind: z.enum(["needs_input", "capability", "transient", "other"]),
-  /** What the Bot needs, in its words. */
+  kind: z.enum(["needs_input", "capability", "transient", "other", "loop", "failed"]),
+  /** What the Bot needs, in its words, or what the last attempt failed on. */
   reason: z.string().nullable(),
   /** When it was blocked (ms). */
   since: z.number().nullable(),
@@ -40,8 +46,8 @@ export const hubBoardSchema = z.object({
 });
 export type HubBoard = z.infer<typeof hubBoardSchema>;
 
-/** A person's answer to a blocked card. */
+/** A person's answer to a card that waits on them; a failed card may go back without one. */
 export const answerCardInputSchema = z.object({
   id: cardIdSchema,
-  text: z.string().trim().min(1).max(2000),
+  text: z.string().trim().max(2000),
 });

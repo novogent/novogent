@@ -133,6 +133,12 @@ async function hermes(t: TestContext, cards: Card[], options: { refuse?: boolean
           },
           { id: 6, kind: "gave_up", payload: null, created_at: 1_800_000_005 },
         ],
+          ...[7, 8].map((id) => ({
+            id,
+            kind: "respawn_guarded",
+            payload: { reason: "rate_limit_cooldown" },
+            created_at: 1_800_000_000 + id,
+          })),
         links: { parents: ["t-up"], children: ["t-part"] },
         link_tasks: [
           { id: "t-up", title: "Pick the cover", status: "done" },
@@ -267,7 +273,8 @@ test("a card's page names its history in the board's words and leaves Hermes's b
       ["assigned", botIdOf(hub, "ada")],
       ["started", null],
       ["blocked", "Which cover?"],
-      ["failed", null],
+      ["gaveUp", null],
+      ["held", "limit"],
     ],
   );
   assert.equal(view.result, "Wrote it");

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { botIdSchema } from "./bots";
-import { cardIdSchema } from "./hub";
+import { cardIdSchema, stuckSchema } from "./hub";
 
 /** The board's columns, in Hermes's workflow order. */
 export const BOARD_COLUMNS = [
@@ -66,13 +66,27 @@ export const CARD_EVENT_KINDS = [
   "archived",
   "reclaimed",
   "failed",
+  "gaveUp",
+  "held",
+  "waits",
 ] as const;
+
+/** Why no Bot starts a card that is up next, for a `held` event's detail. */
+export const CARD_HOLDS = [
+  "account",
+  "limit",
+  "machine",
+  "justDone",
+  "openChange",
+  "noBot",
+] as const;
+export type CardHold = (typeof CARD_HOLDS)[number];
 export const cardEventSchema = z.object({
   id: z.number().int(),
   kind: z.enum(CARD_EVENT_KINDS),
   /** When it happened (ms). */
   at: z.number(),
-  /** The Bot a card went to, the status a move went to, or a block's reason. */
+  /** The Bot a card went to, the status a move went to, a block's reason, a failure or a `CardHold`. */
   detail: z.string().nullable(),
 });
 export type CardEvent = z.infer<typeof cardEventSchema>;
@@ -80,6 +94,8 @@ export type CardEvent = z.infer<typeof cardEventSchema>;
 /** A card with what to do, what came of it, its comments, its history and its links. */
 export const cardViewSchema = boardCardSchema.extend({
   historyIncomplete: z.literal(true).optional(),
+  /** What the card needs from a person before it goes on; null while it needs nothing. */
+  waiting: z.object({ stuck: stuckSchema, reason: z.string().nullable() }).nullable(),
   body: z.string(),
   /** What its Bot reported when it finished. */
   result: z.string().nullable(),

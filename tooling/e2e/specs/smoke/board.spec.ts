@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 
 import type { Page } from "@playwright/test";
@@ -5,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { rpc, type StateCookie } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { choose, selectNamed } from "../../src/controls.ts";
+import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
@@ -168,6 +170,52 @@ test("a card opened in the app goes to its Bot, which picks it up and finishes i
     await each.goto(`/board/${id}`);
     await expect(standing(each)).toHaveAttribute("data-status", "done", { timeout: 60_000 });
   });
+});
+
+test("a card Hermes gives up on says why, and goes back to its Bot when it is tried again without a note", async ({
+  page,
+  capture,
+}) => {
+  // Its folder cannot be made, so the first attempt fails, and the card allows no second one.
+  const answer: unknown = JSON.parse(
+    execFileSync(
+      "hermes",
+      [
+        "kanban",
+        "create",
+        `Smoke failure ${tag}`,
+        "--assignee",
+        "bora",
+        "--max-retries",
+        "1",
+      ].concat(["--workspace", "dir:/dev/null/novogent", "--created-by", "novogent-e2e", "--json"]),
+      {
+        env: {
+          ...process.env,
+          HERMES_HOME: devHermesHome,
+          HERMES_GATEWAY_LOCK_DIR: devHermesLocks,
+        },
+        encoding: "utf8",
+        timeout: 60_000,
+      },
+    ),
+  );
+  if (!isRecord(answer) || typeof answer.id !== "string") throw new Error("No card from Hermes.");
+  const { id } = answer;
+  made.push(id);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/board/${id}`);
+  await expect(history(page, "gaveUp")).toHaveCount(1, { timeout: 120_000 });
+  await expect(standing(page)).toHaveAttribute("data-status", "blocked");
+  await capture("card-failed", async (each) => {
+    await each.goto(`/board/${id}`);
+    await expect(each.locator('[data-action="reply-card"]')).toBeVisible({ timeout: 60_000 });
+  });
+  await page.locator('[data-action="reply-card"]').click();
+  const sent = page.waitForResponse(/\/rpc\/hub\/answerCard/);
+  await page.locator('[data-action="answer-card"]').click();
+  expect((await sent).status()).toBe(200);
+  await expect(history(page, "unblocked")).toHaveCount(1, { timeout: 30_000 });
 });
 
 test("a person comments on, parks, gives, blocks, archives and brings back a card, each answered by Hermes", async ({

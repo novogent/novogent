@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { boardRoute } from "@novogent/db/schema/goals";
+import { HermesApiError } from "@novogent/hermes";
 import { call } from "@orpc/server";
 import { z } from "zod";
 
@@ -20,6 +21,8 @@ interface Card {
   assignee: string | null;
   status: string;
   block_kind: string | null;
+  block_recurrences?: number;
+  last_failure_error?: string;
 }
 
 function board(cards: Card[], events: Record<string, unknown[]> = {}, worker = "bora") {
@@ -55,7 +58,14 @@ function board(cards: Card[], events: Record<string, unknown[]> = {}, worker = "
         card.status = z.object({ status: z.string() }).parse(request.body).status;
         card.block_kind = null;
       }
-      return request.schema.parse({ task: card ?? null, events: events[id] ?? [] });
+      if (method === "GET" && !card) throw new HermesApiError("no such task", 404);
+      return request.schema.parse({
+        task: card ?? null,
+        events: (events[id] ?? []).map((event, index) => ({ id: index + 1, ...Object(event) })),
+        comments: [],
+        links: { parents: [], children: [] },
+        link_tasks: [],
+      });
     },
   };
   return { api, requests, at };
@@ -181,6 +191,66 @@ test("an answer comments in the person's name and sends the card back; a card th
     requests.filter((each) => each.method !== "GET").length,
     2,
     "a refused answer writes nothing",
+  );
+});
+
+test("a card Hermes gave up on, one in a block loop and one held after a sign-in error wait with their reason, and go back when tried again", async (t) => {
+  const { db, installations, owner } = await enrollmentFixture(t);
+  const hub = await installations.resolve();
+  const context = {
+    db,
+    installations,
+    hermes: installations.resolve,
+    session: owner,
+    trustedOrigins: [],
+  };
+  const event = (kind: string, payload: unknown) => ({ kind, payload, created_at: 1_800_000_000 });
+  const denied = "403 from the model service";
+  const { api, requests } = board(
+    [
+      card("t-gave", "blocked", null),
+      { ...card("t-loop", "triage", "capability"), block_recurrences: 2 },
+      { ...card("t-held", "ready", null), last_failure_error: denied },
+      card("t-unsorted", "triage", null),
+      { ...card("t-cooling", "ready", null), last_failure_error: "429" },
+    ],
+    {
+      "t-gave": [
+        event("blocked", { reason: "An old question?" }),
+        event("gave_up", { error: "The worker did not start" }),
+      ],
+      "t-loop": [event("block_loop_detected", { reason: "Needs the bank's code" })],
+      "t-held": [event("respawn_guarded", { reason: "blocker_auth" })],
+      "t-cooling": [event("respawn_guarded", { reason: "rate_limit_cooldown" })],
+    },
+  );
+  hub.api.request = api.request;
+  const read = await call(hubRouter.board, undefined, { context });
+  assert.deepEqual(
+    read.blocked.map(({ id, kind, reason }) => [id, kind, reason]),
+    [
+      ["t-gave", "failed", "The worker did not start"],
+      ["t-loop", "loop", "Needs the bank's code"],
+      ["t-held", "failed", denied],
+    ],
+  );
+  const answer = (id: string, text: string) =>
+    call(hubRouter.answerCard, { id, text }, { context });
+  await assert.rejects(answer("t-loop", " "), { code: "BAD_REQUEST" });
+  await assert.rejects(answer("t-cooling", "Go"), { code: "CARD_MOVED" });
+  requests.length = 0;
+  await answer("t-gave", "");
+  await answer("t-held", "");
+  const path = (id: string) => `/api/plugins/kanban/tasks/${id}`;
+  assert.deepEqual(
+    requests
+      .filter(({ method }) => method !== "GET")
+      .map(({ path: to, body }) => [to, z.object({ status: z.string() }).parse(body).status]),
+    [
+      [path("t-gave"), "ready"],
+      [path("t-held"), "scheduled"],
+      [path("t-held"), "ready"],
+    ],
   );
 });
 

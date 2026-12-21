@@ -114,11 +114,7 @@ function useCardFacts(card: BoardCard, around: Around) {
   return {
     bot,
     name: bot?.name ?? (target ? t("board.unknownBot") : t("board.onNobody")),
-    reason: card.transferTo
-      ? t("board.card.transferPending")
-      : card.status === "blocked"
-        ? around.reasons.get(card.id)
-        : undefined,
+    reason: card.transferTo ? t("board.card.transferPending") : around.reasons.get(card.id),
     time: when.card(card),
   };
 }
@@ -189,7 +185,7 @@ function WideCard({
           <span className="min-w-0 flex-1 truncate text-footnote text-ink-2 compact:text-subhead">
             {name}
           </span>
-          {card.status === "blocked" ? (
+          {card.status === "blocked" || (reason && !card.transferTo) ? (
             <TriangleAlert
               role="img"
               aria-label={t("board.columns.blocked")}

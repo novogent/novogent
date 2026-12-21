@@ -2,6 +2,7 @@ import type { Bot } from "@novogent/api/schemas/bots";
 import {
   cardStatusSchema,
   type CardEvent,
+  type CardHold,
   type CardStatus,
   type CardView,
 } from "@novogent/api/schemas/board";
@@ -22,6 +23,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Archive,
   ChevronDown,
+  Clock,
   Infinity as GoalIcon,
   Maximize2,
   PencilLine,
@@ -128,6 +130,14 @@ function History({ events, bots }: { events: CardEvent[]; bots: Bot[] }) {
         return event.detail
           ? t("board.events.blocked", { reason: event.detail })
           : t("board.events.blockedPlain");
+      case "failed":
+      case "gaveUp":
+      case "waits":
+        return event.detail
+          ? t(`board.events.${event.kind}`, { reason: event.detail })
+          : t(`board.events.${event.kind}Plain`);
+      case "held":
+        return t(`board.events.held.${(event.detail as CardHold | null) ?? "other"}`);
       default:
         return t(`board.events.${event.kind}`);
     }
@@ -497,14 +507,23 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
 
 /**
  * A card waiting on a person: what it waits for, and the answer that settles it. The answer goes on
- * the card as a comment in the person's name and the card goes back to work.
+ * the card as a comment in the person's name and the card goes back to work. A failed card shows
+ * what it failed on and is tried again, with a note or without.
  */
-function Waiting({ card, bot }: { card: CardView; bot: Bot | undefined }) {
+function Waiting({
+  card,
+  waiting: { stuck, reason },
+  bot,
+}: {
+  card: CardView;
+  waiting: NonNullable<CardView["waiting"]>;
+  bot: Bot | undefined;
+}) {
   const { t } = useTranslation();
   const fieldId = useId();
   const [answering, setAnswering] = useState(false);
   const [text, setText] = useState("");
-  const reason = card.history.findLast((event) => event.kind === "blocked")?.detail ?? null;
+  const failed = stuck === "failed";
   const answer = useAnswerCard(card.id, bot);
   const value = text.trim();
   return (
@@ -520,19 +539,19 @@ function Waiting({ card, bot }: { card: CardView; bot: Bot | undefined }) {
             data-action="reply-card"
             onClick={() => setAnswering(true)}
           >
-            {t("board.card.reply")}
+            {t(failed ? "board.card.retry" : "board.card.reply")}
           </Button>
         )
       }
     >
-      <p className="font-semibold">{t("board.columns.blocked")}</p>
+      <p className="font-semibold">{t(`board.stuck.${stuck}`)}</p>
       {reason ? <p className="mt-0.5 break-words">{reason}</p> : null}
       {answering ? (
         <form
           className="mt-2.5 space-y-2"
           onSubmit={(event) => {
             event.preventDefault();
-            if (value && !answer.isPending)
+            if ((value || failed) && !answer.isPending)
               answer.mutate(value, {
                 onSuccess: () => {
                   setAnswering(false);
@@ -556,17 +575,17 @@ function Waiting({ card, bot }: { card: CardView; bot: Bot | undefined }) {
           />
           <div className="flex items-center gap-2">
             <span className="min-w-0 flex-1 text-caption text-ink-2 compact:text-footnote">
-              {t("board.card.answerHint")}
+              {t(failed ? "board.card.retryHint" : "board.card.answerHint")}
             </span>
             <Button
               type="submit"
               variant="primary"
               size="sm"
               data-action="answer-card"
-              disabled={!value}
+              disabled={!value && !failed}
               busy={answer.isPending}
             >
-              {t("board.card.send")}
+              {t(failed ? "board.card.retry" : "board.card.send")}
             </Button>
           </div>
         </form>
@@ -640,10 +659,18 @@ function Links({ card, place }: { card: CardView; place: Place }) {
 function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: Place }) {
   const { t } = useTranslation();
   const bot = bots.find((each) => each.id === card.botId);
+  const last = card.history.findLast(({ kind }) => kind !== "commented");
   return (
     <div>
       <Actions card={card} bots={bots} place={place} />
-      {!card.transferTo && card.status === "blocked" ? <Waiting card={card} bot={bot} /> : null}
+      {!card.transferTo && card.waiting ? (
+        <Waiting card={card} waiting={card.waiting} bot={bot} />
+      ) : null}
+      {card.status === "ready" && !card.waiting && last?.kind === "held" ? (
+        <Notice role="status" className="mt-4" icon={<Clock strokeWidth={2} />}>
+          {t(`board.events.held.${(last.detail as CardHold | null) ?? "other"}`)}
+        </Notice>
+      ) : null}
       <Block title={t("board.card.what")} id="card-what" place={place}>
         <Tile>{card.body || t("board.card.noDetails")}</Tile>
       </Block>

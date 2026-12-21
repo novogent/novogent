@@ -62,6 +62,7 @@ const detail = kanban.cardDetailSchema.strict().extend({
 });
 const blocked = z.strictObject({
   card: listed,
+  stuck: z.enum(kanban.STUCK),
   reason: z.string().nullable(),
   since: z.number().nullable(),
 });

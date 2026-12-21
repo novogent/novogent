@@ -113,7 +113,7 @@ test("matching local IDs on two homes keep their own board, detail, blocked stat
     const expected = {
       readBoard: { columns: [{ name: "blocked", cards: [task] }], assignees: [] },
       listCards: [task],
-      blockedOnPerson: [{ card: task, reason: "Confirm totals", since: 21 }],
+      blockedOnPerson: [{ card: task, stuck: "asked", reason: "Confirm totals", since: 21 }],
       activeWorkers: [worker],
     };
     for (const op of ["readBoard", "listCards", "blockedOnPerson", "activeWorkers"] as const) {

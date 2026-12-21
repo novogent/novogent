@@ -5,7 +5,7 @@ import { Button } from "@novogent/ui/components/button";
 import { Textarea } from "@novogent/ui/components/field";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Send } from "lucide-react";
+import { RotateCw, Send } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -16,7 +16,7 @@ import { client, orpc } from "@/utils/orpc";
 // waits for the person is counted.
 const BOARD_REFRESH_MS = 15_000;
 
-/** The cards blocked on a person and the cards Bots work on now, from Hermes's board. */
+/** The cards waiting on a person and the cards Bots work on now, from Hermes's board. */
 export function useHubBoard() {
   return useQuery({
     ...orpc.hub.board.queryOptions(),
@@ -90,9 +90,11 @@ export function CardAnswer({
   const [text, setText] = useState("");
   const answer = useAnswerCard(card.id, bot);
   const value = text.trim();
+  const failed = card.kind === "failed";
+  const ready = failed || value !== "";
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (value && !answer.isPending) answer.mutate(value);
+    if (ready && !answer.isPending) answer.mutate(value);
   };
   return (
     <form onSubmit={onSubmit}>
@@ -111,7 +113,9 @@ export function CardAnswer({
           rows={2}
           maxLength={2000}
           value={text}
-          placeholder={t("company.hub.card.placeholder")}
+          placeholder={t(
+            failed ? "company.hub.card.notePlaceholder" : "company.hub.card.placeholder",
+          )}
           onChange={(event) => setText(event.target.value)}
           className="min-h-12 flex-1 bg-bg py-2.5"
         />
@@ -119,11 +123,13 @@ export function CardAnswer({
           type="submit"
           variant="primary"
           data-action="answer-card"
-          disabled={!value}
+          disabled={!ready}
           busy={answer.isPending}
-          icon={<Send aria-hidden strokeWidth={2} />}
+          icon={
+            failed ? <RotateCw aria-hidden strokeWidth={2} /> : <Send aria-hidden strokeWidth={2} />
+          }
         >
-          {t("company.hub.card.send")}
+          {t(failed ? "company.hub.card.retry" : "company.hub.card.send")}
         </Button>
       </div>
     </form>

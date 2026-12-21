@@ -22,6 +22,10 @@ export const cardSchema = z.object({
   idempotency_key: z.string().nullish(),
   scheduled_until: z.number().nullish(),
   created_at: z.number().nullish(),
+  /** How often it was blocked again for the same cause; at Hermes's limit it goes to `triage`. */
+  block_recurrences: z.number().nullish(),
+  /** What its last attempt failed on, until someone sends the card back or gives it away. */
+  last_failure_error: z.string().nullish(),
 });
 export type KanbanCard = z.infer<typeof cardSchema>;
 
@@ -338,33 +342,84 @@ const eventSchema = z.object({
   created_at: z.number().nullish(),
 });
 
-/** A card blocked on a person, with the reason its worker gave and when (seconds). */
-export interface BlockedCard {
-  card: KanbanCard;
+/**
+ * Why a card stands still until a person acts: its Bot `asked`, it was blocked again and again for
+ * the same cause (`loop`), or its attempts `failed` and Hermes starts no other.
+ */
+export const STUCK = ["asked", "loop", "failed"] as const;
+export type Stuck = (typeof STUCK)[number];
+
+export interface PersonWait {
+  stuck: Stuck;
+  /** What the Bot needs in its words, or what the last attempt failed on. */
   reason: string | null;
+  /** When it stopped (seconds). */
   since: number | null;
 }
 
+/** A card waiting on a person, with why and since when. */
+export interface BlockedCard extends PersonWait {
+  card: KanbanCard;
+}
+
+const words = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
+
+const STOPS: Readonly<Record<string, Stuck>> = {
+  blocked: "asked",
+  block_loop_detected: "loop",
+  gave_up: "failed",
+};
+
+/** Whether the card's events have to be read to tell if it waits on a person. */
+const mayWait = (card: KanbanCard): boolean =>
+  card.status === "blocked" ||
+  (card.status === "triage" && (card.block_recurrences ?? 0) > 1) ||
+  (card.status === "ready" && !!card.last_failure_error);
+
 /**
- * The cards blocked on a person, newest first, each with the reason from its latest block. Hermes
- * leaves every `blocked` card to a person whatever its kind; a dependency wait parks in `todo`.
+ * What the card waits on a person for, from its events, oldest first; null for one that moves on by
+ * itself. Hermes leaves every `blocked` card to a person, sends one blocked again for the same cause
+ * to `triage` (a card there for any other reason is only unsorted), and holds a card whose attempt
+ * failed on a sign-in or a limit in `ready` (`blocker_auth`) until someone releases it.
  */
+export function waitsOnPerson(
+  card: KanbanCard,
+  events: readonly z.infer<typeof eventSchema>[],
+): PersonWait | null {
+  if (!mayWait(card)) return null;
+  if (card.status === "ready") {
+    const held = events.findLast((event) => event.kind === "respawn_guarded");
+    if (held?.payload?.reason !== "blocker_auth") return null;
+    const failed = events.findLast((event) => words(event.payload?.error) !== null);
+    return {
+      stuck: "failed",
+      reason: words(card.last_failure_error),
+      since: failed?.created_at ?? held.created_at ?? null,
+    };
+  }
+  const stop = events.findLast((event) => STOPS[event.kind] !== undefined);
+  const stuck = (stop && STOPS[stop.kind]) ?? "asked";
+  if (card.status === "triage" && stuck !== "loop") return null;
+  return {
+    stuck,
+    reason: words(stop?.payload?.[stuck === "failed" ? "error" : "reason"]),
+    since: stop?.created_at ?? card.created_at ?? null,
+  };
+}
+
+/** The cards waiting on a person (`waitsOnPerson`), newest first. */
 export async function blockedOnPerson(api: Pick<HermesApi, "request">): Promise<BlockedCard[]> {
-  const cards = (await listCards(api)).filter((card) => card.status === "blocked");
-  return Promise.all(
+  const cards = (await listCards(api)).filter(mayWait);
+  const read = await Promise.all(
     cards.map(async (card) => {
       const { events } = await api.request("GET", cardPath(card.id), {
         schema: z.object({ events: z.array(eventSchema) }),
       });
-      const block = events.filter((event) => event.kind === "blocked").at(-1);
-      const reason = block?.payload?.reason;
-      return {
-        card,
-        reason: typeof reason === "string" && reason.trim() ? reason.trim() : null,
-        since: block?.created_at ?? card.created_at ?? null,
-      };
+      const wait = waitsOnPerson(card, events);
+      return wait ? [{ card, ...wait }] : [];
     }),
   );
+  return read.flat();
 }
 
 export const workerSchema = z.object({

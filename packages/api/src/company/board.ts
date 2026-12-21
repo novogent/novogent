@@ -7,6 +7,7 @@ import {
   type Board,
   type BoardCard,
   type CardEvent,
+  type CardHold,
   type CardStatus,
   type CardView,
 } from "../schemas/board";
@@ -69,6 +70,22 @@ export async function readBoard(hub: HermesHub, currentOwner?: OwnerAt): Promise
 
 const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
 
+/** Why Hermes's dispatcher leaves a card where it is for now (`check_respawn_guard`). */
+const HELD: Readonly<Record<string, CardHold>> = {
+  blocker_auth: "account",
+  rate_limit_cooldown: "limit",
+  infrastructure_cooldown: "machine",
+  recent_success: "justDone",
+  active_pr: "openChange",
+};
+
+/** Hermes writes a hold again on every pass; the history keeps the first of each run of them. */
+const oncePerHold = (events: CardEvent[]): CardEvent[] =>
+  events.filter((event, index) => {
+    const before = events[index - 1];
+    return !(event.kind === "held" && before?.kind === "held" && before.detail === event.detail);
+  });
+
 /** Hermes's event kinds the card page names; the rest is Hermes's bookkeeping. */
 function toEvent(owner: OwnerAt, event: kanban.CardDetail["events"][number]): CardEvent | null {
   const payload = event.payload ?? {};
@@ -94,7 +111,14 @@ function toEvent(owner: OwnerAt, event: kanban.CardDetail["events"][number]): Ca
     case "status":
       return of("moved", text(payload.status));
     case "blocked":
+    case "block_loop_detected":
       return of("blocked", text(payload.reason));
+    case "dependency_wait":
+      return of("waits", text(payload.reason));
+    case "respawn_guarded":
+      return of("held", HELD[String(payload.reason)] ?? null);
+    case "skipped_nonspawnable":
+      return of("held", "noBot");
     case "unblocked":
       return of("unblocked");
     case "scheduled":
@@ -113,8 +137,11 @@ function toEvent(owner: OwnerAt, event: kanban.CardDetail["events"][number]): Ca
       return of("reclaimed");
     case "crashed":
     case "timed_out":
+    case "spawn_failed":
+    case "rate_limited":
+      return of("failed", text(payload.error));
     case "gave_up":
-      return of("failed");
+      return of("gaveUp", text(payload.error));
     default:
       return null;
   }
@@ -126,8 +153,10 @@ export function presentCard(
   assignedAt?: number,
 ): CardView {
   const parents = new Set(detail.links.parents);
+  const wait = kanban.waitsOnPerson(detail.task, detail.events);
   return {
     ...toCard(owner, detail.task, assignedAt),
+    waiting: wait && { stuck: wait.stuck, reason: wait.reason },
     body: detail.task.body ?? "",
     result: detail.task.result?.trim() || null,
     comments: detail.comments.map((comment) => ({
@@ -136,7 +165,9 @@ export function presentCard(
       text: comment.body,
       at: comment.created_at * 1000,
     })),
-    history: detail.events.map((event) => toEvent(owner, event)).filter((event) => event !== null),
+    history: oncePerHold(
+      detail.events.map((event) => toEvent(owner, event)).filter((event) => event !== null),
+    ),
     links: detail.link_tasks.map((link) => ({
       id: link.id,
       title: link.title,

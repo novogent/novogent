@@ -1,3 +1,6 @@
+import { kanban } from "@novogent/hermes";
+import { ORPCError } from "@orpc/server";
+
 import type { Access } from "../access/access";
 import { seesCard } from "../access/filters";
 import type { BlockedCard, HubBoard } from "../schemas/hub";
@@ -30,8 +33,12 @@ async function holderOf(
 const ms = (seconds: number | null | undefined) =>
   typeof seconds === "number" ? seconds * 1000 : null;
 
-const kindOf = (value: string | null | undefined): BlockedCard["kind"] =>
-  value === "needs_input" || value === "capability" || value === "transient" ? value : "other";
+const kindOf = (stuck: kanban.Stuck, value: string | null | undefined): BlockedCard["kind"] => {
+  if (stuck !== "asked") return stuck;
+  return value === "needs_input" || value === "capability" || value === "transient"
+    ? value
+    : "other";
+};
 
 async function readHome(
   source: CompanySource,
@@ -70,7 +77,7 @@ async function readHome(
     if (!route) board.boardRead = false;
     return route?.id;
   };
-  for (const { card, reason, since } of blocked ?? []) {
+  for (const { card, stuck, reason, since } of blocked ?? []) {
     if (card.idempotency_key && pending.has(card.idempotency_key)) continue;
     const id = await reference(card.id);
     if (!id) continue;
@@ -78,7 +85,7 @@ async function readHome(
       id,
       title: card.title,
       botId: assigned(card.assignee, since),
-      kind: kindOf(card.block_kind),
+      kind: kindOf(stuck, card.block_kind),
       reason,
       since: ms(since),
     });
@@ -110,8 +117,9 @@ export async function readBoard(source: CompanySource): Promise<HubBoard> {
 }
 
 /**
- * Answers a card blocked on a person: the answer becomes a comment in the person's name, which the
- * card's worker reads when it wakes, and Hermes unblocks the card back to where it left off.
+ * Answers a card waiting on a person: the answer becomes a comment in the person's name, which the
+ * card's worker reads when it wakes, and Hermes sends the card back to where it left off. A failed
+ * card is tried again with or without words; any other needs them.
  */
 export async function answerCard(
   source: CompanySource & { access: Access },
@@ -119,17 +127,29 @@ export async function answerCard(
   author: string,
 ): Promise<{ id: string }> {
   return withCompanyCard(source, input.id, async (home, id) => {
-    const read = await onBoard(source, home, { op: "readCard", id });
-    if (read.op !== "readCard") throw new BindingError("mismatch");
-    const card = boardValue(read.outcome);
-    if (!card) throw new CardGone(input.id);
+    const read = await onBoard(source, home, { op: "readCardDetail", id });
+    if (read.op !== "readCardDetail") throw new BindingError("mismatch");
+    const detail = boardValue(read.outcome);
+    if (!detail) throw new CardGone(input.id);
+    const card = detail.task;
     if (card.id !== id) throw new BindingError("mismatch");
     if (!seesCard(source.access, { botId: await holderOf(source, home.id, card) }))
       throw new CardGone(input.id);
-    if (card.status !== "blocked") throw new CardRefused(input.id);
-    const comment = await onBoard(source, home, { op: "comment", id, body: input.text, author });
-    if (comment.op !== "comment") throw new BindingError("mismatch");
-    boardValue(comment.outcome);
+    const wait = kanban.waitsOnPerson(card, detail.events);
+    if (!wait) throw new CardRefused(input.id);
+    if (!input.text && wait.stuck !== "failed") throw new ORPCError("BAD_REQUEST");
+    if (input.text) {
+      const comment = await onBoard(source, home, { op: "comment", id, body: input.text, author });
+      if (comment.op !== "comment") throw new BindingError("mismatch");
+      boardValue(comment.outcome);
+    }
+    // Hermes holds a ready card until it forgets what the attempt failed on, and it forgets that
+    // only when it releases a parked one.
+    if (card.status === "ready") {
+      const park = await onBoard(source, home, { op: "schedule", id, reason: "Trying again" });
+      if (park.op !== "schedule") throw new BindingError("mismatch");
+      boardValue(park.outcome);
+    }
     const release = await onBoard(source, home, { op: "makeReady", id });
     if (release.op !== "makeReady") throw new BindingError("mismatch");
     const released = boardValue(release.outcome);
