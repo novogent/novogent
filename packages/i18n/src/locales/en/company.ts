@@ -480,16 +480,22 @@ export const company = {
     by: "Paused by {{name}}.",
     at: "Paused on the server · {{time}}.",
     onServer: "Paused on the server.",
-    holds:
-      "Work already running finishes; no routine, task or message starts until someone resumes.",
-    paused: "All work is paused. Work already running finishes.",
-    resumed: "Work goes on. Routines that came due run once.",
+    holds: "Novogent blocks new work. Work already running may finish.",
+    paused: "Company pause requested.",
+    resumed: "Company pause lifted.",
+    requested: "Pause requested",
+    machines: "Machine status",
+    unconfirmed: "Machines yet to confirm their status: {{unresolved}} of {{total}}.",
+    independent:
+      "Paused separately: {{independent}} of {{total}} machines. Resuming the company leaves these pauses in place.",
     pauseFailed: "Couldn’t pause. Try again.",
     resumeFailed: "Couldn’t resume. Try again.",
-    rail: "Work paused",
+    rail: "Company pause",
   },
   budget: {
     title: "Budget",
+    authority:
+      "Connected machines need fresh permission for each model or tool call. Permission expires after that call. Work in progress can still incur costs.",
     stopPending: "Waiting for confirmation that {{bot}} has stopped.",
     stopFailed: "Couldn’t confirm the stop for {{bot}}. New work remains blocked.",
     resumePending: "Waiting for {{bot}} to confirm it can resume.",

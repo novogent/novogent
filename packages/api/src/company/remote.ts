@@ -184,6 +184,9 @@ export class RemoteHome {
           throw new BindingError("mismatch");
       } else if (command.kind === "confirm") {
         if (result.kind !== "confirm") throw new BindingError("mismatch");
+      } else if (command.kind === "pause") {
+        if (result.kind !== "pause" || command.desired !== result.desired)
+          throw new BindingError("mismatch");
       } else if (command.kind === "counts") {
         if (result.kind !== "counts") throw new BindingError("mismatch");
       } else if (command.kind === "probe") {
@@ -196,6 +199,7 @@ export class RemoteHome {
         if (
           result.kind === "publish" ||
           result.kind === "confirm" ||
+          result.kind === "pause" ||
           result.kind === "counts" ||
           result.kind === "probe" ||
           result.kind === "roster" ||
@@ -344,6 +348,12 @@ export class RemoteHome {
     );
     if (reply.kind !== "usage" || reply.days !== days) throw new BindingError("mismatch");
     return reply.value;
+  }
+
+  async reconcilePause(desired: boolean | null) {
+    const reply = await this.request({ kind: "pause", desired }, randomUUID());
+    if (reply.kind !== "pause") throw new BindingError("mismatch");
+    return reply.observed;
   }
 
   async conversationCounts() {

@@ -11,7 +11,14 @@ import {
   hostTarget as target,
   type PluginRelay,
 } from "./callbacks";
-import { botModels, installIdSchema, profiles, setup, type HermesHub } from "@novogent/hermes";
+import {
+  budget,
+  botModels,
+  installIdSchema,
+  profiles,
+  setup,
+  type HermesHub,
+} from "@novogent/hermes";
 import { eventIterator, ORPCError, os, type RouterClient } from "@orpc/server";
 import { z } from "zod";
 
@@ -73,6 +80,7 @@ const request = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("shown"), target, text: z.string().max(200_000) }),
   z.strictObject({ kind: z.literal("shows"), target, file: z.string().max(4096) }),
   z.strictObject({ kind: z.literal("page"), target, file: z.string().max(4096) }),
+  z.strictObject({ kind: z.literal("pause"), desired: z.boolean().nullable() }),
   z.strictObject({ kind: z.literal("counts") }),
   z.strictObject({ kind: z.literal("probe") }),
   z.strictObject({ kind: z.literal("confirm") }),
@@ -84,6 +92,11 @@ const request = z.discriminatedUnion("kind", [
 export type PeerRequest = z.infer<typeof request>;
 const outcome = z.discriminatedUnion("kind", [
   published,
+  z.strictObject({
+    kind: z.literal("pause"),
+    desired: z.boolean().nullable(),
+    observed: z.enum(["paused", "running", "independent"]),
+  }),
   spend.extend({ value: botUsageSchema }),
   z.strictObject({ kind: z.literal("budget"), target, result: budgetResult }),
   usage.extend({
@@ -212,7 +225,7 @@ export class PeerHost {
         return;
       }
       const home = await this.hub.discover(
-        command.kind === "probe" || command.kind === "counts"
+        command.kind === "probe" || command.kind === "counts" || command.kind === "pause"
           ? []
           : command.kind === "roster"
             ? command.expected
@@ -220,6 +233,12 @@ export class PeerHost {
       );
       signal.throwIfAborted();
       if (home.identity !== session.installation) throw new ORPCError("FORBIDDEN");
+      if (command.kind === "pause") {
+        const observed = await budget.reconcilePause(this.hub, session.company, command.desired);
+        signal.throwIfAborted();
+        yield { ...command, observed };
+        return;
+      }
       if (command.kind === "counts") {
         const counts = await setup.conversationCounts(this.hub);
         signal.throwIfAborted();

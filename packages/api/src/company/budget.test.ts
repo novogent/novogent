@@ -91,16 +91,12 @@ function fakeHermes(bots = [MAIN_ID, ADA_ID, BORA_ID]) {
       routines.get(botId)?.set(id, enabled);
     },
     botName: async (botId) => (botId === ADA_ID ? "ADA" : null),
-    paused: async () => pause.held,
-    pause: async (by) => {
-      if (pause.held) return false;
-      pause.held = { since: new Date(december(3)).toISOString(), by };
-      return true;
-    },
-    unpause: async () => {
-      const held = pause.held !== null;
-      pause.held = null;
-      return held;
+    pauses: async (desired) => {
+      if (pause.held?.by === null) return ["independent"];
+      if (desired === true)
+        pause.held = { since: new Date(december(3)).toISOString(), by: "company" };
+      if (desired === false) pause.held = null;
+      return [pause.held ? "paused" : "running"];
     },
   };
   return { hermes, spend, free, auxiliary, stopped, routines, cards, ended, pause };
@@ -559,7 +555,7 @@ test("pausing the company names who paused it and keeps that pause until someone
   });
   assert.equal(ticks, 1);
 
-  assert.equal(await desk.resumeAll(), true);
+  assert.equal(await desk.resumeAll(owner), true);
   assert.equal(await desk.isPaused(), false);
   assert.equal((await desk.state()).paused, null);
   assert.equal(ticks, 2);
@@ -573,12 +569,16 @@ test("resuming a company that is not paused changes nothing, and a budget stop o
   fake.spend.set(ADA_ID, 2);
   now.at += 60_000;
   await desk.check();
-  assert.equal(await desk.resumeAll(), false);
+  assert.equal(await desk.resumeAll(owner), false);
 
-  // A pause made on the server, outside Novogent, names no one and is lifted the same way.
+  // An independent pause remains in force when the company resumes (ADR-024).
   fake.pause.held = { since: null, by: null };
-  assert.deepEqual((await desk.state()).paused, { since: null, by: null });
-  assert.equal(await desk.resumeAll(), true);
+  assert.equal((await desk.state()).pauseDelivery.independent, 1);
+  assert.equal(await desk.isPaused(), true);
+  assert.equal(await desk.pauseAll(owner), true);
+  assert.equal(await desk.resumeAll(owner), true);
+  assert.equal(await desk.isPaused(), true);
+  assert.deepEqual(fake.pause.held, { since: null, by: null });
   assert.equal(await desk.stoppedBy(ADA_ID), "bot");
   assert.equal(fake.stopped.has(ADA_ID), true);
 });

@@ -8,7 +8,7 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | `company.setAppearance` / `.setLogo` / `.setName` | superadmin | appearance, logo or name | updated company presentation | [company](../../../../../packages/api/src/routers/company.ts) |
 | `organization.handOver` | superadmin | handover request | transfer result | [organization](../../../../../packages/api/src/routers/organization.ts) |
 | `actions.list` | protected | activity filters | activity feed | [actions](../../../../../packages/api/src/routers/actions.ts) |
-| `budget.pauseAll` / `.resumeAll` | protected | none | whether work paused or resumed | [budget](../../../../../packages/api/src/routers/budget.ts) |
+| `budget.pauseAll` / `.resumeAll` | protected | none | whether the company decision changed, with the actor recorded once per change | [budget](../../../../../packages/api/src/routers/budget.ts) |
 | `files.attachment` / `.page` / `.readText` / `.writeText` | protected | file reference or path and text for a write | attachment, page, text or write result | [files](../../../../../packages/api/src/routers/files.ts) |
 | `views.list` / `.history` / `.version` | protected | view or revision when needed | views, revisions or saved content | [views](../../../../../packages/api/src/routers/views.ts) |
 | `views.save` / `.remove` | protected | view definition or id | save or removal result | [views](../../../../../packages/api/src/routers/views.ts) |
@@ -38,7 +38,7 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | `goals.state` | protected | none | each goal's value this week and last week, target, recent values, projects and the work handed over for them; `weekStart`; `boardRead` | `GoalDesk` |
 | `goals.save` / `.archive` | protected | `id` optional, `title`, `target`, `unit`, `sourceFile` or null / `id` | `{ id, state }` / the new state, `NOT_FOUND`; an audit entry with its undo, rendered into every Bot's goals section | `GoalDesk` |
 | `goals.saveProject` / `.archiveProject` | protected | `id` optional, `goalId`, `title` / `id` | `{ id, state }` / the new state, `NOT_FOUND` | `GoalDesk` |
-| `budget.state` | protected | none | this month's spend per Bot and per model, models Hermes bills at nothing (`unpriced`), the budgets, warnings sent and stops in force; `canEdit` for the superadmin | `BudgetDesk` |
+| `budget.state` | protected | none | this month's spend per Bot and per model, models Hermes bills at nothing (`unpriced`), budgets, warnings, missing readings (`missing`), stop and release receipts (`delivery`), the company pause and readback counts (`pauseDelivery`), `canEdit` for the superadmin | `BudgetDesk` |
 | `budget.set` | superadmin | `botId` or null for the company, `limitCents` or null to remove, `warnPercent` | the new state; the budget applies at once and is an audit entry with its undo | `BudgetDesk` |
 | `budget.usage` | protected | `days`: 7, 30 or 90 | cost, tokens and model calls in all, per local day a conversation started (every day of the window), per model service with Hermes's name for it, per model and per Bot; `unpriced` when some calls cost nothing, and the Bots Hermes could not read | `company/usage.ts` |
 | `budget.resume` | superadmin | `botId` | `{ resumed }`; the Bot runs for the rest of the month until that budget changes | `BudgetDesk` |

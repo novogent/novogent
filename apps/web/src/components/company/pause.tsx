@@ -1,4 +1,4 @@
-import type { CompanyPause } from "@novogent/api/schemas/budget";
+import type { BudgetState, CompanyPause } from "@novogent/api/schemas/budget";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,13 +9,9 @@ import { useFileTime } from "@/components/files/shared";
 import { Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
-/**
- * The company-wide pause as the server reads it from Hermes, and the calls that make and end it.
- * Any member may do either. The budget state carries it, so the live budget ticks keep it current
- * on every open screen.
- */
 export function usePause(): {
   paused: CompanyPause | null;
+  delivery: BudgetState["pauseDelivery"] | undefined;
   pause: () => void;
   resume: () => void;
   busy: boolean;
@@ -42,6 +38,7 @@ export function usePause(): {
   });
   return {
     paused: state.data?.paused ?? null,
+    delivery: state.data?.pauseDelivery,
     pause: () => pause.mutate(),
     resume: () => resume.mutate(),
     busy: pause.isPending || resume.isPending,
@@ -49,9 +46,10 @@ export function usePause(): {
 }
 
 /** Who paused the company and when, in a line; what running work does when no one is named. */
-function usePauseLine(paused: CompanyPause): string {
+function usePauseLine(paused: CompanyPause | null): string {
   const { t } = useTranslation();
   const when = useFileTime();
+  if (!paused) return "";
   const name = paused.by?.name;
   const time = paused.since === null ? null : when(paused.since, true);
   if (name && time) return t("company.pause.byAt", { name, time });
@@ -60,46 +58,52 @@ function usePauseLine(paused: CompanyPause): string {
   return t("company.pause.onServer");
 }
 
-/**
- * The notice a paused company shows where work would start (a chat, a group, the routines, the
- * budget): what holds, who paused it and when, and Resume, which ends the pause for everyone.
- */
 export function PausedNotice({ className }: { className?: string }) {
-  const { paused, resume, busy } = usePause();
-  if (!paused) return null;
-  return <PausedLines paused={paused} resume={resume} busy={busy} className={className} />;
-}
-
-function PausedLines({
-  paused,
-  resume,
-  busy,
-  className,
-}: {
-  paused: CompanyPause;
-  resume: () => void;
-  busy: boolean;
-  className?: string | undefined;
-}) {
   const { t } = useTranslation();
+  const { paused, delivery, resume, busy } = usePause();
   const line = usePauseLine(paused);
+  if (!delivery) return null;
+  const { total, pending, failed, independent } = delivery;
+  const unresolved = pending + failed;
+  if (!paused && !unresolved && !independent) return null;
   return (
-    <section role="status" aria-labelledby="company-paused" data-paused className={className}>
+    <section
+      role="status"
+      aria-labelledby="company-paused"
+      data-paused={paused ? true : undefined}
+      className={className}
+    >
       <Notice
         tone="warning"
         icon={<CirclePause strokeWidth={2} />}
         action={
-          <Button size="sm" variant="primary" data-action="resume-all" busy={busy} onClick={resume}>
-            {t("company.pause.resume")}
-          </Button>
+          paused ? (
+            <Button
+              size="sm"
+              variant="primary"
+              data-action="resume-all"
+              busy={busy}
+              onClick={resume}
+            >
+              {t("company.pause.resume")}
+            </Button>
+          ) : null
         }
       >
         <h2 id="company-paused" className="font-semibold">
-          {t("company.pause.title")}
+          {paused
+            ? unresolved
+              ? t("company.pause.requested")
+              : t("company.pause.title")
+            : t("company.pause.machines")}
         </h2>
-        <p className="mt-0.5 text-footnote text-ink-2">
-          {line} {t("company.pause.holds")}
-        </p>
+        {paused ? (
+          <p className="mt-0.5 text-footnote text-ink-2">
+            {line} {t("company.pause.holds")}
+          </p>
+        ) : null}
+        {unresolved ? <p>{t("company.pause.unconfirmed", { unresolved, total })}</p> : null}
+        {independent ? <p>{t("company.pause.independent", { independent, total })}</p> : null}
       </Notice>
     </section>
   );

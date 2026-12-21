@@ -96,12 +96,13 @@ export async function resumeBot(hub: HermesHub, profile: string): Promise<void> 
 // The company-wide pause is the sentinel in the root every profile shares: Hermes reads a profile's
 // home and then the root, so it holds every Bot's cron, Kanban and goal dispatch and new turns, and
 // lets work already running finish. `hermes pause`, `/pause` in a messaging chat and Novogent write
-// the same file, so whoever wrote it, the company is paused while it exists.
+// the same file. A company resume can lift only the stop written for that company.
 
 /** The company-wide pause in force: since when and by whom (`person:<id>`, `bot:<id>`), when known. */
 export interface CompanyPause {
   since: string | null;
   by: string | null;
+  company: string | null;
 }
 
 /** The body `hermes pause` writes, and the writer Novogent adds; Hermes reads only the first two. */
@@ -109,6 +110,7 @@ const pauseBodySchema = z.object({
   engaged_at: z.string().nullish(),
   reason: z.string().nullish(),
   by: z.string().nullish(),
+  novogent_company: z.string().min(1).nullish(),
 });
 
 const roots = new WeakMap<HermesHub, string>();
@@ -136,7 +138,7 @@ export async function companyPause(hub: HermesHub): Promise<CompanyPause | null>
     body = await readFile(sentinel, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    return { since: null, by: null };
+    return { since: null, by: null, company: null };
   }
   let parsed: unknown = null;
   try {
@@ -145,32 +147,44 @@ export async function companyPause(hub: HermesHub): Promise<CompanyPause | null>
     // An empty or hand-made sentinel pauses all the same.
   }
   const read = pauseBodySchema.safeParse(parsed);
-  return { since: read.data?.engaged_at ?? null, by: read.data?.by ?? null };
+  return {
+    since: read.data?.engaged_at ?? null,
+    by: read.data?.by ?? null,
+    company: read.data?.novogent_company ?? null,
+  };
 }
 
 /**
  * Pauses every Bot's new work, naming `by` as who paused it. Returns false and leaves the sentinel
  * as it is when the company is already paused, so the pause keeps its first moment and author.
  */
-export async function pauseCompany(hub: HermesHub, by: string | null): Promise<boolean> {
+export async function pauseCompany(
+  hub: HermesHub,
+  by: string | null,
+  company: string,
+): Promise<boolean> {
   const body = {
     engaged_at: new Date().toISOString(),
     reason: "paused from Novogent",
+    novogent_company: company,
     ...(by ? { by } : {}),
   };
   return createSentinel(join(await rootHome(hub), SENTINEL), body);
 }
 
-/**
- * Lifts the company-wide pause, whoever wrote it; a Bot's budget stop lives in its own home and
- * stays. Returns false when the company was not paused.
- */
-export async function resumeCompany(hub: HermesHub): Promise<boolean> {
-  const sentinel = join(await rootHome(hub), SENTINEL);
-  const held = await readFile(sentinel).then(
-    () => true,
-    (error: NodeJS.ErrnoException) => error.code !== "ENOENT",
-  );
-  if (held) await rm(sentinel, { force: true });
-  return held;
+/** A separate root pause continues to hold even when every company budget is clear. */
+export async function resumeCompany(hub: HermesHub, company: string): Promise<boolean> {
+  const prior = await companyPause(hub);
+  if (!prior || prior.company !== company) return false;
+  await rm(join(await rootHome(hub), SENTINEL), { force: true });
+  return true;
+}
+
+/** Report the observed local state. A successful write is not evidence that the stop still holds. */
+export async function reconcilePause(hub: HermesHub, company: string, paused: boolean | null) {
+  if (paused === true) await pauseCompany(hub, null, company);
+  if (paused === false) await resumeCompany(hub, company);
+  const observed = await companyPause(hub);
+  if (!observed) return "running";
+  return observed.company === company ? "paused" : "independent";
 }

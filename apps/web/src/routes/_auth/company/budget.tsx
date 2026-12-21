@@ -145,6 +145,9 @@ function BudgetScreen() {
       ) : (
         <>
           <PausedNotice className={wide ? "mb-4" : "mb-3"} />
+          {period === "now" && state.data.pauseDelivery.total > 1 ? (
+            <p className="mb-3 text-footnote text-ink-2">{t("company.budget.authority")}</p>
+          ) : null}
           {period === "now" && state.data.missing.length > 0 ? (
             <p
               id="budget-missing"

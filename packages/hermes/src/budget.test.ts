@@ -4,7 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
-import { companyPause, pauseCompany, resumeBot, stopBot } from "./budget";
+import {
+  companyPause,
+  pauseCompany,
+  reconcilePause,
+  resumeBot,
+  resumeCompany,
+  stopBot,
+} from "./budget";
 import { HermesHub } from "./hub";
 
 async function profile(t: TestContext, name = "ada") {
@@ -40,10 +47,21 @@ test("a manual pause replacing a budget stop is still in force after resume", as
   assert.equal(await readFile(sentinel, "utf8"), replacement);
 });
 
+test("a company resume cannot clear an independent root stop", async (t) => {
+  const { hub, sentinel } = await profile(t, "default");
+  assert.equal(await reconcilePause(hub, "first", true), "paused");
+  assert.equal(await resumeCompany(hub, "other"), false);
+  assert.equal(await reconcilePause(hub, "first", false), "running");
+  await writeFile(sentinel, "manual");
+  assert.equal(await reconcilePause(hub, "first", true), "independent");
+  assert.equal(await reconcilePause(hub, "first", false), "independent");
+  assert.equal(await readFile(sentinel, "utf8"), "manual");
+});
+
 test("only the first concurrent pause owns the company sentinel", async (t) => {
   const { hub } = await profile(t, "default");
   const authors = ["person:a", "person:b", "person:c"];
-  const results = await Promise.all(authors.map((by) => pauseCompany(hub, by)));
+  const results = await Promise.all(authors.map((by) => pauseCompany(hub, by, "first")));
   assert.equal(results.filter(Boolean).length, 1);
   assert.equal((await companyPause(hub))?.by, authors[results.indexOf(true)]);
 });

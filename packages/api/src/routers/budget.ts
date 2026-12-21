@@ -67,11 +67,7 @@ export const budgetRouter = {
       return { ...(await desk.state()), canEdit: true };
     }),
 
-  /**
-   * Pauses the whole company at once: no routine, task, goal step or message to a Bot starts until
-   * someone resumes, on every channel; work already running finishes. Any member may pause, as any
-   * member may pause a routine; `paused` is false when the company was already paused.
-   */
+  /** Record the pause immediately. The state reports which machines have confirmed it. */
   pauseAll: protectedProcedure
     .output(z.object({ paused: z.boolean() }))
     .handler(async ({ context }) => ({
@@ -79,13 +75,12 @@ export const budgetRouter = {
     })),
 
   /**
-   * Ends the company-wide pause, whoever made it; held routines catch up once and waiting tasks
-   * start. A Bot its budget stopped stays stopped.
+   * Lift the company pause. Independent root pauses and Bot budgets continue to hold.
    */
   resumeAll: protectedProcedure
     .output(z.object({ resumed: z.boolean() }))
     .handler(async ({ context }) => ({
-      resumed: await budgetDesk(context).resumeAll(),
+      resumed: await budgetDesk(context).resumeAll(context.actor),
     })),
 
   /** Lets a Bot a budget stopped run for the rest of the month. */

@@ -18,7 +18,10 @@ const server = createServer((request, response) => {
     log({ key: request.method + " " + url.pathname, profile, body: body ? JSON.parse(body) : null });
     const refused = profile === process.env.HERMES_FAKE_REFUSE;
     response.writeHead(refused ? 500 : 200, { "content-type": "application/json" });
-    response.end(JSON.stringify(refused ? { detail: "refused" } : url.pathname === "/api/cron/jobs" ? [] : { ok: true }));
+    const result = url.pathname === "/api/profiles"
+      ? { profiles: [{ name: "default", path: process.env.HERMES_HOME, is_default: true }] }
+      : url.pathname === "/api/cron/jobs" ? [] : { ok: true };
+    response.end(JSON.stringify(refused ? { detail: "refused" } : result));
   });
 });
 server.listen(0, "127.0.0.1", () => console.log("HERMES_BACKEND_READY port=" + server.address().port));

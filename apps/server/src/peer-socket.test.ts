@@ -1,4 +1,5 @@
 import { FAKE_HERMES } from "@novogent/api/company/policy.fixtures";
+import { budgetRouter } from "@novogent/api/routers/budget";
 import { companyRouter } from "@novogent/api/routers/company";
 import { call } from "@orpc/server";
 import { existsSync, watch } from "node:fs";
@@ -98,6 +99,7 @@ test(
     main.install.bin = bin;
     second.install.home = home;
     second.install.bin = bin;
+    await mkdir(main.install.home);
     const context = {
       db,
       installations,
@@ -191,6 +193,12 @@ test(
     assert.equal(rows[0]?.botId, binding.botId);
     assert.equal(rows[0]?.actorKind, "bot");
     const old = await readRevision();
+    assert.equal(await allowed(first, old.revision), true);
+    await call(budgetRouter.pauseAll, undefined, { context });
+    assert.equal(existsSync(join(home, "ESTOP")), true);
+    assert.equal(await allowed(first, old.revision), false);
+    await call(budgetRouter.resumeAll, undefined, { context });
+    assert.equal(existsSync(join(home, "ESTOP")), false);
     assert.equal(await allowed(first, old.revision), true);
     await manage("disconnect");
     await first.link.closed;

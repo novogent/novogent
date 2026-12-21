@@ -84,11 +84,7 @@ const budgetMonthSchema = z.object({
 });
 export type BudgetMonth = z.infer<typeof budgetMonthSchema>;
 
-/**
- * Every Bot's new work held at once: no routine, task, goal step or message starts until someone
- * resumes; work already running finishes. `since` and `by` are null for a pause made on the
- * server itself, outside Novogent.
- */
+/** The company's decision. Delivery to each home is measured independently. */
 export const companyPauseSchema = z.object({
   since: z.number().nullable(),
   by: z.object({ kind: z.enum(["person", "bot"]), id: z.string(), name: z.string() }).nullable(),
@@ -107,7 +103,13 @@ export const budgetStateSchema = budgetMonthSchema.extend({
       workEnded: z.boolean().nullable(),
     }),
   ),
-  /** The company-wide pause in force, or null; null too while Hermes cannot be asked. */
+  pauseDelivery: z.object({
+    total: z.int().nonnegative(),
+    confirmed: z.int().nonnegative(),
+    pending: z.int().nonnegative(),
+    failed: z.int().nonnegative(),
+    independent: z.int().nonnegative(),
+  }),
   paused: companyPauseSchema.nullable(),
   rules: z.array(budgetRuleSchema),
   /** Whether the signed-in person may change budgets and resume Bots (the superadmin). */

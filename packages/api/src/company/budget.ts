@@ -10,12 +10,13 @@ import {
   type StoredUsage,
 } from "@novogent/db/schema/budget";
 import { auditEntry, decision } from "@novogent/db/schema/company";
-import { type botModels, budget as hermesBudget } from "@novogent/hermes";
+import type { botModels } from "@novogent/hermes";
 import { and, asc, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
 
 import { activeBinding, BindingError } from "./bindings";
 import { controlBudget, type BudgetAction } from "./budget-actions";
 import { companyDirectory, type CompanySource } from "./installations";
+import { latestPause, recordPause, rootPauses, type RootState } from "./pause";
 import { companySpend } from "./usage";
 import { notifierFor } from "../push/notifier";
 import {
@@ -25,7 +26,6 @@ import {
   type BudgetState,
   type BudgetStopper,
   type BudgetValues,
-  type CompanyPause,
 } from "../schemas/budget";
 import type { NoteFact } from "../schemas/notifications";
 import { CompanyDesk } from "./desk";
@@ -102,12 +102,7 @@ export interface BudgetHermes {
   enabledRoutines(botId: string): Promise<string[]>;
   setRoutine(botId: string, id: string, enabled: boolean): Promise<void>;
   botName(botId: string): Promise<string | null>;
-  /** The company-wide pause in force, or null. */
-  paused(): Promise<hermesBudget.CompanyPause | null>;
-  /** Holds every Bot's new work; false when the company was already paused. */
-  pause(by: string | null): Promise<boolean>;
-  /** Lifts the company-wide pause; false when there was none. */
-  unpause(): Promise<boolean>;
+  pauses(desired: boolean | null, botId?: string): Promise<RootState[]>;
 }
 
 /** The Bots a rule covers among `bots`: every one, the rule's Bot, or the team's. */
@@ -181,9 +176,7 @@ export function budgetHermes(context: CompanySource): BudgetHermes {
     },
     botName: async (botId) =>
       (await companyDirectory(context)).bots.find((bot) => bot.id === botId)?.name ?? null,
-    paused: async () => hermesBudget.companyPause(await context.hermes()),
-    pause: async (by) => hermesBudget.pauseCompany(await context.hermes(), by),
-    unpause: async () => hermesBudget.resumeCompany(await context.hermes()),
+    pauses: (desired, botId) => rootPauses(context, desired, botId),
   };
 }
 
@@ -312,10 +305,9 @@ export class BudgetDesk extends CompanyDesk {
   private async pass(): Promise<void> {
     try {
       const hermes = await this.hermes();
+      await this.notePause(hermes);
       await this.read(hermes);
       await this.apply(hermes);
-      // A pause made on the server itself (`hermes pause`, `/pause` in a chat) reaches screens here.
-      await this.notePause(hermes);
     } catch (error) {
       this.options.log?.(`budget: spend was not read (${String(error)})`);
     } finally {
@@ -404,7 +396,7 @@ export class BudgetDesk extends CompanyDesk {
   /** The budgets, spend and stops, as the Budget screen shows them, and the month before. */
   async state(): Promise<Omit<BudgetState, "canEdit">> {
     const month = monthOf(this.now());
-    const [rules, spends, stops, warnedRows, lines, paused] = await Promise.all([
+    const [rules, spends, stops, warnedRows, lines, pause] = await Promise.all([
       this.db.select().from(budgetRule).orderBy(asc(budgetRule.id)),
       this.spends(),
       activeStops(this.db),
@@ -423,7 +415,7 @@ export class BudgetDesk extends CompanyDesk {
       month,
       missing: [...this.missing],
       delivery,
-      paused,
+      ...pause,
       rules: rules.map((rule) => ({
         botId: rule.botId,
         team: rule.team,
@@ -608,7 +600,7 @@ export class BudgetDesk extends CompanyDesk {
 
   /** A release is effective only after the destination has reconciled its held work. */
   async canStart(botId: string) {
-    if ((await this.isPaused()) || (await this.stoppedBy(botId))) return false;
+    if ((await this.isPaused(botId)) || (await this.stoppedBy(botId))) return false;
     const [pending] = await this.db
       .select({ id: budgetEvent.id })
       .from(budgetEvent)
@@ -631,51 +623,67 @@ export class BudgetDesk extends CompanyDesk {
 
   // ── The company-wide pause ────────────────────────────────────────────────
 
-  /** Whether the company is paused; false while Hermes cannot say, since then nothing runs. */
-  async isPaused(): Promise<boolean> {
-    const hermes = await this.hermes().catch(() => null);
-    return (await hermes?.paused().catch(() => null)) != null;
+  /** A company decision blocks immediately. A separate local pause applies only to its own Bots. */
+  async isPaused(botId?: string): Promise<boolean> {
+    const decision = await latestPause(this.db);
+    if (decision?.paused) return true;
+    const roots = await (await this.hermes()).pauses(null, botId);
+    return roots.some(
+      (state) => state === "paused" || state === "independent" || (decision && state !== "running"),
+    );
   }
 
-  /**
-   * Holds every Bot's new work until someone resumes: Hermes's own pause, which lets work already
-   * running finish. False when the company was already paused; that pause keeps its author.
-   */
-  async pauseAll(actor: Actor): Promise<boolean> {
-    const hermes = await this.hermes();
-    const paused = await hermes.pause(actor.kind === "system" ? null : `${actor.kind}:${actor.id}`);
-    await this.notePause(hermes);
-    return paused;
+  pauseAll(actor: Actor) {
+    return this.decidePause(actor, true);
+  }
+  resumeAll(actor: Actor) {
+    return this.decidePause(actor, false);
   }
 
-  /** Lifts the company-wide pause, whoever made it; budget stops stay. False when there was none. */
-  async resumeAll(): Promise<boolean> {
-    const hermes = await this.hermes();
-    const resumed = await hermes.unpause();
-    await this.notePause(hermes);
-    return resumed;
+  private async decidePause(actor: Actor, paused: boolean) {
+    const changed = await recordPause(this.db, actor, paused, this.now());
+    await this.notePause(await this.hermes());
+    return changed;
   }
 
-  /** Tells open screens when the pause changed since the last look, wherever it was made. */
-  private async notePause(hermes: BudgetHermes): Promise<void> {
-    const seen = JSON.stringify(await hermes.paused().catch(() => null));
-    if (this.pauseSeen !== seen) this.changed();
-    this.pauseSeen = seen;
+  private pauseTail = Promise.resolve();
+
+  private notePause(hermes: BudgetHermes) {
+    const deliver = this.pauseTail.then(async () => {
+      const decision = await latestPause(this.db);
+      const observed = await hermes.pauses(decision?.paused ?? null);
+      const seen = JSON.stringify([decision?.id, observed]);
+      if (this.pauseSeen !== seen) this.changed();
+      this.pauseSeen = seen;
+    });
+    this.pauseTail = deliver.catch(() => undefined);
+    return deliver;
   }
 
-  /** The pause as screens show it, its author named; null with no pause or no answer from Hermes. */
-  private async pauseView(): Promise<CompanyPause | null> {
-    const hermes = await this.hermes().catch(() => null);
-    const pause = await hermes?.paused().catch(() => null);
-    if (!pause) return null;
-    const since = pause.since ? Date.parse(pause.since) : Number.NaN;
-    const key = pause.by;
-    const kind = key?.startsWith("person:") ? "person" : key?.startsWith("bot:") ? "bot" : null;
-    const id = key && kind ? key.slice(kind.length + 1) : "";
-    const name = key && kind ? (await this.memberNames([key])).get(key) : undefined;
+  private async pauseView(): Promise<Pick<BudgetState, "paused" | "pauseDelivery">> {
+    const event = await latestPause(this.db);
+    const roots = await (await this.hermes()).pauses(null);
+    const wanted = event?.paused ? "paused" : "running";
+    const pauseDelivery = {
+      total: roots.length,
+      confirmed: roots.filter((state) => state === wanted).length,
+      independent: roots.filter((state) => state === "independent").length,
+      failed: roots.filter((state) => state === "failed").length,
+      pending: roots.filter(
+        (state) => state === "pending" || state === (wanted === "paused" ? "running" : "paused"),
+      ).length,
+    };
+    if (!event?.paused) return { paused: null, pauseDelivery };
+    const kind = event.actorKind,
+      id = event.actorId;
+    const key = `${kind}:${id}`;
+    const name = id ? (await this.memberNames([key])).get(key) : null;
     return {
-      since: Number.isFinite(since) ? since : null,
-      by: kind && id ? { kind, id, name: name ?? id } : null,
+      paused: {
+        since: event.at.getTime(),
+        by: id && kind !== "system" ? { kind, id, name: name ?? id } : null,
+      },
+      pauseDelivery,
     };
   }
 

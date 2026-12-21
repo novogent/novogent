@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
-import { budgetEvent } from "@novogent/db/schema/budget";
+import { budgetEvent, companyPauseEvent } from "@novogent/db/schema/budget";
 import { budget } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
@@ -87,6 +87,38 @@ async function setup(t: TestContext) {
     roots,
   };
 }
+
+test("a company pause survives a partition and desk restart and leaves a narrower stop intact", async (t) => {
+  const { context, actor, other, desk, flags, rule, id, connect, roots } = await setup(t);
+  const sentinels = () => roots.map((root) => existsSync(join(root, "ESTOP")));
+  await rule(other.id, null, 40);
+  await context.installations.disconnect(id);
+  const pause = () => call(appRouter.budget.pauseAll, undefined, { context });
+  assert.equal((await pause()).paused, true);
+  assert.equal((await pause()).paused, false);
+  assert.deepEqual(sentinels(), [true, false]);
+  assert.equal((await desk.state()).pauseDelivery.pending, 1);
+  await context.installations.attachRemote(connect(), id);
+  const recovered = new BudgetDesk(context.db, async () => budgetHermes(context));
+  await recovered.check();
+  assert.equal(await recovered.isPaused(), true);
+  assert.deepEqual(sentinels(), [true, true]);
+  assert.equal((await recovered.state()).pauseDelivery.confirmed, 2);
+  await context.installations.disconnect(id);
+  assert.equal(await recovered.resumeAll(actor), true);
+  assert.deepEqual(sentinels(), [false, true]);
+  await context.installations.attachRemote(connect(), id);
+  await desk.check();
+  assert.deepEqual(sentinels(), [false, false]);
+  assert.deepEqual(flags(), [false, true]);
+  assert.deepEqual(
+    (await context.db.select().from(companyPauseEvent)).map((row) => [row.actorId, row.paused]),
+    [
+      [actor.id, true],
+      [actor.id, false],
+    ],
+  );
+});
 
 test("an offline stop and its later release survive separate desk restarts without replaying the audit", async (t) => {
   const { context, other, desk, flags, rule, id, connect } = await setup(t);
