@@ -3,7 +3,7 @@
  * an SVG: the desktop shell's icons at runtime and the app icon files the icon scripts write.
  * Shapes sit in a unit box; layers paint back to front.
  */
-import { NOVOGENT_MARK } from "@novogent/tokens";
+import { MARK_PATHS } from "./mark.ts";
 
 export type Rgb = readonly [number, number, number];
 
@@ -48,7 +48,7 @@ function cubicPoints(from: Point, a: Point, b: Point, end: Point, steps: number)
   });
 }
 
-/** A path of absolute M, L, C and Z only, the commands `NOVOGENT_MARK` is written in. */
+/** A path of absolute M, L, C and Z only, the commands `MARK_PATHS` is written in. */
 function outlineOf(d: string): Outline {
   const tokens = d.match(/[MLCZ]|-?\d*\.?\d+/g) ?? [];
   const rings: Point[][] = [];
@@ -97,14 +97,13 @@ function insideOutline({ rings, min, max }: Outline, x: number, y: number): bool
   return inside;
 }
 
-const BODY = outlineOf(NOVOGENT_MARK.body);
-const STEM = outlineOf(NOVOGENT_MARK.stem);
-const BALL = outlineOf(NOVOGENT_MARK.ball);
+const BODY = outlineOf(MARK_PATHS.body);
+const BALL = outlineOf(MARK_PATHS.ball);
 
-/** Novogent's mark in the square from `from` to `to`: its ink (body and stem) and its ball. */
+/** Novogent's mark in the square from `from` to `to`: its ink (the body) and its ball. */
 export function markShapes(from: number, to: number): { ink: RasterShape[]; ball: RasterShape[] } {
   const at = (outline: Outline): RasterShape => ({ kind: "outline", outline, from, to });
-  return { ink: [at(STEM), at(BODY)], ball: [at(BALL)] };
+  return { ink: [at(BODY)], ball: [at(BALL)] };
 }
 
 function inside(shape: RasterShape, x: number, y: number): boolean {

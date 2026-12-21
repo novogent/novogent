@@ -4,7 +4,7 @@
  * it relates to, and hands what the person types back to it; the main process checks the address
  * and opens it.
  */
-import { NOVOGENT_MARK } from "@novogent/tokens";
+import { MARK_PATHS } from "@novogent/avatar";
 
 import { isInstallFlow } from "../shared/install.ts";
 import {
@@ -92,9 +92,8 @@ function drawMark(id: string): void {
   const mark = document.getElementById(id);
   if (!(mark instanceof SVGSVGElement)) throw new Error(`The address page has no #${id}`);
   const parts = [
-    { d: NOVOGENT_MARK.stem, paint: "fill-current" },
-    { d: NOVOGENT_MARK.body, paint: "fill-current", evenOdd: true },
-    { d: NOVOGENT_MARK.ball, paint: "fill-mark" },
+    { d: MARK_PATHS.body, paint: "fill-current", evenOdd: true },
+    { d: MARK_PATHS.ball, paint: "fill-mark" },
   ];
   for (const { d, paint, evenOdd } of parts) {
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");

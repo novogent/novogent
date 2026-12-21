@@ -1,6 +1,6 @@
 /**
  * The shell's icons, drawn in code so the count on the tray and the taskbar can be any number
- * and every size stays sharp: the Novogent mark (`NOVOGENT_MARK` in packages/tokens) on its tile, a
+ * and every size stays sharp: the Novogent mark (`MARK_PATHS` in packages/avatar) on its tile, a
  * template version for the macOS menu bar, and a count badge, drawn by `rasterize` in
  * packages/avatar into premultiplied BGRA, the layout `nativeImage.createFromBitmap` takes.
  */

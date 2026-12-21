@@ -1,4 +1,4 @@
-import { NOVOGENT_MARK } from "@novogent/tokens";
+import { MARK_PATHS } from "@novogent/avatar";
 
 /**
  * Novogent's mark: the body in the ink of the ground it stands on (`currentColor`), so it reads on
@@ -13,9 +13,8 @@ export function NovogentMark({ className }: { className: string }) {
       className={className}
       data-novogent-mark=""
     >
-      <path d={NOVOGENT_MARK.stem} fill="currentColor" />
-      <path d={NOVOGENT_MARK.body} fill="currentColor" fillRule="evenodd" />
-      <path d={NOVOGENT_MARK.ball} className="fill-mark" />
+      <path d={MARK_PATHS.body} fill="currentColor" fillRule="evenodd" />
+      <path d={MARK_PATHS.ball} className="fill-mark" />
     </svg>
   );
 }

@@ -10,6 +10,7 @@
     "start": "vite",
     "check-types": "heavy-lock sh -c 'tsc -b ../../packages/api && vite build && tsc --noEmit'",
     "generate-pwa-assets": "pwa-assets-generator",
+    "icon": "node scripts/app-icon.mts",
     "env:generate": "varlock codegen"
   },
   "dependencies": {

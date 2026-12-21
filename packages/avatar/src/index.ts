@@ -30,6 +30,7 @@ export {
   type HeadPaint,
   type HeadTone,
 } from "./look.ts";
+export { MARK_PATHS } from "./mark.ts";
 export {
   markShapes,
   rasterize,

@@ -520,7 +520,7 @@ test("the mark's eyes are cut out of its body", () => {
     ...data.subarray((y * width + x) * 4, (y * width + x) * 4 + 4),
   ];
   // The app icon draws the mark's 64 box from 0.18 to 0.82: its point (32, 50) on the body lands
-  // on pixel (32, 43) of 64, and (24, 38) in the left eye on pixel (26, 35).
+  // on pixel (32, 43) of 64, and (23, 36) in the left eye on pixel (26, 34).
   const icon = appIcon(64);
   const [r, g, b] = oklchToRgb(
     NOVOGENT_MARK.tileInk.l,
@@ -528,10 +528,10 @@ test("the mark's eyes are cut out of its body", () => {
     NOVOGENT_MARK.tileInk.h,
   );
   assert.deepEqual(pixel(icon, 32, 43), [b, g, r, 255], "the body is the tile's ink");
-  assert.notDeepEqual(pixel(icon, 26, 35), [b, g, r, 255], "the eye shows the tile");
+  assert.notDeepEqual(pixel(icon, 26, 34), [b, g, r, 255], "the eye shows the tile");
   const template = templateIcon(64);
   assert.equal(pixel(template, 32, 50)[3], 255, "the body is opaque");
-  assert.equal(pixel(template, 24, 38)[3], 0, "the eye is clear for the system's tint");
+  assert.equal(pixel(template, 23, 35)[3], 0, "the eye is clear for the system's tint");
 });
 
 test("a wake reaches the page only in one of its two shapes", () => {

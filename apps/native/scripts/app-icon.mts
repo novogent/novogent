@@ -1,8 +1,8 @@
 /**
- * Writes the phone app's icons into assets/images from Novogent's mark (`NOVOGENT_MARK` and
- * `APP_ICON` in packages/tokens), drawn by the same `rasterize` the desktop shell uses, so every
- * platform shows one icon. app.json names the files; run `pnpm --filter native icon` after the mark
- * or its colours change, and commit the files it writes.
+ * Writes the phone app's icons into assets/images from Novogent's mark (`MARK_PATHS` in
+ * packages/avatar, its colours and `APP_ICON` in packages/tokens), drawn by the same `rasterize`
+ * the desktop shell uses, so every platform shows one icon. app.json names the files; run
+ * `pnpm --filter native icon` after the mark or its colours change, and commit the files it writes.
  */
 import { writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";

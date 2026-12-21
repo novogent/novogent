@@ -8,11 +8,11 @@ adapted file points there. The design, the states and where each way of drawing 
 
 ## Entries
 
-| Import                     | Holds                                                                        | Runs on                                     |
-| -------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------- |
-| `@novogent/avatar`         | the look, its choices and defaults, the still drawing, the bitmap rasterizer | anything; it imports only `packages/tokens` |
-| `@novogent/avatar/element` | the live face `<ng-avatar>`, the skins' painters, `pictureOf`                | a browser; load it with `import()`          |
-| `@novogent/avatar/png`     | `rasterize`'s bitmap as a PNG                                                | Node                                        |
+| Import                     | Holds                                                                                         | Runs on                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `@novogent/avatar`         | the look, its choices and defaults, the still drawing, Novogent's mark, the bitmap rasterizer | anything; it imports only `packages/tokens` |
+| `@novogent/avatar/element` | the live face `<ng-avatar>`, the skins' painters, `pictureOf`                                 | a browser; load it with `import()`          |
+| `@novogent/avatar/png`     | `rasterize`'s bitmap as a PNG                                                                 | Node                                        |
 
 ## The look
 
@@ -27,9 +27,12 @@ adapted file points there. The design, the states and where each way of drawing 
   plays, and the voice looks, whose colours are in `src/voice-colors.ts`.
 - `src/still.ts`: `stillFace(look, eyes)` gives a head, two eyes and an antenna as path data in a
   box of `AVATAR_BOX`, which web and native can both draw.
+- `src/mark.ts`: Novogent's mark is a Bot: `NOVOGENT_FACE` (the plain head with the eyes of a
+  finished task) and `MARK_PATHS`, its still face in a 64 box in absolute M, L, C and Z, which every
+  SVG of the mark and the rasterizer draw. Its colours are `NOVOGENT_MARK` in `packages/tokens`.
 - `src/raster.ts`: `rasterize` draws shapes and paths into a premultiplied BGRA bitmap;
-  `markShapes` places Novogent's mark (`NOVOGENT_MARK` in `packages/tokens`) in it. The desktop
-  shell draws its icons with it, and the icon scripts of the desktop and phone apps write theirs.
+  `markShapes` places the mark in it. The desktop shell draws its icons with it, and the icon
+  scripts of the desktop and phone apps write theirs.
 
 ## The engine
 
