@@ -33,7 +33,7 @@ import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { trustedOriginsFor } from "@novogent/auth";
 import { APP_BRIDGE } from "@novogent/core/app-bridge";
 import { markdownReport } from "@novogent/core/markdown";
-import { applyMigrations } from "@novogent/db/migrate";
+import { applyMigrations, requireCompatibleStore } from "@novogent/db/migrate";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { onError, ORPCError } from "@orpc/server";
@@ -57,6 +57,7 @@ import { serveWebApp } from "./web-app";
 // An installed server brings its database to the schema it ships with before it answers anyone;
 // development applies the schema with `drizzle-kit push` and sets no folder.
 if (ENV.NOVOGENT_MIGRATIONS_DIR) await applyMigrations(db, ENV.NOVOGENT_MIGRATIONS_DIR);
+else await requireCompatibleStore(db.$client);
 
 const app = new Hono();
 

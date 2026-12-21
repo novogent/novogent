@@ -2,7 +2,7 @@ import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 
-import { BINDING_SCHEMA_CHECK } from "./binding-schema";
+import { UNBOUND_BOT } from "./binding-schema";
 import type { Database } from "./index";
 
 /**
@@ -26,7 +26,7 @@ export interface MigrationTrial {
 const MIGRATIONS_TABLE = "__drizzle_migrations";
 
 /** A profile name cannot tell us which installation owned an existing record. */
-async function requireCompatibleStore(client: Client): Promise<void> {
+export async function requireCompatibleStore(client: Client): Promise<void> {
   const { rows } = await client.execute({
     sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT GLOB 'sqlite_*' AND name <> ?",
     args: [MIGRATIONS_TABLE],
@@ -36,7 +36,10 @@ async function requireCompatibleStore(client: Client): Promise<void> {
   const bindings = tables.has("bot_binding");
   if (installations !== bindings) throw new Error("Incomplete Hermes installation registry");
   if (installations) {
-    await client.execute(BINDING_SCHEMA_CHECK);
+    if ((await client.execute(UNBOUND_BOT)).rows.length)
+      throw new Error(
+        "This database contains unbound Bot references. Keep it with its original version and start with an empty database.",
+      );
     return;
   }
   for (const table of tables) {

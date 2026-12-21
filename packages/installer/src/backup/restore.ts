@@ -158,6 +158,8 @@ export async function restoreOpened(
   const part = (path: string) => join(folder, path);
   const release = holdRunning(backupFiles(home).running);
   try {
+    // The extracted database can change while the installation takes its undo backup.
+    requireCompanyDatabase(folder);
     options.step?.("hermes");
     const hermesHome = hermesHomeOf(state);
     const aliases = aliasScripts();

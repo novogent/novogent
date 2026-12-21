@@ -1,17 +1,9 @@
-// SQLite resolves every column even on an empty installation. A table name or a manifest
-// alone cannot establish that the database holds the owner of each Bot.
-export const BINDING_SCHEMA_CHECK = `
-  SELECT h.id, h.identity, h.is_primary, h.enrolled_at, h.revoked_at,
-         b.id, b.bot_id, b.installation_id, b.profile, b.proof, b.is_main, b.bound_at, b.retired_at
-  FROM hermes_installation AS h JOIN bot_binding AS b ON h.id = b.installation_id
-  LIMIT 0
-`;
-
-// A development database can already have both tables but still hold unbound references.
-// Include retired bindings so a Bot's old records never belong to its replacement.
+// SQLite resolves every named column even when the registry is empty. Retired bindings
+// still own their old records, including after another Bot takes the same profile name.
 export const UNBOUND_BOT = `
   WITH history AS (
-    SELECT b.bot_id
+    SELECT h.id AS home_id, h.identity, h.is_primary, h.enrolled_at, h.revoked_at,
+           b.id, b.bot_id, b.installation_id, b.profile, b.proof, b.is_main, b.bound_at, b.retired_at
     FROM hermes_installation AS h JOIN bot_binding AS b ON h.id = b.installation_id
   ), used(id) AS (
     SELECT substr(id, 5) FROM org_member WHERE id GLOB 'bot:*'

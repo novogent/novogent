@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -70,4 +70,18 @@ test("trial and startup refuse a populated pre-binding store before changing it"
     kept.rows.map((row) => row.id),
     ["bot:ada"],
   );
+});
+
+test("trial and startup refuse unbound records even with the current schema", async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "novogent-unbound-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, "novogent.db");
+  const db = createDb({ DATABASE_URL: `file:${file}` });
+  t.after(() => db.$client.close());
+  await applyMigrations(db, committed);
+  await db.$client.execute("INSERT INTO org_member (id) VALUES ('bot:ada')");
+  const before = readFileSync(file);
+  await assert.rejects(trialMigrations(file, committed), /unbound Bot references/);
+  await assert.rejects(applyMigrations(db, committed), /unbound Bot references/);
+  assert.deepEqual(readFileSync(file), before);
 });

@@ -13,7 +13,7 @@ import {
 import { join } from "node:path";
 import { backup as backupDatabase, DatabaseSync } from "node:sqlite";
 
-import { BINDING_SCHEMA_CHECK } from "@novogent/db/binding-schema";
+import { UNBOUND_BOT } from "@novogent/db/binding-schema";
 import { profileFolder } from "@novogent/hermes/install";
 import { MEMORY_PROVIDER, PLUGIN } from "@novogent/hermes/plugin-links";
 import { z } from "zod";
@@ -165,7 +165,8 @@ export function requireCompanyDatabase(folder: string): void {
     throw new Error("Missing company database");
   const database = new DatabaseSync(file, { readOnly: true });
   try {
-    database.prepare(BINDING_SCHEMA_CHECK).get();
+    if (database.prepare(UNBOUND_BOT).get())
+      throw new Error("The backup contains unbound Bot references");
   } finally {
     database.close();
   }

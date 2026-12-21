@@ -320,7 +320,47 @@ test("a backup goes to S3 storage under its prefix, and refused keys say why", a
   );
 });
 
-test("a pre-binding archive is refused before creating an undo or stopping a service", async (t) => {
+function addUnboundBot(file: string) {
+  const db = new DatabaseSync(file);
+  try {
+    db.exec("insert into org_member (id) values ('bot:ada')");
+  } finally {
+    db.close();
+  }
+}
+
+test("unbound Bot records prevent sealing a backup and applying a changed snapshot", async (t) => {
+  const company = installation(t, "active");
+  const { key, recipient } = await makeRecoveryKey();
+  changeBackupSettings(company.home, (now) => ({ ...now, on: true, recipient }));
+  const backups = join(company.home, "backups");
+  const { last } = await runBackup(company.home);
+  const source = join(backups, last.name ?? "");
+  const archive = readFileSync(source);
+  const opened = await openBackup(company.home, source, key);
+  addUnboundBot(join(opened.folder, PARTS.database));
+  const steps: string[] = [];
+  const before = readFileSync(company.layout.database);
+  await assert.rejects(
+    restoreOpened(company.home, opened, { step: (step) => steps.push(step) }),
+    /unbound Bot references/,
+  );
+  assert.equal(steps.length, 0);
+  assert.ok(!existsSync(opened.folder));
+  assert.deepEqual(readFileSync(company.layout.database), before);
+
+  addUnboundBot(company.layout.database);
+  const entries = readdirSync(backups);
+  await assert.rejects(
+    runBackup(company.home, { step: (step) => steps.push(step) }),
+    (error) => error instanceof BackupError && error.problem === "database",
+  );
+  assert.deepEqual(steps, ["hermes", "database"]);
+  assert.deepEqual(readdirSync(backups), entries);
+  assert.deepEqual(readFileSync(source), archive);
+});
+
+test("an incompatible archive is refused before creating an undo or stopping a service", async (t) => {
   const company = installation(t, "active");
   const { key, recipient } = await makeRecoveryKey();
   changeBackupSettings(company.home, (now) => ({ ...now, on: true, recipient }));
@@ -332,15 +372,22 @@ test("a pre-binding archive is refused before creating an undo or stopping a ser
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   assert.equal(manifest.format, 2);
 
-  for (const kind of ["earlier", "missing", "incomplete"] as const) {
-    if (kind === "earlier") {
-      writeFileSync(join(folder, PARTS.manifest), JSON.stringify({ ...manifest, format: 1 }));
-    } else {
-      writeFileSync(join(folder, PARTS.manifest), JSON.stringify(manifest));
-      const snapshot = new DatabaseSync(join(folder, PARTS.database));
+  for (const kind of ["earlier", "unbound", "missing", "incomplete"] as const) {
+    const file = join(folder, PARTS.database);
+    copyFileSync(company.layout.database, file);
+    writeFileSync(
+      join(folder, PARTS.manifest),
+      JSON.stringify(kind === "earlier" ? { ...manifest, format: 1 } : manifest),
+    );
+    if (kind === "unbound") {
+      addUnboundBot(file);
+    } else if (kind === "missing" || kind === "incomplete") {
+      const snapshot = new DatabaseSync(file);
       try {
         snapshot.exec(
-          kind === "missing" ? "drop table bot_binding" : "create table bot_binding (id text)",
+          kind === "missing"
+            ? "drop table bot_binding"
+            : "alter table bot_binding rename column proof to old_proof",
         );
       } finally {
         snapshot.close();
