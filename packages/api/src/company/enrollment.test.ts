@@ -59,6 +59,21 @@ test("single-use trust, a changed address and rotation never give a pending peer
     assert.ok(!rendered.includes(value));
 });
 
+test("a revoked identity requires a new grant even when the previous code named no home", async (t) => {
+  const { authority, owner, connect, issue } = await enrollmentFixture(t);
+  const proof = { credential: secret(), address: "Office", grant: await issue() };
+  const id = await authority.accept(connect(), proof);
+  const unused = await issue();
+  await authority.manage(owner, { id, action: "revoke" });
+  await assert.rejects(authority.accept(connect(), { ...proof, grant: unused }));
+  const fresh = await authority.accept(connect(), {
+    ...proof,
+    credential: secret(),
+    grant: await issue(),
+  });
+  assert.notEqual(fresh, id);
+});
+
 test("foreign, expired and signed-out grants fail before reading any home data", async (t) => {
   const { db, owner, authority, connect, issue, contacts } = await enrollmentFixture(t);
   const proof = { credential: secret(), address: "Office", grant: await issue() };

@@ -41,6 +41,7 @@ type Grant = {
   request: PairingRequest;
   expiresAt: number;
   used: boolean;
+  revoked: Set<string>;
 };
 type Link = { home: RemoteHome; capabilities: Machine["capabilities"] };
 type Action = typeof hermesTrustEvent.$inferInsert.action;
@@ -216,7 +217,14 @@ export class Enrollment {
     if (this.closed) throw new BindingError("unreachable");
     const secret = randomBytes(32).toString("base64url");
     const expiresAt = Date.now() + 5 * 60_000;
-    this.grants.set(digest(secret), { actor, company, request, expiresAt, used: false });
+    this.grants.set(digest(secret), {
+      actor,
+      company,
+      request,
+      expiresAt,
+      used: false,
+      revoked: new Set(),
+    });
     return { code: company + "." + secret, expiresAt };
   }
 
@@ -254,7 +262,13 @@ export class Enrollment {
       if (this.closed || proof.credential === proof.grant || !machineProof.safeParse(proof).success)
         throw new BindingError("mismatch");
       if (key) {
-        if (!grant || grant.used || grant.company !== company || grant.expiresAt <= Date.now())
+        if (
+          !grant ||
+          grant.used ||
+          grant.revoked.has(installation) ||
+          grant.company !== company ||
+          grant.expiresAt <= Date.now()
+        )
           throw new BindingError("mismatch");
         grant.used = true;
         consumed = true;
@@ -298,7 +312,11 @@ export class Enrollment {
               });
             }
             await audit(tx, grant.actor, "pair", target);
-            if (this.grants.get(key) !== grant || grant.expiresAt <= Date.now())
+            if (
+              this.grants.get(key) !== grant ||
+              grant.revoked.has(installation) ||
+              grant.expiresAt <= Date.now()
+            )
               throw new BindingError("removed");
           } else {
             target = await this.resume(tx, home, hash);
@@ -392,10 +410,10 @@ export class Enrollment {
         return { ok: false };
       }
     }
-    await this.db.transaction(
+    const identity = await this.db.transaction(
       async (tx) => {
         await requireOwner(tx, actor);
-        await activePeer(tx, id);
+        const row = await activePeer(tx, id);
         if (action === "revoke") await retire(tx, id);
         const changes =
           input.action === "rename"
@@ -405,11 +423,15 @@ export class Enrollment {
               : { paused: action === "disconnect" };
         await tx.update(hermesPeer).set(changes).where(eq(hermesPeer.installationId, id));
         await audit(tx, actor, action, id);
+        return row.identity;
       },
       { behavior: "immediate" },
     );
     if (action === "revoke" || action === "disconnect") {
       this.invalidate(id);
+      // A general-purpose grant issued before removal cannot silently enroll the same home again.
+      if (action === "revoke")
+        for (const grant of this.grants.values()) grant.revoked.add(identity);
       await this.drop(id);
     }
     return { ok: true };
