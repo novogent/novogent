@@ -58,6 +58,32 @@ test("a replacement retires the old handle even if the gateway never listed the 
   assert.equal(hub.bot("default"), primary);
 });
 
+test("a stale gateway row stays retired until Hermes clears the completed deletion", async (t) => {
+  const { home, dir, list } = await setup(t);
+  const marker = join(dir(".deleted"), "ada");
+  await mkdir(dir(".deleted"));
+  await writeFile(marker, "incomplete\n");
+  await assert.rejects(verifyHome({ home }, list("ada")), /Unfinished/);
+  await rm(dir("ada"), { recursive: true });
+  await writeFile(marker, "deleted\n");
+  const after = await verifyHome({ home }, list("ada"), ["ada"]);
+  assert.deepEqual(
+    after.profiles.map((row) => row.profile.name),
+    ["default"],
+  );
+  await mkdir(dir("ada"));
+  assert.equal((await verifyHome({ home }, list("ada"))).profiles.length, 1);
+  await rm(marker);
+  assert.equal((await verifyHome({ home }, list("ada"))).profiles.length, 2);
+});
+
+test("a partial list cannot retire a profile still on disk, including on restart", async (t) => {
+  const { home, list } = await setup(t);
+  const roster = list("ada");
+  roster.profiles.pop();
+  await assert.rejects(verifyHome({ home }, roster, ["ada"]), /Incomplete/);
+});
+
 test("discovery refuses another installation, malformed rows and links", async (t) => {
   const { home, dir, list } = await setup(t);
   const roster = list("ada");

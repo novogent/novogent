@@ -98,14 +98,16 @@ export class HermesHub {
     return (await this.discover()).profiles.map(({ profile }) => profile);
   }
 
-  async discover(): Promise<DiscoveredHome> {
+  async discover(
+    expectedNames: readonly string[] = [...this.proofs.keys()],
+  ): Promise<DiscoveredHome> {
     const revision = this.revision;
     const listing = await this.bot("default").call(
       "profiles.list",
-      { include_sessions: true },
+      { include_sessions: false },
       profilesListSchema,
     );
-    const home = await verifyHome(this.install, listing);
+    const home = await verifyHome(this.install, listing, expectedNames);
     if (this.closed || revision !== this.revision) throw new Error("Superseded Hermes discovery");
     const proofs = new Map(home.profiles.map(({ profile, proof }) => [profile.name, proof]));
     for (const [name, before] of this.proofs) {

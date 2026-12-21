@@ -1555,12 +1555,14 @@ export class BotConnection {
   private async verifyProfile(): Promise<string> {
     this.requireActive();
     const root = await realpath(hermesRoot(this.options.install));
-    const { path, proof } = await profileDirectory(root, this.profile).catch((error: unknown) => {
+    const directory = await profileDirectory(root, this.profile).catch((error: unknown) => {
       if (error instanceof Error && "code" in error && error.code === "ENOENT")
         throw new NoSuchBot("The profile directory is missing", { cause: error });
       throw error;
     });
     this.requireActive();
+    if (!directory) throw new NoSuchBot("The profile was deleted");
+    const { path, proof } = directory;
     if (!this.options.confirmProof(proof)) throw new NoSuchBot("The profile directory changed");
     return path;
   }

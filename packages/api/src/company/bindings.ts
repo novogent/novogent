@@ -194,7 +194,23 @@ export class BotDirectory {
   private async discover(target: Destination, hub: Discovery, key: string = target.kind) {
     const previous = this.reads.get(key);
     const run = async () => {
-      const roster = await hub.discover().catch(() => {
+      const prior =
+        target.kind === "enroll"
+          ? []
+          : await this.db
+              .select({ name: botBinding.profile })
+              .from(botBinding)
+              .innerJoin(hermesInstallation, eq(botBinding.installationId, hermesInstallation.id))
+              .where(
+                and(
+                  target.kind === "primary"
+                    ? eq(hermesInstallation.primary, true)
+                    : eq(hermesInstallation.id, target.id),
+                  isNull(hermesInstallation.revokedAt),
+                  isNull(botBinding.retiredAt),
+                ),
+              );
+      const roster = await hub.discover(prior.map((row) => row.name)).catch(() => {
         throw new BindingError("unreachable");
       });
       const write = async () => {
