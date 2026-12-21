@@ -91,6 +91,7 @@ export const shell = {
     chats: "Chats",
     routines: "Routines",
     more: "More",
+    apps: "Apps",
     account: "Your account",
     accountNamed: "Your account, {{name}}",
     spent: "{{spent}} spent this month",

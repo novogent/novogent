@@ -8,6 +8,7 @@ import { menuFinalFocus as finalFocus } from "./shell-context";
 
 export {
   DropdownMenu as Menu,
+  DropdownMenuGroup as MenuGroup,
   DropdownMenuItem as MenuItem,
   DropdownMenuLabel as MenuLabel,
   DropdownMenuRadioGroup as MenuRadioGroup,

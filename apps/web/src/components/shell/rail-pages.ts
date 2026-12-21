@@ -61,7 +61,7 @@ export function isRailTop(path: string): boolean {
   return at === "/settings" || railAppAt(at) !== null || RAIL_PAGES.some((page) => page.to === at);
 }
 
-/** The company app a path opens (ADR-028), by its name; the rail lists the apps after Files. */
+/** The company app a path opens (ADR-028), by its name; the rail lists the apps in their section. */
 export function railAppAt(path: string): string | null {
   return /^\/apps\/([^/]+)\/?$/.exec(path)?.[1] ?? null;
 }
@@ -69,22 +69,46 @@ export function railAppAt(path: string): string | null {
 /** A company app as the rail shows it. */
 export type RailApp = Pick<AppSummary, "name" | "title" | "iconMask">;
 
-/** A row of the rail or of its More: one of its pages, or a company app. */
-export type RailEntry = { kind: "page"; page: RailPage } | { kind: "app"; app: RailApp };
+/** The path a company app opens at, which also names it on the rail. */
+export const railAppPath = (app: RailApp) => `/apps/${app.name}`;
 
-/** The path a rail entry opens, which also names it. */
-export const railEntryPath = (entry: RailEntry) =>
-  entry.kind === "page" ? entry.page.to : `/apps/${entry.app.name}`;
+/** What the rail shows after Chats, and what its More holds. */
+export interface RailLayout {
+  pages: readonly RailPage[];
+  /** The apps in the rail's Apps section, after its pages and More. */
+  apps: readonly RailApp[];
+  more: { pages: readonly RailPage[]; apps: readonly RailApp[] };
+}
 
-/** The rail's rows: its pages in their order, with the company's apps after Files. */
-export function railEntries(apps: readonly RailApp[]): RailEntry[] {
-  const after = RAIL_PAGES.findIndex((page) => page.to === "/files") + 1;
-  const page = (entry: RailPage): RailEntry => ({ kind: "page", page: entry });
-  return [
-    ...RAIL_PAGES.slice(0, after).map(page),
-    ...apps.map((app): RailEntry => ({ kind: "app", app })),
-    ...RAIL_PAGES.slice(after).map(page),
-  ];
+/** The pages the rail keeps ahead of the company's apps when room runs short: up to Files. */
+const KEPT_FIRST = RAIL_PAGES.findIndex((page) => page.to === "/files") + 1;
+
+/** The rows every page and app take after Chats; the Apps section's label takes one. */
+export const railRows = (apps: readonly RailApp[]) =>
+  RAIL_PAGES.length + (apps.length > 0 ? apps.length + 1 : 0);
+
+/**
+ * The rail in `room` rows after Chats, or whole with `room` null (the phone's menu): its pages,
+ * then the company's apps in their own section. Short of room it keeps the pages up to Files,
+ * then the apps under their label, then the company's pages; the rest moves to More.
+ */
+export function railLayout(apps: readonly RailApp[], room: number | null): RailLayout {
+  if (room === null || room >= railRows(apps))
+    return { pages: RAIL_PAGES, apps, more: { pages: [], apps: [] } };
+  const first = RAIL_PAGES.slice(0, Math.min(KEPT_FIRST, room));
+  const left = room - first.length;
+  // The label comes only with an app under it.
+  const shown = left >= 2 ? Math.min(apps.length, left - 1) : 0;
+  const rest = RAIL_PAGES.slice(KEPT_FIRST, KEPT_FIRST + left - (shown > 0 ? shown + 1 : 0));
+  const pages = [...first, ...rest];
+  return {
+    pages,
+    apps: apps.slice(0, shown),
+    more: {
+      pages: RAIL_PAGES.filter((page) => !pages.includes(page)),
+      apps: apps.slice(shown),
+    },
+  };
 }
 
 /**

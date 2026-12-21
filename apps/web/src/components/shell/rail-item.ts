@@ -32,6 +32,17 @@ export function railItem(place: RailPlace = "frame", className?: string): string
   );
 }
 
+/**
+ * The label over a section of the rail, such as the company's apps: a list's quiet label at the
+ * foot of a row's height, so the rail's count of the rows that fit stays true.
+ */
+export function railLabel(place: RailPlace): string {
+  return cn(
+    "flex flex-none items-end px-3 pb-1 text-footnote font-medium text-ink-2",
+    place === "drawer" ? "h-10" : "h-9.5",
+  );
+}
+
 /** A rail row's name: beside its icon, or only for assistive technology on the folded rail. */
 export function railName(place: RailPlace, className = "truncate"): string {
   return place === "folded" ? "sr-only" : className;

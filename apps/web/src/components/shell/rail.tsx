@@ -43,13 +43,22 @@ import {
   RailFolded,
   railCurrent,
   railItem,
+  railLabel,
   railName,
   type RailPlace,
 } from "./rail-item";
-import { railAppAt, railEntries, railEntryPath, railPageAt } from "./rail-pages";
+import {
+  railAppAt,
+  railAppPath,
+  railLayout,
+  railPageAt,
+  railRows,
+  type RailApp,
+} from "./rail-pages";
 import { useShell } from "./shell-context";
 
 const RAIL_ID = "page-rail";
+const NO_APPS: readonly RailApp[] = [];
 
 const MoreMenu = deferPopup("menu", () =>
   import("./rail-menus-popup").then((module) => module.MoreMenuPopup),
@@ -96,12 +105,15 @@ export function Rail({
   const here = app ? `/apps/${app}` : railPageAt(path);
   const settings = /^\/settings(\/|$)/.test(path) || path === "/invitations";
   const pages = useRef<HTMLDivElement>(null);
-  const apps = useQuery({ ...orpc.apps.list.queryOptions(), meta: { ownErrorState: true } }).data;
-  const entries = useMemo(() => railEntries(apps ?? []), [apps]);
-  // Chats takes the column's first row, so the pages have one fewer.
-  const fit = Math.max(0, useRowsThatFit(pages, entries.length + 1) - 1);
-  const shown = drawer ? entries : entries.slice(0, fit);
-  const more = drawer ? [] : entries.slice(fit);
+  const apps =
+    useQuery({ ...orpc.apps.list.queryOptions(), meta: { ownErrorState: true } }).data ?? NO_APPS;
+  // Chats takes the column's first row, so the pages and apps have one fewer.
+  const fit = Math.max(0, useRowsThatFit(pages, railRows(apps) + 1) - 1);
+  const layout = useMemo(() => railLayout(apps, drawer ? null : fit), [apps, drawer, fit]);
+  const { more } = layout;
+  const moreHere =
+    more.pages.some((page) => page.to === here) ||
+    more.apps.some((each) => railAppPath(each) === here);
   const company = useCompanyLook();
   const { count: waiting } = useForYou();
   const tip = (name: string) => (iconOnly ? name : undefined);
@@ -154,29 +166,12 @@ export function Rail({
             <span className={railName(at)}>{t("shell.rail.chats")}</span>
             <ChatsBadgeWords waiting={false} />
           </Link>
-          {shown.map((entry) => {
-            const to = railEntryPath(entry);
-            if (entry.kind === "app")
-              return (
-                <Link
-                  key={to}
-                  to="/apps/$app"
-                  params={{ app: entry.app.name }}
-                  data-rail-link={to}
-                  aria-current={here === to ? "page" : undefined}
-                  title={tip(entry.app.title)}
-                  className={cn(railItem(at), here === to && railCurrent)}
-                >
-                  <AppIcon mask={entry.app.iconMask} className={RAIL_ICON} />
-                  <span className={railName(at, "min-w-0 flex-1 truncate")}>{entry.app.title}</span>
-                </Link>
-              );
-            const page = entry.page;
+          {layout.pages.map((page) => {
             const Icon = page.icon;
             const count = page.to === "/waiting" ? waiting : 0;
             return (
               <Link
-                key={to}
+                key={page.to}
                 to={page.to}
                 data-rail-link={page.to}
                 aria-label={
@@ -211,17 +206,14 @@ export function Rail({
               </Link>
             );
           })}
-          {more.length > 0 ? (
+          {more.pages.length + more.apps.length > 0 ? (
             <MoreMenu
-              entries={more}
+              more={more}
               current={here}
               trigger={{
                 "data-menu": "rail-more",
                 title: tip(t("shell.rail.more")),
-                className: cn(
-                  railItem(at),
-                  more.some((entry) => railEntryPath(entry) === here) && railCurrent,
-                ),
+                className: cn(railItem(at), moreHere && railCurrent),
                 children: (
                   <>
                     <Ellipsis className={RAIL_ICON} strokeWidth={1.8} aria-hidden />
@@ -230,6 +222,40 @@ export function Rail({
                 ),
               }}
             />
+          ) : null}
+          {layout.apps.length > 0 ? (
+            // One row of the column per row it holds, so the count of the rows that fit stays true.
+            <div
+              role="group"
+              aria-label={t("shell.rail.apps")}
+              data-rail-apps
+              className={cn("flex flex-none flex-col", iconOnly ? "gap-1" : "gap-px")}
+            >
+              {iconOnly ? (
+                <Divider className="my-2" />
+              ) : (
+                <span aria-hidden className={railLabel(at)}>
+                  {t("shell.rail.apps")}
+                </span>
+              )}
+              {layout.apps.map((each) => {
+                const to = railAppPath(each);
+                return (
+                  <Link
+                    key={to}
+                    to="/apps/$app"
+                    params={{ app: each.name }}
+                    data-rail-link={to}
+                    aria-current={here === to ? "page" : undefined}
+                    title={tip(each.title)}
+                    className={cn(railItem(at), here === to && railCurrent)}
+                  >
+                    <AppIcon mask={each.iconMask} className={RAIL_ICON} />
+                    <span className={railName(at, "min-w-0 flex-1 truncate")}>{each.title}</span>
+                  </Link>
+                );
+              })}
+            </div>
           ) : null}
         </div>
         {drawer ? <span className="min-h-4 flex-1" /> : null}

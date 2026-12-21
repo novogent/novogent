@@ -73,7 +73,14 @@ test("an app published from the working folder opens in its frame, keeps records
   expect(published.changed).toBe(true);
   expect(published.app.problems).toEqual([]);
 
+  // From 900 px the rail lists it in its own Apps section, lit while it is open.
+  const phone = page.viewportSize();
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/apps/${NAME}`);
+  await expect(
+    page.locator(`nav[data-rail] [data-rail-apps][role="group"] a[data-rail-link="/apps/${NAME}"]`),
+  ).toHaveAttribute("aria-current", "page", { timeout: 60_000 });
+  if (phone) await page.setViewportSize(phone);
   const frame = page.locator(`[data-app-frame="${NAME}"] iframe`).contentFrame();
   await expect(frame.locator("#notes")).toHaveAttribute("data-count", "0", { timeout: 60_000 });
   await expect(frame.locator("#cookie"), "the page never reads the session").toHaveText("refused");

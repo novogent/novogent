@@ -93,6 +93,7 @@ export const shell: Catalog["shell"] = {
     chats: "Sohbetler",
     routines: "Rutinler",
     more: "Daha fazla",
+    apps: "Uygulamalar",
     account: "Hesabın",
     accountNamed: "Hesabın, {{name}}",
     spent: "Bu ay {{spent}} harcandı",
