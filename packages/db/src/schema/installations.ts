@@ -96,6 +96,11 @@ export const hermesDirectory = sqliteTable("hermes_directory", {
   recordedAt: integer("recorded_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+/** Only a company-issued relay may name a Bot from a different installation in history. */
+export const teammateReceipt = sqliteTable("teammate_receipt", {
+  digest: text("digest").primaryKey(),
+});
+
 export const installationRelations = defineRelationsPart(
   { hermesInstallation, botBinding, hermesPeer, hermesTrustEvent, hermesDirectory },
   (r) => ({

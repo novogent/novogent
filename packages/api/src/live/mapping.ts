@@ -1,3 +1,5 @@
+import { teammateMessage } from "../company/teammate-message";
+import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import {
   changesFromMetadata,
   clarifyFrom,
@@ -288,23 +290,6 @@ export function routineRow(
   return { name, text: text || null, handed: true };
 }
 
-// How a teammate's message reaches a Bot Chat: Novogent's `ask_teammate` signs it
-// `Message from <Name> (@<profile or company Bot ID>): `, Hermes's `message_agent` puts a glyph before the name.
-const TEAMMATE_SIGNATURE =
-  /^Message from (?:(?!\): )[^\n])+? \(@(b~[a-f0-9]{32}|[a-z0-9][a-z0-9_-]{0,63})\): /;
-const NO_REPLY_NEEDED = /^\[no reply needed\]\s*/;
-
-/** A teammate's message in a Bot Chat: the Bot that wrote it and its words; null for any other text. */
-export function teammateMessage(text: string): { bot: string; text: string } | null {
-  const signed = TEAMMATE_SIGNATURE.exec(text);
-  const handle = signed?.[1];
-  if (!signed || !handle) return null;
-  const words = text.slice(signed[0].length).replace(NO_REPLY_NEEDED, "").trim();
-  if (!words) return null;
-  // Hermes signs the main profile `@hermes`, a name no Novogent Bot can take.
-  return { bot: handle === "hermes" ? "default" : handle, text: words };
-}
-
 // One line of a board notification Hermes hands a chat (`_format_kanban_event_text` in
 // tui_gateway/session_notifications.py): a status glyph, the board, the task's Bot, the task and
 // what happened to it. A line without that head continues the event before it.
@@ -567,10 +552,10 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
         id,
         rowId: row.row_id ?? null,
         role: "user",
-        text: teammate.text,
+        text: COMPANY_BOT_ID.test(teammate.bot) ? raw : teammate.text,
         at,
         via: "teammate",
-        teammate: teammate.bot,
+        teammate: COMPANY_BOT_ID.test(teammate.bot) ? undefined : teammate.bot,
       };
     }
     const board = boardEvents(raw);

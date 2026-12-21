@@ -1,3 +1,6 @@
+import { attributeHistory } from "./identity";
+import { toHistoryItems } from "../live/mapping";
+import { historyResult } from "./history-actions";
 import { enrollmentFixture } from "./enrollment.fixtures";
 import { recordPause } from "./pause";
 import assert from "node:assert/strict";
@@ -136,16 +139,31 @@ test("a name shared across homes requires its company ID and only its owner read
     askTeammate(source, a.id, { teammate, message: "Tomorrow?" }, session, 1000);
   first.bot("default").relayDelivery = () => assert.fail("wrong home");
   const deliveries = new Set<string>();
+  let original = "";
   second.bot("default").relayDelivery = async (delivery) => {
     assert.equal(delivery.from.profile, a.id);
     assert.ok(delivery.message.includes(`(@${a.id})`));
     deliveries.add(delivery.id);
+    original = delivery.message;
     return { status: "settled", reply: "Yes." };
   };
   await assert.rejects(question("@default"), /Several Bots/);
   for (const session of ["main", "topic"])
     assert.deepEqual(await question("@" + b.id, session), { teammate: b.id, reply: "Yes." });
   assert.equal(deliveries.size, 2);
+  const read = async (recipient: string, text: string, timestamp = Date.now()) => {
+    const row = toHistoryItems({ role: "user", timestamp, text }, 1);
+    const page = historyResult.parse({ op: "history", items: row, cursor: null });
+    assert.equal(page.op, "history");
+    const [item] = await attributeHistory(db, home, page.items, recipient);
+    assert.ok(item?.kind === "message");
+    assert.equal(item.text, text.endsWith("!") ? "Tomorrow?!" : "Tomorrow?");
+    return item.teammate;
+  };
+  assert.equal(await read(b.id, original), a.id);
+  assert.equal(await read(a.id, original), undefined);
+  assert.equal(await read(b.id, original + "!"), undefined);
+  assert.equal(await read(b.id, original, 1), undefined);
   await recordPause(db, { kind: "bot", id: a.id }, true, Date.now());
   await assert.rejects(question(b.id), /on hold/);
   await installations.disconnect(home);

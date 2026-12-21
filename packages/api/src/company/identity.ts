@@ -1,3 +1,7 @@
+import { inArray } from "drizzle-orm";
+import { teammateReceipt } from "@novogent/db/schema/installations";
+import { relayDigest, teammateMessage } from "./teammate-message";
+import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import type { HistoryItem } from "../schemas/chat";
 
 import { workspaceFile, writePromptFile } from "./files";
@@ -63,12 +67,43 @@ export async function historicalOwners(
 }
 
 /** A transcript can outlive a binding. Only attribute a name inside its verified interval. */
-export async function attributeHistory(db: Database, installationId: string, items: HistoryItem[]) {
+export async function attributeHistory(
+  db: Database,
+  installationId: string,
+  items: HistoryItem[],
+  recipient: string,
+) {
   const names = new Set<string>();
+  const relays = new Map<
+    string,
+    { item: Extract<HistoryItem, { kind: "message" }>; bot: string }[]
+  >();
   for (const item of items) {
     if (item.kind !== "message") continue;
     if (item.teammate) names.add(item.teammate);
+    else if (item.via === "teammate") {
+      const relay = teammateMessage(item.text);
+      if (relay && COMPANY_BOT_ID.test(relay.bot)) {
+        const key = relayDigest(relay.bot, recipient, item.text);
+        const matches = relays.get(key) ?? [];
+        matches.push({ item, bot: relay.bot });
+        relays.set(key, matches);
+        item.text = relay.text;
+      }
+    }
     for (const event of item.board ?? []) if (event.bot) names.add(event.bot);
+  }
+  if (relays.size) {
+    const receipts = await db
+      .select()
+      .from(teammateReceipt)
+      .where(inArray(teammateReceipt.digest, [...relays.keys()]));
+    for (const { digest } of receipts) {
+      for (const { item, bot } of relays.get(digest) ?? []) {
+        item.teammate = bot;
+        names.add(bot);
+      }
+    }
   }
   if (!names.size) return items;
   const lookup = await historicalOwners({ directory: directoryOf(db), installationId }, names);

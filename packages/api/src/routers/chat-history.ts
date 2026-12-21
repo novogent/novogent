@@ -26,7 +26,12 @@ export const chatHistoryRouter = {
       if (reply.kind !== "history" || reply.result.op !== "history")
         throw new BindingError("mismatch");
       if (reply.result.error === "NO_SUCH_TOPIC") throw new NoSuchTopic();
-      const items = await attributeHistory(context.db, reply.installationId, reply.result.items);
+      const items = await attributeHistory(
+        context.db,
+        reply.installationId,
+        reply.result.items,
+        botId,
+      );
       return {
         items: await attachEscalations(context.db, botId, items),
         cursor: reply.result.cursor,

@@ -1,3 +1,5 @@
+import { teammateReceipt } from "@novogent/db/schema/installations";
+import { relayDigest } from "./teammate-message";
 import { teammates } from "@novogent/hermes";
 import { z } from "zod";
 
@@ -98,17 +100,26 @@ export async function askTeammate(
   const profile = across ? sender.id : sender.profileName;
   const budget = budgetDesk(source);
   const handle = sender.name;
+  const id = teammates.deliveryId();
   const delivery = {
-    id: teammates.deliveryId(),
-    message: `Message from ${handle} (@${profile}): ${args.message}`,
+    id,
+    message: `Message from ${handle}${across ? ` [${id}]` : ""} (@${profile}): ${args.message}`,
     from: { profile, handle },
   };
+  let recorded = false;
   const answer = await teammates.askTeammate(
     async () => {
       signal?.throwIfAborted();
       await Promise.all([from.verify(), to.verify()]);
       if (!(await budget.canStart(botId)) || !(await budget.canStart(target.id)))
         throw new ToolRefusal("This conversation is on hold.");
+      if (across && !recorded) {
+        await source.db
+          .insert(teammateReceipt)
+          .values({ digest: relayDigest(sender.id, target.id, delivery.message) })
+          .onConflictDoNothing();
+        recorded = true;
+      }
       const result = await runTeammateAction(source, target.id, { op: "relay", delivery }, signal);
       await from.verify();
       if (result.op !== "relay") throw new ToolRefusal("The teammate did not confirm delivery.");
