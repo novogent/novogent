@@ -1,5 +1,5 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { mainRosterRow, stagedInput, type StagedFile } from "@novogent/core";
+import { homeRosterRow, stagedInput, type RosterRow, type StagedFile } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { DEFAULT_BOT_HUE, hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
@@ -93,31 +93,34 @@ function PhoneHome() {
 }
 
 /**
- * The wide home, as the desktop board draws it: the main Bot over a composer that gives it work to
- * hand out, and the first Bots waiting for the person. Without a Bot, or while Hermes cannot be
- * reached, a calm pane says so instead.
+ * The wide home, as the desktop board draws it: the person's Bot over a composer that gives it work,
+ * and the first Bots waiting for them. With several Bots and none chosen it asks which one; without
+ * a Bot, or while Hermes cannot be reached, a calm pane says so instead.
  */
 function WidePane() {
   const { t } = useTranslation();
   const { roster } = useShell();
-  const main = mainRosterRow(roster.rows);
+  const main = homeRosterRow(roster.rows, roster.primaryId);
+  const open = roster.rows.filter((row) => row.can.message);
   const problem =
     roster.status === "offline" || roster.status === "unreachable" ? roster.status : null;
   // The list beside it shows bones while the roster comes; the pane stays empty meanwhile.
   if (roster.status === "loading" && !main) return <main aria-busy className="h-pane" />;
+  if (!problem && !main && open.length > 1) return <ChooseHome rows={open} />;
   if (problem || !main) return <CalmPane problem={problem} />;
   const name = main.bot.name;
+  const keeps = main.bot.isDefault;
 
   return (
     <main className="relative flex min-h-pane flex-col items-center justify-center gap-7 px-10 py-12">
       <TitleSpace />
-      <div className="flex flex-col items-center gap-3 text-center">
+      <div data-home-bot={main.id} className="flex flex-col items-center gap-3 text-center">
         <BotFace botId={main.id} hue={hueForBot(main.bot)} size={88} state={main.face} />
         <h1 className="font-heading text-large text-balance">
-          {t("roster.pane.keepsTrack", { name })}
+          {t(keeps ? "roster.pane.keepsTrack" : "roster.pane.yours", { name })}
         </h1>
         <p className="max-w-100 text-balance text-subhead text-ink-2 compact:text-title">
-          {t("roster.pane.giveWork", { name })}
+          {t(keeps ? "roster.pane.giveWork" : "roster.pane.writeHere", { name })}
         </p>
       </div>
       <HomeComposer bot={main.bot} />
@@ -126,7 +129,53 @@ function WidePane() {
   );
 }
 
-/** The main Bot's composer on the home: what is sent there opens its chat, where the reply comes. */
+/** Several Bots and none chosen for the home: the person picks one, and may change it in its menu. */
+function ChooseHome({ rows }: { rows: RosterRow[] }) {
+  const { t } = useTranslation();
+  const { roster } = useShell();
+  const choose = (botId: string) =>
+    roster.setPrimary(botId).catch(() => toast.error(t("roster.home.failed")));
+  return (
+    <main className="relative flex min-h-pane flex-col items-center justify-center gap-7 px-10 py-12">
+      <TitleSpace />
+      <div className="flex flex-col items-center gap-2 text-center">
+        <h1 className="font-heading text-large text-balance">{t("roster.home.title")}</h1>
+        <p className="max-w-100 text-balance text-subhead text-ink-2 compact:text-title">
+          {t("roster.home.text")}
+        </p>
+      </div>
+      <ul
+        data-choose-home
+        className="grid w-full max-w-150 grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2.5"
+      >
+        {rows.map((row) => (
+          <li key={row.id} className="grid min-w-0">
+            <button
+              type="button"
+              data-home-choice={row.id}
+              onClick={() => void choose(row.id)}
+              className="pressable card flex min-w-0 flex-col items-center gap-3 p-4 text-center hover:bg-fill-1"
+            >
+              <BotFace botId={row.id} hue={hueForBot(row.bot)} size={56} state={row.face} />
+              <span className="w-full min-w-0">
+                <span className="block truncate font-heading text-body font-medium">
+                  {row.bot.name}
+                </span>
+                {row.bot.description ? (
+                  <span className="block truncate text-footnote text-ink-2">
+                    {row.bot.description}
+                  </span>
+                ) : null}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+
+/** The composer of the home's Bot: what is sent there opens its chat, where the reply comes. */
 function HomeComposer({ bot }: { bot: Bot }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -235,7 +284,9 @@ function CalmPane({ problem }: { problem: "offline" | "unreachable" | null }) {
             ? "roster.state.offlineTitle"
             : problem === "unreachable"
               ? "roster.state.unreachableTitle"
-              : "roster.pane.title",
+              : roster.canMake
+                ? "roster.pane.title"
+                : "roster.state.noneTitle",
         )}
       </h1>
       <p className="mt-1.5 max-w-80 text-balance text-subhead text-ink-2">
@@ -244,7 +295,9 @@ function CalmPane({ problem }: { problem: "offline" | "unreachable" | null }) {
             ? "roster.state.offlineText"
             : problem === "unreachable"
               ? "roster.state.unreachableText"
-              : "roster.pane.text",
+              : roster.canMake
+                ? "roster.pane.text"
+                : "roster.state.noneText",
         )}
       </p>
       {problem === "unreachable" ? (
@@ -252,7 +305,11 @@ function CalmPane({ problem }: { problem: "offline" | "unreachable" | null }) {
           <Button onClick={roster.retry}>{t("common.retry")}</Button>
           <HermesRepairLink />
         </div>
-      ) : problem ? null : (
+      ) : problem ? null : !roster.canMake ? (
+        <Link to="/company/organization" className={cn(buttonVariants(), "mt-7")}>
+          {t("roster.state.noneAction")}
+        </Link>
+      ) : (
         <Link to="/bots/new" className={cn(buttonVariants(), "mt-7")}>
           <Plus className="-ms-1" strokeWidth={2} aria-hidden />
           {t("bots.newBot")}

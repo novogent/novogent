@@ -1,4 +1,10 @@
-import { hasAnyRight, readAccess, type BotRight, type BotRights } from "@novogent/auth/bot-access";
+import {
+  hasAnyRight,
+  NO_RIGHTS,
+  readAccess,
+  type BotRight,
+  type BotRights,
+} from "@novogent/auth/bot-access";
 import { user } from "@novogent/db/schema/auth";
 import { ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
@@ -33,6 +39,11 @@ export class Access {
   may(botId: string, need: BotNeed): boolean {
     const rights = this.rights.get(botId);
     return rights !== undefined && (need === "see" ? hasAnyRight(rights) : rights[need]);
+  }
+
+  /** Everything the caller may do on the Bot. */
+  on(botId: string): BotRights {
+    return this.rights.get(botId) ?? NO_RIGHTS;
   }
 
   sees(botId: string): boolean {

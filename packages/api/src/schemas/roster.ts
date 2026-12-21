@@ -3,6 +3,7 @@ import { z } from "zod";
 import { boardCardSchema } from "./board";
 import { botIdSchema, botSchema } from "./bots";
 import { askSchema } from "./chat";
+import { botRightsSchema } from "./company";
 import { reviewKindSchema } from "./reports";
 import { sectionIdSchema } from "./section-id.ts";
 import { topicIdSchema } from "./topics";
@@ -100,6 +101,17 @@ export const rosterSchema = z.object({
   canSort: z.boolean(),
 });
 export type Roster = z.infer<typeof rosterSchema>;
+
+/** The roster as one person sees it: the Bots visible to them, with what they may do on each. */
+export const callerRosterSchema = rosterSchema.extend({
+  bots: z.array(rosterBotSchema.extend({ can: botRightsSchema })),
+  /** The Bot this person chose for their home; null while none is chosen or the choice is gone. */
+  primaryId: botIdSchema.nullable(),
+  /** Whether this person may make Bots. */
+  canMake: z.boolean(),
+});
+export type CallerRoster = z.infer<typeof callerRosterSchema>;
+export type CallerRosterBot = CallerRoster["bots"][number];
 
 export const rosterSearchInputSchema = z.object({ query: z.string().trim().min(2).max(200) });
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Ask } from "@novogent/api/schemas/chat";
-import type { RosterBot, RosterWork } from "@novogent/api/schemas/roster";
+import type { CallerRosterBot, RosterWork } from "@novogent/api/schemas/roster";
 import { plainLook } from "@novogent/avatar";
 
 import {
@@ -11,6 +11,7 @@ import {
   filterCounts,
   filteredLines,
   groupRosterRow,
+  homeRosterRow,
   LOOSE_PLACE,
   mainRosterRow,
   markSeen,
@@ -35,10 +36,10 @@ const MIN = 60_000;
 
 function bot(
   id: string,
-  overrides: Partial<RosterBot> = {},
-  extra: Partial<RosterBot["bot"]> = {},
+  overrides: Partial<CallerRosterBot> = {},
+  extra: Partial<CallerRosterBot["bot"]> = {},
 ) {
-  const entry: RosterBot = {
+  const entry: CallerRosterBot = {
     bot: {
       id,
       profileName: id,
@@ -58,6 +59,7 @@ function bot(
     last: null,
     sectionId: null,
     reachable: true,
+    can: { message: true, share: true, assign: true, manage: true },
     ...overrides,
   };
   return entry;
@@ -86,8 +88,8 @@ const question: Ask = {
   questions: [{ id: "a", text: "Which  city?", choices: [], multiple: false }],
 };
 
-const rows = (bots: RosterBot[], rested: RestedAt = {}, now = 100 * MIN) =>
-  rosterRows({ bots, rested, seen: {}, doneUntil: {}, viewing: null, now });
+const rows = (bots: CallerRosterBot[], rested: RestedAt = {}, now = 100 * MIN) =>
+  rosterRows({ bots, primaryId: null, rested, seen: {}, doneUntil: {}, viewing: null, now });
 
 test("the Bot Chat's live view wins over the polled list, and a request beats everything", () => {
   const now = 1000;
@@ -175,6 +177,31 @@ test("only a unique company main can receive work by default", () => {
   assert.equal(mainRosterRow(rows([main, bot("default")]).rows), null);
 });
 
+test("the home opens on the chosen Bot, the main one or the only one the person may talk to", () => {
+  const silent = { message: false, share: false, assign: true, manage: false };
+  const [main, ada, bora] = [bot("default"), bot("ada"), bot("bora")];
+  const home = (bots: CallerRosterBot[], primaryId: string | null) =>
+    homeRosterRow(rows(bots).rows, primaryId)?.id ?? null;
+  assert.equal(home([main, ada, bora], "bora"), "bora");
+  assert.equal(home([main, ada, bora], null), "default");
+  assert.equal(home([main, ada], "gone"), "default", "a choice that is gone opens nothing hidden");
+  assert.equal(home([ada, bora], null), null, "several and no choice: the home asks");
+  assert.equal(home([ada, bot("bora", { can: silent })], null), "ada");
+  assert.equal(home([bot("ada", { can: silent })], "ada"), null);
+  assert.deepEqual(
+    rosterRows({
+      bots: [main, ada, bora],
+      primaryId: "bora",
+      rested: {},
+      seen: {},
+      doneUntil: {},
+      viewing: null,
+      now: 0,
+    }).rows.map(({ id }) => id),
+    ["bora", "ada", "default"],
+  );
+});
+
 test("the main Bot leads the rows, the rest are newest first, and a Bot at work keeps its place", () => {
   const first = rows([
     bot("ada", { last: { text: "a", at: 10 * MIN } }),
@@ -220,7 +247,7 @@ test("the main Bot leads the rows, the rest are newest first, and a Bot at work 
 
 test("a chat that moved after the person looked is unread, except while it works or is on screen", () => {
   const ada = bot("ada", { last: { text: "new", at: 50 * MIN } });
-  const input = { rested: {}, doneUntil: {}, now: 60 * MIN };
+  const input = { primaryId: null, rested: {}, doneUntil: {}, now: 60 * MIN };
   const unread = rosterRows({ ...input, bots: [ada], seen: { ada: 40 * MIN }, viewing: null });
   assert.equal(unread.rows[0]?.unread, true);
   const looked = rosterRows({ ...input, bots: [ada], seen: { ada: 50 * MIN }, viewing: null });
@@ -444,15 +471,36 @@ test("times read like a messaging app's list", () => {
 
 test("suggestions: another Bot when there is one, sorting from seven without sections", () => {
   const none = new Set<"another" | "sort">();
-  assert.equal(suggestionFor({ bots: 1, sections: 0, canSort: true, dismissed: none }), "another");
   assert.equal(
-    suggestionFor({ bots: 1, sections: 0, canSort: true, dismissed: new Set(["another"]) }),
+    suggestionFor({ bots: 1, sections: 0, canSort: true, canMake: true, dismissed: none }),
+    "another",
+  );
+  assert.equal(
+    suggestionFor({
+      bots: 1,
+      sections: 0,
+      canSort: true,
+      canMake: true,
+      dismissed: new Set(["another"]),
+    }),
     null,
   );
-  assert.equal(suggestionFor({ bots: 3, sections: 0, canSort: true, dismissed: none }), null);
-  assert.equal(suggestionFor({ bots: 7, sections: 0, canSort: true, dismissed: none }), "sort");
-  assert.equal(suggestionFor({ bots: 7, sections: 1, canSort: true, dismissed: none }), null);
-  assert.equal(suggestionFor({ bots: 9, sections: 0, canSort: false, dismissed: none }), null);
+  assert.equal(
+    suggestionFor({ bots: 3, sections: 0, canSort: true, canMake: true, dismissed: none }),
+    null,
+  );
+  assert.equal(
+    suggestionFor({ bots: 7, sections: 0, canSort: true, canMake: true, dismissed: none }),
+    "sort",
+  );
+  assert.equal(
+    suggestionFor({ bots: 7, sections: 1, canSort: true, canMake: true, dismissed: none }),
+    null,
+  );
+  assert.equal(
+    suggestionFor({ bots: 9, sections: 0, canSort: false, canMake: true, dismissed: none }),
+    null,
+  );
 });
 
 test("walking the list by keyboard stops at either end", () => {

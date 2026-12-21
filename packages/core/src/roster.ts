@@ -1,7 +1,13 @@
 import { companyMain } from "@novogent/api/schemas/bot-id";
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { Ask } from "@novogent/api/schemas/chat";
-import type { RosterActivity, RosterBot, RosterWork, Section } from "@novogent/api/schemas/roster";
+import type {
+  CallerRosterBot,
+  RosterActivity,
+  RosterBot,
+  RosterWork,
+  Section,
+} from "@novogent/api/schemas/roster";
 import { LOOSE_PLACE } from "@novogent/api/schemas/section-id";
 import type { Group } from "@novogent/api/schemas/groups";
 
@@ -61,11 +67,30 @@ export interface RosterRow {
   busy: boolean;
   unread: boolean;
   sectionId: string | null;
+  /** What the person may do with the Bot. */
+  can: CallerRosterBot["can"];
 }
 
+/** The company's main Bot, when the person sees it. */
 export function mainRosterRow(rows: readonly RosterRow[]): RosterRow | null {
   const main = companyMain(rows.map((row) => row.bot));
   return rows.find((row) => row.bot === main) ?? null;
+}
+
+/**
+ * The Bot a person's home opens on: the one they chose, else the company's main Bot, else the only
+ * one they may talk to. With several and no choice made it is null, and the home asks.
+ */
+export function homeRosterRow(
+  rows: readonly RosterRow[],
+  primaryId: string | null,
+): RosterRow | null {
+  const open = rows.filter((row) => row.can.message);
+  return (
+    open.find((row) => row.id === primaryId) ??
+    mainRosterRow(open) ??
+    (open.length === 1 ? (open[0] ?? null) : null)
+  );
 }
 
 const clean = (value: string | undefined | null) => {
@@ -162,7 +187,9 @@ export type RestedAt = Record<string, number>;
 export type SeenMarks = Record<string, number>;
 
 export interface RosterRowsInput {
-  bots: RosterBot[];
+  bots: CallerRosterBot[];
+  /** The Bot the person chose for their home. */
+  primaryId: string | null;
   rested: RestedAt;
   seen: SeenMarks;
   doneUntil: Record<string, number>;
@@ -172,8 +199,8 @@ export interface RosterRowsInput {
 }
 
 /**
- * The roster's rows: the main Bot first, where people bring the work nobody keeps, then the newest
- * conversation first; a Bot at work keeps its place until it replies. Returns the rows and where
+ * The roster's rows: the Bot the person chose first, else the main Bot, where people bring the work
+ * nobody keeps, then the newest conversation first; a Bot at work keeps its place until it replies. Returns the rows and where
  * each Bot rests now.
  */
 export function rosterRows(input: RosterRowsInput): { rows: RosterRow[]; rested: RestedAt } {
@@ -198,14 +225,16 @@ export function rosterRows(input: RosterRowsInput): { rows: RosterRow[]; rested:
       busy,
       unread,
       sectionId: entry.sectionId,
+      can: entry.can,
     };
     return { row, place };
   });
+  const chosen = placed.some(({ row }) => row.id === input.primaryId);
+  const leads = ({ row }: { row: RosterRow }) =>
+    Number(chosen ? row.id === input.primaryId : row.bot.isDefault);
   placed.sort(
     (a, b) =>
-      Number(b.row.bot.isDefault) - Number(a.row.bot.isDefault) ||
-      b.place - a.place ||
-      a.row.bot.name.localeCompare(b.row.bot.name),
+      leads(b) - leads(a) || b.place - a.place || a.row.bot.name.localeCompare(b.row.bot.name),
   );
   return { rows: placed.map((each) => each.row), rested };
 }
@@ -490,9 +519,10 @@ export function suggestionFor(input: {
   bots: number;
   sections: number;
   canSort: boolean;
+  canMake: boolean;
   dismissed: ReadonlySet<RosterSuggestion>;
 }): RosterSuggestion | null {
-  if (input.bots === 1 && !input.dismissed.has("another")) return "another";
+  if (input.bots === 1 && input.canMake && !input.dismissed.has("another")) return "another";
   if (
     input.bots >= SORT_SUGGESTION_AT &&
     input.sections === 0 &&

@@ -4,6 +4,7 @@ import {
   listInvitations,
   revokeInvitation,
 } from "@novogent/auth/invitations";
+import { AccessTargetNotFound } from "@novogent/auth/bot-access";
 import { z } from "zod";
 
 import { publicProcedure, superadminProcedure } from "../index";
@@ -24,13 +25,26 @@ export const invitationsRouter = {
     .output(z.array(invitationSchema))
     .handler(({ context }) => listInvitations(context.db, { limit: LIST_LIMIT })),
 
-  /** A new invitation link for one person; its token is returned here and nowhere else. */
+  /**
+   * A new invitation link for one person; its token is returned here and nowhere else. The Bots it
+   * gives are a change of access, which an owner makes on their own device (ADR-029).
+   */
   create: superadminProcedure
     .input(createInvitationInputSchema)
     .output(createdInvitationSchema)
-    .handler(({ context, input }) =>
-      createInvitation(context.db, { createdBy: context.person.id, label: input.label }),
-    ),
+    .errors({ NOT_FOUND: {}, FORBIDDEN: {} })
+    .handler(async ({ context, input, errors }) => {
+      if (context.bot && input.bots.length > 0)
+        throw errors.FORBIDDEN({
+          message: "Only an owner gives access to a Bot, in Organization.",
+        });
+      try {
+        return await createInvitation(context.db, { createdBy: context.person.id, ...input });
+      } catch (error) {
+        if (error instanceof AccessTargetNotFound) throw errors.NOT_FOUND();
+        throw error;
+      }
+    }),
 
   /** Stops a pending invitation from working. */
   revoke: superadminProcedure

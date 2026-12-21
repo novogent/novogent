@@ -1,14 +1,15 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 import type { Database } from "@novogent/db";
-import { invitation } from "@novogent/db/schema/invitations";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { invitation, type InvitedBot } from "@novogent/db/schema/invitations";
+import { and, eq, gt, isNotNull, isNull } from "drizzle-orm";
 
+import { AccessTargetNotFound, grantInvited, readAccess } from "./bot-access";
 import type { AccessErrorCode } from "./codes";
 
 /**
  * How long an invitation link works. better-auth's organization invitations default to 48 hours
- * too; a member reaches every Bot, so a leaked link should stop working soon, and the superadmin
+ * too; whoever holds the link gets the Bots it names, so a leaked link should stop working soon, and the superadmin
  * can make a new link at any time.
  */
 export const INVITATION_LIFETIME_MS = 48 * 60 * 60 * 1000;
@@ -22,6 +23,9 @@ export type InvitationStatus = "pending" | "used" | "expired" | "revoked";
 export interface InvitationRecord {
   readonly id: string;
   readonly label: string | null;
+  /** The Bots the account gets, and the one that opens first for it. */
+  readonly bots: InvitedBot[];
+  readonly primaryBot: string | null;
   readonly status: InvitationStatus;
   readonly createdAt: Date;
   readonly expiresAt: Date;
@@ -52,20 +56,36 @@ function statusOf(
   return row.expiresAt.getTime() > now.getTime() ? "pending" : "expired";
 }
 
-/** Creates a pending invitation. The returned token is the only copy of the secret. */
+/**
+ * Creates a pending invitation. The returned token is the only copy of the secret. A Bot that is
+ * not an active one of this company is refused with `AccessTargetNotFound`.
+ */
 export async function createInvitation(
   database: Database,
-  input: { createdBy: string; label?: string | null; now?: Date },
+  input: {
+    createdBy: string;
+    label?: string | null;
+    bots?: InvitedBot[];
+    primaryBot?: string | null;
+    now?: Date;
+  },
 ): Promise<{ invitation: InvitationRecord; token: string }> {
   const now = input.now ?? new Date();
   const id = randomBytes(16).toString("base64url");
   const secret = randomBytes(32).toString("base64url");
   const expiresAt = new Date(now.getTime() + INVITATION_LIFETIME_MS);
   const label = input.label?.trim() || null;
+  const { bots = [], primaryBot = null } = input;
+  if (bots.length > 0) {
+    const known = await readAccess(database, null);
+    if (bots.some(({ botId }) => !known.has(botId))) throw new AccessTargetNotFound();
+  }
   await database.insert(invitation).values({
     id,
     secretHash: hashSecret(secret).toString("hex"),
     label,
+    bots,
+    primaryBot,
     createdBy: input.createdBy,
     createdAt: now,
     expiresAt,
@@ -74,6 +94,8 @@ export async function createInvitation(
     invitation: {
       id,
       label,
+      bots,
+      primaryBot,
       status: "pending",
       createdAt: now,
       expiresAt,
@@ -95,6 +117,8 @@ export async function listInvitations(
     columns: {
       id: true,
       label: true,
+      bots: true,
+      primaryBot: true,
       createdAt: true,
       expiresAt: true,
       usedAt: true,
@@ -107,6 +131,8 @@ export async function listInvitations(
   return rows.map((row) => ({
     id: row.id,
     label: row.label,
+    bots: row.bots,
+    primaryBot: row.primaryBot,
     status: statusOf(row, now),
     createdAt: row.createdAt,
     expiresAt: row.expiresAt,
@@ -116,17 +142,10 @@ export async function listInvitations(
   }));
 }
 
-/**
- * Verifies a token without using it. The secret's hash is compared in constant time, and the
- * reason an invitation cannot be used is told only to someone holding its secret.
- */
-export async function checkInvitation(
-  database: Database,
-  token: string,
-  now: Date = new Date(),
-): Promise<InvitationCheck> {
+/** The invitation whose secret the token carries, in any state; the hash is compared in constant time. */
+async function invitationOf(database: Database, token: string) {
   const parts = TOKEN_PATTERN.exec(token);
-  if (!parts) return { ok: false, code: "INVITATION_INVALID" };
+  if (!parts) return null;
   const [, id = "", secret = ""] = parts;
   const row = await database.query.invitation.findFirst({
     columns: { id: true, secretHash: true, expiresAt: true, usedAt: true, revokedAt: true },
@@ -134,16 +153,30 @@ export async function checkInvitation(
   });
   const stored = row ? Buffer.from(row.secretHash, "hex") : null;
   const presented = hashSecret(secret);
-  if (!row || stored?.length !== presented.length || !timingSafeEqual(stored, presented))
-    return { ok: false, code: "INVITATION_INVALID" };
+  return row && stored?.length === presented.length && timingSafeEqual(stored, presented)
+    ? row
+    : null;
+}
+
+/**
+ * Verifies a token without using it. The reason an invitation cannot be used is told only to
+ * someone holding its secret.
+ */
+export async function checkInvitation(
+  database: Database,
+  token: string,
+  now: Date = new Date(),
+): Promise<InvitationCheck> {
+  const row = await invitationOf(database, token);
+  if (!row) return { ok: false, code: "INVITATION_INVALID" };
   const status = statusOf(row, now);
   if (status !== "pending") return { ok: false, code: codeFor[status] };
   return { ok: true, id: row.id, expiresAt: row.expiresAt };
 }
 
-/** The id part of an invitation token, or `null` when the value cannot be a token. */
-export function invitationIdOf(token: string): string | null {
-  return TOKEN_PATTERN.exec(token)?.[1] ?? null;
+/** The id of the invitation this token opens, used or not; `null` when it carries no secret of one. */
+export async function invitationIdOf(database: Database, token: string): Promise<string | null> {
+  return (await invitationOf(database, token))?.id ?? null;
 }
 
 /**
@@ -177,12 +210,23 @@ export async function claimInvitation(
   return { ok: false, code: status === "pending" ? "INVITATION_USED" : codeFor[status] };
 }
 
-/** Records the account a claimed invitation created, once that account exists. */
+/**
+ * Records the account a claimed invitation created, once that account exists, and gives it the Bots
+ * the invitation holds. A second call for the same invitation changes nothing.
+ */
 export async function recordInvitee(database: Database, id: string, userId: string): Promise<void> {
-  await database
-    .update(invitation)
-    .set({ usedBy: userId })
-    .where(and(eq(invitation.id, id), isNull(invitation.usedBy)));
+  await grantInvited(database, userId, async (tx) => {
+    const [row] = await tx
+      .update(invitation)
+      .set({ usedBy: userId })
+      .where(and(eq(invitation.id, id), isNull(invitation.usedBy), isNotNull(invitation.usedAt)))
+      .returning({
+        invitedBy: invitation.createdBy,
+        bots: invitation.bots,
+        primaryBot: invitation.primaryBot,
+      });
+    return row ?? null;
+  });
 }
 
 /** Revokes a pending invitation; an unknown id is `not-found`, any other state `not-pending`. */
@@ -208,6 +252,8 @@ export async function revokeInvitation(
     .returning({
       id: invitation.id,
       label: invitation.label,
+      bots: invitation.bots,
+      primaryBot: invitation.primaryBot,
       createdAt: invitation.createdAt,
       expiresAt: invitation.expiresAt,
     });

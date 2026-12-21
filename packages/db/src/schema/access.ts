@@ -39,6 +39,17 @@ export const botAccess = sqliteTable(
 );
 
 /**
+ * The Bot a person's home opens on, their own choice among the Bots they may talk to. It gives no
+ * right and is not the company's main Bot.
+ */
+export const primaryBot = sqliteTable("primary_bot", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  botId: text("bot_id").notNull(),
+});
+
+/**
  * One Bot may write to another. A row is one direction: the way back needs its own. A reporting
  * line gives no link. Every change is an audit entry with its undo.
  */

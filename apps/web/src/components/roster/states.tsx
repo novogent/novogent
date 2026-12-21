@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 
 import { BotFace } from "@/components/bot-face";
 import { HermesRepairLink } from "@/components/settings/hermes-offline";
+import { useShell } from "@/components/shell/shell-context";
 
 import type { Density } from "./row";
 
@@ -79,9 +80,10 @@ export function RosterProblem({
   );
 }
 
-/** No Bots at all: a big face and the one thing to do. */
+/** No Bots at all: a big face and the one thing to do, which for a member is asking an owner. */
 export function RosterEmpty({ density }: { density: Density }) {
   const { t } = useTranslation();
+  const { canMake } = useShell().roster;
   const roomy = density === "roomy";
   return (
     <div
@@ -92,7 +94,7 @@ export function RosterEmpty({ density }: { density: Density }) {
     >
       <BotFace botId="novogent" size={roomy ? 96 : 52} />
       <p className={cn("mt-5 font-semibold", roomy ? "text-title" : "text-subhead")}>
-        {t("roster.state.emptyTitle")}
+        {t(canMake ? "roster.state.emptyTitle" : "roster.state.noneTitle")}
       </p>
       <p
         className={cn(
@@ -100,12 +102,18 @@ export function RosterEmpty({ density }: { density: Density }) {
           roomy ? "text-subhead" : "text-footnote",
         )}
       >
-        {t("roster.state.emptyText")}
+        {t(canMake ? "roster.state.emptyText" : "roster.state.noneText")}
       </p>
-      <Link to="/bots/new" className={cn(buttonVariants({ variant: "primary" }), "mt-6")}>
-        <Plus strokeWidth={2} aria-hidden />
-        {t("bots.newBot")}
-      </Link>
+      {canMake ? (
+        <Link to="/bots/new" className={cn(buttonVariants({ variant: "primary" }), "mt-6")}>
+          <Plus strokeWidth={2} aria-hidden />
+          {t("bots.newBot")}
+        </Link>
+      ) : (
+        <Link to="/company/organization" className={cn(buttonVariants(), "mt-6")}>
+          {t("roster.state.noneAction")}
+        </Link>
+      )}
     </div>
   );
 }

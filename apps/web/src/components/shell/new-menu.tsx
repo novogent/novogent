@@ -12,7 +12,7 @@ const Menu = deferPopup("menu", () =>
 
 /**
  * "+" on an ink disc, always the trailing control over the Bots: a new Bot, a new group (from two
- * Bots on), or a new section. Where neither a group nor a section can be made it is a plain link to
+ * Bots on), or a new section. Someone who may not make Bots gets only what is left, or no button. Where neither a group nor a section can be made it is a plain link to
  * a new Bot.
  */
 export function NewMenu() {
@@ -22,6 +22,7 @@ export function NewMenu() {
   const icon = <Plus strokeWidth={2} aria-hidden />;
 
   const canGroup = roster.rows.length >= 2;
+  if (!roster.canMake && !canGroup) return null;
   if (!roster.canSort && !canGroup) {
     return (
       <Link

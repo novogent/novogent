@@ -122,7 +122,7 @@ function AllBotsScreen() {
             />
           }
           actions={
-            wide ? (
+            wide && roster.canMake ? (
               <Link
                 to="/bots/new"
                 className={cn(
@@ -178,7 +178,7 @@ function AllBotsScreen() {
                       }
                     />
                   ))}
-                  {whole ? <NewBotCard index={shown.length} wide={wide} /> : null}
+                  {whole && roster.canMake ? <NewBotCard index={shown.length} wide={wide} /> : null}
                 </ul>
               )}
             </div>

@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { botIdSchema } from "./bots";
+import { botRightsSchema } from "./company";
+
 // A constants-only module: it imports nothing, so clients may load it with the schemas.
 export { ACCESS_ERROR_CODES, type AccessErrorCode, DESKTOP_CLIENT_ID } from "@novogent/auth/codes";
 
@@ -20,9 +23,15 @@ export const invitationTokenSchema = z.string().min(1).max(200);
 
 export const invitationIdSchema = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
 
+/** What an invitation gives on one Bot. */
+export const invitedBotSchema = z.object({ botId: botIdSchema, rights: botRightsSchema });
+export type InvitedBot = z.infer<typeof invitedBotSchema>;
+
 export const invitationSchema = z.object({
   id: invitationIdSchema,
   label: z.string().nullable(),
+  bots: z.array(invitedBotSchema),
+  primaryBot: botIdSchema.nullable(),
   status: z.enum(["pending", "used", "expired", "revoked"]),
   createdAt: z.date(),
   expiresAt: z.date(),
@@ -32,9 +41,30 @@ export const invitationSchema = z.object({
 });
 export type Invitation = z.infer<typeof invitationSchema>;
 
-export const createInvitationInputSchema = z.object({
-  label: z.string().trim().max(80).optional(),
-});
+/**
+ * Whom the link is for, the Bots their account gets, and which of those opens first for them: only
+ * one they may talk to, and none leaves the choice to them.
+ */
+export const createInvitationInputSchema = z
+  .object({
+    label: z.string().trim().max(80).optional(),
+    bots: z.array(invitedBotSchema).max(1000).default([]),
+    primaryBot: botIdSchema.nullable().default(null),
+  })
+  .refine(({ bots }) => new Set(bots.map(({ botId }) => botId)).size === bots.length, {
+    message: "A Bot is named once",
+    path: ["bots"],
+  })
+  .refine(({ bots }) => bots.every(({ rights }) => Object.values(rights).some(Boolean)), {
+    message: "A named Bot needs a right",
+    path: ["bots"],
+  })
+  .refine(
+    ({ bots, primaryBot }) =>
+      primaryBot === null ||
+      bots.some(({ botId, rights }) => botId === primaryBot && rights.message),
+    { message: "The first Bot is one the person may talk to", path: ["primaryBot"] },
+  );
 
 /** A new invitation with its token, the only time the token leaves the server. */
 export const createdInvitationSchema = z.object({

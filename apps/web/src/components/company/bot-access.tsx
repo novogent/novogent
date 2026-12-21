@@ -20,7 +20,7 @@ import { ButtonRow, ListGroup, Row } from "@/components/settings/list";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
-const NONE: BotRights = { message: false, share: false, assign: false, manage: false };
+export const NO_ACCESS: BotRights = { message: false, share: false, assign: false, manage: false };
 
 /** From this many choices on, a list in the sheet has a search. */
 const SEARCH_FROM = 9;
@@ -35,7 +35,8 @@ export function useAccessState(owner: boolean) {
 }
 
 const rightsOf = (state: AccessState, userId: string, botId: string): BotRights =>
-  state.grants.find((grant) => grant.userId === userId && grant.botId === botId)?.rights ?? NONE;
+  state.grants.find((grant) => grant.userId === userId && grant.botId === botId)?.rights ??
+  NO_ACCESS;
 
 /** The rights in words, "No access" for none; an owner manages every Bot without being given it. */
 function useRightsLine() {
@@ -64,7 +65,83 @@ function useAccessWrite<Input>(write: (input: Input) => Promise<AccessState>) {
   });
 }
 
-/** One person and one Bot: what the person may do, folded to a line, each right with its switch. */
+/** What a person may do with a Bot, folded to a line in words, each right with its switch. */
+export function RightsCard({
+  id,
+  title,
+  mark,
+  rights,
+  owner = false,
+  busy = false,
+  switchLabel,
+  onChange,
+}: {
+  /** The other end of the pair, for a spec to find. */
+  id: string;
+  title: string;
+  mark: ReactNode;
+  rights: BotRights;
+  /** An owner manages every Bot, so that switch is on and fixed. */
+  owner?: boolean;
+  busy?: boolean;
+  switchLabel: (right: (typeof BOT_RIGHTS)[number]) => string;
+  onChange: (rights: BotRights) => void;
+}) {
+  const { t } = useTranslation();
+  const line = useRightsLine();
+  const panel = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <li data-access-pair={id} className="not-first:separator-t">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panel}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-start transition-colors hover:bg-fill-2 focus-visible:-outline-offset-2"
+      >
+        {mark}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-body">{title}</span>
+          <span data-rights className="block text-footnote text-pretty text-ink-2">
+            {line(rights, owner)}
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            "size-4.5 shrink-0 text-ink-3 transition-transform duration-200 motion-reduce:transition-none",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+      <ul id={panel} hidden={!open} className="pb-2 ps-12.5 pe-3.5">
+        {BOT_RIGHTS.map((right) => {
+          const always = right === "manage" && owner;
+          return (
+            <li key={right} className="flex min-h-12 items-center gap-3 py-1">
+              <span className="min-w-0 flex-1">
+                <span className="block text-subhead">{t(`company.access.rights.${right}`)}</span>
+                <span className="block text-footnote text-pretty text-ink-2">
+                  {t(always ? "company.access.ownerManages" : `company.access.hints.${right}`)}
+                </span>
+              </span>
+              <Switch
+                checked={rights[right] || always}
+                disabled={always}
+                busy={busy}
+                label={switchLabel(right)}
+                onCheckedChange={(on) => onChange({ ...rights, [right]: on })}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </li>
+  );
+}
+
+/** One person and one Bot of the company: each switch saves at once. */
 function PairCard({
   state,
   person,
@@ -80,62 +157,22 @@ function PairCard({
   mark: ReactNode;
 }) {
   const { t } = useTranslation();
-  const line = useRightsLine();
-  const panel = useId();
-  const [open, setOpen] = useState(false);
   const rights = rightsOf(state, person.ref, bot.ref);
   const save = useAccessWrite((next: BotRights) =>
     client.botAccess.set({ userId: person.ref, botId: bot.ref, rights: next, expected: rights }),
   );
-  const shown = save.isPending ? save.variables : rights;
   const names = { person: person.name, bot: bot.name };
   return (
-    <li data-access-pair={title.key} className="not-first:separator-t">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panel}
-        onClick={() => setOpen(!open)}
-        className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-start transition-colors hover:bg-fill-2 focus-visible:-outline-offset-2"
-      >
-        {mark}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-body">{title.name}</span>
-          <span data-rights className="block text-footnote text-pretty text-ink-2">
-            {line(shown, person.superadmin)}
-          </span>
-        </span>
-        <ChevronDown
-          aria-hidden
-          className={cn(
-            "size-4.5 shrink-0 text-ink-3 transition-transform duration-200 motion-reduce:transition-none",
-            open && "rotate-180",
-          )}
-        />
-      </button>
-      <ul id={panel} hidden={!open} className="pb-2 ps-12.5 pe-3.5">
-        {BOT_RIGHTS.map((right) => {
-          const always = right === "manage" && person.superadmin;
-          return (
-            <li key={right} className="flex min-h-12 items-center gap-3 py-1">
-              <span className="min-w-0 flex-1">
-                <span className="block text-subhead">{t(`company.access.rights.${right}`)}</span>
-                <span className="block text-footnote text-pretty text-ink-2">
-                  {t(always ? "company.access.ownerManages" : `company.access.hints.${right}`)}
-                </span>
-              </span>
-              <Switch
-                checked={shown[right] || always}
-                disabled={always}
-                busy={save.isPending}
-                label={t(`company.access.switch.${right}`, names)}
-                onCheckedChange={(on) => save.mutate({ ...rights, [right]: on })}
-              />
-            </li>
-          );
-        })}
-      </ul>
-    </li>
+    <RightsCard
+      id={title.key}
+      title={title.name}
+      mark={mark}
+      rights={save.isPending ? save.variables : rights}
+      owner={person.superadmin}
+      busy={save.isPending}
+      switchLabel={(right) => t(`company.access.switch.${right}`, names)}
+      onChange={(next) => save.mutate(next)}
+    />
   );
 }
 

@@ -36,6 +36,7 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | `live.watch` | signed-in | none | `eventIterator` of typed events: `roster` (the whole roster), `groups` (every group), `company` (a changed record's `topic`) and, for the superadmin, `requests` (a list and the offline Bot IDs, or null when unavailable). Each client holds one stream | `companyRoster`, `GroupsWatch`, `followRequests` and the company desks; while Hermes is not found, the roster and groups read `unreachable` |
 | `pins.list`, `.add`, `.remove` | protected, person (`add`) | `botId`; `rowId`, `role`, `text` and `at` for add | the chat's pins, newest first, with who pinned each / `{ ok }`; a second pin of a row keeps the first | Novogent's `chat_pin` table; Hermes keeps no pins |
 | `roster.refresh` | protected | none | `{ ok }` | `RosterWatch.refresh` |
+| `roster.setPrimary` | person | `botId` or null | `{ ok }`; a Bot the person may not talk to is refused | `choosePrimary` in [bot-access.ts](../../../../../packages/auth/src/bot-access.ts) |
 | `roster.search` | protected | `query` trimmed, 2-200 | `{ matches, partial }`: a passage per Bot Chat or topic with its `topic` (null for the Bot Chat), newest first, at most 50 | `searchChats` per Bot |
 | `roster.sections.create` | superadmin | `name` trimmed 1-40, `botIds` | `Section` | `RosterWatch.createSection` |
 | `roster.sections.rename` | superadmin | `id` with `name` | `{ ok }`; `CONFLICT`, `NOT_IMPLEMENTED` | `RosterWatch`, through `profiles.configureProfile` |

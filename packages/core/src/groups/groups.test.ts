@@ -267,6 +267,7 @@ const botRow = (id: string, at: number | null, sectionId: string | null = null):
   busy: false,
   unread: false,
   sectionId,
+  can: { message: true, share: true, assign: true, manage: true },
 });
 
 test("group rows join the Bots on no section by their newest activity, before the sections", () => {

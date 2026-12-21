@@ -224,8 +224,10 @@ function GiveTask({ close }: { close: () => void }) {
   };
 
   const machines = useBotMachines();
-  const rows = roster.rows;
+  const rows = roster.rows.filter((row) => row.can.assign);
   const main = mainRosterRow(rows);
+  const first =
+    rows.find((row) => row.id === roster.primaryId) ?? main ?? (rows.length === 1 ? rows[0] : null);
   const members = chart.data?.members ?? [];
   const handsOn = (row: RosterRow) =>
     row === main || teamOf(members, row.id).members.some((each) => each.kind === "bot");
@@ -233,7 +235,7 @@ function GiveTask({ close }: { close: () => void }) {
     row,
     chooses: handsOn(row),
   }));
-  const botId = picked ?? main?.id ?? null;
+  const botId = picked ?? first?.id ?? null;
   const pickedRow = rows.find((row) => row.id === botId) ?? null;
   const needsTarget = !pickedRow && (picked !== null || rows.length > 0 || when !== "now");
   const choosing = pickedRow !== null && handsOn(pickedRow);

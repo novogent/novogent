@@ -1,9 +1,10 @@
 import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
-import { botAccess, botLink } from "@novogent/db/schema/access";
+import { botAccess, botLink, primaryBot } from "@novogent/db/schema/access";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
 import { botBinding, hermesInstallation, hermesPeer } from "@novogent/db/schema/installations";
+import type { InvitedBot } from "@novogent/db/schema/invitations";
 import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 
 // Who may work with which Bot (ADR-029). Every grant is written here, with its audit entry, so the
@@ -116,6 +117,78 @@ export async function readAccess(
   );
 }
 
+/** The Bot the person's home opens on, while they may still talk to it. */
+export async function readPrimary(db: Reader, userId: string): Promise<string | null> {
+  const [chosen] = await db
+    .select({ botId: primaryBot.botId })
+    .from(primaryBot)
+    .where(eq(primaryBot.userId, userId))
+    .limit(1);
+  if (!chosen) return null;
+  return (await readAccess(db, userId)).get(chosen.botId)?.message ? chosen.botId : null;
+}
+
+async function writePrimaryIn(tx: Tx, userId: string, botId: string | null): Promise<void> {
+  if (botId === null) {
+    await tx.delete(primaryBot).where(eq(primaryBot.userId, userId));
+    return;
+  }
+  if (!(await readAccess(tx, userId)).get(botId)?.message) throw new AccessTargetNotFound();
+  await tx
+    .insert(primaryBot)
+    .values({ userId, botId })
+    .onConflictDoUpdate({ target: primaryBot.userId, set: { botId } });
+}
+
+/** Keeps the person's own choice of the Bot their home opens on; null leaves none chosen. */
+export async function choosePrimary(
+  db: Database,
+  userId: string,
+  botId: string | null,
+): Promise<void> {
+  await db.transaction((tx) => writePrimaryIn(tx, userId, botId), { behavior: "immediate" });
+  accessChanged(db);
+}
+
+/**
+ * Gives an account what its invitation held, once: `claim` marks the invitation in the same
+ * transaction and answers null when it was marked before. What changed since the invitation was made
+ * counts as it is now, so an inviter who is no owner any more gives nothing and a Bot that is gone
+ * is left out.
+ */
+export async function grantInvited(
+  db: Database,
+  userId: string,
+  claim: (tx: Tx) => Promise<{
+    invitedBy: string;
+    bots: readonly InvitedBot[];
+    primaryBot: string | null;
+  } | null>,
+): Promise<void> {
+  const gave = await db.transaction(
+    async (tx) => {
+      const invited = await claim(tx);
+      if (!invited || invited.bots.length === 0) return false;
+      const [inviter] = await tx
+        .select({ superadmin: user.superadmin })
+        .from(user)
+        .where(eq(user.id, invited.invitedBy))
+        .limit(1);
+      if (inviter?.superadmin !== true) return false;
+      const known = await readAccess(tx, null);
+      const actor: Actor = { kind: "person", id: invited.invitedBy };
+      for (const { botId, rights } of invited.bots)
+        if (known.has(botId)) await writeAccessIn(tx, actor, { userId, botId }, rights);
+      const first = invited.primaryBot;
+      if (first && (await readAccess(tx, userId)).get(first)?.message)
+        await writePrimaryIn(tx, userId, first);
+      return true;
+    },
+    { behavior: "immediate" },
+  );
+  if (gave) accessChanged(db);
+}
+
 /** Every grant that gives something, for each active Bot. */
 export async function readGrants(
   db: Reader,
@@ -214,6 +287,11 @@ export async function writeAccessIn(
       });
   else
     await tx.delete(botAccess).where(and(eq(botAccess.userId, userId), eq(botAccess.botId, botId)));
+  // A right given back later does not bring the old choice with it.
+  if (!next.message)
+    await tx
+      .delete(primaryBot)
+      .where(and(eq(primaryBot.userId, userId), eq(primaryBot.botId, botId)));
   return recordChange(tx, {
     actor,
     at,

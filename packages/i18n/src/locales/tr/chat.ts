@@ -64,6 +64,11 @@ export const chat: Catalog["chat"] = {
     title: "Bu sohbet şu an açılamıyor",
     body: "Bir şey engel oldu. Birazdan tekrar dene.",
   },
+  notGiven: {
+    title: "{{name}} ile sohbetin yok",
+    body: "Bir sahip, ekip şemasından sohbetini sana açabilir.",
+    settings: "Ayarlarını aç",
+  },
   notFound: {
     title: "Bu Bot artık burada değil",
     body: "Silinmiş olabilir. Sohbete devam etmek için başka bir Bot seç.",

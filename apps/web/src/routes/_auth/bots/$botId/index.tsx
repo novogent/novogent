@@ -10,9 +10,11 @@ import { useCallback, useEffect, useState } from "react";
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
 import { ChatScreen } from "@/components/chat/chat-screen";
+import { ChatNotGiven } from "@/components/chat/states";
 import { PaneIds } from "@/components/chat/pane";
 import { SeekMessage } from "@/components/palette/seek";
 import { useTwoPanes } from "@/components/shell/browser";
+import { useShell } from "@/components/shell/shell-context";
 import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/bots/$botId/")({
@@ -65,6 +67,7 @@ function BotChatRoute() {
     () => void navigate({ search: (search) => ({ ...search, row: undefined }), replace: true }),
     [navigate],
   );
+  const { rows } = useShell().roster;
   const two = useTwoPanes();
   const [choosing, setChoosing] = useState(false);
   const [active, setActive] = useState<"main" | "beside">("main");
@@ -74,7 +77,9 @@ function BotChatRoute() {
       void navigate({ search: (search) => ({ ...search, text: undefined }), replace: true });
   }, [text, navigate]);
 
-  const beside = two && withBot && withBot !== botId ? withBot : undefined;
+  const talks = (id: string) => rows.find((each) => each.id === id)?.can.message !== false;
+  const here = rows.find((each) => each.id === botId);
+  const beside = two && withBot && withBot !== botId && talks(withBot) ? withBot : undefined;
   const openBeside = two ? () => setChoosing(true) : undefined;
   const chooser = (
     <BesideChooser
@@ -89,6 +94,7 @@ function BotChatRoute() {
     />
   );
 
+  if (here && !here.can.message) return <ChatNotGiven row={here} />;
   if (!beside) {
     return (
       <>
@@ -162,8 +168,11 @@ function BesideChooser({
   onPick: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const { rows } = useShell().roster;
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), enabled: open });
-  const others = (bots.data ?? []).filter((bot) => bot.id !== botId);
+  const others = (bots.data ?? []).filter(
+    (bot) => bot.id !== botId && rows.find((each) => each.id === bot.id)?.can.message !== false,
+  );
   return (
     <Sheet
       open={open}

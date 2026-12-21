@@ -44,7 +44,7 @@ function fakeClient() {
 
 const roster = (status: "ready" | "unreachable"): LiveEvent => ({
   type: "roster",
-  roster: { status, bots: [], sections: [], canSort: false },
+  roster: { status, bots: [], sections: [], canSort: false, primaryId: null, canMake: true },
 });
 
 test("every follower of one client shares one stream and hears what it carries", async () => {

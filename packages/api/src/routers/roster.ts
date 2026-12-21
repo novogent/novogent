@@ -9,10 +9,11 @@ import {
   searchChats,
   type ChatSearchHit,
 } from "@novogent/hermes";
+import { choosePrimary } from "@novogent/auth/bot-access";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { protectedProcedure, superadminProcedure } from "../index";
+import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import { withTimeout } from "../live/roster";
 import { changeSections } from "../live/sections";
 import { botIdSchema } from "../schemas/bots";
@@ -147,6 +148,19 @@ export const rosterRouter = {
     await companyRoster(context).refresh();
     return { ok: true };
   }),
+
+  /**
+   * Chooses the Bot the caller's own home opens on, among the Bots they may talk to; null leaves none
+   * chosen. It changes nobody else's home and not the company's main Bot.
+   */
+  setPrimary: personProcedure
+    .input(z.object({ botId: botIdSchema.nullable() }))
+    .output(okSchema)
+    .handler(async ({ context, input }) => {
+      if (input.botId) context.access.require(input.botId, "message");
+      await choosePrimary(context.db, context.person.id, input.botId);
+      return { ok: true };
+    }),
 
   /** Searches the Bot Chat of each Bot the caller may talk to and topics; Bots are matched by name and role on the client. */
   search: protectedProcedure

@@ -9,6 +9,9 @@ const fixtures = useDevelopmentBots();
 // The superadmin's /invitations screen and the sign-up an invitation link opens. Elements are
 // found by id, role and control type, not by text, so the specs hold in both languages.
 
+const MESSAGE = { message: true, share: false, assign: false, manage: false };
+const NONE = { message: false, share: false, assign: false, manage: false };
+
 const LIST = /\/rpc\/invitations\/list/;
 const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
 const rows = (page: Page) => page.locator("main ul li");
@@ -20,6 +23,8 @@ async function openInvitations(page: Page): Promise<void> {
   await expect(page.locator("#invitation-label")).toBeVisible();
   await expect(busy(page)).toHaveCount(0, { timeout: 30_000 });
 }
+
+const homeOf = (page: Page) => page.locator("main [data-home-bot]");
 
 async function createLink(page: Page, label: string): Promise<string> {
   await page.locator("#invitation-label").fill(label);
@@ -85,6 +90,102 @@ test("the superadmin opens the invitations from Settings, creates and copies a l
     "invitations-overflow",
     "a list longer than the viewport needs more invitations than the captures make; rows truncate a long label to one line",
   );
+});
+
+test("an invited person gets the Bots the owner picked, chooses the one their home opens on, and loses it with its access", async ({
+  page,
+  browser,
+  owner,
+  stack,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  await openInvitations(page);
+  const pair = (botId: string) => page.locator(`[data-access-pair="bot:${botId}"]`);
+  await page.locator("#invitation-label").fill("Smoke picked");
+  for (const botId of [fixtures.ada, fixtures.bora]) {
+    await pair(botId).locator("button[aria-expanded]").click();
+    await pair(botId).getByRole("switch").first().click();
+  }
+  // Two Bots to talk to: the owner may name the first, and leaves the choice to the person here.
+  await expect(page.locator('[data-name="primary-bot"]')).toBeVisible();
+  await capture("invitation-bots", async (each) => {
+    await openInvitations(each);
+    for (const botId of [fixtures.ada, fixtures.bora]) {
+      const card = each.locator(`[data-access-pair="bot:${botId}"]`);
+      await card.locator("button[aria-expanded]").click();
+      await card.getByRole("switch").first().click();
+    }
+    await expect(each.locator('[data-name="primary-bot"]')).toBeVisible();
+  });
+  await page.locator('main form button[type="submit"]').click();
+  await expect(readyLink(page)).toBeVisible();
+  const token = new URL(await readyLink(page).inputValue()).searchParams.get("invite") ?? "";
+  await expect(rows(page).filter({ hasText: "Smoke picked" }).locator("[data-invited]")).toHaveText(
+    /ada.*bora|bora.*ada/i,
+  );
+
+  const member = await signUp(stack, newCredentials("Smoke picked"), token);
+  const wide = { width: 1280, height: 800 };
+  const open = () =>
+    browser.newContext({
+      baseURL: stack.web,
+      serviceWorkers: "block",
+      viewport: wide,
+      storageState: { cookies: member, origins: [] },
+    });
+  const first = await open();
+  const second = await open();
+  try {
+    const home = await first.newPage();
+    await home.goto("/");
+    const choice = (botId: string) => home.locator(`[data-home-choice="${botId}"]`);
+    await expect(choice(fixtures.bora)).toBeVisible({ timeout: 60_000 });
+    await expect(home.locator("[data-home-choice]")).toHaveCount(2);
+    await expect(home.locator("[data-roster-link]")).toHaveCount(2);
+    await choice(fixtures.bora).click();
+    await expect(homeOf(home)).toHaveAttribute("data-home-bot", fixtures.bora);
+    await home.reload();
+    await expect(homeOf(home)).toHaveAttribute("data-home-bot", fixtures.bora);
+    const elsewhere = await second.newPage();
+    await elsewhere.goto("/");
+    await expect(homeOf(elsewhere)).toHaveAttribute("data-home-bot", fixtures.bora);
+
+    // The owner's own home and the company's main Bot stay as they were.
+    await page.setViewportSize(wide);
+    await page.goto("/");
+    await expect(homeOf(page)).toHaveAttribute("data-home-bot", fixtures.main);
+
+    // Taken away, the Bot leaves the open home at once and its saved link opens nothing.
+    const { grants } = (await rpc(stack, "botAccess/state", undefined, cookies)) as {
+      grants: { userId: string; botId: string; rights: typeof MESSAGE }[];
+    };
+    const chart = (await rpc(stack, "organization/chart", undefined, cookies)) as {
+      members: { kind: string; ref: string; name: string }[];
+    };
+    const userId = chart.members.find(({ name }) => name === "Smoke picked")?.ref ?? "";
+    expect(grants.filter((each) => each.userId === userId).map(({ rights }) => rights)).toEqual([
+      MESSAGE,
+      MESSAGE,
+    ]);
+    const take = (botId: string) =>
+      rpc(stack, "botAccess/set", { userId, botId, rights: NONE, expected: MESSAGE }, cookies);
+    await take(fixtures.bora);
+    await expect(homeOf(home)).toHaveAttribute("data-home-bot", fixtures.ada);
+    await elsewhere.goto(`/bots/${fixtures.bora}`);
+    await expect(elsewhere.locator('[id^="chat-gone"]')).toBeVisible({ timeout: 30_000 });
+
+    // Without any Bot the home says whom to ask, and a Bot given in Organization appears by itself.
+    await take(fixtures.ada);
+    await expect(home.locator('main a[href="/company/organization"]')).toBeVisible();
+    await expect(home.locator('a[href="/bots/new"]')).toHaveCount(0);
+    const give = { userId, botId: fixtures.ada, rights: MESSAGE, expected: NONE };
+    await rpc(stack, "botAccess/set", give, cookies);
+    await expect(homeOf(home)).toHaveAttribute("data-home-bot", fixtures.ada);
+  } finally {
+    await first.close();
+    await second.close();
+  }
 });
 
 test("the invitations show a skeleton while loading and an error whose retry recovers", async ({

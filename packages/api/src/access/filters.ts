@@ -5,7 +5,7 @@ import type { GroupMember, GroupsEvent } from "../schemas/groups";
 import type { HubBoard } from "../schemas/hub";
 import type { NoteFact } from "../schemas/notifications";
 import type { Organization } from "../schemas/organization";
-import type { Roster, RosterBot } from "../schemas/roster";
+import type { CallerRoster, Roster, RosterBot } from "../schemas/roster";
 import { noSuchBot, type Access } from "./access";
 
 // What a caller may see of records that hold more than one Bot (ADR-029). Each filter runs before
@@ -23,17 +23,25 @@ const closed = (row: RosterBot): RosterBot => ({
   live: { running: false, activity: null, asks: [], ended: null },
 });
 
-/** The roster of the caller's visible Bots, each with its chat only where they may talk to it. */
-export function rosterFor(access: Access, roster: Roster): Roster {
+/**
+ * The roster of the caller's visible Bots, each with its chat only where they may talk to it.
+ * `primaryId` is the Bot they chose for their home.
+ */
+export function rosterFor(access: Access, roster: Roster, primaryId: string | null): CallerRoster {
   const bots = roster.bots
     .filter(({ bot }) => access.sees(bot.id))
-    .map((row) => (access.may(row.bot.id, "message") ? row : closed(row)));
+    .map((row) => ({
+      ...(access.may(row.bot.id, "message") ? row : closed(row)),
+      can: access.on(row.bot.id),
+    }));
   const filed = new Set(bots.map(({ sectionId }) => sectionId));
   return {
     ...roster,
     bots,
     sections: access.owner ? roster.sections : roster.sections.filter(({ id }) => filed.has(id)),
     canSort: access.owner && roster.canSort,
+    primaryId,
+    canMake: access.owner,
   };
 }
 

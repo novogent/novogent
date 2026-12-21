@@ -7,8 +7,26 @@ import { user } from "@novogent/db/schema/auth";
 
 import { createAuth, type AuthConfig } from "@novogent/auth";
 import { admit, FIRST_CLAIM_MS } from "@novogent/auth/access";
-import { createInvitation, revokeInvitation } from "@novogent/auth/invitations";
+import {
+  AccessTargetNotFound,
+  choosePrimary,
+  readGrants,
+  readPrimary,
+} from "@novogent/auth/bot-access";
+import {
+  checkInvitation,
+  createInvitation,
+  recordInvitee,
+  revokeInvitation,
+} from "@novogent/auth/invitations";
 import { newOwnerCode } from "@novogent/auth/owner-code";
+import { botAccess } from "@novogent/db/schema/access";
+import { botBinding } from "@novogent/db/schema/installations";
+import { HermesHub } from "@novogent/hermes";
+import { eq } from "drizzle-orm";
+
+import { botIdOf } from "./company/identity";
+import { bindTestProfiles } from "./company/identity.fixtures";
 
 // The sign-up rules through better-auth's own HTTP handler, the one the server mounts at
 // /api/auth/*, on a fresh database with the current schema per test.
@@ -167,6 +185,85 @@ test("a sign-up with a valid invitation creates a member and uses the invitation
   const row = await store.db.query.invitation.findFirst({ where: { id: created.invitation.id } });
   assert.ok(row?.usedAt);
   assert.equal(row.usedBy, member.id);
+});
+
+const RIGHTS = { message: true, share: false, assign: true, manage: false };
+
+/** An owner, two Bots and what every account may do with them. */
+async function withBots() {
+  const first = await owner();
+  const hub = new HermesHub({ install: { home: "/unused", agentDir: "unused", bin: "unused" } });
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  const [main, ada] = [botIdOf(hub, "default"), botIdOf(hub, "ada")];
+  const grants = async () =>
+    (await readGrants(store.db)).filter(({ userId }) => userId !== first.id);
+  return { first, main, ada, grants };
+}
+
+test("one of two racing sign-ups gets the invitation's Bots, once, and the check names none", async () => {
+  const { first, main, ada, grants } = await withBots();
+  const { token } = await createInvitation(store.db, {
+    createdBy: first.id,
+    bots: [{ botId: ada, rights: RIGHTS }],
+    primaryBot: ada,
+  });
+  const check = await checkInvitation(store.db, token);
+  assert.deepEqual(Object.keys(check).sort(), ["expiresAt", "id", "ok"]);
+  assert.deepEqual(await grants(), [], "an unused invitation gives nothing");
+
+  const results = await Promise.all([
+    signUp({ ...person(), invitation: token }),
+    signUp({ ...person(), invitation: token }),
+  ]);
+  assert.equal(results.filter(({ status }) => status === 200).length, 1);
+  const member = (await accounts()).find(({ id }) => id !== first.id);
+  assert.ok(member);
+  assert.deepEqual(await grants(), [{ userId: member.id, botId: ada, rights: RIGHTS }]);
+  assert.equal(await readPrimary(store.db, member.id), ada);
+
+  // Recording the same account again, after the owner took the Bot away, brings nothing back.
+  await store.db.delete(botAccess).where(eq(botAccess.userId, member.id));
+  const [invitationId = ""] = token.split(".");
+  await recordInvitee(store.db, invitationId, member.id);
+  assert.deepEqual(await grants(), []);
+  assert.equal(await readPrimary(store.db, member.id), null, "nor does the first Bot stay chosen");
+  await assert.rejects(choosePrimary(store.db, member.id, main), AccessTargetNotFound);
+});
+
+test("an invitation gives what still stands when it is used", async () => {
+  const { first, main, ada, grants } = await withBots();
+  const invite = async () =>
+    (
+      await createInvitation(store.db, {
+        createdBy: first.id,
+        bots: [main, ada].map((botId) => ({ botId, rights: RIGHTS })),
+        primaryBot: ada,
+      })
+    ).token;
+  await assert.rejects(
+    createInvitation(store.db, {
+      createdBy: first.id,
+      bots: [{ botId: `b~${"0".repeat(32)}`, rights: RIGHTS }],
+    }),
+    AccessTargetNotFound,
+  );
+  const [gone, revoked, late] = [await invite(), await invite(), await invite()];
+
+  await store.db.update(botBinding).set({ retiredAt: new Date() }).where(eq(botBinding.botId, ada));
+  assert.equal((await signUp({ ...person(), invitation: gone })).status, 200);
+  assert.deepEqual(
+    (await grants()).map(({ botId }) => botId),
+    [main],
+    "a Bot that is gone is left out",
+  );
+
+  await revokeInvitation(store.db, revoked.split(".")[0] ?? "");
+  assert.equal((await signUp({ ...person(), invitation: revoked })).code, "INVITATION_REVOKED");
+  assert.equal((await grants()).length, 1);
+
+  await store.db.update(user).set({ superadmin: null }).where(eq(user.id, first.id));
+  assert.equal((await signUp({ ...person(), invitation: late })).status, 200);
+  assert.equal((await grants()).length, 1, "an inviter who is no owner any more gives nothing");
 });
 
 test("several invited members can join, since only the superadmin holds the unique flag", async () => {

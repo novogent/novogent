@@ -51,7 +51,8 @@ test("the current theme, text size and language are marked as the choice in use"
 });
 
 test("the Bot on screen leads the suggestions, stop first while its chat is busy", () => {
-  const items = paletteCatalog(input({ currentBotId: "ada" }));
+  const items = paletteCatalog(input({ currentBotId: "ada", superadmin: true }));
+  assert.ok(!ids(paletteCatalog(input())).includes("new-bot"), "only an owner makes a Bot");
   const suggested = items
     .filter((item) => item.suggested !== undefined)
     .sort((a, b) => (a.suggested ?? 0) - (b.suggested ?? 0))

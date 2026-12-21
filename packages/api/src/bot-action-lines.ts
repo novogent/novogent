@@ -255,6 +255,7 @@ export const ACTION_LINES: {
     about: "The list of Bots in the apps: search the chats, and sections that group the Bots.",
     actions: {
       refresh: "Read the list of Bots again.",
+      setPrimary: "Choose the Bot that opens first on a person's own home, or none.",
       search: "Search every Bot's chats and topics for words.",
       sections: {
         create: "Make a section (folder) in the list of Bots.",

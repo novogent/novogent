@@ -62,6 +62,11 @@ export const chat = {
     title: "Can’t open this chat right now",
     body: "Something got in the way. Try again in a moment.",
   },
+  notGiven: {
+    title: "You don’t chat with {{name}}",
+    body: "An owner can give you its chat in Organization.",
+    settings: "Open its settings",
+  },
   notFound: {
     title: "This Bot isn’t here anymore",
     body: "It may have been deleted. Pick another Bot to keep chatting.",

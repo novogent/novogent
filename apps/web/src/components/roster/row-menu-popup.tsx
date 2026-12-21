@@ -1,7 +1,8 @@
 import type { RosterRow } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useNavigate } from "@tanstack/react-router";
-import { Check, FolderOutput, FolderPlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, FolderOutput, FolderPlus, House, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import type { DeferredPopupProps } from "@/components/deferred-popup";
 import {
@@ -31,14 +32,26 @@ export function RowMenuPopup({
   const sections = useSectionActions();
   const here = roster.sections.find((section) => section.id === row.sectionId);
   const toPage = () => void navigate({ to: "/bots/$botId/about", params: { botId: row.id } });
+  const onHome = roster.primaryId === row.id;
+  const toggleHome = () =>
+    void roster
+      .setPrimary(onHome ? null : row.id)
+      .catch(() => toast.error(t("roster.home.failed")));
 
   return (
     <Menu open={open} onOpenChange={onOpenChange}>
       <MenuTrigger {...trigger} />
       <MenuContent align="end">
-        <MenuItem data-action="edit" icon={<Pencil aria-hidden />} onClick={toPage}>
-          {t("roster.menu.edit")}
-        </MenuItem>
+        {row.can.message ? (
+          <MenuItem data-action="home" icon={<House aria-hidden />} onClick={toggleHome}>
+            {t(onHome ? "roster.menu.leaveHome" : "roster.menu.home")}
+          </MenuItem>
+        ) : null}
+        {row.can.manage ? (
+          <MenuItem data-action="edit" icon={<Pencil aria-hidden />} onClick={toPage}>
+            {t("roster.menu.edit")}
+          </MenuItem>
+        ) : null}
         {roster.canSort ? (
           roster.sections.length > 0 ? (
             <MenuSub>
@@ -83,7 +96,7 @@ export function RowMenuPopup({
             </MenuItem>
           )
         ) : null}
-        {row.bot.profileName === "default" ? null : (
+        {row.bot.profileName === "default" || !roster.canMake ? null : (
           <>
             <MenuSeparator />
             <MenuItem data-action="delete" danger icon={<Trash2 aria-hidden />} onClick={toPage}>

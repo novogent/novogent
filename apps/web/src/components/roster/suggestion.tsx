@@ -40,6 +40,7 @@ export function Suggestion({ density }: { density: Density }) {
     bots: roster.rows.length,
     sections: roster.sections.length,
     canSort: roster.canSort,
+    canMake: roster.canMake,
     dismissed,
   });
   if (!kind) return null;

@@ -213,6 +213,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   pins: { list: chat, add: chat, remove: chat },
   roster: {
     refresh: account,
+    setPrimary: filtered("the Bots the caller may talk to"),
     search: filtered("the caller's own conversations"),
     sections: { create: owner, rename: owner, remove: owner, restore: owner, file: owner },
   },

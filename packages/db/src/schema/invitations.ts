@@ -3,6 +3,12 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { user } from "./auth";
 
+/** What an invitation gives on one Bot: the rights of `bot_access`. */
+export interface InvitedBot {
+  botId: string;
+  rights: { message: boolean; share: boolean; assign: boolean; manage: boolean };
+}
+
 /**
  * A link the superadmin creates so that one person can create an account. The link carries the
  * id and a random secret; only the secret's SHA-256 is stored, so the table cannot recreate a
@@ -15,6 +21,10 @@ export const invitation = sqliteTable(
     secretHash: text("secret_hash").notNull(),
     /** A note from the superadmin about whom the link is for. */
     label: text("label"),
+    /** The Bots the person may work with once their account exists. */
+    bots: text("bots", { mode: "json" }).$type<InvitedBot[]>().notNull().default([]),
+    /** Which of those opens first for them; null leaves the choice to the person. */
+    primaryBot: text("primary_bot"),
     createdBy: text("created_by")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),

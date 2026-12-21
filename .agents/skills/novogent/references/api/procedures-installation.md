@@ -28,7 +28,7 @@ Every `accounts` and `localModels` input includes `home` plus the fields listed 
 | `privateData` | protected | none | message and session user | none (scaffold) |
 | `access.status` | public | none | `{ signUp: "owner" \| "invitation", superadmin }` | `hasAccount`; the caller's session |
 | `invitations.list` | superadmin | none | `Invitation[]`, newest first, at most 100 | `listInvitations` |
-| `invitations.create` | superadmin | `label` trimmed, at most 80 | `{ invitation, token }`, the token's only appearance | `createInvitation` |
+| `invitations.create` | superadmin | `label` trimmed, at most 80; `bots` with the rights on each and `primaryBot`, one of them the person may talk to | `{ invitation, token }`, the token's only appearance; `NOT_FOUND` for a Bot that is gone, `FORBIDDEN` when a Bot names any | `createInvitation` |
 | `invitations.revoke` | superadmin | `id` | `Invitation`; `NOT_FOUND`, `INVITATION_NOT_PENDING` | `revokeInvitation` |
 | `invitations.check` | public | `token`, at most 200 | `{ expiresAt }`; `INVITATION_INVALID`, `_EXPIRED`, `_USED`, `_REVOKED` | `checkInvitation` |
 | `accounts.overview` | protected | none | connected services (how each was connected, every plan window, each account's plan once there are several, rests of the service and of single models, key ending, host), the main Bot's model, the backup models with whether each is ready, the picture switch, `canChange` | `accounts.readAccounts`, `readBackups`, `readPictures` |

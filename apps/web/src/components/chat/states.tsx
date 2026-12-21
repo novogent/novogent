@@ -1,4 +1,6 @@
+import type { RosterRow } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
+import { hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Skeleton, SkeletonGroup } from "@novogent/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
@@ -114,6 +116,34 @@ export function BotGone({ botId }: { botId: string }) {
         }
       >
         {t("chat.notFound.body")}
+      </EmptyState>
+    </div>
+  );
+}
+
+/** The person sees the Bot, for its work or its settings, and was not given its chat. */
+export function ChatNotGiven({ row }: { row: RosterRow }) {
+  const { t } = useTranslation();
+  return (
+    <div data-chat-not-given className="flex min-h-pane flex-col justify-center px-5">
+      <h1 className="sr-only">{row.bot.name}</h1>
+      <EmptyState
+        quiet
+        art={<BotFace botId={row.id} hue={hueForBot(row.bot)} size={64} />}
+        title={t("chat.notGiven.title", { name: row.bot.name })}
+        action={
+          row.can.manage ? (
+            <Link to="/bots/$botId/about" params={{ botId: row.id }} className={buttonVariants()}>
+              {t("chat.notGiven.settings")}
+            </Link>
+          ) : (
+            <Link to="/" className={buttonVariants()}>
+              {t("chat.notFound.action")}
+            </Link>
+          )
+        }
+      >
+        {t("chat.notGiven.body")}
       </EmptyState>
     </div>
   );

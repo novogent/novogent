@@ -421,13 +421,28 @@ export async function takesOwnerSignUp(urls: StackUrls): Promise<boolean> {
     : false;
 }
 
-/** A new invitation link's token, created as the signed-in superadmin whose cookies are given. */
+type Right = "message" | "share" | "assign" | "manage";
+export type InvitedBots = { botId: string; rights: Record<Right, boolean> }[];
+
+/**
+ * A new invitation link's token, created as the signed-in superadmin whose cookies are given. The
+ * account it makes works with every Bot of the stack, unless `bots` names what it gets.
+ */
 export async function createInvitationToken(
   urls: StackUrls,
   cookies: readonly StateCookie[],
   label?: string,
+  bots?: InvitedBots,
 ): Promise<string> {
-  const created = await rpc(urls, "invitations/create", label ? { label } : {}, cookies);
+  const all = { message: true, share: true, assign: true, manage: true };
+  const given =
+    bots ??
+    ((await rpc(urls, "bots/list", undefined, cookies)) as { id: string }[]).map(({ id }) => ({
+      botId: id,
+      rights: all,
+    }));
+  const input = { bots: given, ...(label ? { label } : {}) };
+  const created = await rpc(urls, "invitations/create", input, cookies);
   if (typeof created !== "object" || created === null || !("token" in created))
     throw new Error("The smoke stack created an invitation without a token.");
   return String(created.token);

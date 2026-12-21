@@ -116,10 +116,20 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
   if (current) {
     items.push(botItem(current, "about", next()), botItem(current, "routines", next()));
   }
-  items.push(
-    { id: "give-task", section: "commands", target: { kind: "giveTask" }, suggested: next() },
-    { id: "new-bot", section: "commands", target: { kind: "newBot" }, suggested: next() },
-  );
+  items.push({
+    id: "give-task",
+    section: "commands",
+    target: { kind: "giveTask" },
+    suggested: next(),
+  });
+  // Only an owner makes Bots.
+  if (input.superadmin)
+    items.push({
+      id: "new-bot",
+      section: "commands",
+      target: { kind: "newBot" },
+      suggested: next(),
+    });
   items.push({ id: "edit-menu", section: "commands", target: { kind: "editMenu" } });
   for (const page of PALETTE_PAGES) {
     if (page === "invitations" && !input.superadmin) continue;

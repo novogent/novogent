@@ -135,7 +135,7 @@ export function accessRules(
           },
           after: async (account, ctx) => {
             const token = invitationIn(ctx?.body);
-            const id = token ? invitationIdOf(token) : null;
+            const id = token ? await invitationIdOf(database, token) : null;
             if (id) await recordInvitee(database, id, account.id);
             await grantSoleOwner(database);
           },

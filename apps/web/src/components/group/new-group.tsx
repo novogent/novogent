@@ -173,9 +173,11 @@ export function NewGroup() {
           ) : list.length < GROUP_MIN_MEMBERS && !picked.length ? (
             <EmptyState
               action={
-                <Link to="/bots/new" className={buttonVariants()}>
-                  {t("groups.needBotsAction")}
-                </Link>
+                roster.canMake ? (
+                  <Link to="/bots/new" className={buttonVariants()}>
+                    {t("groups.needBotsAction")}
+                  </Link>
+                ) : undefined
               }
             >
               {t("groups.needBots")}

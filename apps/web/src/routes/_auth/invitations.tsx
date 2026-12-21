@@ -1,13 +1,19 @@
-import type { Invitation } from "@novogent/api/schemas/access";
+import type { Invitation, InvitedBot } from "@novogent/api/schemas/access";
+import type { BotRights } from "@novogent/api/schemas/company";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
+import { hueForBot } from "@novogent/tokens";
 import { Field, Input } from "@novogent/ui/components/field";
+import { Select } from "@novogent/ui/components/select";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
+import { BotFace } from "@/components/bot-face";
+import { NO_ACCESS, RightsCard } from "@/components/company/bot-access";
 import { Page } from "@/components/page";
+import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 import { errorKey } from "@/lib/errors";
 import { orpc } from "@/utils/orpc";
@@ -63,8 +69,10 @@ function InvitationsScreen() {
         <>
           <div className="space-y-4">
             <CreateForm
+              // A new link starts the next invitation from nothing.
+              key={created?.token}
               creating={create.isPending}
-              onCreate={(label) => create.mutate({ label: label || undefined })}
+              onCreate={(input) => create.mutate(input)}
             />
             {created ? (
               <CreatedLink
@@ -107,22 +115,34 @@ function InvitationsScreen() {
   );
 }
 
+/** The choice "the person picks": no Bot has an empty ID. */
+const THEY_CHOOSE = "";
+
 function CreateForm({
   creating,
   onCreate,
 }: {
   creating: boolean;
-  onCreate: (label: string) => void;
+  onCreate: (input: { label?: string; bots: InvitedBot[]; primaryBot: string | null }) => void;
 }) {
   const { t } = useTranslation();
+  const { roster } = useShell();
+  const firstId = useId();
   const [label, setLabel] = useState("");
+  const [given, setGiven] = useState<Record<string, BotRights>>({});
+  const [first, setFirst] = useState(THEY_CHOOSE);
+  const bots = roster.rows.flatMap(({ id }) => {
+    const rights = given[id];
+    return rights && Object.values(rights).some(Boolean) ? [{ botId: id, rights }] : [];
+  });
+  const open = roster.rows.filter(({ id }) => given[id]?.message);
+  const primary = open.some(({ id }) => id === first) ? first : THEY_CHOOSE;
   return (
     <form
       className="space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
-        onCreate(label.trim());
-        setLabel("");
+        onCreate({ label: label.trim() || undefined, bots, primaryBot: primary || null });
       }}
     >
       <Field id="invitation-label" label={t("invitations.label")} hint={t("invitations.labelHint")}>
@@ -137,6 +157,53 @@ function CreateForm({
           />
         )}
       </Field>
+      {roster.rows.length > 0 ? (
+        <fieldset data-invited-bots className="min-w-0 space-y-2">
+          <legend className="px-4 text-footnote font-semibold text-ink-2">
+            {t("invitations.bots")}
+          </legend>
+          <p className="px-4 text-footnote text-pretty text-ink-2">{t("invitations.botsHint")}</p>
+          <ul className="card overflow-hidden">
+            {roster.rows.map(({ id, bot }) => (
+              <RightsCard
+                key={id}
+                id={`bot:${id}`}
+                title={bot.name}
+                mark={
+                  <span className="shrink-0">
+                    <BotFace botId={id} hue={hueForBot(bot)} size={28} />
+                  </span>
+                }
+                rights={given[id] ?? NO_ACCESS}
+                switchLabel={(right) =>
+                  t(`company.access.switch.${right}`, {
+                    person: label.trim() || t("invitations.newPerson"),
+                    bot: bot.name,
+                  })
+                }
+                onChange={(rights) => setGiven((all) => ({ ...all, [id]: rights }))}
+              />
+            ))}
+          </ul>
+        </fieldset>
+      ) : null}
+      {open.length > 1 ? (
+        <div className="space-y-1.5">
+          <label htmlFor={firstId} className="block px-4 text-footnote font-semibold text-ink-2">
+            {t("invitations.first")}
+          </label>
+          <Select
+            id={firstId}
+            name="primary-bot"
+            value={primary}
+            options={[
+              { value: THEY_CHOOSE, label: t("invitations.theyChoose") },
+              ...open.map(({ id, bot }) => ({ value: id, label: bot.name })),
+            ]}
+            onValueChange={setFirst}
+          />
+        </div>
+      ) : null}
       <Button type="submit" variant="primary" size="lg" busy={creating}>
         {creating ? t("invitations.creating") : t("invitations.create")}
       </Button>
@@ -201,6 +268,10 @@ function InvitationRow({
 }) {
   const { t } = useTranslation();
   const formatTime = useTimeFormat();
+  const { rows } = useShell().roster;
+  const names = invitation.bots.flatMap(
+    ({ botId }) => rows.find(({ id }) => id === botId)?.bot.name ?? [],
+  );
   const status = {
     pending: () => t("invitations.pending", { time: formatTime(invitation.expiresAt) }),
     used: () =>
@@ -222,6 +293,11 @@ function InvitationRow({
         >
           {status}
         </p>
+        {names.length > 0 ? (
+          <p data-invited className="text-footnote text-pretty text-ink-2">
+            {t("invitations.gives", { names: names.join(", ") })}
+          </p>
+        ) : null}
         <p className="text-caption text-ink-2">
           {t("invitations.created", { time: formatTime(invitation.createdAt) })}
         </p>

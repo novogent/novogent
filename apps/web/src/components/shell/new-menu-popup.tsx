@@ -23,13 +23,15 @@ export function NewMenuPopup({
     <Menu open={open} onOpenChange={onOpenChange}>
       <MenuTrigger {...trigger} />
       <MenuContent align="end">
-        <MenuItem
-          data-action="new-bot"
-          icon={<UserRoundPlus aria-hidden />}
-          onClick={() => void navigate({ to: "/bots/new" })}
-        >
-          {t("shell.newBot")}
-        </MenuItem>
+        {roster.canMake ? (
+          <MenuItem
+            data-action="new-bot"
+            icon={<UserRoundPlus aria-hidden />}
+            onClick={() => void navigate({ to: "/bots/new" })}
+          >
+            {t("shell.newBot")}
+          </MenuItem>
+        ) : null}
         {canGroup ? (
           <MenuItem
             data-action="new-group"

@@ -4,6 +4,8 @@ import { cn } from "@novogent/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
+import { useShell } from "@/components/shell/shell-context";
+
 import {
   applePlatform,
   closeLayer,
@@ -54,6 +56,7 @@ function otherLayerOpen(): boolean {
  */
 export function usePaletteShortcuts(): void {
   const navigate = useNavigate();
+  const { canMake } = useShell().roster;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
@@ -80,7 +83,7 @@ export function usePaletteShortcuts(): void {
       } else if (shortcut === "shortcuts") {
         if (open === "shortcuts") closeLayer();
         else if (finePointer()) openShortcuts();
-      } else {
+      } else if (canMake) {
         closeLayer();
         void navigate({ to: "/bots/new" });
       }
@@ -88,5 +91,5 @@ export function usePaletteShortcuts(): void {
     // Capture: the app's own shortcut runs before a field or a screen reacts to the same keys.
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [navigate]);
+  }, [navigate, canMake]);
 }

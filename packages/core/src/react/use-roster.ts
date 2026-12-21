@@ -1,5 +1,5 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import type { Roster, Section } from "@novogent/api/schemas/roster";
+import type { CallerRoster, Section } from "@novogent/api/schemas/roster";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { followLive, restartLive } from "../live-feed.ts";
@@ -40,6 +40,10 @@ export interface RosterState {
   /** The sections in the order they were made; each person orders them in their appearance. */
   sections: Section[];
   canSort: boolean;
+  /** The Bot the person chose for their home; null while none is chosen. */
+  primaryId: string | null;
+  /** Whether the person may make Bots. */
+  canMake: boolean;
   waiting: WaitingCard[];
   unreadCount: number;
   /** The time the rows were worked out at, for relative times. */
@@ -47,6 +51,8 @@ export interface RosterState {
   markSeen: (botId: string) => void;
   /** Reconnects at once and asks the server to read the Bots again. */
   retry: () => void;
+  /** Chooses the Bot the person's home opens on, or none. */
+  setPrimary: (botId: string | null) => Promise<void>;
   createSection: (name: string, botIds?: string[]) => Promise<Section>;
   renameSection: (id: string, name: string) => Promise<void>;
   /** Deletes a section without asking; resolves to its undo. */
@@ -97,7 +103,7 @@ export function useRoster({
   viewing = null,
   online = true,
 }: UseRosterOptions): RosterState {
-  const [roster, setRoster] = useState<Roster | null>(null);
+  const [roster, setRoster] = useState<CallerRoster | null>(null);
   const [connected, setConnected] = useState(false);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -190,6 +196,7 @@ export function useRoster({
     });
     const computed = rosterRows({
       bots,
+      primaryId: roster?.primaryId ?? null,
       rested: rested.current,
       seen,
       doneUntil,
@@ -228,6 +235,12 @@ export function useRoster({
     void client.roster.refresh().catch(() => undefined);
   }, [client]);
 
+  const setPrimary = useCallback(
+    async (botId: string | null) => {
+      await client.roster.setPrimary({ botId });
+    },
+    [client],
+  );
   const createSection = useCallback(
     (name: string, botIds: string[] = []) => client.roster.sections.create({ name, botIds }),
     [client],
@@ -284,11 +297,14 @@ export function useRoster({
     rows: view,
     sections: roster?.sections ?? [],
     canSort: roster?.canSort ?? false,
+    primaryId: roster?.primaryId ?? null,
+    canMake: roster?.canMake ?? false,
     waiting: waitingCards(view),
     unreadCount: view.filter((row) => row.unread).length,
     now,
     markSeen: markBotSeen,
     retry,
+    setPrimary,
     createSection,
     renameSection,
     removeSection,

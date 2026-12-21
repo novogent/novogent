@@ -155,7 +155,7 @@ test.beforeAll(async ({ stack, owner }) => {
     },
     cookies,
   );
-  const token = await createInvitationToken(stack, cookies, PERSON);
+  const token = await createInvitationToken(stack, cookies, PERSON, []);
   member = await signUp(stack, newCredentials(PERSON), token);
 });
 
