@@ -128,8 +128,9 @@ function Diagnostics({
   });
   const mainName =
     defaultBot?.name ?? t(primary ? "settings.mainBot.fallback" : "accounts.machine.defaultBot");
-  // Hermes can answer its status while the server can't attach to it; the owner sees the repair then.
-  const reach = useHermesReach(primary);
+  // A second gateway probe during discovery consumes the last HTTP connection on a cold desktop.
+  // Once status settles, also check whether the server can attach to this Hermes.
+  const reach = useHermesReach(primary && !status.isPending);
 
   const pressureNote = (kind: "memory" | "disk", pressure: Pressure) =>
     pressure === "critical"
