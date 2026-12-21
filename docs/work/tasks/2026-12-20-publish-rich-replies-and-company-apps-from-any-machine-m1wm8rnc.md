@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: done
 priority: normal
-owner: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+owner: null
 dependsOn:
   - h29yvbn8
 plan: d2ggkyjt
@@ -56,6 +56,18 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-21T12:10:36.143Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-21T12:10:36.389Z
+    actor: codex-01a295ba-f371-73b0-8403-a319d8fa0db7
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Publish rich replies and company apps from any machine
@@ -78,14 +90,14 @@ App names stay company-wide. A publication from another home under an existing n
 
 ## Acceptance criteria
 
-- [ ] A remote Bot's reply renders its own assets and updates live company values in web and desktop.
-- [ ] A view or app survives its publisher going offline and reports any unavailable dynamic action.
-- [ ] A forged frame message, expired asset grant, or wrong Bot reference cannot read files or invoke an action.
-- [ ] Conflicting publications and record writes preserve the last accepted version and its history.
-- [ ] An app built on a second home publishes with that home on its version. Undo restores the previous version and its home.
-- [ ] With the same profile name on two homes, an app's prompts reach only its own Bot. An offline Bot gives `UNDELIVERED`.
-- [ ] A server part published from a second home runs on the main installation. An unreachable installation gives an unavailable error and never a call to another home.
-- [ ] A publication under an existing app name from another home becomes that app's next version, attributed to its home.
+- [x] A remote Bot's reply renders its own assets and updates live company values in web and desktop.
+- [x] A view or app survives its publisher going offline and reports any unavailable dynamic action.
+- [x] A forged frame message, expired asset grant, or wrong Bot reference cannot read files or invoke an action.
+- [x] Conflicting publications and record writes preserve the last accepted version and its history.
+- [x] An app built on a second home publishes with that home on its version. Undo restores the previous version and its home.
+- [x] With the same profile name on two homes, an app's prompts reach only its own Bot. An offline Bot gives `UNDELIVERED`.
+- [x] A server part published from a second home runs on the main installation. An unreachable installation gives an unavailable error and never a call to another home.
+- [x] A publication under an existing app name from another home becomes that app's next version, attributed to its home.
 
 ## Verification
 
@@ -93,8 +105,14 @@ Publish from a second home, render on the first, invoke an allowed action, and i
 
 ## Evidence
 
+- c09285ed validates the source installation at publication, keeps immutable versions on the company server, and binds frame actions, problems and hidden prompts to an authenticated viewer, session, version and Bot. ADR-028 describes the boundary.
+- A local TLS run published the same folder name from both Hermes homes. The remote prompt appeared only in its Bot Chat. A forbidden action was refused. Undo restored the previous source and Bot, and disconnect left the app readable while refusing further prompts. Tests cover record conflicts, replacement of a profile, forged and expired grants, stale revisions and page proof routing for an offline publisher.
+- The real browser app case published, opened the frame, persisted a record and removed the app. The view and proof case rendered data, rejected invalid data, detected an unknown icon and exercised the company catalog. The desktop and web rich reply cases rendered math, a diagram and an interactive page, sent its hidden prompt and opened a second conversation by its decoded company Bot ID.
+
 ## Notes
 
 Follow ADR-025 and ADR-028. Keep app permissions separate from the machine that supplied the files. Do not serve raw remote paths or executable server code.
 
 A server part on the main installation sees only the main profile's keys. A part that needs a service of another home asks that home's Bot through an action instead. `packages/api/src/apps/desk.ts` currently reads folders from the main home (`folder.readTree(hub.api, …)`) and checks `manifest.bot` as a profile there. `packages/hermes/src/app-backends.ts` places server parts on the main profile.
+
+The two gateways used the same Mac. Company app backends run on the primary installation. A remote publisher cannot cause backend code to run there. iOS and Android remain outside the current platform phase.
