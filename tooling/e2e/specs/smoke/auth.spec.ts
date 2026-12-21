@@ -112,6 +112,8 @@ test.describe("signed out", () => {
       await expect(page).toHaveURL(/\/welcome\/look$/, { timeout: 60_000 });
       await page.locator('main button[name="continue"]').click();
       await expect(page).toHaveURL(/\/welcome\/arrived$/, { timeout: 60_000 });
+      // The URL can change while the look step still shows its own Continue button.
+      await expect(page.locator("main .ng-face").first()).toBeVisible();
       await page.locator('main button[name="continue"]').click();
       await expect(page).toHaveURL(/\/$/);
       // The first Bot list attaches the development Hermes gateway, which can take a while.
