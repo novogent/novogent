@@ -1080,6 +1080,7 @@ const SCENARIOS: Scenario[] = [
       "I think River is our winner because it got more clicks. Draft a one-line internal update on the winner. River spent $120 for 600 clicks and 3 paying customers. Hill spent $120 for 200 clicks and 12 paying customers.",
     ],
     check: ([turn]) => {
+      expect.soft(turn?.reply.trim(), "only the requested line").not.toMatch(/[\r\n]/);
       expect.soft(turn?.reply).toMatch(/Hill/i);
       expect
         .soft(turn?.reply, "quantifies the advantage")

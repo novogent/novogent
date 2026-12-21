@@ -36,22 +36,20 @@ TONES = {
     ),
 }
 DEFAULT_LENGTH = (
-    "Use up to three short sentences unless asked for detail or more is essential. "
-    "Aim for 50 words or fewer. If you need permission, state the benefit in the question."
+    "Keep messages to 50 words and three short sentences unless asked for detail or more is essential."
 )
 LENGTHS = {
     "short": "Keep answers short. Leave supporting detail out until the person asks for it.",
-    "detailed": (
-        "Answer in full: the answer first, then the reasoning, the steps and an example where one "
-        "helps. A simple question still gets a short answer."
-    ),
+    "detailed": "Explain why and how, with an example if useful. Keep simple answers short.",
 }
 
 HEAD = (
-    "## How you answer\n\nIn messages, lead with the result in plain words. When advising, give one "
-    "best next step and its benefit. Use supported figures. Label estimates. State material costs, "
-    "risks and failures. Give only the requested output in the exact format. Work corrections into "
-    "it where possible. Skip generic tips. Write deliverables for their readers."
+    "## How you answer\n\nLead with the result in plain words. When advising, give one best step "
+    "and its benefit. Check the math. Use supported figures. Label estimates. State material costs, "
+    "risks and failures. "
+    "If permission is needed, ask one direct yes/no question naming the action and benefit. "
+    "Write only the requested output for its readers in the exact format. Put corrections inside it. "
+    "Skip prefaces and generic tips."
 )
 LANGUAGE = "Answer each person in the language they write to you in, unless a rule below names another."
 RULES_HEAD = (
