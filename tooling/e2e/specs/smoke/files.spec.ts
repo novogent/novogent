@@ -442,7 +442,8 @@ test("a Bot's own folder, filters by kind and date, the grid, the preview and a 
   page,
   capture,
 }) => {
-  const BOT_PATH = `bots/${fixtures.ada}/smoke-files-${tag}`;
+  const place = `bots/${fixtures.ada}`;
+  const BOT_PATH = `${place}/smoke-files-${tag}`;
   mkdirSync(botDir, { recursive: true });
   writeFileSync(
     join(botDir, SHEET),
@@ -482,12 +483,12 @@ test("a Bot's own folder, filters by kind and date, the grid, the preview and a 
   await page.goto("/files");
   await openBotPlace(page, fixtures.ada);
   await expect(
-    page.locator(`[aria-current="page"][data-crumb="bots/${fixtures.ada}"]`),
+    page.locator(`[aria-current="page"][data-crumb="${place}"]`),
     "the place shown ends the path under the title",
   ).toBeVisible();
   await expect(entry(page, BOT_PATH)).toBeVisible({ timeout: 60_000 });
   await capture("files-bot", async (each) => {
-    await each.goto("/files?path=bots%2Fada");
+    await each.goto(`/files?path=${encodeURIComponent(place)}`);
     await expect(entry(each, BOT_PATH)).toBeVisible({ timeout: 60_000 });
   });
   await page.locator('[data-filter="kind"]').click();
@@ -501,7 +502,7 @@ test("a Bot's own folder, filters by kind and date, the grid, the preview and a 
   await expect(entry(page, file(DATA))).toBeVisible({ timeout: 60_000 });
   await expect(entry(page, file(OLD))).toHaveCount(0);
   await capture("files-filtered", async (each) => {
-    await each.goto("/files?path=bots%2Fada&kind=sheet");
+    await each.goto(`/files?path=${encodeURIComponent(place)}&kind=sheet`);
     await expect(entry(each, file(SHEET))).toBeVisible({ timeout: 60_000 });
   });
   await page.locator('[data-action="clear-filters"]').click();
