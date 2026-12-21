@@ -150,53 +150,69 @@ function Diagnostics({
       <LoadError message={t("settings.hermesOffline")} onRetry={retry} />
     );
   }
-  if (status.isPending) return <ListSkeleton label={t("common.loading")} rows={4} />;
-  return (
+  // Plugin capabilities can answer while Hermes is still collecting host diagnostics.
+  const overview = (
     <>
-      <ListGroup title={t("settings.server.status")}>
-        <Row
-          icon={
-            <Tile>
-              <Activity />
-            </Tile>
-          }
-          title={t("settings.server.hermes")}
-          subtitle={
+      <Row
+        icon={
+          <Tile>
+            <Activity />
+          </Tile>
+        }
+        title={t("settings.server.hermes")}
+        subtitle={
+          status.isPending ? (
+            t("settings.server.checking")
+          ) : (
             <span className="flex items-center gap-1.5">
               <Dot tone={status.data.healthy ? "ok" : "warn"} />
               {status.data.healthy ? t("settings.server.healthy") : t("settings.server.degraded")}
             </span>
-          }
-          detail={<span className="tabular-nums">{status.data.hermesVersion}</span>}
-        />
-        <Row
-          id="novogent-plugin"
-          icon={
-            <Tile>
-              <Blocks />
-            </Tile>
-          }
-          title={t("settings.server.plugin")}
-          detail={
-            capabilities.isPending ? (
-              t("settings.server.checking")
-            ) : capabilities.isError ? (
-              t("settings.server.unknown")
-            ) : capabilities.data.plugin ? (
-              <span className="flex items-center gap-1.5">
-                <Dot tone="ok" />
-                <span data-plugin-version className="tabular-nums">
-                  {capabilities.data.plugin.version}
-                </span>
+          )
+        }
+        detail={<span className="tabular-nums">{status.data?.hermesVersion}</span>}
+      />
+      <Row
+        id="novogent-plugin"
+        icon={
+          <Tile>
+            <Blocks />
+          </Tile>
+        }
+        title={t("settings.server.plugin")}
+        detail={
+          capabilities.isPending ? (
+            t("settings.server.checking")
+          ) : capabilities.isError ? (
+            t("settings.server.unknown")
+          ) : capabilities.data.plugin ? (
+            <span className="flex items-center gap-1.5">
+              <Dot tone="ok" />
+              <span data-plugin-version className="tabular-nums">
+                {capabilities.data.plugin.version}
               </span>
-            ) : (
-              <span className="flex items-center gap-1.5">
-                <Dot tone="warn" />
-                {t("settings.server.pluginOff")}
-              </span>
-            )
-          }
-        />
+            </span>
+          ) : (
+            <span className="flex items-center gap-1.5">
+              <Dot tone="warn" />
+              {t("settings.server.pluginOff")}
+            </span>
+          )
+        }
+      />
+    </>
+  );
+  if (status.isPending)
+    return (
+      <>
+        <ListGroup title={t("settings.server.status")}>{overview}</ListGroup>
+        <ListSkeleton rows={3} />
+      </>
+    );
+  return (
+    <>
+      <ListGroup title={t("settings.server.status")}>
+        {overview}
         <Row
           icon={
             <Tile>
