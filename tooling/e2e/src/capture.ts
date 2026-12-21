@@ -146,6 +146,9 @@ export function createCapture(
             if (accessibility.length > 0)
               failures.push(`${state} ${name}:\n${describeViolations(accessibility)}`);
           }
+          // Some loading states hold a route open on purpose. Retire handlers after the last
+          // assertion so closing this context cannot fail the next page's requests.
+          await page.unrouteAll({ behavior: "ignoreErrors" });
           await page.close();
         }
       } finally {
