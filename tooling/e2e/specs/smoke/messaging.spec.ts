@@ -140,14 +140,20 @@ async function guard(page: Page): Promise<void> {
 
 async function mock(
   page: Page,
-  answers: { overview?: unknown; setups?: unknown; people?: unknown; requests?: unknown[] },
+  answers: {
+    overview?: unknown;
+    setups?: unknown;
+    people?: unknown;
+    requests?: { requests: ReturnType<typeof request>[]; offline: string[] } | null;
+  },
 ): Promise<void> {
   await guard(page);
   if (answers.overview) await page.route(OVERVIEW, (route) => answer(route, answers.overview));
   if (answers.setups) await page.route(SETUPS, (route) => answer(route, answers.setups));
   if (answers.people) await page.route(PEOPLE, (route) => answer(route, answers.people));
   const { requests } = answers;
-  if (requests) await scriptLiveStream(page, "live.watch", () => [{ type: "requests", requests }]);
+  if (requests !== undefined)
+    await scriptLiveStream(page, "live.watch", () => [{ type: "requests", requests }]);
 }
 
 const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
@@ -315,15 +321,19 @@ test("a set-up channel shows its status, Hermes's check, who is waiting and who 
         { platform: "whatsapp", userId: "156@lid", userName: "", at: null },
       ],
     },
-    requests: [
-      request("aaaaaaaaaaaaaaaa", "whatsapp", "Sam Yılmaz", 4),
-      request("bbbbbbbbbbbbbbbb", "telegram", "", 12),
-    ],
+    requests: {
+      requests: [
+        request("aaaaaaaaaaaaaaaa", "whatsapp", "Sam Yılmaz", 4),
+        request("bbbbbbbbbbbbbbbb", "telegram", "", 12),
+      ],
+      offline: [fixtures.bora],
+    },
   };
   await mock(page, connected);
   await page.route(CHECK, (route) => answer(route, { verdict: "paired" }));
   await open(page, "?channel=whatsapp");
   await expect(page.locator("main [data-request]")).toHaveCount(1, { timeout: 30_000 });
+  await expect(page.locator("main #messaging-requests-unread")).toHaveCount(0);
   await expect(page.locator("main [data-remove]")).toHaveCount(2);
   await page.locator("main [data-check]").click();
   await expect(page.locator("main [data-check] + p")).not.toBeEmpty();

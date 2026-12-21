@@ -8,14 +8,22 @@ import { toast } from "sonner";
 
 import { RequestCard } from "@/components/access/request-card";
 import { ListGroup } from "@/components/settings/list";
+import { Notice } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
 import { useMessagingWords } from "./parts";
 
-/**
- * Who is asking to message the Bot on one platform, and who it already answers there. Nothing at
- * all while there is nobody either way.
- */
+/** The Bot page and each channel share the same request feed. */
+export function RequestsUnavailable({ name }: { name: string }) {
+  const { t } = useTranslation();
+  return (
+    <Notice id="messaging-requests-unread" role="status">
+      {t("messaging.request.botUnavailable", { name })}
+    </Notice>
+  );
+}
+
+/** Who is asking to message the Bot on one platform, and who it already answers there. */
 export function People({
   botId,
   name,
@@ -34,9 +42,11 @@ export function People({
   const waitingTitle = useId();
   const pending = access.requests.filter((request) => request.platform === platform);
   const people = allowed.filter((person) => person.platform === platform);
-  if (pending.length === 0 && people.length === 0) return null;
+  const unavailable = access.status === "unreachable";
+  if (pending.length === 0 && people.length === 0 && !unavailable) return null;
   return (
     <div className="mt-8 w-full space-y-6 text-left">
+      {unavailable ? <RequestsUnavailable name={name} /> : null}
       {pending.length > 0 ? (
         <section aria-labelledby={waitingTitle} className="space-y-2">
           <h2 id={waitingTitle} className="px-4 text-footnote font-semibold text-ink-2">

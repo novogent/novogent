@@ -226,6 +226,10 @@ export const messaging = {
     loadError: "Couldn’t load who can message {{name}}.",
   },
   request: {
+    unavailable: "Can’t check who wants to message your Bots right now.",
+    partial_one: "Can’t check message requests for {{count}} Bot right now.",
+    partial_other: "Can’t check message requests for {{count}} Bots right now.",
+    botUnavailable: "Can’t check who wants to message {{name}} right now.",
     asking: "wants to message {{name}}",
     wants: "Wants to message {{name}}.",
     youAllowed: "You let them in",

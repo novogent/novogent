@@ -2,12 +2,16 @@ import type { AppRouterClient } from "@novogent/api/routers/index";
 import type { AccessRequest } from "@novogent/api/schemas/messaging";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { followLive } from "../live-feed.ts";
+import { followLive, type LiveSignal } from "../live-feed.ts";
 import { RECEIPT_MS, requestKey, shownRequests, type ShownRequest } from "./requests.ts";
+
+type Snapshot = Extract<LiveSignal, { type: "requests" }>["requests"];
 
 export interface AccessRequestsState {
   /** Newest first; a request just allowed stays a moment with `allowed` set, for its receipt. */
   requests: ShownRequest[];
+  /** Bots whose waiting lists could not be read, limited to this view. */
+  offline: string[];
   status: "idle" | "loading" | "ready" | "unreachable";
   /** Lets them in. `gone` when the request ran out before the tap; throws when Hermes failed. */
   allow: (request: AccessRequest) => Promise<"allowed" | "gone">;
@@ -31,8 +35,7 @@ export function useAccessRequests({
   enabled?: boolean;
   botId?: string;
 }): AccessRequestsState {
-  const [waiting, setWaiting] = useState<AccessRequest[]>([]);
-  const [status, setStatus] = useState<AccessRequestsState["status"]>(enabled ? "loading" : "idle");
+  const [snapshot, setSnapshot] = useState<Snapshot>();
   const [receipts, setReceipts] = useState<AccessRequest[]>([]);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const alive = useRef(true);
@@ -46,16 +49,17 @@ export function useAccessRequests({
 
   useEffect(() => {
     if (!enabled) {
-      setStatus("idle");
-      setWaiting([]);
+      setSnapshot(undefined);
       return;
     }
-    return followLive(client, (signal) => {
-      if (signal.type === "requests" && signal.requests) {
-        setWaiting(signal.requests);
-        setStatus("ready");
-      } else if (signal.type === "drop" || (signal.type === "requests" && !signal.requests)) {
-        setStatus((now) => (now === "ready" ? now : "unreachable"));
+    // A follower joining a dropped feed hears the drop before its last cached list.
+    let dropped = false;
+    return followLive(client, (signal, replayed) => {
+      if (signal.type === "drop") {
+        dropped = true;
+        setSnapshot(null);
+      } else if (signal.type === "requests" && !(dropped && replayed)) {
+        setSnapshot(signal.requests);
       }
     });
   }, [client, enabled]);
@@ -106,14 +110,23 @@ export function useAccessRequests({
     [client],
   );
 
+  const offline = useMemo(() => {
+    if (!enabled || !snapshot) return [];
+    return botId === undefined ? snapshot.offline : snapshot.offline.filter((id) => id === botId);
+  }, [enabled, snapshot, botId]);
+  let status: AccessRequestsState["status"] = "ready";
+  if (!enabled) status = "idle";
+  else if (snapshot === undefined) status = "loading";
+  else if (snapshot === null || (botId !== undefined && offline.length > 0)) status = "unreachable";
+
   const requests = useMemo(
-    () => (enabled ? shownRequests(waiting, receipts, hidden, botId) : []),
-    [enabled, waiting, receipts, hidden, botId],
+    () => (enabled ? shownRequests(snapshot?.requests ?? [], receipts, hidden, botId) : []),
+    [enabled, snapshot, receipts, hidden, botId],
   );
 
   // One object while nothing changes, so a frame that shares it re-renders only on news.
   return useMemo(
-    () => ({ requests, status, allow, notNow, undo }),
-    [requests, status, allow, notNow, undo],
+    () => ({ requests, offline, status, allow, notNow, undo }),
+    [requests, offline, status, allow, notNow, undo],
   );
 }

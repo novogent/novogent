@@ -1,3 +1,4 @@
+import { messagingAction, messagingResult, executeMessaging } from "./messaging-actions";
 import { computerAction, computerResult, executeComputer } from "./computer-actions";
 
 import { speechAction, speechResult, executeSpeech } from "./speech-actions";
@@ -21,6 +22,7 @@ export const abilityRequest = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("connection"), action: connectionAction }),
   z.strictObject({ kind: z.literal("speech"), action: speechAction }),
   z.strictObject({ kind: z.literal("computer"), action: computerAction }),
+  z.strictObject({ kind: z.literal("messaging"), action: messagingAction }),
   z.strictObject({ kind: z.literal("tool"), action: toolAction }),
   z.strictObject({ kind: z.literal("skill"), action: skillAction }),
   z.strictObject({ kind: z.literal("capabilities") }),
@@ -32,6 +34,7 @@ export const abilityReply = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("connection"), result: connectionResult }),
   z.strictObject({ kind: z.literal("speech"), result: speechResult }),
   z.strictObject({ kind: z.literal("computer"), result: computerResult }),
+  z.strictObject({ kind: z.literal("messaging"), result: messagingResult }),
   z.strictObject({ kind: z.literal("tool"), result: toolResult }),
   z.strictObject({ kind: z.literal("skill"), result: skillResult }),
   z.strictObject({ kind: z.literal("capabilities"), result: capabilitiesSchema }),
@@ -59,6 +62,8 @@ export async function executeAbility(
       return { kind, result: await executeSpeech(hub, profile, input.action, lifetime) };
     case "computer":
       return { kind, result: await executeComputer(hub, profile, input.action, lifetime) };
+    case "messaging":
+      return { kind, result: await executeMessaging(hub, profile, input.action, lifetime) };
     case "tool":
       return { kind, result: await executeTool(hub, profile, input.action) };
     case "skill":

@@ -234,6 +234,10 @@ export const messaging: Catalog["messaging"] = {
     loadError: "{{name}} Bot’una kimlerin yazabildiği yüklenemedi.",
   },
   request: {
+    unavailable: "Bot’lara gelen mesaj istekleri şu an yüklenemiyor.",
+    partial_one: "{{count}} Bot için mesaj istekleri şu an yüklenemiyor.",
+    partial_other: "{{count}} Bot için mesaj istekleri şu an yüklenemiyor.",
+    botUnavailable: "{{name}} adlı Bot’a gelen mesaj istekleri şu an yüklenemiyor.",
     asking: "{{name}} Bot’una yazmak istiyor",
     wants: "{{name}} Bot’una yazmak istiyor.",
     youAllowed: "İzin verdin",

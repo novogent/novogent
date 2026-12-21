@@ -1,3 +1,4 @@
+import type { MessagingAction, MessagingResult } from "./messaging-actions";
 import { NoSuchBot } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 
@@ -90,6 +91,18 @@ export async function runComputerAction(
 ): Promise<ComputerResult> {
   const reply = await atBot(source, id, { kind: "computer", action }, signal);
   if (reply.kind !== "computer" || (reply.result.op !== "refused" && reply.result.op !== action.op))
+    throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runMessagingAction(
+  source: CompanySource,
+  id: string,
+  action: MessagingAction,
+  signal?: AbortSignal,
+): Promise<MessagingResult> {
+  const reply = await atBot(source, id, { kind: "messaging", action }, signal);
+  if (reply.kind !== "messaging" || reply.result.op !== action.op)
     throw new BindingError("mismatch");
   return reply.result;
 }

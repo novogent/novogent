@@ -80,7 +80,7 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | `messaging.turnOff` | superadmin | `botId`, `channel` | `{ ok }`; messaging restarts unless hot-served | `messaging.turnOffChannel` |
 | `messaging.savePlatform` | superadmin | `botId`, `platform` (not Telegram, WhatsApp, the relay, webhooks or the API server), `enabled` optional, `values`, `clear` | `{ ok, restart }` or `{ ok: false, field, message }` with Hermes's words and the setting they concern; turning off restarts messaging unless hot-served | `messaging.savePlatform` |
 | `messaging.startGateway`, `.restartGateway` | superadmin | `botId` | `{ running }` / `{ ok }` | `messaging.startGateway`, `.restartGateway` |
-| `messaging.requests` | superadmin | none | every Bot's waiting requests, newest first (live on `live.watch`) | `PairingWatch` |
+| `messaging.requests` | superadmin | none | `{ requests, offline }` with waiting requests newest first and unavailable Bot IDs (live on `live.watch`) | `companyRequests`, `followRequests` |
 | `messaging.people` | superadmin | `botId` | `{ pending, allowed }` | `pairing.readPairing` |
 | `messaging.allow`, `.dismiss`, `.revoke` | superadmin | `botId`, `platform`, `requestId` or `userId` | `{ ok }`; `ok: false` when the request ran out | `pairing.approve`, `PairingWatch.dismiss` |
 | `connections.overview` / `.summary` | protected | `botId` | the connections Novogent offers and the Bot's connections / counts, open sign-ins and names | `CONNECTION_DIRECTORY`, `mcp.botServers` |

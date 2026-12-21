@@ -73,7 +73,9 @@ export function HubWaiting({
     blocked.length === 0 &&
     access.requests.length === 0;
   const boardUnread = board.data !== undefined && !board.data.boardRead;
-  if (hideWhenQuiet && quiet && !busy && !decisions.isError && !boardUnread) return null;
+  const requestsUnread = access.status === "unreachable" || access.offline.length > 0;
+  if (hideWhenQuiet && quiet && !busy && !decisions.isError && !boardUnread && !requestsUnread)
+    return null;
 
   return (
     <Section id="hub-waiting" title={t("company.hub.waiting")} aria-busy={busy}>
@@ -87,10 +89,17 @@ export function HubWaiting({
       {board.data && !board.data.boardRead ? (
         <Status id="hub-board-unread">{t("company.hub.boardUnread")}</Status>
       ) : null}
+      {requestsUnread ? (
+        <Status id="hub-requests-unread">
+          {access.offline.length
+            ? t("messaging.request.partial", { count: access.offline.length })
+            : t("messaging.request.unavailable")}
+        </Status>
+      ) : null}
       {busy && quiet ? (
         <ListSkeleton label={t("common.loading")} rows={2} />
       ) : quiet ? (
-        decisions.isError ? null : (
+        decisions.isError || requestsUnread ? null : (
           <Quiet id="hub-waiting-empty">{t("company.hub.waitingEmpty")}</Quiet>
         )
       ) : (

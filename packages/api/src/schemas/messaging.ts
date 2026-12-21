@@ -266,4 +266,7 @@ export const revokeInputSchema = z.object({
   userId: z.string().min(1).max(200),
 });
 
-export const accessRequestsSchema = z.array(accessRequestSchema);
+export const accessRequestsSchema = z.object({
+  requests: z.array(accessRequestSchema),
+  offline: z.array(botIdSchema),
+});

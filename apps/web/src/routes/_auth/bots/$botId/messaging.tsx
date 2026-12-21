@@ -12,6 +12,7 @@ import { ChannelList, PlatformList } from "@/components/messaging/channel-list";
 import { Connected } from "@/components/messaging/connected";
 import { GatewayNotice, RestartNotice } from "@/components/messaging/notices";
 import { CHANNEL_NAMES } from "@/components/messaging/parts";
+import { RequestsUnavailable } from "@/components/messaging/people";
 import { PlatformScreen } from "@/components/messaging/platform";
 import { TelegramScreen } from "@/components/messaging/telegram";
 import { WhatsAppScreen } from "@/components/messaging/whatsapp";
@@ -127,6 +128,7 @@ function MessagingScreen() {
         {notices}
         <ChannelList botId={botId} name={name} overview={data} setups={setups.setups} />
         <PlatformList botId={botId} platforms={data.platforms} />
+        {canManage && access.status === "unreachable" ? <RequestsUnavailable name={name} /> : null}
         {access.requests.length > 0 ? (
           <section aria-labelledby={waitingTitle} className="space-y-2">
             <h2 id={waitingTitle} className="px-4 text-footnote font-semibold text-ink-2">

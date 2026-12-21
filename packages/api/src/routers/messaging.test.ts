@@ -618,8 +618,9 @@ test("people asking are listed newest first; Allow lets one in and Not now hides
   });
   const as = { context: context(owner, hub) };
   const waiting = await call(appRouter.messaging.requests, undefined, as);
+  assert.deepEqual(waiting.offline, []);
   assert.deepEqual(
-    waiting.map((r) => [r.botId, r.platform, r.requestId, r.userName]),
+    waiting.requests.map((r) => [r.botId, r.platform, r.requestId, r.userName]),
     [
       [bora, "telegram", "bbbbbbbbbbbbbbbb", ""],
       [bora, "whatsapp", "aaaaaaaaaaaaaaaa", "Sam"],

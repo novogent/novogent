@@ -1,3 +1,4 @@
+import { followRequests, requestsChanged } from "../company/access-requests";
 import { pairing, type HermesHub } from "@novogent/hermes";
 import { eventIterator } from "@orpc/server";
 
@@ -17,7 +18,7 @@ import { groupsWatch } from "../live/group-live";
 import { companyRoster } from "../live/company-roster";
 import { streamFrom } from "../live/stream";
 import { liveEventSchema, type LiveEvent } from "../schemas/live";
-import { toRequest } from "./messaging";
+import { companyRequests } from "./messaging";
 
 type Emit = (event: LiveEvent) => void;
 
@@ -57,6 +58,12 @@ function followHermes(context: Context, emit: Emit, requests: boolean): () => vo
     else releases.push(release);
   };
   hold(companyRoster(context).subscribe((roster) => emit({ type: "roster", roster })));
+  if (requests)
+    hold(
+      followRequests(context, companyRequests, (list) =>
+        emit({ type: "requests", requests: list }),
+      ),
+    );
   const followed = (hub: HermesHub) => {
     const groups = groupsWatch(hub);
     void groups
@@ -68,24 +75,7 @@ function followHermes(context: Context, emit: Emit, requests: boolean): () => vo
         hold(groups.subscribe((next) => emit({ type: "groups", groups: next })));
       });
 
-    if (!requests) return;
-    const waiting = pairing.pairingWatch(hub);
-    let heard = false;
-    hold(
-      waiting.subscribe((list) => {
-        heard = true;
-        emit({ type: "requests", requests: list.map((request) => toRequest(hub, request)) });
-      }),
-    );
-    void waiting.current().then(
-      (list) => {
-        if (!stopped && !heard)
-          emit({ type: "requests", requests: list.map((request) => toRequest(hub, request)) });
-      },
-      () => {
-        if (!stopped && !heard) emit({ type: "requests", requests: null });
-      },
-    );
+    if (requests) hold(pairing.pairingWatch(hub).subscribe(() => requestsChanged(context.db)));
   };
 
   void (async () => {
@@ -97,7 +87,6 @@ function followHermes(context: Context, emit: Emit, requests: boolean): () => vo
       } catch {
         if (stopped) return;
         emit({ type: "groups", groups: { status: "unreachable", groups: [] } });
-        if (requests) emit({ type: "requests", requests: null });
       }
       await new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, Math.min(HERMES_RETRY_MAX_MS, 2_000 * 2 ** tries));
