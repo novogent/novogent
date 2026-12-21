@@ -729,3 +729,48 @@ test("the waiting list holds every pending decision, and a page counts each stat
   );
   assert.deepEqual(found.counts, { pending: 1, settled: 1 });
 });
+
+test("settled decisions run by when they were settled, and narrow to a time and a person", async () => {
+  const at = (ms: number) => new Date(ms);
+  const settled = (id: string, created: number, settledAt: number, by: string) => ({
+    id,
+    kind: "escalation" as const,
+    actorKind: "bot" as const,
+    botId: "ada",
+    status: "settled" as const,
+    settledByKind: by === "ada" ? ("bot" as const) : ("person" as const),
+    settledBy: by,
+    settledAt: at(settledAt),
+    createdAt: at(created),
+  });
+  await store.db
+    .insert(decision)
+    .values([
+      settled("old-answered-today", 1_000, 9_000, "u1"),
+      settled("new-answered-before", 5_000, 6_000, "u1"),
+      settled("bot-own", 7_000, 7_000, "ada"),
+    ]);
+
+  const history = await listDecisions(store.db, { status: "settled", limit: 2 });
+  assert.deepEqual(
+    history.decisions.map((view) => view.id),
+    ["old-answered-today", "bot-own"],
+    "an old question answered last leads the history",
+  );
+  const older = await listDecisions(store.db, {
+    status: "settled",
+    limit: 2,
+    cursor: history.next ?? "",
+  });
+  assert.deepEqual(
+    older.decisions.map((view) => view.id),
+    ["new-answered-before"],
+  );
+
+  const mine = await listDecisions(store.db, { settledSince: 6_500, settledBy: "u1", limit: 10 });
+  assert.deepEqual(
+    mine.decisions.map((view) => view.id),
+    ["old-answered-today"],
+  );
+  assert.deepEqual(mine.counts, { pending: 0, settled: 1 });
+});

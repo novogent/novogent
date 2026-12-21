@@ -1,0 +1,1 @@
+CREATE INDEX `decision_settled_idx` ON `decision` (`status`,`settled_at`);

@@ -11,6 +11,7 @@ import {
   count,
   desc,
   eq,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -325,7 +326,6 @@ export async function readDecision(db: Reader, id: string): Promise<DecisionView
   return row ? ((await viewsOf(db, [row]))[0] ?? null) : null;
 }
 
-const cursorOf = (row: Row) => `${row.createdAt.getTime()}.${row.id}`;
 function parseCursor(cursor: string): { at: Date; id: string } | null {
   const dot = cursor.indexOf(".");
   const at = Number(cursor.slice(0, dot));
@@ -359,7 +359,8 @@ function holdsEvery(words: string[]): SQL | undefined {
 
 /**
  * A page of decisions, newest first: those waiting for a person, or the history with the Bots' own
- * decisions, narrowed to the ones that hold every word of `query` (the precedent search).
+ * decisions, narrowed to the ones that hold every word of `query` (the precedent search). A list of
+ * settled decisions runs by when each was settled, so an old question answered today leads it.
  */
 export async function listDecisions(
   db: Reader,
@@ -367,14 +368,26 @@ export async function listDecisions(
     status?: "pending" | "settled";
     query?: string;
     bot?: string;
+    settledSince?: number;
+    settledBy?: string;
     cursor?: string;
     limit: number;
   },
 ): Promise<DecisionsPage> {
   const after = input.cursor ? parseCursor(input.cursor) : null;
+  const bySettling =
+    input.status === "settled" || input.settledSince !== undefined || input.settledBy !== undefined;
+  const at = bySettling ? decision.settledAt : decision.createdAt;
+  const atOf = (row: Row) => (bySettling ? (row.settledAt ?? row.createdAt) : row.createdAt);
   const narrowed = and(
     input.bot ? eq(decision.botId, input.bot) : undefined,
     input.query ? holdsEvery(wordsOf(input.query)) : undefined,
+    input.settledSince !== undefined
+      ? gte(decision.settledAt, new Date(input.settledSince))
+      : undefined,
+    input.settledBy
+      ? and(eq(decision.settledByKind, "person"), eq(decision.settledBy, input.settledBy))
+      : undefined,
   );
   const [rows, tally] = await Promise.all([
     db
@@ -385,14 +398,11 @@ export async function listDecisions(
           narrowed,
           input.status ? eq(decision.status, input.status) : undefined,
           after
-            ? or(
-                lt(decision.createdAt, after.at),
-                and(eq(decision.createdAt, after.at), lt(decision.id, after.id)),
-              )
+            ? or(lt(at, after.at), and(eq(at, after.at), lt(decision.id, after.id)))
             : undefined,
         ),
       )
-      .orderBy(desc(decision.createdAt), desc(decision.id))
+      .orderBy(desc(at), desc(decision.id))
       .limit(input.limit + 1),
     db
       .select({ status: decision.status, total: count() })
@@ -406,7 +416,7 @@ export async function listDecisions(
     tally.find((each) => each.status === status)?.total ?? 0;
   return {
     decisions: await viewsOf(db, page),
-    next: rows.length > input.limit && last ? cursorOf(last) : null,
+    next: rows.length > input.limit && last ? `${atOf(last).getTime()}.${last.id}` : null,
     counts: { pending: counted("pending"), settled: counted("settled") },
   };
 }

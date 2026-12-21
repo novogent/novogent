@@ -585,9 +585,10 @@ function usePendingDecisions() {
   return useQuery({ ...orpc.company.waiting.queryOptions(), meta: { ownErrorState: true } });
 }
 
+/** The decisions settled last, latest first: as many as the side card shows. */
 function useSettledDecisions() {
   return useQuery({
-    ...orpc.company.decisions.queryOptions({ input: { status: "settled", limit: 100 } }),
+    ...orpc.company.decisions.queryOptions({ input: { status: "settled", limit: RECENT_SHOWN } }),
     meta: { ownErrorState: true },
   });
 }

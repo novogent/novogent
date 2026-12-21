@@ -104,8 +104,12 @@ function useCompanyAreas(): CompanyArea[] {
     ...orpc.company.waiting.queryOptions(),
     meta: { ownErrorState: true },
   });
+  const since = weekStart(Date.now());
+  // The count of the week's decisions comes with the page; one row is enough to read it.
   const settled = useQuery({
-    ...orpc.company.decisions.queryOptions({ input: { status: "settled", limit: 100 } }),
+    ...orpc.company.decisions.queryOptions({
+      input: { status: "settled", settledSince: since, limit: 1 },
+    }),
     meta: { ownErrorState: true },
   });
   const goals = useQuery({ ...orpc.goals.state.queryOptions(), meta: { ownErrorState: true } });
@@ -124,10 +128,7 @@ function useCompanyAreas(): CompanyArea[] {
   const plan = usePlanRow();
 
   const waiting = pending.data?.decisions;
-  const since = weekStart(Date.now());
-  const decidedThisWeek = settled.data?.decisions.filter(
-    (view) => (view.settledAt ?? view.createdAt) >= since,
-  ).length;
+  const decidedThisWeek = settled.data?.counts.settled;
   const goalList = goals.data?.goals;
   const read = goalList?.find((goal) => goal.thisWeek && goal.target > 0);
   const measured = goalList?.reduce((at, goal) => Math.max(at, goal.thisWeek?.at ?? 0), 0) ?? 0;

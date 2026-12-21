@@ -13,7 +13,7 @@ import { hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { FilterPills } from "@novogent/ui/components/filter-pills";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
 import { ChevronRight, CircleAlert, KanbanSquare } from "lucide-react";
 import { useId, useState } from "react";
@@ -807,7 +807,9 @@ function useAnsweredToday(kept: ReadonlySet<string>): Answered[] {
   const me = authClient.useSession().data?.user.id;
   const midnight = new Date().setHours(0, 0, 0, 0);
   const settled = useQuery({
-    ...orpc.company.decisions.queryOptions({ input: { status: "settled", limit: 100 } }),
+    ...orpc.company.decisions.queryOptions({
+      input: me ? { settledSince: midnight, settledBy: me, limit: 100 } : skipToken,
+    }),
     meta: { ownErrorState: true },
   });
   const answers = useQuery({
@@ -816,14 +818,11 @@ function useAnsweredToday(kept: ReadonlySet<string>): Answered[] {
   });
   if (!me) return [];
   return [
-    ...(settled.data?.decisions ?? [])
-      .filter(
-        (view) =>
-          view.settledBy?.kind === "person" &&
-          view.settledBy.id === me &&
-          (view.settledAt ?? 0) >= midnight,
-      )
-      .map((view): Answered => ({ kind: "decision", view, at: view.settledAt ?? view.createdAt })),
+    ...(settled.data?.decisions ?? []).map((view): Answered => ({
+      kind: "decision",
+      view,
+      at: view.settledAt ?? view.createdAt,
+    })),
     ...(answers.data?.answers ?? [])
       .filter((answer) => !kept.has(answer.id))
       .map((answer): Answered => ({ kind: "ask", answer, at: answer.at })),

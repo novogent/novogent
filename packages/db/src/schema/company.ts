@@ -148,6 +148,8 @@ export const decision = sqliteTable(
   (table) => [
     index("decision_status_idx").on(table.status, table.deadline),
     index("decision_delivery_idx").on(table.status, table.deliveredAt),
+    // The history and what was decided lately run by when each decision was settled.
+    index("decision_settled_idx").on(table.status, table.settledAt),
     index("decision_createdAt_idx").on(table.createdAt),
     index("decision_botId_idx").on(table.botId),
   ],

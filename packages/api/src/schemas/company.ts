@@ -479,8 +479,8 @@ export const decisionsPageSchema = z.object({
   /** The cursor for the older page; empty at the oldest. */
   next: z.string().nullable(),
   /**
-   * How many decisions every page together holds, by status: the search and Bot narrow them, the
-   * `status` asked for does not, so a filter can name the count of each status at once.
+   * How many decisions every page together holds, by status: every filter but `status` narrows
+   * them, so a filter can name the count of each status at once.
    */
   counts: z.object({
     pending: z.number().int().nonnegative(),
@@ -493,11 +493,19 @@ export type DecisionsPage = z.infer<typeof decisionsPageSchema>;
 export const waitingDecisionsSchema = z.object({ decisions: z.array(decisionViewSchema) });
 export type WaitingDecisions = z.infer<typeof waitingDecisionsSchema>;
 
+/**
+ * Which decisions a page lists, newest first: newest created, or newest settled when it lists only
+ * settled ones (`status: "settled"`, `settledSince` or `settledBy`).
+ */
 export const decisionsInputSchema = z.object({
   status: z.enum(["pending", "settled"]).optional(),
   /** Words every listed decision holds in its title, detail or note: the precedent search. */
   query: z.string().trim().max(200).optional(),
   bot: botIdSchema.optional(),
+  /** Only the decisions settled at or after this time, in milliseconds. */
+  settledSince: z.number().int().nonnegative().optional(),
+  /** Only the decisions this person settled, by their account id. */
+  settledBy: z.string().min(1).max(64).optional(),
   cursor: z.string().max(200).optional(),
   limit: z.number().int().min(1).max(100).default(30),
 });
