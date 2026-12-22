@@ -260,7 +260,7 @@ function PostponeMenu({
   return (
     <Menu>
       <MenuTrigger data-action="postpone" disabled={disabled} className={buttonVariants()}>
-        {t("company.cards.later")}
+        {t("company.cards.putOff")}
         <ChevronDown aria-hidden className="text-ink-2" strokeWidth={2} />
       </MenuTrigger>
       <MenuContent align="end">

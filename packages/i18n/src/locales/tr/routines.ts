@@ -346,8 +346,8 @@ export const routines: Catalog["routines"] = {
     nothing: "Bir şey çalışmıyor",
     nothingSpan: "Bu aralıkta çalışan bir şey yok.",
     allDay: "Gün boyu",
-    runs_one: "{{count}} çalışma",
-    runs_other: "{{count}} çalışma",
+    runCount_one: "{{count}} çalışma",
+    runCount_other: "{{count}} çalışma",
     dayRuns: "{{day}}: {{runs}}",
   },
   tile: {

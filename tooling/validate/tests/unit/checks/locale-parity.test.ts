@@ -90,6 +90,17 @@ describe("locale-parity", () => {
     expect(run(`{ placeholder: "Escribe" }`)).toHaveLength(1);
   });
 
+  it("refuses a key that is both a text and a counted text", () => {
+    const both = `{ placeholder: "{{name}}", send: "S", later: "Later", later_other: "{{count}} later" }`;
+    const tree = {
+      "packages/i18n/src/locales/en/chat.ts": `export const chat = ${both};\n`,
+      "packages/i18n/src/locales/en/index.ts": `import { chat } from "./chat";\n\nexport const en = { chat };\n`,
+      ...turkish(both),
+    };
+    const found = messages(withTree(tree, (root) => runCheckInTree(localeParity, root, EN_CHAT)));
+    expect(found.filter((each) => each.includes("is both a text and the counted"))).toHaveLength(2);
+  });
+
   it("refuses a group file the index leaves out", () => {
     const tree = {
       ...english,

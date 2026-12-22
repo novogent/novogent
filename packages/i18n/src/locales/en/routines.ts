@@ -346,8 +346,8 @@ export const routines = {
     nothing: "Nothing runs",
     nothingSpan: "Nothing runs in this time.",
     allDay: "All day",
-    runs_one: "{{count}} run",
-    runs_other: "{{count}} runs",
+    runCount_one: "{{count}} run",
+    runCount_other: "{{count}} runs",
     dayRuns: "{{day}}: {{runs}}",
   },
   tile: {

@@ -28,6 +28,7 @@ import type { CheckDefinition, Violation } from "../types";
  * The `{{name}}` variables of a key must match in every language: a translation that drops one loses
  * the value. A translated language may name one once where English repeats it, say the `count` of a
  * plural form in words, and take a form's variables from English's `_other`.
+ * A key is one text or the plural forms of one, never both.
  * Each language's `index.ts` must join every group file of its directory, or `catalog.ts` load the
  * file on its own (`import("./locales/en/avatar")`), because a group file neither of them names
  * passes the static checks but never reaches the app.
@@ -143,6 +144,18 @@ export const localeParity: CheckDefinition = {
           parent?.line ?? 1,
           `Key "${key}" is missing from ${catalog.file} (present in ${holders.join(", ")}).`,
           `Add "${key}" to ${catalog.file}, or remove it from ${holders.join(", ")}.`,
+        );
+      }
+    }
+
+    for (const catalog of written) {
+      for (const [key, entry] of catalog.entries) {
+        if (!catalog.entries.has(`${key}_other`)) continue;
+        report(
+          entry.file,
+          entry.line,
+          `"${key}" is both a text and the counted text "${key}_other"; a translation can hold only one.`,
+          "Give one of them a key of its own.",
         );
       }
     }

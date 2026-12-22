@@ -219,7 +219,9 @@ function MonthGrid({
           const label = t("routines.calendar.dayRuns", {
             day: long.format(keyDate(day.key)),
             runs:
-              count === 0 ? t("routines.calendar.nothing") : t("routines.calendar.runs", { count }),
+              count === 0
+                ? t("routines.calendar.nothing")
+                : t("routines.calendar.runCount", { count }),
           });
           return (
             <li key={day.key}>

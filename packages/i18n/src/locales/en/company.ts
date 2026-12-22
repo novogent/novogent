@@ -177,7 +177,7 @@ export const company = {
     overdue: "Was due {{when}}",
     helpful: "Helpful",
     notHelpful: "Not helpful",
-    later: "Later",
+    putOff: "Later",
     postpone: {
       hour: "In an hour",
       evening: "This evening",

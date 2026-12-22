@@ -177,7 +177,7 @@ export const company: Catalog["company"] = {
     overdue: "Süresi doldu: {{when}}",
     helpful: "İşe yaradı",
     notHelpful: "İşe yaramadı",
-    later: "Sonra",
+    putOff: "Sonra",
     postpone: {
       hour: "Bir saat sonra",
       evening: "Bu akşam",
