@@ -87,7 +87,7 @@ test("what one person told a Bot stays out of a second person's turns", async ({
           action: "add",
           content: "For everyone",
         }),
-        /The tool says: .*Several people work with you, so notes|The tool memory is not available/,
+        /The tool says: .*Several people work with you, so notes|The tool says: .*'memory' is not available/,
       );
       await say(
         second,

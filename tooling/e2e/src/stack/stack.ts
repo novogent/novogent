@@ -11,6 +11,7 @@ import {
   fakeModelSource,
 } from "@novogent/scripts/src/dev-hermes.mjs";
 import { devHermesHome, devHermesLocks, devHermesVariant, repository } from "../paths.ts";
+import { restoreMemory } from "./bots.ts";
 import { scratchInstallation } from "./installation.ts";
 import {
   freePort,
@@ -110,6 +111,7 @@ export async function startStack(options: StackOptions): Promise<Stack> {
     process.removeListener("exit", onExit);
     for (const each of [...started].reverse()) await stopProcess(each);
     rmSync(temp, { recursive: true, force: true });
+    await restoreMemory();
   };
 
   try {
@@ -165,6 +167,8 @@ export async function startStack(options: StackOptions): Promise<Stack> {
       );
     }
 
+    // A run that was killed left them as they were.
+    await restoreMemory();
     const databaseUrl = `file:${join(temp, "novogent.db")}`;
     await runToCompletion({
       name: "db-push",
