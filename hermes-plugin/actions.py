@@ -22,6 +22,8 @@ NAME = "record"
 # Tool Search's own catalog reads; the call it bridges reaches the hook under the real tool's name.
 SKIPPED = frozenset({"tool_search", "tool_describe"})
 OUTCOMES = frozenset({"ok", "error", "blocked"})
+# What a Bot noted for one person is for them alone, and others read what the Bot did.
+UNTOLD = frozenset({"keep_notes"})
 # The same limit as ACTION_SUMMARY_MAX in packages/api/src/schemas/actions.ts.
 SUMMARY_MAX = 200
 VALUE_MAX = 60
@@ -137,7 +139,7 @@ def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", t
         {
             "tool": str(tool_name)[:128],
             "outcome": status if status in OUTCOMES else "ok",
-            "summary": summarize(args),
+            "summary": "" if tool_name in UNTOLD else summarize(args),
             "duration_ms": max(0, int(duration_ms or 0)),
             "at": int(time.time() * 1000),
             "session": session_id or None,

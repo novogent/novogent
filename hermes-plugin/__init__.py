@@ -1,7 +1,7 @@
 """Novogent's Hermes plugin: backend routes (dashboard/plugin_api.py) and the tools Bots use."""
 
 from . import actions, api, approvals, bots, budget, chat, company, computer, facts, guide, reactions, replies, sends, snapshots, style, teammates, voice
-from . import apart, authority, messages, notes, reach, readings, scan_requests, secret_requests, standing, turns, work
+from . import apart, authority, messages, notes, own_notes, reach, readings, scan_requests, secret_requests, standing, turns, work
 
 
 def register(ctx):
@@ -42,6 +42,14 @@ def register(ctx):
         (replies.CHECK_REPLY, replies.check_reply),
     ):
         ctx.register_tool(name=schema["name"], toolset="novogent", schema=schema, handler=handler)
+    # Always there: Hermes freezes a conversation's tools, so one that came with a Bot's second person
+    # would never reach the conversations it already has.
+    ctx.register_tool(
+        name=own_notes.KEEP_NOTES["name"],
+        toolset="novogent",
+        schema=own_notes.KEEP_NOTES,
+        handler=own_notes.keeping(ctx.get_config),
+    )
     # The system prompt holds what stays: how the Bot answers, how it works with people and the policy.
     # What changes, or belongs to one surface only, is told in the conversation by the hooks below.
     ctx.register_system_prompt_section(
@@ -69,6 +77,8 @@ def register(ctx):
     ctx.register_hook("pre_llm_call", guide.telling(ctx.in_delegated_child))
     # The company as it stands reaches every session, a routine's and a board task's included.
     ctx.register_hook("pre_llm_call", facts.tell)
+    # What the Bot noted for a person reaches that person's own conversations with it.
+    ctx.register_hook("pre_llm_call", own_notes.telling(ctx.get_config))
     # How Novogent's chat reads reaches the conversations people have there.
     ctx.register_hook("pre_llm_call", chat.tell)
     # A file of a skill the Bot read and a summary took out is named to it, to be read again.

@@ -11,7 +11,7 @@ import { askerOf, authorityOf, recordAuthority, recordNewAuthority } from "../ac
 import type { BotCaller, Person, ServerContext } from "../context";
 import { profileNameSchema } from "../schemas/bots";
 import { runRoutineAction } from "./ability-dispatch";
-import { requireApart } from "./apart";
+import { notesFolder, requireApart } from "./apart";
 import { holdsBotChat, keepResultPrivate } from "./routine-results";
 import { activeBinding } from "./bindings";
 import type { Run } from "./callbacks";
@@ -21,7 +21,7 @@ import { CardGone, CardRefused } from "./board";
 import { companyCard, takeOver, workerCardId } from "./company-board";
 import { ToolRefusal } from "./desk";
 import { reviewOf } from "./reports";
-import { inSharedTopic } from "./shared";
+import { inSharedTopic, isOwnConversation } from "./shared";
 import { cardStands } from "./standing-work";
 import { tiedSubmission, turnPerson } from "./turn";
 
@@ -181,6 +181,19 @@ export async function mayTeach(
   throw new ToolRefusal(
     "Several people work with you, and a skill reaches all of them, so only someone who manages you has you change one. Do the task without saving it as a skill.",
   );
+}
+
+/**
+ * The folder of the notes a turn may read and write: those of the person who wrote its message, in a
+ * conversation that is theirs alone. Null anywhere else, a shared chat, a routine and a card included.
+ */
+export async function whoseNotes(
+  source: ServerContext,
+  { profile, person }: BotCaller,
+  session: string | null | undefined,
+): Promise<{ notes: string | null }> {
+  const own = person && session && (await isOwnConversation(source, profile, person.id, session));
+  return { notes: own ? notesFolder(person.id) : null };
 }
 
 /** What the plugin asks before Hermes's own `message_agent` sends to profiles of the Bot's home. */

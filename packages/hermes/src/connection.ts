@@ -399,6 +399,15 @@ export class BotConnection {
     return id;
   }
 
+  /**
+   * The topic a session belongs to, or null. A Hermes set to open a new session when it shortens a
+   * long chat lists that one beside the topic it continues.
+   */
+  async topicOf(session: string): Promise<string | null> {
+    const rows = await this.topicRows(true);
+    return rows.find((row) => row.id === session || row.resolved_id === session)?.id ?? null;
+  }
+
   /** The people's own main conversations with this Bot, as Hermes lists them. */
   async personChats(): Promise<Topic[]> {
     return (await this.topicRows(true, "Private chat ", true))

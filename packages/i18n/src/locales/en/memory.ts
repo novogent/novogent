@@ -84,7 +84,7 @@ export const memory = {
     changeFailed: "Couldn't change that. Try again.",
     keptApart: "Chats are kept apart",
     keptApartHint:
-      "Several people work with {{name}}. So that nobody hears what another person told it, its own notes, its search of past chats and its look back after a chat are off. Its earlier notes are kept on its computer, out of use.",
+      "Several people work with {{name}}. It keeps notes for each of them apart and uses them only in that person’s own chats. To see or change yours, ask it there. Its search of past chats and its look back after a chat are off.",
   },
   /** The facts each memory keeps, on every screen that shows one. */
   learned: {

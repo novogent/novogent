@@ -27,6 +27,9 @@ import {
   type MemoryOverview,
 } from "../schemas/memory";
 
+/** The folder of one person's notes with a Bot, as `notesFolder` names it. */
+const notesFolderSchema = z.string().regex(/^[0-9a-f]{32}$/);
+
 /** Only the verified binding can select the profile whose files and sessions Hermes opens. */
 export const memoryAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("list") }),
@@ -45,7 +48,7 @@ export const memoryAction = z.discriminatedUnion("op", [
     apply: z.boolean(),
   }),
   z.strictObject({ op: z.literal("sessions") }),
-  z.strictObject({ op: z.literal("keepApart") }),
+  z.strictObject({ op: z.literal("keepApart"), notes: notesFolderSchema.nullable() }),
   z.strictObject({ op: z.literal("setReach"), reach: chatReachSchema.strict() }),
 ]);
 export type MemoryAction = z.infer<typeof memoryAction>;
@@ -148,7 +151,7 @@ async function applyMemory(
       return { op, review: { settings, pending, keptApart } };
     }
     case "keepApart":
-      await apart.keepApart(hub, profile);
+      await apart.keepApart(hub, profile, action.notes);
       return { op, kept: true };
     case "setReach":
       await reach.setChatReach(hub.api, profile, action.reach);

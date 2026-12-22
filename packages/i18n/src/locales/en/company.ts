@@ -860,7 +860,7 @@ export const company = {
     },
     ownerManages: "Owners manage every Bot.",
     keepsApart:
-      "Once a second person works with a Bot, it keeps their chats apart: its own notes and its search of past chats turn off, and stay off.",
+      "Once a second person works with a Bot, it keeps their chats apart. What it noted for the first person stays with that person, everyone else starts with notes of their own, and its search of past chats turns off and stays off.",
     title: "Who works with which Bot",
     intro:
       "Reporting lines give no access. Choose here which Bots each person uses, and which Bots may write to each other.",

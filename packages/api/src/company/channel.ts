@@ -2,7 +2,7 @@ import { runTeammateAction } from "./ability-dispatch";
 import { workerCardId } from "./company-board";
 import { requireApart } from "./apart";
 import { currentAuthority } from "./delivery";
-import { confirmedSubmission, tieTurn, turnPerson } from "./turn";
+import { confirmedSubmission, startingSubmission, tieTurn, turnPerson } from "./turn";
 import {
   mayTeach,
   messageArgs,
@@ -10,6 +10,7 @@ import {
   personsTurn,
   noteMessage,
   noteWork,
+  whoseNotes,
   requireHandover,
   runStands,
   turnAccess,
@@ -111,6 +112,7 @@ const toolCall = z.discriminatedUnion("name", [
   z.object({ name: z.literal("note_work"), args: workArgs }),
   z.object({ name: z.literal("note_message"), args: messageArgs }),
   z.object({ name: z.literal("may_teach"), args: z.strictObject({}) }),
+  z.object({ name: z.literal("whose_notes"), args: z.strictObject({}) }),
   z.object({ name: z.literal("record_decision"), args: recordArgs }),
   z.object({ name: z.literal("escalate"), args: escalationArgs }),
   z.object({ name: z.literal("find_precedent"), args: precedentArgs }),
@@ -328,8 +330,11 @@ export interface PluginServices {
 
 export interface PluginOrigin {
   signal: AbortSignal;
-  /** The submission of the person's message whose turn runs in the call's session now. */
-  proof: () => Promise<string | null>;
+  /**
+   * The submission of the person's message whose turn runs in the call's session now. With
+   * `starting` it is read as the turn begins, before that message has a row.
+   */
+  proof: (starting?: boolean) => Promise<string | null>;
   /** Refuses once the Bot's home is no longer the one that made the call. */
   verify?: () => Promise<void>;
   files: () => Promise<ReplyFiles>;
@@ -471,10 +476,11 @@ export async function handlePluginCall(
     const { hermes } = options.services.server;
     const origin: PluginOrigin = {
       signal: request.signal,
-      proof: async () =>
-        fields.session
-          ? confirmedSubmission(companyBot(await hermes(source), source), fields.session)
-          : null,
+      proof: async (starting) => {
+        if (!fields.session) return null;
+        const bot = companyBot(await hermes(source), source);
+        return (starting ? startingSubmission : confirmedSubmission)(bot, fields.session);
+      },
       files: async () => {
         const hub = await hermes(source);
         return replyFiles(hub, companyBot(hub, source));
@@ -554,6 +560,11 @@ async function runTool(
       return noteMessage(options, await caller(), call.args);
     case "may_teach":
       return mayTeach(options, await caller());
+    case "whose_notes": {
+      const person = await turnPerson(options.db, () => proof(true));
+      await verify?.();
+      return whoseNotes(options, { profile, person }, input.session);
+    }
     case "memory_search":
     case "memory_save":
     case "memory_update":

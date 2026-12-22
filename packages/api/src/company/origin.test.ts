@@ -245,6 +245,35 @@ test("a Bot writes only over its own link and only for a person who may talk wit
   assert.equal(await write(mert, "bora"), false);
 });
 
+test("a Bot's notes on a person open in that person's own conversation and nowhere else", async () => {
+  running.set("own-mert", "person:mert/1").set("own-olga", "person:olga/1");
+  await Promise.all([begin("own-mert", "t1"), begin("own-olga", "t2")]);
+  await testGrant(store.db, "olga", ada, "message");
+  await testConversation(store.db, "mert", ada, "own-mert");
+  await testConversation(store.db, "olga", ada, "own-olga");
+  const whose = async (at: At) => {
+    const answer = await tool("whose_notes", {}, at);
+    assert.ok(answer.ok);
+    return z.object({ result: z.object({ notes: z.string().nullable() }) }).parse(answer.body)
+      .result.notes;
+  };
+  const [his, hers] = await Promise.all([
+    whose({ session: "own-mert", turn: "t1" }),
+    whose({ session: "own-olga", turn: "t2" }),
+  ]);
+  assert.match(his ?? "", /^[0-9a-f]{32}$/);
+  assert.ok(hers && hers !== his);
+  // As a turn starts, before the gate ties it to its message.
+  assert.equal(await whose({ session: "own-mert", turn: "t0" }), his);
+  assert.equal(await whose({ turn: "t1" }), null, "no session");
+  running.set("own-mert", "delivery-1");
+  assert.equal(await whose({ session: "own-mert", turn: "t0" }), null, "nobody's turn");
+  // Olga's turn in a session that is on record as Mert's.
+  running.set("own-mert", "person:olga/2");
+  await begin("own-mert", "t3");
+  await assert.rejects(whose({ session: "own-mert", turn: "t3" }), "Hermes is away, so no answer");
+});
+
 test("every read open to a turn without a person is an action a Bot can run", () => {
   const actions = actionsOf(appRouter);
   for (const name of UNASKED_READS) {

@@ -16,24 +16,29 @@ HIDDEN = {
     ),
     "memory": (
         "Several people work with you, so notes every conversation would read are off. Save what this "
-        "person will need again with memory_save, if you have it."
+        "person will need again with keep_notes."
     ),
 }
 TEACHES = "skill_manage"
 UNCHECKED = "Novogent could not check who may change this skill, so nothing was changed. Carry on without it."
 
 
+def kept(get_config) -> bool:
+    """Whether several people work with the Bot; a mark that cannot be read counts as one that is there."""
+    try:
+        return bool(get_config(KEY))
+    except Exception:
+        return True
+
+
 def gate(get_config):
-    """Hermes's `pre_tool_call`; a mark that cannot be read counts as one that is there."""
+    """Hermes's `pre_tool_call` for what would carry one person's words to another."""
 
     def check(tool_name="", session_id="", turn_id="", **_kwargs):
         if tool_name != TEACHES and tool_name not in HIDDEN:
             return None
-        try:
-            if not get_config(KEY):
-                return None
-        except Exception:
-            pass
+        if not kept(get_config):
+            return None
         if tool_name in HIDDEN:
             return {"action": "block", "message": HIDDEN[tool_name]}
         try:

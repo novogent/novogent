@@ -33,8 +33,7 @@ export async function executeTeammate(
   const bot = hub.bot(profile);
   const { op } = action;
   if (op === "origin") {
-    const topics = await bot.listTopics();
-    return { op, topic: topics.find((topic) => topic.id === action.session)?.id ?? null };
+    return { op, topic: await bot.topicOf(action.session) };
   }
   if (op === "canonical") {
     const chat = await bot.openBotChat();

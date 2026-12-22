@@ -794,9 +794,9 @@ export class RemoteHome {
     }
   }
 
-  async submission(bot: BoundProfile, session: string) {
+  async submission(bot: BoundProfile, session: string, starting = false) {
     const result = await this.request(
-      { kind: "turn", target: destination(bot), session },
+      { kind: "turn", target: destination(bot), session, starting },
       randomUUID(),
     );
     if (result.kind !== "turn" || result.session !== session) throw new BindingError("mismatch");

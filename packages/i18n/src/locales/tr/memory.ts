@@ -84,7 +84,7 @@ export const memory: Catalog["memory"] = {
     changeFailed: "Bu değiştirilemedi. Yeniden dene.",
     keptApart: "Sohbetler birbirinden ayrı",
     keptApartHint:
-      "{{name}} ile birden fazla kişi çalışıyor. Kimse bir başkasının söylediğini duymasın diye Bot'un kendi notları, eski sohbetlerde araması ve sohbetten sonra dönüp bakması kapalı. Eski notları bilgisayarında, kullanılmadan duruyor.",
+      "{{name}} ile birden fazla kişi çalışıyor. Her biri için ayrı not tutuyor ve bu notları yalnızca o kişinin kendi sohbetlerinde kullanıyor. Kendi notlarını görmek ya da değiştirmek için sohbette ona sor. Eski sohbetlerde araması ve sohbetten sonra dönüp bakması kapalı.",
   },
   learned: {
     title: {

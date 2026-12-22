@@ -35,7 +35,8 @@ export async function startCompanion(services: PluginServices, id: string, home:
     const session = call.session;
     const origin = {
       signal: home.signal,
-      proof: async () => (session ? home.submission(bot, session) : null),
+      proof: async (starting?: boolean) =>
+        session ? home.submission(bot, session, starting) : null,
       verify: async () => {
         const binding = await activeBinding(db, bot.botId);
         if (binding.bindingId !== bot.bindingId) throw new BindingError("changed");

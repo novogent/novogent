@@ -1,5 +1,8 @@
+import { createHash } from "node:crypto";
+
 import { workedWithBySeveral } from "@novogent/auth/bot-access";
 import { readSetReach } from "@novogent/auth/bot-reach";
+import { BOT_CHAT, holderOf } from "@novogent/auth/conversations";
 
 import { runMemoryAction } from "./ability-dispatch";
 import { activeBinding, BindingError } from "./bindings";
@@ -18,6 +21,10 @@ interface Kept {
   running: Map<string, Promise<void>>;
 }
 const states = new WeakMap<CompanySource["db"], Kept>();
+
+/** The folder a Bot keeps its notes for a person in: a name that tells nobody whose it is. */
+export const notesFolder = (userId: string): string =>
+  createHash("sha256").update(`notes:${userId}`).digest("hex").slice(0, 32);
 
 /** Hermes could not be brought to keep the Bot's people apart, so the turn must not start. */
 export class NotKeptApart extends Error {
@@ -67,7 +74,12 @@ export async function requireApart(source: CompanySource, botId: string): Promis
   if (!several && !reach) return;
   try {
     const { bindingId } = await activeBinding(source.db, botId);
-    if (several) await confirm(source, botId, bindingId, { op: "keepApart" });
+    if (several) {
+      // Only somebody who was alone with the Bot holds its Bot Chat, so its notes come from them.
+      const holder = await holderOf(source.db, botId, BOT_CHAT);
+      const notes = holder && notesFolder(holder);
+      await confirm(source, botId, bindingId, { op: "keepApart", notes });
+    }
     if (reach) await confirm(source, botId, bindingId, { op: "setReach", reach });
   } catch (cause) {
     throw new NotKeptApart("The Bot's settings for conversations were not confirmed.", { cause });

@@ -57,7 +57,7 @@ const FAMILIES: [RegExp, StepFamily][] = [
   [/^delegate_task$/, "helpers"],
   [/^todo(_list)?$/, "plan"],
   [/^clarify$/, "ask"],
-  [/^memory$/, "memory"],
+  [/^(memory|keep_notes)$/, "memory"],
   [/^skill/, "knowHow"],
   [/^execute_code$/, "code"],
   [/^session_search$/, "chats"],

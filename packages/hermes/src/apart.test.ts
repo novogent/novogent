@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
@@ -46,11 +46,30 @@ async function fixture(t: TestContext) {
   return { hub, memories, config, answers };
 }
 
+test("what a Bot noted for one person goes with that person, notes set aside before included", async (t) => {
+  const { hub, memories, answers } = await fixture(t);
+  await answers(true);
+  const ada = "a".repeat(32);
+  const own = async () => readFile(join(memories, "people", ada, "MEMORY.md"), "utf8");
+  await assert.rejects(keepApart(hub, "ada", "../ada"));
+  await keepApart(hub, "ada", ada);
+  assert.deepEqual(await readdir(memories), ["people"]);
+  assert.match(await own(), /another job/);
+
+  const day = join(memories, "set-aside", "2026-12-21");
+  await mkdir(day, { recursive: true });
+  await writeFile(join(day, "MEMORY.md"), "Ece works from Izmir.");
+  await cp(join(day, "MEMORY.md"), join(day, "other.txt"));
+  await keepApart(hub, "ada", ada);
+  assert.equal(await own(), "Ece works from Izmir.\n§\nEce is looking for another job.");
+  assert.deepEqual(await readdir(day), ["other.txt"]);
+});
+
 test("a Bot kept apart has its notes out of Hermes's reach and none of them lost", async (t) => {
   const { hub, memories, config, answers } = await fixture(t);
   await answers(true);
   assert.equal(await isKeptApart(hub.api, "ada"), false);
-  await keepApart(hub, "ada");
+  await keepApart(hub, "ada", null);
   assert.equal(await isKeptApart(hub.api, "ada"), true);
   assert.deepEqual(config.memory, {
     provider: "novogent",
@@ -68,9 +87,9 @@ test("a Bot kept apart has its notes out of Hermes's reach and none of them lost
 test("a chat that could still hold the notes leaves the Bot not kept apart until it is asked again", async (t) => {
   const { hub, answers } = await fixture(t);
   await answers(false);
-  await assert.rejects(keepApart(hub, "ada"));
+  await assert.rejects(keepApart(hub, "ada", null));
   assert.equal(await isKeptApart(hub.api, "ada"), false);
   await answers(true);
-  await keepApart(hub, "ada");
+  await keepApart(hub, "ada", null);
   assert.equal(await isKeptApart(hub.api, "ada"), true);
 });

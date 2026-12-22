@@ -1,4 +1,5 @@
 import { accessChanged, readAccess } from "@novogent/auth/bot-access";
+import { BOT_CHAT, readConversationsWith } from "@novogent/auth/conversations";
 import {
   audienceOf,
   openSharedIn,
@@ -112,6 +113,24 @@ export async function sameAudience(
   if (!found) return true;
   if (seen === undefined) return found.people.length <= 1;
   return seen === audienceOf(found.people.map((person) => person.id));
+}
+
+/** Whether the Bot's session is a conversation the person has with it alone. */
+export async function isOwnConversation(
+  source: CompanySource,
+  botId: string,
+  userId: string,
+  session: string,
+): Promise<boolean> {
+  const { main, topics } = await readConversationsWith(source.db, userId, botId);
+  const own = (id: string) => id === main || topics.has(id);
+  if (own(session)) return true;
+  if (main === BOT_CHAT) {
+    const found = await runTeammateAction(source, botId, { op: "canonical", session });
+    if (found.op === "canonical" && found.main) return true;
+  }
+  const found = await runTeammateAction(source, botId, { op: "origin", session });
+  return found.op === "origin" && found.topic !== null && own(found.topic);
 }
 
 /**

@@ -14,13 +14,16 @@ import { expect, test } from "../../src/test.ts";
 // A Bot one person uses keeps notes in Hermes's own memory and is given them in every session. Once
 // a second person may talk with it, the first person's note is in no context Hermes builds for them,
 // their turn can neither search other sessions nor write a note or a skill for everyone, and the
-// Bot's memory page says why. It holds after a new session of the owner's too.
+// Bot's memory page says why. The first person's own chats go on being given the note, and what the
+// Bot notes for the second reaches the second alone.
 
 test.describe.configure({ timeout: 300_000 });
 
 const tag = randomBytes(3).toString("hex");
 const NOTE = `Marker ${tag} is looking for another job`;
 const RECALL = `What do you know? [[scenario: recall marker ${tag}]]`;
+const THEIRS = `Sailor ${tag} is learning to sail`;
+const RECALL_THEIRS = `What do you know? [[scenario: recall sailor ${tag}]]`;
 const log = (page: Page) => page.getByRole("log");
 
 async function say(page: Page, url: string, text: string, answer: RegExp): Promise<void> {
@@ -89,6 +92,9 @@ test("what one person told a Bot stays out of a second person's turns", async ({
         }),
         /The tool says: .*Several people work with you, so notes|The tool says: .*'memory' is not available/,
       );
+      const own = { target: "user", operations: [{ action: "add", content: THEIRS }] };
+      await say(second, chat, call("keep_notes", own), /The tool says: .*"success": ?true/);
+      await say(second, chat, RECALL_THEIRS, new RegExp(`I remember: .*${THEIRS}`));
       await say(
         second,
         chat,
@@ -99,11 +105,12 @@ test("what one person told a Bot stays out of a second person's turns", async ({
       await context.close();
     }
 
+    await say(page, await topic(), RECALL, new RegExp(`I remember: .*${NOTE}`));
     await say(
       page,
       await topic(),
-      RECALL,
-      new RegExp(`Nothing I was given mentions marker ${tag}`),
+      RECALL_THEIRS,
+      new RegExp(`Nothing I was given mentions sailor ${tag}`),
     );
     await page.goto(`/bots/${botId}/memory`);
     await expect(page.locator("[data-kept-apart]")).toBeVisible({ timeout: 60_000 });

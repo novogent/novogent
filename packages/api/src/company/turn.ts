@@ -64,6 +64,18 @@ export async function confirmedSubmission(bot: TurnChat, session: string) {
     : null;
 }
 
+/**
+ * The person's submission Hermes names as the running turn's start, asked for as the turn begins: its
+ * message has no row yet. It names who wrote first and no more, so it is for what is theirs alone.
+ */
+export async function startingSubmission(
+  bot: Pick<TurnChat, "runningSubmission">,
+  session: string,
+) {
+  const running = await bot.runningSubmission(session);
+  return submissionAuthor(running) ? running : null;
+}
+
 /** The turns whose starting submission is kept per company; the oldest go first. */
 const TURNS_KEPT = 5_000;
 const starts = new WeakMap<ServerContext["db"], Map<string, string>>();
