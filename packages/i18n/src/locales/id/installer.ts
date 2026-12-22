@@ -446,8 +446,6 @@ export const installer: Translated = {
     savedTransfer: "Database lama untuk build ini sudah ada. File pemulihannya tetap disimpan.",
     uncertain:
       "Sebagian data gagal diverifikasi. Pakai instalasi Hermes, riwayat Bot, dan ruang kerja yang asli.",
-    externalMemory:
-      "Memori yang terhubung perlu dipindahkan secara terpisah. Pembaruan dihentikan.",
     trialFailed: "Perubahan database versi baru gagal pada salinannya",
     stoppedBy: "Penyebab pembaruan berhenti",
     unchanged:

@@ -26,8 +26,8 @@ import { layoutOf, packageParts, type Layout } from "./layout";
 import { stopServer } from "./listening";
 import { installed, refreshMemory, reloadPlugin, sizeOf } from "./manage";
 import { run } from "./run";
+import { Unverified } from "./single-home/identity";
 import {
-  ExternalMemory,
   promoteTransfer,
   singleHomeStore,
   transferSingleHome,
@@ -123,6 +123,25 @@ async function checkTrial(
   return { ok: true, applied: parsed.applied.length, ms: Date.now() - started };
 }
 
+const adoptedSchema = z.object({
+  people: z.number().int().nonnegative(),
+  unclaimed: z.number().int().nonnegative(),
+});
+
+/** Has the new version settle who may work with which Bot in the transferred company. */
+async function adopt(layout: Layout, root: string, trial: string, hermesRoot: string) {
+  const script = join(packageParts(root).server, "adopt-company.mjs");
+  const result = await run(layout.node, [script, trial, hermesRoot], { timeoutMs: 10 * 60_000 });
+  if (!result.ok) throw new Error(lastLines(result.stderr || result.stdout));
+  return adoptedSchema.parse(JSON.parse(result.stdout.trim().split("\n").at(-1) ?? ""));
+}
+
+/** What stopped a transfer, in the person's words and with what it is about. */
+const transferProblem = (ui: Ui, error: unknown): string =>
+  error instanceof Unverified
+    ? ui.t(`update.unverified.${error.doubt}`, { subject: error.subject })
+    : `${ui.t("update.uncertain")}\n${error instanceof Error ? error.message : String(error)}`;
+
 async function tryMigrations(
   layout: Layout,
   root: string,
@@ -196,9 +215,10 @@ async function startAndCheck(
  * keeps running while the version installs; then it stops, the database is saved as it is (and
  * memory's, when Novogent runs Honcho here), and the new version's migrations run on a copy first.
  * Only a clean trial switches versions, and a version that does not answer puts the saved database
- * and the previous version back by itself. Hermes's own update runs first `withHermes`, or when the
- * new version needs a newer Hermes than the installed one; without it the update stops before it
- * changes Novogent. The previous version stays for `novogent rollback`.
+ * and the previous version back by itself. Hermes's own update cannot be taken back, so it runs after
+ * the trial, `withHermes` or when the new version needs a newer Hermes than the installed one; one
+ * that stays too old stops the update before it changes Novogent. The previous version stays for
+ * `novogent rollback`.
  */
 export async function update(
   ui: Ui,
@@ -257,38 +277,42 @@ const isOld = (version: string | null): version is string =>
   version !== null && compareVersions(version, HERMES_MIN_VERSION) < 0;
 
 /**
- * Brings Hermes to what the new version needs, through Hermes's own update, and answers the version
- * it is at; false when it is still too old or updating it could interrupt another installation. A
- * Hermes that does not run at all (null) does not hold the update back: `novogent repair` finds it.
+ * The installed Hermes, and whether this update brings it up too; false when it has to and another
+ * installation shares it. A Hermes that does not run at all (null) does not hold the update back:
+ * `novogent repair` finds it.
  */
-async function settleHermesVersion(
+async function planHermes(
   ui: Ui,
   layout: Layout,
   hermes: InstallState["hermes"],
   asked: boolean,
-): Promise<string | null | false> {
+): Promise<{ version: string | null; due: boolean } | false> {
   const { t } = ui;
-  const before = await hermesVersion(hermes);
-  if (!asked) {
-    if (!isOld(before)) return before;
-    ui.info(t("update.hermesNeeded", { version: before, min: HERMES_MIN_VERSION }));
-    const warning = sharedHermesWarning(layout.home, t);
-    if (warning) {
-      ui.fail(warning);
-      return false;
-    }
-  }
+  const version = await hermesVersion(hermes);
+  if (asked) return { version, due: true };
+  if (!isOld(version)) return { version, due: false };
+  ui.info(t("update.hermesNeeded", { version, min: HERMES_MIN_VERSION }));
+  const warning = sharedHermesWarning(layout.home, t);
+  if (!warning) return { version, due: true };
+  ui.fail(warning);
+  return false;
+}
+
+/** Runs Hermes's own update and answers the version it is at, or the problem when it is still too old. */
+async function bringHermesUp(
+  ui: Ui,
+  hermes: InstallState["hermes"],
+): Promise<{ version: string | null } | { problem: string }> {
+  const { t } = ui;
   ui.step(t("hermes.updating"));
   const code = await updateHermes(ui.attach, hermes);
   if (code !== 0) ui.warn(t("hermes.updateFailed", { code }));
   const version = await hermesVersion(hermes);
-  if (isOld(version)) {
-    ui.fail(t("update.hermesOld", { version, min: HERMES_MIN_VERSION }));
-    return false;
-  }
+  if (isOld(version))
+    return { problem: t("update.hermesOld", { version, min: HERMES_MIN_VERSION }) };
   if (version && compareVersions(version, HERMES_TESTED_VERSION) > 0)
     ui.warn(t("update.hermesUntested", { version, tested: HERMES_TESTED_VERSION }));
-  return version;
+  return { version };
 }
 
 async function switchVersion(
@@ -314,14 +338,14 @@ async function switchVersion(
     ui.fail(t("update.noRoom", { needed: sizeOf(needed), free: sizeOf(free) }));
     return 1;
   }
-  const hermes = await settleHermesVersion(ui, layout, saved.hermes, withHermes);
-  if (hermes === false) return 1;
-  const state: InstallState = {
+  const hermes = await planHermes(ui, layout, saved.hermes, withHermes);
+  if (!hermes) return 1;
+  const withVersion = (version: string | null): InstallState => ({
     ...saved,
-    hermes: { ...saved.hermes, version: hermes ?? saved.hermes.version },
-  };
-  // Hermes's update may have moved its Node; the launcher follows it.
-  const node = await settleNode(ui, layout, state.hermes.bin);
+    hermes: { ...saved.hermes, version: version ?? saved.hermes.version },
+  });
+  let state = withVersion(hermes.version);
+  let node = await settleNode(ui, layout, state.hermes.bin);
   const siblings = workspaces.map(({ record, layout: child, state: before }) => ({
     layout: child,
     before,
@@ -341,12 +365,6 @@ async function switchVersion(
   }
   rmSync(undo.root, { recursive: true, force: true });
   mkdirSync(undo.root, { recursive: true, mode: 0o700 });
-  const next: InstallState = {
-    ...state,
-    node,
-    version: built.version,
-    updatedAt: new Date().toISOString(),
-  };
   const services = servicesFor(state.service);
   const dropNewVersion = () => {
     // A failed filesystem undo may have left the original database in the recovery directory.
@@ -366,6 +384,7 @@ async function switchVersion(
   let trial: Trial = { ok: true, applied: 0, ms: 0 };
   let memorySaved = false;
   let transfer: Transfer | undefined;
+  let adopted: z.infer<typeof adoptedSchema> | undefined;
   let single = false;
   try {
     single = hasDatabase && singleHomeStore(database);
@@ -377,6 +396,7 @@ async function switchVersion(
           if (!schema.ok) return schema;
           chmodSync(undo.trial, 0o600);
           const origin = await transferSingleHome(layout, state, database, undo.trial);
+          adopted = await adopt(layout, root, undo.trial, origin.root);
           const verified = await checkTrial(layout, root, undo);
           if (!verified.ok) return verified;
           transfer = origin;
@@ -439,11 +459,21 @@ async function switchVersion(
         }
       }
     }
+    if (trial.ok && hermes.due) {
+      const up = await bringHermesUp(ui, saved.hermes);
+      if ("problem" in up) trial = { ok: false, problem: up.problem };
+      else {
+        state = withVersion(up.version);
+        // Hermes's update may have moved its Node; the launcher follows it.
+        node = await settleNode(ui, layout, state.hermes.bin);
+        for (const child of siblings) child.next = { ...child.next, node };
+      }
+    }
   } catch (error) {
     trial = {
       ok: false,
       problem: single
-        ? t(error instanceof ExternalMemory ? "update.externalMemory" : "update.uncertain")
+        ? transferProblem(ui, error)
         : error instanceof Error
           ? error.message
           : String(error),
@@ -473,6 +503,12 @@ async function switchVersion(
     return 1;
   }
 
+  const next: InstallState = {
+    ...state,
+    node,
+    version: built.version,
+    updatedAt: new Date().toISOString(),
+  };
   let answered = false;
   let undoTransfer: (() => void) | undefined;
   const restore = () => {
@@ -508,7 +544,11 @@ async function switchVersion(
     }
   } catch (error) {
     ui.warn(
-      transfer ? t("update.uncertain") : error instanceof Error ? error.message : String(error),
+      transfer
+        ? transferProblem(ui, error)
+        : error instanceof Error
+          ? error.message
+          : String(error),
     );
   }
   if (!answered) {
@@ -549,7 +589,12 @@ async function switchVersion(
     if (memorySaved || !honchoInstalled(layout.home)) await refreshMemory(ui, layout, next);
     else ui.warn(t("update.memoryKept"));
   }
-  if (!transfer) {
+  if (transfer) {
+    const deleted = [...transfer.retired.keys()].sort().join(", ");
+    if (deleted) ui.info(t("update.deletedBots", { names: deleted }));
+    if (adopted && adopted.people > 1) ui.warn(t("update.severalPeople"));
+    if (adopted?.unclaimed) ui.warn(t("update.unclaimed", { count: adopted.unclaimed }));
+  } else {
     pruneVersions(layout);
     pruneUndo(layout);
   }

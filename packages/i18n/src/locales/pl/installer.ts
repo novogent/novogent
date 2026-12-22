@@ -465,7 +465,6 @@ export const installer: Translated = {
       "Istnieje już poprzednia baza danych dla tej kompilacji. Zachowano jej pliki do odzyskiwania.",
     uncertain:
       "Części danych nie udało się zweryfikować. Użyj pierwotnej instalacji Hermesa, historii Botów i obszaru roboczego.",
-    externalMemory: "Połączoną pamięć trzeba przenieść osobno. Aktualizację zatrzymano.",
     trialFailed: "Nie udało się wprowadzić zmian z nowej wersji na kopii bazy danych",
     stoppedBy: "Co zatrzymało aktualizację",
     unchanged: "Nic się nie zmieniło: Novogent {{version}} znów działa z tymi samymi danymi.",

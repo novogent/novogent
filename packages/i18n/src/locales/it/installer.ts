@@ -469,7 +469,6 @@ export const installer: Translated = {
       "Esiste già un database precedente per questa build. I suoi file di recupero sono stati conservati.",
     uncertain:
       "Impossibile verificare alcuni dati. Usa l’installazione di Hermes, la cronologia dei Bot e la cartella di lavoro originali.",
-    externalMemory: "La memoria collegata va trasferita a parte. L’aggiornamento si è fermato.",
     trialFailed: "Le modifiche al database della nuova versione non sono riuscite sulla copia",
     stoppedBy: "Cosa ha fermato l’aggiornamento",
     unchanged:

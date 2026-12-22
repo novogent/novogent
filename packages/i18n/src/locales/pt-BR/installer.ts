@@ -462,8 +462,6 @@ export const installer: Translated = {
       "Já existe um banco de dados anterior desta compilação. Os arquivos de recuperação dele foram mantidos.",
     uncertain:
       "Não foi possível verificar alguns registros. Use a instalação original do Hermes, com o histórico dos Bots e o espaço de trabalho originais.",
-    externalMemory:
-      "A memória conectada precisa ser transferida à parte. A atualização foi interrompida.",
     trialFailed: "As alterações da nova versão no banco de dados falharam na cópia",
     stoppedBy: "O que interrompeu a atualização",
     unchanged: "Nada mudou: o Novogent {{version}} voltou a funcionar, com os dados como estavam.",

@@ -475,8 +475,6 @@ export const installer: Translated = {
       "Il existe déjà une ancienne base de données pour cette version. Ses fichiers de récupération ont été conservés.",
     uncertain:
       "Certaines données n’ont pas pu être vérifiées. Utilisez l’installation d’Hermes, l’historique des Bots et l’espace de travail d’origine.",
-    externalMemory:
-      "La mémoire connectée doit être transférée séparément. La mise à jour s’est arrêtée.",
     trialFailed: "Les modifications de la base de données ont échoué sur la copie",
     stoppedBy: "Ce qui a arrêté la mise à jour",
     unchanged:

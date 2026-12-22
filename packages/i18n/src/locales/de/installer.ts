@@ -465,8 +465,6 @@ export const installer: Translated = {
       "Für diesen Build gibt es schon eine frühere Datenbank. Ihre Dateien zur Wiederherstellung sind erhalten geblieben.",
     uncertain:
       "Einige Einträge konnten nicht bestätigt werden. Verwende die ursprüngliche Hermes-Installation samt Bot-Verlauf und Workspace.",
-    externalMemory:
-      "Ein verbundenes Gedächtnis muss separat übertragen werden. Das Update wurde angehalten.",
     trialFailed: "Die Datenbankänderungen der neuen Version sind an der Kopie gescheitert",
     stoppedBy: "Was das Update angehalten hat",
     unchanged:

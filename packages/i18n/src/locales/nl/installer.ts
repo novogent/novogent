@@ -463,7 +463,6 @@ export const installer: Translated = {
       "Er is al een eerdere database voor deze versie. De herstelbestanden daarvan zijn bewaard.",
     uncertain:
       "Een deel van de gegevens is niet te controleren. Gebruik de oorspronkelijke Hermes-installatie, de geschiedenis van de Bots en de oorspronkelijke werkruimte.",
-    externalMemory: "Het gekoppelde geheugen moet apart worden overgezet. De update is gestopt.",
     trialFailed: "De databasewijzigingen van de nieuwe versie zijn op de kopie mislukt",
     stoppedBy: "Waarom de update is gestopt",
     unchanged: "Er is niets gewijzigd: Novogent {{version}} draait weer, met dezelfde gegevens.",

@@ -35,7 +35,7 @@ The [installation schema](../../../../packages/db/src/schema/installations.ts) r
 
 ## Verification
 
-Race two discoveries of one profile, then discover its namesake on another home. Reopening the database must preserve two distinct Bots. A stale ID must never reach a recreated profile. Exercise the update with the shipped single-home journal and show that a missing or renamed profile, conflicting history or changed journal leaves the earlier company intact.
+Race two discoveries of one profile, then discover its namesake on another home. Reopening the database must preserve two distinct Bots. A stale ID must never reach a recreated profile. Exercise the update with the shipped single-home journal and show that a renamed profile, conflicting history or changed journal leaves the earlier company and its Hermes intact, and that a deleted profile's records stay with a retired Bot.
 
 A schema change typechecks in `@novogent/db` and its consumers and is applied with drizzle-kit to the development database only; a generated migration's SQL is reviewed. Sign-up and sign-in through the server prove the better-auth tables.
 

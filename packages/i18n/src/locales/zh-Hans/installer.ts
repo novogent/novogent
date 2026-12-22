@@ -405,7 +405,6 @@ export const installer: Translated = {
     protected: "这里还有其他工作区。卸载时请保留它们的数据。",
     savedTransfer: "这个构建已有一份之前的数据库，其恢复文件已保留。",
     uncertain: "部分记录无法核对。请使用原来的 Hermes、Bot 历史记录和工作区。",
-    externalMemory: "已连接的记忆需要单独迁移。更新已停止。",
     trialFailed: "新版本的数据库更改在副本上失败",
     stoppedBy: "更新停止的原因",
     unchanged: "没有任何更改：Novogent {{version}} 已重新运行，数据保持原样。",

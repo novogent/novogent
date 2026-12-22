@@ -416,7 +416,7 @@ export const installer: Catalog["installer"] = {
     busy: "Bir yedekleme ya da geri yükleme sürüyor. Bitince güncelle.",
     noRoom: "Güncelleme bu diskte {{needed}} boş yer istiyor, diskte {{free}} var.",
     hermesNeeded:
-      "Bu sürüm Hermes {{min}} ya da daha yenisini istiyor, kurulu olan {{version}}. Önce Hermes güncelleniyor.",
+      "Bu sürüm Hermes {{min}} ya da daha yenisini istiyor, kurulu olan {{version}}. Yeni sürüm verilerinin bir kopyasında denendikten sonra Hermes güncellenecek.",
     hermesOld:
       "Hermes hâlâ {{version}} sürümünde, Novogent'in bu sürümü ise {{min}} ya da daha yenisini istiyor. Novogent değiştirilmedi. Hermes'i güncelle, sonra Novogent'i yeniden güncelle.",
     hermesUntested:
@@ -443,7 +443,27 @@ export const installer: Catalog["installer"] = {
       "Bu sürüm için saklanan eski veritabanı var. Geri dönüş kaydının üzerine yazılmadı.",
     uncertain:
       "Eski kayıtların tamamı doğrulanamadı. Özgün Hermes kurulumu, Bot geçmişi ve çalışma klasörü gerekli.",
-    externalMemory: "Bağlı bellek için ayrı bir taşıma gerekiyor. Güncelleme durduruldu.",
+    unverified: {
+      home: "{{subject}} bu kurulumun ilk hâlindeki gibi değil. Özgün Hermes klasörünü, eklenti bağlantısını ve çalışma klasörünü yerine koy, sonra yeniden güncelle.",
+      renamed:
+        "{{subject}} adlı Bot'un eskiden başka bir adı vardı, bu yüzden eski kayıtları başka bir Bot'unkilerden ayırt edilemiyor.",
+      older:
+        "{{subject}} bu addaki Bot'tan daha eski, bu yüzden aynı adlı önceki bir Bot'a ait olabilir. Kopyalanmış ya da geri yüklenmiş bir Hermes klasörü de kayıtlarından yeni görünür.",
+      history:
+        "{{subject}} adlı Bot için kaydedilen işlemler başka bir Bot'un geçmişinde duruyor, bu yüzden ona ait olabilir.",
+      folder: "{{subject}} bir bağlantı. Yerine klasörün kendisini koy, sonra yeniden güncelle.",
+      database: "Veritabanını yayımlanmış bir sürüm yazmamış ({{subject}}).",
+      record: "Bu kayıt okunamadı: {{subject}}.",
+      changed: "{{subject}} güncelleme sürerken değişti. Yeniden güncelle.",
+    },
+    deletedBots:
+      "Silinmiş Bot'ların kayıtları ve dosyaları kendi kimlikleriyle saklandı: {{names}}.",
+    severalPeople:
+      "Artık herkesin sohbetleri kendine ait. Şimdiye kadarki sohbetler ilk sahipte kalıyor, öteki hesaplar her Bot'la konuşabiliyor ve ona iş verebiliyor. Bunu Ayarlar, Kişiler bölümünden değiştir.",
+    unclaimed_one:
+      "{{count}} rutin ya da kartı kimin kurduğu belli değil, bu yüzden şimdilik yalnızca okuyor. Senin adına çalışması için aç ve kaydet.",
+    unclaimed_other:
+      "{{count}} rutin ve kartı kimin kurduğu belli değil, bu yüzden şimdilik yalnızca okuyorlar. Senin adına çalışmaları için her birini aç ve kaydet.",
     trialFailed: "Yeni sürümün veritabanı değişiklikleri kopyada başarısız oldu",
     stoppedBy: "Güncellemeyi durduran",
     unchanged: "Hiçbir şey değişmedi: Novogent {{version}} verileri olduğu gibi yeniden çalışıyor.",

@@ -416,7 +416,7 @@ export const installer = {
     busy: "A backup or a restore is running. Update once it ends.",
     noRoom: "The update needs {{needed}} free on this disk, and it has {{free}}.",
     hermesNeeded:
-      "This version needs Hermes {{min}} or newer, and {{version}} is installed. Hermes is updated first.",
+      "This version needs Hermes {{min}} or newer, and {{version}} is installed. Hermes is updated once the new version has been tried on a copy of your data.",
     hermesOld:
       "Hermes is still at {{version}}, and this version of Novogent needs {{min}} or newer. Novogent was not changed. Update Hermes, then update Novogent again.",
     hermesUntested:
@@ -443,7 +443,27 @@ export const installer = {
       "A previous database for this build already exists. Its recovery files were preserved.",
     uncertain:
       "Some records could not be verified. Use the original Hermes installation, Bot history and workspace.",
-    externalMemory: "Connected memory needs a separate transfer. The update stopped.",
+    unverified: {
+      home: "{{subject}} is not what this installation was set up with. Put the original Hermes home, plugin link and workspace back, then update again.",
+      renamed:
+        "The Bot {{subject}} had another name before, so its earlier records cannot be told apart from another Bot's.",
+      older:
+        "{{subject}} is older than the Bot of that name, so it may belong to an earlier one. A copied or restored Hermes home also looks newer than its records.",
+      history:
+        "The actions recorded for the Bot {{subject}} are in another Bot's history, so they may belong to that one.",
+      folder: "{{subject}} is a link. Put the folder itself there, then update again.",
+      database: "The database is not one a released version wrote ({{subject}}).",
+      record: "This record could not be read: {{subject}}.",
+      changed: "{{subject}} changed while the update ran. Update again.",
+    },
+    deletedBots:
+      "The records and files of deleted Bots were kept under their own identity: {{names}}.",
+    severalPeople:
+      "Each person now has their own chats. The first owner keeps the chats so far, and every other account may talk with every Bot and give it work. Change this in Settings, People.",
+    unclaimed_one:
+      "Nothing shows who set {{count}} routine or card, so it only reads for now. Open it and save it to have it act for you.",
+    unclaimed_other:
+      "Nothing shows who set {{count}} routines and cards, so they only read for now. Open each one and save it to have it act for you.",
     trialFailed: "The new version's database changes failed on the copy",
     stoppedBy: "What stopped the update",
     unchanged: "Nothing changed: Novogent {{version}} runs again, with its data as it was.",

@@ -433,7 +433,6 @@ export const installer: Translated = {
     protected: "이 설치에는 다른 워크스페이스도 있어요. 데이터를 삭제하지 말고 제거하세요.",
     savedTransfer: "이 빌드의 이전 데이터베이스가 이미 있어요. 복구 파일은 그대로 두었어요.",
     uncertain: "일부 기록을 확인하지 못했어요. 원래의 Hermes, 봇 기록과 워크스페이스를 쓰세요.",
-    externalMemory: "연결된 메모리는 따로 옮겨야 해요. 업데이트를 중지했어요.",
     trialFailed: "사본에서 새 버전의 데이터베이스 변경 사항을 적용하지 못했어요",
     stoppedBy: "업데이트가 중지된 이유",
     unchanged: "변경된 것은 없어요. Novogent {{version}} 버전이 원래 데이터 그대로 다시 실행돼요.",

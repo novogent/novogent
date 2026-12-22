@@ -445,7 +445,6 @@ export const installer: Translated = {
       "Đã có một cơ sở dữ liệu trước đó cho bản này. Các tệp khôi phục được giữ nguyên.",
     uncertain:
       "Có dữ liệu không xác minh được. Hãy dùng đúng bản cài đặt Hermes, lịch sử Bot và thư mục làm việc ban đầu.",
-    externalMemory: "Bộ nhớ đang kết nối cần được chuyển riêng. Đã dừng cập nhật.",
     trialFailed: "Các thay đổi cơ sở dữ liệu của phiên bản mới bị lỗi trên bản sao",
     stoppedBy: "Nguyên nhân dừng cập nhật",
     unchanged: "Không có gì thay đổi: Novogent {{version}} đã chạy lại, dữ liệu vẫn như cũ.",

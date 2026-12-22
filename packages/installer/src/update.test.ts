@@ -238,7 +238,7 @@ function stubHermes(layout: Layout, version: string, after: string) {
 }
 
 test(
-  "an update brings a Hermes older than it needs up first, and stops unchanged when that fails",
+  "an update brings a Hermes older than it needs up after the trial, and stops unchanged when that fails",
   { skip: process.platform === "win32" },
   async (t) => {
     const trial = "console.log(JSON.stringify({ applied: [], problems: [] }));\n";
@@ -362,7 +362,9 @@ test("a trial that finds the migrated data unsound stops the update too", async 
   assert.equal(realpathSync(layout.current), realpathSync(oldRoot));
 });
 
-async function singleHome(t: TestContext) {
+const LAST = "20261218185930_lookout_explained";
+
+async function singleHome(t: TestContext, last = LAST) {
   const site = installation(
     t,
     `
@@ -373,6 +375,10 @@ async function singleHome(t: TestContext) {
   `,
   );
   const { home, layout, oldRoot, nextRoot } = site;
+  writeFileSync(
+    join(nextRoot, "server", "adopt-company.mjs"),
+    "console.log(JSON.stringify({ people: 2, unclaimed: 3 }));",
+  );
   const state = readInstallation(layout);
   assert.ok(state);
   state.hermes.home = layout.hermesHome;
@@ -394,7 +400,7 @@ async function singleHome(t: TestContext) {
   history.exec("CREATE TABLE messages(tool_name text,timestamp real)");
   const migrations = join(import.meta.dirname, "../../db/src/migrations");
   for (const name of readdirSync(migrations)) {
-    if (name <= "20261218185930_lookout_explained")
+    if (name <= last)
       cpSync(join(migrations, name), join(oldRoot, "migrations", name), { recursive: true });
   }
   cpSync(migrations, join(nextRoot, "migrations"), { recursive: true });
@@ -436,6 +442,12 @@ test("update transfers a single-home company and keeps its original database, ID
   t.after(() => db.close());
   assert.equal(db.prepare("SELECT id FROM user").get()?.id, "owner");
   assert.equal(db.prepare("SELECT quiet_start FROM notification_setting").get()?.quiet_start, 1320);
+  const zones = db.prepare("SELECT time_zone, device_time_zone FROM user_appearance").all();
+  assert.deepEqual(
+    zones.map((row) => ({ ...row })),
+    [{ time_zone: null, device_time_zone: "Europe/Istanbul" }],
+  );
+  assert.match(said.join("\n"), /Nothing shows who set 3 routines and cards/);
   assert.equal(db.prepare("SELECT bot_id FROM bot_action").get()?.bot_id, sales);
   assert.equal(db.prepare("SELECT id FROM budget_rule").get()?.id, `team:bot:${sales}`);
   assert.equal(db.prepare("SELECT reports_to FROM org_member").get()?.reports_to, `bot:${main}`);
@@ -473,43 +485,120 @@ test("a failed launch can restore the same database and Bot directory", async (t
   assert.equal(readFileSync(join(folder, "report.md"), "utf8"), "sales");
 });
 
-for (const reason of [
-  "unknown Bot",
-  "renamed profile",
-  "replaced history",
-  "ambiguous history",
-  "connected memory",
-  "different journal",
-  "earlier activity",
-]) {
+test("the first 0.0.3 build, whose journal ends earlier, transfers too", async (t) => {
+  const { home, layout, nextRoot } = await singleHome(t, "20261218132613_chat_view");
+  const { ui, said } = await recordingUi();
+  assert.equal(await update(ui, home, nextRoot, false), 0, said.join("\n"));
+  assert.equal(recoveryLedger(layout.database)[0]?.bindings.length, 2);
+});
+
+test("a deleted Bot keeps its records and files, and other things in the folder stay", async (t) => {
+  const { home, layout, nextRoot, folder, state } = await singleHome(t);
+  const bots = join(folder, "..");
+  mkdirSync(join(bots, "gone"));
+  writeFileSync(join(bots, "gone", "plan.md"), "gone");
+  writeFileSync(join(bots, ".DS_Store"), "");
+  mkdirSync(join(bots, "Old files"));
+  const old = new DatabaseSync(layout.database);
+  old.exec(`
+    INSERT INTO bot_action(id,bot_id,tool,outcome,summary,duration_ms) VALUES ('last','gone','list','ok','gone',2);
+    INSERT INTO goal(id,title,target,unit,source_file) VALUES ('plan','gone',5,'orders','bots/gone/plan.md');
+  `);
+  old.close();
+  const { ui, said } = await recordingUi();
+  assert.equal(await update(ui, home, nextRoot, false), 0, said.join("\n"));
+  assert.match(said.join("\n"), /records and files of deleted Bots .*: gone\./);
+  assert.equal(recoveryLedger(layout.database)[0]?.bindings.length, 2);
+  const db = new DatabaseSync(layout.database, { readOnly: true });
+  t.after(() => db.close());
+  const gone = db.prepare("SELECT * FROM bot_binding WHERE profile = 'gone'").get();
+  assert.ok(gone && gone.retired_at !== null);
+  const call = db.prepare("SELECT bot_id, at FROM bot_action WHERE id = 'last'").get();
+  assert.equal(call?.bot_id, gone.bot_id);
+  assert.ok(Number(gone.bound_at) <= Number(call?.at));
+  const file = String(
+    db.prepare("SELECT source_file FROM goal WHERE id = 'plan'").get()?.source_file,
+  );
+  assert.equal(file, `bots/${String(gone.bot_id)}/plan.md`);
+  assert.equal(readFileSync(join(state.workspace, file), "utf8"), "gone");
+  assert.deepEqual(
+    readdirSync(bots)
+      .filter((name) => !name.startsWith("b~"))
+      .sort(),
+    [".DS_Store", "Old files"],
+  );
+});
+
+test("connected memory comes along and waits for the server to carry its names", async (t) => {
+  const { home, layout, nextRoot } = await singleHome(t);
+  const old = new DatabaseSync(layout.database);
+  old.exec(`
+    INSERT INTO memory_service (id,enabled,url,recall_tokens,memory_bot) VALUES ('memory',1,'http://127.0.0.1',1,'sales');
+    INSERT INTO memory_space (id,service_id,kind,workspace,key) VALUES ('own','memory','private','local','fixture');
+  `);
+  old.close();
+  const { ui, said } = await recordingUi();
+  assert.equal(await update(ui, home, nextRoot, false), 0, said.join("\n"));
+  const db = new DatabaseSync(layout.database, { readOnly: true });
+  t.after(() => db.close());
+  assert.equal(db.prepare("SELECT workspace FROM memory_space").get()?.workspace, "local");
+  assert.match(
+    String(db.prepare("SELECT memory_bot FROM memory_service").get()?.memory_bot),
+    /^b~/,
+  );
+  assert.deepEqual(
+    { ...db.prepare("SELECT * FROM memory_receipt").get() },
+    {
+      digest: "memory-names",
+      applied: 0,
+    },
+  );
+});
+
+test(
+  "a transfer that is refused leaves Hermes at its version",
+  { skip: process.platform === "win32" },
+  async (t) => {
+    const { home, layout, nextRoot, bot } = await singleHome(t);
+    const hermes = stubHermes(layout, "0.9.0", "99.0.0");
+    writeFileSync(join(bot, "profile.yaml"), "previous_names: [other]");
+    const { ui, said } = await recordingUi();
+    ui.attach = hermes.attach;
+    assert.equal(await update(ui, home, nextRoot, false), 1);
+    assert.match(said.join("\n"), /The Bot sales had another name/);
+    assert.deepEqual(hermes.ran, []);
+  },
+);
+
+for (const [reason, said] of [
+  ["renamed profile", /The Bot sales had another name/],
+  ["another Bot's history", /recorded for the Bot sales are in another Bot's history/],
+  ["different journal", /not one a released version wrote/],
+  ["earlier activity", /org_member bot:sales \(sales\) is older/],
+  ["linked folder", /bots\/gone is a link/],
+  ["access that cannot be settled", /no such column: superadmin/],
+] as const) {
   test(`update leaves the old company intact on ${reason}`, async (t) => {
     const { home, layout, nextRoot, oldRoot, folder, bot } = await singleHome(t);
     const db = new DatabaseSync(layout.database);
-    if (reason === "unknown Bot") db.exec("UPDATE audit_entry SET subject_id='bot:gone'");
     if (reason === "renamed profile")
       writeFileSync(join(bot, "profile.yaml"), "previous_names: [other]");
-    if (reason === "replaced history") db.exec("UPDATE bot_action SET tool='different'");
-    if (reason === "ambiguous history")
-      cpSync(join(bot, "state.db"), join(layout.hermesHome, "state.db"));
-    if (reason === "connected memory") {
-      db.exec(
-        "INSERT INTO memory_service (id,enabled,url,recall_tokens) VALUES ('memory',1,'http://127.0.0.1',1)",
-      );
-      db.exec(
-        "INSERT INTO memory_space (id,service_id,kind,workspace,key) VALUES ('own','memory','private','local','fixture')",
-      );
-    }
+    if (reason === "another Bot's history")
+      renameSync(join(bot, "state.db"), join(layout.hermesHome, "state.db"));
     if (reason === "different journal")
       db.exec("UPDATE __drizzle_migrations SET hash='changed' WHERE id=1");
     if (reason === "earlier activity") db.exec("UPDATE org_member SET updated_at=1");
+    if (reason === "linked folder") symlinkSync(folder, join(folder, "..", "gone"), "dir");
+    if (reason === "access that cannot be settled")
+      writeFileSync(
+        join(nextRoot, "server", "adopt-company.mjs"),
+        'console.error("no such column: superadmin"); process.exit(1);',
+      );
     db.close();
     const before = readFileSync(layout.database);
-    const { ui, said } = await recordingUi();
-    assert.equal(await update(ui, home, nextRoot, false), 1);
-    assert.match(
-      said.join("\n"),
-      reason === "connected memory" ? /Connected memory/ : /could not be verified/,
-    );
+    const recorded = await recordingUi();
+    assert.equal(await update(recorded.ui, home, nextRoot, false), 1);
+    assert.match(recorded.said.join("\n"), said);
     assert.deepEqual(readFileSync(layout.database), before);
     assert.equal(readFileSync(join(folder, "report.md"), "utf8"), "sales");
     assert.equal(realpathSync(layout.current), realpathSync(oldRoot));

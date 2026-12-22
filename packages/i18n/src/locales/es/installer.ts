@@ -465,7 +465,6 @@ export const installer: Translated = {
       "Ya existe una base de datos anterior para esta compilación. Se conservaron sus archivos de recuperación.",
     uncertain:
       "No se pudieron verificar algunos registros. Usa la instalación de Hermes, el historial de los Bots y el espacio de trabajo originales.",
-    externalMemory: "La memoria conectada necesita un traslado aparte. La actualización se detuvo.",
     trialFailed: "Los cambios de la base de datos de la nueva versión fallaron en la copia",
     stoppedBy: "Qué detuvo la actualización",
     unchanged:
