@@ -179,6 +179,16 @@ export async function startStack(options: StackOptions): Promise<Stack> {
       logDir: options.logDir,
     });
 
+    // The gateway outlives a run, and would go on with the plugin it loaded when it started.
+    await runToCompletion({
+      name: "plugin-reload",
+      command: bin("packages/hermes", "tsx"),
+      args: ["scripts/reload-plugins.ts", devHermesVariant],
+      cwd: resolve(repository, "packages/hermes"),
+      env: base,
+      logDir: options.logDir,
+    });
+
     const serverPort = await freePort();
     const ownerCode = randomBytes(10).toString("hex");
     let webPort = await freePort();
