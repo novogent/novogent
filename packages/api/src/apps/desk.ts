@@ -940,6 +940,29 @@ export class AppDesk extends CompanyDesk {
   settled(): void {
     this.changed();
   }
+
+  private readonly recordListeners = new Set<(place: AppCollection) => void>();
+
+  /** Called with the collection each time one of an app's records is written or removed. */
+  followRecords(listener: (place: AppCollection) => void): () => void {
+    this.recordListeners.add(listener);
+    return () => this.recordListeners.delete(listener);
+  }
+
+  recordChanged({ app, collection }: AppCollection): void {
+    for (const listener of this.recordListeners) listener({ app, collection });
+  }
+
+  /** Whether the app is published and open to the viewer. */
+  async isOpen(name: string, viewer: AppViewer): Promise<boolean> {
+    return opens(await readAudience(this.db, name), viewer);
+  }
+}
+
+/** One collection of one app. */
+export interface AppCollection {
+  app: string;
+  collection: string;
 }
 
 const desks = new WeakMap<Database, AppDesk>();

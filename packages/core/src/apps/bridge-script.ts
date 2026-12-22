@@ -16,7 +16,7 @@ import { HTML_TAG } from "../chat/html-tag.ts";
  * `window.hermes.send` and `data-hermes-send`, which go the way `novogent.send` does.
  */
 export const APP_BRIDGE = `(function(){
-var D=document,R=D.documentElement,seq=0,waiting={},themed=[],paged=[],seen={},helloed,hello=null,port=null;
+var D=document,R=D.documentElement,seq=0,waiting={},themed=[],paged=[],watches=[],seen={},helloed,hello=null,port=null;
 function post(m){if(port){port.postMessage(m);return true;}
 var w=window.ReactNativeWebView;if(w&&w.postMessage){w.postMessage(JSON.stringify(m));return true;}return false;}
 function memory(mirror){var d={};var s={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null;},
@@ -41,6 +41,7 @@ if(d.type==="novogent:hello"){hello=d;local._seed(d.storage||{});paint(d.theme);
 var n=window.novogent;n.app=d.app;n.person=d.person;n.locale=d.locale;n.scheme=d.theme.scheme;turn(bare(d.page));helloed(n);return;}
 if(d.type==="novogent:theme"){window.novogent.scheme=d.theme.scheme;paint(d.theme);return;}
 if(d.type==="novogent:page"){turn(bare(d.page));return;}
+if(d.type==="novogent:records"){watches.forEach(function(w){if(w.c===d.collection)w.soon();});return;}
 if(d.type==="novogent:result"){var w=waiting[d.id];if(!w)return;delete waiting[d.id];
 if(d.ok)w[0](d.value);else{var er=new Error(d.error.message);er.code=d.error.code;w[1](er);}}}
 function ask(m){return ready.then(function(){return new Promise(function(ok,no){var id=++seq;waiting[id]=[ok,no];m.id=id;
@@ -59,7 +60,17 @@ function nf(o){try{return new Intl.NumberFormat(window.novogent.locale,o);}catch
 function rec(c){return {list:function(o){o=o||{};return call("apps.records.list",{collection:c,after:o.after,limit:o.limit});},
 get:function(id){return call("apps.records.get",{collection:c,id:id});},
 put:function(data,o){o=o||{};return call("apps.records.put",{collection:c,id:o.id,data:data,revision:o.revision});},
-remove:function(id){return call("apps.records.remove",{collection:c,id:id});}};}
+remove:function(id){return call("apps.records.remove",{collection:c,id:id});},
+watch:function(f,o){return watch(String(c),f,o||{});}};}
+function watch(c,f,o){var on=true,busy=false,again=false,timer=null;
+function read(){timer=null;if(!on)return;if(busy){again=true;return;}busy=true;
+rec(c).list(o).then(function(r){if(on)f(r);},function(e){if(on&&o.onError)o.onError(e);}).catch(function(e){problem((e&&e.stack)||String(e));}).then(function(){
+busy=false;if(again){again=false;soon();}});}
+function soon(){if(on&&!timer)timer=setTimeout(read,120);}
+var one={c:c,soon:soon};if(!watches.some(function(w){return w.c===c;}))follow(c,true);watches.push(one);read();
+return function(){if(!on)return;on=false;clearTimeout(timer);watches=watches.filter(function(w){return w!==one;});
+if(!watches.some(function(w){return w.c===c;}))follow(c,false);};}
+function follow(c,on){ready.then(function(){post({type:"novogent:watch",collection:c,on:on});});}
 ${HTML_TAG}
 window.novogent={data:null,html:html,ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",page:bare(start),call:call,records:rec,backend:backend,
 send:function(p){return ask({type:"novogent:send",prompt:String(p==null?"":p)});},

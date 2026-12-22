@@ -67,6 +67,7 @@ test("the host runs the page's calls as its app, greets it with the theme and re
     openPage: () => undefined,
     storage: { read: () => ({}), write: () => undefined },
     fonts: async () => [],
+    followRecords: () => () => undefined,
   });
   host.setTheme(theme);
   host.receive({ type: "novogent:call", id: 0, action: "board.list" });
@@ -165,6 +166,7 @@ test("the host keeps the app's page and Novogent's address in step and refuses a
     openPage: (page, replace) => moved.push([page, replace]),
     storage: { read: () => ({}), write: () => undefined },
     fonts: async () => [],
+    followRecords: () => () => undefined,
   });
   host.receive({ type: "novogent:ready" });
   host.setTheme(theme);
@@ -187,4 +189,49 @@ test("the host keeps the app's page and Novogent's address in step and refuses a
   assert.match(reported[0]?.problems[0]?.message ?? "", /^openPage\("\.\.\/settings"\)/);
   assert.equal(reported[0]?.grant, grant);
   assert.equal(reported[0]?.app, "notes");
+});
+
+test("a page hears only the collections it follows, and the stream is let go with the last", () => {
+  const posted: AppHostMessage[] = [];
+  let heard: ((collection: string | null) => void) | null = null;
+  const host = createAppHost({
+    client: { apps: {} } as unknown as Parameters<typeof createAppHost>[0]["client"],
+    app: {
+      grant,
+      name: "notes",
+      title: "Notes",
+      version: "app-1",
+      earlier: false,
+      url: "/app-frame/app-1/x/",
+      bot: "b~0123456789abcdef0123456789abcdef",
+      fonts: [],
+    },
+    person: { id: "u1", name: "Deniz" },
+    locale: "tr",
+    page: "",
+    post: (message) => posted.push(message),
+    navigate: () => undefined,
+    openPage: () => undefined,
+    storage: { read: () => ({}), write: () => undefined },
+    fonts: async () => [],
+    followRecords: (onChange) => {
+      heard = onChange;
+      return () => {
+        heard = null;
+      };
+    },
+  });
+  const tell = (collection: string | null) => heard?.(collection);
+  host.receive({ type: "novogent:ready" });
+  host.receive({ type: "novogent:watch", collection: "notes", on: true });
+  tell("orders");
+  assert.equal(posted.length, 0);
+  tell("notes");
+  tell(null);
+  assert.deepEqual(
+    posted.map((message) => message.type === "novogent:records" && message.collection),
+    ["notes", "notes"],
+  );
+  host.receive({ type: "novogent:watch", collection: "notes", on: false });
+  assert.equal(heard, null);
 });

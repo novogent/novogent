@@ -205,6 +205,7 @@ export class RecordDesk {
       { behavior: "immediate" },
     );
     if (!row) throw new RecordNotFound(id);
+    appDesk(this.db).recordChanged(place);
     return recordOf(row);
   }
 
@@ -219,5 +220,6 @@ export class RecordDesk {
       },
       { behavior: "immediate" },
     );
+    appDesk(this.db).recordChanged(input);
   }
 }

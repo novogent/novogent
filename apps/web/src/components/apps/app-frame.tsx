@@ -1,5 +1,10 @@
 import type { AppSummary } from "@novogent/api/schemas/apps";
-import { createAppHost, type AppHostMessage, type FrameTheme } from "@novogent/core";
+import {
+  createAppHost,
+  followAppRecords,
+  type AppHostMessage,
+  type FrameTheme,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -134,6 +139,7 @@ export function AppFrame({
       },
       storage: deviceStorage(storageKey(personId, app.name)),
       fonts: () => pageFontFaces(opened.fonts),
+      followRecords: (onChange) => followAppRecords(client, app.name, onChange),
     });
     hostRef.current = host;
     // Accept one port from this sandbox. Keep both requests and replies on that document's port.

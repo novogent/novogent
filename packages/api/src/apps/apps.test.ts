@@ -650,3 +650,30 @@ test("an earlier version opens to look at, changes nothing, and goes back as the
   assert.deepEqual([app.title, changed], ["Notes", true]);
   assert.equal((await call(apps.history, { name: "notes" }, { context })).length, 3);
 });
+
+test("a record's write, removal and undo each name its collection to who follows the app", async () => {
+  const deniz = await testPerson(store.db, "deniz", { on: [ada.id], owner: true });
+  const mert = await testPerson(store.db, "mert", { on: [ada.id] });
+  const context: Context = {
+    session: deniz,
+    db: store.db,
+    trustedOrigins: [env.CORS_ORIGIN],
+    frameKey: frameKeyOf("a server secret"),
+    hermes: async () => hub,
+  };
+  const { apps } = appRouter;
+  notesApp();
+  await call(apps.publish, { folder: "apps/notes" }, { context });
+  const desk = appDesk(store.db);
+  const heard: string[] = [];
+  const release = desk.followRecords(({ app, collection }) => heard.push(`${app}/${collection}`));
+  const place = { app: "notes", collection: "notes" };
+  const { id } = await call(apps.records.put, { ...place, data: { text: "x" } }, { context });
+  await call(apps.records.remove, { ...place, id }, { context });
+  const { entries } = await listAudit(store.db, { limit: 1 });
+  await call(appRouter.company.undo, { id: entries[0]?.id ?? "" }, { context });
+  release();
+  assert.deepEqual(heard, ["notes/notes", "notes/notes", "notes/notes"]);
+  const asked = (userId: string) => desk.isOpen("notes", { userId, owner: false, shared: false });
+  assert.deepEqual([await asked(deniz.user.id), await asked(mert.user.id)], [true, false]);
+});

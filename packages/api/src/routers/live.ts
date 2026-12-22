@@ -48,6 +48,27 @@ function followCompany(context: Context, emit: Emit): () => void {
   };
 }
 
+/** Names each collection whose records changed, of the apps open to the person when it did. */
+function followAppRecords({ db }: Context, userId: string, emit: Emit): () => void {
+  const desk = appDesk(db);
+  const viewer = { userId, owner: false, shared: false };
+  let stopped = false;
+  const release = desk.followRecords((place) => {
+    void desk
+      .isOpen(place.app, viewer)
+      .then((open) => {
+        if (open && !stopped) emit({ type: "appRecords", ...place });
+      })
+      // No caller waits on an emission; the page reads its records again when the stream reopens.
+      // @allow-console
+      .catch(console.error);
+  });
+  return () => {
+    stopped = true;
+    release();
+  };
+}
+
 /**
  * Follows the roster, the groups and, with `requests`, the waiting access requests, each with its
  * current state first. While Hermes cannot be resolved, says so and tries again with a growing
@@ -129,6 +150,7 @@ export const liveRouter = {
     const superadmin = context.session.user.superadmin === true;
     yield* streamFrom<LiveEvent>((emit) => {
       const company = followCompany(context, emit);
+      const records = followAppRecords(context, context.session.user.id, emit);
       const menu = watchMenu(context.db, context.session.user.id, () => emit({ type: "menu" }));
       const own = forCaller(context, context.session.user.id, emit);
       const hermes = followHermes(context, own.receive, superadmin);
@@ -137,6 +159,7 @@ export const liveRouter = {
       );
       return () => {
         company();
+        records();
         menu();
         hermes();
         own.stop();

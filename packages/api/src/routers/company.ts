@@ -370,7 +370,7 @@ export const companyRouter = {
         return { subject: undone.subject };
       }
       if (undone.subject === "appRecord") {
-        appDesk(context.db).settled();
+        appDesk(context.db).recordChanged(undone);
         return { subject: undone.subject };
       }
       if (undone.subject === "goal" || undone.subject === "project") {

@@ -1,4 +1,5 @@
 import {
+  APP_COLLECTIONS_MAX,
   APP_PROMPT_GAP_MS,
   APP_PROMPT_MAX,
   appBackendInputSchema,
@@ -27,6 +28,8 @@ export type AppMessage =
       body: unknown;
     }
   | { type: "novogent:send"; id: number; prompt: string }
+  /** The page follows a collection's records from now on, or no longer with `on` false. */
+  | { type: "novogent:watch"; collection: string; on: boolean }
   | { type: "novogent:navigate"; to: string }
   | { type: "novogent:page"; page: string; replace: boolean }
   | { type: "novogent:storage"; key: string; value: string | null }
@@ -70,6 +73,10 @@ export function readAppMessage(data: unknown): AppMessage | null {
       return counted && typeof value.prompt === "string"
         ? { type: value.type, id: id as number, prompt: value.prompt }
         : null;
+    case "novogent:watch":
+      return typeof value.collection === "string"
+        ? { type: value.type, collection: value.collection, on: value.on === true }
+        : null;
     case "novogent:navigate":
       return typeof value.to === "string" ? { type: value.type, to: value.to } : null;
     case "novogent:page":
@@ -112,6 +119,8 @@ export type AppHostMessage =
   | { type: "novogent:theme"; theme: FrameTheme }
   /** The person opened another of the app's pages from Novogent: its rail, Back or an address. */
   | { type: "novogent:page"; page: string }
+  /** Records of a collection the page follows changed; it reads them again. */
+  | { type: "novogent:records"; collection: string }
   | { type: "novogent:result"; id: number; ok: true; value: unknown }
   | { type: "novogent:result"; id: number; ok: false; error: AppCallError };
 
@@ -150,6 +159,7 @@ export function createAppHost({
   openPage,
   storage,
   fonts,
+  followRecords,
 }: {
   client: AppClient;
   app: OpenApp & { name: string };
@@ -164,6 +174,8 @@ export function createAppHost({
   openPage: (page: string, replace: boolean) => void;
   storage: AppStorage;
   fonts: () => Promise<PageFontFace[]>;
+  /** Follows the app's records (`followAppRecords`), a collection or, with null, all of them. */
+  followRecords: (onChange: (collection: string | null) => void) => () => void;
 }) {
   let theme: FrameTheme | null = null;
   const bridge = {
@@ -185,6 +197,22 @@ export function createAppHost({
   let batch: { kind: "error" | "call"; message: string }[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
   const values = storage.read();
+  const watched = new Set<string>();
+  let unfollow: (() => void) | null = null;
+
+  const watch = (collection: string, on: boolean) => {
+    if (on) watched.add(collection);
+    else watched.delete(collection);
+    if (watched.size === 0) {
+      unfollow?.();
+      unfollow = null;
+    } else
+      unfollow ??= followRecords((changed) => {
+        for (const each of watched)
+          if (changed === null || changed === each)
+            post({ type: "novogent:records", collection: each });
+      });
+  };
 
   const flush = () => {
     timer = null;
@@ -306,6 +334,11 @@ export function createAppHost({
         case "novogent:send":
           void send(message.id, message.prompt);
           return;
+        case "novogent:watch":
+          // A manifest names at most this many, so a page cannot grow the set without end.
+          if (!message.on || watched.size < APP_COLLECTIONS_MAX)
+            watch(message.collection, message.on);
+          return;
         case "novogent:navigate":
           if (appNavigable(message.to)) navigate(message.to);
           return;
@@ -345,6 +378,7 @@ export function createAppHost({
     /** Reports what gathered before the app closes. */
     close(): void {
       closed = true;
+      unfollow?.();
       if (timer) clearTimeout(timer);
       flush();
     },

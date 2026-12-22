@@ -474,7 +474,7 @@ export type UndoneChange =
   | { subject: "view" }
   | { subject: "app"; name: string }
   | { subject: "appAudience" }
-  | { subject: "appRecord" };
+  | { subject: "appRecord"; app: string; collection: string };
 
 /**
  * Restores the value a change replaced, as a change of its own that names the one it undoes. Only
@@ -612,10 +612,9 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       }
       if (entry.subject === "appRecord") {
         const before = recordValues(entry.before);
-        await writeRecordIn(tx, actor, recordPlace(entry.subjectId), before?.data, {
-          undoes: entry.id,
-        });
-        return { subject: "appRecord" };
+        const place = recordPlace(entry.subjectId);
+        await writeRecordIn(tx, actor, place, before?.data, { undoes: entry.id });
+        return { subject: "appRecord", app: place.app, collection: place.collection };
       }
       if (entry.subject === "member") {
         const back = memberValues(entry.before) ?? { title: null, reportsTo: null, keeps: null };

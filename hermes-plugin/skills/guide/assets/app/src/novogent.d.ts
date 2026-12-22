@@ -18,6 +18,14 @@ interface NovogentCollection<T> {
   /** Without `id` the record is new; `revision: 0` refuses an id that is taken. */
   put(data: T, options?: { id?: string; revision?: number }): Promise<NovogentRecord<T>>;
   remove(id: string): Promise<{ removed: true }>;
+  /**
+   * Calls the listener with a page of the records now and again after each change, whoever made it.
+   * `onError` hears a read that failed; the next change reads again. Returns its removal.
+   */
+  watch(
+    listener: (page: { records: NovogentRecord<T>[]; next: string | null }) => void,
+    options?: { after?: string; limit?: number; onError?: (error: NovogentError) => void },
+  ): () => void;
 }
 
 /** A refused call or prompt: `code` says why, such as CONFLICT, FORBIDDEN or NOT_FOUND. */
