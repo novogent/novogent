@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
 import type { Session } from "@novogent/auth";
+import { grantSoleOwner } from "@novogent/auth/bot-access";
 import type { Database } from "@novogent/db";
 import { session, user } from "@novogent/db/schema/auth";
 import { decision, operatingPolicy } from "@novogent/db/schema/company";
@@ -459,6 +460,8 @@ export class Enrollment {
       },
       { behavior: "immediate" },
     );
+    // Its Bots count from here on; on every connection, so a server that stopped in between makes up for it.
+    await grantSoleOwner(this.db);
   }
 
   async list(owner: Session): Promise<Machine[]> {

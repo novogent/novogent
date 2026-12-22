@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { test } from "node:test";
 
+import { ALL_RIGHTS, readAccess } from "@novogent/auth/bot-access";
 import { session } from "@novogent/db/schema/auth";
 import { botBinding, hermesPeer, hermesTrustEvent } from "@novogent/db/schema/installations";
 import { eq } from "drizzle-orm";
 
 import { enrollmentFixture } from "./enrollment.fixtures";
+import { directoryOf } from "./identity";
 
 const secret = () => randomBytes(32).toString("base64url");
 
@@ -57,6 +59,19 @@ test("single-use trust, a changed address and rotation never give a pending peer
   const rendered = JSON.stringify([row, events]);
   for (const value of [credential, proof.grant, grant, rotated.credential])
     assert.ok(!rendered.includes(value));
+});
+
+test("a sole owner has every right on a paired computer's Bots once it is admitted, not before", async (t) => {
+  const { db, owner, authority, connect, issue, primary } = await enrollmentFixture(t);
+  const home = connect();
+  const proof = { credential: secret(), address: "Studio", grant: await issue() };
+  const id = await authority.accept(home, proof);
+  const [bound] = (await directoryOf(db).refresh(id, home, home.signal)).bots;
+  assert.ok(bound && id !== primary.id);
+  const rights = async () => (await readAccess(db, owner.user.id)).get(bound.botId);
+  assert.equal(await rights(), undefined);
+  await authority.admit(id, home);
+  assert.deepEqual(await rights(), ALL_RIGHTS);
 });
 
 test("a revoked identity requires a new grant even when the previous code named no home", async (t) => {
