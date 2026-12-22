@@ -1,0 +1,26 @@
+{
+  "title": "État des projets",
+  "promise": "Les projets dans les temps et ceux qui ne le sont pas",
+  "use": "Les projets en cours, leur prochain jalon, la date de ce jalon et son éventuel retard",
+  "page": {
+    "ontime": "projets dans les temps",
+    "on-track": "Dans les temps",
+    "at-risk": "À risque",
+    "late": "En retard"
+  },
+  "sample": {
+    "at": "Lundi 14 décembre",
+    "a": "Portail client",
+    "aclient": "Atlas Logistique",
+    "amile": "Bêta livrée au client",
+    "adue": "Vendredi",
+    "anote": "Attend des comptes de test",
+    "b": "Appli de commande",
+    "bclient": "Blue Cup Café",
+    "bmile": "Mise en ligne de l’appli",
+    "bdue": "18 décembre",
+    "c": "Notre site web",
+    "cmile": "Première version",
+    "cdue": "8 janvier"
+  }
+}

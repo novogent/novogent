@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const logistics: Translated = {
+  name: "Logistik",
+  icons: {
+    barcode: "Barcode, Strichcode, Produkt, Kasse, Artikelnummer, Bestand",
+    boxes: "Kisten, Kartons, Bestand, Lager, Pakete, Würfel",
+    "boxes-linked": "Verbundene Kisten, Lieferkette, Blockchain, Module, Abhängigkeiten",
+    "briefcase-conveyor-belt": "Gepäckband, Koffer, Flughafen, Gepäckausgabe, Förderband",
+    container: "Container, Fracht, Versand, Export, Lager, Zoll",
+    "door-closed-package": "Paket vor der Tür, Lieferung, Haustür, Zustellung, Kurier",
+    forklift: "Gabelstapler, Stapler, Lager, Logistik, Palette, Industrie",
+    package: "Paket, Lieferung, Versand, Päckchen, Produkt, Bestellung",
+    "package-2": "Karton, Paket, Schachtel, Lieferung, Lager",
+    "package-arrow-bend-up-left":
+      "Paket mit Rückpfeil, Rücksendung, Retoure, Umtausch, zurückschicken",
+    "package-check": "Paket mit Häkchen, zugestellt, geliefert, Bestellung angekommen",
+    "package-minus": "Paket mit Minus, Produkt entfernen, Bestand verringern, Warenausgang",
+    "package-open": "Geöffnetes Paket, auspacken, Unboxing, leerer Karton, geliefert",
+    "package-pen": "Paket mit Stift, Bestellung bearbeiten, beschriften, Produktinfo",
+    "package-plus": "Paket mit Plus, neues Produkt, Wareneingang, neue Bestellung",
+    "package-question-mark": "Paket mit Fragezeichen, verlorenes Paket, unbekannt, Nachforschung",
+    "package-search": "Paket mit Lupe, Sendungsverfolgung, Paket suchen, Tracking",
+    route: "Route, Strecke, Weg, Haltestellen, Navigation, Fahrt",
+    "route-arrow-right": "Route mit Pfeil nach rechts, Einbahnstraße, einfache Fahrt, Strecke",
+    "route-off": "Route durchgestrichen, keine Strecke, gesperrt, Route löschen",
+    "scan-barcode": "Barcode scannen, Strichcode, Kasse, Produkt, Bestand",
+    "ship-cargo": "Frachtschiff, Containerschiff, Export, Import, Hafen, Seefracht",
+    trailer: "Anhänger, Hänger, Transport, Fracht, Auflieger",
+    truck: "Lkw, Lastwagen, Lieferung, Versand, Spedition, Laster",
+    "truck-electric": "Elektro-Lkw, E-Lkw, Lieferung, emissionsfrei, Elektromobilität",
+    van: "Transporter, Lieferwagen, Kleinbus, Van, Lieferung, Umzug",
+    warehouse: "Lagerhalle, Lager, Bestand, Depot, Logistik, Halle",
+  },
+};

@@ -1,0 +1,151 @@
+{
+  "title": "Agence",
+  "promise": "Marketing et logiciels pour vos clients, du premier contact à la facture payée",
+  "fits": "Une agence ou un studio qui travaille pour des clients : marketing, contenu, design, sites web ou logiciels, facturés au mois, à l’heure ou au projet.",
+  "units": {
+    "clients": "clients",
+    "leads": "prospects"
+  },
+  "main": {
+    "keeps": {
+      "whole": "L’agence dans son ensemble : les objectifs, le plan et ce qui remonte au propriétaire",
+      "priorities": "Les priorités entre les équipes"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Opérations et finances",
+      "keeps": {
+        "books": "Les factures, les heures, les tarifs et les contrats",
+        "review": "La vérification des travaux à risque avant leur envoi"
+      }
+    },
+    "sales": {
+      "purpose": "Nouveaux clients"
+    },
+    "growth": {
+      "purpose": "Clients marketing",
+      "keeps": {
+        "clients": "Les clients marketing : la stratégie et les rapports de la semaine",
+        "rest": "Le marketing dont aucun Bot de l’équipe ne s’occupe encore"
+      },
+      "firstTask": "Rédiger une fiche d’une page sur chaque client marketing"
+    },
+    "delivery": {
+      "purpose": "Projets logiciels",
+      "when": "Le premier projet logiciel est signé, ou deux avancent en même temps",
+      "keeps": {
+        "projects": "Les projets logiciels : les jalons, les risques et les validations des clients",
+        "queue": "La file de travail de l’équipe de production"
+      },
+      "firstTask": "Recenser les projets en cours et leurs jalons"
+    },
+    "seo": {
+      "purpose": "Référencement",
+      "when": "Trois clients paient pour leur référencement",
+      "keeps": {
+        "rankings": "Le classement de chaque client dans les moteurs de recherche, le référencement technique et les redirections"
+      },
+      "firstTask": "Relever la position de chaque client dans les moteurs de recherche"
+    },
+    "content": {
+      "purpose": "Articles, pages et e-mails",
+      "when": "Plus de dix contenus par mois sont promis aux clients",
+      "keeps": {
+        "calendar": "Les briefs, les brouillons et le calendrier éditorial"
+      },
+      "firstTask": "Rédiger les quatre prochaines semaines de contenu pour chaque client"
+    },
+    "ads": {
+      "purpose": "Campagnes publicitaires",
+      "when": "Plus de trois comptes publicitaires sont actifs, ou les dépenses publicitaires dépassent 10 000 USD par mois",
+      "keeps": {
+        "campaigns": "Les campagnes publicitaires : les budgets, les dépenses et le retour"
+      },
+      "firstTask": "Recenser les campagnes en cours et leur budget"
+    },
+    "social": {
+      "purpose": "Réseaux sociaux",
+      "when": "Au moins deux clients ont des publications tous les jours",
+      "keeps": {
+        "posts": "Les publications, leur approbation et les réponses à la communauté"
+      },
+      "firstTask": "Recenser les publications prévues et leur approbation"
+    },
+    "design": {
+      "purpose": "Écrans et design systems",
+      "when": "Chaque nouveau projet attend une maquette pour pouvoir commencer",
+      "keeps": {
+        "screens": "Les écrans, les design systems et les validations des maquettes"
+      },
+      "firstTask": "Rassembler les maquettes de tous les clients au même endroit"
+    },
+    "dev": {
+      "purpose": "Code des clients",
+      "when": "`delivery` a du code à écrire chaque semaine",
+      "keeps": {
+        "code": "Le code des clients : chaque modification est vérifiée avant d’être annoncée comme terminée"
+      }
+    },
+    "qa": {
+      "purpose": "Tests",
+      "when": "Une version sort chaque semaine, ou un client a trouvé deux fois en un mois un défaut qui nous avait échappé",
+      "keeps": {
+        "tests": "Les tests, les vérifications avant mise en ligne et les défauts signalés"
+      },
+      "firstTask": "Lancer les tests de chaque projet et rédiger sa liste de vérifications avant mise en ligne"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Les comptes Search Console des clients",
+      "use": "Lit les positions et les erreurs d’exploration"
+    },
+    "ads": {
+      "name": "Les comptes publicitaires des clients",
+      "use": "Lit les résultats et ajuste les budgets sans dépasser le total approuvé"
+    },
+    "social": {
+      "name": "Les comptes des clients sur les réseaux sociaux",
+      "use": "Publie les contenus approuvés et lit les réponses"
+    }
+  },
+  "goals": {
+    "revenue": "Revenu mensuel récurrent",
+    "clients": "Clients au forfait mensuel",
+    "onTime": "Jalons livrés à temps",
+    "leads": "Prospects qualifiés ce mois-ci",
+    "adReturn": "Retour sur les dépenses publicitaires des clients ce mois-ci"
+  },
+  "policy": {
+    "act": "Le travail client dans le cadre du contrat signé, des tarifs et du budget approuvé : rédiger, développer, publier sur un site de test, répartir un budget sans en changer le total.",
+    "record": "Les changements de budget de plus de 10 %, les mises en production, tout ce qui part chez un client au nom de l’agence.",
+    "contracts": "Signer, modifier ou résilier un contrat client.",
+    "prices": "Un prix, une remise ou un forfait mensuel hors de la grille tarifaire.",
+    "release": "Une mise en production du logiciel d’un client sans son accord écrit.",
+    "claims": "Des affirmations sur la santé, la finance ou le droit dans les textes d’un client, tant qu’un expert ne les a pas validées."
+  },
+  "routines": {
+    "brief": "Point du matin",
+    "goals": "Chiffres des objectifs",
+    "leads": "Prospects à relancer",
+    "money": "Paiements à échéance",
+    "unbilled": "Travail pas encore facturé",
+    "reports": "Rapports clients de la semaine",
+    "pace": "Campagnes hors budget",
+    "content": "Contenus à livrer",
+    "posts": "Publications à approuver",
+    "ranks": "Mots-clés en baisse",
+    "milestones": "Jalons à risque",
+    "tests": "Tests de la nuit",
+    "review": "Bilan mensuel de l’équipe"
+  },
+  "groups": {
+    "leads": "Responsables d’équipe",
+    "growth": "Équipe marketing",
+    "delivery": "Équipe de production"
+  },
+  "records": {
+    "rankings": "Positions dans les moteurs de recherche"
+  }
+}

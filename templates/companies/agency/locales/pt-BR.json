@@ -1,0 +1,151 @@
+{
+  "title": "Agência",
+  "promise": "Marketing e software para clientes, do primeiro lead à fatura paga",
+  "fits": "Uma agência ou estúdio que trabalha para clientes com marketing, conteúdo, design, sites ou software e cobra por mês, por hora ou por projeto.",
+  "units": {
+    "clients": "clientes",
+    "leads": "leads"
+  },
+  "main": {
+    "keeps": {
+      "whole": "A agência inteira: objetivos, plano e o que vai para o proprietário",
+      "priorities": "Prioridades entre as equipes"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Operações e finanças",
+      "keeps": {
+        "books": "Faturas, registro de horas, valores e contratos",
+        "review": "Revisão dos trabalhos arriscados antes da entrega"
+      }
+    },
+    "sales": {
+      "purpose": "Novos clientes"
+    },
+    "growth": {
+      "purpose": "Clientes de marketing",
+      "keeps": {
+        "clients": "Clientes de marketing: estratégia e relatórios semanais",
+        "rest": "Trabalho de marketing que ainda não é de nenhum Bot da equipe"
+      },
+      "firstTask": "Escreva um resumo de uma página sobre cada cliente de marketing"
+    },
+    "delivery": {
+      "purpose": "Projetos de software",
+      "when": "O primeiro projeto de software é fechado ou há dois em andamento ao mesmo tempo",
+      "keeps": {
+        "projects": "Projetos de software: marcos, riscos e aprovações dos clientes",
+        "queue": "A fila da equipe de entrega"
+      },
+      "firstTask": "Registre todos os projetos em andamento e seus marcos"
+    },
+    "seo": {
+      "purpose": "SEO",
+      "when": "Três clientes pagam por SEO",
+      "keeps": {
+        "rankings": "Posições na busca, SEO técnico e redirecionamentos de cada cliente"
+      },
+      "firstTask": "Registre a posição de cada cliente na busca"
+    },
+    "content": {
+      "purpose": "Artigos, páginas e e-mails",
+      "when": "Há mais de dez conteúdos por mês prometidos a clientes",
+      "keeps": {
+        "calendar": "Briefings, rascunhos e o calendário de conteúdo"
+      },
+      "firstTask": "Escreva o conteúdo das próximas quatro semanas para cada cliente"
+    },
+    "ads": {
+      "purpose": "Campanhas de anúncios",
+      "when": "Há mais de três contas de anúncios ativas ou o gasto com anúncios passa de US$ 10.000 por mês",
+      "keeps": {
+        "campaigns": "Campanhas de anúncios: orçamentos, gastos e retorno"
+      },
+      "firstTask": "Registre todas as campanhas ativas e seus orçamentos"
+    },
+    "social": {
+      "purpose": "Redes sociais",
+      "when": "Há posts todos os dias para dois clientes ou mais",
+      "keeps": {
+        "posts": "Posts nas redes sociais, a aprovação deles e as respostas à comunidade"
+      },
+      "firstTask": "Registre todos os posts planejados e a aprovação de cada um"
+    },
+    "design": {
+      "purpose": "Telas e design systems",
+      "when": "Todo projeto novo fica esperando um design para começar",
+      "keeps": {
+        "screens": "Telas, design systems e aprovações de design"
+      },
+      "firstTask": "Reúna o design de todos os clientes em um só lugar"
+    },
+    "dev": {
+      "purpose": "Código dos clientes",
+      "when": "`delivery` tem código para escrever toda semana",
+      "keeps": {
+        "code": "Código dos clientes: cada alteração é testada antes de ser dada como concluída"
+      }
+    },
+    "qa": {
+      "purpose": "Testes",
+      "when": "Há lançamentos toda semana ou um cliente encontrou, duas vezes no mesmo mês, uma falha que deixamos passar",
+      "keeps": {
+        "tests": "Testes, verificações de lançamento e registros de falhas"
+      },
+      "firstTask": "Execute os testes de cada projeto e escreva a lista de verificação de lançamento"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "As contas dos clientes no Search Console",
+      "use": "Lê posições e erros de rastreamento"
+    },
+    "ads": {
+      "name": "As contas de anúncios dos clientes",
+      "use": "Lê resultados e altera orçamentos dentro do total aprovado"
+    },
+    "social": {
+      "name": "As redes sociais dos clientes",
+      "use": "Publica posts aprovados e lê as respostas"
+    }
+  },
+  "goals": {
+    "revenue": "Receita recorrente mensal",
+    "clients": "Clientes com mensalidade",
+    "onTime": "Marcos entregues no prazo",
+    "leads": "Leads qualificados no mês",
+    "adReturn": "Retorno dos anúncios de clientes no mês"
+  },
+  "policy": {
+    "act": "Trabalho para clientes dentro do escopo assinado, da tabela de preços e do orçamento aprovado: escrever, desenvolver, publicar em um site de testes, remanejar um orçamento dentro do total.",
+    "record": "Mudanças de orçamento acima de 10%, lançamentos em produção e tudo o que é enviado a um cliente em nome da agência.",
+    "contracts": "Assinar, alterar ou encerrar o contrato de um cliente.",
+    "prices": "Preço, desconto ou mensalidade fora da tabela de preços.",
+    "release": "Lançar em produção o software de um cliente sem o OK dele por escrito.",
+    "claims": "Afirmações sobre saúde, finanças ou questões jurídicas nos textos de um cliente antes da aprovação de um especialista."
+  },
+  "routines": {
+    "brief": "Resumo da manhã",
+    "goals": "Números dos objetivos",
+    "leads": "Leads para retomar",
+    "money": "Valores a vencer",
+    "unbilled": "Trabalho ainda não faturado",
+    "reports": "Relatórios semanais dos clientes",
+    "pace": "Campanhas fora do orçamento",
+    "content": "Conteúdos a entregar",
+    "posts": "Posts esperando aprovação",
+    "ranks": "Termos que caíram na busca",
+    "milestones": "Marcos em risco",
+    "tests": "Testes da noite",
+    "review": "Revisão mensal da equipe"
+  },
+  "groups": {
+    "leads": "Líderes das equipes",
+    "growth": "Equipe de marketing",
+    "delivery": "Equipe de entrega"
+  },
+  "records": {
+    "rankings": "Posições na busca"
+  }
+}

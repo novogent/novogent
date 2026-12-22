@@ -1,0 +1,9 @@
+{
+  "title": "Teksty",
+  "promise": "Zamienia luźne pomysły w jasny tekst",
+  "purpose": "Pisanie i redagowanie",
+  "keeps": {
+    "voice": "Styl i teksty firmy, w writing/"
+  },
+  "firstTask": "Opisz nasz styl na podstawie tego, co już mamy napisane"
+}

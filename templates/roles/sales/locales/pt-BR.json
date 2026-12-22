@@ -1,0 +1,22 @@
+{
+  "title": "Vendas",
+  "promise": "Não deixa nenhum lead sem retorno",
+  "purpose": "Leads, propostas e retornos",
+  "keeps": {
+    "leads": "Leads e a próxima etapa de cada um, em records/leads",
+    "offers": "Propostas e retornos, até o lead ser ganho ou perdido"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "O e-mail para onde os leads escrevem",
+      "use": "Lê os novos pedidos e escreve rascunhos de resposta"
+    }
+  },
+  "routines": {
+    "leads-due": "Leads para retomar"
+  },
+  "firstTask": "Liste todos os leads em aberto",
+  "records": {
+    "leads": "Leads"
+  }
+}

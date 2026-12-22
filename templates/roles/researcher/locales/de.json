@@ -1,0 +1,12 @@
+{
+  "title": "Recherche",
+  "promise": "Findet und prüft Dinge für dich",
+  "purpose": "Recherche und Faktencheck",
+  "keeps": {
+    "findings": "Rechercheergebnisse und ihre Quellen, in research/"
+  },
+  "routines": {
+    "watch": "Was sich diese Woche geändert hat"
+  },
+  "firstTask": "Beschreib unsere drei wichtigsten Konkurrenten"
+}

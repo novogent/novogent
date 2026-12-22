@@ -1,0 +1,151 @@
+{
+  "title": "Agentur",
+  "promise": "Marketing und Software für Kunden, vom ersten Lead bis zur bezahlten Rechnung",
+  "fits": "Eine Agentur oder ein Studio mit Kundenaufträgen: Marketing, Content, Design, Websites oder Software, abgerechnet pro Monat, Stunde oder Projekt.",
+  "units": {
+    "clients": "Kunden",
+    "leads": "Leads"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Die ganze Agentur: Ziele, Plan und alles, was an die Admins geht",
+      "priorities": "Prioritäten zwischen den Teams"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Betrieb und Finanzen",
+      "keeps": {
+        "books": "Rechnungen, Zeiterfassung, Preise und Verträge",
+        "review": "Die Prüfung riskanter Arbeiten, bevor sie rausgehen"
+      }
+    },
+    "sales": {
+      "purpose": "Neukunden"
+    },
+    "growth": {
+      "purpose": "Marketingkunden",
+      "keeps": {
+        "clients": "Marketingkunden: Strategie und Wochenberichte",
+        "rest": "Marketingaufgaben, die im Team noch kein Bot übernimmt"
+      },
+      "firstTask": "Schreib für jeden Marketingkunden einen Überblick auf einer Seite"
+    },
+    "delivery": {
+      "purpose": "Softwareprojekte",
+      "when": "Sobald das erste Softwareprojekt unterschrieben ist oder zwei gleichzeitig laufen",
+      "keeps": {
+        "projects": "Softwareprojekte: Meilensteine, Risiken und Abnahmen durch Kunden",
+        "queue": "Die Auftragsliste des Projektteams"
+      },
+      "firstTask": "Erfasse alle laufenden Projekte mit ihren Meilensteinen"
+    },
+    "seo": {
+      "purpose": "Suchmaschinen",
+      "when": "Sobald drei Kunden für SEO bezahlen",
+      "keeps": {
+        "rankings": "Suchpositionen, technisches SEO und Weiterleitungen aller Kunden"
+      },
+      "firstTask": "Halte fest, wo jeder Kunde in der Suche steht"
+    },
+    "content": {
+      "purpose": "Artikel, Seiten und E-Mails",
+      "when": "Sobald Kunden mehr als zehn Texte im Monat zugesagt sind",
+      "keeps": {
+        "calendar": "Briefings, Entwürfe und der Redaktionsplan"
+      },
+      "firstTask": "Schreib die Inhalte der nächsten vier Wochen für jeden Kunden"
+    },
+    "ads": {
+      "purpose": "Werbekampagnen",
+      "when": "Sobald mehr als drei Werbekonten laufen oder die Werbeausgaben 10.000 US-Dollar im Monat übersteigen",
+      "keeps": {
+        "campaigns": "Werbekampagnen: Budgets, Ausgaben und Ertrag"
+      },
+      "firstTask": "Erfasse alle laufenden Kampagnen mit ihrem Budget"
+    },
+    "social": {
+      "purpose": "Social Media",
+      "when": "Sobald für mindestens zwei Kunden täglich Beiträge erscheinen",
+      "keeps": {
+        "posts": "Social-Media-Beiträge, ihre Freigabe und Antworten an die Community"
+      },
+      "firstTask": "Erfasse alle geplanten Beiträge und ob sie freigegeben sind"
+    },
+    "design": {
+      "purpose": "Screens und Designsysteme",
+      "when": "Sobald jedes neue Projekt erst auf ein Design warten muss",
+      "keeps": {
+        "screens": "Screens, Designsysteme und Design-Abnahmen"
+      },
+      "firstTask": "Sammle die Designs aller Kunden an einem Ort"
+    },
+    "dev": {
+      "purpose": "Code für Kunden",
+      "when": "Sobald bei `delivery` jede Woche Code zu schreiben ist",
+      "keeps": {
+        "code": "Code für Kunden: Jede Änderung wird geprüft, bevor sie als erledigt gilt"
+      }
+    },
+    "qa": {
+      "purpose": "Tests",
+      "when": "Sobald jede Woche etwas veröffentlicht wird oder ein Kunde zweimal im Monat einen Fehler findet, den wir übersehen haben",
+      "keeps": {
+        "tests": "Testläufe, Prüfungen vor Releases und Fehlerberichte"
+      },
+      "firstTask": "Führ die Tests aller Projekte aus und schreib für jedes eine Release-Checkliste"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Die Search Consoles der Kunden",
+      "use": "Liest Positionen und Crawling-Fehler"
+    },
+    "ads": {
+      "name": "Die Werbekonten der Kunden",
+      "use": "Liest Ergebnisse und passt Budgets innerhalb der freigegebenen Gesamtsumme an"
+    },
+    "social": {
+      "name": "Die Social-Media-Konten der Kunden",
+      "use": "Veröffentlicht freigegebene Beiträge und liest Antworten"
+    }
+  },
+  "goals": {
+    "revenue": "Monatlich wiederkehrender Umsatz",
+    "clients": "Kunden mit Monatspauschale",
+    "onTime": "Pünktlich gelieferte Meilensteine",
+    "leads": "Qualifizierte Leads in diesem Monat",
+    "adReturn": "Ertrag der Kundenwerbung in diesem Monat"
+  },
+  "policy": {
+    "act": "Kundenarbeit im Rahmen von Auftrag, Preisliste und freigegebenem Budget: schreiben, entwickeln, auf einer Testseite veröffentlichen, Budget innerhalb der Gesamtsumme verschieben.",
+    "record": "Budgetverschiebungen über 10 %, Releases in der Live-Umgebung und alles, was im Namen der Agentur an Kunden geht.",
+    "contracts": "Einen Kundenvertrag abschließen, ändern oder beenden.",
+    "prices": "Ein Preis, ein Rabatt oder eine Monatspauschale außerhalb der Preisliste.",
+    "release": "Kundensoftware live schalten, ohne dass der Kunde schriftlich zugestimmt hat.",
+    "claims": "Aussagen zu Gesundheit, Finanzen oder Recht in Kundentexten, bevor sie fachlich geprüft und freigegeben sind."
+  },
+  "routines": {
+    "brief": "Morgenüberblick",
+    "goals": "Zahlen zu den Zielen",
+    "leads": "Fällige Leads",
+    "money": "Fällige Zahlungen",
+    "unbilled": "Noch nicht abgerechnete Arbeit",
+    "reports": "Wochenberichte für Kunden",
+    "pace": "Kampagnen mit Budgetabweichung",
+    "content": "Fällige Inhalte",
+    "posts": "Beiträge, die auf Freigabe warten",
+    "ranks": "Suchbegriffe mit Positionsverlust",
+    "milestones": "Gefährdete Meilensteine",
+    "tests": "Nächtliche Tests",
+    "review": "Monatlicher Teamrückblick"
+  },
+  "groups": {
+    "leads": "Teamleitungen",
+    "growth": "Marketingteam",
+    "delivery": "Projektteam"
+  },
+  "records": {
+    "rankings": "Suchpositionen"
+  }
+}

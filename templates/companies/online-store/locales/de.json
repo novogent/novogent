@@ -1,0 +1,69 @@
+{
+  "title": "Onlineshop",
+  "promise": "Bestellungen, Bestand und Kundschaft eines Shops, jeden Tag gut betreut",
+  "fits": "Ein Shop, der Waren online verkauft, auf der eigenen Website oder auf Marktplätzen: eigene Produkte, eingekaufte Ware oder Ware, die der Lieferant verschickt.",
+  "main": {
+    "keeps": {
+      "whole": "Der ganze Shop: Ziele, Plan und alles, was an die Admins geht",
+      "suppliers": "Gespräche mit Lieferanten und Partnern"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Bestand, Bestellungen und Versand",
+      "keeps": {
+        "stock": "Bestandszahlen, Meldebestände und Einkäufe",
+        "orders": "Bestellungen vom Eingang bis zur Zustellung, dazu Retouren"
+      }
+    },
+    "marketing": {
+      "when": "Sobald der Shop jeden Monat Werbung schaltet oder öfter als zweimal pro Woche etwas postet"
+    },
+    "finance": {
+      "when": "Sobald mehr als zehn Lieferantenrechnungen im Monat kommen oder der Gewinn des Vormonats am fünften Tag noch nicht feststeht",
+      "keeps": {
+        "money": "Lieferantenrechnungen, Auszahlungen und das Monatsergebnis"
+      },
+      "firstTask": "Schreib Einnahmen und Kosten des letzten Monats auf"
+    },
+    "catalog": {
+      "purpose": "Produktseiten",
+      "when": "Sobald es mehr als dreißig Produktseiten gibt oder dieselbe Frage zu Produkten fünfmal pro Woche kommt",
+      "keeps": {
+        "pages": "Produktseiten und der Ton des Shops"
+      },
+      "firstTask": "Bewerte alle Produktseiten und schreib die schwächste neu"
+    }
+  },
+  "goals": {
+    "sales": "Umsatz in diesem Monat",
+    "shipped": "Pünktlich verschickte Bestellungen",
+    "answered": "Pünktlich beantwortete Fragen"
+  },
+  "policy": {
+    "act": "Das Tagesgeschäft im Rahmen der Regeln: Kundenfragen beantworten, Bestände korrigieren, innerhalb des Limits nachbestellen, defekte Produkte ersetzen, Seiten und Beiträge schreiben.",
+    "record": "Erstattungen, Einkäufe, ein neues Lieferversprechen, Änderungen an einer veröffentlichten Produktseite.",
+    "refunds": "Eine Erstattung über dem Betrag, den die Regeln des Shops erlauben, oder nach Ablauf der Rückgabefrist.",
+    "prices": "Einen Preis, einen Rabatt oder die Versandkosten ändern.",
+    "claims": "Aussagen zu Gesundheit, Sicherheit oder Inhaltsstoffen, die der Lieferant nicht schriftlich bestätigt hat.",
+    "suppliers": "Ein neuer Lieferant oder eine Vereinbarung mit einem Lieferanten."
+  },
+  "routines": {
+    "brief": "Morgenüberblick",
+    "goals": "Zahlen zu den Zielen",
+    "sync": "Bestellungen und Bestand aus dem Shop übernehmen",
+    "stock": "Knapper Bestand und verspätete Bestellungen",
+    "tickets": "Wartende Kunden",
+    "questions": "Was Kunden fragen",
+    "pace": "Kampagnen mit Budgetabweichung",
+    "content": "Fällige Inhalte und Beiträge",
+    "money": "Fällige Rechnungen",
+    "review": "Monatlicher Teamrückblick"
+  },
+  "groups": {
+    "shop": "Shop-Team"
+  },
+  "records": {
+    "bills": "Zu zahlende Rechnungen"
+  }
+}

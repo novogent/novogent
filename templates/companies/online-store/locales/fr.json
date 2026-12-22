@@ -1,0 +1,69 @@
+{
+  "title": "Boutique en ligne",
+  "promise": "Les commandes, le stock et les clients d’une boutique, suivis chaque jour",
+  "fits": "Une boutique qui vend en ligne, sur son propre site ou sur des places de marché : ses propres produits, des articles achetés pour la revente ou expédiés directement par un fournisseur.",
+  "main": {
+    "keeps": {
+      "whole": "La boutique dans son ensemble : les objectifs, le plan et ce qui remonte au propriétaire",
+      "suppliers": "Les échanges avec les fournisseurs et les partenaires"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Stock, commandes et expédition",
+      "keeps": {
+        "stock": "Le niveau des stocks, les seuils de réapprovisionnement et les achats",
+        "orders": "Les commandes, de l’achat à la livraison, et les retours"
+      }
+    },
+    "marketing": {
+      "when": "La boutique fait de la publicité chaque mois, ou publie plus de deux fois par semaine"
+    },
+    "finance": {
+      "when": "Il arrive plus de dix factures fournisseurs par mois, ou le propriétaire ne connaît toujours pas le bénéfice du mois le 5 du mois suivant",
+      "keeps": {
+        "money": "Les factures fournisseurs, les versements reçus et le résultat du mois"
+      },
+      "firstTask": "Établir les revenus et les dépenses du mois dernier"
+    },
+    "catalog": {
+      "purpose": "Fiches produits",
+      "when": "Il y a plus de trente fiches produits, ou la même question sur les produits revient cinq fois par semaine",
+      "keeps": {
+        "pages": "Les fiches produits et le ton de la boutique"
+      },
+      "firstTask": "Noter chaque fiche produit et réécrire la plus faible"
+    }
+  },
+  "goals": {
+    "sales": "Ventes du mois",
+    "shipped": "Commandes expédiées à temps",
+    "answered": "Questions traitées à temps"
+  },
+  "policy": {
+    "act": "Le quotidien de la boutique dans le cadre des règles : répondre aux clients, corriger les stocks, réapprovisionner sans dépasser la limite, remplacer un produit défectueux, rédiger des pages et des publications.",
+    "record": "Les remboursements, les achats, un nouveau délai de livraison annoncé, la modification d’une fiche produit en ligne.",
+    "refunds": "Un remboursement supérieur au montant prévu par les règles de la boutique, ou hors du délai de retour.",
+    "prices": "Changer un prix, une remise ou des frais de port.",
+    "claims": "Des affirmations sur la santé, la sécurité ou la composition que le fournisseur n’a pas confirmées par écrit.",
+    "suppliers": "Un nouveau fournisseur, ou un accord avec un fournisseur."
+  },
+  "routines": {
+    "brief": "Point du matin",
+    "goals": "Chiffres des objectifs",
+    "sync": "Récupérer les commandes et le stock de la boutique",
+    "stock": "Stocks faibles et commandes en retard",
+    "tickets": "Clients en attente",
+    "questions": "Ce que demandent les clients",
+    "pace": "Campagnes hors budget",
+    "content": "Contenus et publications à livrer",
+    "money": "Factures à échéance",
+    "review": "Bilan mensuel de l’équipe"
+  },
+  "groups": {
+    "shop": "Équipe de la boutique"
+  },
+  "records": {
+    "bills": "Factures à payer"
+  }
+}

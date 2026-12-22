@@ -1,0 +1,17 @@
+{
+  "title": "Estoque",
+  "promise": "O que vai acabar primeiro",
+  "use": "Estoque dos produtos em relação ao ponto de reposição, do menor para o maior",
+  "page": {
+    "low": "para repor",
+    "of": "limite"
+  },
+  "sample": {
+    "at": "Hoje, 08:00",
+    "a": "Avental de linho",
+    "b": "Bandeja de carvalho",
+    "c": "Xícara de cerâmica",
+    "d": "Guardanapo de algodão",
+    "anote": "40 chegam na sexta"
+  }
+}

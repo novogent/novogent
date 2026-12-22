@@ -1,0 +1,52 @@
+import type { Translated } from "../../translation";
+
+export const security: Translated = {
+  title: "Login e segurança",
+  loadFailed: "Não foi possível carregar. Tente de novo.",
+  confirm: {
+    title: "Confirme que é você",
+    body: "Por segurança, entre de novo antes de continuar.",
+    passkey: "Confirmar com chave de acesso",
+    password: "Senha",
+    submit: "Confirmar com senha",
+    working: "Verificando…",
+  },
+  passkeys: {
+    title: "Chaves de acesso",
+    footer:
+      "Com uma chave de acesso, você entra usando a digital, o rosto ou o PIN do dispositivo. Ela funciona no endereço principal deste espaço de trabalho.",
+    unnamed: "Chave de acesso",
+    added: "Adicionada: {{date}}",
+    empty: "Nenhuma chave de acesso ainda",
+    add: "Adicionar chave de acesso",
+    adding: "Esperando sua chave de acesso…",
+    remove: "Remover",
+    lastWayIn: "Adicione uma senha ou outra chave de acesso antes de remover a única que você tem.",
+    notHere: "Chaves de acesso não funcionam nesta janela ou neste endereço.",
+  },
+  password: {
+    title: "Senha",
+    footer: "Use sua senha onde as chaves de acesso não funcionam, como no app para computador.",
+    isSet: "Definida",
+    none: "Nenhuma",
+    setUp: "Definir uma senha alternativa",
+    change: "Alterar senha",
+    current: "Senha atual",
+    new: "Nova senha",
+    save: "Salvar senha",
+    saving: "Salvando…",
+    saved: "Senha salva.",
+    changed: "Senha alterada. A sessão foi encerrada nos seus outros dispositivos.",
+    cancel: "Cancelar",
+  },
+  devices: {
+    title: "Dispositivos",
+    footer: "Ao sair de um dispositivo, você encerra a sessão nele. Dá para entrar de novo depois.",
+    thisDevice: "Este dispositivo",
+    lastActive: "Última atividade: {{time}}",
+    desktop: "App do Novogent para computador",
+    unknown: "Dispositivo desconhecido",
+    signOut: "Sair",
+    signOutOthers: "Sair de todos os outros dispositivos",
+  },
+};

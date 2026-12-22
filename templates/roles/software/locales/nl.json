@@ -1,0 +1,23 @@
+{
+  "title": "Software",
+  "promise": "Bouwt, test en repareert je software",
+  "purpose": "Code, tests en releases",
+  "keeps": {
+    "projects": "Softwareprojecten en hun mijlpalen, in records/projects en records/milestones",
+    "code": "De code in projects/ en de tests ervan"
+  },
+  "accounts": {
+    "repository": {
+      "name": "De coderepository",
+      "use": "Leest de code en werkt op branches"
+    }
+  },
+  "routines": {
+    "milestones-due": "Mijlpalen in gevaar"
+  },
+  "firstTask": "Krijg elk project aan de praat en noteer hoe het ervoor staat",
+  "records": {
+    "projects": "Softwareprojecten",
+    "milestones": "Mijlpalen"
+  }
+}

@@ -1,0 +1,77 @@
+import type { Translated } from "../../translation";
+
+export const photography: Translated = {
+  name: "Fotografie",
+  icons: {
+    aperture: "Blende, Kamera, Foto, Objektiv, Verschluss, Belichtung",
+    blend: "Überblendung, Mischmodus, Transparenz, Deckkraft, Filter, zwei Kreise, Schnittmenge",
+    "book-image": "Buch mit Bild, Fotoalbum, Fotobuch, Katalog, Bildband, Broschüre",
+    camcorder: "Camcorder, Videokamera, filmen, Aufnahme, Dreh",
+    "camcorder-off": "Camcorder durchgestrichen, Videokamera aus, keine Aufnahme, Filmen verboten",
+    camera: "Kamera, Fotoapparat, Foto, fotografieren, Aufnahme, Bild",
+    "camera-off": "Kamera durchgestrichen, Kamera aus, Fotografieren verboten, kein Foto",
+    "carets-from-axis-dashed-horizontal":
+      "Dreiecke von der gestrichelten waagerechten Achse weg, Ausrichtung, auseinander",
+    "carets-from-axis-dashed-vertical":
+      "Dreiecke von der gestrichelten senkrechten Achse weg, Ausrichtung, auseinander",
+    "carets-from-axis-horizontal":
+      "Dreiecke von der waagerechten Achse weg, Ausrichtung, auseinander, öffnen",
+    "carets-from-axis-vertical":
+      "Dreiecke von der senkrechten Achse weg, Ausrichtung, auseinander, öffnen",
+    "carets-to-axis-dashed-horizontal":
+      "Dreiecke zur gestrichelten waagerechten Achse, Ausrichtung, zusammen",
+    "carets-to-axis-dashed-vertical":
+      "Dreiecke zur gestrichelten senkrechten Achse, Ausrichtung, zusammen",
+    "carets-to-axis-horizontal": "Dreiecke zur waagerechten Achse, Ausrichtung, zusammen, spiegeln",
+    "carets-to-axis-vertical": "Dreiecke zur senkrechten Achse, Ausrichtung, zusammen, spiegeln",
+    crop: "Zuschneiden, Bild beschneiden, Foto bearbeiten, Ausschnitt",
+    crosshair: "Fadenkreuz, zielen, Ziel, Visier, Fokus",
+    "file-image": "Bilddatei, Foto, Bild, Grafik, JPG, PNG",
+    film: "Filmstreifen, Film, Kino, Video, Filmrolle, Serie",
+    flashlight: "Taschenlampe, Licht, dunkel, Camping, Notfall",
+    "flashlight-off": "Taschenlampe durchgestrichen, Licht aus, dunkel, Taschenlampe aus",
+    focus: "Fokus, scharf stellen, Autofokus, Kamera, Konzentration, Sucher",
+    frame: "Rahmen, Zeichenfläche, Design, Leinwand, Bildausschnitt",
+    fullscreen: "Vollbild, vergrößern, Vorschau, ganzer Bildschirm",
+    "gallery-horizontal": "Galerie horizontal, Karussell, Bilder, Fotos, Album, wischen",
+    "gallery-horizontal-end": "Galerie horizontal am Ende, Verlauf, Versionen, ältere Stände",
+    "gallery-thumbnails": "Galerie mit Miniaturen, Vorschaubilder, Fotos, Album, Portfolio",
+    "gallery-vertical": "Galerie vertikal, Karussell, Bilder, Fotos, Album, scrollen",
+    "gallery-vertical-end": "Galerie vertikal am Ende, Verlauf, Versionen, ältere Stände",
+    image: "Bild, Foto, Grafik, Galerie, Landschaft",
+    "image-down": "Bild mit Pfeil nach unten, Bild herunterladen, Foto speichern, exportieren",
+    "image-minus": "Bild mit Minus, Bild entfernen, Foto löschen",
+    "image-off": "Bild durchgestrichen, kein Bild, Foto fehlt, Bild ausblenden",
+    "image-play": "Bewegtes Bild, GIF, Animation, Diashow, Video",
+    "image-plus": "Bild mit Plus, Bild hinzufügen, neues Foto, Foto einfügen",
+    "image-up": "Bild mit Pfeil nach oben, Bild hochladen, Foto senden, importieren",
+    "image-upscale": "Bild hochskalieren, vergrößern, schärfen, Auflösung erhöhen",
+    images: "Bilder, Fotos, Galerie, Album, Fotosammlung, Diashow",
+    opacity: "Deckkraft, Transparenz, durchsichtig, Sichtbarkeit, Alpha",
+    palette: "Farbpalette, Malpalette, Farben, Kunst, malen, Farbschema",
+    proportions: "Proportionen, Seitenverhältnis, Bildschirmgröße, Auflösung, Querformat",
+    ratio: "Seitenverhältnis, Format, 16:9, 4:3, Hochformat, Querformat, drehen",
+    "rotate-ccw":
+      "Gegen den Uhrzeigersinn drehen, zurücksetzen, neu starten, rückgängig, links drehen",
+    "rotate-ccw-square": "Quadrat nach links drehen, Bild drehen, 90 Grad, Bildschirm drehen",
+    "rotate-cw": "Im Uhrzeigersinn drehen, neu laden, wiederholen, rechts drehen",
+    "rotate-cw-square": "Quadrat nach rechts drehen, Bild drehen, 90 Grad, Bildschirm drehen",
+    "scan-square": "Quadrat scannen, Objekterkennung, Sucher, Scanner, erfassen",
+    spotlight: "Scheinwerfer, Rampenlicht, Bühne, Theater, Show, Highlight",
+    "square-axis-dashed-horizontal":
+      "Quadrat mit gestrichelter waagerechter Achse, Mittellinie, Symmetrie, Ausrichtung",
+    "square-axis-dashed-vertical":
+      "Quadrat mit gestrichelter senkrechter Achse, Mittellinie, Symmetrie, Ausrichtung",
+    "square-axis-horizontal": "Quadrat mit waagerechter Achse, Mittellinie, Ausrichtung, teilen",
+    "square-axis-vertical": "Quadrat mit senkrechter Achse, Mittellinie, Ausrichtung, teilen",
+    "square-bookmark": "Lesezeichen im Quadrat, Album, merken, Favorit, Fotobuch",
+    "swatch-book": "Farbfächer, Farbmuster, Pantone, Farbkarte, Stoffmuster, Design",
+    "switch-camera": "Kamera wechseln, Selfie, Frontkamera, Rückkamera, umdrehen",
+    video: "Videokamera, Video, filmen, Aufnahme, Videoanruf, Film",
+    "video-off": "Videokamera durchgestrichen, Kamera aus, kein Video, nur Ton",
+    videotape: "Videokassette, VHS, Video, Film, retro, Aufnahme",
+    view: "Ansicht, Auge, ansehen, Vorschau, betrachten",
+    wallpaper: "Hintergrundbild, Bildschirmhintergrund, Wallpaper, Sperrbildschirm, Tapete",
+    "zap-off": "Blitz durchgestrichen, Blitzlicht aus, kein Strom, keine Energie",
+  },
+};

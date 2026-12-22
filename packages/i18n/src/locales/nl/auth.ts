@@ -1,0 +1,36 @@
+import type { Translated } from "../../translation";
+
+export const auth: Translated = {
+  signIn: "Inloggen",
+  signOut: "Uitloggen",
+  welcomeBack: "Welkom terug",
+  signInHint: "Nieuw hier? Vraag een uitnodigingslink aan degene die Novogent heeft geïnstalleerd.",
+  ownerTitle: "Novogent instellen",
+  ownerIntro: "Je bent hier de eerste. Je kunt deze werkruimte beheren en anderen uitnodigen.",
+  ownerCode: "Installatiecode",
+  ownerCodeHint:
+    "De code die je aan het eind van de installatie kreeg, of NOVOGENT_OWNER_CODE bij een container.",
+  ownerCodeMissing: "Vul de installatiecode in",
+  invitedTitle: "Je bent uitgenodigd",
+  invitedIntro: "Maak een account aan om met de Bots in deze werkruimte te werken.",
+  createAccount: "Account aanmaken",
+  toSignIn: "Naar inloggen",
+  unreachable: "Novogent is nu niet bereikbaar.",
+  name: "Naam",
+  email: "E-mailadres",
+  password: "Wachtwoord",
+  submitting: "Bezig…",
+  invalidEmail: "Vul een geldig e-mailadres in",
+  shortName: "Gebruik minstens 2 tekens",
+  shortPassword: "Gebruik minstens 8 tekens",
+  signInWithPasskey: "Inloggen met een toegangssleutel",
+  signInWithPassword: "Inloggen met wachtwoord",
+  orPassword: "Of gebruik je e-mailadres en wachtwoord",
+  passkeyWaiting: "Wachten op je toegangssleutel…",
+  createAccountWithPasskey: "Account aanmaken met een toegangssleutel",
+  createAccountWithPassword: "Account aanmaken met een wachtwoord",
+  usePasswordInstead: "Liever een wachtwoord gebruiken",
+  usePasskeyInstead: "Liever een toegangssleutel gebruiken",
+  passkeyNotHere:
+    "Toegangssleutels werken niet op dit adres. Daarom krijgt dit account een wachtwoord.",
+};

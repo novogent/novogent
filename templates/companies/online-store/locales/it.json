@@ -1,0 +1,69 @@
+{
+  "title": "Negozio online",
+  "promise": "Ordini, scorte e clienti di un negozio, seguiti ogni giorno",
+  "fits": "Un negozio che vende online, sul proprio sito o sui marketplace: prodotti propri, merce acquistata o spedita da un fornitore.",
+  "main": {
+    "keeps": {
+      "whole": "Il negozio nel suo insieme: gli obiettivi, il piano e ciò che arriva al proprietario",
+      "suppliers": "I contatti con fornitori e partner"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Scorte, ordini e spedizioni",
+      "keeps": {
+        "stock": "Quantità in magazzino, soglie di riordino e acquisti",
+        "orders": "Gli ordini dall’acquisto alla consegna, resi compresi"
+      }
+    },
+    "marketing": {
+      "when": "Il negozio investe in pubblicità ogni mese o pubblica più di due post a settimana"
+    },
+    "finance": {
+      "when": "Arrivano più di dieci fatture di fornitori al mese o il quinto giorno del mese il proprietario non conosce ancora l’utile",
+      "keeps": {
+        "money": "Fatture dei fornitori, accrediti e risultato del mese"
+      },
+      "firstTask": "Scrivi entrate e costi del mese scorso"
+    },
+    "catalog": {
+      "purpose": "Pagine dei prodotti",
+      "when": "Ci sono più di trenta pagine prodotto o la stessa domanda sui prodotti arriva cinque volte a settimana",
+      "keeps": {
+        "pages": "Le pagine dei prodotti e il tono di voce del negozio"
+      },
+      "firstTask": "Dai un voto a ogni pagina prodotto e riscrivi le più deboli"
+    }
+  },
+  "goals": {
+    "sales": "Vendite di questo mese",
+    "shipped": "Ordini spediti in tempo",
+    "answered": "Domande con risposta in tempo"
+  },
+  "policy": {
+    "act": "Il lavoro quotidiano del negozio entro le regole: rispondere ai clienti, correggere le quantità, riordinare entro il limite, sostituire un prodotto difettoso, scrivere pagine e post.",
+    "record": "Rimborsi, acquisti, una nuova promessa di consegna, modifiche a una pagina prodotto già online.",
+    "refunds": "Un rimborso oltre l’importo previsto dalle regole del negozio o fuori dai termini di reso.",
+    "prices": "Modificare un prezzo, uno sconto o le spese di spedizione.",
+    "claims": "Affermazioni su salute, sicurezza o ingredienti che il fornitore non ha confermato per iscritto.",
+    "suppliers": "Un nuovo fornitore o un accordo con un fornitore."
+  },
+  "routines": {
+    "brief": "Riepilogo del mattino",
+    "goals": "Misurazioni degli obiettivi",
+    "sync": "Copia di ordini e scorte del negozio",
+    "stock": "Scorte basse e ordini in ritardo",
+    "tickets": "Clienti in attesa",
+    "questions": "Cosa chiedono i clienti",
+    "pace": "Campagne fuori budget",
+    "content": "Contenuti e post in scadenza",
+    "money": "Fatture in scadenza",
+    "review": "Revisione mensile del team"
+  },
+  "groups": {
+    "shop": "Team del negozio"
+  },
+  "records": {
+    "bills": "Fatture da pagare"
+  }
+}

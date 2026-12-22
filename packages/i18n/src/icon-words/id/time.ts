@@ -1,0 +1,81 @@
+import type { Translated } from "../../translation";
+
+export const time: Translated = {
+  name: "Waktu dan kalender",
+  icons: {
+    calendar: "Kalender, tanggal, hari, bulan, jadwal, acara, penanggalan",
+    "calendar-1": "Kalender tanggal satu, hari pertama, awal bulan, hari ini, sekali",
+    "calendar-arrow-down":
+      "Kalender dengan panah ke bawah, unduh kalender, urutkan tanggal, jadwal",
+    "calendar-arrow-left":
+      "Kalender dengan panah ke kiri, sebelumnya, tanggal lalu, majukan jadwal",
+    "calendar-arrow-right":
+      "Kalender dengan panah ke kanan, berikutnya, tunda, undur jadwal, mendatang",
+    "calendar-arrow-up": "Kalender dengan panah ke atas, unggah kalender, urutkan tanggal, jadwal",
+    "calendar-check":
+      "Kalender dengan centang, terjadwal, janji temu dikonfirmasi, hadir, hari ini",
+    "calendar-check-2":
+      "Kalender dengan centang di sudut, terjadwal, janji temu dikonfirmasi, tanggal pasti",
+    "calendar-chevrons-left": "Kalender dengan panah ganda ke kiri, bulan lalu, mundur, sebelumnya",
+    "calendar-chevrons-right":
+      "Kalender dengan panah ganda ke kanan, bulan depan, maju, berikutnya",
+    "calendar-clock": "Kalender dengan jam, janji temu, jadwal, tenggat, deadline",
+    "calendar-cog": "Kalender dengan roda gigi, pengaturan kalender, atur acara, jadwal",
+    "calendar-days": "Kalender dengan hari, minggu, rencana mingguan, agenda, jadwal harian",
+    "calendar-fold": "Kalender dengan sudut terlipat, tanggal, agenda, lembar kalender",
+    "calendar-heart": "Kalender dengan hati, hari jadi, valentine, pernikahan, hari istimewa",
+    "calendar-minus": "Kalender dengan tanda minus, hapus acara, batalkan janji, tanggal",
+    "calendar-minus-2":
+      "Kalender dengan tanda minus di tengah, hapus acara, batalkan janji, tanggal",
+    "calendar-off": "Kalender dicoret, libur, cuti, tidak ada acara, tanggal merah",
+    "calendar-plus": "Kalender dengan tanda tambah, acara baru, buat janji, tambah jadwal",
+    "calendar-plus-2":
+      "Kalender dengan tanda tambah di tengah, acara baru, buat janji, tambah jadwal",
+    "calendar-range": "Rentang tanggal, periode, mingguan, cuti, durasi",
+    "calendar-rss": "Kalender dengan RSS, langganan kalender, feed acara, ikuti jadwal",
+    "calendar-search": "Kalender dengan kaca pembesar, cari acara, cari tanggal, hari kosong",
+    "calendar-sync": "Sinkronisasi kalender, acara berulang, perbarui jadwal, sinkron, otomatis",
+    "calendar-x": "Kalender dengan tanda silang, acara batal, hari penuh, dibatalkan",
+    "calendar-x-2": "Kalender dengan tanda silang di sudut, acara batal, janji dibatalkan, sibuk",
+    calendars: "Tumpukan kalender, tanggal, acara, bulan, agenda",
+    "clipboard-clock": "Papan klip dengan jam, absensi, lembar waktu, log, pengingat, janji temu",
+    clock: "Jam, waktu, pukul, durasi, jam kerja",
+    "clock-1": "Jam satu, pukul satu, waktu, 01.00, 13.00",
+    "clock-10": "Jam sepuluh, pukul sepuluh, waktu, 10.00, 22.00",
+    "clock-11": "Jam sebelas, pukul sebelas, waktu, 11.00, 23.00",
+    "clock-12": "Jam dua belas, pukul dua belas, siang, tengah malam, 12.00, 00.00",
+    "clock-2": "Jam dua, pukul dua, waktu, 02.00, 14.00",
+    "clock-3": "Jam tiga, pukul tiga, waktu, 03.00, 15.00",
+    "clock-4": "Jam empat, pukul empat, waktu, 04.00, 16.00",
+    "clock-5": "Jam lima, pukul lima, waktu, 05.00, 17.00",
+    "clock-6": "Jam enam, pukul enam, waktu, 06.00, 18.00",
+    "clock-7": "Jam tujuh, pukul tujuh, waktu, 07.00, 19.00",
+    "clock-8": "Jam delapan, pukul delapan, waktu, 08.00, 20.00",
+    "clock-9": "Jam sembilan, pukul sembilan, waktu, 09.00, 21.00",
+    "clock-arrow-down": "Jam dengan panah ke bawah, waktu, kurangi durasi, urutkan",
+    "clock-arrow-left": "Jam dengan panah ke kiri, waktu sebelumnya, mundurkan, tetapkan waktu",
+    "clock-arrow-right": "Jam dengan panah ke kanan, waktu berikutnya, tunda, majukan",
+    "clock-arrow-up": "Jam dengan panah ke atas, waktu, tambah durasi, urutkan",
+    "clock-check": "Jam dengan centang, tepat waktu, waktu selesai, sudah waktunya",
+    "clock-exclamation-point":
+      "Jam dengan tanda seru, terlambat, telat, mendesak, peringatan waktu",
+    "clock-fading": "Jam memudar, menunggu, waktu berlalu, sisa waktu",
+    "clock-plus": "Jam dengan tanda tambah, tambah waktu, lembur, perpanjang",
+    "clock-x": "Jam dengan tanda silang, kedaluwarsa, waktu habis, timeout, batal",
+    "file-clock": "File dengan jam, riwayat, dokumen tertunda, log, menunggu",
+    "folder-clock": "Folder dengan jam, riwayat, dokumen terbaru, tertunda",
+    hourglass: "Jam pasir, tunggu, menunggu, waktu, memuat",
+    "hourglass-cog": "Jam pasir dengan roda gigi, hitung mundur, sedang diproses, atur durasi",
+    "list-clock": "Daftar dengan jam, riwayat, log, aktivitas terbaru, jadwal",
+    metronome: "Metronom, tempo, irama, ketukan, musik, bpm",
+    "rotate-ccw-clock":
+      "Jam dengan panah memutar ke kiri, riwayat, riwayat versi, history, kembalikan",
+    "rotate-cw-clock": "Jam dengan panah memutar ke kanan, perbarui, segarkan, sinkronkan, revisi",
+    "rotate-cw-fading-clock": "Jam memudar dengan panah memutar, menunggu, memuat, loading, durasi",
+    timeline: "Linimasa, timeline, garis waktu, sejarah, riwayat, tahapan",
+    timer: "Stopwatch, timer, hitung mundur, durasi, pengatur waktu, olahraga",
+    "timer-off": "Stopwatch dicoret, timer mati, tanpa batas waktu, tanpa durasi",
+    "timer-reset": "Stopwatch dengan panah memutar, reset timer, ulang dari awal, mulai lagi",
+    watch: "Jam tangan, arloji, smartwatch, waktu, aksesori",
+  },
+};

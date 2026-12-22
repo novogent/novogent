@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Accedi con il browser",
+  withBrowserHint: "Nel browser puoi usare la tua passkey.",
+  starting: "Apertura del browser…",
+  waitingTitle: "Continua nel browser",
+  waitingBody: "Accedi lì e approva questo codice. In questa finestra l’accesso avviene da solo.",
+  code: "Codice",
+  openAgain: "Riapri il browser",
+  cancel: "Annulla",
+  denied: "L’accesso è stato rifiutato nel browser.",
+  expired: "Il codice è scaduto prima dell’approvazione.",
+  failed: "Impossibile avviare l’accesso. Controlla la connessione e riprova.",
+  tryAgain: "Riprova",
+  approval: {
+    title: "Accedi all’app desktop",
+    signInFirst: "Prima accedi qui. Poi approva il codice mostrato dall’app desktop.",
+    body: "L’app desktop di Novogent chiede di accedere come {{name}}. Approva solo se in questo momento la tua app desktop mostra lo stesso codice.",
+    approve: "Approva",
+    deny: "Rifiuta",
+    working: "Salvataggio…",
+    approved: "Accesso all’app desktop completato. Puoi chiudere questa pagina.",
+    denied: "Richiesta rifiutata. L’app desktop resta senza accesso.",
+    invalid: "Questo codice non funziona. Ricomincia dall’app desktop.",
+    expired: "Questo codice è scaduto. Ricomincia dall’app desktop.",
+    used: "Questo codice è già stato usato. Se serve, ricomincia dall’app desktop.",
+    enterCode: "Codice mostrato dall’app desktop",
+    continue: "Continua",
+    loadFailed: "Impossibile controllare il codice. Riprova.",
+  },
+};

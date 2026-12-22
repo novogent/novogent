@@ -1,0 +1,12 @@
+{
+  "title": "Badania",
+  "promise": "Znajduje i sprawdza informacje za ciebie",
+  "purpose": "Wyszukiwanie i sprawdzanie faktów",
+  "keeps": {
+    "findings": "Wyniki badań i ich źródła, w research/"
+  },
+  "routines": {
+    "watch": "Co zmieniło się w tym tygodniu"
+  },
+  "firstTask": "Opisz trzech naszych najbliższych konkurentów"
+}

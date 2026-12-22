@@ -1,0 +1,151 @@
+{
+  "title": "Bureau",
+  "promise": "Marketing en software voor klanten, van de eerste lead tot de betaalde factuur",
+  "fits": "Een bureau of studio die voor klanten werkt: marketing, content, design, websites of software, betaald per maand, uur of project.",
+  "units": {
+    "clients": "klanten",
+    "leads": "leads"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Het hele bureau: doelen, het plan en wat naar de eigenaar gaat",
+      "priorities": "Prioriteiten tussen teams"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Administratie en financiën",
+      "keeps": {
+        "books": "Facturen, urenregistratie, tarieven en contracten",
+        "review": "De controle van riskant werk voordat het de deur uit gaat"
+      }
+    },
+    "sales": {
+      "purpose": "Nieuwe klanten"
+    },
+    "growth": {
+      "purpose": "Marketingklanten",
+      "keeps": {
+        "clients": "Marketingklanten: strategie en weekrapporten",
+        "rest": "Marketingwerk dat nog geen andere Bot in het team beheert"
+      },
+      "firstTask": "Schrijf van elke marketingklant een overzicht van één pagina"
+    },
+    "delivery": {
+      "purpose": "Softwareprojecten",
+      "when": "Als het eerste softwareproject is getekend of er twee tegelijk lopen",
+      "keeps": {
+        "projects": "Softwareprojecten: mijlpalen, risico’s en akkoorden van klanten",
+        "queue": "De werkvoorraad van het softwareteam"
+      },
+      "firstTask": "Leg elk lopend project met de mijlpalen vast"
+    },
+    "seo": {
+      "purpose": "Vindbaarheid in zoekmachines",
+      "when": "Als drie klanten betalen voor werk aan hun vindbaarheid",
+      "keeps": {
+        "rankings": "Zoekposities, technische SEO en redirects van elke klant"
+      },
+      "firstTask": "Leg vast waar elke klant in de zoekresultaten staat"
+    },
+    "content": {
+      "purpose": "Artikelen, pagina’s en e-mails",
+      "when": "Als er meer dan tien stukken per maand aan klanten zijn beloofd",
+      "keeps": {
+        "calendar": "Briefings, concepten en de contentkalender"
+      },
+      "firstTask": "Schrijf voor elke klant de content voor de komende vier weken"
+    },
+    "ads": {
+      "purpose": "Advertentiecampagnes",
+      "when": "Als er meer dan drie advertentieaccounts lopen of de advertentiekosten boven 10.000 USD per maand komen",
+      "keeps": {
+        "campaigns": "Advertentiecampagnes: budgetten, uitgaven en opbrengst"
+      },
+      "firstTask": "Leg elke lopende campagne met het budget vast"
+    },
+    "social": {
+      "purpose": "Social media",
+      "when": "Als er voor twee of meer klanten elke dag posts uitgaan",
+      "keeps": {
+        "posts": "Posts op social media, de goedkeuring ervan en antwoorden aan volgers"
+      },
+      "firstTask": "Leg elke geplande post en de goedkeuring ervan vast"
+    },
+    "design": {
+      "purpose": "Schermen en designsystemen",
+      "when": "Als elk nieuw project op een ontwerp moet wachten voordat het kan beginnen",
+      "keeps": {
+        "screens": "Schermen, designsystemen en akkoorden op ontwerpen"
+      },
+      "firstTask": "Verzamel de ontwerpen van alle klanten op één plek"
+    },
+    "dev": {
+      "purpose": "Code voor klanten",
+      "when": "Als `delivery` elke week code te schrijven heeft",
+      "keeps": {
+        "code": "Code voor klanten: elke wijziging wordt gecontroleerd voordat die als klaar geldt"
+      }
+    },
+    "qa": {
+      "purpose": "Testen",
+      "when": "Als er elke week een release is of een klant twee keer in een maand een fout vond die wij misten",
+      "keeps": {
+        "tests": "Testrondes, releasecontroles en foutmeldingen"
+      },
+      "firstTask": "Voer de tests van elk project uit en schrijf de checklist voor de release"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "De Search Console-accounts van klanten",
+      "use": "Leest zoekposities en crawlfouten"
+    },
+    "ads": {
+      "name": "De advertentieaccounts van klanten",
+      "use": "Leest resultaten en wijzigt budgetten binnen het goedgekeurde totaal"
+    },
+    "social": {
+      "name": "De socialmedia-accounts van klanten",
+      "use": "Plaatst goedgekeurde posts en leest reacties"
+    }
+  },
+  "goals": {
+    "revenue": "Vaste omzet per maand",
+    "clients": "Klanten met een vast maandbedrag",
+    "onTime": "Mijlpalen op tijd gehaald",
+    "leads": "Kansrijke leads deze maand",
+    "adReturn": "Opbrengst van advertenties voor klanten deze maand"
+  },
+  "policy": {
+    "act": "Werk voor klanten binnen de getekende opdracht, de prijslijst en het goedgekeurde budget: schrijven, bouwen, op een testsite zetten, budget verschuiven binnen het totaal.",
+    "record": "Budgetverschuivingen van meer dan 10%, releases naar productie, alles wat namens het bureau naar een klant gaat.",
+    "contracts": "Een contract met een klant tekenen, wijzigen of beëindigen.",
+    "prices": "Een prijs, korting of maandbedrag buiten de prijslijst.",
+    "release": "Software van een klant naar productie brengen zonder schriftelijk akkoord van de klant.",
+    "claims": "Beweringen over gezondheid, geld of recht in teksten van een klant voordat een deskundige akkoord geeft."
+  },
+  "routines": {
+    "brief": "Ochtendoverzicht",
+    "goals": "Stand van de doelen",
+    "leads": "Leads om op te volgen",
+    "money": "Openstaande bedragen",
+    "unbilled": "Nog niet gefactureerd werk",
+    "reports": "Weekrapporten voor klanten",
+    "pace": "Campagnes die afwijken van hun budget",
+    "content": "Content die af moet",
+    "posts": "Posts die wachten op goedkeuring",
+    "ranks": "Gedaalde zoektermen",
+    "milestones": "Mijlpalen in gevaar",
+    "tests": "Nachtelijke tests",
+    "review": "Maandelijkse teamevaluatie"
+  },
+  "groups": {
+    "leads": "Teamleiders",
+    "growth": "Marketingteam",
+    "delivery": "Softwareteam"
+  },
+  "records": {
+    "rankings": "Zoekposities"
+  }
+}

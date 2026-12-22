@@ -1,0 +1,31 @@
+{
+  "title": "Pemasaran",
+  "promise": "Mendatangkan orang dan menunjukkan mana yang berhasil",
+  "purpose": "Kampanye, konten, dan media sosial",
+  "keeps": {
+    "campaigns": "Kampanye iklan beserta anggaran dan hasilnya, di records/campaigns dan records/ads",
+    "content": "Kalender konten, dari ide sampai terbit, di records/content",
+    "posts": "Postingan media sosial dan persetujuannya, di records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Akun iklan",
+      "use": "Membaca hasil dan mengubah anggaran sesuai rencana"
+    },
+    "social": {
+      "name": "Akun media sosial",
+      "use": "Menerbitkan postingan yang disetujui dan membaca balasan"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampanye yang melenceng dari anggaran",
+    "content-due": "Konten dan postingan yang harus terbit"
+  },
+  "firstTask": "Susun kalender konten bulan depan",
+  "records": {
+    "campaigns": "Kampanye iklan",
+    "ads": "Hasil iklan harian",
+    "content": "Artikel dan halaman",
+    "posts": "Postingan media sosial"
+  }
+}

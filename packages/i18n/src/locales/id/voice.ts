@@ -1,0 +1,136 @@
+import type { Translated } from "../../translation";
+
+export const voice: Translated = {
+  title: "Suara",
+  linkWord: "tautan ini",
+  language: {
+    title: "Bahasa bicara saya",
+    note: "Bot mendengar rekaman dan panggilan dalam bahasa ini, dan menjawab dalam bahasa yang Anda ucapkan. Saat menelepon, bahasanya bisa diganti kapan saja, langsung atau dengan meminta Bot.",
+    app: "Sama dengan aplikasi ({{language}})",
+    auto: "Deteksi setiap kali",
+    autoShort: "Otomatis",
+    call: "Bahasa bicara Anda: {{language}}",
+  },
+  dictate: "Ketik dengan suara",
+  dictation: {
+    listening: "Mendengarkan…",
+    working: "Mengubahnya menjadi teks…",
+    done: "Selesai, ubah menjadi teks",
+    cancel: "Batal",
+    level: "Level mikrofon",
+    sendNote: "Kirim sebagai pesan suara",
+    sending: "Mengirim pesan suara…",
+  },
+  note: {
+    label: "Pesan suara",
+    play: "Putar pesan suara",
+    pause: "Jeda pesan suara",
+    failed: "Gagal memutar pesan suara itu. Coba lagi.",
+  },
+  readAloud: "Bacakan",
+  stopReading: "Berhenti membacakan",
+  listen: "Dengarkan",
+  listenTo: "Dengarkan {{name}}",
+  problems: {
+    micDenied:
+      "Novogent tidak bisa memakai mikrofon. Izinkan untuk situs ini di pengaturan browser, lalu coba lagi.",
+    micMissing: "Mikrofon tidak ditemukan. Sambungkan mikrofon, lalu coba lagi.",
+    micBusy: "Mikrofon sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.",
+    micInsecure:
+      "Browser hanya mengizinkan mikrofon di halaman yang aman. Buka Novogent lewat https, lalu coba lagi.",
+    micFailed: "Gagal menyalakan mikrofon. Coba lagi.",
+    notSetUp: "Ketik dengan suara belum disiapkan. Anda tetap bisa mengetik.",
+    nothingHeard: "Tidak ada suara yang terdengar. Coba lagi, sedikit lebih dekat ke mikrofon.",
+    tooLong: "Rekaman itu terlalu panjang. Coba yang lebih singkat.",
+    notHeard: "Gagal mengubahnya menjadi teks. Coba lagi.",
+    noteNotSent: "Pesan suara gagal terkirim. Coba lagi.",
+    cantSpeak: "{{name}} belum bisa berbicara. Pilih suara di Pengaturan.",
+    notSpoken: "Gagal membacakannya. Teksnya ada di chat.",
+  },
+  calls: {
+    title: "Panggilan",
+    saved: "Mode panggilan {{name}} disimpan · {{mode}}",
+    savedAll: "Mode panggilan semua Bot disimpan · {{mode}}",
+    now: "Panggilan berikutnya dengan {{name}} · {{mode}}",
+    failed: "Gagal menyimpan mode panggilan. Coba lagi.",
+    partial: "Gagal mengatur mode panggilan untuk semua Bot. Sebagian Bot mungkin sudah berganti.",
+    modes: {
+      chained: "Bergantian",
+      auto: "Suara langsung, jika tersedia",
+      "gpt-live": "GPT-Live",
+      "grok-live": "Grok Voice",
+      "gemini-live": "Gemini Live",
+      "elevenlabs-live": "ElevenLabs Realtime",
+    },
+    notes: {
+      chained: "Bot mendengarkan sampai Anda selesai, lalu menjawab dengan suaranya sendiri.",
+      auto: "Suara langsung yang kuncinya sudah disiapkan, atau bergantian jika belum ada.",
+      "gpt-live":
+        "Suara langsung OpenAI berbicara dengan Anda dan meneruskan tiap permintaan ke Bot.",
+      "grok-live":
+        "Suara langsung xAI berbicara dengan Anda dan meneruskan tiap permintaan ke Bot.",
+      "gemini-live":
+        "Suara langsung Google berbicara dengan Anda dan meneruskan tiap permintaan ke Bot.",
+      "elevenlabs-live":
+        "Suara langsung ElevenLabs berbicara dengan Anda dan meneruskan tiap permintaan ke Bot.",
+    },
+    needs: {
+      "gpt-live": "Perlu kunci OpenAI atau login ChatGPT, di bagian Model.",
+      "grok-live": "Perlu kunci atau login xAI, di bagian Model.",
+      "gemini-live": "Perlu kunci Google Gemini, di bagian Model.",
+      "elevenlabs-live": "Perlu kunci ElevenLabs: pilih suara ElevenLabs di atas.",
+    },
+  },
+  sheet: {
+    description:
+      "Cara {{name}} mendengar dan berbicara dalam panggilan, saat Anda mengetik dengan suara, dan saat membacakan pesan.",
+    everyBot: "Terapkan ke semua Bot",
+    only: "Pilihan suara dan panggilan hanya berlaku untuk {{name}}.",
+    all: "Pilihan berlaku untuk Bot di semua komputer. Tanda centang menunjukkan yang dipakai {{name}}.",
+    options: {
+      hermes: "Bawaan Hermes",
+      openai: "OpenAI API",
+      elevenlabs: "ElevenLabs API",
+    },
+    notes: {
+      hermes: "Gratis, tanpa akun",
+      openai: "Ditagih OpenAI per menit mendengar dan berbicara",
+      elevenlabs: "Paling alami, ditagih ElevenLabs",
+    },
+    other: "Disiapkan di Hermes",
+    otherNote: "Suara yang dipilih seseorang langsung di Hermes",
+    inUse: "Dipakai",
+    addKey: "Tambah kunci",
+    setUp: "Siapkan",
+    settingUp: "Menyiapkan…",
+    settingUpNote:
+      "Menginstal pengenalan suara di komputer yang menjalankan {{name}}. Ini bisa memakan beberapa menit dan tetap berlanjut jika halaman ditinggalkan.",
+    needsSetupNote: "{{name}} perlu disiapkan sekali di komputernya agar bisa mendengar Anda.",
+    cantHear: "Belum bisa mendengar",
+    cantSpeak: "Belum bisa berbicara",
+    details: "{{name}} mendengar dengan {{hearing}} · berbicara dengan {{speaking}}",
+    nothing: "belum ada",
+    keyLabel: "Kunci {{name}}",
+    keyPlaceholder: "Tempel kunci",
+    showKey: "Tampilkan kunci",
+    hideKey: "Sembunyikan kunci",
+    useKey: "Pakai kunci ini",
+    useKeyAll: "Pakai untuk semua Bot",
+    checking: "Memeriksa…",
+    keyPrivacy:
+      "Hermes menyimpan kunci ini hanya untuk {{name}}. Novogent tidak akan menampilkannya lagi.",
+    keyPrivacyAll:
+      "Hermes menyimpan kunci ini untuk semua Bot di semua komputer. Novogent tidak akan menampilkannya lagi.",
+    keyRejected: "Kunci itu tidak berfungsi. Periksa, lalu tempel lagi.",
+    keyNeeded: "Tempel kunci untuk suara ini dulu.",
+    failed: "Gagal mengganti suara. Coba lagi.",
+    partial: "Gagal mengatur suara untuk semua Bot. Sebagian Bot mungkin sudah berganti.",
+    partialKey:
+      "Gagal mengatur suara untuk semua Bot. Sebagian Bot mungkin sudah menerima kunci ini.",
+    saved: "Suara {{name}} disimpan · {{voice}}",
+    savedAll: "Suara semua Bot disimpan · {{voice}}",
+    hello: "Hai, saya {{name}}. Seperti ini suara saya.",
+    member: "Suara dipilih oleh orang yang menyiapkan Novogent.",
+    loadError: "Tidak bisa membaca pengaturan suara. Pastikan Hermes berjalan, lalu coba lagi.",
+  },
+};

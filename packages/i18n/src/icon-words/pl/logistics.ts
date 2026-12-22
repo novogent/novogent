@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const logistics: Translated = {
+  name: "Logistyka",
+  icons: {
+    barcode: "Kod kreskowy, produkt, kasa, etykieta, magazyn, sklep",
+    boxes: "Pudełka, kartony, paczki, magazyn, produkty, sześciany",
+    "boxes-linked": "Połączone pudełka, łańcuch dostaw, blockchain, moduły, zależności",
+    "briefcase-conveyor-belt": "Taśma bagażowa, bagaż, walizka, lotnisko, podróż",
+    container: "Kontener, transport, ładunek, eksport, fracht, cło, Docker",
+    "door-closed-package": "Paczka pod drzwiami, dostawa do domu, przesyłka, kurier, doręczenie",
+    forklift: "Wózek widłowy, magazyn, ładunek, widlak, załadunek, przemysł",
+    package: "Paczka, przesyłka, dostawa, karton, zamówienie, produkt, pakiet",
+    "package-2": "Karton, paczka, przesyłka, dostawa, magazyn",
+    "package-arrow-bend-up-left": "Paczka ze strzałką powrotu, zwrot, odeślij, wymiana, reklamacja",
+    "package-check": "Paczka z haczykiem, dostarczono, zamówienie zrealizowane, odebrano",
+    "package-minus": "Paczka z minusem, usuń produkt, zdejmij ze stanu, wydanie z magazynu",
+    "package-open": "Otwarta paczka, rozpakuj, unboxing, odebrano, puste pudełko",
+    "package-pen": "Paczka z ołówkiem, edytuj zamówienie, opis produktu, oznacz",
+    "package-plus": "Paczka z plusem, nowy produkt, przyjęcie na stan, nowe zamówienie",
+    "package-question-mark":
+      "Paczka ze znakiem zapytania, zaginiona przesyłka, nieznana paczka, gdzie jest",
+    "package-search": "Paczka z lupą, śledzenie przesyłki, znajdź produkt, status zamówienia",
+    route: "Trasa, droga, przystanki, nawigacja, podróż, GPS, dojazd",
+    "route-arrow-right": "Trasa ze strzałką w prawo, w jedną stronę, droga, kierunek",
+    "route-off": "Przekreślona trasa, brak trasy, wyczyść trasę, droga zamknięta",
+    "scan-barcode": "Skanowanie kodu kreskowego, produkt, kasa, magazyn, skaner, czytnik",
+    "ship-cargo": "Statek towarowy, kontenerowiec, fracht, eksport, import, port",
+    trailer: "Przyczepa, naczepa, transport, ładunek, holowanie",
+    truck: "Ciężarówka, dostawa, transport, kurier, TIR, spedycja",
+    "truck-electric": "Ciężarówka elektryczna, dostawa, transport ekologiczny, ładowanie, elektryk",
+    van: "Furgonetka, bus, dostawczak, dostawa, transport, przeprowadzka",
+    warehouse: "Magazyn, hala, skład, zapasy, logistyka, hurtownia",
+  },
+};

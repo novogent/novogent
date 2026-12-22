@@ -1,0 +1,28 @@
+{
+  "title": "Finanzen",
+  "promise": "Weiß, was wann fällig ist",
+  "purpose": "Rechnungen, Zahlungen und Kontostand",
+  "keeps": {
+    "invoices": "Ausgangsrechnungen und was Kunden noch schulden, in records/invoices",
+    "bills": "Eingangsrechnungen und ihre Fälligkeit, in records/bills",
+    "rates": "Preise und Stundensätze, in records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Das Buchhaltungsprogramm oder der Bankexport",
+      "use": "Liest Zahlungsein- und -ausgänge; überweist nie Geld"
+    }
+  },
+  "routines": {
+    "money-due": "Fällige Zahlungen",
+    "unbilled": "Noch nicht abgerechnete Arbeit"
+  },
+  "firstTask": "Liste auf, was uns geschuldet wird und was wir schulden",
+  "records": {
+    "clients": "Kunden",
+    "invoices": "Rechnungen",
+    "bills": "Zu zahlende Rechnungen",
+    "time": "Arbeitsstunden",
+    "rates": "Stundensätze"
+  }
+}

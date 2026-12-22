@@ -1,0 +1,43 @@
+import type { Translated } from "../../translation";
+
+export const weather: Translated = {
+  name: "Wetter",
+  icons: {
+    cloud: "Wolke, Cloud, Wetter, Himmel, bewölkt, Onlinespeicher",
+    "cloud-drizzle": "Wolke mit Nieselregen, nieseln, leichter Regen, Schauer, Wetter",
+    "cloud-exclamation-point":
+      "Wolke mit Ausrufezeichen, Cloud-Fehler, Verbindungsproblem, Synchronisierungsfehler",
+    "cloud-fog": "Wolke mit Nebel, neblig, Dunst, Sicht, Wetter",
+    "cloud-hail": "Wolke mit Hagel, hageln, Unwetter, Niederschlag, Wetter",
+    "cloud-lightning": "Wolke mit Blitz, Gewitter, Donner, Unwetter, Wetter",
+    "cloud-moon": "Wolke mit Mond, Nacht, bewölkte Nacht, Wetter",
+    "cloud-moon-rain": "Wolke mit Mond und Regen, Regennacht, nächtlicher Schauer, Wetter",
+    "cloud-off":
+      "Wolke durchgestrichen, offline, keine Verbindung, nicht synchronisiert, Cloud aus",
+    "cloud-rain": "Wolke mit Regen, regnen, Schauer, Regenwetter, Niederschlag",
+    "cloud-rain-wind": "Wolke mit Regen und Wind, Sturm, Starkregen, Unwetter, Platzregen",
+    "cloud-snow": "Wolke mit Schnee, schneien, Schneefall, Winter, Wetter",
+    "cloud-sun": "Wolke mit Sonne, teils bewölkt, heiter bis wolkig, Wetter, Tag",
+    "cloud-sun-rain": "Wolke mit Sonne und Regen, Aprilwetter, Schauer, wechselhaft, Wetter",
+    cloudy: "Wolken, bewölkt, bedeckt, trüb, Wetter, Himmel",
+    droplet: "Tropfen, Wasser, Flüssigkeit, Regen, Feuchtigkeit, Blut",
+    "droplet-off": "Tropfen durchgestrichen, kein Wasser, trocken, wasserdicht, Dürre",
+    droplets: "Mehrere Tropfen, Wasser, Luftfeuchtigkeit, Regen, Schweiß, nass",
+    flame: "Flamme, Feuer, Brand, heiß, beliebt, brennen",
+    haze: "Dunst, diesig, Nebel, Smog, Wetter",
+    parasol: "Sonnenschirm, Strand, Schatten, Sommer, Urlaub, Meer",
+    rainbow: "Regenbogen, Farben, bunt, Hoffnung, Wetter",
+    snowflake: "Schneeflocke, Schnee, kalt, Winter, Frost, Klimaanlage",
+    "sun-snow": "Sonne und Schneeflocke, Jahreszeiten, heiß und kalt, Klimaanlage, Temperatur",
+    sunrise: "Sonnenaufgang, Morgen, Morgengrauen, früh, Sonne",
+    sunset: "Sonnenuntergang, Abend, Abendrot, Dämmerung, Sonne",
+    thermometer: "Thermometer, Temperatur, Fieber, Grad, Celsius, Wetter",
+    "thermometer-snowflake": "Thermometer mit Schneeflocke, Kälte, Frost, eiskalt, Minusgrade",
+    "thermometer-sun": "Thermometer mit Sonne, Hitze, heiß, Sommer, Hitzewelle",
+    tornado: "Tornado, Wirbelsturm, Windhose, Sturm, Orkan, Unwetter",
+    umbrella: "Regenschirm, Regen, Schirm, Versicherung, Schutz, Wetter",
+    "umbrella-off": "Regenschirm durchgestrichen, unversichert, ungeschützt, kein Regen",
+    "waves-vertical": "Dampf, Hitze, Wärme, Geruch, Rauch, Sauna",
+    zap: "Blitz, Strom, schnell, Energie, Blitzlicht, Power",
+  },
+};

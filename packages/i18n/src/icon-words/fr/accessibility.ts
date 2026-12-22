@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const accessibility: Translated = {
+  name: "Accessibilité",
+  icons: {
+    ad: "Publicité, pub, annonce, promotion, campagne, sponsorisé",
+    "badge-info": "Badge avec i, information, aide, renseignement, détails",
+    "badge-question-mark": "Badge avec point d’interrogation, aide, question, assistance",
+    captions: "Sous-titres, transcription, film, traduction, accessibilité",
+    "captions-off": "Sous-titres barrés, sans sous-titres, sous-titrage désactivé, film",
+    "circle-question-mark":
+      "Point d’interrogation dans un cercle, aide, question, assistance, inconnu",
+    "closed-caption": "Sous-titrage CC, malentendants, sourds, télévision, film, accessibilité",
+    contrast: "Contraste, luminosité, réglage de l’écran, affichage, noir et blanc",
+    ear: "Oreille, entendre, écouter, audition, son",
+    "ear-off": "Oreille barrée, sourd, malentendant, surdité, silence",
+    eclipse: "Éclipse, éclipse solaire, lune, soleil, espace, mode sombre",
+    elevator: "Ascenseur, étage, immeuble, monter, accès PMR",
+    eye: "Œil, voir, afficher, visible, regarder, aperçu",
+    "eye-closed": "Œil fermé, masquer, cacher, dormir, invisible",
+    "eye-dashed": "Œil en pointillés, à moitié visible, masqué, caché",
+    "eye-off": "Œil barré, masquer, cacher le mot de passe, invisible, ne pas afficher",
+    glasses: "Lunettes, lunettes de vue, opticien, lecture, vision",
+    info: "Information, info, aide, à propos, détails, renseignement",
+    "life-buoy": "Bouée de sauvetage, aide, assistance, secours, support client",
+    moon: "Lune, nuit, mode sombre, sommeil, croissant de lune",
+    "moon-star": "Lune et étoile, nuit, sommeil, croissant, ramadan",
+    mouth: "Bouche, parler, lèvres, goût, voix, dents",
+    "mouth-off": "Bouche barrée, silence, se taire, muet, perte du goût",
+    "scan-search": "Scan avec loupe, rechercher dans une image, analyser, aperçu, zoom",
+    speech: "Personne qui parle, parole, voix, synthèse vocale, discours",
+    "sun-dim": "Soleil pâle, faible luminosité, baisser la luminosité, écran, tamisé",
+    "sun-medium": "Soleil moyen, luminosité moyenne, écran, météo, clarté",
+    "sun-moon": "Soleil et lune, jour et nuit, thème automatique, mode sombre, apparence",
+    "zoom-in": "Zoom avant, agrandir, loupe, zoomer, détail",
+    "zoom-out": "Zoom arrière, réduire, loupe, dézoomer, vue d’ensemble",
+  },
+};

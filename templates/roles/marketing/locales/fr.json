@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Attire du monde et montre ce qui a marché",
+  "purpose": "Campagnes, contenus et publications",
+  "keeps": {
+    "campaigns": "Les campagnes publicitaires, leurs budgets et leurs résultats, dans records/campaigns et records/ads",
+    "content": "Le calendrier éditorial, de l’idée à la publication, dans records/content",
+    "posts": "Les publications sur les réseaux sociaux et leur approbation, dans records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Le compte publicitaire",
+      "use": "Lit les résultats et ajuste les budgets dans les limites du plan"
+    },
+    "social": {
+      "name": "Les comptes sur les réseaux sociaux",
+      "use": "Publie les contenus approuvés et lit les réponses"
+    }
+  },
+  "routines": {
+    "ads-pace": "Campagnes hors budget",
+    "content-due": "Contenus et publications à livrer"
+  },
+  "firstTask": "Préparer le calendrier éditorial du mois prochain",
+  "records": {
+    "campaigns": "Campagnes publicitaires",
+    "ads": "Résultats publicitaires par jour",
+    "content": "Articles et pages",
+    "posts": "Publications"
+  }
+}

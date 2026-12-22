@@ -184,7 +184,6 @@ export const company: Translated = {
     title: "Para ti",
     quiet:
       "Ahora no hay nada de tus Bots. Aquí aparecen el resumen de la mañana, los seguimientos y las fechas límite que te señalan.",
-    later: "Más tarde",
     loadError:
       "Ahora no se pueden cargar las tarjetas. Revisa que el servidor esté en marcha e inténtalo de nuevo.",
     kind: {
@@ -196,6 +195,7 @@ export const company: Translated = {
     overdue: "Venció: {{when}}",
     helpful: "Útil",
     notHelpful: "No es útil",
+    putOff: "Más tarde",
     postpone: {
       hour: "En una hora",
       evening: "Esta noche",

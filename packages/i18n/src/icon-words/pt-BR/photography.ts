@@ -1,0 +1,77 @@
+import type { Translated } from "../../translation";
+
+export const photography: Translated = {
+  name: "Fotografia",
+  icons: {
+    aperture: "Diafragma, abertura, câmera, foto, lente, exposição",
+    blend: "Modo de mesclagem, transparência, opacidade, filtro, dois círculos, mistura",
+    "book-image": "Livro com imagem, álbum de fotos, catálogo, folheto, revista em quadrinhos",
+    camcorder: "Filmadora, câmera de vídeo, filmagem, gravação, filme",
+    "camcorder-off": "Filmadora riscada, sem imagem, sem gravação, câmera de vídeo desligada",
+    camera: "Câmera, máquina fotográfica, foto, fotografia, tirar foto",
+    "camera-off": "Câmera riscada, câmera desligada, proibido fotografar, sem foto",
+    "carets-from-axis-dashed-horizontal":
+      "Triângulos saindo do eixo horizontal tracejado, alinhamento, afastar",
+    "carets-from-axis-dashed-vertical":
+      "Triângulos saindo do eixo vertical tracejado, alinhamento, afastar",
+    "carets-from-axis-horizontal":
+      "Triângulos saindo do eixo horizontal, alinhamento, afastar, abrir",
+    "carets-from-axis-vertical": "Triângulos saindo do eixo vertical, alinhamento, afastar, abrir",
+    "carets-to-axis-dashed-horizontal":
+      "Triângulos apontando para o eixo horizontal tracejado, alinhamento, aproximar",
+    "carets-to-axis-dashed-vertical":
+      "Triângulos apontando para o eixo vertical tracejado, alinhamento, aproximar",
+    "carets-to-axis-horizontal":
+      "Triângulos apontando para o eixo horizontal, alinhamento, aproximar, juntar",
+    "carets-to-axis-vertical":
+      "Triângulos apontando para o eixo vertical, alinhamento, aproximar, juntar",
+    crop: "Cortar imagem, recortar, foto, editar imagem, enquadrar",
+    crosshair: "Mira, alvo, foco, pontaria, cursor em cruz",
+    "file-image": "Arquivo de imagem, foto, figura, JPG, PNG",
+    film: "Rolo de filme, película, cinema, vídeo, série",
+    flashlight: "Lanterna, luz, escuro, acampamento, emergência",
+    "flashlight-off": "Lanterna riscada, lanterna desligada, sem luz, escuro",
+    focus: "Foco, câmera, focar, nitidez, atenção",
+    frame: "Moldura, prancheta de arte, design, quadro, enquadramento",
+    fullscreen: "Tela cheia, ampliar, zoom, tela inteira",
+    "gallery-horizontal": "Galeria horizontal, fotos, álbum, carrossel, deslizar",
+    "gallery-horizontal-end": "Galeria horizontal na última imagem, histórico, versões, backup",
+    "gallery-thumbnails": "Galeria com miniaturas, fotos, pré-visualização, álbum, portfólio",
+    "gallery-vertical": "Galeria vertical, fotos, álbum, carrossel, rolar",
+    "gallery-vertical-end": "Galeria vertical na última imagem, histórico, versões, backup",
+    image: "Imagem, foto, figura, galeria, paisagem",
+    "image-down": "Imagem com seta para baixo, baixar imagem, salvar foto, download",
+    "image-minus": "Imagem com sinal de menos, remover foto, excluir imagem",
+    "image-off": "Imagem riscada, sem foto, imagem indisponível, não exibir",
+    "image-play": "Imagem com play, GIF, animação, vídeo, apresentação de slides",
+    "image-plus": "Imagem com sinal de mais, adicionar imagem, nova foto, inserir",
+    "image-up": "Imagem com seta para cima, enviar imagem, upload de foto",
+    "image-upscale": "Ampliar imagem, aumentar resolução, redimensionar, nitidez",
+    images: "Imagens, fotos, galeria, álbum, figuras",
+    opacity: "Opacidade, transparência, visibilidade, desbotado, filtro",
+    palette: "Paleta de cores, tinta, arte, pintura, tema, design",
+    proportions: "Proporções, formatos de tela, dimensões, resolução, retrato e paisagem",
+    ratio: "Proporção da tela, tamanho da tela, resolução, 16:9, girar",
+    "rotate-ccw": "Girar para a esquerda, desfazer, reiniciar, anti-horário, de novo",
+    "rotate-ccw-square": "Girar quadrado para a esquerda, girar imagem, girar tela, 90 graus",
+    "rotate-cw": "Girar para a direita, recarregar, de novo, sentido horário",
+    "rotate-cw-square": "Girar quadrado para a direita, girar imagem, girar tela, 90 graus",
+    "scan-square": "Escanear quadrado, detectar objeto, visor, leitor",
+    spotlight: "Holofote, palco, luz, teatro, show, destaque",
+    "square-axis-dashed-horizontal":
+      "Quadrado com eixo horizontal tracejado, alinhamento, linha central, simetria",
+    "square-axis-dashed-vertical":
+      "Quadrado com eixo vertical tracejado, alinhamento, linha central, simetria",
+    "square-axis-horizontal": "Quadrado com eixo horizontal, alinhamento, linha central, dividir",
+    "square-axis-vertical": "Quadrado com eixo vertical, alinhamento, linha central, dividir",
+    "square-bookmark": "Marcador de página em quadrado, álbum, salvar, favorito",
+    "swatch-book": "Catálogo de cores, mostruário, tinta, Pantone, tecido, tema",
+    "switch-camera": "Alternar câmera, câmera frontal, câmera traseira, selfie",
+    video: "Câmera de vídeo, vídeo, chamada de vídeo, filmar, gravar",
+    "video-off": "Câmera de vídeo riscada, vídeo desligado, sem imagem, só áudio",
+    videotape: "Fita de vídeo, VHS, filme, nostalgia, videocassete",
+    view: "Visualizar, olho, ver, olhar, pré-visualização",
+    wallpaper: "Papel de parede, plano de fundo, imagem da tela, decoração, estampa",
+    "zap-off": "Raio riscado, flash desligado, sem energia, sem eletricidade",
+  },
+};

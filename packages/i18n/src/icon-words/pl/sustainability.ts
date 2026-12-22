@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Ekologia",
+  icons: {
+    dam: "Zapora wodna, tama, hydroelektrownia, elektrownia wodna, energia, woda",
+    flower: "Kwiat, kwiatek, wiosna, roślina, ogród, kwiaciarnia",
+    "flower-2": "Kwiat z łodygą, tulipan, stokrotka, wiosna, ogród",
+    "house-plug": "Dom z wtyczką, prąd, energia, zasilanie, samowystarczalność",
+    leaf: "Liść, przyroda, roślina, eko, jesień, środowisko",
+    "leafy-green": "Warzywo liściaste, sałata, kapusta, szpinak, zielenina",
+    recycle: "Recykling, odpady, segregacja śmieci, ekologia, ponowne użycie",
+    "solar-panel": "Panel słoneczny, fotowoltaika, energia słoneczna, prąd, OZE",
+    sprout: "Kiełek, sadzonka, wzrost, nasiono, roślina, eko",
+    sun: "Słońce, pogoda, lato, jasny motyw, światło, jasność",
+    tractor: "Traktor, ciągnik, rolnik, rolnictwo, pole, żniwa",
+    "trash-leaf": "Kosz z liściem, bioodpady, kompost, odpady organiczne, resztki jedzenia",
+    "tree-deciduous": "Drzewo liściaste, las, park, przyroda, ogród",
+    "tree-palm": "Palma, wakacje, plaża, wyspa, tropiki",
+    "tree-pine": "Drzewo iglaste, sosna, choinka, świerk, las, zima",
+    trees: "Drzewa, las, park, przyroda, zieleń",
+    "utility-pole": "Słup elektryczny, linia energetyczna, prąd, słup telefoniczny, kable",
+    vegan: "Symbol wegański, weganizm, wegetariańskie, roślinne, bez mięsa",
+    "waves-arrow-down": "Fale ze strzałką w dół, odpływ, poziom wody, morze, spadek",
+    "waves-arrow-up": "Fale ze strzałką w górę, przypływ, poziom wody, morze, powódź",
+    "waves-horizontal": "Fale poziome, woda, morze, pływanie, ocean",
+    wind: "Wiatr, pogoda, powiew, wichura, powietrze",
+    "wind-arrow-down": "Wiatr ze strzałką w dół, ciśnienie, słabnący wiatr, prąd powietrza",
+    "wind-arrow-up": "Wiatr ze strzałką w górę, ciśnienie, porywisty wiatr, prąd powietrza",
+  },
+};

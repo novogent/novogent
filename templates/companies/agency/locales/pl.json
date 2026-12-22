@@ -1,0 +1,151 @@
+{
+  "title": "Agencja",
+  "promise": "Marketing i oprogramowanie dla klientów, od pierwszego leada do opłaconej faktury",
+  "fits": "Agencja albo studio, które pracuje dla klientów: marketing, treści, projektowanie, strony internetowe lub oprogramowanie, rozliczane miesięcznie, godzinowo albo za projekt.",
+  "units": {
+    "clients": "klientów",
+    "leads": "leadów"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Cała agencja: cele, plan i sprawy dla właściciela",
+      "priorities": "Priorytety między zespołami"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Operacje i finanse",
+      "keeps": {
+        "books": "Faktury, ewidencja czasu pracy, stawki i umowy",
+        "review": "Kontrola ryzykownych prac, zanim trafią na zewnątrz"
+      }
+    },
+    "sales": {
+      "purpose": "Nowi klienci"
+    },
+    "growth": {
+      "purpose": "Klienci marketingowi",
+      "keeps": {
+        "clients": "Klienci marketingowi: strategia i raporty tygodniowe",
+        "rest": "Zadania marketingowe, którymi nie zajmuje się jeszcze żaden Bot z zespołu"
+      },
+      "firstTask": "Opisz każdego klienta marketingowego na jednej stronie"
+    },
+    "delivery": {
+      "purpose": "Projekty programistyczne",
+      "when": "Gdy podpiszesz umowę na pierwszy projekt programistyczny albo dwa będą trwać jednocześnie",
+      "keeps": {
+        "projects": "Projekty programistyczne: kamienie milowe, ryzyka i odbiory przez klientów",
+        "queue": "Kolejka zadań zespołu realizacji"
+      },
+      "firstTask": "Zapisz wszystkie trwające projekty i ich kamienie milowe"
+    },
+    "seo": {
+      "purpose": "Pozycjonowanie w wyszukiwarkach",
+      "when": "Gdy trzech klientów płaci za pozycjonowanie",
+      "keeps": {
+        "rankings": "Pozycje w wyszukiwarkach, techniczne SEO i przekierowania każdego klienta"
+      },
+      "firstTask": "Zapisz pozycje każdego klienta w wyszukiwarkach"
+    },
+    "content": {
+      "purpose": "Artykuły, strony i e-maile",
+      "when": "Gdy klienci mają obiecane ponad dziesięć tekstów miesięcznie",
+      "keeps": {
+        "calendar": "Briefy, wersje robocze i kalendarz treści"
+      },
+      "firstTask": "Przygotuj każdemu klientowi treści na najbliższe cztery tygodnie"
+    },
+    "ads": {
+      "purpose": "Kampanie reklamowe",
+      "when": "Gdy działają ponad trzy konta reklamowe albo wydatki na reklamy przekraczają 10 000 USD miesięcznie",
+      "keeps": {
+        "campaigns": "Kampanie reklamowe: budżety, wydatki i zwrot"
+      },
+      "firstTask": "Zapisz wszystkie trwające kampanie i ich budżety"
+    },
+    "social": {
+      "purpose": "Media społecznościowe",
+      "when": "Gdy co najmniej dwóch klientów publikuje posty codziennie",
+      "keeps": {
+        "posts": "Posty, zgody na ich publikację i odpowiedzi dla społeczności"
+      },
+      "firstTask": "Zapisz wszystkie zaplanowane posty i zgody na ich publikację"
+    },
+    "design": {
+      "purpose": "Ekrany i systemy projektowe",
+      "when": "Gdy każdy nowy projekt musi czekać na projekt graficzny",
+      "keeps": {
+        "screens": "Ekrany, systemy projektowe i akceptacje projektów graficznych"
+      },
+      "firstTask": "Zbierz projekty graficzne wszystkich klientów w jednym miejscu"
+    },
+    "dev": {
+      "purpose": "Kod klientów",
+      "when": "Gdy `delivery` co tydzień ma kod do napisania",
+      "keeps": {
+        "code": "Kod klientów: każda zmiana jest sprawdzana, zanim zostanie zgłoszona jako ukończona"
+      }
+    },
+    "qa": {
+      "purpose": "Testy",
+      "when": "Gdy co tydzień wychodzi nowa wersja albo klient dwa razy w miesiącu znajdzie przeoczony błąd",
+      "keeps": {
+        "tests": "Testy, kontrole przed wydaniem i zgłoszenia błędów"
+      },
+      "firstTask": "Uruchom testy każdego projektu i przygotuj jego listę kontrolną przed wydaniem"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Konta klientów w narzędziach wyszukiwarek",
+      "use": "Odczytuje pozycje i błędy indeksowania"
+    },
+    "ads": {
+      "name": "Konta reklamowe klientów",
+      "use": "Odczytuje wyniki i zmienia budżety w ramach zatwierdzonej kwoty"
+    },
+    "social": {
+      "name": "Konta klientów w mediach społecznościowych",
+      "use": "Publikuje zatwierdzone posty i czyta odpowiedzi"
+    }
+  },
+  "goals": {
+    "revenue": "Miesięczny przychód cykliczny",
+    "clients": "Klienci rozliczani miesięcznie",
+    "onTime": "Kamienie milowe ukończone na czas",
+    "leads": "Kwalifikowane leady w tym miesiącu",
+    "adReturn": "Zwrot z reklam klientów w tym miesiącu"
+  },
+  "policy": {
+    "act": "Praca dla klientów w ramach podpisanego zakresu, cennika i zatwierdzonego budżetu: pisanie, tworzenie, publikowanie w wersji testowej, przesuwanie środków w ramach budżetu.",
+    "record": "Zmiany budżetu o ponad 10%, wdrożenia produkcyjne, wszystko, co trafia do klienta w imieniu agencji.",
+    "contracts": "Podpisanie, zmiana lub rozwiązanie umowy z klientem.",
+    "prices": "Cena, rabat lub opłata miesięczna spoza cennika.",
+    "release": "Wdrożenie produkcyjne oprogramowania klienta bez jego pisemnej zgody.",
+    "claims": "Twierdzenia o zdrowiu, finansach lub prawie w tekstach klienta, zanim zatwierdzi je ekspert."
+  },
+  "routines": {
+    "brief": "Poranny skrót",
+    "goals": "Realizacja celów",
+    "leads": "Leady do kontaktu",
+    "money": "Płatności do dopilnowania",
+    "unbilled": "Prace bez faktury",
+    "reports": "Tygodniowe raporty dla klientów",
+    "pace": "Kampanie niezgodne z budżetem",
+    "content": "Treści do przygotowania",
+    "posts": "Posty czekające na zgodę",
+    "ranks": "Spadki w wyszukiwarkach",
+    "milestones": "Zagrożone kamienie milowe",
+    "tests": "Nocne testy",
+    "review": "Miesięczny przegląd zespołu"
+  },
+  "groups": {
+    "leads": "Liderzy zespołów",
+    "growth": "Zespół marketingu",
+    "delivery": "Zespół realizacji"
+  },
+  "records": {
+    "rankings": "Pozycje w wyszukiwarkach"
+  }
+}

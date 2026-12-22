@@ -1,0 +1,26 @@
+{
+  "title": "Projectstatus",
+  "promise": "Welke projecten op schema liggen en welke niet",
+  "use": "Lopende projecten met hun volgende mijlpaal, de datum en of die op schema ligt",
+  "page": {
+    "ontime": "projecten op schema",
+    "on-track": "Op schema",
+    "at-risk": "In gevaar",
+    "late": "Te laat"
+  },
+  "sample": {
+    "at": "Maandag 14 december",
+    "a": "Klantportaal",
+    "aclient": "Atlas Logistiek",
+    "amile": "Bèta naar de klant",
+    "adue": "Vrijdag",
+    "anote": "Wacht op testaccounts",
+    "b": "Bestelapp",
+    "bclient": "Café Blue Cup",
+    "bmile": "Release in de appstore",
+    "bdue": "18 december",
+    "c": "Eigen website",
+    "cmile": "Eerste versie",
+    "cdue": "8 januari"
+  }
+}

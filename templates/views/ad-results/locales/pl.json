@@ -1,0 +1,19 @@
+{
+  "title": "Wyniki reklam",
+  "promise": "Ile każda kampania wydała i ile przyniosła",
+  "use": "Wyniki kampanii reklamowych w danym okresie: wydatki, sprzedaż i zwrot z każdej kampanii",
+  "page": {
+    "return": "zwrotu z wydatków na reklamy",
+    "spent": "Wydano",
+    "sales": "Sprzedaż",
+    "orders": "Konwersje"
+  },
+  "sample": {
+    "period": "1–7 grudnia",
+    "a": "Zimowa wyprzedaż",
+    "b": "Nowości",
+    "c": "Pomysły na prezent",
+    "search": "Wyszukiwarka",
+    "social": "Media społecznościowe"
+  }
+}

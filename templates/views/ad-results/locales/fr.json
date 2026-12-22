@@ -1,0 +1,19 @@
+{
+  "title": "Résultats publicitaires",
+  "promise": "Ce que chaque campagne a coûté et rapporté",
+  "use": "Les résultats des campagnes publicitaires sur une période : les dépenses, les ventes et le retour par campagne",
+  "page": {
+    "return": "la somme dépensée",
+    "spent": "Dépenses",
+    "sales": "Ventes",
+    "orders": "Conversions"
+  },
+  "sample": {
+    "period": "Du 1er au 7 décembre",
+    "a": "Soldes d’hiver",
+    "b": "Nouveautés",
+    "c": "Idées cadeaux",
+    "search": "Recherche",
+    "social": "Réseaux sociaux"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Lejek sprzedaży",
+  "promise": "Ile leadów jest na każdym etapie",
+  "use": "Na jakim etapie są leady, ile z nich zostaje klientami i kim zająć się najpierw",
+  "page": {
+    "won": "leadów zostało klientami",
+    "next": "Następne"
+  },
+  "sample": {
+    "period": "Grudzień",
+    "new": "Nowe",
+    "talk": "W rozmowach",
+    "offer": "Wysłana oferta",
+    "won": "Wygrane",
+    "a": "Hotel Bayview",
+    "astep": "Zadzwoń w sprawie oferty",
+    "b": "Oak Street Dental",
+    "bstep": "Wyślij cennik",
+    "today": "dziś",
+    "friday": "piątek"
+  }
+}

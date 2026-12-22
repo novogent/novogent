@@ -1,0 +1,17 @@
+{
+  "title": "Stok",
+  "promise": "Yang akan habis lebih dulu",
+  "use": "Jumlah stok produk dibandingkan batas pesan ulangnya, paling sedikit di atas",
+  "page": {
+    "low": "perlu dipesan ulang",
+    "of": "batas"
+  },
+  "sample": {
+    "at": "Hari ini, 08.00",
+    "a": "Celemek linen",
+    "b": "Nampan kayu ek",
+    "c": "Cangkir keramik",
+    "d": "Serbet katun",
+    "anote": "40 datang hari Jumat"
+  }
+}

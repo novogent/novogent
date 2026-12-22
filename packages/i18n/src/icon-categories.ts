@@ -14,6 +14,13 @@ export interface IconCategory {
 export const iconWords: Partial<Record<Language, () => Promise<Record<string, Translated>>>> = {
   es: () => import("./icon-words/es").then((module) => module.iconWords),
   ar: () => import("./icon-words/ar").then((module) => module.iconWords),
+  "pt-BR": () => import("./icon-words/pt-BR").then((module) => module.iconWords),
+  fr: () => import("./icon-words/fr").then((module) => module.iconWords),
+  de: () => import("./icon-words/de").then((module) => module.iconWords),
+  it: () => import("./icon-words/it").then((module) => module.iconWords),
+  nl: () => import("./icon-words/nl").then((module) => module.iconWords),
+  pl: () => import("./icon-words/pl").then((module) => module.iconWords),
+  id: () => import("./icon-words/id").then((module) => module.iconWords),
 };
 
 /**

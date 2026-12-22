@@ -232,6 +232,8 @@ export const installer: Translated = {
     cloudflareToken: {
       label: "Cloudflare Tunnel برمز مميز",
       hint: "أنشئ النفق في لوحة تحكم Cloudflare والصق رمزه المميز؛ لا حاجة إلى متصفح هنا",
+      steps:
+        "1. في لوحة تحكم Cloudflare: Zero Trust > Networks > Tunnels > Create a tunnel (Cloudflared).\n2. أضف اسم مضيف عامًا (public hostname) واضبط خدمته على {{service}}\n3. انسخ الرمز المميز من أمر التثبيت الظاهر هناك (النص الطويل بعد --token).",
       token: "الرمز المميز للنفق",
       invalid: "لا يبدو هذا رمزًا مميزًا لنفق.",
     },

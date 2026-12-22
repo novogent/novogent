@@ -1,0 +1,61 @@
+import type { Translated } from "../../translation";
+
+export const account: Translated = {
+  name: "Accounts en toegang",
+  icons: {
+    "badge-exclamation-point": "Badge met uitroepteken, waarschuwing, let op, probleem, veiligheid",
+    ban: "Verbodsteken, verboden, blokkeren, stop, niet toegestaan, annuleren",
+    bookmark: "Bladwijzer, boekenlegger, bewaren, favoriet, later lezen, markeren",
+    "bookmark-check": "Bladwijzer met vinkje, bewaard, aan favorieten toegevoegd, opgeslagen",
+    "bookmark-minus": "Bladwijzer met min, uit favorieten halen, bladwijzer verwijderen",
+    "bookmark-off": "Bladwijzer doorgestreept, niet bewaard, geen favoriet, losgemaakt",
+    "bookmark-plus": "Bladwijzer met plus, bladwijzer toevoegen, aan favorieten toevoegen, bewaren",
+    "bookmark-x": "Bladwijzer met kruisje, favoriet verwijderen, bladwijzer wissen, annuleren",
+    "circle-user": "Persoon in cirkel, profiel, account, gebruiker, avatar",
+    "circle-user-round": "Persoon afgerond in cirkel, profiel, account, gebruiker, avatar",
+    cog: "Tandwiel, instellingen, techniek, machine, systeem, radertje",
+    "file-user": "Bestand met persoon, cv, curriculum vitae, sollicitatie, personeelsdossier",
+    flag: "Vlag, markeren, doel, belangrijk, melden, land, mijlpaal",
+    "flag-off": "Vlag doorgestreept, markering weghalen, onbelangrijk, geen vlag",
+    "folder-user": "Map met persoon, persoonlijke map, klantdossier, personeel, profiel",
+    "log-in": "Inloggen, aanmelden, account, binnengaan, toegang, login",
+    "log-out": "Uitloggen, afmelden, account, verlaten, logout",
+    settings: "Instellingen, tandwiel, opties, voorkeuren, configuratie",
+    "settings-2": "Instellingen met schuifjes, voorkeuren, filter, opties",
+    "sliders-horizontal": "Horizontale schuifregelaars, instellingen, filter, regelen, schuifjes",
+    "sliders-vertical": "Verticale schuifregelaars, instellingen, mengpaneel, regelen, equalizer",
+    "square-arrow-right-enter":
+      "Pijl naar rechts het vierkant in, inloggen, meedoen, naar binnen, ingang",
+    "square-arrow-right-exit":
+      "Pijl naar rechts het vierkant uit, uitloggen, verlaten, naar buiten, uitgang",
+    "square-user": "Persoon in vierkant, profiel, account, gebruiker, pasfoto",
+    "square-user-round": "Persoon afgerond in vierkant, profiel, account, gebruiker, pasfoto",
+    user: "Persoon, gebruiker, profiel, account, klant, contact",
+    "user-check": "Persoon met vinkje, gevolgd, geaccepteerd, lid goedgekeurd, geverifieerd",
+    "user-cog": "Persoon met tandwiel, accountinstellingen, profiel, beheer",
+    "user-exclamation-point": "Persoon met uitroepteken, verdacht account, gemeld, accountprobleem",
+    "user-minus": "Persoon met min, ontvolgen, lid verwijderen, gebruiker verwijderen",
+    "user-pen": "Persoon met potlood, profiel bewerken, persoonsgegevens, account",
+    "user-plus": "Persoon met plus, gebruiker toevoegen, uitnodigen, volgen, nieuw lid",
+    "user-question-mark": "Persoon met vraagteken, onbekend, anoniem, niet geverifieerd, wie",
+    "user-round": "Persoon afgerond, gebruiker, profiel, account, klant",
+    "user-round-check": "Persoon afgerond met vinkje, gevolgd, geaccepteerd, lid goedgekeurd",
+    "user-round-cog": "Persoon afgerond met tandwiel, accountinstellingen, profiel, beheer",
+    "user-round-exclamation-point":
+      "Persoon afgerond met uitroepteken, verdacht account, waarschuwing, accountprobleem",
+    "user-round-minus":
+      "Persoon afgerond met min, ontvolgen, lid verwijderen, gebruiker verwijderen",
+    "user-round-pen": "Persoon afgerond met potlood, profiel bewerken, persoonsgegevens, account",
+    "user-round-plus":
+      "Persoon afgerond met plus, gebruiker toevoegen, uitnodigen, volgen, nieuw lid",
+    "user-round-question-mark": "Persoon afgerond met vraagteken, onbekend, anoniem, wie",
+    "user-round-search": "Persoon afgerond met vergrootglas, iemand zoeken, kandidaat, werving",
+    "user-round-star":
+      "Persoon afgerond met ster, beheerder, favoriet contact, topmedewerker, leider",
+    "user-round-x": "Persoon afgerond met kruisje, lid verwijderen, blokkeren, afgewezen",
+    "user-search": "Persoon met vergrootglas, iemand zoeken, kandidaat, werving, vacature",
+    "user-star": "Persoon met ster, beheerder, favoriet contact, topmedewerker, leider",
+    "user-x": "Persoon met kruisje, lid verwijderen, blokkeren, afgewezen",
+    "venetian-mask": "Venetiaans masker, masker, gemaskerd bal, carnaval, incognito, anoniem",
+  },
+};

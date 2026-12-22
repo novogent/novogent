@@ -1,0 +1,26 @@
+{
+  "title": "Status proyek",
+  "promise": "Proyek yang tepat waktu dan yang tidak",
+  "use": "Proyek yang berjalan beserta tahap penting berikutnya, tanggalnya, dan apakah tepat waktu",
+  "page": {
+    "ontime": "proyek tepat waktu",
+    "on-track": "Tepat waktu",
+    "at-risk": "Berisiko",
+    "late": "Terlambat"
+  },
+  "sample": {
+    "at": "Senin, 14 Desember",
+    "a": "Portal pelanggan",
+    "aclient": "Atlas Logistik",
+    "amile": "Versi beta ke klien",
+    "adue": "Jumat",
+    "anote": "Menunggu akun uji coba",
+    "b": "Aplikasi pemesanan",
+    "bclient": "Kafe Blue Cup",
+    "bmile": "Rilis di toko aplikasi",
+    "bdue": "18 Desember",
+    "c": "Situs web sendiri",
+    "cmile": "Draf pertama",
+    "cdue": "8 Januari"
+  }
+}

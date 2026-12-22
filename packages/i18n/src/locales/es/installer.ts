@@ -242,6 +242,8 @@ export const installer: Translated = {
     cloudflareToken: {
       label: "Cloudflare Tunnel con un token",
       hint: "Crea el túnel en el panel de Cloudflare y pega su token; aquí no hace falta navegador",
+      steps:
+        "1. En el panel de Cloudflare: Zero Trust > Networks > Tunnels > Create a tunnel (Cloudflared).\n2. Agrega un public hostname y pon como servicio {{service}}\n3. Copia el token del comando de instalación que aparece ahí (el texto largo después de --token).",
       token: "Token del túnel",
       invalid: "Eso no parece el token de un túnel.",
     },

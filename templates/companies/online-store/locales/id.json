@@ -1,0 +1,69 @@
+{
+  "title": "Toko online",
+  "promise": "Pesanan, stok, dan pelanggan toko, diurus setiap hari",
+  "fits": "Toko yang berjualan online, di situs sendiri atau marketplace: produk buatan sendiri, barang yang dibeli untuk dijual lagi, atau barang yang dikirim pemasok.",
+  "main": {
+    "keeps": {
+      "whole": "Seluruh toko: tujuan, rencana, dan hal yang perlu sampai ke pemilik",
+      "suppliers": "Pembicaraan dengan pemasok dan mitra"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Stok, pesanan, dan pengiriman",
+      "keeps": {
+        "stock": "Jumlah stok, batas pesan ulang, dan pembelian",
+        "orders": "Pesanan dari masuk sampai diterima, dan barang yang dikembalikan"
+      }
+    },
+    "marketing": {
+      "when": "Toko beriklan setiap bulan, atau memposting lebih dari dua kali seminggu"
+    },
+    "finance": {
+      "when": "Ada lebih dari sepuluh tagihan pemasok sebulan, atau sampai tanggal lima pemilik belum tahu laba bulan sebelumnya",
+      "keeps": {
+        "money": "Tagihan pemasok, pencairan dana, dan hasil bulan ini"
+      },
+      "firstTask": "Tulis pemasukan dan biaya bulan lalu"
+    },
+    "catalog": {
+      "purpose": "Halaman produk",
+      "when": "Ada lebih dari tiga puluh halaman produk, atau pertanyaan yang sama tentang produk muncul lima kali seminggu",
+      "keeps": {
+        "pages": "Halaman produk dan gaya bahasa toko"
+      },
+      "firstTask": "Nilai setiap halaman produk dan tulis ulang yang paling lemah"
+    }
+  },
+  "goals": {
+    "sales": "Penjualan bulan ini",
+    "shipped": "Pesanan yang dikirim tepat waktu",
+    "answered": "Pertanyaan yang dijawab tepat waktu"
+  },
+  "policy": {
+    "act": "Pekerjaan toko sehari-hari yang sesuai aturan: menjawab pelanggan, membetulkan jumlah stok, memesan ulang dalam batas, mengganti produk cacat, menulis halaman dan postingan.",
+    "record": "Pengembalian dana, pembelian, janji pengiriman baru, dan perubahan pada halaman produk yang sudah tayang.",
+    "refunds": "Pengembalian dana di atas jumlah yang diizinkan aturan toko, atau di luar masa pengembalian.",
+    "prices": "Mengubah harga, diskon, atau ongkos kirim.",
+    "claims": "Klaim tentang kesehatan, keamanan, atau bahan yang belum dikonfirmasi pemasok secara tertulis.",
+    "suppliers": "Pemasok baru, atau perjanjian dengan pemasok."
+  },
+  "routines": {
+    "brief": "Ringkasan pagi",
+    "goals": "Perkembangan tujuan",
+    "sync": "Salin pesanan dan stok toko",
+    "stock": "Stok menipis dan pesanan terlambat",
+    "tickets": "Pelanggan yang menunggu",
+    "questions": "Yang ditanyakan pelanggan",
+    "pace": "Kampanye yang melenceng dari anggaran",
+    "content": "Konten dan postingan yang harus terbit",
+    "money": "Tagihan jatuh tempo",
+    "review": "Tinjauan tim bulanan"
+  },
+  "groups": {
+    "shop": "Tim toko"
+  },
+  "records": {
+    "bills": "Tagihan yang harus dibayar"
+  }
+}

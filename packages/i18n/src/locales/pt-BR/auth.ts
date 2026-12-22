@@ -1,0 +1,36 @@
+import type { Translated } from "../../translation";
+
+export const auth: Translated = {
+  signIn: "Entrar",
+  signOut: "Sair",
+  welcomeBack: "Que bom ver você de novo",
+  signInHint: "Primeira vez aqui? Peça um link de convite a quem instalou o Novogent.",
+  ownerTitle: "Configure o Novogent",
+  ownerIntro:
+    "Você é a primeira pessoa aqui. Pode gerenciar este espaço de trabalho e convidar outras pessoas.",
+  ownerCode: "Código de configuração",
+  ownerCodeHint:
+    "O código que aparece no fim da instalação ou, em um contêiner, NOVOGENT_OWNER_CODE.",
+  ownerCodeMissing: "Digite o código de configuração",
+  invitedTitle: "Você recebeu um convite",
+  invitedIntro: "Crie uma conta para trabalhar com os Bots deste espaço de trabalho.",
+  createAccount: "Criar conta",
+  toSignIn: "Ir para o login",
+  unreachable: "Sem conexão com o Novogent no momento.",
+  name: "Nome",
+  email: "E-mail",
+  password: "Senha",
+  submitting: "Só um momento…",
+  invalidEmail: "Digite um e-mail válido",
+  shortName: "Use pelo menos 2 caracteres",
+  shortPassword: "Use pelo menos 8 caracteres",
+  signInWithPasskey: "Entrar com chave de acesso",
+  signInWithPassword: "Entrar com senha",
+  orPassword: "Ou use seu e-mail e sua senha",
+  passkeyWaiting: "Esperando sua chave de acesso…",
+  createAccountWithPasskey: "Criar conta com chave de acesso",
+  createAccountWithPassword: "Criar conta com senha",
+  usePasswordInstead: "Usar uma senha",
+  usePasskeyInstead: "Usar uma chave de acesso",
+  passkeyNotHere: "Chaves de acesso não funcionam neste endereço, então esta conta usa senha.",
+};

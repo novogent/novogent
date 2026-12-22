@@ -1,0 +1,20 @@
+{
+  "title": "Domande dei clienti",
+  "promise": "Cosa hanno chiesto i clienti e chi aspetta ancora",
+  "use": "Le domande dei clienti in un periodo: risolte, ancora aperte, in ritardo e gli argomenti più frequenti",
+  "page": {
+    "solved": "risolte",
+    "open": "Aperte",
+    "late": "In ritardo",
+    "answer": "Tempo di risposta",
+    "topics": "Più richiesti"
+  },
+  "sample": {
+    "period": "Questa settimana",
+    "answer": "2 ore",
+    "a": "Dov’è il mio ordine?",
+    "acause": "L’email con il tracciamento parte con un giorno di ritardo",
+    "b": "Resi",
+    "c": "Taglie"
+  }
+}

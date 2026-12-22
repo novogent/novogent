@@ -1,0 +1,23 @@
+{
+  "title": "Software",
+  "promise": "Entwickelt, testet und repariert deine Software",
+  "purpose": "Code, Tests und Releases",
+  "keeps": {
+    "projects": "Softwareprojekte und ihre Meilensteine, in records/projects und records/milestones",
+    "code": "Der Code unter projects/ und seine Tests"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Das Code-Repository",
+      "use": "Liest den Code und arbeitet in Branches"
+    }
+  },
+  "routines": {
+    "milestones-due": "Gefährdete Meilensteine"
+  },
+  "firstTask": "Bring jedes Projekt zum Laufen und notiere seinen Stand",
+  "records": {
+    "projects": "Softwareprojekte",
+    "milestones": "Meilensteine"
+  }
+}

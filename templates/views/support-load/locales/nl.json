@@ -1,0 +1,20 @@
+{
+  "title": "Vragen van klanten",
+  "promise": "Wat klanten vroegen en wie nog wacht",
+  "use": "Vragen van klanten over een periode: opgelost, nog open, te laat en de onderwerpen die het vaakst terugkomen",
+  "page": {
+    "solved": "opgelost",
+    "open": "Open",
+    "late": "Te laat",
+    "answer": "Antwoordtijd",
+    "topics": "Meest gevraagd"
+  },
+  "sample": {
+    "period": "Deze week",
+    "answer": "2 uur",
+    "a": "Waar is mijn bestelling?",
+    "acause": "De e-mail met track-and-trace gaat een dag te laat weg",
+    "b": "Retouren",
+    "c": "Maten"
+  }
+}

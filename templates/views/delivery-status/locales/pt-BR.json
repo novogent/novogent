@@ -1,0 +1,26 @@
+{
+  "title": "Status dos projetos",
+  "promise": "Quais projetos estão no prazo e quais não estão",
+  "use": "Projetos em andamento com o próximo marco, a data dele e se está no prazo",
+  "page": {
+    "ontime": "projetos no prazo",
+    "on-track": "No prazo",
+    "at-risk": "Em risco",
+    "late": "Atrasado"
+  },
+  "sample": {
+    "at": "Segunda-feira, 14 de dezembro",
+    "a": "Portal do cliente",
+    "aclient": "Atlas Logística",
+    "amile": "Beta para o cliente",
+    "adue": "Sexta-feira",
+    "anote": "Esperando as contas de teste",
+    "b": "App de pedidos",
+    "bclient": "Blue Cup Café",
+    "bmile": "Lançamento nas lojas",
+    "bdue": "18 de dezembro",
+    "c": "Nosso site",
+    "cmile": "Primeira versão",
+    "cdue": "8 de janeiro"
+  }
+}

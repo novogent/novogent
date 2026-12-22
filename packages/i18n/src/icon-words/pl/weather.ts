@@ -1,0 +1,43 @@
+import type { Translated } from "../../translation";
+
+export const weather: Translated = {
+  name: "Pogoda",
+  icons: {
+    cloud: "Chmura, pogoda, niebo, zachmurzenie, przechowywanie w chmurze",
+    "cloud-drizzle": "Chmura z mżawką, mżawka, lekki deszcz, pogoda",
+    "cloud-exclamation-point":
+      "Chmura z wykrzyknikiem, problem z połączeniem, błąd synchronizacji, ostrzeżenie",
+    "cloud-fog": "Chmura z mgłą, mgła, widoczność, pogoda",
+    "cloud-hail": "Chmura z gradem, grad, gradobicie, opady, burza",
+    "cloud-lightning": "Chmura z piorunem, burza, błyskawica, grzmot, pogoda",
+    "cloud-moon": "Chmura z księżycem, noc, zachmurzenie, pogoda nocą",
+    "cloud-moon-rain": "Chmura z księżycem i deszczem, deszcz w nocy, przelotne opady, pogoda",
+    "cloud-off": "Przekreślona chmura, offline, brak połączenia, brak synchronizacji",
+    "cloud-rain": "Chmura z deszczem, deszcz, opady, ulewa, pogoda",
+    "cloud-rain-wind": "Chmura z deszczem i wiatrem, ulewa, wichura, burza, pogoda",
+    "cloud-snow": "Chmura ze śniegiem, śnieg, śnieżyca, zamieć, zima, pogoda",
+    "cloud-sun": "Chmura ze słońcem, częściowe zachmurzenie, przejaśnienia, pogoda",
+    "cloud-sun-rain": "Chmura ze słońcem i deszczem, przelotny deszcz, wiosenny deszcz, pogoda",
+    cloudy: "Chmury, pochmurno, zachmurzenie, pogoda, niebo",
+    droplet: "Kropla, woda, płyn, deszcz, wilgoć, krew",
+    "droplet-off": "Przekreślona kropla, brak wody, sucho, wodoodporny, susza",
+    droplets: "Krople, woda, wilgotność, deszcz, pot, rosa",
+    flame: "Płomień, ogień, pożar, gorące, popularne, żar",
+    haze: "Zamglenie, mgiełka, mgła, horyzont, pogoda, smog",
+    parasol: "Parasol plażowy, plaża, lato, cień, morze, wakacje",
+    rainbow: "Tęcza, kolory, po deszczu, pogoda, nadzieja",
+    snowflake: "Płatek śniegu, śnieg, zima, zimno, mróz, śnieżynka",
+    "sun-snow": "Słońce i śnieg, pory roku, ciepło i zimno, klimatyzacja, temperatura",
+    sunrise: "Wschód słońca, świt, poranek, rano, brzask",
+    sunset: "Zachód słońca, wieczór, zmierzch, zmrok",
+    thermometer: "Termometr, temperatura, gorączka, stopnie, pogoda",
+    "thermometer-snowflake":
+      "Termometr z płatkiem śniegu, mróz, zimno, niska temperatura, przymrozek",
+    "thermometer-sun": "Termometr ze słońcem, upał, gorąco, wysoka temperatura, lato",
+    tornado: "Tornado, trąba powietrzna, huragan, wichura, katastrofa",
+    umbrella: "Parasolka, parasol, deszcz, ubezpieczenie, ochrona, pogoda",
+    "umbrella-off": "Przekreślona parasolka, bez ubezpieczenia, bez ochrony, bez deszczu",
+    "waves-vertical": "Fale pionowe, para, ciepło, gorące, dym, zapach, sauna",
+    zap: "Błyskawica, piorun, prąd, energia, szybko, lampa błyskowa",
+  },
+};

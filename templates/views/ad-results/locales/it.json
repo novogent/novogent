@@ -1,0 +1,19 @@
+{
+  "title": "Risultati degli annunci",
+  "promise": "Quanto ha speso e quanto ha reso ogni campagna",
+  "use": "I risultati delle campagne pubblicitarie in un periodo: spesa, vendite e ritorno per campagna",
+  "page": {
+    "return": "di ritorno per ogni 1 speso",
+    "spent": "Spesa",
+    "sales": "Vendite",
+    "orders": "Conversioni"
+  },
+  "sample": {
+    "period": "1-7 dicembre",
+    "a": "Saldi invernali",
+    "b": "Nuovi arrivi",
+    "c": "Idee regalo",
+    "search": "Ricerca",
+    "social": "Social"
+  }
+}

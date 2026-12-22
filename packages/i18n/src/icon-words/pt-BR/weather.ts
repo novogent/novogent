@@ -1,0 +1,43 @@
+import type { Translated } from "../../translation";
+
+export const weather: Translated = {
+  name: "Clima",
+  icons: {
+    cloud: "Nuvem, tempo, céu, nublado, armazenamento na nuvem",
+    "cloud-drizzle": "Nuvem com garoa, chuvisco, chuva fina, previsão do tempo",
+    "cloud-exclamation-point":
+      "Nuvem com exclamação, erro de sincronização, problema de conexão, alerta",
+    "cloud-fog": "Nuvem com neblina, nevoeiro, cerração, previsão do tempo",
+    "cloud-hail": "Nuvem com granizo, chuva de granizo, tempestade, previsão do tempo",
+    "cloud-lightning": "Nuvem com raio, tempestade, trovão, relâmpago, trovoada",
+    "cloud-moon": "Nuvem com lua, noite, parcialmente nublado, previsão do tempo",
+    "cloud-moon-rain": "Nuvem com lua e chuva, chuva à noite, pancadas, previsão do tempo",
+    "cloud-off": "Nuvem riscada, offline, sem conexão, não sincronizado",
+    "cloud-rain": "Nuvem com chuva, chuvoso, pancadas de chuva, previsão do tempo",
+    "cloud-rain-wind": "Nuvem com chuva e vento, temporal, tempestade, previsão do tempo",
+    "cloud-snow": "Nuvem com neve, nevasca, nevando, inverno, frio",
+    "cloud-sun": "Nuvem com sol, parcialmente nublado, dia, previsão do tempo",
+    "cloud-sun-rain": "Nuvem com sol e chuva, chuva passageira, pancadas, previsão do tempo",
+    cloudy: "Nublado, nuvens, tempo fechado, céu encoberto, previsão do tempo",
+    droplet: "Gota, água, líquido, pingo, umidade, sangue",
+    "droplet-off": "Gota riscada, sem água, falta de água, seco, impermeável",
+    droplets: "Gotas, água, umidade, chuva, suor, pingos",
+    flame: "Chama, fogo, incêndio, quente, em alta, popular",
+    haze: "Névoa seca, bruma, neblina, horizonte, tempo",
+    parasol: "Guarda-sol, praia, verão, sombra, sol, férias",
+    rainbow: "Arco-íris, cores, depois da chuva, esperança, LGBT",
+    snowflake: "Floco de neve, frio, inverno, congelar, gelo, ar-condicionado",
+    "sun-snow": "Sol e neve, quente e frio, estações do ano, temperatura, climatização",
+    sunrise: "Nascer do sol, manhã, amanhecer, cedo, alvorada",
+    sunset: "Pôr do sol, fim de tarde, entardecer, anoitecer, paisagem",
+    thermometer: "Termômetro, temperatura, febre, graus, clima",
+    "thermometer-snowflake":
+      "Termômetro com floco de neve, frio, congelando, temperatura baixa, inverno",
+    "thermometer-sun": "Termômetro com sol, calor, temperatura alta, verão, quente",
+    tornado: "Tornado, furacão, ciclone, tempestade, vendaval, redemoinho",
+    umbrella: "Guarda-chuva, chuva, proteção, seguro, sombrinha",
+    "umbrella-off": "Guarda-chuva riscado, sem seguro, sem proteção, desprotegido",
+    "waves-vertical": "Ondas verticais, vapor, calor, fumaça, cheiro, fervendo, sauna",
+    zap: "Raio, energia, eletricidade, relâmpago, rápido, flash",
+  },
+};

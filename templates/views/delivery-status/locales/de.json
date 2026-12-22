@@ -1,0 +1,26 @@
+{
+  "title": "Projektstatus",
+  "promise": "Welche Projekte im Zeitplan liegen und welche nicht",
+  "use": "Laufende Projekte mit ihrem nächsten Meilenstein, seinem Termin und ob er pünktlich ist",
+  "page": {
+    "ontime": "Projekte im Zeitplan",
+    "on-track": "Pünktlich",
+    "at-risk": "Gefährdet",
+    "late": "Verspätet"
+  },
+  "sample": {
+    "at": "Montag, 14. Dezember",
+    "a": "Kundenportal",
+    "aclient": "Atlas Logistik",
+    "amile": "Beta an den Kunden",
+    "adue": "Freitag",
+    "anote": "Wartet auf Testkonten",
+    "b": "Bestell-App",
+    "bclient": "Blue Cup Café",
+    "bmile": "Veröffentlichung im Store",
+    "bdue": "18. Dezember",
+    "c": "Eigene Website",
+    "cmile": "Erster Entwurf",
+    "cdue": "8. Januar"
+  }
+}

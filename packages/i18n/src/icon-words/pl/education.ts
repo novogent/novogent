@@ -1,0 +1,40 @@
+import type { Translated } from "../../translation";
+
+export const education: Translated = {
+  name: "Edukacja",
+  icons: {
+    backpack: "Plecak, tornister, szkoła, wycieczka, podróż, biwak, uczeń",
+    book: "Książka, czytanie, biblioteka, powieść, lektura, literatura, nauka",
+    "book-bookmark": "Książka z zakładką, ostatnio czytane, na później, czytanie, źródło",
+    "book-check": "Książka z haczykiem, przeczytane, ukończone, egzamin, przerobione",
+    "book-copy": "Kopia książki, książki, powiel, skopiuj, lista lektur, repozytorium",
+    "book-exclamation-point": "Książka z wykrzyknikiem, ważne, ostrzeżenie, uwaga, regulamin",
+    "book-minus": "Książka z minusem, usuń książkę, cenzura, zakazane",
+    "book-open": "Otwarta książka, czytanie, lekcja, strony, nauka, czasopismo",
+    "book-open-check":
+      "Otwarta książka z haczykiem, przeczytane, lekcja skończona, egzamin, praca domowa",
+    "book-open-text": "Otwarta książka z tekstem, instrukcja, dokumentacja, baza wiedzy, wiki",
+    "book-plus": "Książka z plusem, dodaj książkę, nowa książka, lista lektur, biblioteka",
+    "book-search": "Książka z lupą, szukaj książki, badania, biblioteka, źródła",
+    calculator: "Kalkulator, liczenie, obliczenia, budżet, księgowość, matematyka",
+    eraser: "Gumka do mazania, gumka, wymaż, ołówek, szkoła, popraw",
+    "graduation-cap":
+      "Biret, czapka absolwenta, studia, uczelnia, dyplom, student, ukończenie szkoły",
+    highlighter: "Zakreślacz, marker, wyróżnij, zaznacz, podkreśl, notatki",
+    lectern: "Mównica, pulpit, przemówienie, konferencja, wykład, prezentacja",
+    library: "Regał z książkami, biblioteka, książki, półka, czytanie, zbiory",
+    "library-big": "Duży regał z książkami, biblioteka, książki, archiwum, półka",
+    notebook: "Notes, zeszyt, notatnik, notatki, pamiętnik, terminarz, artykuły papiernicze",
+    "notebook-pen": "Notes z długopisem, zanotuj, notatki, pisanie, lekcja, pamiętnik",
+    "notepad-text": "Notatnik, notatki, blok, kartka, terminarz, zapiski",
+    "notepad-text-dashed": "Notatnik z przerywaną linią, szkic, szablon, wersja robocza, blok",
+    "pencil-ruler": "Ołówek i linijka, projektowanie, rysunek, wymiary, architekt, szkoła",
+    presentation: "Prezentacja, tablica, slajdy, PowerPoint, spotkanie, lekcja, szkolenie",
+    ruler: "Linijka, miara, długość, centymetry, szkoła, kreślenie",
+    "ruler-dimension-line": "Linijka z linią wymiarową, wymiar, długość, szerokość, centymetry",
+    school: "Szkoła, nauka, uczeń, lekcje, nauczyciel, klasa",
+    "scratch-blocks": "Klocki do kodowania, Scratch, programowanie dla dzieci, nauka, robotyka",
+    "square-library": "Regał z książkami w kwadracie, biblioteka, książki, czytanie, nauka",
+    university: "Uniwersytet, uczelnia, wydział, studia, student, kampus, politechnika",
+  },
+};

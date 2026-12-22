@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const accessibility: Translated = {
+  name: "Toegankelijkheid",
+  icons: {
+    ad: "Advertentie, reclame, promotie, marketing, campagne, sponsor",
+    "badge-info": "Badge met infoteken, informatie, hulp, uitleg",
+    "badge-question-mark": "Badge met vraagteken, hulp, vraag, ondersteuning",
+    captions: "Ondertiteling, ondertitels, film, vertaling, transcriptie",
+    "captions-off": "Ondertiteling doorgestreept, zonder ondertitels, ondertiteling uit, film",
+    "circle-question-mark": "Vraagteken in cirkel, hulp, vraag, help, ondersteuning, onbekend",
+    "closed-caption":
+      "CC, ondertiteling voor doven en slechthorenden, closed captions, film, televisie",
+    contrast: "Contrast, scherminstellingen, helderheid, donker en licht, weergave",
+    ear: "Oor, horen, luisteren, geluid, gehoor",
+    "ear-off": "Oor doorgestreept, doof, slechthorend, gehoorverlies, stilte",
+    eclipse: "Zonsverduistering, eclips, maansverduistering, ruimte, donkere modus",
+    elevator: "Lift, verdieping, gebouw, lobby, etage",
+    eye: "Oog, kijken, bekijken, zichtbaar, tonen, voorbeeld",
+    "eye-closed": "Gesloten oog, dicht oog, verbergen, slapen, onzichtbaar",
+    "eye-dashed": "Oog met streepjeslijn, half zichtbaar, verborgen, onzichtbaar",
+    "eye-off": "Oog doorgestreept, verbergen, niet tonen, wachtwoord verbergen, onzichtbaar",
+    glasses: "Bril, opticien, lezen, ogen, leesbril",
+    info: "Info, informatie, over, hulp, uitleg, details",
+    "life-buoy": "Reddingsboei, hulp, klantenservice, redden, zee, veiligheid, ondersteuning",
+    moon: "Maan, nacht, donkere modus, slapen, halve maan",
+    "moon-star": "Maan met ster, nacht, slapen, ramadan, halve maan",
+    mouth: "Mond, praten, lippen, smaak, tanden, spreken",
+    "mouth-off": "Mond doorgestreept, stil, niet praten, zwijgen, geen smaak",
+    "scan-search": "Scankader met vergrootglas, zoeken in afbeelding, voorbeeld, inzoomen",
+    speech: "Pratende persoon, spreken, spraak, stem, voorlezen, logopedie",
+    "sun-dim": "Zwakke zon, lage helderheid, gedimd, schermhelderheid",
+    "sun-medium": "Zon met gemiddelde helderheid, gemiddelde helderheid, schermhelderheid, weer",
+    "sun-moon": "Zon en maan, dag en nacht, automatisch thema, donkere modus",
+    "zoom-in": "Inzoomen, vergrootglas, vergroten, dichterbij, detail",
+    "zoom-out": "Uitzoomen, vergrootglas, verkleinen, verder weg, overzicht",
+  },
+};

@@ -1,0 +1,20 @@
+{
+  "title": "Kundenfragen",
+  "promise": "Was Kunden gefragt haben und wer noch wartet",
+  "use": "Kundenfragen in einem Zeitraum: gelöste, offene, verspätete und die häufigsten Themen",
+  "page": {
+    "solved": "gelöst",
+    "open": "Offen",
+    "late": "Verspätet",
+    "answer": "Antwortzeit",
+    "topics": "Am häufigsten gefragt"
+  },
+  "sample": {
+    "period": "Diese Woche",
+    "answer": "2 Stunden",
+    "a": "Wo ist meine Bestellung?",
+    "acause": "Die E-Mail zur Sendungsverfolgung kommt einen Tag zu spät",
+    "b": "Rückgabe",
+    "c": "Größen"
+  }
+}

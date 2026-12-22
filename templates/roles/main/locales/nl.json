@@ -1,0 +1,9 @@
+{
+  "title": "Hoofdbot",
+  "promise": "Helpt met dagelijkse taken en stuurt andere Bots aan",
+  "purpose": "Doet je taken en schakelt andere Bots in als dat nodig is",
+  "keeps": {
+    "open": "Taken die je mij rechtstreeks geeft",
+    "plan": "Het werkruimteplan in company/plan, als je er een hebt"
+  }
+}

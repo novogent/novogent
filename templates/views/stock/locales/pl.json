@@ -1,0 +1,17 @@
+{
+  "title": "Stan magazynowy",
+  "promise": "Co skończy się najpierw",
+  "use": "Stany magazynowe produktów na tle progów ponownego zamówienia, od najniższych",
+  "page": {
+    "low": "do zamówienia",
+    "of": "próg"
+  },
+  "sample": {
+    "at": "Dziś, 08:00",
+    "a": "Lniany fartuch",
+    "b": "Dębowa taca",
+    "c": "Ceramiczny kubek",
+    "d": "Bawełniana serwetka",
+    "anote": "40 szt. dotrze w piątek"
+  }
+}

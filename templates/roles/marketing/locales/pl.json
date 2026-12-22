@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Przyciąga klientów i pokazuje, co zadziałało",
+  "purpose": "Kampanie, treści i posty",
+  "keeps": {
+    "campaigns": "Kampanie reklamowe, ich budżety i wyniki, w records/campaigns i records/ads",
+    "content": "Kalendarz treści, od pomysłu do publikacji, w records/content",
+    "posts": "Posty w mediach społecznościowych i zgody na ich publikację, w records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Konto reklamowe",
+      "use": "Odczytuje wyniki i zmienia budżety w ramach planu"
+    },
+    "social": {
+      "name": "Konta w mediach społecznościowych",
+      "use": "Publikuje zatwierdzone posty i czyta odpowiedzi"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampanie niezgodne z budżetem",
+    "content-due": "Treści i posty do przygotowania"
+  },
+  "firstTask": "Przygotuj kalendarz treści na przyszły miesiąc",
+  "records": {
+    "campaigns": "Kampanie reklamowe",
+    "ads": "Dzienne wyniki reklam",
+    "content": "Artykuły i strony",
+    "posts": "Posty"
+  }
+}

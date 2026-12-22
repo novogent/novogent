@@ -1,0 +1,151 @@
+{
+  "title": "Agensi",
+  "promise": "Pemasaran dan software untuk klien, dari prospek pertama sampai invoice lunas",
+  "fits": "Agensi atau studio yang mengerjakan pesanan klien: pemasaran, konten, desain, situs web, atau software, dibayar per bulan, per jam, atau per proyek.",
+  "units": {
+    "clients": "klien",
+    "leads": "prospek"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Seluruh agensi: tujuan, rencana, dan hal yang perlu sampai ke pemilik",
+      "priorities": "Prioritas antartim"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Operasional dan keuangan",
+      "keeps": {
+        "books": "Invoice, catatan jam kerja, tarif, dan kontrak",
+        "review": "Pemeriksaan pekerjaan berisiko sebelum dikirim ke luar"
+      }
+    },
+    "sales": {
+      "purpose": "Klien baru"
+    },
+    "growth": {
+      "purpose": "Klien pemasaran",
+      "keeps": {
+        "clients": "Klien pemasaran: strategi dan laporan mingguan",
+        "rest": "Pekerjaan pemasaran yang belum diurus Bot mana pun di tim"
+      },
+      "firstTask": "Tulis gambaran satu halaman tentang setiap klien pemasaran"
+    },
+    "delivery": {
+      "purpose": "Proyek software",
+      "when": "Proyek software pertama ditandatangani, atau ada dua yang berjalan bersamaan",
+      "keeps": {
+        "projects": "Proyek software: tahap penting, risiko, dan persetujuan klien",
+        "queue": "Antrean pekerjaan tim proyek"
+      },
+      "firstTask": "Catat setiap proyek yang berjalan beserta tahap pentingnya"
+    },
+    "seo": {
+      "purpose": "SEO",
+      "when": "Tiga klien membayar untuk pekerjaan SEO",
+      "keeps": {
+        "rankings": "Peringkat pencarian, SEO teknis, dan pengalihan URL setiap klien"
+      },
+      "firstTask": "Catat posisi setiap klien di hasil pencarian"
+    },
+    "content": {
+      "purpose": "Artikel, halaman, dan email",
+      "when": "Lebih dari sepuluh konten per bulan dijanjikan kepada klien",
+      "keeps": {
+        "calendar": "Brief, draf, dan kalender konten"
+      },
+      "firstTask": "Tulis konten empat minggu ke depan untuk setiap klien"
+    },
+    "ads": {
+      "purpose": "Kampanye iklan",
+      "when": "Lebih dari tiga akun iklan berjalan, atau belanja iklan melewati US$10.000 per bulan",
+      "keeps": {
+        "campaigns": "Kampanye iklan: anggaran, pengeluaran, dan hasilnya"
+      },
+      "firstTask": "Catat setiap kampanye yang berjalan beserta anggarannya"
+    },
+    "social": {
+      "purpose": "Media sosial",
+      "when": "Ada postingan setiap hari untuk dua klien atau lebih",
+      "keeps": {
+        "posts": "Postingan media sosial, persetujuannya, dan balasan ke komunitas"
+      },
+      "firstTask": "Catat setiap postingan yang direncanakan beserta persetujuannya"
+    },
+    "design": {
+      "purpose": "Desain layar dan sistem desain",
+      "when": "Setiap proyek baru harus menunggu desain sebelum bisa dimulai",
+      "keeps": {
+        "screens": "Desain layar, sistem desain, dan persetujuan desain"
+      },
+      "firstTask": "Kumpulkan desain setiap klien di satu tempat"
+    },
+    "dev": {
+      "purpose": "Kode klien",
+      "when": "`delivery` punya kode yang harus ditulis setiap minggu",
+      "keeps": {
+        "code": "Kode klien: setiap perubahan diperiksa sebelum dilaporkan selesai"
+      }
+    },
+    "qa": {
+      "purpose": "Pengujian",
+      "when": "Ada rilis setiap minggu, atau dalam sebulan klien dua kali menemukan bug yang kita lewatkan",
+      "keeps": {
+        "tests": "Pengujian, pemeriksaan rilis, dan laporan bug"
+      },
+      "firstTask": "Jalankan pengujian setiap proyek dan susun daftar periksa rilisnya"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Akun search console klien",
+      "use": "Membaca peringkat dan error perayapan"
+    },
+    "ads": {
+      "name": "Akun iklan klien",
+      "use": "Membaca hasil dan mengubah anggaran dalam total yang disetujui"
+    },
+    "social": {
+      "name": "Akun media sosial klien",
+      "use": "Menerbitkan postingan yang disetujui dan membaca balasan"
+    }
+  },
+  "goals": {
+    "revenue": "Pendapatan rutin bulanan",
+    "clients": "Klien dengan biaya bulanan",
+    "onTime": "Tahap penting yang selesai tepat waktu",
+    "leads": "Prospek berkualitas bulan ini",
+    "adReturn": "Hasil dari belanja iklan klien bulan ini"
+  },
+  "policy": {
+    "act": "Pekerjaan klien sesuai lingkup yang ditandatangani, daftar harga, dan anggaran yang disetujui: menulis, membangun, menerbitkan ke situs uji coba, menggeser anggaran di dalam totalnya.",
+    "record": "Pergeseran anggaran di atas 10%, rilis ke produksi, dan apa pun yang dikirim ke klien atas nama agensi.",
+    "contracts": "Menandatangani, mengubah, atau mengakhiri kontrak klien.",
+    "prices": "Harga, diskon, atau biaya bulanan di luar daftar harga.",
+    "release": "Merilis software klien ke produksi tanpa persetujuan tertulis dari klien.",
+    "claims": "Klaim kesehatan, keuangan, atau hukum dalam teks klien sebelum disetujui ahlinya."
+  },
+  "routines": {
+    "brief": "Ringkasan pagi",
+    "goals": "Perkembangan tujuan",
+    "leads": "Prospek yang perlu dihubungi",
+    "money": "Pembayaran jatuh tempo",
+    "unbilled": "Pekerjaan yang belum ditagih",
+    "reports": "Laporan mingguan klien",
+    "pace": "Kampanye yang melenceng dari anggaran",
+    "content": "Konten yang harus terbit",
+    "posts": "Postingan yang menunggu persetujuan",
+    "ranks": "Kata kunci yang turun peringkat",
+    "milestones": "Tahap penting yang berisiko",
+    "tests": "Pengujian malam",
+    "review": "Tinjauan tim bulanan"
+  },
+  "groups": {
+    "leads": "Ketua tim",
+    "growth": "Tim pemasaran",
+    "delivery": "Tim proyek"
+  },
+  "records": {
+    "rankings": "Peringkat pencarian"
+  }
+}

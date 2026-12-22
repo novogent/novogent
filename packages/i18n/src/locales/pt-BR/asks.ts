@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} quer executar um comando",
+    folder: "{{name}} quer ver uma pasta",
+    folderWrite: "{{name}} quer alterar arquivos em uma pasta",
+    site: "{{name}} quer acessar {{host}}",
+    screen: "{{name}} quer usar o próprio computador",
+    reason: "Motivo: {{reason}}",
+    once: "Permitir",
+    session: "Permitir nesta conversa",
+    always: "Permitir sempre",
+    deny: "Não permitir",
+    denyWithReason: "Não permitir e dizer o motivo",
+    reasonLabel: "O que {{name}} deve fazer em vez disso?",
+    reasonPlaceholder: "Opcional",
+    sendDeny: "Não permitir",
+    showMore: "Mostrar mais",
+    showLess: "Mostrar menos",
+    more: "Mais opções",
+  },
+  question: {
+    from: "Pergunta de {{name}}",
+    several: "Algumas perguntas",
+    step: "Pergunta {{current}} de {{total}}",
+    suggests: "Sugestão de {{name}}",
+    write: "Escrever outra resposta",
+    typeAnswer: "Digite sua resposta",
+    send: "Enviar",
+    skip: "Pular",
+  },
+  secret: {
+    title: "{{name}} precisa de uma chave",
+    field: "Chave",
+    note: "Fica salva nas configurações de {{name}}, nunca nesta conversa.",
+    save: "Salvar",
+    waitsForOwner:
+      "Só um proprietário pode dar a {{name}} uma chave ou um login para guardar. Fale com um proprietário ou escolha “Agora não” para continuar sem isso.",
+  },
+  request: {
+    title: "{{name}} pede uma chave ou senha",
+    note: "Vai direto para o lugar onde fica salva. {{name}} nunca vê o conteúdo, que também não aparece nesta conversa.",
+    goesTo: "Destino: {{hosts}}",
+    says: "Mensagem de {{name}}: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Configura o serviço usado por uma ferramenta de um Bot",
+      },
+      accounts: {
+        addKey: "Adiciona uma chave a um serviço de modelos",
+        probeServer: "Verifica um servidor de modelos pelo endereço",
+        saveServer: "Salva um servidor de modelos para todos os Bots",
+      },
+      backups: {
+        restore: "Substitui tudo neste Novogent por um backup e reinicia",
+        setS3: "Define o armazenamento para onde os backups são enviados",
+      },
+      computer: {
+        answerSetup: "Fornece a senha do servidor para configurar o computador",
+      },
+      connections: {
+        addByAddress: "Adiciona uma conexão a um Bot pelo endereço",
+      },
+      memory: {
+        addLinkedSpace: "Conecta um espaço de memória de outro computador",
+        connect: "Conecta a memória a um serviço",
+      },
+      messaging: {
+        savePlatform: "Configura um app de mensagens para um Bot",
+        telegramLink: "Conecta um bot do Telegram a um Bot",
+      },
+      passwords: {
+        add: "Salva um login ou um cartão no cofre de um Bot",
+        addKey: "Salva uma chave que os comandos de um Bot podem ler",
+        replaceKey: "Substitui uma chave que um Bot usa",
+        unlock: "Desbloqueia um gerenciador de senhas",
+      },
+      remoteAccess: {
+        change: "Altera a forma de acessar o Novogent de fora",
+      },
+      routines: {
+        saveHook: "Define o webhook de uma rotina e o segredo dele",
+      },
+      voice: {
+        choose: "Define o serviço de voz de todos os Bots",
+      },
+    },
+    refused: "Não deu certo. {{name}} vai explicar o motivo.",
+    saved: "Tudo salvo",
+    savedLine: "{{name}} recebe o aviso de que está tudo certo, sem ver o conteúdo.",
+    answered: "Pedido já atendido",
+    answeredLine: "{{name}} já tem o que pediu aqui.",
+    forbidden: "Só um proprietário pode fornecer isto",
+    forbiddenLine:
+      "Isto altera uma configuração de toda a instalação. Peça a um proprietário que abra esta conversa.",
+    failed: "O envio falhou. Tente de novo.",
+  },
+  scan: {
+    title: "{{name}} pede que você escaneie um código",
+    for: {
+      messaging: {
+        telegramStart: "Cria um bot do Telegram próprio para {{bot}}",
+        whatsAppStart: "Conecta o WhatsApp a {{bot}}",
+      },
+    },
+    show: "Mostrar o código",
+    note: "O código aparece só na sua tela. {{name}} nunca o vê.",
+    forbidden: "Só um proprietário pode escanear este código",
+    forbiddenLine:
+      "Isto conecta um app de mensagens a um Bot. Peça a um proprietário que abra esta conversa.",
+    ownerAtIt: "Um proprietário está escaneando agora.",
+    failed: "Não foi possível começar. Tente de novo.",
+  },
+  sudo: {
+    title: "{{name}} precisa da senha do computador",
+    field: "Senha",
+    note: "Vai só para este comando, nunca para esta conversa.",
+  },
+  unlock: {
+    title: "{{name}} precisa da senha de {{what}}",
+    field: "Senha",
+    note: "Desbloqueia só por enquanto e nunca fica nesta conversa.",
+  },
+  code: {
+    title: "Digite o código de {{site}}",
+    titlePlain: "Digite o código",
+    field: "Código",
+    hint: "Do seu app autenticador, de um SMS ou de um e-mail.",
+    note: "Vai direto para o site, nunca para esta conversa.",
+    enter: "Confirmar",
+  },
+  login: {
+    title: "Salvar um login de {{site}}",
+    identifier: "E-mail ou nome de usuário",
+    password: "Senha",
+    note: "Fica no cofre de {{name}}, nunca nesta conversa.",
+    save: "Salvar",
+  },
+  notNow: "Agora não",
+  sending: "Enviando…",
+  failed: "Sua resposta não chegou a {{name}}. Tente de novo.",
+  receipt: {
+    once: "Permitido",
+    session: "Permitido nesta conversa",
+    always: "Sempre permitido",
+    deny: "Não permitido",
+    answered: "Respondido",
+    missed: "Pergunta sem resposta",
+    instead: "Você escreveu uma mensagem em vez de responder",
+    declined: "Pulado",
+    value: "Enviado",
+    expired: "O pedido expirou",
+  },
+  done: {
+    undo: "Desfazer",
+    sent: "Resposta enviada.",
+    sentWith: "Resposta enviada: {{answer}}",
+    back: "Resposta retirada",
+    ran: "A ação já foi executada, então não dá para retirar a resposta.",
+    askAgain: "{{name}} recebe o aviso e pergunta de novo.",
+    mayRun: "{{name}} recebe o aviso de que pode seguir.",
+    forgot: "{{name}} pergunta de novo na próxima vez.",
+    failed: "Não foi possível retirar a resposta. Tente de novo.",
+    gone: "Esta resposta não pode mais ser retirada.",
+  },
+  stopAsking: {
+    action: "Parar de perguntar nesta conversa",
+    done: "{{name}} não vai mais perguntar antes nesta conversa.",
+    chip: "Sem perguntar antes",
+    everywhereBody:
+      "{{name}} nunca pergunta antes: isso vale para o Bot inteiro, não só para esta conversa.",
+    resume: "Voltar a perguntar antes",
+    failed: "Não foi possível fazer a alteração. Tente de novo.",
+  },
+};

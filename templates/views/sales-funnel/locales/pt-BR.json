@@ -1,0 +1,22 @@
+{
+  "title": "Funil de vendas",
+  "promise": "Quantos leads há em cada etapa",
+  "use": "Em que etapa os leads estão, quantos viram clientes e quais atender primeiro",
+  "page": {
+    "won": "dos leads viraram clientes",
+    "next": "A seguir"
+  },
+  "sample": {
+    "period": "Dezembro",
+    "new": "Novos",
+    "talk": "Em negociação",
+    "offer": "Proposta enviada",
+    "won": "Ganhos",
+    "a": "Hotel Bayview",
+    "astep": "Ligar para falar da proposta",
+    "b": "Clínica Oak Street",
+    "bstep": "Enviar a tabela de preços",
+    "today": "Hoje",
+    "friday": "Sexta-feira"
+  }
+}

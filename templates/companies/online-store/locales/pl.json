@@ -1,0 +1,69 @@
+{
+  "title": "Sklep internetowy",
+  "promise": "Zamówienia, magazyn i klienci sklepu pod codzienną opieką",
+  "fits": "Sklep, który sprzedaje przez internet, na własnej stronie albo na platformach handlowych: własne produkty, towary kupowane od innych albo wysyłane wprost przez dostawcę.",
+  "main": {
+    "keeps": {
+      "whole": "Cały sklep: cele, plan i sprawy dla właściciela",
+      "suppliers": "Rozmowy z dostawcami i partnerami"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Magazyn, zamówienia i wysyłka",
+      "keeps": {
+        "stock": "Stany magazynowe, progi ponownego zamówienia i zakupy",
+        "orders": "Zamówienia od złożenia do dostawy oraz zwroty towaru"
+      }
+    },
+    "marketing": {
+      "when": "Gdy sklep co miesiąc wydaje na reklamy albo publikuje posty częściej niż dwa razy w tygodniu"
+    },
+    "finance": {
+      "when": "Gdy przychodzi ponad dziesięć faktur od dostawców miesięcznie albo piątego dnia miesiąca nadal nie wiadomo, jaki był zysk",
+      "keeps": {
+        "money": "Faktury od dostawców, wypłaty i wynik miesiąca"
+      },
+      "firstTask": "Spisz przychody i koszty z zeszłego miesiąca"
+    },
+    "catalog": {
+      "purpose": "Strony produktów",
+      "when": "Gdy stron produktów jest ponad trzydzieści albo to samo pytanie o produkty pada pięć razy w tygodniu",
+      "keeps": {
+        "pages": "Strony produktów i styl komunikacji sklepu"
+      },
+      "firstTask": "Oceń każdą stronę produktu i napisz najsłabszą od nowa"
+    }
+  },
+  "goals": {
+    "sales": "Sprzedaż w tym miesiącu",
+    "shipped": "Zamówienia wysłane na czas",
+    "answered": "Pytania z odpowiedzią na czas"
+  },
+  "policy": {
+    "act": "Codzienna praca sklepu zgodna z zasadami: odpowiadanie klientom, poprawianie stanów, zamawianie towaru w ramach limitu, wymiana wadliwego produktu, pisanie stron i postów.",
+    "record": "Zwroty pieniędzy, zakupy, nowa obietnica dostawy, zmiany na opublikowanej stronie produktu.",
+    "refunds": "Zwrot pieniędzy powyżej kwoty z zasad sklepu albo po terminie na zwrot.",
+    "prices": "Zmiana ceny, rabatu lub kosztu wysyłki.",
+    "claims": "Twierdzenia o zdrowiu, bezpieczeństwie lub składzie, których dostawca nie potwierdził na piśmie.",
+    "suppliers": "Nowy dostawca albo umowa z dostawcą."
+  },
+  "routines": {
+    "brief": "Poranny skrót",
+    "goals": "Realizacja celów",
+    "sync": "Pobieranie zamówień i stanów ze sklepu",
+    "stock": "Niskie stany i spóźnione zamówienia",
+    "tickets": "Czekający klienci",
+    "questions": "O co pytają klienci",
+    "pace": "Kampanie niezgodne z budżetem",
+    "content": "Treści i posty do przygotowania",
+    "money": "Rachunki do zapłaty",
+    "review": "Miesięczny przegląd zespołu"
+  },
+  "groups": {
+    "shop": "Zespół sklepu"
+  },
+  "records": {
+    "bills": "Rachunki do zapłaty"
+  }
+}

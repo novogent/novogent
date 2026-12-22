@@ -1,0 +1,81 @@
+import type { Translated } from "../../translation";
+
+export const time: Translated = {
+  name: "Czas i kalendarz",
+  icons: {
+    calendar: "Kalendarz, data, dzień, miesiąc, termin, spotkanie, wydarzenie, urodziny",
+    "calendar-1": "Kalendarz z jedynką, pierwszy dzień, dziś, pierwszy dzień miesiąca, jeden dzień",
+    "calendar-arrow-down": "Kalendarz ze strzałką w dół, pobierz kalendarz, sortuj, data",
+    "calendar-arrow-left":
+      "Kalendarz ze strzałką w lewo, przyspiesz termin, poprzedni, wcześniej, przełóż, data",
+    "calendar-arrow-right":
+      "Kalendarz ze strzałką w prawo, przełóż, odłóż na później, następny, przyszłość",
+    "calendar-arrow-up": "Kalendarz ze strzałką w górę, prześlij kalendarz, sortuj, data",
+    "calendar-check":
+      "Kalendarz z haczykiem, umówione spotkanie, zaplanowano, potwierdzony termin, dziś",
+    "calendar-check-2":
+      "Kalendarz z haczykiem w rogu, umówione spotkanie, zaplanowano, potwierdzony termin",
+    "calendar-chevrons-left":
+      "Kalendarz z podwójną strzałką w lewo, wstecz, poprzedni miesiąc, przeszłość",
+    "calendar-chevrons-right":
+      "Kalendarz z podwójną strzałką w prawo, dalej, następny miesiąc, przyszłość",
+    "calendar-clock": "Kalendarz z zegarem, termin, spotkanie, harmonogram, plan, wizyta",
+    "calendar-cog": "Kalendarz z zębatką, ustawienia kalendarza, ustawienia wydarzeń, planowanie",
+    "calendar-days": "Kalendarz z dniami, tydzień, plan tygodnia, terminarz, dni",
+    "calendar-fold": "Kalendarz z zagiętym rogiem, data, kartka z kalendarza, terminarz",
+    "calendar-heart": "Kalendarz z sercem, rocznica, walentynki, ślub, randka, ważny dzień",
+    "calendar-minus": "Kalendarz z minusem, usuń wydarzenie, odwołaj spotkanie, usuń datę",
+    "calendar-minus-2": "Kalendarz z minusem w środku, usuń wydarzenie, usuń datę, odwołaj wizytę",
+    "calendar-off": "Przekreślony kalendarz, wolne, urlop, brak wydarzeń, niedostępny termin",
+    "calendar-plus": "Kalendarz z plusem, dodaj do kalendarza, nowe wydarzenie, umów spotkanie",
+    "calendar-plus-2": "Kalendarz z plusem w środku, nowe wydarzenie, umów wizytę, dodaj datę",
+    "calendar-range": "Kalendarz z zakresem dat, okres, od do, tydzień, urlop, przedział",
+    "calendar-rss": "Kalendarz z kanałem RSS, subskrybuj, lista wydarzeń, aktualizacje, obserwuj",
+    "calendar-search": "Kalendarz z lupą, znajdź wydarzenie, szukaj daty, wolny termin",
+    "calendar-sync":
+      "Kalendarz ze strzałkami synchronizacji, synchronizacja, cykliczne, odśwież, powtarzaj",
+    "calendar-x": "Kalendarz z krzyżykiem, odwołane, zajęty dzień, anulowane wydarzenie",
+    "calendar-x-2": "Kalendarz z krzyżykiem w rogu, odwołane wydarzenie, anulowana wizyta, usuń",
+    calendars: "Kalendarze, daty, wydarzenia, miesiące, terminarz",
+    "clipboard-clock":
+      "Schowek z zegarem, ewidencja czasu, godziny pracy, dziennik, wizyta, przypomnienie, podkładka",
+    clock: "Zegar, godzina, czas, pora, która godzina",
+    "clock-1": "Godzina pierwsza, zegar, czas, 01:00, 13:00",
+    "clock-10": "Godzina dziesiąta, zegar, czas, 10:00, 22:00",
+    "clock-11": "Godzina jedenasta, zegar, czas, 11:00, 23:00",
+    "clock-12": "Godzina dwunasta, zegar, południe, północ, 12:00, 00:00",
+    "clock-2": "Godzina druga, zegar, czas, 02:00, 14:00",
+    "clock-3": "Godzina trzecia, zegar, czas, 03:00, 15:00",
+    "clock-4": "Godzina czwarta, zegar, czas, 04:00, 16:00",
+    "clock-5": "Godzina piąta, zegar, czas, 05:00, 17:00",
+    "clock-6": "Godzina szósta, zegar, czas, 06:00, 18:00",
+    "clock-7": "Godzina siódma, zegar, czas, 07:00, 19:00",
+    "clock-8": "Godzina ósma, zegar, czas, 08:00, 20:00",
+    "clock-9": "Godzina dziewiąta, zegar, czas, 09:00, 21:00",
+    "clock-arrow-down": "Zegar ze strzałką w dół, czas, skróć czas, sortuj",
+    "clock-arrow-left": "Zegar ze strzałką w lewo, wcześniej, cofnij, poprzednia godzina",
+    "clock-arrow-right": "Zegar ze strzałką w prawo, później, przełóż, następna godzina",
+    "clock-arrow-up": "Zegar ze strzałką w górę, czas, wydłuż czas, sortuj",
+    "clock-check": "Zegar z haczykiem, na czas, punktualnie, w terminie, już pora",
+    "clock-exclamation-point":
+      "Zegar z wykrzyknikiem, spóźnienie, pilne, ostatnia chwila, mija termin",
+    "clock-fading": "Zanikający zegar, czekanie, upływ czasu, kończy się czas",
+    "clock-plus": "Zegar z plusem, dodatkowy czas, dodaj czas, nadgodziny",
+    "clock-x": "Zegar z krzyżykiem, czas minął, wygasło, po terminie, anulowano",
+    "file-clock": "Plik z zegarem, historia, dziennik, oczekujący dokument, logi",
+    "folder-clock": "Folder z zegarem, historia, oczekujące, ostatnie dokumenty",
+    hourglass: "Klepsydra, czekaj, czas, wczytywanie, oczekiwanie, upływ czasu",
+    "hourglass-cog": "Klepsydra z zębatką, odliczanie, limit czasu, w trakcie, przetwarzanie",
+    "list-clock": "Lista z zegarem, historia, dziennik, ostatnia aktywność, plan dnia",
+    metronome: "Metronom, tempo, rytm, takt, muzyka, ćwiczenie",
+    "rotate-ccw-clock": "Zegar ze strzałką wstecz, historia, poprzednie wersje, cofnij, ostatnie",
+    "rotate-cw-clock": "Zegar ze strzałką do przodu, aktualizacja, odśwież, odnów, wersja",
+    "rotate-cw-fading-clock":
+      "Zanikający zegar ze strzałką, oczekiwanie, wczytywanie, pauza, w toku",
+    timeline: "Oś czasu, historia, etapy, kronika, przebieg, chronologia",
+    timer: "Stoper, minutnik, odliczanie, pomiar czasu, timer, sport",
+    "timer-off": "Przekreślony stoper, minutnik wyłączony, bez limitu czasu, bez odliczania",
+    "timer-reset": "Stoper ze strzałką, wyzeruj, od nowa, zacznij od początku, minutnik",
+    watch: "Zegarek, zegarek na rękę, smartwatch, czas, dodatki",
+  },
+};

@@ -1,0 +1,17 @@
+{
+  "title": "Stock",
+  "promise": "Ce qui va manquer en premier",
+  "use": "Le stock des produits comparé à leur seuil de réapprovisionnement, du plus faible au plus élevé",
+  "page": {
+    "low": "à réapprovisionner",
+    "of": "seuil"
+  },
+  "sample": {
+    "at": "Aujourd’hui à 08:00",
+    "a": "Tablier en lin",
+    "b": "Plateau en chêne",
+    "c": "Tasse en céramique",
+    "d": "Serviette en coton",
+    "anote": "40 arrivent vendredi"
+  }
+}

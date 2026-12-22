@@ -1,0 +1,22 @@
+{
+  "title": "Penjualan",
+  "promise": "Menindaklanjuti setiap prospek",
+  "purpose": "Prospek, penawaran harga, dan tindak lanjut",
+  "keeps": {
+    "leads": "Prospek dan langkah berikutnya untuk masing-masing, di records/leads",
+    "offers": "Penawaran harga dan tindak lanjut, sampai prospek jadi membeli atau batal"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Kotak masuk tempat prospek menulis",
+      "use": "Membaca permintaan baru dan menyiapkan draf balasannya"
+    }
+  },
+  "routines": {
+    "leads-due": "Prospek yang perlu dihubungi"
+  },
+  "firstTask": "Buat daftar semua prospek yang masih terbuka",
+  "records": {
+    "leads": "Prospek"
+  }
+}

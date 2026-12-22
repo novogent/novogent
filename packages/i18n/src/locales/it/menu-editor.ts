@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const menuEditor: Translated = {
+  title: "Modifica menu",
+  saved: "Menu salvato.",
+  undone: "Menu precedente ripristinato.",
+  unavailable: "Impossibile caricare il menu. Riprova.",
+  failed: "Menu non salvato. Riprova.",
+  conflict:
+    "Il menu è stato modificato altrove. Riapri l’editor per vedere la versione più recente.",
+  hint: "Trascina pagine e gruppi dove preferisci. Le pagine nascoste restano in Altro.",
+  main: "Menu principale",
+  show: "Mostra {{name}} nel menu",
+  hide: "Sposta {{name}} in Altro",
+  hidden: "{{name}} ora si trova in Altro.",
+  allShown: "Tutte le pagine sono nel menu. Trascinane una qui per nasconderla.",
+  up: "Sposta su",
+  down: "Sposta giù",
+  options: "Opzioni per {{name}}",
+  moveTo: "Sposta in",
+  empty: "Trascina qui una pagina.",
+  addGroup: "Aggiungi gruppo",
+  addGroupHint: "Oppure trascina qui una pagina per creare un gruppo.",
+  groupName: "Nome del gruppo",
+  untitled: "Nuovo gruppo",
+  groupPlaceholder: "Studio, viaggi…",
+  removeGroup: "Separa il gruppo, mantieni le pagine",
+  titleError: "Dai a ogni gruppo un nome diverso.",
+  invalid:
+    "Controlla che i nomi dei gruppi siano diversi e che ogni pagina compaia una volta sola.",
+  limit: "Puoi aggiungere al massimo {{max}} gruppi.",
+  placed: "{{name}} si trova in {{group}}, posizione {{position}}.",
+  movedGroup: "Il gruppo {{name}} ora è in posizione {{position}}.",
+  ungrouped: "Le pagine di {{name}} ora sono nel menu principale.",
+  reset: "Ripristina menu predefinito",
+  undo: "Annulla ultimo salvataggio",
+  save: "Salva menu",
+};

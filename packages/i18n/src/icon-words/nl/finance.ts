@@ -1,0 +1,53 @@
+import type { Translated } from "../../translation";
+
+export const finance: Translated = {
+  name: "Werk en financiën",
+  icons: {
+    "armenian-dram": "Armeense dram, valuta, Armenië, AMD, wisselkoers",
+    "azerbaijani-manat": "Azerbeidzjaanse manat, valuta, Azerbeidzjan, AZN, wisselkoers",
+    "bangladeshi-taka": "Bengalese taka, valuta, Bangladesh, BDT, ৳, wisselkoers",
+    banknote: "Bankbiljet, geld, contant, cash, briefgeld, betaling, salaris",
+    "banknote-arrow-down":
+      "Bankbiljet met pijl omlaag, uitgave, geld opnemen, terugbetaling, kosten, minder",
+    "banknote-arrow-up":
+      "Bankbiljet met pijl omhoog, inkomsten, geld storten, opbrengst, omzet, meer",
+    "banknote-check": "Bankbiljet met vinkje, betaald, betaling ontvangen, voldaan, geïnd",
+    "banknote-x": "Bankbiljet met kruisje, betaling geweigerd, niet betaald, betaling mislukt",
+    "belarusian-ruble": "Belarussische roebel, valuta, Belarus, Wit-Rusland, BYN, wisselkoers",
+    bitcoin: "Bitcoin, crypto, cryptomunt, digitaal geld, BTC, blockchain, beleggen",
+    briefcase: "Aktetas, werk, baan, job, klant, carrière, kantoor",
+    "briefcase-business": "Zakelijke aktetas, zaken, bedrijf, portefeuille, kantoor, vergadering",
+    "briefcase-plus": "Aktetas met plus, nieuwe baan, nieuwe klant, nieuwe klus, portfolio",
+    "circle-dollar-sign": "Dollarteken in cirkel, geld, munt, prijs, betaling, kosten",
+    "circle-dollar-sign-off":
+      "Dollarteken in cirkel doorgestreept, gratis, kosteloos, geen geld, niet betalen",
+    coins: "Munten, kleingeld, muntgeld, contant, spaargeld, fooi",
+    "credit-card":
+      "Creditcard, kredietkaart, betaalkaart, bankpas, bankkaart, pinnen, betalen, abonnement",
+    currency: "Valuta, munteenheid, geld, vreemd geld, wisselkoers, financiën",
+    "dollar-sign": "Dollarteken, geld, USD, $, prijs, valuta",
+    "emirati-dirham": "Emiraatse dirham, valuta, Dubai, Verenigde Arabische Emiraten, AED",
+    euro: "Euro, euroteken, €, EUR, geld, valuta, Europa",
+    gem: "Edelsteen, diamant, juweel, briljant, sieraad, juwelier, premium",
+    "georgian-lari": "Georgische lari, valuta, Georgië, GEL, wisselkoers",
+    "hand-coins": "Hand met munten, betaling, loon, fooi, sparen, lening, zakgeld",
+    handshake: "Handdruk, handen schudden, afspraak, deal, samenwerking, overeenkomst, klant",
+    "indian-rupee": "Indiase roepie, valuta, India, INR, wisselkoers",
+    "japanese-yen": "Japanse yen, valuta, Japan, JPY, ¥, wisselkoers",
+    "kazakh-tenge": "Kazachse tenge, valuta, Kazachstan, KZT, wisselkoers",
+    "nepali-rupee": "Nepalese roepie, valuta, Nepal, NPR, wisselkoers",
+    nfc: "NFC, contactloos, contactloos betalen, pinnen, draadloos",
+    "nigerian-naira": "Nigeriaanse naira, valuta, Nigeria, NGN, wisselkoers",
+    "philippine-peso": "Filipijnse peso, valuta, Filipijnen, PHP, wisselkoers",
+    "piggy-bank": "Spaarvarken, spaarpot, sparen, spaargeld, geld, budget",
+    "pound-sterling": "Brits pond, pond sterling, valuta, Engeland, GBP, £",
+    "russian-ruble": "Russische roebel, valuta, Rusland, RUB, wisselkoers",
+    "saudi-riyal": "Saoedische riyal, valuta, Saoedi-Arabië, SAR, wisselkoers",
+    "smartphone-nfc": "Smartphone met NFC, contactloos betalen, mobiel betalen, telefoon, gsm",
+    "turkish-lira": "Turkse lira, valuta, Turkije, TRY, ₺, prijs",
+    vault: "Kluis, brandkast, safe, bank, veilig bewaren, waardevolle spullen",
+    wallet: "Portemonnee, portefeuille, beurs, geld, budget, uitgaven, wallet",
+    "wallet-cards": "Portemonnee met kaarten, bankpas, creditcard, betalen, geld",
+    "wallet-minimal": "Eenvoudige portemonnee, portefeuille, geld, budget, uitgaven",
+  },
+};

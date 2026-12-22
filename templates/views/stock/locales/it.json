@@ -1,0 +1,17 @@
+{
+  "title": "Scorte",
+  "promise": "Cosa sta per finire",
+  "use": "Le quantità dei prodotti in magazzino rispetto alle soglie di riordino, dalla più bassa",
+  "page": {
+    "low": "da riordinare",
+    "of": "soglia"
+  },
+  "sample": {
+    "at": "Oggi, 08:00",
+    "a": "Grembiule di lino",
+    "b": "Vassoio di rovere",
+    "c": "Tazza in ceramica",
+    "d": "Tovagliolo di cotone",
+    "anote": "Venerdì ne arrivano 40"
+  }
+}

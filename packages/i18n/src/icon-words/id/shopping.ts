@@ -1,0 +1,47 @@
+import type { Translated } from "../../translation";
+
+export const shopping: Translated = {
+  name: "Belanja",
+  icons: {
+    "badge-dollar-sign": "Lencana dengan dolar, diskon, penjualan, harga, promo, penawaran",
+    "badge-percent": "Lencana dengan persen, diskon, promo, potongan harga, obral, sale",
+    "circle-percent": "Persen dalam lingkaran, diskon, bunga, promo, rasio",
+    "credit-card-check": "Kartu kredit dengan centang, pembayaran disetujui, lunas, bank",
+    "credit-card-minus": "Kartu kredit dengan tanda minus, hapus kartu, pembayaran batal, bank",
+    "credit-card-plus":
+      "Kartu kredit dengan tanda tambah, kartu baru, tambah metode pembayaran, bank",
+    "credit-card-reader": "Mesin EDC, gesek kartu, pembaca kartu, kasir, pembayaran, pos",
+    "credit-card-x":
+      "Kartu kredit dengan tanda silang, pembayaran ditolak, kartu tidak valid, bank",
+    "diamond-percent": "Persen dalam belah ketupat, diskon, promo, potongan harga",
+    gift: "Kado, hadiah, ulang tahun, kejutan, bingkisan, parsel",
+    groceries: "Belanjaan, sembako, sayur, pasar, supermarket, bahan makanan",
+    "hand-truck": "Troli barang, angkut barang, gudang, pindahan, kardus, kargo",
+    handbag: "Tas tangan, tas wanita, tas jinjing, fesyen, fashion, belanja",
+    leather: "Kulit hewan, bahan kulit, kulit samak, pelapis, kerajinan kulit",
+    "paper-bag": "Kantong kertas, paper bag, bungkus, bekal, bawa pulang, takeaway",
+    percent: "Tanda persen, diskon, persentase, bunga, pajak, ppn, komisi",
+    "perfume-bottle": "Botol parfum, minyak wangi, wewangian, aroma, kosmetik",
+    receipt: "Struk, nota, kuitansi, bon, tagihan, bukti pembayaran, kwitansi",
+    "receipt-text": "Struk dengan rincian, nota, invoice, faktur, rincian tagihan",
+    scan: "Bingkai pindai, scan, kamera, fokus, pindai kode",
+    "scan-box": "Pindai kubus, scan 3d, kenali benda, pindai paket",
+    "scan-line": "Bingkai pindai dengan garis, scan, barcode, pemindai, scanner",
+    "scan-qr-code": "Pindai kode QR, scan qr, qris, barcode, pembayaran, menu",
+    shirt: "Kaus, kaos, baju, pakaian, fesyen, fashion, cucian",
+    "shopping-bag": "Tas belanja, toko, beli, belanja online, kantong",
+    "shopping-basket": "Keranjang belanja, pasar, minimarket, beli, belanja",
+    "shopping-cart": "Troli belanja, keranjang, beli, checkout, pesanan, toko online",
+    "shopping-cart-minus":
+      "Troli belanja dengan tanda minus, hapus dari keranjang, kurangi pesanan",
+    "shopping-cart-plus": "Troli belanja dengan tanda tambah, tambah ke keranjang, beli, pesan",
+    "square-percent": "Persen dalam kotak, diskon, promo, rasio, potongan harga",
+    tag: "Label, tag, harga, label harga, kategori, diskon",
+    "tag-plus": "Label dengan tanda tambah, label baru, tambah tag, kategori",
+    "tag-x": "Label dengan tanda silang, hapus label, hapus tag, kategori",
+    tags: "Dua label, tag, harga, kategori, diskon",
+    "ticket-percent": "Tiket dengan persen, voucher, kupon, promo, diskon",
+    "tube-lotion": "Tube losion, krim, tabir surya, sunscreen, skincare, pasta gigi, salep",
+    wardrobe: "Lemari pakaian, lemari baju, kamar tidur, furnitur, mebel",
+  },
+};

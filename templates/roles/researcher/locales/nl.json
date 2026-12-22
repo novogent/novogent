@@ -1,0 +1,12 @@
+{
+  "title": "Onderzoek",
+  "promise": "Zoekt dingen voor je uit en controleert ze",
+  "purpose": "Onderzoek en feiten controleren",
+  "keeps": {
+    "findings": "Onderzoeksresultaten en hun bronnen, in research/"
+  },
+  "routines": {
+    "watch": "Wat er deze week is veranderd"
+  },
+  "firstTask": "Beschrijf onze drie naaste concurrenten"
+}

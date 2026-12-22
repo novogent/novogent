@@ -1,0 +1,20 @@
+{
+  "retry": "514c6342",
+  "loadFailed": "c451425a",
+  "loading": "9e84d6d7",
+  "refreshing": "42625432",
+  "back": "7ceade8f",
+  "close": "d7cf5045",
+  "fullScreen": "d09b8d23",
+  "search": "bde99b13",
+  "noMatch": "6b85297d",
+  "colour.system": "af7e2686",
+  "colour.label": "71ac33ed",
+  "colour.placeholder": "1d5354f3",
+  "colour.invalid": "f07bfdb2",
+  "time.hour": "bfac4adb",
+  "time.minute": "a2a1cfa1",
+  "time.half": "b8fbe6ea",
+  "date.previousMonth": "9b2a15c3",
+  "date.nextMonth": "e7579e3f"
+}

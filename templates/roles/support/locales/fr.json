@@ -1,0 +1,23 @@
+{
+  "title": "Service client",
+  "promise": "Répond aux clients vite et avec gentillesse",
+  "purpose": "Questions et problèmes des clients",
+  "keeps": {
+    "questions": "Les questions des clients, de leur arrivée à leur résolution, dans records/tickets",
+    "answers": "Les réponses données aux clients, dans company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Là où écrivent les clients : e-mail, messagerie ou boîte de réception de la boutique",
+      "use": "Lit les questions et y répond"
+    }
+  },
+  "routines": {
+    "tickets-due": "Clients en attente",
+    "top-questions": "Ce que demandent les clients"
+  },
+  "firstTask": "Rédiger les réponses aux dix questions les plus fréquentes",
+  "records": {
+    "tickets": "Questions des clients"
+  }
+}

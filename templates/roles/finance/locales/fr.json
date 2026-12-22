@@ -1,0 +1,28 @@
+{
+  "title": "Finances",
+  "promise": "Sait qui doit quoi, et pour quand",
+  "purpose": "Factures, dépenses et trésorerie",
+  "keeps": {
+    "invoices": "Les factures émises et ce que les clients doivent encore, dans records/invoices",
+    "bills": "Les factures à payer et leur échéance, dans records/bills",
+    "rates": "Les prix et les tarifs horaires, dans records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Le logiciel de comptabilité ou l’export bancaire",
+      "use": "Lit les entrées et les sorties d’argent ; n’effectue jamais de virement"
+    }
+  },
+  "routines": {
+    "money-due": "Paiements à échéance",
+    "unbilled": "Travail pas encore facturé"
+  },
+  "firstTask": "Lister ce qu’on nous doit et ce que nous devons",
+  "records": {
+    "clients": "Clients",
+    "invoices": "Factures émises",
+    "bills": "Factures à payer",
+    "time": "Heures travaillées",
+    "rates": "Tarifs horaires"
+  }
+}

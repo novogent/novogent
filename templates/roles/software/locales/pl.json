@@ -1,0 +1,23 @@
+{
+  "title": "Oprogramowanie",
+  "promise": "Tworzy, testuje i naprawia twoje oprogramowanie",
+  "purpose": "Kod, testy i wydania",
+  "keeps": {
+    "projects": "Projekty programistyczne i ich kamienie milowe, w records/projects i records/milestones",
+    "code": "Kod w projects/ i jego testy"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Repozytorium kodu",
+      "use": "Czyta kod i pracuje na gałęziach"
+    }
+  },
+  "routines": {
+    "milestones-due": "Zagrożone kamienie milowe"
+  },
+  "firstTask": "Uruchom każdy projekt i zapisz jego stan",
+  "records": {
+    "projects": "Projekty programistyczne",
+    "milestones": "Kamienie milowe"
+  }
+}

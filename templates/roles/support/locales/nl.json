@@ -1,0 +1,23 @@
+{
+  "title": "Klantenservice",
+  "promise": "Geeft klanten vriendelijk en snel antwoord",
+  "purpose": "Vragen en problemen van klanten",
+  "keeps": {
+    "questions": "Vragen van klanten, van binnenkomst tot oplossing, in records/tickets",
+    "answers": "De antwoorden die klanten krijgen, in company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Waar klanten schrijven: e-mail, chat of de inbox van een winkel",
+      "use": "Leest vragen en beantwoordt ze"
+    }
+  },
+  "routines": {
+    "tickets-due": "Wachtende klanten",
+    "top-questions": "Waar klanten naar vragen"
+  },
+  "firstTask": "Schrijf antwoorden op de tien meest gestelde vragen",
+  "records": {
+    "tickets": "Vragen van klanten"
+  }
+}

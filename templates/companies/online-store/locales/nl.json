@@ -1,0 +1,69 @@
+{
+  "title": "Webwinkel",
+  "promise": "Elke dag grip op de bestellingen, voorraad en klanten van je winkel",
+  "fits": "Een winkel die online verkoopt, op een eigen site of op marktplaatsen: eigen producten, ingekochte spullen of artikelen die een leverancier verstuurt.",
+  "main": {
+    "keeps": {
+      "whole": "De hele winkel: doelen, het plan en wat naar de eigenaar gaat",
+      "suppliers": "Gesprekken met leveranciers en partners"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Voorraad, bestellingen en verzending",
+      "keeps": {
+        "stock": "Voorraadaantallen, bestelpunten en inkoop",
+        "orders": "Bestellingen van plaatsing tot levering, en retouren"
+      }
+    },
+    "marketing": {
+      "when": "Als de winkel elke maand adverteert of vaker dan twee keer per week iets plaatst"
+    },
+    "finance": {
+      "when": "Als er meer dan tien rekeningen van leveranciers per maand komen of de eigenaar op de vijfde nog niet weet hoeveel winst de vorige maand opleverde",
+      "keeps": {
+        "money": "Rekeningen van leveranciers, uitbetalingen en het maandresultaat"
+      },
+      "firstTask": "Schrijf de inkomsten en kosten van vorige maand op"
+    },
+    "catalog": {
+      "purpose": "Productpagina’s",
+      "when": "Als er meer dan dertig productpagina’s zijn of dezelfde vraag over producten vijf keer per week komt",
+      "keeps": {
+        "pages": "Productpagina’s en de schrijfstijl van de winkel"
+      },
+      "firstTask": "Geef elke productpagina een cijfer en herschrijf de zwakste"
+    }
+  },
+  "goals": {
+    "sales": "Verkoop deze maand",
+    "shipped": "Bestellingen op tijd verstuurd",
+    "answered": "Vragen op tijd beantwoord"
+  },
+  "policy": {
+    "act": "Dagelijks winkelwerk binnen de regels: klanten antwoord geven, aantallen corrigeren, bijbestellen binnen de limiet, een defect product vervangen, pagina’s en posts schrijven.",
+    "record": "Terugbetalingen, inkopen, een nieuwe leverbelofte, wijzigingen op een productpagina die online staat.",
+    "refunds": "Een terugbetaling boven het bedrag dat de winkelregels toestaan of buiten de retourtermijn.",
+    "prices": "Een prijs, korting of verzendkosten wijzigen.",
+    "claims": "Beweringen over gezondheid, veiligheid of ingrediënten die de leverancier niet schriftelijk heeft bevestigd.",
+    "suppliers": "Een nieuwe leverancier of een afspraak met een leverancier."
+  },
+  "routines": {
+    "brief": "Ochtendoverzicht",
+    "goals": "Stand van de doelen",
+    "sync": "Bestellingen en voorraad van de winkel overnemen",
+    "stock": "Lage voorraad en late bestellingen",
+    "tickets": "Wachtende klanten",
+    "questions": "Waar klanten naar vragen",
+    "pace": "Campagnes die afwijken van hun budget",
+    "content": "Content en posts die af moeten",
+    "money": "Rekeningen die vervallen",
+    "review": "Maandelijkse teamevaluatie"
+  },
+  "groups": {
+    "shop": "Winkelteam"
+  },
+  "records": {
+    "bills": "Te betalen rekeningen"
+  }
+}

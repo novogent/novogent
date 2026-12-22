@@ -1,0 +1,9 @@
+{
+  "title": "Rédaction",
+  "promise": "Transforme des idées en vrac en textes clairs",
+  "purpose": "Rédaction et relecture",
+  "keeps": {
+    "voice": "Le ton de l’entreprise et ses textes, dans writing/"
+  },
+  "firstTask": "Définir notre ton à partir de nos textes existants"
+}

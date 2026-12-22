@@ -1,0 +1,18 @@
+{
+  "title": "Planning",
+  "promise": "Maakt van een drukke week een plan",
+  "purpose": "Plannen, agenda en to-do’s",
+  "keeps": {
+    "week": "Het plan voor de week, in plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "De agenda",
+      "use": "Leest afspraken en vrije tijd"
+    }
+  },
+  "routines": {
+    "week-plan": "Het plan voor de week"
+  },
+  "firstTask": "Plan deze week"
+}

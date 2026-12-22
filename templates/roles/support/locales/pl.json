@@ -1,0 +1,23 @@
+{
+  "title": "Obsługa klienta",
+  "promise": "Odpowiada klientom uprzejmie i szybko",
+  "purpose": "Pytania i problemy klientów",
+  "keeps": {
+    "questions": "Pytania klientów, od zgłoszenia do rozwiązania, w records/tickets",
+    "answers": "Odpowiedzi dla klientów, w company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Miejsce, w którym piszą klienci: e-mail, czat albo skrzynka sklepu",
+      "use": "Czyta pytania i odpowiada na nie"
+    }
+  },
+  "routines": {
+    "tickets-due": "Czekający klienci",
+    "top-questions": "O co pytają klienci"
+  },
+  "firstTask": "Napisz odpowiedzi na dziesięć najczęstszych pytań",
+  "records": {
+    "tickets": "Pytania klientów"
+  }
+}

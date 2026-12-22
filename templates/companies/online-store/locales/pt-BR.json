@@ -1,0 +1,69 @@
+{
+  "title": "Loja online",
+  "promise": "Pedidos, estoque e clientes da loja, bem cuidados todos os dias",
+  "fits": "Uma loja que vende pela internet, em site próprio ou em marketplaces: produtos próprios, de revenda ou enviados direto pelo fornecedor.",
+  "main": {
+    "keeps": {
+      "whole": "A loja inteira: objetivos, plano e o que vai para o proprietário",
+      "suppliers": "Conversas com fornecedores e parceiros"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Estoque, pedidos e envios",
+      "keeps": {
+        "stock": "Contagem de estoque, pontos de reposição e compras",
+        "orders": "Pedidos, da compra à entrega, e devoluções"
+      }
+    },
+    "marketing": {
+      "when": "A loja investe em anúncios todo mês ou faz mais de dois posts por semana"
+    },
+    "finance": {
+      "when": "Chegam mais de dez contas de fornecedores por mês ou, no dia 5, o proprietário ainda não sabe o lucro do mês anterior",
+      "keeps": {
+        "money": "Contas de fornecedores, repasses e o resultado do mês"
+      },
+      "firstTask": "Registre as receitas e os custos do mês passado"
+    },
+    "catalog": {
+      "purpose": "Páginas de produto",
+      "when": "Há mais de trinta páginas de produto ou a mesma dúvida sobre produtos chega cinco vezes por semana",
+      "keeps": {
+        "pages": "Páginas de produto e o tom de voz da loja"
+      },
+      "firstTask": "Dê uma nota a cada página de produto e reescreva a mais fraca"
+    }
+  },
+  "goals": {
+    "sales": "Vendas no mês",
+    "shipped": "Pedidos enviados no prazo",
+    "answered": "Perguntas respondidas no prazo"
+  },
+  "policy": {
+    "act": "O dia a dia da loja dentro das regras: responder clientes, corrigir contagens, repor estoque dentro do limite, trocar produto com defeito, escrever páginas e posts.",
+    "record": "Reembolsos, compras, uma nova promessa de entrega e alterações em uma página de produto no ar.",
+    "refunds": "Reembolso acima do valor que as regras da loja permitem ou fora do prazo de devolução.",
+    "prices": "Alterar preço, desconto ou frete.",
+    "claims": "Afirmações sobre saúde, segurança ou ingredientes que o fornecedor não confirmou por escrito.",
+    "suppliers": "Um novo fornecedor ou um acordo com um fornecedor."
+  },
+  "routines": {
+    "brief": "Resumo da manhã",
+    "goals": "Números dos objetivos",
+    "sync": "Copiar pedidos e estoque da loja",
+    "stock": "Estoque baixo e pedidos atrasados",
+    "tickets": "Clientes esperando resposta",
+    "questions": "O que os clientes perguntam",
+    "pace": "Campanhas fora do orçamento",
+    "content": "Conteúdos e posts a entregar",
+    "money": "Contas a vencer",
+    "review": "Revisão mensal da equipe"
+  },
+  "groups": {
+    "shop": "Equipe da loja"
+  },
+  "records": {
+    "bills": "Contas a pagar"
+  }
+}

@@ -1,0 +1,41 @@
+import type { Translated } from "../../translation";
+
+export const buildings: Translated = {
+  name: "Bangunan",
+  icons: {
+    balcony: "Balkon, apartemen, hotel, teras, beranda, properti",
+    "brick-wall": "Tembok bata, dinding, batu bata, bangunan, tukang, konstruksi",
+    bridge: "Jembatan, jalan, sungai, penyeberangan, jalan layang",
+    building: "Gedung, kantor, perusahaan, apartemen, bangunan, properti",
+    "building-complex": "Kompleks gedung, perkantoran, perusahaan, pencakar langit, kota",
+    "building-complex-plus":
+      "Kompleks gedung dengan tanda tambah, perusahaan baru, kantor baru, properti",
+    castle: "Kastel, benteng, istana, puri, sejarah, wisata",
+    church: "Gereja, ibadah, kristen, katolik, pemberkatan nikah, agama",
+    dome: "Kubah, masjid, katedral, arsitektur, atap, bangunan",
+    "door-stairwell": "Pintu ke tangga, tangga darurat, jalur evakuasi, lantai, gedung",
+    factory: "Pabrik, industri, produksi, manufaktur, bangunan",
+    fence: "Pagar, kebun, halaman, kayu, batas tanah",
+    hospital: "Rumah sakit, rs, klinik, dokter, igd, kesehatan, puskesmas",
+    hotel: "Hotel, penginapan, menginap, liburan, losmen, reservasi",
+    house: "Rumah, beranda, tempat tinggal, hunian, home, properti",
+    "house-arrow-left": "Rumah dengan panah masuk, pindah masuk, pulang, sampai di rumah, check-in",
+    "house-arrow-right": "Rumah dengan panah keluar, pindah rumah, berangkat, check-out, kontrakan",
+    "house-cog": "Rumah dengan roda gigi, rumah pintar, smart home, renovasi, perawatan rumah",
+    "house-heart": "Rumah dengan hati, rumahku istanaku, keluarga, nyaman, betah",
+    "house-plus": "Rumah dengan tanda tambah, hunian baru, tambah alamat, properti",
+    "house-plus-center":
+      "Rumah dengan tanda tambah di tengah, klinik, puskesmas, perawatan di rumah, homecare, dokter",
+    "house-wifi": "Rumah dengan Wi-Fi, internet rumah, wifi, nirkabel, rumah pintar, modem",
+    houses: "Deretan rumah, perumahan, kompleks, tetangga, permukiman, properti",
+    landmark: "Gedung berpilar, bank, museum, kantor pemerintah, balai kota, lembaga",
+    lighthouse: "Mercusuar, menara suar, pantai, laut, pelabuhan, panduan",
+    mosque: "Masjid, salat, sholat, islam, ramadan, lebaran, menara, musala",
+    "stairs-arrow-down-left": "Tangga turun, lantai bawah, turun tangga, anak tangga, basemen",
+    "stairs-arrow-up-right": "Tangga naik, lantai atas, naik tangga, anak tangga, eskalator",
+    store: "Toko, warung, kios, minimarket, ruko, jualan",
+    theater: "Panggung teater, pertunjukan, pentas, drama, konser",
+    "tower-control": "Menara pengawas, menara kontrol, atc, bandara, penerbangan",
+    "warehouse-waves": "Gudang dengan gelombang, danau data, data lake, data warehouse, big data",
+  },
+};

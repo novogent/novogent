@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Lingkungan",
+  icons: {
+    dam: "Bendungan, waduk, dam, plta, air, listrik",
+    flower: "Bunga, kembang, taman, tanaman, musim semi",
+    "flower-2": "Bunga bertangkai, tulip, kembang, tanaman, toko bunga",
+    "house-plug": "Rumah dengan colokan, listrik, energi, pln, hemat listrik",
+    leaf: "Daun, alam, tanaman, organik, ramah lingkungan, hijau",
+    "leafy-green": "Sayuran hijau, selada, bayam, kangkung, sawi, sehat",
+    recycle: "Daur ulang, recycle, ramah lingkungan, sampah, limbah",
+    "solar-panel": "Panel surya, plts, tenaga surya, energi terbarukan, listrik",
+    sprout: "Tunas, kecambah, bibit, tumbuh, benih, pertanian",
+    sun: "Matahari, cerah, siang, panas, cuaca, mode terang",
+    tractor: "Traktor, petani, pertanian, sawah, panen, ladang",
+    "trash-leaf": "Tempat sampah organik, kompos, sampah dapur, sisa makanan, pupuk",
+    "tree-deciduous": "Pohon rindang, hutan, taman, alam, penghijauan",
+    "tree-palm": "Pohon palem, pohon kelapa, pantai, pulau, liburan",
+    "tree-pine": "Pohon pinus, cemara, hutan, natal, alam",
+    trees: "Pepohonan, hutan, taman, alam, ruang hijau",
+    "utility-pole": "Tiang listrik, kabel listrik, jaringan listrik, tiang telepon, pln",
+    vegan: "Vegan, vegetarian, nabati, tanpa daging, diet",
+    "waves-arrow-down": "Gelombang dengan panah ke bawah, air surut, permukaan air turun, laut",
+    "waves-arrow-up": "Gelombang dengan panah ke atas, air pasang, permukaan air naik, banjir, rob",
+    "waves-horizontal": "Gelombang air, ombak, laut, air, berenang",
+    wind: "Angin, embusan, cuaca, udara, berangin",
+    "wind-arrow-down": "Angin dengan panah ke bawah, tekanan udara, angin mereda, arus udara",
+    "wind-arrow-up": "Angin dengan panah ke atas, tekanan udara, angin kencang, arus udara",
+  },
+};

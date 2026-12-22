@@ -1,0 +1,151 @@
+{
+  "title": "Agenzia",
+  "promise": "Marketing e software per i clienti, dal primo contatto alla fattura pagata",
+  "fits": "Un’agenzia o uno studio che lavora per i clienti: marketing, contenuti, design, siti web o software, con compensi mensili, a ore o a progetto.",
+  "units": {
+    "clients": "clienti",
+    "leads": "potenziali clienti"
+  },
+  "main": {
+    "keeps": {
+      "whole": "L’agenzia nel suo insieme: gli obiettivi, il piano e ciò che arriva al proprietario",
+      "priorities": "Le priorità tra i team"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Operazioni e finanza",
+      "keeps": {
+        "books": "Fatture, ore lavorate, tariffe e contratti",
+        "review": "Il controllo dei lavori rischiosi prima della consegna"
+      }
+    },
+    "sales": {
+      "purpose": "Nuovi clienti"
+    },
+    "growth": {
+      "purpose": "Clienti marketing",
+      "keeps": {
+        "clients": "Clienti marketing: strategia e report settimanali",
+        "rest": "Il lavoro di marketing di cui nessun Bot del team si occupa ancora"
+      },
+      "firstTask": "Scrivi un profilo di una pagina per ogni cliente marketing"
+    },
+    "delivery": {
+      "purpose": "Progetti software",
+      "when": "Si firma il primo progetto software o ce ne sono due in corso insieme",
+      "keeps": {
+        "projects": "Progetti software: tappe, rischi e approvazioni dei clienti",
+        "queue": "La coda di lavoro del team di sviluppo"
+      },
+      "firstTask": "Registra tutti i progetti in corso e le loro tappe"
+    },
+    "seo": {
+      "purpose": "SEO",
+      "when": "Tre clienti pagano per la SEO",
+      "keeps": {
+        "rankings": "Posizioni nei motori di ricerca, SEO tecnica e reindirizzamenti di ogni cliente"
+      },
+      "firstTask": "Registra la posizione di ogni cliente nei motori di ricerca"
+    },
+    "content": {
+      "purpose": "Articoli, pagine ed email",
+      "when": "Ai clienti sono promessi più di dieci contenuti al mese",
+      "keeps": {
+        "calendar": "Brief, bozze e calendario dei contenuti"
+      },
+      "firstTask": "Scrivi i contenuti delle prossime quattro settimane per ogni cliente"
+    },
+    "ads": {
+      "purpose": "Campagne pubblicitarie",
+      "when": "Ci sono più di tre account pubblicitari attivi o la spesa in annunci supera 10.000 USD al mese",
+      "keeps": {
+        "campaigns": "Campagne pubblicitarie: budget, spesa e ritorno"
+      },
+      "firstTask": "Registra tutte le campagne attive e il loro budget"
+    },
+    "social": {
+      "purpose": "Social media",
+      "when": "Si pubblica ogni giorno per almeno due clienti",
+      "keeps": {
+        "posts": "Post sui social, la loro approvazione e le risposte alla community"
+      },
+      "firstTask": "Registra tutti i post in programma e a che punto è l’approvazione"
+    },
+    "design": {
+      "purpose": "Schermate e design system",
+      "when": "Ogni nuovo progetto deve aspettare il design prima di partire",
+      "keeps": {
+        "screens": "Schermate, design system e approvazioni del design"
+      },
+      "firstTask": "Raccogli in un unico posto il design di ogni cliente"
+    },
+    "dev": {
+      "purpose": "Codice dei clienti",
+      "when": "`delivery` ha codice da scrivere ogni settimana",
+      "keeps": {
+        "code": "Codice dei clienti: ogni modifica viene controllata prima di darla per finita"
+      }
+    },
+    "qa": {
+      "purpose": "Test",
+      "when": "Si rilascia qualcosa ogni settimana o un cliente ha trovato due volte in un mese un errore che ci era sfuggito",
+      "keeps": {
+        "tests": "Esecuzione dei test, controlli prima del rilascio e segnalazioni di errori"
+      },
+      "firstTask": "Esegui i test di ogni progetto e scrivi la checklist per il rilascio"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Le Search Console dei clienti",
+      "use": "Legge posizioni ed errori di scansione"
+    },
+    "ads": {
+      "name": "Gli account pubblicitari dei clienti",
+      "use": "Legge i risultati e modifica i budget entro il totale approvato"
+    },
+    "social": {
+      "name": "Gli account social dei clienti",
+      "use": "Pubblica i post approvati e legge le risposte"
+    }
+  },
+  "goals": {
+    "revenue": "Ricavi mensili ricorrenti",
+    "clients": "Clienti con un canone mensile",
+    "onTime": "Tappe consegnate in tempo",
+    "leads": "Potenziali clienti qualificati di questo mese",
+    "adReturn": "Ritorno sulla spesa pubblicitaria dei clienti di questo mese"
+  },
+  "policy": {
+    "act": "Il lavoro per i clienti entro il contratto firmato, il listino e il budget approvato: scrivere, sviluppare, pubblicare su un sito di prova, spostare un budget entro il suo totale.",
+    "record": "Spostamenti di budget oltre il 10%, rilasci in produzione, qualsiasi cosa inviata a un cliente a nome dell’agenzia.",
+    "contracts": "Firmare, modificare o chiudere un contratto con un cliente.",
+    "prices": "Un prezzo, uno sconto o un canone mensile fuori listino.",
+    "release": "Un rilascio in produzione del software di un cliente senza il suo sì per iscritto.",
+    "claims": "Affermazioni su salute, finanza o temi legali nei testi di un cliente, prima dell’approvazione di un esperto."
+  },
+  "routines": {
+    "brief": "Riepilogo del mattino",
+    "goals": "Misurazioni degli obiettivi",
+    "leads": "Potenziali clienti da ricontattare",
+    "money": "Pagamenti in scadenza",
+    "unbilled": "Lavoro ancora da fatturare",
+    "reports": "Report settimanali per i clienti",
+    "pace": "Campagne fuori budget",
+    "content": "Contenuti in scadenza",
+    "posts": "Post da approvare",
+    "ranks": "Parole chiave in calo",
+    "milestones": "Tappe a rischio",
+    "tests": "Test notturni",
+    "review": "Revisione mensile del team"
+  },
+  "groups": {
+    "leads": "Responsabili dei team",
+    "growth": "Team marketing",
+    "delivery": "Team di sviluppo"
+  },
+  "records": {
+    "rankings": "Posizioni nei motori di ricerca"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "title": "Operacje",
+  "promise": "Pilnuje magazynu i zamówień",
+  "purpose": "Magazyn, zamówienia i dostawcy",
+  "keeps": {
+    "stock": "Stany magazynowe i progi ponownego zamówienia, w records/products",
+    "orders": "Zamówienia od złożenia do dostawy, w records/orders",
+    "suppliers": "Zakupy i dostawcy"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Sklep albo system zamówień",
+      "use": "Odczytuje zamówienia i stany oraz oznacza zamówienia jako wysłane"
+    }
+  },
+  "routines": {
+    "stock-orders": "Niskie stany i spóźnione zamówienia"
+  },
+  "firstTask": "Policz stany magazynowe i ustal progi ponownego zamówienia",
+  "records": {
+    "products": "Produkty",
+    "orders": "Zamówienia"
+  }
+}

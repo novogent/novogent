@@ -1,0 +1,20 @@
+{
+  "title": "Questions des clients",
+  "promise": "Les questions posées par les clients et ceux qui attendent encore une réponse",
+  "use": "Les questions des clients sur une période : résolues, ouvertes, en retard, et les sujets les plus fréquents",
+  "page": {
+    "solved": "questions résolues",
+    "open": "Ouvertes",
+    "late": "En retard",
+    "answer": "Délai de réponse",
+    "topics": "Les plus fréquentes"
+  },
+  "sample": {
+    "period": "Cette semaine",
+    "answer": "2 heures",
+    "a": "Où est ma commande ?",
+    "acause": "L’e-mail de suivi part avec un jour de retard",
+    "b": "Retours",
+    "c": "Tailles"
+  }
+}

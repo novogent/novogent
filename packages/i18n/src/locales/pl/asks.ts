@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} chce uruchomić polecenie",
+    folder: "{{name}} chce zajrzeć do folderu",
+    folderWrite: "{{name}} chce zmienić pliki w folderze",
+    site: "{{name}} chce połączyć się z {{host}}",
+    screen: "{{name}} chce użyć swojego komputera",
+    reason: "Dlaczego pyta: {{reason}}",
+    once: "Zezwól",
+    session: "Zezwól na tym czacie",
+    always: "Zawsze zezwalaj",
+    deny: "Nie zezwalaj",
+    denyWithReason: "Nie zezwalaj i podaj powód",
+    reasonLabel: "Co {{name}} ma zrobić zamiast tego?",
+    reasonPlaceholder: "Opcjonalnie",
+    sendDeny: "Nie zezwalaj",
+    showMore: "Pokaż więcej",
+    showLess: "Pokaż mniej",
+    more: "Więcej opcji",
+  },
+  question: {
+    from: "Pytanie od Bota {{name}}",
+    several: "Kilka pytań",
+    step: "Pytanie {{current}} z {{total}}",
+    suggests: "{{name}} proponuje",
+    write: "Wpisz inną odpowiedź",
+    typeAnswer: "Wpisz odpowiedź",
+    send: "Wyślij",
+    skip: "Pomiń",
+  },
+  secret: {
+    title: "{{name}} potrzebuje klucza",
+    field: "Klucz",
+    note: "Trafi do ustawień Bota {{name}}, nigdy do tego czatu.",
+    save: "Zapisz",
+    waitsForOwner:
+      "Tylko właściciel może przekazać Botowi {{name}} klucz lub dane logowania na stałe. Poproś o to właściciela albo wybierz „Nie teraz”, żeby Bot działał dalej bez nich.",
+  },
+  request: {
+    title: "{{name}} prosi o klucz lub hasło",
+    note: "Trafi prosto tam, gdzie będzie przechowywane. {{name}} tego nie zobaczy i nie pojawi się to na czacie.",
+    goesTo: "Trafi do: {{hosts}}",
+    says: "{{name}} pisze: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Konfiguruje usługę, z której korzysta narzędzie Bota",
+      },
+      accounts: {
+        addKey: "Dodaje klucz do usługi modelu",
+        probeServer: "Sprawdza serwer modeli pod podanym adresem",
+        saveServer: "Zapisuje serwer modeli dla wszystkich Botów",
+      },
+      backups: {
+        restore:
+          "Zastępuje całą zawartość aplikacji Novogent kopią zapasową i uruchamia aplikację ponownie",
+        setS3: "Ustawia miejsce, do którego trafiają kopie zapasowe",
+      },
+      computer: {
+        answerSetup: "Podaje hasło serwera podczas konfiguracji komputera",
+      },
+      connections: {
+        addByAddress: "Dodaje Botowi połączenie na podstawie adresu",
+      },
+      memory: {
+        addLinkedSpace: "Łączy obszar roboczy pamięci z innego komputera",
+        connect: "Łączy pamięć z usługą",
+      },
+      messaging: {
+        savePlatform: "Konfiguruje komunikator dla Bota",
+        telegramLink: "Łączy bota w Telegramie z Botem",
+      },
+      passwords: {
+        add: "Zapisuje dane logowania lub kartę płatniczą w sejfie Bota",
+        addKey: "Zapisuje klucz, który mogą odczytać polecenia Bota",
+        replaceKey: "Zastępuje klucz, który ma Bot",
+        unlock: "Odblokowuje menedżer haseł",
+      },
+      remoteAccess: {
+        change: "Zmienia sposób łączenia się z aplikacją Novogent z zewnątrz",
+      },
+      routines: {
+        saveHook: "Ustawia webhook rutyny i jego sekret",
+      },
+      voice: {
+        choose: "Ustawia usługę głosu dla wszystkich Botów",
+      },
+    },
+    refused: "Nie przyjęto. {{name}} wyjaśni dlaczego.",
+    saved: "Zapisano",
+    savedLine: "{{name}} dowie się, że wszystko jest na miejscu, ale nie zobaczy treści.",
+    answered: "Już podano",
+    answeredLine: "{{name}} ma już to, o co tutaj prosi.",
+    forbidden: "To może podać tylko właściciel",
+    forbiddenLine:
+      "To zmienia ustawienie całej instalacji. Poproś właściciela, żeby otworzył ten czat.",
+    failed: "Nie udało się tego przekazać. Spróbuj ponownie.",
+  },
+  scan: {
+    title: "{{name}} prosi o zeskanowanie kodu",
+    for: {
+      messaging: {
+        telegramStart: "Tworzy w Telegramie osobnego bota dla Bota {{bot}}",
+        whatsAppStart: "Łączy WhatsApp z Botem {{bot}}",
+      },
+    },
+    show: "Pokaż kod",
+    note: "Kod widać tylko na twoim ekranie. {{name}} go nie zobaczy.",
+    forbidden: "Ten kod może zeskanować tylko właściciel",
+    forbiddenLine: "To łączy komunikator z Botem. Poproś właściciela, żeby otworzył ten czat.",
+    ownerAtIt: "Właściciel właśnie skanuje kod.",
+    failed: "Nie udało się zacząć. Spróbuj ponownie.",
+  },
+  sudo: {
+    title: "{{name}} potrzebuje hasła do komputera",
+    field: "Hasło",
+    note: "Trafi tylko do tego jednego polecenia, nigdy do tego czatu.",
+  },
+  unlock: {
+    title: "{{name}} potrzebuje hasła do sejfu {{what}}",
+    field: "Hasło",
+    note: "Odblokuje sejf na jakiś czas. Hasło nie zostanie na czacie.",
+  },
+  code: {
+    title: "Wpisz kod do {{site}}",
+    titlePlain: "Wpisz kod",
+    field: "Kod",
+    hint: "Z aplikacji uwierzytelniającej, SMS-a lub e-maila.",
+    note: "Trafi prosto na stronę, nigdy do tego czatu.",
+    enter: "Zatwierdź",
+  },
+  login: {
+    title: "Zapisz dane logowania do {{site}}",
+    identifier: "E-mail lub nazwa użytkownika",
+    password: "Hasło",
+    note: "Trafią do sejfu Bota {{name}}, nigdy do tego czatu.",
+    save: "Zapisz",
+  },
+  notNow: "Nie teraz",
+  sending: "Wysyłanie…",
+  failed: "Odpowiedź nie dotarła do Bota {{name}}. Spróbuj ponownie.",
+  receipt: {
+    once: "Zezwolono",
+    session: "Zezwolono na tym czacie",
+    always: "Zawsze dozwolone",
+    deny: "Nie zezwolono",
+    answered: "Twoja odpowiedź",
+    missed: "Pytanie bez odpowiedzi",
+    instead: "Twoja wiadomość zamiast odpowiedzi",
+    declined: "Pominięto",
+    value: "Wysłano",
+    expired: "Czas na odpowiedź minął",
+  },
+  done: {
+    undo: "Cofnij",
+    sent: "Wysłano odpowiedź.",
+    sentWith: "Wysłano odpowiedź: {{answer}}",
+    back: "Wycofano",
+    ran: "To już się wykonało, więc nie można tego wycofać.",
+    askAgain: "{{name}} dowie się o tym i zapyta ponownie.",
+    mayRun: "{{name}} dowie się, że może działać dalej.",
+    forgot: "Następnym razem {{name}} znów zapyta.",
+    failed: "Nie udało się tego wycofać. Spróbuj ponownie.",
+    gone: "Tej odpowiedzi nie można już wycofać.",
+  },
+  stopAsking: {
+    action: "Nie pytaj więcej na tym czacie",
+    done: "Na tym czacie {{name}} będzie działać bez pytania.",
+    chip: "Działa bez pytania",
+    everywhereBody:
+      "{{name}} nigdy nie pyta przed działaniem. To ustawienie całego Bota, a nie tego czatu.",
+    resume: "Znów najpierw pytaj",
+    failed: "Nie udało się tego zmienić. Spróbuj ponownie.",
+  },
+};

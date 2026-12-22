@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Chiama",
+  startLabel: "Chiama {{name}}",
+  heading: "Chiamata con {{name}}",
+  back: "Torna alla chiamata",
+  onCall: "In chiamata",
+  status: {
+    connecting: "Connessione…",
+    listening: "Ti ascolta",
+    transcribing: "Sta pensando",
+    thinking: "Sta pensando",
+    speaking: "Sta parlando",
+    waiting: "{{name}} ha bisogno di te sullo schermo",
+    ended: "Chiamata terminata",
+    muted: "Microfono disattivato",
+  },
+  you: "Tu",
+  spokenMark: "Detto durante una chiamata",
+  doneTalking: "Ho finito di parlare",
+  mute: "Muto",
+  typeInstead: "Scrivi",
+  end: "Termina chiamata",
+  openChat: "Apri chat",
+  tryAgain: "Riprova",
+  chooseVoice: "Scegli una voce",
+  turnByTurn: "Parla a turni",
+  problems: {
+    notSetUp: "{{name}} non può ancora sentire né parlare. Scegli una voce per iniziare.",
+    notHeard: "Non si è capito bene. Ripeti.",
+    notSent: "Il messaggio non è arrivato a {{name}}. Ripeti.",
+    notSpoken: "Impossibile dirlo a voce. Trovi il testo nella chat.",
+    replyFailed: "{{name}} non ha potuto rispondere. Ripeti o termina la chiamata.",
+    liveFailed: "La voce dal vivo di {{name}} si è interrotta. Riprova o parla a turni.",
+  },
+};

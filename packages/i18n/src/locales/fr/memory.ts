@@ -1,0 +1,423 @@
+import type { Translated } from "../../translation";
+
+export const memory: Translated = {
+  title: "Ce que retient {{name}}",
+  subtitle:
+    "Les souvenirs que garde {{name}} de votre travail ensemble. Corrigez une erreur ou faites oublier ce que vous voulez.",
+  tile: "Mémoire",
+  tileCount_one: "{{count}} souvenir",
+  tileCount_many: "{{count}} de souvenirs",
+  tileCount_other: "{{count}} souvenirs",
+  tileEmpty: "Vide",
+  kinds: {
+    work: "Sur le travail",
+    people: "Sur les personnes avec qui il travaille",
+  },
+  room: "Pleine à {{share}}",
+  nearlyFull: "Presque pleine. {{name}} fait automatiquement de la place au besoin.",
+  kindOff: "Désactivée pour {{name}}.",
+  hintPointer: "Cliquez sur un souvenir pour le modifier.",
+  hintTouch: "Appuyez sur un souvenir pour le modifier.",
+  editLabel: "Souvenir",
+  save: "Enregistrer",
+  saving: "Enregistrement…",
+  cancel: "Annuler",
+  saved: "Enregistré",
+  saveFailed: "Souvenir non enregistré. Vérifiez votre connexion, puis réessayez.",
+  changed: "{{name}} a modifié ce souvenir entre-temps : votre version n’a pas été enregistrée.",
+  showLatest: "Voir la dernière version",
+  over_one: "{{count}} caractère de trop pour la mémoire du Bot {{name}}.",
+  over_many: "{{count}} de caractères de trop pour la mémoire du Bot {{name}}.",
+  over_other: "{{count}} caractères de trop pour la mémoire du Bot {{name}}.",
+  tooLong: "C’est trop long pour la mémoire du Bot {{name}}. Raccourcissez, puis réessayez.",
+  forget: "Oublier",
+  forgotten: "{{name}} a oublié ce souvenir",
+  undoUntil: "Vous pouvez annuler tant que ce message est affiché.",
+  undo: "Annuler",
+  forgetFailed: "Impossible de faire oublier ce souvenir. Réessayez.",
+  forgetChanged:
+    "Ce souvenir a changé entre-temps. Relisez-le, puis faites-le oublier si vous le voulez toujours.",
+  forgetAll: {
+    open: "Tout oublier",
+    title: "Faire tout oublier à {{name}} ?",
+    body_one: "{{name}} perdra son seul souvenir. Cette action est irréversible.",
+    body_many:
+      "{{name}} perdra ses {{count}} de souvenirs, sur le travail comme sur les personnes. Cette action est irréversible.",
+    body_other:
+      "{{name}} perdra ses {{count}} souvenirs, sur le travail comme sur les personnes. Cette action est irréversible.",
+    confirm: "Tout oublier",
+    working: "Suppression des souvenirs…",
+    done: "{{name}} a tout oublié.",
+    failed: "Rien n’a été oublié. Réessayez.",
+  },
+  remember: {
+    placeholder: "Dites à {{name}} ce qu’il faut retenir",
+    send: "Envoyer",
+    sent: "Message envoyé. {{name}} l’enregistrera dans un instant.",
+    failed: "Message non envoyé. Réessayez.",
+  },
+  empty: {
+    title: "Aucun souvenir pour le moment.",
+    body: "{{name}} retient l’essentiel au fil de votre travail ensemble.",
+  },
+  loadFailed: "Impossible de charger les souvenirs du Bot {{name}} pour le moment.",
+  files: "Conservés dans MEMORY.md (sur le travail) et USER.md (sur les personnes).",
+  fileRoom: "{{file}} : {{used}} caractères sur {{limit}}",
+  service: "Service de mémoire : {{service}}",
+  serviceBuiltIn: "Service de mémoire : intégré",
+  learning: {
+    title: "Apprendre tout seul",
+    review: "Apprendre après chaque discussion",
+    reviewHint:
+      "Après une réponse, {{name}} revient sur la conversation et garde ce qui servira la prochaine fois.",
+    askMemory: "Demander avant de retenir",
+    askMemoryHint: "Ce que veut retenir {{name}} attend ici votre réponse.",
+    askSkills: "Demander avant de modifier ses compétences",
+    askSkillsHint: "Les compétences nouvelles ou modifiées attendent ici votre réponse.",
+    waiting_one: "{{name}} veut garder {{count}} élément",
+    waiting_many: "{{name}} veut garder {{count}} d’éléments",
+    waiting_other: "{{name}} veut garder {{count}} éléments",
+    kindMemory: "Souvenir",
+    kindSkill: "Compétence",
+    fromReview: "lors d’une relecture",
+    fromChat: "pendant une discussion",
+    save: "Enregistrer",
+    skip: "Passer",
+    saved: "C’est enregistré. {{name}} s’en servira dès sa prochaine réponse.",
+    refused: "Ce que cela devait modifier a changé depuis. Choisissez « Passer ».",
+    busy: "{{name}} est en train de répondre. Réessayez quand ce sera terminé.",
+    answerFailed: "Votre réponse n’est pas passée. Réessayez.",
+    changeFailed: "Impossible de modifier ce paramètre. Réessayez.",
+    keptApart: "Les discussions restent séparées",
+    keptApartHint:
+      "Plusieurs personnes travaillent avec {{name}}. Ce Bot garde des notes séparées pour chacune et ne s’en sert que dans les discussions de la personne concernée. Pour voir ou modifier les vôtres, demandez-le-lui dans votre discussion. La recherche dans les anciennes discussions et la relecture après une discussion sont désactivées.",
+  },
+  learned: {
+    title: {
+      bot: "Ce qu’a appris {{name}}",
+      you: "Ce que les Bots retiennent sur vous",
+    },
+    add: {
+      company: "Ajouter une information utile à tous les Bots",
+      bot: "Ajouter une information à retenir pour {{name}}",
+      group: "Ajouter une information que ce groupe doit retenir",
+      person: "Ajouter une information que les Bots doivent retenir sur vous",
+      team: "Ajouter une information pour l’équipe que dirige {{name}}",
+    },
+    addSend: "Enregistrer",
+    added: "Souvenir enregistré. Les Bots s’en souviendront dès leur prochaine réponse.",
+    addFailed: "Souvenir non enregistré. Réessayez.",
+    search: "Rechercher dans la mémoire",
+    clearSearch: "Effacer la recherche",
+    noResults: "Aucun résultat pour « {{query}} ».",
+    empty: {
+      company:
+        "Aucun souvenir partagé pour le moment. Les Bots en ajoutent au fil de leur travail.",
+      bot: "{{name}} n’a encore rien appris ici.",
+      group: "Ce groupe n’a encore rien retenu.",
+      person: "Les Bots n’ont encore rien retenu sur vous.",
+      team: "Aucune information pour le moment pour l’équipe que dirige {{name}}. Les Bots en ajoutent au fil de leur travail.",
+    },
+    about: "Au sujet de : {{who}}",
+    someone: "Une personne extérieure à l’espace de travail",
+    older: "Afficher les plus anciens",
+    forgotten: "Souvenir oublié",
+    undoLater: "Vous pourrez aussi l’annuler plus tard dans « Modifications ».",
+    undone: "Modification annulée",
+    notLatest:
+      "Ce souvenir a encore changé depuis. Annulez d’abord la modification la plus récente.",
+    undoFailed: "Impossible d’annuler la modification. Réessayez.",
+    failed: "Impossible de modifier ce souvenir. Réessayez.",
+    unreachable: "La mémoire est injoignable pour le moment. Les Bots continuent sans elle.",
+    loadFailed: "Impossible de charger cette mémoire pour le moment.",
+    history: {
+      title: "Modifications",
+      empty: "Aucune modification pour le moment.",
+      added: "{{who}} a ajouté",
+      changed: "{{who}} a modifié",
+      forgot: "{{who}} a oublié",
+      undid: "{{who}} a annulé une modification",
+      server: "Novogent",
+      undone: "Annulée",
+    },
+  },
+  setup: {
+    title: "Mémoire",
+    intro:
+      "Les Bots se souviennent de l’espace de travail, de ses groupes, des personnes et de leur propre travail. Pour chaque message, ils ne vont chercher que les souvenirs utiles.",
+    row: {
+      on: "Activée",
+      off: "Désactivée",
+    },
+    on: "La mémoire est activée",
+    since: "Depuis le {{date}}",
+    off: "La mémoire est désactivée",
+    offBody:
+      "Chaque Bot ne garde que quelques notes à lui. Activez la mémoire pour que les Bots se souviennent de cet espace de travail, de ses groupes et des personnes.",
+    offSteps:
+      "Pour l’activer, choisissez les modèles de la mémoire, puis configurez-la sur cet ordinateur ou utilisez un serveur Honcho que vous avez déjà.",
+    ownHoncho: "Utiliser un serveur Honcho existant",
+    offNotAdmin:
+      "La mémoire est désactivée. La personne qui a installé Novogent peut l’activer ici.",
+    connect: "Activer",
+    address: "Adresse de Honcho",
+    addressHint:
+      "L’adresse où répond votre serveur Honcho, par exemple https://honcho.example.com.",
+    companyWorkspace: "Espace de travail Honcho partagé",
+    companyWorkspaceHint:
+      "L’espace de travail Honcho que partagent tous les ordinateurs connectés à ce serveur Novogent.",
+    companyKey: "Clé de l’espace de travail partagé",
+    privateWorkspace: "Espace de travail de cet ordinateur",
+    privateWorkspaceHint:
+      "L’espace de travail Honcho privé de cet ordinateur. Les autres ordinateurs ne peuvent pas le lire.",
+    privateKey: "Clé de l’espace de travail privé",
+    keyHint:
+      "Une clé limitée à cet espace de travail, jamais la clé d’administration. Elle reste sur ce serveur.",
+    keyKept: "Laissez vide pour utiliser la clé enregistrée pour cet espace de travail.",
+    turnOn: "Activer la mémoire",
+    turningOn: "Activation…",
+    turnedOn: "La mémoire est activée.",
+    turnedOnBody:
+      "Les nouvelles conversations l’utilisent tout de suite. Une discussion déjà ouverte y passe après quelques heures sans message ou au redémarrage du serveur.",
+    keyRefused: "Honcho a refusé cette clé d’espace de travail.",
+    conflict:
+      "Ces espaces de travail ne peuvent pas être utilisés ensemble. Chaque zone de mémoire a besoin du sien.",
+    notReachable: "Aucun serveur Honcho n’a répondu à cette adresse.",
+    ownAddress:
+      "C’est l’adresse de Novogent, celle que l’on donne à Honcho. Saisissez l’adresse à laquelle répond Honcho lui-même.",
+    failed: "Impossible d’activer la mémoire. Réessayez.",
+    linked: {
+      title: "Autres ordinateurs",
+      footer:
+        "Lisez ici les mémoires d’autres ordinateurs. Elles restent en lecture seule ; les Bots de cet ordinateur peuvent y chercher et s’en souvenir.",
+      empty: "Aucune mémoire d’un autre ordinateur n’est associée pour le moment.",
+      add: "Associer la mémoire d’un autre ordinateur",
+      label: "Nom de l’ordinateur",
+      labelHint:
+        "Le nom donné à ces souvenirs quand un Bot s’en sert, par exemple Portable de la direction.",
+      workspace: "Espace de travail",
+      workspaceHint:
+        "L’ID de l’espace de travail privé, dans les paramètres de mémoire de l’autre ordinateur.",
+      key: "Clé de l’espace de travail",
+      keyHint:
+        "Sa clé limitée à cet espace de travail, jamais la clé d’administration. Elle reste sur ce serveur.",
+      submit: "Associer la mémoire",
+      submitting: "Association…",
+      added:
+        "Mémoire associée. Les Bots de cet ordinateur peuvent y chercher dès leur prochaine réponse.",
+      failed: "Impossible d’associer cette mémoire. Réessayez.",
+      keyRefused: "Honcho a refusé cette clé d’espace de travail.",
+      conflict: "Cet espace de travail est déjà utilisé par une autre zone de mémoire.",
+      notReachable: "Aucun serveur Honcho n’a répondu à cette adresse.",
+      remove: "Retirer",
+      removeNamed: "Retirer {{name}}",
+      removed: "Mémoire retirée.",
+      removeFailed: "Impossible de retirer cette mémoire. Réessayez.",
+    },
+    keeper: "Bot de la mémoire",
+    keeperBody:
+      "{{name}} lit les conversations du jour chaque nuit à 03:00 et garde une mémoire juste et concise. Choisissez son modèle sur sa page.",
+    keeperName: "Mémoire",
+    keeperRole: "Garde la mémoire partagée juste et concise",
+    recall: "Souvenirs utilisés pour chaque message",
+    recallChoice: {
+      less: "Moins",
+      standard: "Standard",
+      more: "Plus",
+    },
+    recallNote:
+      "« Plus » donne davantage de contexte aux Bots et augmente le coût de chaque message.",
+    recallFailed: "Impossible de modifier ce paramètre. Réessayez.",
+    teamLearning: "Équipes qui apprennent des conversations",
+    teamLearningChoice: {
+      off: "Aucune",
+      nearest: "L’équipe la plus proche",
+      every: "Toutes les équipes",
+    },
+    teamLearningHint: {
+      off: "Les équipes ne gardent que ce que les personnes et les Bots y enregistrent.",
+      nearest:
+        "Chaque conversation profite aussi à l’équipe que dirige le Bot ou, à défaut, à celle dont il dépend.",
+      every:
+        "Chaque conversation profite à toutes les équipes du Bot, en commençant par la plus proche.",
+    },
+    teamLearningNote:
+      "Pour chaque équipe qui apprend, la conversation repasse par le modèle de réflexion de la mémoire, ce qui augmente le coût.",
+    teamLearningFailed: "Impossible de modifier ce paramètre. Réessayez.",
+    turnOff: "Désactiver la mémoire",
+    turningOff: "Désactivation…",
+    turnOffNote:
+      "Chaque Bot revient à ses propres notes, plus courtes. Ce que les Bots ont appris est conservé et reviendra quand la mémoire sera réactivée.",
+    turnedOff: "La mémoire est désactivée.",
+    turnOffFailed: "Impossible de désactiver la mémoire. Réessayez.",
+    kept_one: "{{names}} a gardé ses propres notes. Réessayez dans un instant.",
+    kept_many: "{{names}} ont gardé leurs propres notes. Réessayez dans un instant.",
+    kept_other: "{{names}} ont gardé leurs propres notes. Réessayez dans un instant.",
+    holds: {
+      title: "Ce qu’elle contient",
+      company: "Espace de travail",
+      teams: "Équipes",
+      people: "Personnes",
+      bots: "Bots",
+      notes_one: "{{count}} note",
+      notes_many: "{{count}} de notes",
+      notes_other: "{{count}} notes",
+      teamCount_one: "{{count}} équipe",
+      teamCount_many: "{{count}} d’équipes",
+      teamCount_other: "{{count}} équipes",
+      personCount_one: "{{count}} personne",
+      personCount_many: "{{count}} de personnes",
+      personCount_other: "{{count}} personnes",
+      botCount_one: "{{count}} Bot",
+      botCount_many: "{{count}} de Bots",
+      botCount_other: "{{count}} Bots",
+    },
+    changes: {
+      title: "Modifications",
+      today_one: "{{count}} modification aujourd’hui",
+      today_many: "{{count}} de modifications aujourd’hui",
+      today_other: "{{count}} modifications aujourd’hui",
+      none: "Aucune modification aujourd’hui",
+      latest: {
+        added: "Dernière : {{who}} a ajouté « {{text}} »",
+        changed: "Dernière : {{who}} a remplacé une note par « {{text}} »",
+        forgot: "Dernière : {{who}} a oublié « {{text}} »",
+        undid: "Dernière : {{who}} a annulé une modification",
+      },
+    },
+  },
+  host: {
+    title: "La mémoire sur cet ordinateur",
+    body: "Novogent installe Honcho dans Docker sur l’ordinateur où il fonctionne, le connecte et active la mémoire. Rien n’en est accessible de l’extérieur.",
+    action: "Configurer la mémoire",
+    again: "Réessayer",
+    needsModels:
+      "Choisissez d’abord ci-dessus le modèle de réflexion et le modèle de recherche de la mémoire.",
+    loadFailed: "Impossible de vérifier si Docker est présent sur cet ordinateur.",
+    check: "Vérifier à nouveau",
+    installDocker: "Comment installer Docker",
+    steps: {
+      check: "Vérification de Docker",
+      download: "Téléchargement de Honcho. La première fois, comptez quelques minutes.",
+      start: "Démarrage de Honcho",
+      wait: "En attente d’une réponse de Honcho",
+      connect: "Activation de la mémoire",
+    },
+    blocked: {
+      notInstalled:
+        "Ce Novogent fonctionne sans dossier d’installation et ne peut donc pas installer Honcho lui-même. Utilisez ci-dessous un serveur Honcho que vous avez déjà.",
+      unsupported:
+        "Novogent n’installe Honcho lui-même que sur Linux. Sur cet ordinateur, utilisez ci-dessous un serveur Honcho que vous avez déjà.",
+      noDocker:
+        "La mémoire repose sur Honcho, dans Docker, et cet ordinateur n’a pas Docker avec Compose. Installez-le, puis vérifiez à nouveau.",
+      dockerStopped:
+        "Docker est installé mais ne fonctionne pas. Démarrez-le, puis vérifiez à nouveau.",
+      dockerDenied:
+        "Docker refuse le compte système avec lequel fonctionne Novogent. Ajoutez ce compte au groupe docker, redémarrez Novogent, puis vérifiez à nouveau.",
+    },
+    problems: {
+      notInstalled: "Ce Novogent fonctionne sans dossier d’installation.",
+      unsupported: "Novogent n’installe Honcho lui-même que sur Linux.",
+      noDocker: "Cet ordinateur n’a pas Docker avec Compose.",
+      dockerStopped: "Docker ne fonctionne pas. Démarrez-le, puis réessayez.",
+      dockerDenied: "Docker refuse le compte système avec lequel fonctionne Novogent.",
+      memoryOn: "La mémoire est déjà activée.",
+      noModels:
+        "Choisissez d’abord le modèle de réflexion et le modèle de recherche de la mémoire.",
+      portsBusy:
+        "Un autre programme occupe les ports dont Honcho a besoin sur cet ordinateur. Libérez-les, puis réessayez.",
+      download:
+        "Impossible de télécharger Honcho. Vérifiez la connexion à Internet, puis réessayez.",
+      start: "Honcho n’a pas démarré. Réessayez ; le journal de Novogent indique pourquoi.",
+      timeout: "Honcho n’a pas répondu à temps. Réessayez.",
+      connect: "Honcho fonctionne, mais la mémoire n’a pas pu être activée. Réessayez.",
+      failed: "La configuration s’est arrêtée. Réessayez.",
+    },
+  },
+  models: {
+    title: "Modèles de la mémoire",
+    loadFailed: "Impossible de charger les modèles de la mémoire.",
+    chat: "Modèle de réflexion",
+    chatPick: "Modèle de réflexion de la mémoire",
+    embedding: "Modèle de recherche",
+    embeddingPick: "Modèle de recherche de la mémoire",
+    none: "À choisir",
+    note: "Avec le modèle de réflexion, la mémoire lit les conversations, les résume et répond aux questions. Avec le modèle de recherche, elle retrouve ce qu’elle a gardé. Les deux apparaissent sous « Mémoire » dans Utilisation.",
+    service: "Service",
+    pickService: "Choisir un service",
+    serviceHint:
+      "Un forfait auquel vous vous connectez ne produit pas d’embeddings ; un service connecté avec une clé API, comme OpenRouter, en produit.",
+    addService: "Ajouter un service",
+    model: "Modèle",
+    modelHint: "Le nom du modèle tel que l’écrit le service, par exemple qwen/qwen3-embedding-8b.",
+    listLoading: "Chargement des modèles du service",
+    listFailed:
+      "Impossible de charger les modèles de ce service. Saisissez plutôt le nom du modèle.",
+    noList:
+      "Ce service ne donne pas la liste de ses modèles d’embeddings. Saisissez le nom du modèle.",
+    noEmbeddings:
+      "Ce service ne produit pas d’embeddings avec Hermes. Choisissez un service connecté avec une clé API, comme OpenRouter.",
+    recommended: "Suggestions",
+    all: "Tous les modèles ({{count}})",
+    perMillion: "{{price}} par million de tokens",
+    reads: "lit jusqu’à {{tokens}} tokens",
+    sizeNote:
+      "La mémoire cherche avec des vecteurs de {{dimensions}} nombres. Novogent essaie d’abord le modèle choisi et ne le garde que s’il répond dans cette taille.",
+    typeOne: "Utiliser un modèle hors de la liste",
+    embeddingNote:
+      "À choisir une fois pour toutes : ce que la mémoire contient déjà a été indexé avec l’ancien modèle, et un nouveau le retrouve moins bien.",
+    embeddingRefused:
+      "Le service n’a pas répondu à un essai avec {{model}}. Vérifiez qu’il est connecté et que le modèle produit des embeddings.",
+    embeddingSize:
+      "{{model}} ne répond pas dans la taille de vecteur qu’utilise la mémoire. Choisissez un autre modèle.",
+    save: "Enregistrer",
+    saving: "Enregistrement…",
+    saved: "La mémoire utilise {{model}}.",
+    saveFailed: "Impossible d’enregistrer ce choix. Réessayez.",
+    setup: "Pour la configuration de Honcho",
+    setupNote:
+      "Donnez cette adresse et cette clé à votre serveur Honcho pour qu’il travaille avec les modèles ci-dessus : l’adresse dans LLM_OPENAI_BASE_URL et EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL, la clé dans LLM_OPENAI_API_KEY. Réglez EMBEDDING_VECTOR_DIMENSIONS sur 1536, la taille avec laquelle le modèle de recherche est essayé. Seul un serveur Honcho installé sur cet ordinateur peut y accéder.",
+    address: "Adresse des modèles",
+    key: "Clé des modèles",
+    keyHidden: "Masquée. Copiez-la pour la donner à Honcho.",
+    copy: "Copier : {{what}}",
+    copied: "Copié",
+    copyFailed: "Impossible de copier. Réessayez.",
+  },
+  linked: {
+    title: "Autres ordinateurs",
+    note: "Les mémoires associées depuis d’autres ordinateurs. Ici, elles restent en lecture seule.",
+    empty: "Rien n’a encore été associé depuis cet ordinateur.",
+    search: "Rechercher dans cette mémoire",
+    clearSearch: "Effacer la recherche",
+    noResults: "Aucun résultat pour « {{query}} ».",
+    older: "Afficher les plus anciens",
+    loadFailed: "Impossible de charger cette mémoire associée pour le moment.",
+    unreachable: "La mémoire est injoignable pour le moment.",
+  },
+  company: {
+    title: "Mémoire partagée",
+    intro:
+      "Ce que savent tous les Bots de cet espace de travail. Ils ajoutent des informations au fil de leur travail. Vous pouvez les corriger ou les supprimer ici.",
+    row: "Mémoire",
+    rowDetail: "Ce que savent tous les Bots",
+    off: "La mémoire est désactivée : chaque Bot ne garde que quelques notes à lui.",
+    turnOn: "Activer la mémoire",
+    teams: "Équipes",
+    teamsFooter:
+      "Une équipe comprend un responsable et tous les Bots placés sous sa direction dans l’organigramme. Ses Bots et les responsables au-dessus d’elle peuvent lire sa mémoire.",
+    team: "L’équipe que dirige {{name}}",
+  },
+  team: {
+    title: "L’équipe que dirige {{name}}",
+    plain: "Mémoire de l’équipe",
+    intro:
+      "Ce que savent tous les Bots de l’équipe que dirige {{name}}. Ils y ajoutent des informations au fil de leur travail ; corrigez ou supprimez ici ce que vous voulez.",
+    notLeading: "{{name}} ne dirige plus d’équipe : aucun Bot ne lit cette mémoire.",
+    someone: "Quelqu’un",
+    missing: "Cette équipe n’existe pas.",
+  },
+  group: {
+    title: "Ce que retient ce groupe",
+  },
+};

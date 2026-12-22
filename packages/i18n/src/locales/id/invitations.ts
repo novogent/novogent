@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const invitations: Translated = {
+  open: "Undang orang",
+  title: "Undangan",
+  intro:
+    "Satu tautan undangan dipakai satu orang untuk membuat akun. Setiap tautan hanya berlaku sekali.",
+  label: "Untuk siapa?",
+  labelHint: "Opsional. Hanya Anda yang melihatnya.",
+  bots: "Bot untuk orang ini",
+  botsHint:
+    "Dia hanya melihat Bot yang aksesnya Anda buka di sini. Bisa diubah nanti di Struktur tim.",
+  newPerson: "Orang baru",
+  first: "Yang pertama dibuka",
+  theyChoose: "Dia yang memilih",
+  gives: "Bot: {{names}}",
+  create: "Buat tautan undangan",
+  creating: "Membuat…",
+  readyTitle: "Tautan undangan sudah siap",
+  readyNote: "Salin dan kirim ke orangnya. Tautan ini tidak akan ditampilkan lagi.",
+  link: "Tautan undangan",
+  copy: "Salin tautan",
+  copied: "Disalin",
+  expires: "Berlaku sampai {{time}}",
+  listTitle: "Semua undangan",
+  empty: "Belum ada undangan.",
+  loadError: "Gagal memuat undangan.",
+  untitled: "Undangan",
+  created: "Dibuat {{time}}",
+  pending: "Menunggu sampai {{time}}",
+  used: "Dipakai oleh {{name}}",
+  usedUnknown: "Sudah dipakai",
+  expired: "Kedaluwarsa",
+  revoked: "Dibatalkan",
+  revoke: "Batalkan",
+  forbidden: "Hanya orang yang menyiapkan Novogent yang bisa mengundang orang.",
+};

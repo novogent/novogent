@@ -1,0 +1,67 @@
+import type { Translated } from "../../translation";
+
+export const botPage: Translated = {
+  chat: "Chatten",
+  mainBot: "Je hoofdbot",
+  yourBot: "Je Bot",
+  face: "{{name}}, {{state}}",
+  model: "Model: {{model}}. Wijzigen",
+  chooseModel: "Model kiezen",
+  tiles: "Wat {{name}} kan",
+  week: {
+    title: "Deze week",
+    messages_one: "bericht",
+    messages_other: "berichten",
+    thisMonth: "deze maand",
+    estimate: "Schatting van Hermes op basis van de prijs van elk model",
+    chart_one:
+      "Je berichten aan {{name}} per dag, deze week. Drukste dag: {{day}}, {{count}} bericht.",
+    chart_other:
+      "Je berichten aan {{name}} per dag, deze week. Drukste dag: {{day}}, {{count}} berichten.",
+    mostUsed: "Meest gebruikt",
+  },
+  kinds: {
+    web: "Web",
+    browser: "Browser",
+    commands: "Commando’s",
+    files: "Bestanden",
+    code: "Code",
+    helpers: "Helpers",
+    memory: "Geheugen",
+    skills: "Vaardigheden",
+    plans: "Plannen",
+    images: "Afbeeldingen",
+    voice: "Spraak",
+    messages: "Berichten",
+    routines: "Routines",
+    pastChats: "Eerdere chats",
+    board: "Bord",
+  },
+  look: {
+    title: "Uiterlijk en gedrag",
+    save: "Wijzigingen opslaan",
+    discard: "Weggooien",
+  },
+  manage: {
+    title: "Beheren",
+  },
+  details: {
+    title: "Details",
+    profile: "Hermes-profiel",
+    model: "Model-ID",
+    service: "Aanbieder van het model",
+    skills: "Vaardigheden",
+    none: "Niet ingesteld",
+  },
+  notGiven: {
+    title: "Je kunt dit niet openen voor {{name}}",
+    body: "Een eigenaar kan je toegang geven in het organogram.",
+    owner: "Alleen een eigenaar kan dit openen.",
+    change: "Alleen een eigenaar kan dit wijzigen.",
+    lost: "Je kunt {{name}} niet meer wijzigen, dus er is niets opgeslagen. Een eigenaar kan je in het organogram weer toegang geven.",
+  },
+  notFound: "Deze Bot is er niet meer.",
+  notFoundBody: "Misschien is de Bot verwijderd. Kies een andere Bot om verder te gaan.",
+  allBots: "Alle Bots",
+  loadError: "Hermes is niet bereikbaar. Controleer of Hermes draait en probeer het opnieuw.",
+};

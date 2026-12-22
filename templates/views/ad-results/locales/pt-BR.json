@@ -1,0 +1,19 @@
+{
+  "title": "Resultados dos anúncios",
+  "promise": "Quanto cada campanha gastou e trouxe",
+  "use": "Resultados das campanhas de anúncios em um período: gasto, vendas e retorno por campanha",
+  "page": {
+    "return": "de volta para cada 1 gasto",
+    "spent": "Gasto",
+    "sales": "Vendas",
+    "orders": "Conversões"
+  },
+  "sample": {
+    "period": "De 1 a 7 de dezembro",
+    "a": "Promoção de fim de ano",
+    "b": "Novidades",
+    "c": "Guia de presentes",
+    "search": "Busca",
+    "social": "Redes sociais"
+  }
+}

@@ -1,0 +1,138 @@
+import type { Translated } from "../../translation";
+
+export const rules: Translated = {
+  title: "Règles de travail",
+  intro:
+    "La façon dont vous voulez que vos Bots travaillent. Ils suivent ces règles dès leur prochain message. Vous pouvez aussi demander à un Bot, dans la discussion, de retenir quelque chose comme règle.",
+  rowDetail: "La façon dont vous voulez que vos Bots travaillent",
+  count_one: "{{count}} règle",
+  count_many: "{{count}} de règles",
+  count_other: "{{count}} règles",
+  loadError:
+    "Impossible de charger les règles pour le moment. Vérifiez que le serveur fonctionne, puis réessayez.",
+  add: "Ajouter une règle",
+  edit: "Modifier la règle",
+  view: "Règle de travail",
+  empty: "Aucune règle pour le moment",
+  emptyDetail:
+    "Écrivez une fois pour toutes ce que vous répéteriez sinon, comme la présentation d’un rapport ou ce qu’il faut vérifier avant d’envoyer un e-mail.",
+  binding: "Obligatoire",
+  waiting: "Pas encore examinée",
+  waitingRemoval: "Supprimée, pas encore examinée",
+  readWhen: "À lire pour : {{when}}",
+  writtenBy: "{{name}}, {{when}}",
+  writtenVia: "{{name}} avec {{bot}}, {{when}}",
+  someone: "Quelqu’un",
+  scope: {
+    label: "Pour qui",
+    person: "Uniquement moi",
+    team: "Mon équipe",
+    bot: "Un Bot",
+    company: "Tout le monde",
+    onlyBot: "Uniquement {{name}}",
+    teamOf: "L’équipe que dirige {{name}}",
+    personHint: "Vos Bots la suivent quand ils travaillent pour vous. Personne d’autre ne la voit.",
+    teamHint:
+      "S’applique au travail de l’équipe. Si quelqu’un d’autre la dirige, cette personne est prévenue.",
+    botHint:
+      "Le Bot la suit, quelle que soit la personne pour qui il travaille. Les personnes qui le gèrent peuvent la modifier.",
+    companyHint:
+      "Tous les Bots la suivent immédiatement. Le propriétaire est prévenu et peut l’annuler.",
+    companyHintOwner:
+      "Tous les Bots la suivent, quelle que soit la personne pour qui ils travaillent.",
+    pickTeam: "Équipe",
+    pickBot: "Bot",
+  },
+  groups: {
+    person: "Uniquement moi",
+    personFooter: "Personne d’autre ne les voit.",
+    company: "Tout le monde",
+    order:
+      "Si deux règles se contredisent, la plus proche l’emporte : celle de la personne, puis celle du Bot, de l’équipe et de tout le monde. Une règle obligatoire passe avant toutes les autres.",
+  },
+  bot: {
+    row: "Règles de travail : {{name}}",
+    intro:
+      "Les règles du Bot {{name}}, quelle que soit la personne pour qui il travaille, en commençant par les plus fortes. Celles que vous avez écrites uniquement pour vous s’appliquent aussi quand il travaille pour vous.",
+    own: "Uniquement {{name}}",
+    ownEmpty: "Aucune règle propre pour le moment.",
+    above: "De ses équipes et de tout le monde",
+    aboveFooter: "Les plus fortes en premier.",
+  },
+  form: {
+    title: "Titre",
+    titlePlaceholder: "Prix dans les devis",
+    text: "La règle",
+    textPlaceholder: "Indique toujours les prix hors taxes, avec le total TTC en dessous.",
+    when: "Quand les Bots la lisent",
+    always: "Toujours",
+    forWork: "Pour certains travaux",
+    work: "Le travail concerné",
+    workPlaceholder: "Avant de rédiger un devis",
+    guideHint: "Les Bots l’ouvrent quand ce travail se présente : elle peut donc être longue.",
+    alwaysHint: "Les Bots l’ont en tête dans chaque conversation. Faites court.",
+    binding: "Obligatoire",
+    bindingHint: {
+      company: "Aucune autre règle ne peut l’assouplir, et seul un propriétaire peut la modifier.",
+      team: "Aucune équipe rattachée, aucun Bot ni aucune personne ne peut l’assouplir. Seul le responsable de l’équipe ou un propriétaire peut la modifier.",
+      bot: "Une personne qui travaille avec le Bot ne peut pas l’assouplir.",
+    },
+    save: "Enregistrer",
+    remove: "Supprimer la règle",
+    locked: {
+      company: "Cette règle est obligatoire : seul un propriétaire peut la modifier.",
+      team: "Seul le responsable de l’équipe ou un propriétaire peut modifier cette règle.",
+      bot: "Seules les personnes qui gèrent le Bot peuvent modifier cette règle.",
+    },
+    refused:
+      "Vous ne pouvez plus modifier cette règle. Quelqu’un d’autre en est maintenant responsable.",
+    seeDecision: "Examiner la modification",
+  },
+  saved: "Règle enregistrée. Vos Bots la suivront dès leur prochain message.",
+  savedOwner: "Règle enregistrée. Elle s’applique déjà et le propriétaire est prévenu.",
+  savedLead: "Règle enregistrée. Elle s’applique déjà et le responsable de l’équipe est prévenu.",
+  removed: "Règle supprimée.",
+  removedTold: "Règle supprimée. La personne responsable est prévenue.",
+  undo: "Annuler",
+  failed: "Impossible d’enregistrer la règle. Réessayez.",
+  conflict: "Quelqu’un a modifié cette règle entre-temps. Fermez-la, puis rouvrez-la.",
+  tooLong:
+    "Ici, les règles que les Bots ont toujours en tête prendraient {{used}} caractères, pour {{max}} au maximum. Raccourcissez celle-ci ou réservez-la à certains travaux.",
+  tooMany:
+    "Il y a de la place ici pour {{max}} règles réservées à certains travaux. Regroupez celles qui vont ensemble.",
+  decision: {
+    title: {
+      added: "Nouvelle règle : {{title}}",
+      changed: "Règle modifiée : {{title}}",
+      removed: "Règle supprimée : {{title}}",
+      proposed: "Règle proposée : {{title}}",
+      proposedChange: "Modification proposée : {{title}}",
+      proposedRemoval: "Suppression proposée : {{title}}",
+    },
+    by: "À la demande de : {{name}}",
+    proposedBy: "Proposée par {{name}}",
+    suggestion: "Proposition",
+    current: "Actuellement",
+    before: "Avant",
+    after: "Maintenant",
+    none: "Aucune règle",
+    readWhen: "À lire pour : {{when}}",
+    everyone: "Pour tout le monde",
+    onlyYou: "Uniquement pour vous",
+    option: {
+      keep: "Garder",
+      undo: "Annuler la modification",
+      edit: "Règle modifiée",
+      accept: "En faire une règle",
+      decline: "Non",
+    },
+    proposedHint:
+      "{{name}} propose cette règle à la suite d’un travail fait de sa propre initiative. Personne ne la suit tant que vous ne l’avez pas acceptée.",
+    accepted: "C’est fait. Elle s’applique dès le prochain message.",
+    declined: "Proposition refusée. {{name}} ne la refera pas avant un moment.",
+    hint: "La modification s’applique déjà pour tous les autres. Pour votre propre travail, l’ancienne version reste en place jusqu’à votre réponse. {{name}} saura ce que vous avez décidé.",
+    kept: "La modification est conservée.",
+    undone: "Modification annulée. L’ancienne version s’applique à nouveau.",
+    replaced: "Remplacée par une modification plus récente : {{when}}",
+  },
+};

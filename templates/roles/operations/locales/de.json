@@ -1,0 +1,24 @@
+{
+  "title": "Betrieb",
+  "promise": "Hat Bestand und Bestellungen im Griff",
+  "purpose": "Bestand, Bestellungen und Lieferanten",
+  "keeps": {
+    "stock": "Bestandszahlen und Meldebestände, in records/products",
+    "orders": "Bestellungen vom Eingang bis zur Zustellung, in records/orders",
+    "suppliers": "Einkäufe und Lieferanten"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Das Shop- oder Bestellsystem",
+      "use": "Liest Bestellungen und Bestand und markiert Bestellungen als verschickt"
+    }
+  },
+  "routines": {
+    "stock-orders": "Knapper Bestand und verspätete Bestellungen"
+  },
+  "firstTask": "Zähle den Bestand und lege Meldebestände fest",
+  "records": {
+    "products": "Produkte",
+    "orders": "Bestellungen"
+  }
+}

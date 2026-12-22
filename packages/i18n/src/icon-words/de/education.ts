@@ -1,0 +1,40 @@
+import type { Translated } from "../../translation";
+
+export const education: Translated = {
+  name: "Bildung",
+  icons: {
+    backpack: "Rucksack, Schule, Wandern, Reise, Camping, Schulranzen",
+    book: "Buch, lesen, Bibliothek, Roman, lernen, Literatur",
+    "book-bookmark": "Buch mit Lesezeichen, weiterlesen, später lesen, Nachschlagewerk",
+    "book-check": "Buch mit Häkchen, gelesen, gelernt, Prüfung bestanden, abgeschlossen",
+    "book-copy": "Buch mit Kopie, Bücher, kopieren, Leseliste, Repository",
+    "book-exclamation-point": "Buch mit Ausrufezeichen, Warnung, wichtig, Regelwerk, Achtung",
+    "book-minus": "Buch mit Minus, Buch entfernen, löschen, Zensur",
+    "book-open": "Aufgeschlagenes Buch, lesen, Lektüre, Seiten, Zeitschrift, Unterricht",
+    "book-open-check":
+      "Aufgeschlagenes Buch mit Häkchen, gelesen, gelernt, Prüfung, Hausaufgaben fertig",
+    "book-open-text": "Aufgeschlagenes Buch mit Text, Anleitung, Handbuch, Wissensdatenbank, Wiki",
+    "book-plus": "Buch mit Plus, neues Buch, Leseliste, Bibliothek, hinzufügen",
+    "book-search": "Buch mit Lupe, Buch suchen, Recherche, nachschlagen, Bibliothek",
+    calculator: "Taschenrechner, rechnen, Kalkulation, Budget, Buchhaltung, Mathe",
+    eraser: "Radiergummi, radieren, löschen, Schule, korrigieren",
+    "graduation-cap": "Doktorhut, Abschluss, Studium, Universität, Schule, Diplom",
+    highlighter: "Textmarker, markieren, hervorheben, Leuchtstift, lernen",
+    lectern: "Rednerpult, Vortrag, Rede, Konferenz, Vorlesung, Seminar",
+    library: "Bücherregal, Bibliothek, Bücher, Bücherei, lesen, Wissen",
+    "library-big": "Großes Bücherregal, Bibliothek, Bücher, Archiv, Bücherei",
+    notebook: "Notizbuch, Heft, Notizen, Tagebuch, Schreibwaren, Kladde",
+    "notebook-pen": "Notizbuch mit Stift, Notiz machen, mitschreiben, Tagebuch, Heft",
+    "notepad-text": "Notizblock, Notizen, Block, Planer, Merkzettel",
+    "notepad-text-dashed": "Notizblock gestrichelt, Entwurf, Vorlage, Notizen",
+    "pencil-ruler": "Bleistift und Lineal, Design, zeichnen, messen, Architektur, Schule",
+    presentation: "Präsentation, Whiteboard, Vortrag, Tafel, Besprechung, Folien, PowerPoint",
+    ruler: "Lineal, messen, Länge, Zentimeter, Maß, Schule",
+    "ruler-dimension-line": "Lineal mit Maßlinie, Abmessung, Länge, Breite, Zentimeter",
+    school: "Schule, Unterricht, Bildung, Schüler, Lehrer, Klasse",
+    "scratch-blocks":
+      "Programmierblöcke, Scratch, Programmieren für Kinder, visuelle Programmierung, Bausteine",
+    "square-library": "Bücherregal im Quadrat, Bibliothek, Bücher, lesen, Bildung",
+    university: "Universität, Hochschule, Uni, Studium, Campus, Fakultät",
+  },
+};

@@ -1,0 +1,28 @@
+{
+  "title": "Financiën",
+  "promise": "Weet wat er openstaat en wanneer het betaald moet zijn",
+  "purpose": "Facturen, rekeningen en geld",
+  "keeps": {
+    "invoices": "Facturen en wat klanten nog moeten betalen, in records/invoices",
+    "bills": "Rekeningen en hun vervaldatum, in records/bills",
+    "rates": "Prijzen en uurtarieven, in records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Het boekhoudprogramma of de export van de bank",
+      "use": "Leest wat er binnenkomt en uitgaat; maakt nooit geld over"
+    }
+  },
+  "routines": {
+    "money-due": "Openstaande bedragen",
+    "unbilled": "Nog niet gefactureerd werk"
+  },
+  "firstTask": "Maak een lijst van wat we nog krijgen en wat we nog moeten betalen",
+  "records": {
+    "clients": "Klanten",
+    "invoices": "Facturen",
+    "bills": "Te betalen rekeningen",
+    "time": "Gewerkte uren",
+    "rates": "Uurtarieven"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Ventes",
+  "promise": "Relance chaque prospect",
+  "purpose": "Prospects, offres et relances",
+  "keeps": {
+    "leads": "Les prospects et la prochaine étape pour chacun, dans records/leads",
+    "offers": "Les offres et les relances, jusqu’à ce qu’un prospect soit gagné ou perdu"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "La boîte de réception où écrivent les prospects",
+      "use": "Lit les nouvelles demandes et prépare les réponses en brouillon"
+    }
+  },
+  "routines": {
+    "leads-due": "Prospects à relancer"
+  },
+  "firstTask": "Lister tous les prospects en cours",
+  "records": {
+    "leads": "Prospects"
+  }
+}

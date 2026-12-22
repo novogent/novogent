@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Sostenibilità",
+  icons: {
+    dam: "Diga, acqua, centrale idroelettrica, energia, bacino, elettricità",
+    flower: "Fiore, primavera, natura, pianta, giardino, fioraio",
+    "flower-2": "Fiore con gambo, tulipano, margherita, primavera, pianta",
+    "house-plug": "Casa con spina, energia, elettricità, autoconsumo, fotovoltaico",
+    leaf: "Foglia, natura, ecologia, ambiente, autunno, biologico",
+    "leafy-green": "Verdura a foglia, lattuga, insalata, spinaci, bietola, cavolo",
+    recycle: "Riciclo, riciclare, raccolta differenziata, rifiuti, ambiente, ecologia",
+    "solar-panel": "Pannello solare, fotovoltaico, energia solare, elettricità, rinnovabili",
+    sprout: "Germoglio, crescita, piantina, seme, agricoltura, eco",
+    sun: "Sole, sereno, bel tempo, estate, luminosità, tema chiaro, caldo",
+    tractor: "Trattore, agricoltura, contadino, campo, raccolto, fattoria",
+    "trash-leaf": "Cestino con foglia, umido, organico, compost, rifiuti, giardino",
+    "tree-deciduous": "Albero, latifoglia, bosco, parco, natura",
+    "tree-palm": "Palma, spiaggia, vacanza, isola, tropici, estate",
+    "tree-pine": "Pino, abete, albero di natale, bosco, conifera",
+    trees: "Alberi, bosco, foresta, parco, natura, verde",
+    "utility-pole": "Palo della luce, linea elettrica, traliccio, cavi, palo del telefono",
+    vegan: "Vegano, vegetariano, vegetale, dieta, senza carne",
+    "waves-arrow-down": "Onde con freccia in giù, bassa marea, livello dell’acqua, mare, calo",
+    "waves-arrow-up": "Onde con freccia in su, alta marea, acqua alta, livello dell’acqua, mare",
+    "waves-horizontal": "Onde, mare, acqua, oceano, nuoto, frequenza",
+    wind: "Vento, aria, brezza, meteo, ventoso, raffica",
+    "wind-arrow-down": "Vento con freccia in giù, vento in calo, pressione, corrente d’aria",
+    "wind-arrow-up": "Vento con freccia in su, vento in aumento, raffiche, pressione",
+  },
+};

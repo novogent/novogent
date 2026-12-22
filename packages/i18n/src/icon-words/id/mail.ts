@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const mail: Translated = {
+  name: "Email dan surat",
+  icons: {
+    archive: "Arsip, kotak arsip, penyimpanan, data lama, cadangan, kardus",
+    "archive-arrow-down": "Arsip dengan panah ke bawah, arsipkan, simpan, unduh, cadangkan",
+    "archive-arrow-up": "Arsip dengan panah ke atas, keluarkan dari arsip, batal arsip, pulihkan",
+    "archive-x": "Arsip dengan tanda silang, hapus arsip, sampah, spam",
+    "at-sign": "Tanda at, @, email, mention, sebut, alamat email",
+    forward: "Teruskan, forward, kirim, bagikan, email",
+    inbox: "Kotak masuk, inbox, email, pesan masuk, surat masuk",
+    mail: "Email, surat, amplop, pesan, surel, belum dibaca",
+    "mail-badge": "Email dengan lencana, surat tercatat, surat resmi, segel, terverifikasi",
+    "mail-check": "Email dengan centang, terkirim, sudah dibaca, berlangganan",
+    "mail-clock": "Email dengan jam, kirim nanti, email terjadwal, pengingat, tertunda",
+    "mail-dot": "Email dengan titik, email baru, belum dibaca, surat, amplop",
+    "mail-exclamation-point": "Email dengan tanda seru, email penting, gagal terkirim, galat",
+    "mail-minus": "Email dengan tanda minus, hapus email, berhenti berlangganan, surat",
+    "mail-open": "Email terbuka, sudah dibaca, surat, amplop terbuka, undangan",
+    "mail-pen": "Email dengan pensil, tulis email, balas, tulis surat",
+    "mail-plus": "Email dengan tanda tambah, email baru, undang, tulis surat",
+    "mail-question-mark":
+      "Email dengan tanda tanya, status pengiriman, belum sampai, surat tak dikenal",
+    "mail-search": "Email dengan kaca pembesar, cari email, cari surat, kotak masuk",
+    "mail-send": "Kirim email, kotak keluar, undangan, kirim surat, kirim ulang",
+    "mail-x": "Email dengan tanda silang, hapus email, gagal terkirim, spam",
+    mailbox: "Kotak surat, kotak pos, surat, email, buletin, newsletter",
+    mails: "Tumpukan email, banyak surat, amplop, email massal, newsletter",
+    paperclip: "Klip kertas, penjepit kertas, lampiran, lampirkan file, attachment",
+    reply: "Balas, reply, jawab, tanggapan, email",
+    "reply-all": "Balas semua, reply all, jawab semua, email, grup",
+    send: "Kirim, pesawat kertas, pesan, email, send",
+    "send-horizontal": "Pesawat kertas mendatar, kirim, pesan, email, send",
+    trash: "Tempat sampah, hapus, tong sampah, buang, bersihkan",
+    "trash-off": "Tempat sampah dicoret, tidak bisa dihapus, jangan hapus, terlindungi",
+  },
+};

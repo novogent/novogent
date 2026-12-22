@@ -1,0 +1,19 @@
+{
+  "title": "Werbeergebnisse",
+  "promise": "Was jede Kampagne gekostet und eingebracht hat",
+  "use": "Ergebnisse von Werbekampagnen in einem Zeitraum: Ausgaben, Umsatz und Ertrag je Kampagne",
+  "page": {
+    "return": "Umsatz geteilt durch Ausgaben",
+    "spent": "Ausgaben",
+    "sales": "Umsatz",
+    "orders": "Conversions"
+  },
+  "sample": {
+    "period": "1. bis 7. Dezember",
+    "a": "Winteraktion",
+    "b": "Neuheiten",
+    "c": "Geschenkideen",
+    "search": "Suche",
+    "social": "Social Media"
+  }
+}

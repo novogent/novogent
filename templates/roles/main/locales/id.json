@@ -1,0 +1,9 @@
+{
+  "title": "Bot utama",
+  "promise": "Membantu tugas harian dan mengoordinasi Bot lain",
+  "purpose": "Mengerjakan tugas Anda dan melibatkan Bot lain jika perlu",
+  "keeps": {
+    "open": "Tugas yang Anda berikan langsung kepada saya",
+    "plan": "Rencana ruang kerja di company/plan, jika ada"
+  }
+}

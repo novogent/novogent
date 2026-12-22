@@ -1,0 +1,23 @@
+{
+  "title": "Assistenza clienti",
+  "promise": "Risponde ai clienti con gentilezza e prontezza",
+  "purpose": "Domande e problemi dei clienti",
+  "keeps": {
+    "questions": "Le domande dei clienti, dall’arrivo alla soluzione, in records/tickets",
+    "answers": "Le risposte da dare ai clienti, in company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Dove scrivono i clienti: email, chat o messaggi del negozio",
+      "use": "Legge le domande e risponde"
+    }
+  },
+  "routines": {
+    "tickets-due": "Clienti in attesa",
+    "top-questions": "Cosa chiedono i clienti"
+  },
+  "firstTask": "Scrivi le risposte alle dieci domande più frequenti",
+  "records": {
+    "tickets": "Domande dei clienti"
+  }
+}

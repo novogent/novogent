@@ -162,6 +162,7 @@
   "access.cloudflare.routeFailed": "56621442",
   "access.cloudflareToken.label": "f6ac0edb",
   "access.cloudflareToken.hint": "0692e96a",
+  "access.cloudflareToken.steps": "16966fa1",
   "access.cloudflareToken.token": "6de91fb6",
   "access.cloudflareToken.invalid": "7750b2c0",
   "access.tailscale.label": "2d23c1d4",

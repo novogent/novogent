@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Trekt mensen aan en laat zien wat werkte",
+  "purpose": "Campagnes, content en posts op social media",
+  "keeps": {
+    "campaigns": "Advertentiecampagnes met hun budgetten en resultaten, in records/campaigns en records/ads",
+    "content": "De contentkalender, van idee tot publicatie, in records/content",
+    "posts": "Posts op social media en de goedkeuring ervan, in records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Het advertentieaccount",
+      "use": "Leest resultaten en wijzigt budgetten binnen het plan"
+    },
+    "social": {
+      "name": "De socialmedia-accounts",
+      "use": "Plaatst goedgekeurde posts en leest reacties"
+    }
+  },
+  "routines": {
+    "ads-pace": "Campagnes die afwijken van hun budget",
+    "content-due": "Content en posts die af moeten"
+  },
+  "firstTask": "Schrijf de contentkalender voor volgende maand",
+  "records": {
+    "campaigns": "Advertentiecampagnes",
+    "ads": "Advertentieresultaten per dag",
+    "content": "Artikelen en pagina’s",
+    "posts": "Posts op social media"
+  }
+}

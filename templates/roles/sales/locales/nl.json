@@ -1,0 +1,22 @@
+{
+  "title": "Verkoop",
+  "promise": "Volgt elke lead op",
+  "purpose": "Leads, offertes en opvolging",
+  "keeps": {
+    "leads": "Leads en de volgende stap voor elke lead, in records/leads",
+    "offers": "Offertes en opvolging, tot een lead klant wordt of afhaakt"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "De inbox waar leads naartoe schrijven",
+      "use": "Leest nieuwe aanvragen en schrijft conceptantwoorden"
+    }
+  },
+  "routines": {
+    "leads-due": "Leads om op te volgen"
+  },
+  "firstTask": "Maak een lijst van alle openstaande leads",
+  "records": {
+    "leads": "Leads"
+  }
+}

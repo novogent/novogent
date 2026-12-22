@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} vuole eseguire un comando",
+    folder: "{{name}} vuole guardare in una cartella",
+    folderWrite: "{{name}} vuole modificare i file di una cartella",
+    site: "{{name}} vuole collegarsi a {{host}}",
+    screen: "{{name}} vuole usare il suo computer",
+    reason: "Perché lo chiede: {{reason}}",
+    once: "Consenti",
+    session: "Consenti in questa chat",
+    always: "Consenti sempre",
+    deny: "Non consentire",
+    denyWithReason: "Non consentire e spiega perché",
+    reasonLabel: "Cosa deve fare invece {{name}}?",
+    reasonPlaceholder: "Facoltativo",
+    sendDeny: "Non consentire",
+    showMore: "Mostra altro",
+    showLess: "Mostra meno",
+    more: "Altre opzioni",
+  },
+  question: {
+    from: "Domanda di {{name}}",
+    several: "Alcune domande",
+    step: "Domanda {{current}} di {{total}}",
+    suggests: "{{name}} suggerisce",
+    write: "Scrivi un’altra risposta",
+    typeAnswer: "Scrivi la risposta",
+    send: "Invia",
+    skip: "Salta",
+  },
+  secret: {
+    title: "A {{name}} serve una chiave",
+    field: "Chiave",
+    note: "Resta nelle impostazioni di {{name}}, mai in questa chat.",
+    save: "Salva",
+    waitsForOwner:
+      "Solo un proprietario può dare a {{name}} una chiave o delle credenziali da conservare. Chiedi a un proprietario di aggiungerle, o scegli “Non ora” per continuare senza.",
+  },
+  request: {
+    title: "{{name}} chiede una chiave o una password",
+    note: "Va direttamente dove sarà conservata. {{name}} non la vede e non compare in questa chat.",
+    goesTo: "Destinazione: {{hosts}}",
+    says: "{{name}} dice: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Configura il servizio usato da uno strumento di un Bot",
+      },
+      accounts: {
+        addKey: "Aggiunge una chiave a un servizio di modelli",
+        probeServer: "Controlla un server di modelli al suo indirizzo",
+        saveServer: "Salva un server di modelli per tutti i Bot",
+      },
+      backups: {
+        restore: "Sostituisce tutto in questo Novogent con un backup e lo riavvia",
+        setS3: "Imposta l’archivio S3 in cui caricare i backup",
+      },
+      computer: {
+        answerSetup: "Fornisce la password del server alla configurazione del computer",
+      },
+      connections: {
+        addByAddress: "Aggiunge una connessione a un Bot tramite indirizzo",
+      },
+      memory: {
+        addLinkedSpace: "Collega uno spazio di memoria da un altro computer",
+        connect: "Collega la memoria a un servizio",
+      },
+      messaging: {
+        savePlatform: "Configura un’app di messaggistica per un Bot",
+        telegramLink: "Collega un bot di Telegram a un Bot",
+      },
+      passwords: {
+        add: "Salva credenziali o una carta nella cassaforte di un Bot",
+        addKey: "Salva una chiave che i comandi di un Bot possono leggere",
+        replaceKey: "Sostituisce una chiave di un Bot",
+        unlock: "Sblocca un gestore di password",
+      },
+      remoteAccess: {
+        change: "Cambia il modo in cui si raggiunge Novogent dall’esterno",
+      },
+      routines: {
+        saveHook: "Imposta il webhook di una routine e il suo segreto",
+      },
+      voice: {
+        choose: "Imposta il servizio vocale di tutti i Bot",
+      },
+    },
+    refused: "Non è stata accettata. {{name}} ti spiegherà perché.",
+    saved: "Salvata",
+    savedLine: "{{name}} saprà che c’è, senza vederla.",
+    answered: "Già fornita",
+    answeredLine: "{{name}} ha già quello che aveva chiesto qui.",
+    forbidden: "Può fornirla solo un proprietario",
+    forbiddenLine:
+      "Cambia un’impostazione dell’intera installazione. Chiedi a un proprietario di aprire questa chat.",
+    failed: "Invio non riuscito. Riprova.",
+  },
+  scan: {
+    title: "{{name}} ti chiede di scansionare un codice",
+    for: {
+      messaging: {
+        telegramStart: "Crea un bot di Telegram dedicato a {{bot}}",
+        whatsAppStart: "Collega WhatsApp a {{bot}}",
+      },
+    },
+    show: "Mostra codice",
+    note: "Il codice compare solo sul tuo schermo. {{name}} non lo vede.",
+    forbidden: "Può scansionarlo solo un proprietario",
+    forbiddenLine:
+      "Collega un’app di messaggistica a un Bot. Chiedi a un proprietario di aprire questa chat.",
+    ownerAtIt: "Un proprietario lo sta scansionando ora.",
+    failed: "Avvio non riuscito. Riprova.",
+  },
+  sudo: {
+    title: "A {{name}} serve la password del computer",
+    field: "Password",
+    note: "Serve solo per questo comando e non compare in questa chat.",
+  },
+  unlock: {
+    title: "A {{name}} serve la password di {{what}}",
+    field: "Password",
+    note: "Serve a sbloccarlo per ora e non resta in questa chat.",
+  },
+  code: {
+    title: "Inserisci il codice per {{site}}",
+    titlePlain: "Inserisci il codice",
+    field: "Codice",
+    hint: "Lo trovi nell’app di autenticazione, in un SMS o in un’email.",
+    note: "Va direttamente al sito, mai in questa chat.",
+    enter: "Inserisci",
+  },
+  login: {
+    title: "Salva le credenziali per {{site}}",
+    identifier: "Email o nome utente",
+    password: "Password",
+    note: "Restano nella cassaforte di {{name}}, mai in questa chat.",
+    save: "Salva",
+  },
+  notNow: "Non ora",
+  sending: "Invio…",
+  failed: "La tua risposta non è arrivata a {{name}}. Riprova.",
+  receipt: {
+    once: "Consentito",
+    session: "Consentito in questa chat",
+    always: "Sempre consentito",
+    deny: "Non consentito",
+    answered: "Hai risposto",
+    missed: "Domanda rimasta senza risposta",
+    instead: "Hai scritto un messaggio",
+    declined: "Domanda saltata",
+    value: "Inviato",
+    expired: "Richiesta scaduta",
+  },
+  done: {
+    undo: "Annulla",
+    sent: "Risposta inviata.",
+    sentWith: "Risposta inviata: {{answer}}",
+    back: "Risposta ritirata",
+    ran: "È già stato eseguito, quindi non si può più ritirare.",
+    askAgain: "{{name}} lo saprà e te lo chiederà di nuovo.",
+    mayRun: "{{name}} saprà di poter andare avanti.",
+    forgot: "La prossima volta {{name}} te lo chiederà di nuovo.",
+    failed: "Impossibile ritirare la risposta. Riprova.",
+    gone: "Questa risposta non si può più ritirare.",
+  },
+  stopAsking: {
+    action: "Non chiedere più in questa chat",
+    done: "In questa chat {{name}} non ti chiederà prima.",
+    chip: "Non chiede prima",
+    everywhereBody:
+      "{{name}} non chiede mai prima: è un’impostazione di tutto il Bot, non di questa chat.",
+    resume: "Torna a chiedermi prima",
+    failed: "Modifica non salvata. Riprova.",
+  },
+};

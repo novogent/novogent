@@ -1,0 +1,23 @@
+{
+  "title": "Layanan pelanggan",
+  "promise": "Menjawab pelanggan dengan ramah dan cepat",
+  "purpose": "Pertanyaan dan masalah pelanggan",
+  "keeps": {
+    "questions": "Pertanyaan pelanggan, dari masuk sampai selesai, di records/tickets",
+    "answers": "Jawaban untuk pelanggan, di company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Tempat pelanggan menulis: email, chat, atau kotak masuk toko",
+      "use": "Membaca pertanyaan dan menjawabnya"
+    }
+  },
+  "routines": {
+    "tickets-due": "Pelanggan yang menunggu",
+    "top-questions": "Yang ditanyakan pelanggan"
+  },
+  "firstTask": "Tulis jawaban untuk sepuluh pertanyaan yang paling sering muncul",
+  "records": {
+    "tickets": "Pertanyaan pelanggan"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "title": "Stan projektów",
+  "promise": "Które projekty idą zgodnie z planem, a które nie",
+  "use": "Trwające projekty z najbliższym kamieniem milowym, jego datą i informacją, czy będzie na czas",
+  "page": {
+    "ontime": "projektów na czas",
+    "on-track": "Na czas",
+    "at-risk": "Zagrożony",
+    "late": "Spóźniony"
+  },
+  "sample": {
+    "at": "Poniedziałek, 14 grudnia",
+    "a": "Portal klienta",
+    "aclient": "Atlas Logistics",
+    "amile": "Wersja beta dla klienta",
+    "adue": "piątek",
+    "anote": "Czeka na konta testowe",
+    "b": "Aplikacja do zamówień",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Publikacja w sklepie z aplikacjami",
+    "bdue": "18 grudnia",
+    "c": "Własna strona",
+    "cmile": "Pierwsza wersja",
+    "cdue": "8 stycznia"
+  }
+}

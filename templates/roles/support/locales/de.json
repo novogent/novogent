@@ -1,0 +1,23 @@
+{
+  "title": "Kundenservice",
+  "promise": "Antwortet Kunden freundlich und schnell",
+  "purpose": "Fragen und Probleme von Kunden",
+  "keeps": {
+    "questions": "Kundenfragen vom Eingang bis zur Lösung, in records/tickets",
+    "answers": "Die Antworten, die Kunden bekommen, in company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Wo Kunden schreiben: E-Mail, Chat oder das Postfach des Shops",
+      "use": "Liest Fragen und beantwortet sie"
+    }
+  },
+  "routines": {
+    "tickets-due": "Wartende Kunden",
+    "top-questions": "Was Kunden fragen"
+  },
+  "firstTask": "Schreib Antworten auf die zehn häufigsten Fragen",
+  "records": {
+    "tickets": "Kundenfragen"
+  }
+}

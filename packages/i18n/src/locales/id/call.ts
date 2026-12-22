@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Telepon",
+  startLabel: "Telepon {{name}}",
+  heading: "Panggilan dengan {{name}}",
+  back: "Kembali ke panggilan",
+  onCall: "Dalam panggilan",
+  status: {
+    connecting: "Menghubungkan…",
+    listening: "Mendengarkan",
+    transcribing: "Berpikir",
+    thinking: "Berpikir",
+    speaking: "Berbicara",
+    waiting: "{{name}} menunggu Anda di layar",
+    ended: "Panggilan berakhir",
+    muted: "Dibisukan",
+  },
+  you: "Anda",
+  spokenMark: "Diucapkan dalam panggilan",
+  doneTalking: "Selesai bicara",
+  mute: "Bisukan",
+  typeInstead: "Ketik saja",
+  end: "Akhiri panggilan",
+  openChat: "Buka chat",
+  tryAgain: "Coba lagi",
+  chooseVoice: "Pilih suara",
+  turnByTurn: "Bicara bergantian",
+  problems: {
+    notSetUp: "{{name}} belum bisa mendengar atau berbicara. Pilih suara untuk mulai bicara.",
+    notHeard: "Kurang jelas. Ucapkan sekali lagi.",
+    notSent: "Ucapan Anda tidak sampai ke {{name}}. Ucapkan sekali lagi.",
+    notSpoken: "Gagal mengucapkannya. Teksnya ada di chat.",
+    replyFailed: "{{name}} gagal menjawab. Ucapkan sekali lagi, atau akhiri panggilan.",
+    liveFailed: "Suara langsung {{name}} terputus. Coba lagi, atau bicara bergantian.",
+  },
+};

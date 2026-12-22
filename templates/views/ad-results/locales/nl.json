@@ -1,0 +1,19 @@
+{
+  "title": "Advertentieresultaten",
+  "promise": "Wat elke campagne kostte en opbracht",
+  "use": "Resultaten van advertentiecampagnes over een periode: uitgaven, verkoop en opbrengst per campagne",
+  "page": {
+    "return": "de uitgaven terugverdiend",
+    "spent": "Uitgegeven",
+    "sales": "Verkoop",
+    "orders": "Conversies"
+  },
+  "sample": {
+    "period": "1-7 december",
+    "a": "Winteruitverkoop",
+    "b": "Nieuw binnen",
+    "c": "Cadeaugids",
+    "search": "Zoeken",
+    "social": "Social media"
+  }
+}

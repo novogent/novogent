@@ -1,0 +1,9 @@
+{
+  "title": "Haupt-Bot",
+  "promise": "Hilft bei täglichen Aufgaben und koordiniert andere Bots",
+  "purpose": "Erledigt deine Aufgaben und holt bei Bedarf andere Bots dazu",
+  "keeps": {
+    "open": "Aufgaben, die du mir direkt gibst",
+    "plan": "Der Workspace-Plan in company/plan, falls es einen gibt"
+  }
+}

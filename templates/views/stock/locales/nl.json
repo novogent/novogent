@@ -1,0 +1,17 @@
+{
+  "title": "Voorraad",
+  "promise": "Wat het eerst opraakt",
+  "use": "Voorraadaantallen van producten naast hun bestelpunt, de laagste eerst",
+  "page": {
+    "low": "bij te bestellen",
+    "of": "bestelpunt"
+  },
+  "sample": {
+    "at": "Vandaag, 08:00",
+    "a": "Linnen schort",
+    "b": "Eikenhouten dienblad",
+    "c": "Keramische kop",
+    "d": "Katoenen servet",
+    "anote": "Vrijdag komen er 40 binnen"
+  }
+}

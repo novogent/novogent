@@ -1,0 +1,18 @@
+{
+  "title": "Pianificazione",
+  "promise": "Trasforma una settimana piena in un piano",
+  "purpose": "Piani, calendario e cose da fare",
+  "keeps": {
+    "week": "Il piano della settimana, in plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Il calendario",
+      "use": "Legge le riunioni e gli orari liberi"
+    }
+  },
+  "routines": {
+    "week-plan": "Il piano della settimana"
+  },
+  "firstTask": "Pianifica questa settimana"
+}

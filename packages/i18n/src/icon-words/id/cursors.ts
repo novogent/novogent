@@ -1,0 +1,45 @@
+import type { Translated } from "../../translation";
+
+export const cursors: Translated = {
+  name: "Kursor",
+  icons: {
+    hand: "Tangan, halo, lambaian, berhenti, telapak tangan, hai",
+    "hand-grab": "Tangan menggenggam, seret, pegang, pindahkan, ambil",
+    lasso: "Laso, tali, seleksi bebas, pilih, alat seleksi",
+    "lasso-select": "Laso dengan kursor, seleksi bebas, pilih, alat seleksi",
+    loader: "Indikator memuat, loading, tunggu, sedang diproses, sibuk",
+    "loader-circle":
+      "Indikator memuat berbentuk lingkaran, loading, tunggu, berputar, sedang diproses",
+    "loader-pinwheel": "Indikator memuat berbentuk kincir, loading, tunggu, macet, hang, berputar",
+    "mouse-pointer": "Kursor mouse, penunjuk, klik, pilih, panah",
+    "mouse-pointer-2": "Kursor mouse tanpa ekor, penunjuk, klik, pilih, panah",
+    "mouse-pointer-2-off": "Kursor mouse tanpa ekor dicoret, tidak bisa diklik, tidak bisa dipilih",
+    "mouse-pointer-ban":
+      "Kursor mouse dengan tanda larangan, tidak bisa diklik, sibuk, diblokir, macet",
+    "mouse-pointer-click": "Kursor mouse mengeklik, klik, pilih, tekan, tautan",
+    move: "Pindahkan, geser, seret, empat arah, panah",
+    "move-diagonal": "Panah dua arah serong ke kanan atas, ubah ukuran, diagonal, resize",
+    "move-diagonal-2": "Panah dua arah serong ke kiri atas, ubah ukuran, diagonal, resize",
+    "move-down-left": "Panah panjang ke kiri bawah, pindah, serong, arah",
+    "move-down-right": "Panah panjang ke kanan bawah, pindah, serong, arah",
+    "move-horizontal": "Panah dua arah mendatar, lebar, geser ke samping, kiri kanan",
+    "move-up-left": "Panah panjang ke kiri atas, pindah, serong, arah",
+    "move-up-right": "Panah panjang ke kanan atas, pindah, serong, arah",
+    "move-vertical": "Panah dua arah tegak, tinggi, geser naik turun, atas bawah",
+    "pen-tool": "Mata pena, pen tool, alat gambar, vektor, desain grafis",
+    pencil: "Pensil, tulis, edit, menggambar, sekolah, alat tulis",
+    "pencil-off": "Pensil dicoret, tidak bisa diedit, hanya baca, terkunci",
+    plus: "Tanda tambah, plus, tambah, baru, penjumlahan",
+    pointer: "Tangan menunjuk, klik, telunjuk, ketuk, sentuh, pilih",
+    "pointer-off": "Tangan menunjuk dicoret, tidak bisa diklik, sentuhan nonaktif",
+    "spline-pointer": "Kurva dengan kursor, alat gambar, vektor, spline, titik",
+    "square-dashed": "Kotak putus-putus, area seleksi, tempat kosong, bingkai",
+    "square-dashed-mouse-pointer":
+      "Kursor mouse dalam kotak putus-putus, pilih area, klik, pilih elemen",
+    "square-dashed-search": "Kaca pembesar dalam kotak putus-putus, cari di seleksi, temukan",
+    "square-dashed-text": "Teks dalam kotak putus-putus, pilih teks, area teks, seleksi",
+    "square-mouse-pointer": "Kursor mouse dalam kotak, klik, pilih elemen, inspeksi",
+    "text-cursor": "Kursor teks, ketik, edit, menulis, titik sisip",
+    wand: "Tongkat sihir, sulap, pesulap, magic wand, seleksi otomatis",
+  },
+};

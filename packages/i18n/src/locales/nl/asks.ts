@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} wil een commando uitvoeren",
+    folder: "{{name}} wil in een map kijken",
+    folderWrite: "{{name}} wil bestanden in een map wijzigen",
+    site: "{{name}} wil verbinding maken met {{host}}",
+    screen: "{{name}} wil de eigen computer gebruiken",
+    reason: "Reden: {{reason}}",
+    once: "Toestaan",
+    session: "Toestaan voor deze chat",
+    always: "Altijd toestaan",
+    deny: "Niet toestaan",
+    denyWithReason: "Niet toestaan en zeggen waarom",
+    reasonLabel: "Wat moet {{name}} in plaats daarvan doen?",
+    reasonPlaceholder: "Optioneel",
+    sendDeny: "Niet toestaan",
+    showMore: "Meer tonen",
+    showLess: "Minder tonen",
+    more: "Meer keuzes",
+  },
+  question: {
+    from: "Vraag van {{name}}",
+    several: "Een paar vragen",
+    step: "Vraag {{current}} van {{total}}",
+    suggests: "{{name}} stelt voor",
+    write: "Ander antwoord schrijven",
+    typeAnswer: "Typ je antwoord",
+    send: "Versturen",
+    skip: "Overslaan",
+  },
+  secret: {
+    title: "{{name}} heeft een sleutel nodig",
+    field: "Sleutel",
+    note: "Wordt bewaard bij de instellingen van {{name}}, nooit in deze chat.",
+    save: "Opslaan",
+    waitsForOwner:
+      "Alleen een eigenaar kan {{name}} een sleutel of inloggegevens geven om te bewaren. Vraag een eigenaar om ze toe te voegen, of kies “Niet nu” om zonder verder te gaan.",
+  },
+  request: {
+    title: "{{name}} vraagt om een sleutel of wachtwoord",
+    note: "Gaat rechtstreeks naar de plek waar het wordt bewaard. {{name}} krijgt het nooit te zien en het komt niet in deze chat.",
+    goesTo: "Gaat naar {{hosts}}",
+    says: "{{name}} zegt: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Stelt de dienst in die een tool van een Bot gebruikt",
+      },
+      accounts: {
+        addKey: "Voegt een sleutel toe voor een modeldienst",
+        probeServer: "Controleert een modelserver op het opgegeven adres",
+        saveServer: "Slaat een modelserver op voor alle Bots",
+      },
+      backups: {
+        restore: "Vervangt alles in deze Novogent door een back-up en start opnieuw",
+        setS3: "Stelt de opslag in waar back-ups naartoe gaan",
+      },
+      computer: {
+        answerSetup: "Geeft het wachtwoord van de server door om de computer in te stellen",
+      },
+      connections: {
+        addByAddress: "Voegt via een adres een koppeling toe aan een Bot",
+      },
+      memory: {
+        addLinkedSpace: "Koppelt een geheugenruimte van een andere computer",
+        connect: "Koppelt het geheugen aan een dienst",
+      },
+      messaging: {
+        savePlatform: "Stelt een berichtenapp in voor een Bot",
+        telegramLink: "Koppelt een Telegram-bot aan een Bot",
+      },
+      passwords: {
+        add: "Bewaart inloggegevens of een betaalkaart in de kluis van een Bot",
+        addKey: "Bewaart een sleutel die de commando’s van een Bot kunnen lezen",
+        replaceKey: "Vervangt een sleutel van een Bot",
+        unlock: "Ontgrendelt een wachtwoordmanager",
+      },
+      remoteAccess: {
+        change: "Wijzigt hoe Novogent van buitenaf bereikbaar is",
+      },
+      routines: {
+        saveHook: "Stelt de webhook van een routine en het geheim ervan in",
+      },
+      voice: {
+        choose: "Stelt de spraakdienst van alle Bots in",
+      },
+    },
+    refused: "Niet geaccepteerd. {{name}} vertelt je waarom.",
+    saved: "Opgeslagen",
+    savedLine: "{{name}} hoort dat het is ingevuld, maar niet wat.",
+    answered: "Al ingevuld",
+    answeredLine: "{{name}} heeft wat hier nodig was.",
+    forbidden: "Alleen een eigenaar kan dit invullen",
+    forbiddenLine:
+      "Dit wijzigt een instelling voor heel Novogent. Vraag een eigenaar om deze chat te openen.",
+    failed: "Dat is niet gelukt. Probeer het opnieuw.",
+  },
+  scan: {
+    title: "{{name}} vraagt je een code te scannen",
+    for: {
+      messaging: {
+        telegramStart: "Maakt een eigen Telegram-bot voor {{bot}}",
+        whatsAppStart: "Koppelt WhatsApp aan {{bot}}",
+      },
+    },
+    show: "Code tonen",
+    note: "De code verschijnt alleen op jouw scherm. {{name}} krijgt die nooit te zien.",
+    forbidden: "Alleen een eigenaar kan dit scannen",
+    forbiddenLine:
+      "Dit koppelt een berichtenapp aan een Bot. Vraag een eigenaar om deze chat te openen.",
+    ownerAtIt: "Een eigenaar is de code nu aan het scannen.",
+    failed: "Starten is niet gelukt. Probeer het opnieuw.",
+  },
+  sudo: {
+    title: "{{name}} heeft het wachtwoord van de computer nodig",
+    field: "Wachtwoord",
+    note: "Gaat alleen naar dit ene commando, nooit naar deze chat.",
+  },
+  unlock: {
+    title: "{{name}} heeft het wachtwoord voor {{what}} nodig",
+    field: "Wachtwoord",
+    note: "Ontgrendelt alleen voor nu. Het wachtwoord wordt nooit in deze chat bewaard.",
+  },
+  code: {
+    title: "Vul de code voor {{site}} in",
+    titlePlain: "Vul de code in",
+    field: "Code",
+    hint: "Uit je authenticator-app, een sms of een e-mail.",
+    note: "Gaat rechtstreeks naar de site, nooit naar deze chat.",
+    enter: "Invullen",
+  },
+  login: {
+    title: "Inloggegevens voor {{site}} opslaan",
+    identifier: "E-mailadres of gebruikersnaam",
+    password: "Wachtwoord",
+    note: "Wordt bewaard in de kluis van {{name}}, nooit in deze chat.",
+    save: "Opslaan",
+  },
+  notNow: "Niet nu",
+  sending: "Versturen…",
+  failed: "Je antwoord is niet aangekomen bij {{name}}. Probeer het opnieuw.",
+  receipt: {
+    once: "Toegestaan",
+    session: "Toegestaan voor deze chat",
+    always: "Altijd toegestaan",
+    deny: "Niet toegestaan",
+    answered: "Beantwoord",
+    missed: "Vraag niet beantwoord",
+    instead: "Je hebt een bericht gestuurd",
+    declined: "Overgeslagen",
+    value: "Verstuurd",
+    expired: "Vraag verlopen",
+  },
+  done: {
+    undo: "Ongedaan maken",
+    sent: "Je antwoord is verstuurd.",
+    sentWith: "Je antwoord is verstuurd: {{answer}}",
+    back: "Ingetrokken",
+    ran: "Dit is al uitgevoerd en kan niet meer worden ingetrokken.",
+    askAgain: "{{name}} krijgt dit te horen en vraagt het opnieuw.",
+    mayRun: "{{name}} krijgt te horen dat het mag.",
+    forgot: "{{name}} vraagt het de volgende keer weer.",
+    failed: "Intrekken is niet gelukt. Probeer het opnieuw.",
+    gone: "Dit antwoord kan niet meer worden ingetrokken.",
+  },
+  stopAsking: {
+    action: "Niet meer vragen in deze chat",
+    done: "{{name}} gaat in deze chat door zonder eerst te vragen.",
+    chip: "Vraagt niet eerst",
+    everywhereBody:
+      "{{name}} vraagt nooit eerst. Dat is ingesteld voor de hele Bot, niet voor deze chat.",
+    resume: "Weer eerst vragen",
+    failed: "Wijzigen is niet gelukt. Probeer het opnieuw.",
+  },
+};

@@ -1,0 +1,20 @@
+{
+  "title": "Pertanyaan pelanggan",
+  "promise": "Yang ditanyakan pelanggan dan siapa yang masih menunggu",
+  "use": "Pertanyaan pelanggan dalam satu periode: selesai, masih terbuka, terlambat, dan topik yang paling sering muncul",
+  "page": {
+    "solved": "selesai",
+    "open": "Terbuka",
+    "late": "Terlambat",
+    "answer": "Waktu jawab",
+    "topics": "Paling sering ditanyakan"
+  },
+  "sample": {
+    "period": "Minggu ini",
+    "answer": "2 jam",
+    "a": "Di mana pesanan saya?",
+    "acause": "Email pelacakan terkirim terlambat sehari",
+    "b": "Pengembalian barang",
+    "c": "Ukuran"
+  }
+}

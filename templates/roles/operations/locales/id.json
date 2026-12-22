@@ -1,0 +1,24 @@
+{
+  "title": "Operasional",
+  "promise": "Menjaga stok dan pesanan tetap lancar",
+  "purpose": "Stok, pesanan, dan pemasok",
+  "keeps": {
+    "stock": "Jumlah stok dan batas pesan ulang, di records/products",
+    "orders": "Pesanan dari masuk sampai diterima, di records/orders",
+    "suppliers": "Pembelian dan pemasok"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Sistem toko atau pesanan",
+      "use": "Membaca pesanan dan stok, serta menandai pesanan yang sudah dikirim"
+    }
+  },
+  "routines": {
+    "stock-orders": "Stok menipis dan pesanan terlambat"
+  },
+  "firstTask": "Hitung stok dan tentukan batas pesan ulang",
+  "records": {
+    "products": "Produk",
+    "orders": "Pesanan"
+  }
+}

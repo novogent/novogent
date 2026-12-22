@@ -1,0 +1,22 @@
+{
+  "title": "Cashflow",
+  "promise": "Was reinkam, was rausging, was fällig ist",
+  "use": "Geld des Unternehmens in einem Zeitraum: Kontostand, Einnahmen und Ausgaben und was als Nächstes fällig ist",
+  "page": {
+    "balance": "Kontostand",
+    "in": "Einnahmen",
+    "out": "Ausgaben",
+    "due": "Fällig"
+  },
+  "sample": {
+    "period": "Dezember",
+    "w1": "Woche 1",
+    "w2": "Woche 2",
+    "w3": "Woche 3",
+    "w4": "Woche 4",
+    "a": "Rechnung, Hotel Bayview",
+    "aday": "Freitag",
+    "b": "Miete",
+    "bday": "1. Januar"
+  }
+}

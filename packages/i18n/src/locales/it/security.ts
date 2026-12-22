@@ -1,0 +1,52 @@
+import type { Translated } from "../../translation";
+
+export const security: Translated = {
+  title: "Accesso e sicurezza",
+  loadFailed: "Caricamento non riuscito. Riprova.",
+  confirm: {
+    title: "Conferma la tua identità",
+    body: "Per sicurezza, accedi di nuovo prima di continuare.",
+    passkey: "Conferma con passkey",
+    password: "Password",
+    submit: "Conferma con password",
+    working: "Controllo…",
+  },
+  passkeys: {
+    title: "Passkey",
+    footer:
+      "Con una passkey accedi usando l’impronta, il volto o il PIN del dispositivo. Funziona all’indirizzo principale di questo spazio di lavoro.",
+    unnamed: "Passkey",
+    added: "Aggiunta: {{date}}",
+    empty: "Ancora nessuna passkey",
+    add: "Aggiungi passkey",
+    adding: "In attesa della passkey…",
+    remove: "Rimuovi",
+    lastWayIn: "Prima di rimuovere la tua unica passkey, aggiungi una password o un’altra passkey.",
+    notHere: "Le passkey non funzionano in questa finestra o a questo indirizzo.",
+  },
+  password: {
+    title: "Password",
+    footer: "Usa la password dove le passkey non funzionano, per esempio nell’app desktop.",
+    isSet: "Impostata",
+    none: "Nessuna",
+    setUp: "Imposta password di riserva",
+    change: "Cambia password",
+    current: "Password attuale",
+    new: "Nuova password",
+    save: "Salva password",
+    saving: "Salvataggio…",
+    saved: "Password salvata.",
+    changed: "Password cambiata. Le sessioni sugli altri dispositivi sono terminate.",
+    cancel: "Annulla",
+  },
+  devices: {
+    title: "Dispositivi",
+    footer: "Se esci da un dispositivo, lì la sessione termina. Potrai accedere di nuovo.",
+    thisDevice: "Questo dispositivo",
+    lastActive: "Ultimo utilizzo: {{time}}",
+    desktop: "App desktop di Novogent",
+    unknown: "Dispositivo sconosciuto",
+    signOut: "Esci",
+    signOutOthers: "Esci da tutti gli altri dispositivi",
+  },
+};

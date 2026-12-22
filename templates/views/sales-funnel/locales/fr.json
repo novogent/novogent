@@ -1,0 +1,22 @@
+{
+  "title": "Tunnel de vente",
+  "promise": "Combien de prospects en sont à chaque étape",
+  "use": "Où en sont les prospects à chaque étape, combien deviennent clients et lesquels relancer en premier",
+  "page": {
+    "won": "des prospects sont devenus clients",
+    "next": "À suivre"
+  },
+  "sample": {
+    "period": "Décembre",
+    "new": "Nouveaux",
+    "talk": "En discussion",
+    "offer": "Offre envoyée",
+    "won": "Gagnés",
+    "a": "Hôtel Bayview",
+    "astep": "Appeler au sujet de l’offre",
+    "b": "Cabinet dentaire Oak Street",
+    "bstep": "Envoyer la liste des prix",
+    "today": "Aujourd’hui",
+    "friday": "Vendredi"
+  }
+}

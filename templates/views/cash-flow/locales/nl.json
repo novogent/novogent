@@ -1,0 +1,22 @@
+{
+  "title": "Kasstroom",
+  "promise": "Wat er binnenkwam, wat eruit ging en wat er nog komt",
+  "use": "Het geld van het bedrijf over een periode: het saldo, wat binnenkwam en uitging en wat er binnenkort vervalt",
+  "page": {
+    "balance": "Saldo",
+    "in": "Binnengekomen",
+    "out": "Uitgegeven",
+    "due": "Binnenkort"
+  },
+  "sample": {
+    "period": "december",
+    "w1": "Week 1",
+    "w2": "Week 2",
+    "w3": "Week 3",
+    "w4": "Week 4",
+    "a": "Factuur, Bayview Hotel",
+    "aday": "Vrijdag",
+    "b": "Huur",
+    "bday": "1 januari"
+  }
+}

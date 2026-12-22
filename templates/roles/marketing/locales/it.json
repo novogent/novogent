@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Attira nuovi clienti e mostra cosa ha funzionato",
+  "purpose": "Campagne, contenuti e post sui social",
+  "keeps": {
+    "campaigns": "Le campagne pubblicitarie con budget e risultati, in records/campaigns e records/ads",
+    "content": "Il calendario dei contenuti, dall’idea alla pubblicazione, in records/content",
+    "posts": "I post sui social e la loro approvazione, in records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "L’account pubblicitario",
+      "use": "Legge i risultati e modifica i budget entro il piano"
+    },
+    "social": {
+      "name": "Gli account social",
+      "use": "Pubblica i post approvati e legge le risposte"
+    }
+  },
+  "routines": {
+    "ads-pace": "Campagne fuori budget",
+    "content-due": "Contenuti e post in scadenza"
+  },
+  "firstTask": "Scrivi il calendario dei contenuti del mese prossimo",
+  "records": {
+    "campaigns": "Campagne pubblicitarie",
+    "ads": "Risultati giornalieri degli annunci",
+    "content": "Articoli e pagine",
+    "posts": "Post sui social"
+  }
+}

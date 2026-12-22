@@ -1,0 +1,45 @@
+import type { Translated } from "../../translation";
+
+export const cursors: Translated = {
+  name: "Cursores",
+  icons: {
+    hand: "Mão aberta, oi, tchau, pare, palma da mão",
+    "hand-grab": "Mão agarrando, arrastar, pegar, mover, segurar",
+    lasso: "Laço, seleção livre, corda, ferramenta de seleção",
+    "lasso-select": "Selecionar com laço, seleção livre, cursor, ferramenta de seleção",
+    loader: "Carregando, aguarde, em andamento, ocupado, loading",
+    "loader-circle": "Círculo de carregamento, carregando, aguarde, girando",
+    "loader-pinwheel": "Cata-vento de carregamento, carregando, aguarde, travado, girando",
+    "mouse-pointer": "Ponteiro do mouse, clicar, selecionar, seta, cursor",
+    "mouse-pointer-2": "Ponteiro do mouse simples, clicar, selecionar, seta, cursor",
+    "mouse-pointer-2-off": "Ponteiro do mouse riscado, não clicável, sem seleção, cursor",
+    "mouse-pointer-ban":
+      "Ponteiro do mouse com sinal de proibido, não clicável, ocupado, bloqueado, travado",
+    "mouse-pointer-click": "Ponteiro do mouse clicando, clique, selecionar, link, cursor",
+    move: "Mover, arrastar, quatro direções, setas, deslocar",
+    "move-diagonal": "Mover na diagonal subindo, redimensionar, seta de duas pontas, canto",
+    "move-diagonal-2": "Mover na diagonal descendo, redimensionar, seta de duas pontas, canto",
+    "move-down-left": "Mover para baixo à esquerda, seta longa, diagonal, direção",
+    "move-down-right": "Mover para baixo à direita, seta longa, diagonal, direção",
+    "move-horizontal": "Mover na horizontal, largura, seta de duas pontas, para os lados",
+    "move-up-left": "Mover para cima à esquerda, seta longa, diagonal, direção",
+    "move-up-right": "Mover para cima à direita, seta longa, diagonal, direção",
+    "move-vertical": "Mover na vertical, altura, seta de duas pontas, para cima e para baixo",
+    "pen-tool": "Caneta vetorial, ferramenta caneta, desenho, vetor, design",
+    pencil: "Lápis, escrever, editar, escola, desenho, papelaria",
+    "pencil-off": "Lápis riscado, não editável, somente leitura, edição bloqueada",
+    plus: "Sinal de mais, adicionar, novo, somar, matemática, cruz",
+    pointer: "Mão apontando, clicar, dedo indicador, tocar, selecionar",
+    "pointer-off": "Mão apontando riscada, não clicável, toque desativado, sem seleção",
+    "spline-pointer": "Curva com ponteiro, ferramenta de desenho, nó, vetor",
+    "square-dashed": "Quadrado tracejado, área de seleção, espaço vazio, contorno",
+    "square-dashed-mouse-pointer":
+      "Ponteiro do mouse em quadrado tracejado, selecionar área, clicar, inspecionar",
+    "square-dashed-search": "Lupa em quadrado tracejado, buscar na seleção, procurar",
+    "square-dashed-text": "Texto em quadrado tracejado, seleção de texto, área de texto, localizar",
+    "square-mouse-pointer":
+      "Ponteiro do mouse em quadrado, clicar, selecionar elemento, inspecionar",
+    "text-cursor": "Cursor de texto, digitar, escrever, editar, inserir",
+    wand: "Varinha mágica, mágico, feitiço, seleção automática",
+  },
+};

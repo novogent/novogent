@@ -1,0 +1,22 @@
+{
+  "title": "Przepływy pieniężne",
+  "promise": "Co wpłynęło, co wypłynęło i co jest do zapłaty",
+  "use": "Pieniądze firmy w danym okresie: saldo, wpływy, wydatki i najbliższe płatności",
+  "page": {
+    "balance": "Saldo",
+    "in": "Wpływy",
+    "out": "Wydatki",
+    "due": "Najbliższe płatności"
+  },
+  "sample": {
+    "period": "grudzień",
+    "w1": "Tydzień 1",
+    "w2": "Tydzień 2",
+    "w3": "Tydzień 3",
+    "w4": "Tydzień 4",
+    "a": "Faktura, Hotel Bayview",
+    "aday": "piątek",
+    "b": "Czynsz",
+    "bday": "1 stycznia"
+  }
+}

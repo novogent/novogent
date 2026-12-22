@@ -1,0 +1,17 @@
+{
+  "title": "Bestand",
+  "promise": "Was zuerst ausgeht",
+  "use": "Produktbestände im Vergleich zum Meldebestand, die knappsten zuerst",
+  "page": {
+    "low": "nachzubestellen",
+    "of": "Meldebestand"
+  },
+  "sample": {
+    "at": "Heute, 08:00",
+    "a": "Leinenschürze",
+    "b": "Eichentablett",
+    "c": "Keramiktasse",
+    "d": "Baumwollserviette",
+    "anote": "40 kommen am Freitag"
+  }
+}

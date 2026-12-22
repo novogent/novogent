@@ -1,0 +1,12 @@
+{
+  "title": "Recherche",
+  "promise": "Trouve et vérifie pour vous",
+  "purpose": "Recherche et vérification des faits",
+  "keeps": {
+    "findings": "Les résultats des recherches et leurs sources, dans research/"
+  },
+  "routines": {
+    "watch": "Ce qui a changé cette semaine"
+  },
+  "firstTask": "Décrire nos trois concurrents les plus proches"
+}

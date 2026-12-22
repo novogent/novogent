@@ -1,0 +1,24 @@
+{
+  "title": "Operações",
+  "promise": "Mantém estoque e pedidos em dia",
+  "purpose": "Estoque, pedidos e fornecedores",
+  "keeps": {
+    "stock": "Contagem de estoque e pontos de reposição, em records/products",
+    "orders": "Pedidos, da compra à entrega, em records/orders",
+    "suppliers": "Compras e fornecedores"
+  },
+  "accounts": {
+    "shop": {
+      "name": "A loja ou o sistema de pedidos",
+      "use": "Lê pedidos e estoque e marca os pedidos enviados"
+    }
+  },
+  "routines": {
+    "stock-orders": "Estoque baixo e pedidos atrasados"
+  },
+  "firstTask": "Conte o estoque e defina os pontos de reposição",
+  "records": {
+    "products": "Produtos",
+    "orders": "Pedidos"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "title": "Stato dei progetti",
+  "promise": "Quali progetti sono nei tempi e quali no",
+  "use": "I progetti in corso: la prossima tappa, la sua data e se è nei tempi",
+  "page": {
+    "ontime": "progetti nei tempi",
+    "on-track": "Nei tempi",
+    "at-risk": "A rischio",
+    "late": "In ritardo"
+  },
+  "sample": {
+    "at": "Lunedì 14 dicembre",
+    "a": "Portale clienti",
+    "aclient": "Atlas Logistics",
+    "amile": "Beta al cliente",
+    "adue": "Venerdì",
+    "anote": "In attesa degli account di prova",
+    "b": "App per gli ordini",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Uscita sugli store",
+    "bdue": "18 dicembre",
+    "c": "Il nostro sito web",
+    "cmile": "Prima bozza",
+    "cdue": "8 gennaio"
+  }
+}

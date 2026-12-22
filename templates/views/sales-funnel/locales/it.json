@@ -1,0 +1,22 @@
+{
+  "title": "Funnel di vendita",
+  "promise": "Quanti potenziali clienti ci sono in ogni fase",
+  "use": "A che punto sono i potenziali clienti, quanti diventano clienti e da chi cominciare",
+  "page": {
+    "won": "dei potenziali clienti è diventato cliente",
+    "next": "Prossimi passi"
+  },
+  "sample": {
+    "period": "Dicembre",
+    "new": "Nuovi",
+    "talk": "In trattativa",
+    "offer": "Offerta inviata",
+    "won": "Acquisiti",
+    "a": "Bayview Hotel",
+    "astep": "Chiama per l’offerta",
+    "b": "Oak Street Dental",
+    "bstep": "Invia il listino prezzi",
+    "today": "Oggi",
+    "friday": "Venerdì"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Sprzedaż",
+  "promise": "Pilnuje kontaktu z każdym leadem",
+  "purpose": "Leady, oferty i dalszy kontakt",
+  "keeps": {
+    "leads": "Leady i następny krok każdego z nich, w records/leads",
+    "offers": "Oferty i dalszy kontakt, aż lead zostanie klientem albo zrezygnuje"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Skrzynka, na którą piszą leady",
+      "use": "Czyta nowe zapytania i przygotowuje szkice odpowiedzi"
+    }
+  },
+  "routines": {
+    "leads-due": "Leady do kontaktu"
+  },
+  "firstTask": "Wypisz wszystkie otwarte leady",
+  "records": {
+    "leads": "Leady"
+  }
+}

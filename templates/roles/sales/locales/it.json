@@ -1,0 +1,22 @@
+{
+  "title": "Vendite",
+  "promise": "Non perde di vista nessun potenziale cliente",
+  "purpose": "Potenziali clienti, offerte e follow-up",
+  "keeps": {
+    "leads": "I potenziali clienti e il prossimo passo con ognuno, in records/leads",
+    "offers": "Offerte e follow-up, finché la trattativa non è vinta o persa"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "La casella a cui scrivono i potenziali clienti",
+      "use": "Legge le nuove richieste e prepara le bozze di risposta"
+    }
+  },
+  "routines": {
+    "leads-due": "Potenziali clienti da ricontattare"
+  },
+  "firstTask": "Elenca tutte le trattative aperte",
+  "records": {
+    "leads": "Potenziali clienti"
+  }
+}

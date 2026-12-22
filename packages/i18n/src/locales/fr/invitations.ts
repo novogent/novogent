@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const invitations: Translated = {
+  open: "Inviter des personnes",
+  title: "Invitations",
+  intro:
+    "Un lien d’invitation permet à une personne de créer un compte. Chaque lien ne sert qu’une fois.",
+  label: "Pour qui est-ce ?",
+  labelHint: "Facultatif. Visible uniquement par vous.",
+  bots: "Bots pour cette personne",
+  botsHint:
+    "Elle ne voit que les Bots que vous ouvrez ici. Vous pourrez changer cela plus tard dans Organigramme.",
+  newPerson: "La nouvelle personne",
+  first: "S’ouvre en premier",
+  theyChoose: "À son choix",
+  gives: "Bots : {{names}}",
+  create: "Créer un lien d’invitation",
+  creating: "Création…",
+  readyTitle: "Votre lien d’invitation est prêt",
+  readyNote: "Copiez-le et envoyez-le à la personne. Il ne s’affichera plus.",
+  link: "Lien d’invitation",
+  copy: "Copier le lien",
+  copied: "Copié",
+  expires: "Expiration : {{time}}",
+  listTitle: "Toutes les invitations",
+  empty: "Aucune invitation pour le moment.",
+  loadError: "Impossible de charger les invitations.",
+  untitled: "Invitation",
+  created: "Création : {{time}}",
+  pending: "En attente, expiration : {{time}}",
+  used: "Utilisée par {{name}}",
+  usedUnknown: "Utilisée",
+  expired: "Expirée",
+  revoked: "Annulée",
+  revoke: "Annuler",
+  forbidden: "Seule la personne qui a installé Novogent peut inviter des personnes.",
+};

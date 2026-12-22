@@ -1,0 +1,22 @@
+{
+  "title": "Flusso di cassa",
+  "promise": "Cosa è entrato, cosa è uscito e cosa sta per scadere",
+  "use": "La liquidità dell’azienda in un periodo: il saldo, le entrate, le uscite e le prossime scadenze",
+  "page": {
+    "balance": "Saldo",
+    "in": "Entrate",
+    "out": "Uscite",
+    "due": "In scadenza"
+  },
+  "sample": {
+    "period": "Dicembre",
+    "w1": "Settimana 1",
+    "w2": "Settimana 2",
+    "w3": "Settimana 3",
+    "w4": "Settimana 4",
+    "a": "Fattura, Bayview Hotel",
+    "aday": "Venerdì",
+    "b": "Affitto",
+    "bday": "1 gennaio"
+  }
+}

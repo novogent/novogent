@@ -1,0 +1,77 @@
+import type { Translated } from "../../translation";
+
+export const photography: Translated = {
+  name: "Fotografia",
+  icons: {
+    aperture: "Przysłona, aparat, zdjęcie, obiektyw, ekspozycja, migawka",
+    blend: "Tryb mieszania, przenikanie, przezroczystość, krycie, filtr, dwa koła",
+    "book-image": "Książka z obrazem, album ze zdjęciami, katalog, broszura, komiks",
+    camcorder: "Kamera wideo, nagranie, film, kręcenie, wideorozmowa",
+    "camcorder-off":
+      "Przekreślona kamera wideo, brak obrazu, nagrywanie wyłączone, kamera wyłączona",
+    camera: "Aparat fotograficzny, zdjęcie, fotografia, kamera, foto",
+    "camera-off":
+      "Przekreślony aparat fotograficzny, zakaz fotografowania, bez zdjęć, kamera wyłączona",
+    "carets-from-axis-dashed-horizontal":
+      "Trójkąty skierowane od przerywanej osi poziomej, oś, wyrównanie, rozsuń",
+    "carets-from-axis-dashed-vertical":
+      "Trójkąty skierowane od przerywanej osi pionowej, oś, wyrównanie, rozsuń",
+    "carets-from-axis-horizontal":
+      "Trójkąty skierowane od osi poziomej, wyrównanie, rozsuń, rozwiń",
+    "carets-from-axis-vertical": "Trójkąty skierowane od osi pionowej, wyrównanie, rozsuń, rozwiń",
+    "carets-to-axis-dashed-horizontal":
+      "Trójkąty skierowane do przerywanej osi poziomej, oś, wyrównanie, zsuń",
+    "carets-to-axis-dashed-vertical":
+      "Trójkąty skierowane do przerywanej osi pionowej, oś, wyrównanie, zsuń",
+    "carets-to-axis-horizontal": "Trójkąty skierowane do osi poziomej, wyrównanie, zsuń, zwiń",
+    "carets-to-axis-vertical": "Trójkąty skierowane do osi pionowej, wyrównanie, zsuń, zwiń",
+    crop: "Kadrowanie, przytnij, zdjęcie, edycja obrazu, wykadruj",
+    crosshair: "Celownik, cel, celowanie, ostrość, kursor krzyżowy",
+    "file-image": "Plik graficzny, obraz, zdjęcie, JPG, PNG",
+    film: "Taśma filmowa, film, kino, wideo, serial, klisza",
+    flashlight: "Latarka, światło, ciemność, biwak, nagły wypadek",
+    "flashlight-off": "Przekreślona latarka, bez światła, latarka wyłączona, ciemność",
+    focus: "Ostrość, aparat, ustawianie ostrości, skupienie, cel",
+    frame: "Ramka, projekt, obszar roboczy, kadr, płótno",
+    fullscreen: "Pełny ekran, powiększ, przybliż, na cały ekran",
+    "gallery-horizontal": "Galeria pozioma, zdjęcia, album, karuzela, pokaz slajdów, przewijanie",
+    "gallery-horizontal-end": "Stos zdjęć w poziomie, galeria, historia, wersje, kopia zapasowa",
+    "gallery-thumbnails": "Galeria z miniaturami, zdjęcia, podgląd, album, portfolio",
+    "gallery-vertical": "Galeria pionowa, zdjęcia, album, karuzela, pokaz slajdów, przewijanie",
+    "gallery-vertical-end": "Stos zdjęć w pionie, galeria, historia, wersje, kopia zapasowa",
+    image: "Obraz, zdjęcie, grafika, galeria, krajobraz, fotografia",
+    "image-down": "Obraz ze strzałką w dół, pobierz zdjęcie, zapisz obraz, pobieranie",
+    "image-minus": "Obraz z minusem, usuń zdjęcie, usuń obraz",
+    "image-off": "Przekreślony obraz, brak zdjęcia, ukryte zdjęcia, bez grafiki",
+    "image-play": "Ruchomy obraz, GIF, animacja, wideo, pokaz slajdów",
+    "image-plus": "Obraz z plusem, dodaj zdjęcie, nowe zdjęcie, wstaw grafikę",
+    "image-up": "Obraz ze strzałką w górę, prześlij zdjęcie, wyślij obraz, import",
+    "image-upscale": "Powiększanie obrazu, zwiększ rozdzielczość, zmień rozmiar, wyostrz",
+    images: "Obrazy, zdjęcia, galeria, album, kolekcja, grafiki",
+    opacity: "Krycie, przezroczystość, widoczność, zanikanie, nieprzezroczystość",
+    palette: "Paleta kolorów, farby, sztuka, malowanie, motyw, projektowanie",
+    proportions: "Proporcje, format ekranu, rozmiar, rozdzielczość, responsywność",
+    ratio: "Współczynnik proporcji, format obrazu, rozmiar ekranu, rozdzielczość, 16:9, obrót",
+    "rotate-ccw": "Obrót w lewo, cofnij, zacznij od nowa, resetuj, ponów",
+    "rotate-ccw-square": "Kwadrat z obrotem w lewo, obróć zdjęcie, obróć ekran, 90 stopni",
+    "rotate-cw": "Obrót w prawo, odśwież, ponów, wczytaj ponownie",
+    "rotate-cw-square": "Kwadrat z obrotem w prawo, obróć zdjęcie, obróć ekran, 90 stopni",
+    "scan-square": "Skanowanie kwadratu, wykrywanie obiektów, wizjer, skaner",
+    spotlight: "Reflektor sceniczny, światło, teatr, występ, wyróżnienie, scena",
+    "square-axis-dashed-horizontal":
+      "Kwadrat z przerywaną osią poziomą, wyrównanie, linia środkowa, symetria",
+    "square-axis-dashed-vertical":
+      "Kwadrat z przerywaną osią pionową, wyrównanie, linia środkowa, symetria",
+    "square-axis-horizontal": "Kwadrat z osią poziomą, wyrównanie, linia środkowa, podziel",
+    "square-axis-vertical": "Kwadrat z osią pionową, wyrównanie, linia środkowa, podziel",
+    "square-bookmark": "Zakładka w kwadracie, album, zapisz, ulubione, książka",
+    "swatch-book": "Wzornik kolorów, próbki, farba, Pantone, tkanina, projektowanie, motyw",
+    "switch-camera": "Przełącz kamerę, przednia kamera, tylna kamera, selfie, obróć aparat",
+    video: "Wideo, kamera, nagranie, rozmowa wideo, film",
+    "video-off": "Przekreślone wideo, kamera wyłączona, brak obrazu, rozmowa głosowa",
+    videotape: "Kaseta wideo, VHS, film, retro, nagranie",
+    view: "Widok, oko, patrz, podgląd, obejrzyj",
+    wallpaper: "Tapeta, tło, ekran blokady, wystrój, wzór",
+    "zap-off": "Przekreślona błyskawica, lampa błyskowa wyłączona, bez flesza, brak prądu",
+  },
+};

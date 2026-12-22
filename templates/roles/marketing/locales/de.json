@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Gewinnt Kunden und zeigt, was funktioniert hat",
+  "purpose": "Kampagnen, Content und Social Media",
+  "keeps": {
+    "campaigns": "Werbekampagnen mit Budgets und Ergebnissen, in records/campaigns und records/ads",
+    "content": "Der Redaktionsplan, von der Idee bis zur Veröffentlichung, in records/content",
+    "posts": "Social-Media-Beiträge und ihre Freigabe, in records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Das Werbekonto",
+      "use": "Liest Ergebnisse und passt Budgets im Rahmen des Plans an"
+    },
+    "social": {
+      "name": "Die Social-Media-Konten",
+      "use": "Veröffentlicht freigegebene Beiträge und liest Antworten"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampagnen mit Budgetabweichung",
+    "content-due": "Fällige Inhalte und Beiträge"
+  },
+  "firstTask": "Schreib den Redaktionsplan für nächsten Monat",
+  "records": {
+    "campaigns": "Werbekampagnen",
+    "ads": "Tägliche Werbeergebnisse",
+    "content": "Artikel und Seiten",
+    "posts": "Social-Media-Beiträge"
+  }
+}

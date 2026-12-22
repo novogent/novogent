@@ -1,0 +1,28 @@
+{
+  "title": "Finanza",
+  "promise": "Sa chi deve pagare, quanto ed entro quando",
+  "purpose": "Fatture, pagamenti e liquidità",
+  "keeps": {
+    "invoices": "Le fatture emesse e quanto devono ancora i clienti, in records/invoices",
+    "bills": "Le fatture da pagare e le loro scadenze, in records/bills",
+    "rates": "Prezzi e tariffe orarie, in records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Il programma di contabilità o l’estratto conto esportato",
+      "use": "Legge i pagamenti in entrata e in uscita; non sposta mai denaro"
+    }
+  },
+  "routines": {
+    "money-due": "Pagamenti in scadenza",
+    "unbilled": "Lavoro ancora da fatturare"
+  },
+  "firstTask": "Elenca i nostri crediti e i nostri debiti",
+  "records": {
+    "clients": "Clienti",
+    "invoices": "Fatture emesse",
+    "bills": "Fatture da pagare",
+    "time": "Ore lavorate",
+    "rates": "Tariffe orarie"
+  }
+}

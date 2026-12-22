@@ -1,0 +1,22 @@
+{
+  "title": "Arus kas",
+  "promise": "Uang masuk, uang keluar, dan yang jatuh tempo",
+  "use": "Kas perusahaan dalam satu periode: saldo, uang masuk dan keluar, dan yang jatuh tempo berikutnya",
+  "page": {
+    "balance": "Saldo",
+    "in": "Masuk",
+    "out": "Keluar",
+    "due": "Jatuh tempo"
+  },
+  "sample": {
+    "period": "Desember",
+    "w1": "Minggu 1",
+    "w2": "Minggu 2",
+    "w3": "Minggu 3",
+    "w4": "Minggu 4",
+    "a": "Invoice, Hotel Bayview",
+    "aday": "Jumat",
+    "b": "Sewa",
+    "bday": "1 Januari"
+  }
+}

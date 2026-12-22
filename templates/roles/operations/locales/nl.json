@@ -1,0 +1,24 @@
+{
+  "title": "Logistiek",
+  "promise": "Houdt voorraad en bestellingen op orde",
+  "purpose": "Voorraad, bestellingen en leveranciers",
+  "keeps": {
+    "stock": "Voorraadaantallen en bestelpunten, in records/products",
+    "orders": "Bestellingen van plaatsing tot levering, in records/orders",
+    "suppliers": "Inkoop en leveranciers"
+  },
+  "accounts": {
+    "shop": {
+      "name": "De winkel of het bestelsysteem",
+      "use": "Leest bestellingen en voorraad en markeert bestellingen als verstuurd"
+    }
+  },
+  "routines": {
+    "stock-orders": "Lage voorraad en late bestellingen"
+  },
+  "firstTask": "Tel de voorraad en stel bestelpunten in",
+  "records": {
+    "products": "Producten",
+    "orders": "Bestellingen"
+  }
+}

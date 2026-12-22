@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Entrar pelo navegador",
+  withBrowserHint: "No navegador, você pode usar sua chave de acesso.",
+  starting: "Abrindo o navegador…",
+  waitingTitle: "Continue no navegador",
+  waitingBody: "Entre por lá e aprove este código. Esta janela faz o login sozinha.",
+  code: "Código",
+  openAgain: "Abrir o navegador de novo",
+  cancel: "Cancelar",
+  denied: "O login foi recusado no navegador.",
+  expired: "O código expirou antes de ser aprovado.",
+  failed: "Não foi possível iniciar o login. Confira a conexão e tente de novo.",
+  tryAgain: "Tentar de novo",
+  approval: {
+    title: "Entrar no app para computador",
+    signInFirst: "Entre aqui primeiro. Depois, aprove o código que aparece no app para computador.",
+    body: "O app do Novogent para computador quer entrar como {{name}}. Aprove só se o seu app estiver mostrando este mesmo código agora.",
+    approve: "Aprovar",
+    deny: "Recusar",
+    working: "Salvando…",
+    approved: "Login feito no app para computador. Você já pode fechar esta página.",
+    denied: "Login recusado. O app para computador continua sem acesso.",
+    invalid: "Este código não funciona. Comece de novo no app para computador.",
+    expired: "Este código expirou. Comece de novo no app para computador.",
+    used: "Este código já foi usado. Se precisar, comece de novo no app para computador.",
+    enterCode: "Código do app para computador",
+    continue: "Continuar",
+    loadFailed: "Não foi possível verificar o código. Tente de novo.",
+  },
+};

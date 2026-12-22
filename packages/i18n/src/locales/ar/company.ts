@@ -219,7 +219,6 @@ export const company: Translated = {
   cards: {
     title: "لك",
     quiet: "لا جديد من البوتات الآن. هنا يظهر ما تعدّه لك من موجز صباحي ومتابعات ومواعيد نهائية.",
-    later: "لاحقًا",
     loadError: "يتعذّر تحميل البطاقات حاليًا. تأكّد من أن الخادم يعمل، ثم حاول مرة أخرى.",
     kind: {
       brief: "الموجز الصباحي",
@@ -230,6 +229,7 @@ export const company: Translated = {
     overdue: "فات الموعد: {{when}}",
     helpful: "مفيدة",
     notHelpful: "غير مفيدة",
+    putOff: "لاحقًا",
     postpone: {
       hour: "بعد ساعة",
       evening: "هذا المساء",

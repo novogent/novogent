@@ -1,0 +1,136 @@
+import type { Translated } from "../../translation";
+
+export const voice: Translated = {
+  title: "Voix",
+  linkWord: "le lien",
+  language: {
+    title: "Langue que je parle",
+    note: "Les Bots écoutent vos enregistrements et vos appels dans cette langue, et répondent dans celle que vous parlez. Pendant un appel, vous pouvez en changer à tout moment ou le demander au Bot.",
+    app: "Comme l’appli ({{language}})",
+    auto: "Détecter à chaque fois",
+    autoShort: "Automatique",
+    call: "Langue que vous parlez : {{language}}",
+  },
+  dictate: "Parler au lieu d’écrire",
+  dictation: {
+    listening: "Écoute…",
+    working: "Transcription…",
+    done: "Terminer et transcrire",
+    cancel: "Annuler",
+    level: "Niveau du micro",
+    sendNote: "Envoyer en message vocal",
+    sending: "Envoi du message vocal…",
+  },
+  note: {
+    label: "Message vocal",
+    play: "Lire le message vocal",
+    pause: "Mettre le message vocal en pause",
+    failed: "Impossible de lire ce message vocal. Réessayez.",
+  },
+  readAloud: "Lire à voix haute",
+  stopReading: "Arrêter la lecture",
+  listen: "Écouter",
+  listenTo: "Écouter {{name}}",
+  problems: {
+    micDenied:
+      "Novogent n’a pas accès au micro. Autorisez-le pour ce site dans les paramètres du navigateur, puis réessayez.",
+    micMissing: "Aucun micro détecté. Branchez-en un, puis réessayez.",
+    micBusy: "Une autre appli utilise le micro. Fermez-la, puis réessayez.",
+    micInsecure:
+      "Les navigateurs ne donnent accès au micro qu’aux pages sécurisées. Ouvrez Novogent en https, puis réessayez.",
+    micFailed: "Impossible d’activer le micro. Réessayez.",
+    notSetUp: "La dictée n’est pas encore configurée. Vous pouvez toujours écrire.",
+    nothingHeard: "Aucun son détecté. Réessayez en vous rapprochant du micro.",
+    tooLong: "Cet enregistrement est trop long. Essayez-en un plus court.",
+    notHeard: "Transcription impossible. Réessayez.",
+    noteNotSent: "Message vocal non envoyé. Réessayez.",
+    cantSpeak: "{{name}} ne peut pas encore parler. Choisissez une voix dans Paramètres.",
+    notSpoken: "Impossible de le lire à voix haute. Le texte est dans la discussion.",
+  },
+  calls: {
+    title: "Appels",
+    saved: "Mode d’appel enregistré pour {{name}} · {{mode}}",
+    savedAll: "Mode d’appel enregistré pour tous les Bots · {{mode}}",
+    now: "Prochain appel avec {{name}} · {{mode}}",
+    failed: "Impossible d’enregistrer le mode d’appel. Réessayez.",
+    partial:
+      "Impossible de définir le mode d’appel de tous les Bots. Certains ont peut-être déjà changé.",
+    modes: {
+      chained: "Chacun son tour",
+      auto: "Voix en direct, si disponible",
+      "gpt-live": "GPT-Live",
+      "grok-live": "Grok Voice",
+      "gemini-live": "Gemini Live",
+      "elevenlabs-live": "ElevenLabs Realtime",
+    },
+    notes: {
+      chained: "Le Bot vous écoute, puis répond avec sa propre voix.",
+      auto: "Une voix en direct dont la clé est configurée, sinon chacun son tour.",
+      "gpt-live": "La voix en direct d’OpenAI vous parle et transmet chaque demande au Bot.",
+      "grok-live": "La voix en direct de xAI vous parle et transmet chaque demande au Bot.",
+      "gemini-live": "La voix en direct de Google vous parle et transmet chaque demande au Bot.",
+      "elevenlabs-live":
+        "La voix en direct d’ElevenLabs vous parle et transmet chaque demande au Bot.",
+    },
+    needs: {
+      "gpt-live": "Nécessite une clé OpenAI ou un compte ChatGPT connecté, dans Modèles.",
+      "grok-live": "Nécessite une clé xAI ou un compte xAI connecté, dans Modèles.",
+      "gemini-live": "Nécessite une clé Google Gemini, dans Modèles.",
+      "elevenlabs-live": "Nécessite une clé ElevenLabs : choisissez la voix ElevenLabs ci-dessus.",
+    },
+  },
+  sheet: {
+    description:
+      "Comment {{name}} vous entend et vous parle pendant les appels, la dictée et la lecture à voix haute.",
+    everyBot: "Appliquer à tous les Bots",
+    only: "La voix et le mode d’appel choisis ne s’appliquent qu’à {{name}}.",
+    all: "Vos choix s’appliquent aux Bots de tous les ordinateurs. Les coches indiquent ce qu’utilise {{name}}.",
+    options: {
+      hermes: "La voix d’Hermes",
+      openai: "API OpenAI",
+      elevenlabs: "API ElevenLabs",
+    },
+    notes: {
+      hermes: "Gratuite, sans compte",
+      openai: "Facturée par OpenAI pour chaque minute d’écoute et de parole",
+      elevenlabs: "La plus naturelle, facturée par ElevenLabs",
+    },
+    other: "Configurée dans Hermes",
+    otherNote: "Une voix choisie directement dans Hermes",
+    inUse: "Utilisée",
+    addKey: "Ajouter une clé",
+    setUp: "Configurer",
+    settingUp: "Configuration…",
+    settingUpNote:
+      "Installation de la reconnaissance vocale sur l’ordinateur où fonctionne {{name}}. Cela peut prendre quelques minutes et continue même si vous quittez la page.",
+    needsSetupNote:
+      "Pour que {{name}} puisse vous entendre, il faut d’abord configurer son ordinateur. Une seule fois suffit.",
+    cantHear: "N’entend pas encore",
+    cantSpeak: "Ne parle pas encore",
+    details: "{{name}} entend avec {{hearing}} · parle avec {{speaking}}",
+    nothing: "rien pour le moment",
+    keyLabel: "Clé {{name}}",
+    keyPlaceholder: "Collez la clé",
+    showKey: "Afficher la clé",
+    hideKey: "Masquer la clé",
+    useKey: "Utiliser cette clé",
+    useKeyAll: "Utiliser pour tous les Bots",
+    checking: "Vérification…",
+    keyPrivacy:
+      "Hermes enregistre cette clé uniquement pour {{name}}. Novogent ne l’affichera plus.",
+    keyPrivacyAll:
+      "Hermes enregistre cette clé pour tous les Bots de tous les ordinateurs. Novogent ne l’affichera plus.",
+    keyRejected: "Cette clé n’a pas fonctionné. Vérifiez-la et collez-la à nouveau.",
+    keyNeeded: "Collez d’abord une clé pour cette voix.",
+    failed: "Impossible de changer de voix. Réessayez.",
+    partial: "Impossible de définir la voix de tous les Bots. Certains ont peut-être déjà changé.",
+    partialKey:
+      "Impossible de définir la voix de tous les Bots. Certains ont peut-être déjà reçu cette clé.",
+    saved: "Voix enregistrée pour {{name}} · {{voice}}",
+    savedAll: "Voix enregistrée pour tous les Bots · {{voice}}",
+    hello: "Bonjour, moi c’est {{name}}. Voici ma voix.",
+    member: "La voix est choisie par la personne qui a installé Novogent.",
+    loadError:
+      "Impossible de lire les paramètres de voix. Vérifiez qu’Hermes fonctionne, puis réessayez.",
+  },
+};

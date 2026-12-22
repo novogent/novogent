@@ -1,0 +1,20 @@
+{
+  "title": "Pytania klientów",
+  "promise": "O co pytali klienci i kto jeszcze czeka",
+  "use": "Pytania klientów w danym okresie: rozwiązane, otwarte, spóźnione i najczęstsze tematy",
+  "page": {
+    "solved": "rozwiązanych",
+    "open": "Otwarte",
+    "late": "Spóźnione",
+    "answer": "Czas odpowiedzi",
+    "topics": "Najczęstsze pytania"
+  },
+  "sample": {
+    "period": "Ten tydzień",
+    "answer": "2 godziny",
+    "a": "Gdzie jest moje zamówienie?",
+    "acause": "E-mail ze śledzeniem przesyłki wychodzi dzień za późno",
+    "b": "Zwroty",
+    "c": "Rozmiary"
+  }
+}

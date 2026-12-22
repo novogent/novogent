@@ -1,0 +1,18 @@
+{
+  "title": "Perencanaan",
+  "promise": "Mengubah minggu yang padat menjadi rencana",
+  "purpose": "Rencana, jadwal, dan daftar tugas",
+  "keeps": {
+    "week": "Rencana minggu ini, di plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kalender",
+      "use": "Membaca jadwal rapat dan waktu luang"
+    }
+  },
+  "routines": {
+    "week-plan": "Rencana minggu ini"
+  },
+  "firstTask": "Susun rencana minggu ini"
+}

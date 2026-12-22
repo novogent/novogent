@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Nachhaltigkeit",
+  icons: {
+    dam: "Staudamm, Talsperre, Wasserkraft, Strom, Energie, Stausee",
+    flower: "Blume, Blüte, Frühling, Garten, Natur",
+    "flower-2": "Blume mit Stiel, Tulpe, Blüte, Frühling, Garten",
+    "house-plug": "Haus mit Stecker, Strom, Energie, autark, Smart Home",
+    leaf: "Blatt, Laub, Natur, Umwelt, Herbst, Bio",
+    "leafy-green": "Blattgemüse, Salat, Kohl, Spinat, Mangold, gesund",
+    recycle: "Recycling, wiederverwerten, Umwelt, Abfall, Kreislauf",
+    "solar-panel": "Solarmodul, Photovoltaik, Solaranlage, Sonnenenergie, Strom, Dach",
+    sprout: "Keimling, Spross, Wachstum, Samen, Garten, Setzling",
+    sun: "Sonne, Wetter, Sommer, helles Design, Helligkeit, warm",
+    tractor: "Traktor, Landwirtschaft, Bauernhof, Ernte, Trecker, Feld",
+    "trash-leaf": "Biotonne, Kompost, Bioabfall, Biomüll, Gartenabfall, Umwelt",
+    "tree-deciduous": "Laubbaum, Baum, Wald, Park, Natur",
+    "tree-palm": "Palme, Urlaub, Strand, Insel, Sommer",
+    "tree-pine": "Nadelbaum, Tanne, Kiefer, Weihnachtsbaum, Wald",
+    trees: "Bäume, Wald, Park, Natur, Forst",
+    "utility-pole": "Strommast, Stromleitung, Telefonmast, Energie, Freileitung",
+    vegan: "Vegan, pflanzlich, vegetarisch, Ernährung, fleischlos",
+    "waves-arrow-down": "Wellen mit Pfeil nach unten, Ebbe, Wasserstand sinkt, Niedrigwasser, Meer",
+    "waves-arrow-up": "Wellen mit Pfeil nach oben, Flut, Wasserstand steigt, Hochwasser, Meer",
+    "waves-horizontal": "Wellen, Wasser, Meer, Schwimmen, Ozean, See",
+    wind: "Wind, Wetter, Brise, Sturm, Luft",
+    "wind-arrow-down": "Wind mit Pfeil nach unten, nachlassender Wind, Luftdruck, Fallwind",
+    "wind-arrow-up": "Wind mit Pfeil nach oben, auffrischender Wind, Luftdruck, Böe",
+  },
+};

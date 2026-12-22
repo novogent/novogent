@@ -35,6 +35,13 @@ const catalogs: Loaders<typeof english> = {
   tr: () => import("./locales/tr").then((module) => module.tr),
   es: () => import("./locales/es").then((module) => module.es),
   ar: () => import("./locales/ar").then((module) => module.ar),
+  "pt-BR": () => import("./locales/pt-BR").then((module) => module.ptBR),
+  fr: () => import("./locales/fr").then((module) => module.fr),
+  de: () => import("./locales/de").then((module) => module.de),
+  it: () => import("./locales/it").then((module) => module.it),
+  nl: () => import("./locales/nl").then((module) => module.nl),
+  pl: () => import("./locales/pl").then((module) => module.pl),
+  id: () => import("./locales/id").then((module) => module.id),
 };
 
 /** The avatar editor's words, the `avatar.*` keys; `addAvatarWords` adds them to the screen's. */
@@ -46,6 +53,13 @@ const avatarWords: Loaders<typeof avatar> = {
   tr: () => import("./locales/tr/avatar").then((module) => module.avatar),
   es: () => import("./locales/es/avatar").then((module) => module.avatar),
   ar: () => import("./locales/ar/avatar").then((module) => module.avatar),
+  "pt-BR": () => import("./locales/pt-BR/avatar").then((module) => module.avatar),
+  fr: () => import("./locales/fr/avatar").then((module) => module.avatar),
+  de: () => import("./locales/de/avatar").then((module) => module.avatar),
+  it: () => import("./locales/it/avatar").then((module) => module.avatar),
+  nl: () => import("./locales/nl/avatar").then((module) => module.avatar),
+  pl: () => import("./locales/pl/avatar").then((module) => module.avatar),
+  id: () => import("./locales/id/avatar").then((module) => module.avatar),
 };
 
 /** The English words, which hold every key there is. */

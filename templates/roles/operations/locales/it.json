@@ -1,0 +1,24 @@
+{
+  "title": "Operazioni",
+  "promise": "Tiene sotto controllo scorte e ordini",
+  "purpose": "Scorte, ordini e fornitori",
+  "keeps": {
+    "stock": "Quantità in magazzino e soglie di riordino, in records/products",
+    "orders": "Gli ordini dall’acquisto alla consegna, in records/orders",
+    "suppliers": "Acquisti e fornitori"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Il negozio o il sistema degli ordini",
+      "use": "Legge ordini e scorte e segna gli ordini come spediti"
+    }
+  },
+  "routines": {
+    "stock-orders": "Scorte basse e ordini in ritardo"
+  },
+  "firstTask": "Conta le scorte e imposta le soglie di riordino",
+  "records": {
+    "products": "Prodotti",
+    "orders": "Ordini"
+  }
+}

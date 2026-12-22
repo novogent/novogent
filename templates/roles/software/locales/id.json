@@ -1,0 +1,23 @@
+{
+  "title": "Software",
+  "promise": "Membuat, menguji, dan memperbaiki software Anda",
+  "purpose": "Kode, pengujian, dan rilis",
+  "keeps": {
+    "projects": "Proyek software dan tahap pentingnya, di records/projects dan records/milestones",
+    "code": "Kode di projects/ dan pengujiannya"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Repositori kode",
+      "use": "Membaca kode dan bekerja di branch"
+    }
+  },
+  "routines": {
+    "milestones-due": "Tahap penting yang berisiko"
+  },
+  "firstTask": "Jalankan setiap proyek dan catat kondisinya",
+  "records": {
+    "projects": "Proyek software",
+    "milestones": "Tahap penting"
+  }
+}

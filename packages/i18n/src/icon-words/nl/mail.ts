@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const mail: Translated = {
+  name: "Post",
+  icons: {
+    archive: "Archief, archiefdoos, archiveren, back-up, opslag, oude gegevens",
+    "archive-arrow-down": "Archief met pijl omlaag, archiveren, opbergen, opslaan, downloaden",
+    "archive-arrow-up": "Archief met pijl omhoog, uit archief halen, terugzetten, doos",
+    "archive-x": "Archief met kruisje, archief verwijderen, ongewenst, rommel, doos",
+    "at-sign": "Apenstaartje, at-teken, @, e-mail, vermelding, taggen, adres",
+    forward: "Doorsturen, forwarden, delen, versturen, e-mail, pijl",
+    inbox: "Postvak IN, inbox, e-mail, berichten, ontvangen",
+    mail: "Envelop, e-mail, mail, brief, post, bericht",
+    "mail-badge": "Envelop met rozet, aangetekende post, officieel, zegel, e-mail",
+    "mail-check": "Envelop met vinkje, bezorgd, e-mail gelezen, aangemeld, ontvangen",
+    "mail-clock": "Envelop met klok, later versturen, geplande e-mail, wachten, herinnering",
+    "mail-dot": "Envelop met stip, nieuwe e-mail, ongelezen, brief",
+    "mail-exclamation-point":
+      "Envelop met uitroepteken, fout bij e-mail, belangrijke post, niet bezorgd",
+    "mail-minus": "Envelop met min, e-mail verwijderen, afmelden, uitschrijven",
+    "mail-open": "Open envelop, gelezen, e-mail, brief, uitnodiging",
+    "mail-pen": "Envelop met potlood, e-mail schrijven, opstellen, beantwoorden, brief",
+    "mail-plus": "Envelop met plus, nieuwe e-mail, opstellen, uitnodigen, brief schrijven",
+    "mail-question-mark": "Envelop met vraagteken, onbekende e-mail, bezorgstatus, vraag",
+    "mail-search": "Envelop met vergrootglas, e-mail zoeken, zoeken in inbox, mail vinden",
+    "mail-send": "Envelop met verzendpijl, e-mail versturen, uitnodigen, Postvak UIT, verzonden",
+    "mail-x": "Envelop met kruisje, e-mail verwijderen, niet bezorgd, spam",
+    mailbox: "Brievenbus, postbus, post, brief, e-mail, nieuwsbrief",
+    mails: "Enveloppen, e-mails, brieven, mailing, nieuwsbrief, bulkmail",
+    paperclip: "Paperclip, bijlage, bestand bijvoegen, kantoorartikelen, vastmaken",
+    reply: "Beantwoorden, antwoord, reageren, e-mail, pijl terug",
+    "reply-all": "Allen beantwoorden, iedereen antwoorden, e-mail, groepsantwoord",
+    send: "Papieren vliegtuigje, versturen, verzenden, bericht, e-mail, uitnodiging",
+    "send-horizontal": "Papieren vliegtuigje naar rechts, versturen, verzenden, bericht",
+    trash: "Prullenbak, verwijderen, vuilnisbak, afval, weggooien, wissen, leegmaken",
+    "trash-off": "Prullenbak doorgestreept, niet verwijderen, beveiligd, vergrendeld",
+  },
+};

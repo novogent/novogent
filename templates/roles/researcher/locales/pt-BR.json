@@ -1,0 +1,12 @@
+{
+  "title": "Pesquisa",
+  "promise": "Encontra e confere informações para você",
+  "purpose": "Pesquisa e checagem de fatos",
+  "keeps": {
+    "findings": "Descobertas de pesquisa e suas fontes, em research/"
+  },
+  "routines": {
+    "watch": "O que mudou nesta semana"
+  },
+  "firstTask": "Descreva nossos três concorrentes mais próximos"
+}

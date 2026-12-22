@@ -1,0 +1,20 @@
+{
+  "title": "Perguntas dos clientes",
+  "promise": "O que os clientes perguntaram e quem ainda espera",
+  "use": "Perguntas dos clientes em um período: resolvidas, em aberto, atrasadas e os assuntos mais frequentes",
+  "page": {
+    "solved": "resolvidas",
+    "open": "Em aberto",
+    "late": "Atrasadas",
+    "answer": "Tempo de resposta",
+    "topics": "Mais perguntados"
+  },
+  "sample": {
+    "period": "Esta semana",
+    "answer": "2 horas",
+    "a": "Onde está meu pedido?",
+    "acause": "O e-mail de rastreio sai com um dia de atraso",
+    "b": "Devoluções",
+    "c": "Tamanhos"
+  }
+}

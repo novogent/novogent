@@ -1,0 +1,28 @@
+{
+  "title": "Finanse",
+  "promise": "Wie, kto, ile i na kiedy ma zapłacić",
+  "purpose": "Faktury, rachunki i gotówka",
+  "keeps": {
+    "invoices": "Faktury i należności od klientów, w records/invoices",
+    "bills": "Rachunki i terminy ich płatności, w records/bills",
+    "rates": "Ceny i stawki godzinowe, w records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Program księgowy albo wyciąg z banku",
+      "use": "Odczytuje wpływy i wydatki; nigdy nie przelewa pieniędzy"
+    }
+  },
+  "routines": {
+    "money-due": "Płatności do dopilnowania",
+    "unbilled": "Prace bez faktury"
+  },
+  "firstTask": "Wypisz należności i rachunki do zapłaty",
+  "records": {
+    "clients": "Klienci",
+    "invoices": "Faktury",
+    "bills": "Rachunki do zapłaty",
+    "time": "Przepracowane godziny",
+    "rates": "Stawki godzinowe"
+  }
+}

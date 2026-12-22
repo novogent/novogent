@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Inloggen via je browser",
+  withBrowserHint: "Je browser kan je toegangssleutel gebruiken.",
+  starting: "Je browser openen…",
+  waitingTitle: "Ga verder in je browser",
+  waitingBody: "Log daar in en keur deze code goed. Dit venster logt vanzelf in.",
+  code: "Code",
+  openAgain: "Browser opnieuw openen",
+  cancel: "Annuleren",
+  denied: "Het inloggen is in de browser afgewezen.",
+  expired: "De code is verlopen voordat die werd goedgekeurd.",
+  failed: "Het inloggen is niet gestart. Controleer de verbinding en probeer het opnieuw.",
+  tryAgain: "Opnieuw proberen",
+  approval: {
+    title: "Inloggen in de desktopapp",
+    signInFirst: "Log eerst hier in. Keur daarna de code goed die je in de desktopapp ziet.",
+    body: "De desktopapp van Novogent wil inloggen als {{name}}. Keur dit alleen goed als je op dit moment dezelfde code in je desktopapp ziet.",
+    approve: "Goedkeuren",
+    deny: "Afwijzen",
+    working: "Opslaan…",
+    approved: "De desktopapp is ingelogd. Je kunt deze pagina sluiten.",
+    denied: "Afgewezen. De desktopapp blijft uitgelogd.",
+    invalid: "Deze code werkt niet. Begin opnieuw in de desktopapp.",
+    expired: "Deze code is verlopen. Begin opnieuw in de desktopapp.",
+    used: "Deze code is al gebruikt. Begin zo nodig opnieuw in de desktopapp.",
+    enterCode: "Code uit de desktopapp",
+    continue: "Doorgaan",
+    loadFailed: "De code controleren is niet gelukt. Probeer het opnieuw.",
+  },
+};

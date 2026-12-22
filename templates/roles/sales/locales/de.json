@@ -1,0 +1,22 @@
+{
+  "title": "Vertrieb",
+  "promise": "Bleibt an jedem Lead dran",
+  "purpose": "Leads, Angebote und Nachfassen",
+  "keeps": {
+    "leads": "Leads und jeweils der nächste Schritt, in records/leads",
+    "offers": "Angebote und Nachfassen, bis ein Lead gewonnen oder verloren ist"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Das Postfach, an das Leads schreiben",
+      "use": "Liest neue Anfragen und entwirft die Antworten"
+    }
+  },
+  "routines": {
+    "leads-due": "Fällige Leads"
+  },
+  "firstTask": "Liste alle offenen Leads auf",
+  "records": {
+    "leads": "Leads"
+  }
+}

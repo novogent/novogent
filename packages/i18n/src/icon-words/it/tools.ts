@@ -1,0 +1,62 @@
+import type { Translated } from "../../translation";
+
+export const tools: Translated = {
+  name: "Attrezzi",
+  icons: {
+    anvil: "Incudine, fabbro, metallo, ferro, forgia, pesante",
+    axe: "Ascia, accetta, legna, tagliare, boscaiolo, pompieri",
+    bolt: "Bullone, dado, vite, impostazioni, ferramenta, riparazione, montaggio",
+    broom: "Scopa, pulizia, spazzare, faccende domestiche, ordine",
+    "broom-sparkles": "Scopa con scintille, pulitissimo, pulizia, splendente, ordine",
+    brush: "Pennello, pittura, colore, arte, dipingere, disegno, artista",
+    "brush-cleaning": "Spazzola, pulizia, igiene, strofinare, faccende domestiche, detersivo",
+    diameter: "Diametro, cerchio, geometria, misura, matematica",
+    "drafting-compass": "Compasso, geometria, disegno tecnico, architetto, misura, scuola",
+    drill: "Trapano, forare, buco, fai da te, lavori in casa, attrezzo",
+    "fire-extinguisher": "Estintore, antincendio, pompieri, emergenza, sicurezza sul lavoro",
+    gavel: "Martelletto del giudice, tribunale, legge, causa, sentenza, avvocato, asta",
+    "grid-lines": "Linee della griglia, guide, tabella, bordi, celle",
+    hammer: "Martello, riparazione, attrezzo, chiodi, costruzione, fai da te",
+    "hammer-ball-peen":
+      "Martello da meccanico, martello a penna tonda, carrozzeria, officina, metallo",
+    "hard-hat": "Casco da cantiere, elmetto, edilizia, sicurezza sul lavoro, lavori, operaio",
+    hole: "Buco, foro, buca, cavità, vuoto, tunnel",
+    "inspection-panel": "Pannello d’ispezione, sportello, coperchio, viti, impianto",
+    laser: "Laser, puntatore, raggio, presentazione, epilazione",
+    mop: "Mocio, lavare i pavimenti, pulizia, straccio, faccende domestiche",
+    "mop-sparkles": "Mocio con scintille, pavimento pulito, pulitissimo, pulizia, splendente",
+    "paint-bucket":
+      "Secchiello di vernice, riempimento colore, tinteggiare, imbiancare, ristrutturazione",
+    "paint-gun": "Pistola a spruzzo, verniciatura, vernice spray, carrozzeria, aerografo",
+    "paint-roller":
+      "Rullo per pittura, imbiancare, tinteggiare, pareti, ristrutturazione, imbianchino",
+    paintbrush: "Pennello piatto, pennellessa, pittura, vernice, colore, imbiancare, design",
+    "paintbrush-vertical":
+      "Pennello piatto verticale, pennellessa, imbiancare, tinteggiare, ristrutturazione, colore",
+    pen: "Penna, scrivi, modifica, firma, biro, cancelleria",
+    "pen-line": "Penna con riga, scrivi, firma, modifica, prendi nota",
+    "pen-off": "Penna barrata, non modificabile, sola lettura, bloccato",
+    "pencil-line": "Matita con riga, scrivi, modifica, prendi nota",
+    pickaxe: "Piccone, miniera, scavo, minatore, cantiere",
+    "pocket-knife": "Coltellino svizzero, coltello, campeggio, multiuso, temperino",
+    "printer-3d": "Stampante 3D, stampa tridimensionale, modello, produzione, tecnologia",
+    radius: "Raggio del cerchio, circonferenza, geometria, misura, matematica",
+    "rectangle-horizontal-plus": "Rettangolo orizzontale con più, aggiungi, pulsante, nuova scheda",
+    scissors: "Forbici, taglia, ritaglia, cancelleria, parrucchiere, sartoria",
+    "scissors-line-dashed":
+      "Forbici su linea tratteggiata, tagliare qui, ritaglia, coupon, buono sconto",
+    screw: "Vite, riparazione, montaggio, ferramenta, montare mobili",
+    screwdriver: "Cacciavite, riparazione, montaggio, attrezzo, manutenzione, tecnico",
+    spool: "Rocchetto di filo, cucito, sartoria, ago e filo, stoffa",
+    "spray-can": "Bomboletta spray, vernice, graffiti, deodorante, profumo per ambienti",
+    "square-bottom-dashed-scissors":
+      "Forbici in un quadrato tratteggiato in basso, taglia, coupon, ritaglio",
+    "square-scissors": "Forbici in un quadrato, taglia, ritaglia, ritaglio",
+    stamp: "Timbro, bollo, approvazione, notaio, ufficiale, sigillo",
+    "tool-case": "Valigetta degli attrezzi, riparazione, manutenzione, tecnico, assistenza",
+    toolbox: "Cassetta degli attrezzi, strumenti, riparazione, manutenzione, officina",
+    trowel: "Cazzuola, muratore, edilizia, intonaco, cemento, mattoni",
+    wrench: "Chiave inglese, riparazione, impostazioni, manutenzione, idraulico, meccanico",
+    "wrench-off": "Chiave inglese barrata, nessuna manutenzione, non riparabile, fuori servizio",
+  },
+};

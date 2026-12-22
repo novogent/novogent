@@ -1,0 +1,22 @@
+{
+  "title": "Verkooptrechter",
+  "promise": "Hoeveel leads er in elke fase zitten",
+  "use": "In welke fase leads zitten, hoeveel er klant worden en welke eerst aandacht nodig hebben",
+  "page": {
+    "won": "van de leads werd klant",
+    "next": "Hierna"
+  },
+  "sample": {
+    "period": "December",
+    "new": "Nieuw",
+    "talk": "In gesprek",
+    "offer": "Offerte verstuurd",
+    "won": "Gewonnen",
+    "a": "Bayview Hotel",
+    "astep": "Bellen over de offerte",
+    "b": "Tandartspraktijk Oak Street",
+    "bstep": "Prijslijst versturen",
+    "today": "Vandaag",
+    "friday": "Vrijdag"
+  }
+}

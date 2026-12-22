@@ -1,0 +1,23 @@
+{
+  "title": "Développement",
+  "promise": "Développe, teste et corrige vos logiciels",
+  "purpose": "Code, tests et mises en production",
+  "keeps": {
+    "projects": "Les projets logiciels et leurs jalons, dans records/projects et records/milestones",
+    "code": "Le code dans projects/ et ses tests"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Le dépôt de code",
+      "use": "Lit le code et travaille sur des branches"
+    }
+  },
+  "routines": {
+    "milestones-due": "Jalons à risque"
+  },
+  "firstTask": "Faire fonctionner chaque projet et noter son état",
+  "records": {
+    "projects": "Projets logiciels",
+    "milestones": "Jalons"
+  }
+}

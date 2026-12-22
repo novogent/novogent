@@ -1,0 +1,22 @@
+{
+  "title": "Vertriebstrichter",
+  "promise": "Wie viele Leads in jeder Phase stehen",
+  "use": "Wo Leads in den einzelnen Phasen stehen, wie viele zu Kunden werden und um welche du dich zuerst kümmern solltest",
+  "page": {
+    "won": "der Leads wurden Kunden",
+    "next": "Als Nächstes"
+  },
+  "sample": {
+    "period": "Dezember",
+    "new": "Neu",
+    "talk": "Im Gespräch",
+    "offer": "Angebot gesendet",
+    "won": "Gewonnen",
+    "a": "Hotel Bayview",
+    "astep": "Wegen des Angebots anrufen",
+    "b": "Zahnarztpraxis Oak Street",
+    "bstep": "Preisliste senden",
+    "today": "Heute",
+    "friday": "Freitag"
+  }
+}

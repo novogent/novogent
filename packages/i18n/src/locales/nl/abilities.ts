@@ -1,0 +1,395 @@
+import type { Translated } from "../../translation";
+
+export const abilities: Translated = {
+  title: "Wat {{name}} kan",
+  subtitle:
+    "Vaardigheden die {{name}} heeft geleerd of gekregen, en de tools om mee te werken. Zet uit wat niet gebruikt mag worden.",
+  tile: "Mogelijkheden",
+  tileOn_one: "{{count}} aan",
+  tileOn_other: "{{count}} aan",
+  tileNone: "Nog geen",
+  on_one: "{{count}} aan",
+  on_other: "{{count}} aan",
+  skills: {
+    title: "Vaardigheden",
+    find: "Vaardigheid zoeken",
+    noMatch: "Niets gevonden voor “{{query}}”.",
+    empty:
+      "{{name}} heeft nog geen vaardigheden. Die komen vanzelf, naarmate {{name}} leert hoe je dingen graag gedaan ziet.",
+    loadFailed: "De vaardigheden laden lukt nu niet.",
+    changeFailed: "{{title}} wijzigen is niet gelukt. Probeer het opnieuw.",
+    sections: {
+      learned: "Hier geleerd",
+      company: "Gedeelde vaardigheden",
+      installed: "Geïnstalleerd",
+      builtIn: "Meegeleverd met Hermes",
+    },
+    origins: {
+      learned: "{{name}} heeft dit zelf geleerd",
+      taught: "Iemand heeft dit aan {{name}} geleerd",
+      made: "Toegevoegd aan {{name}}",
+      installed: "Van buitenaf geïnstalleerd",
+      company: "Uit de gedeelde vaardigheden",
+      builtIn: "Meegeleverd met Hermes",
+    },
+  },
+  changes: {
+    title: "Recente wijzigingen",
+    footer: "Met Ongedaan maken wordt de vaardigheid weer zoals die vóór de wijziging was.",
+    created: {
+      bot: "Opgeschreven door {{name}}",
+      review: "Opgeschreven door {{name}} bij een terugblik op het werk",
+      person: "Door een persoon toegevoegd",
+    },
+    changed: {
+      bot: "Gewijzigd door {{name}}",
+      review: "Gewijzigd door {{name}} bij een terugblik op het werk",
+      person: "Door een persoon gewijzigd",
+    },
+    removed: {
+      bot: "Verwijderd door {{name}}",
+      review: "Opgeruimd door {{name}} bij een terugblik op het werk",
+      person: "Door een persoon verwijderd",
+    },
+    restored: {
+      bot: "Teruggezet zoals het was",
+      review: "Teruggezet zoals het was",
+      person: "Door een persoon teruggezet",
+    },
+    undo: "Ongedaan maken",
+    undoLabel: "Wijziging van {{title}} ongedaan maken",
+    undone: "{{title}} is weer zoals het was.",
+    undoFailed: "De wijziging van {{title}} ongedaan maken is niet gelukt. Probeer het opnieuw.",
+    loadFailed: "De recente wijzigingen laden lukt nu niet.",
+  },
+  hub: {
+    open: "Meer vaardigheden zoeken",
+    title: "Vaardigheden zoeken",
+    subtitle:
+      "Vaardigheden die anderen hebben geschreven. Hermes controleert ze voordat {{name}} ze krijgt.",
+    search: "Vaardigheden zoeken",
+    hint: "Zoek op wat je gedaan wilt krijgen, zoals “facturen” of “social media”.",
+    searching: "Zoeken…",
+    searchFailed: "Zoeken lukt nu niet. Probeer het opnieuw.",
+    noMatch: "Niets gevonden voor “{{query}}”.",
+    installed: "Al geïnstalleerd",
+    back: "Resultaten",
+    scanning: "Hermes controleert of het veilig is…",
+    scanFailed: "Controleren lukt nu niet. Probeer het later opnieuw.",
+    install: "Installeren",
+    installing: "Installeren…",
+    installedFor: "Geïnstalleerd. {{name}} kan dit vanaf het volgende bericht gebruiken.",
+    installFailed: "Installeren is niet gelukt. Probeer het opnieuw.",
+    blocked: "Hermes heeft er iets gevaarlijks in gevonden. Daarom kun je dit niet installeren.",
+    ownerOnly:
+      "Alleen degene die Novogent heeft geïnstalleerd, kan vaardigheden installeren. Er komen namelijk bestanden bij die anderen hebben geschreven.",
+    trust: {
+      builtin: "Meegeleverd met Hermes",
+      trusted: "Uit een vertrouwde bron",
+      community: "Geschreven door de community",
+    },
+    policy: {
+      allow: "Niets riskants gevonden.",
+      ask: "Er is iets om naar te kijken, maar je kunt het installeren.",
+      block: "Er is iets gevaarlijks gevonden. Je kunt dit niet installeren.",
+    },
+    severity: {
+      critical: "Kritiek",
+      high: "Hoog",
+      medium: "Gemiddeld",
+      low: "Laag",
+    },
+  },
+  plugins: {
+    title: "Plugins",
+    loadFailed: "De plugins laden lukt nu niet.",
+    empty: "Nog geen plugins. Plugins uit de catalogus van Hermes geven {{name}} nieuwe tools.",
+    open: "Plugins zoeken",
+    ownerOnly:
+      "Alleen degene die Novogent heeft geïnstalleerd, kan plugins aan- en uitzetten. Ze voeren namelijk eigen code uit op de server.",
+    changeFailed: "{{plugin}} wijzigen is niet gelukt. Probeer het opnieuw.",
+    removed: "Sinds de installatie uit de catalogus van Hermes gehaald",
+    fromGit: "Geïnstalleerd vanaf een eigen adres, niet uit de catalogus",
+    store: {
+      title: "Plugins zoeken",
+      subtitle:
+        "Plugins uit de catalogus van Hermes. Elke plugin voert eigen code uit op de server, met de toegang van {{name}}.",
+      search: "Plugins zoeken",
+      hint: "Zoek op wat je gedaan wilt krijgen, zoals “agenda” of “facturen”.",
+      searching: "Zoeken…",
+      searchFailed: "Zoeken lukt nu niet. Probeer het opnieuw.",
+      noMatch: "Niets gevonden voor “{{query}}”.",
+      installed: "Al geïnstalleerd",
+      back: "Resultaten",
+      by: "Door {{maintainer}}",
+      version: "Versie {{version}}",
+      adds: "Wat je erbij krijgt",
+      tools_one: "{{count}} tool: {{tools}}",
+      tools_other: "{{count}} tools: {{tools}}",
+      hooks_one: "Grijpt in het werk van {{name}} in, op {{count}} punt",
+      hooks_other: "Grijpt in het werk van {{name}} in, op {{count}} punten",
+      keys: "Heeft een eigen sleutel nodig ({{keys}}). Novogent kan die nog niet toevoegen.",
+      knownIssues_one: "Hermes meldt {{count}} bekend probleem.",
+      knownIssues_other: "Hermes meldt {{count}} bekende problemen.",
+      docs: "Lezen wat de plugin doet",
+      consent:
+        "Bij het installeren wordt de code gedownload, krijgt Hermes de benodigde pakketten en gaat de plugin aan voor {{name}}. Hermes controleert de plugin eerst en weigert die als er iets riskants in zit.",
+      install: "Installeren",
+      installing: "Installeren… Dit kan een paar minuten duren.",
+      installedFor: "Geïnstalleerd. {{name}} kan de plugin vanaf het volgende bericht gebruiken.",
+      installFailed:
+        "Installeren is niet gelukt. Misschien heeft Hermes de plugin na de controle geweigerd of is het downloaden mislukt.",
+      tooNew: "Deze plugin heeft een nieuwere Hermes nodig dan er op deze server draait.",
+      ownerOnly:
+        "Alleen degene die Novogent heeft geïnstalleerd, kan plugins installeren. Ze voeren namelijk code uit die anderen hebben geschreven.",
+      tier: {
+        official: "Gemaakt door Hermes",
+        verified: "Gecontroleerd door Hermes",
+        community: "Geschreven door de community",
+      },
+    },
+  },
+  use: {
+    title: "Wanneer {{name}} dit gebruikt",
+    off: "Uit",
+    needed: "Als het nodig is",
+    always: "Altijd",
+    offNote: "{{name}} ziet dit niet.",
+    neededNote: "{{name}} ziet waar dit voor is en leest de rest als het werk erom vraagt.",
+    alwaysNote:
+      "{{name}} heeft de hele tekst in elk gesprek paraat. Bewaar dit voor wat bij al het werk geldt: een lange tekst maakt elk antwoord duurder.",
+  },
+  form: {
+    new: "Vaardigheid schrijven",
+    edit: "{{title}} wijzigen",
+    forOne: "{{name}} gebruikt dit vanaf het volgende bericht.",
+    forAll: "Elke Bot die deze vaardigheid gebruikt, leest wat je hier schrijft.",
+    name: "Naam",
+    nameHint: "Een paar woorden over het werk waar het om gaat.",
+    namePlaceholder: "Offertes",
+    savedAs: "Bewaard als {{value}}",
+    taken: "Er is al een vaardigheid met de naam {{title}}. Kies een andere naam.",
+    when: "Wanneer te gebruiken",
+    whenHint:
+      "{{name}} leest alleen deze regel tot de rest nodig is. Noem dus het werk waarvoor het is.",
+    whenPlaceholder: "Gebruik dit voor elke offerte die een klant aanvraagt.",
+    whenLong:
+      "Dit zijn {{used}} tekens en er is plaats voor {{max}}. Zet de rest bij de stappen hieronder.",
+    how: "Wat er moet gebeuren",
+    howHint:
+      "Schrijf het zoals je het een nieuwe collega zou uitleggen: de stappen, de regels en een voorbeeld.",
+    howPlaceholder: "1. Begin met de prijslijst in Bestanden…",
+    add: "Toevoegen",
+    save: "Opslaan",
+    discard: "Weggooien",
+    added: "{{name}} kan {{title}} vanaf het volgende bericht gebruiken.",
+    addedForAll: "Elke Bot kan {{title}} vanaf het volgende bericht gebruiken.",
+    saved: "{{title}} is opgeslagen.",
+    overtaken:
+      "Iemand heeft dit gewijzigd nadat je het had geopend. Sla opnieuw op om je eigen tekst te gebruiken, of gooi die weg om de andere te zien.",
+    refused: "Hermes accepteert dit niet: {{reason}}",
+    failed: "Opslaan is niet gelukt. Probeer het opnieuw.",
+  },
+  readers: {
+    pending: "Wacht tot deze computer de wijziging doorvoert",
+    localOnly: "Alleen beschikbaar op de computer waar het vandaan komt",
+    title: "Andere Bots die dit gebruiken",
+    loadFailed: "Controleren welke Bots dit gebruiken, lukt nu niet.",
+    uses: "{{name}} gebruikt {{title}}",
+    other: "Heeft een eigen vaardigheid met deze naam",
+    taken:
+      "Die Bot heeft een eigen vaardigheid met de naam {{title}}. Daarom kun je deze er niet aanzetten.",
+    newBots: "Bots die je later toevoegt",
+    own: "Zet de vaardigheid aan voor een andere Bot om die te delen. Elke Bot die de vaardigheid gebruikt, ziet dezelfde tekst en alle wijzigingen.",
+    shared: "Het is één tekst: een wijziging geldt voor elke Bot die de vaardigheid gebruikt.",
+    sharedByOwner:
+      "Alle Bots gebruiken dezelfde tekst. Daarom kan alleen een eigenaar van deze werkruimte die wijzigen. Voor je eigen Bots kun je de vaardigheid wel aan- of uitzetten.",
+    ownerOnly:
+      "Alleen degene die Novogent heeft geïnstalleerd, kan dit voor meer Bots aanzetten, omdat anderen het hebben geschreven.",
+  },
+  skill: {
+    content: "Wat erin staat",
+    files: "Bestanden",
+    filesNote:
+      "Ze gaan mee als een andere Bot deze vaardigheid gebruikt, en een Bot kan de scripts uitvoeren. Open een bestand om het te lezen.",
+    fileFailed:
+      "Dit bestand tonen lukt nu niet. Misschien is het gewijzigd: open deze pagina opnieuw.",
+    edit: "Wijzigen",
+    remove: "Bij {{name}} verwijderen",
+    removeForAll: "Bij elke Bot verwijderen",
+    removeForAllNote: "Moet maar één Bot ermee stoppen, zet de vaardigheid dan uit voor die Bot.",
+    removed: "{{title}} is bij {{name}} verwijderd.",
+    removedForAll: "{{title}} is bij elke Bot verwijderd.",
+    removeFailed: "{{title}} verwijderen is niet gelukt. Probeer het opnieuw.",
+    loadFailed: "Dit openen lukt nu niet.",
+    gone: "Deze vaardigheid is er niet meer.",
+    used_one: "{{count}} keer gebruikt",
+    used_other: "{{count}} keer gebruikt",
+    neverUsed: "Nog niet gebruikt",
+    locked: "{{name}} houdt zich aan deze tekst en wijzigt er niets aan.",
+    technical: "Technische naam: {{value}}",
+    category: "Categorie: {{value}}",
+    version: "Versie {{value}}",
+    author: "Door {{value}}",
+    license: "Licentie: {{value}}",
+  },
+  tools: {
+    title: "Tools",
+    loadFailed: "De tools laden lukt nu niet.",
+    empty: "Geen tools om te tonen.",
+    needsSetup: "Hiervoor moet eerst een dienst worden ingesteld",
+    setUp: "Instellen",
+    setUpInModels: "Instellen bij Modellen",
+    ownerOnly:
+      "Alleen degene die Novogent heeft geïnstalleerd, kan dit aanzetten. Er komt namelijk een programma op de server.",
+    settingUp: "{{tool}} wordt klaargezet voor {{name}}. Dit kan een paar minuten duren.",
+    changeFailed: "{{tool}} wijzigen is niet gelukt. Probeer het opnieuw.",
+    detail: "{{tool}}: {{toolset}} ({{tools}})",
+    groups: {
+      work: "Werken",
+      media: "Beeld en geluid",
+      thinking: "Nadenken en plannen",
+      company: "Werkruimte",
+      outside: "Externe diensten",
+    },
+  },
+  setup: {
+    title: "{{tool}} instellen",
+    description: "Kies de dienst die {{name}} hiervoor gebruikt en vul in wat nodig is.",
+    service: "Dienst",
+    loadFailed: "De diensten laden lukt nu niet.",
+    none: "Voor deze tool valt er geen dienst te kiezen.",
+    onlyElsewhere:
+      "Alle diensten hiervoor vragen om een inlog die Novogent hier niet kan regelen: {{services}}.",
+    elsewhere: "Kan ook, maar met een inlog die Novogent hier niet kan regelen: {{services}}.",
+    state: {
+      ready: "Klaar voor gebruik.",
+      values: "Heeft sleutels nodig.",
+      install: "Wordt op de server geïnstalleerd zodra je opslaat. Dit kan een paar minuten duren.",
+    },
+    savedPlaceholder: "Opgeslagen",
+    savedNote: "Opgeslagen. Typ een nieuwe waarde om deze te vervangen.",
+    whereToGet: "Waar je dit vindt",
+    privacy:
+      "Sleutels gaan rechtstreeks naar de instellingen van {{name}} op de server. Je ziet ze hierna niet meer.",
+    turnOn: "{{tool}} aanzetten voor {{name}}",
+    save: "Opslaan",
+    saving: "Opslaan…",
+    ownerOnly:
+      "Alleen degene die Novogent heeft geïnstalleerd, kan een dienst koppelen. Het gebruik van de sleutels kan namelijk geld kosten.",
+    refused: "Hermes accepteert een van de waarden niet. Controleer die en probeer het opnieuw.",
+    failed: "Instellen is niet gelukt. Probeer het opnieuw.",
+    stillNeeds: "{{service}} heeft nog sleutels nodig.",
+    ready: "{{tool}} is klaar voor gebruik door {{name}}.",
+  },
+  families: {
+    web: {
+      name: "Web",
+      description: "Zoekt op het web en leest pagina’s",
+    },
+    browser: {
+      name: "Browser",
+      description: "Opent sites en klikt erdoorheen",
+    },
+    terminal: {
+      name: "Commando’s",
+      description: "Voert commando’s uit op de server",
+    },
+    file: {
+      name: "Bestanden",
+      description: "Leest en schrijft bestanden",
+    },
+    code_execution: {
+      name: "Code",
+      description: "Voert zelfgeschreven code uit",
+    },
+    computer_use: {
+      name: "Computer",
+      description: "Gebruikt het scherm, de muis en het toetsenbord van de server",
+    },
+    vision: {
+      name: "Afbeeldingen bekijken",
+      description: "Bekijkt afbeeldingen en schermafbeeldingen",
+    },
+    video: {
+      name: "Video’s bekijken",
+      description: "Bekijkt video’s en vertelt wat erin gebeurt",
+    },
+    image_gen: {
+      name: "Afbeeldingen maken",
+      description: "Tekent afbeeldingen op basis van een beschrijving",
+    },
+    video_gen: {
+      name: "Video’s maken",
+      description: "Maakt korte video’s",
+    },
+    tts: {
+      name: "Praten",
+      description: "Leest antwoorden voor",
+    },
+    stt: {
+      name: "Luisteren",
+      description: "Verstaat spraakberichten",
+    },
+    skills: {
+      name: "Vaardigheden",
+      description: "Gebruikt vaardigheden en schrijft nieuwe op",
+    },
+    todo: {
+      name: "Plannen",
+      description: "Houdt bij lang werk een stappenplan bij",
+    },
+    memory: {
+      name: "Geheugen",
+      description: "Onthoudt dingen van de ene chat naar de andere",
+    },
+    session_search: {
+      name: "Eerdere chats",
+      description: "Zoekt terug in eerdere gesprekken",
+    },
+    context_engine: {
+      name: "Lange gesprekken",
+      description: "Extra hulp om bij lange gesprekken de draad vast te houden",
+    },
+    clarify: {
+      name: "Vragen",
+      description: "Vraagt het je als iets niet duidelijk is",
+    },
+    delegation: {
+      name: "Helpers",
+      description: "Geeft delen van het werk aan helpers",
+    },
+    kanban: {
+      name: "Bord",
+      description: "Pakt taken op het bord op en werkt ze bij",
+    },
+    cronjob: {
+      name: "Routines",
+      description: "Stelt routines in en voert ze uit",
+    },
+    connections: {
+      name: "Koppelingen",
+      description: "Gebruikt de diensten en accounts die je koppelt",
+    },
+    x_search: {
+      name: "Zoeken op X",
+      description: "Zoekt berichten op X",
+    },
+    discord: {
+      name: "Discord",
+      description: "Leest Discord-kanalen en praat mee",
+    },
+    discord_admin: {
+      name: "Beheer van Discord",
+      description: "Beheert een Discord-server",
+    },
+    a2a: {
+      name: "Andere agents",
+      description: "Praat met AI-agents buiten deze werkruimte",
+    },
+    spotify: {
+      name: "Spotify",
+      description: "Vindt muziek op Spotify en speelt die af",
+    },
+  },
+};

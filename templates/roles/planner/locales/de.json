@@ -1,0 +1,18 @@
+{
+  "title": "Planung",
+  "promise": "Macht aus einer vollen Woche einen Plan",
+  "purpose": "Pläne, Termine und To-dos",
+  "keeps": {
+    "week": "Der Wochenplan, in plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Der Kalender",
+      "use": "Liest Termine und freie Zeiten"
+    }
+  },
+  "routines": {
+    "week-plan": "Der Wochenplan"
+  },
+  "firstTask": "Plane diese Woche"
+}

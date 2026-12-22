@@ -1,0 +1,67 @@
+import type { Translated } from "../../translation";
+
+export const botPage: Translated = {
+  chat: "Chat",
+  mainBot: "Dein Haupt-Bot",
+  yourBot: "Dein Bot",
+  face: "{{name}}, {{state}}",
+  model: "Modell: {{model}}. Ändern",
+  chooseModel: "Modell auswählen",
+  tiles: "Was {{name}} kann",
+  week: {
+    title: "Diese Woche",
+    messages_one: "Nachricht",
+    messages_other: "Nachrichten",
+    thisMonth: "diesen Monat",
+    estimate: "Schätzung von Hermes anhand der Preise der einzelnen Modelle",
+    chart_one:
+      "Deine Nachrichten an {{name}} pro Tag in dieser Woche. Aktivster Tag: {{day}}, {{count}}.",
+    chart_other:
+      "Deine Nachrichten an {{name}} pro Tag in dieser Woche. Aktivster Tag: {{day}}, {{count}}.",
+    mostUsed: "Am häufigsten genutzt",
+  },
+  kinds: {
+    web: "Web",
+    browser: "Browser",
+    commands: "Befehle",
+    files: "Dateien",
+    code: "Code",
+    helpers: "Helfer",
+    memory: "Gedächtnis",
+    skills: "Skills",
+    plans: "Pläne",
+    images: "Bilder",
+    voice: "Stimme",
+    messages: "Nachrichten",
+    routines: "Routinen",
+    pastChats: "Frühere Chats",
+    board: "Board",
+  },
+  look: {
+    title: "Aussehen und Verhalten",
+    save: "Änderungen speichern",
+    discard: "Verwerfen",
+  },
+  manage: {
+    title: "Verwalten",
+  },
+  details: {
+    title: "Details",
+    profile: "Hermes-Profil",
+    model: "Modell-ID",
+    service: "Modellanbieter",
+    skills: "Skills",
+    none: "Nicht festgelegt",
+  },
+  notGiven: {
+    title: "Du hast hier keinen Zugriff auf {{name}}",
+    body: "Ein Admin kann ihn dir im Organigramm geben.",
+    owner: "Das können nur Admins öffnen.",
+    change: "Das können nur Admins ändern.",
+    lost: "Du darfst {{name}} nicht mehr ändern, deshalb wurde nichts gespeichert. Ein Admin kann dir den Zugriff im Organigramm zurückgeben.",
+  },
+  notFound: "Diesen Bot gibt es nicht mehr.",
+  notFoundBody: "Vielleicht wurde er gelöscht. Wähle einen anderen Bot, um weiterzumachen.",
+  allBots: "Alle Bots",
+  loadError: "Hermes ist nicht erreichbar. Prüfe, ob Hermes läuft, und versuch es noch einmal.",
+};

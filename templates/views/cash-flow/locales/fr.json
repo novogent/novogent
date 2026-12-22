@@ -1,0 +1,22 @@
+{
+  "title": "Trésorerie",
+  "promise": "Ce qui est entré, ce qui est sorti, ce qui arrive à échéance",
+  "use": "La trésorerie de l’entreprise sur une période : le solde, les entrées, les sorties et les prochaines échéances",
+  "page": {
+    "balance": "Solde",
+    "in": "Entrées",
+    "out": "Sorties",
+    "due": "À venir"
+  },
+  "sample": {
+    "period": "Décembre",
+    "w1": "Semaine 1",
+    "w2": "Semaine 2",
+    "w3": "Semaine 3",
+    "w4": "Semaine 4",
+    "a": "Facture, Hôtel Bayview",
+    "aday": "Vendredi",
+    "b": "Loyer",
+    "bday": "1er janvier"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "title": "Keuangan",
+  "promise": "Tahu apa yang harus dibayar dan kapan",
+  "purpose": "Invoice, tagihan, dan kas",
+  "keeps": {
+    "invoices": "Invoice dan sisa yang belum dibayar pelanggan, di records/invoices",
+    "bills": "Tagihan dan tanggal jatuh temponya, di records/bills",
+    "rates": "Harga dan tarif per jam, di records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Aplikasi akuntansi atau mutasi rekening",
+      "use": "Membaca pembayaran masuk dan keluar; tidak pernah memindahkan uang"
+    }
+  },
+  "routines": {
+    "money-due": "Pembayaran jatuh tempo",
+    "unbilled": "Pekerjaan yang belum ditagih"
+  },
+  "firstTask": "Buat daftar piutang dan utang kita",
+  "records": {
+    "clients": "Klien",
+    "invoices": "Invoice",
+    "bills": "Tagihan yang harus dibayar",
+    "time": "Jam kerja",
+    "rates": "Tarif per jam"
+  }
+}

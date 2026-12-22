@@ -1,0 +1,141 @@
+import type { Translated } from "../../translation";
+
+export const files: Translated = {
+  name: "Fichiers",
+  icons: {
+    "app-window-minus": "Fenêtre d’appli avec moins, fermer, désinstaller, réduire",
+    "app-window-plus":
+      "Fenêtre d’appli avec plus, nouvelle fenêtre, ouvrir une appli, installer, onglet",
+    "app-window-x": "Fenêtre d’appli avec croix, fermer, désinstaller, plantage, quitter",
+    braces: "Accolades, code, JSON, programmation, {}",
+    brackets: "Crochets, code, programmation, tableau, liste, []",
+    "cloud-backup":
+      "Sauvegarde dans le cloud, copie de sauvegarde, nuage, stockage, restaurer, serveur",
+    "cloud-download":
+      "Nuage avec flèche vers le bas, télécharger depuis le cloud, téléchargement, enregistrer, installer",
+    "cloud-sync":
+      "Nuage avec flèches de synchronisation, synchroniser, cloud, sauvegarde, transfert, actualiser",
+    "cloud-upload":
+      "Nuage avec flèche vers le haut, envoyer dans le cloud, importer un fichier, déployer, partager",
+    combine: "Combiner, réunir, fusionner, assembler, regrouper",
+    diff: "Plus ou moins, différence, comparer, modifications, mathématiques, ±",
+    download: "Télécharger, téléchargement, enregistrer, installer, récupérer, exporter",
+    file: "Fichier, document, papier, page, feuille",
+    "file-archive": "Fichier d’archive, ZIP, compressé, archive, sauvegarde",
+    "file-axis-3d": "Fichier avec axes 3D, modèle 3D, dessin, coordonnées, plan",
+    "file-badge": "Fichier avec rosette, badge, certificat, diplôme, prix, réussite, attestation",
+    "file-box": "Fichier avec cube, modèle 3D, paquet, fiche produit, conception",
+    "file-braces": "Fichier avec accolades, JSON, code, programmation, document",
+    "file-braces-corner":
+      "Fichier avec accolades dans le coin, JSON, code, programmation, document",
+    "file-check": "Fichier avec coche, document validé, terminé, accepté, signé",
+    "file-check-corner": "Fichier avec coche dans le coin, document validé, terminé, accepté",
+    "file-code": "Fichier avec code, développement, HTML, programmation, script",
+    "file-code-corner": "Fichier avec code dans le coin, développement, HTML, programmation",
+    "file-cog": "Fichier avec engrenage, configuration, paramètres du document, exécutable",
+    "file-database": "Fichier de base de données, données, enregistrements, table, document",
+    "file-diff": "Fichier avec plus et moins, comparer, modifications, différences, version",
+    "file-digit": "Fichier avec chiffres, fichier binaire, données, document",
+    "file-down":
+      "Fichier avec flèche vers le bas, télécharger un fichier, enregistrer le document, exporter",
+    "file-heart": "Fichier avec cœur, document favori, préféré, dossier médical",
+    "file-input": "Fichier avec flèche entrante, importer, entrée, recevoir un document",
+    "file-minus": "Fichier avec moins, supprimer un document, retirer, enlever",
+    "file-minus-corner": "Fichier avec moins dans le coin, supprimer un document, retirer, enlever",
+    "file-output": "Fichier avec flèche sortante, exporter, sortie, envoyer un document",
+    "file-pen": "Fichier avec crayon, modifier, signature, contrat, rédiger",
+    "file-pen-line": "Fichier avec crayon et ligne, signer, contrat, modifier, rédiger",
+    "file-play": "Fichier avec bouton de lecture, fichier vidéo, lire une vidéo, film, média",
+    "file-plus": "Fichier avec plus, nouveau document, ajouter un fichier, créer",
+    "file-plus-corner":
+      "Fichier avec plus dans le coin, nouveau document, ajouter un fichier, créer",
+    "file-question-mark":
+      "Fichier avec point d’interrogation, document inconnu, introuvable, aide, 404",
+    "file-scan": "Fichier à numériser, scanner, numérisation, scan, document",
+    "file-search": "Fichier avec loupe, chercher un document, trouver, examiner",
+    "file-search-corner":
+      "Fichier avec loupe dans le coin, chercher un document, trouver, examiner",
+    "file-sliders": "Fichier avec curseurs, préférences, configuration, réglages, modifier",
+    "file-spreadsheet": "Feuille de calcul, Excel, tableau, tableur, CSV, comptabilité",
+    "file-stack": "Pile de fichiers, documents, versions, historique, papiers",
+    "file-symlink": "Raccourci de fichier, lien symbolique, alias, redirection, document",
+    "file-terminal": "Fichier de terminal, script, bash, commande, programmation",
+    "file-text": "Fichier avec texte, document, PDF, Word, contrat, texte",
+    "file-type": "Fichier avec lettre T, police, typographie, texte",
+    "file-type-corner": "Fichier avec lettre T dans le coin, police, texte, type de fichier",
+    "file-up":
+      "Fichier avec flèche vers le haut, importer un fichier, envoyer un document, joindre",
+    "file-x": "Fichier avec croix, document refusé, supprimer un fichier, annulé, introuvable",
+    "file-x-corner":
+      "Fichier avec croix dans le coin, document refusé, supprimer un fichier, annulé",
+    files: "Fichiers, documents, papiers, copie, plusieurs",
+    folder: "Dossier, répertoire, fichiers, documents, classeur",
+    "folder-archive": "Dossier d’archives, ZIP, compressé, sauvegarde, anciens documents",
+    "folder-bookmark": "Dossier avec marque-page, favoris, enregistrés, signet, à lire plus tard",
+    "folder-box": "Dossier avec cube, paquet, modèle 3D, produit, projet",
+    "folder-check": "Dossier avec coche, terminé, projet fini, accepté",
+    "folder-closed": "Dossier fermé, fichiers, répertoire, archives",
+    "folder-code": "Dossier avec code, développement, projet, programmation, logiciel",
+    "folder-cog": "Dossier avec engrenage, configuration, paramètres du dossier, gestion",
+    "folder-dot": "Dossier avec point, projet actif, épinglé, dossier principal",
+    "folder-down":
+      "Dossier avec flèche vers le bas, télécharger un dossier, téléchargements, exporter",
+    "folder-git": "Dossier Git, dépôt, développement, projet, code, repo",
+    "folder-git-2": "Dossier Git avec branche, dépôt, développement, version, code",
+    "folder-heart": "Dossier avec cœur, favoris, préférés, souvenirs",
+    "folder-input": "Dossier avec flèche entrante, déplacer vers un dossier, importer, entrée",
+    "folder-minus": "Dossier avec moins, supprimer un dossier, retirer, enlever",
+    "folder-open": "Dossier ouvert, fichiers, répertoire, parcourir, documents",
+    "folder-open-dot": "Dossier ouvert avec point, projet actif, épinglé, fichiers",
+    "folder-output": "Dossier avec flèche sortante, exporter, sortir du dossier, sortie",
+    "folder-pen": "Dossier avec crayon, renommer le dossier, modifier",
+    "folder-plus": "Dossier avec plus, nouveau dossier, créer un projet, ajouter",
+    "folder-plus-corner":
+      "Dossier avec plus dans le coin, nouveau dossier, créer un projet, ajouter",
+    "folder-root": "Dossier racine, répertoire principal, projet, dépôt",
+    "folder-search":
+      "Dossier avec loupe dans le coin, chercher dans un dossier, trouver un fichier, parcourir",
+    "folder-search-2":
+      "Dossier avec loupe, chercher dans un dossier, trouver un fichier, recherche",
+    "folder-symlink": "Raccourci de dossier, lien symbolique, alias, redirection, répertoire",
+    "folder-sync": "Dossier avec flèches de synchronisation, synchroniser, sauvegarde, transfert",
+    "folder-tree": "Arborescence de dossiers, sous-dossiers, structure, hiérarchie, répertoires",
+    "folder-up":
+      "Dossier avec flèche vers le haut, importer un dossier, envoyer un dossier, ajouter",
+    "folder-x": "Dossier avec croix, supprimer un dossier, annuler, non valide",
+    folders: "Dossiers, répertoires, fichiers, projets, archives",
+    "hard-drive": "Disque dur, stockage, ordinateur, sauvegarde, SSD, disque",
+    "hard-drive-download":
+      "Disque dur avec flèche vers le bas, enregistrer sur le disque, télécharger, sauvegarde, stockage",
+    "hard-drive-upload":
+      "Disque dur avec flèche vers le haut, envoyer depuis le disque, transférer, sauvegarde, stockage",
+    import: "Importer, importation, récupérer des données, charger, enregistrer",
+    "list-tree": "Liste arborescente, sous-éléments, hiérarchie, sommaire, plan",
+    "package-x": "Colis avec croix, commande annulée, non livré, colis endommagé",
+    save: "Disquette, enregistrer, sauvegarder, conserver",
+    "save-all": "Disquettes, tout enregistrer, sauvegarder, conserver",
+    "save-check": "Disquette avec coche, enregistré, sauvegardé, réussi",
+    "save-off":
+      "Disquette barrée, non enregistré, enregistrement désactivé, impossible d’enregistrer",
+    "save-pen": "Disquette avec crayon, enregistrer sous, modifier, renommer",
+    "save-plus": "Disquette avec plus, enregistrer une copie, nouvel enregistrement, ajouter",
+    "server-nas": "Serveur NAS, stockage réseau, sauvegarde, serveur de fichiers, disque",
+    sheet: "Tableur, tableau, Excel, feuille de calcul, liste",
+    "square-arrow-down-enter":
+      "Flèche vers le bas qui entre dans un carré, télécharger, entrée, insérer",
+    "square-dashed-bottom": "Carré au bas en pointillés, forme, brouillon, extrait",
+    "square-dashed-bottom-code":
+      "Code dans un carré au bas en pointillés, extrait de code, développement, brouillon",
+    "square-stack": "Pile de carrés, copies, versions, dupliquer, historique",
+    table: "Tableau, Excel, grille, données, tableur",
+    "table-2": "Tableau avec en-tête, Excel, grille, données, tableur",
+    "table-cells-merge": "Fusionner les cellules, tableau, ligne, Excel",
+    "table-cells-split": "Fractionner les cellules, diviser, tableau, ligne, Excel",
+    "table-columns-split": "Diviser les colonnes, tableau, séparer, couper, mise en page",
+    "table-dictionary": "Tableau dictionnaire, glossaire, vocabulaire, correspondance, termes",
+    "table-properties": "Tableau de propriétés, détails, attributs, caractéristiques, liste",
+    "table-rows-split": "Diviser les lignes, tableau, séparer, couper, mise en page",
+    ungroup: "Dissocier, dégrouper, séparer, sélection, détacher",
+    upload: "Importer un fichier, envoyer, charger, mettre en ligne, partager",
+  },
+};

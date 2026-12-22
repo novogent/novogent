@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Duurzaamheid",
+  icons: {
+    dam: "Stuwdam, dam, waterkracht, stroom, energie, water",
+    flower: "Bloem, lente, voorjaar, natuur, plant, bloemist",
+    "flower-2": "Bloem met steel, tulp, madeliefje, lente, plant, tuin",
+    "house-plug": "Huis met stekker, stroom, energie, zelfvoorzienend, groene stroom",
+    leaf: "Blad, natuur, plant, herfst, milieu, biologisch",
+    "leafy-green": "Bladgroente, sla, spinazie, andijvie, kool, groente, salade",
+    recycle: "Recyclen, hergebruik, afval scheiden, kringloop, milieu, duurzaam",
+    "solar-panel": "Zonnepaneel, zonne-energie, zonnepanelen, stroom, dak, groene energie",
+    sprout: "Kiemplant, ontkiemen, groei, zaadje, plantje, moestuin, groen",
+    sun: "Zon, zonnig, weer, zomer, lichte modus, warm",
+    tractor: "Tractor, trekker, boer, landbouw, akker, oogst, boerderij",
+    "trash-leaf": "Gft-bak, compost, groenafval, groenbak, etensresten, tuinafval",
+    "tree-deciduous": "Loofboom, boom, bos, park, natuur, bladeren",
+    "tree-palm": "Palmboom, vakantie, strand, eiland, tropisch, zomer",
+    "tree-pine": "Dennenboom, spar, kerstboom, naaldboom, bos, winter",
+    trees: "Bomen, bos, park, natuur, groen, woud",
+    "utility-pole": "Elektriciteitsmast, hoogspanning, stroomkabel, telefoonpaal, energie",
+    vegan: "Vegan, veganistisch, plantaardig, vegetarisch, dieet",
+    "waves-arrow-down": "Golven met pijl omlaag, eb, laagwater, waterpeil daalt, getij, zee",
+    "waves-arrow-up": "Golven met pijl omhoog, vloed, hoogwater, waterpeil stijgt, getij, zee",
+    "waves-horizontal": "Horizontale golven, water, zee, zwemmen, oceaan, frequentie",
+    wind: "Wind, waaien, weer, storm, bries, lucht, winderig",
+    "wind-arrow-down": "Wind met pijl omlaag, luchtdruk, wind neemt af, luchtstroom",
+    "wind-arrow-up": "Wind met pijl omhoog, luchtdruk, wind neemt toe, windstoot, luchtstroom",
+  },
+};

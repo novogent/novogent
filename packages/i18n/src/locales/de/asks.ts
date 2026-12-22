@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} möchte einen Befehl ausführen",
+    folder: "{{name}} möchte in einen Ordner schauen",
+    folderWrite: "{{name}} möchte Dateien in einem Ordner ändern",
+    site: "{{name}} möchte auf {{host}} zugreifen",
+    screen: "{{name}} möchte den eigenen Computer benutzen",
+    reason: "Grund: {{reason}}",
+    once: "Erlauben",
+    session: "Für diesen Chat erlauben",
+    always: "Immer erlauben",
+    deny: "Nicht erlauben",
+    denyWithReason: "Nicht erlauben und begründen",
+    reasonLabel: "Was soll {{name}} stattdessen tun?",
+    reasonPlaceholder: "Optional",
+    sendDeny: "Nicht erlauben",
+    showMore: "Mehr anzeigen",
+    showLess: "Weniger anzeigen",
+    more: "Weitere Optionen",
+  },
+  question: {
+    from: "Frage von {{name}}",
+    several: "Ein paar Fragen",
+    step: "Frage {{current}} von {{total}}",
+    suggests: "Vorschlag von {{name}}",
+    write: "Andere Antwort schreiben",
+    typeAnswer: "Deine Antwort",
+    send: "Senden",
+    skip: "Überspringen",
+  },
+  secret: {
+    title: "{{name}} braucht einen Schlüssel",
+    field: "Schlüssel",
+    note: "Wird in den Einstellungen von {{name}} gespeichert, nie in diesem Chat.",
+    save: "Speichern",
+    waitsForOwner:
+      "Schlüssel und Zugangsdaten für {{name}} können nur Admins hinterlegen. Bitte einen Admin darum oder wähle „Jetzt nicht“, um ohne sie weiterzumachen.",
+  },
+  request: {
+    title: "{{name}} bittet um einen Schlüssel oder ein Passwort",
+    note: "Geht direkt dorthin, wo es gespeichert wird. {{name}} bekommt es nie zu sehen, und in diesem Chat taucht es nicht auf.",
+    goesTo: "Geht an {{hosts}}",
+    says: "{{name}} sagt: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Richtet den Dienst ein, den ein Tool eines Bots nutzt",
+      },
+      accounts: {
+        addKey: "Fügt einem Modelldienst einen Schlüssel hinzu",
+        probeServer: "Prüft, ob ein Modellserver unter seiner Adresse antwortet",
+        saveServer: "Speichert einen Modellserver für alle Bots",
+      },
+      backups: {
+        restore: "Ersetzt alles in diesem Novogent durch ein Backup und startet es neu",
+        setS3: "Legt fest, in welchen S3-Speicher Backups hochgeladen werden",
+      },
+      computer: {
+        answerSetup: "Übergibt das Passwort des Servers an die Einrichtung des Computers",
+      },
+      connections: {
+        addByAddress: "Fügt einem Bot eine Verbindung über ihre Adresse hinzu",
+      },
+      memory: {
+        addLinkedSpace: "Verknüpft ein Gedächtnis von einem anderen Computer",
+        connect: "Verbindet das Gedächtnis mit einem Dienst",
+      },
+      messaging: {
+        savePlatform: "Richtet einen Messenger für einen Bot ein",
+        telegramLink: "Verknüpft einen Telegram-Bot mit einem Bot",
+      },
+      passwords: {
+        add: "Speichert Zugangsdaten oder eine Zahlungskarte im Tresor eines Bots",
+        addKey: "Speichert einen Schlüssel, den die Befehle eines Bots lesen können",
+        replaceKey: "Ersetzt einen Schlüssel eines Bots",
+        unlock: "Entsperrt einen Passwortmanager",
+      },
+      remoteAccess: {
+        change: "Ändert, wie Novogent von außen erreichbar ist",
+      },
+      routines: {
+        saveHook: "Legt den Webhook einer Routine und dessen Secret fest",
+      },
+      voice: {
+        choose: "Legt den Sprachdienst für alle Bots fest",
+      },
+    },
+    refused: "Nicht akzeptiert. {{name}} erklärt dir, warum.",
+    saved: "Gespeichert",
+    savedLine: "{{name}} erfährt, dass alles hinterlegt ist, aber nicht den Inhalt.",
+    answered: "Schon erledigt",
+    answeredLine: "{{name}} hat bekommen, worum es hier ging.",
+    forbidden: "Das können nur Admins eingeben",
+    forbiddenLine:
+      "Damit ändert sich eine Einstellung der ganzen Installation. Bitte einen Admin, diesen Chat zu öffnen.",
+    failed: "Das hat nicht geklappt. Versuch es noch einmal.",
+  },
+  scan: {
+    title: "{{name}} bittet dich, einen Code zu scannen",
+    for: {
+      messaging: {
+        telegramStart: "Richtet für {{bot}} einen eigenen Telegram-Bot ein",
+        whatsAppStart: "Verknüpft WhatsApp mit {{bot}}",
+      },
+    },
+    show: "Code anzeigen",
+    note: "Der Code erscheint nur auf deinem Bildschirm. {{name}} bekommt ihn nie zu sehen.",
+    forbidden: "Das können nur Admins scannen",
+    forbiddenLine:
+      "Damit wird ein Messenger mit einem Bot verknüpft. Bitte einen Admin, diesen Chat zu öffnen.",
+    ownerAtIt: "Ein Admin scannt den Code gerade.",
+    failed: "Der Start hat nicht geklappt. Versuch es noch einmal.",
+  },
+  sudo: {
+    title: "{{name}} braucht das Passwort des Computers",
+    field: "Passwort",
+    note: "Geht nur an diesen einen Befehl, nie in diesen Chat.",
+  },
+  unlock: {
+    title: "{{name}} braucht das Passwort für {{what}}",
+    field: "Passwort",
+    note: "Entsperrt nur für den Moment und wird nie in diesem Chat gespeichert.",
+  },
+  code: {
+    title: "Code für {{site}} eingeben",
+    titlePlain: "Code eingeben",
+    field: "Code",
+    hint: "Aus deiner Authenticator-App, einer SMS oder einer E-Mail.",
+    note: "Geht direkt an die Website, nie in diesen Chat.",
+    enter: "Eingeben",
+  },
+  login: {
+    title: "Zugangsdaten für {{site}} speichern",
+    identifier: "E-Mail oder Benutzername",
+    password: "Passwort",
+    note: "Wird im Tresor von {{name}} gespeichert, nie in diesem Chat.",
+    save: "Speichern",
+  },
+  notNow: "Jetzt nicht",
+  sending: "Wird gesendet…",
+  failed: "Deine Antwort ist nicht bei {{name}} angekommen. Versuch es noch einmal.",
+  receipt: {
+    once: "Erlaubt",
+    session: "Für diesen Chat erlaubt",
+    always: "Immer erlaubt",
+    deny: "Nicht erlaubt",
+    answered: "Beantwortet",
+    missed: "Du hast nicht geantwortet",
+    instead: "Du hast stattdessen geschrieben",
+    declined: "Übersprungen",
+    value: "Gesendet",
+    expired: "Anfrage abgelaufen",
+  },
+  done: {
+    undo: "Rückgängig",
+    sent: "Deine Antwort ist gesendet.",
+    sentWith: "Deine Antwort ist gesendet: {{answer}}",
+    back: "Zurückgenommen",
+    ran: "Das ist schon ausgeführt und lässt sich nicht mehr zurücknehmen.",
+    askAgain: "{{name}} erfährt davon und fragt noch einmal.",
+    mayRun: "{{name}} erfährt, dass es weitergehen darf.",
+    forgot: "{{name}} fragt beim nächsten Mal wieder.",
+    failed: "Das konnte nicht zurückgenommen werden. Versuch es noch einmal.",
+    gone: "Diese Antwort lässt sich nicht mehr zurücknehmen.",
+  },
+  stopAsking: {
+    action: "In diesem Chat nicht mehr fragen",
+    done: "{{name}} fragt in diesem Chat nicht mehr vorher.",
+    chip: "Ohne Rückfrage",
+    everywhereBody:
+      "{{name}} fragt nie vorher. Das ist für den ganzen Bot so eingestellt, nicht nur für diesen Chat.",
+    resume: "Wieder erst nachfragen",
+    failed: "Das wurde nicht geändert. Versuch es noch einmal.",
+  },
+};

@@ -2,7 +2,19 @@
 // or schema can read it without loading a catalog.
 
 /** The interface languages, as BCP 47 codes; each has a directory under `locales/`. */
-export const languages = ["tr", "en", "es", "ar"] as const;
+export const languages = [
+  "tr",
+  "en",
+  "es",
+  "ar",
+  "pt-BR",
+  "fr",
+  "de",
+  "it",
+  "nl",
+  "pl",
+  "id",
+] as const;
 export type Language = (typeof languages)[number];
 
 /** What a text missing from a translated language is shown in. */

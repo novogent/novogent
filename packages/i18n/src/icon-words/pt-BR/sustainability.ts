@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Sustentabilidade",
+  icons: {
+    dam: "Barragem, represa, hidrelétrica, água, energia, usina",
+    flower: "Flor, primavera, jardim, natureza, floricultura",
+    "flower-2": "Flor com caule, tulipa, margarida, primavera, jardim, planta",
+    "house-plug": "Casa com tomada, energia, eletricidade, casa inteligente, energia solar",
+    leaf: "Folha, natureza, planta, ecologia, meio ambiente, orgânico",
+    "leafy-green": "Folha verde, alface, couve, verdura, salada, espinafre",
+    recycle: "Reciclagem, reciclar, lixo reciclável, meio ambiente, coleta seletiva",
+    "solar-panel": "Painel solar, energia solar, placa solar, energia renovável, eletricidade",
+    sprout: "Broto, muda, crescimento, semente, plantar, agricultura",
+    sun: "Sol, tempo, verão, calor, claro, brilho, modo claro",
+    tractor: "Trator, fazenda, agricultura, colheita, agro, lavoura",
+    "trash-leaf": "Lixeira com folha, lixo orgânico, compostagem, adubo, restos de comida",
+    "tree-deciduous": "Árvore, natureza, floresta, parque, bosque",
+    "tree-palm": "Palmeira, coqueiro, praia, férias, ilha, verão",
+    "tree-pine": "Pinheiro, árvore de Natal, floresta, bosque, inverno",
+    trees: "Árvores, floresta, mata, parque, bosque, natureza",
+    "utility-pole": "Poste de luz, rede elétrica, fiação, energia, telefone",
+    vegan: "Símbolo vegano, vegetariano, à base de plantas, sem carne, dieta",
+    "waves-arrow-down": "Ondas com seta para baixo, maré baixa, nível da água, mar, descendo",
+    "waves-arrow-up": "Ondas com seta para cima, maré alta, nível da água, mar, enchente",
+    "waves-horizontal": "Ondas, mar, água, oceano, nadar, frequência",
+    wind: "Vento, ventania, brisa, tempo, ar",
+    "wind-arrow-down": "Vento com seta para baixo, pressão, vento fraco, corrente de ar",
+    "wind-arrow-up": "Vento com seta para cima, pressão, vento forte, rajada",
+  },
+};

@@ -1,0 +1,19 @@
+{
+  "title": "Hasil iklan",
+  "promise": "Pengeluaran dan hasil setiap kampanye",
+  "use": "Hasil kampanye iklan dalam satu periode: pengeluaran, penjualan, dan hasil per kampanye",
+  "page": {
+    "return": "kembali dari belanja iklan",
+    "spent": "Pengeluaran",
+    "sales": "Penjualan",
+    "orders": "Konversi"
+  },
+  "sample": {
+    "period": "1–7 Desember",
+    "a": "Promo akhir tahun",
+    "b": "Produk baru",
+    "c": "Ide kado",
+    "search": "Pencarian",
+    "social": "Media sosial"
+  }
+}

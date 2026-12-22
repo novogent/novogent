@@ -1,0 +1,24 @@
+{
+  "title": "Opérations",
+  "promise": "Veille sur le stock et fait avancer les commandes",
+  "purpose": "Stock, commandes et fournisseurs",
+  "keeps": {
+    "stock": "Le niveau des stocks et les seuils de réapprovisionnement, dans records/products",
+    "orders": "Les commandes, de l’achat à la livraison, dans records/orders",
+    "suppliers": "Les achats et les fournisseurs"
+  },
+  "accounts": {
+    "shop": {
+      "name": "La boutique ou le système de commandes",
+      "use": "Lit les commandes et le stock, et marque les commandes expédiées"
+    }
+  },
+  "routines": {
+    "stock-orders": "Stocks faibles et commandes en retard"
+  },
+  "firstTask": "Compter le stock et fixer les seuils de réapprovisionnement",
+  "records": {
+    "products": "Produits",
+    "orders": "Commandes"
+  }
+}

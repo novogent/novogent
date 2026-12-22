@@ -1,0 +1,22 @@
+{
+  "title": "Corong penjualan",
+  "promise": "Jumlah prospek di setiap tahap",
+  "use": "Posisi prospek di setiap tahap, berapa yang menjadi pelanggan, dan siapa yang perlu ditindaklanjuti dulu",
+  "page": {
+    "won": "prospek menjadi pelanggan",
+    "next": "Berikutnya"
+  },
+  "sample": {
+    "period": "Desember",
+    "new": "Baru",
+    "talk": "Dalam pembicaraan",
+    "offer": "Penawaran terkirim",
+    "won": "Berhasil",
+    "a": "Hotel Bayview",
+    "astep": "Telepon soal penawaran harga",
+    "b": "Klinik Gigi Oak Street",
+    "bstep": "Kirim daftar harga",
+    "today": "Hari ini",
+    "friday": "Jumat"
+  }
+}
