@@ -434,9 +434,9 @@ export const company: Catalog["company"] = {
     },
     sends: {
       heading: "Çalışma alanı dışı",
-      title: "Dışarıya giden yeni mesajları taslakta beklet",
+      title: "Dışarıya mesaj gitmeden önce sor",
       footer:
-        "Bir Bot çalışma alanı dışında bir konuşma başlattığında, örneğin Discord’da yeni bir konu açtığında, ilk mesajı taslak olarak bekler. Taslağı gönderebilir ya da iptal edebilirsin. Mevcut konuşmalardaki yanıtlar ve bir bağlantı, terminal ya da tarayıcı üzerinden gönderilen mesajlar yine gider.",
+        "Dışarıdan birine giden e-posta, davet, gönderi ya da mesaj taslak olarak bekler; sen gönderir ya da iptal edersin. Bot’ların kendi başına göndermesi için bunu kapat. Telegram gibi bağladığın sohbetlerdeki yanıtlar her zaman gider. Bir Bot’un tarayıcıdan ya da kendi betiğiyle gönderdikleri bekletilemez.",
     },
     save: "Kaydet",
     saving: "Kaydediliyor…",

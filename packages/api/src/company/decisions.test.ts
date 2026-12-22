@@ -13,6 +13,7 @@ import { z } from "zod";
 
 import {
   attachEscalations,
+  draftOf,
   AlreadySettled,
   OwnerOnly,
   BadChoice,
@@ -509,6 +510,47 @@ test("a held send's answer that could not reach its Bot is delivered by the next
   await company.idle();
   assert.equal(readDecisionMark(turns.at(-1)?.text ?? "")?.id, draft.id);
   assert.ok((await rowOf(String(draft.id))).deliveredAt);
+});
+
+test("a held email names its recipients and words, and a held command shows itself whole", () => {
+  assert.deepEqual(
+    draftOf("mcp__gmail__send_email", {
+      to: ["a@example.com", { email: "b@example.com" }],
+      subject: "Offer",
+      body: "Hello.",
+    }),
+    { to: "a@example.com, b@example.com", words: "Offer\n\nHello." },
+  );
+  assert.equal(draftOf("connectors__gmail__GMAIL_SEND_DRAFT", { id: "d1" }).to, "gmail");
+  const command = 'python google_api.py gmail send --to a@example.com --subject "Hi" --body "Yes"';
+  assert.deepEqual(draftOf("terminal", { command }), { to: "a@example.com", words: command });
+});
+
+test("another command near a held one in time does not take its draft", async () => {
+  const { hermes } = fakeHermes();
+  const now = { at: Date.UTC(2026, 11, 2, 9) };
+  const command = `himalaya template send ${"x".repeat(500)}`;
+  const draft = await desk(hermes, now).holdSend("ada", {
+    tool: "terminal",
+    args: { command },
+    digest: "d".repeat(64),
+  });
+  const step = (id: string, shown: string) => ({
+    kind: "step" as const,
+    id,
+    tool: "terminal",
+    at: now.at / 1000,
+    args: { command: shown },
+    ok: false,
+  });
+  const items = await attachEscalations(store.db, "ada", [
+    step("s1", "ls"),
+    step("s2", `${command.slice(0, 400)}…`),
+  ]);
+  assert.deepEqual(
+    items.map((item) => (item.kind === "step" ? (item.decision ?? null) : null)),
+    [null, draft.id],
+  );
 });
 
 test("a stored step of a held send finds its draft, one step to a draft and only the Bot's own", async () => {

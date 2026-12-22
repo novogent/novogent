@@ -25,14 +25,14 @@ import { syncReviews } from "./reports";
 /** The id of the policy's one row; the audit log names the policy by it. */
 export const POLICY_ID = "company";
 
-/** The policy a company starts with (plan 5.4): Bots decide, and these topics go to a person. */
+/** The policy a company starts with (plan 5.4): Bots decide, and these topics and sends go to a person. */
 export const DEFAULT_POLICY: OperatingPolicy = {
   levels: { act: null, record: null },
   spendLimitCents: 5_000,
   closedList: BUILT_IN_TOPICS.map((id) => ({ id, text: null, on: true })),
   approvalMode: "off",
   fileSnapshots: true,
-  holdSends: false,
+  holdSends: true,
   advice: "matters",
   reviewBot: null,
 };
@@ -121,7 +121,7 @@ export function renderPolicy(policy: OperatingPolicy): string {
     `${spend} Before escalating, use find_precedent. Apply a matching human decision one level lower, within your rights.`,
     ...(policy.holdSends
       ? [
-          "A message you send to someone outside this workspace waits as a draft until a person sends or cancels it. When a send is held, carry on with the rest of the work; you are told in your Bot Chat what the person chose.",
+          "A message you send to someone outside this workspace waits as a draft until a person sends or cancels it. When a send is held, carry on with the rest of the work; you are told in your Bot Chat what the person chose. Nothing holds what you send from a browser or a script of your own: escalate with the text first.",
         ]
       : []),
     "## Closed list",

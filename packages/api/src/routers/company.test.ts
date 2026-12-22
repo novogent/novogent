@@ -159,7 +159,7 @@ async function revisionFor(policy: OperatingPolicy) {
 test("a stale policy editor cannot replace a newer decision or record a change", async () => {
   const { owner } = await people();
   const options = { context: context(owner) };
-  const draft = await revisionFor(withPolicy({ holdSends: true }));
+  const draft = await revisionFor(withPolicy({ holdSends: false }));
   const first = await call(companyRouter.setPolicy, draft, options);
   assert.notEqual(first.view.updatedAt, null);
   const revised = { policy: DEFAULT_POLICY, updatedAt: first.view.updatedAt };
@@ -183,6 +183,7 @@ test("everyone reads the default policy, which fits Hermes's prompt section and 
     assert.match(text, new RegExp(words));
   assert.match(text, /\$50\.00/);
   assert.match(text, /record_decision/);
+  assert.match(text, /waits as a draft/);
 });
 
 test("the company's colour: a palette hue kept from the first read, or a hex of the owner's own, which only the owner changes", async () => {
@@ -296,7 +297,7 @@ test("a member's change is refused; the superadmin's is recorded with its actor 
   const next = withPolicy({
     spendLimitCents: 12_000,
     approvalMode: "manual",
-    holdSends: true,
+    holdSends: false,
     closedList: [
       ...DEFAULT_POLICY.closedList.map((item) =>
         item.id === "legal" ? { ...item, on: false } : item,
@@ -320,9 +321,9 @@ test("a member's change is refused; the superadmin's is recorded with its actor 
   assert.match(file, /\$120\.00/);
   assert.match(file, /Anything said to the press\./);
   assert.doesNotMatch(file, /Legal and identity/);
-  assert.match(file, /waits as a draft/);
+  assert.doesNotMatch(file, /waits as a draft/);
   const held = readFileSync(join(home, "novogent", "held-sends.json"), "utf8");
-  assert.deepEqual(JSON.parse(held), { hold: true });
+  assert.deepEqual(JSON.parse(held), { hold: false });
 
   const calls = requests();
   const approvals = calls.filter((entry) => entry.key === "PUT /api/config");

@@ -276,18 +276,18 @@ test(
     const tightened = await call(
       companyRouter.setPolicy,
       {
-        policy: { ...before.policy, holdSends: true },
+        policy: { ...before.policy, holdSends: false },
         updatedAt: before.updatedAt,
       },
       { context },
     );
     assert.equal(tightened.applied?.everyBot, false);
     assert.deepEqual(JSON.parse(await readFile(join(directory, "held-sends.json"), "utf8")), {
-      hold: false,
+      hold: true,
     });
     assert.deepEqual(
       JSON.parse(await readFile(join(main.install.home, "novogent", "held-sends.json"), "utf8")),
-      { hold: true },
+      { hold: false },
     );
     const again = await open();
     assert.equal(await again.link.admitted, true);

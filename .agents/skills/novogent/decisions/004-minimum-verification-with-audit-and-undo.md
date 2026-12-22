@@ -30,7 +30,9 @@ Minimum verification is the default operating mode for every installation.
 
 ## Implementation and evidence
 
-The operating policy, the audit log with its undo, escalations and held sends are implemented; [ADR-024](024-company-layer-on-hermes.md) names their owners. Held sends do not meet the decision yet in two ways: `holdSends` starts off ([policy.ts](../../../../packages/api/src/company/policy.ts)), and the hook in [sends.py](../../../../hermes-plugin/sends.py) knows only the tools it lists. A connection's (MCP) tool, which is how a Bot sends email, says nothing about whether it sends, so it is not held.
+The operating policy, the audit log with its undo, escalations and held sends are implemented; [ADR-024](024-company-layer-on-hermes.md) names their owners. `holdSends` starts on ([policy.ts](../../../../packages/api/src/company/policy.ts)). The hook in [sends.py](../../../../hermes-plugin/sends.py) holds Hermes's own tools that reach someone outside, a connection's (MCP or connector) tool whose name or recipients say it sends, and the commands Hermes's email, message and call skills send with.
+
+Three limits remain. A connection does not say whether its tool sends, so a tool with an unusual name goes out unheld, and one that posts inside the company's own chat service is held. A send from a browser, a script or another command is not seen; the policy tells the Bots to escalate with the text first. A Bot's reply in a chat that a person connected, such as Telegram, is the conversation itself and is not held.
 
 ## Verification
 

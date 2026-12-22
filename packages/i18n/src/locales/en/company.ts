@@ -432,9 +432,9 @@ export const company = {
     },
     sends: {
       heading: "Outside the workspace",
-      title: "Hold new messages to people outside this workspace",
+      title: "Ask before a message leaves this workspace",
       footer:
-        "When a Bot starts a conversation outside this workspace, such as a new Discord thread, you can send or cancel the draft. Replies in existing conversations and messages sent through a connection, the terminal or a browser still go out.",
+        "An email, an invitation, a post or a message to someone outside waits as a draft, and you send or cancel it. Turn this off to let your Bots send on their own. A Bot’s replies in a chat you connected, such as Telegram, always go out, and what a Bot sends from a browser or its own script can’t be held.",
     },
     save: "Save",
     saving: "Saving…",

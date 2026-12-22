@@ -99,7 +99,8 @@ export const precedentArgs = z.object({ query: z.string().trim().min(2).max(200)
 
 /** A send Novogent's plugin held: the tool, its arguments and the fingerprint the plugin made of both. */
 export const heldSendArgs = z.object({
-  tool: z.string().min(1).max(64),
+  // A connector's tool name is longer than the 64 characters a model provider allows.
+  tool: z.string().min(1).max(256),
   args: z.record(z.string(), z.unknown()),
   digest: z.string().regex(/^[0-9a-f]{64}$/),
 });
@@ -136,14 +137,6 @@ export const reviewArgs = z
   });
 export type ReviewArgs = z.infer<typeof reviewArgs>;
 
-/** The tools the plugin holds (hermes-plugin/sends.py): a chat step of one may carry its draft. */
-export const SENDER_TOOLS: ReadonlySet<string> = new Set([
-  "a2a_call",
-  "a2a_orchestrate",
-  "discord",
-  "discord_admin",
-]);
-
 /** A draft's answers, by the ids people and the plugin name them with. */
 const DRAFT_OPTIONS: DecisionOption[] = [
   { id: "send", label: "Send" },
@@ -162,16 +155,55 @@ const TAKEOVER_OPTIONS: DecisionOption[] = [
 const text = (value: unknown): string | null =>
   typeof value === "string" && value.trim() ? value.trim() : null;
 
+/** The arguments a connection's tool names its recipients and its words with, as `fold` spells them. */
+const TO_KEYS =
+  "to recipient recipients recipientemail recipientemails toemail email phonenumber attendees attendeeemails invitees guests channel channelid channelname user username".split(
+    " ",
+  );
+const WORD_KEYS = "body text message content html payload".split(" ");
+const TITLE_KEYS = "subject title summary".split(" ");
+
+const fold = (key: string) => key.toLowerCase().replaceAll(/[^a-z]/g, "");
+
+/** The people an argument names: a string, a list, or objects that hold an address. */
+function peopleOf(value: unknown): string | null {
+  if (Array.isArray(value)) return text(value.map(peopleOf).filter(Boolean).join(", "));
+  if (typeof value === "object" && value !== null)
+    return text(Object.entries(value).find(([key]) => /mail|address|phone/i.test(key))?.[1]);
+  return text(value);
+}
+
 /** Who a held send goes to and what it says, as people read the draft. */
-function draftOf(tool: string, args: Record<string, unknown>): { to: string; words: string } {
+export function draftOf(
+  tool: string,
+  args: Record<string, unknown>,
+): { to: string; words: string } {
+  const cut = (to: string, words: string) => ({
+    to: to.slice(0, 200),
+    words: words.slice(0, 4_000),
+  });
+  if (tool === "terminal") {
+    // People read the whole command: it holds the message, and it is what runs when they send it.
+    const command = text(args.command) ?? "";
+    const to =
+      /^To:\s*(.+)$/im.exec(command)?.[1] ?? /--to[= ]+("[^"]+"|'[^']+'|\S+)/.exec(command)?.[1];
+    return cut(to?.replaceAll(/^["']|["']$/g, "") ?? tool, command);
+  }
+  const whole = JSON.stringify(args).slice(0, 2_000);
+  if (/^(?:mcp|connectors)__/.test(tool)) {
+    const byKey = new Map(Object.entries(args).map(([key, value]) => [fold(key), value]));
+    const first = (keys: string[], read: (value: unknown) => string | null) =>
+      keys.map((key) => read(byKey.get(key))).find((value) => value !== null) ?? null;
+    const words = [first(TITLE_KEYS, text), first(WORD_KEYS, text)].filter(Boolean).join("\n\n");
+    return cut(first(TO_KEYS, peopleOf) ?? tool.split("__")[1] ?? tool, words || whole);
+  }
   const to =
     text(args.agent) ??
     text(args.agent_name) ??
     text(args.capability) ??
     (text(args.channel_id) ? `#${text(args.channel_id)}` : null) ??
     tool;
-  const words = text(args.message) ?? text(args.name) ?? JSON.stringify(args).slice(0, 2_000) ?? "";
-  return { to: to.slice(0, 200), words: words.slice(0, 4_000) };
+  return cut(to, text(args.message) ?? text(args.name) ?? whole);
 }
 
 const draftDigest = sql`json_extract(${decision.data}, '$.digest')`;
@@ -539,10 +571,22 @@ async function attachEscalationSteps(
   return out;
 }
 
+/** Whether a step's arguments, which a chat keeps cut to 400 characters, are those of a held call. */
+function sameCall(shown: Record<string, unknown> | undefined, held: unknown): boolean {
+  if (typeof held !== "object" || held === null) return false;
+  const whole = new Map(Object.entries(held));
+  return Object.entries(shown ?? {}).every(([key, value]) => {
+    const raw = whole.get(key);
+    return typeof value === "string" && typeof raw === "string" && raw.length > 400
+      ? value.slice(0, 400) === raw.slice(0, 400)
+      : value === raw;
+  });
+}
+
 /**
- * Gives a Bot's stored held sends the draft each one recorded: a step of a tool the plugin holds is
- * matched to the Bot's draft for that tool nearest in time, as Hermes's history drops the result
- * that named it. Each draft goes to one step.
+ * Gives a Bot's stored held sends the draft each one recorded: a step is matched to the Bot's draft
+ * for the same call nearest in time, as Hermes's history drops the result that named it. Each draft
+ * goes to one step.
  */
 async function attachDrafts(
   db: Reader,
@@ -550,22 +594,31 @@ async function attachDrafts(
   items: readonly HistoryItem[],
 ): Promise<HistoryItem[]> {
   const open = items.flatMap((item, index) =>
-    item.kind === "step" && SENDER_TOOLS.has(item.tool) && !item.decision && item.at !== null
-      ? [{ index, tool: item.tool, at: item.at * 1000 }]
+    item.kind === "step" && !item.decision && item.at !== null
+      ? [{ index, tool: item.tool, args: item.args, at: item.at * 1000 }]
       : [],
   );
   if (open.length === 0) return [...items];
+  const times = open.map((step) => step.at);
   const rows = await db
     .select({ id: decision.id, data: decision.data, createdAt: decision.createdAt })
     .from(decision)
-    .where(and(eq(decision.kind, "draft"), eq(decision.botId, botId)));
+    .where(
+      and(
+        eq(decision.kind, "draft"),
+        eq(decision.botId, botId),
+        gte(decision.createdAt, new Date(Math.min(...times) - STEP_SLACK_MS)),
+        lte(decision.createdAt, new Date(Math.max(...times) + STEP_SLACK_MS)),
+      ),
+    );
   const out = [...items];
   const taken = new Set<string>();
   for (const step of open) {
     let best: { id: string; gap: number } | null = null;
     for (const row of rows) {
       const gap = Math.abs(row.createdAt.getTime() - step.at);
-      if (row.data?.tool === step.tool && !taken.has(row.id) && gap <= STEP_SLACK_MS)
+      const match = row.data?.tool === step.tool && sameCall(step.args, row.data.args);
+      if (match && !taken.has(row.id) && gap <= STEP_SLACK_MS)
         if (!best || gap < best.gap) best = { id: row.id, gap };
     }
     const item = out[step.index];

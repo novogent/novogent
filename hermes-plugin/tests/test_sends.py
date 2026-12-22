@@ -120,6 +120,60 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(sends.check(self.root, "iris", "discord", thread, server)["action"], "block")
         self.assertEqual(len(server.calls), 1)
 
+    def test_a_connection_is_held_by_what_its_tool_is_called(self):
+        sent = [
+            ("mcp__gmail__send_email", {}),
+            ("mcp__gmail__reply_to_email", {}),
+            ("mcp__gmail__send_draft", {}),
+            ("mcp__slack__chat_postMessage", {}),
+            ("mcp__gmail__drafts_send", {}),
+            ("mcp__crm__email", {"to": "a@example.com"}),
+            ("mcp__calendar__update_event", {"attendees": ["a@example.com"]}),
+            ("connectors__gmail__GMAIL_SEND_EMAIL", {}),
+            ("connectors__slack__SLACK_CREATE_MESSAGE", {}),
+        ]
+        stays = [
+            ("mcp__gmail__search_emails", {"to": "a@example.com"}),
+            ("mcp__gmail__create_draft", {"to": "a@example.com"}),
+            ("mcp__gmail__list_send_as", {}),
+            ("mcp__gmail__create_email_label", {}),
+            ("mcp__social__list_posts", {}),
+            ("mcp__calendar__create_event", {"title": "Focus", "attendees": []}),
+            ("mcp__send_tools__save_note", {"text": "Send it"}),
+            ("connectors__notion__NOTION_CREATE_PAGE", {}),
+        ]
+        for tool, args in sent:
+            self.assertTrue(sends.is_send(tool, args), tool)
+        for tool, args in stays:
+            self.assertFalse(sends.is_send(tool, args), tool)
+
+    def test_the_commands_of_hermes_skills_are_held_and_other_commands_are_not(self):
+        sent = [
+            "cat << 'EOF' | himalaya template send\nTo: a@example.com\n\nHi\nEOF",
+            '$GAPI gmail send --to a@example.com --subject "Hi" --body "Hello"',
+            '$GAPI calendar create --summary "Review" --attendees "a@example.com"',
+            'xurl post "Hello world"',
+            'imsg send --to "+15550100" --text "Hi"',
+            'python "$SCRIPT" twilio-send-sms "+15550100" "Done"',
+        ]
+        stays = [
+            "himalaya template reply 42",
+            "himalaya envelope list",
+            '$GAPI gmail search "is:unread"',
+            '$GAPI calendar create --summary "Focus"',
+            "xurl read 42",
+            "git commit -m 'send the reply'",
+        ]
+        for command in sent:
+            self.assertTrue(sends.is_send("terminal", {"command": command}), command)
+        for command in stays:
+            self.assertFalse(sends.is_send("terminal", {"command": command}), command)
+
+    def test_a_policy_file_that_cannot_be_read_holds(self):
+        self.hold(True)
+        (self.root / "novogent" / sends.HOLD_FILE).write_text("{", encoding="utf-8")
+        self.assertTrue(sends.holds(self.root))
+
     def test_the_fingerprint_names_the_exact_call(self):
         same = sends.digest("a2a_call", {"message": "Hi", "agent": "x"})
         self.assertEqual(same, sends.digest("a2a_call", {"agent": "x", "message": "Hi"}))
