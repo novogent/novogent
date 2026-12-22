@@ -437,7 +437,11 @@ test("only the signed-in owner can pair a Hermes in the desktop window", async (
   owner,
 }) => {
   const people = (await owner.session()).cookies;
-  const invitation = await createInvitationToken(stack, people, "Desktop member");
+  // They only see the Bot. A second person to work with it would turn its shared memory off, which
+  // the group chat below reads.
+  const rights = { message: false, share: false, assign: false, manage: true };
+  const seen = [{ botId: fixtures.ada, rights }];
+  const invitation = await createInvitationToken(stack, people, "Desktop member", seen);
   const member = await signUp(stack, newCredentials("Desktop member"), invitation);
   for (const [cookies, admin] of [
     [people, true],
