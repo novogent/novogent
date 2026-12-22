@@ -10,13 +10,14 @@ allowBuilds:
 # pdf.js draws through it only on Node; the browser draws pages on its own canvas.
 ignoredOptionalDependencies:
   - "@napi-rs/canvas"
-# electron-builder (the desktop app's packager) still asks for tar 7, node-gyp 12 (on tar 7) and
-# cross-spawn 7.0, all with high or critical advisories. Drop an entry once electron-builder asks for
+# electron-builder (the desktop app's packager) still asks for tar 7, node-gyp 12 (on tar 7),
+# cross-spawn 7.0 and plist 3, all with high or critical advisories; Expo's tools ask for plist 3 too. Drop an entry once electron-builder asks for
 # the patched release itself; `pnpm deps:audit` names the advisory it would bring back.
 overrides:
   "app-builder-lib>tar": "catalog:"
   "@electron/rebuild>node-gyp": 13.2.0
   "cross-spawn@<7.1.1": ^7.1.2
+  "plist@<5.0.1": ^5.2.2
 catalog:
   i18next: 27.1.1
   react-i18next: 18.0.1
