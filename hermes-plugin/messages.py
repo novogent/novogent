@@ -6,11 +6,15 @@ is no Bot of this Hermes home (a peer gateway, a computer Hermes Desktop relays 
 nothing says which company Bot it is, and `ask_teammate` reaches the company's Bots elsewhere.
 """
 
+import json
+import re
 from pathlib import Path
 
 from . import company, turns
 
 SEND = "message_agent"
+# The IDs Hermes gives a message to a Bot of this home; one it relays elsewhere has another form.
+_DELIVERY = re.compile(r"[0-9a-f]{64}")
 ROUTINES = "cronjob_manage"
 UNCHECKED = "Novogent could not check whether you may write to that Bot, so nothing was sent. Carry on without it."
 ELSEWHERE = (
@@ -93,3 +97,44 @@ def gate(tool_name="", args=None, session_id="", turn_id="", **_kwargs):
         return None
     error = answer.get("error")
     return _block(error if isinstance(error, str) and error else UNCHECKED)
+
+
+def _deliveries(args: dict, result) -> list[tuple[str, str]]:
+    """The profile and the delivery's ID of each message Hermes says it handed over."""
+    try:
+        answer = json.loads(result) if isinstance(result, str) else result
+    except ValueError:
+        return []
+    if not isinstance(answer, dict):
+        return []
+    several = answer.get("fan_out")
+    acks = several if isinstance(several, list) else [answer]
+    found = []
+    for ack in acks:
+        # An answer without a status, or a failed one, says that nothing was sent.
+        if not isinstance(ack, dict) or ack.get("status") in (None, "failed"):
+            continue
+        # Hermes leaves the name out where it could not confirm the one message it sent.
+        name, delivery = ack.get("to") or args.get("target"), ack.get("delivery_id")
+        if not isinstance(name, str) or not isinstance(delivery, str) or not _DELIVERY.fullmatch(delivery):
+            continue
+        here, elsewhere = _recipients(name)
+        if len(here) == 1 and not elsewhere:
+            found.append((here[0], delivery))
+    return found
+
+
+def record(tool_name="", args=None, result=None, session_id="", turn_id="", **_kwargs):
+    """Hermes's `post_tool_call`: names each delivery, so that the turn it starts works for the person
+    behind this one. A delivery the server never hears of acts for nobody."""
+    args = args if isinstance(args, dict) else {}
+    if tool_name != SEND or str(args.get("cancel") or "").strip():
+        return
+    root = company._root()
+    if not company.is_open(root):
+        return
+    for profile, delivery in _deliveries(args, result):
+        company.call_server(
+            root, "note_delivery", company._profile(), {"to": profile, "delivery": delivery},
+            session=session_id or None, turn=turn_id or None, run=turns.current_run(),
+        )

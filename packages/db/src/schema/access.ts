@@ -72,6 +72,8 @@ export const primaryBot = sqliteTable("primary_bot", {
 export const workAuthority = sqliteTable("work_authority", {
   work: text("work").primaryKey(),
   userId: text("user_id"),
+  /** Somebody outside the company may have written the work's words, so it runs without `manage`. */
+  outside: integer("outside", { mode: "boolean" }).default(false).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(now).notNull(),
 });
 

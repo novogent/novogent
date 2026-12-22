@@ -39,7 +39,7 @@ A company has any number of Bots, people and groups. Some installations will not
 - A linked workspace is read in an owner's own turns only, on the company's own computer. A routine, a card or a Bot on another enrolled computer never opens one.
 - A fact about a person, and the record of each change to it, is listed and undone by that person alone, an owner included. Counts leave out what the reader may not open.
 
-**Turns without an account behind them.** This rule holds while the company has one account too. A turn nobody stands behind, or one whose writer came through a messaging app, reads only the Bot's own memory and, in a group, the group's. `memory_ask` answers it nothing over the Bot's own memory, because the answer would come from other conversations. A messaging app's turn saves nothing. A session whose source Hermes cannot name counts as a messaging app's.
+**Turns without an account behind them.** This rule holds while the company has one account too. A turn nobody stands behind, or one whose writer came through a messaging app without an account on record as theirs, reads only the Bot's own memory and, in a group, the group's. `memory_ask` answers it nothing over the Bot's own memory, because the answer would come from other conversations. Such a messaging app's turn saves nothing. A session whose source Hermes cannot name counts as a messaging app's.
 
 Nobody learns about a Bot from its replies in any company, because a reply repeats what the person said. A conclusion stored about a Bot before this rule carries no person: it stays the Bot's own, and an owner reviews it on the Bot's memory page. Memory that is off or away gives an empty recall and never another source.
 

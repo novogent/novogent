@@ -1,5 +1,5 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import { OWN_ANSWER, type DecisionView } from "@novogent/api/schemas/company";
+import { FROM_NOW_ON, OWN_ANSWER, type DecisionView } from "@novogent/api/schemas/company";
 
 import { widgetFigure } from "../chat/widgets.ts";
 import { useCompanyTicks } from "./ticks.ts";
@@ -20,6 +20,27 @@ export function optionLabel(view: Pick<DecisionView, "options">, id: string | nu
 /** Whether a person answered in their own words, which the note holds, instead of picking an option. */
 export function answeredInOwnWords(view: Pick<DecisionView, "choice">): boolean {
   return view.choice === OWN_ANSWER;
+}
+
+/** Whether a person's answer lets the Bot do the same from now on, until somebody takes it back. */
+export function allowsFromNowOn(
+  view: Pick<DecisionView, "choice" | "settledBy" | "reversedBy">,
+): boolean {
+  return (
+    view.choice === FROM_NOW_ON && view.settledBy?.kind === "person" && view.reversedBy === null
+  );
+}
+
+/** The decision that let the Bot send this message without asking; null for any other decision. */
+export function sentUnder(view: Pick<DecisionView, "kind" | "data">): string | null {
+  const under = view.kind === "draft" ? view.data?.under : null;
+  return typeof under === "string" ? under : null;
+}
+
+/** The ways of sending a held draft holds: a tool's name, or `terminal:` and a kind of command. */
+export function sendWays(view: Pick<DecisionView, "data">): string[] {
+  const ways = view.data?.ways;
+  return Array.isArray(ways) ? ways.filter((way) => typeof way === "string") : [];
 }
 
 /**

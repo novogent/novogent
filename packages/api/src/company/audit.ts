@@ -49,6 +49,7 @@ import { settingRecordSchema } from "../schemas/hermes-settings";
 import { ANSWER_SUBJECT } from "./answers";
 import { scopeOfRule, writeRuleIn } from "./budget";
 import { writeGoalIn, writeProjectIn } from "./goals";
+import { accountOn, accountPerson, writeAccountIn } from "./messaging-accounts";
 import { writeMemberIn } from "./organization";
 import { LastOwner, OwnerNotFound, writeOwnerIn } from "./owner";
 import { SKILL, skillKind, skillOf, skillReturns } from "./skill-records";
@@ -109,7 +110,7 @@ const ruleValues = (value: unknown) => ruleValuesSchema.nullable().catch(null).p
 const linkValues = z.object({ allowed: z.boolean() });
 const settingValue = (value: unknown) => settingRecordSchema.safeParse(value).data?.value ?? null;
 const channelOwnerValues = (value: unknown) =>
-  channelOwnerValuesSchema.catch({ named: false }).parse(value);
+  channelOwnerValuesSchema.catch({ named: false, account: null }).parse(value);
 
 /** The outside senders and webhooks a restore closed; the installer writes it into the copy. */
 export const RESTORED_SENDERS = "restoredSenders";
@@ -823,26 +824,45 @@ export async function recordSettingChange(
   );
 }
 
-/** Records who was named or removed on a Bot's messaging channel, by the platform's own ids. */
+/**
+ * Records who was named or removed on a Bot's messaging channel, by the platform's own ids, and with
+ * `link` also writes whose account one of them is; `named` there says whether they decide now.
+ * Answers whether anything changed.
+ */
 export async function recordChannelOwners(
   db: Database,
   actor: Actor,
-  channel: { botId: string; platform: string },
+  { botId, platform }: { botId: string; platform: string },
   changes: readonly { id: string; named: boolean }[],
   undoes: string | null,
-) {
-  await db.transaction(
+  link?: { id: string; named: boolean; userId: string | null },
+): Promise<boolean> {
+  return db.transaction(
     async (tx) => {
-      for (const { id, named } of changes)
+      const linked = (id: string) =>
+        link !== undefined && accountOn(platform, id) === accountOn(platform, link.id);
+      const rows = changes.map(({ id, named }) => ({ id, was: !named, named }));
+      if (link && !rows.some(({ id }) => linked(id)))
+        rows.push({ id: link.id, was: link.named, named: link.named });
+      let changed = false;
+      for (const { id, was, named } of rows) {
+        const account = { botId, platform, id };
+        const held = await accountPerson(tx, account);
+        const holds = link && linked(id) ? link.userId : named ? held : null;
+        if (was === named && held === holds) continue;
+        if (held !== holds) await writeAccountIn(tx, account, holds);
         await recordChange(tx, {
           actor,
           at: await entryMoment(tx),
           subject: CHANNEL_OWNER,
-          subjectId: `${channel.botId}:${channel.platform}:${id}`,
-          before: { named: !named },
-          after: { named },
+          subjectId: `${botId}:${platform}:${id}`,
+          before: { named: was, account: held },
+          after: { named, account: holds },
           undoes,
         });
+        changed = true;
+      }
+      return changed;
     },
     { behavior: "immediate" },
   );
@@ -874,11 +894,20 @@ export async function replacedHermesSetting(
   return entry && { ...settingOf(entry.subjectId), value: settingValue(entry.before) };
 }
 
-/** As `replacedHermesSetting`, for who decides on a messaging channel: whether they did before. */
+/**
+ * As `replacedHermesSetting`, for who decides on a messaging channel: whether they did before, and
+ * whose account it was.
+ */
 export async function replacedChannelOwner(
   db: Pick<Database, "select">,
   id: string,
-): Promise<{ botId: string; platform: string; userId: string; named: boolean } | null> {
+): Promise<{
+  botId: string;
+  platform: string;
+  userId: string;
+  named: boolean;
+  account: string | null;
+} | null> {
   const entry = await latestEntry(db, id, CHANNEL_OWNER);
   return entry && { ...channelOwnerOf(entry.subjectId), ...channelOwnerValues(entry.before) };
 }

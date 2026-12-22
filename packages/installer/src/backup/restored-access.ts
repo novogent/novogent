@@ -31,6 +31,16 @@ export function closeEndedAccess(restoredFile: string, liveFile: string): boolea
     if (known) closeEndedSince(db);
     else closeUnconfirmed(db);
     keepPartsOff(db);
+    // An account counts as a person's own only where the replaced company still says so.
+    db.exec(
+      `DELETE FROM main.messaging_account${
+        known
+          ? ` WHERE NOT EXISTS (SELECT 1 FROM live.messaging_account AS l
+          WHERE l.bot_id = messaging_account.bot_id AND l.platform = messaging_account.platform
+            AND l.account_id = messaging_account.account_id AND l.user_id = messaging_account.user_id)`
+          : ""
+      }`,
+    );
     db.exec(`DELETE FROM main.primary_bot WHERE NOT EXISTS (
       SELECT 1 FROM main.bot_access AS a WHERE a.user_id = primary_bot.user_id
         AND a.bot_id = primary_bot.bot_id AND a.can_message = 1)`);
@@ -184,6 +194,21 @@ function closeEndedSince(db: DatabaseSync): void {
     write.openApp(app, everyone, people);
     record("appAudience", app, then, { ...then, everyone, people });
   }
+  keepTakenBack(db);
+}
+
+/**
+ * What a Bot was allowed from now on is a settled decision, and the decision that reverses it ends
+ * it (standing-permissions.ts in packages/api), so a reversal made since the backup comes along.
+ */
+function keepTakenBack(db: DatabaseSync): void {
+  const columns = `id, kind, actor_kind, actor_id, bot_id, topic, for_user, title, options, note,
+    data, status, settled_by_kind, settled_by, settled_at, reverses, delivered_at, created_at`;
+  db.exec(`INSERT INTO main.decision (${columns})
+    SELECT ${columns} FROM live.decision AS made WHERE made.kind = 'reversal'
+      AND EXISTS (SELECT 1 FROM main.decision AS given
+        WHERE given.id = made.reverses AND given.choice = 'always')
+      AND NOT EXISTS (SELECT 1 FROM main.decision AS held WHERE held.id = made.id)`);
 }
 
 /**

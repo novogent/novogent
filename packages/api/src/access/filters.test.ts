@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { NO_RIGHTS } from "@novogent/auth/bot-access";
+
 import type { Ask } from "../schemas/chat";
 import { RESTING, type SharedRoster } from "../schemas/roster";
+import { Access } from "./access";
 import { testAccess } from "./access.fixtures";
 import { askFor, rosterFor } from "./filters";
 
@@ -15,16 +18,22 @@ const step: Ask = {
 };
 const key: Ask = { kind: "secret", id: "s1", name: "API_KEY", prompt: "The key" };
 
-test("only an owner is offered a lasting yes or a key to give, and a member is told who it waits for", () => {
-  const member = testAccess(["ada"]);
-  const owner = testAccess(["ada"], true);
-  assert.deepEqual(askFor(owner, step, true), step);
-  assert.deepEqual(askFor(owner, key, false), key);
-  assert.deepEqual(askFor(member, step, false), { ...step, choices: ["once", "session", "deny"] });
-  assert.deepEqual(askFor(member, step, true), { ...step, choices: ["once", "deny"] });
-  assert.deepEqual(askFor(member, key, false), { ...key, forOwner: true });
+const talks = () =>
+  new Access(null, null, new Map([["ada", { ...NO_RIGHTS, message: true, share: true }]]));
+
+test("whoever manages the Bot is offered a lasting yes and a key to give, and anyone else is told who it waits for", () => {
+  const member = talks();
+  const manager = testAccess(["ada"]);
+  assert.deepEqual(askFor(manager, "ada", step, true), step);
+  assert.deepEqual(askFor(manager, "ada", key, false), key);
+  assert.deepEqual(askFor(member, "ada", step, false), {
+    ...step,
+    choices: ["once", "session", "deny"],
+  });
+  assert.deepEqual(askFor(member, "ada", step, true), { ...step, choices: ["once", "deny"] });
+  assert.deepEqual(askFor(member, "ada", key, false), { ...key, forManager: true });
   const question: Ask = { kind: "question", id: "q1", questions: [] };
-  assert.deepEqual(askFor(member, question, true), question);
+  assert.deepEqual(askFor(member, "ada", question, true), question);
 });
 
 test("the roster's asks offer a member no lasting yes", () => {
@@ -50,8 +59,7 @@ test("the roster's asks offer a member no lasting yes", () => {
     by: new Map([["ada", { main: "own", topics: new Map(), shared: new Set<string>() }]]),
     rooms: new Set<string>(),
   };
-  const offered = (owner: boolean) =>
-    rosterFor(testAccess(["ada"], owner), roster, null, held).bots[0]?.live.asks;
-  assert.deepEqual(offered(true), [step]);
-  assert.deepEqual(offered(false), [{ ...step, choices: ["once", "session", "deny"] }]);
+  const offered = (access: Access) => rosterFor(access, roster, null, held).bots[0]?.live.asks;
+  assert.deepEqual(offered(testAccess(["ada"])), [step]);
+  assert.deepEqual(offered(talks()), [{ ...step, choices: ["once", "session", "deny"] }]);
 });

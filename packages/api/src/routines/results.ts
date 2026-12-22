@@ -3,6 +3,7 @@ import { decision } from "@novogent/db/schema/company";
 import { routineSetting } from "@novogent/db/schema/routines";
 import { and, asc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 
+import { sentAtOnce } from "../company/standing-permissions";
 import type { RoutineResult, RoutineRun, RunDecision } from "../schemas/routines";
 
 /** How each routine that keeps its results out of its Bot's turns shows them, by Bot and routine. */
@@ -80,7 +81,9 @@ export async function withDecisions<T extends RoutineRun & { botId: string }>(
       botId: decision.botId,
       title: decision.title,
       status: decision.status,
+      data: decision.data,
       createdAt: decision.createdAt,
+      settledAt: decision.settledAt,
     })
     .from(decision)
     .where(
@@ -100,7 +103,7 @@ export async function withDecisions<T extends RoutineRun & { botId: string }>(
     const decisions: RunDecision[] = rows
       .filter((row) => {
         const at = row.createdAt.getTime();
-        return row.botId === run.botId && at >= start && at <= end;
+        return row.botId === run.botId && at >= start && at <= end && !sentAtOnce(row);
       })
       .map((row) => ({ id: row.id, title: row.title, pending: row.status === "pending" }));
     return decisions.length ? { ...run, decisions } : run;

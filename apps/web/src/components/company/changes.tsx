@@ -218,6 +218,10 @@ export function useChangeLines() {
         platform: platformName(entry.platform),
       };
       if (entry.undoes) return t("company.changes.channelOwnerUndo", names);
+      if (entry.before.named === entry.after.named)
+        return entry.after.account
+          ? t("company.changes.channelAccount", names)
+          : t("company.changes.channelAccountRemoved", names);
       return entry.after.named
         ? t("company.changes.channelOwner", names)
         : t("company.changes.channelOwnerRemoved", names);

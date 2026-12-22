@@ -55,7 +55,12 @@ import {
 import { profileDirectory } from "./discovery";
 import { hermesProcessEnv, hermesRoot, type HermesInstall } from "./install";
 import { assertProfileName } from "./profile-name";
-import { relayReceiptSchema, type RelayReceipt, type TeammateDelivery } from "./teammates";
+import {
+  relayReceiptSchema,
+  relaySubmission,
+  type RelayReceipt,
+  type TeammateDelivery,
+} from "./teammates";
 import {
   keepsCommand,
   namesFolderFiles,
@@ -953,7 +958,7 @@ export class BotConnection {
       {
         session_id: sessionId,
         text: relayedWords(delivery.message),
-        submission_id: `relay-${delivery.id}`,
+        submission_id: relaySubmission(delivery.id),
         queued: true,
         turn_author: {
           id: `bot:${delivery.from.profile}`,

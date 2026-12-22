@@ -388,7 +388,8 @@ test("an ask reaches each reader with what they may answer it with", async () =>
     openAsks: () => [approval],
     readControl: async () => Promise.reject(new Error("none")),
   });
-  const mert = await testPerson(store.db, "mert", { on: [botId] });
+  const mert = await testPerson(store.db, "mert");
+  await testGrant(store.db, "mert", botId, "message", "share");
   await testGrant(store.db, session.user.id, botId, "message", "share");
   await testConversation(store.db, "mert", botId, "own", false);
   await openShared(

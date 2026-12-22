@@ -226,7 +226,11 @@ export const ownerValuesSchema = z.object({ owner: z.boolean() });
 export type OwnerValues = z.infer<typeof ownerValuesSchema>;
 
 /** Whether somebody on a messaging channel runs every command and approves the steps that wait. */
-export const channelOwnerValuesSchema = z.object({ named: z.boolean() });
+export const channelOwnerValuesSchema = z.object({
+  named: z.boolean(),
+  /** The person whose own account it is, when one of them said so. */
+  account: z.string().nullable().default(null),
+});
 
 /** What a person may do with one Bot (ADR-029); none of the four implies another. */
 export const botRightsSchema = z.object({
@@ -707,6 +711,12 @@ export const decisionsInputSchema = z.object({
  */
 export const OWN_ANSWER = "own";
 
+/**
+ * The answer to an owner's action or a held send that says yes to this one and to the Bot's later
+ * ones of the same kind, until the decision is reversed.
+ */
+export const FROM_NOW_ON = "always";
+
 /** An option's id, or `OWN_ANSWER` with the answer itself in the note. */
 const choiceSchema = z
   .string()
@@ -726,7 +736,9 @@ export const answerInputSchema = z.object({
   callShown: z
     .literal(true)
     .optional()
-    .describe("The screen showed the whole call an owner's action holds; needed to allow one."),
+    .describe(
+      `The screen showed the whole call or message; needed to allow an owner's action and for "${FROM_NOW_ON}".`,
+    ),
 });
 
 /** A person's verdict on every option of a waiting review; a change says what to change. */

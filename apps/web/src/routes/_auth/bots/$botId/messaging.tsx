@@ -137,7 +137,7 @@ function MessagingScreen({ botId }: { botId: string }) {
             key={platform.id}
             bot={{ id: botId, name, hue }}
             platform={platform}
-            owners={data.owners[platform.id] ?? []}
+            overview={data}
             canManage={canManage}
             access={access}
             allowed={allowed}

@@ -82,6 +82,8 @@ export const backupStatusSchema = z.object({
   /** The server's time zone, which the schedule's hours are in. */
   zone: z.string(),
   keep: z.number().int().positive(),
+  /** The most room the backups of one place take, in bytes; null for no limit. */
+  maxBytes: z.number().int().positive().nullable(),
   folder: z.string().nullable(),
   s3: s3SummarySchema.nullable(),
   last: lastBackupSchema.nullable(),
@@ -165,6 +167,12 @@ export const BACKUP_KEEP_MAX = 10_000;
 
 /** How many backups each place keeps, the newest first. */
 export const backupKeepSchema = z.number().int().min(1).max(BACKUP_KEEP_MAX);
+
+/**
+ * The most room one place's backups take, in bytes, the oldest going first and the newest always
+ * staying; null for no limit, and what is set stays when it is left out.
+ */
+export const backupMaxBytesSchema = z.number().int().positive().nullable();
 
 /**
  * A cron pattern of five fields (minute, hour, day of the month, month, day of the week) or a

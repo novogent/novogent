@@ -15,7 +15,7 @@ import { Button, iconButtonVariants } from "@novogent/ui/components/button";
 import { Field, Input, Textarea } from "@novogent/ui/components/field";
 import { cn } from "@novogent/ui/lib/utils";
 import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleSlash, Clock, Ellipsis, MessageSquareText, PenLine, X } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -563,14 +563,13 @@ function ValueBody({
             ? t("asks.sudo.field")
             : t("asks.unlock.field");
   const ready = value.trim().length > 0 && (!login || identifier.trim().length > 0);
-  // A key or login the Bot keeps works for everyone who writes to it, so the server takes it from
-  // an owner only.
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  if ((ask.kind === "secret" || login) && access.data?.superadmin === false)
+  // A key or login the Bot keeps works for everyone who writes to it, so the server takes it only
+  // from someone who manages the Bot.
+  if ((ask.kind === "secret" || ask.kind === "login") && ask.forManager)
     return (
       <>
-        <p className="text-subhead text-pretty text-ink-2" data-note="for-owner">
-          {t("asks.secret.waitsForOwner", { name: botName })}
+        <p className="text-subhead text-pretty text-ink-2" data-note="for-manager">
+          {t("asks.secret.waitsForManager", { name: botName })}
         </p>
         <Buttons>
           <Button

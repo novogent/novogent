@@ -37,8 +37,9 @@ export const messagingAction = z.discriminatedUnion("op", [
     .omit({ botId: true })
     .strict()
     .extend({ op: z.literal("turnOff") }),
+  // Whose an account is stays with the company; the Bot's host only learns who decides.
   platformSaveInputSchema
-    .omit({ botId: true })
+    .omit({ botId: true, mine: true })
     .strict()
     .extend({
       op: z.literal("savePlatform"),
@@ -62,6 +63,7 @@ export type MessagingAction = z.infer<typeof messagingAction>;
 
 const pending = z.array(accessRequestSchema.omit({ botId: true }).strict());
 const visibleOverview = messagingOverviewSchema
+  .omit({ accounts: true, provesSender: true })
   .strict()
   .refine(
     ({ canManage, platforms, owners }) =>

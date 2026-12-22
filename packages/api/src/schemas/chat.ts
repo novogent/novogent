@@ -100,8 +100,8 @@ export const askSchema = z.discriminatedUnion("kind", [
     id: z.string(),
     name: z.string(),
     prompt: z.string(),
-    /** Only an owner answers it, and whoever reads it is not one. */
-    forOwner: z.literal(true).optional(),
+    /** Only whoever manages the Bot answers it, and whoever reads it does not. */
+    forManager: z.literal(true).optional(),
   }),
   z.object({
     kind: z.literal("password"),
@@ -120,8 +120,8 @@ export const askSchema = z.discriminatedUnion("kind", [
     id: z.string(),
     site: z.string(),
     origin: z.string(),
-    /** Only an owner answers it, and whoever reads it is not one. */
-    forOwner: z.literal(true).optional(),
+    /** Only whoever manages the Bot answers it, and whoever reads it does not. */
+    forManager: z.literal(true).optional(),
   }),
 ]);
 export type Ask = z.infer<typeof askSchema>;

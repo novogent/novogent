@@ -51,7 +51,7 @@ test("a Bot's screens follow what the person may do with it", () => {
   };
   assert.deepEqual(screens({ message: true }), ["stop:ada", "about"]);
   assert.deepEqual(screens({ assign: true }), ["about", "routines", "newRoutine"]);
-  assert.deepEqual(screens({ manage: true }), ["about", "abilities", "connections"]);
+  assert.deepEqual(screens({ manage: true }), ["about", "abilities", "connections", "passwords"]);
   assert.ok(screens({ manage: true }, true).includes("memory"));
 });
 

@@ -34,8 +34,8 @@ export const asks = {
     field: "Key",
     note: "Kept in {{name}}’s settings, never in this chat.",
     save: "Save",
-    waitsForOwner:
-      "Only an owner gives {{name}} a key or login to keep. Ask an owner to add it, or choose “Not now” to go on without it.",
+    waitsForManager:
+      "Only someone who manages {{name}} gives it a key or login to keep. Ask them to add it, or choose “Not now” to go on without it.",
   },
   request: {
     title: "{{name}} asks for a key or password",

@@ -35,8 +35,8 @@ export const asks: Catalog["asks"] = {
     field: "Anahtar",
     note: "{{name}} ayarlarında saklanır, bu sohbete asla yazılmaz.",
     save: "Kaydet",
-    waitsForOwner:
-      "{{name}} için saklanacak bir anahtarı ya da giriş bilgisini yalnızca bir sahip verebilir. Bir sahipten eklemesini iste ya da onsuz devam etmek için “Şimdi değil”i seç.",
+    waitsForManager:
+      "{{name}} için saklanacak bir anahtarı ya da giriş bilgisini yalnız onu yöneten biri verebilir. Ondan eklemesini iste ya da onsuz devam etmek için “Şimdi değil”i seç.",
   },
   request: {
     title: "{{name}} bir anahtar ya da parola istiyor",

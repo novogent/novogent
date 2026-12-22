@@ -44,27 +44,47 @@ export function workOfKey(key: string): Work | null {
 export const askerOf = ({ session, bot }: Pick<Context, "session" | "bot">): string | null =>
   bot ? (bot.person?.id ?? bot.work?.userId ?? null) : (session?.user.id ?? null);
 
+/**
+ * Whose rights new work runs with: an account's, or, `outside`, what that account was given by name
+ * without `manage`, because somebody outside may have written the words that started it.
+ */
+export type Asker = string | { userId: string; outside: true } | null;
+
+/** The standing a call hands on to the work it starts, so that outside words never lose their mark. */
+export function standingOf(context: Pick<Context, "session" | "bot">): Asker {
+  const userId = askerOf(context);
+  const { person, work } = context.bot ?? {};
+  return userId && !person && work?.outside ? { userId, outside: true } : userId;
+}
+
+export const askerId = (asker: Asker): string | null =>
+  typeof asker === "string" ? asker : (asker?.userId ?? null);
+
+const standing = (asker: Asker) => ({
+  userId: askerId(asker),
+  outside: asker !== null && typeof asker === "object",
+});
+
 /** Records who `work` runs for from now on; null keeps that nobody stands behind it. */
-export async function recordAuthority(
-  db: Database | Tx,
-  work: Work,
-  userId: string | null,
-): Promise<void> {
+export async function recordAuthority(db: Database | Tx, work: Work, asker: Asker): Promise<void> {
   await db
     .insert(workAuthority)
-    .values({ work: keyOf(work), userId })
-    .onConflictDoUpdate({ target: workAuthority.work, set: { userId, updatedAt: new Date() } });
+    .values({ work: keyOf(work), ...standing(asker) })
+    .onConflictDoUpdate({
+      target: workAuthority.work,
+      set: { ...standing(asker), updatedAt: new Date() },
+    });
 }
 
 /** Records who new `work` runs for, and leaves work that is already on record to its person. */
 export async function recordNewAuthority(
   db: Database | Tx,
   work: Work,
-  userId: string | null,
+  asker: Asker,
 ): Promise<void> {
   await db
     .insert(workAuthority)
-    .values({ work: keyOf(work), userId })
+    .values({ work: keyOf(work), ...standing(asker) })
     .onConflictDoNothing();
 }
 
@@ -72,11 +92,24 @@ export async function forgetAuthority(db: Database | Tx, work: Work): Promise<vo
   await db.delete(workAuthority).where(eq(workAuthority.work, keyOf(work)));
 }
 
-/** Who `work` runs for: an account, null for nobody, undefined when it was never recorded. */
-export async function authorityOf(db: Database, work: Work): Promise<string | null | undefined> {
+/** Whose rights `work` runs with, its mark included; undefined when it was never recorded. */
+export async function standingBehind(db: Database, work: Work): Promise<Asker | undefined> {
   const [row] = await db
-    .select({ userId: workAuthority.userId })
+    .select({ userId: workAuthority.userId, outside: workAuthority.outside })
     .from(workAuthority)
     .where(eq(workAuthority.work, keyOf(work)));
-  return row?.userId;
+  if (!row) return undefined;
+  return row.userId && row.outside ? { userId: row.userId, outside: true } : row.userId;
+}
+
+/** Who `work` runs for: an account, null for nobody, undefined when it was never recorded. */
+export async function authorityOf(db: Database, work: Work): Promise<string | null | undefined> {
+  const found = await standingBehind(db, work);
+  return found === undefined ? undefined : askerId(found);
+}
+
+/** `userId` behind a card that goes on with its earlier words, which keep the mark they had. */
+export async function keepingMark(db: Database, work: Work, userId: string | null): Promise<Asker> {
+  const before = await standingBehind(db, work);
+  return userId && before && typeof before === "object" ? { userId, outside: true } : userId;
 }

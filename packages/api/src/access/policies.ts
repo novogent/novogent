@@ -51,6 +51,8 @@ const BY_BOT = "the Bot of each record";
 const NAMED_IN = "the conversation that named the file";
 const WORK = "the Bot a card is assigned to";
 const GIVEN = filtered("an owner, or whoever gives a Bot work for the files that go with it");
+/** The handler asks `Access.ownersWork`. */
+const OWNERS_WORK = filtered("an owner, or work an owner set");
 const MEMORY = "the member or team whose memory it is";
 const RULES = "everyone's rules, the person's teams', their own and those of the Bots they manage";
 
@@ -217,17 +219,17 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     answerWrite: owner,
   },
   passwords: {
-    overview: owner,
-    summary: owner,
-    add: owner,
-    remove: owner,
+    overview: manage,
+    summary: manage,
+    add: manage,
+    remove: manage,
     setSource: owner,
     unlock: owner,
     lock: owner,
-    keys: owner,
-    addKey: owner,
-    replaceKey: owner,
-    removeKey: owner,
+    keys: manage,
+    addKey: manage,
+    replaceKey: manage,
+    removeKey: manage,
   },
   pins: { list: chat, add: chat, remove: chat },
   roster: {
@@ -485,8 +487,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     history: account,
     version: account,
     drawn: account,
-    save: owner,
-    remove: owner,
+    save: OWNERS_WORK,
+    remove: OWNERS_WORK,
   },
   pages: { drawn: see, proof: filtered(OWN_RECORD), proved: filtered(OWN_RECORD) },
   healthCheck: anyone,

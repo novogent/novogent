@@ -16,6 +16,11 @@ import { ToolRefusal } from "./desk";
 import { bindingOf, botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { askTeammate } from "./teammates";
+import { writeLinkIn } from "@novogent/auth/bot-access";
+import { testGrant, testPerson } from "../access/access.fixtures";
+import { executePlugin } from "./channel";
+import { standingPassedOn, turnCaller } from "./origin";
+import { keepQuestion } from "./turn";
 
 function running(hub: HermesHub) {
   hub.api.request = async (method, path, input) => {
@@ -32,10 +37,12 @@ const from = (session: string | null, ...bots: string[]) => ({
   session,
   reach: async () => new Set(bots),
   asker: async () => null,
+  standing: async () => null,
+  line: [],
 });
 
 /** A hub that serves no gateway: the Bots, the Bot Chat and the delivery are stood in for. */
-async function hub(t: TestContext, namesakes = false, copy?: Database) {
+async function hub(t: TestContext, namesakes = false, copy?: Database, more: string[] = []) {
   const store = createTestDatabase();
   t.after(() => store.close());
   if (copy) {
@@ -47,7 +54,7 @@ async function hub(t: TestContext, namesakes = false, copy?: Database) {
   });
   t.after(() => hermes.close());
   running(hermes);
-  const names = ["default", "ada", "bora"];
+  const names = ["default", "ada", "bora", ...more];
   if (namesakes) names.push("other");
   await bindTestProfiles(store.db, hermes, names);
   const snapshot = await hermes.discover();
@@ -151,12 +158,7 @@ test("namesakes require a handle and cannot intercept a different Bot's handle",
 test("a Bot out of reach gets nothing, also when its link goes right before the send", async (t) => {
   const { hermes, delivered, ada, bora } = await hub(t);
   const ask = (reach: () => Promise<ReadonlySet<string>>, message = "?", session = "a-topic") =>
-    askTeammate(
-      hermes,
-      ada,
-      { teammate: bora, message },
-      { session, turn: "t1", reach, asker: async () => null },
-    );
+    askTeammate(hermes, ada, { teammate: bora, message }, { ...from(session), turn: "t1", reach });
   await assert.rejects(
     ask(async () => new Set()),
     /may not write to a Bot named/,
@@ -198,6 +200,219 @@ test("the three-question limit applies to one chat and teammate in one company",
   assert.equal(other.delivered.length, 1);
   await ask(31 * 60_000);
   assert.equal(delivered.length, 4);
+});
+
+/**
+ * Five Bots linked every way in one owner's company, each asked in a turn Hermes names by its
+ * delivery. `answering` is what a Bot does in that turn; calls go through the plugin's own entry.
+ */
+async function team(t: TestContext) {
+  const names = ["ada", "bora", "cem", "dora", "efe"];
+  const { hermes } = await hub(t, false, undefined, names.slice(2));
+  const local = await hermes.hermes();
+  const { db } = hermes;
+  const ids = new Map(names.map((name) => [name, botIdOf(local, name)]));
+  const idOf = (name: string) => ids.get(name) ?? assert.fail(name);
+  await testPerson(db, "olga", { owner: true, on: [...ids.values()] });
+  for (const a of ids.values())
+    for (const b of ids.values())
+      if (a !== b)
+        await db.transaction((tx) =>
+          writeLinkIn(tx, { kind: "system", id: null }, { from: a, to: b }, true),
+        );
+  const running = new Map<string, string>();
+  const answering = new Map<string, () => Promise<void>>();
+  const server = { ...hermes, trustedOrigins: [] };
+  const proof = (name: string) => async () => running.get(name) ?? null;
+  const act = (name: string, tool: string, args: Record<string, unknown>) =>
+    executePlugin(
+      {
+        server,
+        markdown: () => assert.fail("Unexpected reply"),
+        viewNamed: () => assert.fail("Unexpected view"),
+      },
+      idOf(name),
+      {
+        signal: AbortSignal.timeout(10_000),
+        proof: proof(name),
+        files: () => assert.fail("No files"),
+      },
+      { route: { kind: "tool", name: tool }, args, session: `s-${name}`, turn: turnOf(name) },
+    );
+  const turnOf = (name: string) => `turn of ${running.get(name) ?? "nobody"}`;
+  const begin = async (name: string, submission: string) => {
+    running.set(name, submission);
+    const begun = await act(name, "check_authority", { revision: null, acts: true });
+    assert.deepEqual(begun, { ok: true, body: { result: { allowed: true } } });
+  };
+  const caller = (name: string, turn = turnOf(name)) =>
+    turnCaller(server, idOf(name), { session: `s-${name}`, turn }, proof(name));
+  for (const name of names.slice(1))
+    local.bot(name).relayDelivery = async ({ id }) => {
+      await begin(name, `bot:${id}`);
+      await answering.get(name)?.();
+      running.delete(name);
+      return { status: "settled", reply: `${name} is done.` };
+    };
+  const ask = (by: string, teammate: string) =>
+    act(by, "ask_teammate", { teammate: idOf(teammate), message: "Is it ready?" });
+  const errorOf = (answer: Awaited<ReturnType<typeof act>>) => (answer.ok ? "" : answer.error);
+  return { db, server, idOf, running, answering, act, begin, caller, ask, errorOf };
+}
+const REPORT = { title: "Week", body: "Two orders." };
+
+test("an asked Bot works for the person behind the question until it has answered, and not in their name", async (t) => {
+  const { db, idOf, running, answering, act, begin, caller, ask, errorOf } = await team(t);
+  await begin("ada", "person:olga/1");
+  let submission = "";
+  answering.set("bora", async () => {
+    submission = running.get("bora") ?? "";
+    const own = { profile: idOf("bora"), person: null };
+    assert.deepEqual(await caller("bora"), { ...own, work: { userId: "olga" } });
+    const published = await act("bora", "publish_report", REPORT);
+    assert.ok(published.ok, errorOf(published));
+    // Another Bot that names this delivery was not asked by it.
+    await begin("cem", submission);
+    assert.equal((await caller("cem")).work, undefined);
+    // Somebody who may not give Bora work gives it none this way.
+    await testGrant(db, "olga", idOf("bora"), "message");
+    assert.deepEqual(await caller("bora"), own);
+    assert.match(errorOf(await act("bora", "publish_report", REPORT)), /Nobody's request/);
+    await testGrant(db, "olga", idOf("bora"), "message", "assign");
+  });
+  const answer = await ask("ada", "bora");
+  assert.ok(answer.ok, errorOf(answer));
+  assert.ok(submission);
+  running.set("bora", submission);
+  assert.equal((await caller("bora")).work, undefined, "its answer is in");
+});
+
+test("a turn nobody stands behind asks nobody, and a delivery the server did not make names nobody", async (t) => {
+  const { answering, begin, caller, ask, errorOf } = await team(t);
+  answering.set("bora", () => assert.fail("Bora was asked"));
+  assert.match(errorOf(await ask("ada", "bora")), /may not write to a Bot/);
+  const id = "0123456789abcdef".repeat(2);
+  for (const submission of [`relay-${id}`, `bot:${id}`]) {
+    await begin("bora", submission);
+    assert.equal((await caller("bora")).work, undefined);
+  }
+});
+
+test("a question goes through four Bots at most and never back to one it came through", async (t) => {
+  const { answering, act, begin, caller, ask, errorOf } = await team(t);
+  const refused: string[] = [];
+  const asks = (by: string, next: string) => async () => {
+    assert.deepEqual((await caller(by)).work, { userId: "olga" });
+    refused.push(errorOf(await ask(by, "ada")));
+    const answer = await ask(by, next);
+    if (next === "efe") refused.push(errorOf(answer));
+    else assert.ok(answer.ok, errorOf(answer));
+  };
+  answering.set("bora", async () => {
+    // Hermes's own tool goes by the same rule.
+    const back = await act("bora", "note_message", { to: ["cem", "ada"] });
+    assert.match(errorOf(back), /ada is waiting for this answer/);
+    await asks("bora", "cem")();
+  });
+  answering.set("cem", asks("cem", "dora"));
+  answering.set("dora", asks("dora", "efe"));
+  answering.set("efe", () => assert.fail("a fifth Bot was asked"));
+  await begin("ada", "person:olga/1");
+  const answer = await ask("ada", "bora");
+  assert.ok(answer.ok, errorOf(answer));
+  assert.equal(refused.length, 4);
+  for (const text of refused.slice(0, 3)) assert.match(text, /is waiting for this answer/);
+  assert.match(refused[3] ?? "", /already came through 3 Bots/);
+});
+
+test("a message sent with Hermes's own tool brings its person once Hermes named the delivery", async (t) => {
+  const { idOf, act, begin, caller, ask, errorOf } = await team(t);
+  const [first, second, third] = ["a", "b", "c"].map((each) => each.repeat(64));
+  const report = async (by: string, to: string, delivery = "") => {
+    const answer = await act(by, "note_delivery", { to, delivery });
+    assert.ok(answer.ok, errorOf(answer));
+    return answer.body.result;
+  };
+  const [taken, refused] = [{ recorded: true }, { recorded: false }];
+  await begin("ada", "person:olga/1");
+  assert.deepEqual(await report("ada", "bora", first), refused, "nothing was allowed");
+  const allowed = await act("ada", "note_message", { to: ["bora"] });
+  assert.ok(allowed.ok, errorOf(allowed));
+  assert.deepEqual(await report("ada", "cem", first), refused, "another Bot");
+  await begin("dora", "person:olga/2");
+  assert.deepEqual(await report("dora", "bora", first), refused, "another Bot's turn");
+  await begin("ada", "person:olga/3");
+  assert.deepEqual(await report("ada", "bora", first), refused, "a later turn");
+  await begin("ada", "person:olga/1");
+
+  // The asked turn starts before the report and waits for it.
+  await begin("bora", `bot:${first}`);
+  const early = caller("bora");
+  assert.deepEqual(await report("ada", "bora", first), taken);
+  const work = { userId: "olga" };
+  assert.deepEqual(await early, { profile: idOf("bora"), person: null, work });
+  assert.deepEqual(await report("ada", "bora", second), refused, "one approval, one delivery");
+
+  // The chain goes on through either tool.
+  assert.match(errorOf(await ask("bora", "ada")), /is waiting for this answer/);
+  assert.ok((await act("bora", "note_message", { to: ["cem"] })).ok);
+  assert.deepEqual(await report("bora", "cem", first), refused, "a delivery on record stays");
+  assert.deepEqual(await report("bora", "cem", second), taken);
+  await begin("cem", `bot:${second}:retry`);
+  assert.deepEqual((await caller("cem")).work, work);
+  const back = await act("cem", "note_message", { to: ["ada"] });
+  assert.match(errorOf(back), /ada is waiting for this answer/);
+
+  await begin("efe", `bot:${third}`);
+  assert.equal((await caller("efe")).work, undefined, "nobody reported it");
+  assert.match(
+    errorOf(await act("efe", "note_message", { to: ["cem"] })),
+    /may not write|Nobody's/,
+  );
+});
+
+test("a delivery counts for an hour and an unused approval for ten minutes", async (t) => {
+  const { act, begin, caller } = await team(t);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const id = "d".repeat(64);
+  await begin("ada", "person:olga/1");
+  assert.ok((await act("ada", "note_message", { to: ["bora", "cem"] })).ok);
+  assert.ok((await act("ada", "note_delivery", { to: "bora", delivery: id })).ok);
+  await begin("bora", `bot:${id}`);
+  t.mock.timers.tick(11 * 60_000);
+  assert.deepEqual((await caller("bora")).work, { userId: "olga" });
+  const late = await act("ada", "note_delivery", { to: "cem", delivery: "e".repeat(64) });
+  assert.deepEqual(late, { ok: true, body: { result: { recorded: false } } });
+  t.mock.timers.tick(50 * 60_000);
+  assert.equal((await caller("bora")).work, undefined);
+});
+
+test("work an outsider may have written keeps that mark in the asked Bot's turn and beyond", async (t) => {
+  const { server, idOf, begin, caller } = await team(t);
+  const id = "0123456789abcdef".repeat(2);
+  const work = { userId: "olga", outside: true } as const;
+  const standing = await standingPassedOn(server, { profile: idOf("ada"), person: null, work });
+  assert.deepEqual(standing, work);
+  assert.ok(standing);
+  keepQuestion(server.db, id, { bot: idOf("bora"), standing, line: [idOf("ada")] });
+  await begin("bora", `relay-${id}`);
+  const asked = await caller("bora");
+  assert.deepEqual(asked, { profile: idOf("bora"), person: null, work });
+  assert.deepEqual(await standingPassedOn(server, asked), work);
+});
+
+test("a question from another computer brings nobody's rights with it", async (t) => {
+  const { db, owner, installations, connect, roster } = await enrollmentFixture(t);
+  await installations.attachRemote(connect());
+  const [a, b] = await roster();
+  assert.ok(a && b);
+  const { id } = owner.user;
+  for (const bot of [a, b]) await testGrant(db, id, bot.id, "message", "assign");
+  const source = { db, hermes: installations.resolve, installations, trustedOrigins: [] };
+  const passed = (profile: string) =>
+    standingPassedOn(source, { profile, person: null, work: { userId: id } });
+  assert.equal(await passed(a.id), id);
+  assert.equal(await passed(b.id), null);
 });
 
 test("retries reuse a chat operation only within the company that sent it", async (t) => {

@@ -12,7 +12,7 @@ import { call, ORPCError } from "@orpc/server";
 import { BindingError, type BoundProfile } from "../src/company/bindings";
 import { directoryOf, verifyTargets } from "../src/company/identity";
 import { CompanyHermes } from "../src/company/installations";
-import { messageReach } from "../src/company/origin";
+import { messageReach, standingPassedOn } from "../src/company/origin";
 import { askTeammate } from "../src/company/teammates";
 import type { BotCaller, Context, Person } from "../src/context";
 import { appRouter } from "../src/routers/index";
@@ -202,6 +202,8 @@ async function checkLinks(
         turn,
         reach: () => messageReach(source, { profile: from, person, ...caller }),
         asker: async () => (caller.person === undefined ? person : caller.person)?.id ?? null,
+        standing: () => standingPassedOn(source, { profile: from, person, ...caller }),
+        line: [],
       },
     );
   const link = (from: string, to: string, allowed: boolean) =>

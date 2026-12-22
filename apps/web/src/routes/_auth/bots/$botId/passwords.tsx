@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { BotGate } from "@/components/bot-page/rights";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
+import { useShell } from "@/components/shell/shell-context";
 import { AddPasswordForm } from "@/components/passwords/add-form";
 import { BotKeys } from "@/components/passwords/keys";
 import { PasswordList } from "@/components/passwords/password-list";
@@ -29,7 +30,7 @@ function PasswordsRoute() {
   const { botId } = Route.useParams();
   const { t } = useTranslation();
   return (
-    <BotGate botId={botId} need="owner" title={t("passwords.title")}>
+    <BotGate botId={botId} need="manage" title={t("passwords.title")}>
       <PasswordsScreen />
     </BotGate>
   );
@@ -42,6 +43,8 @@ function PasswordsScreen() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const { name, others } = useBotOf(botId);
+  const { roster } = useShell();
+  const managed = new Set(roster.rows.filter((row) => row.can.manage).map((row) => row.id));
   const overview = useQuery({
     ...orpc.passwords.overview.queryOptions({ input: { botId } }),
     meta: { ownErrorState: true },
@@ -134,7 +137,7 @@ function PasswordsScreen() {
           ) : null}
           <AddPasswordForm
             name={name}
-            others={others}
+            others={others.filter((bot) => managed.has(bot.id))}
             saving={save.isPending}
             onSave={(item: NewPassword, alsoFor: string[]) => save.mutate({ botId, alsoFor, item })}
             onCancel={() => {
@@ -169,7 +172,7 @@ function PasswordsScreen() {
         )}
         <PasswordSources
           name={name}
-          sources={sources}
+          sources={roster.canMake ? sources : []}
           busy={busySource}
           onEnable={(source, enabled) =>
             void sourceChange(source, () => client.passwords.setSource({ botId, source, enabled }))

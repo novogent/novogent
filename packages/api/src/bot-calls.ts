@@ -24,9 +24,15 @@ import { actionSearch } from "./bot-action-search";
 import { scanMark, secretMark, type ScanMark, type SecretMark } from "./company/decision-mark";
 import { ToolRefusal } from "./company/desk";
 import { shownName } from "./company/organization";
-import { actionNameSchema } from "./company/owner-action";
+import {
+  actionNameSchema,
+  checkOwnerAction,
+  isOwnersOnly,
+  standingOwners,
+} from "./company/owner-action";
+import { standingAccess } from "./company/standing-permissions";
 import { quoted } from "./company/turn";
-import { accessOf as callerAccess, type Access } from "./access/access";
+import { accessOf as callerAccess, currentPerson, type Access } from "./access/access";
 import { FROM_AWAY, NOBODY_ASKED } from "./access/enforce";
 import { UNASKED_READS } from "./access/unasked";
 import type { BotCaller, Context, Person, ServerContext } from "./context";
@@ -379,7 +385,8 @@ export function findActions(
       ...(some((action) => action.access !== "anyone")
         ? [
             "`access` says whose message must have started this turn: `owner` an owner's, `person` " +
-              "a person's, for their own setting or a loss nobody can undo.",
+              "a person's, for their own setting or a loss nobody can undo. One listed here without " +
+              "`unavailable` is open to this turn, also where an owner allowed you it from now on.",
           ]
         : []),
       ...(actions.some((action) => "unavailable" in action)
@@ -396,10 +403,40 @@ export function findActions(
 }
 
 const OWNERS_ONLY =
-  "Only an owner of the installation changes this, while their own message asks you to. In any other turn, bring it to the owners with escalate, for_owner true, and this action and its input.";
+  "Only an owner of the installation changes this, while their own message asks you to. In any other turn, bring it to the owners once with escalate, for_owner true, and this action and its input. An owner can also allow you the action from now on.";
 const A_PERSONS =
   "It belongs to a person, or removes what nobody can bring back: only a person's own message in this turn starts it.";
 const NO_RIGHT = "The person this turn acts for has no access that covers this on any Bot.";
+
+/**
+ * The owner's actions this turn runs without an owner in it, each with the owner who allowed the Bot
+ * that action from now on. None in an owner's own turn, which needs no permission, in one nobody
+ * asked for, or on another computer.
+ */
+async function allowedFromNowOn(
+  server: ServerContext,
+  caller: BotCaller,
+): Promise<ReadonlyMap<string, string>> {
+  const access = await standingAccess(server, caller);
+  return !access || access.owner || access.away
+    ? new Map()
+    : standingOwners(server, caller.profile);
+}
+
+/**
+ * The owner as whom the call runs, when one allowed the Bot this action from now on; null when it
+ * runs with the turn's own rights. The input still has to be one an owner could have allowed.
+ */
+async function ownerBehind(
+  server: ServerContext,
+  caller: BotCaller,
+  { action: name, input = {} }: z.infer<typeof runActionArgs>,
+): Promise<Person | null> {
+  const ownerId = (await allowedFromNowOn(server, caller)).get(name);
+  if (!ownerId || !isJson(input)) return null;
+  await checkOwnerAction(server, caller.profile, { name, input });
+  return currentPerson(server, ownerId);
+}
 
 /** The actions of `findActions` for the turn `caller` stands for, by the rule that runs them. */
 export async function discoverActions(
@@ -415,11 +452,14 @@ export async function discoverActions(
       throw error;
     },
   );
+  const allowed = await allowedFromNowOn(server, caller);
   return findActions(args, ({ name, access: asks }) => {
     const policy = policyNamed(name);
     if (!access || !policy) return NO_RIGHT;
-    if ((asks === "owner" || policy.rule === "owner") && !access.owner)
+    if ((asks === "owner" || policy.rule === "owner") && !access.owner) {
+      if (allowed.has(name)) return null;
       return access.away ? FROM_AWAY : OWNERS_ONLY;
+    }
     if (asks === "person" && !access.person) return A_PERSONS;
     if (access.unasked && !UNASKED_READS.has(name)) return NOBODY_ASKED;
     const need =
@@ -439,8 +479,9 @@ export const runActionArgs = z.object({
 
 /**
  * Runs one action as the calling Bot, with the rights of the person whose message started its turn,
- * of the one its routine or card runs for, or of nobody; its changes are recorded under the Bot. A
- * refusal names what to change.
+ * of the one its routine or card runs for, or of nobody; its changes are recorded under the Bot. An
+ * owner's action the Bot was allowed from now on runs as the owner who allowed it. A refusal names
+ * what to change.
  */
 export async function runAction(
   server: ServerContext,
@@ -463,7 +504,10 @@ export async function runAction(
         "action and its input: a card in the chat shows the code and you are told how it went.",
     );
   const { person } = caller;
-  const context: Context = { ...server, session: null, bot: caller };
+  const ownersOnly = await isOwnersOnly(entry.action);
+  const owner = ownersOnly ? await ownerBehind(server, caller, args) : null;
+  const bot = owner ? { profile: caller.profile, person: owner } : caller;
+  const context: Context = { ...server, session: null, bot };
   lifetime?.throwIfAborted();
   const deadline = AbortSignal.timeout(RUN_MS);
   const signal = lifetime ? AbortSignal.any([lifetime, deadline]) : deadline;
@@ -476,16 +520,20 @@ export async function runAction(
     });
     if (isAsyncIterable(result)) result = await drain(result, signal);
   } catch (error) {
-    throw new ToolRefusal(refusalOf(args.action, entry.action.access, person, error));
+    // An owner stands behind a call allowed from now on, so its refusal is never for want of one.
+    const asks = ownersOnly && !owner ? "owner" : "anyone";
+    throw new ToolRefusal(refusalOf(args.action, asks, owner ?? person, error));
   }
   const shown = entry.hides.reduce((at, path) => hiddenAt(at, path.split(".")), result);
   return {
     result: clipped(await readable(shown)),
-    as: person
-      ? `asked by ${shownName(person.name)}`
-      : caller.work
-        ? "for the person this work belongs to, who is not in this turn"
-        : "no person asked",
+    as: owner
+      ? `allowed from now on by ${shownName(owner.name)}`
+      : person
+        ? `asked by ${shownName(person.name)}`
+        : caller.work
+          ? "for the person this work belongs to, who is not in this turn"
+          : "no person asked",
   };
 }
 
@@ -622,7 +670,7 @@ function refusalOf(
       if (!person)
         return `${name}: only an owner of the installation changes this, while their own message in your Bot Chat or a topic asks you to.`;
       const who = shownName(person.name);
-      return `${name}: only an owner of the installation changes this, and ${who} is not an owner. Ask the owners with the escalate tool and for_owner true: give this action as \`action\` and its input as \`input\`, say in the title what it does and for whom, and tell ${who} you asked. When an owner allows it, Novogent runs it once; do not run it yourself.`;
+      return `${name}: only an owner of the installation changes this, and ${who} is not an owner. Ask the owners with the escalate tool and for_owner true: give this action as \`action\` and its input as \`input\`, say in the title what it does and for whom, and tell ${who} you asked. When an owner allows it, Novogent runs it once; do not run it yourself. An owner can also allow you the action from now on, and the answer says so; then you run it yourself.`;
     }
     if (error.code === "FORBIDDEN" && !person && error.message) return `${name}: ${error.message}`;
     return `${name}: ${problemOf(error)}`;

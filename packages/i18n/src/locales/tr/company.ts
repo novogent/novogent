@@ -222,16 +222,46 @@ export const company: Catalog["company"] = {
       bot: "{{bot}} karar verdi",
       reversal: "{{name}} bir kararı geri aldı",
       reversalSomeone: "Geri alındı",
+      sentAllowed: "Verilen izinle sormadan gönderildi",
       change: "{{name}} değiştirdi",
       changeSomeone: "Değiştirildi",
     },
     draft: {
       title: "{{to}} için mesaj",
       send: "Gönder",
+      always: "Gönder ve bundan sonra izin ver",
       cancel: "İptal et",
+      alwaysHint:
+        "Bundan sonrası için izin verirsen {{bot}} şu yolla sana sormadan gönderir: {{ways}}. Bu, o yolla herkese gönderdiği her mesajı kapsar. Her biri Kararlar’a kaydedilir, izni buradan geri alabilirsin.",
+      alwaysOnPage: "{{bot}} bundan sonra bu yolla sormadan göndersin istersen kararı aç.",
+    },
+    ways: {
+      himalaya: "terminalden e-posta",
+      gmail: "Gmail",
+      calendar: "takvim davetleri",
+      xurlPost: "X gönderileri",
+      xurlDm: "X’te özel mesajlar",
+      imsg: "iMessage",
+      hermesSend: "Hermes üzerinden mesajlar",
+      sms: "SMS",
+      call: "telefon aramaları",
+      tool: "{{name}} aracı",
+    },
+    permission: {
+      title: "Bu izni bitir",
+      actionHint:
+        "{{bot}} şu işlemi sormadan yapabiliyor: {{action}}. İzni bitirirsen yeniden bir sahibe sorar. Yapılmış olanlar olduğu gibi kalır.",
+      sendHint:
+        "{{bot}} şu yolla sormadan gönderebiliyor: {{ways}}. İzni bitirirsen sonraki mesaj yeniden bir kişiyi bekler. Gönderilmiş olanlar geri alınmaz.",
+      end: "İzni bitir",
+      endedToast: "İzin bitti. {{bot}} yeniden sormak zorunda.",
+      see: "İzni gör",
     },
     ownerAction: {
       allow: "Bir kez izin ver",
+      always: "Bundan sonra izin ver",
+      alwaysHint:
+        "Bundan sonrası için izin verirsen {{bot}} şu işlemi senin yetkinle ve sormadan yapar: {{action}}. Bu, yukarıdakilerden farklı değerleri de kapsar. Değişiklik geçmişi tutulan ayarlarda {{bot}} adı görünür. İzni buradan geri alabilirsin.",
       decline: "İzin verme",
       open: "Tam olarak neyin çalışacağını okumak için aç, sonra izin ver ya da verme.",
     },
@@ -467,7 +497,7 @@ export const company: Catalog["company"] = {
       heading: "Çalışma alanı dışı",
       title: "Dışarıya mesaj gitmeden önce sor",
       footer:
-        "Dışarıdan birine giden e-posta, davet, gönderi ya da mesaj taslak olarak bekler; sen gönderir ya da iptal edersin. Bot’ların kendi başına göndermesi için bunu kapat. Telegram gibi bağladığın sohbetlerdeki yanıtlar her zaman gider. Bir Bot’un tarayıcıdan ya da kendi betiğiyle gönderdikleri bekletilemez.",
+        "Dışarıdan birine giden e-posta, davet, gönderi ya da mesaj taslak olarak bekler; sen gönderir ya da iptal edersin. Birini cevaplarken o Bot’un bundan sonra aynı yolla göndermesine izin verebilirsin. Bütün Bot’ların kendi başına göndermesi için bunu kapat. Telegram gibi bağladığın sohbetlerdeki yanıtlar her zaman gider. Bir Bot’un tarayıcıdan ya da kendi betiğiyle gönderdikleri bekletilemez.",
     },
     save: "Kaydet",
     saving: "Kaydediliyor…",
@@ -1067,6 +1097,10 @@ export const company: Catalog["company"] = {
     channelOwner: "{{name}}, {{platform}} üzerinde {{bot}} için karar verenlere {{id}} ekledi",
     channelOwnerRemoved:
       "{{name}}, {{platform}} üzerinde {{bot}} için karar verenlerden {{id}} çıkardı",
+    channelAccount:
+      "{{name}}, {{bot}} için {{platform}} üzerindeki {{id}} hesabının kendisinin olduğunu belirtti",
+    channelAccountRemoved:
+      "{{name}}, {{bot}} için {{platform}} üzerindeki {{id}} hesabının kişiyle bağını kaldırdı",
     channelOwnerUndo:
       "{{name}}, {{platform}} üzerinde {{bot}} için karar verenlerdeki bir değişikliği geri aldı: {{id}}",
     undoneChannelOwnerToast: "Geri alındı. Orada karar verenler eskisi gibi.",

@@ -6,6 +6,7 @@ import { goal, goalMeasurement, project, workLink } from "@novogent/db/schema/go
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
+import type { Asker } from "../access/authority";
 import { botIdSchema } from "../schemas/bots";
 import { BOTS_FOLDER } from "../schemas/files";
 import {
@@ -73,7 +74,7 @@ export interface GoalHermes {
     assignee: string;
     goalMode: boolean;
     /** The account whose rights the card's worker acts with; null for nobody. */
-    askedBy: string | null;
+    askedBy: Asker;
     /** A second create with the same key answers with the first card. */
     idempotencyKey?: string;
   }): Promise<WorkStatus>;
@@ -627,7 +628,7 @@ export class GoalDesk extends CompanyDesk {
   async assign(
     botId: string,
     args: AssignArgs,
-    askedBy: string | null,
+    askedBy: Asker,
     turn?: string | null,
   ): Promise<Record<string, unknown>> {
     if (!botIdSchema.safeParse(botId).success) throw new ToolRefusal("Unknown assigning Bot.");

@@ -37,6 +37,7 @@ export function Connected({
   const queryClient = useQueryClient();
   const channel = overview.channels[channelId];
   const channelName = CHANNEL_NAMES[channelId];
+  const ownNumber = channelId === "whatsapp" && channel.mode === "self";
   const open =
     channelId === "telegram"
       ? channel.username
@@ -72,25 +73,18 @@ export function Connected({
         <p className="mt-3 px-4 text-footnote text-balance text-ink-2 first:mt-0">{note}</p>
       </div>
       <CheckChannel botId={botId} channel={channelId} name={name} />
-      {overview.canManage && !(channelId === "whatsapp" && channel.mode === "self") ? (
-        <>
-          <People
-            botId={botId}
-            name={name}
-            platform={channelId}
-            access={access}
-            allowed={allowed}
-          />
-          {channel.shared ? null : (
-            <ChannelOwner
-              botId={botId}
-              name={name}
-              platform={channelId}
-              platformName={channelName}
-              owners={overview.owners[channelId] ?? []}
-            />
-          )}
-        </>
+      {overview.canManage && !ownNumber ? (
+        <People botId={botId} name={name} platform={channelId} access={access} allowed={allowed} />
+      ) : null}
+      {overview.canManage && !channel.shared ? (
+        <ChannelOwner
+          botId={botId}
+          name={name}
+          platform={channelId}
+          platformName={channelName}
+          overview={overview}
+          ownNumber={ownNumber}
+        />
       ) : null}
       {overview.canManage && !channel.shared ? (
         <div className="mt-10 w-full">

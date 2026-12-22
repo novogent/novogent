@@ -30,6 +30,19 @@ test("a turn joined from one person's messages is theirs, and from two people's 
   assert.equal(turnInput([first, entry("unsigned", 4)]), null);
 });
 
+test("a teammate's delivery names the turn it runs alone, and nothing else Hermes started does", () => {
+  const id = "0123456789abcdef".repeat(2);
+  const own = { automation: true };
+  // Hermes's `message_agent` makes ids of 64 characters.
+  for (const name of [`bot:${id}`, `bot:${id}:retry`, `bot:${id}${id}`, `bot:${id}${id}:retry`])
+    assert.equal(turnInput([entry(name, 4, own)]), name);
+  assert.equal(turnInput([entry(`relay-${id}`, 4)]), `relay-${id}`);
+  assert.equal(turnInput([entry(`relay-${id}`, 4), entry("second", 4)]), null);
+  assert.equal(turnInput([entry(`bot:${id}`, 4, own), entry("result", 4, own)]), null);
+  assert.equal(turnInput([entry(`relay-${id}${id}`, 4, own)]), null);
+  assert.equal(turnInput([entry(`bot:${id}ab`, 4, own)]), null);
+});
+
 test("entries of two turns, or a turn no person started, name no one", () => {
   assert.equal(turnInput([entry("first", 4), entry("other", 5)]), null);
   assert.equal(turnAdmission([entry("first", 4), entry("other", 5)]), null);

@@ -17,6 +17,45 @@ ALLOWED = {"ok": True, "result": {"allowed": True}}
 ROUTINE = {"kind": "routine", "id": "abc123"}
 
 
+class SenderTest(unittest.TestCase):
+    """Through Hermes's own message, source and context types, so a change of theirs shows here."""
+
+    def sender(self, *, platform="telegram", user="4242", kind="dm", joined=False, **event):
+        from gateway import session_context
+        from gateway.config import Platform
+        from gateway.platforms.base import MessageEvent
+        from gateway.session import SessionSource
+
+        source = SessionSource(platform=Platform(platform), chat_id="c1", chat_type=kind, user_id=user)
+        message = MessageEvent(text="hi", source=source, message_id="m1")
+        message._restored_native_input = True
+        for name, value in event.items():
+            setattr(message, name, value)
+        tokens = session_context.set_session_vars(
+            platform=platform, chat_id="c1", chat_type=kind, user_id=user, actor_id=user
+        )
+        turn = session_context._SESSION_TURN_EVENT.set(message)
+        try:
+            with mock.patch.object(message, "turn_client", return_value="viewer" if joined else None):
+                return channel.current_sender()
+        finally:
+            session_context._SESSION_TURN_EVENT.reset(turn)
+            session_context.clear_session_vars(tokens)
+
+    def test_only_a_native_message_to_the_bot_alone_names_its_sender(self):
+        self.assertEqual(self.sender(), {"platform": "telegram", "user": "4242", "account": "4242"})
+        self.assertIsNone(self.sender(kind="group"))
+        self.assertIsNone(self.sender(joined=True), "somebody wrote into the turn from another app")
+        self.assertIsNone(self.sender(_restored_native_input=False), "typed in another app")
+        self.assertIsNone(self.sender(internal=True), "a wake")
+        self.assertIsNone(self.sender(platform="whatsapp", metadata={"whatsapp_from_owner": True}))
+        self.assertIsNone(channel.current_sender(), "no turn")
+
+    def test_whatsapp_names_the_number(self):
+        found = self.sender(platform="whatsapp", user="15550100@s.whatsapp.net")
+        self.assertEqual(found and found["account"], "15550100")
+
+
 class TurnTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -226,6 +265,37 @@ class TurnTest(unittest.TestCase):
             (self.root / "profiles" / name / "config.yaml").write_text("{}\n", encoding="utf-8")
         self.assertEqual(messages._recipients("@Bora, hermes"), (["bora", "default"], []))
         self.assertEqual(messages._recipients("bora,ada@mini,nobody"), (["bora"], ["ada@mini", "nobody"]))
+
+    def test_a_message_hermes_handed_over_is_named_to_the_server(self):
+        from bots.dm_delivery import _dm_delivery_id
+
+        messages = module("messages")
+        self.assertIn(messages.record, self.hooks["post_tool_call"])
+        for name in ("ada", "bora", "cem"):
+            (self.root / "profiles" / name).mkdir(parents=True)
+            (self.root / "profiles" / name / "config.yaml").write_text("{}\n", encoding="utf-8")
+        one, two = _dm_delivery_id("/tmp/one"), _dm_delivery_id("/tmp/two")
+
+        def named(result, **args):
+            self.server.reset_mock()
+            messages.record(
+                tool_name="message_agent", args={"target": "bora", **args}, result=json.dumps(result),
+                session_id="s1", turn_id="t1",
+            )
+            for call in self.server.call_args_list:
+                self.assertEqual(call.args[1:3], ("note_delivery", "ada"))
+                self.assertEqual((call.kwargs["session"], call.kwargs["turn"]), ("s1", "t1"))
+            return [(call.args[3]["to"], call.args[3]["delivery"]) for call in self.server.call_args_list]
+
+        sent = {"status": "queued", "delivery_id": one, "to": "@bora"}
+        self.assertEqual(named(sent), [("bora", one)])
+        self.assertEqual(named({"status": "ambiguous", "delivery_id": one, "error": "?"}), [("bora", one)])
+        several = [sent, {"to": "@cem", "error": "No."}, {**sent, "to": "@hermes", "delivery_id": two}]
+        self.assertEqual(named({"status": "queued", "fan_out": several}), [("bora", one), ("default", two)])
+        self.assertEqual(named({"reason": "runtime_unavailable", "delivery_id": one, "error": "NOT sent"}), [])
+        self.assertEqual(named({"error": "Refused."}), [])
+        self.assertEqual(named({**sent, "delivery_id": one[:32]}), [], "relayed to another computer")
+        self.assertEqual(named({**sent, "status": "cancelled"}, cancel=one), [])
 
     def test_a_refusal_or_a_lost_server_stops_the_call(self):
         call = {"tool_name": "kanban_create", "args": {"assignee": "bora"}}

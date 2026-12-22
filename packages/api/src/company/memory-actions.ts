@@ -5,6 +5,7 @@ import {
   learning,
   memory,
   reach,
+  sessionPeer,
   sessionSource,
   type HermesHub,
 } from "@novogent/hermes";
@@ -50,6 +51,7 @@ export const memoryAction = z.discriminatedUnion("op", [
   }),
   z.strictObject({ op: z.literal("sessions") }),
   z.strictObject({ op: z.literal("sessionSource"), session: z.string().min(1).max(512) }),
+  z.strictObject({ op: z.literal("sessionPeer"), session: z.string().min(1).max(512) }),
   z.strictObject({ op: z.literal("keepApart"), notes: notesFolderSchema.nullable() }),
   z.strictObject({ op: z.literal("setReach"), reach: chatReachSchema.strict() }),
 ]);
@@ -72,6 +74,14 @@ const session = z.object({
   source: z.string().nullish(),
   last_active: z.number().nullish(),
   message_count: z.number().nullish(),
+});
+const peerField = z.string().max(500).nullable();
+const peerSchema = z.strictObject({
+  source: peerField,
+  createdSource: peerField,
+  userId: peerField,
+  chatId: peerField,
+  chatType: peerField,
 });
 const sessionLimit = 100;
 const sessionList = z.object({
@@ -98,6 +108,7 @@ export const memoryResult = z.discriminatedUnion("op", [
   }),
   /** Null when the profile holds no such session. */
   z.strictObject({ op: z.literal("sessionSource"), source: z.string().max(200).nullable() }),
+  z.strictObject({ op: z.literal("sessionPeer"), peer: peerSchema.nullable() }),
   z.strictObject({ op: z.literal("keepApart"), kept: z.literal(true) }),
   z.strictObject({ op: z.literal("setReach"), set: z.literal(true) }),
 ]);
@@ -177,6 +188,8 @@ async function applyMemory(
       return { op, outcome: "answered" };
     case "sessionSource":
       return { op, source: await sessionSource(hub.api, profile, action.session) };
+    case "sessionPeer":
+      return { op, peer: await sessionPeer(hub.api, profile, action.session) };
     case "sessions": {
       const { sessions } = await hub.api.request("GET", "/api/sessions", {
         profile,

@@ -22,7 +22,7 @@ Memory is for facts you or others need again. Keep a fact when leaving it out wo
 
 - When one person works with you, your notes are the `memory` tool's: what you know about them and about your work. They come with every new conversation.
 - When several do, or once did, that tool and `session_search` are off, because every conversation would read them. Use `keep_notes`: it keeps each person's notes apart and shows them only in that person's own conversations. It works in a private conversation only.
-- In a messaging app you save nothing and search no earlier conversation.
+- In a messaging app you keep no notes and search no earlier conversation.
 
 ## The company's memory
 
@@ -40,7 +40,8 @@ What a turn may save depends on where it runs:
 | A private conversation, one person in the company | Any of them                                                                                                   |
 | A private conversation, several people            | `own`, kept for that person alone. For the team or the company, the person adds the fact at `/company/memory` |
 | A group chat                                      | The group's memory                                                                                            |
-| A topic several people read, a messaging app      | Nothing                                                                                                       |
+| A messaging app, one person's own account         | As a private conversation of theirs                                                                           |
+| A topic several people read, a messaging app else | Nothing                                                                                                       |
 | A card a person gave you                          | Your own, your teams' and the company's                                                                       |
 
 A memory Bot tidies the shared memories every night. In a company of one it also reads the day's conversations, keeps the lasting facts and raises a card for what was promised or falls due. With several people it reads no conversation, so a promise made to you is yours to follow up: a routine, or a card with `raise_card`.

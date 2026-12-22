@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { readLabel, submissionAuthor, type WrittenBy } from "./authors";
 import { PROFILE_NAME } from "./profile-name";
+import { deliveryOf } from "./teammates";
 
 /** `hermes gateway attach --json` on success. The ticket travels only inside `protocols`. */
 export const attachGrantSchema = z.object({
@@ -199,10 +200,16 @@ function runningTurn(pending: PendingEntry[]): PendingEntry[] {
 
 /**
  * The submission id of the person's message that started the running turn: its earliest. Hermes
- * also joins messages Novogent sent for two people, and a turn of both is nobody's.
+ * also joins messages Novogent sent for two people, and a turn of both is nobody's. A teammate's
+ * delivery names the turn only when it runs alone; Hermes lists one into the Bot Chat as its own.
  */
 export function turnInput(pending: PendingEntry[]): string | null {
-  const inputs = runningTurn(pending).filter((entry) => !entry.automation);
+  const turn = runningTurn(pending);
+  const inputs = turn.filter((entry) => !entry.automation);
+  const [only] = turn;
+  if (inputs.length === 0)
+    return turn.length === 1 && deliveryOf(only?.input_id) ? (only?.input_id ?? null) : null;
+  if (inputs.length > 1 && inputs.some((entry) => deliveryOf(entry.input_id))) return null;
   const authors = new Set(inputs.map((entry) => submissionAuthor(entry.input_id)));
   return authors.size === 1 ? (inputs[0]?.input_id ?? null) : null;
 }

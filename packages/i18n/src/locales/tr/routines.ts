@@ -243,7 +243,7 @@ export const routines: Catalog["routines"] = {
   hook: {
     title: "Webhook ile başlat",
     intro:
-      "GitHub gibi bir servis, bir form ya da bir betik bu rutini bir web adresini çağırarak başlatabilir. Rutini yalnız webhook’un gizli anahtarıyla imzalanmış bir çağrı başlatır; Bot çağrının gönderdiğini okur. Bu metni herhangi biri yazmış olabilir, örneğin bir yabancının açtığı kaydın başlığı. Bu yüzden webhook açıkken bu rutinin çalışmaları kimse adına yapılmaz: Bot yanıt verir ama Novogent’te bir şey değiştirmez.",
+      "GitHub gibi bir servis, bir form ya da bir betik bu rutini bir web adresini çağırarak başlatabilir. Rutini yalnız webhook’un gizli anahtarıyla imzalanmış bir çağrı başlatır; Bot çağrının gönderdiğini okur. Bu metni herhangi biri yazmış olabilir, örneğin bir yabancının açtığı kaydın başlığı. Bu yüzden webhook açıkken bu rutin senin haklarınla iş yapar ve iş verir ama hiçbir Bot’u, beceriyi ya da görünümü değiştirmez.",
     setUp: "Webhook kur",
     label: "Webhook",
     toggle: "Webhook: {{name}}",

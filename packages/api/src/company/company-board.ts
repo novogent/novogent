@@ -17,7 +17,13 @@ import {
   type CardView,
 } from "../schemas/board";
 import type { Access } from "../access/access";
-import { authorityOf, recordAuthority } from "../access/authority";
+import {
+  askerId,
+  authorityOf,
+  keepingMark,
+  recordAuthority,
+  type Asker,
+} from "../access/authority";
 import { seesCard } from "../access/filters";
 import { runBoardAction } from "./ability-dispatch";
 import { activeBinding, BindingError } from "./bindings";
@@ -205,7 +211,7 @@ export async function createCompanyCard(
     idempotencyKey?: string;
   },
   /** The account whose rights the card's worker acts with; null for nobody. */
-  askedBy: string | null,
+  askedBy: Asker,
 ) {
   const { botId, ...fields } = input;
   const home = await homeOf(
@@ -265,10 +271,10 @@ export async function handTo(
   source: CompanySource,
   home: Home,
   card: { id: string; cardId: string },
-  askedBy: string | null,
+  askedBy: Asker,
 ): Promise<void> {
   const work = { kind: "card", cardId: card.id } as const;
-  if ((await authorityOf(source.db, work)) !== askedBy) {
+  if ((await authorityOf(source.db, work)) !== askerId(askedBy)) {
     const ended = await onBoard(source, home, { op: "unfollow", id: card.cardId });
     if (ended.op !== "unfollow") throw new BindingError("mismatch");
     boardValue(ended.outcome);
@@ -277,7 +283,7 @@ export async function handTo(
 }
 
 /** The card goes on with the words of `askedBy`, so from now on it runs with their rights. */
-export const takeOver = (source: CompanySource, id: string, askedBy: string | null) =>
+export const takeOver = (source: CompanySource, id: string, askedBy: Asker) =>
   withCompanyCard(source, id, (home, cardId) => handTo(source, home, { id, cardId }, askedBy));
 
 type Patch = Extract<BoardAction, { op: "updateCard" }>["patch"];
@@ -302,7 +308,7 @@ export function moveCard(
   source: CompanySource,
   input: { id: string; to: NonNullable<Patch["status"]>; reason?: string },
   person: string,
-  askedBy: string | null,
+  askedBy: Asker,
 ) {
   return withCompanyCard(source, input.id, async (home, id) => {
     const before = await companyCard(source, input.id);
@@ -333,7 +339,8 @@ export function commentCard(
 ) {
   return withCompanyCard(source, input.id, async (home, id) => {
     // Its worker reads a comment as an instruction, and must not follow it with another's rights.
-    await handTo(source, home, { id: input.id, cardId: id }, askedBy);
+    const asker = await keepingMark(source.db, { kind: "card", cardId: input.id }, askedBy);
+    await handTo(source, home, { id: input.id, cardId: id }, asker);
     const reply = await onBoard(source, home, { op: "comment", id, body: input.text, author });
     if (reply.op !== "comment") throw new BindingError("mismatch");
     boardValue(reply.outcome);
@@ -344,7 +351,7 @@ export function commentCard(
 export function editCard(
   source: CompanySource,
   input: { id: string; title?: string; body?: string },
-  askedBy: string | null,
+  askedBy: Asker,
 ) {
   return withCompanyCard(source, input.id, async (home, id) => {
     // Before the change: a worker that starts meanwhile must not carry new words with old rights.
@@ -380,7 +387,7 @@ async function handOver(
   initial: Route,
   to: Home,
   botId: string,
-  askedBy: string | null,
+  askedBy: Asker,
 ) {
   const target = await locateProfile(source, botId);
   if (target.bot.installationId !== to.id) throw new BindingError("mismatch");
@@ -508,7 +515,7 @@ async function handOver(
 export function assignCard(
   source: CompanySource,
   input: { id: string; botId: string | null },
-  askedBy: string | null,
+  askedBy: Asker,
 ) {
   const { botId, id } = input;
   return serialize(source, id, async () => {

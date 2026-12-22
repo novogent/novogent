@@ -1,19 +1,22 @@
 import type { DecisionOption } from "@novogent/db/schema/company";
 import { z } from "zod";
 
-import { currentPerson } from "../access/access";
+import { accessFor, currentPerson } from "../access/access";
 import { ownDeviceRefusal } from "../access/own-device";
 import type { ServerContext } from "../context";
+import { FROM_NOW_ON } from "../schemas/company";
 import { SCAN_ACTIONS } from "../schemas/scan-requests";
 import { writtenOut } from "../schemas/written-out";
 import { activeBinding } from "./bindings";
 import { ToolRefusal } from "./desk";
 import { companyHomes, type CompanySource } from "./installations";
+import { standingRows } from "./standing-permissions";
 import { quoted } from "./turn";
 
 // One of Novogent's actions a Bot asks the owners to allow (ADR-024). The escalation holds the exact
 // call, an owner reads that call, and the server runs it once when they allow it, so no turn gets an
-// owner's rights over words somebody else wrote.
+// owner's rights over words somebody else wrote. An owner may also allow the Bot that action from now
+// on: it then runs that one action as this owner until somebody reverses the decision.
 
 /**
  * An action's dotted name as a Bot writes it. Nothing is trimmed away: the plugin decides by the
@@ -33,9 +36,13 @@ export type OwnerAction = z.infer<typeof ownerActionSchema>;
 
 export const ALLOW = "allow";
 export const DECLINE = "decline";
-/** Novogent's own answers: with a Bot's labels, an owner could allow by picking "No". */
-export const OWNER_ACTION_OPTIONS: DecisionOption[] = [
+/**
+ * Novogent's own answers: with a Bot's labels, an owner could allow by picking "No". `standing`
+ * adds the one that lets the Bot run the action itself afterwards.
+ */
+export const ownerActionOptions = (standing: boolean): DecisionOption[] => [
   { id: ALLOW, label: "Allow once" },
+  ...(standing ? [{ id: FROM_NOW_ON, label: "Allow from now on" }] : []),
   { id: DECLINE, label: "Don't allow" },
 ];
 
@@ -91,12 +98,48 @@ const filledAt = (input: unknown, path: string): boolean => {
   );
 };
 
-/** Refuses a call that could not run once an owner allows it, with words the Bot can act on. */
+/** Whether only an owner may ask for the action, by its builder or by its access policy. */
+export async function isOwnersOnly({ name, access }: { name: string; access: string }) {
+  const { policyNamed } = await import("../access/registry");
+  return access === "owner" || policyNamed(name)?.rule === "owner";
+}
+
+/**
+ * The actions owners allowed the Bot from now on, each with the owner who stands behind it: one who
+ * is still an owner and may still talk with the Bot.
+ */
+export async function standingOwners(
+  source: Pick<CompanySource, "db">,
+  botId: string,
+): Promise<Map<string, string>> {
+  const found = new Map<string, string>();
+  for (const row of await standingRows(source.db, botId, "escalation")) {
+    const action = ownerActionOf(row);
+    if (!action || !row.settledBy || found.has(action.name)) continue;
+    const access = await accessFor(source, row.settledBy);
+    if (access.owner && access.may(botId, "talk")) found.set(action.name, row.settledBy);
+  }
+  return found;
+}
+
+/** Which owner stands behind the Bot doing the action from now on, or null. */
+export async function standingOwner(
+  source: Pick<CompanySource, "db">,
+  botId: string,
+  action: string,
+): Promise<string | null> {
+  return (await standingOwners(source, botId)).get(action) ?? null;
+}
+
+/**
+ * Refuses a call that could not run once an owner allows it, with words the Bot can act on. Answers
+ * whether an owner may allow the action from now on, which only means something for an owner's one.
+ */
 export async function checkOwnerAction(
   source: CompanySource,
   botId: string,
   { name, input }: OwnerAction,
-): Promise<void> {
+): Promise<{ standing: boolean }> {
   // Both modules import the routers, which import the decision desk.
   const [{ actionsOf }, { appRouter }] = await Promise.all([
     import("../bot-calls"),
@@ -126,10 +169,12 @@ export async function checkOwnerAction(
   // A Bot on another computer never acts as an owner (`Access.within`), whoever allows the call.
   const { installationId } = await activeBinding(source.db, botId);
   const home = (await companyHomes(source.db)).find((each) => each.id === installationId);
-  if (entry.action.access === "owner" && !home?.primary)
+  const ownersOnly = await isOwnersOnly(entry.action);
+  if (ownersOnly && !home?.primary)
     throw new ToolRefusal(
       `${name}: you run on another computer, so an owner does this in Novogent themselves. Escalate without the action and say what to do.`,
     );
+  return { standing: ownersOnly };
 }
 
 /** Runs the call as the owner who allowed it, and says in one line for the Bot how it went. */

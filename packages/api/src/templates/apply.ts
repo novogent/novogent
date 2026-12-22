@@ -9,7 +9,7 @@ import { call } from "@orpc/server";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { accessFor } from "../access/access";
-import { askerOf, recordAuthority } from "../access/authority";
+import { askerOf, recordAuthority, standingOf } from "../access/authority";
 import type { MakeStepper } from "../bot-making";
 import { primaryProfile } from "../bot-record";
 import { activeBinding, type BoundProfile } from "../company/bindings";
@@ -376,7 +376,7 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
             // A first task belongs to the new Bot even when its creation reply never arrived.
             idempotencyKey: `template-first-${botIdFor(id)}`,
           },
-          askerOf(context),
+          standingOf(context),
         ),
       );
   return parts;

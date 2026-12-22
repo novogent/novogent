@@ -242,7 +242,7 @@ export const routines = {
   hook: {
     title: "Start from a webhook",
     intro:
-      "A service such as GitHub, a form or a script can start this routine by calling a web address. Only a call signed with the webhook’s secret starts it, and the Bot reads what the call sends. Anyone may have written that text, such as a stranger’s issue title, so while the webhook is on this routine’s runs act for nobody: the Bot answers, but changes nothing in Novogent.",
+      "A service such as GitHub, a form or a script can start this routine by calling a web address. Only a call signed with the webhook’s secret starts it, and the Bot reads what the call sends. Anyone may have written that text, such as a stranger’s issue title, so while the webhook is on, this routine’s runs do and hand on work with your rights, but change no Bot, skill or view.",
     setUp: "Set up a webhook",
     label: "Webhook",
     toggle: "Webhook of {{name}}",

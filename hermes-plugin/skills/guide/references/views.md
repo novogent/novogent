@@ -20,7 +20,7 @@ Novogent has views ready for common results, such as ad results, a sales funnel,
 
 ## Register one
 
-Only an owner registers or removes a view, or you in an owner's turn when you work on the company's own computer. When they want a result shown a set way and neither fits, register one with `views.save`:
+An owner registers or removes a view, and so do you in an owner's turn, routine or card on the company's own computer. When they want a result shown a set way and neither fits, register one with `views.save`:
 
 - `name`: lowercase words joined by hyphens, such as `ad-results`; saving an existing name changes that view for new replies.
 - `title` (up to 60 characters) and `use` (up to 200): what the view shows and when to use it, read by every Bot that looks for a view.

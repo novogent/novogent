@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { streamFrom } from "../live/stream";
 import { profileNameSchema } from "../schemas/bots";
+import { platformIdSchema } from "../schemas/messaging";
 
 export const hostTarget = z.strictObject({
   name: profileNameSchema,
@@ -25,6 +26,19 @@ export const runSchema = z.discriminatedUnion("kind", [
 ]);
 export type Run = z.infer<typeof runSchema>;
 
+/**
+ * Who wrote the message that started the turn, to the Bot alone on a messaging app, as the plugin
+ * reads it from Hermes. No model writes any of it.
+ */
+const senderSchema = z.strictObject({
+  platform: platformIdSchema,
+  /** The platform's own id, as Hermes keeps it on the session. */
+  user: z.string().min(1).max(200),
+  /** The id an owner names them by: WhatsApp's number behind an address that does not show it. */
+  account: z.string().min(1).max(200),
+});
+export type Sender = z.infer<typeof senderSchema>;
+
 export const pluginEnvelope = z.strictObject({
   event_id: z.uuidv4().optional(),
   session: z.string().min(1).max(200).nullish(),
@@ -32,6 +46,7 @@ export const pluginEnvelope = z.strictObject({
   /** Hermes's ID of the calling turn, and the routine or card it was started for. */
   turn: z.string().min(1).max(500).nullish(),
   run: runSchema.nullish(),
+  sender: senderSchema.nullish(),
   args: z.record(z.string(), z.unknown()).default({}),
 });
 

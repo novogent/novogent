@@ -39,6 +39,7 @@ import {
   backupEventSchema,
   backupFolderInputSchema,
   backupKeepSchema,
+  backupMaxBytesSchema,
   backupS3InputSchema,
   backupSchedulePreviewSchema,
   backupScheduleSchema,
@@ -76,6 +77,7 @@ function statusOf(installation: string | undefined): BackupStatus {
       schedule: DEFAULT_SCHEDULE,
       zone: serverZone(),
       keep: DEFAULT_KEEP,
+      maxBytes: null,
       folder: null,
       s3: null,
       last: null,
@@ -94,6 +96,7 @@ function statusOf(installation: string | undefined): BackupStatus {
     schedule: settings.schedule,
     zone: serverZone(),
     keep: settings.keep,
+    maxBytes: settings.maxBytes,
     folder: settings.folder,
     s3: settings.s3
       ? {
@@ -169,12 +172,17 @@ export const backupsRouter = {
       return { valid: runs.length > 0, runs };
     }),
 
+  /** How many backups each place keeps and the room they take, from the next backup on. */
   setKeep: superadminProcedure
-    .input(z.object({ keep: backupKeepSchema }))
+    .input(z.object({ keep: backupKeepSchema, maxBytes: backupMaxBytesSchema.optional() }))
     .output(backupStatusSchema)
     .handler(({ context, input }) => {
       const home = homeOf(context.installation);
-      changeBackupSettings(home, (settings) => ({ ...settings, keep: input.keep }));
+      changeBackupSettings(home, (settings) => ({
+        ...settings,
+        keep: input.keep,
+        maxBytes: input.maxBytes === undefined ? settings.maxBytes : input.maxBytes,
+      }));
       return statusOf(home);
     }),
 

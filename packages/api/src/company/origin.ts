@@ -3,13 +3,22 @@ import { readShared, readSharedOne, sharedTopicsOf } from "@novogent/auth/shared
 import type { Database } from "@novogent/db";
 import { botConversation } from "@novogent/db/schema/conversations";
 import { botBinding } from "@novogent/db/schema/installations";
-import { groups, kanban, ROOM_SOURCE, routineHooks } from "@novogent/hermes";
+import { groups, kanban, ROOM_SOURCE, routineHooks, teammates } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { accessFor, accessOf, type Access } from "../access/access";
-import { askerOf, authorityOf, recordAuthority, recordNewAuthority } from "../access/authority";
+import {
+  askerId,
+  askerOf,
+  authorityOf,
+  recordAuthority,
+  recordNewAuthority,
+  standingBehind,
+  standingOf,
+  type Asker,
+} from "../access/authority";
 import type { BotCaller, Person, ServerContext } from "../context";
 import { profileNameSchema } from "../schemas/bots";
 import {
@@ -21,17 +30,25 @@ import {
 import { notesFolder, requireApart } from "./apart";
 import { holdsBotChat, keepResultPrivate } from "./routine-results";
 import { activeBinding } from "./bindings";
-import type { Run } from "./callbacks";
+import type { Run, Sender } from "./callbacks";
 import { BOT_CHAT, holderOf, solePerson } from "@novogent/auth/conversations";
 import { seesCard, worksWith } from "../access/filters";
 import { isMemoryReview } from "../memory/review";
 import { CardGone, CardRefused } from "./board";
 import { companyCard, takeOver, workerCardId } from "./company-board";
 import { ToolRefusal } from "./desk";
+import { senderPerson } from "./messaging-accounts";
 import { reviewOf } from "./reports";
 import { inSharedTopic, isOwnConversation } from "./shared";
 import { cardStands } from "./standing-work";
-import { tiedSubmission, turnPerson } from "./turn";
+import {
+  approveMessage,
+  askedThrough,
+  nameMessage,
+  questionOf,
+  tiedSubmission,
+  turnPerson,
+} from "./turn";
 
 // Who a Bot's turn acts for (ADR-029). The plugin says which turn, routine or card a call belongs
 // to, as Hermes told it; nothing the model writes takes part.
@@ -41,6 +58,7 @@ export interface TurnRef {
   session?: string | null | undefined;
   turn?: string | null | undefined;
   run?: Run | null | undefined;
+  sender?: Sender | null | undefined;
 }
 
 /** The person a routine's work is for, or null when nobody is on record. */
@@ -60,26 +78,32 @@ async function routinePerson(
 
 /**
  * Whether a webhook may start the routine, now that its run is on its way. Such a run reads what the
- * sender put in the call, and Hermes does not say which run was started by one, so all of them count.
+ * sender put in the call, and Hermes does not say which run was started by one, so all of them count,
+ * and so does a routine whose webhook cannot be read now.
  */
 async function startedFromOutside(source: ServerContext, botId: string, routineId: string) {
-  const { op, result } = await runHookAction(source, botId, { op: "read", routineId });
-  if (op !== "read" || result.status !== "ok") throw new Error("The routine's webhook is unknown.");
-  return result.hook?.on === true;
+  const read = await runHookAction(source, botId, { op: "read", routineId }).catch(() => null);
+  if (read?.op !== "read" || read.result.status !== "ok") return true;
+  return read.result.hook?.on === true;
 }
 
 /**
- * The account a run acts for, or null: nobody is on record, the card is another Bot's by now, or a
- * webhook starts the routine.
+ * Whose rights a run acts with, or null: nobody is on record, or the card is another Bot's by now. A
+ * routine a webhook starts has its person's without `manage`.
  */
-async function runAsker(source: ServerContext, botId: string, run: Run): Promise<string | null> {
+async function runAsker(source: ServerContext, botId: string, run: Run): Promise<Asker> {
   if (run.kind === "card") {
     const cardId = await workerCardId(source, botId, run.id);
-    const asker = await authorityOf(source.db, { kind: "card", cardId });
+    const asker = await standingBehind(source.db, { kind: "card", cardId });
     return asker && (await companyCard(source, cardId)).botId === botId ? asker : null;
   }
-  const person = await routinePerson(source, botId, run.id);
-  return person && !(await startedFromOutside(source, botId, run.id)) ? person : null;
+  const userId = await routinePerson(source, botId, run.id);
+  if (!userId) return null;
+  const recorded = await standingBehind(source.db, { kind: "routine", botId, routineId: run.id });
+  const outside =
+    (recorded !== null && typeof recorded === "object") ||
+    (await startedFromOutside(source, botId, run.id));
+  return outside ? { userId, outside: true } : userId;
 }
 
 /**
@@ -101,23 +125,42 @@ export async function personsTurn(
   return { profile: botId, person: own ? person : null };
 }
 
+/**
+ * Whose rights a Bot answers a teammate's question with: those of whoever stood behind the asking
+ * turn, while they may give this Bot work themselves. Null leaves the turn nobody's.
+ */
+async function questionAsker(
+  source: ServerContext,
+  botId: string,
+  submission: string | null,
+): Promise<Asker> {
+  const asker = (await questionOf(source.db, botId, submission))?.standing ?? null;
+  const userId = askerId(asker);
+  return userId && (await accessFor(source, userId)).may(botId, "assign") ? asker : null;
+}
+
 /** The Bot's turn as the caller of a procedure: its person, the one its work is for, or nobody. */
 export async function turnCaller(
   source: ServerContext,
   botId: string,
-  { session, turn, run }: TurnRef,
+  { session, turn, run, sender }: TurnRef,
   proof: () => Promise<string | null>,
 ): Promise<BotCaller> {
-  const person =
+  const started =
     session && turn
-      ? await turnPerson(source.db, () =>
-          tiedSubmission(source.db, { botId, session, turn }, proof),
-        )
+      ? await tiedSubmission(source.db, { botId, session, turn }, proof).catch(() => null)
       : null;
+  const person = await turnPerson(source.db, async () => started);
   if (person && session) return personsTurn(source, botId, session, person);
-  if (!run) return { profile: botId, person: null };
-  const userId = await runAsker(source, botId, run).catch(() => null);
-  return { profile: botId, person: null, ...(userId ? { work: { userId } } : {}) };
+  const asker = await (
+    run
+      ? runAsker(source, botId, run)
+      : sender && session && !started
+        ? senderPerson(source, botId, session, sender)
+        : questionAsker(source, botId, started)
+  ).catch(() => null);
+  const work = typeof asker === "string" ? { userId: asker } : asker;
+  return { profile: botId, person: null, ...(work ? { work } : {}) };
 }
 
 /**
@@ -224,9 +267,8 @@ export async function requireKeeper(source: ServerContext, caller: BotCaller): P
 
 /**
  * The Bots the caller's Bot may write to in this turn: an owner linked it to them, and the person
- * the turn acts for may talk with them. A turn nobody stands behind reaches none, so a Bot that
- * was asked by another answers it and starts no chain of its own. A link also crosses computers,
- * where the turn's other rights end.
+ * the turn acts for may talk with them. A turn nobody stands behind reaches none. A link also
+ * crosses computers, where the turn's other rights end.
  */
 export async function messageReach(
   source: ServerContext,
@@ -245,6 +287,20 @@ export async function messageReach(
       .filter(({ from, to }) => from === caller.profile && access.may(to, "message"))
       .map(({ to }) => to),
   );
+}
+
+/**
+ * Who stands behind the teammate a turn asks. Nobody when nobody stands behind the turn itself, or
+ * when it runs on another computer, whose word alone gives no Bot of the company's own any right.
+ */
+export async function standingPassedOn(source: ServerContext, caller: BotCaller): Promise<Asker> {
+  const access = await turnAccess(source, caller);
+  if (access.unasked || access.away) return null;
+  const standing = standingOf({ session: null, bot: caller });
+  // Several people's words stand in a shared conversation, so what it starts counts as outside work.
+  return caller.work?.shared && typeof standing === "string"
+    ? { userId: standing, outside: true }
+    : standing;
 }
 
 /** A side agent's session (`prompt.background`, `prompt.btw`), which is no conversation of its own. */
@@ -296,6 +352,34 @@ export const noReach = (name: string): ToolRefusal =>
     `You may not write to a Bot named ${name} in this turn. An owner links Bots in Organization, and the person you act for must be able to talk with that Bot too. Do your own part and say what is left.`,
   );
 
+/** The Bots the turn's own question came through, the first one leading; none without a question. */
+export async function questionLine(
+  source: ServerContext,
+  botId: string,
+  at: TurnRef,
+): Promise<readonly string[]> {
+  const line = await askedThrough(source.db, botId, at);
+  if (line) return line;
+  throw new ToolRefusal(
+    "Nobody's request stands behind this turn, so it writes to no other Bot. Answer with what you have.",
+  );
+}
+
+/** How many Bots one question may involve, the first that asked and the last that answers included. */
+const CHAIN_LIMIT = 4;
+
+/** Refuses to pass a question back to a Bot it came through, or on past {@link CHAIN_LIMIT}. */
+export function requireOpenLine(line: readonly string[], target: string, name: string): void {
+  if (line.includes(target))
+    throw new ToolRefusal(
+      `${name} is waiting for this answer, so it can't be asked. Answer with what you have and say what is missing.`,
+    );
+  if (line.length + 2 > CHAIN_LIMIT)
+    throw new ToolRefusal(
+      `This question already came through ${line.length} Bots, so it goes no further. Answer with what you have and say who should be asked.`,
+    );
+}
+
 /** The Bot a profile name on `botId`'s own Hermes home belongs to. */
 async function neighbour(db: Database, botId: string, profile: string): Promise<string | null> {
   const { installationId } = await activeBinding(db, botId);
@@ -326,7 +410,8 @@ async function isOwnReview(source: ServerContext, botId: string, run: Run | null
 
 /**
  * Lets a Bot change a skill. Those of a Bot several people work with reach all of them, so it takes
- * one who manages the Bot; the company's reach every Bot, so it takes an owner or the nightly review.
+ * one who manages the Bot; the company's reach every Bot, so it takes an owner, work an owner set or
+ * the nightly review.
  */
 export async function mayTeach(
   source: ServerContext,
@@ -336,10 +421,10 @@ export async function mayTeach(
 ): Promise<{ allowed: true }> {
   const access = await turnAccess(source, caller);
   if (company) {
-    if (!access.unasked && (access.owner || (await isOwnReview(source, caller.profile, run))))
+    if (!access.unasked && (access.ownersWork || (await isOwnReview(source, caller.profile, run))))
       return { allowed: true };
     throw new ToolRefusal(
-      "Every Bot of the company reads this skill, so only an owner has one changed. Do the task without saving it as a skill.",
+      "Every Bot of the company reads this skill, so only an owner, or a routine or card an owner set, has one changed. Do the task without saving it as a skill.",
     );
   }
   if (!access.unasked && access.may(caller.profile, "manage")) return { allowed: true };
@@ -364,25 +449,60 @@ export async function whoseNotes(
 /** What the plugin asks before Hermes's own `message_agent` sends to profiles of the Bot's home. */
 export const messageArgs = z.strictObject({ to: z.array(profileNameSchema).min(1).max(8) });
 
-/** Allows one `message_agent` call when every Bot it names may be written to, or none of it. */
+/**
+ * Allows one `message_agent` call when every Bot it names may be written to, or none of it. Hermes
+ * names the delivery only after this answer, so what it passes on waits for {@link noteDelivery}.
+ */
 export async function noteMessage(
   source: ServerContext,
   caller: BotCaller,
   { to }: z.infer<typeof messageArgs>,
+  at: TurnRef,
 ): Promise<{ allowed: true }> {
   const reach = await messageReach(source, caller);
   const asker = askerOf({ session: null, bot: caller });
+  const line = await questionLine(source, caller.profile, at);
+  const targets: string[] = [];
   for (const profile of to) {
     const target = await neighbour(source.db, caller.profile, profile);
     if (!target || !reach.has(target)) throw noReach(profile);
+    requireOpenLine(line, target, profile);
     await requireApart(source, target).catch(() => {
       throw new ToolRefusal(`${profile} can't take a message right now. Carry on without it.`);
     });
     // Hermes's own tool writes into the Bot Chat, which is one person's.
     if (!asker || !(await holdsBotChat(source.db, target, asker)))
       throw new ToolRefusal(`Reach ${profile} with ask_teammate in this turn.`);
+    targets.push(target);
   }
+  const standing = await standingPassedOn(source, caller);
+  if (standing)
+    for (const bot of targets)
+      approveMessage(source.db, caller.profile, at, {
+        bot,
+        standing,
+        line: [...line, caller.profile],
+      });
   return { allowed: true };
+}
+
+/** What the plugin reports once Hermes's `message_agent` has named a delivery; no model tool sends it. */
+export const deliveryArgs = z.strictObject({
+  to: profileNameSchema,
+  delivery: z.string().regex(teammates.HERMES_DELIVERY),
+});
+
+/** Gives the turn that delivery starts the person behind the message {@link noteMessage} allowed. */
+export async function noteDelivery(
+  source: ServerContext,
+  botId: string,
+  { to, delivery }: z.infer<typeof deliveryArgs>,
+  at: TurnRef,
+): Promise<{ recorded: boolean }> {
+  const target = await neighbour(source.db, botId, to);
+  return {
+    recorded: target !== null && nameMessage(source.db, botId, at, { target, delivery }),
+  };
 }
 
 /**
@@ -449,7 +569,7 @@ export async function requireCard(
       throw new ToolRefusal(
         `Another person asked for card ${native}, so this work adds nothing to it. Say in your result what it needs.`,
       );
-    if (as === "steer") await takeOver(source, cardId, asker);
+    if (as === "steer") await takeOver(source, cardId, standingOf({ session: null, bot: caller }));
     return cardId;
   } catch (error) {
     if (error instanceof CardGone || error instanceof CardRefused) throw noCard(native);
@@ -464,7 +584,8 @@ export async function noteWork(
 ): Promise<{ allowed: true }> {
   const { db } = source;
   const botId = caller.profile;
-  const asker = askerOf({ session: null, bot: caller });
+  const standing = standingOf({ session: null, bot: caller });
+  const asker = askerId(standing);
   switch (args.op) {
     case "may_schedule": {
       await requireHandover(source, caller, botId);
@@ -475,7 +596,7 @@ export async function noteWork(
           "Another person set this routine, so this work does not change it. Say in your result what should change.",
         );
       // Before the change: a run that starts meanwhile must not carry new words with old rights.
-      await recordAuthority(db, { kind: "routine", botId, routineId: args.id }, asker);
+      await recordAuthority(db, { kind: "routine", botId, routineId: args.id }, standing);
       break;
     }
     case "may_start":
@@ -483,6 +604,7 @@ export async function noteWork(
       // One run with other words does not change whose the routine is. Novogent's own reviews have
       // nobody on record, and the memory Bot's opens every memory, for its owner's words too.
       if (
+        caller.work?.outside ||
         (await authorityOf(db, { kind: "routine", botId, routineId: args.id })) !== asker ||
         (await isMemoryReview(source, botId, { kind: "routine", id: args.id }))
       )
@@ -510,13 +632,13 @@ export async function noteWork(
     case "scheduled":
       // First, so a routine whose result could not be kept private is left with nobody behind it.
       await keepResultPrivate(source, botId, args.id, asker);
-      await recordNewAuthority(db, { kind: "routine", botId, routineId: args.id }, asker);
+      await recordNewAuthority(db, { kind: "routine", botId, routineId: args.id }, standing);
       break;
     case "handed":
       await recordNewAuthority(
         db,
         { kind: "card", cardId: await workerCardId(source, botId, args.id) },
-        asker,
+        standing,
       );
       break;
   }

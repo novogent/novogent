@@ -228,7 +228,7 @@ export const botsRouter = {
       const shared = topic !== null && (await readSharedOne(context.db, topic)) !== null;
       const shown = (event: ChatEvent): ChatEvent =>
         event.type === "ask.open"
-          ? { ...event, ask: askFor(context.access, event.ask, shared) }
+          ? { ...event, ask: askFor(context.access, input.botId, event.ask, shared) }
           : seal.event(event);
       if (target.kind === "remote") {
         const done = new AbortController();

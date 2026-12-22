@@ -77,13 +77,13 @@ test("only a manager's save reaches the Bot, and it stops with the right", async
   assert.deepEqual(reached, []);
 });
 
-test("a manager opens no conversation, stops no turn, reads no secret or memory of the Bot", async () => {
+test("a manager opens no conversation, stops no turn, reaches no server password manager or memory of the Bot", async () => {
   const at = { botId: ada };
   const refused = [
     call(appRouter.bots.history, { ...at, limit: 10 }, as(manager)),
     call(appRouter.bots.stop, at, as(manager)),
     call(appRouter.topics.list, at, as(manager)),
-    call(appRouter.passwords.overview, at, as(manager)),
+    call(appRouter.passwords.lock, { ...at, source: "vault" }, as(manager)),
     call(appRouter.memory.list, at, as(manager)),
     call(appRouter.connections.connect, { ...at, connection: "notion" } as never, as(manager)),
   ];

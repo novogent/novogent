@@ -2,7 +2,7 @@ import { kanban } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 
 import type { Access } from "../access/access";
-import { authorityOf } from "../access/authority";
+import { authorityOf, keepingMark } from "../access/authority";
 import { seesCard } from "../access/filters";
 import type { Person } from "../context";
 import type { BlockedCard, HubBoard } from "../schemas/hub";
@@ -150,7 +150,10 @@ export async function answerCard(
       // The worker reads the words as its instructions, so they may narrow whose rights it has.
       const runsFor = (await authorityOf(source.db, { kind: "card", cardId: input.id })) ?? null;
       const next = botId ? await cardPerson(source, botId, runsFor, author.id) : runsFor;
-      if (next !== runsFor) await handTo(source, home, { id: input.id, cardId: id }, next);
+      if (next !== runsFor) {
+        const asker = await keepingMark(source.db, { kind: "card", cardId: input.id }, next);
+        await handTo(source, home, { id: input.id, cardId: id }, asker);
+      }
       const comment = await onBoard(source, home, {
         op: "comment",
         id,

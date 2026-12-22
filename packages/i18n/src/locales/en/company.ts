@@ -223,16 +223,46 @@ export const company = {
       bot: "{{bot}} decided",
       reversal: "{{name}} reversed a decision",
       reversalSomeone: "Reversed",
+      sentAllowed: "Sent without asking, as allowed",
       change: "{{name}} changed it",
       changeSomeone: "Changed",
     },
     draft: {
       title: "Message to {{to}}",
       send: "Send",
+      always: "Send, and allow from now on",
       cancel: "Cancel",
+      alwaysHint:
+        "Allowed from now on, {{bot}} sends this way without asking you: {{ways}}. This covers every message it sends that way, to anyone. Each one is recorded in Decisions, and you can take this back here.",
+      alwaysOnPage: "Open it to let {{bot}} send this way from now on.",
+    },
+    ways: {
+      himalaya: "email from the terminal",
+      gmail: "Gmail",
+      calendar: "calendar invitations",
+      xurlPost: "posts on X",
+      xurlDm: "direct messages on X",
+      imsg: "iMessage",
+      hermesSend: "messages through Hermes",
+      sms: "text messages",
+      call: "phone calls",
+      tool: "the tool {{name}}",
+    },
+    permission: {
+      title: "End this permission",
+      actionHint:
+        "{{bot}} may run {{action}} without asking. Once you end it, the Bot asks an owner again. What already ran stays.",
+      sendHint:
+        "{{bot}} may send this way without asking: {{ways}}. End it, and the next message waits for a person again. What already went out stays.",
+      end: "End permission",
+      endedToast: "Permission ended. {{bot}} has to ask again.",
+      see: "See the permission",
     },
     ownerAction: {
       allow: "Allow once",
+      always: "Allow from now on",
+      alwaysHint:
+        "Allowed from now on, {{bot}} runs {{action}} with your rights without asking, also with other values than the ones above. Where a setting keeps a change history, it names {{bot}}. You can take this back here.",
       decline: "Don’t allow",
       open: "Open it to read exactly what would run, then allow it or not.",
     },
@@ -464,7 +494,7 @@ export const company = {
       heading: "Outside the workspace",
       title: "Ask before a message leaves this workspace",
       footer:
-        "An email, an invitation, a post or a message to someone outside waits as a draft, and you send or cancel it. Turn this off to let your Bots send on their own. A Bot’s replies in a chat you connected, such as Telegram, always go out, and what a Bot sends from a browser or its own script can’t be held.",
+        "An email, an invitation, a post or a message to someone outside waits as a draft, and you send or cancel it. When you answer one, you can let that Bot send the same way from now on. Turn this off to let all your Bots send on their own. A Bot’s replies in a chat you connected, such as Telegram, always go out, and what a Bot sends from a browser or its own script can’t be held.",
     },
     save: "Save",
     saving: "Saving…",
@@ -1058,6 +1088,8 @@ export const company = {
     undoneHermesSettingToast: "Undone. The setting is back as it was before.",
     channelOwner: "{{name}} let {{id}} decide for {{bot}} on {{platform}}",
     channelOwnerRemoved: "{{name}} stopped {{id}} from deciding for {{bot}} on {{platform}}",
+    channelAccount: "{{name}} said {{id}} on {{platform}} is their own account, for {{bot}}",
+    channelAccountRemoved: "{{name}} unlinked {{id}} on {{platform}} from its person, for {{bot}}",
     channelOwnerUndo:
       "{{name}} undid a change to whether {{id}} decides for {{bot}} on {{platform}}",
     undoneChannelOwnerToast: "Undone. The people who decide there are as they were.",

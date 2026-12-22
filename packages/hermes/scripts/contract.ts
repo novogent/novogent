@@ -428,14 +428,37 @@ const [mine, again2] = await Promise.all([
 if (mine !== again2) fail(`two first opens made two chats: ${mine} and ${again2}`);
 if (!(await talk.personChats()).some(({ id }) => id === mine))
   fail("a person's own chat is not among the people's chats");
+/** While `asking` goes on, Hermes must name the turn in `session` by the delivery that started it. */
+async function namesDelivery<T>(
+  of: ReturnType<typeof hub.bot>,
+  session: string,
+  id: string,
+  asking: Promise<T>,
+): Promise<T> {
+  let done = false;
+  let named = false;
+  const end = asking.finally(() => {
+    done = true;
+  });
+  while (!done && !named) {
+    named = teammates.deliveryOf(await of.runningSubmission(session)) === id;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  const result = await end;
+  if (!named) fail("Hermes did not name a teammate's turn by its delivery");
+  return result;
+}
 const privateSent = {
   id: teammates.deliveryId(),
   message: "contract private ping",
   from: { profile: "bora", handle: "bora" },
 };
-const privateAnswer = await teammates.askTeammate(() => talk.relayTo(mine, privateSent), {
-  timeoutMs: 120_000,
-});
+const privateAnswer = await namesDelivery(
+  talk,
+  mine,
+  privateSent.id,
+  teammates.askTeammate(() => talk.relayTo(mine, privateSent), { timeoutMs: 120_000 }),
+);
 if (privateAnswer.status !== "answered" || !privateAnswer.reply.includes("contract private ping"))
   fail(`a teammate's message to a private chat came back ${JSON.stringify(privateAnswer)}`);
 if ((await talk.history({ limit: 20 })).rows.some((row) => row.text?.includes("contract private")))
@@ -616,14 +639,25 @@ const asked = {
   message: "contract teammate ping",
   from: { profile, handle: profile },
 };
-const answer = await teammates.askTeammate(() => hub.bot(teammate).relayDelivery(asked), {
-  timeoutMs: 120_000,
-});
+const answer = await namesDelivery(
+  hub.bot(teammate),
+  (await hub.bot(teammate).openBotChat()).storedSessionId ?? fail("the teammate has no Bot Chat"),
+  asked.id,
+  teammates.askTeammate(() => hub.bot(teammate).relayDelivery(asked), { timeoutMs: 120_000 }),
+);
 if (answer.status !== "answered" || !answer.reply.includes("contract teammate ping"))
   fail(`a teammate's delivery did not come back answered: ${JSON.stringify(answer)}`);
 const receipt = await hub.bot(teammate).relayDelivery(asked);
 if (receipt.status !== "settled")
   fail(`the same delivery id read back ${receipt.status}, not settled`);
+// Hermes's own `message_agent` delivers the same way, under an id of twice the length.
+const longer = { ...asked, id: teammates.deliveryId() + teammates.deliveryId() };
+await namesDelivery(
+  hub.bot(teammate),
+  (await hub.bot(teammate).openBotChat()).storedSessionId ?? fail("the teammate has no Bot Chat"),
+  longer.id,
+  teammates.askTeammate(() => hub.bot(teammate).relayDelivery(longer), { timeoutMs: 120_000 }),
+);
 console.log(`teammate: ${profile} asked ${teammate} from outside its Bot Chat and read the reply`);
 
 // Learning: with memory approval on, a memory write waits in Hermes's store until Hermes's own

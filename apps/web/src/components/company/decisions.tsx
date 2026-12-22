@@ -1,12 +1,15 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { OWN_ANSWER, type DecisionView } from "@novogent/api/schemas/company";
+import { FROM_NOW_ON, OWN_ANSWER, type DecisionView } from "@novogent/api/schemas/company";
 import {
+  allowsFromNowOn,
   answeredInOwnWords,
   dateFormat,
   decisionAmount,
   decisionState,
   optionLabel,
   reversalOptions,
+  sendWays,
+  sentUnder,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -43,6 +46,7 @@ import {
 import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
+import { useBotRights } from "@/components/bot-page/rights";
 import { Markdown } from "@/components/chat/markdown";
 // The open decision draws these two kinds with their own cards, which read this file's words in
 // turn; the cycle is safe because neither side touches the other while its module loads.
@@ -61,6 +65,29 @@ import { client, orpc } from "@/utils/orpc";
 /** Whether an escalation holds one of Novogent's actions, which runs once an owner allows it. */
 const holdsAction = (view: Pick<DecisionView, "kind" | "data">) =>
   view.kind === "escalation" && Boolean(view.data?.action);
+
+/** The name of the action an escalation holds, as the API spells it. */
+const actionName = (view: Pick<DecisionView, "data">): string => {
+  const action = view.data?.action;
+  return typeof action === "object" && action !== null && "name" in action
+    ? String(action.name)
+    : "";
+};
+
+/** The words for each kind of sending command the plugin names (hermes-plugin/sends.py). */
+const COMMAND_WAYS = {
+  "terminal:himalaya": "himalaya",
+  "terminal:gmail": "gmail",
+  "terminal:calendar": "calendar",
+  "terminal:xurl-post": "xurlPost",
+  "terminal:xurl-dm": "xurlDm",
+  "terminal:imsg": "imsg",
+  "terminal:hermes-send": "hermesSend",
+  "terminal:sms": "sms",
+  "terminal:call": "call",
+} as const;
+const isCommandWay = (way: string): way is keyof typeof COMMAND_WAYS =>
+  Object.hasOwn(COMMAND_WAYS, way);
 
 /** A week, in milliseconds: a deadline nearer than this reads as its weekday. */
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -115,11 +142,11 @@ export function useDecisionWords() {
     // The answers to a draft, a takeover and an owner's action are Novogent's own, so they read in
     // the person's language.
     const option = (view: DecisionView, id: string | null): string | null =>
-      view.kind === "draft" && (id === "send" || id === "cancel")
+      view.kind === "draft" && (id === "send" || id === FROM_NOW_ON || id === "cancel")
         ? t(`company.decisions.draft.${id}`)
         : view.kind === "takeover" && (id === "done" || id === "declined")
           ? t(`company.decisions.takeover.${id}`)
-          : holdsAction(view) && (id === "allow" || id === "decline")
+          : holdsAction(view) && (id === "allow" || id === FROM_NOW_ON || id === "decline")
             ? t(`company.decisions.ownerAction.${id}`)
             : view.kind === "rule" &&
                 (id === "keep" ||
@@ -132,6 +159,17 @@ export function useDecisionWords() {
     /** What was decided: the chosen option, or the person's own words where they picked none. */
     const chosenIn = (view: DecisionView): string | null =>
       answeredInOwnWords(view) ? view.note : option(view, view.choice);
+    /** The ways of sending a held draft holds, as a person reads them. */
+    const ways = (view: DecisionView): string =>
+      new Intl.ListFormat(language, { type: "conjunction" }).format(
+        sendWays(view).map((way) =>
+          isCommandWay(way)
+            ? t(`company.decisions.ways.${COMMAND_WAYS[way]}`)
+            : t("company.decisions.ways.tool", {
+                name: way.replace(/^(?:mcp|connectors)__|^terminal:/, "").replaceAll("__", " · "),
+              }),
+        ),
+      );
     const person = (view: DecisionView) => view.settledBy?.name ?? view.actor.name;
     const state = (view: DecisionView): string => {
       const chosen = option(view, view.choice) ?? "";
@@ -146,6 +184,7 @@ export function useDecisionWords() {
         case "waiting":
           return t("company.decisions.state.waiting");
         case "answered": {
+          if (sentUnder(view)) return t("company.decisions.state.sentAllowed");
           const name = person(view);
           if (answeredInOwnWords(view))
             return name
@@ -226,6 +265,7 @@ export function useDecisionWords() {
     return {
       title,
       option,
+      ways,
       chosen: chosenIn,
       state,
       line,
@@ -313,7 +353,9 @@ export function WaitingDot({ large = false }: { large?: boolean }) {
 }
 
 /** Reverses a settled decision, to another option when `choice` names one, and tells its Bot. */
-function useReverse(view: Pick<DecisionView, "id" | "bot">) {
+function useReverse(
+  view: Pick<DecisionView, "id" | "bot" | "choice" | "settledBy" | "reversedBy">,
+) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const botName = useBotNames();
@@ -323,6 +365,10 @@ function useReverse(view: Pick<DecisionView, "id" | "bot">) {
     onSuccess: (reversed) => {
       void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
       refreshDecisionLists(queryClient);
+      if (allowsFromNowOn(view)) {
+        toast(t("company.decisions.permission.endedToast", { bot: botName(reversed.bot) }));
+        return;
+      }
       toast(
         t(
           reversed.delivered ? "company.decisions.reversedToast" : "company.decisions.notDelivered",
@@ -718,6 +764,7 @@ export function DecisionDetail({ view, titled = true }: { view: DecisionView; ti
       {waiting ? <Answer view={view} bot={bot} /> : null}
       {!waiting &&
       ((view.kind === "escalation" && !holdsAction(view)) ||
+        allowsFromNowOn(view) ||
         (view.kind === "decision" && !view.reversedBy)) ? (
         <Reverse view={view} bot={bot} />
       ) : null}
@@ -899,6 +946,18 @@ export function DecisionSum({ view, className }: { view: DecisionView; className
 const WRAPPING_BUTTON =
   "h-auto min-h-10 py-2 whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11";
 
+/**
+ * The answers the person may give: letting a Bot send on its own from now on reaches everybody's
+ * turns with it, so only whoever manages the Bot is offered it.
+ */
+function useOffered(view: Pick<DecisionView, "kind" | "bot" | "options"> | undefined) {
+  const { may } = useBotRights(view?.bot ?? "");
+  const options = view?.options ?? [];
+  return view?.kind === "draft" && !may("manage")
+    ? options.filter((option) => option.id !== FROM_NOW_ON)
+    : options;
+}
+
 /** Whether only an owner of the installation may answer the decision and the person here is none. */
 function useOwnersOnly(view: DecisionView | undefined): boolean {
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
@@ -1006,6 +1065,7 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
   const [writing, setWriting] = useState<boolean | null>(null);
   const headId = useId();
   const ownersOnly = useOwnersOnly(view);
+  const options = useOffered(view);
   if (writing)
     return (
       <section aria-labelledby={headId} className="flex flex-col gap-2 px-3">
@@ -1046,7 +1106,7 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
         </Field>
       )}
       <div role="group" aria-labelledby={headId} className="flex flex-col gap-2">
-        {view.options.map((option) => {
+        {options.map((option) => {
           const recommended = option.id === view.recommendation;
           return (
             <button
@@ -1054,12 +1114,13 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
               id={`option-${option.id}`}
               type="button"
               disabled={answer.isPending || ownersOnly}
+              aria-describedby={option.id === FROM_NOW_ON ? "from-now-on" : undefined}
               onClick={() =>
                 answer.mutate({
                   choice: option.id,
                   ...(note.trim() ? { note } : {}),
-                  // `DecisionDetail` prints the call above these buttons.
-                  ...(holdsAction(view) && option.id === "allow"
+                  // `DecisionDetail` prints the call or the message above these buttons.
+                  ...(option.id === FROM_NOW_ON || (holdsAction(view) && option.id === "allow")
                     ? { callShown: true as const }
                     : {}),
                 })
@@ -1092,6 +1153,16 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
           );
         })}
       </div>
+      {!ownersOnly && options.some((option) => option.id === FROM_NOW_ON) ? (
+        <p
+          id="from-now-on"
+          className="mx-1.5 text-caption text-pretty break-words text-ink-2 compact:text-footnote"
+        >
+          {holdsAction(view)
+            ? t("company.decisions.ownerAction.alwaysHint", { bot, action: actionName(view) })
+            : t("company.decisions.draft.alwaysHint", { bot, ways: words.ways(view) })}
+        </p>
+      ) : null}
       {ownersOnly ? (
         <OwnersOnlyNote />
       ) : view.kind === "escalation" ? (
@@ -1136,6 +1207,7 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
   const option = words.chosen(view);
   const at = view.settledAt ?? view.createdAt;
   const closed = decisionState(view) === "closed";
+  const under = sentUnder(view);
   const by = closed
     ? t(view.kind === "rule" ? "rules.decision.replaced" : "company.decisions.decidedByCard", {
         when: words.moment(at),
@@ -1178,10 +1250,19 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
                 : "font-heading text-body font-medium compact:text-title",
             )}
           >
-            {option ?? words.state(view)}
+            {under ? words.state(view) : (option ?? words.state(view))}
           </span>
           <span className="text-footnote text-ink-2 compact:text-subhead">{by}</span>
         </span>
+        {under ? (
+          <Link
+            to="/company/decisions/$decisionId"
+            params={{ decisionId: under }}
+            className="shrink-0 text-footnote font-medium underline-offset-2 hover:underline compact:text-subhead"
+          >
+            {t("company.decisions.permission.see")}
+          </Link>
+        ) : null}
       </div>
       {delivers && !closed && view.status === "settled" && bot ? (
         <p
@@ -1264,10 +1345,13 @@ function Facts({ view }: { view: DecisionView }) {
 
 /**
  * Reversing a settled decision: an answered escalation changes to any other option or to the
- * person's own words, a Bot's own decision is reversed once. The Bot hears of it either way.
+ * person's own words, a Bot's own decision is reversed once, and what a Bot was allowed from now on
+ * ends. The Bot hears of it either way.
  */
 function Reverse({ view, bot }: { view: DecisionView; bot: string }) {
   const { t } = useTranslation();
+  const words = useDecisionWords();
+  const lasting = allowsFromNowOn(view);
   const [why, setWhy] = useState("");
   const [writing, setWriting] = useState<boolean | null>(null);
   const headId = useId();
@@ -1289,10 +1373,14 @@ function Reverse({ view, bot }: { view: DecisionView; bot: string }) {
     <section id="decision-reverse" aria-labelledby={headId} className="flex flex-col gap-2.5 px-3">
       <div>
         <h3 id={headId} className={DETAIL_HEADING}>
-          {t("company.decisions.reverse")}
+          {lasting ? t("company.decisions.permission.title") : t("company.decisions.reverse")}
         </h3>
-        <p className="mt-0.5 text-footnote text-pretty text-ink-2 compact:text-subhead">
-          {t("company.decisions.reverseHint", { bot })}
+        <p className="mt-0.5 text-footnote text-pretty break-words text-ink-2 compact:text-subhead">
+          {!lasting
+            ? t("company.decisions.reverseHint", { bot })
+            : holdsAction(view)
+              ? t("company.decisions.permission.actionHint", { bot, action: actionName(view) })
+              : t("company.decisions.permission.sendHint", { bot, ways: words.ways(view) })}
         </p>
       </div>
       {writing ? (
@@ -1322,7 +1410,7 @@ function Reverse({ view, bot }: { view: DecisionView; bot: string }) {
             )}
           </Field>
           <div className="flex flex-wrap gap-2">
-            {view.kind === "escalation" ? (
+            {view.kind === "escalation" && !lasting ? (
               <>
                 {reversalOptions(view, current).map((option) => (
                   // A Bot writes the options, so a long one wraps instead of running out of the card.
@@ -1345,7 +1433,9 @@ function Reverse({ view, bot }: { view: DecisionView; bot: string }) {
               </>
             ) : (
               <Button icon={<Undo2 aria-hidden />} busy={reverse.isPending} onClick={() => run()}>
-                {t("company.decisions.reverseBot")}
+                {lasting
+                  ? t("company.decisions.permission.end")
+                  : t("company.decisions.reverseBot")}
               </Button>
             )}
           </div>
@@ -1489,6 +1579,7 @@ export function EscalationCard({
   const [writing, setWriting] = useState<boolean | null>(null);
   // A request for the owner shows its options to everyone, and only the owner can pick one.
   const ownersOnly = useOwnersOnly(view);
+  const offered = useOffered(view);
   const heading = view ? words.title(view) : (title ?? t("company.decisions.detailTitle"));
 
   return (
@@ -1527,22 +1618,25 @@ export function EscalationCard({
               aria-label={t("company.decisions.answer")}
               className="flex flex-wrap gap-2"
             >
-              {view.options.map((option) => (
-                <Button
-                  key={option.id}
-                  variant={option.id === view.recommendation ? "primary" : "secondary"}
-                  name="answer"
-                  value={option.id}
-                  disabled={answer.isPending || ownersOnly}
-                  onClick={() => answer.mutate({ choice: option.id })}
-                  className={WRAPPING_BUTTON}
-                >
-                  {words.option(view, option.id) ?? option.label}
-                  {option.id === view.recommendation ? (
-                    <span className="sr-only">, {t("company.decisions.recommended")}</span>
-                  ) : null}
-                </Button>
-              ))}
+              {/* What lasts is allowed on the decision's page, where its reach is spelled out. */}
+              {view.options
+                .filter((option) => option.id !== FROM_NOW_ON)
+                .map((option) => (
+                  <Button
+                    key={option.id}
+                    variant={option.id === view.recommendation ? "primary" : "secondary"}
+                    name="answer"
+                    value={option.id}
+                    disabled={answer.isPending || ownersOnly}
+                    onClick={() => answer.mutate({ choice: option.id })}
+                    className={WRAPPING_BUTTON}
+                  >
+                    {words.option(view, option.id) ?? option.label}
+                    {option.id === view.recommendation ? (
+                      <span className="sr-only">, {t("company.decisions.recommended")}</span>
+                    ) : null}
+                  </Button>
+                ))}
               {view.kind === "escalation" && !ownersOnly ? (
                 <WriteAnswer
                   disabled={answer.isPending}
@@ -1557,6 +1651,10 @@ export function EscalationCard({
           ) : holdsAction(view) ? (
             <p className="text-footnote text-pretty text-ink-2" data-note="owner-action">
               {t("company.decisions.ownerAction.open")}
+            </p>
+          ) : offered.some((option) => option.id === FROM_NOW_ON) ? (
+            <p className="text-footnote text-pretty text-ink-2" data-note="from-now-on">
+              {t("company.decisions.draft.alwaysOnPage", { bot: words.botName(view.bot) })}
             </p>
           ) : null}
           {view.deadline !== null ? (

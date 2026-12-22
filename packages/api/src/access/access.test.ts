@@ -268,17 +268,25 @@ test("a turn nobody asked for reads what the Bot is set to, and no work, not eve
   assert.equal(await viewerOf(store.db, routine), "olga");
 });
 
-test("an owner's routine changes only the Bots the owner was given by name to manage", async () => {
-  const olga = await testPerson(store.db, "olga", { owner: true });
-  await testGrant(store.db, "olga", ada, "assign");
-  const caller = { profile: ada, person: null, work: { userId: "olga" } };
+test("an owner's routine manages every Bot, and one with outside words or shared readers does not", async () => {
+  await testPerson(store.db, "olga", { owner: true });
+  await testGrant(store.db, "olga", ada, "assign", "share");
+  const work = { userId: "olga" } as const;
+  const caller = { profile: ada, person: null, work };
   const instruct = (context: Context) =>
     code(call(appRouter.botAdmin.setInstructions, { botId: ada, soul: "Be brief" }, { context }));
-  assert.equal(await instruct(contextOf(null, caller)), "FORBIDDEN");
+  const outside = contextOf(null, { ...caller, work: { ...work, outside: true } });
+  const shared = contextOf(null, { ...caller, work: { ...work, shared: true } });
+  assert.equal(await instruct(outside), "FORBIDDEN");
+  assert.equal(await instruct(shared), "FORBIDDEN");
   assert.deepEqual(reached, []);
-  assert.notEqual(await instruct(contextOf(olga)), "FORBIDDEN", "the owner does it themselves");
-  await testGrant(store.db, "olga", ada, "assign", "manage");
   assert.notEqual(await instruct(contextOf(null, caller)), "FORBIDDEN");
+  const routine = await accessOf(contextOf(null, caller));
+  assert.equal(routine?.may(bora, "manage"), true);
+  assert.equal(routine?.owner, false);
+  await testGrant(store.db, "olga", ada, "assign", "share", "manage");
+  assert.equal(await instruct(outside), "FORBIDDEN", "not even by name");
+  assert.notEqual(await instruct(shared), "FORBIDDEN");
 });
 
 test("a Bot on another computer acts on the Bots there, and never as an owner", async (t) => {

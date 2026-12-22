@@ -1,4 +1,9 @@
-import type { AllowedPerson, Platform, PlatformField } from "@novogent/api/schemas/messaging";
+import type {
+  AllowedPerson,
+  MessagingOverview,
+  Platform,
+  PlatformField,
+} from "@novogent/api/schemas/messaging";
 import type { AccessRequestsState } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
@@ -31,15 +36,14 @@ import { People } from "./people";
 export function PlatformScreen({
   bot,
   platform,
-  owners,
+  overview,
   canManage,
   access,
   allowed,
 }: {
   bot: ScreenBot;
   platform: Platform;
-  /** Who decides there, by the platform's own ids. */
-  owners: readonly string[];
+  overview: MessagingOverview;
   canManage: boolean;
   access: AccessRequestsState;
   allowed: AllowedPerson[];
@@ -100,7 +104,7 @@ export function PlatformScreen({
           name={bot.name}
           platform={platform.id}
           platformName={platform.name}
-          owners={owners}
+          overview={overview}
         />
       ) : null}
     </div>

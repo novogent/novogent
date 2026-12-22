@@ -1,8 +1,10 @@
+import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import type { Access } from "../access/access";
 import { viewStyles } from "../company/page-styles";
 import { ViewNotFound, viewDesk } from "../company/views";
-import { protectedProcedure, signedInProcedure, superadminProcedure } from "../index";
+import { protectedProcedure, signedInProcedure } from "../index";
 import {
   drawnViewSchema,
   saveViewInputSchema,
@@ -13,8 +15,17 @@ import {
 } from "../schemas/views";
 
 // Views (ADR-025): the pages a Bot registers to draw a reply's data. A view runs its script beside
-// everyone's replies and its words reach every Bot that looks for one, so only an owner saves and
-// removes one, a Bot in a turn an owner started included; a removal keeps the replies already drawn.
+// everyone's replies and its words reach every Bot that looks for one, so only an owner, or a Bot in
+// work an owner set, saves and removes one; every change has its undo, and a removal keeps the
+// replies already drawn.
+
+function requireOwnersWork(access: Access): void {
+  if (access.ownersWork) return;
+  throw new ORPCError("FORBIDDEN", {
+    message:
+      "Every Bot uses a view, so only an owner, or a routine or card an owner set, changes one.",
+  });
+}
 
 export const viewsRouter = {
   /** Every registered view with its data's JSON Schema; its page is read with `views.version`. */
@@ -58,17 +69,21 @@ export const viewsRouter = {
    * page reads the data from `window.novogent.data`; the sample must meet the schema. Replies
    * already drawn keep the version they were written with. The page loads nothing from the web.
    */
-  save: superadminProcedure
+  save: protectedProcedure
     .input(saveViewInputSchema)
     .output(viewSummarySchema)
-    .handler(({ context, input }) => viewDesk(context.db).save(context.actor, input)),
+    .handler(({ context, input }) => {
+      requireOwnersWork(context.access);
+      return viewDesk(context.db).save(context.actor, input);
+    }),
 
   /** Takes a view away from new replies; the replies drawn with it keep their page. */
-  remove: superadminProcedure
+  remove: protectedProcedure
     .input(z.object({ name: viewNameSchema }))
     .output(z.array(viewSummarySchema))
     .errors({ NOT_FOUND: {} })
     .handler(async ({ context, input, errors }) => {
+      requireOwnersWork(context.access);
       const desk = viewDesk(context.db);
       try {
         await desk.remove(context.actor, input.name);

@@ -159,6 +159,8 @@ async function behindOf(
   const caller = await read().catch(() => null);
   // What one participant told the Bot alone stays out of a conversation others read, both ways.
   if (caller?.work?.shared) return { kind: "shared" };
+  // Work whose words somebody outside may have written reads and saves as nobody's does.
+  if (caller?.work?.outside) return { kind: "nobody" };
   const person =
     caller?.person ?? (caller?.work ? await currentPerson(options, caller.work.userId) : null);
   // A card's worker writes what every Bot recalls, so somebody who may give work stands behind it.
@@ -412,7 +414,7 @@ export async function runMemoryOp(
     const title = "session_title" in call.args ? call.args.session_title : null;
     const session = await checkedSession(options, botId, sessionId, title, behind);
     const from = await turn.caller().catch(() => null);
-    if (from?.work?.shared && call.op !== "cards") return { context: "" };
+    if ((from?.work?.shared || from?.work?.outside) && call.op !== "cards") return { context: "" };
     const caller = async () => (await turn.caller()).person;
     const named =
       "author" in call.args
@@ -424,10 +426,12 @@ export async function runMemoryOp(
             caller,
           )
         : null;
-    // A routine's turn names no writer; it recalls for the person it runs for.
+    // Work recalls for the person it runs for: a routine's turn names no writer, and a messaging
+    // app's names them as a guest.
     const author =
-      named ??
-      (call.op === "recall" && behind.kind === "person" ? { id: `person:${behind.userId}` } : null);
+      call.op === "recall" && behind.kind === "person" && (from?.work || !named)
+        ? { id: `person:${behind.userId}` }
+        : named;
     switch (call.op) {
       case "cards":
         return {

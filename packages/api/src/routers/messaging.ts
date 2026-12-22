@@ -2,11 +2,12 @@ import type { Actor } from "@novogent/db/audit";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { currentPerson } from "../access/access";
 import { onOwnDevice, ownDevice } from "../access/own-device";
 import { runMessagingAction, runScanAction } from "../company/ability-dispatch";
 import { requestsChanged } from "../company/access-requests";
 import { NotKeptApart, requireApart } from "../company/apart";
-import { recordChannelOwners } from "../company/audit";
+import { recordChannelOwners, replacedChannelOwner } from "../company/audit";
 import { BindingError } from "../company/bindings";
 import {
   changeChannel,
@@ -16,6 +17,7 @@ import {
   whatsappIdentity,
 } from "../company/channel-owner";
 import { directoryParts, type CompanySource } from "../company/installations";
+import { accountOn, accountsOf, PROVEN_SENDERS } from "../company/messaging-accounts";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import {
@@ -160,8 +162,34 @@ export async function companySetups(
 }
 
 /**
+ * Whose account the change makes the one it names, or undefined when it leaves that as it is. An
+ * undo gives it back to whoever had it, while they still have an account here.
+ */
+async function accountChange(
+  context: CompanySource & { actor: Actor },
+  { platform, owner, removeOwner, mine }: z.output<typeof platformSaveInputSchema>,
+  undoes: string | null,
+) {
+  const { actor, db } = context;
+  if (mine !== undefined && (owner === undefined || actor.kind !== "person"))
+    throw new ORPCError("BAD_REQUEST", { message: "A person says whose account they name" });
+  if (mine && !PROVEN_SENDERS.includes(platform))
+    throw new ORPCError("BAD_REQUEST", { message: "This platform does not prove who writes" });
+  const id = owner ?? removeOwner;
+  if (id === undefined) return undefined;
+  const named = owner !== undefined;
+  if (undoes) {
+    const held = (await replacedChannelOwner(db, undoes))?.account ?? null;
+    return { id, named, userId: held && (await currentPerson(context, held)) ? held : null };
+  }
+  if (!named) return { id, named, userId: null };
+  return mine === undefined ? undefined : { id, named, userId: mine ? actor.id : null };
+}
+
+/**
  * Saves a change of one platform at the Bot's host, and records who was named or removed there as
- * somebody who decides. `ownersChanged` is false when the platform's lists said so already.
+ * somebody who decides, and whose account it is. `ownersChanged` is false when all of it was so
+ * already.
  */
 export async function changePlatform(
   context: CompanySource & { actor: Actor },
@@ -169,7 +197,8 @@ export async function changePlatform(
   undoes: string | null = null,
   signal?: AbortSignal,
 ): Promise<{ result: PlatformSaveResult; ownersChanged: boolean }> {
-  const { botId, ...change } = input;
+  const { botId, mine: _, ...change } = input;
+  const account = await accountChange(context, input, undoes);
   const save = async (apart: boolean) => {
     const reply = await runMessagingAction(
       context,
@@ -207,9 +236,9 @@ export async function changePlatform(
   if (!("status" in saved)) {
     if (!saved.ok) return { result: saved, ownersChanged: false };
     const { owners = [], ...result } = saved;
-    if (owners.length > 0)
-      await recordChannelOwners(context.db, context.actor, input, owners, undoes);
-    return { result, ownersChanged: owners.length > 0 };
+    const { db, actor } = context;
+    const ownersChanged = await recordChannelOwners(db, actor, input, owners, undoes, account);
+    return { result, ownersChanged };
   }
   if (saved.status === "letsIn") throw new BindingError("mismatch");
   if (saved.status === "notListed")
@@ -235,7 +264,7 @@ export const messagingRouter = {
     .output(messagingOverviewSchema)
     .handler(async ({ input, context, signal }) => {
       const canManage = context.person?.superadmin === true;
-      return observeWhatsApp(context.db, input.botId, async () => {
+      const overview = await observeWhatsApp(context.db, input.botId, async () => {
         const reply = await runMessagingAction(
           context,
           input.botId,
@@ -246,6 +275,14 @@ export const messagingRouter = {
           throw new BindingError("mismatch");
         return reply.overview;
       });
+      const held = canManage ? await accountsOf(context.db, input.botId) : [];
+      const accounts = Object.fromEntries(
+        [...held].map(([platform, rows]) => [
+          platform,
+          rows.map(({ id, name, userId }) => ({ id, name, mine: userId === context.person?.id })),
+        ]),
+      );
+      return { ...overview, accounts, provesSender: [...PROVEN_SENDERS] };
     }),
 
   /** The Bot's setups in flight; the superadmin's only, since a code lets its scanner in. */
@@ -392,7 +429,8 @@ export const messagingRouter = {
    * again or removes it. A Bot's own input sets only where it posts and how it answers;
    * credentials, addresses and who is let in come from a person. For Telegram and WhatsApp it takes
    * only `owner`, who runs every command there and answers the steps that wait for approval, and
-   * `removeOwner`, who no longer does; the change log records both.
+   * `removeOwner`, who no longer does. With `mine` the owner says that account is their own, and what
+   * it writes to the Bot alone is their work from then on. The change log records all three.
    */
   savePlatform: letsIn
     .input(platformSaveInputSchema)
@@ -477,8 +515,8 @@ export const messagingRouter = {
     }),
 
   /**
-   * Stops letting someone in on one platform; they would have to ask again. If they decided there,
-   * they no longer do, which the change log records.
+   * Stops letting someone in on one platform; they would have to ask again. If they decided there or
+   * the account was somebody's own, neither holds any more, which the change log records.
    */
   revoke: superadminProcedure
     .input(revokeInputSchema)
@@ -487,8 +525,9 @@ export const messagingRouter = {
       const { botId, ...person } = input;
       const reply = await runMessagingAction(context, botId, { op: "revoke", ...person }, signal);
       if (reply.op !== "revoke") throw new BindingError("mismatch");
-      if (reply.owners)
-        await recordChannelOwners(context.db, context.actor, input, reply.owners, null);
+      const { db, actor } = context;
+      const gone = { id: accountOn(input.platform, input.userId), named: false, userId: null };
+      await recordChannelOwners(db, actor, input, reply.owners ?? [], null, gone);
       if (reply.ok) requestsChanged(context.db);
       return { ok: reply.ok };
     }),

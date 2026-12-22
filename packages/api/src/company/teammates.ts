@@ -14,7 +14,9 @@ import { locateProfile } from "./profile-dispatch";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import { ToolRefusal } from "./desk";
 import { shownName } from "./organization";
-import { noReach } from "./origin";
+import { noReach, requireOpenLine } from "./origin";
+import { dropQuestion, keepQuestion } from "./turn";
+import type { Asker } from "../access/authority";
 
 /** `ask_teammate`: a question from a topic or across installations. */
 export const teammateArgs = z.object({
@@ -57,6 +59,10 @@ export interface Asking {
   reach: () => Promise<ReadonlySet<string>>;
   /** The account the turn acts for: the teammate is asked in that person's own conversation. */
   asker: () => Promise<string | null>;
+  /** Who stands behind the teammate's turn, read right before the question is sent. */
+  standing: () => Promise<Asker>;
+  /** The Bots this turn's own question came through, the first one leading; none without one. */
+  line: readonly string[];
   timeoutMs?: number;
   now?: number;
   signal?: AbortSignal;
@@ -66,14 +72,17 @@ export interface Asking {
  * Asks `teammate` as `botId` and answers with its reply. The question shows as that Bot's message
  * in the teammate's conversation with the person the turn acts for; the asking turn waits for the
  * reply. Where that is the teammate's Bot Chat, on one installation, Hermes owns delivery from Bot
- * Chat through `message_agent`.
+ * Chat through `message_agent`, except in a turn a teammate asked for: `message_agent` brings its
+ * reply only after the turn, too late for the answer the asking Bot waits for.
  */
 export async function askTeammate(
   source: CompanySource,
   botId: string,
   args: TeammateArgs,
-  { session, turn, reach, asker, timeoutMs = ASK_TIMEOUT_MS, now = Date.now(), signal }: Asking,
+  asking: Asking,
 ): Promise<Record<string, unknown>> {
+  const { session, turn, reach, asker, standing, line, signal } = asking;
+  const { timeoutMs = ASK_TIMEOUT_MS, now = Date.now() } = asking;
   const { bots, complete } = await companyDirectory(source);
   const sender = bots.find((bot) => bot.id === botId);
   if (!sender) throw new ToolRefusal("The asking Bot is no longer available.");
@@ -109,12 +118,13 @@ export async function askTeammate(
     );
   if (target.id === botId) throw new ToolRefusal("You can't ask yourself; pick a teammate.");
   if (!may.has(target.id)) throw noReach(args.teammate);
+  requireOpenLine(line, target.id, shownName(target.name));
   const from = await locateProfile(source, botId);
   const to = await locateProfile(source, target.id);
   const across = to.bot.installationId !== from.bot.installationId;
   const person = await asker();
   const topic = person ? await conversationFor(source, target.id, person, null) : null;
-  if (session && !across && topic === null) {
+  if (session && !across && topic === null && line.length === 0) {
     const chat = await runTeammateAction(source, botId, { op: "canonical", session }, signal);
     if (chat.op !== "canonical" || chat.main)
       throw new ToolRefusal("This is your Bot Chat: reach a teammate with message_agent here.");
@@ -163,7 +173,17 @@ export async function askTeammate(
         recorded = true;
       }
       // The later calls of one delivery only read its receipt.
-      if (!sent && !(await reach()).has(target.id)) throw noReach(args.teammate);
+      if (!sent) {
+        const behind = await standing();
+        if (!(await reach()).has(target.id)) throw noReach(args.teammate);
+        // Another computer's word on which question it answers would prove nothing.
+        if (behind && !across)
+          keepQuestion(source.db, id, {
+            bot: target.id,
+            standing: behind,
+            line: [...line, botId],
+          });
+      }
       const result = await runTeammateAction(
         source,
         target.id,
@@ -179,6 +199,8 @@ export async function askTeammate(
       timeoutMs,
     },
   );
+  // One still at work keeps the person it works for until it is done.
+  if (answer.status !== "waiting") dropQuestion(source.db, id);
   const name = shownName(target.name);
   switch (answer.status) {
     case "answered":

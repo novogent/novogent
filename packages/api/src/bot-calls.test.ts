@@ -8,7 +8,7 @@ import { createAuth, type Session } from "@novogent/auth";
 import { BOT_RIGHTS } from "@novogent/auth/bot-access";
 import { createInvitation } from "@novogent/auth/invitations";
 import { user } from "@novogent/db/schema/auth";
-import { auditEntry } from "@novogent/db/schema/company";
+import { auditEntry, companyAppearance, decision } from "@novogent/db/schema/company";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { BOT_HUES } from "@novogent/tokens";
 import { eq } from "drizzle-orm";
@@ -44,9 +44,10 @@ import { ToolRefusal } from "./company/desk";
 import { CompanyHermes } from "./company/installations";
 import { botIdOf } from "./company/identity";
 import { bindTestProfiles } from "./company/identity.fixtures";
-import type { Person, ServerContext } from "./context";
+import type { BotCaller, Person, ServerContext } from "./context";
 import { protectedProcedure, superadminProcedure } from "./index";
 import { appRouter } from "./routers";
+import { FROM_NOW_ON } from "./schemas/company";
 import { whatsAppStartInputSchema } from "./schemas/messaging";
 import { SCAN_ACTIONS } from "./schemas/scan-requests";
 import { secret } from "./schemas/secret";
@@ -199,6 +200,55 @@ test("the owner's request changes an owner's setting through the Bot; a member's
   );
 });
 
+test("an action allowed from now on runs as its owner in a member's turn, and in none that others word", async () => {
+  const { owner, member } = await people();
+  const name = "company.setAppearance";
+  const input = { hue: BOT_HUES[1], colour: null };
+  const allowed = { name, input };
+  await store.db.insert(decision).values({
+    id: "allowed",
+    kind: "escalation",
+    actorKind: "bot",
+    actorId: ada,
+    botId: ada,
+    title: "Change the look?",
+    data: { forOwner: true, action: allowed },
+    status: "settled",
+    choice: FROM_NOW_ON,
+    settledByKind: "person",
+    settledBy: owner.id,
+    settledAt: new Date(),
+  });
+  const asks = { action: name, input };
+  const done = await runAction(server(), { profile: ada, person: member }, asks);
+  assert.equal(done.as, 'allowed from now on by "Owner"');
+  assert.equal((await store.db.select().from(companyAppearance))[0]?.updatedBy, owner.id);
+  const work = { userId: member.id };
+  await runAction(server(), { profile: ada, person: null, work }, asks);
+  const barred = async (caller: BotCaller) => {
+    const listed = z
+      .object({
+        actions: z.array(z.object({ name: z.string(), unavailable: z.string().optional() })),
+      })
+      .parse(await discoverActions(server(), caller, { words: name }));
+    return listed.actions.find((action) => action.name === name)?.unavailable ?? null;
+  };
+  assert.equal(await barred({ profile: ada, person: member }), null);
+  assert.match(
+    (await barred({ profile: bora, person: member })) ?? "",
+    /^Only an owner of the inst/,
+  );
+
+  const refused = refusedWith(/only an owner of the installation changes this/);
+  for (const caller of [
+    { profile: bora, person: member },
+    { profile: ada, person: null },
+    { profile: ada, person: null, work: { ...work, shared: true as const } },
+    { profile: ada, person: null, work: { ...work, outside: true as const } },
+  ])
+    await assert.rejects(runAction(server(), caller, asks), refused);
+});
+
 test("an action's name is taken as it was written, so the plugin and the server read the same one", () => {
   for (const { shape } of [runActionArgs, requestSecretArgs, requestScanArgs]) {
     const { action } = shape;
@@ -324,7 +374,13 @@ test("what nobody can bring back is removed only in a turn a person started", as
         { action, input },
       ),
       // A routine takes no part in its person's conversations, so the group is none to it.
-      refusedWith(action === "groups.remove" ? /No such group/ : /only an owner/),
+      refusedWith(
+        action === "groups.remove"
+          ? /No such group/
+          : action.startsWith("passwords.")
+            ? /person/
+            : /only an owner/,
+      ),
       action,
     );
 });
@@ -607,7 +663,7 @@ test("a search names an action's secret fields, and a Bot's input that fills one
     .parse(findActions({ words: "messaging save platform" }, () => null));
   assert.deepEqual(
     platform.actions.find((each) => each.name === "messaging.savePlatform")?.secrets,
-    ["owner", "removeOwner", "values.*"],
+    ["owner", "removeOwner", "mine", "values.*"],
   );
 
   // The refusal comes before the action: this server's Hermes answers nothing.

@@ -103,6 +103,7 @@ def register(ctx):
     ctx.register_hook("post_tool_call", work.record)
     # A message to another Bot needs the owner's link and a person who may talk with that Bot.
     ctx.register_hook("pre_tool_call", messages.gate)
+    ctx.register_hook("post_tool_call", messages.record)
     # A connection is a web address, never a program Hermes would start on the server.
     ctx.register_hook("pre_tool_call", connections.gate)
     # What one person said to a Bot several people work with stays out of the others' sessions.

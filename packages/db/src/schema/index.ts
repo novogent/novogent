@@ -18,6 +18,7 @@ export * from "./shared";
 export * from "./topics";
 export * from "./lookout";
 export * from "./memory";
+export * from "./messaging";
 export * from "./actions";
 export * from "./routines";
 export * from "./server";

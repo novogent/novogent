@@ -1,6 +1,6 @@
 import type { Access } from "../access/access";
 import { holdsBotChat, keepResultPrivate } from "../company/routine-results";
-import { askerOf, forgetAuthority, recordAuthority } from "../access/authority";
+import { askerId, forgetAuthority, recordAuthority, standingOf } from "../access/authority";
 import { ownDevice } from "../access/own-device";
 import type { HookAction } from "../company/hook-actions";
 
@@ -434,7 +434,8 @@ async function change(
   action: Extract<RoutineAction, { op: "create" | "update" | "setOn" }>,
   signal?: AbortSignal,
 ) {
-  const asker = askerOf(context);
+  const standing = standingOf(context);
+  const asker = askerId(standing);
   const reviews = asker !== null && (await holdsBotChat(context.db, botId, asker));
   if (action.op !== "setOn" && action.result === "review" && !reviews)
     action = { ...action, result: "card" };
@@ -444,14 +445,14 @@ async function change(
     await recordAuthority(
       context.db,
       { kind: "routine", botId, routineId: action.routineId },
-      asker,
+      standing,
     );
   const { value } = await request(context, botId, action, signal);
   const { check } = value;
   let { job } = value;
   if (action.op !== "create" && action.routineId !== job.id) throw new BindingError("mismatch");
   if (action.op === "create")
-    await recordAuthority(context.db, { kind: "routine", botId, routineId: job.id }, asker);
+    await recordAuthority(context.db, { kind: "routine", botId, routineId: job.id }, standing);
   if (
     !reviews &&
     !(action.op === "setOn" && !action.on) &&

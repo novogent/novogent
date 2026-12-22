@@ -4,6 +4,8 @@ the company waits as a draft that a person sends or cancels in Novogent.
 The Novogent server writes `novogent/held-sends.json` with the policy. This `pre_tool_call` hook
 blocks a send while it holds, after the server records it as a draft; the person's Send makes the
 server let exactly that call (the same tool and arguments) through once when the Bot makes it again.
+A person may also allow the Bot to send that way from now on; the server then lets such a call
+through and records it.
 """
 
 import hashlib
@@ -40,16 +42,24 @@ GUESTS = frozenset({"attendees", "attendeeemails", "invitees", "guests"})
 
 # The commands Hermes's own email, message and call skills send with. Any other command, script or
 # browser step goes out unseen, which the policy tells the Bots and the policy screen the people.
-COMMANDS = re.compile(
-    r"\bhimalaya\b[^|;&\n]*\b(?:(?:message|template)\s+send|message\s+(?:write|reply|forward))\b"
-    r"|\bgmail\s+(?:send|reply)\s+[^|;&\s]"
-    r"|\bcalendar\s+create\b[^|;&\n]*--attendees\b"
-    r"|\bxurl\b[^|;&\n]*\s(?:post|reply|quote|repost|dm)\s"
-    r"|\bimsg\s+send\b"
-    r"|\bhermes\b[^|;&\n]*\ssend\s[^|;&\n]*--to\b"
-    r"|\btelephony\.py\b[^|;&\n]*\s(?:twilio-send-sms|twilio-call|ai-call)\s"
-    r"|\s(?:twilio-send-sms|twilio-call|ai-call)\s+[\"'+\d]"
-)
+# Each kind has a name, because a person may allow a Bot one kind from now on, never any command.
+COMMANDS = {
+    "himalaya": re.compile(
+        r"\bhimalaya\b[^|;&\n]*\b(?:(?:message|template)\s+send|message\s+(?:write|reply|forward))\b"
+    ),
+    "gmail": re.compile(r"\bgmail\s+(?:send|reply)\s+[^|;&\s]"),
+    "calendar": re.compile(r"\bcalendar\s+create\b[^|;&\n]*--attendees\b"),
+    "xurl-post": re.compile(r"\bxurl\b[^|;&\n]*\s(?:post|reply|quote|repost)\s"),
+    "xurl-dm": re.compile(r"\bxurl\b[^|;&\n]*\sdm\s"),
+    "imsg": re.compile(r"\bimsg\s+send\b"),
+    "hermes-send": re.compile(r"\bhermes\b[^|;&\n]*\ssend\s[^|;&\n]*--to\b"),
+    "sms": re.compile(
+        r"\btelephony\.py\b[^|;&\n]*\stwilio-send-sms\s|\stwilio-send-sms\s+[\"'+\d]"
+    ),
+    "call": re.compile(
+        r"\btelephony\.py\b[^|;&\n]*\s(?:twilio-call|ai-call)\s|\s(?:twilio-call|ai-call)\s+[\"'+\d]"
+    ),
+}
 
 UNRECORDED = (
     "The company holds messages to people outside it until a person sends them, and this draft "
@@ -79,11 +89,18 @@ def _connection_sends(tool_name: str, args: dict) -> bool:
     return about and (any(word in MAKES for word in words) or _named(args, RECIPIENTS))
 
 
+def command_kinds(tool_name: str, args: dict) -> list[str]:
+    """Every kind of sending command a terminal call holds; a command may chain several."""
+    command = args.get("command")
+    if tool_name != "terminal" or not isinstance(command, str):
+        return []
+    return [kind for kind, pattern in COMMANDS.items() if pattern.search(command)]
+
+
 def is_send(tool_name: str, args: dict) -> bool:
     """Whether the call reaches someone outside the company."""
     if tool_name == "terminal":
-        command = args.get("command")
-        return isinstance(command, str) and COMMANDS.search(command) is not None
+        return bool(command_kinds(tool_name, args))
     if tool_name.startswith(CONNECTED):
         return _connection_sends(tool_name, args)
     if tool_name not in SENDERS:
@@ -113,18 +130,18 @@ def digest(tool_name: str, args: dict) -> str:
 
 
 def check(
-    root: Path, profile: str, tool_name: str, args: dict, call, *, session: str | None = None
+    root: Path, profile: str, tool_name: str, args: dict, call,
+    *, session: str | None = None, turn: str | None = None, run: dict | None = None,
 ) -> dict | None:
-    """The hook's verdict: nothing for a call that goes out, a block for one that waits."""
+    """The hook's verdict: nothing for a call that goes out, a block for one that waits. The turn
+    and its run tell the server who stands behind it, which a way allowed from now on needs."""
     if not is_send(tool_name, args) or not holds(root):
         return None
-    answer = call(
-        root,
-        "hold_send",
-        profile,
-        {"tool": tool_name, "args": args, "digest": digest(tool_name, args)},
-        session=session,
-    )
+    held = {"tool": tool_name, "args": args, "digest": digest(tool_name, args)}
+    kinds = command_kinds(tool_name, args)
+    if kinds:
+        held["kinds"] = kinds
+    answer = call(root, "hold_send", profile, held, session=session, turn=turn, run=run)
     result = answer.get("result") if answer.get("ok") is True else None
     if not isinstance(result, dict):
         return {"action": "block", "message": UNRECORDED.format(error=answer.get("error", ""))}
@@ -137,12 +154,21 @@ def check(
     }
 
 
-def gate(tool_name: str = "", args: dict | None = None, session_id: str | None = None, **_kwargs):
+def gate(
+    tool_name: str = "", args: dict | None = None, session_id: str = "", turn_id: str = "", **_kwargs
+):
     """Hermes's `pre_tool_call`: holds a send to someone outside the company while the policy does."""
-    from . import company
+    from . import company, turns
 
     if not isinstance(args, dict):
         args = {}
+    if not is_send(tool_name, args):
+        return None
+    try:
+        run = turns.current_run()
+    except Exception:
+        run = None  # A hook that fails lets the send out; without its run the call only waits.
     return check(
-        company._root(), company._profile(), tool_name, args, company.call_server, session=session_id
+        company._root(), company._profile(), tool_name, args, company.call_server,
+        session=session_id or None, turn=turn_id or None, run=run,
     )

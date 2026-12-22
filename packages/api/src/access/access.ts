@@ -76,11 +76,32 @@ export class Access {
   }
 
   /**
-   * The rights the person was given by name, for a turn that is not theirs alone: a routine or a
-   * card acts on the Bots they may use, and neither as an owner nor in their name.
+   * The person's rights for work they set and are not there for, a routine or a card: an owner's
+   * work manages every Bot as they do, and is neither an owner nor speaks in their name.
    */
   unattended(): Access {
+    return new Access(null, this.actingBot, this.grants, false, this.away, this.managesAll);
+  }
+
+  /** The rights the person was given by name alone, for a turn others put words into or read. */
+  byName(): Access {
     return new Access(null, this.actingBot, this.grants, false, this.away);
+  }
+
+  /** The same without `manage`, for work whose words somebody outside may have written. */
+  fromOutside(): Access {
+    const grants = new Map(
+      [...this.grants].map(([botId, rights]) => [botId, { ...rights, manage: false }] as const),
+    );
+    return new Access(null, this.actingBot, grants, false, this.away);
+  }
+
+  /**
+   * An owner, or work an owner set themselves, on the company's own computer. It may change what
+   * every Bot reads and an undo brings back; the rest of what is an owner's asks for `owner`.
+   */
+  get ownersWork(): boolean {
+    return this.managesAll && !this.away;
   }
 
   /**
@@ -161,8 +182,8 @@ export async function accessFor(
  * What the caller of a procedure may do now; null for a visitor who is not signed in. A Bot has the
  * rights of the person whose message started its turn, while that person may still talk with it. A
  * routine or a card has those of the person it runs for, while they may still give the Bot work, and
- * a turn in a conversation several people read those of its writer, without opening anything of
- * theirs to the others. A Bot on another computer has them on the Bots of that computer alone.
+ * a turn in a conversation several people read those its writer was given by name, without opening
+ * anything of theirs to the others. A Bot on another computer has them on the Bots of that computer alone.
  */
 export async function accessOf(
   context: Pick<Context, "db" | "session" | "bot">,
@@ -185,7 +206,8 @@ async function botAccess(source: Source, bot: BotCaller): Promise<Access> {
     const access = await accessFor(source, bot.work.userId, bot.profile);
     if (!access.person || !access.may(bot.profile, bot.work.shared ? "share" : "assign"))
       throw notAllowed();
-    return access.unattended();
+    if (bot.work.outside) return access.fromOutside();
+    return bot.work.shared ? access.byName() : access.unattended();
   }
   if (!bot.person) {
     const known = await readAccess(source.db, null);

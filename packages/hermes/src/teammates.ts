@@ -30,6 +30,23 @@ export type TeammateAnswer =
 /** A fresh delivery id, in the form Hermes accepts. */
 export const deliveryId = (): string => randomBytes(16).toString("hex");
 
+/** The submission a delivery into a person's own conversation is sent under. */
+export const relaySubmission = (id: string): string => `relay-${id}`;
+
+/**
+ * The delivery a submission carries: one of {@link relaySubmission}, or the name Hermes gives a
+ * `bot_relay.deliver` admission and its one retry. Null for any other.
+ */
+export function deliveryOf(submission: string | null | undefined): string | null {
+  const named = /^(?:relay-([0-9a-f]{32})|bot:([0-9a-f]{32}|[0-9a-f]{64})(?::retry)?)$/.exec(
+    submission ?? "",
+  );
+  return named?.[1] ?? named?.[2] ?? null;
+}
+
+/** The form of the ids Hermes's own `message_agent` makes; Novogent's have half the length. */
+export const HERMES_DELIVERY = /^[0-9a-f]{64}$/;
+
 /** How Hermes settles a delivery: `settled` with the reply, or one of the ends without one. */
 const ENDED = new Set(["failed", "cancelled", "refused"]);
 

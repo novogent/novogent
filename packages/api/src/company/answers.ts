@@ -151,26 +151,32 @@ const refused = (message: string) => new ORPCError("FORBIDDEN", { message });
 
 /**
  * Refuses an answer that reaches past the ask. A lasting approval and a stored key or login change
- * the Bot for everyone, so an owner gives them. In a topic several people write in, the turn runs
- * with the rights of whoever started it, so only they or an owner let it go on; anyone there may
- * refuse a step or dismiss the ask.
+ * the Bot for everyone, so whoever manages it gives them. In a topic several people write in, the
+ * turn runs with the rights of whoever started it, so only they or an owner let it go on; anyone
+ * there may refuse a step or dismiss the ask.
  */
 function requireAnswerable(
   access: Access,
+  botId: string,
   ask: Ask,
   answer: AskAnswer,
   chat: { shared: boolean; turnBy: string | null },
 ): void {
   if (access.owner || answer.kind === "dismiss") return;
+  const manages = access.may(botId, "manage");
   if (answer.kind === "approval") {
     if (answer.choice === "deny") return;
-    if (answer.choice === "always")
-      throw refused("Only an owner allows a step for good. Allow it once instead.");
-    if (answer.choice === "session" && chat.shared)
-      throw refused("Only an owner allows a step for a whole shared conversation.");
+    if (answer.choice === "always" && !manages)
+      throw refused(
+        "Only someone who manages the Bot allows a step for good. Allow it once instead.",
+      );
+    if (answer.choice === "session" && chat.shared && !manages)
+      throw refused(
+        "Only someone who manages the Bot allows a step for a whole shared conversation.",
+      );
   }
-  if (ask.kind === "secret" || ask.kind === "login")
-    throw refused("Only an owner gives the Bot a key or a login to keep.");
+  if ((ask.kind === "secret" || ask.kind === "login") && !manages)
+    throw refused("Only someone who manages the Bot gives it a key or a login to keep.");
   if (chat.shared && chat.turnBy !== null && chat.turnBy !== personId(access.requirePerson().id))
     throw refused("Whoever the Bot is answering, or an owner, answers this.");
 }
@@ -201,7 +207,7 @@ export async function respondToAsk(
   const responding = replies.get(source.db) ?? new Set<string>();
   if (!acceptsAnswer(ask, answer) || responding.has(handle)) return missed;
   const shared = topic !== null && (await readSharedOne(source.db, topic)) !== null;
-  requireAnswerable(access, ask, answer, { shared, turnBy });
+  requireAnswerable(access, botId, ask, answer, { shared, turnBy });
   replies.set(source.db, responding);
   responding.add(handle);
   try {

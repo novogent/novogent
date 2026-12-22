@@ -110,6 +110,50 @@ def _event_id(profile: str, name: str, session: str | None) -> str:
     return str(UUID(bytes=hashlib.sha256(identity).digest()[:16], version=4))
 
 
+def current_sender() -> dict | None:
+    """Who wrote the message that started this turn, to the Bot alone on a messaging app: the platform,
+    its own id of them, and the id an owner names them by. None for every other turn, and whenever
+    Hermes does not show that this one person's message is all the turn answers.
+
+    The adapter takes the id from the platform, and Hermes binds it to the turn's context, which no
+    model and no tool writes. What a person types into that conversation from another app (a new
+    message or one added to the running turn), a wake, a loop and a helper all carry the same chat, so
+    each is told apart here."""
+    try:
+        from agent.delegation_context import is_delegated_child_context
+        from agent.turn_facade import detached_fork_origin
+        from gateway import session_context as turn
+
+        event = turn._SESSION_TURN_EVENT.get()
+        source = getattr(event, "source", None)
+        if source is None or is_delegated_child_context() or detached_fork_origin():
+            return None
+        if event._restored_native_input is not True or event.internal or not event.message_id:
+            return None
+        if event.turn_origin() or event.turn_client():
+            return None
+        if source.is_bot or source.shared_session or source.delivered_via_upstream_relay or source.detached_route:
+            return None
+        # The owner of a linked WhatsApp writing to a contact comes under the contact's address.
+        if (event.metadata or {}).get("whatsapp_from_owner"):
+            return None
+        platform, user = source.platform.value, turn.bound_session_env("HERMES_SESSION_ACTOR_ID")
+        if not user or user != source.user_id or source.chat_type != "dm":
+            return None
+        if turn.bound_session_env("HERMES_SESSION_PLATFORM") != platform:
+            return None
+        if platform != "whatsapp":
+            return {"platform": platform, "user": user, "account": user}
+        from gateway.whatsapp_identity import whatsapp_principals
+
+        # WhatsApp may give an address without the number; only its own mapping names the number.
+        numbers = [each for kind, each in whatsapp_principals(user) if kind == "pn"]
+        return {"platform": platform, "user": user, "account": numbers[0]} if len(numbers) == 1 else None
+    except Exception:
+        # A Hermes that says this another way proves nobody.
+        return None
+
+
 def is_open(root: Path) -> bool:
     """Whether a Novogent server runs beside this Hermes; it takes its address away as it stops.
     One that was killed leaves it, and its Bots' work stays guarded until a server runs again."""
@@ -153,6 +197,8 @@ def call_server(
         body["turn"] = turn
     if run:
         body["run"] = run
+    elif session and (sender := current_sender()):
+        body["sender"] = sender
     if session:
         body["session"] = session
     if route == "tools" and name in _DECISIONS:

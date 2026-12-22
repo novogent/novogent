@@ -63,7 +63,7 @@ export const BOT_TILES: readonly BotTile[] = [
   },
   {
     id: "passwords",
-    need: "owner",
+    need: "manage",
     icon: KeyRound,
     link: (botId) => ({ to: "/bots/$botId/passwords", params: { botId } }),
     useView: usePasswordsTile,

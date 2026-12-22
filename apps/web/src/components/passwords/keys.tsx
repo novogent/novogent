@@ -10,6 +10,7 @@ import { toast } from "sonner";
 
 import { SecretField, TextField } from "@/components/connections/fields";
 import { EmptyState, ListSkeleton, Notice } from "@/components/states";
+import { useShell } from "@/components/shell/shell-context";
 import { orpc } from "@/utils/orpc";
 
 /**
@@ -114,6 +115,7 @@ function AddKey({ botId, name, onAdded }: { botId: string; name: string; onAdded
   const [keyName, setKeyName] = useState("");
   const [value, setValue] = useState("");
   const [everyBot, setEveryBot] = useState(false);
+  const managesEvery = useShell().roster.rows.every((row) => row.can.manage);
   const [problem, setProblem] = useState<string | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const close = () => {
@@ -193,15 +195,17 @@ function AddKey({ botId, name, onAdded }: { botId: string; name: string; onAdded
         autoComplete="off"
         maxLength={8192}
       />
-      <div className="flex min-h-11 items-center justify-between gap-3 card py-2 ps-4 pe-3">
-        <span className="text-body">{t("passwords.keys.everyBot")}</span>
-        <Switch
-          id="bot-key-every"
-          checked={everyBot}
-          onCheckedChange={setEveryBot}
-          label={t("passwords.keys.everyBot")}
-        />
-      </div>
+      {managesEvery ? (
+        <div className="flex min-h-11 items-center justify-between gap-3 card py-2 ps-4 pe-3">
+          <span className="text-body">{t("passwords.keys.everyBot")}</span>
+          <Switch
+            id="bot-key-every"
+            checked={everyBot}
+            onCheckedChange={setEveryBot}
+            label={t("passwords.keys.everyBot")}
+          />
+        </div>
+      ) : null}
       <div className="flex flex-wrap gap-2 px-4">
         <Button type="submit" variant="primary" disabled={!ready || add.isPending}>
           {t("passwords.keys.save")}

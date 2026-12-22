@@ -50,6 +50,8 @@ const overview = (
   channels: { telegram: off, whatsapp: off, ...channels },
   platforms: [],
   owners: {},
+  accounts: {},
+  provesSender: ["telegram", "whatsapp", "slack"],
   ...change,
 });
 const field = (key: string, change: Record<string, unknown> = {}) => ({
@@ -570,6 +572,12 @@ test("another app is set up from the settings Hermes declares, and a refused val
   await page.unroute(OVERVIEW);
   await page.route(OVERVIEW, (route) => answer(route, { ...saved, owners: { slack: ["U0LEFT"] } }));
   await page.reload();
+  await naming.locator('[data-claim-owner="U0LEFT"]').click();
+  await expect
+    .poll(() => named.at(-1), "the owner says it is their own account")
+    .toEqual({
+      json: { botId: fixtures.ada, platform: "slack", owner: "U0LEFT", mine: true },
+    });
   await naming.locator('[data-remove-owner="U0LEFT"]').click();
   await expect
     .poll(() => named.at(-1), "a name is taken back")

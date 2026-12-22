@@ -12,7 +12,7 @@ import {
   summaryOutput,
 } from "../company/password-actions";
 import { locateProfile } from "../company/profile-dispatch";
-import { superadminProcedure } from "../index";
+import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import {
   addPasswordInputSchema,
@@ -25,15 +25,16 @@ import {
   type PasswordFailure,
 } from "../schemas/passwords";
 
-// Each Bot has its own vault, so its passwords are its own: every signed-in person may manage them
-// for any Bot. "Also for" saves a separate copy in each other Bot's vault; Hermes has no sharing.
+// Each Bot has its own vault, so its passwords are its own, and whoever manages the Bot manages them.
+// "Also for" saves a separate copy in each other Bot's vault; Hermes has no sharing. A password
+// manager on the server is the installation's, so an owner opens it to a Bot.
 
 const botInput = z.object({ botId: botIdSchema });
 const sourceInput = botInput.extend({ source: sourceName });
 
 export const passwordsRouter = {
   /** The Bot's saved logins, cards and addresses, and the password managers it can read. */
-  overview: superadminProcedure
+  overview: protectedProcedure
     .input(botInput)
     .output(passwordsOverviewSchema)
     .handler(async ({ context, input, signal }) => {
@@ -43,7 +44,7 @@ export const passwordsRouter = {
     }),
 
   /** What the Bot page tile says. */
-  summary: superadminProcedure
+  summary: protectedProcedure
     .input(botInput)
     .output(summaryOutput)
     .handler(async ({ context, input, signal }) => {
@@ -56,12 +57,13 @@ export const passwordsRouter = {
    * Saves what the person typed in this Bot's vault and in each Bot of `alsoFor`. The values go
    * straight to Hermes's encrypted store; nothing of them is returned or logged.
    */
-  add: superadminProcedure
+  add: protectedProcedure
     .input(addPasswordInputSchema)
     .output(addPasswordResultSchema)
     .handler(async ({ context, input, signal }) => {
       // A stale recipient must be refused before the first copy of a secret is written.
       const ids = [...new Set([input.botId, ...input.alsoFor])];
+      for (const id of ids) context.access.require(id, "manage");
       await Promise.all(ids.map((id) => locateProfile(context, id)));
       signal?.throwIfAborted();
       const results = await Promise.all(
@@ -91,7 +93,7 @@ export const passwordsRouter = {
     }),
 
   /** Removes an item from this Bot's own vault; other Bots' copies stay. */
-  remove: superadminProcedure
+  remove: personProcedure
     .input(botInput.extend({ id: passwordItemSchema.shape.id }))
     .output(changeOutput)
     .handler(async ({ context, input, signal }) => {
@@ -153,7 +155,7 @@ export const passwordsRouter = {
    * The keys connections and services gave the Bot, from Hermes's credential store, never with a
    * value.
    */
-  keys: superadminProcedure
+  keys: protectedProcedure
     .input(botInput)
     .output(z.array(botKeySchema))
     .handler(async ({ context, input, signal }) => {
@@ -167,7 +169,7 @@ export const passwordsRouter = {
    * commands read it. The value is a secret, so a person types it and it never passes through a
    * Bot. `failed` names the Bots the key did not reach.
    */
-  addKey: superadminProcedure
+  addKey: protectedProcedure
     .input(
       botInput.extend({
         name: newKeyNameSchema,
@@ -185,6 +187,7 @@ export const passwordsRouter = {
         // Unknown recipients cannot be counted as successful. A known offline Bot is listed below.
         if (!directory.complete) throw new BindingError("unreachable");
         for (const bot of directory.bots) if (bot.id !== input.botId) others.add(bot.id);
+        for (const id of others) context.access.require(id, "manage");
       }
       const add = async (id: string) => {
         const reply = await runPasswordAction(
@@ -211,7 +214,7 @@ export const passwordsRouter = {
    * Replaces the value of a key the Bot already holds; the value goes to Hermes's credential store
    * and is never returned or logged. Only a listed key can be written, so this sets no other setting.
    */
-  replaceKey: superadminProcedure
+  replaceKey: protectedProcedure
     .input(botInput.extend({ name: keyNameSchema, value: keyValue }))
     .output(okOutput)
     .handler(async ({ context, input, signal }) => {
@@ -226,7 +229,7 @@ export const passwordsRouter = {
     }),
 
   /** Removes a key the Bot holds; what used it stops working until a new key is added. */
-  removeKey: superadminProcedure
+  removeKey: personProcedure
     .input(botInput.extend({ name: keyNameSchema }))
     .output(z.object({ removed: z.boolean() }))
     .handler(async ({ context, input, signal }) => {

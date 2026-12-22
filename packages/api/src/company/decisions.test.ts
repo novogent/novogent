@@ -40,7 +40,8 @@ import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import type { OwnerAction } from "./owner-action";
 import { openShared } from "./shared";
-import { OWN_ANSWER } from "../schemas/company";
+import { standingOwner } from "./owner-action";
+import { FROM_NOW_ON, OWN_ANSWER } from "../schemas/company";
 
 let store: TestDatabase;
 beforeEach(async () => {
@@ -98,7 +99,7 @@ function fakeHermes(options: { failSends?: number; withdrawn?: boolean; holder?:
     worded: async (_botId, _cardId, _native, userId) => {
       worded.push(userId);
     },
-    checkAction: async () => undefined,
+    checkAction: async () => ({ standing: true }),
     runAction: async (_botId, action, ownerId) => {
       ran.push({ action, ownerId });
       return `It ran and answered {"ok":true}.`;
@@ -663,7 +664,7 @@ test("a held send waits as one draft; Send lets exactly that call out once, Canc
   assert.equal(row?.detail, SEND.message);
   assert.deepEqual(
     row?.options?.map((option) => option.id),
-    ["send", "cancel"],
+    ["send", FROM_NOW_ON, "cancel"],
   );
 
   await assert.rejects(
@@ -1003,7 +1004,7 @@ test("an owner's action is shown whole, allowed by an owner in the app only, and
   assert.match(view?.detail ?? "", /skills\.install[\s\S]*"id": "invoices"[\s\S]*line\\u202e/);
   assert.deepEqual(
     [view?.options.map((option) => option.id), view?.recommendation, view?.silenceDefault],
-    [["allow", "decline"], null, "decline"],
+    [["allow", FROM_NOW_ON, "decline"], null, "decline"],
   );
 
   const allow = { id: String(id), choice: "allow", callShown: true } as const;
@@ -1075,6 +1076,103 @@ test("a declined or unanswered owner's action never runs, and one cut short is n
   await theDesk.idle();
   assert.match(turns.at(-1)?.text ?? "", /The server stopped while it ran/);
   assert.equal(ran.length, 0);
+});
+
+test("an owner allows an action from now on, and one reversal ends it", async (t) => {
+  const { ada } = await bots(t);
+  await testPerson(store.db, "boss", { owner: true, on: [ada] });
+  const now = { at: Date.UTC(2026, 11, 1, 9) };
+  const { hermes, turns, ran } = fakeHermes();
+  const theDesk = desk(hermes, now);
+  const boss = { kind: "person", id: "boss" } as const;
+  const stands = () => standingOwner({ db: store.db }, ada, "skills.install");
+  const ids: string[] = [];
+  for (let each = 0; each < 2; each += 1) {
+    const { id } = await theDesk.escalate(ada, ASKED);
+    ids.push(String(id));
+    const always = { id: String(id), choice: FROM_NOW_ON };
+    await assert.rejects(
+      theDesk.answer(boss, always, true),
+      (error: unknown) => error instanceof ORPCError && error.code === "FORBIDDEN",
+      "a card that did not show the call allows nothing",
+    );
+    await theDesk.answer(boss, { ...always, callShown: true }, true);
+    await theDesk.idle();
+    now.at += 1_000;
+  }
+  assert.equal(ran.length, 2, "each answer also ran its call");
+  assert.match(turns.at(-1)?.text ?? "", /allowed you the action skills\.install from now on/);
+  assert.equal(await stands(), "boss");
+  await store.db.update(user).set({ superadmin: null }).where(eq(user.id, "boss"));
+  assert.equal(await stands(), null, "whoever allowed it has to be an owner still");
+  await store.db.update(user).set({ superadmin: true }).where(eq(user.id, "boss"));
+
+  await assert.rejects(theDesk.reverse(boss, { id: ids[0] ?? "" }), OwnerOnly);
+  await theDesk.reverse(boss, { id: ids[0] ?? "" }, true);
+  await theDesk.idle();
+  assert.equal(await stands(), null, "the other answer that allowed it ended too");
+  assert.match(turns.at(-1)?.text ?? "", /took back what you were allowed from now on/);
+  await assert.rejects(theDesk.reverse(boss, { id: ids[1] ?? "" }, true), NotReversible);
+});
+
+test("a way of sending allowed from now on lets that way out and records it, until it is taken back", async (t) => {
+  const { ada } = await bots(t);
+  await testPerson(store.db, "boss", { owner: true });
+  await testGrant(store.db, "u1", ada, "message");
+  const { hermes, turns } = fakeHermes();
+  const theDesk = desk(hermes, { at: Date.now() });
+  const person = { kind: "person", id: "u1" } as const;
+  const mail = (digest: string, ...kinds: string[]) => ({
+    ...held(digest, { command: `himalaya message send ${digest}` }),
+    tool: "terminal",
+    kinds,
+  });
+  const standing = { standing: true };
+  const first = String((await theDesk.holdSend(ada, mail("a", "himalaya"), standing)).id);
+  const waits = String((await theDesk.holdSend(ada, mail("b", "himalaya"), standing)).id);
+  const always = { id: first, choice: FROM_NOW_ON };
+  await assert.rejects(
+    theDesk.answer(person, always),
+    (error: unknown) => error instanceof ORPCError && error.code === "FORBIDDEN",
+  );
+  await assert.rejects(
+    theDesk.answer(person, { ...always, callShown: true }),
+    /Only someone who manages the Bot/,
+  );
+  await testGrant(store.db, "u1", ada, "message", "manage");
+  await theDesk.answer(person, { ...always, callShown: true });
+  await theDesk.idle();
+  assert.match(turns.at(-1)?.text ?? "", /allowed you to send with himalaya commands from now on/);
+  assert.deepEqual(await theDesk.holdSend(ada, mail("a", "himalaya")), {
+    release: true,
+    id: first,
+  });
+
+  assert.deepEqual(await theDesk.holdSend(ada, mail("b", "himalaya"), standing), {
+    release: true,
+    id: waits,
+  });
+  const out = await theDesk.holdSend(ada, mail("c", "himalaya"), standing);
+  assert.equal(out.release, true);
+  const row = await rowOf(String(out.id));
+  assert.deepEqual(
+    [row.status, row.choice, row.settledByKind, row.data?.under, row.deliveredAt !== null],
+    ["settled", "send", "bot", first, true],
+  );
+  await theDesk.idle();
+  assert.equal(turns.length, 1, "nobody is woken for it");
+
+  assert.equal((await theDesk.holdSend(ada, mail("d", "himalaya"))).held, true, "nobody asked");
+  const other = await theDesk.holdSend(ada, mail("e", "himalaya", "imsg"), standing);
+  assert.equal(other.held, true, "a command that also sends another way waits");
+  const unnamed = await theDesk.holdSend(ada, mail("f"), standing);
+  assert.deepEqual(
+    (await rowOf(String(unnamed.id))).options?.map((option) => option.id),
+    ["send", "cancel"],
+  );
+
+  await theDesk.reverse(person, { id: first });
+  assert.equal((await theDesk.holdSend(ada, mail("9", "himalaya"), standing)).held, true);
 });
 
 test("only a person sends a held draft; a Bot may cancel it", async () => {

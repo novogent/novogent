@@ -14,7 +14,7 @@ import type { CompanySource } from "../company/installations";
 import { locateProfile } from "../company/profile-dispatch";
 import { recentSkillChanges, recordSkill, undoSkill } from "../company/skills";
 
-import type { Person } from "../context";
+import type { Access } from "../access/access";
 import { protectedProcedure, superadminProcedure } from "../index";
 import {
   newSkillNameSchema,
@@ -87,13 +87,13 @@ async function skillToChange(context: CompanySource, botId: string, name: string
 
 type Caller = CompanySource & {
   actor: Exclude<Actor, { kind: "system" }>;
-  person: Person | null;
+  access: Access;
 };
 
-/** Whether the caller may write what every Bot reads: an owner, or a Bot in an owner's turn. */
-const writesForCompany = ({ person }: Pick<Caller, "person">) => person?.superadmin === true;
+/** Whether the caller may write what every Bot reads: an owner, or a Bot in work an owner set. */
+const writesForCompany = ({ access }: Pick<Caller, "access">) => access.ownersWork;
 
-/** Writes a company skill, for every Bot that uses it, as an owner, and records the change. */
+/** Writes a company skill, for every Bot that uses it, for an owner, and records the change. */
 function changeCompanySkill(
   context: Caller,
   { name, version }: { name: string; version: string },

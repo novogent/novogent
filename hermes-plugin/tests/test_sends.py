@@ -29,8 +29,9 @@ class Server:
         self.answer = {"ok": False, "error": error} if error else {"ok": True, "result": result}
         self.calls = []
 
-    def __call__(self, root, tool, profile, args, *, session):
+    def __call__(self, root, tool, profile, args, **behind):
         self.calls.append((tool, profile, args))
+        self.behind = behind
         return self.answer
 
 
@@ -72,7 +73,7 @@ class CheckTest(unittest.TestCase):
         releases = {("iris", "s1", sends.digest("a2a_call", CALL))}
         delivered = []
 
-        def server(root, tool, profile, args, *, session):
+        def server(root, tool, profile, args, *, session, **_behind):
             self.assertEqual(tool, "hold_send")
             key = (profile, session, args["digest"])
             if key not in releases:
@@ -168,6 +169,19 @@ class CheckTest(unittest.TestCase):
             self.assertTrue(sends.is_send("terminal", {"command": command}), command)
         for command in stays:
             self.assertFalse(sends.is_send("terminal", {"command": command}), command)
+
+    def test_the_server_hears_every_kind_of_send_a_command_holds_and_who_stands_behind_it(self):
+        self.hold(True)
+        server = Server({"release": True})
+        run = {"kind": "routine", "id": "r1"}
+        both = {"command": 'imsg send --to "+15550100" --text "Hi" && xurl dm @ada "Hi"'}
+        self.assertIsNone(
+            sends.check(self.root, "iris", "terminal", both, server, session="s1", turn="t1", run=run)
+        )
+        self.assertEqual(server.calls[0][2]["kinds"], ["xurl-dm", "imsg"])
+        self.assertEqual(server.behind, {"session": "s1", "turn": "t1", "run": run})
+        sends.check(self.root, "iris", "a2a_call", CALL, server)
+        self.assertNotIn("kinds", server.calls[1][2])
 
     def test_a_policy_file_that_cannot_be_read_holds(self):
         self.hold(True)

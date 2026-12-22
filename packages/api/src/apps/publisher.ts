@@ -50,7 +50,7 @@ export async function publisherOf(source: Source, version: Published): Promise<A
   if (!access?.person) return null;
   const beside = await botsBeside(source, sourceInstallationId);
   const held = beside ? access.within(beside) : access;
-  return publisherUnattended ? held.unattended() : held;
+  return publisherUnattended ? held.byName() : held;
 }
 
 /** The same, refused for a version nobody with an account stands behind. */
@@ -89,7 +89,7 @@ export async function requireWorkingFolder(
       message: "Only an owner publishes from the working folder themselves. Ask a Bot to publish.",
     });
   }
-  if (bot.work && !bot.work.shared) return;
+  if (bot.work && !bot.work.shared && !bot.work.outside) return;
   if ((await readReach(db, bot.profile)).files) return;
   throw new ORPCError("FORBIDDEN", {
     message:

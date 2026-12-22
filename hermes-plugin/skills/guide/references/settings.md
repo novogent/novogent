@@ -27,7 +27,7 @@ These are theirs alone, so only while they ask: run them and say what changed.
 
 ## Messaging apps
 
-The owner links them, one Bot at a time, and lets each person in at `/bots/<id>/messaging`. Telegram: `request_scan` on `messaging.telegramStart`, or an existing Telegram bot's token through `request_secret` on `messaging.telegramLink`. WhatsApp: `request_scan` on `messaging.whatsAppStart`, best with a spare number, since a person's own number makes it answer in their "message yourself" chat. Others: `messaging.overview` lists them with the fields each needs, and `messaging.savePlatform` saves them. When a Bot does not answer there, `messaging.check` and then `messaging.restartGateway`. Tell the owner once that Novogent cannot tell who writes there, so such a chat reaches no records of the company and saves no memory.
+The owner links them, one Bot at a time, and lets each person in at `/bots/<id>/messaging`. Telegram: `request_scan` on `messaging.telegramStart`, or an existing Telegram bot's token through `request_secret` on `messaging.telegramLink`. WhatsApp: `request_scan` on `messaging.whatsAppStart`, best with a spare number, since a person's own number makes it answer in their "message yourself" chat. Others: `messaging.overview` lists them with the fields each needs, and `messaging.savePlatform` saves them. When a Bot does not answer there, `messaging.check` and then `messaging.restartGateway`. Tell the owner once that such a chat reaches no records of the company and saves no memory until they press "This is me" beside their account on that page. Then what they write there, alone with the Bot, is their work. It works on Telegram, WhatsApp, Discord, Slack and Signal, and never in a group.
 
 ## Reaching it from outside
 
@@ -35,7 +35,7 @@ The owner changes it at `/settings/remote-access`, on their own device. A Cloudf
 
 ## Backups
 
-The owner makes a recovery key at `/settings/backups` and keeps it outside this computer. Without it no backup can be opened, by anyone. Then `backups.turnOn`, `backups.setSchedule`, `backups.setKeep`, `backups.run`. A backup on the same disk does not survive the disk: `backups.setFolder` or `backups.setS3` adds a copy elsewhere. `backups.restore` replaces everything with the backup's state and signs everyone out, so say how old it is and what will be lost, and wait for a clear yes.
+The owner makes a recovery key at `/settings/backups` and keeps it outside this computer. Without it no backup can be opened, by anyone. Then `backups.turnOn`, `backups.setSchedule`, `backups.setKeep` (how many, and with `maxBytes` the most room per place), `backups.run`. A backup on the same disk does not survive the disk: `backups.setFolder` or `backups.setS3` adds a copy elsewhere. `backups.restore` replaces everything with the backup's state and signs everyone out, so say how old it is and what will be lost, and wait for a clear yes.
 
 ## The server and updates
 

@@ -41,18 +41,18 @@ export interface Held {
 }
 
 /**
- * An open ask with what the caller may answer it with, as `respondToAsk` accepts it: only an owner
- * allows a step for good, or for the whole of a conversation others read too, and gives the Bot a
- * key or a login. To anyone else such an ask is `forOwner`.
+ * An open ask with what the caller may answer it with, as `respondToAsk` accepts it: only whoever
+ * manages the Bot allows a step for good, or for the whole of a conversation others read too, and
+ * gives the Bot a key or a login. To anyone else such an ask is `forManager`.
  */
-export function askFor(access: Access, ask: Ask, shared: boolean): Ask {
-  if (access.owner) return ask;
+export function askFor(access: Access, botId: string, ask: Ask, shared: boolean): Ask {
+  if (access.may(botId, "manage")) return ask;
   if (ask.kind === "approval") {
     const withheld = shared ? ["always", "session"] : ["always"];
     return { ...ask, choices: ask.choices.filter((choice) => !withheld.includes(choice)) };
   }
   if (ask.kind !== "secret" && ask.kind !== "login") return ask;
-  const waiting = { ...ask, forOwner: true as const };
+  const waiting = { ...ask, forManager: true as const };
   return waiting;
 }
 
@@ -95,7 +95,7 @@ function rowFor(access: Access, row: SharedRosterBot, { alone, by, rooms }: Held
   return {
     ...shown,
     // A main conversation has one reader.
-    live: { ...live, asks: live.asks.map((ask) => askFor(access, ask, false)) },
+    live: { ...live, asks: live.asks.map((ask) => askFor(access, row.bot.id, ask, false)) },
     last: mine?.last ?? null,
     elsewhere: row.elsewhere.map((work) =>
       workOf(work, access.may(row.bot.id, "assign"), own, inRoom),

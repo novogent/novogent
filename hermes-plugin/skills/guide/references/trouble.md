@@ -6,7 +6,7 @@ Find the cause before you try again. The same call with the same input fails the
 
 | You read                                      | It means                                                              | Do                                                                                            |
 | --------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `FORBIDDEN`, an owner's action                | The person who asked is not an owner                                  | "The owner's actions" in `references/extend.md`                                               |
+| `FORBIDDEN`, an owner's action                | The person is no owner, and no owner allowed it from now on           | "The owner's actions" in `references/extend.md`                                               |
 | `NEEDS_OWN_DEVICE`                            | An owner does it on their own device, never a Bot                     | Link the page the answer names                                                                |
 | "Your access to this Bot does not cover this" | This person lacks that right on that Bot                              | Say so; an owner gives it under `/company/organization`                                       |
 | "No such Bot", "No such topic"                | It is gone, or this person may not see it                             | Say that you do not find it. Do not guess which                                               |

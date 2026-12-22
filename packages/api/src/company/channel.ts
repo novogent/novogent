@@ -2,15 +2,18 @@ import { runTeammateAction } from "./ability-dispatch";
 import { workerCardId } from "./company-board";
 import { requireApart } from "./apart";
 import { currentAuthority } from "./delivery";
-import { confirmedSubmission, startingSubmission, tieTurn, turnPerson } from "./turn";
+import { confirmedSubmission, isAsked, startingSubmission, tieTurn, turnPerson } from "./turn";
 import {
   chatStands,
+  deliveryArgs,
   mayTeach,
   messageArgs,
   messageReach,
   personsTurn,
+  noteDelivery,
   noteMessage,
   noteWork,
+  questionLine,
   raisedFor,
   whoseNotes,
   requireAsked,
@@ -18,6 +21,7 @@ import {
   requireHandover,
   requireKeeper,
   runStands,
+  standingPassedOn,
   teachArgs,
   turnAccess,
   turnCaller,
@@ -25,7 +29,7 @@ import {
   type TurnRef,
 } from "./origin";
 import { viewerOf, worksWithBots } from "../access/filters";
-import { askerOf } from "../access/authority";
+import { askerOf, standingOf } from "../access/authority";
 import { pluginEnvelope, type Invocation, type PluginAnswer, type PluginRoute } from "./callbacks";
 import { botIdOf, companyBot, discoverBots } from "./identity";
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -62,6 +66,7 @@ import { actionArgs, recordActions } from "./actions";
 import { keepAnswerPatterns } from "./answers";
 import { cardDesk, raiseCardArgs } from "./cards";
 import { ToolRefusal } from "./desk";
+import { standingAccess } from "./standing-permissions";
 import { tiePromptFiles } from "./files";
 import { assignArgs, goalDesk, reportArgs } from "./goals";
 import { directoryArgs, organizationDesk } from "./organization";
@@ -117,6 +122,7 @@ const toolCall = z.discriminatedUnion("name", [
   }),
   z.object({ name: z.literal("note_work"), args: workArgs }),
   z.object({ name: z.literal("note_message"), args: messageArgs }),
+  z.object({ name: z.literal("note_delivery"), args: deliveryArgs }),
   z.object({ name: z.literal("may_teach"), args: teachArgs }),
   z.object({ name: z.literal("whose_notes"), args: z.strictObject({}) }),
   z.object({ name: z.literal("work_rules"), args: z.strictObject({}) }),
@@ -389,7 +395,7 @@ async function executeCall(
         caller: async () => {
           const person = await asking();
           if (person && session.id) return personsTurn(server, bot, session.id, person);
-          return person || !input.run
+          return person || !(input.run || input.sender)
             ? { profile: bot, person }
             : turnCaller(server, bot, input, origin.proof);
         },
@@ -543,6 +549,17 @@ async function runTool(
     const topic = result?.op === "origin" ? result.topic : null;
     return { card_id, topic, sourceEvent: event, forUser: card ? null : await inChatOf(topic) };
   };
+  /**
+   * Where a held send waits, by its conversation alone: the Bot calls it again in the turn that
+   * brings the answer, which nobody wrote, and it has to find the same draft.
+   */
+  const heldFor = async () => {
+    const { id, title = null } = session;
+    if (!id) return { topic: null, forUser: null };
+    const found = await runTeammateAction(options, profile, { op: "origin", session: id }, signal);
+    const topic = found.op === "origin" ? found.topic : null;
+    return { topic, forUser: await raisedFor(options, profile, { id, title }, topic) };
+  };
   /** The person whose conversation the call comes from; null for a routine's or a card's run. */
   const inChatOf = async (topic: string | null) => {
     const { id, title = null } = session;
@@ -572,7 +589,9 @@ async function runTool(
     case "note_work":
       return noteWork(options, await caller(), call.args);
     case "note_message":
-      return noteMessage(options, await caller(), call.args);
+      return noteMessage(options, await caller(), call.args, input);
+    case "note_delivery":
+      return noteDelivery(options, profile, call.args, input);
     case "may_teach":
       return mayTeach(options, await caller(), call.args, input.run);
     case "work_rules": {
@@ -596,7 +615,9 @@ async function runTool(
     case "memory_read_session":
     case "memory_consolidate":
       return runMemoryTool(options, profile, call, session, {
-        caller,
+        // A teammate reads this answer, so its question opens no memory of the person behind it.
+        caller: async () =>
+          isAsked(options.db, profile, input) ? { profile, person: null } : caller(),
         run: input.run,
       });
     // Every Bot follows a recorded decision as a precedent, also in a turn with a person's rights.
@@ -619,12 +640,19 @@ async function runTool(
       return goalDesk(options).assign(
         profile,
         call.args,
-        askerOf({ session: null, bot: asking }),
+        standingOf({ session: null, bot: asking }),
         input.turn && `${input.session ?? ""}:${input.turn}`,
       );
     }
-    case "hold_send":
-      return desk.holdSend(profile, call.args, await origin());
+    case "hold_send": {
+      const { turn } = input;
+      if (session.id && turn)
+        await tieTurn(options.db, { botId: profile, session: session.id, turn }, proof).catch(
+          () => {},
+        );
+      const standing = (await standingAccess(options, await caller())) !== null;
+      return desk.holdSend(profile, call.args, { ...(await heldFor()), standing });
+    }
     case "publish_report":
       await requireAsked(options, await caller());
       return reportDesk(options.db).publish(
@@ -641,6 +669,8 @@ async function runTool(
         turn: input.turn,
         reach: async () => messageReach(options, await caller()),
         asker: async () => askerOf({ session: null, bot: await caller() }),
+        standing: async () => standingPassedOn(options, await caller()),
+        line: await questionLine(options, profile, input),
         signal,
       });
     case "ask_review":

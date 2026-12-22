@@ -74,6 +74,16 @@ export const platformSchema = z.object({
 });
 export type Platform = z.infer<typeof platformSchema>;
 
+/** A person's own account on a messaging platform, by the platform's own id. */
+export const channelAccountSchema = z.object({
+  id: z.string(),
+  /** Whose it is. */
+  name: z.string(),
+  /** It is the reader's. */
+  mine: z.boolean(),
+});
+export type ChannelAccount = z.infer<typeof channelAccountSchema>;
+
 export const messagingOverviewSchema = z.object({
   /** Whether the person may set channels up and decide who gets in (the superadmin). */
   canManage: z.boolean(),
@@ -89,6 +99,13 @@ export const messagingOverviewSchema = z.object({
    * own id. The superadmin's only: everyone else gets none.
    */
   owners: z.record(platformIdSchema, z.array(z.string())),
+  /**
+   * The accounts there that are somebody's own, by platform: what one writes to the Bot alone is
+   * work for that person. The superadmin's only, as `owners`.
+   */
+  accounts: z.record(platformIdSchema, z.array(channelAccountSchema)),
+  /** The platforms whose senders are proven, so an account there can be somebody's own. */
+  provesSender: z.array(platformIdSchema),
 });
 export type MessagingOverview = z.infer<typeof messagingOverviewSchema>;
 
@@ -227,6 +244,11 @@ export const platformSaveInputSchema = z.object({
   owner: secret(z.string().trim().min(1).max(200)).optional(),
   /** The id of somebody who no longer may. */
   removeOwner: secret(z.string().trim().min(1).max(200)).optional(),
+  /**
+   * With `owner`: true says the account is the caller's own, so what it writes to the Bot alone is
+   * their work; false says it is nobody's. Only a person says so, never a Bot.
+   */
+  mine: secret(z.boolean()).optional(),
 });
 
 /** `field`: the setting Hermes's refusal concerns, when it can be told; null for the whole form. */

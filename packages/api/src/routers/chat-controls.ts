@@ -245,14 +245,16 @@ export const chatControlsRouter = {
 
   /**
    * Switches "ask first" on or off for this chat only. The Bot's own setting stays as it is. Off
-   * lets every later step run unasked, so only an owner chooses it, as with `/yolo`.
+   * lets every later step run unasked, so whoever manages the Bot chooses it.
    */
   setAskFirst: signedInProcedure
     .input(chatInput.extend(controlFields.setAskFirst))
     .output(ok)
     .handler(async ({ context, input, signal }) => {
-      if (!input.on && !context.access.owner)
-        throw new ORPCError("FORBIDDEN", { message: "Only an owner turns asking first off." });
+      if (!input.on && !context.access.may(input.botId, "manage"))
+        throw new ORPCError("FORBIDDEN", {
+          message: "Only someone who manages the Bot turns asking first off.",
+        });
       const reply = await runChat(
         context,
         input.botId,

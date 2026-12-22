@@ -54,7 +54,7 @@ export const ACTION_LINES: {
       turnOff: "Turn scheduled backups off.",
       setSchedule: "Set when backups run: the backup schedule, by time and day.",
       previewSchedule: "Read the next times a backup schedule would run.",
-      setKeep: "Set how many backups are kept.",
+      setKeep: "Set how many backups are kept and the most room they take.",
       setFolder: "Set a folder each backup is also copied to.",
       setS3: "Set the S3 storage each backup is also uploaded to.",
       run: "Back up now.",

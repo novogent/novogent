@@ -15,16 +15,17 @@ import { writeLinkIn } from "@novogent/auth/bot-access";
 import { openSharedIn } from "@novogent/auth/shared-conversations";
 
 import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
-import { authorityOf, recordAuthority } from "../access/authority";
+import { authorityOf, recordAuthority, standingBehind } from "../access/authority";
 import { UNASKED_READS } from "../access/unasked";
 import { actionsOf } from "../bot-calls";
 import { REVIEW_PROMPT } from "../memory/review";
 import { MEMORY_ROW } from "../memory/runtime";
 import { appRouter } from "../routers";
-import type { Run } from "./callbacks";
+import type { Run, Sender } from "./callbacks";
 import { executePlugin } from "./channel";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
+import { writeAccountIn } from "./messaging-accounts";
 import { raisedFor, runStands } from "./origin";
 import { REVIEWS } from "./reports";
 import { holdRoutine } from "./routines.fixtures";
@@ -84,6 +85,7 @@ interface At {
   session?: string;
   turn?: string;
   run?: Run;
+  sender?: Sender;
 }
 const proofOf = (at: At) => async () => (at.session ? (running.get(at.session) ?? null) : null);
 
@@ -255,15 +257,20 @@ test("a routine acts for the person on record until they may no longer give its 
   assert.equal(await goals(), 1);
 });
 
-test("a routine a webhook starts acts for nobody, and for its person again once the webhook is off", async () => {
+test("a routine a webhook starts works for its person without managing a Bot, and so does what it gave", async () => {
   const at = { session: "cron_abc123_20261222_090000", turn: "t1", run: ROUTINE };
   await recordAuthority(store.db, { kind: "routine", botId: ada, routineId: ROUTINE.id }, "olga");
-  assert.match(errorOf(await run("goals.save", GOAL, at)), /Nobody's/, "Hermes does not say");
+  const teaches = async () => errorOf(await tool("may_teach", { company: false }, at));
+  assert.match(await teaches(), /manages you/, "Hermes does not say, so it counts as outside");
   hermesHolds("on");
-  assert.match(errorOf(await run("goals.save", GOAL, at)), /Nobody's/);
-  hermesHolds("off");
   assert.ok((await run("goals.save", GOAL, at)).ok);
   assert.equal(await goals(), 1);
+  assert.match(await teaches(), /manages you/);
+  const made = { kind: "routine", botId: ada, routineId: "def456" } as const;
+  assert.equal(errorOf(await tool("note_work", { op: "may_schedule", id: "def456" }, at)), "");
+  assert.deepEqual(await standingBehind(store.db, made), { userId: "olga", outside: true });
+  hermesHolds("off");
+  assert.equal(await teaches(), "");
 });
 
 test("nobody puts words into another person's routine: a run changes none, a person's change takes it over", async () => {
@@ -482,6 +489,48 @@ test("a conversation starts no more turns once its person may not talk with the 
   assert.deepEqual(await stands("s-both"), { allowed: false, withdrawn: true }, "nobody is left");
 });
 
+test("a person's own messaging account works for them, and no other sender or chat does", async () => {
+  scheduling = true;
+  const peers: Record<string, Record<string, unknown>> = {
+    "tg-olga": { user_id: "4242", chat_id: "4242", chat_type: "dm" },
+    "tg-other": { user_id: "777", chat_id: "777", chat_type: "dm" },
+    "tg-group": { user_id: "4242", chat_id: "-100", chat_type: "group" },
+    "tg-resumed": { user_id: "4242", chat_id: "4242", chat_type: "dm", created_source: "cli" },
+  };
+  hub.api.request = async (_method, path, { schema }) => {
+    const id = path.split("/").at(-1) ?? "";
+    const peer = peers[id];
+    assert.ok(peer, path);
+    return schema.parse({ id, source: "telegram", created_source: "telegram", ...peer });
+  };
+  const account = { botId: ada, platform: "telegram", id: "4242" };
+  const link = (userId: string | null) =>
+    store.db.transaction((tx) => writeAccountIn(tx, account, userId));
+  const from = (session: string, user = "4242"): At => ({
+    session,
+    turn: "t1",
+    sender: { platform: "telegram", user, account: user },
+  });
+  const save = async (at: At) => errorOf(await run("goals.save", GOAL, at));
+  const nobody = /Nobody's request stands behind/;
+
+  assert.match(await save(from("tg-olga")), nobody, "no account is anybody's yet");
+  await link("olga");
+  assert.equal(await save(from("tg-olga")), "");
+  assert.ok(!(await run("company.setAppearance", { hue: 40, colour: null }, from("tg-olga"))).ok);
+  assert.match(await save({ session: "tg-olga", turn: "t1" }), nobody, "Hermes named no sender");
+  assert.match(await save(from("tg-other", "777")), nobody, "a stranger");
+  assert.match(await save(from("tg-other")), nobody, "a sender Hermes's record does not hold");
+  assert.match(await save(from("tg-group")), nobody, "a group chat");
+  assert.match(await save(from("tg-resumed")), nobody, "a conversation begun elsewhere");
+  await link("mert");
+  await testGrant(store.db, "mert", ada, "message");
+  assert.match(await save(from("tg-olga")), nobody, "their person may give the Bot no work");
+  await link(null);
+  assert.match(await save(from("tg-olga")), nobody, "a removed account");
+  assert.equal(await goals(), 1);
+});
+
 test("a skill every Bot reads changes only for an owner and in Novogent's own review", async () => {
   running.set("s-olga", "person:olga/1").set("s-mert", "person:mert/1");
   await Promise.all([begin("s-olga", "t1"), begin("s-mert", "t2")]);
@@ -489,7 +538,7 @@ test("a skill every Bot reads changes only for an owner and in Novogent's own re
     errorOf(await tool("may_teach", { company }, at));
   const mert = { session: "s-mert", turn: "t2" };
   assert.equal(await teach(false, mert), "", "he manages Ada");
-  assert.match(await teach(true, mert), /only an owner has one changed/);
+  assert.match(await teach(true, mert), /only an owner/);
   assert.equal(await teach(true, { session: "s-olga", turn: "t1" }), "");
   assert.match(await teach(true, { session: "s-olga", turn: "t9" }), /only an owner/);
 
@@ -506,8 +555,13 @@ test("a skill every Bot reads changes only for an owner and in Novogent's own re
   assert.match(await teach(true, review), /only an owner/, "nobody chose who reviews");
   await recordAuthority(store.db, { kind: "reviews", botId: ada }, "olga");
   assert.equal(await teach(true, review), "");
-  // A person who rewrites the routine makes it their own work.
-  await recordAuthority(store.db, { kind: "routine", botId: ada, routineId: ROUTINE.id }, "olga");
+  // A person who rewrites the routine makes it their own work, and an owner's work may teach.
+  const routine = { kind: "routine", botId: ada, routineId: ROUTINE.id } as const;
+  await recordAuthority(store.db, routine, "mert");
+  assert.match(await teach(true, review), /only an owner/);
+  await recordAuthority(store.db, routine, "olga");
+  assert.equal(await teach(true, review), "");
+  await recordAuthority(store.db, routine, { userId: "olga", outside: true });
   assert.match(await teach(true, review), /only an owner/);
 });
 

@@ -17,6 +17,7 @@ import { runAction } from "../bot-calls";
 import { KEPT_APART_CONFIG } from "../company/apart.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
+import { accountPerson } from "../company/messaging-accounts";
 import type { Context } from "../context";
 import { appRouter } from "./index";
 
@@ -311,6 +312,8 @@ test("the overview says how each channel stands, in Novogent's words and without
       },
     ],
     owners: {},
+    accounts: {},
+    provesSender: ["telegram", "whatsapp", "whatsapp_cloud", "discord", "slack", "signal"],
   });
   assert.doesNotMatch(JSON.stringify(overview), /1234|redacted|\.env/);
   const asMember = await call(
@@ -689,6 +692,41 @@ test("naming who decides on a channel, and letting them in no more, is recorded 
   assert.ok(dropped);
   await undo(dropped.id);
   assert.match(JSON.stringify(lists.now), /42:42/);
+});
+
+test("an owner says which account is their own, and undoing or removing it takes that back", async () => {
+  const owner = await signUp();
+  const { hub, channel, named } = await withLists();
+  const as = { context: context(owner, hub) };
+  const save = (change: { owner?: string; removeOwner?: string; mine?: boolean }) =>
+    call(appRouter.messaging.savePlatform, { ...channel, ...change }, as);
+  const holder = () =>
+    accountPerson(store.db, { botId: channel.botId, platform: "telegram", id: "4242" });
+
+  await save({ owner: "4242" });
+  assert.equal(await holder(), null, "deciding there makes it nobody's account");
+  await save({ owner: "4242", mine: true });
+  assert.equal(await holder(), owner.user.id);
+  const [claimed] = await named(owner);
+  assert.deepEqual(claimed?.before, { named: true, account: null });
+  assert.deepEqual(claimed?.after, { named: true, account: owner.user.id });
+
+  assert.ok(claimed);
+  await call(appRouter.company.undo, { id: claimed.id }, as);
+  assert.equal(await holder(), null);
+
+  await save({ owner: "4242", mine: true });
+  await save({ removeOwner: "4242" });
+  assert.equal(await holder(), null, "a removed account is nobody's");
+  await assert.rejects(save({ mine: true }), /names?|account/);
+  await assert.rejects(
+    call(
+      appRouter.messaging.savePlatform,
+      { ...channel, platform: "email", owner: "a@example.com", mine: true },
+      as,
+    ),
+    /does not prove who writes/,
+  );
 });
 
 test("only an owner undoes who decides on a channel, and not once the lists moved on", async () => {

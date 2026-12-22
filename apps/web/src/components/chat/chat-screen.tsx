@@ -428,11 +428,11 @@ export function ChatScreen({
     retry: false,
     meta: { ownErrorState: true },
   });
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  // Only an owner lets the Bot stop asking, so anyone else sees the choice once it is off, to turn
-  // asking back on.
-  const askFirstShown =
-    askFirst.data === "on" && access.data?.superadmin !== true ? null : (askFirst.data ?? null);
+  const { may } = useBotRights(botId);
+  const manages = may("manage");
+  // Only someone who manages the Bot lets it stop asking, so anyone else sees the choice once it is
+  // off, to turn asking back on.
+  const askFirstShown = askFirst.data === "on" && !manages ? null : (askFirst.data ?? null);
   const processes = useQuery({
     ...orpc.bots.processes.queryOptions({ input: at }),
     enabled: chat.connected,
@@ -441,8 +441,6 @@ export function ChatScreen({
     meta: { ownErrorState: true },
   });
   const connections = useConnectionsNote(botId);
-  const { may } = useBotRights(botId);
-  const manages = may("manage");
   const talks = may("message");
   const commands = useQuery({
     ...orpc.bots.commands.queryOptions({ input: at }),

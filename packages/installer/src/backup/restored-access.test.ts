@@ -95,6 +95,45 @@ test("a restore gives back no access that ended after its backup, and records wh
   assert.equal(saved.db.prepare("SELECT count(*) AS n FROM audit_entry").get()?.n, 5);
 });
 
+test("a restore keeps ended what a Bot was allowed from now on and lost since the backup", (t) => {
+  const given = `${people}
+    INSERT INTO decision (id, kind, actor_kind, actor_id, bot_id, status, choice, settled_by_kind,
+      settled_by) VALUES
+      ('ended', 'draft', 'bot', 'b~1', 'b~1', 'settled', 'always', 'person', 'mert'),
+      ('stands', 'draft', 'bot', 'b~1', 'b~1', 'settled', 'always', 'person', 'mert');`;
+  const saved = company(t, given);
+  const live = company(
+    t,
+    `${given} INSERT INTO decision (id, kind, actor_kind, actor_id, bot_id, status, reverses)
+      VALUES ('back', 'reversal', 'person', 'mert', 'b~1', 'settled', 'ended');`,
+  );
+  closeEndedAccess(saved.file, live.file);
+  closeEndedAccess(saved.file, live.file);
+  assert.deepEqual(
+    saved.db
+      .prepare("SELECT reverses FROM decision WHERE kind = 'reversal'")
+      .all()
+      .map(({ reverses }) => reverses),
+    ["ended"],
+  );
+});
+
+test("a messaging account stays a person's own only where the replaced company still says so", (t) => {
+  const accounts = (...ids: string[]) =>
+    `${people} INSERT INTO messaging_account (bot_id, platform, account_id, user_id) VALUES
+      ${ids.map((id) => `('b~1', 'telegram', '${id}', 'ece')`).join(", ")};`;
+  const saved = company(t, accounts("1", "2"));
+  const held = () =>
+    saved.db
+      .prepare("SELECT account_id FROM messaging_account")
+      .all()
+      .map(({ account_id }) => account_id);
+  closeEndedAccess(saved.file, company(t, accounts("2", "3")).file);
+  assert.deepEqual(held(), ["2"]);
+  closeEndedAccess(saved.file, company(t).file);
+  assert.deepEqual(held(), [], "a new computer cannot tell");
+});
+
 test("on a new computer only the owners keep their Bots, and one entry holds what was closed", (t) => {
   const saved = company(t, before);
   // The account that opened the new computer to restore there is nobody of the company.

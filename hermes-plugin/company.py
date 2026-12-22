@@ -168,7 +168,7 @@ ESCALATE = {
             "action": {
                 "type": "string",
                 "maxLength": 100,
-                "description": "With for_owner: the one Novogent action to have run, by its name from find_novogent_action. An owner allows it once or not; Novogent then runs it, never you.",
+                "description": "With for_owner: the one Novogent action to have run, by its name from find_novogent_action. An owner allows it once, allows you it from now on, or refuses. Novogent makes this call, never you; allowed from now on, you run the later ones yourself without escalating.",
             },
             "input": {
                 "type": "object",

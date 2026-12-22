@@ -57,7 +57,7 @@ const SCREEN_NEEDS: Record<Exclude<BotScreen, "about">, "assign" | "manage" | "o
   memory: "owner",
   abilities: "manage",
   connections: "manage",
-  passwords: "owner",
+  passwords: "manage",
 };
 
 /** What choosing an entry does. */

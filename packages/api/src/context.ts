@@ -22,9 +22,10 @@ export interface BotCaller {
   person: Person | null;
   /**
    * The account a routine's run or a card's worker acts for, or, `shared`, the writer of a message in
-   * a conversation other people read too; absent in any other turn.
+   * a conversation other people read too; absent in any other turn. `outside` marks work whose words
+   * somebody outside may have written: a routine a webhook starts, and what such work started.
    */
-  work?: { userId: string; shared?: true };
+  work?: { userId: string; shared?: true; outside?: true };
 }
 
 export type Context = {
