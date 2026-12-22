@@ -1,9 +1,9 @@
 import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 import { appAskLimit, appAskUsage } from "@novogent/db/schema/apps";
-import { and, eq, gte, ne, sql } from "drizzle-orm";
+import { and, eq, gte, ne } from "drizzle-orm";
 
-import { localDay, type MeteredUsageRow } from "../company/usage";
+import { addedUsage, localDay, meteredUsageRow, type MeteredUsageRow } from "../company/usage";
 import type { AppAskLimits } from "../schemas/company";
 
 // What apps' pages spend on the model calls they ask for (ADR-028). A page runs without its Bot
@@ -121,7 +121,6 @@ export function settleAsk(
 }
 
 async function add(tx: Tx, row: typeof appAskUsage.$inferInsert): Promise<void> {
-  const more = (column: typeof appAskUsage.calls, amount = 0) => sql`${column} + ${amount}`;
   await tx
     .insert(appAskUsage)
     .values(row)
@@ -134,14 +133,7 @@ async function add(tx: Tx, row: typeof appAskUsage.$inferInsert): Promise<void> 
         appAskUsage.service,
         appAskUsage.model,
       ],
-      set: {
-        calls: more(appAskUsage.calls, row.calls),
-        inputTokens: more(appAskUsage.inputTokens, row.inputTokens),
-        outputTokens: more(appAskUsage.outputTokens, row.outputTokens),
-        cacheReadTokens: more(appAskUsage.cacheReadTokens, row.cacheReadTokens),
-        reasoningTokens: more(appAskUsage.reasoningTokens, row.reasoningTokens),
-        cost: sql`${appAskUsage.cost} + ${row.cost ?? 0}`,
-      },
+      set: addedUsage(appAskUsage, row),
     });
 }
 
@@ -155,19 +147,5 @@ export async function appUsageOver(
     .select()
     .from(appAskUsage)
     .where(and(gte(appAskUsage.day, localDay(now, days - 1)), ne(appAskUsage.service, "")));
-  return rows.map((row) => ({
-    day: row.day,
-    service: row.service,
-    model: row.model,
-    line: {
-      cost: row.cost,
-      tokens: {
-        input: row.inputTokens,
-        output: row.outputTokens,
-        cacheRead: row.cacheReadTokens,
-        reasoning: row.reasoningTokens,
-      },
-      calls: row.calls,
-    },
-  }));
+  return rows.map(meteredUsageRow);
 }

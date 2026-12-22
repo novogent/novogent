@@ -1,14 +1,13 @@
 import { useTranslation } from "@novogent/i18n";
 import { iconButtonVariants } from "@novogent/ui/components/button";
-import { FilterPills } from "@novogent/ui/components/filter-pills";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, Maximize2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AppFrame } from "@/components/apps/app-frame";
+import { AppPages } from "@/components/apps/app-pages";
 import { AppVersions, EarlierVersion, useShownVersion } from "@/components/apps/versions";
-import { railAppPage } from "@/components/shell/rail-pages";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
@@ -80,19 +79,7 @@ export function AppReader({
           {earlier ? (
             <EarlierVersion app={app} version={earlier} onNewest={() => show(null)} />
           ) : null}
-          {app.pages.length > 0 ? (
-            <FilterPills
-              label={t("apps.pages", { app: app.title })}
-              value={railAppPage(app.pages, page) ?? ""}
-              options={[
-                { value: "", label: app.title },
-                ...app.pages.map((each) => ({ value: each.path, label: each.title })),
-              ]}
-              reset={null}
-              onChange={setPage}
-              className="flex-none"
-            />
-          ) : null}
+          <AppPages app={app} page={page} onPage={setPage} className="flex-none" />
           <AppFrame
             app={app}
             page={page}

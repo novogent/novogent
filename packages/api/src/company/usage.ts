@@ -1,4 +1,5 @@
 import { botModels, type HermesHub } from "@novogent/hermes";
+import { sql, type AnyColumn } from "drizzle-orm";
 
 import type { UsageHistory, UsageLine, UsageWindow } from "../schemas/budget";
 import { BindingError, type BoundProfile } from "./bindings";
@@ -83,6 +84,51 @@ export interface MeteredUsageRow {
   model: string;
   line: UsageLine;
 }
+
+/** What a table of metered calls sums for each of its rows. */
+interface MeteredCounts {
+  calls: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  reasoningTokens: number;
+  cost: number;
+}
+
+/** A stored sum of metered calls as the usage view counts it. */
+export const meteredUsageRow = (
+  row: MeteredCounts & { day: string; service: string; model: string },
+): MeteredUsageRow => ({
+  day: row.day,
+  service: row.service,
+  model: row.model,
+  line: {
+    cost: row.cost,
+    tokens: {
+      input: row.inputTokens,
+      output: row.outputTokens,
+      cacheRead: row.cacheReadTokens,
+      reasoning: row.reasoningTokens,
+    },
+    calls: row.calls,
+  },
+});
+
+/** The `set` of an upsert that adds `used` to the sums a metered table already holds. */
+export const addedUsage = (
+  table: Record<keyof MeteredCounts, AnyColumn>,
+  used: Partial<MeteredCounts>,
+) => {
+  const add = (count: keyof MeteredCounts) => sql`${table[count]} + ${used[count] ?? 0}`;
+  return {
+    calls: add("calls"),
+    inputTokens: add("inputTokens"),
+    outputTokens: add("outputTokens"),
+    cacheReadTokens: add("cacheReadTokens"),
+    reasoningTokens: add("reasoningTokens"),
+    cost: add("cost"),
+  };
+};
 
 /**
  * The usage over the last `days` of every Bot that `counts`, with the model calls of the memory

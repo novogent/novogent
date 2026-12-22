@@ -4,11 +4,11 @@ import type { Database } from "@novogent/db";
 import { memoryModel as memoryModelTable, memoryUsage } from "@novogent/db/schema/memory";
 import { HermesApiError, memoryModel, type HermesApi } from "@novogent/hermes";
 import { HONCHO_DIMENSIONS } from "@novogent/installer/honcho";
-import { eq, gte, sql } from "drizzle-orm";
+import { eq, gte } from "drizzle-orm";
 import { z } from "zod";
 
 import { companyHold } from "../company/meter";
-import { localDay, type MeteredUsageRow } from "../company/usage";
+import { addedUsage, localDay, meteredUsageRow, type MeteredUsageRow } from "../company/usage";
 
 // The models the memory service works with (ADR-026). Honcho's OpenAI client is pointed at
 // `MEMORY_MODEL_BASE` on this server with the row's key; each call runs on the model the company
@@ -111,8 +111,14 @@ export async function recordModelUsage(
   usage: memoryModel.ModelCallUsage,
   now = Date.now(),
 ): Promise<void> {
-  const add = (column: typeof memoryUsage.calls, amount: number) => sql`${column} + ${amount}`;
-  const cost = usage.cost_usd ?? 0;
+  const used = {
+    calls: 1,
+    inputTokens: usage.input_tokens,
+    outputTokens: usage.output_tokens,
+    cacheReadTokens: usage.cache_read_tokens,
+    reasoningTokens: usage.reasoning_tokens,
+    cost: usage.cost_usd ?? 0,
+  };
   await db
     .insert(memoryUsage)
     .values({
@@ -120,23 +126,11 @@ export async function recordModelUsage(
       kind,
       service: route.service,
       model: route.model,
-      calls: 1,
-      inputTokens: usage.input_tokens,
-      outputTokens: usage.output_tokens,
-      cacheReadTokens: usage.cache_read_tokens,
-      reasoningTokens: usage.reasoning_tokens,
-      cost,
+      ...used,
     })
     .onConflictDoUpdate({
       target: [memoryUsage.day, memoryUsage.kind, memoryUsage.service, memoryUsage.model],
-      set: {
-        calls: add(memoryUsage.calls, 1),
-        inputTokens: add(memoryUsage.inputTokens, usage.input_tokens),
-        outputTokens: add(memoryUsage.outputTokens, usage.output_tokens),
-        cacheReadTokens: add(memoryUsage.cacheReadTokens, usage.cache_read_tokens),
-        reasoningTokens: add(memoryUsage.reasoningTokens, usage.reasoning_tokens),
-        cost: sql`${memoryUsage.cost} + ${cost}`,
-      },
+      set: addedUsage(memoryUsage, used),
     });
 }
 
@@ -150,21 +144,7 @@ export async function memoryUsageOver(
     .select()
     .from(memoryUsage)
     .where(gte(memoryUsage.day, localDay(now, days - 1)));
-  return rows.map((row) => ({
-    day: row.day,
-    service: row.service,
-    model: row.model,
-    line: {
-      cost: row.cost,
-      tokens: {
-        input: row.inputTokens,
-        output: row.outputTokens,
-        cacheRead: row.cacheReadTokens,
-        reasoning: row.reasoningTokens,
-      },
-      calls: row.calls,
-    },
-  }));
+  return rows.map(meteredUsageRow);
 }
 
 const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
