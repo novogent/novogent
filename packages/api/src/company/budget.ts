@@ -34,6 +34,7 @@ import {
 } from "../schemas/budget";
 import type { NoteFact } from "../schemas/notifications";
 import { CompanyDesk } from "./desk";
+import { cardStands } from "./standing-work";
 import { profileName } from "./identity";
 import { leadsOf, parseMember, reportingLines } from "./organization";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
@@ -189,6 +190,9 @@ export function budgetHermes(context: CompanySource): BudgetHermes {
       return result.parked;
     },
     release: async (botId, card) => {
+      // Parked twice: the person it runs for may have lost the right to give this work meanwhile.
+      const { installationId } = await activeBinding(context.db, botId);
+      if (!(await cardStands(context.db, { installationId, cardId: card }, botId))) return;
       await run(botId, { op: "release", card });
     },
     enabledRoutines: async (botId) => {

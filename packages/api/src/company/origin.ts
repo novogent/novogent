@@ -1,6 +1,5 @@
 import { readLinks } from "@novogent/auth/bot-access";
 import type { Database } from "@novogent/db";
-import { boardRoute } from "@novogent/db/schema/goals";
 import { botBinding } from "@novogent/db/schema/installations";
 import { kanban, routineHooks } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
@@ -16,10 +15,14 @@ import { requireApart } from "./apart";
 import { holdsBotChat, keepResultPrivate } from "./routine-results";
 import { activeBinding } from "./bindings";
 import type { Run } from "./callbacks";
-import { companyCard, workerCardId } from "./company-board";
+import { solePerson } from "@novogent/auth/conversations";
+import { seesCard } from "../access/filters";
+import { CardGone, CardRefused } from "./board";
+import { companyCard, takeOver, workerCardId } from "./company-board";
 import { ToolRefusal } from "./desk";
 import { reviewOf } from "./reports";
 import { inSharedTopic } from "./shared";
+import { cardStands } from "./standing-work";
 import { tiedSubmission, turnPerson } from "./turn";
 
 // Who a Bot's turn acts for (ADR-029). The plugin says which turn, routine or card a call belongs
@@ -87,17 +90,11 @@ export async function turnCaller(
  * Bot work. One with nobody on record goes on and only reads.
  */
 export async function runStands(source: ServerContext, botId: string, run: Run): Promise<boolean> {
-  let asker: string | null | undefined;
-  if (run.kind === "routine")
-    asker = await authorityOf(source.db, { kind: "routine", botId, routineId: run.id });
-  else {
+  if (run.kind === "card") {
     const { installationId } = await activeBinding(source.db, botId);
-    const [route] = await source.db
-      .select({ id: boardRoute.id })
-      .from(boardRoute)
-      .where(and(eq(boardRoute.installationId, installationId), eq(boardRoute.cardId, run.id)));
-    asker = route && (await authorityOf(source.db, { kind: "card", cardId: route.id }));
+    return cardStands(source.db, { installationId, cardId: run.id }, botId);
   }
+  const asker = await authorityOf(source.db, { kind: "routine", botId, routineId: run.id });
   if (!asker) return true;
   const access = await accessFor(source, asker, botId);
   return access.person !== null && access.may(botId, "assign");
@@ -221,9 +218,46 @@ export const workArgs = z.discriminatedUnion("op", [
     id: z.string().regex(routineHooks.JOB_ID).optional(),
   }),
   z.strictObject({ op: z.literal("may_hand"), assignee: profileNameSchema }),
+  /**
+   * Cards a call names other than the run's own: it reads or closes them, `steer`s them, so that
+   * they go on with words from this turn, or opens a card under them (`parent`).
+   */
+  z.strictObject({
+    op: z.literal("may_touch"),
+    ids: z.array(z.string().regex(kanban.CARD_ID)).min(1).max(50),
+    as: z.enum(["use", "steer", "parent"]),
+  }),
+  z.strictObject({ op: z.literal("may_list") }),
   z.strictObject({ op: z.literal("scheduled"), id: z.string().regex(routineHooks.JOB_ID) }),
   z.strictObject({ op: z.literal("handed"), id: z.string().regex(kanban.CARD_ID) }),
 ]);
+
+const noCard = (id: string) => new ToolRefusal(`No card ${id} that this turn may use.`);
+
+/** Refuses a card the turn's person could not open themselves, in the words of one that is gone. */
+async function requireCard(
+  source: ServerContext,
+  caller: BotCaller,
+  native: string,
+  as: "use" | "steer" | "parent",
+): Promise<void> {
+  const access = await turnAccess(source, caller);
+  const asker = askerOf({ session: null, bot: caller });
+  try {
+    const cardId = await workerCardId(source, caller.profile, native);
+    if (!seesCard(access, await companyCard(source, cardId))) throw noCard(native);
+    // Hermes tells whoever follows a card about the cards under it too.
+    const other = as === "parent" && (await authorityOf(source.db, { kind: "card", cardId }));
+    if (other && other !== asker)
+      throw new ToolRefusal(
+        `Another person asked for card ${native}, so nothing goes under it from here. Open the card without a parent.`,
+      );
+    if (as === "steer" && !access.unasked) await takeOver(source, cardId, asker);
+  } catch (error) {
+    if (error instanceof CardGone || error instanceof CardRefused) throw noCard(native);
+    throw error;
+  }
+}
 
 export async function noteWork(
   source: ServerContext,
@@ -245,6 +279,16 @@ export async function noteWork(
       await requireHandover(source, caller, target);
       break;
     }
+    case "may_touch":
+      for (const id of args.ids) await requireCard(source, caller, id, args.as);
+      break;
+    case "may_list":
+      // Hermes lists the whole board, with cards of Bots this person may not give work.
+      if ((await solePerson(db)) === null)
+        throw new ToolRefusal(
+          "The board also holds other people's work. List the cards this turn may see with run_novogent_action, action board.list.",
+        );
+      break;
     case "scheduled":
       // First, so a routine whose result could not be kept private is left with nobody behind it.
       await keepResultPrivate(source, botId, args.id, asker);

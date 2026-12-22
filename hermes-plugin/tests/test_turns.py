@@ -103,6 +103,26 @@ class TurnTest(unittest.TestCase):
         work.record(tool_name="kanban_create", args={}, result='{"ok": true, "task_id": "t_9"}', turn_id="t1")
         self.assertEqual(self.server.call_args.args[3], {"op": "handed", "id": "t_9"})
 
+    def test_a_card_that_is_not_the_runs_own_is_asked_for_first(self):
+        for name, args, asked in (
+            ("kanban_list", {}, [{"op": "may_list"}]),
+            ("kanban_show", {"task_id": "t_2"}, [{"op": "may_touch", "ids": ["t_2"], "as": "use"}]),
+            ("kanban_comment", {"task_id": "t_2"}, [{"op": "may_touch", "ids": ["t_2"], "as": "steer"}]),
+            ("kanban_link", {"parent_id": "t_2", "child_id": "t_3"},
+             [{"op": "may_touch", "ids": ["t_2", "t_3"], "as": "steer"}]),
+            ("kanban_create", {"assignee": "bora", "parents": ["t_1", "t_2"]},
+             [{"op": "may_touch", "ids": ["t_2"], "as": "parent"}, {"op": "may_hand", "assignee": "bora"}]),
+            ("kanban_request_review", {"reviewer": "bora"}, [{"op": "may_hand", "assignee": "bora"}]),
+            ("kanban_complete", {"task_id": "t_1"}, []),
+            ("kanban_show", {}, []),
+        ):
+            self.server.reset_mock()
+            with mock.patch.object(turns, "current_run", return_value={"kind": "card", "id": "t_1"}):
+                self.assertIsNone(work.gate(tool_name=name, args=args, session_id="s1", turn_id="t1"))
+            self.assertEqual([call.args[3] for call in self.server.call_args_list], asked, name)
+        self.server.return_value = {"ok": False, "error": "No card."}
+        self.assertEqual(work.gate(tool_name="kanban_show", args={"task_id": "t_2"})["message"], "No card.")
+
     def test_a_message_goes_only_to_bots_of_this_home_the_server_allows(self):
         messages = module("messages")
         self.assertIn(messages.gate, self.hooks["pre_tool_call"])
@@ -119,7 +139,8 @@ class TurnTest(unittest.TestCase):
             self.assertEqual(messages.gate(args={"target": "bora"}, **call)["message"], "May not.")
             self.server.side_effect = OSError
             self.assertEqual(messages.gate(args={"target": "bora"}, **call)["message"], messages.UNCHECKED)
-        for deliver, refused in (("bot-chat", False), ("origin,Bot-Chat:bora", True), (["bot-chat:ada"], False)):
+        for deliver, refused in (("bot-chat", False), ("origin,Bot-Chat:bora", True), (["bot-chat:ada"], False),
+                                 ("room:abc@ada", True)):
             verdict = messages.gate(tool_name="cronjob_manage", args={"action": "create", "deliver": deliver})
             self.assertEqual(verdict is not None, refused, deliver)
 

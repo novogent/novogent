@@ -1,4 +1,5 @@
-import { BOT_CHAT, type Conversations } from "@novogent/auth/conversations";
+import { BOT_CHAT, solePerson, type Conversations } from "@novogent/auth/conversations";
+import type { Database } from "@novogent/db";
 
 import type { Board, BoardCard } from "../schemas/board";
 import type { BudgetMonth, BudgetState } from "../schemas/budget";
@@ -110,13 +111,19 @@ export function chartFor(access: Access, chart: Organization): Organization {
   };
 }
 
-/** A card is its Bot's, or everyone's while no Bot holds it, so unassigned work is never lost. */
+/**
+ * A card is for whoever may give its Bot work, also after it was taken off that Bot: what the Bot
+ * wrote on it stays. One no Bot ever held is for everyone, and one whose Bot is gone for the owners,
+ * who give it to another, so no work is lost.
+ */
 export function seesCard(
   access: Access,
-  card: Pick<BoardCard, "botId"> & Partial<Pick<BoardCard, "transferTo">>,
+  card: Pick<BoardCard, "botId"> & Partial<Pick<BoardCard, "transferTo" | "leftBy">>,
 ): boolean {
-  const holder = card.transferTo ?? card.botId;
-  return holder === null || access.may(holder, "assign");
+  const holder = card.transferTo ?? card.botId ?? card.leftBy;
+  if (holder === undefined) return true;
+  if (holder === null) return access.owner;
+  return access.may(holder, "assign") || (access.owner && !access.sees(holder));
 }
 
 export const boardFor = (access: Access, board: Board): Board => ({
@@ -174,22 +181,51 @@ export const hubFor = (access: Access, board: HubBoard): HubBoard => ({
   working: board.working.filter((card) => seesCard(access, card)),
 });
 
-/** A decision is for whoever works with its Bot; one that asks for an owner is for every owner. */
+/** The Bots whose decisions the caller may read, and those among them whose cards they may. */
+export const worksWithBots = (access: Access): { bots: string[]; work: string[] } => {
+  const work = access.bots("assign");
+  return { bots: [...access.bots("message").union(work)], work: [...work] };
+};
+
+/**
+ * Whose own conversations the call may read about: the caller's, or for work nobody sits in those of
+ * the only person here, who has nobody to keep them from.
+ */
+export const viewerOf = async (db: Database, access: Access): Promise<string | null> =>
+  access.person?.id ?? (await solePerson(db));
+
+/**
+ * A decision is for whoever works with its Bot, one about a card for whoever sees the card, and one
+ * from a person's own conversation for them. One that asks for an owner is for every owner too.
+ */
 export function seesDecision(
   access: Access,
-  decision: Pick<DecisionView, "bot"> & { data?: unknown },
+  decision: Pick<DecisionView, "bot" | "cardId"> & { forUser: string | null; data?: unknown },
+  viewer: string | null,
 ): boolean {
   const { data } = decision;
   const forOwner =
     typeof data === "object" && data !== null && "forOwner" in data && data.forOwner === true;
-  return (forOwner && access.owner) || (decision.bot !== null && worksWith(access, decision.bot));
+  if (forOwner && access.owner) return true;
+  if (decision.bot === null || (decision.forUser && decision.forUser !== viewer)) return false;
+  return decision.cardId ? access.may(decision.bot, "assign") : worksWith(access, decision.bot);
 }
+
+/** A card a Bot raised is for the same people as a decision of its would be. */
+export const seesRaised = (
+  access: Access,
+  { botId, taskId, forUser }: { botId: string; taskId: string | null; forUser: string | null },
+  viewer: string | null,
+): boolean => seesDecision(access, { bot: botId, cardId: taskId, forUser }, viewer);
 
 /**
  * Whether a note may tell the person `fact`, by the right that opens what it is about. What a Bot
  * writes or asks in a conversation is for the person of that conversation; `main` is theirs.
  */
 export function hearsOf(access: Access, fact: NoteFact, main: string | null): boolean {
+  if (fact.kind === "decision" && fact.forOwner && access.owner) return true;
+  if ("forUser" in fact && fact.forUser !== access.person?.id) return false;
+  if ("onCard" in fact && !access.may(fact.botId, "assign")) return false;
   switch (fact.kind) {
     case "reply":
     case "ask":
@@ -200,7 +236,6 @@ export function hearsOf(access: Access, fact: NoteFact, main: string | null): bo
     case "routineFailed":
       return access.may(fact.botId, "assign");
     case "decision":
-      return (fact.forOwner === true && access.owner) || worksWith(access, fact.botId);
     case "review":
     case "card":
       return worksWith(access, fact.botId);

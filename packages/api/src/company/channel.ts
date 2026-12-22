@@ -17,7 +17,8 @@ import {
   workArgs,
   type TurnRef,
 } from "./origin";
-import { worksWith } from "../access/filters";
+import { BOT_CHAT, holderOf as holderOfChat } from "@novogent/auth/conversations";
+import { viewerOf, worksWithBots } from "../access/filters";
 import { askerOf } from "../access/authority";
 import { pluginEnvelope, type Invocation, type PluginAnswer, type PluginRoute } from "./callbacks";
 import { botIdOf, companyBot, discoverBots } from "./identity";
@@ -521,7 +522,17 @@ async function runTool(
       session.id && !card
         ? await runTeammateAction(options, profile, { op: "origin", session: session.id }, signal)
         : null;
-    return { card_id, topic: result?.op === "origin" ? result.topic : null, sourceEvent: event };
+    const topic = result?.op === "origin" ? result.topic : null;
+    return { card_id, topic, sourceEvent: event, forUser: card ? null : await inChatOf(topic) };
+  };
+  /** The person whose conversation the call comes from; null for a routine's or a card's run. */
+  const inChatOf = async (topic: string | null) => {
+    if (input.run || !session.id) return null;
+    const { person, work } = await caller();
+    return (
+      person?.id ??
+      (work?.shared ? work.userId : await holderOfChat(options.db, profile, topic ?? BOT_CHAT))
+    );
   };
   switch (call.name) {
     case "check_authority": {
@@ -573,7 +584,7 @@ async function runTool(
       );
     }
     case "hold_send":
-      return desk.holdSend(profile, call.args, (await origin()).topic);
+      return desk.holdSend(profile, call.args, await origin());
     case "publish_report":
       return reportDesk(options.db).publish(
         profile,
@@ -582,7 +593,7 @@ async function runTool(
           : call.args,
       );
     case "ask_to_take_over":
-      return desk.askTakeover(profile, call.args, (await origin()).topic);
+      return desk.askTakeover(profile, call.args, await origin());
     case "ask_teammate":
       return askTeammate(options, profile, call.args, {
         session: session.id,
@@ -594,7 +605,7 @@ async function runTool(
     case "ask_review":
       return desk.askReview(profile, { ...call.args, ...(await origin(call.args.card_id)) });
     case "raise_card":
-      return cardDesk(options).raise(profile, call.args);
+      return cardDesk(options).raise(profile, call.args, (await origin(call.args.card_id)).forUser);
     case "update_directory":
       return organizationDesk(options).keep(profile, call.args);
     case "find_novogent_action":
@@ -607,8 +618,10 @@ async function runTool(
       return requestScan(await caller(), call.args);
     case "find_precedent": {
       const access = await turnAccess(options, await caller());
-      const bots = [...access.bots("see")].filter((botId) => worksWith(access, botId));
-      const precedents = await findPrecedents(options.db, call.args.query, bots);
+      const precedents = await findPrecedents(options.db, call.args.query, {
+        ...worksWithBots(access),
+        viewer: await viewerOf(options.db, access),
+      });
       return {
         precedents,
         message:

@@ -20,6 +20,8 @@ export const blockedCardSchema = z.object({
   title: z.string(),
   /** The company Bot assigned to this card, or null when unassigned. */
   botId: botIdSchema.nullable(),
+  /** As on the board's cards. */
+  leftBy: botIdSchema.nullable().optional(),
   kind: z.enum(["needs_input", "capability", "transient", "other", "loop", "failed"]),
   /** What the Bot needs, in its words, or what the last attempt failed on. */
   reason: z.string().nullable(),
@@ -33,6 +35,7 @@ export const workingCardSchema = z.object({
   id: cardIdSchema,
   title: z.string(),
   botId: botIdSchema.nullable(),
+  leftBy: botIdSchema.nullable().optional(),
   /** When the work started (ms). */
   startedAt: z.number().nullable(),
 });

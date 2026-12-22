@@ -22,7 +22,7 @@ export const hubRouter = {
     .errors({ CARD_MOVED: { status: 409 } })
     .handler(async ({ context, input, errors }) => {
       try {
-        return await answerCard(context, input, context.session.user.name);
+        return await answerCard(context, input, context.session.user);
       } catch (error) {
         if (error instanceof CardGone) throw new ORPCError("NOT_FOUND");
         if (error instanceof CardRefused) throw errors.CARD_MOVED();

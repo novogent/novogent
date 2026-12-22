@@ -199,6 +199,14 @@ export type PresenceInput = z.infer<typeof presenceInputSchema>;
  * words for a device's language. Each kind is about one Bot, except a company budget's, whose
  * empty `botId` reaches everyone.
  */
+/** Whom a request or a card is for, when not for everyone who works with the Bot. */
+type About = {
+  /** The person whose own conversation it came from. */
+  forUser?: string;
+  /** It is about a card, which only whoever may give the Bot work sees. */
+  onCard?: true;
+};
+
 export type NoteFact =
   /**
    * The Bot finished a reply in a person's main chat; `text` is the reply's Markdown. `session` is
@@ -230,7 +238,7 @@ export type NoteFact =
    * A Bot's escalation waits for a person's decision. `actions` are the answer buttons a note
    * offers: the recommendation and one other option, by option id.
    */
-  | {
+  | (About & {
       kind: "decision";
       botId: string;
       botName: string;
@@ -240,32 +248,32 @@ export type NoteFact =
       actions: { id: string; label: string }[];
       /** Only the installation's owner answers it, so only the owner is told. */
       forOwner?: true;
-    }
+    })
   /** The Bot asks a person to approve, change or skip each option of a review titled `title`. */
-  | {
+  | (About & {
       kind: "review";
       botId: string;
       botName: string;
       decisionId: string;
       title: string;
-    }
+    })
   /** A card the Bot raised shows on the Hub: just raised, or back after being postponed. */
-  | {
+  | (About & {
       kind: "card";
       botId: string;
       botName: string;
       cardId: string;
       card: "brief" | "follow_up" | "deadline";
       title: string;
-    }
+    })
   /** The Bot asks a person to take its computer over for `step`, until it is handed back. */
-  | {
+  | (About & {
       kind: "takeover";
       botId: string;
       botName: string;
       decisionId: string;
       step: string;
-    }
+    })
   /**
    * A monthly budget reached its warning share, or its limit and stopped its Bots. `botId` and
    * `botName` are empty for the company's budget and a team's; `team` (the member's key) and

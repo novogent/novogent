@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 
+import { solePerson } from "@novogent/auth/conversations";
 import type { Database } from "@novogent/db";
 import { botCard } from "@novogent/db/schema/cards";
 import { kanban } from "@novogent/hermes";
@@ -76,6 +77,8 @@ export interface CardHermes {
 }
 
 type Row = typeof botCard.$inferSelect;
+/** What decides who sees a card. */
+export type CardAbout = Pick<Row, "botId" | "taskId" | "forUser">;
 
 const toCard = (row: Row): BotCard => ({
   id: row.id,
@@ -181,13 +184,18 @@ export class CardDesk extends CompanyDesk {
   /**
    * `raise_card`: the calling Bot's card. An open card of the same kind and title stays as it is:
    * the Bot's own for a brief, any Bot's otherwise, because the morning brief and the memory Bot
-   * read the same conversations. A new brief retires the Bot's earlier one.
+   * read the same conversations. A new brief retires the Bot's earlier one. A card from a person's
+   * own conversation is for `forUser` alone, and the two kinds never stand in for each other.
    */
-  async raise(botId: string, args: RaiseCardArgs): Promise<Record<string, unknown>> {
+  async raise(
+    botId: string,
+    args: RaiseCardArgs,
+    forUser: string | null = null,
+  ): Promise<Record<string, unknown>> {
     const now = this.now();
     const showAt = args.show_at ? Math.max(Date.parse(args.show_at), now) : now;
     if (showAt - now > SHOW_LATER_MAX_MS) throw new ToolRefusal("show_at: at most a year from now");
-    const save = (taskId: string | null) => this.record(botId, args, taskId, now, showAt);
+    const save = (taskId: string | null) => this.record(botId, args, taskId, now, showAt, forUser);
     if (!args.card_id) return save(null);
     const hermes = await this.hermes();
     return hermes.withTask(botId, args.card_id, save);
@@ -199,7 +207,9 @@ export class CardDesk extends CompanyDesk {
     taskId: string | null,
     now: number,
     showAt: number,
+    forUser: string | null,
   ) {
+    const sameAudience = forUser === null ? isNull(botCard.forUser) : eq(botCard.forUser, forUser);
     const open = await this.db
       .select({ id: botCard.id, botId: botCard.botId, title: botCard.title })
       .from(botCard)
@@ -207,6 +217,7 @@ export class CardDesk extends CompanyDesk {
         and(
           eq(botCard.kind, args.kind),
           isNull(botCard.doneAt),
+          sameAudience,
           args.kind === "brief" ? eq(botCard.botId, botId) : undefined,
         ),
       );
@@ -228,7 +239,14 @@ export class CardDesk extends CompanyDesk {
         await tx
           .update(botCard)
           .set({ doneAt: new Date(now) })
-          .where(and(eq(botCard.botId, botId), eq(botCard.kind, "brief"), isNull(botCard.doneAt)));
+          .where(
+            and(
+              eq(botCard.botId, botId),
+              eq(botCard.kind, "brief"),
+              isNull(botCard.doneAt),
+              sameAudience,
+            ),
+          );
       await tx.insert(botCard).values({
         id,
         botId,
@@ -238,6 +256,7 @@ export class CardDesk extends CompanyDesk {
         dueAt: args.due_at ? new Date(Date.parse(args.due_at)) : null,
         showAt: new Date(showAt),
         taskId,
+        forUser,
         createdAt: new Date(now),
       });
     });
@@ -253,25 +272,22 @@ export class CardDesk extends CompanyDesk {
     };
   }
 
-  /** The Bot that raised a card, or null when no card has that id. */
-  async botOf(id: string): Promise<string | null> {
+  /** Whose card it is, or null when no card has that id. */
+  async aboutOf(id: string): Promise<CardAbout | null> {
     const [row] = await this.db
-      .select({ botId: botCard.botId })
+      .select({ botId: botCard.botId, taskId: botCard.taskId, forUser: botCard.forUser })
       .from(botCard)
       .where(eq(botCard.id, id))
       .limit(1);
-    return row?.botId ?? null;
+    return row ?? null;
   }
 
-  /**
-   * The cards showing now of the Bots `seen` lets through, in the order people read them, and how
-   * many show later.
-   */
-  async list(seen: (botId: string) => boolean = () => true): Promise<CardList> {
+  /** The cards showing now that `seen` lets through, as people read them, and how many show later. */
+  async list(seen: (card: CardAbout) => boolean = () => true): Promise<CardList> {
     await this.closeStale();
     const now = new Date(this.now());
     const open = await this.db.select().from(botCard).where(isNull(botCard.doneAt));
-    const rows = open.filter((row) => seen(row.botId));
+    const rows = open.filter((row) => seen(row));
     const showing = rows.filter((row) => row.showAt <= now).map(toCard);
     return {
       cards: showing.sort(cardOrder),
@@ -336,7 +352,13 @@ export class CardDesk extends CompanyDesk {
     const rows = await this.db
       .select()
       .from(botCard)
-      .where(gt(botCard.createdAt, since))
+      .where(
+        and(
+          gt(botCard.createdAt, since),
+          // Every conversation of the Bot reads the titles, so a private card's stays out.
+          (await solePerson(this.db)) === null ? isNull(botCard.forUser) : undefined,
+        ),
+      )
       .orderBy(desc(botCard.createdAt));
     const counted = new Map<string, number>();
     const shown = rows.filter((row) => {
@@ -434,6 +456,8 @@ export class CardDesk extends CompanyDesk {
         kind: "note",
         fact: {
           kind: "card",
+          ...(row.forUser ? { forUser: row.forUser } : {}),
+          ...(row.taskId ? { onCard: true as const } : {}),
           botId: row.botId,
           botName,
           cardId: row.id,

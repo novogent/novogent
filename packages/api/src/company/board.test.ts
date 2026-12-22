@@ -5,7 +5,9 @@ import { createTestDatabase } from "@novogent/db/testing";
 import { HermesApiError, HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
-import { testAccess, testPerson } from "../access/access.fixtures";
+import { testAccess, testGrant, testPerson } from "../access/access.fixtures";
+import { authorityOf } from "../access/authority";
+import { boardFor } from "../access/filters";
 import { BindingError } from "./bindings";
 import { CardGone, CardRefused } from "./board";
 import {
@@ -23,6 +25,7 @@ import { goalHermes } from "./goals";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { turnCaller } from "./origin";
+import { stopWithdrawn } from "./standing-work";
 
 // A stand-in for Hermes's Kanban routes (plugins/kanban/dashboard/plugin_api.py): the board, one
 // card's detail, a create, a patch, a comment and the dispatch nudge, with the refusals Hermes
@@ -95,6 +98,7 @@ async function hermes(t: TestContext, cards: Card[], options: { refuse?: boolean
         cards.push(made);
         return request.schema.parse({ task: made });
       }
+      if (path.endsWith("/unfollow")) return request.schema.parse({ ended: 1 });
       const id = /\/tasks\/([\w-]+)/.exec(path)?.[1] ?? "";
       const found = cards.find((each) => each.id === id);
       if (!found) throw new HermesApiError("no such task", 404);
@@ -220,6 +224,82 @@ test("a card's worker acts for the person who gave it, and only while the card i
   await assignCard(source, { id: given.id, botId: bora }, "mert");
   assert.deepEqual((await worker(bora)).work, { userId: "mert" });
   assert.equal((await worker(ada)).work, undefined);
+});
+
+test("a card that goes on for somebody else tells the chats that followed it nothing more", async (t) => {
+  const { hub, source, requests, db } = await hermes(t, []);
+  const [ada, bora] = [botIdOf(hub, "ada"), botIdOf(hub, "bora")];
+  await testPerson(db, "mert", { on: [ada] });
+  await testPerson(db, "olga", { owner: true, on: [ada, bora] });
+  const input = { botId: ada, title: "Count", body: "Orders", goalMode: false };
+  const { id } = await createCompanyCard(source, input, "mert");
+  const ended = () => requests.filter(({ path }) => path.endsWith("/unfollow")).length;
+  await commentCard(source, { id, text: "Count them twice" }, "Mert", "mert");
+  assert.equal(ended(), 0, "the same person goes on");
+  await assignCard(source, { id, botId: bora }, "olga");
+  assert.equal(ended(), 1);
+  const at = requests.findIndex(({ path }) => path.endsWith("/unfollow"));
+  assert.equal(
+    requests.slice(0, at).some(({ method }) => method === "PATCH"),
+    false,
+  );
+  await editCard(source, { id, body: "All" }, "olga");
+  assert.equal(ended(), 1);
+});
+
+test("a card taken off its Bot stays with who could see it, and one whose Bot is gone goes to the owner", async (t) => {
+  const { hub, source, cards } = await hermes(t, [card("t-1", "done"), card("t-2", "todo", null)]);
+  const ada = botIdOf(hub, "ada");
+  const seen = async (bots: string[], owner = false) => {
+    const access = testAccess(bots, owner);
+    return boardFor(access, await companyBoard(source))
+      .columns.flatMap((column) => column.cards)
+      .map(({ id }) => id)
+      .sort();
+  };
+  await assignCard(source, { id: "t-1", botId: null }, "mert");
+  assert.equal((await companyCard(source, "t-1")).leftBy, ada);
+  assert.deepEqual(await seen([ada]), ["t-1", "t-2"]);
+  assert.deepEqual(await seen([]), ["t-2"], "only a card no Bot ever held is for everyone");
+  cards.push(card("t-3", "ready", "gone"));
+  assert.deepEqual(await seen([ada]), ["t-1", "t-2"]);
+  assert.deepEqual(await seen([ada], true), ["t-1", "t-2", "t-3"]);
+});
+
+test("work whose person lost the right to give it is parked, and only somebody with it goes on", async (t) => {
+  const { hub, source, cards, requests, db } = await hermes(t, []);
+  const [ada, bora] = [botIdOf(hub, "ada"), botIdOf(hub, "bora")];
+  await testPerson(db, "mert", { on: [ada, bora] });
+  await testPerson(db, "olga", { on: [ada, bora] });
+  const give = (title: string, botId: string, by: string) =>
+    createCompanyCard(source, { botId, title, body: "", goalMode: false }, by);
+  const [queued, kept, hers] = [
+    await give("Queued", ada, "mert"),
+    await give("Kept", bora, "mert"),
+    await give("Hers", ada, "olga"),
+  ];
+  const statusOf = (id: string) => cards.find((each) => each.id === id)?.status;
+  await stopWithdrawn(source);
+  assert.deepEqual(
+    [queued, kept, hers].map(({ id }) => statusOf(id)),
+    ["ready", "ready", "ready"],
+  );
+  await testGrant(db, "mert", ada, "message");
+  await stopWithdrawn(source);
+  assert.deepEqual(
+    [queued, kept, hers].map(({ id }) => statusOf(id)),
+    ["scheduled", "ready", "ready"],
+  );
+  assert.ok(requests.some(({ path }) => path.endsWith(`/cards/${queued.id}/unfollow`)));
+  // A budget that lifts later, and the right given back, both leave it parked.
+  await budgetHermes(source).release(ada, queued.id);
+  assert.equal(statusOf(queued.id), "scheduled");
+  await testGrant(db, "mert", ada, "message", "assign");
+  await stopWithdrawn(source);
+  assert.equal(statusOf(queued.id), "scheduled");
+  await moveCard(source, { id: queued.id, to: "ready" }, "Olga", "olga");
+  assert.equal(statusOf(queued.id), "ready");
+  assert.equal(await authorityOf(db, { kind: "card", cardId: queued.id }), "olga");
 });
 
 test("a goal hands work to the same Bot whose budget can park it", async (t) => {
@@ -348,10 +428,11 @@ test("moving to ready or giving a ready card to a Bot nudges the dispatcher; a r
     card("t-1", "todo"),
     card("t-2", "ready", null),
   ]);
-  const moved = await moveCard(source, { id: "t-1", to: "ready" }, "Musa");
+  const moved = await moveCard(source, { id: "t-1", to: "ready" }, "Musa", null);
   assert.equal(moved.status, "ready");
   assert.equal(dispatches(requests), 1);
-  await moveCard(source, { id: "t-1", to: "blocked", reason: "Waiting for the logo" }, "Musa");
+  const waits = { id: "t-1", to: "blocked", reason: "Waiting for the logo" } as const;
+  await moveCard(source, waits, "Musa", null);
   assert.deepEqual(requests.findLast((each) => each.method === "PATCH")?.body, {
     status: "blocked",
     block_reason: "Waiting for the logo",
@@ -367,9 +448,12 @@ test("moving to ready or giving a ready card to a Bot nudges the dispatcher; a r
   await assignCard(source, { id: "t-2", botId: null }, null);
   assert.deepEqual(requests.findLast((each) => each.method === "PATCH")?.body, { assignee: "" });
 
-  await assert.rejects(moveCard(source, { id: "t-gone", to: "done" }, "Musa"), CardGone);
+  await assert.rejects(moveCard(source, { id: "t-gone", to: "done" }, "Musa", null), CardGone);
   const refusing = await hermes(t, [card("t-1", "todo")], { refuse: true });
-  await assert.rejects(moveCard(refusing.source, { id: "t-1", to: "ready" }, "Musa"), CardRefused);
+  await assert.rejects(
+    moveCard(refusing.source, { id: "t-1", to: "ready" }, "Musa", null),
+    CardRefused,
+  );
 });
 
 test("Hermes sees a card up next before a person completes it, and the Bot's result stays unless the person writes one", async (t) => {
@@ -380,7 +464,7 @@ test("Hermes sees a card up next before a person completes it, and the Bot's res
   ]);
   const patches = () => requests.filter((each) => each.method === "PATCH").map((each) => each.body);
 
-  const restored = await moveCard(source, { id: "t-1", to: "done" }, "Musa");
+  const restored = await moveCard(source, { id: "t-1", to: "done" }, "Musa", null);
   assert.deepEqual(patches(), [
     { status: "ready" },
     { status: "done", result: "Wrote it", summary: "Marked done on the board by Musa." },
@@ -388,14 +472,15 @@ test("Hermes sees a card up next before a person completes it, and the Bot's res
   assert.deepEqual([restored.status, restored.result], ["done", "Wrote it"]);
   assert.equal(dispatches(requests), 0);
 
-  await moveCard(source, { id: "t-2", to: "done", reason: "  Sent it myself  " }, "Musa");
+  await moveCard(source, { id: "t-2", to: "done", reason: "  Sent it myself  " }, "Musa", null);
   assert.deepEqual(patches().at(-1), {
     status: "done",
     result: "Sent it myself",
     summary: "Marked done on the board by Musa.",
   });
 
-  await moveCard(source, { id: "t-3", to: "scheduled", reason: "After the launch" }, "Musa");
+  const later = { id: "t-3", to: "scheduled", reason: "After the launch" } as const;
+  await moveCard(source, later, "Musa", null);
   assert.deepEqual(patches().slice(-2), [
     { status: "todo" },
     { status: "scheduled", block_reason: "After the launch" },
@@ -404,7 +489,7 @@ test("Hermes sees a card up next before a person completes it, and the Bot's res
 
 test("a comment goes in under the person's name and shows on the card", async (t) => {
   const { source, requests } = await hermes(t, [card("t-1", "running")]);
-  const view = await commentCard(source, { id: "t-1", text: "Use the blue cover" }, "Musa");
+  const view = await commentCard(source, { id: "t-1", text: "Use the blue cover" }, "Musa", "musa");
   assert.deepEqual(requests.find((each) => each.path.endsWith("/comments"))?.body, {
     body: "Use the blue cover",
     author: "Musa",

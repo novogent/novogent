@@ -79,6 +79,7 @@ async function setup(t: TestContext) {
         if (lost.delete("create")) throw new Error("Lost create response");
         return input.schema.parse(copy);
       }
+      if (path.endsWith("/unfollow")) return input.schema.parse({ ended: 0 });
       const cardId = /\/tasks\/([\w-]+)/.exec(path)?.[1];
       const row = cards.find(({ task }) => task.id === cardId);
       if (!row) throw new HermesApiError("Missing card", 404);
@@ -174,7 +175,7 @@ test("lost create and assignment replies recover the same card with one runnable
     })
     .returning();
   assert.ok(link);
-  await commentCard(source, { id, text: "Before transfer" }, "Owner");
+  await commentCard(source, { id, text: "Before transfer" }, "Owner", "owner");
   assert.deepEqual(runnable(), [id]);
 
   await Promise.all([
@@ -227,7 +228,7 @@ test("lost create and assignment replies recover the same card with one runnable
   );
   assert.deepEqual(saved.previous, [{ installationId: primary.id, cardId: id }]);
   assert.deepEqual(await source.db.select().from(workLink), [{ ...link, assignee: b.id }]);
-  const view = await commentCard(source, { id, text: "After transfer" }, "Owner");
+  const view = await commentCard(source, { id, text: "After transfer" }, "Owner", "owner");
   assert.deepEqual(
     view.comments.map((comment) => comment.text),
     ["Before transfer", "After transfer"],

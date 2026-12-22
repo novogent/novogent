@@ -1,6 +1,6 @@
 import type { Access } from "../access/access";
 import { askerOf, recordAuthority } from "../access/authority";
-import { seesDecision } from "../access/filters";
+import { seesDecision, viewerOf, worksWithBots } from "../access/filters";
 import type { CompanySource } from "../company/installations";
 import { changeHermesSetting } from "./hermes-settings";
 import { BindingError } from "../company/bindings";
@@ -116,8 +116,12 @@ function refusal(
 }
 
 /** The decisions of the Bots the caller works with, and an owner's own. */
-const decisionScope = (access: Access): DecisionScope => ({
-  bots: [...new Set([...access.bots("message"), ...access.bots("assign")])],
+const decisionScope = async ({
+  db,
+  access,
+}: Pick<CompanySource, "db"> & { access: Access }): Promise<DecisionScope> => ({
+  ...worksWithBots(access),
+  viewer: await viewerOf(db, access),
   forOwner: access.owner,
 });
 
@@ -133,7 +137,8 @@ async function decisionsOf(
   errors: { NOT_FOUND: () => Error },
 ): Promise<DecisionDesk> {
   const view = await readDecision(context.db, id);
-  if (!view || !seesDecision(context.access, view)) throw errors.NOT_FOUND();
+  if (!view || !seesDecision(context.access, view, await viewerOf(context.db, context.access)))
+    throw errors.NOT_FOUND();
   return decisionDesk(context);
 }
 
@@ -370,13 +375,13 @@ export const companyRouter = {
     .input(decisionsInputSchema)
     .output(decisionsPageSchema)
     .handler(async ({ context, input }) => {
-      const page = await listDecisions(context.db, decisionScope(context.access), input);
+      const page = await listDecisions(context.db, await decisionScope(context), input);
       return { ...page, decisions: await withOwnChats(context, page.decisions) };
     }),
 
   /** Every decision waiting for a person, newest first, unpaged: what waits is never cut short. */
   waiting: protectedProcedure.output(waitingDecisionsSchema).handler(async ({ context }) => {
-    const { decisions } = await listWaiting(context.db, decisionScope(context.access));
+    const { decisions } = await listWaiting(context.db, await decisionScope(context));
     return { decisions: await withOwnChats(context, decisions) };
   }),
 
@@ -386,7 +391,8 @@ export const companyRouter = {
     .errors({ NOT_FOUND: {} })
     .handler(async ({ context, input, errors }) => {
       const view = await readDecision(context.db, input.id);
-      if (!view || !seesDecision(context.access, view)) throw errors.NOT_FOUND();
+      if (!view || !seesDecision(context.access, view, await viewerOf(context.db, context.access)))
+        throw errors.NOT_FOUND();
       return withOwnChat(context, view);
     }),
 

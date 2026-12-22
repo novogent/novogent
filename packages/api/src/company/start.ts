@@ -16,6 +16,7 @@ import { goalDesk } from "./goals";
 import { organizationDesk, type OrganizationFile } from "./organization";
 import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./review-prompts";
+import { followStandingWork } from "./standing-work";
 
 /** Hold callbacks until this connection has acknowledged the current policy and budget. */
 export async function startCompanion(services: PluginServices, id: string, home: RemoteHome) {
@@ -81,7 +82,8 @@ export interface CompanyLayer {
  * the stop once a Claude plan is used up, and every Bot kept on the accounts connected in Novogent
  * rather than another program's login; the decision desk, which applies the deadlines
  * that passed while the server was away; the budget desk, which reads spend and keeps the stops;
- * and the card desk, which shows postponed cards again when their time comes. A Hermes that cannot be
+ * the card desk, which shows postponed cards again when their time comes; and the watch that stops
+ * work whose person may no longer give it. A Hermes that cannot be
  * reached leaves the channel closed; the plugin's tools then tell the Bot the server cannot be
  * reached. `takeChannel` takes the channel from a server already holding it (a test stack).
  */
@@ -107,6 +109,7 @@ export function startCompany(options: {
   const chartWatch = organization.subscribe(() => void budgets.applyNow());
   const cards = cardDesk(options);
   const goals = goalDesk(options, { log: options.log });
+  const stopStanding = followStandingWork(options, options.log);
   const refresh = () => {
     void publishCompany(options).catch(() =>
       options.log("company: could not refresh Hermes instructions"),
@@ -224,6 +227,7 @@ export function startCompany(options: {
     channel: () => channel,
     async stop() {
       await Promise.all([opening, startingDecisions, startingBudgets, startingCards]);
+      await stopStanding();
       desk.stop();
       chartWatch();
       for (const release of releases) release();

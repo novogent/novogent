@@ -27,12 +27,12 @@ import {
 } from "drizzle-orm";
 import { z } from "zod";
 
-import { companyDirectory, type CompanySource } from "./installations";
-import { BindingError } from "./bindings";
+import { companyDirectory, companyHomes, type CompanySource } from "./installations";
+import { activeBinding, BindingError } from "./bindings";
 import { runChat } from "./chat-dispatch";
 import { locateProfile } from "./profile-dispatch";
 import type { BoardAction, BoardResult } from "./board-actions";
-import { boardValue, onBoard, withCompanyCard } from "./company-board";
+import { boardValue, handTo, onBoard, withCompanyCard } from "./company-board";
 import { notifierFor } from "../push/notifier";
 
 import type { HistoryItem } from "../schemas/chat";
@@ -45,7 +45,11 @@ import {
   type ReviewItem,
   type WaitingDecisions,
 } from "../schemas/company";
+import { BOT_CHAT, holderOf } from "@novogent/auth/conversations";
+import { accessFor, currentPerson } from "../access/access";
 import { cardHeld } from "./budget";
+import { conversationFor } from "./conversations";
+import { cardStands } from "./standing-work";
 import { decisionMark } from "./decision-mark";
 import { CompanyDesk } from "./desk";
 import type { Actor } from "@novogent/db/audit";
@@ -361,9 +365,13 @@ async function viewsOf(db: Reader, rows: Row[]): Promise<DecisionView[]> {
   }));
 }
 
-export async function readDecision(db: Reader, id: string): Promise<DecisionView | null> {
+/** A decision with the person whose own conversation it came from, which no list shows. */
+export type OwnedDecision = DecisionView & { forUser: string | null };
+
+export async function readDecision(db: Reader, id: string): Promise<OwnedDecision | null> {
   const [row] = await db.select().from(decision).where(eq(decision.id, id)).limit(1);
-  return row ? ((await viewsOf(db, [row]))[0] ?? null) : null;
+  const [view] = row ? await viewsOf(db, [row]) : [];
+  return row && view ? { ...view, forUser: row.forUser } : null;
 }
 
 function parseCursor(cursor: string): { at: Date; id: string } | null {
@@ -397,17 +405,29 @@ function holdsEvery(words: string[]): SQL | undefined {
   );
 }
 
-/** Whose decisions a list holds: these Bots', and with `forOwner` those only an owner answers. */
+/** Whose decisions a list holds. */
 export interface DecisionScope {
+  /** The Bots whose decisions it may show, and those among them whose cards it may show too. */
   bots: readonly string[];
+  work: readonly string[];
+  /** The person whose own conversations count; the ones of anybody else stay out. */
+  viewer: string | null;
+  /** With those only an owner answers, whoever's they are. */
   forOwner: boolean;
 }
+
+const isFor = (viewer: string | null): SQL | undefined =>
+  or(isNull(decision.forUser), viewer ? eq(decision.forUser, viewer) : undefined);
 
 /** The scope as part of the query, so hidden decisions take no place in a page or a count. */
 const inScope = (scope: DecisionScope | null): SQL | undefined =>
   scope
     ? or(
-        inArray(decision.botId, scope.bots),
+        and(
+          inArray(decision.botId, scope.bots),
+          or(isNull(decision.cardId), inArray(decision.botId, scope.work)),
+          isFor(scope.viewer),
+        ),
         scope.forOwner ? sql`json_extract(${decision.data}, '$.forOwner') = 1` : undefined,
       )
     : undefined;
@@ -643,9 +663,18 @@ export interface TakeoverAsk {
   takenBy: string | null;
 }
 
-/** The Bot's waiting takeover request, or null. */
-export async function waitingTakeover(db: Reader, botId: string): Promise<TakeoverAsk | null> {
-  const [row] = await db.select().from(decision).where(waitingTakeoverOf(botId)).limit(1);
+/** The Bot's waiting takeover request that `viewer` may answer, or null. */
+export async function waitingTakeover(
+  db: Reader,
+  botId: string,
+  viewer: string | null,
+): Promise<TakeoverAsk | null> {
+  const [row] = await db
+    .select()
+    .from(decision)
+    .where(and(waitingTakeoverOf(botId), isFor(viewer)))
+    .orderBy(asc(decision.createdAt))
+    .limit(1);
   if (!row) return null;
   const taker = typeof row.data?.takenBy === "string" ? row.data.takenBy : null;
   return {
@@ -661,7 +690,7 @@ export async function waitingTakeover(db: Reader, botId: string): Promise<Takeov
 export async function findPrecedents(
   db: Reader,
   query: string,
-  bots: readonly string[],
+  scope: Omit<DecisionScope, "forOwner">,
   limit = 5,
 ) {
   const rows = await db
@@ -671,7 +700,7 @@ export async function findPrecedents(
       and(
         eq(decision.status, "settled"),
         inArray(decision.kind, ["escalation", "decision", "reversal"]),
-        inArray(decision.botId, [...bots]),
+        inScope({ ...scope, forOwner: false }),
         holdsEvery(wordsOf(query)),
       ),
     )
@@ -749,7 +778,7 @@ function cardText(row: Row, original: Row | null, who: string | null): string {
 
 // ── The desk ────────────────────────────────────────────────────────────────
 
-type Origin = { topic?: string | null; sourceEvent?: string };
+type Origin = { topic?: string | null; sourceEvent?: string; forUser?: string | null };
 type CardCall = (action: BoardAction) => Promise<BoardResult>;
 
 export interface DeskHermes {
@@ -758,6 +787,10 @@ export interface DeskHermes {
     cardId: string,
     run: (id: string, call: CardCall, profile: string) => Promise<T>,
   ): Promise<T>;
+  /** Before a person's answer goes on the card: it then runs for them, as they may give it work. */
+  answered(botId: string, cardId: string, native: string, userId: string): Promise<void>;
+  /** Whether the person the card runs for may still give the Bot work. */
+  stands(botId: string, native: string): Promise<boolean>;
   send(
     botId: string,
     text: string,
@@ -765,7 +798,33 @@ export interface DeskHermes {
     topic: string | null,
     decisionId: string,
   ): Promise<void>;
+  /** Where the Bot reads the answer and in whose name; null when no conversation is meant for it. */
+  chatFor(row: Row): Promise<{ topic: string | null; by: Author | undefined } | null>;
   botName(botId: string): Promise<string | null>;
+}
+
+/**
+ * The conversation an answer is told in, with the person who answered behind the turn it starts.
+ * One from a person's conversation goes back there. One about work goes to whoever answered it, else
+ * to the holder of the Bot Chat, when they may see that work; a card carries its answer anyway.
+ */
+async function answerChat(source: CompanySource, row: Row): ReturnType<DeskHermes["chatFor"]> {
+  const { botId, forUser, topic, cardId } = row;
+  if (!botId) return null;
+  const settler = row.settledByKind === "person" ? row.settledBy : null;
+  const person = settler ? await currentPerson(source, settler) : null;
+  const by = person ? { id: `person:${person.id}`, name: person.name } : undefined;
+  const holder = await holderOf(source.db, botId, BOT_CHAT);
+  if (!forUser && topic !== null) return { topic, by };
+  if (!forUser && !settler && !holder) return { topic: null, by };
+  for (const reader of forUser ? [forUser] : [settler, holder]) {
+    const access = reader ? await accessFor(source, reader) : null;
+    if (!access?.person || (cardId && !access.may(botId, "assign"))) continue;
+    if (topic !== null) return access.may(botId, "talk") ? { topic, by } : null;
+    if (!access.may(botId, "message")) continue;
+    return { topic: await conversationFor(source, botId, access.person.id, null), by };
+  }
+  return null;
 }
 
 function deskHermes(source: CompanySource): DeskHermes {
@@ -786,12 +845,24 @@ function deskHermes(source: CompanySource): DeskHermes {
         );
       });
     },
+    async answered(botId, id, cardId, userId) {
+      const { installationId } = await activeBinding(source.db, botId);
+      const home = (await companyHomes(source.db)).find((each) => each.id === installationId);
+      if (!home) throw new BindingError("unreachable");
+      if ((await accessFor(source, userId)).may(botId, "assign"))
+        await handTo(source, home, { id, cardId }, userId);
+    },
+    async stands(botId, cardId) {
+      const { installationId } = await activeBinding(source.db, botId);
+      return cardStands(source.db, { installationId, cardId }, botId);
+    },
     async send(botId, text, author, topic, decisionId) {
       await runChat(source, botId, {
         kind: "answer",
         action: { op: "tell", topic, text, author, decisionId },
       });
     },
+    chatFor: (row) => answerChat(source, row),
     async botName(botId) {
       return (await companyDirectory(source)).bots.find((bot) => bot.id === botId)?.name ?? null;
     },
@@ -932,6 +1003,7 @@ export class DecisionDesk extends CompanyDesk {
       botId: profile,
       cardId: args.card_id ?? null,
       topic: args.topic ?? null,
+      forUser: args.forUser ?? null,
       sourceEvent: args.sourceEvent ?? null,
       title: args.title,
       detail: args.detail ?? null,
@@ -982,13 +1054,14 @@ export class DecisionDesk extends CompanyDesk {
   async holdSend(
     profile: string,
     held: HeldSendArgs,
-    topic: string | null = null,
+    { topic = null, forUser = null }: Origin = {},
   ): Promise<Record<string, unknown>> {
     const result = await this.db.transaction(
       async (tx) => {
         const mine = and(
           eq(decision.kind, "draft"),
           topic === null ? isNull(decision.topic) : eq(decision.topic, topic),
+          forUser === null ? isNull(decision.forUser) : eq(decision.forUser, forUser),
           eq(decision.botId, profile),
           sql`${draftDigest} = ${held.digest}`,
         );
@@ -1024,6 +1097,7 @@ export class DecisionDesk extends CompanyDesk {
           id,
           kind: "draft",
           topic,
+          forUser,
           actorKind: "bot",
           actorId: profile,
           botId: profile,
@@ -1060,6 +1134,7 @@ export class DecisionDesk extends CompanyDesk {
       botId: profile,
       cardId: args.card_id ?? null,
       topic: args.topic ?? null,
+      forUser: args.forUser ?? null,
       sourceEvent: args.sourceEvent ?? null,
       title: args.title,
       detail: args.detail ?? null,
@@ -1078,13 +1153,13 @@ export class DecisionDesk extends CompanyDesk {
 
   /**
    * Records a Bot's request for a person to take its computer over for one step, tells people and
-   * returns what the Bot reads. A Bot has one request at a time: asking again while one waits
-   * rewords that one.
+   * returns what the Bot reads. A Bot has one request at a time in each person's conversation:
+   * asking again while one waits rewords that one.
    */
   async askTakeover(
     profile: string,
     args: TakeoverArgs,
-    topic: string | null = null,
+    { topic = null, forUser = null }: Origin = {},
   ): Promise<Record<string, unknown>> {
     const now = new Date(this.now());
     const result = await this.db.transaction(
@@ -1092,7 +1167,12 @@ export class DecisionDesk extends CompanyDesk {
         const [waiting] = await tx
           .select({ id: decision.id, title: decision.title })
           .from(decision)
-          .where(waitingTakeoverOf(profile))
+          .where(
+            and(
+              waitingTakeoverOf(profile),
+              forUser === null ? isNull(decision.forUser) : eq(decision.forUser, forUser),
+            ),
+          )
           .limit(1);
         if (waiting) {
           if (waiting.title !== args.step)
@@ -1107,6 +1187,7 @@ export class DecisionDesk extends CompanyDesk {
           id,
           kind: "takeover",
           topic,
+          forUser,
           actorKind: "bot",
           actorId: profile,
           botId: profile,
@@ -1148,6 +1229,7 @@ export class DecisionDesk extends CompanyDesk {
       botId: profile,
       cardId: args.card_id ?? null,
       topic: args.topic ?? null,
+      forUser: args.forUser ?? null,
       sourceEvent: args.sourceEvent ?? null,
       title: args.title,
       detail: args.detail ?? null,
@@ -1271,7 +1353,7 @@ export class DecisionDesk extends CompanyDesk {
         settledBy: actor.id,
         settledAt: new Date(this.now()),
       })
-      .where(waitingTakeoverOf(botId))
+      .where(and(waitingTakeoverOf(botId), isFor(actor.kind === "person" ? actor.id : null)))
       .returning({ id: decision.id });
     for (const { id } of settled) this.afterSettled(id);
   }
@@ -1366,6 +1448,7 @@ export class DecisionDesk extends CompanyDesk {
           botId: row.botId,
           cardId: row.cardId,
           topic: row.topic,
+          forUser: row.forUser,
           title: row.title,
           options: row.options,
           choice: row.kind === "escalation" ? (input.choice ?? null) : null,
@@ -1520,6 +1603,10 @@ export class DecisionDesk extends CompanyDesk {
     }
     const view = await readDecision(this.db, id);
     if (!view?.bot) return;
+    const about = {
+      ...(view.forUser ? { forUser: view.forUser } : {}),
+      ...(view.cardId ? { onCard: true as const } : {}),
+    };
     const hub = await this.hermes().catch(() => null);
     const name = (await hub?.botName(view.bot).catch(() => null)) || view.bot;
     if (view.kind === "review") {
@@ -1528,6 +1615,7 @@ export class DecisionDesk extends CompanyDesk {
         key: `decision:${id}`,
         fact: {
           kind: "review",
+          ...about,
           botId: view.bot,
           botName: name,
           decisionId: id,
@@ -1542,6 +1630,7 @@ export class DecisionDesk extends CompanyDesk {
         key: `decision:${id}`,
         fact: {
           kind: "takeover",
+          ...about,
           botId: view.bot,
           botName: name,
           decisionId: id,
@@ -1557,6 +1646,7 @@ export class DecisionDesk extends CompanyDesk {
       key: `decision:${id}`,
       fact: {
         kind: "decision",
+        ...about,
         botId: view.bot,
         botName: name,
         decisionId: id,
@@ -1611,15 +1701,22 @@ export class DecisionDesk extends CompanyDesk {
           return true;
         // A deleted card takes no comment; the answer still reaches the Bot's chat.
         if (!detail) return false;
-        if (detail.task.id !== id || (detail.task.assignee && detail.task.assignee !== profile))
-          throw new BindingError("changed");
+        if (detail.task.id !== id) throw new BindingError("changed");
+        // Another Bot does the work by now, for whoever gave it that Bot; it asked nothing.
+        if (detail.task.assignee && detail.task.assignee !== profile) return false;
+        if (row.settledByKind === "person" && row.settledBy)
+          await hub.answered(botId, card, id, row.settledBy);
         const body = decisionMark(row.id) + "\n" + cardText(row, original ?? null, who);
         if (!detail.comments.some((c) => c.author === "novogent" && c.body === body)) {
           const comment = await applyToCard(call, { op: "comment", id, body, author: "novogent" });
           if (comment.op !== "comment") throw new BindingError("mismatch");
           boardValue(comment.outcome);
         }
-        if (detail.task.status === "scheduled" && !(await cardHeld(this.db, botId, card, row.id))) {
+        if (
+          detail.task.status === "scheduled" &&
+          !(await cardHeld(this.db, botId, card, row.id)) &&
+          (await hub.stands(botId, id))
+        ) {
           const ready = await applyToCard(call, { op: "makeReady", id });
           if (ready.op !== "makeReady" || !boardValue(ready.outcome))
             throw new BindingError("mismatch");
@@ -1635,12 +1732,10 @@ export class DecisionDesk extends CompanyDesk {
         return;
       }
     }
-    // A person's decision starts the Bot's turn with that person's rights; a silence default has none.
-    const by =
-      row.settledByKind === "person" && row.settledBy
-        ? { id: `person:${row.settledBy}`, name: who ?? "" }
-        : undefined;
-    await hub.send(row.botId, turnText(row, original ?? null, who), by, row.topic, row.id);
+    // A person's decision starts the Bot's turn with a person's rights; a silence default has none.
+    const chat = await hub.chatFor(row);
+    if (chat)
+      await hub.send(row.botId, turnText(row, original ?? null, who), chat.by, chat.topic, row.id);
     await this.db
       .update(decision)
       .set({ deliveredAt: new Date(this.now()) })

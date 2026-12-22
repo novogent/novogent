@@ -74,7 +74,7 @@ export const boardRouter = {
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
       cardFor(context, input.id)
-        .then(() => moveCard(context, input, signature(context)))
+        .then(() => moveCard(context, input, signature(context), askerOf(context)))
         .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors)),
     ),
@@ -99,7 +99,7 @@ export const boardRouter = {
     .errors(cardErrors)
     .handler(({ context, input, errors }) =>
       cardFor(context, input.id)
-        .then(() => commentCard(context, input, context.session.user.name))
+        .then(() => commentCard(context, input, context.session.user.name, context.session.user.id))
         .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors)),
     ),

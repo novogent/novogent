@@ -25,6 +25,18 @@ function keyOf(work: Work): string {
   }
 }
 
+/** The work a stored key names; null for a key this version does not write. */
+export function workOfKey(key: string): Work | null {
+  const [kind, ...rest] = key.split(":");
+  const id = rest.join(":");
+  if (kind === "card") return { kind, cardId: id };
+  if (kind === "reviews") return { kind, botId: id };
+  const slash = id.indexOf("/");
+  return kind === "routine" && slash > 0
+    ? { kind, botId: id.slice(0, slash), routineId: id.slice(slash + 1) }
+    : null;
+}
+
 /**
  * The account a call acts for: the signed-in person, the person who started the Bot's turn, or the
  * one its routine or card runs for. Null when nobody stands behind it.

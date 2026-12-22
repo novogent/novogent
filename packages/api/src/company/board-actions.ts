@@ -24,6 +24,9 @@ export const boardAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("schedule"), id, reason }),
   z.strictObject({ op: z.literal("reclaim"), id, reason }),
   z.strictObject({ op: z.literal("makeReady"), id }),
+  z.strictObject({ op: z.literal("park"), id, reason }),
+  z.strictObject({ op: z.literal("unfollow"), id }),
+  z.strictObject({ op: z.literal("keepWhole") }),
   z.strictObject({
     op: z.literal("createCard"),
     title,
@@ -82,6 +85,9 @@ export const boardResult = z.discriminatedUnion("op", [
   reply("schedule", card.nullable()),
   reply("reclaim", z.boolean()),
   reply("makeReady", card.nullable()),
+  reply("park", z.null()),
+  reply("unfollow", z.null()),
+  reply("keepWhole", z.null()),
   reply("createCard", card),
   reply("readBoard", board),
   reply("listCards", z.array(listed)),
@@ -108,6 +114,15 @@ async function perform(hub: HermesHub, profile: string, action: BoardAction): Pr
       return { op, outcome: { value: await kanban.reclaim(api, action.id, action.reason) } };
     case "makeReady":
       return { op, outcome: { value: await kanban.makeReady(api, action.id) } };
+    case "park":
+      await kanban.park(api, action.id, action.reason);
+      return { op, outcome: { value: null } };
+    case "unfollow":
+      await kanban.unfollow(api, action.id);
+      return { op, outcome: { value: null } };
+    case "keepWhole":
+      await kanban.keepWhole(api);
+      return { op, outcome: { value: null } };
     case "createCard": {
       const value = await kanban.createCard(api, {
         title: action.title,

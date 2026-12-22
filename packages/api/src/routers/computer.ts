@@ -81,7 +81,7 @@ async function screen(
   if (status.availability === "unavailable") return status;
   return {
     ...status,
-    ask: await waitingTakeover(context.db, botId),
+    ask: await waitingTakeover(context.db, botId, context.person?.id ?? null),
     canSetUp: context.person?.superadmin === true,
   };
 }
@@ -164,7 +164,8 @@ export const computerRouter = {
     .errors(computerErrors)
     .handler(async ({ context, input, signal, errors }) => {
       const { botId, viewer } = input;
-      const ask = await waitingTakeover(context.db, botId);
+      const { id: viewerId } = context.session.user;
+      const ask = await waitingTakeover(context.db, botId, viewerId);
       const status = await screen(
         context,
         botId,
@@ -173,8 +174,8 @@ export const computerRouter = {
         errors,
       );
       if (!ask || status.availability !== "available") return status;
-      await decisionDesk(context).takeoverTaken(ask.id, context.session.user.id);
-      return { ...status, ask: await waitingTakeover(context.db, botId) };
+      await decisionDesk(context).takeoverTaken(ask.id, viewerId);
+      return { ...status, ask: await waitingTakeover(context.db, botId, viewerId) };
     }),
 
   /**
@@ -196,8 +197,9 @@ export const computerRouter = {
         errors,
       );
       if (status.availability !== "available") return status;
-      await decisionDesk(context).handBack({ kind: "person", id: context.session.user.id }, botId);
-      return { ...status, ask: await waitingTakeover(context.db, botId) };
+      const { id: viewerId } = context.session.user;
+      await decisionDesk(context).handBack({ kind: "person", id: viewerId }, botId);
+      return { ...status, ask: await waitingTakeover(context.db, botId, viewerId) };
     }),
 
   /** Whether the Bot's browser opens on its computer. */

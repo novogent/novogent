@@ -17,7 +17,7 @@ import {
   type CardView,
 } from "../schemas/board";
 import type { Access } from "../access/access";
-import { recordAuthority } from "../access/authority";
+import { authorityOf, recordAuthority } from "../access/authority";
 import { seesCard } from "../access/filters";
 import { runBoardAction } from "./ability-dispatch";
 import { activeBinding, BindingError } from "./bindings";
@@ -138,6 +138,7 @@ async function viewAt(source: CompanySource, where: CardLocation) {
   );
   const card = presentCard(detail, owner, at);
   for (const link of card.links) link.id = (await registerCard(source, home, link.id)).id;
+  if (assignee && !card.botId) card.leftBy = null;
   return card;
 }
 export async function companyCard(source: CompanySource, id: string): Promise<CardView> {
@@ -148,6 +149,7 @@ export async function companyCard(source: CompanySource, id: string): Promise<Ca
     current.status = "scheduled";
     current.botId = null;
   }
+  if (!current.botId && current.leftBy === undefined && row.leftBy) current.leftBy = row.leftBy;
   const sources = await Promise.allSettled(
     row.previous.map((previous) => viewAt(source, previous)),
   );
@@ -255,6 +257,29 @@ export function withCompanyCard<T>(
   });
 }
 
+/**
+ * Makes `askedBy` the person the card runs for. Whoever's chat followed it until now hears no more
+ * of it, because what it does from here on is somebody else's request.
+ */
+export async function handTo(
+  source: CompanySource,
+  home: Home,
+  card: { id: string; cardId: string },
+  askedBy: string | null,
+): Promise<void> {
+  const work = { kind: "card", cardId: card.id } as const;
+  if ((await authorityOf(source.db, work)) !== askedBy) {
+    const ended = await onBoard(source, home, { op: "unfollow", id: card.cardId });
+    if (ended.op !== "unfollow") throw new BindingError("mismatch");
+    boardValue(ended.outcome);
+  }
+  await recordAuthority(source.db, work, askedBy);
+}
+
+/** The card goes on with the words of `askedBy`, so from now on it runs with their rights. */
+export const takeOver = (source: CompanySource, id: string, askedBy: string | null) =>
+  withCompanyCard(source, id, (home, cardId) => handTo(source, home, { id, cardId }, askedBy));
+
 type Patch = Extract<BoardAction, { op: "updateCard" }>["patch"];
 
 async function update(source: CompanySource, home: Home, id: string, patch: Patch, botId?: string) {
@@ -277,9 +302,13 @@ export function moveCard(
   source: CompanySource,
   input: { id: string; to: NonNullable<Patch["status"]>; reason?: string },
   person: string,
+  askedBy: string | null,
 ) {
   return withCompanyCard(source, input.id, async (home, id) => {
     const before = await companyCard(source, input.id);
+    // Whoever sends a card on has its Bot start, so it starts for them.
+    if (input.to === "ready" || input.to === "todo")
+      await handTo(source, home, { id: input.id, cardId: id }, askedBy);
     const step = stepBefore(before.status, input.to);
     if (step) await update(source, home, id, { status: step });
     const reason = input.reason?.trim() || undefined;
@@ -300,8 +329,11 @@ export function commentCard(
   source: CompanySource,
   input: { id: string; text: string },
   author: string,
+  askedBy: string,
 ) {
   return withCompanyCard(source, input.id, async (home, id) => {
+    // Its worker reads a comment as an instruction, and must not follow it with another's rights.
+    await handTo(source, home, { id: input.id, cardId: id }, askedBy);
     const reply = await onBoard(source, home, { op: "comment", id, body: input.text, author });
     if (reply.op !== "comment") throw new BindingError("mismatch");
     boardValue(reply.outcome);
@@ -316,7 +348,7 @@ export function editCard(
 ) {
   return withCompanyCard(source, input.id, async (home, id) => {
     // Before the change: a worker that starts meanwhile must not carry new words with old rights.
-    await recordAuthority(source.db, { kind: "card", cardId: input.id }, askedBy);
+    await handTo(source, home, { id: input.id, cardId: id }, askedBy);
     await update(source, home, id, { title: input.title, body: input.body });
     return companyCard(source, input.id);
   });
@@ -343,12 +375,19 @@ function transferable(detail: kanban.CardDetail) {
 }
 
 /** A retry recovers an unacknowledged create by key. Only the archived source permits assignment. */
-async function handOver(source: CompanySource, initial: Route, to: Home, botId: string) {
+async function handOver(
+  source: CompanySource,
+  initial: Route,
+  to: Home,
+  botId: string,
+  askedBy: string | null,
+) {
   const target = await locateProfile(source, botId);
   if (target.bot.installationId !== to.id) throw new BindingError("mismatch");
   const { home, detail } = await detailAt(source, initial);
   const old = detail.task;
   if (!initial.handoff && !transferable(detail)) throw new CardRefused(initial.id);
+  await handTo(source, home, initial, askedBy);
   let handoff = initial.handoff ?? {
     operation: randomUUID(),
     botId,
@@ -476,10 +515,15 @@ export function assignCard(
     const destination = botId ? (await activeBinding(source.db, botId)).installationId : null;
     const row = await findRoute(source, id);
     if (row.handoff && row.handoff.botId !== botId) throw new CardRefused(id);
-    if (botId) await recordAuthority(source.db, { kind: "card", cardId: id }, askedBy);
     if (botId && destination && destination !== row.installationId)
-      return handOver(source, row, await homeOf(source, destination), botId);
+      return handOver(source, row, await homeOf(source, destination), botId, askedBy);
     const home = await homeOf(source, row.installationId);
+    const { botId: holder, status } = await companyCard(source, id);
+    // Hermes refuses this too, but only after the card would have changed hands here.
+    if (status === "running") throw new CardRefused(id);
+    if (botId) await handTo(source, home, row, askedBy);
+    else if (holder)
+      await source.db.update(boardRoute).set({ leftBy: holder }).where(eq(boardRoute.id, id));
     await update(source, home, row.cardId, { assign: !!botId }, botId ?? undefined);
     if (botId)
       await source.db.update(workLink).set({ assignee: botId }).where(eq(workLink.cardId, id));
@@ -531,7 +575,11 @@ async function boards(source: CompanySource, includeArchived: boolean) {
           if (hidden.has(key) || (row.idempotency_key && pending.has(row.idempotency_key)))
             continue;
           const route = index.get(key) ?? (await registerCard(source, home, row.id));
-          const card = { ...toCard(owner, row), id: route.id };
+          const card: BoardCard = { ...toCard(owner, row), id: route.id };
+          if (!card.botId) {
+            if (row.assignee) card.leftBy = null;
+            else if (route.leftBy) card.leftBy = route.leftBy;
+          }
           if (route.handoff) {
             card.status = "scheduled";
             card.botId = null;

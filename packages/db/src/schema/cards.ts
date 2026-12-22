@@ -28,6 +28,8 @@ export const botCard = sqliteTable(
     showAt: integer("show_at", { mode: "timestamp_ms" }).notNull(),
     /** The Kanban card the card is about, when the Bot named one. */
     taskId: text("task_id"),
+    /** The person in whose own conversation the Bot raised it, the only one it is for; null for all. */
+    forUser: text("for_user"),
     rating: text("rating", { enum: BOT_CARD_RATINGS }),
     ratedBy: text("rated_by").references(() => user.id, { onDelete: "set null" }),
     postponed: integer("postponed").default(0).notNull(),

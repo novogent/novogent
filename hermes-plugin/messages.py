@@ -18,7 +18,7 @@ ELSEWHERE = (
     "on another computer use ask_teammate with its company Bot ID."
 )
 DELIVERY = (
-    "A routine does not post into another Bot's chat. Have the routine ask that Bot with ask_teammate "
+    "A routine does not post into another Bot's chat or a group. Have the routine ask that Bot with ask_teammate "
     "when it runs, or keep its result with deliver local."
 )
 
@@ -44,13 +44,16 @@ def _block(message: str) -> dict:
 
 
 def _posts_elsewhere(args: dict) -> bool:
-    """Whether a routine's delivery names another Bot's chat."""
+    """Whether a routine's delivery names another Bot's chat or a group's room."""
     from cron.scheduler_delivery import parse_bot_chat_deliver_token
 
     targets = args.get("deliver")
     listed = targets if isinstance(targets, list) else [targets]
-    names = [parse_bot_chat_deliver_token(part) for each in listed for part in str(each or "").split(",")]
-    return any(name and name.lower() != company._profile() for name in names)
+    parts = [part.strip() for each in listed for part in str(each or "").split(",")]
+    names = [parse_bot_chat_deliver_token(part) for part in parts]
+    return any(part.lower().startswith("room:") for part in parts) or any(
+        name and name.lower() != company._profile() for name in names
+    )
 
 
 def gate(tool_name="", args=None, session_id="", turn_id="", **_kwargs):

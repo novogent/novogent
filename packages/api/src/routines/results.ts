@@ -1,7 +1,7 @@
 import type { Database } from "@novogent/db";
 import { decision } from "@novogent/db/schema/company";
 import { routineSetting } from "@novogent/db/schema/routines";
-import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 
 import type { RoutineResult, RoutineRun, RunDecision } from "../schemas/routines";
 
@@ -86,6 +86,7 @@ export async function withDecisions<T extends RoutineRun & { botId: string }>(
     .where(
       and(
         inArray(decision.kind, [...BROUGHT]),
+        isNull(decision.forUser),
         inArray(decision.botId, bots),
         gte(decision.createdAt, new Date(from)),
         lte(decision.createdAt, new Date(to)),

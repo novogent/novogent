@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 
 import type { Access } from "../access/access";
-import { worksWith } from "../access/filters";
+import { seesRaised, viewerOf } from "../access/filters";
 import { cardDesk, CardNotFound, CardTimeRefused, type CardDesk } from "../company/cards";
 import type { CompanySource } from "../company/installations";
 import { personProcedure, protectedProcedure } from "../index";
@@ -14,7 +14,8 @@ import {
 } from "../schemas/cards";
 
 // Cards Bots raise for the company's people (rung 3: Novogent's Hermes plugin's raise_card). Whoever
-// works with a Bot sees and handles its cards, as with decisions; each change names who made it.
+// works with a Bot sees and handles its cards, as with decisions, but one raised in a person's own
+// conversation is theirs alone; each change names who made it.
 
 /** A card that is gone or finished, or a postpone time out of range, as the procedure's error. */
 function refusal(error: unknown): never {
@@ -24,19 +25,21 @@ function refusal(error: unknown): never {
   throw error;
 }
 
-/** The card desk, once the card is one of a Bot the caller works with; any other is no card. */
+/** The card desk, once the caller may see the card; any other is no card. */
 async function cardsOf(context: CompanySource & { access: Access }, id: string): Promise<CardDesk> {
   const desk = cardDesk(context);
-  const botId = await desk.botOf(id);
-  if (!botId || !worksWith(context.access, botId)) refusal(new CardNotFound());
+  const about = await desk.aboutOf(id);
+  if (!about || !seesRaised(context.access, about, await viewerOf(context.db, context.access)))
+    refusal(new CardNotFound());
   return desk;
 }
 
 export const cardsRouter = {
   /** The cards showing now, the brief first, and how many wait for a later time. */
-  list: protectedProcedure
-    .output(cardListSchema)
-    .handler(({ context }) => cardDesk(context).list((id) => worksWith(context.access, id))),
+  list: protectedProcedure.output(cardListSchema).handler(async ({ context }) => {
+    const viewer = await viewerOf(context.db, context.access);
+    return cardDesk(context).list((card) => seesRaised(context.access, card, viewer));
+  }),
 
   /** Rates a card helpful or not, or takes the rating back; the Bot reads it from its next turn on. */
   rate: personProcedure

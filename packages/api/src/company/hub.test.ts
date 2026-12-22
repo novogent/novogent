@@ -54,6 +54,7 @@ function board(cards: Card[], events: Record<string, unknown[]> = {}, worker = "
       const id = /\/tasks\/([\w-]+)/.exec(path)?.[1] ?? "";
       const card = cards.find((each) => each.id === id);
       if (path.endsWith("/comments")) return request.schema.parse({ ok: true });
+      if (path.endsWith("/unfollow")) return request.schema.parse({ ended: 0 });
       if (method === "PATCH" && card) {
         card.status = z.object({ status: z.string() }).parse(request.body).status;
         card.block_kind = null;
@@ -177,6 +178,7 @@ test("an answer comments in the person's name and sends the card back; a card th
   assert.deepEqual(await answer("t-ask", "The blue one."), { id: "t-ask" });
   const writes = requests.filter((each) => each.method !== "GET");
   assert.deepEqual(writes, [
+    { method: "POST", path: "/api/plugins/novogent/cards/t-ask/unfollow", body: undefined },
     {
       method: "POST",
       path: "/api/plugins/kanban/tasks/t-ask/comments",
@@ -189,7 +191,7 @@ test("an answer comments in the person's name and sends the card back; a card th
   await assert.rejects(answer("t-gone", "Hello"), { code: "NOT_FOUND" });
   assert.equal(
     requests.filter((each) => each.method !== "GET").length,
-    2,
+    3,
     "a refused answer writes nothing",
   );
 });
@@ -244,7 +246,7 @@ test("a card Hermes gave up on, one in a block loop and one held after a sign-in
   const path = (id: string) => `/api/plugins/kanban/tasks/${id}`;
   assert.deepEqual(
     requests
-      .filter(({ method }) => method !== "GET")
+      .filter(({ method }) => method === "PATCH")
       .map(({ path: to, body }) => [to, z.object({ status: z.string() }).parse(body).status]),
     [
       [path("t-gave"), "ready"],
@@ -317,6 +319,7 @@ test("the Hub keeps namesake cards and workers distinct and answers on a survivi
   assert.deepEqual(
     remote.requests.filter(({ method }) => method !== "GET"),
     [
+      { method: "POST", path: "/api/plugins/novogent/cards/t-ask/unfollow", body: undefined },
       {
         method: "POST",
         path: "/api/plugins/kanban/tasks/t-ask/comments",

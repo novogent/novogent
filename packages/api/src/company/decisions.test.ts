@@ -40,7 +40,7 @@ beforeEach(async () => {
 afterEach(() => store.close());
 
 /** The company's Hermes as the desk sees it: the turns it starts and the card requests it makes. */
-function fakeHermes(options: { failSends?: number } = {}) {
+function fakeHermes(options: { failSends?: number; withdrawn?: boolean; holder?: string } = {}) {
   const turns: { botId: string; text: string; by?: string }[] = [];
   const requests: { method: string; path: string; body?: unknown }[] = [];
   let failSends = options.failSends ?? 0;
@@ -63,7 +63,12 @@ function fakeHermes(options: { failSends?: number } = {}) {
       cards.set(id, status);
     }
     return request.schema.parse({
-      task: { id, title: "Renew", status: cards.get(id) ?? "ready", assignee: "ada" },
+      task: {
+        id,
+        title: "Renew",
+        status: cards.get(id) ?? "ready",
+        assignee: options.holder ?? "ada",
+      },
       comments: requests
         .filter((item) => item.path.endsWith("/" + id + "/comments"))
         .map(({ body }, i) => ({
@@ -78,6 +83,12 @@ function fakeHermes(options: { failSends?: number } = {}) {
   };
   const hermes: DeskHermes = {
     onCard: (profile, id, run) => run(id, (action) => executeBoard(hub, profile, action), profile),
+    answered: async () => undefined,
+    stands: async () => options.withdrawn !== true,
+    chatFor: async ({ topic, settledByKind, settledBy }) => ({
+      topic,
+      by: settledByKind === "person" ? { id: `person:${settledBy}`, name: "" } : undefined,
+    }),
     async send(botId, text, by) {
       if (failSends > 0) {
         failSends -= 1;
@@ -470,13 +481,59 @@ test("a precedent is found by the words of a settled decision, never a waiting o
   const answered = await theDesk.escalate("ada", ESCALATION);
   await theDesk.answer({ kind: "person", id: "u1" }, { id: String(answered.id), choice: "1" });
   await theDesk.escalate("ada", { ...ESCALATION, title: "Renew the hosting domain?" });
-  const found = await findPrecedents(store.db, "hosting renew", ["ada"]);
-  assert.deepEqual(await findPrecedents(store.db, "hosting renew", ["bora"]), [], "another Bot's");
+  const of = (bot: string) => ({ bots: [bot], work: [bot], viewer: null });
+  const found = await findPrecedents(store.db, "hosting renew", of("ada"));
+  assert.deepEqual(
+    await findPrecedents(store.db, "hosting renew", of("bora")),
+    [],
+    "another Bot's",
+  );
   assert.deepEqual(
     found.map((each) => [each.title, each.decided, each.by]),
     [["Renew the hosting plan?", "Renew for a year", "Deniz"]],
   );
-  assert.deepEqual(await findPrecedents(store.db, "payroll", ["ada"]), []);
+  assert.deepEqual(await findPrecedents(store.db, "payroll", of("ada")), []);
+});
+
+test("what a Bot asks in a person's own conversation is listed and answered for them alone", async () => {
+  const { hermes } = fakeHermes();
+  const theDesk = desk(hermes, { at: Date.now() });
+  const own = await theDesk.escalate("ada", { ...ESCALATION, forUser: "u1" });
+  const card = await theDesk.escalate("ada", { ...ESCALATION, card_id: "card-7" });
+  const hidden = await theDesk.escalate("ada", { ...ESCALATION, for_owner: true, forUser: "u1" });
+  const seen = async (viewer: string, work: string[], forOwner = false) =>
+    (await listWaiting(store.db, { bots: ["ada"], work, viewer, forOwner })).decisions
+      .map(({ id }) => id)
+      .sort();
+  const all = [own.id, card.id, hidden.id].map(String);
+  assert.deepEqual(await seen("u1", ["ada"]), all.toSorted());
+  assert.deepEqual(await seen("u2", ["ada"]), [card.id]);
+  assert.deepEqual(await seen("u2", []), [], "a card is for who may give its Bot work");
+  assert.deepEqual(await seen("u2", [], true), [hidden.id]);
+});
+
+test("a late answer is not written on a card another Bot was given meanwhile", async () => {
+  const options: { holder?: string } = {};
+  const { hermes, cards, requests, turns } = fakeHermes(options);
+  const theDesk = desk(hermes, { at: Date.now() });
+  const { id } = await theDesk.escalate("ada", { ...ESCALATION, card_id: "card-7" });
+  options.holder = "bora";
+  const before = requests.length;
+  await theDesk.answer({ kind: "person", id: "u1" }, { id: String(id), choice: "1" });
+  await theDesk.idle();
+  assert.equal(cards.get("card-7"), "scheduled");
+  assert.ok(requests.slice(before).every(({ method }) => method === "GET"));
+  assert.equal(turns.at(-1)?.botId, "ada", "the Bot that asked still reads it");
+});
+
+test("an answer leaves a card parked while its person may no longer give the work", async () => {
+  const { hermes, cards } = fakeHermes({ withdrawn: true });
+  const theDesk = desk(hermes, { at: Date.now() });
+  const { id } = await theDesk.escalate("ada", { ...ESCALATION, card_id: "card-7" });
+  await theDesk.answer({ kind: "person", id: "u1" }, { id: String(id), choice: "1" });
+  await theDesk.idle();
+  assert.ok((await rowOf(String(id))).deliveredAt);
+  assert.equal(cards.get("card-7"), "scheduled");
 });
 
 const SEND = { agent: "acme-sales", message: "Our quote is $1,200." };
@@ -665,7 +722,7 @@ test("a Bot asks once at a time to have its computer taken over, and a person ca
     told?.text ?? "",
     /Deniz cannot take over your computer for "Sign in with the new code" now\. Do not wait for it/,
   );
-  assert.equal(await waitingTakeover(store.db, "ada"), null);
+  assert.equal(await waitingTakeover(store.db, "ada", "u1"), null);
 });
 
 test("handing the computer back settles the request and tells the Bot to carry on, once", async () => {
@@ -676,7 +733,7 @@ test("handing the computer back settles the request and tells the Bot to carry o
   assert.equal(turns.length, 0, "a computer given back with no request tells the Bot nothing");
 
   const asked = await company.askTakeover("ada", { step: STEP });
-  assert.deepEqual(await waitingTakeover(store.db, "ada"), {
+  assert.deepEqual(await waitingTakeover(store.db, "ada", "u1"), {
     id: asked.id,
     step: STEP,
     detail: null,
@@ -684,7 +741,7 @@ test("handing the computer back settles the request and tells the Bot to carry o
     takenBy: null,
   });
   await company.takeoverTaken(String(asked.id), "u1");
-  assert.equal((await waitingTakeover(store.db, "ada"))?.takenBy, "Deniz");
+  assert.equal((await waitingTakeover(store.db, "ada", "u1"))?.takenBy, "Deniz");
 
   await company.handBack({ kind: "person", id: "u1" }, "ada");
   await company.idle();
@@ -698,7 +755,7 @@ test("handing the computer back settles the request and tells the Bot to carry o
   assert.equal(row.choice, "done");
   assert.equal(row.settledBy, "u1");
   assert.ok(row.deliveredAt);
-  assert.equal(await waitingTakeover(store.db, "ada"), null);
+  assert.equal(await waitingTakeover(store.db, "ada", "u1"), null);
 
   await company.handBack({ kind: "person", id: "u1" }, "ada");
   await company.catchUp();

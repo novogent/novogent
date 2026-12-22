@@ -3,32 +3,21 @@ import { ORPCError } from "@orpc/server";
 
 import type { Access } from "../access/access";
 import { seesCard } from "../access/filters";
+import type { Person } from "../context";
 import type { BlockedCard, HubBoard } from "../schemas/hub";
 import { BindingError } from "./bindings";
 import { CardGone, CardRefused } from "./board";
 import {
   boardRouteSnapshot,
   boardValue,
+  companyCard,
+  handTo,
   onBoard,
   registerCard,
   withCompanyCard,
 } from "./company-board";
 import { directoryOf, historicalOwners } from "./identity";
 import { companyHomes, type CompanySource } from "./installations";
-
-/** The Bot a board card's profile name stands for now, which is the one Hermes would wake. */
-async function holderOf(
-  source: CompanySource,
-  installationId: string,
-  { assignee }: { assignee?: string | null },
-): Promise<string | null> {
-  if (!assignee) return null;
-  const owner = await historicalOwners(
-    { directory: directoryOf(source.db), installationId },
-    new Set([assignee]),
-  );
-  return owner(assignee, Date.now()) ?? null;
-}
 
 const ms = (seconds: number | null | undefined) =>
   typeof seconds === "number" ? seconds * 1000 : null;
@@ -62,8 +51,15 @@ async function readHome(
     { directory: directoryOf(source.db), installationId: home.id },
     names,
   );
-  const assigned = (name: string | null | undefined, at: number | null | undefined) =>
-    name ? (owner(name, ms(at)) ?? null) : null;
+  const assigned = (
+    name: string | null | undefined,
+    at: number | null | undefined,
+    left: string | null,
+  ): Pick<BlockedCard, "botId" | "leftBy"> => {
+    const botId = name ? (owner(name, ms(at)) ?? null) : null;
+    if (botId) return { botId };
+    return name ? { botId, leftBy: null } : { botId, ...(left ? { leftBy: left } : {}) };
+  };
   const board: HubBoard = {
     blocked: [],
     working: [],
@@ -75,28 +71,28 @@ async function readHome(
     if (hidden.has(key)) return null;
     const route = index.get(key) ?? (await registerCard(source, home, id).catch(() => null));
     if (!route) board.boardRead = false;
-    return route?.id;
+    return route;
   };
   for (const { card, stuck, reason, since } of blocked ?? []) {
     if (card.idempotency_key && pending.has(card.idempotency_key)) continue;
-    const id = await reference(card.id);
-    if (!id) continue;
+    const route = await reference(card.id);
+    if (!route) continue;
     board.blocked.push({
-      id,
+      id: route.id,
       title: card.title,
-      botId: assigned(card.assignee, since),
+      ...assigned(card.assignee, since, route.leftBy),
       kind: kindOf(stuck, card.block_kind),
       reason,
       since: ms(since),
     });
   }
   for (const worker of workers ?? []) {
-    const id = await reference(worker.task_id);
-    if (!id) continue;
+    const route = await reference(worker.task_id);
+    if (!route) continue;
     board.working.push({
-      id,
+      id: route.id,
       title: worker.task_title ?? "",
-      botId: assigned(worker.task_assignee ?? worker.profile, worker.started_at),
+      ...assigned(worker.task_assignee ?? worker.profile, worker.started_at, route.leftBy),
       startedAt: ms(worker.started_at),
     });
   }
@@ -124,22 +120,27 @@ export async function readBoard(source: CompanySource): Promise<HubBoard> {
 export async function answerCard(
   source: CompanySource & { access: Access },
   input: { id: string; text: string },
-  author: string,
+  author: Person,
 ): Promise<{ id: string }> {
   return withCompanyCard(source, input.id, async (home, id) => {
+    if (!seesCard(source.access, await companyCard(source, input.id))) throw new CardGone(input.id);
     const read = await onBoard(source, home, { op: "readCardDetail", id });
     if (read.op !== "readCardDetail") throw new BindingError("mismatch");
     const detail = boardValue(read.outcome);
     if (!detail) throw new CardGone(input.id);
     const card = detail.task;
     if (card.id !== id) throw new BindingError("mismatch");
-    if (!seesCard(source.access, { botId: await holderOf(source, home.id, card) }))
-      throw new CardGone(input.id);
     const wait = kanban.waitsOnPerson(card, detail.events);
     if (!wait) throw new CardRefused(input.id);
     if (!input.text && wait.stuck !== "failed") throw new ORPCError("BAD_REQUEST");
+    await handTo(source, home, { id: input.id, cardId: id }, author.id);
     if (input.text) {
-      const comment = await onBoard(source, home, { op: "comment", id, body: input.text, author });
+      const comment = await onBoard(source, home, {
+        op: "comment",
+        id,
+        body: input.text,
+        author: author.name,
+      });
       if (comment.op !== "comment") throw new BindingError("mismatch");
       boardValue(comment.outcome);
     }

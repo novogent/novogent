@@ -590,13 +590,19 @@ export const routinesRouter = {
       return change(context, botId, { op: "setOn", ...fields }, signal);
     }),
 
-  /** Runs a routine now, besides its schedule; the result lands in the Bot's chat as usual. */
+  /**
+   * Runs a routine now, besides its schedule; the result lands in the Bot's chat as usual. Hermes
+   * turns a paused one on for it, so whoever runs it stands behind it as if they had turned it on.
+   */
   runNow: protectedProcedure
     .input(routineRefSchema)
     .output(z.object({ started: z.boolean() }))
     .errors(errors)
     .handler(async ({ context, input, signal }) => {
       const { botId, routineId } = input;
+      const { value: found } = await request(context, botId, { op: "get", routineId }, signal);
+      if (found.job.enabled === false)
+        await change(context, botId, { op: "setOn", routineId, on: true }, signal);
       const { value } = await request(context, botId, { op: "runNow", routineId }, signal);
       return value;
     }),

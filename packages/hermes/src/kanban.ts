@@ -115,6 +115,45 @@ export async function makeReady(
 }
 
 /**
+ * Parks a card wherever it stands, for good: a running worker is ended, and a card that would wake
+ * by its own timer or that waits for a reviewer passes through `todo`, from where Hermes takes it.
+ */
+export async function park(
+  api: Pick<HermesApi, "request">,
+  id: string,
+  reason: string,
+): Promise<void> {
+  const card = await readCard(api, id);
+  if (!card || (card.status === "scheduled" && !card.scheduled_until)) return;
+  if (card.status === "running") await reclaim(api, id, reason);
+  if (card.status === "review" || card.status === "scheduled")
+    await updateCard(api, id, { status: "todo" });
+  await schedule(api, id, reason);
+}
+
+/**
+ * Ends what Hermes tells the chats that follow a card. Hermes's routes only read who follows one,
+ * so Novogent's plugin serves this.
+ */
+export async function unfollow(api: Pick<HermesApi, "request">, id: string): Promise<void> {
+  await api.request("POST", `/api/plugins/novogent/cards/${encodeURIComponent(id)}/unfollow`, {
+    schema: z.object({ ended: z.number() }),
+  });
+}
+
+/** Keeps Hermes from splitting unsorted cards itself and giving the parts to Bots it picks. */
+export async function keepWhole(api: Pick<HermesApi, "request">): Promise<void> {
+  const { kanban } = await api.request("GET", "/api/config", {
+    schema: z.object({ kanban: z.object({ auto_decompose: z.unknown() }).partial().nullish() }),
+  });
+  if (kanban?.auto_decompose === false) return;
+  await api.request("PUT", "/api/config", {
+    body: { config: { kanban: { auto_decompose: false } } },
+    schema: z.object({ ok: z.literal(true) }),
+  });
+}
+
+/**
  * Creates a card for `assignee`. Goal mode keeps the worker on it, turn after turn, until a judge
  * finds the goal met; the body is the context the worker reads first.
  */

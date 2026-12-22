@@ -116,6 +116,8 @@ export const boardRoute = sqliteTable(
     cardId: text("card_id").notNull(),
     previous: text("previous", { mode: "json" }).$type<CardLocation[]>().default([]).notNull(),
     handoff: text("handoff", { mode: "json" }).$type<CardHandoff>(),
+    /** The Bot a person took the card off, while no Bot holds it: who may see it stays the same. */
+    leftBy: text("left_by"),
     revision: integer("revision").default(0).notNull(),
   },
   (table) => [uniqueIndex("board_route_card_idx").on(table.installationId, table.cardId)],

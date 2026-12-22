@@ -97,9 +97,20 @@ test("a member's routine acts with their rights until an owner takes them, and a
     const userId = grants.find((each) => each.botId === botId && !each.rights.manage)?.userId;
     const rights = { ...give, assign: false };
     await rpc(stack, "botAccess/set", { userId, botId, rights, expected: give }, cookies);
-    await rpc(stack, "routines/runNow", { botId, routineId }, cookies, 60_000);
-    await expect.poll(ended, { timeout: 120_000 }).toBe(2);
-    expect(await saved(), "the second run saved nothing").toHaveLength(1);
+    // It is paused without anyone asking, and giving the right back does not start it.
+    const status = async () =>
+      (
+        (await rpc(stack, "routines/list", { botId }, cookies)) as {
+          routines: { status: string }[];
+        }
+      ).routines[0]?.status;
+    await expect.poll(status, { timeout: 60_000 }).toBe("paused");
+    const again = { userId, botId, rights: give, expected: rights };
+    await rpc(stack, "botAccess/set", again, cookies);
+    const taken = { userId, botId, rights, expected: give };
+    await rpc(stack, "botAccess/set", taken, cookies);
+    expect(await status()).toBe("paused");
+    expect(await saved(), "nothing ran meanwhile").toHaveLength(1);
 
     // The same person may still talk with the Bot, whose own scheduling tool now refuses them.
     const context = await browser.newContext({

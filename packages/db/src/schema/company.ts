@@ -119,6 +119,11 @@ export const decision = sqliteTable(
     /** The Kanban card it came from, when the work is a card. */
     cardId: text("card_id"),
     topic: text("topic"),
+    /**
+     * The person whose own conversation it came from. What the Bot wrote there is theirs, so nobody
+     * else is shown it but an owner where only an owner may answer. Null for work and the company.
+     */
+    forUser: text("for_user"),
     sourceEvent: text("source_event"),
     /** The Bot's own words; empty when the server words it from `data` in each language. */
     title: text("title"),

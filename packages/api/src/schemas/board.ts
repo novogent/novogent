@@ -29,6 +29,11 @@ export const boardCardSchema = z.object({
   /** The company Bot assigned to this card, or null when unassigned. */
   botId: botIdSchema.nullable(),
   transferTo: botIdSchema.optional(),
+  /**
+   * The Bot it was taken off, while no Bot holds it; null when that Bot is gone. Absent for a card
+   * no Bot ever held, which everyone sees.
+   */
+  leftBy: botIdSchema.nullable().optional(),
   /** The Bot keeps working on it, turn after turn, until a judge finds it done. */
   goalMode: z.boolean(),
   commentCount: z.number().int(),
