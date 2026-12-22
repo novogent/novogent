@@ -72,7 +72,15 @@ export function useChatVoice({
   }, [fold, composer]);
   return {
     callButton: <CallButton call={call} name={name} className={chatDisc(wide)} />,
-    dictation: <DictationButton botId={botId} topic={topic} disabled={call.open} onText={insert} />,
+    dictation: (
+      <DictationButton
+        botId={botId}
+        topic={topic}
+        audience={chat.audience}
+        disabled={call.open}
+        onText={insert}
+      />
+    ),
     readAloud,
     spoken: spokenIds,
     surface: call.open ? (

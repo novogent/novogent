@@ -10,11 +10,12 @@ import type { BotNeed } from "./access";
  * - `owner`: an owner of the company.
  * - `bot`: whoever holds `need` on every Bot the input names at `at`.
  * - `chat`: whoever may use the conversation the input names by `botId` and `topic`.
+ * - `group`: whoever takes part in the group the input names by `groupId`.
  * - `filtered`: any account; the handler leaves out, or refuses, what `by` says the caller may not
  *   see, because the Bots are in the stored record rather than in the input.
  */
 export type AccessPolicy =
-  | { readonly rule: "public" | "account" | "owner" | "chat" }
+  | { readonly rule: "public" | "account" | "owner" | "chat" | "group" }
   | { readonly rule: "bot"; readonly need: BotNeed; readonly at: readonly string[] }
   | { readonly rule: "filtered"; readonly by: string };
 
@@ -27,6 +28,7 @@ const anyone: AccessPolicy = { rule: "public" };
 const account: AccessPolicy = { rule: "account" };
 const owner: AccessPolicy = { rule: "owner" };
 const chat: AccessPolicy = { rule: "chat" };
+const group: AccessPolicy = { rule: "group" };
 const bot = (need: BotNeed, ...at: string[]): AccessPolicy => ({
   rule: "bot",
   need,
@@ -36,6 +38,7 @@ const filtered = (by: string): AccessPolicy => ({ rule: "filtered", by });
 
 const manage = bot("manage");
 const message = bot("message");
+const talk = bot("talk");
 const assign = bot("assign");
 const see = bot("see");
 
@@ -43,7 +46,6 @@ const OWN_RECORD = "the person's own records only";
 const BY_BOT = "the Bot of each record";
 const WORK = "the Bot a card is assigned to";
 const MEMORY = "the member or team whose memory it is";
-const ROOM = "the room's participants";
 
 export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   access: { status: anyone },
@@ -140,8 +142,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setBusyInput: manage,
   },
   topics: {
-    list: message,
-    create: message,
+    list: talk,
+    create: talk,
     branch: chat,
     rename: chat,
     archive: chat,
@@ -289,11 +291,11 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     history: owner,
     handedOver: filtered(BY_BOT),
     upload: { start: owner, progress: owner, chunk: owner, finish: owner, cancel: owner },
-    image: message,
-    attachment: message,
-    deliverable: message,
-    audio: message,
-    preview: message,
+    image: talk,
+    attachment: talk,
+    deliverable: talk,
+    audio: talk,
+    preview: talk,
   },
   // A new Bot reaches the machine it runs on, and a copy or an export carries another Bot's
   // instructions with it, so only an owner makes, copies or removes one.
@@ -370,18 +372,22 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   },
   groups: {
     eligibility: filtered("the caller's visible Bots"),
-    get: filtered(ROOM),
+    get: group,
     create: bot("share", "botIds"),
-    history: filtered(ROOM),
-    events: filtered(ROOM),
-    send: filtered(ROOM),
-    stop: filtered(ROOM),
-    continue: filtered(ROOM),
-    approve: filtered(ROOM),
-    retry: filtered(ROOM),
-    rename: filtered(ROOM),
-    setup: filtered(ROOM),
-    remove: filtered(ROOM),
+    history: group,
+    events: group,
+    send: group,
+    stop: group,
+    continue: group,
+    approve: group,
+    retry: group,
+    rename: group,
+    setup: group,
+    remove: group,
+  },
+  shared: {
+    people: bot("share", "botIds"),
+    remove: filtered("the conversations the caller takes part in"),
   },
   hermesSettings: { list: owner, set: owner },
   company: {

@@ -39,7 +39,7 @@ export function useRowTopics(row: RosterRow, opens: boolean) {
 
   const reachable = row.face !== "offline";
   const topics = useTopics(row.id, {
-    enabled: seen && reachable && row.can.message,
+    enabled: seen && reachable && (row.can.message || row.can.share),
     ...(opens ? {} : { staleTime: OTHERS_STALE_MS }),
   });
 
@@ -52,7 +52,8 @@ export function useRowTopics(row: RosterRow, opens: boolean) {
     void refresh(row.id);
   }, [atWork, refresh, row.id]);
 
-  const list = row.can.message && !machine?.status ? (topics.data ?? NONE) : NONE;
+  const list =
+    (row.can.message || row.can.share) && !machine?.status ? (topics.data ?? NONE) : NONE;
   const open = list.length > 0 && (choice ?? opens);
   return {
     ref,

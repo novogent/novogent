@@ -3,6 +3,7 @@ import type { SpeechLanguage } from "@novogent/api/schemas/appearance";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 
 import type { ChatState, LiveTurn } from "../chat.ts";
+import type { BotChat } from "../react/use-bot-chat.ts";
 import type { TimelineEntry } from "../chat/timeline.ts";
 import {
   callReducer,
@@ -85,7 +86,7 @@ export interface UseCallOptions {
   /** The topic the call happens in; none for the Bot Chat. */
   topic?: string | null;
   /** The chat the call happens in: the reply is followed from its live turn. */
-  chat: Pick<ChatState, "turn" | "settled" | "ended" | "state">;
+  chat: Pick<BotChat, "turn" | "settled" | "ended" | "state" | "audience">;
   /** The thread, for the recent conversation a spoken turn carries. */
   entries: TimelineEntry[];
   /** "the link" in the person's language, said for a bare address. */
@@ -220,6 +221,7 @@ export function useCall(options: UseCallOptions): Call {
         botId,
         topic,
         text,
+        ...(chat.audience === null ? {} : { audience: chat.audience }),
         voice: {
           context: spoken ?? voiceContext(entries, stateRef.current.language),
           ...(interrupted ? { interrupted: true } : {}),

@@ -1,6 +1,7 @@
 import type { Topic } from "@novogent/api/schemas/topics";
+import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { Pin, Plus } from "lucide-react";
+import { Pin, Plus, Users } from "lucide-react";
 
 /** What a stop on the rail marks: the open topic, one at work, a pinned one, another, or a new one. */
 export type StopKind = "open" | "running" | "pinned" | "plain" | "new";
@@ -19,6 +20,22 @@ const GAP: Record<StopKind, string> = {
   plain: "0.5rem",
   new: "0.625rem",
 };
+
+/** Beside the name of a topic other people read too. */
+export function SharedMark({ topic }: { topic: Topic }) {
+  const { t } = useTranslation();
+  if (!topic.audience) return null;
+  const label = t("topics.shared", { count: topic.audience.people.length });
+  return (
+    <Users
+      role="img"
+      aria-label={label}
+      data-shared-topic
+      className="size-3.5 flex-none text-ink-2"
+      strokeWidth={2}
+    />
+  );
+}
 
 /** A stop's mark alone, for lists that draw no rail. */
 export function StopMark({ kind }: { kind: StopKind }) {

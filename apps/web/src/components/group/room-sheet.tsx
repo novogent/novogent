@@ -1,3 +1,4 @@
+import type { Audience } from "@novogent/api/schemas/shared";
 import {
   GROUP_NAME_MAX,
   GROUP_PURPOSE_MAX,
@@ -22,7 +23,9 @@ import { LearnedFacts } from "@/components/memory/learned-facts";
 import { useMemoryService } from "@/components/memory/use-memory-service";
 import { MachineLabel, MachineStatus, type MachineText } from "@/components/roster/machines";
 import { ListGroup } from "@/components/settings/list";
+import { authClient } from "@/lib/auth-client";
 
+import { AudienceList } from "./audience";
 import { FaceRow } from "./faces";
 import type { MemberView } from "./members";
 
@@ -32,6 +35,8 @@ interface RoomProps {
   groupId: string;
   name: string;
   members: readonly (MemberView & { machine: MachineText | undefined })[];
+  /** Who reads it; null in a group only the reader ever read. */
+  audience: Audience | null;
   settings: GroupSettings | null;
   onRename: (name: string) => Promise<void>;
   onSetup: (input: {
@@ -53,6 +58,7 @@ export function RoomSheet({
   groupId,
   name,
   members,
+  audience,
   settings,
   onRename,
   onSetup,
@@ -65,6 +71,7 @@ export function RoomSheet({
         groupId={groupId}
         name={name}
         members={members}
+        audience={audience}
         settings={settings}
         onRename={onRename}
         onSetup={onSetup}
@@ -79,6 +86,7 @@ function SheetBody({
   groupId,
   name,
   members,
+  audience,
   settings,
   onRename,
   onSetup,
@@ -97,6 +105,8 @@ function SheetBody({
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const memory = useMemoryService();
+  const me = authClient.useSession().data?.user.id;
+  const hosts = audience === null || audience.host === me;
 
   const nameChanged = draftName.trim() !== name && draftName.trim().length > 0;
   const setupChanged =
@@ -200,6 +210,15 @@ function SheetBody({
         ))}
       </ListGroup>
 
+      {audience && audience.people.length > 0 ? (
+        <AudienceList
+          id={groupId}
+          botIds={members.map((member) => member.id)}
+          audience={audience}
+          onChanged={onClose}
+        />
+      ) : null}
+
       <form
         className="flex flex-col gap-5"
         onSubmit={(event) => {
@@ -295,7 +314,7 @@ function SheetBody({
             </Button>
           </div>
         </section>
-      ) : (
+      ) : hosts ? (
         <Button
           variant="quietDanger"
           id="group-delete"
@@ -304,7 +323,7 @@ function SheetBody({
         >
           {t("groups.sheet.delete")}
         </Button>
-      )}
+      ) : null}
     </div>
   );
 }

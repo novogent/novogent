@@ -72,6 +72,7 @@ export const chat: Catalog["chat"] = {
     title: "{{name}} ile sohbetin yok",
     body: "Bir sahip, ekip şemasından sohbetini sana açabilir.",
     settings: "Sayfasını aç",
+    shared: "Başkalarıyla sohbetler",
   },
   notFound: {
     title: "Bu Bot artık burada değil",

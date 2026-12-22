@@ -1,3 +1,4 @@
+import type { Audience } from "@novogent/api/schemas/shared";
 import type { Topic } from "@novogent/api/schemas/topics";
 import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
@@ -6,6 +7,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 
+import { authClient } from "@/lib/auth-client";
 import { client, orpc } from "@/utils/orpc";
 
 /** A Bot's topics as the server lists them, pinned first, then the most recent. */
@@ -134,6 +136,23 @@ export function useTopicActions(botId: string) {
 export function useTopic(botId: string, topic: string | null): Topic | null {
   const topics = useTopics(botId, { enabled: topic !== null });
   return (topic && topics.data?.find((each) => each.id === topic)) || null;
+}
+
+/** Who reads the open topic, archived or not; null in a chat only the person reads. */
+export function useAudience(botId: string, topic: string | null): Audience | null {
+  const listed = useTopics(botId, { enabled: topic !== null });
+  const here = listed.data?.find((each) => each.id === topic);
+  const archived = useTopics(botId, {
+    archived: true,
+    enabled: topic !== null && listed.isSuccess && !here,
+  });
+  return (here ?? archived.data?.find((each) => each.id === topic))?.audience ?? null;
+}
+
+/** Whether the person may rename, pin or archive the topic: one others read is its host's. */
+export function useKeeps(): (topic: Topic) => boolean {
+  const me = authClient.useSession().data?.user.id;
+  return useCallback((topic) => !topic.audience || topic.audience.host === me, [me]);
 }
 
 /** The topic the address names, or null in the Bot Chat. */

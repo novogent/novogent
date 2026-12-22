@@ -592,6 +592,13 @@ export const ACTION_LINES: {
       remove: "Delete a group chat.",
     },
   },
+  shared: {
+    about: "Who reads a conversation several people take part in, a group chat or a shared topic.",
+    actions: {
+      people: "List the people who may be brought into a new conversation with these Bots.",
+      remove: "Take a person out of a shared conversation, or leave it.",
+    },
+  },
   hermesSettings: {
     about:
       "Any setting of a Bot's Hermes config no other action covers (compression, delegation, browser, web, checkpoints, display, time zone and the rest): list with Hermes's types and values, set one, undone from the change log.",

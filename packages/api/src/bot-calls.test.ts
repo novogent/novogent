@@ -29,6 +29,7 @@ import {
   type ScanLook,
 } from "./bot-calls";
 import { testGrant, testRouter } from "./access/access.fixtures";
+import { openShared } from "./company/shared";
 import { ACTION_PAGES } from "./schemas/actions";
 import { menuSchema, startingMenu } from "./schemas/menu";
 import { watchMenu } from "./menu";
@@ -258,6 +259,12 @@ test("a requested menu edit reaches only the asking person and undo survives ano
 
 test("what nobody can bring back is removed only in a turn a person started", async () => {
   const { owner } = await people();
+  await testGrant(store.db, owner.id, ada, ...BOT_RIGHTS);
+  await openShared(
+    store.db,
+    { kind: "system", id: null },
+    { id: "g-0123456789abcdef", kind: "group", createdBy: owner.id, botIds: [ada], people: [] },
+  );
   const losses: Record<string, unknown> = {
     "botAdmin.delete": { botId: bora },
     "memory.forgetAll": { botId: ada },
@@ -272,9 +279,8 @@ test("what nobody can bring back is removed only in a turn a person started", as
         { profile: ada, person: null, work: { userId: owner.id } },
         { action, input },
       ),
-      refusedWith(
-        action === "groups.remove" ? /removes what nobody can bring back/ : /only an owner/,
-      ),
+      // A routine takes no part in its person's conversations, so the group is none to it.
+      refusedWith(action === "groups.remove" ? /No such group/ : /only an owner/),
       action,
     );
 });

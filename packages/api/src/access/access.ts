@@ -14,8 +14,11 @@ import type { Context, Person } from "../context";
 // The one answer to whether a caller may do something with a Bot (ADR-029). It is read from the
 // database for every call, because a socket outlives the sign-in that opened it.
 
-/** What a rule asks for on a Bot: one right, or any of them, which is what makes a Bot visible. */
-export type BotNeed = BotRight | "see";
+/**
+ * What a rule asks for on a Bot: one right; `talk`, a conversation with it alone or with others; or
+ * `see`, any right, which is what makes a Bot visible.
+ */
+export type BotNeed = BotRight | "talk" | "see";
 
 /** The answer for a Bot the caller may not know of: the same as for a Bot that does not exist. */
 export const noSuchBot = () => new ORPCError("NOT_FOUND", { message: "No such Bot." });
@@ -43,7 +46,9 @@ export class Access {
 
   may(botId: string, need: BotNeed): boolean {
     const rights = this.rights.get(botId);
-    return rights !== undefined && (need === "see" ? hasAnyRight(rights) : rights[need]);
+    if (rights === undefined) return false;
+    if (need === "see") return hasAnyRight(rights);
+    return need === "talk" ? rights.message || rights.share : rights[need];
   }
 
   /** Everything the caller may do on the Bot. */
@@ -124,7 +129,9 @@ export async function accessFor(
 /**
  * What the caller of a procedure may do now; null for a visitor who is not signed in. A Bot has the
  * rights of the person whose message started its turn, while that person may still talk with it. A
- * routine or a card has those of the person it runs for, while they may still give the Bot work.
+ * routine or a card has those of the person it runs for, while they may still give the Bot work, and
+ * a turn in a conversation several people read those of its writer, without opening anything of
+ * theirs to the others.
  */
 export async function accessOf(context: Context): Promise<Access | null> {
   const { bot } = context;
@@ -136,7 +143,8 @@ export async function accessOf(context: Context): Promise<Access | null> {
   }
   if (!bot.person && bot.work) {
     const access = await accessFor(context, bot.work.userId, bot.profile);
-    if (!access.person || !access.may(bot.profile, "assign")) throw notAllowed();
+    if (!access.person || !access.may(bot.profile, bot.work.shared ? "share" : "assign"))
+      throw notAllowed();
     return access.unattended();
   }
   if (!bot.person) {
@@ -145,6 +153,6 @@ export async function accessOf(context: Context): Promise<Access | null> {
     return new Access(null, bot.profile, new Map(own), true);
   }
   const access = await accessFor(context, bot.person.id, bot.profile);
-  if (!access.may(bot.profile, "message") && !access.may(bot.profile, "share")) throw notAllowed();
+  if (!access.may(bot.profile, "talk")) throw notAllowed();
   return access;
 }

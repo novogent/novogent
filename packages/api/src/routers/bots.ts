@@ -8,6 +8,7 @@ import { folder, NoSuchTopic, profiles, type HermesHub } from "@novogent/hermes"
 import { ORPCError, eventIterator } from "@orpc/server";
 import { z } from "zod";
 
+import { AUDIENCE_ERROR, sameAudience } from "../company/shared";
 import { visibleBots, type CompanySource } from "../company/installations";
 import { NotKeptApart, requireApart } from "../company/apart";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
@@ -37,6 +38,7 @@ import {
   botInput,
   chatInput,
   stagedFiles,
+  outgoingInput,
   queuedInput,
   sendInput,
   requeuedSchema,
@@ -62,15 +64,18 @@ const stopped = {
   ...PAUSED_ERROR,
   /** Several people work with the Bot, and its Hermes did not confirm it keeps them apart. */
   NOT_KEPT_APART: { status: 503 },
+  ...AUDIENCE_ERROR,
 } as const;
 
+/** Refuses a message too when other people read the topic now than its writer saw (`audience`). */
 async function refuseStopped(
   context: CompanySource,
-  botId: string,
+  { botId, topic, audience }: { botId: string; topic?: string | null; audience?: string },
   errors: {
     BUDGET_STOPPED: (options: { data: { by: BudgetStopper } }) => Error;
     PAUSED: () => Error;
     NOT_KEPT_APART: () => Error;
+    AUDIENCE_CHANGED: () => Error;
   },
 ): Promise<void> {
   const desk = budgetDesk(context);
@@ -80,6 +85,7 @@ async function refuseStopped(
   await requireApart(context, botId).catch((error: unknown) => {
     throw error instanceof NotKeptApart ? errors.NOT_KEPT_APART() : error;
   });
+  if (!(await sameAudience(context.db, topic, audience))) throw errors.AUDIENCE_CHANGED();
 }
 
 /** How Hermes names the person writing a turn (ADR-026). */
@@ -253,8 +259,8 @@ export const botsRouter = {
         throw new ORPCError("BAD_REQUEST", { message: "A preview sends a short prompt only." });
       refuseUnavailableCommand(text);
       await refuseOwnerCommand(context, input, text);
-      await refuseStopped(context, input.botId, errors);
-      const { botId, note, ...fields } = input;
+      await refuseStopped(context, input, errors);
+      const { botId, note, audience: _, ...fields } = input;
       const sender = context.session.user;
       const body = input.hidden
         ? text
@@ -290,7 +296,7 @@ export const botsRouter = {
         throw new ORPCError("BAD_REQUEST", { message: "The recording is empty." });
       if (!RECORDING_TYPE.test(input.audio.type))
         throw new ORPCError("BAD_REQUEST", { message: "Not a recording." });
-      await refuseStopped(context, input.botId, errors);
+      await refuseStopped(context, input, errors);
       const { botId, language } = input;
       const topic = input.topic ?? null;
       const author = authorOf(context.session.user);
@@ -379,7 +385,7 @@ export const botsRouter = {
   /** Edits a stored message of the person and runs the turn again from there. */
   resend: signedInProcedure
     .input(
-      chatInput.extend({
+      outgoingInput.extend({
         rowId: z.number().int().nonnegative(),
         text: z.string().trim().min(1).max(100_000),
         /** The app's own id for the new message, which the chat's `said` event carries back. */
@@ -391,8 +397,8 @@ export const botsRouter = {
     .handler(async ({ context, input, errors }) => {
       refuseUnavailableCommand(input.text);
       await refuseOwnerCommand(context, input, input.text);
-      await refuseStopped(context, input.botId, errors);
-      const { botId, ...fields } = input;
+      await refuseStopped(context, input, errors);
+      const { botId, audience: _, ...fields } = input;
       const reply = await runMessage(context, botId, {
         op: "resend",
         ...fields,
@@ -438,8 +444,8 @@ export const botsRouter = {
     .handler(async ({ context, input, errors }) => {
       refuseUnavailableCommand(input.text);
       await refuseOwnerCommand(context, input, input.text);
-      await refuseStopped(context, input.botId, errors);
-      const { botId, ...fields } = input;
+      await refuseStopped(context, input, errors);
+      const { botId, audience: _, ...fields } = input;
       const reply = await runMessage(context, botId, {
         op: "requeue",
         ...fields,
@@ -461,8 +467,8 @@ export const botsRouter = {
     .output(requeuedSchema)
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
-      await refuseStopped(context, input.botId, errors);
-      const { botId, ...fields } = input;
+      await refuseStopped(context, input, errors);
+      const { botId, audience: _, ...fields } = input;
       const reply = await runMessage(context, botId, {
         op: "requeue",
         ...fields,
@@ -483,7 +489,7 @@ export const botsRouter = {
     .output(z.object({ id: z.string() }))
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
-      await refuseStopped(context, input.botId, errors);
+      await refuseStopped(context, input, errors);
       const { botId, ...fields } = input;
       const reply = await runMessage(context, botId, {
         op: "background",

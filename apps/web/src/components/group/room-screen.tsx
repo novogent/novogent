@@ -28,6 +28,7 @@ import { useOnline, useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
 import { client } from "@/utils/orpc";
 
+import { AudienceLine } from "./audience";
 import { useGroupMembers, useJoinNames } from "./members";
 import { RoomComposer, type RoomComposerHandle } from "./room-composer";
 import { RoomHeader } from "./room-header";
@@ -58,6 +59,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     [members, machines],
   );
   const name = room.group?.name ?? listed?.name ?? "";
+  const audience = room.group?.audience ?? null;
   const baseHue = members[0]?.hue ?? 265;
 
   const entries = useMemo(() => roomTimeline(room, members), [room, members]);
@@ -284,6 +286,9 @@ export function RoomScreen({ groupId }: { groupId: string }) {
         <div id="group-dock" className="relative mx-auto flex max-w-184 flex-col gap-2">
           {!follow.atEnd ? <LatestButton onClick={() => follow.toEnd(true)} /> : null}
           {(!room.connected && room.loaded) || !online ? <ConnectionLine online={online} /> : null}
+          {audience && audience.people.length > 1 ? (
+            <AudienceLine audience={audience} onOpen={() => setSheetOpen(true)} />
+          ) : null}
           <RoomComposer
             ref={composer}
             layout={wide ? "stacked" : "pill"}
@@ -305,6 +310,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
         groupId={groupId}
         name={name}
         members={labelled}
+        audience={audience}
         settings={room.status?.settings ?? null}
         onRename={rename}
         onSetup={setup}

@@ -12,7 +12,9 @@ import {
   solePerson,
   takeBotChatIn,
 } from "@novogent/auth/conversations";
+import { readShared } from "@novogent/auth/shared-conversations";
 import { NoSuchTopic, PERSON_CHAT_TITLE } from "@novogent/hermes";
+import { ORPCError } from "@orpc/server";
 
 import type { Access } from "../access/access";
 import type { DecisionView } from "../schemas/company";
@@ -21,6 +23,7 @@ import { runTeammateAction } from "./ability-dispatch";
 import { BindingError } from "./bindings";
 import { runChat } from "./chat-dispatch";
 import type { CompanySource } from "./installations";
+import { sharedTopic, takesPart, toAudience } from "./shared";
 
 // Which Hermes session a person's chat with a Bot is (ADR-029). Hermes has one `Bot Chat` per
 // profile; it stays with whoever was alone with the Bot, and everyone else gets a session of their
@@ -162,14 +165,50 @@ export async function conversationFor(
   throw new NoSuchTopic(topic);
 }
 
-/** Refuses what is done to a topic alone when `topic` is the person's main conversation. */
-export async function requireTopic(
-  source: Source,
+/** The topics among `rows` the caller reads: their own, and those they take part in with others. */
+export async function topicsFor(
+  source: Source & { access: Access },
   botId: string,
-  userId: string,
+  rows: readonly Topic[],
+): Promise<Topic[]> {
+  const { access, db } = source;
+  const { person } = access;
+  if (!person) return [];
+  const own = new Map(
+    (access.may(botId, "message") ? await ownTopics(source, botId, person.id, rows) : []).map(
+      (topic) => [topic.id, topic],
+    ),
+  );
+  const shared = await readShared(
+    db,
+    rows.map(({ id }) => id),
+  );
+  return rows.flatMap((row): Topic[] => {
+    const with_ = shared.get(row.id);
+    if (with_) return takesPart(access, with_) ? [{ ...row, audience: toAudience(with_) }] : [];
+    const mine = own.get(row.id);
+    return mine ? [mine] : [];
+  });
+}
+
+/**
+ * Refuses to name, pin or archive the caller's main conversation, or a topic others read too when
+ * someone else started it: what one of them changes there changes for all.
+ */
+export async function requireTopic(
+  source: Source & { access: Access },
+  botId: string,
   topic: string,
 ): Promise<void> {
-  const { topics } = await readConversationsWith(source.db, userId, botId);
+  const { id } = source.access.requirePerson();
+  const shared = await sharedTopic(source.db, source.access, botId, topic);
+  if (shared) {
+    if (shared.host === id) return;
+    throw new ORPCError("FORBIDDEN", {
+      message: "Only whoever started this conversation names, pins or archives it.",
+    });
+  }
+  const { topics } = await readConversationsWith(source.db, id, botId);
   if (!topics.has(topic)) throw new NoSuchTopic(topic);
 }
 
@@ -184,8 +223,10 @@ export async function ownSessions(
   sessions: ReadonlySet<string>,
 ): Promise<ReadonlySet<string>> {
   if ((await solePerson(source.db)) === userId) return sessions;
-  const { main, topics } = await readConversationsWith(source.db, userId, botId);
-  const own = new Set([...sessions].filter((id) => id === main || topics.has(id)));
+  const { main, topics, shared } = await readConversationsWith(source.db, userId, botId);
+  const own = new Set(
+    [...sessions].filter((id) => id === main || topics.has(id) || shared.has(id)),
+  );
   if (main !== BOT_CHAT) return own;
   for (const session of sessions) {
     if (own.has(session) || (await holderOf(source.db, botId, session)) !== null) continue;
@@ -209,11 +250,12 @@ export async function withOwnChats(
   const { person } = access;
   if (!person || (await solePerson(db)) === person.id) return [...views];
   const held = await readConversations(db, person.id);
-  return views.map((view) =>
-    view.topic !== null && view.bot !== null && held.get(view.bot)?.topics.has(view.topic)
+  return views.map((view) => {
+    const by = view.bot === null ? undefined : held.get(view.bot);
+    return view.topic !== null && (by?.topics.has(view.topic) || by?.shared.has(view.topic))
       ? view
-      : { ...view, topic: null },
-  );
+      : { ...view, topic: null };
+  });
 }
 
 /** Looks for the person's main session again at their next call, after Hermes said it is gone. */
@@ -241,6 +283,7 @@ export async function keepTopic(
   const { db } = source;
   const holder = await holderOf(db, row.botId, topic.id);
   if (holder !== null) return holder === row.userId;
+  if ((await readShared(db, [topic.id])).size > 0) return false;
   // A titled create opens a session that holds the title already, whoever made that one.
   if (
     topic.messages > 0 &&

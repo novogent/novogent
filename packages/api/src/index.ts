@@ -5,6 +5,7 @@ import { ORPCError, os } from "@orpc/server";
 
 import type { Access } from "./access/access";
 import { enforceAccess, type Decided } from "./access/enforce";
+import { whileAllowed } from "./live/while-allowed";
 
 import type { Actor } from "@novogent/db/audit";
 import type { Context, Person } from "./context";
@@ -52,11 +53,20 @@ const missingBot = o.middleware(async ({ context, next }, input) => {
 
 /**
  * Decides every call by its policy before its handler or its input's schema runs, and hands the
- * account on as it stands now rather than as the sign-in that opened a socket held it.
+ * account on as it stands now rather than as the sign-in that opened a socket held it. A stream is
+ * decided again whenever anyone's access changes.
  */
-const decideAccess = o.middleware(async ({ context, procedure, next }, input) =>
-  next({ context: await enforceAccess(context, procedure, input) }),
-);
+const decideAccess = o.middleware(async ({ context, procedure, next }, input) => {
+  const decide = () => enforceAccess(context, procedure, input);
+  const result = await next({ context: await decide() });
+  const { output } = result;
+  return isStream(output)
+    ? { ...result, output: whileAllowed(context.db, decide, output) }
+    : result;
+});
+
+const isStream = (output: unknown): output is AsyncIterable<unknown> =>
+  typeof output === "object" && output !== null && Symbol.asyncIterator in output;
 
 export const publicProcedure = o.use(missingBot).use(decideAccess);
 

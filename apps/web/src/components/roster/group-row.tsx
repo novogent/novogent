@@ -7,6 +7,7 @@ import { useMemo } from "react";
 
 import { FaceStack } from "@/components/group/faces";
 import { useShell } from "@/components/shell/shell-context";
+import { authClient } from "@/lib/auth-client";
 
 import {
   ROW_ART,
@@ -59,18 +60,18 @@ export function GroupRowView({
   );
   const said = lastLine(group.recent, members);
   const from = said?.from;
+  const me = authClient.useSession().data?.user.id;
+  const mine = from?.kind === "person" && (from.id === null || from.id === me);
   const speaker =
     from?.kind === "bot"
       ? (members.find((member) => member.id === from.botId)?.name ?? "")
-      : from?.kind === "routine"
-        ? from.name
-        : "";
+      : (from?.name ?? "");
   const subtitle =
     row.face === "waiting"
       ? t("groups.roster.needsYou")
       : row.face === "working"
         ? t("groups.roster.talking")
-        : said && from?.kind === "you"
+        : said && mine
           ? t("groups.roster.you", { text: said.text })
           : said
             ? t("groups.roster.said", { name: speaker, text: said.text })

@@ -2,10 +2,13 @@ import { memberEventAllowed } from "../company/room-copy-actions";
 import type { CompanySource } from "../company/installations";
 import { locateProfile } from "../company/profile-dispatch";
 import { runRoomCopyAction } from "../company/ability-dispatch";
-import { groups, PROFILE_NAME, type BotEvent, type HermesHub } from "@novogent/hermes";
+import { groups, PROFILE_NAME, unlabelled, type BotEvent, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
+import { readAuthors, readSharedOne } from "@novogent/auth/shared-conversations";
+import type { Database } from "@novogent/db";
 import { companyBot, discoverBots } from "../company/identity";
+import { toAudience } from "../company/shared";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import type { ChatEvent, HistoryItem } from "../schemas/chat";
 import type {
@@ -134,7 +137,7 @@ function readEntry(event: groups.HermesRoomEvent, botOf: BotOf): ReadEntry | nul
           ...base,
           from: routine
             ? { kind: "routine", name: event.actor.display_name?.trim() ?? "" }
-            : { kind: "you" },
+            : { kind: "person", id: null, name: "" },
           text: payload.data.text,
         },
         task: null,
@@ -205,6 +208,35 @@ function readEntry(event: groups.HermesRoomEvent, botOf: BotOf): ReadEntry | nul
     default:
       return null;
   }
+}
+
+/** Who the group is, with who reads it. */
+export async function groupInfo(db: Database, room: groups.HermesRoom): Promise<GroupInfo> {
+  const shared = await readSharedOne(db, room.room_id);
+  return { ...toGroupInfo(room), ...(shared ? { audience: toAudience(shared) } : {}) };
+}
+
+/**
+ * The entries with each person's message under its writer's name now, and without the label that
+ * names them to the Bots. Hermes's log calls every person the user.
+ */
+export async function withAuthors<E extends { item: GroupItem }>(
+  db: Database,
+  roomId: string,
+  entries: readonly E[],
+): Promise<E[]> {
+  const written = entries.flatMap(({ item }) =>
+    item.kind === "said" && item.from.kind === "person" ? [item.id] : [],
+  );
+  const authors = await readAuthors(db, roomId, written);
+  return entries.map((entry) => {
+    const { item } = entry;
+    const author = authors.get(item.id);
+    if (item.kind !== "said" || !author) return entry;
+    const { id, name, label } = author;
+    const text = unlabelled(item.text, label);
+    return { ...entry, item: { ...item, from: { kind: "person", id, name }, text } };
+  });
 }
 
 /** A room's log entries as the conversation's items, with the room tasks of its replies. */
@@ -373,7 +405,7 @@ export class GroupLive {
   start(): Promise<void> {
     this.started ??= (async () => {
       const state = await groups.roomState(this.hub, this.roomId);
-      this.applyState(state);
+      await this.applyState(state);
       this.cursor = state.room.latest_seq ?? 0;
       this.releaseOwner ??= this.hub.bot(groups.ROOM_OWNER).subscribe((event) => {
         if (event.type === "resync") this.soon();
@@ -460,7 +492,7 @@ export class GroupLive {
       if (groups.isRoomGone(error)) this.end();
       return;
     }
-    this.applyState(state);
+    await this.applyState(state);
     const latest = state.room.latest_seq ?? this.cursor;
     while (this.cursor < latest && !this.ended) {
       let page: Awaited<ReturnType<typeof groups.roomLog>>;
@@ -471,7 +503,11 @@ export class GroupLive {
       }
       if (page.events.length === 0) break;
       this.cursor = Math.max(this.cursor, page.cursor);
-      const entries = readEntries(page.events, state.room);
+      const entries = await withAuthors(
+        this.source.db,
+        this.roomId,
+        readEntries(page.events, state.room),
+      );
       if (entries.length > 0) this.emit({ type: "items", items: entries.map((e) => e.item) });
       if (entries.some((entry) => entry.task)) void this.sendSteps(entries);
       if (!page.more) break;
@@ -488,8 +524,8 @@ export class GroupLive {
     }
   }
 
-  private applyState(state: groups.HermesRoomState): void {
-    const info = toGroupInfo(state.room);
+  private async applyState(state: groups.HermesRoomState): Promise<void> {
+    const info = await groupInfo(this.source.db, state.room);
     if (!same(info, this.info)) {
       this.info = info;
       this.emit({ type: "group", group: info });
@@ -631,7 +667,10 @@ export class GroupsWatch {
   private changedTimer: ReturnType<typeof setTimeout> | null = null;
   private releaseOwner: (() => void) | null = null;
 
-  constructor(private readonly hub: HermesHub) {}
+  constructor(
+    private readonly hub: HermesHub,
+    private readonly db: Database,
+  ) {}
 
   current(): GroupsEvent {
     return this.latest;
@@ -725,7 +764,7 @@ export class GroupsWatch {
     if (moved) {
       try {
         const page = await groups.roomLog(this.hub, room.room_id, seq - TAIL, TAIL);
-        const said = readEntries(page.events, room)
+        const said = (await withAuthors(this.db, room.room_id, readEntries(page.events, room)))
           .map((entry) => entry.item)
           .filter((item) => item.kind === "said" || item.kind === "reply");
         recent = said.slice(-RECENT);
@@ -745,7 +784,7 @@ export class GroupsWatch {
       }
     }
     this.cache.set(room.room_id, { seq, recent, lastAt, working, waiting, stateAt });
-    const info = toGroupInfo(room);
+    const info = await groupInfo(this.db, room);
     return { ...info, at: lastAt ?? info.createdAt, seq, working, waiting, recent };
   }
 
@@ -776,10 +815,10 @@ export function groupLive(hub: HermesHub, roomId: string, source: CompanySource)
 }
 
 /** The groups list the roster follows, one per hub. */
-export function groupsWatch(hub: HermesHub): GroupsWatch {
+export function groupsWatch(hub: HermesHub, db: Database): GroupsWatch {
   let watch = watches.get(hub);
   if (!watch) {
-    watch = new GroupsWatch(hub);
+    watch = new GroupsWatch(hub, db);
     watches.set(hub, watch);
   }
   return watch;

@@ -7,16 +7,17 @@ import { Archive, ArchiveRestore, ChevronDown, Ellipsis, Plus } from "lucide-rea
 import { useState, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
+import { useBotRights } from "@/components/bot-page/rights";
 import { Sheet } from "@/components/bot-page/sheet";
 import { useRosterWords } from "@/components/roster/words";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
 
-import { RailStop, stopOf } from "./rail";
+import { RailStop, SharedMark, stopOf } from "./rail";
 import { TopicRenameField } from "./rename-field";
 import { TopicMenuItems } from "./topic-menu";
-import { useTopicActions, useTopicName, useTopics } from "./use-topics";
+import { useKeeps, useTopicActions, useTopicName, useTopics } from "./use-topics";
 
 const ROW = "relative flex h-15.5 items-center";
 const LINK =
@@ -53,6 +54,7 @@ export function TopicsSheet({
   const archived = useTopics(botId, { archived: true, enabled: open });
   const [showArchived, setShowArchived] = useState(false);
   const actions = useTopicActions(botId);
+  const talks = useBotRights(botId).may("message");
   const name = useTopicName();
   const row = roster.rows.find((each) => each.id === botId);
   const list = topics.data ?? [];
@@ -63,20 +65,22 @@ export function TopicsSheet({
       onOpenChange={onOpenChange}
       title={t("topics.label")}
       action={
-        <Button
-          data-action="new-topic"
-          onClick={() => {
-            close();
-            onNew();
-          }}
-        >
-          <Plus aria-hidden strokeWidth={2} />
-          {t("topics.new")}
-        </Button>
+        talks ? (
+          <Button
+            data-action="new-topic"
+            onClick={() => {
+              close();
+              onNew();
+            }}
+          >
+            <Plus aria-hidden strokeWidth={2} />
+            {t("topics.new")}
+          </Button>
+        ) : undefined
       }
     >
       <ul aria-label={t("topics.listOf", { name: botName })} className="-mx-1 [--rail:2rem]">
-        <li className={ROW}>
+        <li className={talks ? ROW : "hidden"}>
           {list.length > 0 ? (
             <span
               aria-hidden
@@ -179,6 +183,7 @@ function TopicRow({
 }) {
   const { t } = useTranslation();
   const label = useTopicName()(topic);
+  const keeps = useKeeps();
   const [renaming, setRenaming] = useState(false);
   return (
     <li className={ROW}>
@@ -203,24 +208,26 @@ function TopicRow({
             onGo={onClose}
             className="pe-12"
           />
-          <Menu>
-            <MenuTrigger
-              data-topic-menu={topic.id}
-              aria-label={t("topics.menuFor", { name: label })}
-              className="pressable absolute end-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-ink-2 data-popup-open:bg-fill-2 data-popup-open:text-ink"
-            >
-              <Ellipsis aria-hidden className="size-4.5" strokeWidth={2} />
-            </MenuTrigger>
-            <MenuContent align="end">
-              {/* The sheet covers the toast that offers Undo, so archiving leaves it. */}
-              <TopicMenuItems
-                botId={botId}
-                topic={topic}
-                onRename={() => setRenaming(true)}
-                onArchive={onClose}
-              />
-            </MenuContent>
-          </Menu>
+          {!keeps(topic) ? null : (
+            <Menu>
+              <MenuTrigger
+                data-topic-menu={topic.id}
+                aria-label={t("topics.menuFor", { name: label })}
+                className="pressable absolute end-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-ink-2 data-popup-open:bg-fill-2 data-popup-open:text-ink"
+              >
+                <Ellipsis aria-hidden className="size-4.5" strokeWidth={2} />
+              </MenuTrigger>
+              <MenuContent align="end">
+                {/* The sheet covers the toast that offers Undo, so archiving leaves it. */}
+                <TopicMenuItems
+                  botId={botId}
+                  topic={topic}
+                  onRename={() => setRenaming(true)}
+                  onArchive={onClose}
+                />
+              </MenuContent>
+            </Menu>
+          )}
         </>
       )}
     </li>
@@ -262,7 +269,10 @@ function TopicLink({
       className={cn(LINK, className)}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-px">
-        <span className="truncate text-body leading-5.25 font-medium">{name(topic)}</span>
+        <span className="flex min-w-0 items-center gap-1.5 text-body leading-5.25 font-medium">
+          <span className="truncate">{name(topic)}</span>
+          {topic ? <SharedMark topic={topic} /> : null}
+        </span>
         {line ? <span className="truncate text-footnote text-ink-2">{line}</span> : null}
       </span>
       {time === null ? null : (

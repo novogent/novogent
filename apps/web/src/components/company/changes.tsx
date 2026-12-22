@@ -110,6 +110,14 @@ export function useChangeLines() {
         ? t("company.changes.link", names)
         : t("company.changes.linkRemoved", names);
     }
+    if (entry.subject === "sharedConversation") {
+      if (entry.left !== null)
+        return t("company.changes.sharedLeft", {
+          name,
+          person: entry.left || t("company.changes.someone"),
+        });
+      return t(`company.changes.sharedOpened.${entry.kind}`, { name });
+    }
     if (entry.subject === "view") {
       const view = (entry.after ?? entry.before)?.title ?? entry.name;
       if (entry.undoes) return t("company.changes.viewUndo", { name, view });
@@ -203,6 +211,8 @@ export function useChangeLines() {
       entry.subject === "botLink"
     )
       return "";
+    if (entry.subject === "sharedConversation")
+      return [...entry.people, ...entry.botIds.map(botName)].join(" · ");
     if (entry.subject === "botAccess")
       return BOT_RIGHTS.filter((right) => entry.after[right])
         .map((right) => t(`company.access.rights.${right}`))

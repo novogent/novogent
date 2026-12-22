@@ -286,6 +286,8 @@ export type ChatAction =
       stoppedBy?: SendStop;
       notTaken?: true;
       notKeptApart?: true;
+      /** Other people read the conversation now than when it was written. */
+      audienceChanged?: true;
       text?: string;
     }
   /** The person takes a failed or queued message back (to edit it, or to drop it). */
@@ -526,12 +528,20 @@ const SEND_ERRORS = new Set([
   "send_failed",
   "not_taken",
   "not_kept_apart",
+  "audience_changed",
   "paused",
   "budget_bot",
   "budget_team",
   "budget_company",
   "budget_plan",
 ]);
+
+/** The server's `AUDIENCE_CHANGED`: other people read the conversation now, so nothing was sent. */
+export const audienceChanged = (error: unknown): boolean =>
+  typeof error === "object" &&
+  error !== null &&
+  "code" in error &&
+  error.code === "AUDIENCE_CHANGED";
 
 /**
  * The server's `NOT_KEPT_APART`: several people work with the Bot and its Hermes did not confirm that
@@ -631,11 +641,13 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             ? "not_taken"
             : action.notKeptApart
               ? "not_kept_apart"
-              : action.stoppedBy === "paused"
-                ? "paused"
-                : action.stoppedBy
-                  ? `budget_${action.stoppedBy}`
-                  : "send_failed",
+              : action.audienceChanged
+                ? "audience_changed"
+                : action.stoppedBy === "paused"
+                  ? "paused"
+                  : action.stoppedBy
+                    ? `budget_${action.stoppedBy}`
+                    : "send_failed",
           pending: state.pending.map((message): PendingMessage => {
             if (message.id !== action.id) return message;
             // A queued message whose change failed after it left the queue is in it no more.

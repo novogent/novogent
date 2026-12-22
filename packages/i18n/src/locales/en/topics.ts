@@ -1,4 +1,5 @@
 export const topics = {
+  shared: "Read by {{count}} people",
   label: "Topics",
   count_one: "{{count}} topic",
   count_other: "{{count}} topics",

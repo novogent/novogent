@@ -1,8 +1,11 @@
 import { ORPCError, type AnyProcedure } from "@orpc/server";
 
 import { conversationFor } from "../company/conversations";
+import { requireRoom } from "../company/rooms";
+import { sharedTopic } from "../company/shared";
 import type { Context } from "../context";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
+import { GROUP_ID_PATTERN } from "../schemas/group-id";
 import { accessOf, type Access } from "./access";
 import type { AccessPolicy } from "./policies";
 
@@ -29,7 +32,7 @@ function check(policy: AccessPolicy, access: Access, input: unknown): void {
         for (const botId of named(input, at)) access.require(botId, policy.need);
       return;
     case "chat":
-      for (const botId of named(input, "botId")) access.require(botId, "message");
+      for (const botId of named(input, "botId")) access.require(botId, "talk");
       return;
     case "owner":
       if (!access.owner) throw new ORPCError("FORBIDDEN");
@@ -42,19 +45,33 @@ function check(policy: AccessPolicy, access: Access, input: unknown): void {
 
 /**
  * Points the call at the caller's own conversation before anything reads its input: their main one
- * when it names no topic, and no topic that is not theirs.
+ * when it names no topic, a topic of theirs, or one they take part in with others.
  */
 async function openOwn(context: Context, access: Access, input: unknown): Promise<void> {
   const topic = field(input, "topic") ?? null;
   if (topic !== null && typeof topic !== "string")
     throw new ORPCError("BAD_REQUEST", { message: "Invalid topic" });
   const person = access.requirePerson();
-  for (const botId of named(input, "botId"))
+  for (const botId of named(input, "botId")) {
+    if (topic !== null && (await sharedTopic(context.db, access, botId, topic))) continue;
+    // Somebody who only shares the Bot has no other topic there could be.
+    if (topic !== null && !access.may(botId, "message") && access.may(botId, "share"))
+      throw new ORPCError("NOT_FOUND", { message: "No such topic." });
+    access.require(botId, "message");
     Reflect.set(
       Object(input),
       "topic",
       (await conversationFor(context, botId, person.id, topic)) ?? undefined,
     );
+  }
+}
+
+/** Refuses a group the caller takes no part in, in the words of one that does not exist. */
+async function openGroup(context: Context, access: Access, input: unknown): Promise<void> {
+  const groupId = field(input, "groupId");
+  if (typeof groupId !== "string" || !GROUP_ID_PATTERN.test(groupId))
+    throw new ORPCError("BAD_REQUEST", { message: "Invalid group" });
+  await requireRoom({ ...context, access }, groupId);
 }
 
 /** A Bot's refusal in a turn no person, routine or card on record stands behind. */
@@ -90,6 +107,7 @@ export async function enforceAccess(
     throw new ORPCError("FORBIDDEN", { message: NOBODY_ASKED });
   check(policy, access, input);
   if (policy.rule === "chat") await openOwn(context, access, input);
+  if (policy.rule === "group") await openGroup(context, access, input);
   const { person } = access;
   return {
     access,

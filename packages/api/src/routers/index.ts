@@ -17,6 +17,7 @@ import { passwordsRouter } from "./passwords";
 import { pinsRouter } from "./pins";
 import { plansRouter } from "./plans";
 import { rosterRouter } from "./roster";
+import { sharedRouter } from "./shared";
 import { routinesRouter } from "./routines";
 import { accountsRouter } from "./accounts";
 import { localModelsRouter } from "./local-models";
@@ -87,6 +88,7 @@ const work = {
   notifications: notificationsRouter,
   voice: voiceRouter,
   groups: groupsRouter,
+  shared: sharedRouter,
   hermesSettings: hermesSettingsRouter,
   company: companyRouter,
   budget: budgetRouter,

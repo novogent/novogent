@@ -4,7 +4,8 @@ import type { Board, BoardCard } from "../schemas/board";
 import type { BudgetMonth, BudgetState } from "../schemas/budget";
 import type { DecisionView } from "../schemas/company";
 import type { GoalsState, Measurement, WorkItem } from "../schemas/goals";
-import type { GroupMember, GroupsEvent } from "../schemas/groups";
+import type { SharedConversation } from "@novogent/auth/shared-conversations";
+import type { GroupsEvent } from "../schemas/groups";
 import type { HubBoard } from "../schemas/hub";
 import type { NoteFact } from "../schemas/notifications";
 import type { Organization } from "../schemas/organization";
@@ -26,14 +27,24 @@ import { noSuchBot, type Access } from "./access";
 export const worksWith = (access: Access, botId: string): boolean =>
   access.may(botId, "message") || access.may(botId, "assign");
 
-/** What the caller holds: their conversations by Bot, and whether they are the only person here. */
+/**
+ * What the caller holds: their conversations by Bot, the groups they take part in, and whether they
+ * are the only person here.
+ */
 export interface Held {
   alone: boolean;
   by: ReadonlyMap<string, Conversations>;
+  rooms: ReadonlySet<string>;
 }
 
-/** Work as the caller reads it: a chat that is not theirs has no title. */
-function workOf(work: RosterWork, own: (session: string | undefined) => boolean): RosterWork {
+/** Work as the caller reads it: a chat or a group that is not theirs is a chat without a title. */
+function workOf(
+  work: RosterWork,
+  own: (session: string | undefined) => boolean,
+  inRoom: (groupId: string | null) => boolean,
+): RosterWork {
+  if (work.kind === "group" && !inRoom(work.groupId))
+    return { ...work, kind: "chat", title: null, groupId: null };
   if (work.kind !== "chat") return work;
   const { session, ...shown } = work;
   return own(session) ? shown : { ...shown, title: null };
@@ -43,7 +54,7 @@ function workOf(work: RosterWork, own: (session: string | undefined) => boolean)
  * A Bot with the caller's own conversation in place of the Bot Chat, or, where they may not talk to
  * it, with who it is and nothing of its conversations.
  */
-function rowFor(access: Access, row: SharedRosterBot, { alone, by }: Held): RosterBot {
+function rowFor(access: Access, row: SharedRosterBot, { alone, by, rooms }: Held): RosterBot {
   const { people, ...shown } = row;
   if (!access.may(row.bot.id, "message"))
     return { ...shown, last: null, elsewhere: [], live: RESTING };
@@ -51,12 +62,15 @@ function rowFor(access: Access, row: SharedRosterBot, { alone, by }: Held): Rost
   const main = held?.main ?? null;
   const mine = main === BOT_CHAT ? row : people.find(({ session }) => session === main);
   const own = (session: string | undefined) =>
-    alone || (session !== undefined && held?.topics.has(session) === true);
+    alone ||
+    (session !== undefined &&
+      (held?.topics.has(session) === true || held?.shared.has(session) === true));
+  const inRoom = (groupId: string | null) => alone || (groupId !== null && rooms.has(groupId));
   return {
     ...shown,
     live: mine?.live ?? RESTING,
     last: mine?.last ?? null,
-    elsewhere: row.elsewhere.map((work) => workOf(work, own)),
+    elsewhere: row.elsewhere.map((work) => workOf(work, own, inRoom)),
   };
 }
 
@@ -196,17 +210,11 @@ export function hearsOf(access: Access, fact: NoteFact, main: string | null): bo
   }
 }
 
-/** The caller takes part in a group only while they may bring every Bot in it into one. */
-export const seesRoom = (
-  access: Access,
-  members: readonly { botId: GroupMember["botId"] | null }[],
-): boolean =>
-  members.length > 0 && members.every(({ botId }) => botId !== null && access.may(botId, "share"));
-
-export const groupsFor = (access: Access, event: GroupsEvent): GroupsEvent => ({
-  ...event,
-  groups: event.groups.filter(({ members }) => seesRoom(access, members)),
-});
+/** The groups the caller takes part in, `open` as `openRooms` answered it. */
+export const groupsFor = (
+  event: GroupsEvent,
+  open: ReadonlyMap<string, SharedConversation | null>,
+): GroupsEvent => ({ ...event, groups: event.groups.filter(({ id }) => open.has(id)) });
 
 function monthFor(access: Access, month: BudgetMonth): BudgetMonth {
   const seen = (scope: { botId: string | null; team: string | null }) =>

@@ -73,7 +73,7 @@ function followHermes(
       ),
     );
   const followed = (hub: HermesHub) => {
-    const groups = groupsWatch(hub);
+    const groups = groupsWatch(hub, context.db);
     void groups
       .ready()
       .catch(() => undefined)

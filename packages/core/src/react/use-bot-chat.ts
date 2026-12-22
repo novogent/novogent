@@ -14,11 +14,12 @@ import {
   type LookoutAnswer,
   type LookoutDepth,
 } from "@novogent/api/schemas/lookout";
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import {
   chatReducer,
   initialChatState,
+  audienceChanged,
   notKeptApart,
   notTakenSend,
   rowReactions,
@@ -50,6 +51,10 @@ export interface UseBotChatOptions {
    * for its turn instead of taking the question's place.
    */
   reader?: Reader | null;
+  /** The `revision` of the people who read a shared topic, as shown to the person. */
+  audience?: string | null;
+  /** Called when a message was held because other people read the topic now. */
+  onAudienceChanged?: () => void;
 }
 
 /** A file staged with `upload`, with what the device shows for it until the history does. */
@@ -78,6 +83,8 @@ export interface SendOptions {
 }
 
 export interface BotChat extends ChatState {
+  /** The `revision` of the people a message goes to; null in a chat only the person reads. */
+  audience: string | null;
   /** The live event stream is open. */
   connected: boolean;
   /** The history could not be read (the Bot Chat cannot be opened right now). */
@@ -157,6 +164,8 @@ export function useBotChat({
   pageSize = 100,
   onEvent,
   reader = null,
+  audience = null,
+  onAudienceChanged,
 }: UseBotChatOptions): BotChat {
   const [state, take] = useReducer(chatReducer, initialChatState);
   // The live events heard and not yet taken. What happens here (an answer, a history read) goes
@@ -172,6 +181,9 @@ export function useBotChat({
   const goneRef = useRef(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [historyTry, setHistoryTry] = useState(0);
+  const seen = useMemo(() => (audience === null ? {} : { audience }), [audience]);
+  const onAudienceRef = useRef(onAudienceChanged);
+  onAudienceRef.current = onAudienceChanged;
   const onEventRef = useRef(onEvent);
   onEventRef.current = onEvent;
   const readerRef = useRef(reader);
@@ -285,6 +297,7 @@ export function useBotChat({
           ...stagedInput(files),
           ...(how ? { how } : {}),
           ...(note ? { note } : {}),
+          ...seen,
         });
         outbox.current.delete(id);
         dispatch({
@@ -301,10 +314,12 @@ export function useBotChat({
           id,
           ...(stoppedBy ? { stoppedBy } : notTakenSend(error) ? { notTaken: true as const } : {}),
           ...(notKeptApart(error) ? { notKeptApart: true as const } : {}),
+          ...(audienceChanged(error) ? { audienceChanged: true as const } : {}),
         });
+        if (audienceChanged(error)) onAudienceRef.current?.();
       }
     },
-    [client, botId, topic],
+    [client, botId, topic, seen],
   );
 
   const submit = useCallback(
@@ -388,6 +403,7 @@ export function useBotChat({
       dispatch({ type: "takingBack", id: pendingId, how: "again" });
       const result = await change(message.queueId).catch((error: unknown) => {
         if (!notTakenSend(error)) {
+          if (audienceChanged(error)) onAudienceRef.current?.();
           dispatch({ type: "takingBack", id: pendingId, how: null });
           throw error;
         }
@@ -417,20 +433,20 @@ export function useBotChat({
     (pendingId: string, text: string) =>
       requeue(
         pendingId,
-        (id) => client.bots.editQueued({ botId, topic, id, text, clientId: pendingId }),
+        (id) => client.bots.editQueued({ botId, topic, id, text, clientId: pendingId, ...seen }),
         () => text.trim(),
       ),
-    [requeue, client, botId, topic],
+    [requeue, client, botId, topic, seen],
   );
 
   const sendQueuedNow = useCallback(
     (pendingId: string) =>
       requeue(
         pendingId,
-        (id) => client.bots.sendQueuedNow({ botId, topic, id, clientId: pendingId }),
+        (id) => client.bots.sendQueuedNow({ botId, topic, id, clientId: pendingId, ...seen }),
         (message) => message.text,
       ),
-    [requeue, client, botId, topic],
+    [requeue, client, botId, topic, seen],
   );
 
   const upload = useCallback(
@@ -443,8 +459,9 @@ export function useBotChat({
       const id = messageId();
       dispatch({ type: "rewound", rowId, id, text, at: Date.now() });
       try {
-        await client.bots.resend({ botId, topic, rowId, text, clientId: id });
+        await client.bots.resend({ botId, topic, rowId, text, clientId: id, ...seen });
       } catch (error) {
+        if (audienceChanged(error)) onAudienceRef.current?.();
         // Nothing changed in Hermes: the message and what followed it come back from the history.
         dispatch({ type: "withdraw", id });
         await loadLatest().catch(() => undefined);
@@ -453,7 +470,7 @@ export function useBotChat({
       dispatch({ type: "accepted", id, mode: "sent" });
       await loadLatest().catch(() => undefined);
     },
-    [client, botId, topic, loadLatest],
+    [client, botId, topic, loadLatest, seen],
   );
 
   const stop = useCallback(async () => {
@@ -504,12 +521,13 @@ export function useBotChat({
         topic,
         text: request,
         ...stagedInput(files),
+        ...seen,
       });
       // The stream brings it too; shown now so the card does not wait for it.
       const event = { type: "background", id, request, status: "running", at: Date.now() } as const;
       dispatch({ type: "event", event, at: event.at });
     },
-    [client, botId, topic],
+    [client, botId, topic, seen],
   );
 
   const dismissAside = useCallback(
@@ -662,6 +680,7 @@ export function useBotChat({
 
   return {
     ...state,
+    audience,
     connected,
     historyFailed,
     gone,

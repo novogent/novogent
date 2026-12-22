@@ -19,11 +19,12 @@ const LABEL = /^\[([^[\]|\r\n]{1,200})\](?: |$)/;
 
 /**
  * A name made safe to sit inside a `[name]` label: one line, without control characters or the
- * label's own delimiters, so a name can neither end the label early nor forge a second one.
+ * label's own delimiters, so a name can neither end the label early nor forge a second one,
+ * and without `@`, by which a group's message picks the Bots that answer.
  */
 function labelName(name: string): string {
   return name
-    .replace(/[\p{Cc}\p{Cs}\p{Co}\p{Cn}[\]|]/gu, " ")
+    .replace(/[\p{Cc}\p{Cs}\p{Co}\p{Cn}[\]|@]/gu, " ")
     .split(/\s+/)
     .filter(Boolean)
     .join(" ")

@@ -1,6 +1,6 @@
 ---
 schemaVersion: 1
-status: ready
+status: done
 priority: high
 owner: null
 dependsOn:
@@ -27,6 +27,24 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-22T01:29:17.684Z
+    actor: claude-db49507c-cedd-402c-8828-2b1d105e029b
+    action: transition
+    from: ready
+    to: in_progress
+    reason: null
+  - at: 2026-12-22T02:26:05.222Z
+    actor: claude-db49507c-cedd-402c-8828-2b1d105e029b
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-22T02:26:06.176Z
+    actor: claude-db49507c-cedd-402c-8828-2b1d105e029b
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Share conversations only with selected participants
@@ -43,11 +61,11 @@ Handle history, replies, attachments, membership changes and removal. Define the
 
 ## Acceptance criteria
 
-- [ ] An eligible creator can select participants and start a shared conversation that each participant can reopen with its audience visible.
-- [ ] A person assigned to the same Bot but absent from the participant list cannot discover or join the thread by URL.
-- [ ] An invited person who lacks shared permission receives no content, even after accepting a stale invitation.
-- [ ] Adding a participant exposes no earlier messages or files outside the audience that received them. A new conversation can carry the expanded audience.
-- [ ] Removing a participant blocks further reads and replies while the remaining participants keep their conversation.
+- [x] An eligible creator can select participants and start a shared conversation that each participant can reopen with its audience visible.
+- [x] A person assigned to the same Bot but absent from the participant list cannot discover or join the thread by URL.
+- [x] An invited person who lacks shared permission receives no content, even after accepting a stale invitation.
+- [x] Adding a participant exposes no earlier messages or files outside the audience that received them. A new conversation can carry the expanded audience.
+- [x] Removing a participant blocks further reads and replies while the remaining participants keep their conversation.
 
 ## Verification
 
@@ -55,7 +73,13 @@ Use independent browser sessions for the creator, an invited teammate and an uni
 
 ## Evidence
 
-At `c52b74dd`, the API registers groups and topics separately. An additional Hermes session alone has no Novogent participant list.
+**Behavior.** A conversation with chosen participants is one topic of a Bot, or a group of two or more Bots, recorded in `shared_conversation` and `shared_participant`. Taking part needs both the recorded place and `share` on every Bot in it. Losing `share` ends the place, and giving the right back does not restore it. Nobody is added to a conversation that exists, so earlier messages and files never reach a larger audience; more people means a new conversation. A send names the readers its writer saw, and the server answers 409 `AUDIENCE_CHANGED` and keeps the message with its writer when they changed.
+
+**Browser, development Hermes 1.0.8 and the fake model.** `shared-conversations.spec.ts` runs three independent accounts, two of them with rights on the same Bots: the owner picks one teammate and starts a topic with a file in it, the teammate opens it from their own list, reads who takes part, replies and fetches the file. The third account finds neither the topic nor the group by its address or its API. The same holds for a group. Removing the teammate ends their reads and replies while the owner goes on, and giving the right back opens nothing. `groups.spec.ts`, the two-person chat test and the three topic tests of `shell.spec.ts` pass too.
+
+**Tests.** API suite 748 of 748, with `shared.test.ts` for stale invitations, changed readers, removal, lost rights and the change log. `packages/hermes` 125 of 125, `packages/auth` 4 of 4, `packages/core` 446 of 446. Types of api, web, server, core, auth, hermes and e2e, `pnpm lint`, `pnpm validate`, `pnpm skills:check` and `pnpm db:check` are clean.
+
+**Open, by name.** iOS and Android are not built. The migration is not applied to the development database. A file inside a shared topic opens for whoever may talk with its Bot; naming the conversation it belongs to is task `ee39xrcp`.
 
 ## Notes
 

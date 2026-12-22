@@ -26,7 +26,7 @@ const said = (text: string, at = 1_000): GroupItem => ({
   id: `u${++seq}`,
   seq,
   at,
-  from: { kind: "you" },
+  from: { kind: "person", id: null, name: "" },
   text,
 });
 const reply = (botId: string, text: string, at?: number): GroupItem => {
@@ -58,7 +58,7 @@ test("a group's last line names who said it, with mentions by name, and skips a 
     text: "Sure, @Ada has it",
   });
   assert.deepEqual(lastLine(log.slice(0, 1), members), {
-    from: { kind: "you" },
+    from: { kind: "person", id: null, name: "" },
     text: "@Nova plan the trip",
   });
   assert.deepEqual(lastLine([reply("ada", "Done."), reply("nova", "(pass)")], members), {
@@ -237,7 +237,14 @@ test("a sent message shows until the group's log holds it", () => {
     event: {
       type: "items",
       items: [
-        { kind: "said", id: "u900", seq: 900, at: 6, from: { kind: "you" }, text: "Hi @ada" },
+        {
+          kind: "said",
+          id: "u900",
+          seq: 900,
+          at: 6,
+          from: { kind: "person", id: null, name: "" },
+          text: "Hi @ada",
+        },
       ],
     },
     at: 6,

@@ -90,6 +90,7 @@ async function ownHits(
   source: CompanySource,
   botId: string,
   userId: string,
+  mayAlone: boolean,
   hits: readonly ChatSearchHit[],
 ): Promise<ChatSearchHit[]> {
   const held = (await readConversations(source.db, userId)).get(botId);
@@ -97,8 +98,10 @@ async function ownHits(
   for (const hit of hits) {
     const { topic } = hit;
     if (!topic) {
-      if (held?.main === BOT_CHAT) own.push(hit);
+      if (mayAlone && held?.main === BOT_CHAT) own.push(hit);
     } else if (topic.id === held?.main) own.push({ ...hit, topic: null });
+    else if (held?.shared.has(topic.id)) own.push(hit);
+    else if (!mayAlone) continue;
     else if (held?.topics.has(topic.id))
       own.push({ ...hit, topic: { ...topic, title: held.topics.get(topic.id) ?? topic.title } });
     else {
@@ -129,7 +132,7 @@ async function searchRoster(
   const running = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
   async function search(reader: (typeof sources)[number]) {
     const { home, bots } = await reader.read();
-    const queue = bots.filter(({ botId }) => context.access.may(botId, "message")).values();
+    const queue = bots.filter(({ botId }) => context.access.may(botId, "talk")).values();
     const scan = async () => {
       for (const bot of queue) {
         running.throwIfAborted();
@@ -146,7 +149,8 @@ async function searchRoster(
             (await activeBinding(context.db, bot.botId)).bindingId !== bot.bindingId
           )
             throw new BindingError("changed");
-          const own = await ownHits(context, bot.botId, userId, result.hits);
+          const mayAlone = context.access.may(bot.botId, "message");
+          const own = await ownHits(context, bot.botId, userId, mayAlone, result.hits);
           if (!running.aborted) hits.push(...own.map((hit) => toChatMatch(bot.botId, hit)));
         } catch {
           partial = true;

@@ -1,0 +1,131 @@
+import { accessChanged, readAccess } from "@novogent/auth/bot-access";
+import {
+  audienceOf,
+  openSharedIn,
+  readSharedOne,
+  sharedTopicsOf,
+  type SharedConversation,
+  type SharedKind,
+} from "@novogent/auth/shared-conversations";
+import type { Database } from "@novogent/db";
+import type { Actor } from "@novogent/db/audit";
+import { user } from "@novogent/db/schema/auth";
+
+import type { Access } from "../access/access";
+import type { Audience } from "../schemas/shared";
+import { runTeammateAction } from "./ability-dispatch";
+import type { CompanySource } from "./installations";
+
+// Conversations with chosen participants (ADR-029), as the server answers for one caller. Taking
+// part needs both: being one of its people, and holding `share` on every Bot in it.
+
+export function toAudience({ people, host }: SharedConversation): Audience {
+  return {
+    people: people.map(({ id, name }) => ({ id, name })),
+    host,
+    revision: audienceOf(people.map(({ id }) => id)),
+  };
+}
+
+export const takesPart = (
+  access: Access,
+  { people, botIds }: Pick<SharedConversation, "people" | "botIds">,
+): boolean =>
+  access.person !== null &&
+  people.some(({ id }) => id === access.person?.id) &&
+  botIds.length > 0 &&
+  botIds.every((botId) => access.may(botId, "share"));
+
+/** The Bot's topic the caller shares with others; null for any other session. */
+export async function sharedTopic(
+  db: Database,
+  access: Access,
+  botId: string,
+  topic: string,
+): Promise<SharedConversation | null> {
+  const found = await readSharedOne(db, topic);
+  return found?.kind === "topic" && found.botIds.includes(botId) && takesPart(access, found)
+    ? found
+    : null;
+}
+
+/** The people besides `except` who may be brought into a conversation with every one of the Bots. */
+export async function peopleFor(
+  db: Pick<Database, "select" | "selectDistinct">,
+  botIds: readonly string[],
+  except: string,
+): Promise<{ id: string; name: string }[]> {
+  const all = await db.select({ id: user.id, name: user.name }).from(user).orderBy(user.name);
+  const may = await Promise.all(
+    all.map(async ({ id }) => {
+      if (id === except) return false;
+      const rights = await readAccess(db, id);
+      return botIds.every((botId) => rights.get(botId)?.share === true);
+    }),
+  );
+  return all.filter((_, at) => may[at]);
+}
+
+/** Somebody picked for a conversation may not be brought into one with these Bots. */
+export class PersonNotAllowed extends Error {
+  override name = "PersonNotAllowed";
+}
+
+/**
+ * Records who a new conversation is for. Everyone's right is read in the same transaction, so a
+ * right taken away meanwhile leaves its person out rather than in.
+ */
+export async function openShared(
+  db: Database,
+  actor: Actor,
+  given: { id: string; kind: SharedKind; createdBy: string; botIds: string[]; people: string[] },
+): Promise<void> {
+  await db.transaction(
+    async (tx) => {
+      const allowed = new Set(
+        (await peopleFor(tx, given.botIds, given.createdBy)).map(({ id }) => id),
+      );
+      if (given.people.some((id) => id !== given.createdBy && !allowed.has(id)))
+        throw new PersonNotAllowed();
+      const own = await readAccess(tx, given.createdBy);
+      if (!given.botIds.every((botId) => own.get(botId)?.share)) throw new PersonNotAllowed();
+      await openSharedIn(tx, actor, given);
+    },
+    { behavior: "immediate" },
+  );
+  accessChanged(db);
+}
+
+/** Declared by every procedure that sends: the readers changed since the sender saw them. */
+export const AUDIENCE_ERROR = { AUDIENCE_CHANGED: { status: 409 } } as const;
+
+/**
+ * Whether a message written for the readers `seen` names may go to the conversation. One that names
+ * none goes only where nobody else reads.
+ */
+export async function sameAudience(
+  db: Database,
+  id: string | null | undefined,
+  seen: string | undefined,
+): Promise<boolean> {
+  const found = id ? await readSharedOne(db, id) : null;
+  if (!found) return true;
+  if (seen === undefined) return found.people.length <= 1;
+  return seen === audienceOf(found.people.map((person) => person.id));
+}
+
+/**
+ * Whether the Bot's session is a topic several people read. Hermes gives a long chat a new session
+ * as it compacts it, so one that is not known by its id is traced to its topic.
+ */
+export async function inSharedTopic(
+  source: CompanySource,
+  botId: string,
+  session: string,
+): Promise<boolean> {
+  const topics = await sharedTopicsOf(source.db, botId);
+  if (topics.size === 0) return false;
+  if (topics.has(session)) return true;
+  const found = await runTeammateAction(source, botId, { op: "origin", session });
+  return found.op === "origin" && found.topic !== null && topics.has(found.topic);
+}

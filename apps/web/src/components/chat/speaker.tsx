@@ -73,9 +73,13 @@ export function PersonSpeaker({ name, picture }: { name: string; picture: string
 }
 
 /** The reader as a chat shows them: their name and their picture, from the session. */
-export function useReaderMark(): { name: string; picture: string | null } {
+export function useReaderMark(): { id: string | null; name: string; picture: string | null } {
   const user = authClient.useSession().data?.user;
-  return { name: user?.name || user?.email || "", picture: user?.image ?? null };
+  return {
+    id: user?.id ?? null,
+    name: user?.name || user?.email || "",
+    picture: user?.image ?? null,
+  };
 }
 
 /**

@@ -21,16 +21,18 @@ const TOOL_SIZE = "size-10 pointer-coarse:size-11";
 export function DictationButton({
   botId,
   topic,
+  audience,
   disabled,
   onText,
 }: {
   botId: string;
   topic: string | null;
+  audience: string | null;
   disabled?: boolean;
   onText: (text: string) => void;
 }) {
   const { t } = useTranslation();
-  const dictation = useDictation({ botId, topic, onText });
+  const dictation = useDictation({ botId, topic, audience, onText });
   const { problem, clearProblem } = dictation;
   const done = useRef<HTMLButtonElement>(null);
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { audienceSchema } from "./shared";
 import { TOPIC_ID_PATTERN, TOPIC_TITLE_MAX } from "./topic-id";
 
 /** A topic: one of a Bot's conversations besides its Bot Chat, named by the id Hermes stores it under. */
@@ -22,5 +23,7 @@ export const topicSchema = z.object({
   running: z.boolean(),
   pinned: z.boolean(),
   archived: z.boolean(),
+  /** Who reads it, when it was started with other people; absent for a person's own topic. */
+  audience: audienceSchema.optional(),
 });
 export type Topic = z.infer<typeof topicSchema>;

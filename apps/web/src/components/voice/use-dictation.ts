@@ -33,10 +33,13 @@ const RECORDING_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "a
 export function useDictation({
   botId,
   topic,
+  audience,
   onText,
 }: {
   botId: string;
   topic: string | null;
+  /** The `revision` of the people a voice note goes to; null in a chat only the person reads. */
+  audience: string | null;
   onText: (text: string) => void;
 }) {
   const language = useShell().speechLanguage.spoken;
@@ -170,7 +173,13 @@ export function useDictation({
       });
       if (as === "note") {
         try {
-          await client.bots.sendVoice({ botId, topic, audio, language });
+          await client.bots.sendVoice({
+            botId,
+            topic,
+            audio,
+            language,
+            ...(audience === null ? {} : { audience }),
+          });
           if (run.current === mine) setPhase("idle");
         } catch (error) {
           if (run.current !== mine) return;
@@ -200,7 +209,7 @@ export function useDictation({
         );
       }
     },
-    [botId, topic, language, release],
+    [botId, topic, audience, language, release],
   );
   stopRef.current = stop;
 

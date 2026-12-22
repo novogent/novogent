@@ -1,3 +1,4 @@
+import { personId } from "@novogent/api/schemas/person";
 import { timeHeader, type PausedRound, type RoomEntry } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
@@ -9,7 +10,12 @@ import { Markdown } from "@/components/chat/markdown";
 import { MentionText, Mentions } from "@/components/chat/mention";
 import { ErrorNote, QuietNote } from "@/components/chat/notes";
 import { PersonBubble } from "@/components/chat/bubbles";
-import { BotSpeaker, PersonSpeaker, useReaderMark } from "@/components/chat/speaker";
+import {
+  BotSpeaker,
+  PersonSpeaker,
+  usePeoplePictures,
+  useReaderMark,
+} from "@/components/chat/speaker";
 import { finishedReply, TurnView, type TurnContext } from "@/components/chat/turn";
 
 import type { MemberView } from "./members";
@@ -186,6 +192,11 @@ export const RoomThread = memo(function RoomThread({
 }) {
   const { t, i18n } = useTranslation();
   const self = useReaderMark();
+  const pictures = usePeoplePictures(
+    entries.some((entry) => entry.kind === "person" && entry.from),
+  );
+  const writerOf = (entry: RoomEntry | undefined) =>
+    entry?.kind === "person" ? (entry.from?.id ?? self.id) : null;
   const now = Date.now();
   const latestReply = entries
     .flatMap((entry) => (entry.kind === "section" ? entry.turns : []))
@@ -204,11 +215,15 @@ export const RoomThread = memo(function RoomThread({
           switch (entry.kind) {
             case "time":
               return <RoomTime key={entry.id} at={entry.at} now={now} language={i18n.language} />;
-            case "you":
+            case "person": {
+              const from = entry.from?.id === self.id ? null : entry.from;
               return (
                 <div key={entry.id} data-role="user" className="flex flex-col items-end gap-1.5">
-                  {entries[index - 1]?.kind === "you" ? null : (
-                    <PersonSpeaker name={self.name} picture={self.picture} />
+                  {writerOf(entries[index - 1]) === writerOf(entry) ? null : (
+                    <PersonSpeaker
+                      name={from ? from.name : self.name}
+                      picture={from ? (pictures.get(personId(from.id)) ?? null) : self.picture}
+                    />
                   )}
                   <PersonBubble
                     waiting={entry.pending === "sending"}
@@ -242,8 +257,14 @@ export const RoomThread = memo(function RoomThread({
                       </Button>
                     </span>
                   ) : null}
+                  {entry.audienceChanged ? (
+                    <p role="alert" className="text-end text-caption text-ink-2">
+                      {t("groups.people.changed")}
+                    </p>
+                  ) : null}
                 </div>
               );
+            }
             case "routine":
               return (
                 <article

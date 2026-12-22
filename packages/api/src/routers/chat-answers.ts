@@ -2,14 +2,14 @@ import { z } from "zod";
 
 import { askIdSchema } from "../company/answer-actions";
 import { AnswerNotUndoable, listAnswers, respondToAsk, undoAnswer } from "../company/answers";
-import { botInput } from "../company/chat-input";
+import { chatInput } from "../company/chat-input";
 import { signedInProcedure } from "../index";
 import { answerViewSchema, askAnswerSchema } from "../schemas/chat";
 
 export const chatAnswersRouter = {
   /** Answer the Bot's open ask. The audit keeps no value and skips dismissals. */
   respond: signedInProcedure
-    .input(botInput.extend({ askId: askIdSchema, answer: askAnswerSchema }))
+    .input(chatInput.extend({ askId: askIdSchema, answer: askAnswerSchema }))
     .output(z.object({ answered: z.boolean(), answer: z.string().nullable() }))
     .handler(({ context, input, signal }) =>
       respondToAsk(context, context.session.user.id, input, signal),

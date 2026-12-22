@@ -7,6 +7,7 @@ import {
   mayTeach,
   messageArgs,
   messageReach,
+  personsTurn,
   noteMessage,
   noteWork,
   requireHandover,
@@ -374,6 +375,7 @@ async function executeCall(
       return runMemoryOp(server, bot, call.value, session.id, {
         caller: async () => {
           const person = await asking();
+          if (person && session.id) return personsTurn(server, bot, session.id, person);
           return person || !input.run
             ? { profile: bot, person }
             : turnCaller(server, bot, input, origin.proof);

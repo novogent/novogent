@@ -27,6 +27,8 @@ export interface PendingGroupMessage {
   text: string;
   at: number;
   state: "sending" | "failed";
+  /** Held because other people read the group now than when it was written. */
+  audienceChanged?: true;
   /** Where Hermes put it in the log, once it took it. */
   seq?: number;
 }
@@ -72,7 +74,7 @@ export type RoomAction =
   | { type: "event"; event: GroupEvent; at: number }
   | { type: "sent"; id: string; text: string; at: number }
   | { type: "accepted"; id: string; seq: number }
-  | { type: "sendFailed"; id: string }
+  | { type: "sendFailed"; id: string; audienceChanged?: true }
   | { type: "withdraw"; id: string }
   | { type: "stopping" };
 
@@ -121,7 +123,9 @@ function land(state: RoomState, incoming: GroupItem[]): RoomState {
     live = { ...live, [botId]: { ...dropSettled(chat), ...(running ? { turn: null } : {}) } };
   }
   const shown = new Set(
-    items.flatMap((item) => (item.kind === "said" && item.from.kind === "you" ? [item.seq] : [])),
+    items.flatMap((item) =>
+      item.kind === "said" && item.from.kind === "person" ? [item.seq] : [],
+    ),
   );
   const pending = state.pending.filter(
     (message) => message.seq === undefined || !shown.has(message.seq),
@@ -230,7 +234,7 @@ export function roomReducer(state: RoomState, action: RoomAction): RoomState {
         message.id === action.id ? { ...message, seq: action.seq } : message,
       );
       const shown = state.items.some(
-        (item) => item.kind === "said" && item.from.kind === "you" && item.seq === action.seq,
+        (item) => item.kind === "said" && item.from.kind === "person" && item.seq === action.seq,
       );
       return { ...state, pending: shown ? pending.filter((m) => m.id !== action.id) : pending };
     }
@@ -238,7 +242,13 @@ export function roomReducer(state: RoomState, action: RoomAction): RoomState {
       return {
         ...state,
         pending: state.pending.map((message) =>
-          message.id === action.id ? { ...message, state: "failed" } : message,
+          message.id === action.id
+            ? {
+                ...message,
+                state: "failed",
+                ...(action.audienceChanged ? { audienceChanged: true as const } : {}),
+              }
+            : message,
         ),
       };
     case "withdraw":
@@ -255,12 +265,15 @@ type NoteItem = Extract<GroupItem, { kind: "note" }>;
 export type RoomEntry =
   | { kind: "time"; id: string; at: number }
   | {
-      kind: "you";
+      kind: "person";
       id: string;
+      /** Who wrote it; null for the reader's own message on its way or in a group of their own. */
+      from: { id: string; name: string } | null;
       text: string;
       at: number;
       pending?: PendingGroupMessage["state"];
       pendingId?: string;
+      audienceChanged?: true;
     }
   | { kind: "routine"; id: string; name: string; text: string; at: number }
   /** One speaker's run of replies: it opens with the speaker's face and name. */
@@ -374,7 +387,13 @@ export function roomTimeline(state: RoomState, members: readonly Mentionable[]):
         out.push(
           item.from.kind === "routine"
             ? { kind: "routine", id: item.id, name: item.from.name, text: item.text, at: item.at }
-            : { kind: "you", id: item.id, text: toNames(item.text, members), at: item.at },
+            : {
+                kind: "person",
+                id: item.id,
+                from: item.from.id === null ? null : { id: item.from.id, name: item.from.name },
+                text: toNames(item.text, members),
+                at: item.at,
+              },
         );
         break;
       case "reply": {
@@ -402,12 +421,14 @@ export function roomTimeline(state: RoomState, members: readonly Mentionable[]):
   for (const message of state.pending) {
     stamp(message.id, message.at);
     out.push({
-      kind: "you",
+      kind: "person",
       id: `pending-${message.id}`,
+      from: null,
       text: message.text,
       at: message.at,
       pending: message.state,
       pendingId: message.id,
+      ...(message.audienceChanged ? { audienceChanged: true as const } : {}),
     });
   }
   const running = Object.entries(state.live)

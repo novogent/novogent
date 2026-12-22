@@ -1,0 +1,219 @@
+import { randomBytes } from "node:crypto";
+
+import type { Browser, BrowserContext, Page } from "@playwright/test";
+
+import {
+  createBot,
+  createInvitationToken,
+  newCredentials,
+  rpc,
+  signUp,
+  type StateCookie,
+} from "../../src/account.ts";
+import { expect, test } from "../../src/test.ts";
+
+// The owner opens a conversation with one Bot, then one with two, for a person they pick. A third
+// person holds every right on the same Bots and is not picked, so neither exists for them. The Bots
+// are the spec's own.
+
+test.describe.configure({ timeout: 420_000 });
+test.use({ actionTimeout: 30_000 });
+
+const tag = randomBytes(3).toString("hex");
+const MATE = `Mate ${tag}`;
+const OTHER = `Other ${tag}`;
+const log = (page: Page) => page.getByRole("log");
+
+interface Someone {
+  page: Page;
+  cookies: StateCookie[];
+  context: BrowserContext;
+}
+
+interface Shown {
+  id: string;
+  title: string | null;
+  audience?: { revision: string; people: { id: string; name: string }[] };
+}
+
+async function send(page: Page, box: string, text: string): Promise<void> {
+  const composer = page.locator(box);
+  await expect(composer).toBeVisible({ timeout: 60_000 });
+  await composer.fill(text);
+  await composer.press("Enter");
+}
+
+test("a conversation is read by the people picked for it and by nobody else", async ({
+  page,
+  browser,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  const made: string[] = [];
+  const people: Someone[] = [];
+  const bot = async (name: string, hue: number) => {
+    const profileName = `${name.toLowerCase()}-${tag}`;
+    const id = await createBot(
+      stack,
+      { profileName, name: `${name} ${tag}`, hue, role: "", soul: "" },
+      cookies,
+    );
+    made.push(id);
+    return id;
+  };
+  const invited = async (
+    on: Browser,
+    name: string,
+    rights: Record<"message" | "share", boolean>,
+  ) => {
+    const token = await createInvitationToken(
+      stack,
+      cookies,
+      name,
+      made.map((botId) => ({ botId, rights: { ...rights, assign: false, manage: false } })),
+    );
+    const session = await signUp(stack, newCredentials(name), token);
+    const context = await on.newContext({
+      baseURL: stack.web,
+      serviceWorkers: "block",
+      storageState: { cookies: session, origins: [] },
+    });
+    const someone = { page: await context.newPage(), cookies: session, context };
+    people.push(someone);
+    return someone;
+  };
+
+  try {
+    const first = await bot("Quill", 120);
+    await bot("Reed", 200);
+    // The mate has no chat of their own with the Bots: a shared one is all they are given.
+    const mate = await invited(browser, MATE, { message: false, share: true });
+    const other = await invited(browser, OTHER, { message: true, share: true });
+
+    // One Bot and one person make a topic they share.
+    await page.goto("/groups/new");
+    const pick = (attribute: string, id: string) =>
+      page.locator("label").filter({ has: page.locator(`[${attribute}="${id}"]`) });
+    const listed = (await rpc(stack, "shared/people", { botIds: [first] }, cookies)) as {
+      id: string;
+      name: string;
+    }[];
+    const mateId = listed.find(({ name }) => name === MATE)?.id ?? "";
+    await page
+      .locator("label")
+      .filter({ hasText: `Quill ${tag}` })
+      .click();
+    expect(mateId, "the mate may share the Bot").not.toBe("");
+    await pick("data-person", mateId).click();
+    await page.locator("#group-name").fill(`Launch ${tag}`);
+    await page.locator('button[type="submit"]').last().click();
+    await expect(page).toHaveURL(/\?topic=/, { timeout: 60_000 });
+    const address = new URL(page.url());
+    const path = address.pathname + address.search;
+    const topic = address.searchParams.get("topic") ?? "";
+    await expect(page.locator("[data-audience]")).toContainText(MATE);
+
+    await page
+      .locator('form:has(#composer) input[type="file"]')
+      .setInputFiles([
+        { name: `plan-${tag}.txt`, mimeType: "text/plain", buffer: Buffer.from("Milk\n") },
+      ]);
+    await expect(page.locator('form:has(#composer) [role="status"]')).toHaveCount(0, {
+      timeout: 30_000,
+    });
+    await send(page, "#composer", `From the owner ${tag}`);
+    await expect(
+      log(page)
+        .getByText(/Fake reply: .*From the owner/)
+        .last(),
+    ).toBeVisible({
+      timeout: 120_000,
+    });
+    await expect(page.locator("#chat-stop")).toBeHidden({ timeout: 30_000 });
+
+    // The mate finds it from the Bot's page, reads all of it and answers.
+    await mate.page.goto(`/bots/${first}`);
+    await expect(mate.page.locator("[data-chat-not-given]")).toBeVisible({ timeout: 60_000 });
+    await mate.page
+      .locator("[data-chat-not-given]")
+      .getByRole("link", { name: `Launch ${tag}` })
+      .click();
+    const theirs = log(mate.page).locator('[data-role="user"]');
+    await expect(theirs.filter({ hasText: `From the owner ${tag}` })).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(mate.page.getByText(`plan-${tag}.txt`).first()).toBeVisible();
+    await send(mate.page, "#composer", `From the mate ${tag}`);
+    const arrived = log(page).locator('[data-role="user"]').filter({ hasText: "From the mate" });
+    await expect(arrived.locator("[data-writer]")).toHaveText(MATE, { timeout: 60_000 });
+    await expect(
+      log(page)
+        .getByText(/Fake reply: .*From the mate/)
+        .last(),
+    ).toBeVisible({
+      timeout: 120_000,
+    });
+    await expect(page.locator("#chat-stop")).toBeHidden({ timeout: 30_000 });
+    const at = { botId: first, topic };
+    const history = (who: StateCookie[]) => rpc(stack, "bots/history", { ...at, limit: 20 }, who);
+    expect(await history(mate.cookies)).toEqual(await history(cookies));
+
+    // The link means nothing to somebody who was not picked.
+    await other.page.goto(path);
+    await expect(other.page.locator('[id^="chat-gone"]')).toBeVisible({ timeout: 60_000 });
+    await expect(history(other.cookies)).rejects.toThrow(/404/);
+    expect(await rpc(stack, "topics/list", { botId: first }, other.cookies)).toEqual([]);
+
+    // Two Bots and one person make a group; each message says who wrote it.
+    await page.goto("/groups/new");
+    for (const name of ["Quill", "Reed"])
+      await page
+        .locator("label")
+        .filter({ hasText: `${name} ${tag}` })
+        .click();
+    await pick("data-person", mateId).click();
+    await page.locator("#group-name").fill(`Team ${tag}`);
+    await page.locator('button[type="submit"]').last().click();
+    await expect(page).toHaveURL(/\/groups\/g-[a-z0-9]+$/, { timeout: 60_000 });
+    const group = new URL(page.url()).pathname;
+    await expect(page.locator("[data-audience]")).toContainText(MATE);
+    await mate.page.goto(group);
+    await expect(mate.page.locator("[data-audience]")).toBeVisible({ timeout: 60_000 });
+    await send(mate.page, "#group-composer", `Hello group ${tag}`);
+    const inGroup = log(page).locator('[data-role="user"]').filter({ hasText: "Hello group" });
+    await expect(inGroup).toBeVisible({ timeout: 60_000 });
+    await expect(log(page).locator("[data-writer]").filter({ hasText: MATE })).toBeVisible();
+    await expect(inGroup, "the label for the Bots is not shown").not.toContainText(`[${MATE}]`);
+    await other.page.goto(group);
+    await expect(other.page.locator("#group-gone")).toBeVisible({ timeout: 60_000 });
+    const groupId = group.split("/").pop();
+    await expect(rpc(stack, "groups/history", { groupId }, other.cookies)).rejects.toThrow(/404/);
+
+    // Taken out, the mate reads and writes no more; a message for the old readers is not sent.
+    const [before] = (await rpc(stack, "topics/list", { botId: first }, cookies)) as Shown[];
+    await page.goto(path);
+    await page.locator("[data-audience]").click();
+    await page.locator(`[data-remove-person="${mateId}"]`).click();
+    await page.locator("[data-confirm-end]").click();
+    await expect(page.locator(`[data-participant="${mateId}"]`)).toHaveCount(0);
+    await expect(history(mate.cookies)).rejects.toThrow(/404/);
+    await mate.page.goto(path);
+    await expect(mate.page.locator('[id^="chat-gone"]')).toBeVisible({ timeout: 60_000 });
+    const stale = { ...at, text: `Too late ${tag}`, audience: before?.audience?.revision };
+    await expect(rpc(stack, "bots/send", stale, cookies)).rejects.toThrow(/409/);
+    await page.goto(path);
+    await expect(
+      log(page)
+        .getByText(/Fake reply: .*From the mate/)
+        .last(),
+    ).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(page.getByText(`Too late ${tag}`)).toHaveCount(0);
+  } finally {
+    for (const { context } of people) await context.close();
+    for (const botId of made)
+      await rpc(stack, "botAdmin/delete", { botId }, cookies, 300_000).catch(() => undefined);
+  }
+});

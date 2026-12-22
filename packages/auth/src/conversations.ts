@@ -5,6 +5,8 @@ import { botConversation } from "@novogent/db/schema/conversations";
 import { invitation } from "@novogent/db/schema/invitations";
 import { and, eq, isNotNull, min, ne } from "drizzle-orm";
 
+import { hasPart, readTopicParts } from "./shared-conversations";
+
 // Whose conversation each session of a Bot is (ADR-029). Hermes keeps one `Bot Chat` per profile
 // and does not know people, so Novogent records the person of each session here. A row is written
 // once and never moves to another person.
@@ -20,23 +22,34 @@ export interface Conversations {
   main: string | null;
   /** Their topics by session id, with the title they gave. */
   topics: ReadonlyMap<string, string | null>;
+  /** The topics they take part in with others, which are nobody's own. */
+  shared: ReadonlySet<string>;
 }
 
-const NONE: Conversations = { main: null, topics: new Map() };
+const NONE: Conversations = { main: null, topics: new Map(), shared: new Set() };
 
 /** What `userId` holds, by Bot. */
 export async function readConversations(
   db: Reader,
   userId: string,
 ): Promise<ReadonlyMap<string, Conversations>> {
-  const rows = await db.select().from(botConversation).where(eq(botConversation.userId, userId));
-  const held = new Map<string, { main: string | null; topics: Map<string, string | null> }>();
-  for (const row of rows) {
-    const of = held.get(row.botId) ?? { main: null, topics: new Map() };
-    held.set(row.botId, of);
-    if (row.main) of.main = row.session;
-    else of.topics.set(row.session, row.title);
-  }
+  const [rows, parts] = await Promise.all([
+    db.select().from(botConversation).where(eq(botConversation.userId, userId)),
+    readTopicParts(db, userId),
+  ]);
+  const held = new Map<
+    string,
+    { main: string | null; topics: Map<string, string | null>; shared: Set<string> }
+  >();
+  const of = (botId: string) => {
+    const known = held.get(botId) ?? { main: null, topics: new Map(), shared: new Set() };
+    held.set(botId, known);
+    return known;
+  };
+  for (const row of rows)
+    if (row.main) of(row.botId).main = row.session;
+    else of(row.botId).topics.set(row.session, row.title);
+  for (const { botId, topic } of parts) of(botId).shared.add(topic);
   return held;
 }
 
@@ -57,14 +70,15 @@ export async function holderOf(db: Reader, botId: string, session: string): Prom
   return row?.userId ?? null;
 }
 
-/** Whether the conversation is the person's; `topic` null is the Bot's `Bot Chat`. */
-export async function ownsConversation(
+/** Whether the person is in the conversation, alone or with others; `topic` null is the `Bot Chat`. */
+export async function isInConversation(
   db: Reader,
   botId: string,
   userId: string,
   topic: string | null,
 ): Promise<boolean> {
-  return (await holderOf(db, botId, topic ?? BOT_CHAT)) === userId;
+  if ((await holderOf(db, botId, topic ?? BOT_CHAT)) === userId) return true;
+  return topic !== null && hasPart(db, topic, userId);
 }
 
 /** Gives `userId` the Bot's own `Bot Chat` while nobody holds it and they have no other main one. */

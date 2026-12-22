@@ -70,6 +70,7 @@ export const chat = {
     title: "You don’t chat with {{name}}",
     body: "An owner can give you its chat in Organization.",
     settings: "Open its page",
+    shared: "Conversations with others",
   },
   notFound: {
     title: "This Bot isn’t here anymore",

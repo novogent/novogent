@@ -1,5 +1,7 @@
 import { NoSuchTopic, titlesMatch } from "@novogent/hermes";
-import { titleTopic } from "@novogent/auth/conversations";
+import { holderOf, titleTopic } from "@novogent/auth/conversations";
+import { readSharedOne } from "@novogent/auth/shared-conversations";
+import type { Database } from "@novogent/db";
 import { z } from "zod";
 
 import { BindingError } from "../company/bindings";
@@ -8,12 +10,14 @@ import {
   keepNewTopic,
   keepTopic,
   listTopicRows,
-  ownTopics,
   requireTopic,
+  topicsFor,
 } from "../company/conversations";
+import { openShared, PersonNotAllowed, toAudience } from "../company/shared";
 import { protectedProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
-import { topicIdSchema, topicSchema, topicTitleSchema } from "../schemas/topics";
+import { pickedPeopleSchema } from "../schemas/shared";
+import { topicIdSchema, topicSchema, topicTitleSchema, type Topic } from "../schemas/topics";
 
 const botInput = z.object({ botId: botIdSchema });
 const topicInput = botInput.extend({ topic: topicIdSchema });
@@ -26,12 +30,18 @@ function changed(outcome: "OK" | "NO_SUCH_TOPIC") {
   return { ok: true };
 }
 
+/** Whether nothing was ever said in the topic and it is nobody's, so it can be anybody's new one. */
+const isUnused = async (db: Database, botId: string, topic: Topic): Promise<boolean> =>
+  topic.messages === 0 &&
+  (await holderOf(db, botId, topic.id)) === null &&
+  (await readSharedOne(db, topic.id)) === null;
+
 /** Tries at a title Hermes gives a session for, when it keeps naming somebody else's. */
 const CREATE_TRIES = 3;
 
 /**
- * The caller's topics with a Bot: their conversations besides the main one, each a Hermes session of
- * the Bot's profile. Nobody else's is listed or named. The chat procedures of `bots` take a `topic` to act in one of them.
+ * The caller's topics with a Bot: their conversations besides the main one, and those they take part
+ * in with others, each a Hermes session of the Bot's profile. Nobody else's is listed or named. The chat procedures of `bots` take a `topic` to act in one of them.
  */
 export const topicsRouter = {
   /** The caller's topics, pinned ones first, then the most recent; `archived` lists the archived ones. */
@@ -39,24 +49,33 @@ export const topicsRouter = {
     .input(botInput.extend({ archived: z.boolean().default(false) }))
     .output(z.array(topicSchema))
     .handler(async ({ context, input, signal }) => {
-      const { person } = context.access;
-      if (!person) return [];
+      if (!context.access.person) return [];
       const rows = await listTopicRows(context, input.botId, input.archived, signal);
-      return ownTopics(context, input.botId, person.id, rows);
+      return topicsFor(context, input.botId, rows);
     }),
 
-  /** Starts a topic; a title another of the caller's topics has opens that topic instead. */
+  /**
+   * Starts a topic; a title another of the caller's own topics has opens that topic instead. With
+   * `people` it is a new conversation they all read. A topic never gets readers later, so nothing
+   * said to a smaller audience reaches a larger one.
+   */
   create: protectedProcedure
-    .input(botInput.extend({ title: topicTitleSchema.optional() }))
+    .input(
+      botInput.extend({
+        title: topicTitleSchema.optional(),
+        people: pickedPeopleSchema.min(1).optional(),
+      }),
+    )
     .output(topicSchema)
-    .errors(titleTaken)
+    .errors({ ...titleTaken, PERSON_NOT_ALLOWED: { status: 409 } })
     .handler(async ({ context, input, errors, signal }) => {
-      const { botId, title } = input;
+      const { botId, title, people } = input;
       const { id: userId } = context.access.requirePerson();
-      if (title !== undefined) {
+      context.access.require(botId, people ? "share" : "message");
+      if (title !== undefined && !people) {
         const rows = await listTopicRows(context, botId, false, signal);
-        const same = (await ownTopics(context, botId, userId, rows)).find(
-          (topic) => topic.title !== null && titlesMatch(topic.title, title),
+        const same = (await topicsFor(context, botId, rows)).find(
+          (topic) => !topic.audience && topic.title !== null && titlesMatch(topic.title, title),
         );
         if (same) return same;
       }
@@ -71,6 +90,21 @@ export const topicsRouter = {
           throw new BindingError("mismatch");
         const { outcome } = reply.result;
         if (outcome === "TITLE_TAKEN") throw errors.TITLE_TAKEN();
+        if (people) {
+          // A titled create opens a session that holds the title already, whoever made that one.
+          if (!(await isUnused(context.db, botId, outcome))) continue;
+          await openShared(context.db, context.actor, {
+            id: outcome.id,
+            kind: "topic",
+            createdBy: userId,
+            botIds: [botId],
+            people,
+          }).catch((error: unknown) => {
+            throw error instanceof PersonNotAllowed ? errors.PERSON_NOT_ALLOWED() : error;
+          });
+          const opened = await readSharedOne(context.db, outcome.id);
+          return { ...outcome, ...(opened ? { audience: toAudience(opened) } : {}) };
+        }
         if (await keepTopic(context, { botId, userId }, outcome, title ?? null))
           return { ...outcome, title: title ?? outcome.title };
       }
@@ -86,6 +120,8 @@ export const topicsRouter = {
     .output(topicSchema)
     .errors({ NO_SUCH_MESSAGE: { status: 404 }, CHAT_BUSY: { status: 409 } })
     .handler(async ({ context, input, errors, signal }) => {
+      // The branch is the caller's own conversation, whoever read the one it comes from.
+      context.access.require(input.botId, "message");
       const reply = await runChat(
         context,
         input.botId,
@@ -109,11 +145,10 @@ export const topicsRouter = {
     .errors(titleTaken)
     .handler(async ({ context, input, errors, signal }) => {
       const { botId, topic, title } = input;
-      const { id: userId } = context.access.requirePerson();
-      await requireTopic(context, botId, userId, topic);
+      await requireTopic(context, botId, topic);
       for (const archived of [false, true]) {
         const rows = await listTopicRows(context, botId, archived, signal);
-        const own = await ownTopics(context, botId, userId, rows);
+        const own = await topicsFor(context, botId, rows);
         if (own.some((row) => row.id !== topic && row.title && titlesMatch(row.title, title)))
           throw errors.TITLE_TAKEN();
       }
@@ -136,7 +171,7 @@ export const topicsRouter = {
     .input(topicInput.extend({ archived: z.boolean() }))
     .output(ok)
     .handler(async ({ context, input, signal }) => {
-      await requireTopic(context, input.botId, context.access.requirePerson().id, input.topic);
+      await requireTopic(context, input.botId, input.topic);
       const reply = await runChat(
         context,
         input.botId,
@@ -152,7 +187,7 @@ export const topicsRouter = {
     .input(topicInput.extend({ pinned: z.boolean() }))
     .output(ok)
     .handler(async ({ context, input, signal }) => {
-      await requireTopic(context, input.botId, context.access.requirePerson().id, input.topic);
+      await requireTopic(context, input.botId, input.topic);
       const reply = await runChat(
         context,
         input.botId,

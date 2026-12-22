@@ -2,6 +2,7 @@ import type { AppRouterClient } from "@novogent/api/routers/index";
 import type { GroupAnswers } from "@novogent/api/schemas/groups";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
+import { audienceChanged } from "../chat.ts";
 import { messageId } from "../chat/message-id.ts";
 import { isNotFound, keepLive } from "../live.ts";
 import { outgoingText, type Mentionable } from "./mentions.ts";
@@ -106,15 +107,28 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
   const deliver = useCallback(
     async (pendingId: string, out: { id: string; text: string }) => {
       try {
-        const { seq } = await client.groups.send({ groupId, id: out.id, text: out.text });
+        const audience = stateRef.current.group?.audience?.revision;
+        const { seq } = await client.groups.send({
+          groupId,
+          id: out.id,
+          text: out.text,
+          ...(audience === undefined ? {} : { audience }),
+        });
         outbox.current.delete(pendingId);
         dispatch({ type: "accepted", id: pendingId, seq });
-      } catch {
+      } catch (error) {
         outbox.current.set(pendingId, out);
-        dispatch({ type: "sendFailed", id: pendingId });
+        const changed = audienceChanged(error);
+        dispatch({
+          type: "sendFailed",
+          id: pendingId,
+          ...(changed ? { audienceChanged: true as const } : {}),
+        });
+        // The person sees who reads it now before they send it again.
+        if (changed) await loadLatest().catch(() => undefined);
       }
     },
-    [client, groupId],
+    [client, groupId, loadLatest],
   );
 
   const send = useCallback(

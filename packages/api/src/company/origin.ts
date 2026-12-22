@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import { accessFor, accessOf, type Access } from "../access/access";
 import { askerOf, authorityOf, recordAuthority, recordNewAuthority } from "../access/authority";
-import type { BotCaller, ServerContext } from "../context";
+import type { BotCaller, Person, ServerContext } from "../context";
 import { profileNameSchema } from "../schemas/bots";
 import { runRoutineAction } from "./ability-dispatch";
 import { requireApart } from "./apart";
@@ -19,6 +19,7 @@ import type { Run } from "./callbacks";
 import { companyCard, workerCardId } from "./company-board";
 import { ToolRefusal } from "./desk";
 import { reviewOf } from "./reports";
+import { inSharedTopic } from "./shared";
 import { tiedSubmission, turnPerson } from "./turn";
 
 // Who a Bot's turn acts for (ADR-029). The plugin says which turn, routine or card a call belongs
@@ -47,6 +48,21 @@ async function runAsker(source: ServerContext, botId: string, run: Run): Promise
   return found.op === "get" && reviewOf(found.value.job) ? chosenBy : null;
 }
 
+/**
+ * The turn of the person who wrote its message. In a conversation others read too, the Bot has the
+ * writer's rights and opens nothing of theirs, since everybody there reads what it answers.
+ */
+export async function personsTurn(
+  source: ServerContext,
+  botId: string,
+  session: string,
+  person: Person,
+): Promise<BotCaller> {
+  return (await inSharedTopic(source, botId, session))
+    ? { profile: botId, person: null, work: { userId: person.id, shared: true } }
+    : { profile: botId, person };
+}
+
 /** The Bot's turn as the caller of a procedure: its person, the one its work is for, or nobody. */
 export async function turnCaller(
   source: ServerContext,
@@ -60,7 +76,8 @@ export async function turnCaller(
           tiedSubmission(source.db, { botId, session, turn }, proof),
         )
       : null;
-  if (person || !run) return { profile: botId, person };
+  if (person && session) return personsTurn(source, botId, session, person);
+  if (!run) return { profile: botId, person: null };
   const userId = await runAsker(source, botId, run).catch(() => null);
   return { profile: botId, person: null, ...(userId ? { work: { userId } } : {}) };
 }
@@ -123,6 +140,10 @@ export async function messageReach(
   caller: BotCaller,
 ): Promise<ReadonlySet<string>> {
   const access = await turnAccess(source, caller);
+  if (caller.work?.shared)
+    throw new ToolRefusal(
+      "Several people read this conversation, and a teammate would answer you from a private one. Do your own part, and say which Bot they could start a group with.",
+    );
   const links = await readLinks(source.db);
   return new Set(
     links

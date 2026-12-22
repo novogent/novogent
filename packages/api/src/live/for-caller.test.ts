@@ -9,6 +9,7 @@ import { HermesHub } from "@novogent/hermes";
 import { testGrant, testPerson } from "../access/access.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
+import { openShared } from "../company/shared";
 import type { LiveEvent } from "../schemas/live";
 import { forCaller } from "./for-caller";
 
@@ -58,6 +59,14 @@ test("a live stream carries only its person's groups, and follows a right given 
   assert.deepEqual(await names(), []);
   await testGrant(store.db, "mert", bora, "share");
   accessChanged(store.db);
+  assert.deepEqual(await names(), [], "the rights alone bring nobody into a group");
+  await testGrant(store.db, "owner", ada, "share");
+  await testGrant(store.db, "owner", bora, "share");
+  await openShared(
+    store.db,
+    { kind: "person", id: "owner" },
+    { id: "g-1", kind: "group", createdBy: "owner", botIds: [ada, bora], people: ["mert"] },
+  );
   assert.deepEqual(await names(), ["Launch"]);
   await testGrant(store.db, "mert", ada);
   accessChanged(store.db);

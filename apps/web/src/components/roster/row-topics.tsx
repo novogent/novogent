@@ -5,11 +5,17 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDown, Ellipsis } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { useBotRights } from "@/components/bot-page/rights";
 import { deferPopup } from "@/components/deferred-popup";
 import { useShell } from "@/components/shell/shell-context";
-import { RailStop, stopOf } from "@/components/topics/rail";
+import { RailStop, SharedMark, stopOf } from "@/components/topics/rail";
 import { TopicRenameField } from "@/components/topics/rename-field";
-import { useOpenTopic, useStartTopic, useTopicName } from "@/components/topics/use-topics";
+import {
+  useKeeps,
+  useOpenTopic,
+  useStartTopic,
+  useTopicName,
+} from "@/components/topics/use-topics";
 
 import { useLongPress } from "./use-long-press";
 import { useRosterWords } from "./words";
@@ -46,6 +52,7 @@ export function RowTopics({
   const { t } = useTranslation();
   const open = useOpenTopic();
   const start = useStartTopic(botId);
+  const talks = useBotRights(botId).may("message");
   const [all, setAll] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -82,18 +89,20 @@ export function RowTopics({
           onRename={(on) => setRenaming(on ? topic.id : null)}
         />
       ))}
-      <li className={ROW}>
-        <RailStop kind="new" end />
+      <li className={talks || hidden > 0 || all ? ROW : "hidden"}>
+        <RailStop kind={talks ? "new" : "plain"} end />
         <span className={cn(PILL, "flex justify-between")}>
-          <button
-            type="button"
-            data-row-new-topic={botId}
-            aria-label={t("topics.newWith", { name: botName })}
-            onClick={start}
-            className={FOOT}
-          >
-            {t("topics.new")}
-          </button>
+          {talks ? (
+            <button
+              type="button"
+              data-row-new-topic={botId}
+              aria-label={t("topics.newWith", { name: botName })}
+              onClick={start}
+              className={FOOT}
+            >
+              {t("topics.new")}
+            </button>
+          ) : null}
           {hidden > 0 || (all && topics.length > SHOWN) ? (
             <button
               type="button"
@@ -136,8 +145,11 @@ function TopicRow({
   const words = useRosterWords();
   const { roster } = useShell();
   const label = useTopicName()(topic);
+  const keeps = useKeeps()(topic);
   const [menu, setMenu] = useState(false);
-  const press = useLongPress(() => setMenu(true));
+  const press = useLongPress(() => {
+    if (keeps) setMenu(true);
+  });
   const stop = <RailStop kind={stopOf(topic, current)} />;
   if (renaming)
     return (
@@ -164,7 +176,7 @@ function TopicRow({
       onContextMenu={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        setMenu(true);
+        if (keeps) setMenu(true);
       }}
     >
       {stop}
@@ -175,7 +187,9 @@ function TopicRow({
         data-row-topic={topic.id}
         aria-current={current ? "page" : undefined}
         title={label}
-        onDoubleClick={() => onRename(true)}
+        onDoubleClick={() => {
+          if (keeps) onRename(true);
+        }}
         {...press}
         className={cn(
           PILL,
@@ -186,7 +200,10 @@ function TopicRow({
           menu && !current && "bg-fill-1",
         )}
       >
-        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className="truncate">{label}</span>
+          <SharedMark topic={topic} />
+        </span>
         {time ? (
           <span
             className={cn(
@@ -200,26 +217,28 @@ function TopicRow({
           </span>
         ) : null}
       </Link>
-      <TopicMenu
-        botId={botId}
-        topic={topic}
-        onRename={() => onRename(true)}
-        open={menu}
-        onOpenChange={setMenu}
-        trigger={{
-          "aria-label": t("topics.menuFor", { name: label }),
-          title: t("topics.menuFor", { name: label }),
-          "data-topic-menu": topic.id,
-          className: cn(
-            "pressable absolute end-1.75 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-ink-2 hover:bg-fill-2 hover:text-ink focus-visible:opacity-100 data-popup-open:bg-fill-2 data-popup-open:text-ink data-popup-open:opacity-100",
-            // A finger holds the row instead; the button stays in place only to anchor the menu.
-            "pointer-coarse:pointer-events-none pointer-coarse:opacity-0",
-            !current &&
-              "opacity-0 group-focus-within/topic:opacity-100 group-hover/topic:opacity-100",
-          ),
-          children: <Ellipsis className="size-4" strokeWidth={2} aria-hidden />,
-        }}
-      />
+      {!keeps ? null : (
+        <TopicMenu
+          botId={botId}
+          topic={topic}
+          onRename={() => onRename(true)}
+          open={menu}
+          onOpenChange={setMenu}
+          trigger={{
+            "aria-label": t("topics.menuFor", { name: label }),
+            title: t("topics.menuFor", { name: label }),
+            "data-topic-menu": topic.id,
+            className: cn(
+              "pressable absolute end-1.75 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-ink-2 hover:bg-fill-2 hover:text-ink focus-visible:opacity-100 data-popup-open:bg-fill-2 data-popup-open:text-ink data-popup-open:opacity-100",
+              // A finger holds the row instead; the button stays in place only to anchor the menu.
+              "pointer-coarse:pointer-events-none pointer-coarse:opacity-0",
+              !current &&
+                "opacity-0 group-focus-within/topic:opacity-100 group-hover/topic:opacity-100",
+            ),
+            children: <Ellipsis className="size-4" strokeWidth={2} aria-hidden />,
+          }}
+        />
+      )}
     </li>
   );
 }

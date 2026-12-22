@@ -12,6 +12,8 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | `groups.send` / `.stop` / `.continue` / `.approve` / `.retry` | protected | room and message, discussion, approval or retry id | sequence or acknowledgement | [groups](../../../../../packages/api/src/routers/groups.ts) |
 | `groups.rename` / `.setup` | protected | room and new name or configuration | acknowledgement | [groups](../../../../../packages/api/src/routers/groups.ts) |
 | `groups.remove` | person | room | removal receipt | [groups](../../../../../packages/api/src/routers/groups.ts) |
+| `shared.people` | protected | Bots | the people who may be brought into a conversation with all of them | [shared](../../../../../packages/api/src/routers/shared.ts) |
+| `shared.remove` | signed-in | group or shared topic, person | takes a person out, or leaves it | [shared](../../../../../packages/api/src/routers/shared.ts) |
 | `abilities.removeSkill` / `.shareSkill` / `.setSkillForNewBots` | protected, superadmin (`setSkillForNewBots`) | Bot, skill and recipients or default choice | removal, sharing or new Bot setting | [abilities](../../../../../packages/api/src/routers/abilities.ts) |
 | `abilities.skillChanges` / `.skillReaders` / `.undoSkillChange` | protected | skill or change selection | history, readers with use and machine delivery state, or undo result | [abilities](../../../../../packages/api/src/routers/abilities.ts) |
 | `abilities.toolSetup` / `.plugins` / `.pluginSearch` / `.pluginInstallState` | protected | Bot and tool, query or install request as needed | requirements, installations, matches or progress | [abilities](../../../../../packages/api/src/routers/abilities.ts) |

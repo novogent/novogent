@@ -6,7 +6,7 @@ import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
 import { cn } from "@novogent/ui/lib/utils";
 import { ORPCError } from "@orpc/client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { useId, useState } from "react";
@@ -16,16 +16,25 @@ import { Page } from "@/components/page";
 import { MachineLabel, MachineStatus, useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
+import { useRefreshTopics } from "@/components/topics/use-topics";
 import { client, orpc } from "@/utils/orpc";
 
 import { FaceStack } from "./faces";
 import { useJoinNames } from "./members";
+import { PeoplePicker } from "./people-picker";
 
 /**
- * Making a group: pick 2 to 6 Bots, name it if you like, and the conversation opens. Who is in it
- * is fixed from then on; changing that is a new group.
+ * Making a conversation of several: pick 2 to 6 Bots, or one with another person, name it if you
+ * like, and it opens. One Bot with other people is a topic they share. Who is in it is fixed from
+ * then on, but for leaving; more people is a new one. `bots` and `people` are picked at first.
  */
-export function NewGroup() {
+export function NewGroup({
+  bots,
+  people: invited,
+}: {
+  bots: readonly string[];
+  people: readonly string[];
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -49,10 +58,24 @@ export function NewGroup() {
   const joinNames = useJoinNames();
   const formId = useId();
   const hintId = useId();
-  const [picked, setPicked] = useState<Bot[]>([]);
+  const [picked, setPicked] = useState<Bot[]>(() =>
+    roster.rows.flatMap(({ id, bot }) => (bots.includes(id) ? [bot] : [])),
+  );
+  const [people, setPeople] = useState<ReadonlySet<string>>(() => new Set(invited));
+  const refresh = useRefreshTopics();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<"failed" | "seat" | "unavailable" | null>(null);
+  const [failure, setFailure] = useState<"failed" | "seat" | "unavailable" | "person" | null>(null);
+  const allowed = useQuery({
+    ...orpc.shared.people.queryOptions({ input: { botIds: picked.map(({ id }) => id).sort() } }),
+    enabled: picked.length > 0,
+    placeholderData: keepPreviousData,
+    meta: { ownErrorState: true },
+  });
+  const others = picked.length === 0 ? [] : allowed.data;
+  // Somebody picked who may not share a Bot picked later is left out, as the list shows.
+  const joining = (others ?? []).flatMap(({ id }) => (people.has(id) ? [id] : []));
+  const pair = picked.length === 1 && joining.length > 0;
 
   const current = new Map(roster.rows.map((row) => [row.id, row]));
   // Keep a vanished selection on screen until the person unchecks it.
@@ -63,7 +86,7 @@ export function NewGroup() {
   const chosen = picked.map((bot) => current.get(bot.id)?.bot ?? bot);
   const memberNames = joinNames(chosen.map((bot) => machines.get(bot.id)?.botName ?? bot.name));
   const full = picked.length >= GROUP_MAX_MEMBERS;
-  const missing = Math.max(0, GROUP_MIN_MEMBERS - picked.length);
+  const missing = pair ? 0 : Math.max(0, GROUP_MIN_MEMBERS - picked.length);
   const failed = multiple && (eligibility.isError || eligibility.isPaused);
   const unavailable = new Set(eligibility.data?.unavailable);
   const unsupported = new Set(eligibility.data?.unsupported);
@@ -83,7 +106,12 @@ export function NewGroup() {
     }
     return null;
   };
-  const blocked = missing > 0 || chosen.some(problem) || groups.status === "unavailable";
+  const blocked =
+    missing > 0 ||
+    chosen.some(problem) ||
+    (picked.length > 0 && !allowed.isSuccess) ||
+    allowed.isPlaceholderData ||
+    (!pair && groups.status === "unavailable");
 
   const toggle = (bot: Bot) => {
     setFailure(null);
@@ -101,7 +129,25 @@ export function NewGroup() {
     setBusy(true);
     setFailure(null);
     try {
+      const [only] = chosen;
+      if (pair && only) {
+        const title = name.trim();
+        const topic = await client.topics.create({
+          botId: only.id,
+          people: joining,
+          ...(title ? { title } : {}),
+        });
+        void refresh(only.id);
+        void navigate({
+          to: "/bots/$botId",
+          params: { botId: only.id },
+          search: { topic: topic.id },
+          replace: true,
+        });
+        return;
+      }
       const made = await client.groups.create({
+        people: joining,
         name: name.trim() || memberNames.slice(0, GROUP_NAME_MAX),
         botIds: chosen.map((bot) => bot.id),
       });
@@ -110,12 +156,15 @@ export function NewGroup() {
     } catch (error) {
       setBusy(false);
       if (multiple) void eligibility.refetch();
+      void allowed.refetch();
       setFailure(
         error instanceof ORPCError && error.code === "PRECONDITION_FAILED"
           ? "seat"
           : error instanceof ORPCError && error.code === "SERVICE_UNAVAILABLE"
             ? "unavailable"
-            : "failed",
+            : error instanceof ORPCError && error.code === "PERSON_NOT_ALLOWED"
+              ? "person"
+              : "failed",
       );
     }
   };
@@ -170,7 +219,7 @@ export function NewGroup() {
             <ListSkeleton label={t("groups.loading")} />
           ) : roster.status !== "ready" && !list.length ? (
             <LoadError message={t("groups.loadBotsFailed")} onRetry={roster.retry} />
-          ) : list.length < GROUP_MIN_MEMBERS && !picked.length ? (
+          ) : list.length === 0 ? (
             <EmptyState
               action={
                 roster.canMake ? (
@@ -247,6 +296,24 @@ export function NewGroup() {
           </p>
         </fieldset>
 
+        {picked.length > 0 ? (
+          <PeoplePicker
+            people={others}
+            failed={allowed.isError}
+            onRetry={() => void allowed.refetch()}
+            picked={people}
+            onToggle={(id) => {
+              setFailure(null);
+              setPeople((prior) => {
+                const next = new Set(prior);
+                if (!next.delete(id)) next.add(id);
+                return next;
+              });
+            }}
+            disabled={busy}
+          />
+        ) : null}
+
         <div className="space-y-2">
           <label
             htmlFor="group-name"
@@ -287,9 +354,11 @@ export function NewGroup() {
               ? t("groups.cannotSeat")
               : failure === "unavailable"
                 ? t("groups.unavailable")
-                : t("groups.createFailed")}
+                : failure === "person"
+                  ? t("groups.people.notAllowed")
+                  : t("groups.createFailed")}
           </Notice>
-        ) : groups.status === "unavailable" ? (
+        ) : groups.status === "unavailable" && !pair ? (
           <Notice role="status">{t("groups.unavailable")}</Notice>
         ) : null}
         <Button
@@ -303,8 +372,10 @@ export function NewGroup() {
           {busy
             ? t("groups.creating")
             : missing > 0
-              ? t("groups.pickMore", { count: missing })
-              : t("groups.create")}
+              ? picked.length === 1 && others?.length
+                ? t("groups.pickBotOrPerson")
+                : t("groups.pickMore", { count: missing })
+              : t(pair ? "groups.createShared" : "groups.create")}
         </Button>
       </div>
     </Page>

@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual, promisify } from "node:util";
 
 import { z } from "zod";
@@ -801,6 +802,10 @@ export function threadFor(
     if (names.has(name.toLowerCase())) return ROOM_THREAD;
   return `topic-${eventId}`;
 }
+
+/** The id Hermes's log gives a person's message sent under `eventId`. */
+export const roomEventId = (eventId: string): string =>
+  `user:${createHash("sha256").update(eventId).digest("hex")}`;
 
 /**
  * Posts the person's message. `eventId` is the idempotency key: the same id sent again (a retry

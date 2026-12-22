@@ -34,6 +34,7 @@ import {
   type AuditPage,
   type AuditSubject,
 } from "../schemas/company";
+import { SHARED_CONVERSATION } from "@novogent/auth/shared-conversations";
 import { settingRecordSchema } from "../schemas/hermes-settings";
 import { scopeOfRule, writeRuleIn } from "./budget";
 import { writeGoalIn, writeProjectIn } from "./goals";
@@ -128,6 +129,11 @@ async function personNames(
         if (key.startsWith("person:")) ids.add(key.slice("person:".length));
       continue;
     }
+    if (entry.subject === SHARED_CONVERSATION) {
+      const { before, after } = sharedValues.parse({ before: entry.before, after: entry.after });
+      for (const id of [...(before?.people ?? []), ...after.people]) ids.add(id);
+      continue;
+    }
     if (entry.subject !== "member") continue;
     const keys = [
       entry.subjectId,
@@ -168,6 +174,13 @@ async function handOverSummaries(
   }
   return summaries;
 }
+
+const partsValues = z.object({
+  kind: z.enum(["group", "topic"]),
+  botIds: z.array(z.string()),
+  people: z.array(z.string()),
+});
+const sharedValues = z.object({ before: partsValues.nullable(), after: partsValues });
 
 /** A page of the audit log, newest first, with the actor's name and whether each change can be undone. */
 export async function listAudit(
@@ -278,6 +291,20 @@ export async function listAudit(
           ...linkOfRecord(entry.subjectId),
           allowed: linkValues.safeParse(entry.after).data?.allowed === true,
         };
+      case SHARED_CONVERSATION: {
+        const { before, after } = sharedValues.parse({ before: entry.before, after: entry.after });
+        const nameOf = (id: string) => people.get(`person:${id}`);
+        const left = before?.people.find((id) => !after.people.includes(id));
+        return {
+          ...base,
+          undoable: false,
+          subject: "sharedConversation",
+          kind: after.kind,
+          botIds: after.botIds,
+          people: after.people.flatMap((id) => nameOf(id) ?? []),
+          left: left === undefined ? null : (nameOf(left) ?? ""),
+        };
+      }
       case "instructions":
         return {
           ...base,
@@ -425,7 +452,12 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       // Instructions, skills and Hermes settings live in Hermes, so their undo writes there first
       // (company/instructions.ts, company/skills.ts, `changeHermesSetting`); a hand-over moves memory
       // in Honcho too (company/handover.ts).
-      if (["instructions", SKILL, "handover", HERMES_SETTING].includes(entry.subject))
+      // A person out of a conversation stays out: the others may have written for the readers left.
+      if (
+        ["instructions", SKILL, "handover", HERMES_SETTING, SHARED_CONVERSATION].includes(
+          entry.subject,
+        )
+      )
         throw new NotUndoable(id);
       if (entry.subject === "budget") {
         const scope = scopeOfRule(entry.subjectId);

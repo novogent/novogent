@@ -7,7 +7,9 @@ import { Link } from "@tanstack/react-router";
 import { CalendarClock, CalendarDays, Lightbulb, Mail, Newspaper, PenLine } from "lucide-react";
 
 import { BotFace } from "@/components/bot-face";
+import { LinkRow, ListGroup } from "@/components/settings/list";
 import { EmptyState } from "@/components/states";
+import { useTopicName, useTopics } from "@/components/topics/use-topics";
 
 import { usePaneId } from "./pane";
 
@@ -121,9 +123,14 @@ export function BotGone({ botId }: { botId: string }) {
   );
 }
 
-/** The person sees the Bot, for its work or its settings, and was not given its chat. */
+/**
+ * The person sees the Bot, for its work, its settings or conversations with others, and was not
+ * given a chat of their own with it. The conversations they share stand below.
+ */
 export function ChatNotGiven({ row }: { row: RosterRow }) {
   const { t } = useTranslation();
+  const name = useTopicName();
+  const shared = useTopics(row.id, { enabled: row.can.share }).data ?? [];
   return (
     <div data-chat-not-given className="flex min-h-pane flex-col justify-center px-5">
       <h1 className="sr-only">{row.bot.name}</h1>
@@ -145,6 +152,21 @@ export function ChatNotGiven({ row }: { row: RosterRow }) {
       >
         {t("chat.notGiven.body")}
       </EmptyState>
+      {shared.length > 0 ? (
+        <div className="mx-auto mt-6 w-full max-w-140">
+          <ListGroup title={t("chat.notGiven.shared")}>
+            {shared.map((topic) => (
+              <LinkRow
+                key={topic.id}
+                to="/bots/$botId"
+                params={{ botId: row.id }}
+                search={{ topic: topic.id }}
+                title={name(topic)}
+              />
+            ))}
+          </ListGroup>
+        </div>
+      ) : null}
     </div>
   );
 }

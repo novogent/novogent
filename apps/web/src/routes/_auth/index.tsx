@@ -228,6 +228,7 @@ function HomeComposer({ bot }: { bot: Bot }) {
           <DictationButton
             botId={bot.id}
             topic={null}
+            audience={null}
             onText={(text) => {
               const before = draftRef.current.trimEnd();
               composer.current?.setText(before ? `${before} ${text}` : text);

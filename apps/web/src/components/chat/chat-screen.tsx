@@ -54,7 +54,14 @@ import { useWarmPickerOptions } from "@/components/model/use-picker-options";
 import { useOnline, useWide } from "@/components/shell/browser";
 import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
-import { useBranchTopic, useStartTopic, useTopic } from "@/components/topics/use-topics";
+import { TopicAudience } from "@/components/group/audience";
+import {
+  useAudience,
+  useBranchTopic,
+  useRefreshTopics,
+  useStartTopic,
+  useTopic,
+} from "@/components/topics/use-topics";
 import { authClient } from "@/lib/auth-client";
 import { client, orpc } from "@/utils/orpc";
 
@@ -270,7 +277,17 @@ export function ChatScreen({
     () => (user ? readerOf({ id: user.id, name: user.name }) : null),
     [user?.id, user?.name],
   );
-  const chat = useBotChat({ client, botId, topic, onEvent, reader });
+  const audience = useAudience(botId, topic);
+  const refreshTopics = useRefreshTopics();
+  const chat = useBotChat({
+    client,
+    botId,
+    topic,
+    onEvent,
+    reader,
+    audience: audience?.revision ?? null,
+    onAudienceChanged: () => void refreshTopics(botId),
+  });
   // The pause and the budgets as the server keeps them win over a refused send, so a company or a
   // Bot let work again since shows no stop; before they load, the refusal names what held it.
   const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
@@ -388,9 +405,16 @@ export function ChatScreen({
       version: turnsDone,
       reports: true,
       onSend: (prompt: string) =>
-        client.bots.send({ ...at, text: prompt, hidden: true }).then(() => undefined),
+        client.bots
+          .send({
+            ...at,
+            text: prompt,
+            hidden: true,
+            ...(chat.audience === null ? {} : { audience: chat.audience }),
+          })
+          .then(() => undefined),
     }),
-    [botId, at, name, turnsDone],
+    [botId, at, name, turnsDone, chat.audience],
   );
   const askFirst = useQuery({
     ...orpc.bots.askFirst.queryOptions({ input: at }),
@@ -406,7 +430,9 @@ export function ChatScreen({
     meta: { ownErrorState: true },
   });
   const connections = useConnectionsNote(botId);
-  const manages = useBotRights(botId).may("manage");
+  const { may } = useBotRights(botId);
+  const manages = may("manage");
+  const talks = may("message");
   const commands = useQuery({
     ...orpc.bots.commands.queryOptions({ input: at }),
     enabled: chat.loaded,
@@ -1012,6 +1038,8 @@ export function ChatScreen({
                 <ErrorNote text={t("chat.sendFailed")} />
               ) : chat.error === "not_taken" ? (
                 <ErrorNote text={t("chat.notTaken", { name })} />
+              ) : chat.error === "audience_changed" ? (
+                <ErrorNote text={t("groups.people.changed")} />
               ) : chat.error === "not_kept_apart" ? (
                 <ErrorNote text={t("chat.notKeptApart", { name })} />
               ) : chat.error && chat.error !== "paused" && !chat.error.startsWith("budget_") ? (
@@ -1104,6 +1132,14 @@ export function ChatScreen({
                 },
               }}
             />
+            {topic && audience ? (
+              <TopicAudience
+                botId={botId}
+                topic={topic}
+                audience={audience}
+                onChanged={() => void refreshTopics(botId)}
+              />
+            ) : null}
             <Composer
               ref={composer}
               layout={wide ? "stacked" : "pill"}
@@ -1223,7 +1259,7 @@ export function ChatScreen({
       <PanelRunContext.Provider value={showRun}>
         <ChatRunsContext.Provider value={chatRuns}>
           <SnapshotsContext.Provider value={snapshots}>
-            <BranchContext.Provider value={branch}>{screen}</BranchContext.Provider>
+            <BranchContext.Provider value={talks ? branch : null}>{screen}</BranchContext.Provider>
           </SnapshotsContext.Provider>
         </ChatRunsContext.Provider>
       </PanelRunContext.Provider>

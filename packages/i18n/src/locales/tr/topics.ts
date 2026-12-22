@@ -1,6 +1,7 @@
 import type { Catalog } from "../en";
 
 export const topics: Catalog["topics"] = {
+  shared: "{{count}} kişi okuyor",
   label: "Konular",
   count_one: "{{count}} konu",
   count_other: "{{count}} konu",

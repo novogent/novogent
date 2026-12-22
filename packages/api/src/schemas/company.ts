@@ -383,6 +383,17 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     to: z.string(),
     allowed: z.boolean(),
   }),
+  /** Who takes part in a conversation several people read: opened, or a person out of it. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("sharedConversation"),
+    kind: z.enum(["group", "topic"]),
+    botIds: z.array(z.string()),
+    /** The names of the people in it after the change, as far as their accounts still exist. */
+    people: z.array(z.string()),
+    /** Who is out of it, or null when it was opened. */
+    left: z.string().nullable(),
+  }),
   /** A view Bots draw replies with, saved or removed; null before its first save or after removal. */
   z.object({
     ...auditEntryBase,

@@ -23,6 +23,7 @@ export {
 } from "./asks";
 export {
   authoredSubmission,
+  labelled,
   personParts,
   readLabel,
   submissionAuthor,

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { botIdSchema } from "./bots";
 import { chatEventSchema, historyItemSchema } from "./chat";
 import { GROUP_ID_PATTERN } from "./group-id.ts";
+import { audienceSchema, pickedPeopleSchema } from "./shared";
 
 /** A group holds 2 to 6 Bots, fixed when it is made: changing who is in it makes a new group. */
 export const GROUP_MIN_MEMBERS = 2;
@@ -30,6 +31,8 @@ export const groupInfoSchema = z.object({
   name: z.string(),
   members: z.array(groupMemberSchema),
   createdAt: z.number(),
+  /** Who reads it; absent for a group nobody recorded, which only its one reader opens. */
+  audience: audienceSchema.optional(),
 });
 export type GroupInfo = z.infer<typeof groupInfoSchema>;
 
@@ -47,7 +50,8 @@ export const groupItemSchema = z.discriminatedUnion("kind", [
     at: z.number(),
     /** `routine`: a scheduled post, named after its routine. */
     from: z.discriminatedUnion("kind", [
-      z.object({ kind: z.literal("you") }),
+      /** `id` is null in a group only one person ever read, whose messages are all theirs. */
+      z.object({ kind: z.literal("person"), id: z.string().nullable(), name: z.string() }),
       z.object({ kind: z.literal("routine"), name: z.string() }),
     ]),
     text: z.string(),
@@ -186,6 +190,8 @@ export type GroupEvent = z.infer<typeof groupEventSchema>;
 export const newGroupSchema = z.object({
   name: z.string().trim().max(GROUP_NAME_MAX),
   botIds: z.array(botIdSchema).min(GROUP_MIN_MEMBERS).max(GROUP_MAX_MEMBERS),
+  /** The people who take part besides whoever makes it. */
+  people: pickedPeopleSchema.default([]),
 });
 
 /** A client's id for one message, so sending it again after a dropped answer never posts it twice. */

@@ -1,8 +1,11 @@
 import { followAccess, readPrimary } from "@novogent/auth/bot-access";
 import { readConversations, solePerson } from "@novogent/auth/conversations";
+import { readShared } from "@novogent/auth/shared-conversations";
 
 import { accessFor, type Access } from "../access/access";
 import { groupsFor, rosterFor, type Held } from "../access/filters";
+import { openRooms } from "../company/rooms";
+import { takesPart } from "../company/shared";
 import type { Context } from "../context";
 import type { LiveEvent } from "../schemas/live";
 import type { SharedRoster } from "../schemas/roster";
@@ -12,32 +15,57 @@ type Shared =
   | { type: "roster"; roster: SharedRoster }
   | Extract<LiveEvent, { type: "groups" | "requests" }>;
 
-/** The person's own part of the roster, read while they have one to receive. */
+/** The person's own part of the roster. */
 interface Own {
   primaryId: string | null;
   held: Held;
 }
 
-function seen(access: Access, own: Own | null, event: Shared): LiveEvent | null {
+async function seen(
+  { db }: Pick<Context, "db">,
+  access: Access,
+  userId: string,
+  event: Shared,
+): Promise<LiveEvent | null> {
   switch (event.type) {
-    case "roster":
-      return (
-        own && { type: "roster", roster: rosterFor(access, event.roster, own.primaryId, own.held) }
-      );
-    case "groups":
-      return { type: "groups", groups: groupsFor(access, event.groups) };
+    case "roster": {
+      const own = await ownOf(db, access, userId, event.roster);
+      return { type: "roster", roster: rosterFor(access, event.roster, own.primaryId, own.held) };
+    }
+    case "groups": {
+      const rooms = event.groups.groups.map(({ id, members, createdAt }) => ({
+        id,
+        botIds: members.map(({ botId }) => botId),
+        createdAt,
+      }));
+      return {
+        type: "groups",
+        groups: groupsFor(event.groups, await openRooms(db, access, rooms)),
+      };
+    }
     case "requests":
       return access.owner ? event : null;
   }
 }
 
-async function ownOf({ db }: Pick<Context, "db">, userId: string): Promise<Own> {
-  const [primaryId, by, alone] = await Promise.all([
+async function ownOf(
+  db: Context["db"],
+  access: Access,
+  userId: string,
+  { bots }: SharedRoster,
+): Promise<Own> {
+  const named = bots.flatMap(({ elsewhere }) => elsewhere.flatMap((work) => work.groupId ?? []));
+  const [primaryId, by, alone, shared] = await Promise.all([
     readPrimary(db, userId),
     readConversations(db, userId),
     solePerson(db),
+    readShared(db, named),
   ]);
-  return { primaryId, held: { by, alone: alone === userId } };
+  const rooms = [...shared.values()].filter((each) => takesPart(access, each));
+  return {
+    primaryId,
+    held: { by, alone: alone === userId, rooms: new Set(rooms.map(({ id }) => id)) },
+  };
 }
 
 /**
@@ -59,16 +87,20 @@ export function forCaller(
     reading = true;
     try {
       while (waiting.size > 0 && !stopped) {
-        const access = await accessFor(context, userId);
-        const withRoster = waiting.has("roster");
-        const own = withRoster ? await ownOf(context, userId) : null;
-        if (stopped) return;
-        const types = [...waiting].filter((type) => type !== "roster" || withRoster);
-        for (const type of types) waiting.delete(type);
-        for (const type of types) {
-          const event = latest.get(type);
-          const shown = event && seen(access, own, event);
-          if (shown) emit(shown);
+        const types = [...waiting];
+        waiting.clear();
+        try {
+          const access = await accessFor(context, userId);
+          for (const type of types) {
+            const event = latest.get(type);
+            const shown = event && (await seen(context, access, userId, event));
+            if (stopped) return;
+            // One that came meanwhile, with a newer access, takes this one's place.
+            if (shown && !waiting.has(type)) emit(shown);
+          }
+        } catch (error) {
+          for (const type of types) waiting.add(type);
+          throw error;
         }
       }
     } catch (error) {

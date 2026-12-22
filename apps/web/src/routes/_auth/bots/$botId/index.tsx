@@ -94,7 +94,7 @@ function BotChatRoute() {
     />
   );
 
-  if (here && !here.can.message) return <ChatNotGiven row={here} />;
+  if (here && !here.can.message && !(topic && here.can.share)) return <ChatNotGiven row={here} />;
   if (!beside) {
     return (
       <>

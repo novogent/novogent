@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArchiveRestore, MessagesSquare, Plus, Settings } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 
+import { useBotRights } from "@/components/bot-page/rights";
 import {
   Menu,
   MenuContent,
@@ -15,7 +16,7 @@ import {
   MenuTrigger,
 } from "@/components/shell/menu";
 
-import { StopMark, stopOf, TopicsIcon } from "./rail";
+import { SharedMark, StopMark, stopOf, TopicsIcon } from "./rail";
 import { TopicRenameField } from "./rename-field";
 import { TopicMenuItems } from "./topic-menu";
 import { useStartTopic, useTopicActions, useTopicName, useTopics } from "./use-topics";
@@ -49,6 +50,8 @@ export function TopicsButton({
   const name = useTopicName();
   const topics = useTopics(botId);
   const startTopic = useStartTopic(botId);
+  // Somebody given only conversations with others has no chat of their own here.
+  const talks = useBotRights(botId).may("message");
   const actions = useTopicActions(botId);
   const [renaming, setRenaming] = useState(false);
   const [archivedOpen, setArchivedOpen] = useState(false);
@@ -132,22 +135,28 @@ export function TopicsButton({
         ) : null}
       </MenuTrigger>
       <MenuContent align="end" className="max-h-[min(32rem,70dvh)] min-w-60 overflow-y-auto">
-        <MenuItem data-action="new-topic" icon={<Plus aria-hidden />} onClick={startTopic}>
-          {t("topics.new")}
-        </MenuItem>
+        {talks ? (
+          <MenuItem data-action="new-topic" icon={<Plus aria-hidden />} onClick={startTopic}>
+            {t("topics.new")}
+          </MenuItem>
+        ) : null}
         {open ? (
           <TopicMenuItems botId={botId} topic={open} onRename={() => setRenaming(true)} />
         ) : null}
-        <MenuSeparator />
-        <MenuItem
-          data-topic="main"
-          aria-current={openId === null ? "page" : undefined}
-          icon={<MessagesSquare aria-hidden />}
-          onClick={() => go(null)}
-          className={openId === null ? "font-semibold" : undefined}
-        >
-          {t("topics.main")}
-        </MenuItem>
+        {talks ? (
+          <>
+            <MenuSeparator />
+            <MenuItem
+              data-topic="main"
+              aria-current={openId === null ? "page" : undefined}
+              icon={<MessagesSquare aria-hidden />}
+              onClick={() => go(null)}
+              className={openId === null ? "font-semibold" : undefined}
+            >
+              {t("topics.main")}
+            </MenuItem>
+          </>
+        ) : null}
         {list.map((each) => (
           <MenuItem
             key={each.id}
@@ -162,6 +171,7 @@ export function TopicsButton({
             className={each.id === openId ? "font-semibold" : undefined}
           >
             {name(each)}
+            <SharedMark topic={each} />
           </MenuItem>
         ))}
         <MenuSeparator />

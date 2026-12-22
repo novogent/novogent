@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 
-import { groups, type HermesHub } from "@novogent/hermes";
+import { groups, labelled, type HermesHub } from "@novogent/hermes";
 import { ORPCError, eventIterator } from "@orpc/server";
 import { z } from "zod";
 
@@ -11,10 +11,11 @@ import {
   revokeRoomPeers,
   roomEligibility,
 } from "../company/room-peers";
-import type { Access } from "../access/access";
+import { deleteShared, keepAuthor, readSharedOne } from "@novogent/auth/shared-conversations";
 import { requireApart } from "../company/apart";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
-import { inRoom, roomFor } from "../company/rooms";
+import { inRoom } from "../company/rooms";
+import { AUDIENCE_ERROR, openShared, PersonNotAllowed, sameAudience } from "../company/shared";
 import { personProcedure, protectedProcedure } from "../index";
 import {
   seatBotId,
@@ -22,8 +23,9 @@ import {
   groupsWatch,
   readEntries,
   readSteps,
+  groupInfo,
   roomMemberId,
-  toGroupInfo,
+  withAuthors,
   withSteps,
 } from "../live/group-live";
 import { streamFrom } from "../live/stream";
@@ -40,17 +42,21 @@ import {
   groupMessageIdSchema,
   newGroupSchema,
 } from "../schemas/groups";
+import { audienceRevisionSchema } from "../schemas/shared";
+import { personId } from "../schemas/person";
 
 const groupInput = z.object({ groupId: groupIdSchema });
 const okSchema = z.object({ ok: z.boolean() });
 
+const stateOf = (hub: HermesHub, roomId: string) => inRoom(() => groups.roomState(hub, roomId));
+
 /** Only the permanent members of this room may take a turn, including a retry or approval. */
 async function activeRoom(
-  source: CompanySource & { access: Access },
+  source: CompanySource,
   hub: HermesHub,
   roomId: string,
 ): Promise<groups.HermesRoomState> {
-  const state = await roomFor(source, hub, roomId);
+  const state = await stateOf(hub, roomId);
   if (state.room.room_id !== roomId)
     throw new ORPCError("PRECONDITION_FAILED", {
       message: "A group member is no longer available.",
@@ -104,18 +110,21 @@ export const groupsRouter = {
     .input(groupInput)
     .output(groupInfoSchema)
     .handler(async ({ context, input }) => {
-      const state = await roomFor(context, await context.hermes(), input.groupId);
-      return toGroupInfo(state.room);
+      const state = await stateOf(await context.hermes(), input.groupId);
+      return groupInfo(context.db, state.room);
     }),
 
   /**
    * Makes a group of 2 to 6 Bots under a name (the screen sends the members' names when the
-   * person gave none). Who is in it is fixed from now on.
+   * person gave none), for whoever makes it and the `people` picked. Who is in it is fixed from now
+   * on: people only leave, so a larger audience is a new group.
    */
   create: protectedProcedure
     .input(newGroupSchema)
     .output(z.object({ id: groupIdSchema }))
-    .handler(async ({ context, input }) => {
+    .errors({ PERSON_NOT_ALLOWED: { status: 409 } })
+    .handler(async ({ context, input, errors }) => {
+      const { id: userId } = context.access.requirePerson();
       const hub = await context.hermes();
       const ids = [...new Set(input.botIds)];
       if (ids.length !== input.botIds.length)
@@ -128,9 +137,20 @@ export const groupsRouter = {
       });
       const handles = handlesFor(members);
       const name = input.name || members.map((member) => member.name).join(", ");
+      const roomId = newRoomId();
+      // Recorded first, so the group never stands without its audience.
+      await openShared(context.db, context.actor, {
+        id: roomId,
+        kind: "group",
+        createdBy: userId,
+        botIds: ids,
+        people: input.people,
+      }).catch((error: unknown) => {
+        throw error instanceof PersonNotAllowed ? errors.PERSON_NOT_ALLOWED() : error;
+      });
       const room = await inRoom(() =>
         createCompanyRoom(context, hub, {
-          roomId: newRoomId(),
+          roomId,
           name: name.slice(0, 200),
           members: members.map((member, index) => ({
             memberId: roomMemberId(member.id),
@@ -140,7 +160,7 @@ export const groupsRouter = {
             name: member.name,
           })),
         }),
-      ).finally(() => void groupsWatch(hub).refresh());
+      ).finally(() => void groupsWatch(hub, context.db).refresh());
       return { id: room.room_id };
     }),
 
@@ -155,20 +175,24 @@ export const groupsRouter = {
     .output(groupHistorySchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      const state = await roomFor(context, hub, input.groupId);
+      const state = await stateOf(hub, input.groupId);
       const end = Math.min(input.before ?? Infinity, (state.room.latest_seq ?? 0) + 1);
       const since = Math.max(0, end - 1 - input.limit);
       const events =
         end - 1 > since
           ? (await inRoom(() => groups.roomLog(hub, input.groupId, since, end - 1 - since))).events
           : [];
-      const entries = readEntries(
-        events.filter((event) => event.seq < end),
-        state.room,
+      const entries = await withAuthors(
+        context.db,
+        input.groupId,
+        readEntries(
+          events.filter((event) => event.seq < end),
+          state.room,
+        ),
       );
       const steps = await readSteps(hub, input.groupId, entries, context);
       return {
-        group: toGroupInfo(state.room),
+        group: await groupInfo(context.db, state.room),
         items: withSteps(entries, steps),
         before: since > 0 ? since + 1 : null,
       };
@@ -183,7 +207,6 @@ export const groupsRouter = {
     .output(eventIterator(groupEventSchema))
     .handler(async function* ({ context, input, signal }) {
       const hub = await context.hermes();
-      await roomFor(context, hub, input.groupId);
       const live = groupLive(hub, input.groupId, context);
       await inRoom(() => live.start());
       yield* streamFrom((listener) => live.subscribe(listener), signal, live.snapshot());
@@ -191,26 +214,45 @@ export const groupsRouter = {
 
   /**
    * Posts the person's message; Hermes then gives the members their turns. Mentions are handles
-   * already (`@ada`). `id` makes a retry the same message.
+   * already (`@ada`). `id` makes a retry the same message. `audience` is the `revision` of the
+   * readers the sender saw; with other readers now, `AUDIENCE_CHANGED` and nothing is sent.
    */
   send: protectedProcedure
     .input(
       groupInput.extend({
         id: groupMessageIdSchema,
         text: z.string().trim().min(1).max(GROUP_TEXT_MAX),
+        audience: audienceRevisionSchema.optional(),
       }),
     )
     .output(z.object({ seq: z.number() }))
-    .errors(PAUSED_ERROR)
+    .errors({ ...PAUSED_ERROR, ...AUDIENCE_ERROR })
     .handler(async ({ context, input, errors }) => {
-      if (Buffer.byteLength(input.text, "utf8") > groups.ROOM_MAX_TEXT_BYTES)
+      const { id: userId, name } = context.access.requirePerson();
+      const { groupId } = input;
+      const shared = await readSharedOne(context.db, groupId);
+      // The Bots of a group read who wrote each message where several people write.
+      const text =
+        shared && shared.people.length > 1
+          ? labelled({ id: personId(userId), name }, input.text)
+          : input.text;
+      if (Buffer.byteLength(text, "utf8") > groups.ROOM_MAX_TEXT_BYTES)
         throw new ORPCError("PAYLOAD_TOO_LARGE", { message: "The message is too long." });
       const hub = await context.hermes();
       const sent = await inRoom(() =>
         groups.withRoomRouting(hub, input.groupId, "send", async () => {
           if (await budgetDesk(context).isPaused()) throw errors.PAUSED();
-          const state = await activeRoom(context, hub, input.groupId);
-          return groups.sendToRoom(hub, state, { eventId: input.id, text: input.text });
+          const state = await activeRoom(context, hub, groupId);
+          if (!(await sameAudience(context.db, groupId, input.audience)))
+            throw errors.AUDIENCE_CHANGED();
+          if (shared)
+            await keepAuthor(context.db, {
+              conversation: groupId,
+              eventId: groups.roomEventId(input.id),
+              userId,
+              name,
+            });
+          return groups.sendToRoom(hub, state, { eventId: input.id, text });
         }),
       );
       void groupLive(hub, input.groupId, context).refresh();
@@ -223,7 +265,6 @@ export const groupsRouter = {
     .output(okSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      await roomFor(context, hub, input.groupId);
       await inRoom(() => groups.stopRoom(hub, input.groupId));
       void groupLive(hub, input.groupId, context).refresh();
       return { ok: true };
@@ -309,10 +350,9 @@ export const groupsRouter = {
     .output(okSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      await roomFor(context, hub, input.groupId);
       await inRoom(() => groups.renameRoom(hub, input.groupId, randomUUID(), input.name));
       void groupLive(hub, input.groupId, context).refresh();
-      void groupsWatch(hub).refresh();
+      void groupsWatch(hub, context.db).refresh();
       return { ok: true };
     }),
 
@@ -354,17 +394,21 @@ export const groupsRouter = {
       return { ok: true };
     }),
 
-  /** Deletes the group for good. Its Bots, their own chats and memory stay. */
+  /** Deletes the group for good, which its host does. Its Bots, their own chats and memory stay. */
   remove: personProcedure
     .input(groupInput)
     .output(okSchema)
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
-      const { room } = await roomFor(context, hub, input.groupId);
+      const shared = await readSharedOne(context.db, input.groupId);
+      if (shared && shared.host !== context.person.id)
+        throw new ORPCError("FORBIDDEN", { message: "Only whoever started the group deletes it." });
+      const { room } = await stateOf(hub, input.groupId);
       if (room.room_id !== input.groupId) throw new ORPCError("CONFLICT");
       await revokeRoomPeers(context, hub, room);
+      await deleteShared(context.db, input.groupId);
       groupLive(hub, input.groupId, context).close();
-      void groupsWatch(hub).refresh();
+      void groupsWatch(hub, context.db).refresh();
       return { ok: true };
     }),
 };

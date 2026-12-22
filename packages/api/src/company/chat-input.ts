@@ -2,6 +2,7 @@ import { z } from "zod";
 import { botIdSchema, busyInputSchema } from "../schemas/bots";
 import { topicIdSchema } from "../schemas/topics";
 import { lookoutNoteIdSchema } from "../schemas/lookout";
+import { audienceRevisionSchema } from "../schemas/shared";
 
 export const botInput = z.object({ botId: botIdSchema });
 /** A chat of the Bot: its Bot Chat, or the topic `topic` names. */
@@ -31,7 +32,13 @@ export const chatAuthor = z.strictObject({
   name: z.string().max(200),
 });
 
-export const sendInput = chatInput.extend({
+/**
+ * Where a message goes. `audience` is the `revision` of the readers its writer saw in a topic
+ * several people read; with other readers now nothing is sent (`AUDIENCE_CHANGED`).
+ */
+export const outgoingInput = chatInput.extend({ audience: audienceRevisionSchema.optional() });
+
+export const sendInput = outgoingInput.extend({
   text: z.string().trim().max(100_000),
   ...stagedFiles,
   /** Said on a call: a spoken turn, never folded into a running reply (see `SubmitOptions`). */
@@ -60,7 +67,7 @@ export const sentSchema = z.object({
 export type Sent = z.infer<typeof sentSchema>;
 
 /** A queued message of the person's (`id`, Hermes's admission id) and the sending app's own id. */
-export const queuedInput = chatInput.extend({
+export const queuedInput = outgoingInput.extend({
   id: z.string().min(1).max(200),
   clientId: z.string().min(1).max(100).optional(),
 });

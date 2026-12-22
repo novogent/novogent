@@ -14,7 +14,8 @@ export function visibleText(text: string): string {
 
 /** Who said a group's newest thing, for the screen to put in words. */
 export type LastSpeaker =
-  | { kind: "you" }
+  /** `id` null is the reader, in a group only they read. */
+  | { kind: "person"; id: string | null; name: string }
   | { kind: "bot"; botId: string }
   | { kind: "routine"; name: string };
 
@@ -33,7 +34,7 @@ export function lastLine(
         ? { kind: "bot", botId: item.botId }
         : item.from.kind === "routine"
           ? { kind: "routine", name: item.from.name }
-          : { kind: "you" };
+          : item.from;
     return { from, text: text.slice(0, 140) };
   }
   return null;
@@ -127,7 +128,7 @@ export function pausedRound(items: readonly GroupItem[], maxContinues: number): 
   for (let i = items.length - 1; i >= 0; i--) {
     const item = items[i];
     if (!item) continue;
-    if (item.kind === "said" && item.from.kind === "you") return null;
+    if (item.kind === "said" && item.from.kind === "person") return null;
     if (item.kind === "note" && (item.note === "stopped" || item.note === "continued")) return null;
     if (item.kind === "note" && item.note === "paused" && item.discussion) {
       const discussion = item.discussion;

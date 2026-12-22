@@ -150,6 +150,8 @@ async function behindOf(
       userId: caller.person.id,
       owner: caller.person.superadmin === true,
     };
+  // What one participant told the Bot alone stays out of a conversation others read, both ways.
+  if (caller?.work?.shared) return { kind: "nobody" };
   if (run?.kind === "card") return { kind: "work" };
   const person = caller?.work ? await currentPerson(options, caller.work.userId) : null;
   return person
@@ -382,6 +384,8 @@ export async function runMemoryOp(
       title: "session_title" in call.args ? (call.args.session_title ?? null) : null,
       behind,
     });
+    const from = await turn.caller().catch(() => null);
+    if (from?.work?.shared && call.op !== "cards") return { context: "" };
     const caller = async () => (await turn.caller()).person;
     const named =
       "author" in call.args

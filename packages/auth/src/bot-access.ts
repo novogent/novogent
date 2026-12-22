@@ -2,6 +2,7 @@ import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 import { botAccess, botLink, primaryBot } from "@novogent/db/schema/access";
 import { solePerson, takeBotChatIn } from "./conversations";
+import { endPartsIn } from "./shared-conversations";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
 import { botBinding, hermesInstallation, hermesPeer } from "@novogent/db/schema/installations";
@@ -311,6 +312,7 @@ export async function writeAccessIn(
       });
   else
     await tx.delete(botAccess).where(and(eq(botAccess.userId, userId), eq(botAccess.botId, botId)));
+  if (!next.share) await endPartsIn(tx, { userId, botId, at });
   // A right given back later does not bring the old choice with it.
   if (!next.message)
     await tx
