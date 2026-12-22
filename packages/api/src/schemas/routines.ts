@@ -267,7 +267,7 @@ export const createRoutineInputSchema = z.object({
   botId: botIdSchema,
   name: routineNameSchema,
   when: whenSchema,
-  /** The person's zone, so "at 08:00" means 08:00 on their clock. */
+  /** The zone the time is read in; the company's without one. */
   timezone: timezoneSchema.optional(),
   channels: z.array(channelIdSchema).max(8).default([]),
   result: routineResultSchema.default("card"),

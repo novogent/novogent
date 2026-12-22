@@ -1,7 +1,9 @@
 import { maintenanceInfo, requireIndependent } from "../company/maintenance";
 import { selectedHome } from "../company/installations";
 import { runWakeAction } from "../company/ability-dispatch";
-import { isServerZone, serverZone } from "../company/clock";
+import { companyZone, serverZone } from "../company/clock";
+import { clockSchema } from "../schemas/company";
+import { isZone } from "../schemas/time-zone";
 import { arch, platform, release } from "node:os";
 
 import type { Database } from "@novogent/db";
@@ -298,7 +300,7 @@ export const settingsRouter = {
     .output(appearanceSchema)
     .handler(async ({ context, input }) => {
       const userId = context.person.id;
-      if (input.timeZone && !isServerZone(input.timeZone))
+      if (input.timeZone && !isZone(input.timeZone))
         throw new ORPCError("BAD_REQUEST", { message: "No such time zone." });
       if (Object.keys(input).length > 0) {
         await context.db
@@ -310,12 +312,13 @@ export const settingsRouter = {
     }),
 
   /**
-   * The server's clock, by which the company's weeks, budget months and backups run; what is on it
-   * says so to a person who reads times in another zone.
+   * The server's clock, by which budget months and backups run, and the company's, by which its
+   * weeks and new routines do; what is on either says so to a person who reads in another zone.
    */
-  clock: personProcedure
-    .output(z.object({ zone: z.string() }))
-    .handler(() => ({ zone: serverZone() })),
+  clock: personProcedure.output(clockSchema).handler(async ({ context }) => ({
+    zone: serverZone(),
+    company: await companyZone(context.db),
+  })),
 
   /**
    * The signed-in person's picture, which every app shows for them, or null for their initial. It

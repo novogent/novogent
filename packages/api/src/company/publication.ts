@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { botIdSchema } from "../schemas/bots";
 import { POLICY_FIELDS, operatingPolicySchema, policyAppliedSchema } from "../schemas/company";
+import { timezoneSchema } from "../schemas/time-zone";
 import { hostTarget } from "./callbacks";
 import { BindingError } from "./bindings";
 import { holdsPromptFiles, workspaceFile, writePromptFile } from "./files";
@@ -24,6 +25,8 @@ export const publication = z
     policy: operatingPolicySchema,
     directory: z.string(),
     goals: z.string(),
+    /** The company's time zone, for the reviews this home keeps. */
+    zone: timezoneSchema,
   })
   .refine(
     ({ members, policy }) =>
@@ -137,7 +140,7 @@ export async function publishAt(
       const applied = await applyHomePolicy(
         hub,
         members,
-        { after: policy, fields },
+        { after: policy, fields, zone: value.zone },
         changedSections,
       );
       await verify();

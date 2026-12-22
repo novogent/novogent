@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { Access } from "../access/access";
 import { scorecardFor, worksWith } from "../access/filters";
-import { goalDesk, weekStart } from "../company/goals";
+import { goalDesk } from "../company/goals";
 import { readPolicy } from "../company/policy";
 import { reportDesk } from "../company/reports";
 import { protectedProcedure } from "../index";
@@ -55,9 +55,6 @@ export const reportsRouter = {
     .input(scorecardInputSchema)
     .output(scorecardSchema)
     .handler(async ({ context, input }) =>
-      scorecardFor(
-        context.access,
-        await goalDesk(context).scorecard(weekStart(input.weekStart ?? Date.now())),
-      ),
+      scorecardFor(context.access, await goalDesk(context).scorecard(input.weekStart)),
     ),
 };

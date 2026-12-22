@@ -4,15 +4,21 @@ import { useQuery } from "@tanstack/react-query";
 
 import { orpc } from "@/utils/orpc";
 
-/** The zone of the server's clock, which the company's weeks and months are counted on. */
-export function useServerZone(): string {
-  const clock = useQuery({
+const useClock = () =>
+  useQuery({
     ...orpc.settings.clock.queryOptions(),
-    staleTime: Number.POSITIVE_INFINITY,
+    staleTime: 5 * 60_000,
     meta: { ownErrorState: true },
   });
-  return clock.data?.zone ?? readerZone();
-}
+
+/** The zone of the server's clock, which budget months and backups are counted on. */
+export const useServerZone = (): string => useClock().data?.zone ?? readerZone();
+
+/**
+ * The zone of the company's clock, which its weeks and new routines are on. The shell holds it, so
+ * a form that opens on it finds it read.
+ */
+export const useCompanyZone = (): string => useClock().data?.company ?? readerZone();
 
 /** What a page counted by the server's days says to a reader on another clock; null on the same. */
 export function useServerDaysNote(): string | null {

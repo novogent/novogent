@@ -17,6 +17,7 @@ import { goalDesk } from "./goals";
 import { directoryOf, discoverBots, installationOf } from "./identity";
 import { companyHomes, type CompanySource } from "./installations";
 import { organizationDesk } from "./organization";
+import { companyZone } from "./clock";
 import { applyHomePolicy, readPolicy, type PolicyChange } from "./policy";
 import { publication, publishAt } from "./publication";
 import { RemoteHome } from "./remote";
@@ -125,6 +126,7 @@ async function deliver(source: CompanySource, change?: PolicyChange): Promise<Po
   const updatedAt = stored.updatedAt?.getTime() ?? null;
   if (change && change.updatedAt !== updatedAt) return missed();
   const primary = await source.hermes().catch(() => null);
+  const zone = await companyZone(db);
   const homes = await companyHomes(db, source.candidate);
   if (!homes.length) return missed();
   const managed =
@@ -174,12 +176,13 @@ async function deliver(source: CompanySource, change?: PolicyChange): Promise<Po
       const applied = await applyHomePolicy(target, members, {
         after: policy,
         fields: change.fields,
+        zone,
       });
       return { applied, count: bots.length };
     }
     const [organization, goals] = shared;
     if (!organization) throw new BindingError("unreachable");
-    const data = { policy, members, goals, directory: organization.directory };
+    const data = { policy, members, goals, directory: organization.directory, zone };
     if (!main && !library) throw new BindingError("unreachable");
     const reading = main || !library ? null : await choicesFor(db, bots, library);
     const version = reading ? knowledgeRevision(reading) : null;

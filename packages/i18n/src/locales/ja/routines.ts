@@ -144,7 +144,6 @@ export const routines: Translated = {
     atTime: "時刻を指定",
     otherClock: "{{zone}}の時刻です。自分のタイムゾーンでは{{time}}です。",
     botClock: "ボットのタイムゾーンでの時刻です。自分のタイムゾーンとは異なる場合があります。",
-    ownClock: "自分のタイムゾーンを使う",
     hourly: "一定間隔",
     once: "1回のみ",
     keep: "現在のまま",

@@ -26,7 +26,7 @@ import {
   type RuleView,
 } from "../schemas/rules";
 import { savedRoster } from "./bindings";
-import { personZone } from "./clock";
+import { companyZone, personZone } from "./clock";
 import { CompanyDesk } from "./desk";
 import { leadsOf, reportingLines, teamsOf, teamsUnder } from "./organization";
 
@@ -804,9 +804,14 @@ export type RulesNote = {
   copy: string;
 };
 
-/** Hermes tells a Bot its own time zone only, so the note names the person's. */
-const clockLine = (zone: string) =>
-  `The person you work for reads and writes times in the time zone ${zone}, which can differ from yours: take a time they say on that clock, tell them times on it, and give it as the routine's \`timezone\` when you set one up for them.`;
+/** Hermes tells a Bot its own time zone only, so the note names the company's and the person's. */
+function clockLine(company: string, person: string | null): string {
+  const work = `The company works in the time zone ${company}, which can differ from yours: a routine you set up without a \`timezone\` runs on it.`;
+  if (!person) return work;
+  const reads = `The person you work for reads and writes times in ${person}: tell them times on that clock.`;
+  if (person === company) return `${work} ${reads}`;
+  return `${work} ${reads} A time they give for something of their own, such as a reminder or a summary for them, is on their clock, so give ${person} as that routine's \`timezone\`. A time for the company's work is on the company's. Say which of the two you set it on.`;
+}
 
 export async function rulesNote(db: Database, caller: BotCaller): Promise<RulesNote> {
   const reader = await readerOf(db, caller);
@@ -817,14 +822,17 @@ export async function rulesNote(db: Database, caller: BotCaller): Promise<RulesN
   const applied = appliedTo(rows, lines, reader);
   const alone = appliedTo(rows, lines, { ...reader, userId: null, owner: false, alone: true });
   const sourceOf = await sourcesFor(db, [...applied, ...alone]);
-  const zone = reader.userId ? await personZone(db, reader.userId) : null;
-  const onTheirClock = ({ head, foot }: { head: string; foot: string }) => ({
-    head: zone ? `${head}\n\n${clockLine(zone)}` : head,
+  const clocks = clockLine(
+    await companyZone(db),
+    reader.userId ? await personZone(db, reader.userId) : null,
+  );
+  const withClocks = ({ head, foot }: { head: string; foot: string }) => ({
+    head: `${head}\n\n${clocks}`,
     foot,
   });
   return {
-    text: renderRules(applied, sourceOf, onTheirClock(NOTES.turn)),
-    helper: renderRules(applied, sourceOf, onTheirClock(NOTES.helper)),
+    text: renderRules(applied, sourceOf, withClocks(NOTES.turn)),
+    helper: renderRules(applied, sourceOf, withClocks(NOTES.helper)),
     copy: renderRules(alone, sourceOf, NOTES.copy),
   };
 }

@@ -346,7 +346,7 @@ test("a routine's page runs it now and shows what it found, then edits it and de
   }
 });
 
-test("a routine from another time zone names it, and one press moves it to the clock chosen in settings", async ({
+test("a new routine takes the workspace's clock, one from another time zone names it, and one press moves it to the person's", async ({
   page,
   capture,
   owner,
@@ -357,8 +357,16 @@ test("a routine from another time zone names it, and one press moves it to the c
   const openEdit = async (each: Page) => {
     await each.goto(`/bots/${fixtures.bora}/routines/${made.id}`);
     await each.locator("[data-action=edit]").click({ timeout: 60_000 });
-    await expect(sheet(each).locator("[data-other-clock]")).toBeVisible();
+    await expect(sheet(each).locator("[data-clock-choice]")).toBeVisible();
   };
+  const clock = (each: Page, whose: string) =>
+    sheet(each).locator(`[data-clock-choice] [role="radio"][data-value="${whose}"]`);
+  const openNew = async (each: Page) => {
+    await openGallery(each);
+    await sheet(each).locator('[data-preset="morning-brief"]').click();
+    await expect(clock(each, "company")).toHaveAttribute("aria-checked", "true");
+  };
+  const before = (await rpc(stack, "settings/clock", undefined, cookies)) as { company: string };
   const openSetting = async (each: Page) => {
     await each.goto("/settings/profile");
     await expect(selectNamed(each, "timeZone")).toBeVisible({ timeout: 60_000 });
@@ -374,13 +382,25 @@ test("a routine from another time zone names it, and one press moves it to the c
     expect((await saved).ok()).toBe(true);
     await capture("settings-time-zone", openSetting);
 
+    await page.goto("/settings/company");
+    const company = selectNamed(page, "companyTimeZone");
+    await expect(company).toBeVisible({ timeout: 60_000 });
+    const picked = page.waitForResponse(/\/rpc\/company\/setTimeZone/);
+    await choose(page, company, "America/New_York");
+    expect((await picked).ok()).toBe(true);
+    await capture("routine-new-clock", openNew);
+    await openNew(page);
+    await expect(clock(page, "company")).toContainText("New York");
+    await expect(clock(page, "mine")).toContainText("Tokyo");
+
     await openList(page);
     await expect(card(page, made.id), "the card names the other clock").toContainText("Istanbul");
 
     await capture("routine-other-clock", openEdit);
     await openEdit(page);
-    await sheet(page).locator("[data-action=own-clock]").click();
-    await expect(sheet(page).locator("[data-other-clock]")).toHaveCount(0);
+    await expect(clock(page, "routine")).toHaveAttribute("aria-checked", "true");
+    await clock(page, "mine").click();
+    await expect(clock(page, "mine")).toHaveAttribute("aria-checked", "true");
     await sheet(page).locator("button[type=submit][form]").click();
     await expect(sheet(page)).toHaveCount(0, { timeout: 60_000 });
 
@@ -397,6 +417,7 @@ test("a routine from another time zone names it, and one press moves it to the c
     await expect(card(page, made.id)).not.toContainText("Istanbul");
     await expect(card(page, made.id)).not.toContainText("Tokyo");
   } finally {
+    await rpc(stack, "company/setTimeZone", { timeZone: before.company }, cookies);
     await resetAppearance(stack, cookies);
     await cleanUp(stack, cookies);
   }

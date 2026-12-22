@@ -16,7 +16,16 @@ import { ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { readAppearance, writeAppearance, writeLogo, writeName } from "../company/appearance";
+import {
+  readAppearance,
+  writeAppearance,
+  writeLogo,
+  writeName,
+  writeTimeZone,
+} from "../company/appearance";
+import { companyZone, serverZone } from "../company/clock";
+import { moveReviews } from "../company/review-prompts";
+import { isZone } from "../schemas/time-zone";
 import {
   EntryNotFound,
   isAnswer,
@@ -71,6 +80,7 @@ import {
   appearanceSchema,
   AUDIT_SUBJECTS,
   auditPageSchema,
+  clockSchema,
   companyLookSchema,
   decisionsInputSchema,
   decisionsPageSchema,
@@ -78,6 +88,7 @@ import {
   logoInputSchema,
   nameInputSchema,
   reverseInputSchema,
+  timeZoneInputSchema,
   policyAppliedSchema,
   policyViewSchema,
   POLICY_MAX_CHARS,
@@ -193,6 +204,24 @@ export const companyRouter = {
     .input(nameInputSchema)
     .output(companyLookSchema)
     .handler(({ context, input }) => writeName(context.db, context.person.id, input.name)),
+
+  /**
+   * The owner picks the company's time zone. Novogent's own reviews move with it, unless a person
+   * put them on another clock; every other routine keeps the zone it was set in. The reviews move
+   * first, so a Bot out of reach leaves the zone as it was.
+   */
+  setTimeZone: superadminProcedure
+    .input(timeZoneInputSchema)
+    .output(clockSchema)
+    .handler(async ({ context, input }) => {
+      if (!isZone(input.timeZone))
+        throw new ORPCError("BAD_REQUEST", {
+          message: "The server does not know this time zone.",
+        });
+      await moveReviews(context, await companyZone(context.db), input.timeZone);
+      await writeTimeZone(context.db, context.person.id, input.timeZone);
+      return { zone: serverZone(), company: input.timeZone };
+    }),
 
   /** The operating policy every Bot works under, and how much of its prompt section it fills. */
   policy: protectedProcedure.output(policyViewSchema).handler(({ context }) => viewOf(context.db)),

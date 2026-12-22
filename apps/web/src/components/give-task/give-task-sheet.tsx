@@ -9,8 +9,10 @@ import {
   createInput,
   dayKey,
   describeWhen,
+  draftClock,
   draftProblem,
   draftWhen,
+  draftZone,
   EVERY_DAY,
   fileSize,
   mainRosterRow,
@@ -20,6 +22,7 @@ import {
   teamOf,
   uploadFile,
   weekdayOf,
+  type OtherClock,
   WEEKDAYS,
   type RosterRow,
   type RoutineDraft,
@@ -52,9 +55,11 @@ import { Keys } from "@/components/palette/keys";
 import { applePlatform } from "@/components/palette/state";
 import { useBotMachines } from "@/components/roster/machines";
 import { useRosterWords } from "@/components/roster/words";
+import { ClockChoice } from "@/components/routines/clock-choice";
 import { useFailureText, useRoutineWords } from "@/components/routines/use-words";
 import { useShell } from "@/components/shell/shell-context";
 import { TimeField } from "@/components/time-field";
+import { useCompanyZone } from "@/lib/server-clock";
 import { client, orpc } from "@/utils/orpc";
 
 /** Now puts a card on the board; a chosen time or a repeat sets up a routine of the Bot. */
@@ -64,7 +69,7 @@ type Often = "daily" | "weekdays" | "weekly";
 /** Where what was given landed: a task on the board, or a routine of the Bot that took it. */
 type Given =
   | { kind: "card"; botId: string | null; cardId: string; title: string }
-  | { kind: "routine"; botId: string; routineId: string; when: Schedule };
+  | { kind: "routine"; botId: string; routineId: string; when: Schedule; clock: OtherClock };
 
 /** A task's title is its first line, cut to the board's limit; the rest is its body. */
 function cardInput(text: string): { title: string; body: string } {
@@ -93,13 +98,13 @@ const withFiles = (words: string, paths: readonly string[]) =>
         .join("\n\n")
     : words;
 
-/** The days a repeat runs on; once a week is today's weekday. */
-const daysFor = (often: Often) =>
+/** The days a repeat runs on; once a week is today's weekday on its clock. */
+const daysFor = (often: Often, zone: string) =>
   often === "daily"
     ? [...EVERY_DAY]
     : often === "weekdays"
       ? [...WEEKDAYS]
-      : normalizeDays([weekdayOf(dayKey(Date.now()))]);
+      : normalizeDays([weekdayOf(dayKey(Date.now(), zone))]);
 
 /** A group's name above it, 4 px in from the edge of the field under it. */
 const LABEL = "block ps-1 pb-2 text-subhead font-medium text-ink compact:text-body";
@@ -272,8 +277,9 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
     };
   }, [attach, busy, given]);
 
+  const company = useCompanyZone();
   const pickWhen = (next: When) => {
-    if (next !== "now" && draft === null) setDraft(ownDraft(Date.now()));
+    if (next !== "now" && draft === null) setDraft(ownDraft(Date.now(), company));
     setLate(false);
     setWhen(next);
   };
@@ -289,9 +295,10 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
           ...draft,
           instruction: text.trim(),
           kind: when === "once" ? "once" : "time",
-          days: daysFor(often),
+          days: daysFor(often, draftZone(draft)),
         };
   const schedule = scheduled ? draftWhen(scheduled) : null;
+  const scheduledClock = scheduled ? draftClock(scheduled, Date.now()) : null;
 
   /**
    * Uploads the files given into the working folder's attachments, one after another, and resolves
@@ -363,7 +370,13 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
         if (!input) return;
         routine.mutate(input, {
           onSuccess: (made) =>
-            setGiven({ kind: "routine", botId, routineId: made.id, when: input.when }),
+            setGiven({
+              kind: "routine",
+              botId,
+              routineId: made.id,
+              when: input.when,
+              clock: scheduledClock,
+            }),
           onError: (error) => setFailed(failureText(error, t("routines.addFailed"))),
         });
         return;
@@ -402,7 +415,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
     if (late) return t("routines.form.problem.past");
     if (schedule)
       return t("shell.give.routineNote", {
-        schedule: describeWhen(schedule, routineWords.words),
+        schedule: describeWhen(schedule, routineWords.words, scheduledClock),
         name,
       });
     return choosing
@@ -413,7 +426,9 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
     if (made.kind === "routine")
       return made.when.kind === "once"
         ? t("shell.give.tookOnce", { when: routineWords.moment(made.when.at) })
-        : t("shell.give.tookRoutine", { schedule: describeWhen(made.when, routineWords.words) });
+        : t("shell.give.tookRoutine", {
+            schedule: describeWhen(made.when, routineWords.words, made.clock),
+          });
     const took = rows.find((row) => row.id === made.botId);
     return took && handsOn(took)
       ? t("shell.give.tookChooses")
@@ -641,7 +656,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
                   <DateField
                     labelledBy={ids.day}
                     value={draft.onceDate}
-                    min={dayKey(Date.now())}
+                    min={dayKey(Date.now(), draftZone(draft))}
                     onChange={(onceDate) => setDraftPart({ onceDate })}
                     className="h-11 min-w-44 flex-1 rounded-full px-3.5 min-[900px]:w-auto min-[900px]:flex-none"
                   />
@@ -687,6 +702,11 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
                   className="rounded-full"
                 />
               </span>
+            </div>
+          ) : null}
+          {scheduled ? (
+            <div className="mt-2 empty:hidden">
+              <ClockChoice draft={scheduled} onChange={(zone) => setDraftPart({ zone })} />
             </div>
           ) : null}
           <p role={late ? "alert" : undefined} className={cn(NOTE, late && "text-danger")}>

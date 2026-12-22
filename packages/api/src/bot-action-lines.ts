@@ -366,7 +366,7 @@ export const ACTION_LINES: {
       whatsNew: "Read which release notes the person has not read.",
       appearance: "Read how Novogent looks for the person: theme, text size, language, time zone.",
       clock:
-        "Read the time zone of the server's clock, which weeks, budget months and backups use.",
+        "Read the company's time zone, which weeks and new routines use, and the server's, which budget months and backups use.",
       menu: "Read the person's sidebar menu layout, revision and page IDs. Apps and views use app:<name> and view:<name> from apps.list and views.list.",
       setMenu:
         "Edit the sidebar menu only when asked. Read settings.menu first. Send its revision and ordered groups (first title null, then named groups). Omitted pages move to More. Pin app:<name> or view:<name>. A null layout restores defaults.",
@@ -637,6 +637,8 @@ export const ACTION_LINES: {
       setAppearance: "Change the company's colour.",
       setLogo: "Change the company's logo.",
       setName: "Change the company's name.",
+      setTimeZone:
+        "Change the company's time zone, which its weeks, reviews and new routines are on.",
       policy:
         "Read the operating policy: what Bots decide alone, the spending limit, the closed list, held messages.",
       setPolicy:

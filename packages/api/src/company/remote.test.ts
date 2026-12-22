@@ -161,6 +161,7 @@ test("a policy acknowledgement cannot name another revision or a Bot outside the
     policy: DEFAULT_POLICY,
     goals: "",
     directory: "",
+    zone: "UTC",
     members: [
       { name: bot.profile.name, proof: bot.proof, botId: bot.botId, role: null, ratings: null },
     ],

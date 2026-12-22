@@ -1,23 +1,21 @@
 import type { Routine, RoutineChoices } from "@novogent/api/schemas/routines";
 import {
   dayKey,
-  draftClock,
   draftZone,
   EVERY_HOURS,
-  messageClock,
-  readerZone,
   withKind,
   type RoutineDraft,
   type WhenKind,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
-import { Button } from "@novogent/ui/components/button";
+
 import { useId } from "react";
 
 import { ChoiceList } from "@/components/choice-list";
 import { DateField } from "@/components/date-field";
 import { TimeField } from "@/components/time-field";
 
+import { ClockChoice } from "./clock-choice";
 import { Choices, DayPicker, Field } from "./controls";
 
 /**
@@ -130,11 +128,7 @@ export function WhenFields({
         </Field>
       ) : null}
 
-      <OtherClockNote
-        draft={draft}
-        routine={routine}
-        onOwnClock={() => set({ zone: readerZone() })}
-      />
+      <ClockChoice draft={draft} routine={routine} onChange={(zone) => set({ zone })} />
 
       {draft.kind === "time" ? (
         <Field
@@ -193,39 +187,6 @@ export function WhenFields({
         <NotifyChoice value={draft.notify} onChange={(choice) => set({ notify: choice })} />
       ) : null}
     </>
-  );
-}
-
-/**
- * Says that the time above is on another clock than the reader's, with what it is on theirs, and
- * moves the routine to theirs in one press: the hour stays, the clock it is read on changes.
- */
-function OtherClockNote({
-  draft,
-  routine,
-  onOwnClock,
-}: {
-  draft: RoutineDraft;
-  routine: Routine | undefined;
-  onOwnClock: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const clock = draftClock(draft, Date.now(), routine);
-  if (!clock) return null;
-  return (
-    <div data-other-clock className="-mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 px-4">
-      <p className="min-w-0 flex-1 basis-48 text-footnote text-pretty text-ink-2">
-        {clock === "bot"
-          ? t("routines.form.botClock")
-          : t("routines.form.otherClock", {
-              zone: clock.city,
-              time: messageClock(clock.at, i18n.language),
-            })}
-      </p>
-      <Button type="button" size="sm" data-action="own-clock" onClick={onOwnClock}>
-        {t("routines.form.ownClock")}
-      </Button>
-    </div>
   );
 }
 

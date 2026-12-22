@@ -420,6 +420,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setAppearance: owner,
     setLogo: owner,
     setName: owner,
+    setTimeZone: owner,
     policy: account,
     setPolicy: owner,
     audit: owner,

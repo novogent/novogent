@@ -5,6 +5,7 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | Procedure | Builder | Input | Output | Owner it calls |
 | --- | --- | --- | --- | --- |
 | `company.appearance` | protected | none | company appearance | [company](../../../../../packages/api/src/routers/company.ts) |
+| `company.setTimeZone` | superadmin | `timeZone` | `{ zone, company }` as `settings.clock`; Novogent's reviews on the old zone move first; `BAD_REQUEST` for a zone the server does not know | `company/appearance.ts`, `company/review-prompts.ts` |
 | `company.setAppearance` / `.setLogo` / `.setName` | superadmin | appearance, logo or name | updated company presentation | [company](../../../../../packages/api/src/routers/company.ts) |
 | `organization.handOver` | superadmin | handover request | transfer result | [organization](../../../../../packages/api/src/routers/organization.ts) |
 | `actions.list` | protected | activity filters | activity feed; `summary` is null for a call from a conversation the reader may not open | [actions](../../../../../packages/api/src/routers/actions.ts) |

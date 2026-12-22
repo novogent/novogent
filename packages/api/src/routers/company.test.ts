@@ -47,6 +47,7 @@ import { reportDesk } from "../company/reports";
 import type { Context } from "../context";
 import { POLICY_MAX_CHARS, type OperatingPolicy } from "../schemas/company";
 import { companyRouter } from "./company";
+import { settingsRouter } from "./settings";
 
 // The company layer's policy, audit log and Bot channel through their real callers: the procedures
 // with sessions better-auth's own sign-up opened, and the HermesHub against a stand-in `hermes`
@@ -292,6 +293,19 @@ test("the company's logo: only the owner gives one, only a small raster picture,
     (await call(companyRouter.appearance, undefined, { context: context(owner) })).logo,
     null,
   );
+});
+
+test("the company's time zone is the server's until the owner, and only the owner, picks a known one", async () => {
+  const { owner, member } = await people();
+  const clock = () => call(settingsRouter.clock, undefined, { context: context(member) });
+  const { zone, company } = await clock();
+  assert.equal(company, zone);
+  const pick = (timeZone: string, by = owner) =>
+    call(companyRouter.setTimeZone, { timeZone }, { context: context(by) });
+  await assert.rejects(pick("Asia/Tokyo", member), refusedWith("FORBIDDEN"));
+  await assert.rejects(pick("Mars/Olympus"), refusedWith("BAD_REQUEST"));
+  await pick("Asia/Tokyo");
+  assert.deepEqual(await clock(), { zone, company: "Asia/Tokyo" });
 });
 
 test("a member's change is refused; the superadmin's is recorded with its actor and reaches every Bot", async () => {

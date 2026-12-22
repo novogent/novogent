@@ -1,4 +1,4 @@
-import { rewordReviews } from "./review-prompts";
+import { moveReviews, rewordReviews } from "./review-prompts";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, type TestContext } from "node:test";
 
@@ -11,8 +11,10 @@ import { toRoutine } from "../routers/routines";
 import { enrollmentFixture } from "./enrollment.fixtures";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
-import { GoalDesk, weekStart, type GoalHermes } from "./goals";
+import { weekStart } from "../schemas/time-zone";
+import { GoalDesk, type GoalHermes } from "./goals";
 import { serverZone } from "./clock";
+import { changePolicy, DEFAULT_POLICY } from "./policy";
 import { publishArgs, REVIEWS, ReportDesk, reviewOf, syncReviews } from "./reports";
 
 let store: TestDatabase;
@@ -47,7 +49,7 @@ function cron(hub: HermesHub, jobs: Job[]) {
           name: z.string(),
           prompt: z.string(),
           schedule: z.string(),
-          timezone: z.literal(serverZone()),
+          timezone: z.string(),
           deliver: z.string(),
         })
         .parse(input.body);
@@ -55,6 +57,7 @@ function cron(hub: HermesHub, jobs: Job[]) {
         id: `j${next++}`,
         profile,
         name: fields.name,
+        timezone: fields.timezone,
         prompt: fields.prompt,
         schedule: { kind: "cron", expr: fields.schedule },
         deliver: fields.deliver,
@@ -74,9 +77,11 @@ function cron(hub: HermesHub, jobs: Job[]) {
     }
     assert.equal(method, "PUT");
     const { updates } = z
-      .strictObject({ updates: z.strictObject({ prompt: z.string() }) })
+      .strictObject({
+        updates: z.strictObject({ prompt: z.string(), timezone: z.string() }).partial(),
+      })
       .parse(input.body);
-    job.prompt = updates.prompt;
+    Object.assign(job, updates);
     done.push(`update ${profile} ${job.id}`);
     return input.schema.parse(job);
   };
@@ -94,10 +99,12 @@ async function reviews(t: TestContext, jobs: Job[]) {
   return {
     ...cron(hub, jobs),
     source: { db: store.db, hermes: async () => hub },
-    sync: (name: string | null) => syncReviews(hub, members, name ? botIdOf(hub, name) : null),
+    sync: (name: string | null) =>
+      syncReviews(hub, members, name ? botIdOf(hub, name) : null, ZONE),
   };
 }
 
+const ZONE = "Europe/Istanbul";
 const weekly = REVIEWS.find((review) => review.kind === "weekly_review")!;
 const nightly = REVIEWS.find((review) => review.kind === "nightly_review")!;
 const brief = REVIEWS.find((review) => review.kind === "morning_brief")!;
@@ -159,6 +166,26 @@ test("a review a person rescheduled keeps its schedule; a reworded instruction a
   assert.equal(kept?.schedule?.expr, "0 17 * * 5", "the person's schedule stays");
 });
 
+test("the reviews follow the company to another time zone, except one a person put on another clock", async (t) => {
+  const hermes = await reviews(t, []);
+  await hermes.sync("ada");
+  assert.deepEqual(new Set(hermes.jobs.map((job) => job.timezone)), new Set([ZONE]));
+  const [first] = hermes.jobs;
+  assert.ok(first);
+  first.timezone = "Asia/Tokyo";
+  await changePolicy(
+    store.db,
+    { kind: "person", id: "u1" },
+    { ...DEFAULT_POLICY, reviewBot: botIdOf(await hermes.source.hermes(), "ada") },
+    null,
+  );
+  await moveReviews(hermes.source, ZONE, "America/New_York");
+  assert.deepEqual(
+    hermes.jobs.map((job) => job.timezone),
+    ["Asia/Tokyo", "America/New_York", "America/New_York"],
+  );
+});
+
 test("a reworded instruction reaches a review routine on any Bot at start, and nothing is made or removed", async (t) => {
   const hermes = await reviews(t, [
     {
@@ -190,9 +217,9 @@ test("two default profiles with matching job IDs only keep reviews on the select
   assert.deepEqual(here.done, []);
   assert.deepEqual(there.done, ["update default shared"]);
   const members = [{ name: "default", botId: remote.id }];
-  await syncReviews(first, [{ name: "default", botId: local.id }], null);
-  await syncReviews(second, members, remote.id);
-  await syncReviews(second, members, remote.id);
+  await syncReviews(first, [{ name: "default", botId: local.id }], null, ZONE);
+  await syncReviews(second, members, remote.id, ZONE);
+  await syncReviews(second, members, remote.id, ZONE);
   assert.deepEqual(here.done, []);
   assert.deepEqual(there.jobs.map(reviewOf), ["weekly_review", "nightly_review", "morning_brief"]);
   assert.equal(there.done.length, 3);
@@ -285,12 +312,12 @@ test("a week's scorecard has each goal's value that week and the week before, an
   await report(revenue, 3_500);
   at = THURSDAY;
 
-  const thisWeek = weekStart(THURSDAY);
-  const lastWeek = weekStart(THURSDAY - 7 * DAY);
+  const thisWeek = weekStart(THURSDAY, serverZone());
+  const lastWeek = weekStart(THURSDAY - 7 * DAY, serverZone());
   assert.deepEqual(await desk.scorecardWeeks(), [
     { weekStart: thisWeek, measured: 0, goals: 2 },
     { weekStart: lastWeek, measured: 2, goals: 2 },
-    { weekStart: weekStart(THURSDAY - 14 * DAY), measured: 1, goals: 2 },
+    { weekStart: weekStart(THURSDAY - 14 * DAY, serverZone()), measured: 1, goals: 2 },
   ]);
 
   const card = await desk.scorecard(lastWeek);

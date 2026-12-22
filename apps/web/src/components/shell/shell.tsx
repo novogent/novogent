@@ -48,6 +48,7 @@ import { useLanguage } from "@/components/settings/preferences";
 import { useReaderZone } from "@/components/settings/time-zone";
 import { client } from "@/utils/orpc";
 import { useDesktopShell } from "@/lib/desktop";
+import { useCompanyZone } from "@/lib/server-clock";
 import { useFrameTitleBar, useTitleBar } from "@/lib/title-bar";
 
 import { browserStorage, useOnline, usePageVisible, useWide } from "./browser";
@@ -109,6 +110,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const appearance = useAppearance({ client, storage: browserStorage, visible });
   useAccountAppearance(appearance);
   useReaderZone(appearance, visible);
+  useCompanyZone();
   const layout = useRosterLayout(roster, appearance);
   const { listFolded: folded, listWidth, railFolded } = appearance.appearance;
   const { update } = appearance;

@@ -1,19 +1,13 @@
+import * as zones from "@novogent/api/schemas/time-zone";
+import { addDays, isZone, weekdayOf, type WallClock } from "@novogent/api/schemas/time-zone";
+
 // The clock of the person reading. Every time Novogent shows, and every time a person types, is on
 // it: their own time zone when they chose one, the device's otherwise. The app sets it once, from
 // the person's account; formats made here follow a later change by themselves, and what already
 // stands on screen is drawn again by `onReaderZone`. A time on another clock (a routine's own zone,
 // the server's month) names its zone.
 
-/** Whether this runtime can tell the time in `zone`. */
-export function isZone(zone: string | null | undefined): zone is string {
-  if (!zone) return false;
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: zone });
-    return true;
-  } catch {
-    return false;
-  }
-}
+export { addDays, isZone, weekdayOf, type WallClock };
 
 /** The device's time zone; UTC when the runtime cannot say. */
 export function deviceZone(): string {
@@ -75,103 +69,36 @@ export function dateFormat(locale: string, options: Intl.DateTimeFormatOptions):
   return format;
 }
 
-/** A date and time as a clock on the wall shows them. */
-export interface WallClock {
-  y: number;
-  mo: number;
-  d: number;
-  h: number;
-  mi: number;
-  s: number;
-}
-
-const clocks = new Map<string, Intl.DateTimeFormat>();
+const zoneOf = (zone: string | undefined): string => (isZone(zone) ? zone : readerZone());
 
 /** What the clock of `zone` (the reader's when none is given, or an unknown one) shows at `at`. */
-export function wallClock(at: number, zone: string = readerZone()): WallClock {
-  let clock = clocks.get(zone);
-  if (!clock) {
-    clock = new Intl.DateTimeFormat("en-US", {
-      timeZone: isZone(zone) ? zone : readerZone(),
-      hourCycle: "h23",
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      second: "numeric",
-    });
-    if (isZone(zone)) clocks.set(zone, clock);
-  }
-  const parts = clock.formatToParts(at);
-  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  return {
-    y: part("year"),
-    mo: part("month"),
-    d: part("day"),
-    h: part("hour") % 24,
-    mi: part("minute"),
-    s: part("second"),
-  };
-}
-
-const pad = (n: number) => String(n).padStart(2, "0");
-const keyOf = (y: number, mo: number, d: number) => `${y}-${pad(mo)}-${pad(d)}`;
-const partsOf = (day: string): [number, number, number] => {
-  const [y = 1970, mo = 1, d = 1] = day.split("-").map(Number);
-  return [y, mo, d];
-};
+export const wallClock = (at: number, zone?: string): WallClock =>
+  zones.wallClock(at, zoneOf(zone));
 
 /** The calendar day of an instant on `zone`'s clock (the reader's by default), as `YYYY-MM-DD`. */
-export function dayKey(at: number, zone?: string): string {
-  const c = wallClock(at, zone);
-  return keyOf(c.y, c.mo, c.d);
-}
-
-/** The key `count` calendar days from `day`. */
-export function addDays(day: string, count: number): string {
-  const [y, mo, d] = partsOf(day);
-  const moved = new Date(Date.UTC(y, mo - 1, d + count));
-  return keyOf(moved.getUTCFullYear(), moved.getUTCMonth() + 1, moved.getUTCDate());
-}
-
-/** The weekday of a day key, 0 for Sunday. */
-export function weekdayOf(day: string): number {
-  const [y, mo, d] = partsOf(day);
-  return new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
-}
+export const dayKey = (at: number, zone?: string): string => zones.dayKey(at, zoneOf(zone));
 
 /** How many calendar days after `from` the day `to` is. */
 export const daysApart = (from: string, to: string): number =>
   Math.round((Date.UTC(...utc(to)) - Date.UTC(...utc(from))) / 86_400_000);
 const utc = (day: string): [number, number, number] => {
-  const [y, mo, d] = partsOf(day);
+  const [y, mo, d] = zones.dayParts(day);
   return [y, mo - 1, d];
 };
 
-/** The instant a wall-clock time on `zone`'s clock happens (the later one in a clock change's gap). */
-export function zonedInstant(
+/** The instant a wall-clock time on `zone`'s clock (the reader's by default) happens. */
+export const zonedInstant = (
   y: number,
   mo: number,
   d: number,
   h: number,
   mi: number,
   zone?: string,
-): number {
-  const wanted = Date.UTC(y, mo - 1, d, h, mi);
-  let at = wanted;
-  for (let pass = 0; pass < 2; pass += 1) {
-    const c = wallClock(at, zone);
-    at += wanted - Date.UTC(c.y, c.mo - 1, c.d, c.h, c.mi);
-  }
-  return at;
-}
+): number => zones.zonedInstant(y, mo, d, h, mi, zoneOf(zone));
 
 /** The instant `day` (a `YYYY-MM-DD` key) starts on `zone`'s clock, or `hour` on that day. */
-export function dayStart(day: string, zone?: string, hour = 0): number {
-  const [y, mo, d] = partsOf(day);
-  return zonedInstant(y, mo, d, hour, 0, zone);
-}
+export const dayStart = (day: string, zone?: string, hour = 0): number =>
+  zones.dayStart(day, zoneOf(zone), hour);
 
 /** The instant the reader's day of `now` started. */
 export const startOfToday = (now: number): number => dayStart(dayKey(now));

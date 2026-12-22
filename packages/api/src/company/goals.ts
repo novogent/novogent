@@ -23,6 +23,8 @@ import {
   type WorkItem,
 } from "../schemas/goals";
 import type { Scorecard, ScorecardLine } from "../schemas/reports";
+import { weekFrom, weekStart } from "../schemas/time-zone";
+import { companyZone } from "./clock";
 import { companyWork, createCompanyCard } from "./company-board";
 import { CompanyDesk, ToolRefusal } from "./desk";
 import { writePromptFile } from "./files";
@@ -46,21 +48,6 @@ const shortId = (prefix: "goal" | "proj") => `${prefix}-${randomBytes(6).toStrin
 /** A goal or project the caller names that does not exist or is archived. */
 export class GoalNotFound extends Error {
   override name = "GoalNotFound";
-}
-
-/** When the week of `now` began on this machine's clock: Monday at midnight. */
-export function weekStart(now: number): number {
-  const day = new Date(now);
-  day.setHours(0, 0, 0, 0);
-  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
-  return day.getTime();
-}
-
-/** The week `weeks` on from the one that began at `start`, by the calendar for clock changes. */
-function weekFrom(start: number, weeks: number): number {
-  const day = new Date(start);
-  day.setDate(day.getDate() + 7 * weeks);
-  return day.getTime();
 }
 
 /** How many weeks back the Reports screen offers a scorecard for. */
@@ -310,7 +297,8 @@ export class GoalDesk extends CompanyDesk {
   }
 
   /** A goal's latest value in the week that began at `start`, and in the week before it. */
-  private async weeks(goalId: string, start: number): Promise<Weeks> {
+  private async weeks(goalId: string, at: number, zone: string): Promise<Weeks> {
+    const start = weekStart(at, zone);
     const latestIn = async (from: number, to: number) => {
       const [row] = await this.db
         .select()
@@ -327,19 +315,20 @@ export class GoalDesk extends CompanyDesk {
       return row ?? null;
     };
     return {
-      thisWeek: await latestIn(start, weekFrom(start, 1)),
-      lastWeek: await latestIn(weekFrom(start, -1), start),
+      thisWeek: await latestIn(start, weekFrom(start, 1, zone)),
+      lastWeek: await latestIn(weekFrom(start, -1, zone), start),
     };
   }
 
   /**
-   * The weekly scorecard of the week that began at `start`: each goal that is not archived, with its
+   * The weekly scorecard of the week `at` falls in, this week's by default: each goal that is not archived, with its
    * latest value that week and the week before, and its target. Composed when read, never stored.
    */
-  async scorecard(start: number): Promise<Scorecard> {
+  async scorecard(at: number = this.now()): Promise<Scorecard> {
+    const zone = await companyZone(this.db);
     const lines: ScorecardLine[] = [];
     for (const row of await this.activeGoals()) {
-      const { thisWeek, lastWeek } = await this.weeks(row.id, start);
+      const { thisWeek, lastWeek } = await this.weeks(row.id, at, zone);
       lines.push({
         goalId: row.id,
         title: row.title,
@@ -349,7 +338,7 @@ export class GoalDesk extends CompanyDesk {
         lastWeek: lastWeek ? measurementOf(lastWeek) : null,
       });
     }
-    return { weekStart: start, lines };
+    return { weekStart: weekStart(at, zone), lines };
   }
 
   /**
@@ -359,8 +348,9 @@ export class GoalDesk extends CompanyDesk {
   async scorecardWeeks(): Promise<{ weekStart: number; measured: number; goals: number }[]> {
     const goals = await this.activeGoals();
     if (goals.length === 0) return [];
-    const current = weekStart(this.now());
-    const from = weekFrom(current, -(SCORECARD_WEEKS - 1));
+    const zone = await companyZone(this.db);
+    const current = weekStart(this.now(), zone);
+    const from = weekFrom(current, -(SCORECARD_WEEKS - 1), zone);
     const rows = await this.db
       .select({ goalId: goalMeasurement.goalId, at: goalMeasurement.at })
       .from(goalMeasurement)
@@ -375,12 +365,12 @@ export class GoalDesk extends CompanyDesk {
       );
     const measured = new Map<number, Set<string>>();
     for (const row of rows) {
-      const week = weekStart(row.at.getTime());
+      const week = weekStart(row.at.getTime(), zone);
       measured.set(week, (measured.get(week) ?? new Set()).add(row.goalId));
     }
     const weeks = [];
     for (let back = 0; back < SCORECARD_WEEKS; back += 1) {
-      const start = weekFrom(current, -back);
+      const start = weekFrom(current, -back, zone);
       const count = measured.get(start)?.size ?? 0;
       if (back === 0 || count > 0)
         weeks.push({ weekStart: start, measured: count, goals: goals.length });
@@ -427,8 +417,9 @@ export class GoalDesk extends CompanyDesk {
       at: row.createdAt.getTime(),
     });
     const views: GoalView[] = [];
+    const zone = await companyZone(this.db);
     for (const row of goals) {
-      const { thisWeek, lastWeek } = await this.weeks(row.id, weekStart(now));
+      const { thisWeek, lastWeek } = await this.weeks(row.id, now, zone);
       const recent = await this.db
         .select()
         .from(goalMeasurement)
@@ -458,7 +449,7 @@ export class GoalDesk extends CompanyDesk {
         updatedAt: row.updatedAt.getTime(),
       });
     }
-    return { goals: views, weekStart: weekStart(now), boardRead: statuses !== null };
+    return { goals: views, weekStart: weekStart(now, zone), boardRead: statuses !== null };
   }
 
   /** Creates a goal or changes one; returns its id. */
@@ -614,7 +605,7 @@ export class GoalDesk extends CompanyDesk {
       at: new Date(now),
     });
     this.changed();
-    const { thisWeek, lastWeek } = await this.weeks(row.id, weekStart(now));
+    const { thisWeek, lastWeek } = await this.weeks(row.id, now, await companyZone(this.db));
     return {
       recorded: true,
       goal: row.title,
@@ -680,7 +671,9 @@ export class GoalDesk extends CompanyDesk {
       );
 
     const from = (await hermes.botName(botId).catch(() => null)) ?? botId;
-    const weeks = target ? await this.weeks(target.id, weekStart(this.now())) : null;
+    const weeks = target
+      ? await this.weeks(target.id, this.now(), await companyZone(this.db))
+      : null;
     const why = target
       ? [
           `This work serves the company goal ${typed(target.title)}: target ${aim(target)}${weeks?.thisWeek ? `, ${plain(weeks.thisWeek.value)} this week` : ""}.`,

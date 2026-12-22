@@ -61,6 +61,10 @@ export const settings = {
     nameHint: "Appears beside the workspace icon, in menus and on the Workspace page.",
     nameFailed: "The name wasn’t saved. Try again.",
     saveName: "Save name",
+    timeZone: "Time zone",
+    timeZoneNote:
+      "New routines and weekly reports follow this clock. Routines you already have keep theirs.",
+    timeZoneFailed: "The time zone wasn’t saved. Try again.",
     contents: "In this workspace",
     teams: "Teams",
     budget: "Budget",
@@ -142,6 +146,7 @@ export const settings = {
     note: "Times show, and are set, on this clock.",
     device: "Automatic ({{zone}})",
     server: "The server’s clock",
+    company: "The workspace’s clock",
   },
   signOut: "Sign out",
   signingOut: "Signing out…",

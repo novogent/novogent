@@ -1,0 +1,81 @@
+import type { Routine } from "@novogent/api/schemas/routines";
+import {
+  dateFormat,
+  draftClock,
+  draftClocks,
+  draftInstant,
+  messageClock,
+  zoneLabel,
+  type RoutineDraft,
+} from "@novogent/core";
+import { useTranslation } from "@novogent/i18n";
+
+import { useCompanyZone } from "@/lib/server-clock";
+
+import { Choices } from "./controls";
+
+/**
+ * Whose clock the time above is on: the workspace's, the reader's, or the one an edited routine
+ * has, with what that time is on the other. Nothing while they all show the same time. The hour
+ * stays as written; the clock it is read on changes.
+ */
+export function ClockChoice({
+  draft,
+  routine,
+  onChange,
+}: {
+  draft: RoutineDraft;
+  routine?: Routine;
+  onChange: (zone: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const company = useCompanyZone();
+  const now = Date.now();
+  const clocks = draftClocks(draft, company, now, routine);
+  const mine = clocks.find((each) => each.whose === "mine");
+  if (!mine) return null;
+  const picked = clocks.find((each) => each.zone === draft.zone) ?? mine;
+  const other = draftClock(draft, now, routine);
+  const elsewhere = clocks.find((each) => each.zone !== null && each !== mine);
+  const theirs = () =>
+    elsewhere?.zone
+      ? t("routines.form.yourClock", {
+          zone: zoneLabel(elsewhere.zone, now),
+          time: dateFormat(i18n.language, {
+            hour: "numeric",
+            minute: "2-digit",
+            timeZone: elsewhere.zone,
+          }).format(draftInstant(draft, now)),
+        })
+      : null;
+  const note =
+    picked.whose === "bot"
+      ? t("routines.form.botClock")
+      : other && other !== "bot"
+        ? t("routines.form.otherClock", {
+            zone: other.city,
+            time: messageClock(other.at, i18n.language),
+          })
+        : theirs();
+  return (
+    <div data-clock-choice className="space-y-2">
+      <Choices
+        label={t("routines.form.clock.label")}
+        value={picked.whose}
+        onChange={(whose) => {
+          const zone = clocks.find((each) => each.whose === whose)?.zone;
+          if (zone) onChange(zone);
+        }}
+        options={clocks.map(({ whose, city }) => ({
+          value: whose,
+          label: t(`routines.form.clock.${whose}`, { zone: city }),
+        }))}
+      />
+      {note ? (
+        <p aria-live="polite" className="px-4 text-footnote text-pretty text-ink-2">
+          {note}
+        </p>
+      ) : null}
+    </div>
+  );
+}

@@ -143,7 +143,6 @@ export const routines: Translated = {
     atTime: "정해진 시각",
     otherClock: "이 시각은 {{zone}} 시간 기준이에요. 내 시간: {{time}}.",
     botClock: "이 시각은 봇의 시간대 기준이라 내 시간과 다를 수 있어요.",
-    ownClock: "내 시간대로 맞추기",
     hourly: "시간 간격",
     once: "한 번",
     keep: "그대로",

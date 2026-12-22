@@ -1,0 +1,1 @@
+ALTER TABLE `company_appearance` ADD `time_zone` text;

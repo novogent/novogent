@@ -65,6 +65,7 @@ export const operatingPolicy = sqliteTable("operating_policy", {
  * How the company looks in every app, one row with the id `company`: its name, its hue, one of the
  * Bot hues in packages/tokens, or a `#rrggbb` colour of the owner's own, which the apps show exactly
  * instead, and its logo, a small PNG, JPEG or WebP as a data URL (`pictureSchema` in packages/api).
+ * With them the zone of its clock, which its weeks and new routines are on; null is the server's.
  * Only the owner changes it, and writing the old value again reverts it, so it has no audit entry.
  */
 export const companyAppearance = sqliteTable("company_appearance", {
@@ -73,6 +74,7 @@ export const companyAppearance = sqliteTable("company_appearance", {
   hue: integer("hue").notNull(),
   colour: text("colour"),
   logo: text("logo"),
+  timeZone: text("time_zone"),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" })
     .default(now)
     .$onUpdate(() => /* @__PURE__ */ new Date())

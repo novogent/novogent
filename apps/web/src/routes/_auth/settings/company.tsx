@@ -7,6 +7,7 @@ import { CompanyColour, CompanyLogo, CompanyName } from "@/components/company/ap
 import { useMoney } from "@/components/company/budget";
 import { LinkRow, ListGroup, Tile } from "@/components/settings/list";
 import { SettingsPage } from "@/components/settings/settings-page";
+import { CompanyTimeZone } from "@/components/settings/time-zone";
 import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/company")({
@@ -28,6 +29,7 @@ function CompanySettingsScreen() {
           <CompanyName />
           <CompanyColour />
           <CompanyLogo />
+          <CompanyTimeZone />
         </>
       ) : null}
       <Contents owner={owner} />

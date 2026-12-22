@@ -2,6 +2,7 @@ import type { CreateRoutineInput, Preset, Routine } from "@novogent/api/schemas/
 import {
   checkInput,
   createInput,
+  draftClock,
   draftProblem,
   draftWhen,
   describeWhen,
@@ -28,6 +29,7 @@ import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { Notice } from "@/components/states";
+import { useCompanyZone } from "@/lib/server-clock";
 import { client, orpc } from "@/utils/orpc";
 
 import { CheckField, Choices, Field } from "./controls";
@@ -64,8 +66,9 @@ export function NewRoutineSheet({
     staleTime: 10 * 60_000,
     meta: { ownErrorState: true },
   });
+  const company = useCompanyZone();
   const [view, setView] = useState<View>({ page: "pick" });
-  const [draft, setDraft] = useState<RoutineDraft>(() => ownDraft(Date.now()));
+  const [draft, setDraft] = useState<RoutineDraft>(() => ownDraft(Date.now(), company));
   const [failure, setFailure] = useState<string | null>(null);
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
   const create = useMutation({
@@ -97,10 +100,10 @@ export function NewRoutineSheet({
   const [draftFor, setDraftFor] = useState<string | null>(null);
   const start = (next: View, found: Preset | undefined) => {
     if (next.page === "own") {
-      setDraft(ownDraft(Date.now()));
+      setDraft(ownDraft(Date.now(), company));
       setDraftFor("own");
     } else if (next.page === "preset" && found) {
-      setDraft(presetDraft(found, Date.now(), startValues(next.key, found.fields)));
+      setDraft(presetDraft(found, Date.now(), company, startValues(next.key, found.fields)));
       setDraftFor(next.key);
     } else setDraftFor(null);
   };
@@ -175,7 +178,7 @@ export function NewRoutineSheet({
         ) : when ? (
           <p className="mb-2.5 text-center text-footnote text-ink-2" aria-live="polite">
             {t(`routines.form.footnote.${draft.result}`, {
-              schedule: describeWhen(when, words.words),
+              schedule: describeWhen(when, words.words, draftClock(draft, words.now)),
               name: botName,
             })}
           </p>

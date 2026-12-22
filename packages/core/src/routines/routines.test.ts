@@ -14,6 +14,7 @@ import {
   editDraft,
   nameFromInstruction,
   onceInstant,
+  draftClocks,
   ownDraft,
   parseCheck,
   presetDraft,
@@ -128,7 +129,7 @@ const topic = {
 
 test("a ready-made routine starts from Hermes's time and days, and needs its own fields filled", () => {
   const news = preset([topic]);
-  const draft = presetDraft(news, now, startValues("news-digest", news.fields));
+  const draft = presetDraft(news, now, "UTC", startValues("news-digest", news.fields));
   assert.deepEqual([draft.hour, draft.minute, draft.days], [18, 0, [1, 2, 3, 4, 5]]);
   assert.equal(draft.values.topic, "", "the English example is a placeholder, not a value");
   assert.equal(draftProblem(draft, { now, preset: news, needsInstruction: false }), "field");
@@ -151,7 +152,7 @@ test("a ready-made routine starts from Hermes's time and days, and needs its own
     text: "Drink water",
   });
   assert.deepEqual(presetNameSource("morning-brief", {}), { kind: "title" });
-  assert.equal(presetDraft(preset([], "one"), now).days.length, 1);
+  assert.equal(presetDraft(preset([], "one"), now, "UTC").days.length, 1);
 });
 
 test("the gallery shows the presets it knows, in its order, and only the ones Hermes offers", () => {
@@ -170,14 +171,18 @@ test("the gallery shows the presets it knows, in its order, and only the ones He
 
 test("a one-off drafted late in the evening starts at the next hour, tomorrow", () => {
   const late = Date.UTC(2026, 11, 17, 23, 30);
-  const draft = { ...ownDraft(late), instruction: "Send the invoices.", kind: "once" as const };
+  const draft = {
+    ...ownDraft(late, "UTC"),
+    instruction: "Send the invoices.",
+    kind: "once" as const,
+  };
   assert.equal(draft.onceDate, "2026-12-18");
   assert.equal(draft.hour, 0);
   assert.equal(draftProblem(draft, { now: late, needsInstruction: true }), null);
 });
 
 test("a routine in the person's own words needs the words, at least one day, and a time ahead", () => {
-  const draft = ownDraft(now);
+  const draft = ownDraft(now, "UTC");
   assert.equal(draftProblem(draft, { now, needsInstruction: true }), "instruction");
   const said = { ...draft, instruction: "Tell me if I need an umbrella." };
   assert.equal(draftProblem(said, { now, needsInstruction: true }), null);
@@ -269,6 +274,21 @@ test("editing sends only what changed, and keeps a schedule the form cannot say"
   assert.equal(asCard.result, "card");
 });
 
+test("a new routine is on the company's clock, and the form offers the reader's only when it differs", () => {
+  const company = "Europe/Istanbul";
+  readIn("America/New_York", () => {
+    const draft = { ...ownDraft(now, company), instruction: "Check the orders.", hour: 9 };
+    assert.equal(createInput(draft, { botId: "ada", name: "Orders" })?.timezone, company);
+    const whose = (edited?: Routine) =>
+      draftClocks(draft, company, now, edited).map((clock) => clock.whose);
+    assert.deepEqual(whose(), ["company", "mine"]);
+    assert.deepEqual(whose(routine({ timezone: "Asia/Tokyo" })), ["routine", "company", "mine"]);
+  });
+  readIn(company, () => {
+    assert.deepEqual(draftClocks(ownDraft(now, company), company, now), []);
+  });
+});
+
 test("editing a routine from another time zone keeps its clock until the person takes their own", () => {
   const theirs = routine({ timezone: "Europe/Istanbul" });
   readIn("America/New_York", () => {
@@ -298,7 +318,7 @@ test("editing a routine from another time zone keeps its clock until the person 
 
 test("a new routine is on the reader's clock", () => {
   readIn("America/New_York", () => {
-    const draft = { ...ownDraft(now), instruction: "Say hello." };
+    const draft = { ...ownDraft(now, readerZone()), instruction: "Say hello." };
     // 09:00 UTC is 04:00 in New York, so the next full hour is 05:00.
     assert.equal(draft.hour, 5);
     const input = createInput(draft, { botId: "ada", name: "Hello" });

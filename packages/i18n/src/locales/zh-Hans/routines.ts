@@ -142,7 +142,6 @@ export const routines: Translated = {
     atTime: "定点",
     otherClock: "这个时间按 {{zone}} 时区计算。换算成你的时间：{{time}}。",
     botClock: "这个时间按 Bot 自己的时区计算，可能和你的时间不同。",
-    ownClock: "使用我的时区",
     hourly: "每小时",
     once: "一次性",
     keep: "保持不变",

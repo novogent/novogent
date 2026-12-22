@@ -13,6 +13,8 @@ import { z } from "zod";
 
 import { testGrant, testPerson } from "../access/access.fixtures";
 import { authorityOf } from "../access/authority";
+import { writeTimeZone } from "../company/appearance";
+import { serverZone } from "../company/clock";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
@@ -166,18 +168,19 @@ test("an owner sets the check, the runs stay the member's, and the member may ta
   assert.deepEqual(await readdir(join(root, "ada", "scripts")), []);
 });
 
-test("a routine set up without a time zone runs on the asking person's clock", async () => {
+test("a routine set up without a time zone runs on the company's clock, not the asking person's", async () => {
   const zone = async (session: { context: Context }, extra = {}) => {
     await call(routinesRouter.create, { ...fields(), ...extra }, session);
     return job?.timezone;
   };
-  assert.equal(await zone(asBot()), undefined, "nothing is known of the person's clock yet");
+  assert.equal(await zone(asBot()), serverZone(), "the server's until the owner picks one");
   await store.db
     .insert(userAppearance)
     .values({ userId: "owner", deviceTimeZone: "America/New_York" });
-  assert.equal(await zone(asBot()), "America/New_York");
+  await writeTimeZone(store.db, "owner", "Europe/Istanbul");
+  assert.equal(await zone(asBot()), "Europe/Istanbul");
+  assert.equal(await zone(as(member)), "Europe/Istanbul");
   assert.equal(await zone(asBot(), { timezone: "Asia/Tokyo" }), "Asia/Tokyo");
-  assert.equal(await zone(as(member)), undefined);
 });
 
 test("a Bot in an owner's turn sets a check only while its own commands run on the server", async () => {

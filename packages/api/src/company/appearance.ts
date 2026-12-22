@@ -54,6 +54,15 @@ export async function writeName(
   return readAppearance(db);
 }
 
+/** The owner's choice of the company's time zone. */
+export async function writeTimeZone(db: Database, userId: string, timeZone: string): Promise<void> {
+  await readAppearance(db);
+  await db
+    .update(companyAppearance)
+    .set({ timeZone, updatedBy: userId, updatedAt: new Date() })
+    .where(eq(companyAppearance.id, APPEARANCE_ID));
+}
+
 /** The owner's choice of the company's colour; the logo stays. */
 export async function writeAppearance(
   db: Database,

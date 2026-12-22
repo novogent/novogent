@@ -1,7 +1,25 @@
 import { runRoutineAction } from "./ability-dispatch";
 import { BindingError } from "./bindings";
 import { directoryParts, type CompanySource } from "./installations";
+import { readPolicy } from "./policy";
 import { reviewOf, REVIEWS } from "./reports";
+
+/** Moves Novogent's reviews from the clock of `from` to that of `to`; one on another clock stays. */
+export async function moveReviews(source: CompanySource, from: string, to: string) {
+  const { reviewBot } = (await readPolicy(source.db)).policy;
+  if (!reviewBot || from === to) return;
+  const listed = await runRoutineAction(source, reviewBot, { op: "list" });
+  if (listed.op !== "list") throw new BindingError("unreachable");
+  for (const { job } of listed.value.jobs) {
+    if (!reviewOf(job) || job.timezone !== from) continue;
+    const moved = await runRoutineAction(source, reviewBot, {
+      op: "update",
+      routineId: job.id,
+      timezone: to,
+    });
+    if (moved.op !== "update") throw new BindingError("unreachable");
+  }
+}
 
 /** At startup only reword existing reviews. No policy change means no move or creation. */
 export async function rewordReviews(source: CompanySource) {

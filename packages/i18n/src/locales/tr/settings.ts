@@ -63,6 +63,10 @@ export const settings: Catalog["settings"] = {
     nameHint: "Menülerde, çalışma alanı simgesinin yanında ve Çalışma alanı sayfasında görünür.",
     nameFailed: "Ad kaydedilmedi. Yeniden dene.",
     saveName: "Adı kaydet",
+    timeZone: "Saat dilimi",
+    timeZoneNote:
+      "Yeni rutinler ve haftalık raporlar bu saate göre çalışır. Mevcut rutinler kendi saatinde kalır.",
+    timeZoneFailed: "Saat dilimi kaydedilmedi. Yeniden dene.",
     contents: "Bu çalışma alanında",
     teams: "Ekipler",
     budget: "Bütçe",
@@ -144,6 +148,7 @@ export const settings: Catalog["settings"] = {
     note: "Saatler bu saate göre gösterilir ve ayarlanır.",
     device: "Otomatik ({{zone}})",
     server: "Sunucunun saati",
+    company: "Çalışma alanının saati",
   },
   signOut: "Çıkış yap",
   signingOut: "Çıkış yapılıyor…",

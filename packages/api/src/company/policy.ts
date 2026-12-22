@@ -354,7 +354,7 @@ export async function changePolicy(
 export async function applyHomePolicy(
   hub: HermesHub,
   members: readonly { name: string; botId: string }[],
-  change: Pick<PolicyChange, "after" | "fields">,
+  change: Pick<PolicyChange, "after" | "fields"> & { zone: string },
   sectionsChanged = false,
 ): Promise<PolicyApplied> {
   if (change.fields.length === 0 && !sectionsChanged) return NOTHING_TO_APPLY;
@@ -385,7 +385,7 @@ export async function applyHomePolicy(
     await each(company.setEveryFileSnapshots(hub, change.after.fileSnapshots));
   if (change.fields.includes("reviewBot")) {
     const reviewer = members.find((item) => item.botId === change.after.reviewBot)?.name ?? null;
-    await each(syncReviews(hub, members, change.after.reviewBot).then(() => []));
+    await each(syncReviews(hub, members, change.after.reviewBot, change.zone).then(() => []));
     await each(company.keepCompanySkills(hub, reviewer));
   }
   if ((prompts || sectionsChanged) && written) await each(company.refreshEveryPrompt(hub));

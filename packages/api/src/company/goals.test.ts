@@ -7,16 +7,10 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 
 import { goalTitleSchema, goalUnitSchema } from "../schemas/company";
 import { botFolder } from "../schemas/files";
+import { weekFrom, weekStart } from "../schemas/time-zone";
 import { listAudit, undoChange } from "./audit";
 import { ToolRefusal } from "./desk";
-import {
-  GOALS_MAX_CHARS,
-  GoalDesk,
-  renderGoals,
-  reportArgs,
-  weekStart,
-  type GoalHermes,
-} from "./goals";
+import { GOALS_MAX_CHARS, GoalDesk, renderGoals, reportArgs, type GoalHermes } from "./goals";
 import type { Actor } from "@novogent/db/audit";
 
 let store: TestDatabase;
@@ -89,15 +83,13 @@ const revenue = {
   sourceFile: "finance/revenue.md",
 };
 
-test("a week begins on Monday at midnight on this machine's clock", () => {
-  const monday = new Date(2026, 10, 30).getTime();
-  assert.equal(weekStart(THURSDAY), monday);
-  assert.equal(weekStart(monday), monday);
-  assert.equal(
-    weekStart(monday - 1),
-    new Date(2026, 10, 23).getTime(),
-    "Sunday night is last week",
-  );
+test("a week begins on Monday at midnight on the named clock, across a clock change too", () => {
+  const monday = Date.parse("2026-10-26T00:00:00-04:00");
+  const zone = "America/New_York";
+  assert.equal(weekStart(Date.parse("2026-10-29T12:00:00Z"), zone), monday);
+  assert.equal(weekStart(monday, zone), monday);
+  assert.equal(weekStart(monday - 1, zone), Date.parse("2026-10-19T00:00:00-04:00"));
+  assert.equal(weekFrom(monday, 1, zone), Date.parse("2026-11-02T00:00:00-05:00"));
 });
 
 test("the Bots' goals list each goal and project by id, and stay within Hermes's section budget", () => {

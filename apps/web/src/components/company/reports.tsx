@@ -43,7 +43,7 @@ import {
 } from "@/components/shell/menu";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { ReadAloudButton } from "@/components/voice/read-aloud";
-import { useServerZone } from "@/lib/server-clock";
+import { useCompanyZone } from "@/lib/server-clock";
 import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
 
@@ -67,9 +67,9 @@ export function useReportWords() {
   const words = useRosterWords();
   const botName = useBotNames();
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const zone = useServerZone();
+  const zone = useCompanyZone();
   return useMemo(() => {
-    // The server's clock starts a week, so its first day is named there: a reader to the west would
+    // The company's clock starts a week, so its first day is named there: a reader to the west would
     // see the Sunday before.
     const day = dateFormat(language, { day: "numeric", month: "long", timeZone: zone });
     const kind = (value: ReportKind) => t(`company.reports.kind.${value}`);

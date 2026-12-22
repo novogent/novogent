@@ -14,6 +14,7 @@ import { recordAuthority } from "../access/authority";
 import { startNotifications } from "../push/notifier";
 import type { NoteFact } from "../schemas/notifications";
 import type { RuleProposed, Rules, RuleSaved } from "../schemas/rules";
+import { writeTimeZone } from "./appearance";
 import { undoChange } from "./audit";
 import type { Run } from "./callbacks";
 import { executePlugin } from "./channel";
@@ -131,14 +132,15 @@ const versionOf = async (id: string) =>
 const context = () => decisionDesk({ db: store.db, hermes: server().hermes });
 const person = (id: string) => ({ kind: "person" as const, id });
 
-test("a turn's note names the time zone its person reads in, and the kept copy never does", async () => {
-  assert.doesNotMatch(await note("mert"), /time zone/);
+test("a turn's note names the company's time zone and its person's, and the kept copy names none", async () => {
+  await writeTimeZone(store.db, "olga", "Europe/Istanbul");
+  assert.match(await note("mert"), /works in the time zone Europe\/Istanbul/);
+  assert.doesNotMatch(await note("mert"), /reads and writes times/);
   await store.db.insert(userAppearance).values({ userId: "mert", timeZone: "Asia/Tokyo" });
   const { text, helper, copy } = await notes("mert");
-  assert.match(text, /time zone Asia\/Tokyo/);
-  assert.match(helper, /time zone Asia\/Tokyo/);
-  assert.doesNotMatch(copy, /Asia/);
-  assert.doesNotMatch(await note("selin"), /time zone/);
+  for (const each of [text, helper]) assert.match(each, /Istanbul[^]*times in Asia\/Tokyo/);
+  assert.doesNotMatch(copy, /Asia|Istanbul/);
+  assert.doesNotMatch(await note("selin"), /Asia/);
 });
 
 test("a person's own rule reaches their turns only and leaves no trace for others", async () => {

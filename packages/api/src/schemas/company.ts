@@ -1,5 +1,6 @@
 import { botIdSchema } from "@novogent/api/schemas/bots";
 import { pictureSchema } from "@novogent/api/schemas/picture";
+import { timezoneSchema } from "@novogent/api/schemas/time-zone";
 import { BOT_HUES } from "@novogent/tokens";
 import { z } from "zod";
 
@@ -105,6 +106,12 @@ export type CompanyLook = z.infer<typeof companyLookSchema>;
 
 /** The owner's name for the company, or null to take it away. */
 export const nameInputSchema = z.object({ name: companyNameSchema.nullable() });
+
+/** The time zone the company's weeks, reviews and new routines are on. */
+export const timeZoneInputSchema = z.object({ timeZone: timezoneSchema });
+
+/** The server's time zone, and the company's, which is the server's until the owner picks one. */
+export const clockSchema = z.object({ zone: z.string(), company: z.string() });
 
 /** The owner's new logo for the company, or null to show its initial on its colour again. */
 export const logoInputSchema = z.object({ logo: pictureSchema.nullable() });

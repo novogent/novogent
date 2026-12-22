@@ -11,7 +11,7 @@ import type {
 } from "@novogent/api/schemas/routines";
 
 import { dayKey, isZone, readerZone, wallClock, zonedInstant } from "../reader-clock.ts";
-import { EVERY_DAY, normalizeDays, routineClock, zoneLabel } from "./words.ts";
+import { EVERY_DAY, normalizeDays, routineClock, zoneCity, zoneLabel } from "./words.ts";
 
 // The new-routine and edit forms as data, shared by every client: what the person has picked so
 // far, whether it can be saved, and the API input it becomes.
@@ -97,24 +97,62 @@ export function draftClock(
   if (draft.kind !== "time" && draft.kind !== "once") return null;
   if (draft.zone === null) return routine && !routineClock(routine, now) ? null : "bot";
   const city = zoneLabel(draft.zone, now);
-  if (!city) return null;
-  const day = draft.kind === "once" ? draft.onceDate : dayKey(now, draft.zone);
-  return { city, at: onceInstant(day, draft.hour, draft.minute, draft.zone) };
+  return city ? { city, at: draftInstant(draft, now) } : null;
 }
 
-const blank = (now: number): RoutineDraft => {
+/** The instant the draft's time stands for: on its day, or today for one that repeats. */
+export function draftInstant(draft: RoutineDraft, now: number): number {
+  const zone = draftZone(draft);
+  const day = draft.kind === "once" ? draft.onceDate : dayKey(now, zone);
+  return onceInstant(day, draft.hour, draft.minute, zone);
+}
+
+/** A clock the draft's time can be on; null is the Bot's own, which the form only keeps. */
+export interface DraftClock {
+  whose: "routine" | "bot" | "company" | "mine";
+  zone: string | null;
+  city: string;
+}
+
+/**
+ * The clocks to choose from for the draft's time: the one the edited `routine` has, the company's
+ * and the reader's, each only where it differs from the reader's. Empty when none does.
+ */
+export function draftClocks(
+  draft: RoutineDraft,
+  company: string,
+  now: number,
+  routine?: Routine,
+): DraftClock[] {
+  if (draft.kind !== "time" && draft.kind !== "once") return [];
+  const clocks: DraftClock[] = [];
+  if (routine && draft.kind === "time") {
+    const zone = routine.timezone;
+    if (zone === null) {
+      if (routineClock(routine, now) === "bot") clocks.push({ whose: "bot", zone, city: "" });
+    } else if (zone !== company && zoneLabel(zone, now))
+      clocks.push({ whose: "routine", zone, city: zoneCity(zone) });
+  }
+  if (zoneLabel(company, now))
+    clocks.push({ whose: "company", zone: company, city: zoneCity(company) });
+  if (clocks.length === 0) return [];
+  const mine = readerZone();
+  return [...clocks, { whose: "mine", zone: mine, city: zoneCity(mine) }];
+}
+
+const blank = (now: number, zone: string = readerZone()): RoutineDraft => {
   const next = now + 60 * 60_000;
   return {
     instruction: "",
     values: {},
     kind: "time",
-    hour: wallClock(next).h,
+    hour: wallClock(next, zone).h,
     minute: 0,
     days: [...EVERY_DAY],
     everyHours: 3,
     // The day of that next hour, so a draft opened after 23:00 starts tomorrow, not in the past.
-    onceDate: dayKey(next),
-    zone: readerZone(),
+    onceDate: dayKey(next, zone),
+    zone,
     channels: [],
     check: "",
     result: "card",
@@ -122,19 +160,23 @@ const blank = (now: number): RoutineDraft => {
   };
 };
 
-/** A routine in the person's own words, starting at the next full hour, every day. */
-export const ownDraft = (now: number): RoutineDraft => blank(now);
+/** A routine in the person's own words on the company's clock, from its next full hour, every day. */
+export const ownDraft = (now: number, company: string): RoutineDraft => blank(now, company);
 
-/** A ready-made routine with Hermes's defaults; `defaults` replaces a field's default text. */
+/**
+ * A ready-made routine with Hermes's defaults on the company's clock; `defaults` replaces a
+ * field's default text.
+ */
 export function presetDraft(
   preset: Preset,
   now: number,
+  company: string,
   defaults: Record<string, string> = {},
 ): RoutineDraft {
   const values: Record<string, string> = {};
   for (const field of preset.fields) values[field.name] = defaults[field.name] ?? field.default;
   return {
-    ...blank(now),
+    ...blank(now, company),
     values,
     hour: preset.time?.hour ?? 8,
     minute: preset.time?.minute ?? 0,

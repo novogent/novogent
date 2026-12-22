@@ -13,7 +13,7 @@ import {
   type ReviewKind,
 } from "../schemas/reports";
 import { BindingError } from "./bindings";
-import { serverZone } from "./clock";
+
 import { CompanyDesk } from "./desk";
 import { EVERY_DAY, executeRoutine } from "./routine-actions";
 
@@ -113,12 +113,14 @@ export function namedReview(job: { prompt?: string | null; name?: string | null 
 }
 
 /** Publication has verified this home's complete roster, including a companion awaiting admission.
- * Reconcile marked routines only within that roster. A person's own schedule stays intact.
+ * Reconcile marked routines only within that roster. A person's own schedule stays intact. `zone`
+ * is the company's, whose week a new review looks back on.
  */
 export async function syncReviews(
   hub: HermesHub,
   members: readonly { name: string; botId: string }[],
   reviewBot: string | null,
+  zone: string,
 ): Promise<void> {
   const owner = members.find((member) => member.botId === reviewBot);
   if (reviewBot && !owner) throw new BindingError("mismatch");
@@ -155,8 +157,7 @@ export async function syncReviews(
               minute: review.minute,
               days: review.days ?? EVERY_DAY,
             },
-            // A review looks back on the company's week, which the server's clock counts.
-            timezone: serverZone(),
+            timezone: zone,
             channels: [],
             result: "card",
           },

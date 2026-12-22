@@ -5,6 +5,7 @@ import { botIdSchema } from "./bots";
 import type { Ask } from "./chat";
 import { routineIdSchema } from "./routines";
 import type { RuleScope } from "./rules";
+import { isZone, wallClock } from "./time-zone";
 
 const base64url = (bytes: number) =>
   z
@@ -51,31 +52,14 @@ export const quietHoursSchema = z
   .refine((hours) => hours.start !== hours.end, "Quiet hours start and end at different times");
 export type QuietHours = z.infer<typeof quietHoursSchema>;
 
-/** Minutes after midnight on the wall clock of `timeZone`; null for a zone the runtime lacks. */
-function wallMinutes(at: number, timeZone: string): number | null {
-  try {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(new Date(at));
-    const hour = Number(parts.find((part) => part.type === "hour")?.value);
-    const minute = Number(parts.find((part) => part.type === "minute")?.value);
-    return Number.isFinite(hour) && Number.isFinite(minute) ? hour * 60 + minute : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Quiet hours with the zone the person reads in now, whose clock they are on. */
 export type ClockedQuietHours = QuietHours & { timeZone: string };
 
 /** Whether `at` falls inside the quiet hours; they may run past midnight. */
 export function inQuietHours(hours: ClockedQuietHours | null, at: number): boolean {
-  if (!hours) return false;
-  const now = wallMinutes(at, hours.timeZone);
-  if (now === null) return false;
+  if (!hours || !isZone(hours.timeZone)) return false;
+  const { h, mi } = wallClock(at, hours.timeZone);
+  const now = h * 60 + mi;
   return hours.start < hours.end
     ? now >= hours.start && now < hours.end
     : now >= hours.start || now < hours.end;

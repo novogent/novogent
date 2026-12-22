@@ -148,7 +148,6 @@ export const routines: Translated = {
     atTime: "Vào giờ cố định",
     otherClock: "Đây là giờ theo múi giờ {{zone}}. Theo giờ của bạn là {{time}}.",
     botClock: "Đây là giờ theo múi giờ riêng của Bot, có thể khác giờ của bạn.",
-    ownClock: "Dùng giờ của tôi",
     hourly: "Hằng giờ",
     once: "Một lần",
     keep: "Giữ nguyên",
