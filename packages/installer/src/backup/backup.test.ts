@@ -345,11 +345,12 @@ test("a gateway heartbeat cannot hide a new message in the same WAL", async (t) 
   const db = new DatabaseSync(file);
   try {
     db.exec(
-      "PRAGMA journal_mode=WAL;CREATE TABLE gateway_heartbeats(pid INTEGER);CREATE TABLE messages(body TEXT)",
+      "PRAGMA journal_mode=WAL;CREATE TABLE gateway_heartbeats(pid INTEGER);CREATE TABLE hosted_room_driver_leases(expires_at REAL);CREATE TABLE messages(body TEXT)",
     );
     const mark = () => recoveryMark(sample.hermes, sample.workspace);
     const before = await mark();
     db.exec("INSERT INTO gateway_heartbeats VALUES(42)");
+    db.exec("INSERT INTO hosted_room_driver_leases VALUES(1.5)");
     assert.equal(await mark(), before);
     db.exec("INSERT INTO messages VALUES('message')");
     assert.notEqual(await mark(), before);

@@ -77,9 +77,14 @@ export async function fileDigest(file: string) {
   return hash.digest("hex");
 }
 
-// Hermes writes gateway_heartbeats into state.db even when no session has changed, and its cron
-// ticker rewrites a database's file every minute without changing a row. Read the committed rows,
-// including WAL writes, in a single read transaction.
+// Hermes renews these in state.db every few seconds while nothing else changes.
+const RENEWED_TABLES: ReadonlySet<string> = new Set([
+  "gateway_heartbeats",
+  "hosted_room_driver_leases",
+]);
+
+// Hermes's cron ticker also rewrites a database's file every minute without changing a row. Read
+// the committed rows, including WAL writes, in a single read transaction.
 function databaseDigest(path: string) {
   const db = new DatabaseSync(path, { readOnly: true });
   const digest = createHash("sha256");
@@ -92,7 +97,7 @@ function databaseDigest(path: string) {
       if (typeof name !== "string" || typeof sql !== "string") return invalidBackup();
       digest.update(JSON.stringify([name, sql]));
       // Virtual indexes are derived. Their backing tables are included in sqlite_schema.
-      if (name === "gateway_heartbeats" || /^CREATE VIRTUAL TABLE/i.test(sql)) continue;
+      if (RENEWED_TABLES.has(name) || /^CREATE VIRTUAL TABLE/i.test(sql)) continue;
       const rows = db.prepare('SELECT * FROM "' + name.replaceAll('"', '""') + '"');
       rows.setReadBigInts(true);
       for (const row of rows.iterate()) {
