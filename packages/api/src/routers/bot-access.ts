@@ -7,6 +7,7 @@ import {
   writeAccessIn,
   writeLinkIn,
 } from "@novogent/auth/bot-access";
+import { readLimits, writeReachIn } from "@novogent/auth/bot-reach";
 import type { Database } from "@novogent/db";
 import type { Tx } from "@novogent/db/audit";
 
@@ -16,6 +17,7 @@ import {
   accessStateSchema,
   setAccessInputSchema,
   setLinkInputSchema,
+  setReachInputSchema,
   type AccessState,
 } from "../schemas/bot-access";
 
@@ -25,6 +27,7 @@ import {
 const state = async (db: Database): Promise<AccessState> => ({
   grants: await readGrants(db),
   links: await readLinks(db),
+  limits: await readLimits(db),
 });
 
 async function change(
@@ -56,6 +59,20 @@ export const botAccessRouter = {
         writeAccessIn(tx, context.actor, { userId, botId }, rights, { expected }),
       );
       // Ahead of the second person's first message, which waits for it and is refused without it.
+      void requireApart(context, botId).catch(() => undefined);
+      return next;
+    }),
+
+  /** Sets what a Bot may use in conversations; its routines and cards keep everything. */
+  setReach: signedInOwnerProcedure
+    .input(setReachInputSchema)
+    .output(accessStateSchema)
+    .errors(ERRORS)
+    .handler(async ({ context, input: { botId, reach, expected }, errors }) => {
+      const next = await change(context.db, errors, (tx) =>
+        writeReachIn(tx, context.actor, botId, reach, { expected }),
+      );
+      // A turn that runs now follows it as soon as Hermes has it; the next one waits for that.
       void requireApart(context, botId).catch(() => undefined);
       return next;
     }),

@@ -28,6 +28,7 @@ import {
   type ScanMark,
   type SecretMark,
 } from "../company/decision-mark";
+import { previewFiles } from "../files/previews";
 import { readNote } from "../lookout/mark";
 import type {
   Ask,
@@ -486,15 +487,18 @@ function unbridged(row: TranscriptRow): TranscriptRow {
   return call ? { ...row, name: call.name, args: call.arguments ?? {}, labels: null } : row;
 }
 
-/** A Bot's message with the files its reply hands over taken out of its words. */
+/** A Bot's message with the files its reply hands over taken out of its words, and those it draws. */
 export async function withDeliverables(
   item: HistoryItem,
   install: HermesInstall,
   bot: BotConnection,
 ): Promise<HistoryItem> {
-  if (item.kind !== "message" || item.role !== "assistant") return item;
+  if (item.kind !== "message" || (item.role !== "assistant" && item.via !== "routine")) return item;
+  const previews = previewFiles(item.text).map((file) => ({ file, path: file }));
+  const shown = previews.length ? { ...item, previews } : item;
+  if (item.role !== "assistant") return shown;
   const { text, files } = await deliverables.findDeliverables(install, bot, item.text);
-  return files.length ? { ...item, text, files } : item;
+  return files.length ? { ...shown, text, files } : shown;
 }
 
 /**

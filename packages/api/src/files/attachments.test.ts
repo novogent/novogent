@@ -14,6 +14,7 @@ import {
   attachmentCommand,
   transferAttachment,
 } from "./attachments";
+import { stagedPath } from "./refs";
 
 test("the selected home stages a multi-frame file and an image only in the selected topic", async (t) => {
   const { db, owner, installations, connect, second, roster } = await enrollmentFixture(t);
@@ -26,8 +27,8 @@ test("the selected home stages a multi-frame file and an image only in the selec
     hermes: installations.resolve,
     trustedOrigins: [],
   };
-  const [, other] = await roster();
-  assert.ok(other);
+  const [one, other] = await roster();
+  assert.ok(one && other);
   const calls: string[] = [];
   const topic = "topic-1";
   await testConversation(db, owner.user.id, other.id, topic);
@@ -54,15 +55,18 @@ test("the selected home stages a multi-frame file and an image only in the selec
   const upload = (file: File) =>
     call(appRouter.bots.upload, { botId: other.id, topic, file }, { context });
   const file = await upload(new File([content], "report.txt", { type: "text/plain" }));
-  assert.deepEqual(file, { kind: "file", name: "report.txt", ref: "@file:report.txt" });
+  assert.ok(file.kind === "file" && file.name === "report.txt");
+  const chat = { botId: other.id, topic };
+  assert.equal(stagedPath(context, chat, file.ref), "@file:report.txt");
+  for (const elsewhere of [{ botId: other.id }, { botId: one.id, topic }])
+    assert.throws(() => stagedPath(context, elsewhere, file.ref), /Attach the file again/);
+  assert.throws(() => stagedPath(context, chat, "@file:report.txt"), /Attach the file again/);
   const image = await upload(new File([content.slice(-3)], "a.png", { type: "image/png" }));
-  assert.deepEqual(image, {
-    kind: "image",
-    path: "a.png",
-    mime: "image/png",
-    name: "a.png",
-    ref: null,
-  });
+  assert.ok(image.kind === "image");
+  assert.deepEqual(
+    { ...image, path: stagedPath(context, chat, image.path) },
+    { kind: "image", path: "a.png", mime: "image/png", name: "a.png", ref: null },
+  );
   assert.deepEqual(calls, ["report.txt", "a.png"]);
 });
 

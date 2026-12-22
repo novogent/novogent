@@ -408,7 +408,11 @@ export async function discoverActions(
     if (asks === "person" && !access.person) return A_PERSONS;
     if (access.unasked && !UNASKED_READS.has(name)) return NOBODY_ASKED;
     const need =
-      policy.rule === "bot" ? policy.need : policy.rule === "chat" ? "message" : undefined;
+      policy.rule === "bot"
+        ? policy.need
+        : ["chat", "screen"].includes(policy.rule)
+          ? "message"
+          : undefined;
     return need && access.bots(need).size === 0 ? NO_RIGHT : null;
   });
 }

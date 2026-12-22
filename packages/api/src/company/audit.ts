@@ -9,6 +9,7 @@ import {
   writeLinkIn,
   type BotRights,
 } from "@novogent/auth/bot-access";
+import { BOT_REACH, FULL_REACH, writeReachIn } from "@novogent/auth/bot-reach";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
@@ -22,6 +23,7 @@ import { budgetValuesSchema, type BudgetScope } from "../schemas/budget";
 import {
   AUDIT_SUBJECTS,
   botRightsSchema,
+  chatReachSchema,
   appRecordValuesSchema,
   appValuesSchema,
   goalValuesSchema,
@@ -291,6 +293,13 @@ export async function listAudit(
           ...linkOfRecord(entry.subjectId),
           allowed: linkValues.safeParse(entry.after).data?.allowed === true,
         };
+      case BOT_REACH:
+        return {
+          ...base,
+          subject: "botReach",
+          botId: entry.subjectId,
+          after: chatReachSchema.catch({ ...FULL_REACH }).parse(entry.after),
+        };
       case SHARED_CONVERSATION: {
         const { before, after } = sharedValues.parse({ before: entry.before, after: entry.after });
         const nameOf = (id: string) => people.get(`person:${id}`);
@@ -428,6 +437,7 @@ export type UndoneChange =
   | { subject: "owner" }
   | { subject: "botAccess" }
   | { subject: "botLink" }
+  | { subject: "botReach"; botId: string }
   | { subject: "view" }
   | { subject: "app"; name: string }
   | { subject: "appRecord" };
@@ -443,7 +453,10 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       if (!entry || !(AUDIT_SUBJECTS as readonly string[]).includes(entry.subject))
         throw new EntryNotFound(id);
       // Who may do what is an owner's own decision, on their own device (ADR-029).
-      if (actor.kind === "bot" && ["owner", BOT_ACCESS, BOT_LINK].includes(entry.subject))
+      if (
+        actor.kind === "bot" &&
+        ["owner", BOT_ACCESS, BOT_LINK, BOT_REACH].includes(entry.subject)
+      )
         throw new ORPCError("FORBIDDEN", {
           message: "Only an owner on their own device does this.",
         });
@@ -517,6 +530,18 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           },
         );
         return { subject: "botLink" };
+      }
+      if (entry.subject === BOT_REACH) {
+        const back = chatReachSchema.safeParse(entry.before);
+        if (!back.success) throw new NotUndoable(id);
+        const botId = entry.subjectId;
+        await writeReachIn(tx, actor, botId, back.data, { undoes: entry.id }).catch(
+          (error: unknown) => {
+            if (error instanceof AccessTargetNotFound) throw new NotUndoable(id);
+            throw error;
+          },
+        );
+        return { subject: "botReach", botId };
       }
       if (entry.subject === "view") {
         await restoreViewIn(tx, actor, entry.subjectId, viewValues(entry.before), entry.id).catch(

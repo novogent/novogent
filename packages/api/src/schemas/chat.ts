@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { botIdSchema, busyInputSchema } from "./bots";
 import { connectionOperationSchema } from "./connections";
+import { previewRefSchema } from "./file-ref";
 import { cardIdSchema } from "./hub";
 import { lookoutNoteSchema } from "./lookout";
 import { thinkingSchema } from "./models";
@@ -393,6 +394,8 @@ export const chatEventSchema = z.discriminatedUnion("type", [
       .array(z.object({ kind: z.enum(["image", "file"]), name: z.string() }))
       .optional(),
   }),
+  /** Where a file the reply names in a `::preview` line is read; it arrives before that line. */
+  previewRefSchema.extend({ type: z.literal("preview") }),
   /** Stored history may have changed out of sight (a reconnect, a turn from another app). */
   z.object({ type: z.literal("refresh") }),
   /**
@@ -405,15 +408,17 @@ export const chatEventSchema = z.discriminatedUnion("type", [
 export type ChatEvent = z.infer<typeof chatEventSchema>;
 
 /**
- * A file that came with a message. Images are served by `files.image`; another file kept in the
- * working folder is a file of the folder, and one Hermes staged is served by `files.attachment`.
+ * A file that came with a message. Images are served by `files.image`, any other file by
+ * `files.attachment`.
  */
 export const attachmentSchema = z.object({
   /** A voice note is `audio`: its recording plays through `files.audio`. */
   kind: z.enum(["image", "file", "audio"]),
   name: z.string(),
-  /** Hermes stages attachments under the profile or the working folder's .hermes/attachments/. */
+  /** Its address, signed for the conversation (`files.attachment`). */
   path: z.string(),
+  /** Its path inside the working folder, for a reader who browses it. */
+  folderPath: z.string().optional(),
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
 
@@ -474,6 +479,8 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
     attachments: z.array(attachmentSchema).optional(),
     /** Files a Bot's reply hands over, taken out of its `text`. */
     files: z.array(deliverableSchema).optional(),
+    /** Where the files its `::preview` lines name are read, by the name in the line. */
+    previews: z.array(previewRefSchema).optional(),
     reactions: z.array(z.object({ emoji: z.string(), author: z.string() })).optional(),
     /** The person who wrote a `user` message, from the label the Bot saw on it. */
     author: authorSchema.optional(),

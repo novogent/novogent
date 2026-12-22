@@ -1,5 +1,6 @@
 import {
   BOT_RIGHTS,
+  CHAT_REACH,
   POLICY_FIELDS,
   type AuditEntry,
   type AuditSubject,
@@ -110,6 +111,11 @@ export function useChangeLines() {
         ? t("company.changes.link", names)
         : t("company.changes.linkRemoved", names);
     }
+    if (entry.subject === "botReach")
+      return t(entry.undoes ? "company.changes.reachUndo" : "company.changes.reach", {
+        name,
+        bot: botName(entry.botId),
+      });
     if (entry.subject === "sharedConversation") {
       if (entry.left !== null)
         return t("company.changes.sharedLeft", {
@@ -217,6 +223,13 @@ export function useChangeLines() {
       return BOT_RIGHTS.filter((right) => entry.after[right])
         .map((right) => t(`company.access.rights.${right}`))
         .join(" · ");
+    if (entry.subject === "botReach")
+      return t("company.changes.reachValues", {
+        parts:
+          CHAT_REACH.filter((part) => entry.after[part])
+            .map((part) => t(`company.access.reach.${part}`))
+            .join(" · ") || t("company.access.reach.none"),
+      });
     if (entry.subject === "hermesSetting")
       return t("company.changes.hermesSettingValues", {
         before: settingValue(entry.before),
@@ -304,6 +317,9 @@ export function useUndoChange() {
         // The person looking may have lost or regained a Bot, which every screen can show.
         void queryClient.invalidateQueries();
         toast(t("company.changes.undoneAccessToast"));
+      } else if (result.subject === "botReach") {
+        void queryClient.invalidateQueries();
+        toast(t("company.changes.undoneReachToast"));
       } else if (result.subject === "owner") {
         // Whoever the undo made a member again may be the person looking; every screen rereads.
         void queryClient.invalidateQueries();

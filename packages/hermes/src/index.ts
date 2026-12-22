@@ -95,6 +95,7 @@ export type {
 export { storedToolCall } from "./tool-rows";
 export * as answerStyles from "./answer-style";
 export * as apart from "./apart";
+export * as reach from "./reach";
 export * as mcp from "./mcp";
 export * as connections from "./connectors";
 export * as vault from "./vault";

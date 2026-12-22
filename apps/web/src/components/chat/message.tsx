@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { useDownload } from "@/components/files/shared";
 import { VoiceNote } from "@/components/voice/voice-note";
@@ -106,24 +105,29 @@ function Reactions({
 const attached =
   "inline-flex h-11 max-w-full items-center gap-2 rounded-xl bg-fill-1 px-3 text-footnote";
 
-// A companion returns a file grant scoped to the current connection.
-const chatGrant = z.uuid();
-const STAGED = /^(?:\/|[A-Za-z]:[\\/]|\.hermes\/attachments\/)/;
-
 /**
  * A file the person sent with a message: in a Bot's chat it opens in the panel (the side panel when
  * wide, the drawer on a phone); where there is no panel it downloads.
  */
-function AttachedFile({ botId, name, path }: { botId: string; name: string; path: string }) {
+function AttachedFile({
+  botId,
+  name,
+  path,
+  folderPath,
+}: {
+  botId: string;
+  name: string;
+  path: string;
+  folderPath: string | undefined;
+}) {
   const { t } = useTranslation();
   const beside = usePanelFile();
   const download = useChatFileDownload(botId);
   const folderDownload = useDownload();
   const busy = download.isPending || folderDownload.isPending;
-  const file: PanelFile =
-    STAGED.test(path) || chatGrant.safeParse(path).success
-      ? { kind: "chat", door: "attachment", path, name, size: null }
-      : { kind: "folder", path };
+  const file: PanelFile = folderPath
+    ? { kind: "folder", path: folderPath }
+    : { kind: "chat", door: "attachment", path, name, size: null };
   return (
     <button
       type="button"
@@ -267,7 +271,12 @@ export const UserMessage = memo(function UserMessage({
           {files.map((file) => (
             <li key={file.name} className="max-w-52">
               {"path" in file ? (
-                <AttachedFile botId={botId} name={file.name} path={file.path} />
+                <AttachedFile
+                  botId={botId}
+                  name={file.name}
+                  path={file.path}
+                  folderPath={file.folderPath}
+                />
               ) : (
                 <span className={attached}>
                   <FileText aria-hidden className="size-4 shrink-0 text-accent" />

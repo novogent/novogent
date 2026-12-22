@@ -1,9 +1,9 @@
 import { BOT_FILE_MAX_BYTES } from "../schemas/bots";
 import { isPortrait } from "../schemas/picture";
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, sep } from "node:path";
 import { isFolderPath } from "../schemas/folder-path";
 import { randomUUID } from "node:crypto";
-import { stat } from "node:fs/promises";
+import { realpath, stat } from "node:fs/promises";
 
 import {
   deliverables,
@@ -20,6 +20,7 @@ import { z } from "zod";
 import { BindingError } from "../company/bindings";
 import { readUserText, toHistoryItems } from "../live/mapping";
 import { deliverableSchema, type ChatEvent, type HistoryItem, type Upload } from "../schemas/chat";
+import { topicIdSchema } from "../schemas/topics";
 import { CHUNK_BYTES, chunkText, digest } from "./attachments";
 
 const published = deliverableSchema
@@ -29,10 +30,15 @@ const handed = z.array(published);
 export const fileDoor = z.enum(["image", "attachment", "deliverable", "audio", "preview"]);
 export type FileDoor = z.infer<typeof fileDoor>;
 export const fileQuery = z.discriminatedUnion("door", [
-  z.strictObject({ door: z.literal("handed") }),
+  z.strictObject({ door: z.literal("handed"), topic: topicIdSchema.nullable() }),
   z.strictObject({ door: z.literal("portrait") }),
   z.strictObject({ door: z.literal("archive") }),
-  z.strictObject({ door: fileDoor, path: z.string().min(1).max(4096) }),
+  z.strictObject({
+    door: fileDoor,
+    path: z.string().min(1).max(4096),
+    before: z.int().nonnegative().optional(),
+    folder: z.literal(false).optional(),
+  }),
 ]);
 export type FileQuery = z.infer<typeof fileQuery>;
 export const dataChunk = z.strictObject({ offset: z.int().nonnegative(), data: chunkText });
@@ -55,11 +61,12 @@ export const fileSummary = z.strictObject({
   mime: z.string().max(128),
 });
 
-export async function offers(hub: HermesHub, bot: BotConnection) {
+/** The files the Bot handed over in one conversation: a topic, or the Bot Chat for null. */
+export async function offers(hub: HermesHub, bot: BotConnection, topic: string | null) {
   // Listing the Files page must not start a conversation.
-  const chat = (await readRosterProfile(bot))?.canonical_session;
-  if (!chat) return [];
-  const session = chat.resolved_id ?? chat.id;
+  const chat = topic === null ? (await readRosterProfile(bot))?.canonical_session : null;
+  const session = topic ?? chat?.resolved_id ?? chat?.id;
+  if (!session) return [];
   const page = await bot.transcript(session, { limit: 300 });
   const found = new Map<string, deliverables.Deliverable & { at: number | null }>();
   for (const item of page.rows.flatMap(toHistoryItems)) {
@@ -80,12 +87,37 @@ function stagedPath(bot: BotConnection, path: string) {
     : null;
 }
 
+/** A file is written before the message that names it is stored, on the same computer's clock. */
+const WRITTEN_SLACK_MS = 10_000;
+
+export interface OfferLimits {
+  /** Refuses a file written after this (ms): its name may hold another conversation's work now. */
+  before?: number;
+  /** `false` refuses the working folder, except what people sent there. */
+  folder?: false;
+}
+
+async function withinLimits(bot: BotConnection, path: string, { before, folder }: OfferLimits) {
+  if (before === undefined && folder === undefined) return;
+  const named = isAbsolute(path) || !bot.workspace ? path : join(bot.workspace, path);
+  if (before !== undefined && (await stat(named)).mtimeMs > before + WRITTEN_SLACK_MS)
+    throw new deliverables.DeliverableRefused("written since it was named");
+  if (folder === undefined || !bot.workspace) return;
+  const [real, root] = await Promise.all([realpath(named), realpath(bot.workspace)]);
+  if (isInside(real, root) && !isInside(real, join(root, ".hermes", "attachments")))
+    throw new deliverables.DeliverableRefused("the working folder is off in conversations");
+}
+
+const isInside = (path: string, folder: string) => path.startsWith(folder + sep);
+
 export async function readOffered(
   hub: HermesHub,
   bot: BotConnection,
   door: FileDoor,
   path: string,
+  limits: OfferLimits = {},
 ) {
+  await withinLimits(bot, path, limits);
   switch (door) {
     case "preview":
       return deliverables.readPreview(hub.install, bot, path);
@@ -99,11 +131,9 @@ export async function readOffered(
     case "attachment": {
       const read =
         door === "deliverable" ? deliverables.readDeliverable : deliverables.readAttachment;
-      const named = door === "attachment" ? stagedPath(bot, path) : path;
-      if (!named) throw new deliverables.DeliverableRefused("no staged file");
       return {
         kind: door,
-        ...(await read(hub.install, bot, named)),
+        ...(await read(hub.install, bot, path)),
         mime: "application/octet-stream",
       } as const;
     }
@@ -187,6 +217,12 @@ export class OfferedFiles {
     return (named && (await this.issue(source, named, door))) ?? randomUUID();
   }
 
+  /** A page a reply draws is named from the working folder, unlike a file it hands over. */
+  private page(source: string, bot: BotConnection, path: string) {
+    const named = bot.workspace && isFolderPath(path) ? join(bot.workspace, path) : path;
+    return this.reference(source, bot, named, "deliverable");
+  }
+
   async history(source: string, bot: BotConnection, items: HistoryItem[]): Promise<HistoryItem[]> {
     return Promise.all(
       items.map(async (item): Promise<HistoryItem> => {
@@ -196,8 +232,17 @@ export class OfferedFiles {
             ? { ...step, image: await this.reference(source, bot, step.image, "image") }
             : step;
         }
-        if (item.kind !== "message" || (!item.attachments && !item.files)) return item;
+        if (item.kind !== "message" || !(item.attachments || item.files || item.previews))
+          return item;
         const message = { ...item };
+        if (item.previews) {
+          message.previews = await Promise.all(
+            item.previews.map(async ({ file, path }) => ({
+              file,
+              path: await this.page(source, bot, path),
+            })),
+          );
+        }
         if (item.attachments) {
           message.attachments = await Promise.all(
             item.attachments.map(async ({ name, kind, path }) => ({
@@ -224,6 +269,8 @@ export class OfferedFiles {
 
   async event(source: string, bot: BotConnection, event: ChatEvent): Promise<ChatEvent> {
     if (event.type === "step.start") return publicStep(event);
+    if (event.type === "preview")
+      return { ...event, path: await this.page(source, bot, event.path) };
     if (event.type !== "step.end" || !event.image) return event;
     return { ...event, image: await this.reference(source, bot, event.image, "image") };
   }
@@ -242,7 +289,7 @@ export class OfferedFiles {
     }
     if (query.door === "handed") {
       const listed: z.infer<typeof handed> = [];
-      for (const { path, name, kind, size, at } of await offers(hub, bot)) {
+      for (const { path, name, kind, size, at } of await offers(hub, bot, query.topic)) {
         const id = await this.issue(source, path, "deliverable");
         if (id) listed.push({ name, kind, size, at, path: id });
       }
@@ -262,7 +309,7 @@ export class OfferedFiles {
       return body("missing");
     try {
       if ((await revision(grant.path)) !== grant.version) return body("missing");
-      const file = await readOffered(hub, bot, query.door, grant.path);
+      const file = await readOffered(hub, bot, query.door, grant.path, query);
       if ((await revision(grant.path)) !== grant.version) return body("missing");
       if (file.kind === "page") return body("page", file.name, Buffer.from(file.text));
       if (file.kind === "file")

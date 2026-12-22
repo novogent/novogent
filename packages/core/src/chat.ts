@@ -11,6 +11,7 @@ import type {
   PlanItem,
 } from "@novogent/api/schemas/chat";
 import type { ConnectionOperation } from "@novogent/api/schemas/connections";
+import type { PreviewRef } from "@novogent/api/schemas/file-ref";
 import type { LookoutNote } from "@novogent/api/schemas/lookout";
 
 import type { SendStop } from "./company/budget.ts";
@@ -236,6 +237,8 @@ export interface ChatState {
   goal: Goal | null;
   loop: Loop | null;
   info: ChatInfo;
+  /** Where the pages the live reply draws are read; the stored history names its own. */
+  previews: PreviewRef[];
   state: BotState;
   /**
    * A failure to show that belongs to no turn: a send that failed ("send_failed"), one the running
@@ -340,6 +343,7 @@ export const initialChatState: ChatState = {
   goal: null,
   loop: null,
   info: {},
+  previews: [],
   state: "idle",
   error: null,
   quietStop: false,
@@ -1165,6 +1169,13 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
       // A short turn's history may hold the message before this event arrives.
       if (settlePending([message], state.items).length === 0) return state;
       return { ...state, pending: [...state.pending, message] };
+    }
+    case "preview": {
+      const { file, path } = event;
+      return {
+        ...state,
+        previews: [...state.previews.filter((each) => each.file !== file), { file, path }],
+      };
     }
     case "lookout":
       return { ...state, lookout: event.note };

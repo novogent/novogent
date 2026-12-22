@@ -203,7 +203,11 @@ if (!["profile list","plugins enable novogent"].includes(process.argv.slice(2).j
     (await fetch(internal + "/plugin/tools/check_authority", { method: "POST" })).status,
     401,
   );
-  const asset = appFrameUrl(frameKeyOf(env.BETTER_AUTH_SECRET), "example");
+  const signedIn = await fetch(root + "/api/auth/get-session", {
+    headers: { cookie: primary.cookie },
+  });
+  const viewer = z.object({ session: z.object({ id: z.string() }) }).parse(await signedIn.json());
+  const asset = appFrameUrl(frameKeyOf(env.BETTER_AUTH_SECRET), "example", viewer.session.id);
   const frame = (address: string) =>
     new Promise<number>((resolve, reject) => {
       request(

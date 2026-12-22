@@ -8,6 +8,7 @@ import { chatInput } from "../company/chat-input";
 import { attachEscalations } from "../company/decisions";
 import { historyFields } from "../company/history-actions";
 import { attributeHistory } from "../company/identity";
+import { chatPlace, FileSeal } from "../files/refs";
 import { protectedProcedure } from "../index";
 import { historyPageSchema } from "../schemas/chat";
 
@@ -33,11 +34,15 @@ export const chatHistoryRouter = {
         reply.result.items,
         botId,
       );
+      const seal = await FileSeal.of(context, botId, chatPlace(topic));
       return {
-        items: await attachEscalations(
-          context.db,
-          botId,
-          await markFailedSteps(context.db, botId, items),
+        items: seal.history(
+          await attachEscalations(
+            context.db,
+            botId,
+            await markFailedSteps(context.db, botId, items),
+          ),
+          context.access.owner,
         ),
         cursor: reply.result.cursor,
       };

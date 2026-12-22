@@ -15,6 +15,7 @@ import {
   readerOf,
   mayChangeFiles,
   replyCheckpoints,
+  previewPaths,
   startHit,
   stepHit,
   stepLabel,
@@ -398,9 +399,19 @@ export function ChatScreen({
       setTurnsDone((done) => done + 1);
     }
   }, [chat.turn]);
+  const paths = useMemo(
+    () =>
+      previewPaths([
+        ...chat.items.map((item) => (item.kind === "message" ? item.previews : undefined)),
+        ...(topic ? [] : (runs.data ?? [])).map((run) => run.previews),
+        chat.previews,
+      ]),
+    [chat.items, chat.previews, runs.data, topic],
+  );
   const previewChat = useMemo(
     () => ({
       botId,
+      paths,
       botName: name,
       version: turnsDone,
       reports: true,
@@ -414,7 +425,7 @@ export function ChatScreen({
           })
           .then(() => undefined),
     }),
-    [botId, at, name, turnsDone, chat.audience],
+    [botId, at, name, paths, turnsDone, chat.audience],
   );
   const askFirst = useQuery({
     ...orpc.bots.askFirst.queryOptions({ input: at }),

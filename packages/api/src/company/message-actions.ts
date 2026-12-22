@@ -22,7 +22,7 @@ const queued = queuedInput.omit({ botId: true }).strict().extend({ author: chatA
 const delivery = sendInput
   .omit({ botId: true, note: true })
   .strict()
-  .extend({ author: chatAuthor });
+  .extend({ ...stagedFiles, author: chatAuthor });
 type Delivery = z.infer<typeof delivery>;
 export const messageAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("send"), input: delivery, body: z.string().max(200_000) }),

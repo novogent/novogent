@@ -1,8 +1,10 @@
 import { workedWithBySeveral } from "@novogent/auth/bot-access";
+import { readSetReach } from "@novogent/auth/bot-reach";
 
 import { runMemoryAction } from "./ability-dispatch";
-import { BindingError } from "./bindings";
+import { activeBinding, BindingError } from "./bindings";
 import type { CompanySource } from "./installations";
+import type { MemoryAction } from "./memory-actions";
 
 // Hermes keeps one memory and one session search per Bot, without the person each part came from.
 // A Bot that several people work with therefore takes a turn only while its Hermes has both off.
@@ -11,6 +13,7 @@ import type { CompanySource } from "./installations";
 const CONFIRMED_MS = 60_000;
 
 interface Kept {
+  /** By the Bot's place on a computer and what was confirmed there. */
   confirmed: Map<string, number>;
   running: Map<string, Promise<void>>;
 }
@@ -21,28 +24,52 @@ export class NotKeptApart extends Error {
   override name = "NotKeptApart";
 }
 
-/**
- * Makes sure the Bot carries nothing from one person's conversations to another's, turning its
- * Hermes memory off the first time a second person works with it. Does nothing for a Bot one person
- * uses. Throws {@link NotKeptApart} when Hermes does not confirm.
- */
-export async function requireApart(source: CompanySource, botId: string): Promise<void> {
-  if (!(await workedWithBySeveral(source.db, botId))) return;
+type Setting = Extract<MemoryAction, { op: "keepApart" | "setReach" }>;
+
+/** Has the Bot's Hermes take a setting, unless it confirmed the same one a moment ago. */
+async function confirm(
+  source: CompanySource,
+  botId: string,
+  binding: string,
+  setting: Setting,
+): Promise<void> {
   const state = states.get(source.db) ?? { confirmed: new Map(), running: new Map() };
   states.set(source.db, state);
-  if ((state.confirmed.get(botId) ?? 0) > Date.now()) return;
+  const key = JSON.stringify([binding, setting]);
+  if ((state.confirmed.get(key) ?? 0) > Date.now()) return;
   const run =
-    state.running.get(botId) ??
-    runMemoryAction(source, botId, { op: "keepApart" })
+    state.running.get(key) ??
+    runMemoryAction(source, botId, setting)
       .then((reply) => {
-        if (reply.op !== "keepApart") throw new BindingError("mismatch");
-        state.confirmed.set(botId, Date.now() + CONFIRMED_MS);
+        if (reply.op !== setting.op) throw new BindingError("mismatch");
+        // Hermes holds one of these at a time, so the one before no longer counts.
+        for (const held of state.confirmed.keys())
+          if (held.startsWith(JSON.stringify([binding, { op: setting.op }]).slice(0, -2)))
+            state.confirmed.delete(held);
+        state.confirmed.set(key, Date.now() + CONFIRMED_MS);
       })
-      .finally(() => state.running.delete(botId));
-  state.running.set(botId, run);
+      .finally(() => state.running.delete(key));
+  state.running.set(key, run);
+  await run;
+}
+
+/**
+ * Makes sure the Bot's Hermes holds what the company decided before a turn starts: nothing goes from
+ * one person's conversations to another's once a second person works with the Bot, and what an owner
+ * turned off in conversations is off. Asks nothing for a Bot one person uses with everything on.
+ * Throws {@link NotKeptApart} when Hermes does not confirm.
+ */
+export async function requireApart(source: CompanySource, botId: string): Promise<void> {
+  const [several, reach] = await Promise.all([
+    workedWithBySeveral(source.db, botId),
+    readSetReach(source.db, botId),
+  ]);
+  if (!several && !reach) return;
   try {
-    await run;
+    const { bindingId } = await activeBinding(source.db, botId);
+    if (several) await confirm(source, botId, bindingId, { op: "keepApart" });
+    if (reach) await confirm(source, botId, bindingId, { op: "setReach", reach });
   } catch (cause) {
-    throw new NotKeptApart("The Bot's memory could not be kept apart.", { cause });
+    throw new NotKeptApart("The Bot's settings for conversations were not confirmed.", { cause });
   }
 }

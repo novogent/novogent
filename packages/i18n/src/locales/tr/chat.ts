@@ -48,7 +48,7 @@ export const chat: Catalog["chat"] = {
   editUnsent: "Düzenle",
   sendFailed: "Mesajın gönderilmedi. Bağlantını kontrol et, sonra yeniden gönder.",
   notKeptApart:
-    "Gönderilmedi. {{name}} ile birden fazla kişi çalışıyor ve bilgisayarı sohbetlerin birbirinden ayrı kaldığını doğrulamadı. Bir dakika sonra yeniden dene.",
+    "Gönderilmedi. {{name}} Bot'unun çalıştığı bilgisayar, sohbetlerini koruyan ayarları doğrulamadı. Bir dakika sonra yeniden dene.",
   notTaken: "{{name}} mesajın ulaşmadan o cevabı bitirdi, bu yüzden mesajın gönderilmedi.",
   budgetStopped: "{{name}} bu ayki bütçesine ulaştı, bu yüzden yeni mesaj almıyor.",
   budgetStoppedCompany:

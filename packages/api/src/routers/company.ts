@@ -22,6 +22,7 @@ import {
   replacedHermesSetting,
   undoChange,
 } from "../company/audit";
+import { requireApart } from "../company/apart";
 import { joinCompany } from "../company/bots";
 import { budgetDesk } from "../company/budget";
 import { goalDesk } from "../company/goals";
@@ -244,6 +245,7 @@ export const companyRouter = {
             "owner",
             "botAccess",
             "botLink",
+            "botReach",
             "instructions",
             "skill",
             "hermesSetting",
@@ -343,6 +345,11 @@ export const companyRouter = {
         undone.subject === "botLink"
       ) {
         accessChanged(context.db);
+        return { subject: undone.subject };
+      }
+      if (undone.subject === "botReach") {
+        accessChanged(context.db);
+        void requireApart(context, undone.botId).catch(() => undefined);
         return { subject: undone.subject };
       }
       if (undone.subject === "view") {

@@ -39,6 +39,20 @@ export const botAccess = sqliteTable(
 );
 
 /**
+ * What a Bot may use in the conversations people have with it. No row means nobody ever turned a
+ * part off. Every change is an audit entry with its undo.
+ */
+export const botReach = sqliteTable("bot_reach", {
+  botId: text("bot_id").primaryKey(),
+  /** Commands, scripts, the browser and the screen. */
+  computer: integer("computer", { mode: "boolean" }).notNull(),
+  /** The services the Bot is signed in to. */
+  accounts: integer("accounts", { mode: "boolean" }).notNull(),
+  /** The company's working folder. */
+  files: integer("files", { mode: "boolean" }).notNull(),
+});
+
+/**
  * The Bot a person's home opens on, their own choice among the Bots they may talk to. It gives no
  * right and is not the company's main Bot.
  */

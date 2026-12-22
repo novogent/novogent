@@ -3,6 +3,7 @@ import { z } from "zod";
 import { botIdSchema } from "./bots";
 import { deliverableSchema } from "./chat";
 import { FILE_CATEGORIES } from "./file-kinds";
+import { fileRefSchema } from "./file-ref";
 import { FOLDER_PATH_MAX, isFolderPath } from "./folder-path";
 
 /**
@@ -18,11 +19,11 @@ export const botFolder = (botId: string) => `${BOTS_FOLDER}/${botId}`;
 /** The folder of the working folder a person's files given with a task land in. */
 export const ATTACHMENTS_FOLDER = "attachments";
 
-/** A file a chat named, read through `files.image`, `files.deliverable` or `files.attachment`. */
-export const imageInputSchema = z.object({
+/** A file a conversation named, read through the door for its kind (`files.image` and the like). */
+export const chatFileSchema = z.object({
   botId: botIdSchema,
-  /** A path a chat event or history item named. */
-  path: z.string().min(1).max(4096),
+  /** The signed address a chat event, a history item or a routine's run gave. */
+  path: fileRefSchema,
 });
 
 /** A web page to draw: its text, and its Tailwind classes and icons compiled to `css`. */
@@ -156,7 +157,7 @@ export const handedOverSchema = z.object({
   files: z.array(
     z.object({
       botId: botIdSchema,
-      /** The path to read it again through `files.deliverable`. */
+      /** Its signed address, read again through `files.deliverable`. */
       path: z.string(),
       name: z.string(),
       kind: z.enum(["image", "file"]),

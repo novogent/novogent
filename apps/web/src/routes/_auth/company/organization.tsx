@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_auth/company/organization")({
 });
 
 /** The changes the page shows: the chart's lines, hand-overs, owners and who works with which Bot. */
-const CHART_SUBJECTS = ["member", "handover", "owner", "botAccess", "botLink"] as const;
+const CHART_SUBJECTS = ["member", "handover", "owner", "botAccess", "botLink", "botReach"] as const;
 
 /**
  * The organization (ADR-024): every person and Bot in one chart, each under the one it reports

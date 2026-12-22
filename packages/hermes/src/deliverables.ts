@@ -277,8 +277,9 @@ export async function readRecording(
  * Reads a file a person sent with a message that Hermes staged from its bytes (a file the working
  * folder does not keep): from a profile's `attachments/`, or the working folder's
  * `.hermes/attachments/` for a profile whose `attachments.storage` is `workspace`. A reference
- * relative to the working folder names a file of the folder, read through the folder's own routes.
- * Any name but an env file, at most `MAX_DELIVERABLE_BYTES`.
+ * relative to the working folder names a file kept there when it was sent.
+ * Any name but an env file, at most `MAX_DELIVERABLE_BYTES`. The caller vouches that the
+ * conversation it reads for was given this very file.
  */
 export async function readAttachment(
   install: HermesInstall,
@@ -286,9 +287,9 @@ export async function readAttachment(
   path: string,
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; name: string }> {
   const named = expand(path.trim());
-  if (!isAbsolute(named))
-    throw new DeliverableRefused("not a path Hermes stages attachments under");
-  return readServed(named, await fileRoots(install, bot, "staged"));
+  if (isAbsolute(named)) return readServed(named, await fileRoots(install, bot, "staged"));
+  if (!bot.workspace) throw new DeliverableRefused("a relative path without a working folder");
+  return readServed(join(bot.workspace, named), await fileRoots(install, bot, "reply"));
 }
 
 async function readServed(

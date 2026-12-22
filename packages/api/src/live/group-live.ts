@@ -19,6 +19,7 @@ import type {
   GroupsEvent,
   GroupStatus,
 } from "../schemas/groups";
+import { FileSeal, groupPlace } from "../files/refs";
 import { toChatEvent, toHistoryItems } from "./mapping";
 
 // The server's live views of group chats. Hermes pushes `groups.changed` to the main Bot's
@@ -297,6 +298,34 @@ export async function readSteps(
   return found;
 }
 
+/** The replies with the pictures of their steps signed for the group's readers. */
+export async function sealSteps(
+  source: CompanySource,
+  roomId: string,
+  items: readonly GroupItem[],
+): Promise<GroupItem[]> {
+  const seals = new Map<string, Promise<FileSeal>>();
+  return Promise.all(
+    items.map(async (item) => {
+      if (item.kind !== "reply" || !item.steps.some((step) => "image" in step)) return item;
+      const seal = seals.get(item.botId) ?? FileSeal.of(source, item.botId, groupPlace(roomId));
+      seals.set(item.botId, seal);
+      // A Bot that left the company keeps its words here; its files are no longer read.
+      const signed = await seal.catch(() => null);
+      return {
+        ...item,
+        steps: signed ? signed.history(item.steps, false) : item.steps.map(withoutImage),
+      };
+    }),
+  );
+}
+
+const withoutImage = (item: HistoryItem): HistoryItem => {
+  if (item.kind !== "step") return item;
+  const { image: _, ...step } = item;
+  return step;
+};
+
 /** The entries with their replies' steps filled in. */
 export function withSteps(entries: ReadEntry[], steps: Map<string, HistoryItem[]>): GroupItem[] {
   return entries.map(({ item, task }) =>
@@ -368,6 +397,7 @@ interface Follow {
   sessionId: string | null;
   pending: Promise<void> | null;
   release: (() => void) | null;
+  seal: FileSeal | null;
   /** The member's running turn so far, for a client that joins mid-turn. */
   turn: ChatEvent[];
 }
@@ -518,9 +548,9 @@ export class GroupLive {
     const steps = await readSteps(this.hub, this.roomId, entries, this.source, this.copies);
     for (const { item, task } of entries) {
       const found = task ? steps.get(task) : undefined;
-      if (item.kind === "reply" && found && found.length > 0) {
-        this.emit({ type: "steps", id: item.id, steps: found });
-      }
+      if (item.kind !== "reply" || !found?.length) continue;
+      const [signed] = await sealSteps(this.source, this.roomId, [{ ...item, steps: found }]);
+      if (signed?.kind === "reply") this.emit({ type: "steps", id: item.id, steps: signed.steps });
     }
   }
 
@@ -543,12 +573,13 @@ export class GroupLive {
     let follow = this.follows.get(botId);
     if (follow && (follow.sessionId || follow.pending)) return;
     if (!follow) {
-      follow = { copy: null, sessionId: null, pending: null, release: null, turn: [] };
+      follow = { copy: null, sessionId: null, pending: null, release: null, seal: null, turn: [] };
       this.follows.set(botId, follow);
     }
     const entry = follow;
     entry.pending = (async () => {
       const target = await locateProfile(this.source, botId);
+      entry.seal ??= await FileSeal.of(this.source, botId, groupPlace(this.roomId));
       if (this.ended || this.follows.get(botId) !== entry) return;
       if (target.kind === "remote") {
         const lifetime = new AbortController();
@@ -604,7 +635,8 @@ export class GroupLive {
     if (out && memberEventAllowed(out)) this.memberEvent(botId, follow, out);
   }
 
-  private memberEvent(botId: string, follow: Follow, event: ChatEvent): void {
+  private memberEvent(botId: string, follow: Follow, received: ChatEvent): void {
+    const event = follow.seal?.event(received) ?? received;
     if (event.type === "turn.start") {
       follow.turn = [event];
     } else if (event.type === "turn.end") {

@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { mayWatch } from "../access/reach";
 import { runComputerAction } from "../company/ability-dispatch";
 import { screenOwner, type ComputerAction, type ComputerResult } from "../company/computer-actions";
 import { BindingError } from "../company/bindings";
@@ -102,14 +103,16 @@ export const computerRouter = {
   status: protectedProcedure
     .input(botInput.extend({ viewer: viewerKeySchema.optional() }))
     .output(computerStatusSchema)
-    .handler(({ context, input, signal }) =>
-      screen(
+    .handler(async ({ context, input, signal }) => {
+      if (!(await mayWatch(context.db, context.access, input.botId)))
+        return { availability: "unavailable" as const };
+      return screen(
         context,
         input.botId,
         { kind: "status", owner: principal(context, input.botId), viewer: input.viewer },
         signal,
-      ),
-    ),
+      );
+    }),
 
   /** A still of the screen for the preview; none while a person has it. */
   still: protectedProcedure

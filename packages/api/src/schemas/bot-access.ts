@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { botIdSchema } from "./bots";
-import { botRightsSchema } from "./company";
+import { botRightsSchema, chatReachSchema } from "./company";
 
 /** What a person may do with a Bot; a pair that is not listed has no right. */
 export const accessGrantSchema = z.object({
@@ -15,10 +15,15 @@ export type AccessGrant = z.infer<typeof accessGrantSchema>;
 export const botLinkSchema = z.object({ from: botIdSchema, to: botIdSchema });
 export type BotLink = z.infer<typeof botLinkSchema>;
 
-/** Every grant and link of the company, for the owner who sets them. */
+/** What one Bot may use in conversations. */
+export const botReachSchema = z.object({ botId: botIdSchema, reach: chatReachSchema });
+
+/** Every grant, link and limit of the company, for the owner who sets them. */
 export const accessStateSchema = z.object({
   grants: z.array(accessGrantSchema),
   links: z.array(botLinkSchema),
+  /** The Bots that may not use everything in conversations. */
+  limits: z.array(botReachSchema),
 });
 export type AccessState = z.infer<typeof accessStateSchema>;
 
@@ -27,6 +32,8 @@ export const setAccessInputSchema = accessGrantSchema.extend({
   userId: z.string().min(1).max(64),
   expected: botRightsSchema,
 });
+
+export const setReachInputSchema = botReachSchema.extend({ expected: chatReachSchema });
 
 export const setLinkInputSchema = botLinkSchema
   .extend({ allowed: z.boolean(), expected: z.boolean() })

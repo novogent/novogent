@@ -4,9 +4,11 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type Session } from "@novogent/auth";
 import { createInvitation } from "@novogent/auth/invitations";
+import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
+import { eq } from "drizzle-orm";
 import type { z } from "zod";
 
 import { testConversation, testGrant } from "../access/access.fixtures";
@@ -189,6 +191,7 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
   const owner = await signUp("Owner");
   const { token } = await createInvitation(store.db, { createdBy: owner.user.id });
   const member = await signUp("Member", token);
+  await store.db.update(user).set({ superadmin: true }).where(eq(user.id, member.user.id));
   let running = false;
   let changes = DIFF;
   const { hub, calls, botId } = await fakeHub({

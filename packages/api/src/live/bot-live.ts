@@ -9,6 +9,7 @@ import {
   type PendingAdmissions,
 } from "@novogent/hermes";
 
+import { PreviewLines } from "../files/previews";
 import type { BusyInput } from "../schemas/bots";
 import type { Ask, Author, ChatEvent, QueuedMessage } from "../schemas/chat";
 import { thinkingOf } from "../schemas/models";
@@ -196,6 +197,9 @@ export class BotLive {
     this.apply(event);
   }
 
+  /** The preview lines of the reply being written. */
+  private previews = new PreviewLines();
+
   /** Shows a person's reaction on every app following the chat: Hermes tells only the app that sent it. */
   reacted(event: ReactionEvent): void {
     this.apply(event);
@@ -348,8 +352,13 @@ export class BotLive {
 
   private apply(received: ChatEvent): void {
     let event = received;
+    if (event.type === "text")
+      for (const file of this.previews.read(event.text))
+        this.apply({ type: "preview", file, path: file });
+    else if (event.type === "text.break" || event.type === "step.start") this.previews.break();
     switch (event.type) {
       case "turn.start": {
+        this.previews = new PreviewLines();
         // Hermes runs its queue oldest first, so a turn no send here started is the head's.
         const head = this.queue[0] ? this.queuedAuthors.get(this.queue[0].id) : undefined;
         this.runningFor = event.origin ? null : (this.nextAuthor ?? head ?? null);

@@ -16,6 +16,7 @@ import { requireApart } from "../company/apart";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
 import { inRoom } from "../company/rooms";
 import { AUDIENCE_ERROR, openShared, PersonNotAllowed, sameAudience } from "../company/shared";
+import { refuseTypedFiles } from "../files/refs";
 import { personProcedure, protectedProcedure } from "../index";
 import {
   seatBotId,
@@ -26,6 +27,7 @@ import {
   groupInfo,
   roomMemberId,
   withAuthors,
+  sealSteps,
   withSteps,
 } from "../live/group-live";
 import { streamFrom } from "../live/stream";
@@ -193,7 +195,7 @@ export const groupsRouter = {
       const steps = await readSteps(hub, input.groupId, entries, context);
       return {
         group: await groupInfo(context.db, state.room),
-        items: withSteps(entries, steps),
+        items: await sealSteps(context, input.groupId, withSteps(entries, steps)),
         before: since > 0 ? since + 1 : null,
       };
     }),
@@ -230,6 +232,7 @@ export const groupsRouter = {
     .handler(async ({ context, input, errors }) => {
       const { id: userId, name } = context.access.requirePerson();
       const { groupId } = input;
+      refuseTypedFiles(context.access, input.text);
       const shared = await readSharedOne(context.db, groupId);
       // The Bots of a group read who wrote each message where several people write.
       const text =

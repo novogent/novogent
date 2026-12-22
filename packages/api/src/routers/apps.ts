@@ -204,7 +204,7 @@ export const appsRouter = {
       return {
         version: row.id,
         grant: bridgeGrant(workspaceFrameKey(context), row, context.session),
-        url: appFrameUrl(workspaceFrameKey(context), row.id),
+        url: appFrameUrl(workspaceFrameKey(context), row.id, context.session.session.id),
         title: row.title,
         bot: row.bot,
       };

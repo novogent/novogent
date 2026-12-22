@@ -1,11 +1,13 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 import type { Database } from "@novogent/db";
+import { session } from "@novogent/db/schema/auth";
+import { eq } from "drizzle-orm";
 
 import { appDesk } from "./desk";
 
-// The address an app's page loads from (ADR-028): a version and a grant the server signed, so the
-// frame needs no cookie, and a content policy that sandboxes the page wherever it opens. The page
+// The address an app's page loads from (ADR-028): a version and a grant the server signed for one
+// sign-in, so the frame needs no cookie and a copied address ends with that sign-in, and a content policy that sandboxes the page wherever it opens. The page
 // never gets this server's origin: it cannot read a session or call the API as the person, and its
 // only way to the company is the bridge its host answers.
 
@@ -43,9 +45,29 @@ function grantFor(key: Buffer, scope: string, now: number): string {
   return `${end}.${macOf(key, scope, end)}`;
 }
 
-/** The frame's address for `version`, relative to the server, held until at least 12 hours on. */
-export function appFrameUrl(key: Buffer, version: string, now = Date.now()): string {
-  return `${PREFIX}${encodeURIComponent(version)}/${grantFor(key, `asset:${version}`, now)}/`;
+const assetScope = (version: string, session: string) =>
+  JSON.stringify(["asset", version, session]);
+
+/**
+ * The frame's address for `version`, relative to the server, held until at least 12 hours on while
+ * the sign-in it was given to (`session`, by its id) lasts.
+ */
+export function appFrameUrl(
+  key: Buffer,
+  version: string,
+  session: string,
+  now = Date.now(),
+): string {
+  const grant = grantFor(key, assetScope(version, session), now);
+  return `${PREFIX}${encodeURIComponent(version)}/${grant}.${encodeURIComponent(session)}/`;
+}
+
+async function signedIn(db: Database, id: string, now: number): Promise<boolean> {
+  const [row] = await db
+    .select({ expiresAt: session.expiresAt })
+    .from(session)
+    .where(eq(session.id, id));
+  return row !== undefined && row.expiresAt.getTime() > now;
 }
 
 function grantHolds(key: Buffer, scope: string, grant: string, now: number): boolean {
@@ -126,7 +148,8 @@ const plain = (status: number, text: string) =>
   });
 
 /**
- * Serves a file of an app's version to its frame: the grant in the address signs it. A path with no
+ * Serves a file of an app's version to its frame: the grant in the address signs it, for as long as
+ * the person it was given to stays signed in. A path with no
  * file and no extension is the app's own address, answered with its `index.html`.
  */
 export async function serveAppFrame(
@@ -143,15 +166,22 @@ export async function serveAppFrame(
 ): Promise<Response> {
   const url = new URL(request.url);
   const [rawVersion = "", grant = "", ...rest] = url.pathname.slice(PREFIX.length).split("/");
+  const [end = "", mac = "", ...holder] = grant.split(".");
   let version: string;
+  let viewer: string;
   let path: string;
   try {
     version = decodeURIComponent(rawVersion);
+    viewer = decodeURIComponent(holder.join("."));
     path = rest.map(decodeURIComponent).join("/");
   } catch {
     return plain(400, "Bad address.");
   }
-  if (!grantHolds(deps.key, `asset:${version}`, grant, deps.now ?? Date.now()))
+  const now = deps.now ?? Date.now();
+  if (
+    !grantHolds(deps.key, assetScope(version, viewer), `${end}.${mac}`, now) ||
+    !(await signedIn(deps.db, viewer, now))
+  )
     return plain(403, "This address has expired. Open the app again.");
   const desk = appDesk(deps.db);
   const row = await desk.version(version);

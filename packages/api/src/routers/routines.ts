@@ -9,6 +9,8 @@ import { z } from "zod";
 
 import { runHookAction, runRoutineAction } from "../company/ability-dispatch";
 import { activeBinding, BindingError } from "../company/bindings";
+import { previewFiles } from "../files/previews";
+import { FileSeal } from "../files/refs";
 
 import { directoryParts, type CompanySource } from "../company/installations";
 import {
@@ -249,6 +251,22 @@ export function toRun(run: CronRun): RoutineRun {
     output: null,
     reason: null,
   };
+}
+
+/** The runs with the pages their results draw, signed for whoever may give the Bot work. */
+async function withPages<R extends RoutineRun>(
+  context: CompanySource,
+  botId: string,
+  runs: readonly R[],
+): Promise<R[]> {
+  if (!runs.some(({ output }) => output && previewFiles(output).length > 0)) return [...runs];
+  const seal = await FileSeal.of(context, botId, "work");
+  return runs.map((run) => {
+    const pages = previewFiles(run.output ?? "").map((file) => ({ file, path: file }));
+    return pages.length
+      ? { ...run, previews: seal.previews(pages, run.endedAt ?? run.startedAt ?? 0) }
+      : run;
+  });
 }
 
 const isOwnField = (field: Blueprint["fields"][number]) =>
@@ -496,7 +514,11 @@ export const routinesRouter = {
       const { value } = await request(context, botId, { op: "runs", ...fields }, signal);
       return withDecisions(
         context.db,
-        value.map((run) => ({ ...toRun(run), botId })),
+        await withPages(
+          context,
+          botId,
+          value.map((run) => ({ ...toRun(run), botId })),
+        ),
       );
     }),
 
@@ -538,7 +560,8 @@ export const routinesRouter = {
         .filter((run) => since === undefined || (run.endedAt ?? run.startedAt ?? 0) >= since)
         .sort((a, b) => (b.endedAt ?? b.startedAt ?? 0) - (a.endedAt ?? a.startedAt ?? 0))
         .slice(0, input.limit);
-      return withDecisions(context.db, recent);
+      const pages = await Promise.all(recent.map((run) => withPages(context, run.botId, [run])));
+      return withDecisions(context.db, pages.flat());
     }),
 
   /** The ready-made routines Hermes offers this Bot, and the channels results can also go to. */

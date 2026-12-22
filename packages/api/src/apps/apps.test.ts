@@ -6,9 +6,11 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type Session } from "@novogent/auth";
+import { session } from "@novogent/db/schema/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
+import { eq } from "drizzle-orm";
 
 import { listAudit, undoChange } from "../company/audit";
 import { botIdOf } from "../company/identity";
@@ -264,7 +266,8 @@ test("the frame serves its version with the bridge first in the page, and refuse
     [],
   );
   const key = frameKeyOf("a server secret");
-  const url = appFrameUrl(key, app.version);
+  const { session: viewer } = await owner();
+  const url = appFrameUrl(key, app.version, viewer.id);
   const deps = { db: store.db, key, bridge: "window.bridged = 1;", ancestors: [env.CORS_ORIGIN] };
   const serve = (path: string) => serveAppFrame(new Request(`http://localhost${path}`), deps);
 
@@ -282,6 +285,9 @@ test("the frame serves its version with the bridge first in the page, and refuse
 
   const forged = url.replace(/\.[\w-]+\/$/, ".AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/");
   assert.equal((await serve(forged)).status, 403);
+  assert.equal((await serve(url.replace(viewer.id, "another-sign-in"))).status, 403);
+  await store.db.delete(session).where(eq(session.id, viewer.id));
+  assert.equal((await serve(url)).status, 403, "a copied address ends with the sign-in");
 });
 
 test("an app's page runs only the actions its manifest names, and never one only an owner runs", async () => {

@@ -1,3 +1,4 @@
+import type { Access } from "../access/access";
 import { bindingOf, companyBot } from "../company/identity";
 import { BindingError } from "../company/bindings";
 import type { CompanySource } from "../company/installations";
@@ -6,6 +7,7 @@ import { randomUUID } from "node:crypto";
 
 import { user } from "@novogent/db/schema/auth";
 import { fileRestore } from "@novogent/db/schema/restores";
+import { ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
@@ -39,6 +41,11 @@ async function snapshot(
   return { result, hub };
 }
 
+const requireOwner = (access: Access) => {
+  if (!access.owner)
+    throw new ORPCError("FORBIDDEN", { message: "Only an owner looks into the working folder." });
+};
+
 const chatOf = (botId: string, topic: string | null | undefined) =>
   and(
     eq(fileRestore.botId, botId),
@@ -49,12 +56,16 @@ const chatOf = (botId: string, topic: string | null | undefined) =>
  * File snapshots of a Bot's chat (the Bot Chat or a topic): the ones Hermes keeps, how the working
  * folder differs from one now, and putting files back from one. Hermes keeps no record of a
  * restore, so each is Novogent's own, shown in the chat to everyone who opens it.
+ *
+ * A snapshot holds the whole working folder, with every Bot's and everybody's files, so only an
+ * owner, who browses that folder, sees or changes files through one.
  */
 export const checkpointsRouter = {
   list: protectedProcedure
     .input(pinChatSchema)
     .output(checkpointListSchema)
     .handler(async ({ context, input, signal }) => {
+      if (!context.access.owner) return { enabled: false, checkpoints: [] };
       const { result } = await snapshot(
         context,
         input.botId,
@@ -91,6 +102,7 @@ export const checkpointsRouter = {
     .input(checkpointInputSchema)
     .output(checkpointDiffSchema)
     .handler(async ({ context, input, signal }) => {
+      requireOwner(context.access);
       const { result } = await snapshot(
         context,
         input.botId,
@@ -109,6 +121,7 @@ export const checkpointsRouter = {
     .input(restoreInputSchema)
     .output(restoreResultSchema)
     .handler(async ({ context, input, signal }) => {
+      requireOwner(context.access);
       const { botId, checkpoint, version } = input;
       const topic = input.topic ?? null;
       const file = input.file ?? null;

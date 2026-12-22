@@ -1,11 +1,59 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { NO_RIGHTS } from "@novogent/auth/bot-access";
 import { apart } from "@novogent/hermes";
+import { call } from "@orpc/server";
 
-import { testGrant, testPerson } from "../access/access.fixtures";
+import { Access } from "../access/access";
+import { testAccess, testGrant, testPerson } from "../access/access.fixtures";
+import { mayWatch, requireScreen } from "../access/reach";
+import type { Person } from "../context";
+import { appRouter } from "../routers";
+import { listAudit } from "./audit";
 import { NotKeptApart, requireApart } from "./apart";
 import { enrollmentFixture } from "./enrollment.fixtures";
+
+const TALKS = { ...NO_RIGHTS, message: true };
+
+test("a turn waits until the Bot's Hermes holds what an owner turned off in conversations", async (t) => {
+  const { db, owner, installations, roster } = await enrollmentFixture(t);
+  const hub = await installations.resolve();
+  const [bot] = await roster();
+  assert.ok(bot);
+  const source = { db, installations, hermes: installations.resolve };
+  const context = { ...source, session: owner, trustedOrigins: [] };
+  let settings: unknown = {};
+  let away = false;
+  hub.api.request = async (method, _path, input) => {
+    if (away) throw new Error("Hermes is away");
+    if (method === "PUT") settings = (input.body as { config: unknown }).config;
+    return input.schema.parse(method === "PUT" ? { ok: true } : settings);
+  };
+  const full = { computer: true, accounts: true, files: true };
+  const { limits } = await call(
+    appRouter.botAccess.setReach,
+    { botId: bot.id, reach: { ...full, files: false }, expected: full },
+    { context },
+  );
+  // A command reads any file, so the computer goes with the files.
+  const reach = { computer: false, accounts: true, files: false };
+  assert.deepEqual(limits, [{ botId: bot.id, reach }]);
+  await requireApart(source, bot.id);
+  assert.deepEqual(settings, {
+    plugins: { entries: { novogent: { settings: { chat_reach: reach } } } },
+  });
+  assert.equal(await mayWatch(db, testAccess([bot.id]), bot.id), true, "a manager still watches");
+  const talker = new Access({ id: "ada" } as Person, null, new Map([[bot.id, TALKS]]));
+  await assert.rejects(requireScreen(db, talker, bot.id), { code: "FORBIDDEN" });
+
+  const [entry] = (await listAudit(db, { limit: 1, subjects: ["botReach"] })).entries;
+  assert.ok(entry);
+  away = true;
+  await call(appRouter.company.undo, { id: entry.id }, { context });
+  await assert.rejects(requireApart(source, bot.id), NotKeptApart);
+  await requireScreen(db, talker, bot.id);
+});
 
 test("a second person's turn waits until the Bot's Hermes keeps people apart", async (t) => {
   const { db, installations, roster } = await enrollmentFixture(t);

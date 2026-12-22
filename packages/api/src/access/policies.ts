@@ -15,7 +15,7 @@ import type { BotNeed } from "./access";
  *   see, because the Bots are in the stored record rather than in the input.
  */
 export type AccessPolicy =
-  | { readonly rule: "public" | "account" | "owner" | "chat" | "group" }
+  | { readonly rule: "public" | "account" | "owner" | "chat" | "group" | "screen" }
   | { readonly rule: "bot"; readonly need: BotNeed; readonly at: readonly string[] }
   | { readonly rule: "filtered"; readonly by: string };
 
@@ -29,6 +29,7 @@ const account: AccessPolicy = { rule: "account" };
 const owner: AccessPolicy = { rule: "owner" };
 const chat: AccessPolicy = { rule: "chat" };
 const group: AccessPolicy = { rule: "group" };
+const screen: AccessPolicy = { rule: "screen" };
 const bot = (need: BotNeed, ...at: string[]): AccessPolicy => ({
   rule: "bot",
   need,
@@ -44,12 +45,13 @@ const see = bot("see");
 
 const OWN_RECORD = "the person's own records only";
 const BY_BOT = "the Bot of each record";
+const NAMED_IN = "the conversation that named the file";
 const WORK = "the Bot a card is assigned to";
 const MEMORY = "the member or team whose memory it is";
 
 export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   access: { status: anyone },
-  botAccess: { state: owner, set: owner, setLink: owner },
+  botAccess: { state: owner, set: owner, setLink: owner, setReach: owner },
   backups: {
     status: owner,
     newKey: owner,
@@ -291,11 +293,11 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     history: owner,
     handedOver: filtered(BY_BOT),
     upload: { start: owner, progress: owner, chunk: owner, finish: owner, cancel: owner },
-    image: talk,
-    attachment: talk,
-    deliverable: talk,
-    audio: talk,
-    preview: talk,
+    image: filtered(NAMED_IN),
+    attachment: filtered(NAMED_IN),
+    deliverable: filtered(NAMED_IN),
+    audio: filtered(NAMED_IN),
+    preview: filtered(NAMED_IN),
   },
   // A new Bot reaches the machine it runs on, and a copy or an export carries another Bot's
   // instructions with it, so only an owner makes, copies or removes one.
@@ -339,11 +341,11 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   },
   computer: {
     status: message,
-    still: message,
-    start: message,
-    stop: message,
-    takeOver: message,
-    giveBack: message,
+    still: screen,
+    start: screen,
+    stop: screen,
+    takeOver: screen,
+    giveBack: screen,
     settings: manage,
     setBrowserOnScreen: owner,
     commandPlaces: manage,

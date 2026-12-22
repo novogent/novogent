@@ -1,5 +1,10 @@
 import type { AccessState } from "@novogent/api/schemas/bot-access";
-import { BOT_RIGHTS, type BotRights } from "@novogent/api/schemas/company";
+import {
+  BOT_RIGHTS,
+  CHAT_REACH,
+  type BotRights,
+  type ChatReach,
+} from "@novogent/api/schemas/company";
 import type { OrgMember } from "@novogent/api/schemas/organization";
 import { useTranslation } from "@novogent/i18n";
 import { SearchField } from "@novogent/ui/components/search-field";
@@ -211,6 +216,50 @@ function LinkRow({
   );
 }
 
+const FULL_REACH: ChatReach = { computer: true, accounts: true, files: true };
+
+/** What the Bot may use when people talk with it. A command reaches the other two, so the computer
+ * needs both on. */
+function ReachCard({ state, bot }: { state: AccessState; bot: OrgMember }) {
+  const { t } = useTranslation();
+  const reach = state.limits.find(({ botId }) => botId === bot.ref)?.reach ?? FULL_REACH;
+  const save = useAccessWrite((next: ChatReach) =>
+    client.botAccess.setReach({ botId: bot.ref, reach: next, expected: reach }),
+  );
+  const shown = save.isPending ? save.variables : reach;
+  const held = !(shown.accounts && shown.files);
+  return (
+    <div data-reach>
+      <ListGroup
+        title={t("company.access.reach.title")}
+        footer={t("company.access.reach.footer", { name: bot.name })}
+      >
+        {CHAT_REACH.map((part) => (
+          <Row
+            key={part}
+            title={t(`company.access.reach.${part}`)}
+            subtitle={t(
+              part === "computer" && held
+                ? "company.access.reach.computerHeld"
+                : `company.access.reach.hints.${part}`,
+            )}
+            wrap
+            trailing={
+              <Switch
+                checked={shown[part] && !(part === "computer" && held)}
+                disabled={part === "computer" && held}
+                busy={save.isPending}
+                label={t(`company.access.reach.switch.${part}`, { name: bot.name })}
+                onCheckedChange={(on) => save.mutate({ ...reach, [part]: on })}
+              />
+            }
+          />
+        ))}
+      </ListGroup>
+    </div>
+  );
+}
+
 /**
  * What one member may do, from their end: a person's Bots, or a Bot's people and the Bots it writes
  * to and hears from. Each switch saves at once and is in the change log with its undo.
@@ -303,6 +352,7 @@ export function AccessSheet({
         ) : (
           <>
             {pairs(people, access.data)}
+            <ReachCard state={access.data} bot={member} />
             {bots.length > 0 ? (
               <>
                 {direction(access.data, "to")}

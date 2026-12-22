@@ -8,6 +8,7 @@ import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import { GROUP_ID_PATTERN } from "../schemas/group-id";
 import { accessOf, type Access } from "./access";
 import type { AccessPolicy } from "./policies";
+import { requireScreen } from "./reach";
 
 const field = (input: unknown, name: string): unknown =>
   typeof input === "object" && input !== null ? Reflect.get(input, name) : undefined;
@@ -108,6 +109,8 @@ export async function enforceAccess(
   check(policy, access, input);
   if (policy.rule === "chat") await openOwn(context, access, input);
   if (policy.rule === "group") await openGroup(context, access, input);
+  if (policy.rule === "screen")
+    for (const botId of named(input, "botId")) await requireScreen(context.db, access, botId);
   const { person } = access;
   return {
     access,

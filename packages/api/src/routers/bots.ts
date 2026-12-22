@@ -1,4 +1,5 @@
 import { MAX_UPLOAD_BYTES, stageAttachment, transferBytes } from "../files/attachments";
+import { chatPlace, FileSeal, refuseTypedFiles, stagedPath } from "../files/refs";
 import { companyBot, profileName } from "../company/identity";
 import { BindingError } from "../company/bindings";
 import { recheckMain } from "../company/conversations";
@@ -38,6 +39,7 @@ import {
   botInput,
   chatInput,
   stagedFiles,
+  stagedRefs,
   outgoingInput,
   queuedInput,
   sendInput,
@@ -93,14 +95,35 @@ async function refuseStopped(
 /** Everything that keeps a message a person wrote from starting or joining a turn. */
 async function refuseMessage(
   context: Parameters<typeof refuseOwnerCommand>[0] & CompanySource,
-  input: Parameters<typeof refuseOwnerCommand>[1] & Parameters<typeof refuseStopped>[1],
+  input: Parameters<typeof refuseOwnerCommand>[1] &
+    Parameters<typeof refuseStopped>[1] & { text: string },
   text: string,
   errors: TurnErrors,
 ): Promise<void> {
+  refuseTypedFiles(context.access, input.text);
   refuseUnavailableCommand(text);
   await refuseOwnerCommand(context, input, text);
   await refuseStopped(context, input, errors);
 }
+
+const withRefs = chatInput.extend(stagedRefs);
+const named = z.object(stagedFiles);
+
+/** The files staged for a message in this chat, as Hermes names them. */
+const stagedIn = (
+  context: Parameters<typeof stagedPath>[0],
+  input: z.infer<typeof withRefs>,
+): z.infer<typeof named> => ({
+  ...(input.images
+    ? {
+        images: input.images.map((each) => ({
+          ...each,
+          path: stagedPath(context, input, each.path),
+        })),
+      }
+    : {}),
+  ...(input.files ? { files: input.files.map((each) => stagedPath(context, input, each)) } : {}),
+});
 
 /** How Hermes names the person writing a turn (ADR-026). */
 const authorOf = (user: { id: string; name: string }) => ({
@@ -188,6 +211,7 @@ export const botsRouter = {
             )
           : undefined;
       const initial: ChatEvent[] = note ? [{ type: "lookout", note }] : [];
+      const seal = await FileSeal.of(context, botId, chatPlace(topic));
       if (target.kind === "remote") {
         const done = new AbortController();
         const active = signal ? AbortSignal.any([signal, done.signal]) : done.signal;
@@ -200,7 +224,7 @@ export const botsRouter = {
               for await (const event of target.home.followChat(target.bot, topic, active)) {
                 if (active.aborted) return;
                 hear(event);
-                listener(event);
+                listener(seal.event(event));
               }
             };
             void follow()
@@ -230,7 +254,7 @@ export const botsRouter = {
       lookout.follow(botId, topic, live);
       yield* streamFrom<ChatEvent>(
         (listener) => {
-          const release = live.subscribe(listener);
+          const release = live.subscribe((event) => listener(seal.event(event)));
           const releaseNote = subscribeNote(listener);
           void live.refreshInfo();
           return () => {
@@ -239,7 +263,7 @@ export const botsRouter = {
           };
         },
         signal,
-        [...live.snapshot(), ...initial],
+        [...live.snapshot().map((event) => seal.event(event)), ...initial],
       );
     }),
 
@@ -252,8 +276,8 @@ export const botsRouter = {
    * always waits, because that reply is never cut short. While the Bot waits on a
    * question, the message takes the question's place: the question is withdrawn, the reply stopped,
    * and the message sent as the next turn (`instead`). Otherwise it starts the next turn. `images`
-   * come from `bots.upload`; `files` are its `@file:` references, which Hermes reads from the text.
-   * `NOT_TAKEN` when the reply ended just before a message meant to change or join it: it was not
+   * and `files` are what `bots.upload` answered in this chat; a file goes into the text as the
+   * reference Hermes reads. `NOT_TAKEN` when the reply ended just before a message meant to change or join it: it was not
    * sent, and the person sends it again.
    */
   send: signedInProcedure
@@ -261,7 +285,8 @@ export const botsRouter = {
     .output(sentSchema)
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
-      const files = input.files ?? [];
+      const staged = stagedIn(context, input);
+      const files = staged.files ?? [];
       const text = [input.text, ...files].filter(Boolean).join("\n\n");
       if (!text && !input.images?.length) {
         throw new ORPCError("BAD_REQUEST", { message: "Nothing to send." });
@@ -279,7 +304,7 @@ export const botsRouter = {
         : await carryNote(context, sender, botId, input.topic ?? null, note, text);
       const result = await runMessage(context, botId, {
         op: "send",
-        input: { ...fields, author: authorOf(sender) },
+        input: { ...fields, ...staged, author: authorOf(sender) },
         body,
       });
       if (result.op !== "send") throw new BindingError("mismatch");
@@ -366,6 +391,7 @@ export const botsRouter = {
       if (input.file.size === 0)
         throw new ORPCError("BAD_REQUEST", { message: "The file is empty." });
       const { botId, file } = input;
+      const seal = await FileSeal.of(context, botId, chatPlace(input.topic));
       const fields = {
         name: file.name.replace(/[\\/\0]/g, "_").slice(0, 200) || "file",
         topic: input.topic ?? null,
@@ -380,18 +406,18 @@ export const botsRouter = {
         await remote.verify();
         signal?.throwIfAborted();
         await keepInFolder(primary, botId, fields.name, bytes);
-        return upload;
+        return seal.upload(upload);
       }
       const hub = await context.hermes(botId);
       const bot = companyBot(hub, botId);
       if (hub === primary) {
         const kept = await keepInFolder(primary, botId, fields.name, bytes);
-        return stageAttachment(bot, bytes, fields, kept);
+        return seal.upload(await stageAttachment(bot, bytes, fields, kept));
       }
       const upload = await stageAttachment(bot, bytes, fields, null);
       signal?.throwIfAborted();
       await keepInFolder(primary, botId, fields.name, bytes);
-      return upload;
+      return seal.upload(upload);
     }),
 
   /** Edits a stored message of the person and runs the turn again from there. */
@@ -493,15 +519,17 @@ export const botsRouter = {
    * its result or failure as a `background` event. Files staged by `bots.upload` go with it.
    */
   background: signedInProcedure
-    .input(chatInput.extend({ text: z.string().trim().min(1).max(100_000), ...stagedFiles }))
+    .input(chatInput.extend({ text: z.string().trim().min(1).max(100_000), ...stagedRefs }))
     .output(z.object({ id: z.string() }))
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
+      refuseTypedFiles(context.access, input.text);
       await refuseStopped(context, input, errors);
       const { botId, ...fields } = input;
       const reply = await runMessage(context, botId, {
         op: "background",
         ...fields,
+        ...stagedIn(context, input),
         author: authorOf(context.session.user),
       });
       if (reply.op !== "background") throw new BindingError("mismatch");
@@ -524,6 +552,7 @@ export const botsRouter = {
     .input(chatInput.extend({ text: z.string().trim().min(1).max(10_000) }))
     .output(z.object({ id: z.string() }))
     .handler(async ({ context, input }) => {
+      refuseTypedFiles(context.access, input.text);
       const { botId, ...fields } = input;
       const reply = await runMessage(context, botId, { op: "aside", ...fields });
       if (reply.op !== "aside") throw new BindingError("mismatch");

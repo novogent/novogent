@@ -1,7 +1,10 @@
 import { companyBot } from "../company/identity";
 import { BindingError } from "../company/bindings";
 import { directoryParts, type CompanySource } from "../company/installations";
+import type { Access } from "../access/access";
 import { offers, readOffered, refused, type FileDoor } from "../files/downloads";
+import { chatPlace, FileSeal, noSuchFile, openFileRef } from "../files/refs";
+import { BOT_CHAT, readConversations } from "@novogent/auth/conversations";
 import { folder } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
@@ -10,6 +13,7 @@ import { pageStyles, pageVersion } from "../company/page-styles";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { categoryExtensions } from "../schemas/file-kinds";
 import {
+  chatFileSchema,
   entryNameSchema,
   findInputSchema,
   foundFilesSchema,
@@ -19,7 +23,6 @@ import {
   folderPathSchema,
   folderSearchSchema,
   handedOverSchema,
-  imageInputSchema,
   pageFileSchema,
   previewSchema,
   TEXT_SAVE_MAX,
@@ -58,7 +61,14 @@ async function inFolder<T>(run: () => Promise<T>): Promise<T> {
 
 const join = (parent: string, name: string) => (parent ? `${parent}/${name}` : name);
 
-async function handedOver(context: CompanySource, signal?: AbortSignal): Promise<HandedOver> {
+/** The files the Bots handed the caller in their main conversations, never in anybody else's. */
+async function handedOver(
+  context: CompanySource & { access: Access },
+  signal?: AbortSignal,
+): Promise<HandedOver> {
+  const { access } = context;
+  const { person } = access;
+  const held = person ? await readConversations(context.db, person.id) : new Map();
   const parts = await directoryParts(context);
   const files: HandedOver["files"] = [];
   let partial = false;
@@ -74,15 +84,26 @@ async function handedOver(context: CompanySource, signal?: AbortSignal): Promise
         await Promise.all(
           bots.slice(i, i + 4).map(async (bot) => {
             const botId = bot.botId;
+            const main: string | null = held.get(botId)?.main ?? null;
+            if (main === null || !access.may(botId, "message")) return;
+            const topic = main === BOT_CHAT ? null : main;
             try {
+              const seal = await FileSeal.of(context, botId, chatPlace(topic));
+              const signed = <F extends { path: string; name: string; at: number | null }>(
+                file: F,
+              ): F => ({ ...file, path: seal.path(file.path, file.at ?? 0, file.name) });
               if ("signal" in home) {
-                const result = await home.download(bot, { door: "handed" }, signal);
+                const result = await home.download(bot, { door: "handed", topic }, signal);
                 if (result.kind !== "handed") throw new BindingError("mismatch");
-                for (const file of result.files) files.push({ ...file, botId });
+                for (const file of result.files) files.push({ ...signed(file), botId });
               } else {
-                const found = await offers(home, companyBot(home, botId));
+                const found = await offers(home, companyBot(home, botId), topic);
                 for (const { folderPath, ...file } of found)
-                  files.push({ ...file, botId, ...(primary && folderPath ? { folderPath } : {}) });
+                  files.push({
+                    ...signed(file),
+                    botId,
+                    ...(primary && access.owner && folderPath ? { folderPath } : {}),
+                  });
               }
             } catch {
               partial = true;
@@ -98,34 +119,37 @@ async function handedOver(context: CompanySource, signal?: AbortSignal): Promise
 }
 
 async function download(
-  context: CompanySource,
-  { botId, path }: z.infer<typeof imageInputSchema>,
+  context: CompanySource & { access: Access },
+  { botId, path: address }: z.infer<typeof chatFileSchema>,
   door: FileDoor,
   signal?: AbortSignal,
 ) {
+  const { path, name: _, ...limits } = await openFileRef(context, botId, address);
   try {
     const remote = await context.installations?.remoteBinding(botId);
     if (remote) {
-      const file = await remote.home.download(remote.bot, { door, path }, signal);
+      const file = await remote.home.download(remote.bot, { door, path, ...limits }, signal);
       await remote.verify();
-      return file;
+      return file.kind === "file" ? { ...file, file: { ...file.file, path: address } } : file;
     }
     const hub = await context.hermes(botId);
-    const file = await readOffered(hub, companyBot(hub, botId), door, path);
-    if (file.kind === "file" && file.file.folderPath && hub !== (await context.hermes())) {
-      const { folderPath: _, ...local } = file.file;
-      return { kind: "file", file: local } as const;
-    }
-    return file;
+    const file = await readOffered(hub, companyBot(hub, botId), door, path, limits);
+    if (file.kind !== "file") return file;
+    const { folderPath, ...local } = file.file;
+    const browses = context.access.owner && folderPath && hub === (await context.hermes());
+    return {
+      kind: "file",
+      file: { ...local, path: address, ...(browses ? { folderPath } : {}) },
+    } as const;
   } catch (error) {
-    if (refused(error)) throw new ORPCError("NOT_FOUND");
+    if (refused(error)) throw noSuchFile();
     throw error;
   }
 }
 
 function fileProcedure(door: Exclude<FileDoor, "preview">) {
   return protectedProcedure
-    .input(imageInputSchema)
+    .input(chatFileSchema)
     .output(z.instanceof(File))
     .handler(async ({ context, input, signal }) => {
       const file = await download(context, input, door, signal);
@@ -381,7 +405,7 @@ export const filesRouter = {
   deliverable: fileProcedure("deliverable"),
   audio: fileProcedure("audio"),
   preview: protectedProcedure
-    .input(imageInputSchema)
+    .input(chatFileSchema)
     .output(previewSchema)
     .handler(async ({ context, input, signal }) => {
       const preview = await download(context, input, "preview", signal);

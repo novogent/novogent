@@ -156,13 +156,14 @@ test("a person's attachment reads from where Hermes staged it, and nothing else"
     join(workspace, ".hermes", "attachments", "brief.md"),
   );
   assert.equal(brief.name, "brief.md", "staged in the working folder for a profile that says so");
+  const kept = await readAttachment(install(), owner("ada"), ".hermes/attachments/brief.md");
+  assert.equal(new TextDecoder().decode(kept.bytes), "# Brief", "named from the working folder");
   for (const path of [
     join(home, "profiles", "ada", "cache", "documents", "notes.pdf"),
     join(workspace, "reports", "sales.csv"),
     join(home, "auth.json"),
     join(base, "outside.pdf"),
-    // A reference relative to the working folder is a file of the folder, never read here.
-    ".hermes/attachments/brief.md",
+    "../outside.pdf",
   ])
     await assert.rejects(readAttachment(install(), owner("ada"), path), DeliverableRefused, path);
 });

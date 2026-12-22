@@ -1,3 +1,4 @@
+import { readFileRef } from "@novogent/api/schemas/file-ref";
 import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useQuery } from "@tanstack/react-query";
@@ -69,7 +70,7 @@ export function StepImage({
     if (localGone) return <PictureNote text={t("chat.pictureGone", { name })} />;
     return (
       <Picture
-        src={pictureOnComputer(path)}
+        src={pictureOnComputer(readFileRef(path)?.path ?? path)}
         alt={t("chat.picture", { name: botName })}
         name={name}
         box={box}

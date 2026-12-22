@@ -1,3 +1,4 @@
+import { previewPaths } from "@novogent/core";
 import { iconButtonVariants } from "@novogent/ui/components/button";
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -22,6 +23,7 @@ export function RunReader({
   onBack: () => void;
 }) {
   const back = useRef<HTMLButtonElement>(null);
+  const paths = run.run?.previews ? previewPaths([run.run.previews]) : preview.paths;
   useEffect(() => back.current?.focus(), [run.key]);
   return (
     <div data-panel-run={run.name} className="flex flex-col gap-2 px-3 pt-1">
@@ -38,7 +40,7 @@ export function RunReader({
           <ChevronLeft aria-hidden strokeWidth={2} />
         </button>
       </div>
-      <PreviewProvider value={preview}>
+      <PreviewProvider value={{ ...preview, paths }}>
         <RunDetail
           name={run.name}
           at={run.at}

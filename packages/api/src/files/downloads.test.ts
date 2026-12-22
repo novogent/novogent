@@ -5,17 +5,23 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { openSharedIn } from "@novogent/auth/shared-conversations";
+import { botReach } from "@novogent/db/schema/access";
+import { botBinding } from "@novogent/db/schema/installations";
 import { HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
+import { eq } from "drizzle-orm";
 
 import { enrollmentFixture } from "../company/enrollment.fixtures";
 import { readUserText, withDeliverables } from "../live/mapping";
 import { appRouter } from "../routers";
-import { testAccess } from "../access/access.fixtures";
+import { testAccess, testConversation, testGrant, testPerson } from "../access/access.fixtures";
+import { readFileRef } from "../schemas/file-ref";
 import type { HistoryItem } from "../schemas/chat";
 import { voiceNoteText } from "../voice-note";
 import { CHUNK_BYTES, digest } from "./attachments";
 import { Download, OfferedFiles, chunks, type FileDoor } from "./downloads";
+import { chatPlace, FileSeal, groupPlace } from "./refs";
 
 test("the Files list separates namesakes, serves only grants from the issuing home and marks partial reads", async (t) => {
   const { db, owner, installations, connect, second, roster } = await enrollmentFixture(t);
@@ -30,6 +36,10 @@ test("the Files list separates namesakes, serves only grants from the issuing ho
   };
   const [one, two] = await roster();
   assert.ok(one && two);
+  for (const { id: botId } of [one, two]) {
+    await testGrant(db, owner.user.id, botId, "message");
+    await testConversation(db, owner.user.id, botId);
+  }
   const root = await mkdtemp(join(tmpdir(), "novogent-files-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const content = "2".repeat(CHUNK_BYTES * 4 + 9);
@@ -59,7 +69,7 @@ test("the Files list separates namesakes, serves only grants from the issuing ho
   assert.ok(remote && local);
   assert.equal(remote.botId, two.id);
   assert.equal(local.botId, one.id);
-  assert.ok(!remote.path.includes("/") && !remote.folderPath);
+  assert.ok(!readFileRef(remote.path)?.path.includes("/") && !remote.folderPath);
   assert.equal((await read(two.id, remote.path)).size, content.length);
   assert.equal(await (await read(one.id, local.path)).text(), "primary");
   await assert.rejects(read(one.id, remote.path), { code: "NOT_FOUND" });
@@ -156,12 +166,76 @@ test("a workspace-relative attachment stays on the companion and expires when re
     return { name, path: join(workspace, path), refText: `@file:${path}` };
   };
   const botId = other.id;
-  const read = () => call(appRouter.files.attachment, { botId, path }, { context });
+  await testGrant(db, owner.user.id, botId, "message");
+  await testConversation(db, owner.user.id, botId);
+  const seal = await FileSeal.of(context, botId, chatPlace(null));
+  const signed = seal.path(path, Date.now());
+  const read = () => call(appRouter.files.attachment, { botId, path: signed }, { context });
   await assert.rejects(read(), { code: "NOT_FOUND" });
   await call(appRouter.bots.upload, { botId, file: new File(["local"], "notes.txt") }, { context });
   assert.equal(await (await read()).text(), "local");
   await writeFile(join(workspace, path), "changed");
   await assert.rejects(read(), { code: "NOT_FOUND" });
+});
+
+test("a file opens only for the people of the conversation that named it, while it is the same file on the same machine", async (t) => {
+  const { db, owner, installations, roster } = await enrollmentFixture(t);
+  const [bot] = await roster();
+  assert.ok(bot);
+  const botId = bot.id;
+  const folder = await mkdtemp(join(tmpdir(), "novogent-private-"));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const hub = await installations.resolve();
+  Object.assign(hub.install, { home: folder });
+  Object.defineProperty(hub.bot("default"), "workspace", { value: folder });
+  const path = join(folder, "plan.txt");
+  await writeFile(path, "ada's plan");
+  const ada = await testPerson(db, "ada", { on: [botId] });
+  const bora = await testPerson(db, "bora", { on: [botId] });
+  await testConversation(db, "ada", botId, "ada-chat", true);
+  await testConversation(db, "bora", botId, "bora-chat", true);
+  const contextOf = (session: typeof owner) => ({
+    db,
+    session,
+    installations,
+    hermes: installations.resolve,
+    trustedOrigins: [],
+  });
+  const read = (session: typeof owner, address: string) =>
+    call(appRouter.files.deliverable, { botId, path: address }, { context: contextOf(session) });
+  const gone = { code: "NOT_FOUND", message: "No such file." };
+  const mine = await FileSeal.of({ db }, botId, chatPlace("ada-chat"));
+  const link = mine.path(path, Date.now());
+
+  assert.equal(await (await read(ada, link)).text(), "ada's plan");
+  for (const other of [bora, owner]) await assert.rejects(read(other, link), gone);
+  await assert.rejects(
+    call(appRouter.files.preview, { botId, path: link }, { context: contextOf(bora) }),
+    gone,
+  );
+  const forged = [path, link.replace(/^nf1\.[\w-]{32}/, `nf1.${"A".repeat(32)}`)];
+  for (const address of forged) await assert.rejects(read(ada, address), gone);
+  await db.insert(botReach).values({ botId, computer: false, accounts: true, files: false });
+  await assert.rejects(read(ada, link), gone, "the folder is off in conversations");
+  await db.delete(botReach);
+  const room = { id: "g-files", kind: "group", createdBy: owner.user.id } as const;
+  await db.transaction((tx) =>
+    openSharedIn(tx, { kind: "system", id: null }, { ...room, botIds: [botId], people: ["bora"] }),
+  );
+  const group = (await FileSeal.of({ db }, botId, groupPlace(room.id))).path(path, Date.now());
+  const run = (await FileSeal.of({ db }, botId, "work")).path(path, Date.now());
+  await assert.rejects(read(ada, group), gone);
+  assert.equal(await (await read(ada, run)).text(), "ada's plan");
+  await testGrant(db, "bora", botId, "message");
+  await assert.rejects(read(bora, run), gone);
+
+  await assert.rejects(read(ada, mine.path(path, Date.now() - 60_000)), gone, "written since");
+  await testGrant(db, "ada", botId, "share");
+  await assert.rejects(read(ada, link), gone, "her own chat closed with the right to it");
+  await testGrant(db, "ada", botId, "message");
+  assert.equal((await read(ada, link)).size, 10);
+  await db.update(botBinding).set({ id: "moved" }).where(eq(botBinding.botId, botId));
+  await assert.rejects(read(ada, link), gone, "the Bot moved");
 });
 
 test("reopening chat grants only its own attachments, recordings, cards and step images", async (t) => {

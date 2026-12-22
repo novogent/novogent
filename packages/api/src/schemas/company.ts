@@ -231,6 +231,20 @@ export type BotRights = z.infer<typeof botRightsSchema>;
 /** The rights in the order every screen lists them. */
 export const BOT_RIGHTS = botRightsSchema.keyof().options;
 
+/** What a Bot may use in conversations (ADR-029); the computer reaches the other two as well. */
+export const chatReachSchema = z.object({
+  /** Commands, scripts, the browser and the screen. */
+  computer: z.boolean(),
+  /** The services the Bot is signed in to. */
+  accounts: z.boolean(),
+  /** The company's working folder. */
+  files: z.boolean(),
+});
+export type ChatReach = z.infer<typeof chatReachSchema>;
+
+/** The parts in the order every screen lists them. */
+export const CHAT_REACH = chatReachSchema.keyof().options;
+
 /** A reply view as the change log records it: the version that was current and its title. */
 export const viewValuesSchema = z.object({ version: z.string(), title: z.string() });
 export type ViewValues = z.infer<typeof viewValuesSchema>;
@@ -382,6 +396,13 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     from: z.string(),
     to: z.string(),
     allowed: z.boolean(),
+  }),
+  /** What a Bot may use in conversations. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("botReach"),
+    botId: z.string(),
+    after: chatReachSchema,
   }),
   /** Who takes part in a conversation several people read: opened, or a person out of it. */
   z.object({

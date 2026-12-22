@@ -1,3 +1,4 @@
+import { fileRefKey } from "@novogent/api/schemas/file-ref";
 import type { PageFile } from "@novogent/api/schemas/files";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation } from "@tanstack/react-query";
@@ -9,7 +10,7 @@ import { client } from "@/utils/orpc";
 import type { ChatFileDoor } from "./panel-file";
 
 /**
- * A file a chat named, read through the door it came by; every door refuses any other path. The
+ * A file a chat named, read through the door it came by; every door refuses any other address. The
  * bytes come as the browser's own Blob, keeping the type the door gave.
  */
 export async function readChatFile(
@@ -42,7 +43,8 @@ export function readChatPage(door: ChatFileDoor, botId: string, path: string) {
 }
 
 /** Where a chat's picture is kept once read: the chat, the lightbox and the panel share it. */
-export const chatImageKey = (botId: string, path: string) => ["chat-image", botId, path] as const;
+export const chatImageKey = (botId: string, path: string) =>
+  ["chat-image", botId, fileRefKey(path)] as const;
 
 /** Where a file a chat named is kept once read as `as`; a picture's blob is the chat's own. */
 export function chatFileKey(
@@ -52,7 +54,7 @@ export function chatFileKey(
 ): readonly unknown[] {
   return file.door === "image" && as === "blob"
     ? chatImageKey(botId, file.path)
-    : ["chat-file", file.door, botId, file.path, as];
+    : ["chat-file", file.door, botId, fileRefKey(file.path), as];
 }
 
 /** Saves a file a chat named under its own name; a toast says so when it cannot be read. */

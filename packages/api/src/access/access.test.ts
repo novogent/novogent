@@ -84,7 +84,7 @@ test("every registered procedure has a policy, and one without it answers nobody
 test("a policy that reads a Bot from the input names a field the input requires", () => {
   const wrong: string[] = [];
   for (const { name, policy, procedure } of registered(appRouter, ACCESS_POLICIES)) {
-    if (policy?.rule !== "bot" && policy?.rule !== "chat") continue;
+    if (!policy || !["bot", "chat", "screen"].includes(policy.rule)) continue;
     const schema = procedure["~orpc"].inputSchema;
     const parsed = schema instanceof z.ZodType ? schema.safeParse({}) : null;
     const missing = new Set(parsed?.error?.issues.map((issue) => String(issue.path[0])));
@@ -97,7 +97,7 @@ test("a policy that reads a Bot from the input names a field the input requires"
 test("a procedure whose policy leaves the filtering to its handler consults the caller", () => {
   // Helpers that take the whole context and read its access, or the signed-in person, themselves.
   const filters =
-    /\baccess\b|session\.user\.id|\b(cardFor|answerCard|cardsOf|decisionsOf|decisionScope|onFact|notesOf|openable|roomFor|activeRoom|searchRoster|readReadiness)\(context|context\.enrollment\./;
+    /\baccess\b|session\.user\.id|\b(cardFor|answerCard|cardsOf|decisionsOf|decisionScope|onFact|notesOf|openable|roomFor|activeRoom|searchRoster|readReadiness|download)\(context|context\.enrollment\./;
   const unread = registered(appRouter, ACCESS_POLICIES).filter(
     ({ policy, procedure }) =>
       policy?.rule === "filtered" && !filters.test(String(procedure["~orpc"].handler)),

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { botIdSchema } from "./bots";
+import { previewRefSchema } from "./file-ref";
 import { modelPickSchema, thinkingSchema } from "./models";
 import { secret } from "./secret";
 
@@ -191,6 +192,8 @@ export const routineRunSchema = z.object({
   /** `quiet`: the Bot found nothing worth saying, so nothing was sent. */
   outcome: z.enum(["running", "ok", "quiet", "failed", "unknown"]),
   output: z.string().nullable(),
+  /** Where the files its `::preview` lines name are read, by the name in the line. */
+  previews: z.array(previewRefSchema).optional(),
   reason: z.string().nullable(),
   /**
    * Decisions the run's Bot brought to a person while the run went on (an escalation, a held

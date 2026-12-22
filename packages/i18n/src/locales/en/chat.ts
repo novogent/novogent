@@ -46,7 +46,7 @@ export const chat = {
   editUnsent: "Edit",
   sendFailed: "Your message wasn’t sent. Check the connection, then send it again.",
   notKeptApart:
-    "Not sent. Several people work with {{name}}, and its computer didn’t confirm that your chats stay apart. Try again in a minute.",
+    "Not sent. The computer {{name}} runs on didn’t confirm the settings that protect your chats. Try again in a minute.",
   notTaken: "{{name}} finished that reply before your message reached it, so it wasn’t sent.",
   budgetStopped: "{{name}} reached its budget for this month, so it takes no new messages.",
   budgetStoppedCompany:

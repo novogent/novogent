@@ -1,5 +1,6 @@
 import { followAccess } from "@novogent/auth/bot-access";
 import { accessFor } from "@novogent/api/access/access";
+import { requireScreen } from "@novogent/api/access/reach";
 import { screenOwner } from "@novogent/api/company/computer-actions";
 import {
   MEDIA_BACKLOG,
@@ -30,8 +31,11 @@ export function relayMedia(
   const controller = new AbortController();
   const { signal } = controller;
   // A screen and a call are a conversation with the Bot, so both end with the right to have one.
-  const permitted = async () =>
-    (await accessFor(person.server, person.userId)).require(botId, "message");
+  const permitted = async () => {
+    const access = await accessFor(person.server, person.userId);
+    if (viewer) await requireScreen(person.server.db, access, botId);
+    else access.require(botId, "message");
+  };
   const check = () => {
     void Promise.all([permitted(), verify?.()]).catch(() => finish(CLOSE.dropped, false));
   };

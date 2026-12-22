@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { botIdSchema, busyInputSchema } from "../schemas/bots";
+import { fileRefSchema } from "../schemas/file-ref";
 import { topicIdSchema } from "../schemas/topics";
 import { lookoutNoteIdSchema } from "../schemas/lookout";
 import { audienceRevisionSchema } from "../schemas/shared";
@@ -7,9 +8,18 @@ import { audienceRevisionSchema } from "../schemas/shared";
 export const botInput = z.object({ botId: botIdSchema });
 /** A chat of the Bot: its Bot Chat, or the topic `topic` names. */
 export const chatInput = botInput.extend({ topic: topicIdSchema.nullish() });
+/** What `bots.upload` answered, to go with a message: the addresses it signed for this chat. */
+export const stagedRefs = {
+  images: z
+    .array(z.object({ path: fileRefSchema, mime: z.string().max(255) }))
+    .max(10)
+    .optional(),
+  files: z.array(fileRefSchema).max(10).optional(),
+};
+
 /**
- * What `bots.upload` staged for a message: `images` by their place in Hermes's image cache, and
- * `files` as their `@file:` references, which Hermes reads from the text.
+ * The same as Hermes names it: `images` by their place in its image cache, and `files` as their
+ * `@file:` references, which it reads from the text.
  */
 export const stagedFiles = {
   images: z
@@ -40,7 +50,7 @@ export const outgoingInput = chatInput.extend({ audience: audienceRevisionSchema
 
 export const sendInput = outgoingInput.extend({
   text: z.string().trim().max(100_000),
-  ...stagedFiles,
+  ...stagedRefs,
   /** Said on a call: a spoken turn, never folded into a running reply (see `SubmitOptions`). */
   voice: z
     .object({

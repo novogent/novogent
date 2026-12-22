@@ -10,6 +10,7 @@ import {
 } from "../company/chat-controls";
 import { runChat } from "../company/chat-dispatch";
 import { chatInput } from "../company/chat-input";
+import { refuseTypedFiles } from "../files/refs";
 import { protectedProcedure, signedInProcedure } from "../index";
 import type { Access } from "../access/access";
 import {
@@ -172,6 +173,7 @@ export const chatControlsRouter = {
         (await kindOf(context, input, input.name, signal)) !== "skill"
       )
         throw ownerRuns();
+      refuseTypedFiles(context.access, input.arg);
       const reply = await runChat(
         context,
         botId,

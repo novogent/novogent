@@ -14,6 +14,7 @@ import { testConversation } from "../access/access.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
+import { chatPlace, FileSeal } from "../files/refs";
 import { botLive } from "../live/bot-live";
 import { appRouter } from "./index";
 
@@ -251,7 +252,8 @@ test("a message with a picture joins the running work when folded in, and waits 
   const session = await owner();
   const { hub, botId, did } = await busyBot();
   const asOwner = { context: busyContext(session, hub) };
-  const picture = { images: [{ path: "/cache/a.png", mime: "image/png" }] };
+  const seal = await FileSeal.of(asOwner.context, botId, chatPlace(null));
+  const picture = { images: [{ path: seal.path("/cache/a.png", Date.now()), mime: "image/png" }] };
   const folded = await call(
     appRouter.bots.send,
     { botId, text: "this one", how: "steer", ...picture },

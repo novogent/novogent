@@ -1,5 +1,6 @@
 export * from "./asks.ts";
 export * from "./attachments.ts";
+export * from "./previews.ts";
 export * from "./changes.ts";
 export * from "./drafts.ts";
 export * from "./find.ts";

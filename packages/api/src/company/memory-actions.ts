@@ -4,12 +4,14 @@ import {
   NoSuchBot,
   learning,
   memory,
+  reach,
   type HermesHub,
 } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { profileNameSchema } from "../schemas/bots";
+import { chatReachSchema } from "../schemas/company";
 import {
   learningSchema,
   learningSettingsSchema,
@@ -44,6 +46,7 @@ export const memoryAction = z.discriminatedUnion("op", [
   }),
   z.strictObject({ op: z.literal("sessions") }),
   z.strictObject({ op: z.literal("keepApart") }),
+  z.strictObject({ op: z.literal("setReach"), reach: chatReachSchema.strict() }),
 ]);
 export type MemoryAction = z.infer<typeof memoryAction>;
 
@@ -89,6 +92,7 @@ export const memoryResult = z.discriminatedUnion("op", [
     sessions: z.array(session.strict()).max(sessionLimit),
   }),
   z.strictObject({ op: z.literal("keepApart"), kept: z.literal(true) }),
+  z.strictObject({ op: z.literal("setReach"), set: z.literal(true) }),
 ]);
 export type MemoryResult = z.infer<typeof memoryResult>;
 
@@ -146,6 +150,9 @@ async function applyMemory(
     case "keepApart":
       await apart.keepApart(hub, profile);
       return { op, kept: true };
+    case "setReach":
+      await reach.setChatReach(hub.api, profile, action.reach);
+      return { op, set: true };
     case "setLearning":
       // Hermes's review reads a conversation and writes for everyone's, so it stays off here.
       if (action.change.review && (await apart.isKeptApart(hub.api, profile)))

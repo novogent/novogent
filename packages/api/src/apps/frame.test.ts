@@ -33,7 +33,7 @@ test("the bridge accepts only the granted version, Bot, viewer and sign-in until
   for (const other of [{ user: { id: "u2" } }, { session: { id: "s2" } }]) {
     assert.equal(bridgeGrantHolds(key, app, { ...viewer, ...other }, grant, now), false);
   }
-  const asset = appFrameUrl(key, app.id, now).split("/").at(-2);
+  const asset = appFrameUrl(key, app.id, viewer.session.id, now).split("/").at(-2);
   assert.ok(asset);
   assert.equal(bridgeGrantHolds(key, app, viewer, asset, now), false);
   assert.equal(bridgeGrantHolds(key, app, viewer, `${grant}.extra`, now), false);

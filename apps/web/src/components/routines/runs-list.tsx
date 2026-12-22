@@ -1,6 +1,6 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { ListedRun } from "@novogent/api/schemas/routines";
-import { dayKey, readableLine, routineKey, timeHeader } from "@novogent/core";
+import { dayKey, previewPaths, readableLine, routineKey, timeHeader } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Segmented } from "@novogent/ui/components/segmented";
@@ -173,6 +173,7 @@ export function RunsList({ bots }: { bots: Bot[] }) {
               botId: open.botId,
               botName: botOf(open.botId).name,
               onSend: null,
+              paths: previewPaths([open.previews]),
               reports: false,
               version: 0,
             }}

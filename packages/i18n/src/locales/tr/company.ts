@@ -888,6 +888,26 @@ export const company: Catalog["company"] = {
       receives: "{{name}} ona yazabilir",
       both: "{{name}} ile birbirlerine yazabilirler",
     },
+    reach: {
+      title: "Sohbetlerde kullanabildikleri",
+      footer:
+        "{{name}} bunları sohbet ettiği herkes için kullanır ve ortaya çıkanı başkaları da görebilir. Görevlerinde ve rutinlerinde üçü de açık kalır.",
+      computer: "Bilgisayarı",
+      accounts: "Hesapları",
+      files: "Çalışma klasörü",
+      none: "Hiçbiri",
+      hints: {
+        computer: "Komutlar, betikler, tarayıcı ve ekranı.",
+        accounts: "Oturum açtığı hizmetler.",
+        files: "Şirketin dosyalarını okur, değiştirir ve teslim eder.",
+      },
+      computerHeld: "Kapalı, çünkü bir komut hesaplara ve dosyalara da ulaşır.",
+      switch: {
+        computer: "{{name}} sohbetlerde bilgisayarını kullanabilir",
+        accounts: "{{name}} sohbetlerde hesaplarını kullanabilir",
+        files: "{{name}} sohbetlerde çalışma klasörünü kullanabilir",
+      },
+    },
     changedMeanwhile: "Bu arada biri bunu değiştirdi. Yeniden bakıp öyle değiştir.",
     saveFailed: "Kaydedilemedi. Tekrar dene.",
     loadError: "Kimin hangi Bot'la çalıştığı yüklenemedi. Sunucunun çalıştığını kontrol et.",
@@ -940,6 +960,11 @@ export const company: Catalog["company"] = {
       topic: "{{name}} ortak bir sohbet başlattı",
     },
     sharedLeft: "{{person}} ortak bir sohbetten çıktı, işlemi yapan: {{name}}",
+    reach: "{{name}}, {{bot}} Bot'unun sohbetlerde kullanabildiklerini değiştirdi",
+    reachUndo:
+      "{{name}}, {{bot}} Bot'unun sohbetlerde kullanabildiklerindeki değişikliği geri aldı",
+    reachValues: "Kullanabilir: {{parts}}",
+    undoneReachToast: "Geri alındı. Bot önceden kullanabildiklerini yine kullanabilir.",
     linkUndo: "{{name}}, {{from}} Bot'unun {{to}} Bot'una yazma iznindeki değişikliği geri aldı",
     undoneAccessToast: "Geri alındı. Erişimi eskisi gibi.",
     undoneOwnerToast: "Geri alındı. Sahipler eskisi gibi.",

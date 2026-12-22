@@ -297,7 +297,7 @@ export class CompanyHermes {
   }
 }
 
-export type CompanySource = Pick<Context, "db" | "hermes" | "installations"> & {
+export type CompanySource = Pick<Context, "db" | "hermes" | "installations" | "frameKey"> & {
   candidate?: Candidate;
 };
 

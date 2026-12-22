@@ -1,3 +1,4 @@
+import { fileRefKey } from "@novogent/api/schemas/file-ref";
 import { callClock } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui/components/button";
@@ -55,7 +56,7 @@ export function VoiceNote({
   const url = useRef<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [time, setTime] = useState({ at: 0, length: 0 });
-  const bars = useRef(barsOf(path)).current;
+  const bars = useRef(barsOf(fileRefKey(path))).current;
 
   useEffect(
     () => () => {
