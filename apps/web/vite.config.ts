@@ -3,7 +3,12 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { varlockVitePlugin } from "@varlock/vite-integration";
 import { LIVE_SOCKET_PATH } from "@novogent/api/schemas/live-socket";
 import { PREFERENCE_KEYS } from "@novogent/core/preferences";
-import { fallbackLanguage, languages, sourceLanguages } from "@novogent/i18n/languages";
+import {
+  fallbackLanguage,
+  languages,
+  readsInstead,
+  sourceLanguages,
+} from "@novogent/i18n/languages";
 import { app as fallbackApp } from "@novogent/i18n/fallback-app";
 import react from "@vitejs/plugin-react";
 import { readFileSync, realpathSync } from "node:fs";
@@ -52,7 +57,7 @@ function catalogPreload(): Plugin {
           const { language: base, script, region } = new Intl.Locale(language).maximize();
           return [language, `${base}-${script}`, region];
         });
-        const pick = `var c=${JSON.stringify(catalogs)},s=${JSON.stringify(shapes)},h=function(l){return Object.prototype.hasOwnProperty.call(c,l)},l=null;try{l=localStorage.getItem(${JSON.stringify(PREFERENCE_KEYS.language)})}catch(e){}if(!h(l)){l=null;for(var p=navigator.languages||[],i=0;i<p.length&&!l;i++){try{var m=new Intl.Locale(p[i]).maximize(),n=s.filter(function(x){return x[1]===m.language+"-"+m.script}),e=n.filter(function(x){return x[2]===m.region})[0]||n[0];if(e)l=e[0]}catch(e){}}l=l||${JSON.stringify(fallbackLanguage)}}(${JSON.stringify(sourceLanguages)}.indexOf(l)<0?[l,${JSON.stringify(fallbackLanguage)}]:[l]).forEach(function(a){var k=document.createElement("link");k.rel="modulepreload";k.crossOrigin="";k.href=c[a];document.head.appendChild(k)})`;
+        const pick = `var c=${JSON.stringify(catalogs)},s=${JSON.stringify(shapes)},r=${JSON.stringify(readsInstead)},h=function(l){return Object.prototype.hasOwnProperty.call(c,l)},l=null;try{l=localStorage.getItem(${JSON.stringify(PREFERENCE_KEYS.language)})}catch(e){}if(!h(l)){l=null;for(var p=navigator.languages||[],i=0;i<p.length&&!l;i++){try{var m=new Intl.Locale(p[i]).maximize(),n=s.filter(function(x){return x[1]===m.language+"-"+m.script}),e=n.filter(function(x){return x[2]===m.region})[0]||s.filter(function(x){return x[0]===r[m.language]})[0]||n[0];if(e)l=e[0]}catch(e){}}l=l||${JSON.stringify(fallbackLanguage)}}(${JSON.stringify(sourceLanguages)}.indexOf(l)<0?[l,${JSON.stringify(fallbackLanguage)}]:[l]).forEach(function(a){var k=document.createElement("link");k.rel="modulepreload";k.crossOrigin="";k.href=c[a];document.head.appendChild(k)})`;
         // Ahead of the stylesheet: an inline script after one waits for it to load.
         const charset = /<meta charset="UTF-8" \/>/;
         if (!charset.test(html)) throw new Error("index.html has no charset meta to follow");

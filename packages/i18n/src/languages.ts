@@ -52,8 +52,20 @@ export function directionOf(language: string): "ltr" | "rtl" {
 }
 
 /**
+ * What readers of a language take when their own tag is not there: Portuguese outside Brazil follows
+ * Portugal, both written Norwegians are read by all, and Serbian readers know both its scripts.
+ */
+export const readsInstead: Readonly<Record<string, string>> = {
+  pt: "pt-PT",
+  no: "nb",
+  nn: "nb",
+  sr: "sr-Latn",
+};
+
+/**
  * The first of the preferred tags that one of `supported` answers. A region is no obstacle
- * (`pt-PT` reads `pt-BR`), another script is (`zh-TW` does not read `zh-Hans`).
+ * (`es-MX` reads `es`), another script is (`zh-TW` does not read `zh-Hans`), except where
+ * `readsInstead` says otherwise.
  */
 export function nearestLanguage<L extends string>(
   preferred: readonly string[],
@@ -66,7 +78,10 @@ export function nearestLanguage<L extends string>(
       const own = parts(language);
       return own?.language === wanted.language && own.script === wanted.script;
     });
-    const match = near.find((language) => parts(language)?.region === wanted.region) ?? near[0];
+    const match =
+      near.find((language) => parts(language)?.region === wanted.region) ??
+      supported.find((language) => language === readsInstead[wanted.language]) ??
+      near[0];
     if (match) return match;
   }
   return null;

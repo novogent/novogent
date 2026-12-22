@@ -56,7 +56,9 @@ export function speechLanguageOf(
   appLanguage: string,
 ): SpeechLanguage {
   if (setting) return setting;
-  const spoken = appLanguage.split("-")[0];
+  const base = appLanguage.split("-")[0];
+  // The speech services know Norwegian only as `no`.
+  const spoken = base === "nb" ? "no" : base;
   return SPEECH_LANGUAGES.find((code) => code === spoken) ?? "auto";
 }
 
