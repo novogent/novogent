@@ -788,6 +788,15 @@ test("a Bot's topics open from its row without its chat, and on a phone from the
       made.push(created.id);
     }
 
+    // Beside another Bot's chat, the row's menu starts a topic and opens it.
+    await openWide(page, `/bots/${fixtures.ada}`);
+    await page.locator(`[data-row-menu="${fixtures.bora}"]`).press("Enter");
+    await action(page, "new-topic").click();
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}\\?topic=`), {
+      timeout: 30_000,
+    });
+    made.push(new URL(page.url()).searchParams.get("topic") ?? "");
+
     // Wide, beside another Bot's chat: the chip opens the list from the keyboard, the chat stays.
     await openWide(page, `/bots/${fixtures.ada}`);
     const row = sidebar(page).locator(`[data-roster-item="${fixtures.bora}"]`);

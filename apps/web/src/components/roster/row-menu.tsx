@@ -13,8 +13,9 @@ const Menu = deferPopup("menu", () =>
 );
 
 /**
- * A Bot row's menu, opened from its "…" button, a right click or a held finger: edit the Bot, file
- * it on a section, or go to its page to delete it (the Bot page owns deleting).
+ * A Bot row's menu, opened from its "…" button, a right click or a held finger: start a new topic
+ * with the Bot, edit it, file it on a section, or go to its page to delete it (the Bot page owns
+ * deleting).
  */
 export function RowMenu({
   row,

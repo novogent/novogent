@@ -16,6 +16,7 @@ import {
   MenuTrigger,
 } from "@/components/shell/menu";
 import { useShell } from "@/components/shell/shell-context";
+import { useStartTopic } from "@/components/topics/use-topics";
 
 import { useSectionActions } from "./use-section-actions";
 
@@ -30,6 +31,7 @@ export function RowMenuPopup({
   const navigate = useNavigate();
   const { roster } = useShell();
   const sections = useSectionActions();
+  const startTopic = useStartTopic(row.id);
   const here = roster.sections.find((section) => section.id === row.sectionId);
   const toPage = () => void navigate({ to: "/bots/$botId/about", params: { botId: row.id } });
   const onHome = roster.primaryId === row.id;
@@ -43,9 +45,15 @@ export function RowMenuPopup({
       <MenuTrigger {...trigger} />
       <MenuContent align="end">
         {row.can.message ? (
-          <MenuItem data-action="home" icon={<House aria-hidden />} onClick={toggleHome}>
-            {t(onHome ? "roster.menu.leaveHome" : "roster.menu.home")}
-          </MenuItem>
+          <>
+            <MenuItem data-action="new-topic" icon={<Plus aria-hidden />} onClick={startTopic}>
+              {t("topics.new")}
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem data-action="home" icon={<House aria-hidden />} onClick={toggleHome}>
+              {t(onHome ? "roster.menu.leaveHome" : "roster.menu.home")}
+            </MenuItem>
+          </>
         ) : null}
         {row.can.manage ? (
           <MenuItem data-action="edit" icon={<Pencil aria-hidden />} onClick={toPage}>
