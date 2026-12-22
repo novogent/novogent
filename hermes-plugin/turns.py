@@ -17,6 +17,7 @@ ACTING = frozenset({
     "request_scan",
     "assign_work",
     "ask_teammate",
+    "message_agent",
     "find_precedent",
     "cronjob_manage",
     "kanban_create",

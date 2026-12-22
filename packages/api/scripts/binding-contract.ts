@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 
+import { grantSoleOwner, readLinks, writeLinkIn } from "@novogent/auth/bot-access";
 import { createDb, type Database } from "@novogent/db";
+import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesHub, profiles } from "@novogent/hermes";
 import {
@@ -13,7 +16,9 @@ import { call, ORPCError } from "@orpc/server";
 import { BindingError, type BoundProfile } from "../src/company/bindings";
 import { directoryOf, verifyTargets } from "../src/company/identity";
 import { CompanyHermes } from "../src/company/installations";
-import type { Context } from "../src/context";
+import { messageReach } from "../src/company/origin";
+import { askTeammate } from "../src/company/teammates";
+import type { BotCaller, Context, Person } from "../src/context";
 import { appRouter } from "../src/routers/index";
 import { checkPeer } from "./peer-contract";
 
@@ -40,6 +45,7 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
   const original = [process.env.HERMES_HOME, process.env.HERMES_GATEWAY_LOCK_DIR];
   const company = new CompanyHermes(db, () => open(first));
   try {
+    const person = await owner(db);
     const a = await company.resolve();
     const bots = await verifyTargets(a);
     const main = bots.find((bot) => bot.main);
@@ -48,7 +54,7 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
     const context: Context = {
       db,
       session: null,
-      bot: { profile: main.botId, person: null },
+      bot: { profile: main.botId, person },
       trustedOrigins: [],
       hermes: company.resolve,
       installations: company,
@@ -56,6 +62,7 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
     const b = await open(second);
     const installationId = await company.attach(async () => b, ids?.second);
     const right = { installationId, bots: await verifyTargets(b) };
+    await grantSoleOwner(db);
     const roster = await call(appRouter.bots.list, undefined, { context });
     const firstBot = roster.find((bot) => bot.profileName === "ada");
     assert.ok(firstBot && firstBot.id === ada(bots));
@@ -120,6 +127,16 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
       ),
       (error: unknown) => error instanceof BindingError && error.reason === "mismatch",
     );
+    if (!ids)
+      await checkLinks(
+        context,
+        person,
+        [one, two],
+        new Map([
+          [one, a],
+          [two, b],
+        ]),
+      );
     await company.disconnect(installationId);
     const offline = await call(appRouter.bots.list, undefined, { context });
     assert.equal(offline.find((bot) => bot.id === two)?.machine?.state, "offline");
@@ -143,6 +160,75 @@ async function check(db: Database, ids?: { primary: string; second: string }) {
   } finally {
     await company.close();
   }
+}
+
+/** The company's one account, an owner: what the check asks for, it asks in their turns. */
+async function owner(db: Database): Promise<Person> {
+  const now = new Date();
+  await db
+    .insert(user)
+    .values({
+      id: "contract-owner",
+      name: "Contract owner",
+      email: "owner@example.test",
+      superadmin: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoNothing();
+  const [row] = await db.select().from(user);
+  assert.ok(row);
+  return row;
+}
+
+/**
+ * A message between namesakes on two homes: a link carries it one way, once per turn, with the reply
+ * to the Bot that asked; without the link, or without a person, the other home hears nothing.
+ */
+async function checkLinks(
+  context: Context,
+  person: Person,
+  [one, two]: readonly [string, string],
+  peers: ReadonlyMap<string, HermesHub>,
+) {
+  const { db } = context;
+  const source = { ...context, session: null };
+  const said = `linked ${randomUUID()}`;
+  const heard = async (botId: string) => {
+    const hub = peers.get(botId);
+    assert.ok(hub);
+    const { rows } = await hub.bot("ada").history({ limit: 60 });
+    return rows.filter((row) => row.role === "user" && row.text?.includes(said)).length;
+  };
+  const ask = (from: string, to: string, turn: string, caller: Partial<BotCaller> = {}) =>
+    askTeammate(
+      source,
+      from,
+      { teammate: to, message: said },
+      {
+        session: "contract-topic",
+        turn,
+        reach: () => messageReach(source, { profile: from, person, ...caller }),
+      },
+    );
+  const link = (from: string, to: string, allowed: boolean) =>
+    db.transaction((tx) =>
+      writeLinkIn(tx, { kind: "person", id: person.id }, { from, to }, allowed),
+    );
+  for (const { from, to } of await readLinks(db)) await link(from, to, false);
+  await link(one, two, true);
+  await assert.rejects(ask(two, one, "t0"), /may not write/);
+  await assert.rejects(ask(one, two, "t0", { person: null }), /may not write/);
+  assert.deepEqual([await heard(one), await heard(two)], [0, 0]);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const answer = await ask(one, two, "t1");
+    assert.ok(typeof answer.reply === "string" && answer.reply.includes(said));
+  }
+  assert.deepEqual([await heard(one), await heard(two)], [0, 1]);
+  await link(one, two, false);
+  await assert.rejects(ask(one, two, "t2"), /may not write/);
+  assert.equal(await heard(two), 1);
+  console.log("links: one way across homes, delivered once, refused in reverse and once removed");
 }
 
 const store = createTestDatabase();

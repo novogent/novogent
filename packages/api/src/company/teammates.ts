@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { teammateReceipt } from "@novogent/db/schema/installations";
 import { relayDigest } from "./teammate-message";
 import { teammates } from "@novogent/hermes";
@@ -9,6 +11,7 @@ import { budgetDesk } from "./budget";
 import { locateProfile } from "./profile-dispatch";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import { ToolRefusal } from "./desk";
+import { noReach } from "./origin";
 
 /** `ask_teammate`: a question from a topic or across installations. */
 export const teammateArgs = z.object({
@@ -42,6 +45,18 @@ function countAsk(db: CompanySource["db"], key: string, now: number): boolean {
   return true;
 }
 
+/** The turn that asks. */
+export interface Asking {
+  session: string | null;
+  /** Hermes's ID of the turn: the same question asked again in it is the same delivery. */
+  turn?: string | null | undefined;
+  /** The Bots this turn may write to, read again right before the question is sent. */
+  reach: () => Promise<ReadonlySet<string>>;
+  timeoutMs?: number;
+  now?: number;
+  signal?: AbortSignal;
+}
+
 /**
  * Asks `teammate` in its Bot Chat as `botId` and answers with its reply. The question shows in
  * the teammate's Bot Chat as that Bot's message; the asking turn waits for the reply. On
@@ -51,14 +66,12 @@ export async function askTeammate(
   source: CompanySource,
   botId: string,
   args: TeammateArgs,
-  session: string | null,
-  timeoutMs = ASK_TIMEOUT_MS,
-  now = Date.now(),
-  signal?: AbortSignal,
+  { session, turn, reach, timeoutMs = ASK_TIMEOUT_MS, now = Date.now(), signal }: Asking,
 ): Promise<Record<string, unknown>> {
   const { bots, complete } = await companyDirectory(source);
   const sender = bots.find((bot) => bot.id === botId);
   if (!sender) throw new ToolRefusal("The asking Bot is no longer available.");
+  const may = await reach();
   const wanted = args.teammate.replace(/^@/, "").toLowerCase();
   if (!complete && !COMPANY_BOT_ID.test(wanted))
     throw new ToolRefusal("The directory is incomplete. Use the teammate's company Bot ID.");
@@ -69,7 +82,7 @@ export async function askTeammate(
       ? handleMatches
       : bots.filter((bot) => bot.profileName === wanted || bot.name.toLowerCase() === wanted);
   const others = bots
-    .filter((bot) => bot.id !== botId)
+    .filter((bot) => bot.id !== botId && may.has(bot.id))
     .map((bot) =>
       bots.some((other) => other.id !== bot.id && other.profileName === bot.profileName)
         ? `${bot.name} (@${bot.id})`
@@ -78,13 +91,18 @@ export async function askTeammate(
           : `@${bot.profileName}`,
     );
   const [target] = matches;
-  if (!target)
-    throw new ToolRefusal(`No teammate named ${args.teammate}. Teammates: ${others.join(", ")}.`);
+  if (!target) {
+    if (others.length === 0) throw noReach(args.teammate);
+    throw new ToolRefusal(
+      `You may write to no teammate named ${args.teammate}. You may write to ${others.join(", ")}.`,
+    );
+  }
   if (matches.length > 1)
     throw new ToolRefusal(
-      `Several Bots match ${args.teammate}. Use one handle from ${others.join(", ")}.`,
+      `Several Bots match ${args.teammate}. Use one handle from ${others.join(", ") || "none"}.`,
     );
   if (target.id === botId) throw new ToolRefusal("You can't ask yourself; pick a teammate.");
+  if (!may.has(target.id)) throw noReach(args.teammate);
   const from = await locateProfile(source, botId);
   const to = await locateProfile(source, target.id);
   const across = to.bot.installationId !== from.bot.installationId;
@@ -102,13 +120,19 @@ export async function askTeammate(
   const profile = across ? sender.id : sender.profileName;
   const budget = budgetDesk(source);
   const handle = sender.name;
-  const id = teammates.deliveryId();
+  const id = turn
+    ? createHash("sha256")
+        .update(JSON.stringify([botId, session, turn, target.id, args.message]))
+        .digest("hex")
+        .slice(0, 32)
+    : teammates.deliveryId();
   const delivery = {
     id,
     message: `Message from ${handle}${across ? ` [${id}]` : ""} (@${profile}): ${args.message}`,
     from: { profile, handle },
   };
   let recorded = false;
+  let sent = false;
   const answer = await teammates.askTeammate(
     async () => {
       signal?.throwIfAborted();
@@ -122,7 +146,10 @@ export async function askTeammate(
           .onConflictDoNothing();
         recorded = true;
       }
+      // The later calls of one delivery only read its receipt.
+      if (!sent && !(await reach()).has(target.id)) throw noReach(args.teammate);
       const result = await runTeammateAction(source, target.id, { op: "relay", delivery }, signal);
+      sent = true;
       await from.verify();
       if (result.op !== "relay") throw new ToolRefusal("The teammate did not confirm delivery.");
       return result.receipt;

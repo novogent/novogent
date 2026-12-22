@@ -76,7 +76,8 @@ async function turn(hub: HermesHub, marker: string, onStart?: () => void) {
   try {
     await bot.send(marker);
     onStart?.();
-    assert.ok((await reply.promise).includes(`Fake reply: ${marker}`));
+    const text = await reply.promise;
+    assert.ok(text.includes(`Fake reply: ${marker}`), `unexpected reply: ${text.slice(0, 300)}`);
     return chat.storedSessionId;
   } finally {
     clearTimeout(timer);

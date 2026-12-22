@@ -7,6 +7,8 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
+import { writeLinkIn } from "@novogent/auth/bot-access";
+
 import { testGrant, testPerson } from "../access/access.fixtures";
 import { recordAuthority } from "../access/authority";
 import { UNASKED_READS } from "../access/unasked";
@@ -203,6 +205,34 @@ test("Hermes's own routine and card tools ask for the same rights and keep the f
       .ok,
   );
   assert.equal(await runStands(server(), ada, routine), true);
+});
+
+test("a Bot writes only over its own link and only for a person who may talk with the other Bot", async () => {
+  const main = botIdOf(hub, "default");
+  const link = (from: string, to: string, allowed = true) =>
+    store.db.transaction((tx) =>
+      writeLinkIn(tx, { kind: "system", id: null }, { from, to }, allowed),
+    );
+  const write = async (at: At, ...to: string[]) => (await tool("note_message", { to }, at)).ok;
+  running.set("s-olga", "person:olga/1").set("s-mert", "person:mert/1");
+  await Promise.all([begin("s-olga", "t1"), begin("s-mert", "t2")]);
+  const olga = { session: "s-olga", turn: "t1" };
+  const mert = { session: "s-mert", turn: "t2" };
+  await link(bora, ada);
+  assert.equal(await write(olga, "bora"), false, "the way back is another link");
+  await link(ada, bora);
+  assert.equal(await write(olga, "bora"), true);
+  assert.equal(await write(mert, "bora"), false, "mert may not talk with Bora");
+  assert.equal(await write({ session: "s-olga", turn: "t0" }, "bora"), false, "nobody asks");
+  await link(bora, main);
+  assert.equal(await write(olga, "default"), false, "a link of Bora's is not Ada's");
+  assert.equal(await write(olga, "bora", "default"), false, "one refused name stops the call");
+  const asked = await tool("ask_teammate", { teammate: bora, message: "?" }, mert);
+  assert.equal(asked.ok, false);
+  await testGrant(store.db, "mert", bora, "message");
+  assert.equal(await write(mert, "bora"), true);
+  await link(ada, bora, false);
+  assert.equal(await write(mert, "bora"), false);
 });
 
 test("every read open to a turn without a person is an action a Bot can run", () => {

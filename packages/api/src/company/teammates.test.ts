@@ -27,6 +27,12 @@ function running(hub: HermesHub) {
   };
 }
 
+/** A turn in `session` that may write to `bots`. */
+const from = (session: string | null, ...bots: string[]) => ({
+  session,
+  reach: async () => new Set(bots),
+});
+
 /** A hub that serves no gateway: the Bots, the Bot Chat and the delivery are stood in for. */
 async function hub(t: TestContext, namesakes = false, copy?: Database) {
   const store = createTestDatabase();
@@ -79,7 +85,7 @@ test("a question from a topic reaches the teammate signed by the asking Bot and 
     hermes,
     ada,
     { teammate: "@Bora", message: "When is the launch?" },
-    "a-topic",
+    from("a-topic", bora),
   );
   assert.deepEqual(answer, { teammate: bora, reply: "Tuesday." });
   assert.deepEqual(delivered, ["Message from Ada (@ada): When is the launch?"]);
@@ -88,20 +94,19 @@ test("a question from a topic reaches the teammate signed by the asking Bot and 
 test("an unknown teammate, the Bot itself and a question from the Bot Chat are refused", async (t) => {
   const { hermes, delivered, ada, bora } = await hub(t);
   await assert.rejects(
-    askTeammate(hermes, "ada", { teammate: bora, message: "?" }, null),
+    askTeammate(hermes, "ada", { teammate: bora, message: "?" }, from(null, bora)),
     (error: unknown) => error instanceof ToolRefusal && /asking Bot/.test(error.message),
   );
   await assert.rejects(
-    askTeammate(hermes, ada, { teammate: "cem", message: "?" }, null),
-    (error: unknown) =>
-      error instanceof ToolRefusal && /Teammates: @default, @bora\./.test(error.message),
+    askTeammate(hermes, ada, { teammate: "cem", message: "?" }, from(null, bora)),
+    (error: unknown) => error instanceof ToolRefusal && /write to @bora\./.test(error.message),
   );
   await assert.rejects(
-    askTeammate(hermes, ada, { teammate: "Ada", message: "?" }, null),
+    askTeammate(hermes, ada, { teammate: "Ada", message: "?" }, from(null, bora)),
     ToolRefusal,
   );
   await assert.rejects(
-    askTeammate(hermes, ada, { teammate: "bora", message: "?" }, "chat-stored"),
+    askTeammate(hermes, ada, { teammate: "bora", message: "?" }, from("chat-stored", bora)),
     (error: unknown) => error instanceof ToolRefusal && /message_agent/.test(error.message),
   );
   assert.deepEqual(delivered, []);
@@ -110,15 +115,45 @@ test("an unknown teammate, the Bot itself and a question from the Bot Chat are r
 test("namesakes require a handle and cannot intercept a different Bot's handle", async (t) => {
   const { hermes, delivered, ada, bora } = await hub(t, true);
   await assert.rejects(
-    askTeammate(hermes, ada, { teammate: "Bora", message: "?" }, "ambiguous"),
+    askTeammate(hermes, ada, { teammate: "Bora", message: "?" }, from("ambiguous", bora)),
     (error: unknown) => error instanceof ToolRefusal && /Several Bots/.test(error.message),
   );
   assert.equal(delivered.length, 0);
   for (const teammate of ["@bora", bora]) {
-    const answer = await askTeammate(hermes, ada, { teammate, message: "?" }, "ambiguous");
+    const answer = await askTeammate(
+      hermes,
+      ada,
+      { teammate, message: "?" },
+      from("ambiguous", bora),
+    );
     assert.equal(answer.teammate, bora);
   }
   assert.equal(delivered.length, 2);
+});
+
+test("a Bot out of reach gets nothing, also when its link goes right before the send", async (t) => {
+  const { hermes, delivered, ada, bora } = await hub(t);
+  const ask = (reach: () => Promise<ReadonlySet<string>>, message = "?", session = "a-topic") =>
+    askTeammate(hermes, ada, { teammate: bora, message }, { session, turn: "t1", reach });
+  await assert.rejects(
+    ask(async () => new Set()),
+    /may not write to a Bot named/,
+  );
+  const reads = [new Set([bora]), new Set<string>()];
+  await assert.rejects(
+    ask(async () => reads.shift() ?? new Set()),
+    /may not write to a Bot named/,
+  );
+  assert.deepEqual(delivered, []);
+  const ids: string[] = [];
+  (await hermes.hermes()).bot("bora").relayDelivery = async ({ id }) => {
+    ids.push(id);
+    return { status: "settled", reply: "Yes." };
+  };
+  for (const message of ["Now?", "Now?", "Later?"])
+    await ask(async () => new Set([bora]), message, "b-topic");
+  assert.equal(ids[0], ids[1], "one turn's repeated question is one delivery");
+  assert.notEqual(ids[0], ids[2]);
 });
 
 test("the three-question limit applies to one chat and teammate in one company", async (t) => {
@@ -126,7 +161,12 @@ test("the three-question limit applies to one chat and teammate in one company",
   const other = await hub(t, false, hermes.db);
   assert.deepEqual([other.ada, other.bora], [ada, bora]);
   const ask = (now: number, company = hermes) =>
-    askTeammate(company, ada, { teammate: "bora", message: "Done?" }, "a-card", 1000, now);
+    askTeammate(
+      company,
+      ada,
+      { teammate: "bora", message: "Done?" },
+      { ...from("a-card", bora), timeoutMs: 1000, now },
+    );
   for (const now of [0, 60_000, 120_000]) await ask(now);
   await assert.rejects(
     ask(180_000),
@@ -174,7 +214,12 @@ test("a name shared across homes requires its company ID and only its owner read
   assert.ok(a && b && a.id !== b.id);
   const source = { db, hermes: installations.resolve, installations };
   const question = (teammate: string, session = "main") =>
-    askTeammate(source, a.id, { teammate, message: "Tomorrow?" }, session, 1000);
+    askTeammate(
+      source,
+      a.id,
+      { teammate, message: "Tomorrow?" },
+      { ...from(session, b.id), timeoutMs: 1000 },
+    );
   first.bot("default").relayDelivery = () => assert.fail("wrong home");
   const deliveries = new Set<string>();
   let original = "";

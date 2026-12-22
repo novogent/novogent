@@ -45,6 +45,10 @@
 //              terminal]]"), proving which tool families Hermes gave it and how
 //   learn      writes down the skill named after the scenario with skill_manage ("[[scenario: learn
 //              cover-check]]"), so Hermes's skill ledger records the Bot's change
+//   message    writes to the Bot after the scenario with Hermes's message_agent
+//              ("[[scenario: message bora|Any news?]]") and repeats what the tool answered
+//   ask        asks the Bot after the scenario with the plugin's ask_teammate
+//              ("[[scenario: ask bora|Any news?]]") and repeats what the tool answered
 //   edit       reads, then rewrites the file named after the scenario ("[[scenario: edit
 //              notes/a.md]]"), so Hermes snapshots its folder first, and says it is done
 //   voice-note says the words after the scenario with text_to_speech ("[[scenario: voice-note
@@ -750,6 +754,20 @@ function scenario(
           },
         },
         { text: `I wrote down ${skill}.` },
+      ];
+    }
+    case "message": {
+      const [target, message] = (arg ?? "").split("|").map((part) => part.trim());
+      return [
+        { tool: "message_agent", args: { target, message: message || "Any news?" } },
+        { text: `Hermes says: ${results.at(-1) ?? "nothing"}` },
+      ];
+    }
+    case "ask": {
+      const [teammate, message] = (arg ?? "").split("|").map((part) => part.trim());
+      return [
+        { tool: "ask_teammate", args: { teammate, message: message || "Any news?" } },
+        { text: `The teammate says: ${results.at(-1) ?? "nothing"}` },
       ];
     }
     case "edit": {

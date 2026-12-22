@@ -103,6 +103,34 @@ class TurnTest(unittest.TestCase):
         work.record(tool_name="kanban_create", args={}, result='{"ok": true, "task_id": "t_9"}', turn_id="t1")
         self.assertEqual(self.server.call_args.args[3], {"op": "handed", "id": "t_9"})
 
+    def test_a_message_goes_only_to_bots_of_this_home_the_server_allows(self):
+        messages = module("messages")
+        self.assertIn(messages.gate, self.hooks["pre_tool_call"])
+        reach = {"bora": (["bora"], []), "bora,mini/ada": (["bora"], ["mini/ada"])}
+        with mock.patch.object(messages, "_recipients", side_effect=lambda target: reach[target]):
+            call = {"tool_name": "message_agent", "session_id": "s1", "turn_id": "t1"}
+            self.assertIsNone(messages.gate(args={"target": "bora"}, **call))
+            self.assertEqual(self.server.call_args.args[1:], ("note_message", "ada", {"to": ["bora"]}))
+            self.server.reset_mock()
+            self.assertIn("mini/ada", messages.gate(args={"target": "bora,mini/ada"}, **call)["message"])
+            self.assertIsNone(messages.gate(args={"cancel": "d1"}, **call))
+            self.server.assert_not_called()
+            self.server.return_value = {"ok": False, "error": "May not."}
+            self.assertEqual(messages.gate(args={"target": "bora"}, **call)["message"], "May not.")
+            self.server.side_effect = OSError
+            self.assertEqual(messages.gate(args={"target": "bora"}, **call)["message"], messages.UNCHECKED)
+        for deliver, refused in (("bot-chat", False), ("origin,Bot-Chat:bora", True), (["bot-chat:ada"], False)):
+            verdict = messages.gate(tool_name="cronjob_manage", args={"action": "create", "deliver": deliver})
+            self.assertEqual(verdict is not None, refused, deliver)
+
+    def test_a_target_is_the_one_hermes_itself_would_reach(self):
+        messages = module("messages")
+        for name in ("ada", "bora"):
+            (self.root / "profiles" / name).mkdir(parents=True)
+            (self.root / "profiles" / name / "config.yaml").write_text("{}\n", encoding="utf-8")
+        self.assertEqual(messages._recipients("@Bora, hermes"), (["bora", "default"], []))
+        self.assertEqual(messages._recipients("bora,ada@mini,nobody"), (["bora"], ["ada@mini", "nobody"]))
+
     def test_a_refusal_or_a_lost_server_stops_the_call(self):
         call = {"tool_name": "kanban_create", "args": {"assignee": "bora"}}
         self.server.return_value = {"ok": False, "error": "May not."}

@@ -1,3 +1,5 @@
+import { readLinks } from "@novogent/auth/bot-access";
+import type { Database } from "@novogent/db";
 import { boardRoute } from "@novogent/db/schema/goals";
 import { botBinding } from "@novogent/db/schema/installations";
 import { kanban, routineHooks } from "@novogent/hermes";
@@ -110,6 +112,63 @@ export async function requireHandover(
 }
 
 /**
+ * The Bots the caller's Bot may write to in this turn: an owner linked it to them, and the person
+ * the turn acts for may talk with them. A turn nobody stands behind reaches none, so a Bot that
+ * was asked by another answers it and starts no chain of its own.
+ */
+export async function messageReach(
+  source: ServerContext,
+  caller: BotCaller,
+): Promise<ReadonlySet<string>> {
+  const access = await turnAccess(source, caller);
+  const links = await readLinks(source.db);
+  return new Set(
+    links
+      .filter(({ from, to }) => from === caller.profile && access.may(to, "message"))
+      .map(({ to }) => to),
+  );
+}
+
+/** One answer for a Bot that is unknown, not linked or not the person's, so it tells none apart. */
+export const noReach = (name: string): ToolRefusal =>
+  new ToolRefusal(
+    `You may not write to a Bot named ${name} in this turn. An owner links Bots in Organization, and the person you act for must be able to talk with that Bot too. Do your own part and say what is left.`,
+  );
+
+/** The Bot a profile name on `botId`'s own Hermes home belongs to. */
+async function neighbour(db: Database, botId: string, profile: string): Promise<string | null> {
+  const { installationId } = await activeBinding(db, botId);
+  const [found] = await db
+    .select({ botId: botBinding.botId })
+    .from(botBinding)
+    .where(
+      and(
+        eq(botBinding.installationId, installationId),
+        eq(botBinding.profile, profile),
+        isNull(botBinding.retiredAt),
+      ),
+    );
+  return found?.botId ?? null;
+}
+
+/** What the plugin asks before Hermes's own `message_agent` sends to profiles of the Bot's home. */
+export const messageArgs = z.strictObject({ to: z.array(profileNameSchema).min(1).max(8) });
+
+/** Allows one `message_agent` call when every Bot it names may be written to, or none of it. */
+export async function noteMessage(
+  source: ServerContext,
+  caller: BotCaller,
+  { to }: z.infer<typeof messageArgs>,
+): Promise<{ allowed: true }> {
+  const reach = await messageReach(source, caller);
+  for (const profile of to) {
+    const target = await neighbour(source.db, caller.profile, profile);
+    if (!target || !reach.has(target)) throw noReach(profile);
+  }
+  return { allowed: true };
+}
+
+/**
  * Hermes's own tools make routines and cards without Novogent. The plugin asks before such a call
  * and names what it made, so that work also runs for the person behind the turn.
  */
@@ -139,19 +198,9 @@ export async function noteWork(
       if (args.id) await recordAuthority(db, { kind: "routine", botId, routineId: args.id }, asker);
       break;
     case "may_hand": {
-      const { installationId } = await activeBinding(db, botId);
-      const [target] = await db
-        .select({ botId: botBinding.botId })
-        .from(botBinding)
-        .where(
-          and(
-            eq(botBinding.installationId, installationId),
-            eq(botBinding.profile, args.assignee),
-            isNull(botBinding.retiredAt),
-          ),
-        );
+      const target = await neighbour(db, botId, args.assignee);
       if (!target) throw new ToolRefusal(`No Bot named ${args.assignee} on this board.`);
-      await requireHandover(source, caller, target.botId);
+      await requireHandover(source, caller, target);
       break;
     }
     case "scheduled":

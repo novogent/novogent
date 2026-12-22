@@ -3,6 +3,9 @@ import { workerCardId } from "./company-board";
 import { currentAuthority } from "./delivery";
 import { confirmedSubmission, tieTurn, turnPerson } from "./turn";
 import {
+  messageArgs,
+  messageReach,
+  noteMessage,
   noteWork,
   requireHandover,
   runStands,
@@ -102,6 +105,7 @@ const toolCall = z.discriminatedUnion("name", [
     args: z.strictObject({ revision: z.uuid().nullable(), acts: z.boolean().optional() }),
   }),
   z.object({ name: z.literal("note_work"), args: workArgs }),
+  z.object({ name: z.literal("note_message"), args: messageArgs }),
   z.object({ name: z.literal("record_decision"), args: recordArgs }),
   z.object({ name: z.literal("escalate"), args: escalationArgs }),
   z.object({ name: z.literal("find_precedent"), args: precedentArgs }),
@@ -520,6 +524,8 @@ async function runTool(
     }
     case "note_work":
       return noteWork(options, await caller(), call.args);
+    case "note_message":
+      return noteMessage(options, await caller(), call.args);
     case "memory_search":
     case "memory_save":
     case "memory_update":
@@ -558,7 +564,12 @@ async function runTool(
     case "ask_to_take_over":
       return desk.askTakeover(profile, call.args, (await origin()).topic);
     case "ask_teammate":
-      return askTeammate(options, profile, call.args, session.id, undefined, undefined, signal);
+      return askTeammate(options, profile, call.args, {
+        session: session.id,
+        turn: input.turn,
+        reach: async () => messageReach(options, await caller()),
+        signal,
+      });
     case "ask_review":
       return desk.askReview(profile, { ...call.args, ...(await origin(call.args.card_id)) });
     case "raise_card":
