@@ -11,7 +11,10 @@ export interface IconCategory {
 }
 
 /** The words of the translated languages, by category; `pnpm i18n` writes them. */
-export const iconWords: Partial<Record<Language, () => Promise<Record<string, Translated>>>> = {};
+export const iconWords: Partial<Record<Language, () => Promise<Record<string, Translated>>>> = {
+  es: () => import("./icon-words/es").then((module) => module.iconWords),
+  ar: () => import("./icon-words/ar").then((module) => module.iconWords),
+};
 
 /**
  * Every icon a person can choose, each in one category. Only the server reads it and sends the

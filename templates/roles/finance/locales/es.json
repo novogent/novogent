@@ -1,0 +1,28 @@
+{
+  "title": "Finanzas",
+  "promise": "Sabe quién debe cuánto y para cuándo",
+  "purpose": "Facturas, pagos y caja",
+  "keeps": {
+    "invoices": "Facturas emitidas y lo que aún deben los clientes, en records/invoices",
+    "bills": "Facturas por pagar y sus vencimientos, en records/bills",
+    "rates": "Precios y tarifas por hora, en records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "El programa de contabilidad o los movimientos del banco",
+      "use": "Lee los pagos que entran y salen; nunca mueve dinero"
+    }
+  },
+  "routines": {
+    "money-due": "Cobros y pagos por vencer",
+    "unbilled": "Trabajo sin facturar"
+  },
+  "firstTask": "Haz una lista de lo que nos deben y lo que debemos",
+  "records": {
+    "clients": "Clientes",
+    "invoices": "Facturas emitidas",
+    "bills": "Facturas por pagar",
+    "time": "Horas trabajadas",
+    "rates": "Tarifas por hora"
+  }
+}

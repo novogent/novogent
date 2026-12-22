@@ -1,0 +1,26 @@
+import type { Translated } from "../../translation";
+
+export const sections: Translated = {
+  name: "اسم القسم",
+  loose: "محادثات أخرى",
+  placeholder: "العملاء، المنزل…",
+  save: "حفظ",
+  cancel: "إلغاء",
+  more: "المزيد من خيارات {{name}}",
+  rename: "إعادة التسمية",
+  moveUp: "نقل إلى أعلى",
+  moveDown: "نقل إلى أسفل",
+  delete: "حذف القسم",
+  deleted: "تم حذف {{name}}",
+  undo: "تراجع",
+  emptyTouch: "اضغط مطولًا على بوت لنقله إلى هنا.",
+  emptyPointer: "اسحب بوتًا إلى هنا، أو انقر عليه بزر الماوس الأيمن لنقله.",
+  unread_zero: "لا جديد",
+  unread_one: "رسالة جديدة",
+  unread_two: "رسالتان جديدتان",
+  unread_few: "{{count}} رسائل جديدة",
+  unread_many: "{{count}} رسالة جديدة",
+  unread_other: "{{count}} رسالة جديدة",
+  failed: "لم يحفظ Hermes التغيير. حاول مرة أخرى.",
+  unavailable: "لا يدعم إصدار Hermes هذا حفظ الأقسام.",
+};

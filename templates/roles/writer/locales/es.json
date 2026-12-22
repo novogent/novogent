@@ -1,0 +1,9 @@
+{
+  "title": "Redacción",
+  "promise": "Convierte ideas sueltas en textos claros",
+  "purpose": "Redacción y edición",
+  "keeps": {
+    "voice": "El tono de la empresa y sus textos, en writing/"
+  },
+  "firstTask": "Describe nuestro tono a partir de lo que ya escribimos"
+}

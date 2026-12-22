@@ -1,0 +1,151 @@
+{
+  "title": "Agencia",
+  "promise": "Marketing y software para clientes, del primer contacto a la factura cobrada",
+  "fits": "Una agencia o un estudio que trabaja para clientes: marketing, contenido, diseño, sitios web o software, con cobro por mes, por hora o por proyecto.",
+  "units": {
+    "clients": "clientes",
+    "leads": "clientes potenciales"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Toda la agencia: los objetivos, el plan y lo que llega al propietario",
+      "priorities": "Prioridades entre equipos"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Operaciones y finanzas",
+      "keeps": {
+        "books": "Facturas, registro de horas, tarifas y contratos",
+        "review": "La revisión del trabajo delicado antes de que salga"
+      }
+    },
+    "sales": {
+      "purpose": "Nuevos clientes"
+    },
+    "growth": {
+      "purpose": "Clientes de marketing",
+      "keeps": {
+        "clients": "Clientes de marketing: estrategia e informes semanales",
+        "rest": "El trabajo de marketing que aún no lleva ningún Bot del equipo"
+      },
+      "firstTask": "Resume en una página la situación de cada cliente de marketing"
+    },
+    "delivery": {
+      "purpose": "Proyectos de software",
+      "when": "Cuando se firme el primer proyecto de software o haya dos en curso a la vez",
+      "keeps": {
+        "projects": "Proyectos de software: hitos, riesgos y aprobaciones de los clientes",
+        "queue": "El trabajo en cola del equipo de desarrollo"
+      },
+      "firstTask": "Registra todos los proyectos en curso y sus hitos"
+    },
+    "seo": {
+      "purpose": "Posicionamiento en buscadores",
+      "when": "Cuando tres clientes paguen por posicionamiento en buscadores",
+      "keeps": {
+        "rankings": "Posiciones en buscadores, SEO técnico y redirecciones de cada cliente"
+      },
+      "firstTask": "Registra la posición de cada cliente en los buscadores"
+    },
+    "content": {
+      "purpose": "Artículos, páginas y correos",
+      "when": "Cuando se prometan a los clientes más de diez piezas al mes",
+      "keeps": {
+        "calendar": "Briefs, borradores y el calendario de contenido"
+      },
+      "firstTask": "Escribe el contenido de las próximas cuatro semanas para cada cliente"
+    },
+    "ads": {
+      "purpose": "Campañas publicitarias",
+      "when": "Cuando haya más de tres cuentas publicitarias activas o el gasto en anuncios pase de 10.000 USD al mes",
+      "keeps": {
+        "campaigns": "Campañas publicitarias: presupuestos, gasto y retorno"
+      },
+      "firstTask": "Registra todas las campañas activas y su presupuesto"
+    },
+    "social": {
+      "purpose": "Redes sociales",
+      "when": "Cuando se publique todos los días para dos clientes o más",
+      "keeps": {
+        "posts": "Publicaciones en redes, su aprobación y las respuestas a la comunidad"
+      },
+      "firstTask": "Registra todas las publicaciones previstas y su aprobación"
+    },
+    "design": {
+      "purpose": "Pantallas y sistemas de diseño",
+      "when": "Cuando cada proyecto nuevo tenga que esperar un diseño para empezar",
+      "keeps": {
+        "screens": "Pantallas, sistemas de diseño y aprobaciones de diseño"
+      },
+      "firstTask": "Reúne en un solo lugar los diseños de todos los clientes"
+    },
+    "dev": {
+      "purpose": "Código de clientes",
+      "when": "Cuando `delivery` tenga código que escribir todas las semanas",
+      "keeps": {
+        "code": "Código de clientes: cada cambio se revisa antes de darlo por hecho"
+      }
+    },
+    "qa": {
+      "purpose": "Pruebas",
+      "when": "Cuando se publique una versión cada semana o un cliente encuentre dos veces en un mes un error que se nos pasó",
+      "keeps": {
+        "tests": "Pruebas, revisión de cada versión y registro de errores"
+      },
+      "firstTask": "Ejecuta las pruebas de cada proyecto y escribe su lista de revisión para publicar"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Las consolas de búsqueda de los clientes",
+      "use": "Lee posiciones y errores de rastreo"
+    },
+    "ads": {
+      "name": "Las cuentas publicitarias de los clientes",
+      "use": "Lee los resultados y ajusta los presupuestos dentro del total aprobado"
+    },
+    "social": {
+      "name": "Las cuentas de redes sociales de los clientes",
+      "use": "Publica lo aprobado y lee las respuestas"
+    }
+  },
+  "goals": {
+    "revenue": "Ingresos recurrentes mensuales",
+    "clients": "Clientes con cuota mensual",
+    "onTime": "Hitos entregados a tiempo",
+    "leads": "Clientes potenciales calificados este mes",
+    "adReturn": "Retorno de la publicidad de los clientes este mes"
+  },
+  "policy": {
+    "act": "Trabajo para clientes dentro del alcance firmado, la lista de precios y el presupuesto aprobado: escribir, desarrollar, publicar en un sitio de prueba, mover un presupuesto dentro de su total.",
+    "record": "Cambios de presupuesto de más del 10 %, versiones en producción y todo lo que se envíe a un cliente en nombre de la agencia.",
+    "contracts": "Firmar, cambiar o terminar un contrato con un cliente.",
+    "prices": "Un precio, un descuento o una cuota mensual fuera de la lista de precios.",
+    "release": "Publicar en producción software de un cliente sin su aprobación por escrito.",
+    "claims": "Afirmaciones sobre salud, finanzas o temas legales en los textos de un cliente antes de que las apruebe un especialista."
+  },
+  "routines": {
+    "brief": "Resumen de la mañana",
+    "goals": "Cifras de los objetivos",
+    "leads": "Seguimientos de ventas pendientes",
+    "money": "Cobros y pagos por vencer",
+    "unbilled": "Trabajo sin facturar",
+    "reports": "Informes semanales para clientes",
+    "pace": "Campañas fuera de presupuesto",
+    "content": "Contenido por entregar",
+    "posts": "Publicaciones por aprobar",
+    "ranks": "Búsquedas que perdieron posición",
+    "milestones": "Hitos en riesgo",
+    "tests": "Pruebas nocturnas",
+    "review": "Revisión mensual del equipo"
+  },
+  "groups": {
+    "leads": "Líderes",
+    "growth": "Equipo de marketing",
+    "delivery": "Equipo de desarrollo"
+  },
+  "records": {
+    "rankings": "Posiciones en buscadores"
+  }
+}

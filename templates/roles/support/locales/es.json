@@ -1,0 +1,23 @@
+{
+  "title": "Atención al cliente",
+  "promise": "Responde a los clientes con amabilidad y rapidez",
+  "purpose": "Consultas y problemas de los clientes",
+  "keeps": {
+    "questions": "Las consultas de los clientes, desde que llegan hasta que se resuelven, en records/tickets",
+    "answers": "Las respuestas que reciben los clientes, en company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Donde escriben los clientes: correo, chat o la bandeja de la tienda",
+      "use": "Lee las consultas y las responde"
+    }
+  },
+  "routines": {
+    "tickets-due": "Clientes en espera",
+    "top-questions": "Qué preguntan los clientes"
+  },
+  "firstTask": "Escribe respuestas a las diez preguntas más frecuentes",
+  "records": {
+    "tickets": "Consultas de clientes"
+  }
+}

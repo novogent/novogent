@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "اتصال",
+  startLabel: "الاتصال بالبوت {{name}}",
+  heading: "مكالمة مع {{name}}",
+  back: "العودة إلى المكالمة",
+  onCall: "في مكالمة",
+  status: {
+    connecting: "جارٍ الاتصال…",
+    listening: "يستمع",
+    transcribing: "يفكّر",
+    thinking: "يفكّر",
+    speaking: "يتحدث",
+    waiting: "البوت {{name}} بانتظارك على الشاشة",
+    ended: "انتهت المكالمة",
+    muted: "الصوت مكتوم",
+  },
+  you: "أنت",
+  spokenMark: "قيل في مكالمة",
+  doneTalking: "أنهيت كلامي",
+  mute: "كتم الصوت",
+  typeInstead: "المتابعة كتابةً",
+  end: "إنهاء المكالمة",
+  openChat: "فتح المحادثة",
+  tryAgain: "إعادة المحاولة",
+  chooseVoice: "اختيار صوت",
+  turnByTurn: "التحدث بالتناوب",
+  problems: {
+    notSetUp: "لا يستطيع البوت {{name}} السمع أو الكلام بعد. اختر صوتًا للتحدث معه.",
+    notHeard: "لم يكن الكلام واضحًا. أعد ما قلته.",
+    notSent: "لم يصل كلامك إلى {{name}}. أعد ما قلته.",
+    notSpoken: "تعذّر نطق الرد. تجد النص في المحادثة.",
+    replyFailed: "لم يتمكّن البوت {{name}} من الرد. أعد ما قلته أو أنهِ المكالمة.",
+    liveFailed: "انقطع الصوت المباشر للبوت {{name}}. حاول مرة أخرى أو تحدّث بالتناوب.",
+  },
+};

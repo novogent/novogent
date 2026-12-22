@@ -1,0 +1,22 @@
+{
+  "title": "Embudo de ventas",
+  "promise": "Cuántos clientes potenciales hay en cada etapa",
+  "use": "En qué etapa están los clientes potenciales, cuántos terminan comprando y a cuáles atender primero",
+  "page": {
+    "won": "de los clientes potenciales compró",
+    "next": "Siguiente paso"
+  },
+  "sample": {
+    "period": "Diciembre",
+    "new": "Nuevos",
+    "talk": "En conversación",
+    "offer": "Oferta enviada",
+    "won": "Ganados",
+    "a": "Hotel Bayview",
+    "astep": "Llamar por la oferta",
+    "b": "Clínica Dental Oak",
+    "bstep": "Enviar la lista de precios",
+    "today": "Hoy",
+    "friday": "Viernes"
+  }
+}

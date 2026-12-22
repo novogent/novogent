@@ -1,0 +1,23 @@
+{
+  "title": "البرمجيات",
+  "promise": "يطوّر برمجياتك ويختبرها ويصلحها",
+  "purpose": "الكود والاختبارات والإصدارات",
+  "keeps": {
+    "projects": "المشاريع البرمجية ومراحلها، في records/projects وrecords/milestones",
+    "code": "الكود في projects/ واختباراته"
+  },
+  "accounts": {
+    "repository": {
+      "name": "مستودع الكود",
+      "use": "قراءة الكود والعمل على الفروع"
+    }
+  },
+  "routines": {
+    "milestones-due": "مراحل معرّضة للتأخر"
+  },
+  "firstTask": "شغّل كل مشروع ودوّن حالته",
+  "records": {
+    "projects": "المشاريع البرمجية",
+    "milestones": "مراحل المشاريع"
+  }
+}

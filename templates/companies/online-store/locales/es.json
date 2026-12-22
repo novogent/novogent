@@ -1,0 +1,69 @@
+{
+  "title": "Tienda en línea",
+  "promise": "Los pedidos, el inventario y los clientes de una tienda, atendidos todos los días",
+  "fits": "Una tienda que vende productos en línea, en su propio sitio o en marketplaces: productos propios, comprados o enviados por un proveedor.",
+  "main": {
+    "keeps": {
+      "whole": "Toda la tienda: los objetivos, el plan y lo que llega al propietario",
+      "suppliers": "Conversaciones con proveedores y socios"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Inventario, pedidos y envíos",
+      "keeps": {
+        "stock": "Existencias, mínimos para reponer y compras",
+        "orders": "Pedidos, desde la compra hasta la entrega, y devoluciones"
+      }
+    },
+    "marketing": {
+      "when": "Cuando la tienda gaste en anuncios todos los meses o publique más de dos veces por semana"
+    },
+    "finance": {
+      "when": "Cuando lleguen más de diez facturas de proveedores al mes o el día cinco aún no se sepa cuánto se ganó el mes anterior",
+      "keeps": {
+        "money": "Facturas de proveedores, ingresos recibidos y el resultado del mes"
+      },
+      "firstTask": "Anota los ingresos y gastos del mes pasado"
+    },
+    "catalog": {
+      "purpose": "Páginas de producto",
+      "when": "Cuando haya más de treinta páginas de producto o la misma pregunta sobre productos llegue cinco veces por semana",
+      "keeps": {
+        "pages": "Páginas de producto y el tono de la tienda"
+      },
+      "firstTask": "Puntúa cada página de producto y reescribe la más floja"
+    }
+  },
+  "goals": {
+    "sales": "Ventas de este mes",
+    "shipped": "Pedidos enviados a tiempo",
+    "answered": "Consultas respondidas a tiempo"
+  },
+  "policy": {
+    "act": "El trabajo diario de la tienda dentro de las reglas: responder a clientes, corregir existencias, reponer dentro del límite, cambiar un producto defectuoso, escribir páginas y publicaciones.",
+    "record": "Reembolsos, compras, una nueva promesa de entrega y cambios en una página de producto publicada.",
+    "refunds": "Un reembolso por encima del monto que permiten las reglas de la tienda o fuera del plazo de devolución.",
+    "prices": "Cambiar un precio, un descuento o un costo de envío.",
+    "claims": "Afirmaciones sobre salud, seguridad o ingredientes que el proveedor no haya confirmado por escrito.",
+    "suppliers": "Un proveedor nuevo o un acuerdo con un proveedor."
+  },
+  "routines": {
+    "brief": "Resumen de la mañana",
+    "goals": "Cifras de los objetivos",
+    "sync": "Copiar los pedidos y el inventario de la tienda",
+    "stock": "Inventario bajo y pedidos atrasados",
+    "tickets": "Clientes en espera",
+    "questions": "Qué preguntan los clientes",
+    "pace": "Campañas fuera de presupuesto",
+    "content": "Contenido y publicaciones por entregar",
+    "money": "Facturas por vencer",
+    "review": "Revisión mensual del equipo"
+  },
+  "groups": {
+    "shop": "Equipo de la tienda"
+  },
+  "records": {
+    "bills": "Facturas por pagar"
+  }
+}

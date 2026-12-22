@@ -1,0 +1,20 @@
+{
+  "title": "Consultas de clientes",
+  "promise": "Qué preguntaron los clientes y quién sigue esperando",
+  "use": "Las consultas de los clientes en un período: resueltas, abiertas, atrasadas y los temas más frecuentes",
+  "page": {
+    "solved": "resueltas",
+    "open": "Abiertas",
+    "late": "Atrasadas",
+    "answer": "Tiempo de respuesta",
+    "topics": "Lo más preguntado"
+  },
+  "sample": {
+    "period": "Esta semana",
+    "answer": "2 horas",
+    "a": "¿Dónde está mi pedido?",
+    "acause": "El correo de seguimiento sale un día tarde",
+    "b": "Devoluciones",
+    "c": "Tallas"
+  }
+}

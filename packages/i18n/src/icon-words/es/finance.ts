@@ -1,0 +1,53 @@
+import type { Translated } from "../../translation";
+
+export const finance: Translated = {
+  name: "Trabajo y finanzas",
+  icons: {
+    "armenian-dram": "Dram armenio, moneda, Armenia, divisa, AMD, tipo de cambio",
+    "azerbaijani-manat": "Manat azerbaiyano, moneda, divisa, Azerbaiyán, AZN, tipo de cambio",
+    "bangladeshi-taka": "Taka bangladesí, moneda, divisa, Bangladés, BDT, ৳, tipo de cambio",
+    banknote: "Billete, dinero, efectivo, pago, sueldo, plata",
+    "banknote-arrow-down":
+      "Billete con flecha hacia abajo, gasto, retiro, egreso, reembolso, salida de dinero",
+    "banknote-arrow-up":
+      "Billete con flecha hacia arriba, ingreso, depósito, ganancia, entrada de dinero, aumento",
+    "banknote-check": "Billete con check, pagado, cobrado, pago recibido, pago confirmado",
+    "banknote-x": "Billete con equis, pago rechazado, impago, pago fallido, sin cobrar",
+    "belarusian-ruble": "Rublo bielorruso, moneda, divisa, Bielorrusia, BYN, tipo de cambio",
+    bitcoin: "Bitcoin, criptomoneda, cripto, moneda digital, inversión, blockchain, BTC",
+    briefcase: "Maletín, trabajo, empleo, portafolio, carrera, oficina",
+    "briefcase-business": "Maletín de negocios, trabajo, cartera, empresa, oficina, reunión",
+    "briefcase-plus": "Maletín con más, nuevo trabajo, nuevo cliente, agregar proyecto, cartera",
+    "circle-dollar-sign": "Dólar en círculo, dinero, precio, pago, moneda, tarifa",
+    "circle-dollar-sign-off":
+      "Dólar en círculo tachado, gratis, sin costo, sin dinero, pagos desactivados",
+    coins: "Monedas, dinero, efectivo, cambio, ahorros, propina, finanzas",
+    "credit-card": "Tarjeta de crédito, tarjeta de débito, pago, banco, compra, suscripción",
+    currency: "Divisa, moneda, dinero, tipo de cambio, finanzas",
+    "dollar-sign": "Signo de dólar, dinero, precio, peso, USD, tarifa",
+    "emirati-dirham": "Dírham emiratí, moneda, Dubái, Emiratos Árabes Unidos, AED, divisa",
+    euro: "Euro, moneda, divisa, Europa, EUR, tipo de cambio",
+    gem: "Gema, diamante, joya, piedra preciosa, joyería, premium",
+    "georgian-lari": "Lari georgiano, moneda, Georgia, divisa, GEL, tipo de cambio",
+    "hand-coins": "Mano con monedas, pago, sueldo, propina, cobro, préstamo, ahorro",
+    handshake: "Apretón de manos, acuerdo, trato, alianza, colaboración, socios, cliente",
+    "indian-rupee": "Rupia india, moneda, India, divisa, INR, tipo de cambio",
+    "japanese-yen": "Yen japonés, moneda, Japón, divisa, JPY, tipo de cambio",
+    "kazakh-tenge": "Tenge kazajo, moneda, Kazajistán, divisa, KZT, tipo de cambio",
+    "nepali-rupee": "Rupia nepalí, moneda, Nepal, divisa, NPR, tipo de cambio",
+    nfc: "NFC, pago sin contacto, contactless, acercar la tarjeta, comunicación de campo cercano",
+    "nigerian-naira": "Naira nigeriana, moneda, Nigeria, divisa, NGN, tipo de cambio",
+    "philippine-peso": "Peso filipino, moneda, Filipinas, divisa, PHP, tipo de cambio",
+    "piggy-bank": "Alcancía, hucha, ahorro, cochinito, dinero, presupuesto",
+    "pound-sterling": "Libra esterlina, moneda, Reino Unido, Inglaterra, GBP, divisa",
+    "russian-ruble": "Rublo ruso, moneda, Rusia, divisa, RUB, tipo de cambio",
+    "saudi-riyal": "Riyal saudí, moneda, Arabia Saudita, SAR, divisa",
+    "smartphone-nfc": "Teléfono con NFC, pago sin contacto, pagar con el celular, pago móvil",
+    "turkish-lira": "Lira turca, moneda, Turquía, TRY, divisa",
+    vault: "Caja fuerte, bóveda, banco, objetos de valor, guardar, seguridad",
+    wallet: "Billetera, cartera, monedero, dinero, presupuesto, gastos",
+    "wallet-cards":
+      "Billetera con tarjetas, tarjeta de crédito, tarjeta de débito, pago, banco, dinero",
+    "wallet-minimal": "Billetera sencilla, cartera, dinero, presupuesto, pago, gastos",
+  },
+};

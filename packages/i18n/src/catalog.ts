@@ -33,6 +33,8 @@ type Loaders<T> = {
 const catalogs: Loaders<typeof english> = {
   en: () => import("./locales/en").then((module) => module.en),
   tr: () => import("./locales/tr").then((module) => module.tr),
+  es: () => import("./locales/es").then((module) => module.es),
+  ar: () => import("./locales/ar").then((module) => module.ar),
 };
 
 /** The avatar editor's words, the `avatar.*` keys; `addAvatarWords` adds them to the screen's. */
@@ -42,6 +44,8 @@ export type AvatarWords = Widen<typeof avatar>;
 const avatarWords: Loaders<typeof avatar> = {
   en: () => import("./locales/en/avatar").then((module) => module.avatar),
   tr: () => import("./locales/tr/avatar").then((module) => module.avatar),
+  es: () => import("./locales/es/avatar").then((module) => module.avatar),
+  ar: () => import("./locales/ar/avatar").then((module) => module.avatar),
 };
 
 /** The English words, which hold every key there is. */

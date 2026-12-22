@@ -1,0 +1,22 @@
+{
+  "title": "Flujo de caja",
+  "promise": "Qué entró, qué salió y qué está por vencer",
+  "use": "El dinero de la empresa en un período: el saldo, las entradas y salidas, y lo próximo por vencer",
+  "page": {
+    "balance": "Saldo",
+    "in": "Entradas",
+    "out": "Salidas",
+    "due": "Por vencer"
+  },
+  "sample": {
+    "period": "Diciembre",
+    "w1": "Semana 1",
+    "w2": "Semana 2",
+    "w3": "Semana 3",
+    "w4": "Semana 4",
+    "a": "Factura, Hotel Bayview",
+    "aday": "Viernes",
+    "b": "Alquiler",
+    "bday": "1 de enero"
+  }
+}

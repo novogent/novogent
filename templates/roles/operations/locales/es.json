@@ -1,0 +1,24 @@
+{
+  "title": "Operaciones",
+  "promise": "Mantiene al día el inventario y los pedidos",
+  "purpose": "Inventario, pedidos y proveedores",
+  "keeps": {
+    "stock": "Existencias y mínimos para reponer, en records/products",
+    "orders": "Pedidos, desde la compra hasta la entrega, en records/orders",
+    "suppliers": "Compras y proveedores"
+  },
+  "accounts": {
+    "shop": {
+      "name": "La tienda o el sistema de pedidos",
+      "use": "Lee los pedidos y el inventario, y marca los pedidos enviados"
+    }
+  },
+  "routines": {
+    "stock-orders": "Inventario bajo y pedidos atrasados"
+  },
+  "firstTask": "Cuenta el inventario y fija los mínimos para reponer",
+  "records": {
+    "products": "Productos",
+    "orders": "Pedidos"
+  }
+}

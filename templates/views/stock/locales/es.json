@@ -1,0 +1,17 @@
+{
+  "title": "Inventario",
+  "promise": "Qué se agota primero",
+  "use": "Existencias de cada producto frente a su mínimo para reponer, de menor a mayor",
+  "page": {
+    "low": "por reponer",
+    "of": "mínimo"
+  },
+  "sample": {
+    "at": "Hoy, 08:00",
+    "a": "Delantal de lino",
+    "b": "Bandeja de roble",
+    "c": "Taza de cerámica",
+    "d": "Servilleta de algodón",
+    "anote": "El viernes llegan 40"
+  }
+}

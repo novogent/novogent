@@ -1,0 +1,9 @@
+{
+  "title": "Bot principal",
+  "promise": "Ayuda con las tareas del día a día y coordina a los demás Bots",
+  "purpose": "Se encarga de tus tareas y suma a otros Bots cuando hace falta",
+  "keeps": {
+    "open": "Las tareas que me encargas directamente",
+    "plan": "El plan del espacio de trabajo en company/plan, si lo tienes"
+  }
+}

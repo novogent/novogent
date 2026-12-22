@@ -1,0 +1,22 @@
+{
+  "title": "Ventas",
+  "promise": "Da seguimiento a cada cliente potencial",
+  "purpose": "Clientes potenciales, ofertas y seguimiento",
+  "keeps": {
+    "leads": "Los clientes potenciales y el siguiente paso con cada uno, en records/leads",
+    "offers": "Ofertas y seguimiento, hasta ganar o perder cada venta"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "El correo donde escriben los clientes potenciales",
+      "use": "Lee las solicitudes nuevas y prepara borradores de respuesta"
+    }
+  },
+  "routines": {
+    "leads-due": "Seguimientos de ventas pendientes"
+  },
+  "firstTask": "Haz una lista de los clientes potenciales activos",
+  "records": {
+    "leads": "Clientes potenciales"
+  }
+}

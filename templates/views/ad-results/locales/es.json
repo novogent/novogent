@@ -1,0 +1,19 @@
+{
+  "title": "Resultados de anuncios",
+  "promise": "Cuánto gastó y cuánto generó cada campaña",
+  "use": "Resultados de las campañas publicitarias en un período: gasto, ventas y retorno por campaña",
+  "page": {
+    "return": "de retorno por cada 1 gastado",
+    "spent": "Gasto",
+    "sales": "Ventas",
+    "orders": "Conversiones"
+  },
+  "sample": {
+    "period": "Del 1 al 7 de diciembre",
+    "a": "Rebajas de invierno",
+    "b": "Novedades",
+    "c": "Guía de regalos",
+    "search": "Buscadores",
+    "social": "Redes sociales"
+  }
+}

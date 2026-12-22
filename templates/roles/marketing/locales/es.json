@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Atrae clientes y muestra qué funcionó",
+  "purpose": "Campañas, contenido y redes sociales",
+  "keeps": {
+    "campaigns": "Campañas publicitarias, sus presupuestos y resultados, en records/campaigns y records/ads",
+    "content": "El calendario de contenido, de la idea a la publicación, en records/content",
+    "posts": "Publicaciones en redes y su aprobación, en records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "La cuenta publicitaria",
+      "use": "Lee los resultados y ajusta los presupuestos dentro del plan"
+    },
+    "social": {
+      "name": "Las cuentas de redes sociales",
+      "use": "Publica lo aprobado y lee las respuestas"
+    }
+  },
+  "routines": {
+    "ads-pace": "Campañas fuera de presupuesto",
+    "content-due": "Contenido y publicaciones por entregar"
+  },
+  "firstTask": "Escribe el calendario de contenido del próximo mes",
+  "records": {
+    "campaigns": "Campañas publicitarias",
+    "ads": "Resultados diarios de anuncios",
+    "content": "Artículos y páginas",
+    "posts": "Publicaciones en redes"
+  }
+}
