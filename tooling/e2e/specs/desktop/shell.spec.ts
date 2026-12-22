@@ -2626,6 +2626,21 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     await clickMenu(app, { company: firstHost });
     await expect.poll(() => shown(app)).toEqual(["first shown", "second shown"]);
     await expect.poll(() => storedCompanies(data).front).toBe(first);
+
+    // What the app keeps, which the Window menu lists, follows an order changed in the panel.
+    const order = () => storedCompanies(data).companies.map((company) => company.server);
+    await switcher.click();
+    await page.locator('[data-account-card] [data-action="arrange-workspaces"]').click();
+    const moved = page
+      .locator("[data-account-card] li")
+      .filter({ has: page.locator(`button[data-company="${secondName}"]`) });
+    await moved.locator('[data-action="workspace-up"]').click();
+    await expect.poll(order).toEqual([second, first]);
+    await moved.locator('[data-action="workspace-down"]').click();
+    await expect.poll(order).toEqual([first, second]);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-account-card]")).toHaveCount(0);
+
     adding = app.waitForEvent("window");
     await switcher.click();
     await page.locator('[data-account-card] [data-action="add-company"]').click();

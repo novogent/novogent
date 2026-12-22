@@ -8,7 +8,8 @@ import { useBackdropPress } from "@/lib/backdrop-press";
 /**
  * A sheet: a bottom sheet on phones, a centred dialog from 900 px. It is a native modal `<dialog>`,
  * so the page behind is inert, Esc closes it and focus returns to what opened it. Its content
- * mounts on every open, so each opening starts fresh.
+ * mounts on every open, so each opening starts fresh. `surface="frame"` continues the navigation
+ * frame: its black in both themes, with 8 px around content that brings its own card.
  */
 export function Sheet({
   open,
@@ -19,6 +20,7 @@ export function Sheet({
   footer,
   children,
   width = "narrow",
+  surface = "elevated",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -29,6 +31,7 @@ export function Sheet({
   footer?: ReactNode;
   children: ReactNode;
   width?: "narrow" | "wide";
+  surface?: "elevated" | "frame";
 }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
@@ -56,7 +59,7 @@ export function Sheet({
       aria-describedby={description ? descriptionId : undefined}
       onClose={() => onOpenChange(false)}
       {...backdrop}
-      className={`m-0 mt-auto max-h-[calc(100dvh-var(--ng-inset-top)-12px)] w-full max-w-none overflow-hidden border-0 rounded-t-3xl bg-elevated p-0 text-ink shadow-sheet outline-none backdrop:bg-scrim open:animate-rise min-[900px]:m-auto min-[900px]:max-h-[min(720px,calc(100dvh-48px))] min-[900px]:rounded-3xl min-[900px]:shadow-float min-[900px]:ring-1 min-[900px]:ring-line ${width === "wide" ? "min-[900px]:max-w-140" : "min-[900px]:max-w-110"}`}
+      className={`m-0 mt-auto max-h-[calc(100dvh-var(--ng-inset-top)-12px)] w-full max-w-none overflow-hidden border-0 rounded-t-3xl p-0 text-ink shadow-sheet outline-none backdrop:bg-scrim open:animate-rise min-[900px]:m-auto min-[900px]:max-h-[min(720px,calc(100dvh-48px))] min-[900px]:rounded-3xl min-[900px]:shadow-float min-[900px]:ring-1 min-[900px]:ring-line ${width === "wide" ? "min-[900px]:max-w-140" : "min-[900px]:max-w-110"} ${surface === "frame" ? "scheme-dark bg-frame" : "bg-elevated"}`}
     >
       {open ? (
         <div className="flex max-h-[inherit] flex-col">
@@ -84,7 +87,9 @@ export function Sheet({
               <X strokeWidth={2.2} aria-hidden />
             </IconButton>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 min-[900px]:px-7">
+          <div
+            className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${surface === "frame" ? "px-2 pb-[max(env(safe-area-inset-bottom),8px)]" : "px-4 pb-6 min-[900px]:px-7"}`}
+          >
             {children}
           </div>
           {footer ? (

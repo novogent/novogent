@@ -15,18 +15,29 @@ function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
  * The floating panel on Novogent's elevated surface, anchored to its trigger. Inside a sheet, pass
  * the `container` from `useDialogContainer` so the panel is not inert under the modal dialog; a
  * layer that provides `PopupLayer` (the phone's menu) needs none. `collisionBoundary` keeps the
- * panel inside an element (a chat's log) instead of the window.
+ * panel inside an element (a chat's log) instead of the window; `collisionAvoidance` says which
+ * sides it may move to when the room runs out.
  */
 function PopoverContent({
   align = "start",
   side = "bottom",
   sideOffset = 6,
   collisionBoundary,
+  collisionAvoidance,
+  collisionPadding = 16,
   container,
   className,
   ...props
 }: PopoverPrimitive.Popup.Props &
-  Pick<PopoverPrimitive.Positioner.Props, "align" | "side" | "sideOffset" | "collisionBoundary"> &
+  Pick<
+    PopoverPrimitive.Positioner.Props,
+    | "align"
+    | "side"
+    | "sideOffset"
+    | "collisionBoundary"
+    | "collisionAvoidance"
+    | "collisionPadding"
+  > &
   Pick<PopoverPrimitive.Portal.Props, "container">) {
   const layer = usePopupLayer();
   return (
@@ -36,8 +47,9 @@ function PopoverContent({
         align={align}
         side={side}
         sideOffset={sideOffset}
-        collisionPadding={16}
+        collisionPadding={collisionPadding}
         {...(collisionBoundary ? { collisionBoundary } : {})}
+        {...(collisionAvoidance ? { collisionAvoidance } : {})}
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"

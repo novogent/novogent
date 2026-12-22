@@ -23,6 +23,7 @@ import {
   partitionOf,
   removeStrayPartitions,
   withCompany,
+  withCompanyAt,
   withoutCompany,
   workspaceLink,
 } from "./companies.ts";
@@ -497,6 +498,13 @@ test("companies are added, moved and removed by id, and the one in front is the 
     ["https://acme.example.com", "https://north.example.com"],
     "a new address keeps the company's place",
   );
+  assert.deepEqual(
+    withCompanyAt(two, NORTH, 0).map((company) => company.id),
+    [NORTH, ACME],
+    "a company moves to the place the person gave it",
+  );
+  assert.equal(withCompanyAt(two, NORTH, 2), two, "a place outside the list changes nothing");
+  assert.equal(withCompanyAt(two, "gone", 0), two, "an unknown company changes nothing");
   assert.deepEqual(withoutCompany(moved, ACME), [
     { id: NORTH, server: "https://north.example.com" },
   ]);

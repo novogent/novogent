@@ -32,14 +32,40 @@ export function CompanyHead({ drawer }: { drawer: boolean }) {
     ? t("shell.companies.buttonWaiting", { name: visible, count: elsewhere })
     : t("shell.companies.button", { name: visible });
   const tile = drawer ? "size-10 rounded-lg" : "size-9 rounded-lg";
+  const picture = mark ? (
+    <CompanyLogoMark
+      look={mark}
+      className={cn(tile, "text-subhead font-semibold")}
+      empty={current ? undefined : <NovogentMark className="size-5" />}
+    />
+  ) : (
+    <span aria-hidden className={cn("block bg-fill-3", tile)} />
+  );
+  // The sheet covers the button and the folded rail shows no name, so there the panel says it. The
+  // list of workspaces marks the current one itself.
+  const named = drawer || (folded && (companies?.length ?? 0) < 2);
 
   return (
     <AccountCard
       drawer={drawer}
       companies={companies}
+      head={
+        named ? (
+          <span className="flex min-w-0 items-center gap-2.5">
+            {picture}
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate font-heading text-title font-medium">{name}</span>{" "}
+              {headcount ? (
+                <span className="truncate font-sans text-footnote font-normal text-ink-2">
+                  {headcount}
+                </span>
+              ) : null}
+            </span>
+          </span>
+        ) : null
+      }
       trigger={{
         "data-menu": "company-switcher",
-        "aria-label": label,
         title: folded ? label : undefined,
         className: cn(
           "pressable flex w-full flex-none items-center rounded-xl px-2 text-start hover:bg-fill-2 data-popup-open:bg-fill-2",
@@ -48,16 +74,10 @@ export function CompanyHead({ drawer }: { drawer: boolean }) {
         ),
         children: (
           <>
-            <span className="relative flex-none">
-              {mark ? (
-                <CompanyLogoMark
-                  look={mark}
-                  className={cn(tile, "text-subhead font-semibold")}
-                  empty={current ? undefined : <NovogentMark className="size-5" />}
-                />
-              ) : (
-                <span aria-hidden className={cn("block bg-fill-3", tile)} />
-              )}
+            {/* The name is one sentence for a reader; what the eye reads would repeat its parts. */}
+            <span className="sr-only">{label}</span>
+            <span aria-hidden className="relative flex-none">
+              {picture}
               {elsewhere > 0 ? (
                 <CountPill
                   count={elsewhere}
@@ -67,7 +87,7 @@ export function CompanyHead({ drawer }: { drawer: boolean }) {
             </span>
             {folded ? null : (
               <>
-                <span className="flex min-w-0 flex-1 flex-col">
+                <span aria-hidden className="flex min-w-0 flex-1 flex-col">
                   <span
                     className={cn(
                       "truncate font-heading font-medium leading-5",
@@ -76,7 +96,6 @@ export function CompanyHead({ drawer }: { drawer: boolean }) {
                   >
                     {name}
                   </span>
-                  {/* Keeps the name and the count apart in the text that voice control matches. */}{" "}
                   {headcount ? (
                     <span className="truncate text-caption text-ink/60 compact:text-footnote">
                       {headcount}

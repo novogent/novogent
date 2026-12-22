@@ -92,6 +92,20 @@ export function followLocal(
   return changed ? next : list;
 }
 
+/** The list with `id` at place `to`; unchanged for an unknown company or a place outside the list. */
+export function withCompanyAt(
+  list: readonly Company[],
+  id: string,
+  to: number,
+): readonly Company[] {
+  const from = list.findIndex((company) => company.id === id);
+  if (from === -1 || from === to || !Number.isInteger(to) || to < 0 || to >= list.length)
+    return list;
+  const next = [...list];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+}
+
 export function withoutCompany(list: readonly Company[], id: string): Company[] {
   return list.filter((company) => company.id !== id);
 }

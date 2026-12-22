@@ -160,6 +160,8 @@ export interface DesktopBridge {
   switchCompany(id: string): void;
   /** Shows company `id` in a window of its own beside this one. */
   openCompanyWindow(id: string): void;
+  /** Puts company `id` at place `to` of the app's list, which the Window menu's keys follow. */
+  moveCompany?(id: string, to: number): void;
   /** Opens the address page for another company. */
   addCompany(): void;
   manageWorkspaces: (() => void) | null;
@@ -261,6 +263,9 @@ export const switchCompany: ((id: string) => void) | null = bridge
 export const openCompanyWindow: ((id: string) => void) | null = bridge
   ? (id) => bridge.openCompanyWindow(id)
   : null;
+
+/** Moves a company in the app's list; null in a browser, and in an app too old to keep an order. */
+export const moveCompany = bridge?.moveCompany ?? null;
 
 /** Opens the desktop app's address page for another company; null in a browser. */
 export const addCompany: (() => void) | null = bridge ? () => bridge.addCompany() : null;

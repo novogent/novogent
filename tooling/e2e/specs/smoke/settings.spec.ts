@@ -77,6 +77,14 @@ async function choose(page: Page, value: string): Promise<void> {
     .locator(`[data-account-card] label:has(> input[type="radio"][value="${value}"])`)
     .click();
 }
+/** Moves the account card's text size slider to its smallest or largest size, or back to normal. */
+async function chooseSize(page: Page, size: "default" | "largest"): Promise<void> {
+  await openAccount(page);
+  const slider = page.locator('[data-account-card] [data-slider="text-size"] input');
+  if (size === "largest") return slider.press("End");
+  await slider.press("Home");
+  await slider.press("ArrowRight");
+}
 /** Picks a language from the account card's list, checking the current one is shown. */
 async function chooseLanguage(page: Page, current: string, value: string): Promise<void> {
   await openAccount(page);
@@ -208,7 +216,7 @@ async function setAppearance(
   await choose(page, "system");
 
   const largest = saved(page);
-  await choose(page, "largest");
+  await chooseSize(page, "largest");
   await expect(html).toHaveAttribute("style", /font-size: 130%/);
   await expect(other.locator("html"), "the text size follows too").toHaveAttribute(
     "style",
@@ -224,10 +232,10 @@ async function setAppearance(
   // A phone opens the account card from the menu of a tab page, so the size is chosen at the home.
   await capture("settings-largest-text", async (each) => {
     await each.goto("/");
-    await choose(each, "largest");
+    await chooseSize(each, "largest");
     await openSettings(each);
   });
-  await choose(page, "default");
+  await chooseSize(page, "default");
   await expect(html).not.toHaveAttribute("style", /font-size/);
 
   const start = (await html.getAttribute("lang")) ?? "en";

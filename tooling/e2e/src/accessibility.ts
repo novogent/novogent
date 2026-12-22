@@ -28,6 +28,9 @@ export interface AccessibilityViolation {
 const MODAL_SELECTOR =
   '[role="dialog"][data-state="open"], [role="dialog"][aria-modal="true"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]';
 
+/** An open popover: the page beside it stays usable, but not the parts of controls it covers. */
+const POPOVER_SELECTOR = '[data-slot="popover-content"][data-open]';
+
 /** Rules measured inside an open overlay only; see `scanAccessibility`. */
 const OVERLAY_RULES = ["color-contrast", "target-size"];
 
@@ -102,7 +105,15 @@ async function scanOnce(
         ...(await scan((b) => b.withTags([...wcagTags]).disableRules(OVERLAY_RULES))).violations,
         ...(await scan((b) => b.include(MODAL_SELECTOR).withRules(OVERLAY_RULES))).violations,
       ]
-    : (await scan((b) => b.withTags([...wcagTags]))).violations;
+    : (await page.locator(POPOVER_SELECTOR).count()) > 0
+      ? [
+          // A press on a control the popover half covers only closes it, so its size counts while
+          // the popover is closed. Contrast still counts everywhere.
+          ...(await scan((b) => b.withTags([...wcagTags]).disableRules(["target-size"])))
+            .violations,
+          ...(await scan((b) => b.include(POPOVER_SELECTOR).withRules(["target-size"]))).violations,
+        ]
+      : (await scan((b) => b.withTags([...wcagTags]))).violations;
   return violationsOf(violations);
 }
 

@@ -86,6 +86,7 @@ import {
   partitionOf,
   removeStrayPartitions,
   withCompany,
+  withCompanyAt,
   withoutCompany,
   workspaceLink,
 } from "./companies.ts";
@@ -1143,6 +1144,16 @@ function listen(): void {
       connectTo(slot, url.origin, url.hash ? url.href : null, null);
     }
     return true;
+  });
+
+  ipcMain.on(CHANNELS.moveCompany, (event, id: unknown, to: unknown) => {
+    if (senderOf(event).role !== "app" || typeof id !== "string" || typeof to !== "number") return;
+    const before = companies();
+    const after = withCompanyAt(before, id, to);
+    if (after === before) return;
+    settings.update({ companies: [...after] });
+    // The Window menu's keys, the tray and every page's switcher follow the order.
+    showMenus();
   });
 
   ipcMain.on(CHANNELS.addCompany, (event) => {

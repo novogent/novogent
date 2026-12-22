@@ -79,6 +79,7 @@ if (answer?.role === "app") {
         ipcRenderer.invoke(CHANNELS.openFile, request),
       switchCompany: (id: unknown) => ipcRenderer.send(CHANNELS.switchCompany, id),
       openCompanyWindow: (id: unknown) => ipcRenderer.send(CHANNELS.openCompanyWindow, id),
+      moveCompany: (id: unknown, to: unknown) => ipcRenderer.send(CHANNELS.moveCompany, id, to),
       addCompany: () => ipcRenderer.send(CHANNELS.addCompany),
       manageWorkspaces: answer.installation
         ? () => ipcRenderer.send(CHANNELS.manageWorkspaces)

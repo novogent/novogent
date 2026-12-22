@@ -19,6 +19,7 @@ export const CHANNELS = {
   companyLook: "novogent:company-look",
   switchCompany: "novogent:switch-company",
   openCompanyWindow: "novogent:open-company-window",
+  moveCompany: "novogent:move-company",
   addCompany: "novogent:add-company",
   openWorkspace: "novogent:open-workspace",
   manageWorkspaces: "novogent:manage-workspaces",
