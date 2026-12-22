@@ -4,11 +4,7 @@ import { unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 
-import {
-  developmentHome,
-  requireContractModel,
-  type DevelopmentHome,
-} from "@novogent/scripts/src/dev-hermes.mjs";
+import { developmentPair, type DevelopmentHome } from "@novogent/scripts/src/dev-hermes.mjs";
 import {
   folder,
   groups,
@@ -20,11 +16,7 @@ import {
 } from "../src/index";
 import { installIdSchema } from "../src/schemas";
 
-const first = developmentHome();
-const second = developmentHome("second");
-assert.equal(first.port, 5734);
-assert.equal(second.port, first.port);
-await requireContractModel(first.port);
+const { first, second } = await developmentPair();
 
 const open = (fixture: DevelopmentHome) =>
   HermesHub.fromEnv(

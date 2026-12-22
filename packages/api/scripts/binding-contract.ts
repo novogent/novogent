@@ -6,11 +6,7 @@ import { createDb, type Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesHub, profiles } from "@novogent/hermes";
-import {
-  developmentHome,
-  requireContractModel,
-  type DevelopmentHome,
-} from "@novogent/scripts/src/dev-hermes.mjs";
+import { developmentPair, type DevelopmentHome } from "@novogent/scripts/src/dev-hermes.mjs";
 
 import { call, ORPCError } from "@orpc/server";
 import { BindingError, type BoundProfile } from "../src/company/bindings";
@@ -22,11 +18,7 @@ import type { BotCaller, Context, Person } from "../src/context";
 import { appRouter } from "../src/routers/index";
 import { checkPeer } from "./peer-contract";
 
-const first = developmentHome();
-const second = developmentHome("second");
-assert.equal(first.port, 5734);
-assert.equal(second.port, first.port);
-await requireContractModel(first.port);
+const { first, second } = await developmentPair();
 
 const open = (fixture: DevelopmentHome) =>
   HermesHub.fromEnv(
@@ -209,6 +201,7 @@ async function checkLinks(
         session: "contract-topic",
         turn,
         reach: () => messageReach(source, { profile: from, person, ...caller }),
+        asker: async () => (caller.person === undefined ? person : caller.person)?.id ?? null,
       },
     );
   const link = (from: string, to: string, allowed: boolean) =>

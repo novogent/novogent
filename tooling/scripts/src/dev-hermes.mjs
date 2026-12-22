@@ -148,6 +148,16 @@ export function developmentHome(variant = "primary", profile) {
   return inspectDevelopmentHome(repository, variant, { profile });
 }
 
+/** Both development homes, once each is on the fake model's own port and that model answers. */
+export async function developmentPair() {
+  const first = developmentHome();
+  const second = developmentHome("second");
+  if (first.port !== 5734 || second.port !== first.port)
+    throw new Error("Both development homes must use the fake model on port 5734");
+  await requireContractModel(first.port);
+  return { first, second };
+}
+
 export async function fakeModelAt(port) {
   try {
     const response = await fetch(`http://127.0.0.1:${port}/v1/models`, {

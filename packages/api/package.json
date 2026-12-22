@@ -9,8 +9,7 @@
     "build": "tsc -b",
     "check-types": "heavy-lock tsc -b",
     "test": "heavy-lock tsx --test 'src/**/*.test.ts'",
-    "contract:bindings": "heavy-lock --lock smoke tsx scripts/binding-contract.ts",
-    "smoke": "tsx scripts/smoke.ts"
+    "contract:bindings": "heavy-lock --lock smoke tsx scripts/binding-contract.ts"
   },
   "dependencies": {
     "@iconify-json/lucide": "catalog:",

@@ -36,7 +36,12 @@
     // (vite.config.ts importScripts).
     // vite.config.ts reads emojibase-data's JSON files by path and serves them (`emojibaseData`).
     "apps/web": {
-      "entry": ["src/routes/**/*.tsx", "public/update-worker.js", "public/push-worker.js"],
+      "entry": [
+        "src/routes/**/*.tsx",
+        "src/**/*.test.mjs",
+        "public/update-worker.js",
+        "public/push-worker.js",
+      ],
       "ignoreUnresolved": ["./routeTree.gen"],
       "ignoreDependencies": ["tailwindcss", "emojibase-data"],
     },
@@ -55,8 +60,10 @@
       "entry": ["src/services.ts", "src/auth-schema.ts", "scripts/*.ts"],
       "ignoreDependencies": ["@libsql/client", "@iconify-json/lucide", "tailwindcss"],
     },
+    // contract:bindings runs its script behind heavy-lock, whose arguments knip does not read.
     "packages/api": {
-      "ignoreDependencies": ["@iconify-json/lucide"],
+      "entry": ["scripts/*.ts"],
+      "ignoreDependencies": ["@iconify-json/lucide", "tsx"],
     },
     // Their tests run with tsx behind heavy-lock, whose arguments knip does not read as a command.
     "packages/db": {
@@ -70,8 +77,8 @@
       "entry": ["src/{cli,mcp}.ts", "src/index/schema-worker.ts"],
     },
     // perf:check and perf pass these Playwright configs with --config, and the desktop specs
-    // and the installed app's run with `pnpm smoke --config desktop.config.ts` and
-    // `--config installed.config.ts`. The smoke script runs src/smoke.ts behind heavy-lock, whose arguments knip does not read as a command.
+    // the two-home and the installed app's run with `pnpm smoke --config desktop.config.ts`,
+    // `--config multi.config.ts` and `--config installed.config.ts`. The smoke script runs src/smoke.ts behind heavy-lock, whose arguments knip does not read as a command.
     "tooling/e2e": {
       "entry": [
         "src/smoke.ts",
@@ -79,6 +86,8 @@
         "perf-check.config.ts",
         "desktop.config.ts",
         "specs/desktop/*.spec.ts",
+        "multi.config.ts",
+        "specs/multi/*.spec.ts",
         "installed.config.ts",
         "specs/installed/*.spec.ts",
         "eval.config.ts",

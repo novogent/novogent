@@ -11,6 +11,7 @@ export function developmentPaths(
   company?: string,
 ): Omit<DevelopmentHome, "port">;
 export function developmentHome(variant?: "primary" | "second", profile?: string): DevelopmentHome;
+export function developmentPair(): Promise<{ first: DevelopmentHome; second: DevelopmentHome }>;
 export const fakeModelScript: string;
 export function fakeModelSource(): string;
 export function fakeModelAt(
