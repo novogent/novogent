@@ -1280,34 +1280,6 @@ try {
 }
 console.log(`routine cancel: ${job.id} answered with nothing in flight and was removed`);
 
-// An app's server part: placed as a plugin of the main profile, called as its person, refused
-// with its traceback when a new app.py does not load while the earlier part answers on, reloaded
-// with a good one and removed.
-const backendApp = `contract-${randomBytes(3).toString("hex")}`;
-// A key the main Bot holds, as `passwords.addKey` stores it, which the part reads at each call.
-const backendKey = {
-  name: `CONTRACT_APP_${randomBytes(3).toString("hex").toUpperCase()}`,
-  value: randomBytes(12).toString("hex"),
-};
-const echo = (answer: string) =>
-  Buffer.from(
-    `from fastapi import APIRouter, Request\nfrom hermes_cli.config import get_env_value_prefer_dotenv\nrouter = APIRouter()\n\n\n@router.post("/echo")\nasync def echo(request: Request, body: dict):\n    return {"answer": ${JSON.stringify(answer)}, "person": request.headers.get("x-novogent-person"), "key": get_env_value_prefer_dotenv(${JSON.stringify(backendKey.name)}), "body": body}\n`,
-  );
-const caller = { person: { id: "contract", name: "Contract", owner: true }, bot: null };
-const backendAsked = () =>
-  appBackends.callAppBackend(hub, backendApp, {
-    method: "POST",
-    path: "echo",
-    body: { n: 1 },
-    caller,
-  });
-const answered = (
-  answer: { status: number; body: unknown },
-  expected: string,
-  key: string | null,
-) => {
-  const body = z
-    .object({
 // A routine's result handed to the Bot Chat. The chat names the routine from this row alone
 // (`routineRow` in packages/api/src/live/mapping.ts), so a row in another form loses its link there
 // with no error; read the name from what the new form offers before raising the minimum version.
@@ -1349,6 +1321,34 @@ try {
 }
 console.log(`routine result: "${briefName}" reached the Bot Chat under its name`);
 
+// An app's server part: placed as a plugin of the main profile, called as its person, refused
+// with its traceback when a new app.py does not load while the earlier part answers on, reloaded
+// with a good one and removed.
+const backendApp = `contract-${randomBytes(3).toString("hex")}`;
+// A key the main Bot holds, as `passwords.addKey` stores it, which the part reads at each call.
+const backendKey = {
+  name: `CONTRACT_APP_${randomBytes(3).toString("hex").toUpperCase()}`,
+  value: randomBytes(12).toString("hex"),
+};
+const echo = (answer: string) =>
+  Buffer.from(
+    `from fastapi import APIRouter, Request\nfrom hermes_cli.config import get_env_value_prefer_dotenv\nrouter = APIRouter()\n\n\n@router.post("/echo")\nasync def echo(request: Request, body: dict):\n    return {"answer": ${JSON.stringify(answer)}, "person": request.headers.get("x-novogent-person"), "key": get_env_value_prefer_dotenv(${JSON.stringify(backendKey.name)}), "body": body}\n`,
+  );
+const caller = { person: { id: "contract", name: "Contract", owner: true }, bot: null };
+const backendAsked = () =>
+  appBackends.callAppBackend(hub, backendApp, {
+    method: "POST",
+    path: "echo",
+    body: { n: 1 },
+    caller,
+  });
+const answered = (
+  answer: { status: number; body: unknown },
+  expected: string,
+  key: string | null,
+) => {
+  const body = z
+    .object({
       answer: z.string(),
       person: z.string(),
       key: z.string().nullable(),
