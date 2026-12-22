@@ -1,5 +1,5 @@
-"""A Bot's computer: the tool it uses to ask a person to take the computer over for one step only a
-person can do, and the hook that keeps its screen tools on its own screen.
+"""A Bot's computer: the tool it uses to ask a person to take the computer over for one step it
+may not or cannot do itself, and the hook that keeps its screen tools on its own screen.
 
 Hermes refuses a Bot's screen tools while a person holds its computer and tells it nothing when the
 computer comes back, so the request is recorded by the Novogent server, which shows it to people and
@@ -24,9 +24,12 @@ UNASKED = (
 ASK_TO_TAKE_OVER = {
     "name": "ask_to_take_over",
     "description": (
-        "Ask a person to take over your computer for a step only a person can do. Such a step is "
-        "signing in, a code sent to their phone, a captcha or confirming a payment. Use it "
-        "instead of asking for a password or a code in chat. It returns at once: stop using the "
+        "Ask a person to take over your computer for a step you may not or cannot do. That is one "
+        "the operating policy's closed list gives to a person, one that needs their own phone, "
+        "passkey or identity, or a sign-in that also gives another app access or changes the "
+        "account's security. Do every other step yourself: sign in with a saved login "
+        "(browser_vault), enter codes and solve captchas. Never ask for a password or a code in "
+        "chat. It returns at once: stop using the "
         "computer and end your turn. A person takes the computer over in Novogent, does the step on "
         "your screen and hands it back, and you are then told in your Bot Chat and carry on from "
         "where they left the screen. If nobody can do it now, you are told that instead."
