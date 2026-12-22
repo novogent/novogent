@@ -25,7 +25,7 @@ function repository(t) {
     'const catalogs: Loaders = {\n  en: () => import("./locales/en"),\n};\n\nconst avatarWords: Loaders = {\n  en: () => import("./locales/en/avatar"),\n};\n',
   );
   const chat = (days) =>
-    `export const chat = { send: "Send {{name}}", nested: { days_one: "{{count}} day", days_other: "${days}" } };\n`;
+    `export const chat = { send: "Send {{name}}", done: "{{count}} done", nested: { days_one: "{{count}} day", days_other: "${days}" } };\n`;
   for (const language of ["en", "tr"]) {
     save(`${LOCALES}/${language}/chat.ts`, chat("{{count}} days"));
     save(`${LOCALES}/${language}/index.ts`, 'import { chat } from "./chat";\n');
@@ -55,7 +55,16 @@ test("a text is pending until it is written, and again once its English changes"
   assert.deepEqual(before.chat["nested.days"].forms.toSorted(), ["few", "many", "one", "other"]);
   assert.deepEqual(before["templates/roles/sales"], { title: { en: "Sales", tr: "Sales" } });
 
-  await workspace.write("ru", { chat: { send: "Отправить {{name}}", "nested.days": days } });
+  assert.deepEqual(before.chat.done.formsIfNeeded.length, 4);
+  const done = {
+    one: "{{count}} готова",
+    few: "{{count}} готовы",
+    many: "готово",
+    other: "готово",
+  };
+  await workspace.write("ru", {
+    chat: { send: "Отправить {{name}}", done, "nested.days": days },
+  });
   assert.deepEqual(await workspace.pending("ru", ["chat"]), { chat: {} });
 
   changeDays("{{count}} full days");
@@ -70,7 +79,10 @@ test("a translation that breaks its text is refused, and nothing of its file is 
     workspace.write("ru", { chat: { send: "Отправить", "nested.days": days } }),
     /nothing was written:\n {2}chat: send has the variables/,
   );
-  assert.equal(Object.keys((await workspace.pending("ru", ["chat"])).chat).length, 2);
+  assert.equal(Object.keys((await workspace.pending("ru", ["chat"])).chat).length, 3);
+  const done = { one: "{{count}} готова", few: "{{count}} готовы", many: "{{count}} готово" };
+  assert.deepEqual(problemsOf("{{count}} done", { ...done, other: "{{count}} готово" }, "ru"), []);
+  assert.deepEqual(problemsOf("{{n}} done", done, "ru"), ["is one text"]);
   const entry = { one: "{{count}} day", other: "{{count}} days" };
   assert.deepEqual(problemsOf(entry, { one: "день", other: "дни" }, "ru"), [
     "takes the forms one, few, many, other",

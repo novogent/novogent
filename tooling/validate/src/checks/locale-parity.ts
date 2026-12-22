@@ -26,7 +26,8 @@ import type { CheckDefinition, Violation } from "../types";
  * translated in batches (`pnpm i18n`): it may lack keys, which show in English, and may still hold
  * ones English dropped.
  * The `{{name}}` variables of a key must match in every language: a translation that drops one loses
- * the value. A plural form of a translated language may say its `count` in words.
+ * the value. A translated language may name one once where English repeats it, say the `count` of a
+ * plural form in words, and take a form's variables from English's `_other`.
  * Each language's `index.ts` must join every group file of its directory, or `catalog.ts` load the
  * file on its own (`import("./locales/en/avatar")`), because a group file neither of them names
  * passes the static checks but never reaches the app.
@@ -159,8 +160,16 @@ export const localeParity: CheckDefinition = {
           const names = interpolations(translated.value);
           const actual = names.join(", ");
           if (actual === expected) continue;
-          const wordy = [...names, "count"].sort().join(", ") === expected;
-          if (inBatches && wordy && isPluralKey(key)) continue;
+          if (inBatches) {
+            const plural = isPluralKey(key);
+            const other = plural && reference.entries.get(key.replace(/_[a-z]+$/, "_other"))?.value;
+            const used = (value: string) =>
+              [...new Set(interpolations(value))]
+                .filter((name) => !(plural && name === "count"))
+                .join(", ");
+            const own = used(translated.value);
+            if (own === used(entry.value) || (other && own === used(other))) continue;
+          }
           report(
             translated.file,
             translated.line,

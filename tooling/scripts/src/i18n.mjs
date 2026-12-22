@@ -80,10 +80,17 @@ const all = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[
 const variables = (text) => [...new Set(all(text, /\{\{\s*([^}]+?)\s*\}\}/g))].sort();
 const code = (text) => all(text, /`[^`]+`|<\/?\w+\/?>/g).sort();
 
+/**
+ * Whether a text English writes one way for every number may take plural forms in a language that
+ * needs them: i18next looks for the form of its `count` before the plain key.
+ */
+const mayInflect = (entry) => typeof entry === "string" && /\{\{\s*count\b/.test(entry);
+
 /** What is wrong with `value` as `language`'s text for the English `entry`; empty when nothing is. */
 export function problemsOf(entry, value, language) {
-  const plural = isObject(entry);
-  if (plural !== isObject(value)) return [plural ? "needs its plural forms" : "is one text"];
+  const plural = isObject(value);
+  if (plural !== isObject(entry) && !(plural && mayInflect(entry)))
+    return [plural ? "is one text" : "needs its plural forms"];
   const problems = [];
   if (plural) {
     const wanted = formsOf(language);
@@ -94,15 +101,16 @@ export function problemsOf(entry, value, language) {
     ];
     if (wrong.length > 0) problems.push(`takes the forms ${wanted.join(", ")}`);
   }
-  const model = plural ? entry.other : entry;
-  for (const text of plural ? Object.values(value) : [value]) {
+  const model = isObject(entry) ? entry.other : entry;
+  for (const [form, text] of Object.entries(plural ? value : { text: value })) {
     if (typeof text !== "string" || text.trim() === "") {
       problems.push("is empty");
       continue;
     }
     // "One day" and an Arabic dual say the number in words, so a plural form may leave it out.
     const kept = (names) => names.filter((name) => !(plural && /^count\b/.test(name))).join(", ");
-    if (kept(variables(text)) !== kept(variables(model)))
+    const like = [model, ...(isObject(entry) && entry[form] ? [entry[form]] : [])];
+    if (!like.some((each) => kept(variables(text)) === kept(variables(each))))
       problems.push(`has the variables {${variables(text)}}, English {${variables(model)}}`);
     if (code(text).join() !== code(model).join())
       problems.push("changes a tag or a text in backticks");
@@ -186,7 +194,7 @@ export function workspaceAt(root = REPOSITORY) {
     for (const [key, entry] of english) {
       if (!isObject(entry)) {
         if (texts.has(key)) own.set(key, texts.get(key));
-        continue;
+        if (texts.has(key) || !mayInflect(entry)) continue;
       }
       const forms = formsOf(language).filter((form) => texts.has(`${key}_${form}`));
       if (forms.length > 0)
@@ -309,6 +317,7 @@ export function workspaceAt(root = REPOSITORY) {
                 en,
                 tr: turkish.get(key),
                 ...(isObject(en) ? { forms: formsOf(language) } : {}),
+                ...(mayInflect(en) ? { formsIfNeeded: formsOf(language) } : {}),
                 ...(own.has(key) ? { was: own.get(key) } : {}),
               },
             ]),
