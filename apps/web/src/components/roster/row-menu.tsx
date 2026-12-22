@@ -21,11 +21,14 @@ export function RowMenu({
   open,
   onOpenChange,
   roomy,
+  above = false,
 }: {
   row: RosterRow;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   roomy: boolean;
+  /** Stands on line 1, where the row's line 2 ends in a control of its own. */
+  above?: boolean;
 }) {
   const { t } = useTranslation();
   const name = useRosterMachine(row.id)?.botName ?? row.bot.name;
@@ -40,11 +43,13 @@ export function RowMenu({
         title: t("roster.more", { name }),
         className: cn(
           iconButtonVariants({ size: "sm" }),
-          "absolute top-1/2 -translate-y-1/2 [&_svg]:size-4.5",
+          "absolute [&_svg]:size-4.5",
           "opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100",
           // A finger holds the row instead; the button stays in place only to anchor the menu.
           "pointer-coarse:pointer-events-none",
-          roomy ? "right-3 size-9" : "right-2 size-8",
+          above
+            ? "end-2.5 top-1.5 size-6 before:hidden"
+            : cn("top-1/2 -translate-y-1/2", roomy ? "right-3 size-9" : "right-2 size-8"),
         ),
         children: <Ellipsis strokeWidth={2} aria-hidden />,
       }}

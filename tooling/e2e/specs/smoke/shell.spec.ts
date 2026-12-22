@@ -696,7 +696,7 @@ test("a topic opens from the Topics menu, answers apart, and is renamed, archive
     await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("log").getByText(marker, { exact: true })).toHaveCount(0);
 
-    // Renamed from the Topics menu, in place of the pill, which then names it.
+    // Renamed from the Topics menu, in place of the pill; the chat's title then names it.
     await openTopics();
     await page.locator(`[role="menuitem"][data-topic="${topic}"]`).click();
     await expect(page).toHaveURL(new RegExp(`topic=${topic}`));
@@ -706,7 +706,7 @@ test("a topic opens from the Topics menu, answers apart, and is renamed, archive
     await expect(field).toBeFocused();
     await field.fill(marker);
     await field.press("Enter");
-    await expect(topics).toContainText(marker, { timeout: 30_000 });
+    await expect(page.locator("[data-chat-title]")).toHaveText(marker, { timeout: 30_000 });
 
     // The header: how much the Bot thinks in the chat menu, and the details button for the side
     // panel with the topics.
@@ -747,16 +747,97 @@ test("a topic opens from the Topics menu, answers apart, and is renamed, archive
     await rowMenu().click();
     await action(page, "archive-topic").click();
     await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`), { timeout: 30_000 });
-    await expect(topics).not.toContainText(marker);
+    await expect(page.locator("[data-chat-title]")).not.toHaveText(marker);
     await expect(sidebar(page).locator(`[data-row-topic="${topic}"]`)).toHaveCount(0);
     await openTopics();
     await action(page, "archived-topics").click();
     await page.locator(`[role="menuitem"][data-archived-topic="${topic}"]`).click();
     await expect(page).toHaveURL(new RegExp(`topic=${topic}`), { timeout: 30_000 });
-    await expect(topics).toContainText(marker);
+    await expect(page.locator("[data-chat-title]")).toHaveText(marker);
   } finally {
     // Leave ada's topics as they were: this run's topic archived.
     await rpc(stack, "topics/archive", { botId: fixtures.ada, topic, archived: true }, cookies);
+  }
+});
+
+test("a Bot's topics open from its row without its chat, and on a phone from the chat's sheet", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  const stamp = Date.now().toString(36);
+  const made: string[] = [];
+  const scan = async () => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const found = await scanAccessibility(page);
+      expect(found, describeViolations(found)).toEqual([]);
+    }
+    await page.emulateMedia({ colorScheme: null });
+  };
+  try {
+    for (const at of [1, 2, 3, 4]) {
+      const title = `Topic ${at} ${stamp}`;
+      const created = (await rpc(
+        stack,
+        "topics/create",
+        { botId: fixtures.bora, title },
+        cookies,
+      )) as { id: string };
+      made.push(created.id);
+    }
+
+    // Wide, beside another Bot's chat: the chip opens the list from the keyboard, the chat stays.
+    await openWide(page, `/bots/${fixtures.ada}`);
+    const row = sidebar(page).locator(`[data-roster-item="${fixtures.bora}"]`);
+    const chip = row.locator("[data-topics-toggle]");
+    await expect(chip).toHaveAttribute("aria-expanded", "false", { timeout: 30_000 });
+    await chip.press("Enter");
+    await expect(chip).toHaveAttribute("aria-expanded", "true");
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
+    await expect(row.locator("[data-row-topic]")).toHaveCount(3);
+    await row.locator("[data-row-more-topics]").click();
+    await expect.poll(() => row.locator("[data-row-topic]").count()).toBeGreaterThan(3);
+    const topic = made[0] ?? "";
+    const link = row.locator(`[data-row-topic="${topic}"]`);
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(sideLink(page, fixtures.bora)).not.toHaveAttribute("aria-current", "page");
+    await scan();
+
+    // Renaming in the row gives the focus back to the topic.
+    await row.locator(`[data-topic-menu="${topic}"]`).click();
+    await action(page, "rename-topic").click();
+    const field = row.locator(`input[data-topic-title="${topic}"]`);
+    await expect(field).toBeFocused();
+    await field.press("Escape");
+    await expect(link).toBeFocused();
+
+    // Folded with its topic open, the Bot's row marks where the person is.
+    await chip.click();
+    await expect(sideLink(page, fixtures.bora)).toHaveAttribute("aria-current", "page");
+
+    // On a phone the same chip opens the list on the home, and the chat's button the sheet.
+    await page.setViewportSize(PHONE);
+    await page.goto("/");
+    const phoneRow = page.locator(`main [data-roster-item="${fixtures.bora}"]`);
+    await phoneRow.locator("[data-topics-toggle]").click({ timeout: 60_000 });
+    await expect(phoneRow.locator("[data-row-topic]").first()).toBeVisible();
+    await scan();
+    await phoneRow.locator("[data-row-more-topics]").click();
+    await phoneRow.locator(`[data-row-topic="${topic}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`topic=${topic}`));
+    await page.locator('[data-menu="topics"]').click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.locator(`a[data-topic="${topic}"]`)).toHaveAttribute("aria-current", "page");
+    await scan();
+    await sheet.locator('a[data-topic="main"]').click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}$`));
+  } finally {
+    for (const topic of made)
+      await rpc(stack, "topics/archive", { botId: fixtures.bora, topic, archived: true }, cookies);
   }
 });
 

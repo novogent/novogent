@@ -2,7 +2,8 @@ import { keptBy, type AskNeed, type RosterFace, type RosterRow } from "@novogent
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useState, type Ref } from "react";
 
 import { FacePeek } from "./face-peek";
 import { MachineLabel, MachineStatus, useRosterMachine } from "./machines";
@@ -71,12 +72,23 @@ export function NeedTag({ need, grows = false }: { need: AskNeed; grows?: boolea
   );
 }
 
+/** The Bot's topics as its row offers them: how many, how many are at work, and the list they open. */
+export interface RowTopicsChip {
+  count: number;
+  running: number;
+  open: boolean;
+  /** The id of the list, for the button that opens it. */
+  listId: string;
+  onToggle: () => void;
+}
+
 /**
  * One Bot on the roster: its live face with a dot while it works or waits, its name, when its chat
  * last moved, and a line that says what it is doing, what it waits for behind a lime tag, or what
  * was last said, with a dot at the end while something is unread. Roomy rows are the phone's,
  * compact rows the sidebar's. The row opens the chat; the face, a button laid over the link, says
- * what the Bot is doing now.
+ * what the Bot is doing now, and a chip at the end of line 2 opens its topics under it. The open
+ * chat's row has a pill behind its words alone, so the grey ground of its topics stays around it.
  */
 export function RosterRowView({
   row,
@@ -84,13 +96,19 @@ export function RosterRowView({
   selected = false,
   last = false,
   now,
+  topics = null,
+  ref,
 }: {
   row: RosterRow;
   density: Density;
+  /** The chat on screen is this Bot's main one. */
   selected?: boolean;
   /** The last row of its group: no hairline under it. */
   last?: boolean;
   now: number;
+  /** Null while the Bot has no topics. */
+  topics?: RowTopicsChip | null;
+  ref?: Ref<HTMLDivElement>;
 }) {
   const { t } = useTranslation();
   const words = useRosterWords();
@@ -104,18 +122,36 @@ export function RosterRowView({
   const need = row.subtitle.kind === "ask" ? row.subtitle.need : null;
   const line = need ? (need.detail ?? words.need(need)) : words.subtitle(row.subtitle);
   const unavailable = machine?.status && row.subtitle.kind === "unreachable";
+  const yields =
+    "transition-opacity duration-150 pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-[[data-row-menu]:focus-visible]/row:opacity-0";
 
   return (
     <div
+      ref={ref}
       className="group/row relative"
       onContextMenu={(event) => {
         event.preventDefault();
         setMenu(true);
       }}
     >
+      {selected ? (
+        <span
+          aria-hidden
+          className="absolute inset-y-0.75 start-[calc(var(--words)-0.75rem)] end-1 animate-fade rounded-xl bg-lifted motion-reduce:animate-none"
+        />
+      ) : null}
+      {topics?.open ? (
+        <span
+          aria-hidden
+          className="absolute start-(--rail) bottom-0 w-0.5 -translate-x-1/2 bg-line-strong"
+          style={{ top: `calc(50% + ${faceSize / 2 + 3}px)` }}
+        />
+      ) : null}
       <Link
         to="/bots/$botId"
         params={{ botId: row.id }}
+        // The router marks a link current under any topic of its chat unless the address is exact.
+        activeOptions={{ exact: true }}
         aria-current={selected ? "page" : undefined}
         data-roster-link={row.id}
         {...press}
@@ -157,7 +193,8 @@ export function RosterRowView({
               <span
                 className={cn(
                   ROW_TIME[density],
-                  "transition-opacity duration-150 pointer-fine:group-hover/row:opacity-0",
+                  (selected || topics?.open) && "text-ink-2",
+                  yields,
                 )}
               >
                 {time}
@@ -179,9 +216,10 @@ export function RosterRowView({
               </span>
             )}
             {row.unread ? (
-              // The "…" button takes the row's end under the pointer.
-              <UnreadDot className="transition-opacity duration-150 pointer-fine:group-hover/row:opacity-0" />
+              // The "…" button takes the row's end under the pointer, unless the topics' chip has it.
+              <UnreadDot className={topics ? undefined : yields} />
             ) : null}
+            {topics ? <ChipFace topics={topics} className="invisible" /> : null}
           </span>
           {unavailable ? null : <MachineStatus machine={machine} />}
         </span>
@@ -193,8 +231,62 @@ export function RosterRowView({
         className="absolute top-1/2 left-3 -translate-y-1/2"
         badge={<PresenceDot face={row.face} density={density} />}
       />
-      <RowMenu row={row} open={menu} onOpenChange={setMenu} roomy={roomy} />
+      {topics ? (
+        <button
+          type="button"
+          data-topics-toggle={row.id}
+          aria-expanded={topics.open}
+          aria-controls={topics.open ? topics.listId : undefined}
+          aria-label={[
+            row.bot.name,
+            t("topics.count", { count: topics.count }),
+            topics.running > 0 ? t("topics.running", { count: topics.running }) : null,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+          onClick={topics.onToggle}
+          className={cn(
+            "pressable absolute end-3 rounded-full before:absolute before:-inset-x-2 before:-inset-y-2.5 compact:before:hidden",
+            roomy ? "bottom-1.5" : "bottom-1.25",
+          )}
+        >
+          <ChipFace
+            topics={topics}
+            className="bg-fill-1 text-ink-2 hover:bg-fill-2 hover:text-ink"
+          />
+        </button>
+      ) : null}
+      <RowMenu row={row} open={menu} onOpenChange={setMenu} roomy={roomy} above={topics !== null} />
     </div>
+  );
+}
+
+/**
+ * The chip's look. The row draws it twice: unseen in line 2, so the words there end before it in
+ * any language, and in the button over the link.
+ */
+function ChipFace({ topics, className }: { topics: RowTopicsChip; className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex h-7 flex-none items-center gap-1 rounded-full ps-2.25 pe-1.75 text-caption font-medium whitespace-nowrap tabular-nums transition-colors duration-150 compact:h-6 compact:text-footnote",
+        className,
+      )}
+    >
+      {topics.running > 0 && !topics.open ? (
+        <span className="size-1.75 flex-none rounded-full bg-success" />
+      ) : null}
+      {t("topics.count", { count: topics.count })}
+      <ChevronDown
+        strokeWidth={2.4}
+        className={cn(
+          "size-3 flex-none transition-transform duration-150 motion-reduce:transition-none",
+          topics.open && "rotate-180",
+        )}
+      />
+    </span>
   );
 }
 

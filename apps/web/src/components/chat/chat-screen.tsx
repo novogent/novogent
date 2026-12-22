@@ -54,7 +54,7 @@ import { useWarmPickerOptions } from "@/components/model/use-picker-options";
 import { useOnline, useWide } from "@/components/shell/browser";
 import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
-import { useBranchTopic, useStartTopic } from "@/components/topics/use-topics";
+import { useBranchTopic, useStartTopic, useTopic } from "@/components/topics/use-topics";
 import { authClient } from "@/lib/auth-client";
 import { client, orpc } from "@/utils/orpc";
 
@@ -62,6 +62,7 @@ import "./chat.css";
 import { AskCard } from "./ask-card";
 import { BranchContext } from "./branch";
 import { Composer, type ComposerHandle, type SendWay } from "./composer";
+import { shortName } from "./composer-parts";
 import { AskFirstChip, AskFirstItems, ConnectionsItem, useConnectionsNote } from "./composer-tools";
 import { ContextMeter } from "./context-meter";
 import { FindBar } from "./find-bar";
@@ -231,6 +232,7 @@ export function ChatScreen({
     setPanelRun(null);
   }, []);
   const startTopic = useStartTopic(botId);
+  const topicTitle = useTopic(botId, topic)?.title ?? null;
   const branch = useBranchTopic(botId, topic);
 
   const onEvent = useCallback(
@@ -1106,6 +1108,9 @@ export function ChatScreen({
               ref={composer}
               layout={wide ? "stacked" : "pill"}
               botName={name}
+              {...(topicTitle
+                ? { placeholder: t("topics.placeholder", { name: shortName(topicTitle) }) }
+                : {})}
               draft={draft}
               onDraft={setDraft}
               busy={busy}

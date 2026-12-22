@@ -10,6 +10,10 @@ import type { ReactNode } from "react";
  */
 export type ComposerLayout = "stacked" | "pill";
 
+/** A name short enough for the field's hint to show whole on a phone. */
+export const shortName = (name: string): string =>
+  name.length > 22 ? `${name.slice(0, 21)}…` : name;
+
 /** Lines a field grows to before it scrolls, at its 24 px line. */
 export const FIELD_LINES = 8;
 export const FIELD_LINE_PX = 24;

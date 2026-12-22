@@ -9,13 +9,16 @@ import { toast } from "sonner";
 import { client, orpc } from "@/utils/orpc";
 
 /** A Bot's topics as the server lists them, pinned first, then the most recent. */
-export function useTopics(botId: string, options: { archived?: boolean; enabled?: boolean } = {}) {
+export function useTopics(
+  botId: string,
+  options: { archived?: boolean; enabled?: boolean; staleTime?: number } = {},
+) {
   return useQuery({
     ...orpc.topics.list.queryOptions({
       input: { botId, ...(options.archived ? { archived: true } : {}) },
     }),
     enabled: options.enabled ?? true,
-    staleTime: 30_000,
+    staleTime: options.staleTime ?? 30_000,
     meta: { ownErrorState: true },
   });
 }
@@ -125,6 +128,12 @@ export function useTopicActions(botId: string) {
       );
     return { rename, pin, archive };
   }, [botId, refresh, failed, navigate, open, name, t]);
+}
+
+/** A Bot's topic by its id once the list has it; null in the main chat and for an archived topic. */
+export function useTopic(botId: string, topic: string | null): Topic | null {
+  const topics = useTopics(botId, { enabled: topic !== null });
+  return (topic && topics.data?.find((each) => each.id === topic)) || null;
 }
 
 /** The topic the address names, or null in the Bot Chat. */

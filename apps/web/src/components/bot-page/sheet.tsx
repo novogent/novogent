@@ -15,6 +15,7 @@ export function Sheet({
   onOpenChange,
   title,
   description,
+  action,
   footer,
   children,
   width = "narrow",
@@ -23,6 +24,8 @@ export function Sheet({
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
   description?: ReactNode;
+  /** The sheet's one main action, before its close button. */
+  action?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
   width?: "narrow" | "wide";
@@ -71,6 +74,7 @@ export function Sheet({
                 </p>
               ) : null}
             </div>
+            {action}
             <IconButton
               variant="soft"
               label={t("botEditor.close")}

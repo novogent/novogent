@@ -57,6 +57,7 @@ import {
   SEND_MENU,
   SendDisc,
   SendPill,
+  shortName,
   StopButton,
   type ComposerLayout,
 } from "./composer-parts";
@@ -345,7 +346,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       placeholder={
         props.placeholder ??
         t("chat.placeholder", {
-          name: botName.length > 22 ? `${botName.slice(0, 21)}…` : botName,
+          name: shortName(botName),
         })
       }
       enterKeyHint="send"

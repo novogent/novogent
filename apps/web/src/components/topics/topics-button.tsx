@@ -1,9 +1,8 @@
 import type { Topic } from "@novogent/api/schemas/topics";
 import { useTranslation } from "@novogent/i18n";
-import { cn } from "@novogent/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
-import { ArchiveRestore, Hash, MessagesSquare, Pin, Plus, Settings } from "lucide-react";
-import { useState } from "react";
+import { ArchiveRestore, MessagesSquare, Plus, Settings } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
 
 import {
   Menu,
@@ -16,24 +15,31 @@ import {
   MenuTrigger,
 } from "@/components/shell/menu";
 
+import { StopMark, stopOf, TopicsIcon } from "./rail";
 import { TopicRenameField } from "./rename-field";
 import { TopicMenuItems } from "./topic-menu";
 import { useStartTopic, useTopicActions, useTopicName, useTopics } from "./use-topics";
 
+const TopicsSheet = lazy(() =>
+  import("./topics-sheet").then((module) => ({ default: module.TopicsSheet })),
+);
+
 /**
- * The chat header's Topics button and its menu: a new topic, what can be done to the open one,
- * the Bot Chat and every topic, the archived ones and the Bot's page. Wide, it is a pill that names
- * the open topic, or says Topics with how many there are; on a phone a round button with the count
- * on its corner. Renaming the open topic turns the pill into its title field.
+ * The chat header's Topics button. Wide, it is a pill with how many there are and opens a menu: a
+ * new topic, what can be done to the open one, the Bot Chat and every topic, the archived ones and
+ * the Bot's page; renaming the open topic turns the pill into its title field. On a phone it is a
+ * round button with the count on its corner and opens the sheet of topics.
  */
 export function TopicsButton({
   botId,
   botName,
+  hue,
   topic: openId,
   wide,
 }: {
   botId: string;
   botName: string;
+  hue: number;
   /** The topic open, null in the Bot Chat. */
   topic: string | null;
   wide: boolean;
@@ -46,6 +52,8 @@ export function TopicsButton({
   const actions = useTopicActions(botId);
   const [renaming, setRenaming] = useState(false);
   const [archivedOpen, setArchivedOpen] = useState(false);
+  // Null until the sheet first opens, which is when its code loads.
+  const [sheet, setSheet] = useState<boolean | null>(null);
   const archived = useTopics(botId, { archived: true, enabled: archivedOpen });
   const list = topics.data ?? [];
   const open = openId ? (list.find((each) => each.id === openId) ?? null) : null;
@@ -65,42 +73,61 @@ export function TopicsButton({
       </span>
     );
 
-  const label = open ? name(open) : t("topics.label");
-  const Icon = open ? Hash : MessagesSquare;
+  const label =
+    count > 0
+      ? `${t("topics.label")}, ${t("topics.count", { count })}`
+      : `${t("topics.label")}, ${botName}`;
+  if (!wide)
+    return (
+      <>
+        <button
+          type="button"
+          data-menu="topics"
+          aria-haspopup="dialog"
+          aria-label={label}
+          onClick={() => setSheet(true)}
+          className="pressable relative grid size-11 flex-none place-items-center rounded-full bg-elevated text-ink shadow-card hover:bg-fill-3"
+        >
+          <TopicsIcon className="size-5" />
+          {count > 0 ? (
+            <span
+              aria-hidden
+              className="absolute -end-0.5 -top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-ink px-1 text-caption font-medium text-elevated tabular-nums ring-2 ring-bg"
+            >
+              {count > 99 ? "99+" : count}
+            </span>
+          ) : null}
+        </button>
+        {sheet === null ? null : (
+          <Suspense>
+            <TopicsSheet
+              botId={botId}
+              botName={botName}
+              hue={hue}
+              topic={openId}
+              open={sheet}
+              onOpenChange={setSheet}
+              onNew={startTopic}
+              onGo={go}
+            />
+          </Suspense>
+        )}
+      </>
+    );
   return (
     <Menu>
       <MenuTrigger
         data-menu="topics"
-        aria-label={
-          count > 0 ? `${label}, ${t("topics.count", { count })}` : `${label}, ${botName}`
-        }
+        aria-label={label}
         title={t("topics.menuFor", { name: botName })}
-        className={cn(
-          "pressable relative flex flex-none items-center justify-center rounded-full text-ink hover:bg-fill-3 data-popup-open:bg-fill-3",
-          wide
-            ? "h-10 max-w-56 gap-2 bg-fill-2 ps-3 pe-3.5 text-subhead font-medium"
-            : "size-11 bg-elevated shadow-card",
-        )}
+        className="pressable relative flex h-10 flex-none items-center justify-center gap-2 rounded-full bg-fill-2 ps-3 pe-3.5 text-subhead font-medium text-ink hover:bg-fill-3 data-popup-open:bg-fill-3"
       >
-        <Icon aria-hidden className={wide ? "size-4.5" : "size-5"} strokeWidth={1.85} />
-        {wide ? (
-          <>
-            <span aria-hidden className="min-w-0 truncate">
-              {label}
-            </span>
-            {/* A space, so the words read on screen stay part of the name. */}{" "}
-            {!open && count > 0 ? (
-              <span aria-hidden className="font-normal text-ink-3 tabular-nums">
-                {count}
-              </span>
-            ) : null}
-          </>
-        ) : count > 0 ? (
-          <span
-            aria-hidden
-            className="absolute -end-0.5 -top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-ink px-1 text-caption font-medium text-elevated tabular-nums ring-2 ring-bg"
-          >
-            {count > 99 ? "99+" : count}
+        <TopicsIcon className="size-4.5" />
+        <span aria-hidden>{t("topics.label")}</span>
+        {/* A space, so the words read on screen stay part of the name. */}{" "}
+        {count > 0 ? (
+          <span aria-hidden className="font-normal text-ink-2 tabular-nums">
+            {count}
           </span>
         ) : null}
       </MenuTrigger>
@@ -126,7 +153,11 @@ export function TopicsButton({
             key={each.id}
             data-topic={each.id}
             aria-current={each.id === openId ? "page" : undefined}
-            icon={each.pinned ? <Pin aria-hidden /> : <Hash aria-hidden />}
+            icon={
+              <span className="grid size-4 flex-none place-items-center">
+                <StopMark kind={stopOf(each, each.id === openId)} />
+              </span>
+            }
             onClick={() => go(each.id)}
             className={each.id === openId ? "font-semibold" : undefined}
           >

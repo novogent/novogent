@@ -11,10 +11,13 @@ export function TopicMenuItems({
   botId,
   topic,
   onRename,
+  onArchive,
 }: {
   botId: string;
   topic: Topic;
   onRename: () => void;
+  /** Called as the topic is archived, for a surface that has to make way. */
+  onArchive?: () => void;
 }) {
   const { t } = useTranslation();
   const actions = useTopicActions(botId);
@@ -33,7 +36,10 @@ export function TopicMenuItems({
       <MenuItem
         data-action="archive-topic"
         icon={<Archive aria-hidden />}
-        onClick={() => void actions.archive(topic, true)}
+        onClick={() => {
+          onArchive?.();
+          void actions.archive(topic, true);
+        }}
       >
         {t("topics.archive")}
       </MenuItem>

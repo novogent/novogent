@@ -303,6 +303,18 @@
   --ng-mention-l: calc(0.5 + 0.3 * var(--ng-dark));
   /* A card under the pointer: its own surface a step toward the ink, opaque so the page stays under it. */
   --ng-elevated-hover: color-mix(in oklab, var(--ng-elevated), oklch(var(--ng-ink-base)) 5%);
+  /* The current item's pill on a grey ground inside a card: white, on a dark page a lifted grey. */
+  --ng-lifted: color-mix(
+    in oklab,
+    var(--ng-elevated),
+    oklch(var(--ng-ink-base)) calc(var(--ng-dark) * 14%)
+  );
+  /* The edge of a small lime mark, which fades on a light ground without one. */
+  --ng-highlight-edge: color-mix(
+    in oklab,
+    var(--ng-highlight-ink),
+    var(--ng-highlight) calc(var(--ng-dark) * 100%)
+  );
   /* A Bot face's outline (bot-face.css): on a light page around light parts, on a dark one around dark parts. */
   --ng-face-edge-light: oklch(var(--ng-ink-base) / calc(0.2 * (1 - var(--ng-dark))));
   --ng-face-edge-dark: oklch(var(--ng-ink-base) / calc(0.32 * var(--ng-dark)));
@@ -350,6 +362,7 @@
   --color-bg: var(--ng-bg);
   --color-elevated: var(--ng-elevated);
   --color-elevated-hover: var(--ng-elevated-hover);
+  --color-lifted: var(--ng-lifted);
   --color-sunken: var(--ng-sunken);
   --color-frame: var(--ng-frame);
   --color-plate: var(--ng-plate);
@@ -388,6 +401,7 @@
   --color-accent-ink: var(--ng-accent-ink);
   --color-highlight: var(--ng-highlight);
   --color-highlight-ink: var(--ng-highlight-ink);
+  --color-highlight-edge: var(--ng-highlight-edge);
   --color-mark: var(--ng-mark);
 
   /*

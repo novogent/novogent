@@ -33,6 +33,7 @@ import { useRoutineWords } from "@/components/routines/use-words";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/shell/menu";
 
 import { TopicsButton } from "@/components/topics/topics-button";
+import { useTopic, useTopicName } from "@/components/topics/use-topics";
 
 import { chatDisc } from "./disc";
 import { usePaneId } from "./pane";
@@ -53,7 +54,8 @@ const STATUS_DOT: Record<BotFaceState, string> = {
 };
 
 /**
- * The chat's header: the Bot's face, name and what it is doing, then the call, its topics, its
+ * The chat's header: the Bot's face, name and what it is doing (in a topic, the topic's name over
+ * the Bot's and what it is doing), then the call, its topics, its
  * details and the chat menu. Wide, it heads the chat's white panel over a line; on a phone it
  * stands on the grey ground with Back and round white buttons.
  */
@@ -128,6 +130,10 @@ export function ChatHeader({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const openTopic = useTopic(botId, topic);
+  const topicName = useTopicName();
+  const title = openTopic ? topicName(openTopic) : name;
+  const line = openTopic ? [name, status].filter(Boolean).join(" · ") : status;
   const menuId = usePaneId("chat-menu");
   const disc = chatDisc(wide);
   const working = faceState === "thinking" || faceState === "working";
@@ -236,12 +242,13 @@ export function ChatHeader({
           />
           <span className="min-w-0">
             <span
+              data-chat-title
               className={cn(
                 "block truncate font-heading text-body leading-5",
                 wide && "compact:text-title",
               )}
             >
-              {name}
+              {title}
             </span>
             <span
               className={cn(
@@ -257,14 +264,14 @@ export function ChatHeader({
                 className={cn("truncate", working ? "text-shimmer" : "text-ink-2")}
                 aria-live="polite"
               >
-                {status}
+                {line}
               </span>
             </span>
             <span className="sr-only">{t("chat.openBot")}</span>
           </span>
         </Link>
         {actions}
-        <TopicsButton botId={botId} botName={name} topic={topic} wide={wide} />
+        <TopicsButton botId={botId} botName={name} hue={hue} topic={topic} wide={wide} />
         {details ? (
           <button
             type="button"

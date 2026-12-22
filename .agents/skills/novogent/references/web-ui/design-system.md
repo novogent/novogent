@@ -31,6 +31,8 @@ Dark follows the system unless the user picks a theme (`html[data-theme=light|da
 | `plate` | `frame` | `oklch(0.296 0.011 286)` | the ink plate a summary or waiting decision leads with |
 | `highlight` | `oklch(0.913 0.185 118)` | the same | lime: the current rail item, counts, Give a task |
 | `highlight-ink` | `oklch(0.179 0.006 286)` | the same | words and icons on `highlight` |
+| `highlight-edge` | `highlight-ink` | `highlight` | the edge of a small lime mark (the open topic's stop) |
+| `lifted` | white | `elevated` 14 % toward `ink` | the current item's pill on a `fill-1` ground inside a card |
 | `ink` | `oklch(0.179 0.006 286)` | `oklch(0.965 0.003 286)` | primary text |
 | `ink-2` | `ink` at 70 % | `ink` at 68 % | secondary text (≥ 4.5:1 on bg) |
 | `ink-3` | `ink` at 62 % | `ink` at 56 % | tertiary text, placeholders, times |

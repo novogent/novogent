@@ -13,6 +13,7 @@ import { cn } from "@novogent/ui/lib/utils";
 import { Link, useParams } from "@tanstack/react-router";
 import {
   useContext,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -25,13 +26,15 @@ import { useShell } from "@/components/shell/shell-context";
 
 import { BotFace } from "@/components/bot-face";
 import { FaceStack } from "@/components/group/faces";
+import { useOpenTopic } from "@/components/topics/use-topics";
 
 import { RosterDrag, useBlockSort, useBotDrag } from "./drag";
 import { GroupRowView } from "./group-row";
 import { RosterMachines } from "./machines";
-import { RosterRowView, UnreadMark, type Density } from "./row";
+import { ROW_ART, RosterRowView, UnreadMark, type Density } from "./row";
 import { RowTopics } from "./row-topics";
 import { EmptySection, SectionHead, SectionNameField } from "./section";
+import { useRowTopics } from "./use-row-topics";
 
 /**
  * The roster's rows and sections in one white card, as the phone's home or the sidebar shows them,
@@ -232,21 +235,51 @@ function BotLine({
 }) {
   const { roster, selectedId } = useShell();
   const drag = useBotDrag(row, sectionId, movable && roster.canSort);
+  const listId = useId();
+  const openTopic = useOpenTopic();
+  const here = density === "compact" && row.id === selectedId;
+  const topics = useRowTopics(row, here);
+  const listsOpenTopic = topics.open && topics.list.some((topic) => topic.id === openTopic);
   return (
     <li
       ref={drag.ref}
       data-roster-item={row.id}
       onClickCapture={drag.onClickCapture}
-      className={cn(drag.isDragging && "rounded-2xl bg-elevated shadow-float")}
+      // The rail runs down from the face's centre, and the topics start where the Bot's words do.
+      style={
+        {
+          "--rail": `calc(0.75rem + ${ROW_ART[density] / 2}px)`,
+          "--words": `calc(1.5rem + ${ROW_ART[density]}px)`,
+        } as CSSProperties
+      }
+      className={cn(
+        // The open chat's Bot has its ground from the list's gliding highlight.
+        topics.open && !here && "rounded-2xl bg-fill-1",
+        drag.isDragging && "rounded-2xl bg-elevated shadow-float",
+      )}
     >
       <RosterRowView
+        ref={topics.ref}
         row={row}
         density={density}
-        selected={row.id === selectedId}
-        last={last}
+        selected={here && !listsOpenTopic}
+        last={last || topics.open}
         now={roster.now}
+        topics={
+          topics.list.length > 0
+            ? {
+                count: topics.list.length,
+                running: topics.list.filter((topic) => topic.running).length,
+                open: topics.open,
+                listId,
+                onToggle: topics.toggle,
+              }
+            : null
+        }
       />
-      {density === "compact" && row.id === selectedId ? <RowTopics botId={row.id} /> : null}
+      {topics.open ? (
+        <RowTopics id={listId} botId={row.id} botName={row.bot.name} topics={topics.list} />
+      ) : null}
     </li>
   );
 }

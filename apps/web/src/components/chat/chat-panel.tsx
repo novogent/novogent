@@ -13,13 +13,11 @@ import {
   ArchiveRestore,
   ChevronDown,
   Folder,
-  Hash,
   Info,
   MessagesSquare,
   Pin,
   Plus,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import {
   lazy,
@@ -27,6 +25,7 @@ import {
   useId,
   useRef,
   useState,
+  type ComponentType,
   type CSSProperties,
   type DOMAttributes,
   type PointerEvent as ReactPointerEvent,
@@ -38,6 +37,7 @@ import { useWide } from "@/components/shell/browser";
 import { EdgeResizer } from "@/components/shell/edge-resizer";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
+import { StopMark, stopOf, TopicsIcon } from "@/components/topics/rail";
 import { useTopicActions, useTopicName, useTopics } from "@/components/topics/use-topics";
 import { useBackdropPress } from "@/lib/backdrop-press";
 import { useModalWhileMounted } from "@/lib/use-modal";
@@ -60,12 +60,12 @@ const RunReader = lazy(() =>
   import("./run-reader").then((module) => ({ default: module.RunReader })),
 );
 
-const ICONS: Record<PanelTab, LucideIcon> = {
+const ICONS: Record<PanelTab, ComponentType<{ className?: string; strokeWidth?: number }>> = {
   info: Info,
   work: Activity,
   routines: AlarmClock,
   files: Folder,
-  topics: Hash,
+  topics: TopicsIcon,
   pins: Pin,
 };
 
@@ -536,20 +536,13 @@ function TopicsList({
           aria-current={each.id === topic ? "page" : undefined}
           className={row}
         >
-          {each.pinned ? (
-            <Pin className="size-4 flex-none" strokeWidth={1.85} aria-hidden />
-          ) : (
-            <Hash className="size-4 flex-none" strokeWidth={1.85} aria-hidden />
-          )}
+          <span className="grid size-4 flex-none place-items-center">
+            <StopMark kind={stopOf(each, each.id === topic)} />
+          </span>
           <span className="min-w-0 flex-1 truncate">{name(each)}</span>
-          {each.running ? (
-            <span
-              aria-label={t("topics.working")}
-              className="size-1.5 flex-none animate-pulse rounded-full bg-accent"
-            />
-          ) : each.at ? (
-            <span className="flex-none text-caption text-ink-3 tabular-nums">
-              {words.time(each.at, now)}
+          {each.running || each.at ? (
+            <span className="flex-none text-caption font-normal text-ink-2 tabular-nums">
+              {each.running ? t("topics.working") : words.time(each.at ?? now, now)}
             </span>
           ) : null}
         </Link>
