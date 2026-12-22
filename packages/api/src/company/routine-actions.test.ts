@@ -24,9 +24,10 @@ const create = {
 } satisfies RoutineAction;
 
 test("routine actions accept only Novogent fields and a workspace check", () => {
-  assert.ok(routineAction.safeParse({ ...create, check: { file: "checks/report.py" } }).success);
   const update = { op: "update", routineId: job.id };
+  assert.ok(routineAction.safeParse({ ...update, check: { file: "checks/report.py" } }).success);
   for (const invalid of [
+    { ...create, check: { file: "checks/report.py" } },
     { op: "list", profile: "other" },
     { op: "runs", routineId: job.id, limit: 51 },
     { op: "remove", routineId: ".." },
@@ -70,7 +71,7 @@ test("lists and histories read only the bound profile and leave local job paths 
     reads.push(path);
     return input.schema.parse({ runs: [{ id: "run", preview: "Report" }] });
   };
-  const entry = { job, check: { file: "local.sh", args: [], managed: false } };
+  const entry = { job, check: { file: "local.sh", args: [], managed: false, changed: false } };
   assert.deepEqual(await executeRoutine(second, job.profile, { op: "list" }), {
     op: "list",
     value: { jobs: [entry], scheduler: { running: true } },
@@ -81,6 +82,23 @@ test("lists and histories read only the bound profile and leave local job paths 
   assert.deepEqual(result.value[0]?.check, entry.check);
   assert.equal(result.value[0]?.runs[0]?.output, "Report");
   assert.deepEqual(reads, ["/api/cron/jobs/shared/runs"]);
+});
+
+test("a result kept as a card keeps word of a failed run out of the chat too", async (t) => {
+  const { second } = await enrollmentFixture(t);
+  const sent: unknown[] = [];
+  const held = { ...job, deliver: "bot-chat:default", failure_deliver: "bot-chat:default" };
+  second.api.request = async (method, path, input) => {
+    if (method !== "GET") sent.push(input.body);
+    if (path === "/api/profiles") return input.schema.parse({ profiles: [] });
+    return input.schema.parse(method === "GET" ? [held] : held);
+  };
+  const update = (result: "card" | "review") =>
+    executeRoutine(second, job.profile, { op: "update", routineId: job.id, result });
+  await update("card");
+  assert.match(JSON.stringify(sent.at(-1)), /"failure_deliver":"local"/);
+  await update("review");
+  assert.doesNotMatch(JSON.stringify(sent.at(-1)), /failure_deliver/);
 });
 
 test("a missing profile job cannot fall through to Hermes's cross-profile search", async (t) => {
@@ -186,7 +204,8 @@ test("mismatched writes and refused checks return bounded errors without host di
   );
   assert.deepEqual(
     await executeRoutine(second, job.profile, {
-      ...create,
+      op: "update",
+      routineId: job.id,
       check: { file: "report.py", args: [] },
     }),
     {

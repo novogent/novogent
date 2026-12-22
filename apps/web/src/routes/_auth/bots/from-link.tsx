@@ -1,3 +1,4 @@
+import { writtenOut } from "@novogent/api/schemas/written-out";
 import type { TemplatePreview } from "@novogent/api/schemas/templates";
 import { profileNameFor, botNameFromFile } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
@@ -30,6 +31,7 @@ const PROBLEMS = {
   TEMPLATE_TOO_BIG: "botEditor.fromLink.tooBig",
   TEMPLATE_UNREACHABLE: "botEditor.fromLink.unreachable",
   TEMPLATE_GONE: "botEditor.fromLink.gone",
+  TEMPLATE_CHANGED: "botEditor.fromLink.changed",
   CONFLICT: "botEditor.fromLink.taken",
 } as const;
 
@@ -146,6 +148,7 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
       client.templates.install({
         home,
         link,
+        digest: template.digest,
         ...pending.take(JSON.stringify([home, name.trim(), instructions]), {
           profileName: profileNameFor(name.trim(), choice.takenProfiles),
           name: name.trim(),
@@ -216,14 +219,14 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
               data-template-instructions
               className="max-h-64 overflow-y-auto pt-3 text-footnote whitespace-pre-wrap text-pretty break-words select-text"
             >
-              {template.instructions}
+              {writtenOut(template.instructions)}
             </p>
           </li>
           {answers.length > 0 ? (
             <li data-template-answers className="px-4 py-3 text-footnote hairline-t">
               <p className="font-medium">{t("botEditor.fromLink.answers")}</p>
               <p className="whitespace-pre-wrap text-pretty break-words text-ink-2 select-text">
-                {answers.join("\n")}
+                {writtenOut(answers.join("\n"))}
               </p>
             </li>
           ) : null}
@@ -238,7 +241,9 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
                 <div className="min-w-0 flex-1">
                   <p className="text-subhead font-medium break-words">{skill.name}</p>
                   {skill.description ? (
-                    <p className="text-footnote text-pretty text-ink-2">{skill.description}</p>
+                    <p className="text-footnote text-pretty text-ink-2">
+                      {writtenOut(skill.description)}
+                    </p>
                   ) : null}
                 </div>
                 <Switch
@@ -270,12 +275,24 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
                 <p className="text-subhead font-medium break-words">{routine.name}</p>
                 {routine.schedule ? (
                   <p className="font-mono text-caption text-ink-2 select-text">
-                    {routine.schedule}
+                    {routine.timezone
+                      ? `${routine.schedule} · ${routine.timezone}`
+                      : routine.schedule}
+                  </p>
+                ) : null}
+                {routine.times !== null ? (
+                  <p className="text-caption text-ink-2">
+                    {t("botEditor.fromLink.routineTimes", { count: routine.times })}
+                  </p>
+                ) : null}
+                {routine.skills.length > 0 ? (
+                  <p className="text-caption break-words text-ink-2">
+                    {t("botEditor.fromLink.routineSkills", { skills: routine.skills.join(", ") })}
                   </p>
                 ) : null}
                 {routine.prompt ? (
                   <p className="mt-1 text-footnote whitespace-pre-wrap text-pretty break-words text-ink-2 select-text">
-                    {routine.prompt}
+                    {writtenOut(routine.prompt)}
                   </p>
                 ) : null}
               </div>

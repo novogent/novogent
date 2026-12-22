@@ -128,7 +128,9 @@ export const routines: Catalog["routines"] = {
     check: "Önce bir dosya çalıştır (isteğe bağlı)",
     checkHint: "company/bin/check-orders.py --since 1h",
     checkNote:
-      'Çalışma klasöründeki bir dosya ve argümanları. Her çalışmada {{name}} uyanmadan önce çalışır ve çıktısını {{name}} alır. Son satırı {"wakeAgent": false} olursa {{name}} uyanmaz. Yapacak iş yoksa ücret oluşmaz.',
+      'Çalışma klasöründe kendine ait bir klasörde duran bir dosya ve argümanları. Her çalışmada {{name}} uyanmadan önce çalışır ve çıktısını {{name}} alır. Son satırı {"wakeAgent": false} olursa {{name}} uyanmaz. Yapacak iş yoksa ücret oluşmaz.',
+    checkChanged:
+      "Bu dosya ya da yanındaki bir dosya ayarlandıktan sonra değişti, bu yüzden artık çalışmıyor. Klasörüne bak, sonra şimdiki haliyle çalışması için kaydet.",
     what: "{{name}} ne yapsın?",
     whatHint: "Hafta sonu hava durumuna bak, yapılacak keyifli bir şey öner",
     name: "Ad",
@@ -223,12 +225,14 @@ export const routines: Catalog["routines"] = {
     alsoTo: "{{result}}, ayrıca {{channels}}",
     runsFirst: "Önce çalışan",
     runsFirstOutside: "{{file}} (Novogent dışında ayarlandı)",
+    runsFirstChanged:
+      "Dosya ya da yanındaki bir dosya ayarlandıktan sonra değişti. Çalışma alanının bir sahibi yeniden kaydedene kadar çalışmaz.",
     routineId: "Rutin kimliği",
   },
   hook: {
     title: "Webhook ile başlat",
     intro:
-      "GitHub gibi bir servis, bir form ya da bir betik bu rutini bir web adresini çağırarak başlatabilir. Rutini yalnız webhook’un gizli anahtarıyla imzalanmış bir çağrı başlatır; Bot çağrının gönderdiğini okur.",
+      "GitHub gibi bir servis, bir form ya da bir betik bu rutini bir web adresini çağırarak başlatabilir. Rutini yalnız webhook’un gizli anahtarıyla imzalanmış bir çağrı başlatır; Bot çağrının gönderdiğini okur. Bu metni herhangi biri yazmış olabilir, örneğin bir yabancının açtığı kaydın başlığı. Bu yüzden webhook açıkken bu rutinin çalışmaları kimse adına yapılmaz: Bot yanıt verir ama Novogent’te bir şey değiştirmez.",
     setUp: "Webhook kur",
     label: "Webhook",
     toggle: "Webhook: {{name}}",

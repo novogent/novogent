@@ -125,6 +125,22 @@ export const botEditor = {
   importing: "Bringing in {{file}}…",
   imported: "{{name}} is here",
   importFailed: "Couldn’t bring that Bot in. Check that it’s a Bot file, then try again.",
+  arrival: {
+    reading: "Reading {{name}}…",
+    title: "Read {{name}} first",
+    body: "A Bot does what its instructions and know-how say, on the computer it runs on. Bring it in only if you trust all of this.",
+    noInstructions: "It brings no instructions.",
+    noSkills: "It brings no know-how.",
+    skillsNote: "This is what each one says about itself. Its files below say what it does.",
+    files_one: "{{count}} file",
+    files_other: "{{count}} files",
+    unread_one:
+      "{{count}} file can’t be read here. It comes in all the same, and a Bot may follow it. It is marked in the list of files.",
+    unread_other:
+      "{{count}} files can’t be read here. They come in all the same, and a Bot may follow them. They are marked in the list of files.",
+    unreadable: "Can’t be read here",
+    accept: "I’ve read it, bring it in",
+  },
   delete: "Delete Bot",
   deleteTitle: "Delete {{name}}?",
   deleteBody:
@@ -203,6 +219,11 @@ export const botEditor = {
     tooBig: "This template is larger than 4 MB.",
     unreachable: "Couldn’t reach this link. Check the address and try again.",
     gone: "Whoever shared this link has stopped sharing it.",
+    changed:
+      "This link now holds something other than what you read, so nothing was added. Read it again and check it.",
+    routineTimes_one: "Ends after {{count}} run",
+    routineTimes_other: "Ends after {{count}} runs",
+    routineSkills: "Loads know-how on each run: {{skills}}",
     failed: "Couldn’t add the Bot. Try again.",
     taken: "A Bot with this name is already here. Pick another name.",
   },

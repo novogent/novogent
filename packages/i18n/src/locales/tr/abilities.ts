@@ -197,10 +197,16 @@ export const abilities: Catalog["abilities"] = {
     newBots: "Sonradan eklenen Bot’lar",
     own: "Başka bir Bot için de açarsan beceri ortak olur. Bu beceriyi kullanan her Bot aynı metni ve yaptığın değişiklikleri görür.",
     shared: "Tek metindir: değişiklik kullanan her Bot’a ulaşır.",
+    sharedByOwner:
+      "Kullanan her Bot için tek metindir, bu yüzden onu yalnız çalışma alanının bir sahibi değiştirir. Kendi Bot’larında yine açıp kapatabilirsin.",
     ownerOnly: "Başkaları yazdığı için bunu diğer Bot’larda yalnız Novogent’i kuran kişi açabilir.",
   },
   skill: {
     content: "İçeriği",
+    files: "Dosyaları",
+    filesNote:
+      "Beceriyi başka bir Bot kullanınca dosyalar da gider ve Bot içlerindeki betikleri çalıştırabilir. Okumak için birini aç.",
+    fileFailed: "Bu dosya şu an gösterilemiyor. Değişmiş olabilir: bu sayfayı yeniden aç.",
     edit: "Değiştir",
     remove: "{{name}} Bot’undan kaldır",
     removeForAll: "Her Bot’tan kaldır",

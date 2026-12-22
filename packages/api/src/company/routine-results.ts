@@ -29,8 +29,9 @@ export async function keepResultPrivate(
 ): Promise<Job | null> {
   if (userId !== null && (await holdsBotChat(source.db, botId, userId))) return null;
   const found = await runRoutineAction(source, botId, { op: "get", routineId }, signal);
-  if (found.op !== "get" || !toDelivery(found.value.job.profile, found.value.job.deliver).chat)
-    return null;
+  if (found.op !== "get") return null;
+  const { profile, deliver, failure_deliver } = found.value.job;
+  if (![deliver, failure_deliver].some((to) => toDelivery(profile, to).chat)) return null;
   const changed = await runRoutineAction(
     source,
     botId,

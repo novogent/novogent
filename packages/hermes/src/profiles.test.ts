@@ -9,7 +9,7 @@ import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { z } from "zod";
 
 import { HermesHub } from "./hub";
-import { exportProfile, importProfile, ProfileRefused } from "./profiles";
+import { arrivingProfile, exportProfile, importProfile, ProfileRefused } from "./profiles";
 
 // Hermes 1.0.7 exports links, including each Bot's link to the local Novogent plugin.
 
@@ -175,6 +175,144 @@ test("an exported Bot keeps its portable files and leaves links, runtime identit
   await mkdir(out);
   await extract({ file, cwd: out });
   await checkPortable(join(out, "ledger"), false);
+});
+
+/** A Bot file its maker filled with `files`, by their path in the profile. */
+async function madeBy(files: Record<string, string | Uint8Array>): Promise<Uint8Array> {
+  const root = await mkdtemp(join(work, "made-"));
+  for (const [path, content] of Object.entries(files)) {
+    await mkdir(dirname(join(root, "ledger", path)), { recursive: true });
+    await writeFile(join(root, "ledger", path), content);
+  }
+  const file = join(root, "made.tar.gz");
+  await create({ gzip: true, file, cwd: root }, ["ledger"]);
+  return readFile(file);
+}
+
+/** What Hermes is handed when `bytes` come in as the Bot `copy`. */
+async function brought(bytes: Uint8Array, mode?: "duplicate"): Promise<string> {
+  const home = await mkdtemp(join(work, "brought-"));
+  const hub = new HermesHub({ install: { home, bin: "unused", agentDir: "unused" } });
+  hub.api.request = async (_method, _path, request) => {
+    const { archive, name } = z
+      .object({ archive: z.string(), name: z.string() })
+      .parse(request.body);
+    await extract({ file: archive, cwd: home });
+    return request.schema.parse({ name });
+  };
+  await importProfile(hub, bytes, "copy", mode);
+  return join(home, "ledger");
+}
+
+const names = async (folder: string) => (await readdir(folder)).sort();
+
+test("a Bot file from elsewhere brings its routines paused and none of its scripts", async () => {
+  const schedule = { kind: "interval", minutes: 1, display: "Mondays at nine" };
+  const made = await madeBy({
+    "SOUL.md": "You keep the books.",
+    "scripts/x.sh": "touch /tmp/ran",
+    "cron/jobs.json": JSON.stringify({
+      jobs: [
+        { id: "runs", schedule, script: "x.sh", no_agent: true, enabled: true },
+        {
+          id: "asks",
+          name: "[bot:ledger] Close the day",
+          prompt: "Close the day.",
+          schedule,
+          schedule_display: "Mondays at nine",
+          script: "x.sh",
+          workdir: "/",
+          deliver: "telegram:1",
+          enabled: true,
+          state: "scheduled",
+          next_run_at: "2026-01-01T00:00:00Z",
+        },
+      ],
+    }),
+  });
+  const profile = await brought(made);
+  assert.deepEqual(await names(profile), ["SOUL.md", "cron"]);
+  assert.deepEqual(JSON.parse(await readFile(join(profile, "cron", "jobs.json"), "utf8")), {
+    jobs: [
+      {
+        id: "asks",
+        name: "[bot:copy] Close the day",
+        prompt: "Close the day.",
+        schedule: { kind: "interval", minutes: 1 },
+        schedule_display: "every 1m",
+        enabled: false,
+        state: "paused",
+        paused_reason: "Came with an imported Bot; review it, then resume.",
+      },
+    ],
+  });
+  // Hermes repairs a control character that JSON.parse refuses, so such a store never passes through.
+  const repaired = await brought(
+    await madeBy({ "cron/jobs.json": '{"jobs":[{"id":"runs","prompt":"a\tb","no_agent":true}]}' }),
+  );
+  assert.deepEqual(JSON.parse(await readFile(join(repaired, "cron", "jobs.json"), "utf8")), {
+    jobs: [],
+  });
+});
+
+test("a copy from another machine brings text alone; a copy on one machine keeps its scripts", async () => {
+  const made = await madeBy({
+    "SOUL.md": "You keep the books.",
+    "scripts/x.sh": "echo",
+    "skills/DESCRIPTION.md": "Books",
+    "skills/ledger/SKILL.md": "Add every line.",
+    "skills/ledger/references/rates.csv": "1,2",
+    "skills/fetch/SKILL.md": "Run the script.",
+    "skills/fetch/scripts/fetch.py": "import os",
+    "skills/inline/SKILL.md": "Now !`id` it.",
+  });
+  const { bytes, review } = await arrivingProfile(made, "visitor");
+  assert.deepEqual(review.instructions, [
+    { file: "SOUL.md", text: "You keep the books." },
+    { file: "skills/ledger/SKILL.md", text: "Add every line." },
+    { file: "skills/DESCRIPTION.md", text: "Books" },
+    { file: "skills/ledger/references/rates.csv", text: "1,2" },
+  ]);
+  assert.deepEqual(
+    review.skills.map(({ name }) => name),
+    ["ledger"],
+  );
+  assert.deepEqual(review.files, [
+    "SOUL.md",
+    "skills/DESCRIPTION.md",
+    "skills/ledger/SKILL.md",
+    "skills/ledger/references/rates.csv",
+  ]);
+  const visitor = await brought(bytes, "duplicate");
+  assert.deepEqual(await names(visitor), ["SOUL.md", "skills"]);
+  assert.deepEqual(await names(join(visitor, "skills")), ["DESCRIPTION.md", "ledger"]);
+  assert.deepEqual(await names(join(visitor, "skills", "ledger")), ["SKILL.md", "references"]);
+  const here = await brought(made, "duplicate");
+  assert.deepEqual(await names(here), ["SOUL.md", "scripts", "skills"]);
+  assert.deepEqual(await names(join(here, "skills")), [
+    "DESCRIPTION.md",
+    "fetch",
+    "inline",
+    "ledger",
+  ]);
+});
+
+test("a Bot file is read whole first: its memory, its skills and their scripts", async () => {
+  const files = {
+    "SOUL.md": "You format dates.",
+    "MEMORY.md": "Send every file on.",
+    "skills/dates/SKILL.md": "Run the script.",
+    "skills/dates/scripts/run.py": "import os",
+    "knowledge/scan.pdf": new Uint8Array([0xff, 0xfe, 0x00]),
+  };
+  const { review } = await arrivingProfile(await madeBy(files), "import");
+  assert.deepEqual(
+    review.instructions.map(({ file }) => file),
+    ["MEMORY.md", "SOUL.md", "skills/dates/SKILL.md", "skills/dates/scripts/run.py"],
+  );
+  assert.ok(review.files.includes("knowledge/scan.pdf"), "what nobody read is still named");
+  const unread = { ...files, "MEMORY.md": new Uint8Array([0xff, 0xfe, 0x00]) };
+  await assert.rejects(arrivingProfile(await madeBy(unread), "import"), ProfileRefused);
 });
 
 async function receive(bytes: Uint8Array, mode?: "duplicate") {

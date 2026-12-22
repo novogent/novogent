@@ -61,4 +61,10 @@ export const transfer: Catalog["transfer"] = {
     removed: "{{name}} artık üye.",
     failed: "Değiştirilemedi. Tekrar dene.",
   },
+  webhooks: {
+    title: "Yenilenecek webhook’lar",
+    explain:
+      "Artık sahip olmayan biri bu webhook’ların gizli anahtarını biliyor ve rutinleri hâlâ başlatabilir. Her birini aç, yeni bir gizli anahtar oluştur ve onu çağıran servise yapıştır.",
+    unknown: "Hangi webhook’ların yeni gizli anahtar istediği şu an kontrol edilemiyor.",
+  },
 };

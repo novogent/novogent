@@ -20,7 +20,9 @@ import { isReady, PLAN_FOLDER, readDraft, startDraft } from "@novogent/api/templ
 import { applyInstall, currentPlan, recordInstall } from "@novogent/api/templates/installs";
 import { planOfRole, startingPlan, type Plan } from "@novogent/api/templates/plan";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
+import { grantSoleOwner } from "@novogent/auth/bot-access";
 import { createDb } from "@novogent/db";
+import { user } from "@novogent/db/schema/auth";
 import { HermesHub } from "@novogent/hermes";
 import { createRouterClient } from "@orpc/server";
 import { z } from "zod";
@@ -63,6 +65,7 @@ const env = z
 
 const MAIN_PROFILE = "default";
 const LANGUAGE = "en";
+const STAND_IN = "company-template";
 const id = process.argv[2] ?? "";
 const catalog = templateCatalog();
 const template = catalog.company(id, LANGUAGE)?.plan;
@@ -87,15 +90,21 @@ const hub = await HermesHub.fromEnv(env, {
 });
 await bindPrimary(db, hub);
 const mainId = botIdOf(hub, MAIN_PROFILE);
-// The main Bot sets the company up, as it would through Novogent's plugin; no person started it.
+await removeStandIn();
+// A Bot nobody asked changes nothing, so the main Bot sets the company up for its owner. Before the
+// first sign-up a stand-in without a sign-in is that owner; it goes at the end, because an account
+// closes the first sign-up.
+const owner =
+  (await db.query.user.findFirst({ where: { superadmin: true } })) ?? (await addStandIn());
+await grantSoleOwner(db);
 const context: Context = {
   db,
   hermes: () => Promise.resolve(hub),
   trustedOrigins: [],
   session: null,
-  bot: { profile: mainId, person: null },
+  bot: { profile: mainId, person: owner },
 };
-const actor: ApplyContext["actor"] = { kind: "bot", id: mainId };
+const actor: ApplyContext["actor"] = { kind: "person", id: owner.id };
 const api = createRouterClient(appRouter, { context });
 
 try {
@@ -129,7 +138,47 @@ try {
   if (demo) await liveIn(demo);
   log("applied");
 } finally {
+  await removeStandIn();
   await hub.close();
+}
+
+async function addStandIn() {
+  const [added] = await db
+    .insert(user)
+    .values({
+      id: STAND_IN,
+      name: "Template",
+      email: `${STAND_IN}@novogent.invalid`,
+      superadmin: true,
+    })
+    .returning();
+  if (!added) throw new Error("The stand-in for the owner was not added.");
+  return added;
+}
+
+/**
+ * Takes the stand-in away, also one a stopped run left: its Bots report to nobody, its cards act for
+ * nobody and each Bot Chat is free for the first owner. The entries of its access go too, because
+ * whoever is named there counts as a person who worked with the Bot.
+ */
+async function removeStandIn(): Promise<void> {
+  const granted = "select id from audit_entry where subject = 'botAccess' and subject_id like ?";
+  const access = `%:${STAND_IN}`;
+  await db.$client.batch(
+    [
+      { sql: "delete from bot_conversation where user_id = ?", args: [STAND_IN] },
+      { sql: `delete from audit_entry where part_of in (${granted})`, args: [access] },
+      { sql: `delete from audit_entry where id in (${granted})`, args: [access] },
+      { sql: "update work_authority set user_id = null where user_id = ?", args: [STAND_IN] },
+      {
+        sql: "update org_member set reports_to = null where reports_to = ?",
+        args: [`person:${STAND_IN}`],
+      },
+      { sql: "delete from org_member where id = ?", args: [`person:${STAND_IN}`] },
+      { sql: "delete from user where id = ?", args: [STAND_IN] },
+    ],
+    "write",
+  );
 }
 
 /** Writes the template as the company's draft, adapted as the demo says, and names its main Bot. */

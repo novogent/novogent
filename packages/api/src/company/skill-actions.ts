@@ -77,7 +77,15 @@ export const skillResult = z.discriminatedUnion("op", [
     use: skillUseSchema,
   }),
   z.strictObject({ op: z.literal("retire") }),
-  z.strictObject({ op: z.literal("read"), detail: skillDetailSchema.strict() }),
+  z.strictObject({
+    op: z.literal("read"),
+    // Another machine answers this too: the version it names must be that of the text it shows.
+    detail: skillDetailSchema
+      .strict()
+      .refine(
+        ({ content, files, version }) => skillWriting.skillVersion(content, files) === version,
+      ),
+  }),
   z.strictObject({ op: z.literal("file"), content: z.string() }),
   z.strictObject({ op: z.literal("use"), use: skillUseSchema }),
   z.strictObject({ op: z.literal("create"), step }),
@@ -201,7 +209,7 @@ export async function executeSkill(
             name: action.name,
             content,
             description: skillWriting.skillDescription(content),
-            files: files.map(({ path, bytes }) => ({ path, bytes })),
+            files,
             version,
             place,
           },

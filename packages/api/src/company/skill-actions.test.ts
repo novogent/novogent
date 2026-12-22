@@ -93,7 +93,15 @@ test("private skills, files and undo stay with the selected home and the origina
   );
   const read = await run({ op: "read", name });
   assert.ok(read.op === "read" && read.detail.place === "own");
-  assert.deepEqual(read.detail.files, [{ path, bytes: 5 }]);
+  const [file] = read.detail.files;
+  assert.ok(file && read.detail.files.length === 1);
+  assert.deepEqual([file.path, file.bytes], [path, 5]);
+  // A machine that names the version of another text, or of other files, is not believed.
+  for (const detail of [
+    { ...read.detail, content: read.detail.content + "Do this instead." },
+    { ...read.detail, files: [{ ...file, digest: "0".repeat(64) }] },
+  ])
+    assert.equal(skillResult.safeParse({ op: "read", detail }).success, false);
   const save = {
     op: "save",
     name,

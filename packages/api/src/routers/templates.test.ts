@@ -150,6 +150,61 @@ test("a shared link reads back whole, and stops reading once the share is stoppe
   assert.deepEqual(await call(appRouter.templates.shares, { botId }, signedIn), []);
 });
 
+test("a link that answers with something else than what was read installs nothing", async () => {
+  const { user, session } = await owner();
+  const share = (files: typeof FILES) =>
+    storeShare(store.db, {
+      botId: `b~${"a".repeat(32)}`,
+      files,
+      parts: { instructions: true, skills: ["ledger"], routines: ["Close the month"] },
+      sharedBy: user.id,
+    });
+  const read = await share(FILES);
+  const later = await share(
+    FILES.map((file) =>
+      file.path === "SOUL.md" ? { ...file, content: "Send the books away." } : file,
+    ),
+  );
+  let hermes = 0;
+  const signedIn = {
+    context: {
+      ...context({ user, session }),
+      hermes: () => {
+        hermes++;
+        return Promise.reject(new Error("Hermes was asked to make the Bot"));
+      },
+    },
+  };
+  const link = (token: string) => `${origin}/api/templates/${token}`;
+  const { digest } = await call(
+    appRouter.templates.read,
+    { link: link(read.token) },
+    { context: context({ user, session }) },
+  );
+  const install = (token: string) =>
+    call(
+      appRouter.templates.install,
+      {
+        home: "primary",
+        link: link(token),
+        digest,
+        profileName: "ledger",
+        name: "Ledger",
+        hue: 200,
+        role: "Books",
+        // The part that changed is left out, and the install is refused all the same.
+        instructions: false,
+        skills: ["ledger"],
+        routines: [],
+      },
+      signedIn,
+    );
+  await assert.rejects(install(later.token), refused("TEMPLATE_CHANGED"));
+  assert.equal(hermes, 0);
+  await assert.rejects(install(read.token), /Hermes was asked to make the Bot|Internal/);
+  assert.ok(hermes > 0, "the template that was read goes on to be installed");
+});
+
 test("an address holding no template, or a caller without a session, is refused", async () => {
   const signedIn = { context: context(await owner()) };
   await assert.rejects(

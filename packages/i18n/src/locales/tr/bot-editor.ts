@@ -129,6 +129,22 @@ export const botEditor: Catalog["botEditor"] = {
   imported: "{{name}} geldi",
   importFailed:
     "Bu Bot içe aktarılamadı. Dosyanın bir Bot dosyası olduğundan emin ol, sonra tekrar dene.",
+  arrival: {
+    reading: "{{name}} okunuyor…",
+    title: "Önce şunu oku: {{name}}",
+    body: "Bir Bot, çalıştığı bilgisayarda talimatları ve becerileri ne diyorsa onu yapar. Yalnızca buradakilerin hepsine güveniyorsan al.",
+    noInstructions: "Talimat getirmiyor.",
+    noSkills: "Beceri getirmiyor.",
+    skillsNote: "Her biri kendini böyle anlatıyor. Ne yaptığı aşağıdaki dosyalarında yazıyor.",
+    files_one: "{{count}} dosya",
+    files_other: "{{count}} dosya",
+    unread_one:
+      "{{count}} dosya burada okunamıyor. Yine de içeri alınır ve bir Bot ona uyabilir. Dosya listesinde işaretli.",
+    unread_other:
+      "{{count}} dosya burada okunamıyor. Yine de içeri alınırlar ve bir Bot onlara uyabilir. Dosya listesinde işaretliler.",
+    unreadable: "Burada okunamıyor",
+    accept: "Okudum, içeri al",
+  },
   delete: "Bot'u sil",
   deleteTitle: "{{name}} silinsin mi?",
   deleteBody: "Sohbeti, belleği, öğrendikleri ve rutinleri de silinir. Bu geri alınamaz.",
@@ -206,6 +222,11 @@ export const botEditor: Catalog["botEditor"] = {
     tooBig: "Bu şablon 4 MB'tan büyük.",
     unreachable: "Bu bağlantıya ulaşılamadı. Adresi kontrol edip yeniden dene.",
     gone: "Bu bağlantıyı paylaşan kişi paylaşmayı durdurdu.",
+    changed:
+      "Bu bağlantı artık okuduğundan farklı bir içerik veriyor, bu yüzden bir şey eklenmedi. Yeniden okuyup kontrol et.",
+    routineTimes_one: "{{count}} çalışmadan sonra biter",
+    routineTimes_other: "{{count}} çalışmadan sonra biter",
+    routineSkills: "Her çalışmada yüklediği beceriler: {{skills}}",
     failed: "Bot eklenemedi. Yeniden dene.",
     taken: "Bu adla bir Bot zaten var. Başka bir ad seç.",
   },

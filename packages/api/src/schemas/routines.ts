@@ -149,9 +149,17 @@ export const routineSchema = z.object({
   /**
    * What runs before the Bot on each run. Its output is handed to the Bot, and when its last line
    * is `{"wakeAgent": false}` the Bot is not woken. `managed` is false for a script set outside
-   * Novogent, which the page shows and can only remove.
+   * Novogent, which the page shows and can only remove. `changed`: the file, or one beside it, is not
+   * what an owner set any more, so it does not run until an owner sets the check again.
    */
-  check: z.object({ file: z.string(), args: z.array(z.string()), managed: z.boolean() }).nullable(),
+  check: z
+    .object({
+      file: z.string(),
+      args: z.array(z.string()),
+      managed: z.boolean(),
+      changed: z.boolean(),
+    })
+    .nullable(),
   createdAt: z.number().nullable(),
   /**
    * The company review this routine runs while it keeps the name Novogent gave it, so a screen
@@ -279,7 +287,6 @@ export const createRoutineInputSchema = z.object({
     }),
     z.object({ kind: z.literal("own"), instruction: instructionSchema }),
   ]),
-  check: routineCheckSchema.optional(),
 });
 export type CreateRoutineInput = z.input<typeof createRoutineInputSchema>;
 
@@ -293,10 +300,14 @@ export const updateRoutineInputSchema = routineRefSchema.extend({
   /** null runs it on the Bot's own model again. */
   model: modelPickSchema.nullable().optional(),
   thinking: thinkingSchema.optional(),
-  /** null removes the check, so every run wakes the Bot. */
-  check: routineCheckSchema.nullable().optional(),
+  /** null removes the check, so every run wakes the Bot; `routines.setCheck` sets one. */
+  check: z.null().optional(),
 });
 export type UpdateRoutineInput = z.input<typeof updateRoutineInputSchema>;
+
+/** A check runs on the server itself, outside the Bot's own place for commands: an owner's to set. */
+export const setRoutineCheckInputSchema = routineRefSchema.extend({ check: routineCheckSchema });
+export type SetRoutineCheckInput = z.input<typeof setRoutineCheckInputSchema>;
 
 /** How the service that calls a routine's webhook signs it; Hermes refuses any other signature. */
 export const hookSignerSchema = z.enum(["standard", "github", "gitlab", "linear"]);

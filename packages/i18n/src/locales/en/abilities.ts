@@ -196,11 +196,17 @@ export const abilities = {
     newBots: "Bots you add later",
     own: "Turn it on for another Bot to share it. Every Bot that uses it sees the same text and any changes.",
     shared: "It’s one text: a change reaches every Bot that uses it.",
+    sharedByOwner:
+      "It’s one text for every Bot that uses it, so only an owner of this workspace changes it. You can still turn it on or off for your Bots.",
     ownerOnly:
       "Only the person who set up Novogent can turn this on for more Bots, because it was written by others.",
   },
   skill: {
     content: "What it says",
+    files: "Its files",
+    filesNote:
+      "They go along when another Bot uses this know-how, and a Bot can run the scripts. Open one to read it.",
+    fileFailed: "Can’t show this file right now. It may have changed: open this page again.",
     edit: "Change",
     remove: "Remove from {{name}}",
     removeForAll: "Remove from every Bot",

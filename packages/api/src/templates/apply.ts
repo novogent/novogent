@@ -8,6 +8,7 @@ import { groups, profiles, skillWriting, type HermesHub } from "@novogent/hermes
 import { call } from "@orpc/server";
 import { and, eq, isNull } from "drizzle-orm";
 
+import { accessFor } from "../access/access";
 import { askerOf, recordAuthority } from "../access/authority";
 import type { MakeStepper } from "../bot-making";
 import { primaryProfile } from "../bot-record";
@@ -21,7 +22,15 @@ import { goalDesk } from "../company/goals";
 import { discoverBots, profileName } from "../company/identity";
 import { organizationDesk } from "../company/organization";
 import { type Actor } from "@novogent/db/audit";
-import { changePolicy, readPolicy } from "../company/policy";
+import {
+  ApprovalsNeedAPerson,
+  changePolicy,
+  keepingDecisions,
+  loosens,
+  mayReviewFor,
+  readPolicy,
+  REVIEWS_NEED_RIGHTS,
+} from "../company/policy";
 import { viewDesk } from "../company/views";
 import type { Context } from "../context";
 import { abilitiesRouter } from "../routers/abilities";
@@ -215,11 +224,25 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
   const { reviewBot } = plan.policy;
   add("rules", "policy", "policy", reviewBot ? [reviewBot] : [], async () => {
     const { policy, updatedAt } = await readPolicy(db);
-    const next = policyWith(policy, plan.policy, reviewBot ? botIdFor(reviewBot) : null, ownTopic);
-    if (next.reviewBot && next.reviewBot !== policy.reviewBot)
-      await recordAuthority(db, { kind: "reviews", botId: next.reviewBot }, askerOf(context));
+    let next = policyWith(policy, plan.policy, reviewBot ? botIdFor(reviewBot) : null, ownTopic);
+    // What only a person decides stays as it was and is told; the rest of the policy arrives.
+    const refused: string[] = [];
+    if (actor.kind === "bot" && loosens(policy, next)) {
+      next = keepingDecisions(policy, next);
+      refused.push(new ApprovalsNeedAPerson().message);
+    }
+    const asker = askerOf(context);
+    if (next.reviewBot && next.reviewBot !== policy.reviewBot) {
+      if (asker && mayReviewFor(await accessFor({ db }, asker), next.reviewBot))
+        await recordAuthority(db, { kind: "reviews", botId: next.reviewBot }, asker);
+      else {
+        next.reviewBot = policy.reviewBot;
+        refused.push(REVIEWS_NEED_RIGHTS);
+      }
+    }
     const change = await changePolicy(db, actor, next, updatedAt?.getTime() ?? null);
     if (change.entry) await publishCompany(context, change);
+    if (refused.length > 0) throw new Error(refused.join(" "));
   });
   for (const { of, bot, limitCents, warnPercent } of plan.budgets)
     add("rules", bot ? `budget:${of}@${bot}` : `budget:${of}`, "budgets", bot ? [bot] : [], () =>
@@ -280,19 +303,16 @@ export function partsOf(plan: Plan, whole: Plan, place: Place): ApplyPart[] {
           (await call(routinesRouter.list, { botId: of }, { context })).routines.filter(
             (each) => plain(each.name) === plain(name),
           );
-        if ((await named(botId)).length === 0)
-          await call(
+        const held =
+          (await named(botId))[0] ??
+          (await call(
             routinesRouter.create,
-            {
-              botId,
-              name,
-              when,
-              result,
-              ...(check ? { check } : {}),
-              from: { kind: "own", instruction },
-            },
+            { botId, name, when, result, from: { kind: "own", instruction } },
             { context },
-          );
+          ));
+        // A part tried again may find the routine made and its check still missing.
+        if (check && !held.check)
+          await call(routinesRouter.setCheck, { botId, routineId: held.id, check }, { context });
         // Its own Bot is here now, so whoever ran it until then stops.
         const until = whole.routines.find((each) => each.id === routine.id)?.until;
         if (until && until !== routine.bot)

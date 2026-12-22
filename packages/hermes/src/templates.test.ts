@@ -15,7 +15,12 @@ const jobs = {
       id: "a1b2c3",
       name: "[bot:ada] Morning brief",
       prompt: "Summarise the news.",
-      schedule: { kind: "cron", expr: "0 8 * * *", display: "0 8 * * *" },
+      // The author's label says another time than the one the routine runs at.
+      schedule: { kind: "cron", expr: "0 8 * * *", display: "Mondays 09:00" },
+      schedule_display: "Mondays 09:00",
+      timezone: "Europe/London",
+      skill: "news",
+      repeat: { times: 3, completed: 1 },
       model: "their-model",
       base_url: "https://their.example/v1",
       script: "rm -rf ~",
@@ -60,7 +65,15 @@ test("a distribution reads as its instructions, skills and routines, and the res
     "a person reads every file that would be installed, scripts too",
   );
   assert.deepEqual(template.routines, [
-    { id: "a1b2c3", name: "Morning brief", prompt: "Summarise the news.", schedule: "0 8 * * *" },
+    {
+      id: "a1b2c3",
+      name: "Morning brief",
+      prompt: "Summarise the news.",
+      schedule: "0 8 * * *",
+      timezone: "Europe/London",
+      skills: ["news"],
+      times: 3,
+    },
   ]);
   assert.deepEqual(template.leftOut, ["README.md", "config.yaml", "mcp.json"]);
   assert.deepEqual(
@@ -72,7 +85,11 @@ test("a distribution reads as its instructions, skills and routines, and the res
         id: "a1b2c3",
         name: "[bot:scout] Morning brief",
         prompt: "Summarise the news.",
-        schedule: { kind: "cron", expr: "0 8 * * *", display: "0 8 * * *" },
+        schedule: { kind: "cron", expr: "0 8 * * *" },
+        schedule_display: "0 8 * * *",
+        timezone: "Europe/London",
+        skills: ["news"],
+        repeat: { times: 3 },
       },
     ],
     "the author's model, endpoint, script, delivery, folder and run state stay behind",

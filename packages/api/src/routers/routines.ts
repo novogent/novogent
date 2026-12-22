@@ -1,6 +1,7 @@
 import type { Access } from "../access/access";
 import { holdsBotChat, keepResultPrivate } from "../company/routine-results";
 import { askerOf, forgetAuthority, recordAuthority } from "../access/authority";
+import { ownDevice } from "../access/own-device";
 import type { HookAction } from "../company/hook-actions";
 
 import { routineHooks, routines as hermesRoutines } from "@novogent/hermes";
@@ -9,6 +10,7 @@ import { z } from "zod";
 
 import { runHookAction, runRoutineAction } from "../company/ability-dispatch";
 import { activeBinding, BindingError } from "../company/bindings";
+import { callerPlaceAway } from "../company/command-place";
 import { previewFiles } from "../files/previews";
 import { FileSeal } from "../files/refs";
 
@@ -30,6 +32,7 @@ import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { notifierFor } from "../push/notifier";
 import { HOOK_PATH } from "../routines/hook-route";
+import { forgetHookSecret, recordHookSecret } from "../routines/hook-secrets";
 import {
   forgetResult,
   readResults,
@@ -51,6 +54,7 @@ import {
   routineSchema,
   saveHookInputSchema,
   savedHookSchema,
+  setRoutineCheckInputSchema,
   updateRoutineInputSchema,
   type ListedRun,
   type Preset,
@@ -94,7 +98,8 @@ export function toSchedule(job: Pick<CronJob, "schedule" | "schedule_display">):
   const schedule = job.schedule;
   const other: Schedule = {
     kind: "other",
-    text: schedule?.display ?? job.schedule_display ?? schedule?.expr ?? "",
+    // The line Hermes runs by, before any label the job was written with.
+    text: schedule?.expr ?? schedule?.display ?? job.schedule_display ?? "",
   };
   if (!schedule) return other;
   if (schedule.kind === "interval" && schedule.minutes) {
@@ -603,6 +608,33 @@ export const routinesRouter = {
       return change(context, botId, { op: "update", ...fields }, signal);
     }),
 
+  /**
+   * Sets the file a routine runs before its Bot, with the folder it lies in, as both are now: when a
+   * program there changes later, the check does not run until it is set again. The file lies in a
+   * folder of its own inside the working folder, never at its root. It runs on the server itself, so
+   * only an owner sets it, and a Bot whose own commands run elsewhere may not. Whoever the routine's
+   * runs act for stays the same.
+   */
+  setCheck: superadminProcedure
+    .input(setRoutineCheckInputSchema)
+    .output(routineSchema)
+    .errors(errors)
+    .handler(async ({ context, input, signal }) => {
+      const { botId, routineId, check: file } = input;
+      if (await callerPlaceAway(context, signal))
+        throw ownDevice(
+          `/bots/${botId}/routines`,
+          "Your commands run apart from the server, and a check runs on it.",
+        );
+      const { value } = await request(
+        context,
+        botId,
+        { op: "update", routineId, check: { ...file } },
+        signal,
+      );
+      return toRoutine(botId, value.job, value.check, await readResults(context.db));
+    }),
+
   /** Turns a routine on (from now on) or pauses it. */
   setOn: protectedProcedure
     .input(routineRefSchema.extend({ on: z.boolean() }))
@@ -640,6 +672,7 @@ export const routinesRouter = {
       const { value } = await request(context, botId, { op: "remove", routineId }, signal);
       await forgetResult(context.db, botId, routineId).catch(() => undefined);
       await forgetAuthority(context.db, { kind: "routine", botId, routineId });
+      await forgetHookSecret(context.db, { botId, routineId });
       return value;
     }),
 
@@ -661,9 +694,17 @@ export const routinesRouter = {
     .input(saveHookInputSchema)
     .output(savedHookSchema)
     .errors(errors)
-    .handler(({ context, input: { botId, ...fields }, signal }) =>
-      companyHook(context, botId, { op: "save", ...fields, port: context.hookPort }, signal),
-    ),
+    .handler(async ({ context, input: { botId, ...fields }, signal }) => {
+      const action = { op: "save", ...fields, port: context.hookPort } as const;
+      const saved = await companyHook(context, botId, action, signal);
+      if (fields.secret || saved.secret)
+        await recordHookSecret(
+          context.db,
+          { botId, routineId: fields.routineId },
+          context.person.id,
+        );
+      return saved;
+    }),
 
   /** Turns the routine's webhook on or off; off, Hermes refuses its calls and keeps the secret. */
   setHookOn: superadminProcedure

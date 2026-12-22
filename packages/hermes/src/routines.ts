@@ -36,6 +36,8 @@ export const cronJobSchema = z.object({
   failure_streak: z.number().nullish(),
   // A hand-edited store may hold a list; Hermes itself joins it with commas.
   deliver: z.union([z.string(), z.array(z.string())]).nullish(),
+  /** Where word of a failed run goes instead; unset follows `deliver`, `local` keeps it in the list. */
+  failure_deliver: z.union([z.string(), z.array(z.string())]).nullish(),
   timezone: text,
   /** A model pinned for this job's runs; unset runs on the Bot's own model. */
   model: text,
@@ -142,6 +144,7 @@ export interface CronJobFields {
   schedule?: string;
   /** Comma-separated delivery targets, e.g. `bot-chat:ada,telegram`. */
   deliver?: string;
+  failure_deliver?: string;
   /** IANA zone the schedule's wall clock is read in; empty clears the pin. */
   timezone?: string;
   /** The model and its provider pinned for every run; empty clears the pin. */

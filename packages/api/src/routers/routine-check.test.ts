@@ -1,0 +1,181 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, test } from "node:test";
+
+import type { Session } from "@novogent/auth";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { HermesHub } from "@novogent/hermes";
+import { call, ORPCError } from "@orpc/server";
+import { z } from "zod";
+
+import { testGrant, testPerson } from "../access/access.fixtures";
+import { authorityOf } from "../access/authority";
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
+import type { Context } from "../context";
+import { startNotifications, type Notifier } from "../push/notifier";
+import { routinesRouter } from "./routines";
+
+// Who may put a program of the server before a routine (ADR-029).
+
+let store: TestDatabase;
+let notifier: Notifier;
+let root: string;
+let hub: HermesHub;
+let ada: string;
+let owner: Session;
+let member: Session;
+let place: string;
+let job: Record<string, unknown> | null;
+
+const updates = z.object({ updates: z.record(z.string(), z.unknown()) });
+
+beforeEach(async () => {
+  store = createTestDatabase();
+  notifier = startNotifications({
+    db: store.db,
+    hermes: () => Promise.reject(new Error("The watcher is a stand-in here")),
+    compose: () => null,
+    subject: "https://novogent.test",
+    watch: async () => ({ stop() {} }),
+  });
+  root = await mkdtemp(join(tmpdir(), "novogent-routine-check-"));
+  await mkdir(join(root, "work", "bin"), { recursive: true });
+  await writeFile(join(root, "work", "bin", "gate.sh"), "echo ready\n");
+  hub = new HermesHub({
+    install: { home: root, agentDir: "unused", bin: "unused" },
+    cwd: join(root, "work"),
+  });
+  place = "local";
+  job = null;
+  hub.api.request = async (method, path, input) => {
+    const answer = () => {
+      switch (`${method} ${path}`) {
+        case "GET /api/profiles":
+          return { profiles: [{ name: "ada", path: join(root, "ada") }] };
+        case "GET /api/tools/terminal/backends":
+          return {
+            active: place,
+            backends: ["local", "docker"].map((name) => ({
+              name,
+              label: name,
+              description: "",
+              active: name === place,
+              status: "ready",
+              detail: "",
+            })),
+          };
+        case "GET /api/cron/jobs":
+          return job ? [job] : [];
+        case "POST /api/cron/jobs":
+          job = {
+            ...z.record(z.string(), z.unknown()).parse(input.body),
+            id: "job1",
+            profile: "ada",
+            schedule: { kind: "cron", expr: "0 9 * * *" },
+          };
+          return job;
+        case "PUT /api/cron/jobs/job1": {
+          const { schedule: _, ...fields } = updates.parse(input.body).updates;
+          job = { ...job, ...fields };
+          return job;
+        }
+        default:
+          throw new Error(`Unexpected request: ${method} ${path}`);
+      }
+    };
+    return input.schema.parse(answer());
+  };
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  ada = botIdOf(hub, "ada");
+  owner = await testPerson(store.db, "owner", { owner: true, on: [ada] });
+  member = await testPerson(store.db, "member");
+  await testGrant(store.db, "member", ada, "message", "assign");
+});
+afterEach(async () => {
+  notifier.stop();
+  await hub.close();
+  store.close();
+  await rm(root, { recursive: true, force: true });
+});
+
+const as = (session: Session): { context: Context } => ({
+  context: { session, db: store.db, trustedOrigins: [], hermes: async () => hub },
+});
+/** The Bot itself, in a turn the owner started. */
+const asBot = (): { context: Context } => ({
+  context: {
+    session: null,
+    bot: { profile: ada, person: owner.user },
+    db: store.db,
+    trustedOrigins: [],
+    hermes: async () => hub,
+  },
+});
+const code = (run: Promise<unknown>) =>
+  run.then(
+    () => "allowed",
+    (error: unknown) => {
+      if (error instanceof ORPCError) return String(error.code);
+      throw error;
+    },
+  );
+
+const check = { file: "bin/gate.sh" };
+const fields = () => ({
+  botId: ada,
+  name: "Orders",
+  when: { kind: "every", minutes: 60 } as const,
+  from: { kind: "own", instruction: "Look at the orders." } as const,
+});
+const routine = () => ({ botId: ada, routineId: "job1" });
+const runsFor = () => authorityOf(store.db, { kind: "routine", ...routine() });
+
+test("a member's routine takes no program of the server, from its first save or a later one", async () => {
+  const made = await call(routinesRouter.create, { ...fields(), check } as never, as(member));
+  assert.equal(made.check, null);
+  assert.equal(job?.script, undefined);
+  assert.equal(
+    await code(call(routinesRouter.update, { ...routine(), check } as never, as(member))),
+    "BAD_REQUEST",
+  );
+  assert.equal(
+    await code(call(routinesRouter.setCheck, { ...routine(), check }, as(member))),
+    "FORBIDDEN",
+  );
+  await assert.rejects(readdir(join(root, "ada", "scripts")));
+});
+
+test("an owner sets the check, the runs stay the member's, and the member may take it away", async () => {
+  await call(routinesRouter.create, fields(), as(member));
+  const checked = await call(routinesRouter.setCheck, { ...routine(), check }, as(owner));
+  assert.deepEqual(checked.check, {
+    file: "bin/gate.sh",
+    args: [],
+    managed: true,
+    changed: false,
+  });
+  assert.equal(await runsFor(), "member");
+  const renamed = await call(routinesRouter.update, { ...routine(), name: "Stock" }, as(member));
+  assert.equal(renamed.check?.file, "bin/gate.sh");
+  const cleared = await call(routinesRouter.update, { ...routine(), check: null }, as(member));
+  assert.equal(cleared.check, null);
+  assert.deepEqual(await readdir(join(root, "ada", "scripts")), []);
+});
+
+test("a Bot in an owner's turn sets a check only while its own commands run on the server", async () => {
+  await call(routinesRouter.create, fields(), as(owner));
+  place = "docker";
+  assert.equal(
+    await code(call(routinesRouter.setCheck, { ...routine(), check }, asBot())),
+    "NEEDS_OWN_DEVICE",
+  );
+  assert.equal(job?.script, undefined);
+  place = "local";
+  assert.equal(
+    await code(call(routinesRouter.setCheck, { ...routine(), check }, asBot())),
+    "allowed",
+  );
+});

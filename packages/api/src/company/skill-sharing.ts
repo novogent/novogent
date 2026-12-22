@@ -101,20 +101,30 @@ export async function readersFor(
   return { bots, newBots };
 }
 
+/**
+ * Turns the skill `name` of `botId` on for the Bots `ids`, at the `version` the caller read. One
+ * from another machine is that machine's text, so only an owner makes it the company's, whatever
+ * place the machine gives it.
+ */
 export async function shareWith(
   source: CompanySource,
   actor: CallerActor,
   admin: boolean,
-  botId: string,
-  name: string,
-  ids: string[],
+  {
+    botId,
+    name,
+    version,
+    with: ids,
+  }: { botId: string; name: string; version: string; with: string[] },
 ) {
   const { detail } = await runSkillAction(source, botId, { op: "read", name });
-  if (detail.place === "installed" && !admin) throw new ORPCError("FORBIDDEN");
+  const onPrimary = (await activeBinding(source.db, botId)).primary;
+  if (!admin && (detail.place === "installed" || (detail.place !== "company" && !onPrimary)))
+    throw new ORPCError("FORBIDDEN");
   if (detail.place === "fixed") throw new skillWriting.SkillFixed(name);
+  if (detail.version !== version) throw new skillWriting.SkillChanged(name);
   const primary = await source.hermes();
   const owner = await locateProfile(source, botId);
-  const onPrimary = (await activeBinding(source.db, botId)).primary;
   const local: string[] = [];
   const other: string[] = [];
   for (const id of new Set(ids)) {

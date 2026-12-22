@@ -126,7 +126,9 @@ export const routines = {
     check: "Run a file first (optional)",
     checkHint: "company/bin/check-orders.py --since 1h",
     checkNote:
-      'A file in the working folder, with its arguments. It runs before {{name}} on every run and {{name}} gets what it prints. When its last line is {"wakeAgent": false}, {{name}} is not woken, so a run with nothing to do costs nothing.',
+      'A file in a folder of its own inside the working folder, with its arguments. It runs before {{name}} on every run and {{name}} gets what it prints. When its last line is {"wakeAgent": false}, {{name}} is not woken, so a run with nothing to do costs nothing.',
+    checkChanged:
+      "This file, or one beside it, changed after it was set, so it no longer runs. Look at its folder, then save to run it as it is now.",
     what: "What should {{name}} do?",
     whatHint: "Look up the weekend weather and suggest something fun to do",
     name: "Name",
@@ -222,12 +224,14 @@ export const routines = {
     alsoTo: "{{result}}, and {{channels}}",
     runsFirst: "Runs first",
     runsFirstOutside: "{{file}} (set outside Novogent)",
+    runsFirstChanged:
+      "The file, or one beside it, changed after it was set, so it doesn’t run until an owner saves it again.",
     routineId: "Routine id",
   },
   hook: {
     title: "Start from a webhook",
     intro:
-      "A service such as GitHub, a form or a script can start this routine by calling a web address. Only a call signed with the webhook’s secret starts it, and the Bot reads what the call sends.",
+      "A service such as GitHub, a form or a script can start this routine by calling a web address. Only a call signed with the webhook’s secret starts it, and the Bot reads what the call sends. Anyone may have written that text, such as a stranger’s issue title, so while the webhook is on this routine’s runs act for nobody: the Bot answers, but changes nothing in Novogent.",
     setUp: "Set up a webhook",
     label: "Webhook",
     toggle: "Webhook of {{name}}",

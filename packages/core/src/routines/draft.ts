@@ -4,6 +4,7 @@ import type {
   Routine,
   RoutineNotify,
   RoutineResult,
+  SetRoutineCheckInput,
   UpdateRoutineInput,
   Weekday,
   When,
@@ -219,13 +220,11 @@ export function createInput(
   const when = draftWhen(draft);
   if (!when) return null;
   const tz = zone();
-  const check = parseCheck(draft.check);
   return {
     botId: routine.botId,
     name: routine.name.trim().slice(0, 80),
     when,
     ...(tz ? { timezone: tz } : {}),
-    ...(check ? { check } : {}),
     channels: draft.channels,
     result: draft.result,
     notify: draft.notify,
@@ -280,6 +279,17 @@ export function updateInput(
     ...(when && !sameWhen(when, routine.schedule) ? { when, ...(tz ? { timezone: tz } : {}) } : {}),
     ...(sameChannels ? {} : { channels: draft.channels }),
     ...(draft.result === routine.result ? {} : { result: draft.result }),
-    ...(draft.check.trim() === checkLine(routine.check) ? {} : { check: parseCheck(draft.check) }),
+    ...(routine.check && !parseCheck(draft.check) ? { check: null } : {}),
   };
+}
+
+/** The check to set besides a draft's other changes: one that is new, other, or whose file changed. */
+export function checkInput(
+  draft: RoutineDraft,
+  routine: Pick<Routine, "id" | "botId" | "check">,
+): SetRoutineCheckInput | null {
+  const check = parseCheck(draft.check);
+  if (!check) return null;
+  if (draft.check.trim() === checkLine(routine.check) && !routine.check?.changed) return null;
+  return { botId: routine.botId, routineId: routine.id, check };
 }

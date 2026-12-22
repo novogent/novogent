@@ -77,7 +77,6 @@ export const routineAction = z.discriminatedUnion("op", [
       op: z.literal("create"),
       from: z.discriminatedUnion("kind", [preset.strict(), own.strict()]),
       when,
-      check: check.optional(),
     }),
   updateRoutineInputSchema
     .omit({ botId: true })
@@ -381,7 +380,6 @@ async function applyRoutine(
         const job = await routines.create(profile, {
           ...fields,
           prompt: from.instruction,
-          ...(await checkFields(hub, profile, input.check)),
         });
         return { op, value: await one(job) };
       }
@@ -390,10 +388,7 @@ async function applyRoutine(
       );
       if (!template) throw new RoutineNotFoundError();
       const values = blueprintValues(template, { values: from.values, when: input.when, deliver });
-      const job = await routines.createFromBlueprint(profile, from.key, values, {
-        ...fields,
-        ...(await checkFields(hub, profile, input.check)),
-      });
+      const job = await routines.createFromBlueprint(profile, from.key, values, fields);
       return { op, value: await one(job) };
     }
     case "update": {
@@ -404,11 +399,15 @@ async function applyRoutine(
           ? null
           : await routines.get(profile, input.routineId);
       let deliver: string | undefined;
+      let quietFailures = false;
       if (before && delivering) {
         const delivery = toDelivery(profile, before.deliver);
         // Card and list differ only in the company's stored preference.
         const result = input.result ?? (delivery.chat ? "review" : "card");
         deliver = deliverTo(profile, input.channels ?? delivery.channels, result);
+        // A failure's own address would still reach the chat the result was taken out of.
+        quietFailures =
+          result !== "review" && tokens(before.failure_deliver).some((token) => token !== "local");
       }
       const fields: CronJobFields = {
         ...(input.name !== undefined ? { name: taggedName(profile, input.name) } : {}),
@@ -416,6 +415,7 @@ async function applyRoutine(
         ...(input.when ? { schedule: toHermesSchedule(input.when) } : {}),
         ...(input.timezone ? { timezone: input.timezone } : {}),
         ...(deliver !== undefined ? { deliver } : {}),
+        ...(quietFailures ? { failure_deliver: "local" } : {}),
         ...pinFields(input),
         ...(await checkFields(hub, profile, input.check)),
       };

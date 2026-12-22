@@ -5,7 +5,7 @@ import { answerStyleOf } from "../answer-style";
 import { runTemplateAction } from "../company/ability-dispatch";
 import { BindingError } from "../company/bindings";
 import { makeBot } from "../company/provision";
-import { selectedTemplateFiles } from "../company/template-actions";
+import { selectedTemplateFiles, templateDigest } from "../company/template-actions";
 import { superadminProcedure } from "../index";
 import { BOT_SOUL_MAX, botIdSchema, botSavedSchema } from "../schemas/bots";
 import {
@@ -22,11 +22,12 @@ import { listShares, shareTemplate, stopShare } from "../templates/shares";
 import { readyMadeRouter } from "./ready-made";
 
 // The ready-made templates (./ready-made), and Bot templates by link (Hermes rung 1: a profile
-// distribution, installed by `hermes profile install`). Every signed-in person may share and
-// install, as they may shape every Bot; a shared link is a record anyone here sees on the Bot and
-// stops.
+// distribution, installed by `hermes profile install`). Sharing and installing are an owner's; a
+// shared link is a record every owner sees on the Bot and stops. Whoever runs the link decides what
+// it answers each time, so an install is held to the content that was read.
 
 const TEMPLATE_ERRORS = {
+  TEMPLATE_CHANGED: { status: 409 },
   NOT_A_TEMPLATE: { status: 422 },
   TEMPLATE_TOO_BIG: { status: 413 },
   TEMPLATE_UNREACHABLE: { status: 502 },
@@ -101,7 +102,8 @@ export const templatesRouter = {
     .handler(async ({ input, errors }) => {
       try {
         const { source, files, others } = await readLink(input.link);
-        const template = templates.readTemplate(selectedTemplateFiles(files), [
+        const whole = selectedTemplateFiles(files);
+        const template = templates.readTemplate(whole, [
           ...others,
           ...files.map(({ path }) => path.split("/")[0] ?? ""),
         ]);
@@ -118,6 +120,7 @@ export const templatesRouter = {
           })),
           routines: template.routines,
           leftOut: template.leftOut,
+          digest: templateDigest(whole),
         };
       } catch (error) {
         return refusal(error, errors);
@@ -125,9 +128,10 @@ export const templatesRouter = {
     }),
 
   /**
-   * Creates `profileName` from the template at `link` with the parts the person kept: its
-   * instructions as the Bot's own, then the skills and routines through Hermes's installer, the
-   * routines paused. `partsInstalled` is false when the Bot was made but its parts did not arrive.
+   * Creates `profileName` from the template at `link`, when it still holds what `read` showed, with
+   * the parts the person kept: its instructions as the Bot's own, then the skills and routines
+   * through Hermes's installer, the routines paused. `partsInstalled` is false when the Bot was made
+   * but its parts did not arrive.
    */
   install: superadminProcedure
     .input(installTemplateInputSchema)
@@ -138,6 +142,8 @@ export const templatesRouter = {
       let template: templates.BotTemplate;
       try {
         const read = await readLink(input.link);
+        if (templateDigest(selectedTemplateFiles(read.files)) !== input.digest)
+          throw errors.TEMPLATE_CHANGED();
         files = selectedTemplateFiles(read.files, input);
         template = templates.readTemplate(files);
       } catch (error) {

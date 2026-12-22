@@ -39,10 +39,13 @@ export function SkillReadersCard({
   botId,
   skillName,
   place,
+  version,
 }: {
   botId: string;
   skillName: string;
   place: SkillPlace;
+  /** The text the page shows, so that only what was read is shared. */
+  version: string;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -58,7 +61,7 @@ export function SkillReadersCard({
       if ("newBots" in next)
         await client.abilities.setSkillForNewBots({ botId, name: skillName, on: next.newBots });
       else if (next.on)
-        await client.abilities.shareSkill({ botId, name: skillName, with: [next.botId] });
+        await client.abilities.shareSkill({ botId, name: skillName, version, with: [next.botId] });
       else await client.abilities.setSkill({ botId: next.botId, name: skillName, use: "off" });
     },
     onMutate: (next) =>
@@ -93,7 +96,8 @@ export function SkillReadersCard({
   if (!readers.data || (readers.data.bots.length === 0 && place !== "company")) return null;
 
   // Giving an installed one to more Bots is the owner's, as installing it is.
-  const ownerOnly = place === "installed" && access.data?.superadmin !== true;
+  const owner = access.data?.superadmin === true;
+  const ownerOnly = place === "installed" && !owner;
   const words = (bot: SkillReader) =>
     bot.state === "localOnly"
       ? t("abilities.readers.localOnly")
@@ -111,7 +115,9 @@ export function SkillReadersCard({
       footer={
         ownerOnly
           ? t("abilities.readers.ownerOnly")
-          : t(place === "company" ? "abilities.readers.shared" : "abilities.readers.own")
+          : place !== "company"
+            ? t("abilities.readers.own")
+            : t(owner ? "abilities.readers.shared" : "abilities.readers.sharedByOwner")
       }
     >
       {readers.data.bots.map((reader) => {

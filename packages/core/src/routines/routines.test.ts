@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { Preset, Routine, RoutineRun } from "@novogent/api/schemas/routines";
 
 import {
+  checkInput,
   checkLine,
   createInput,
   draftProblem,
@@ -308,9 +309,24 @@ test("a check line names a file and its arguments, and an unchanged one is not s
     args: ["job", "run", "day open", "--cron"],
   });
   assert.equal(parseCheck("   "), null);
-  const check = { file: "company/bin/ops", args: ["job", "run", "day open"], managed: true };
+  const check = {
+    file: "company/bin/ops",
+    args: ["job", "run", "day open"],
+    managed: true,
+    changed: false,
+  };
   const held = routine({ check });
   assert.equal(checkLine(check), `company/bin/ops job run "day open"`);
   assert.equal("check" in updateInput(editDraft(held, 0), held, held.name), false);
   assert.equal(updateInput({ ...editDraft(held, 0), check: "" }, held, held.name).check, null);
+  assert.equal(checkInput(editDraft(held, 0), held), null);
+  assert.deepEqual(checkInput({ ...editDraft(held, 0), check: "bin/other" }, held), {
+    botId: held.botId,
+    routineId: held.id,
+    check: { file: "bin/other", args: [] },
+  });
+  // Saving the same line sets it again once the file is not the one that was set.
+  const { file, args } = check;
+  const changed = routine({ check: { ...check, changed: true } });
+  assert.deepEqual(checkInput(editDraft(changed, 0), changed)?.check, { file, args });
 });

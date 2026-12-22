@@ -11,10 +11,21 @@ import type { HermesHub } from "./hub";
 import { hermesProcessEnv, profileFolder } from "./install";
 import { assertProfileName } from "./profile-name";
 import { describeProfile, withScratch } from "./profiles";
-import { routineName, taggedName } from "./routines";
+import {
+  authoredJobs,
+  jobName,
+  jobRecord,
+  jobSkills,
+  readJobStore,
+  scheduleOf,
+  type AuthoredJob,
+} from "./routine-store";
+import { taggedName } from "./routines";
 import {
   companySkillsFolder,
+  FILE_MAX_BYTES,
   PLAIN_SEGMENT,
+  PRIVATE_KEY,
   readText,
   skillFacts,
   skillFolders,
@@ -58,8 +69,14 @@ export interface TemplateRoutine {
   id: string;
   name: string;
   prompt: string;
-  /** How Hermes writes the schedule, such as "every 1d" or "0 9 * * 1". */
+  /** When it really runs, never the author's label, such as "every 60m" or "0 9 * * 1". */
   schedule: string | null;
+  /** The zone its times are in; null is the Bot's own. */
+  timezone: string | null;
+  /** The skills each run loads, which the Bot need not have from this template. */
+  skills: string[];
+  /** After how many runs it ends; null runs on. */
+  times: number | null;
 }
 
 export interface BotTemplate {
@@ -96,6 +113,7 @@ export class TemplateError extends Error {
   }
 }
 
+export { PRIVATE_KEY };
 export const TEMPLATE_MAX_BYTES = 4 << 20;
 const FILES_MAX = 400;
 const CLONE_TIMEOUT_MS = 60_000;
@@ -117,56 +135,6 @@ export function templatePath(path: string): string | null {
 
 const text = z.string().nullish();
 
-/**
- * The routine fields a template carries, from Hermes's authored job fields: what to do and when.
- * The author's model and endpoint, scripts, delivery targets, folders and toolsets stay behind.
- */
-const authoredJobSchema = z.object({
-  id: z.string().regex(/^[\w-]{1,64}$/),
-  name: text,
-  prompt: text,
-  schedule: z.union([z.string(), z.record(z.string(), z.unknown())]).nullish(),
-  schedule_display: text,
-  timezone: text,
-  reasoning_effort: text,
-  skills: z.array(z.string()).nullish(),
-  skill: text,
-  repeat: z.object({ times: z.number().int().positive().nullish() }).nullish(),
-  grace_minutes: z.number().nonnegative().nullish(),
-  catch_up: z.boolean().nullish(),
-});
-type AuthoredJob = z.infer<typeof authoredJobSchema>;
-
-const cronStoreSchema = z.union([z.object({ jobs: z.array(z.unknown()) }), z.array(z.unknown())]);
-
-/** Each job of a cron store a template may carry; a job it cannot read is left out. */
-function authoredJobs(raw: unknown): AuthoredJob[] {
-  const parsed = cronStoreSchema.safeParse(raw);
-  if (!parsed.success) return [];
-  const rows = Array.isArray(parsed.data) ? parsed.data : parsed.data.jobs;
-  return rows.flatMap((row) => {
-    const job = authoredJobSchema.safeParse(row);
-    return job.success ? [job.data] : [];
-  });
-}
-
-/** The job as the template writes it, under `name` and without the fields it never carries. */
-function jobRecord(job: AuthoredJob, name: string): Record<string, unknown> {
-  const record: Record<string, unknown> = { id: job.id, name };
-  for (const [key, value] of Object.entries(job)) {
-    if (key === "id" || key === "name" || value === null || value === undefined) continue;
-    record[key] = key === "repeat" ? { times: job.repeat?.times ?? null } : value;
-  }
-  return record;
-}
-
-const scheduleOf = (job: AuthoredJob): string | null => {
-  if (job.schedule_display?.trim()) return job.schedule_display.trim();
-  if (typeof job.schedule === "string") return job.schedule.trim() || null;
-  const shown = job.schedule?.display ?? job.schedule?.expr;
-  return typeof shown === "string" && shown.trim() ? shown.trim() : null;
-};
-
 const manifestSchema = z.object({
   name: z.string().trim().min(1).max(200),
   version: z.union([z.string(), z.number()]).nullish(),
@@ -174,14 +142,6 @@ const manifestSchema = z.object({
   // Novogent's own key; Hermes's installer reads past a key it does not know.
   answer_style: z.unknown().optional(),
 });
-
-function parseJson(content: string): unknown {
-  try {
-    return JSON.parse(content);
-  } catch {
-    return null;
-  }
-}
 
 /**
  * A template's parts from its files: the manifest, instructions, each skill with its files and each
@@ -216,11 +176,14 @@ export function readTemplate(
     });
   }
   const store = byPath.get(CRON_STORE);
-  const routines = authoredJobs(store === undefined ? null : parseJson(store)).map((job) => ({
+  const routines = readJobStore(store ?? "").map((job) => ({
     id: job.id,
-    name: routineName({ name: job.name ?? null, prompt: job.prompt ?? null }),
+    name: jobName(job),
     prompt: job.prompt?.trim() ?? "",
     schedule: scheduleOf(job),
+    timezone: job.timezone?.trim() || null,
+    skills: jobSkills(job),
+    times: job.repeat?.times ?? null,
   }));
   const tops = new Set([...others, ...files.map((file) => file.path.split("/")[0] ?? "")]);
   return {
@@ -235,11 +198,18 @@ export function readTemplate(
   };
 }
 
-/** Throws when the files together pass the template size. */
+/** Throws when a file, or the files together, pass the size a template may have. */
 function checkSize(files: readonly TemplateFile[]): void {
-  const bytes = files.reduce((sum, file) => sum + Buffer.byteLength(file.content), 0);
-  if (files.length > FILES_MAX || bytes > TEMPLATE_MAX_BYTES) {
-    throw new TemplateError("too-big", `A template holds at most ${FILES_MAX} files and 4 MB`);
+  const sizes = files.map((file) => Buffer.byteLength(file.content));
+  if (
+    files.length > FILES_MAX ||
+    sizes.some((bytes) => bytes > FILE_MAX_BYTES) ||
+    sizes.reduce((sum, bytes) => sum + bytes, 0) > TEMPLATE_MAX_BYTES
+  ) {
+    throw new TemplateError(
+      "too-big",
+      `A template holds at most ${FILES_MAX} files of 1 MB each and 4 MB together`,
+    );
   }
 }
 
@@ -324,7 +294,7 @@ export async function templateSources(hub: HermesHub, profile: string) {
     skills: skills.map(({ name, description }) => ({ name, description })),
     routines: jobs.map((job) => ({
       id: job.id,
-      name: routineName({ name: job.name ?? null, prompt: job.prompt ?? null }),
+      name: jobName(job),
       schedule: scheduleOf(job),
     })),
   };
@@ -372,7 +342,7 @@ export async function snapshotTemplate(
     const chosen = choice.routines.map((id) => {
       const job = jobs.get(id);
       if (!job) throw new TemplateError("unknown-part", `No routine ${id} to share`);
-      return jobRecord(job, routineName({ name: job.name ?? null, prompt: job.prompt ?? null }));
+      return jobRecord(job, jobName(job));
     });
     files.push({ path: CRON_STORE, content: JSON.stringify({ jobs: chosen }, null, 2) });
   }
@@ -481,14 +451,9 @@ export function routineRecords(
   ids: readonly string[],
 ): Record<string, unknown>[] {
   const store = files.find((file) => file.path === CRON_STORE);
-  return authoredJobs(store ? parseJson(store.content) : null)
+  return readJobStore(store?.content ?? "")
     .filter((job) => ids.includes(job.id))
-    .map((job) =>
-      jobRecord(
-        job,
-        taggedName(profile, routineName({ name: job.name ?? null, prompt: job.prompt ?? null })),
-      ),
-    );
+    .map((job) => jobRecord(job, taggedName(profile, jobName(job))));
 }
 
 /** Whether a skill's folder on the server's disk holds the files `files` names under `prefix`. */

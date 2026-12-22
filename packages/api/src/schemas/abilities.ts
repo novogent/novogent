@@ -116,8 +116,14 @@ export const skillDetailSchema = z.object({
   /** The skill's document as written (front matter and text); shown as plain text. */
   content: z.string(),
   description: z.string(),
-  /** The files beside SKILL.md; `abilities.skillFile` reads one. */
-  files: z.array(z.object({ path: z.string(), bytes: z.number().int().nonnegative() })),
+  /** The files beside SKILL.md, each with what names its content; `abilities.skillFile` reads one. */
+  files: z.array(
+    z.object({
+      path: z.string(),
+      bytes: z.number().int().nonnegative(),
+      digest: z.string().max(64),
+    }),
+  ),
   /** Names this text and its files, which `saveSkill` sends back so it never overwrites newer ones. */
   version: z.string(),
   place: skillPlaceSchema,

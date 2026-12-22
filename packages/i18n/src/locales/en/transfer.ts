@@ -58,4 +58,10 @@ export const transfer = {
     removed: "{{name}} is a member now.",
     failed: "Couldn’t change that. Try again.",
   },
+  webhooks: {
+    title: "Webhooks to renew",
+    explain:
+      "Somebody who is no longer an owner knows the secrets of these webhooks and can still start the routines. Open each one, make a new secret and paste it into the service that calls it.",
+    unknown: "Can’t check which webhooks need a new secret right now.",
+  },
 };

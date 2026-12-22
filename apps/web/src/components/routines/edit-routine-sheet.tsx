@@ -1,5 +1,6 @@
 import type { Routine } from "@novogent/api/schemas/routines";
 import {
+  checkInput,
   describeWhen,
   draftProblem,
   draftWhen,
@@ -16,7 +17,7 @@ import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { orpc } from "@/utils/orpc";
+import { client, orpc } from "@/utils/orpc";
 
 import { CheckField, Field } from "./controls";
 import { useFailureText, useRoutineWords } from "./use-words";
@@ -50,7 +51,16 @@ export function EditRoutineSheet({
     staleTime: 10 * 60_000,
     meta: { ownErrorState: true },
   });
-  const save = useMutation(orpc.routines.update.mutationOptions());
+  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  const owner = access.data?.superadmin === true;
+  const save = useMutation({
+    // The check first: a refused one leaves the rest of the routine as it was.
+    mutationFn: async () => {
+      const check = owner ? checkInput(draft, routine) : null;
+      if (check) await client.routines.setCheck(check);
+      return client.routines.update(updateInput(draft, routine, name));
+    },
+  });
 
   // Each opening starts from the routine as it is now.
   useEffect(() => {
@@ -73,7 +83,7 @@ export function EditRoutineSheet({
   const submit = () => {
     if (problem || save.isPending) return;
     setFailure(null);
-    save.mutate(updateInput(draft, routine, name), {
+    save.mutate(undefined, {
       onSuccess: () => {
         void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
         toast.success(t("routines.saved"));
@@ -157,11 +167,14 @@ export function EditRoutineSheet({
           review={choices.data?.review === true}
           past={problem === "past"}
         />
-        <CheckField
-          value={draft.check}
-          onChange={(check) => setDraft({ ...draft, check })}
-          botName={botName}
-        />
+        {owner ? (
+          <CheckField
+            value={draft.check}
+            onChange={(check) => setDraft({ ...draft, check })}
+            botName={botName}
+            changed={routine.check?.changed}
+          />
+        ) : null}
       </form>
     </Sheet>
   );

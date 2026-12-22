@@ -55,6 +55,24 @@ test("a template cannot name a different target, carry credentials or write outs
   );
 });
 
+test("a private key is refused, and text full of its openings is read without a stall", () => {
+  const read = (content: string) =>
+    templateAction.safeParse({ op: "install", files: [manifest, { path: "SOUL.md", content }] })
+      .success;
+  assert.equal(read("-----BEGIN RSA PRIVATE KEY-----\nplaceholder"), false);
+  // One line of openings with no end took minutes, growing with the square of its length.
+  const openings = "-----BEGIN ".repeat(90_000);
+  const started = performance.now();
+  assert.equal(read(openings), true);
+  assert.ok(performance.now() - started < 5_000);
+  assert.throws(
+    () => templates.templateFiles([{ path: "SOUL.md", content: "x".repeat(1 << 21) }]),
+    {
+      problem: "too-big",
+    },
+  );
+});
+
 test("only the chosen files and authored routine fields leave the server for installation", () => {
   const files = [
     {
@@ -75,7 +93,8 @@ test("only the chosen files and authored routine fields leave the server for ins
             prompt: "Write a digest in one line.",
             deliver: "hidden",
             script: "hidden",
-            schedule: { kind: "interval", minutes: 45, extra: "hidden" },
+            schedule: { kind: "interval", minutes: 45, display: "hidden" },
+            schedule_display: "hidden",
           },
           { id: "other", name: "hidden" },
         ],
@@ -95,6 +114,7 @@ test("only the chosen files and authored routine fields leave the server for ins
       name: "[bot:reader] Brief",
       prompt: "Write a digest in one line.",
       schedule: { kind: "interval", minutes: 45 },
+      schedule_display: "every 45m",
     },
   ]);
   assert.throws(() => selectedTemplateFiles(files, { ...choice, skills: ["missing"] }), {

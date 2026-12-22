@@ -1,12 +1,107 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { once } from "node:events";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { z } from "zod";
 
 import { HermesHub } from "./hub";
-import { listenerAddress, openListener, readListener } from "./routine-hooks";
+import {
+  HookRefused,
+  listenerAddress,
+  openListener,
+  readListener,
+  removeHook,
+  saveHook,
+  setHookOn,
+} from "./routine-hooks";
+
+const storeSchema = z.record(z.string(), z.record(z.string(), z.unknown()));
+
+/** A home whose `hermes` writes a subscription as the real one does and notes its command line. */
+async function subscriber(t: TestContext, cronJob = "$7") {
+  const root = await mkdtemp(join(tmpdir(), "novogent-hook-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const bin = join(root, "hermes");
+  const store = join(root, "webhook_subscriptions.json");
+  await writeFile(
+    bin,
+    `#!/bin/sh
+printf '%s\\n' "$@" > '${join(root, "argv")}'
+printf '{"other":{"secret":"kept"},"ada-job2":{},"ada-job3":{},"%s":{"description":"%s","profile":"%s","cron_job":"%s","secret":"made"}}' "$3" "\${11}" "$5" "${cronJob}" > '${store}'
+`,
+    { mode: 0o755 },
+  );
+  const hub = new HermesHub({ install: { bin, home: root, agentDir: "unused" } });
+  t.after(() => hub.close());
+  return {
+    hub,
+    store,
+    argv: () => readFile(join(root, "argv"), "utf8"),
+    held: async () => storeSchema.parse(JSON.parse(await readFile(store, "utf8"))),
+  };
+}
+
+test("a webhook's secret reaches Hermes's own file and never a command line", async (t) => {
+  const { hub, store, argv, held } = await subscriber(t);
+  const secret = randomBytes(24).toString("hex");
+  await saveHook(hub, "ada", "job1", { signer: "github", events: [], secret });
+  const line = await argv();
+  assert.equal(line.includes(secret), false);
+  assert.match(line, /Anyone may have written the text in it/);
+  const hooks = await held();
+  assert.equal(hooks["ada-job1"]?.secret, secret);
+  assert.equal(hooks.other?.secret, "kept");
+  assert.equal((await stat(store)).mode & 0o777, 0o600);
+  // Without a new secret, the one the route has stays.
+  await saveHook(hub, "ada", "job1", { signer: "github", events: [] });
+  assert.equal((await held())["ada-job1"]?.secret, "made");
+});
+
+test("a webhook turned off or removed while another is saved stays so", async (t) => {
+  const { hub, store, held } = await subscriber(t);
+  // Hermes's own answer to each change: it reads the store, changes one route and writes it back.
+  hub.api.request = async (method, path, { schema }) => {
+    if (method === "GET")
+      return schema.parse({
+        subscriptions: [
+          {
+            name: "ada-job2",
+            description: "Starts routine job2 of ada (Novogent)",
+            secret_set: true,
+            signature: "github",
+          },
+        ],
+      });
+    const hooks = await held();
+    const name = path.split("/")[3] ?? "";
+    if (method === "DELETE") delete hooks[name];
+    else hooks[name] = { ...hooks[name], enabled: false };
+    await writeFile(store, JSON.stringify(hooks));
+    return schema.parse({ ok: true });
+  };
+  const secret = randomBytes(24).toString("hex");
+  const saving = saveHook(hub, "ada", "job1", { signer: "github", events: [], secret });
+  await Promise.all([saving, setHookOn(hub, "ada", "job3", false), removeHook(hub, "ada", "job2")]);
+  const hooks = await held();
+  assert.equal(hooks["ada-job1"]?.secret, secret);
+  assert.deepEqual(hooks["ada-job3"], { enabled: false });
+  assert.equal(hooks["ada-job2"], undefined);
+});
+
+test("a secret is never written to a route that starts something else", async (t) => {
+  const { hub, held } = await subscriber(t, "another");
+  const secret = randomBytes(24).toString("hex");
+  await assert.rejects(
+    saveHook(hub, "ada", "job1", { signer: "github", events: [], secret }),
+    HookRefused,
+  );
+  assert.equal((await held())["ada-job1"]?.secret, "made");
+});
 
 const pin = z.object({
   config: z.object({

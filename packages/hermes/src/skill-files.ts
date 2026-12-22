@@ -8,11 +8,25 @@ import { z } from "zod";
 // Skills on the server's disk: a skill is a folder holding a SKILL.md, in a Bot's profile or in the
 // company's skills folder.
 
-const FILE_MAX_BYTES = 1 << 20;
+/** The largest file a skill or a template may hold. */
+export const FILE_MAX_BYTES = 1 << 20;
 /** How many folders deep a skill or its files are looked for. */
 export const WALK_DEPTH = 6;
 // A segment never starts with a dot, so neither `..` nor a hidden file or folder gets through.
 export const PLAIN_SEGMENT = /^[\w][\w. -]{0,127}$/;
+
+/** The formats a skill of another machine may bring: text a Bot reads and nothing runs. */
+export const READ_ONLY_FORMAT = /\.(?:md|txt|rst|csv|tsv|json|yaml|yml|toml)$/i;
+
+/** Whether text opens as a program or holds Hermes's inline shell, which a home may have on. */
+export const runsCommands = (content: string): boolean =>
+  content.startsWith("#!") || /!`[^`\n]+`/.test(content);
+
+/**
+ * A private key's first or last line. The gap is bounded: an open-ended one takes minutes over a
+ * megabyte of repeated openings, which stops the whole server.
+ */
+export const PRIVATE_KEY = /-----(?:BEGIN|END) [A-Z0-9 ]{0,40}PRIVATE KEY-----/i;
 
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
 

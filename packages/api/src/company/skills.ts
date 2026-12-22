@@ -87,21 +87,23 @@ export async function recordSkill(
 
 /**
  * Undoes a skill's recorded change and records that. Returns false for an entry of another subject;
- * {@link NotUndoable} once the skill changed since, or its Bot is gone.
+ * {@link NotUndoable} once the skill changed since, or its Bot is gone. `on` holds a caller who
+ * manages one Bot to that Bot's own skills; `company` adds the company's.
  */
 export async function undoSkill(
   source: CompanySource,
   actor: CallerActor,
   id: string,
-  expectedBotId?: string,
+  on?: { botId: string; company: boolean },
 ): Promise<boolean> {
   const { db } = source;
   const [entry] = await db.select().from(auditEntry).where(eq(auditEntry.id, id)).limit(1);
   if (!entry) throw new EntryNotFound(id);
   if (entry.subject !== SKILL) return false;
-  if (![...(await latestOf(db, [entry])).values()].includes(id)) throw new NotUndoable(id);
   const { botId, skill } = skillOf(entry.subjectId);
-  if (expectedBotId && botId && botId !== expectedBotId) throw new NotUndoable(id);
+  if (on && !botId && !on.company) throw new ORPCError("FORBIDDEN");
+  if (![...(await latestOf(db, [entry])).values()].includes(id)) throw new NotUndoable(id);
+  if (on && botId && botId !== on.botId) throw new NotUndoable(id);
   try {
     if (botId) {
       const target = await locateProfile(source, botId);
@@ -151,11 +153,13 @@ const BY = { agent: "bot", curator: "review", user: "person" } as const;
 /**
  * The newest changes to the skills a Bot has: what it and its background review learned, from
  * Hermes's ledger, and what was written through Novogent, its own skills' and the company's.
+ * `company` says whether the caller may undo the company's.
  */
 export async function recentSkillChanges(
   source: CompanySource,
   botId: string,
   limit: number,
+  company: boolean,
 ): Promise<SkillChange[]> {
   const { db } = source;
   const [ledger, written, list] = await Promise.all([
@@ -209,7 +213,7 @@ export async function recentSkillChanges(
       undoable:
         [...latest.values()].includes(entry.id) &&
         skillReturns(entry) &&
-        !(holder && shared.has(skill)),
+        (holder ? !shared.has(skill) : company),
     };
   });
   return [...fromLedger, ...fromLog]

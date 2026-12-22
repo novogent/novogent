@@ -5,6 +5,7 @@ import { templates } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
 import { enrollmentFixture } from "../company/enrollment.fixtures";
+import { templateDigest } from "../company/template-actions";
 import { templatesRouter } from "../routers/templates";
 import { installTemplateInputSchema } from "../schemas/templates";
 import { sharedFiles } from "./shares";
@@ -93,6 +94,7 @@ test("namesake Bots share their own snapshots and a stopped link stays closed wh
   const install = {
     ...choice,
     link: "https://example.test/api/templates/" + "x".repeat(43),
+    digest: templateDigest(remaining),
     profileName: "reader",
     name: "Reader",
     role: "",

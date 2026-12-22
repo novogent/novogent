@@ -18,10 +18,12 @@ import {
 } from "../schemas/bots";
 import { BindingError, type BoundProfile } from "./bindings";
 import { joinCompany } from "./bots";
+import { callerPlaceAway, placeAway } from "./command-place";
 import { discoverBots, installationOf } from "./identity";
 import { selectedHome, type CompanySource } from "./installations";
 import { beginProfile, type editDraft } from "./profile-actions";
 import { locateProfile, profileChanged, runProfile, showProfile } from "./profile-dispatch";
+import { limitSendersOf } from "./sender-limits";
 
 /** The company and the call that makes the Bot, whose person receives every right on it. */
 export type Maker = CompanySource & Pick<Context, "session" | "bot">;
@@ -30,8 +32,13 @@ type Progress = { resumeId: string | undefined; created: (id: string) => Promise
 type Creation =
   | { mode: "editor"; draft: BotDraftInput }
   | { mode: "chat"; draft: { name: string; hue: number } }
-  | { mode: "duplicate"; draft: { botId: string; name: string; hue: number } }
-  | { mode: "import"; bytes: Uint8Array };
+  /** `reviewed` is the digest `reviewArrival` gave with the text the owner read. */
+  | {
+      mode: "duplicate";
+      draft: { botId: string; name: string; hue: number };
+      reviewed?: string | undefined;
+    }
+  | { mode: "import"; bytes: Uint8Array; reviewed?: string | undefined };
 export const MAKE_STEPS: readonly BotMakeStep[] = ["profile", "look", "model", "company", "finish"];
 export const CHAT_MAKE_STEPS: readonly BotMakeStep[] = [
   "profile",
@@ -70,6 +77,43 @@ export function makeBot(
   );
 }
 
+async function arriving(bytes: Uint8Array, mode: "visitor" | "import") {
+  return profiles.arrivingProfile(bytes, mode).catch((error: unknown) => {
+    if (error instanceof profiles.ProfileRefused)
+      throw new ORPCError("CONFLICT", { message: "This is no readable Bot." });
+    throw error;
+  });
+}
+
+/** A Bot from elsewhere, refused unless it is the one a person read (`reviewed`). */
+async function readArrival(
+  bytes: Uint8Array,
+  mode: "visitor" | "import",
+  reviewed: string | undefined,
+) {
+  if (reviewed === undefined)
+    throw new ORPCError("CONFLICT", {
+      message:
+        "This Bot comes from elsewhere, so an owner reads what it brings in Novogent first and brings it in there.",
+    });
+  const arrived = await arriving(bytes, mode);
+  if (arrived.review.digest !== reviewed)
+    throw new ORPCError("CONFLICT", {
+      message: "The Bot changed after it was read. Read it again before you bring it in.",
+    });
+  return arrived;
+}
+
+/** What a copy of another machine's Bot, or a Bot file, brings: the text a person reads first. */
+export async function reviewArrival(
+  source: CompanySource,
+  from: { botId: string } | { bytes: Uint8Array },
+  signal?: AbortSignal,
+) {
+  if ("bytes" in from) return (await arriving(from.bytes, "import")).review;
+  return (await arriving((await exportBot(source, from.botId, signal)).bytes, "visitor")).review;
+}
+
 const creating = new WeakMap<object, Set<string>>();
 
 /** Serialize by destination. A retry uses only the proof the destination saved, never a name match. */
@@ -103,6 +147,10 @@ async function create(
   const target = await selectedHome(source, home);
   const installation =
     target.kind === "remote" ? target.bot.installationId : installationOf(target.hub);
+  // A Bot made by a contained Bot, or copied from one, runs its commands no nearer than that one.
+  const place =
+    (await callerPlaceAway(source)) ??
+    (creation.mode === "duplicate" ? await placeAway(source, creation.draft.botId) : null);
   const key = digest(
     Buffer.from(
       JSON.stringify([
@@ -110,6 +158,7 @@ async function create(
         name,
         creation.mode,
         creation.mode === "import" ? digest(creation.bytes) : creation.draft,
+        ...(place ? [place] : []),
       ]),
     ),
   );
@@ -135,6 +184,7 @@ async function create(
       role: draft.role,
       soul: draft.soul,
       ...(resume ? { resume } : {}),
+      ...(place ? { place } : {}),
     };
     const result =
       target.kind === "remote"
@@ -163,11 +213,16 @@ async function create(
         role: bot.description,
         avatar: { ...bot.avatar, color: null },
       };
-      bytes = exported.bytes;
+      // Another machine wrote these bytes, so they come in only as somebody here read them.
+      bytes =
+        before.kind === "remote" && before.bot.installationId !== installation
+          ? (await readArrival(exported.bytes, "visitor", creation.reviewed)).bytes
+          : exported.bytes;
     } else bytes = creation.bytes;
     if (bytes[0] !== 0x1f || bytes[1] !== 0x8b)
       throw new ORPCError("BAD_REQUEST", { message: "Not a Bot file." });
-    const fields = { name, key, mode };
+    if (creation.mode === "import") await readArrival(bytes, "import", creation.reviewed);
+    const fields = { name, key, mode, ...(place ? { place } : {}) };
     receipt =
       target.kind === "remote"
         ? await target.home.importProfile(target.bot, bytes, fields)
@@ -223,6 +278,9 @@ async function create(
   }
   const final = await locateProfile(source, id);
   if (final.bot.bindingId !== binding.bindingId) throw new BindingError("changed");
+  // The settings a copy or a file brings may let anyone the app reaches run everything.
+  if (creation.mode === "duplicate" || creation.mode === "import")
+    void limitSendersOf(source, id).catch(() => undefined);
   if (target.kind === "local") void rosterWatch(target.hub).created(id);
   profileChanged(source);
   return { bot: await showProfile(source, final.bot), look };

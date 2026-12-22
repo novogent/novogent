@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { templates, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
@@ -14,7 +16,7 @@ const privateFile =
   /(?:^|[-_. /])(?:auth|oauth|credentials?|tokens?|secrets?|private|passwords?|api[-_]?key|id_rsa|id_ed25519|env)(?:$|[-_. /])|\.(?:pem|p12|pfx|key|keystore)$/i;
 
 const credentials = [
-  /-----\w+ [^\n]*PRIVATE KEY-----/i,
+  templates.PRIVATE_KEY,
   /(?:api[-_ ]?key|token|password|passwd|passphrase|secret|credentials?|authorization|cookie|signature|ticket|private[-_ ]?key|session[-_ ]?id|auth|[?&](?:key|sig|code))\\?["']?\s*[:=]\s*\S/i,
   /\bbearer\s+\S|--(?:password|token|secret|api-key)\s+|:\/\/[^\s/]+@/i,
   /\b(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-|AKIA|AIza|eyJ)[\w.-]{8,}/,
@@ -83,13 +85,16 @@ export type TemplateResult = z.infer<typeof templateResult>;
 const invalid = () =>
   new templates.TemplateError("not-template", "The template cannot be shared safely.");
 
-const scheduleSchema = z.object({
-  kind: z.string().optional(),
-  expr: z.string().optional(),
-  minutes: z.number().optional(),
-  run_at: z.string().optional(),
-  display: z.string().optional(),
-});
+/**
+ * What names a template's whole content, so an install brings in the one a person read: a link can
+ * answer differently each time it is read.
+ */
+export function templateDigest(files: readonly templates.TemplateFile[]): string {
+  const parts = files
+    .map(({ path, content }) => [path, content] as const)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+}
 
 /** Rebuild the distribution from the chosen parts before it leaves its host. No link, config
  * or unselected text goes to the installer. Hermes owns the list of portable job fields. */
@@ -139,14 +144,7 @@ export function selectedTemplateFiles(
     for (const file of skill.files)
       selected.push({ path: skill.folder + "/" + file.path, content: file.content });
   }
-  for (const job of jobs) {
-    job.name = names.get(String(job.id));
-    if (typeof job.schedule === "object" && job.schedule) {
-      const schedule = scheduleSchema.safeParse(job.schedule);
-      if (!schedule.success) throw invalid();
-      job.schedule = schedule.data;
-    }
-  }
+  for (const job of jobs) job.name = names.get(String(job.id));
   if (jobs.length) selected.push({ path: "cron/jobs.json", content: JSON.stringify({ jobs }) });
   const clean = filesSchema.safeParse(templates.templateFiles(selected));
   if (!clean.success || clean.data.length !== selected.length) throw invalid();

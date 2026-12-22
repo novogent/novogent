@@ -194,10 +194,13 @@ export function CheckField({
   value,
   onChange,
   botName,
+  changed = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   botName: string;
+  /** The file is not the one that was set any more; saving sets the one there now. */
+  changed?: boolean;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -218,7 +221,9 @@ export function CheckField({
         onChange={(event) => onChange(event.target.value)}
       />
       <p id={note} className="px-4 text-footnote text-pretty text-ink-2">
-        {t("routines.form.checkNote", { name: botName })}
+        {changed
+          ? t("routines.form.checkChanged")
+          : t("routines.form.checkNote", { name: botName })}
       </p>
     </Field>
   );

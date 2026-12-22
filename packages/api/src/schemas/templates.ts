@@ -59,6 +59,8 @@ export const templateLinkSchema = z.string().trim().min(1).max(TEMPLATE_LINK_MAX
 export const templateTextSchema = z.object({ path: z.string(), content: z.string() });
 export type TemplateText = z.infer<typeof templateTextSchema>;
 
+const templateDigestSchema = z.string().regex(/^[0-9a-f]{64}$/);
+
 /** A template read from its link, every part shown whole for the person to review. */
 export const templatePreviewSchema = z.object({
   /** `novogent` for another Novogent's link, `hermes` for a distribution's git repository. */
@@ -81,18 +83,30 @@ export const templatePreviewSchema = z.object({
       id: z.string(),
       name: z.string(),
       prompt: z.string(),
+      /** When it really runs, never a label its author wrote, and the zone those times are in. */
       schedule: z.string().nullable(),
+      timezone: z.string().nullable(),
+      /** The skills each run loads. */
+      skills: z.array(z.string()),
+      /** After how many runs it ends; null runs on. */
+      times: z.number().nullable(),
     }),
   ),
   /** What the template ships that is never brought in: model settings, connections, plugins. */
   leftOut: z.array(z.string()),
+  /** Names all of the above as it was read; an install gives it back. */
+  digest: templateDigestSchema,
 });
 export type TemplatePreview = z.infer<typeof templatePreviewSchema>;
 
-/** Creates `profileName` from the template at `link`, with the parts the person kept. */
+/**
+ * Creates `profileName` from the template at `link`, with the parts the person kept. `digest` is the
+ * preview's own: a link that no longer answers with what was read is refused.
+ */
 export const installTemplateInputSchema = templateChoiceSchema.extend({
   home: installationChoiceSchema,
   link: templateLinkSchema,
+  digest: templateDigestSchema,
   profileName: newProfileNameSchema,
   name: botDraftSchema.shape.name,
   hue: botDraftSchema.shape.hue,

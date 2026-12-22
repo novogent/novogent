@@ -102,7 +102,7 @@ test("a template holds only files the server reads", () => {
     for (const { path } of filesUnder(folder))
       assert.match(
         path,
-        /^(?:template\.json|view\.json|page\.html|guide\.md|instructions\.md|records\.json|locales\/(?:en|tr)\.json|examples\/[\w-]+\.md|bots\/[\w-]+\.md|skills\/[\w-]+\/.+|files\/.+)$/,
+        /^(?:template\.json|view\.json|page\.html|guide\.md|instructions\.md|records\.json|locales\/[a-z]{2}(?:-[A-Z]{2})?\.json|examples\/[\w-]+\.md|bots\/[\w-]+\.md|skills\/[\w-]+\/.+|files\/.+)$/,
         folder,
       );
 });

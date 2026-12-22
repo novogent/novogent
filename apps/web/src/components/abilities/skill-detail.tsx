@@ -1,3 +1,4 @@
+import { writtenOut } from "@novogent/api/schemas/written-out";
 import {
   skillUseSchema,
   type Skill,
@@ -19,6 +20,7 @@ import { ButtonRow, ListGroup, Tile } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
+import { SkillFiles } from "./skill-files";
 import { SkillFormSheet } from "./skill-form-sheet";
 import { SkillReadersCard } from "./skill-readers";
 import { rereadSkills, useSkillUndo } from "./use-skill-undo";
@@ -50,13 +52,16 @@ export function SkillDetail({ botId, skillName }: { botId: string; skillName: st
     failed: (s) => t("abilities.skills.changeFailed", { title: readableName(s.name) }),
     retry: t("common.retry"),
   });
+  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
   const place = text.data?.place;
+  // A company skill is every reader's instructions, so an owner writes it.
+  const writable = place === "own" || (place === "company" && access.data?.superadmin === true);
 
   return (
     <BotSubpage
       botId={botId}
       title={readableName(skillName)}
-      intro={skill?.description ?? ""}
+      intro={writtenOut(skill?.description ?? "")}
       back={{ to: "/bots/$botId/abilities", params: { botId }, search: {} }}
     >
       {skills.isPending ? (
@@ -95,9 +100,19 @@ export function SkillDetail({ botId, skillName }: { botId: string; skillName: st
               {t(`abilities.skills.origins.${skill.origin}`, { name })}
             </p>
           </section>
-          <SkillText botId={botId} skill={skill} name={name} text={text} />
-          {place ? <SkillReadersCard botId={botId} skillName={skill.name} place={place} /> : null}
-          {place === "own" || place === "company" ? (
+          <SkillText botId={botId} skill={skill} name={name} text={text} writable={writable} />
+          {text.data ? (
+            <>
+              <SkillFiles botId={botId} detail={text.data} />
+              <SkillReadersCard
+                botId={botId}
+                skillName={skill.name}
+                place={text.data.place}
+                version={text.data.version}
+              />
+            </>
+          ) : null}
+          {writable ? (
             <RemoveSkill botId={botId} name={name} skill={skill} company={place === "company"} />
           ) : null}
         </>
@@ -111,16 +126,17 @@ function SkillText({
   skill,
   name,
   text,
+  writable,
 }: {
   botId: string;
   skill: Skill;
   name: string;
   text: UseQueryResult<SkillDocumentRead>;
+  writable: boolean;
 }) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const doc = text.data ? splitSkillDocument(text.data.content) : null;
-  const written = text.data?.place === "own" || text.data?.place === "company";
 
   return (
     <section aria-labelledby="skill-content" className="space-y-2">
@@ -128,7 +144,7 @@ function SkillText({
         <h2 id="skill-content" className="text-footnote font-medium text-ink-2">
           {t("abilities.skill.content")}
         </h2>
-        {written ? (
+        {writable ? (
           <Button
             size="sm"
             icon={<PenLine aria-hidden />}
@@ -154,10 +170,10 @@ function SkillText({
           tabIndex={0}
           className="max-h-[60dvh] overflow-y-auto rounded-xl bg-sunken px-4 py-3 text-subhead leading-relaxed whitespace-pre-wrap text-ink select-text [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          {doc?.body}
+          {writtenOut(doc?.body ?? "")}
         </div>
       )}
-      {text.data && doc && written ? (
+      {text.data && doc && writable ? (
         <SkillFormSheet
           botId={botId}
           name={name}

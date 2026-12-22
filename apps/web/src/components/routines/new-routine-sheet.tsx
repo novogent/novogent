@@ -1,5 +1,6 @@
-import type { Preset, Routine } from "@novogent/api/schemas/routines";
+import type { CreateRoutineInput, Preset, Routine } from "@novogent/api/schemas/routines";
 import {
+  checkInput,
   createInput,
   draftProblem,
   draftWhen,
@@ -27,7 +28,7 @@ import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
+import { client, orpc } from "@/utils/orpc";
 
 import { CheckField, Choices, Field } from "./controls";
 import { Glyph } from "./parts";
@@ -66,7 +67,19 @@ export function NewRoutineSheet({
   const [view, setView] = useState<View>({ page: "pick" });
   const [draft, setDraft] = useState<RoutineDraft>(() => ownDraft(Date.now()));
   const [failure, setFailure] = useState<string | null>(null);
-  const create = useMutation(orpc.routines.create.mutationOptions());
+  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  const create = useMutation({
+    mutationFn: async (input: CreateRoutineInput) => {
+      const made = await client.routines.create(input);
+      const check = checkInput(draft, made);
+      if (!check) return made;
+      return client.routines.setCheck(check).catch(async (error: unknown) => {
+        // Without its check it would wake the Bot on every run, so a refused check makes no routine.
+        await client.routines.remove({ botId, routineId: made.id }).catch(() => undefined);
+        throw error;
+      });
+    },
+  });
 
   // Each opening starts at the gallery.
   useEffect(() => {
@@ -208,6 +221,7 @@ export function NewRoutineSheet({
           botName={botName}
           channels={choices.data?.channels ?? []}
           review={choices.data?.review === true}
+          checks={access.data?.superadmin === true}
           past={problem === "past"}
           onBack={() => pick({ page: "pick" })}
           onSubmit={submit}
@@ -292,6 +306,7 @@ function PageForm({
   botName,
   channels,
   review,
+  checks,
   past,
   onBack,
   onSubmit,
@@ -304,6 +319,8 @@ function PageForm({
   botName: string;
   channels: { id: string; name: string }[];
   review: boolean;
+  /** Only an owner sets a check, which runs on the server itself. */
+  checks: boolean;
   past: boolean;
   onBack: () => void;
   onSubmit: () => void;
@@ -399,11 +416,13 @@ function PageForm({
             past={past}
             notify
           />
-          <CheckField
-            value={draft.check}
-            onChange={(check) => onDraft({ ...draft, check })}
-            botName={botName}
-          />
+          {checks ? (
+            <CheckField
+              value={draft.check}
+              onChange={(check) => onDraft({ ...draft, check })}
+              botName={botName}
+            />
+          ) : null}
         </>
       )}
     </div>

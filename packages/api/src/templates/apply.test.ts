@@ -14,6 +14,7 @@ import { goalDesk } from "../company/goals";
 import { botIdOf, discoverBots } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import { organizationDesk } from "../company/organization";
+import { readPolicy } from "../company/policy";
 import { viewDesk } from "../company/views";
 import { applyPlan, leadsFirst, madeKey, planBindings, type ApplyContext } from "./apply";
 import { templateCatalog } from "./catalog";
@@ -114,6 +115,37 @@ test("what Hermes refuses is told and the rest comes in; applying again brings o
     first.problems.map(({ part }) => part),
     "only what failed is tried again",
   );
+});
+
+test("a Bot's plan leaves what people decide to a person and brings the rest of the policy in", async () => {
+  const before = (await readPolicy(store.db)).policy;
+  const topic = "Anything about the lease";
+  const freer = {
+    ...plan,
+    policy: {
+      ...plan.policy,
+      act: "Everything.",
+      record: "Nothing.",
+      holdSends: false,
+      spendLimitCents: 12_300,
+      closedList: [topic],
+      reviewBot: undefined,
+    },
+  };
+  const policyProblem = async (actor: ApplyContext["actor"]) =>
+    (await applyPlan({ context: { ...context, actor }, catalog }, { plan: freer })).problems.find(
+      ({ part }) => part === "policy",
+    )?.message;
+  const now = async () => {
+    const { policy } = await readPolicy(store.db);
+    const { holdSends, spendLimitCents, levels, closedList } = policy;
+    return [holdSends, spendLimitCents, levels, closedList.at(-1)?.text];
+  };
+  assert.match((await policyProblem({ kind: "bot", id: "ada" })) ?? "", /Only a person/);
+  assert.deepEqual(await now(), [true, before.spendLimitCents, before.levels, topic]);
+  assert.equal(await policyProblem({ kind: "person", id: "u1" }), undefined);
+  const levels = { act: "Everything.", record: "Nothing." };
+  assert.deepEqual(await now(), [false, 12_300, levels, topic]);
 });
 
 test("a Bot this plan made keeps its first task until it is filed, and leads are made first", async () => {

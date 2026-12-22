@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
-import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+import { user } from "./auth";
 
 const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
@@ -21,6 +23,26 @@ export const routineSetting = sqliteTable(
       .notNull(),
   },
   (table) => [primaryKey({ columns: [table.botId, table.routineId] })],
+);
+
+/**
+ * The person who last chose or was shown the secret a routine's webhook is called with. They can
+ * start the routine from outside whatever becomes of their access, so an owner who is made a member
+ * again leaves these to be given a new secret. The secret itself stays in Hermes.
+ */
+export const routineHookSecret = sqliteTable(
+  "routine_hook_secret",
+  {
+    botId: text("bot_id").notNull(),
+    routineId: text("routine_id").notNull(),
+    knownBy: text("known_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.botId, table.routineId] }),
+    index("routine_hook_secret_known_by_idx").on(table.knownBy),
+  ],
 );
 
 /** One receiving Bot per external account. The provider credentials stay in Hermes. */

@@ -1,13 +1,14 @@
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { orgMember } from "@novogent/db/schema/organization";
+import { BotConnection } from "@novogent/hermes";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { companyDirectory, type CompanySource } from "./installations";
 import { activeBinding, BindingError } from "./bindings";
 import { companyMain } from "../schemas/bot-id";
-import { BOT_ROLE_MAX } from "../schemas/bots";
+import { BOT_NAME_MAX, BOT_ROLE_MAX } from "../schemas/bots";
 import { isPicture } from "../schemas/picture";
 import {
   MEMBER_KEEPS_MAX,
@@ -18,6 +19,7 @@ import {
 } from "../schemas/organization";
 import { CompanyDesk } from "./desk";
 import { writePromptFile } from "./files";
+import { quoted } from "./turn";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 
 // The organization (ADR-024): every person and every Bot in one chart, with titles and reporting
@@ -63,6 +65,25 @@ const DIRECTORY_HEAD = [
 const clip = (text: string, max: number) =>
   text.length <= max ? text : `${text.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
 
+// Another machine names its own Bots and people name themselves, while a Bot reads these texts as the
+// company's facts: a name with a line break would write headings and rules of its own there.
+const oneLine = (text: string) => text.replace(/[\s\p{Cc}]+/gu, " ").trim();
+const PERSON_NAME_SHOWN = 80;
+const TITLE_SHOWN = 80;
+
+/**
+ * The name of a person, a Bot or a field in a text Bots read: in quotes, on one line and held short,
+ * so a name somebody chose reads as a name and never as the server's own words.
+ */
+export const shownName = (name: string, max = PERSON_NAME_SHOWN): string =>
+  quoted(clip(BotConnection.words.name(name), max));
+
+/** How a member stands in a text Bots read: name, address and title on one line, each held short. */
+function label({ kind, id, name }: { kind: OrgMember["kind"]; id: string; name: string }): string {
+  return kind === "bot" ? `${shownName(name, BOT_NAME_MAX)} (@${id})` : shownName(name);
+}
+const titled = (title: string | null) => clip(oneLine(title ?? ""), TITLE_SHOWN);
+
 /**
  * The directory every Bot's sessions read: each Bot with an entry, one line each, by name. Long
  * entries are clipped evenly to fit `DIRECTORY_MAX_CHARS`; when even names alone do not fit, the
@@ -74,10 +95,11 @@ export function renderDirectory(
   if (bots.length === 0) return "";
   const sorted = [...bots].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   const line = (bot: (typeof sorted)[number], room: number) => {
-    const who = `- ${bot.name} (@${bot.id})${bot.title ? `, ${clip(bot.title, 80)}` : ""}`;
+    const title = titled(bot.title);
+    const who = `- ${label({ kind: "bot", ...bot })}${title ? `, ${title}` : ""}`;
     const kept = bot.keeps
       .split("\n")
-      .map((part) => part.trim().replace(/^[-*]\s*/, ""))
+      .map((part) => oneLine(part).replace(/^[-*]\s*/, ""))
       .filter(Boolean)
       .join("; ");
     return room <= 0 ? who : `${who}. Keeps: ${clip(kept, room)}`;
@@ -101,10 +123,10 @@ export function renderDirectory(
 export const ROLE_MAX_CHARS = 1000;
 const ROLE_REPORTS_SHOWN = 12;
 
-const someone = (member: OrgMember) =>
-  member.kind === "bot"
-    ? `${member.name} (@${member.ref}), a Bot${member.title ? `: ${clip(member.title, 80)}` : ""}`
-    : `${member.name}, a person${member.title ? `: ${clip(member.title, 80)}` : ""}`;
+const someone = ({ kind, ref, name, title }: OrgMember) => {
+  const role = titled(title);
+  return `${label({ kind, id: ref, name })}, a ${kind === "bot" ? "Bot" : "person"}${role ? `: ${role}` : ""}`;
+};
 
 const MAIN_BOT_TEXT =
   "You are the company's main Bot: people bring you the work nobody keeps yet. Hand each part to the Bot or team lead that keeps it (Who keeps what) with assign_work, do yourself what nobody keeps, and tell the person who does what.";

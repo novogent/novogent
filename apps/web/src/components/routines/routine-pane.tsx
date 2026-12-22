@@ -336,6 +336,9 @@ export function RoutinePane({
               ) : (
                 t("routines.detail.runsFirstOutside", { file: routine.check.file })
               )}
+              {routine.check.changed ? (
+                <span className="block text-danger">{t("routines.detail.runsFirstChanged")}</span>
+              ) : null}
             </Detail>
           ) : null}
           <Detail term={t("routines.detail.routineId")}>

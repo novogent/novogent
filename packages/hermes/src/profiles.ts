@@ -1,7 +1,8 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { isAbsolute, join, relative } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 
 import { create as packTar, extract as unpackTar } from "tar";
@@ -21,8 +22,16 @@ import { unseatMember } from "./groups";
 import type { HermesHub } from "./hub";
 import { hermesProcessEnv } from "./install";
 import { assertProfileName } from "./profile-name";
+import { pausedStore } from "./routine-store";
 import { hermesProfileSchema } from "./schemas";
-import { readText } from "./skill-files";
+import {
+  FILE_MAX_BYTES,
+  READ_ONLY_FORMAT,
+  readText,
+  runsCommands,
+  skillFacts,
+  skillFolders,
+} from "./skill-files";
 
 // Making, shaping and removing a Bot's profile. The gateway's `profiles.*` methods are answered by
 // an older handler on the shared gateway at the installed version (developer-guide/
@@ -465,6 +474,8 @@ const inside = (dir: string, path: string) => {
 };
 
 type ImportMode = "import" | "duplicate";
+/** `export` writes a Bot file here; `visitor` is a copy another machine sends of its own Bot. */
+type ArchiveMode = ImportMode | "export" | "visitor";
 
 // Keep the portable parts of Hermes's default-profile export (hermes_cli/profiles.py) for named
 // profiles too. An uploaded file may never have passed through Hermes's export exclusions.
@@ -487,23 +498,26 @@ const PRIVATE_STORE =
 const LOCAL_STATE =
   /^(?:config\.ya?ml|bot-desktop|browser[-_]profiles?|gateway-connections?|install_id|authority\.json|server\.json)(?:\.|$)|\.(?:sqlite3?|db)(?:$|-)/i;
 
-function portableEntry(parts: string[], directory: boolean, mode: ImportMode): boolean {
+function portableEntry(parts: string[], directory: boolean, mode: ArchiveMode): boolean {
   const [root, child] = parts;
+  const whole = mode === "import" || mode === "export";
   if (!root) return directory;
   if (PERSONA.has(root)) return parts.length === 1 && !directory;
   if (root === "plugins") return parts.length === 1 && directory;
   if (root === "assets")
     return parts.length === 2 && !directory && /^avatar\.(png|jpe?g|webp)$/.test(child ?? "");
-  if (mode === "import") {
+  if (whole) {
     if (MEMORY.has(root)) return parts.length === 1 && !directory;
     if (root === "memories") return parts.length === 2 && MEMORY.has(child ?? "") && !directory;
     if (root === "cron") return parts.length === 2 && child === "jobs.json" && !directory;
   }
+  // Hermes runs what lies in `scripts/` on the server, outside a Bot's command place and approvals.
+  const ownScripts = mode === "export" || mode === "duplicate";
   if (
     root !== "skills" &&
-    root !== "scripts" &&
     root !== "preferences" &&
-    !(mode === "import" && root === "knowledge")
+    !(root === "scripts" && ownScripts) &&
+    !(root === "knowledge" && whole)
   )
     return false;
   return !parts.some(
@@ -568,7 +582,34 @@ const portableProfile = fields({
   }),
 });
 
-async function portableArchive(dir: string, source: string | Uint8Array, mode: ImportMode) {
+async function readOnly(path: string): Promise<boolean> {
+  if (!READ_ONLY_FORMAT.test(path)) return false;
+  // A file whose skill has just been left out is gone.
+  const content = await readText(path).catch(() => null);
+  return content !== null && !runsCommands(content);
+}
+
+/**
+ * Leaves out each skill under `dir` that brings more than text a Bot reads, whole, so that no skill
+ * stays half there; and every other such file.
+ */
+async function keepReadOnly(dir: string): Promise<void> {
+  const files = await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => []);
+  const path = (file: { parentPath: string; name: string }) => join(file.parentPath, file.name);
+  const skills = files.filter((file) => file.name === "SKILL.md").map((file) => file.parentPath);
+  for (const file of files) {
+    if (!file.isFile() || (await readOnly(path(file)))) continue;
+    const skill = skills.find((folder) => inside(folder, path(file)));
+    await rm(skill ?? path(file), { recursive: true, force: true });
+  }
+}
+
+async function portableArchive(
+  dir: string,
+  source: string | Uint8Array,
+  mode: ArchiveMode,
+  as?: string,
+) {
   // node-tar cannot copy a large Hermes export directly into another archive with @archive.
   const tree = join(dir, "tree");
   await mkdir(tree);
@@ -611,6 +652,13 @@ async function portableArchive(dir: string, source: string | Uint8Array, mode: I
       const data: unknown = parseYaml(text, { maxAliasCount: 0, logLevel: "error" });
       await writeFile(path, stringifyYaml(schema.parse(data ?? {})));
     }
+    if (mode === "import" && files.includes("cron")) {
+      const store = join(tree, profile, "cron", "jobs.json");
+      const text = await readText(store).catch(() => null);
+      await writeFile(store, pausedStore(text ?? "", as ?? profile));
+    }
+    if (mode === "visitor")
+      for (const root of ["skills", "preferences"]) await keepReadOnly(join(tree, profile, root));
     const portable = join(dir, "portable.bot.tar.gz");
     await packTar({ gzip: true, portable: true, file: portable, cwd: tree }, [profile]);
     return portable;
@@ -636,12 +684,87 @@ export async function exportProfile(
       timeoutMs: LONG_MS,
     });
     if (!inside(dir, archive)) throw new Error("Hermes wrote the export outside its folder");
-    const portable = await portableArchive(dir, archive, "import");
+    const portable = await portableArchive(dir, archive, "export");
     return new Uint8Array(await readFile(portable));
   });
 }
 
-/** Hermes imports the filtered profile as `name`. A duplicate starts without memory or schedules. */
+/** What a Bot from elsewhere brings, for a person to read before it is made. */
+export interface ArrivalReview {
+  /** Names every file the new profile gets, so that only what was read is brought in. */
+  digest: string;
+  /**
+   * Each file that is text, whole, by its path: first what a Bot follows without being asked. One of
+   * `files` that is missing here is no text or found no room, so nobody read it.
+   */
+  instructions: { file: string; text: string }[];
+  skills: { name: string; description: string }[];
+  /** Every file that comes in, by its path in the profile. */
+  files: string[];
+}
+
+/** The most text one review carries. */
+const REVIEW_TEXT_MAX = 8 * FILE_MAX_BYTES;
+
+/** What is in a Bot's prompt, what its routines ask and what its skills say: never taken in unread. */
+const isFollowed = (file: string): boolean =>
+  (PERSONA.has(file) && !file.endsWith(".yaml")) ||
+  MEMORY.has(file) ||
+  /^(?:memories|cron)\/|^skills\/(?:.+\/)?SKILL\.md$/.test(file);
+
+async function reviewOf(folder: string): Promise<ArrivalReview> {
+  const entries = await readdir(folder, { recursive: true, withFileTypes: true });
+  const files = entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(folder, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .sort();
+  const all = createHash("sha256");
+  for (const file of files) {
+    const content = await readFile(join(folder, file));
+    all.update(JSON.stringify([file, createHash("sha256").update(content).digest("hex")]));
+  }
+  const instructions: ArrivalReview["instructions"] = [];
+  let room = REVIEW_TEXT_MAX;
+  for (const file of [...files.filter(isFollowed), ...files.filter((each) => !isFollowed(each))]) {
+    const text = await readText(join(folder, file));
+    const bytes = Buffer.byteLength(text ?? "");
+    if (text === null || bytes > room) {
+      // Nobody could read such a file, and the Bot would still follow it.
+      if (isFollowed(file)) throw new ProfileRefused("Invalid Bot archive");
+      continue;
+    }
+    room -= bytes;
+    instructions.push({ file, text });
+  }
+  const skills: ArrivalReview["skills"] = [];
+  for (const [name, path] of await skillFolders(join(folder, "skills"))) {
+    const text = await readText(join(folder, "skills", path, "SKILL.md"));
+    skills.push({ name, description: skillFacts(text ?? "").description });
+  }
+  return { digest: all.digest("hex"), instructions, skills, files };
+}
+
+/**
+ * An archive from elsewhere with what a person reads of it first. One another machine sent of its
+ * Bot (`visitor`) keeps only what a Bot reads: no scripts, and no skill that brings a program or
+ * runs a command.
+ */
+export async function arrivingProfile(
+  archive: Uint8Array,
+  mode: "visitor" | "import",
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; review: ArrivalReview }> {
+  return withScratch(async (dir) => {
+    const bytes = new Uint8Array(await readFile(await portableArchive(dir, archive, mode)));
+    const tree = join(dir, "tree");
+    const [profile = ""] = await readdir(tree);
+    return { bytes, review: await reviewOf(join(tree, profile)) };
+  });
+}
+
+/**
+ * Hermes imports the filtered profile as `name`. A duplicate starts without memory or schedules. A
+ * file from elsewhere (`import`) brings its schedules paused and without its scripts.
+ */
 export async function importProfile(
   hub: HermesHub,
   archive: Uint8Array,
@@ -650,7 +773,7 @@ export async function importProfile(
 ): Promise<string> {
   assertProfileName(name);
   return withScratch(async (dir) => {
-    const path = await portableArchive(dir, archive, mode);
+    const path = await portableArchive(dir, archive, mode, name);
     const imported = await hub.api
       .request("POST", "/api/profiles/import", {
         body: { archive: path, name },

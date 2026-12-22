@@ -22,7 +22,7 @@ import { useImportBot } from "@/components/bot-editor/use-import-bot";
 import { useBotOption } from "@/components/bot-options";
 import { HomeChoice, useHomeChoice } from "@/components/roster/home-choice";
 import { HermesOffline } from "@/components/settings/hermes-offline";
-import { ButtonRow, ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
+import { ButtonRow, LinkRow, ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
@@ -48,6 +48,7 @@ function TransferScreen() {
       <SettingsFile owner={owner} />
       <BotFiles />
       <Owner owner={owner} />
+      {owner ? <WebhooksLeft /> : null}
     </SettingsPage>
   );
 }
@@ -279,34 +280,36 @@ function BotFiles() {
   if (bots.isPending) return <ListSkeleton label={t("common.loading")} rows={2} />;
   if (bots.isError) return <HermesOffline onRetry={() => void bots.refetch()} />;
   return (
-    <ListGroup title={t("transfer.bots.title")} footer={t("transfer.bots.explain")}>
-      {bots.data.map((bot) => (
-        <BotFileRow key={bot.id} bot={bot} name={botName(bot.id)} />
-      ))}
-      {choice.visible ? (
-        <li className="px-4 py-3 not-first:separator-t">
-          <HomeChoice
-            id="import-home"
-            label={t("botEditor.importTo")}
-            choice={choice}
-            onChange={setHome}
-            disabled={importer.busy}
-          />
-        </li>
-      ) : null}
-      <ButtonRow
-        id="import-bot"
-        icon={
-          <Tile>
-            <FileUp />
-          </Tile>
-        }
-        title={t("transfer.bots.import")}
-        disabled={importer.busy || !choice.available}
-        onClick={importer.pick}
-      />
+    <>
+      <ListGroup title={t("transfer.bots.title")} footer={t("transfer.bots.explain")}>
+        {bots.data.map((bot) => (
+          <BotFileRow key={bot.id} bot={bot} name={botName(bot.id)} />
+        ))}
+        {choice.visible ? (
+          <li className="px-4 py-3 not-first:separator-t">
+            <HomeChoice
+              id="import-home"
+              label={t("botEditor.importTo")}
+              choice={choice}
+              onChange={setHome}
+              disabled={importer.busy}
+            />
+          </li>
+        ) : null}
+        <ButtonRow
+          id="import-bot"
+          icon={
+            <Tile>
+              <FileUp />
+            </Tile>
+          }
+          title={t("transfer.bots.import")}
+          disabled={importer.busy || !choice.available}
+          onClick={importer.pick}
+        />
+      </ListGroup>
       {importer.input}
-    </ListGroup>
+    </>
   );
 }
 
@@ -366,6 +369,48 @@ function Owner({ owner }: { owner: boolean }) {
           person={person}
           canChange={owner}
           last={person.superadmin && owners.length === 1}
+        />
+      ))}
+    </ListGroup>
+  );
+}
+
+/**
+ * The routines somebody who is no owner any more can still start, because they know the webhook's
+ * secret. Each row opens its routine, where a new secret ends that and takes the row away.
+ */
+function WebhooksLeft() {
+  const { t } = useTranslation();
+  const botName = useBotNames();
+  // A new secret and an undone change of owners are made on other pages.
+  const left = useQuery({
+    ...orpc.transfer.webhooksLeft.queryOptions(),
+    refetchOnMount: "always",
+    meta: { ownErrorState: true },
+  });
+  const routines = useQuery({
+    ...orpc.routines.all.queryOptions(),
+    enabled: Boolean(left.data?.length),
+    meta: { ownErrorState: true },
+  });
+  if (left.isError)
+    return (
+      <LoadError message={t("transfer.webhooks.unknown")} onRetry={() => void left.refetch()} />
+    );
+  if (!left.data?.length) return null;
+  return (
+    <ListGroup title={t("transfer.webhooks.title")} footer={t("transfer.webhooks.explain")}>
+      {left.data.map(({ botId, routineId }) => (
+        <LinkRow
+          key={`${botId}/${routineId}`}
+          id={`webhook-left-${routineId}`}
+          to="/bots/$botId/routines/$routineId"
+          params={{ botId, routineId }}
+          title={
+            routines.data?.routines.find((each) => each.botId === botId && each.id === routineId)
+              ?.name ?? routineId
+          }
+          subtitle={botName(botId)}
         />
       ))}
     </ListGroup>

@@ -8,8 +8,12 @@ import type { HermesHub } from "./hub";
 import {
   CHOSEN_BOTS,
   companySkillsFolder,
+  FILE_MAX_BYTES,
   PLAIN_SEGMENT,
+  PRIVATE_KEY,
+  READ_ONLY_FORMAT,
   readText,
+  runsCommands,
   SKILL_FILE_FOLDERS,
   skillFacts,
   skillFileEntries,
@@ -46,18 +50,17 @@ const supportPath = (path: string) => {
     parts.length <= WALK_DEPTH + 1 &&
     SKILL_FILE_FOLDERS.some((dir) => dir !== "scripts" && dir === parts[0]) &&
     parts.every((part) => segment(part) && !privateName.test(part)) &&
-    /\.(?:md|txt|rst|csv|tsv|json|yaml|yml|toml)$/i.test(path)
+    READ_ONLY_FORMAT.test(path)
   );
 };
 
-// A companion may have Hermes's inline shell preprocessing switched on.
 const privateText =
-  /-----BEGIN [^\n]*PRIVATE KEY-----|(?:api[-_]?key|token|password|authorization|secret)["']?\s*[:=]\s*\S|https?:\/\/[^\s/:]+:[^\s/]+@/i;
+  /(?:api[-_]?key|token|password|authorization|secret)["']?\s*[:=]\s*\S|https?:\/\/[^\s/:]+:[^\s/]+@/i;
 const text = z.string().refine((value) => {
   if (
-    Buffer.byteLength(value) > 1 << 20 ||
-    value.startsWith("#!") ||
-    /!`[^`\n]+`/.test(value) ||
+    Buffer.byteLength(value) > FILE_MAX_BYTES ||
+    runsCommands(value) ||
+    PRIVATE_KEY.test(value) ||
     privateText.test(value)
   )
     return false;

@@ -12,6 +12,7 @@ import {
   profiles,
   provision,
   skillWriting,
+  terminalBackends,
   type HermesHub,
 } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
@@ -32,13 +33,19 @@ import {
   type BotLook,
 } from "../schemas/bots";
 import { approvalModeSchema } from "../schemas/company";
+import { commandPlaceNameSchema } from "../schemas/computer";
 import { topicIdSchema } from "../schemas/topics";
 import { toldDifference, toldSchema, type Told } from "./told";
 
 export const editDraft = botDraftSchema.partial({ soul: true });
 const changeSchema = z.strictObject({ before: toldSchema, after: toldSchema }).nullable();
 
-const opening = z.strictObject({ name: newProfileNameSchema, key: provision.request });
+const opening = z.strictObject({
+  name: newProfileNameSchema,
+  key: provision.request,
+  /** Where its commands run from the first one on; left out, on the home itself, as Hermes makes it. */
+  place: commandPlaceNameSchema.optional(),
+});
 export const newProfile = opening.extend({
   op: z.literal("create"),
   role: botDraftSchema.shape.role,
@@ -57,13 +64,24 @@ export const archiveReceipt = transfer.extend({
   upload: provision.receipt.nullable(),
 });
 
+const placeStatus = async (hub: HermesHub, profile: string, place: string) =>
+  (await terminalBackends.listBackends(hub.api, profile)).backends.find(
+    ({ name }) => name === place,
+  )?.status;
+const noSuchPlace = () =>
+  new ORPCError("CONFLICT", {
+    message: "The place for this Bot's commands is not ready on this computer, so no Bot was made.",
+  });
+
 export async function beginProfile(
   hub: HermesHub,
   action: z.infer<typeof newProfile> | (z.infer<typeof archiveHeader> & { bytes: Uint8Array }),
 ) {
-  const { name, key } = action;
+  const { name, key, place } = action;
   if (action.op === "create" && action.resume)
     return provision.resume(hub, name, key, action.resume);
+  // What this computer lacks altogether is refused before a Bot is made for it.
+  if (place && (await placeStatus(hub, "default", place)) === "unavailable") throw noSuchPlace();
   await novogentPlugin.requireInstalled(hub).catch(() => {
     throw new ORPCError("PRECONDITION_FAILED", {
       message: "Novogent's Hermes plugin is not installed.",
@@ -74,6 +92,16 @@ export async function beginProfile(
       if (action.op === "create")
         await profiles.createProfile(hub, { name, description: action.role, soul: action.soul });
       else await profiles.importProfile(hub, action.bytes, name, action.mode);
+      if (!place) return;
+      try {
+        // A place's settings and a plugin's own places are each profile's, so only this one can tell.
+        if ((await placeStatus(hub, name, place)) !== "ready") throw noSuchPlace();
+        await terminalBackends.selectBackend(hub.api, name, place);
+      } catch (error) {
+        // A Bot that could not be moved must not stay behind with its commands on the home itself.
+        await profiles.deleteProfile(hub, name);
+        throw error;
+      }
     })
     .catch((error: unknown) => {
       if (error instanceof profiles.ProfileRefused)
