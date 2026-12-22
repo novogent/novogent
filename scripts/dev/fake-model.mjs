@@ -1188,7 +1188,9 @@ export function decide(body) {
     .split("\n")
     .filter((line) => !/^(User|Assistant): /.test(line))
     .join("\n");
-  const found = [...ownWords.matchAll(/\[\[scenario:\s*([\w-]+)(?:\s+([^\]]+?))?\s*\]\]/g)].at(-1);
+  const found = [
+    ...ownWords.matchAll(/\[\[scenario:\s*([\w-]+)(?:\s+((?:[^\]]|\](?!\]))+?))?\s*\]\]/g),
+  ].at(-1);
   const given = found?.[2]?.trim();
   // "hold" may follow the scenario's own argument ("[[scenario: react 1F680 hold]]").
   const arg = given?.endsWith(" hold") ? given.slice(0, -" hold".length).trim() : given;
