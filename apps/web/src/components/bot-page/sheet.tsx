@@ -88,7 +88,7 @@ export function Sheet({
             </IconButton>
           </div>
           <div
-            className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${surface === "frame" ? "px-2 pb-[max(env(safe-area-inset-bottom),8px)]" : "px-4 pb-6 min-[900px]:px-7"}`}
+            className={`-mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1 ${surface === "frame" ? "px-2 pb-[max(env(safe-area-inset-bottom),8px)]" : "px-4 pb-6 min-[900px]:px-7"}`}
           >
             {children}
           </div>

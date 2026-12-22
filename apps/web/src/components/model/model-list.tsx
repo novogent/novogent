@@ -107,11 +107,11 @@ export function ModelSearch({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="sticky top-0 z-10 -mx-1 bg-elevated px-1 pb-1">
+    <div className="sticky top-0 z-10 -mx-1 -mt-1 bg-elevated px-1 pt-1 pb-1">
       <label className="relative block">
         <span className="sr-only">{t("models.search")}</span>
         <Search
-          className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-ink-3"
+          className="pointer-events-none absolute top-1/2 start-4 size-4.5 -translate-y-1/2 text-ink-3"
           strokeWidth={2.25}
           aria-hidden
         />
@@ -120,7 +120,7 @@ export function ModelSearch({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={t("models.search")}
-          className="pl-11"
+          className="ps-11"
         />
       </label>
     </div>
@@ -237,7 +237,7 @@ export function ModelList({
           data-model-option
           disabled={busy || expired.has(service)}
           onClick={() => onPick(pick)}
-          className="flex min-h-12 min-w-0 flex-1 flex-col justify-center gap-0.5 py-2 pr-2 pl-4 text-left hover:bg-fill-2 focus-visible:-outline-offset-2 disabled:cursor-default"
+          className="flex min-h-12 min-w-0 flex-1 flex-col justify-center gap-0.5 py-2 pe-2 ps-4 text-start hover:bg-fill-2 focus-visible:-outline-offset-2 disabled:cursor-default"
         >
           <span className="flex min-w-0 items-baseline gap-2">
             <span className={cn("min-w-0 truncate text-body", selected && "font-medium")}>
@@ -295,7 +295,7 @@ export function ModelList({
             data-model-option
             disabled={busy}
             onClick={lead.onPick}
-            className="flex min-h-12 w-full items-center gap-2 py-2 pr-3 pl-4 text-left hover:bg-fill-2 focus-visible:-outline-offset-2 disabled:cursor-default"
+            className="flex min-h-12 w-full items-center gap-2 py-2 pe-3 ps-4 text-start hover:bg-fill-2 focus-visible:-outline-offset-2 disabled:cursor-default"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className={cn("truncate text-body", lead.selected && "font-medium")}>
@@ -378,7 +378,7 @@ export function ModelList({
                       return next;
                     })
                   }
-                  className="flex min-h-12 w-full items-center gap-2 px-4 text-left text-body text-accent not-first:separator-t hover:bg-fill-2 focus-visible:-outline-offset-2"
+                  className="flex min-h-12 w-full items-center gap-2 px-4 text-start text-body text-accent not-first:separator-t hover:bg-fill-2 focus-visible:-outline-offset-2"
                 >
                   <span className="flex-1">
                     {opened ? t("models.showFewer") : t("models.showMore", { count: group.hidden })}
