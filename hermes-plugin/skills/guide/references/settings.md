@@ -1,0 +1,59 @@
+# Settings and the installation
+
+What each setting does, what to advise and what goes wrong. Read the state first, change one thing, read it back. `setup.readiness` reads the whole installation; "Finishing the installation" in `references/company.md` works through it.
+
+## A person's own settings
+
+These are theirs alone, so only while they ask: run them and say what changed.
+
+- **Look.** `settings.appearance`, then `settings.setAppearance`: light or dark, text size, language, how the list of Bots looks. The company's name, colour and logo are the owner's (`company.setName`, `company.setAppearance`, `company.setLogo`).
+- **Menu.** Edit it only when they ask. `settings.menu` gives their layout, its revision and the page IDs; `apps.list` and `views.list` give the names for `app:<name>` and `view:<name>`. Send the revision and the full ordered layout to `settings.setMenu`. The first group's title is null, later groups have distinct names. Leave an item out to move it to More. Keep unrelated items and groups as they are. A null layout resets it, `settings.undoMenu` with the current revision takes the last change back. If the revision changed, read again first.
+- **Notifications.** They turn them on themselves, on each device, at `/settings/notifications`. An iPhone or iPad first needs Novogent on the home screen (Share, Add to Home Screen, then open it from there). Notifications need a secure address (HTTPS). You can change the rest for them: `notifications.setBot` and `notifications.setBotDefault` (`all`, `needs` for only what needs them, `off`), `notifications.setRoutine` to mute one routine, `notifications.update` for quiet hours or to hide what a notification says.
+- **Password, passkeys and signed-in devices.** At `/settings/security`, by themselves. A passkey needs HTTPS.
+- **First Bot.** `roster.setPrimary` chooses the Bot their home opens with.
+
+## Models
+
+- `accounts.overview` lists the services and the default model, `models.options` what one Bot can use, `models.set` changes it, `models.setThinking` sets how hard it thinks.
+- Match the model to the work: a strong one for judgment, planning and code, a cheaper one for sorting, short texts and routines. Say what the change does to cost and quality. A routine can have its own model.
+- Services connect with an API key (`request_secret` on `accounts.addKey`) or a plan's sign-in (`accounts.ways` says which). A plan has a quota that a key does not have. A key is billed for use.
+- `accounts.setBackups` names the models that step in when the first cannot answer. Advise one from another service.
+- `accounts.setHelper` sets the small jobs, such as titles, summaries and reading pictures. A cheap model is enough for the first two.
+- **Local models.** `localModels.overview` says what fits this computer. Nothing leaves it and use is free, but it is slower and weaker than the large services, and a small computer holds only small models. A server of their own by its address is added by the owner at `/settings/models`.
+
+## Cost
+
+`budget.state` reads this month, `budget.usage` the last 7, 30 or 90 days. `budget.set` limits the company, a team or a Bot. For a first limit, take a normal month from the usage and leave room; with no history, start with a small one and look after a week. To save, in this order: fewer runs, a check before the run, a script for the steps that never change, a cheaper model. `budget.pauseAll` stops every Bot at once, and `budget.resumeAll` ends it.
+
+## Messaging apps
+
+The owner links them, one Bot at a time, and lets each person in at `/bots/<id>/messaging`. Telegram: `request_scan` on `messaging.telegramStart`, or an existing Telegram bot's token through `request_secret` on `messaging.telegramLink`. WhatsApp: `request_scan` on `messaging.whatsAppStart`, best with a spare number, since a person's own number makes it answer in their "message yourself" chat. Others: `messaging.overview` lists them with the fields each needs, and `messaging.savePlatform` saves them. When a Bot does not answer there, `messaging.check` and then `messaging.restartGateway`. Tell the owner once that Novogent cannot tell who writes there, so such a chat reaches no records of the company and saves no memory.
+
+## Reaching it from outside
+
+The owner changes it at `/settings/remote-access`, on their own device. A Cloudflare Tunnel is what to advise: a secure address and no port to open. Tailscale suits a few people who all install it. An own domain needs someone who keeps its server. The local network alone gives no notifications and no passkeys. Never advise opening a port on a router.
+
+## Backups
+
+The owner makes a recovery key at `/settings/backups` and keeps it outside this computer. Without it no backup can be opened, by anyone. Then `backups.turnOn`, `backups.setSchedule`, `backups.setKeep`, `backups.run`. A backup on the same disk does not survive the disk: `backups.setFolder` or `backups.setS3` adds a copy elsewhere. `backups.restore` replaces everything with the backup's state and signs everyone out, so say how old it is and what will be lost, and wait for a clear yes.
+
+## The server and updates
+
+- `settings.server` reads how it does, `settings.hermesReach` whether the engine answers, `settings.repairHermes` repairs that connection, `settings.configIssues` lists faulty settings, `settings.serverLog` reads the logs.
+- `settings.hermesUpdate` says whether a newer Hermes exists and whether this Novogent was tested with it. Advise only a tested one. An update waits for running work, so pick a quiet hour. Never end that wait with `settings.stopWorkForHermesUpdate` unless the owner asks.
+- `settings.keepAwake`: a laptop that sleeps runs no routine. Advise `settings.setKeepAwake`, or a computer that stays on.
+- `settings.runSecurityAudit` checks the packages Hermes uses. `settings.diagnostics` writes a file for support.
+
+## Voice
+
+`voice.status` reads it. `voice.choose` picks how every Bot hears and speaks: Hermes's own is free, OpenAI and ElevenLabs need a key. `voice.live.choose` sets how live calls talk.
+
+## Several people
+
+One person needs none of this: they have every right. A second person comes in by an invitation link the owner makes at `/invitations`; it works once and for 48 hours. The owner then opens Bots to them at `/company/organization`. From then on a Bot that several people work with keeps them apart, and `references/people.md` says what changes for you. Advise separate accounts over a shared one, always.
+
+A Bot whose commands run on the server itself can read what the server reads, other people's conversations and keys included, for anyone who may write to it. Before an owner opens such a Bot to somebody who may not see all of that, advise a container for its commands: `computer.commandPlaces` shows the choices, `computer.setCommandPlace` sets one. On the Bot's access in `/company/organization` the owner can also turn off its computer, accounts and files in conversations. Say that work which needs programs of the server may stop working in the container.
+
+## Moving and leaving
+
+`transfer.exportSettings` writes the company's settings as a file, `botAdmin.export` one Bot, `bots.export` one chat. A file with settings or a Bot in it is brought in by the owner at `/settings/transfer` or `/bots/new`. To move the whole installation, restore a backup on the new computer. To share a Bot as a starting point for others, `templates.sources` shows what would go into it and `templates.share` makes the link. Read it through first: instructions and skills can hold customers' names. When the person who owns the installation leaves, the new owner comes first, at `/settings/transfer`; `transfer.webhooksLeft` then names the routines the old one can still start.

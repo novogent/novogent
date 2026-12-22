@@ -61,9 +61,10 @@ class GuideTest(unittest.TestCase):
     def test_every_tool_the_guide_names_is_one_a_bot_has(self):
         tools = set(registrations().tools)
         hermes = {"skill_view", "skill_manage", "message_agent", "kanban_complete", "delegate_task"}
+        hermes |= {"browser_vault", "session_search"}
         # The memory provider's, which a Bot has while the company's memory is on.
-        memory = {"memory_save"}
-        inputs = {"for_owner", "file_path", "answer_style"}
+        memory = {f"memory_{verb}" for verb in ("ask", "forget", "save", "search", "update")}
+        inputs = {"for_owner", "file_path", "answer_style", "enter_code"}
         # What skill_view returns, and Hermes's own function an app's server part reads a key with.
         named_not_tools = {"skill_dir", "get_env_value_prefer_dotenv"}
         folder = guide.SKILL_MD.parent
