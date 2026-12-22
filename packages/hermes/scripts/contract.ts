@@ -63,6 +63,7 @@ import {
   voiceLive,
   voiceStream,
   type BotEvent,
+  type TranscriptRow,
 } from "../src/index";
 import { reloadPlugins } from "../src/control";
 import { developmentHome, requireContractModel } from "@novogent/scripts/src/dev-hermes.mjs";
@@ -1279,6 +1280,47 @@ const answered = (
 ) => {
   const body = z
     .object({
+// A routine's result handed to the Bot Chat. The chat names the routine from this row alone
+// (`routineRow` in packages/api/src/live/mapping.ts), so a row in another form loses its link there
+// with no error; read the name from what the new form offers before raising the minimum version.
+const briefName = `contract brief ${randomBytes(3).toString("hex")}`;
+const brief = await jobs.create(profile, {
+  name: briefName,
+  prompt: "contract routine result",
+  schedule: "every 1h",
+  deliver: "bot-chat",
+});
+try {
+  const since = Date.now() / 1000;
+  await jobs.trigger(profile, brief.id);
+  let handed: TranscriptRow | undefined;
+  await waitFor(
+    "the routine's result in the Bot Chat",
+    async () => {
+      const { rows } = await talk.history({ limit: 20 });
+      // Found by the run's own text, not by the name, so a row in a new form is shown below. The
+      // fake model repeats what it reads, so its answer to the handed row is left out.
+      handed = rows.find(
+        (row) =>
+          (row.timestamp ?? 0) >= since &&
+          row.text?.includes("running as a scheduled cron job") &&
+          !row.text.startsWith("Fake reply: [Cronjob"),
+      );
+      return handed !== undefined;
+    },
+    120_000,
+  );
+  if (
+    handed?.role !== "user" ||
+    handed.display_kind !== "internal_notification" ||
+    !handed.text?.startsWith(`[Cronjob "${briefName}" output`)
+  )
+    fail(`a routine's result reached the Bot Chat in another form: ${JSON.stringify(handed)}`);
+} finally {
+  await jobs.remove(profile, brief.id).catch(() => undefined);
+}
+console.log(`routine result: "${briefName}" reached the Bot Chat under its name`);
+
       answer: z.string(),
       person: z.string(),
       key: z.string().nullable(),
