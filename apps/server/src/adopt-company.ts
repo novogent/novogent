@@ -15,7 +15,9 @@ const db = createDb({ DATABASE_URL: `file:${database}` });
 try {
   console.log(JSON.stringify(await adoptCompany(db, root)));
 } catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
+  // A failed query names only itself; its cause says what the database refused.
+  const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
+  console.error(cause instanceof Error ? cause.message : String(cause));
   process.exitCode = 1;
 } finally {
   db.$client.close();
