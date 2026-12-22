@@ -13,7 +13,7 @@ The page is drawn as one card in the reply, the width of the chat column and as 
 
 Your own pictures show in the page when it names them by a path in `src`, `srcset`, `poster` or CSS `url()`, relative to the page or absolute, such as `<img src="img/01.png">`: the chat puts them into the page. Each must be a PNG, JPEG, GIF or WebP file in the working folder, and a page's pictures together at most 10 MB. A path a script puts together while the page runs does not load. Pictures from the web load as they are.
 
-When people will come back to the page, or it has to keep what they enter, publish the same file as an app (`references/apps.md`, "One page, no build").
+When people will come back to the page, or it has to keep what they enter, publish the same file as an app (`references/apps.md`, "Keep a live page as an app"). A tool people ask for as an app is built from the app template instead, in Novogent's own controls.
 
 Pages talk back. `data-hermes-send="prompt"` on a clickable element, or `window.hermes.send("prompt")`, sends that prompt to you as a hidden turn. Answer it by updating the page's file, not with prose.
 

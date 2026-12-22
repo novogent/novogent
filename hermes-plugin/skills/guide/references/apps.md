@@ -6,9 +6,11 @@ An app is a web project you build for the company, such as a customer list, an o
 
 Build an app when people come back to the same tool again and again and its data has to stay between visits. Say in one sentence what it will do and wait for the person's yes; then build it, publish it and tell them where it is. Every publish is in the change log, where an owner undoes it, so nobody approves it first.
 
-## One page, no build
+Build every new app from the template below, one of a single screen too: its controls and styles are Novogent's own, so the app looks and works like the rest of Novogent. Only a live page people already use becomes an app without it ("Keep a live page as an app").
 
-A tool that fits one screen is one HTML file, published as it stands: write it in the working folder as a live page (`references/live-pages.md` says how to design it and which classes, fonts and icons work), then `apps.publish` with `{"page": "bots/<your id>/sales.html"}`. A live page people come back to becomes an app the same way, unchanged. It has the whole bridge below, records included. Use the template instead when the tool has several screens or parts that share state, or needs a server part.
+## Keep a live page as an app
+
+A live page of a reply that people come back to is published as it stands, one HTML file with no build: `apps.publish` with `{"page": "bots/<your id>/sales.html"}`. It keeps its own design and has the whole bridge below, records included. Do not write such a page for a new app: buttons, fields and lists made by hand are never Novogent's. When people ask it for more than it shows, such as a form or a second screen, build it again from the template under the same name, which keeps its address and records.
 
 What the app is, the page says in a block anywhere in it, with the fields of the manifest below except `build` and `backend`:
 
@@ -21,6 +23,8 @@ What the app is, the page says in a block anywhere in it, with the fields of the
 Without the block, the name comes from the file's name and the title from `<title>`. Pictures and other files are published with the page when they lie in its folder or below it and the page names them by a relative path. A library from the web loads only from an origin `network` lists. Change the file and publish it again for the next version.
 
 ## Start from the template
+
+Use the controls of `src/novogent/ui` for what they do: `Button` and `IconButton`, `Field` with `Input` or `Textarea`, `Segmented` for two to five choices, `Select` for a longer list, `Switch`, `SearchField`, `FilterPills`, the menus and `Skeleton` while something loads. Put groups in a `card` on the grey ground and take colours and text sizes from the classes the starting screen uses (`text-ink-2`, `bg-fill-1`, `text-subhead`). Draw a control of your own only when none of these does the job.
 
 Copy the template folder whole into a folder of the working folder, such as `apps/customer-list`, with the terminal: `cp -R <guide>/assets/app apps/customer-list`, where `<guide>` is the guide skill's directory, which Hermes names after the guide as `[Skill directory: …]` and skill_view of `novogent:guide` returns as `skill_dir`. It is a Vite, React and TypeScript project with the bridge typed (`src/novogent.d.ts`), a starting screen (`src/main.tsx`) and Novogent's own controls and design (`src/novogent/`). If the terminal cannot reach that folder, read each file of `assets/app/` with skill_view (name `novogent:guide`, file_path such as `assets/app/src/novogent/ui/button.tsx`; the skill's file list names them all) and write it into the app's folder unchanged. Then:
 

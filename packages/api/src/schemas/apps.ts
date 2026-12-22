@@ -355,7 +355,9 @@ export const publishAppInputSchema = z
       .describe("The app's folder in the working folder, holding novogent-app.json and its build."),
     page: appPageFileSchema
       .optional()
-      .describe("Or one HTML file in the working folder, published as an app with no build."),
+      .describe(
+        "Or a live page people already use, one HTML file published as it stands. A new app is built from the guide's app template instead, for Novogent's own controls.",
+      ),
   })
   .refine(({ folder, page }) => (folder === undefined) !== (page === undefined), {
     message: "Name the app's folder or its page, one of the two",
