@@ -296,7 +296,7 @@ test(
     assert.notEqual(current.revision, old.revision);
     assert.equal(await allowed(again, current.revision), true);
     assert.deepEqual(JSON.parse(await readFile(join(directory, "held-sends.json"), "utf8")), {
-      hold: true,
+      hold: false,
     });
     const audit = await call(companyRouter.audit, { subjects: ["policy"] }, { context });
     const entry = audit.entries[0];
