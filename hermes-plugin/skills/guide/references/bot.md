@@ -22,20 +22,20 @@ When no role fits, or the job is a small part of one, make the Bot from nothing 
 
 Read `bots.list`. Use `home: "primary"` for the main computer. For another online computer use its `machine.id`. A free profile name on one computer may already be taken on another. After an interruption retry the same draft, profile name and computer. Never redirect a failed request to another computer.
 
-| What               | How                                                                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Profile name       | Choose a free `profileName` on that installation using lowercase letters, digits and hyphens.                                                    |
-| Name               | A short first name people remember; not one another Bot uses.                                                                                    |
-| Title              | What it does in a few words, in the people's language.                                                                                           |
-| What it keeps      | The records, files, folders, accounts and areas it looks after, one per line. Nothing another Bot keeps.                                         |
-| Whom it reports to | The lead of its team, a Bot or a person, or the main Bot when no team fits.                                                                      |
-| Tools              | Only what the job uses. Read `abilities.tools` for the names; a Bot that never browses or runs commands has no use for those tools.              |
-| Connections, keys  | Its connections to the services the job uses, and the keys its scripts read.                                                                     |
-| Know-how           | The skills it starts with. See "Its know-how".                                                                                                   |
-| How it answers     | A tone, a length and rules for its answers, when the job or the people ask for one. See "How it answers".                                        |
-| Routines           | What it does on its own, at a time. See "Routines".                                                                                              |
-| Hermes settings    | Only those the job needs changed, with `hermesSettings.set`. It refuses guarded ones and secrets, and names the action that owns the rest.       |
-| First task         | A small, real piece of its job, done in its first hour, that proves it can do the job: a first draft, a first list, a first check of an account. |
+| What               | How                                                                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Profile name       | Choose a free `profileName` on that installation using lowercase letters, digits and hyphens.                                                                    |
+| Name               | A short first name people remember; not one another Bot uses.                                                                                                    |
+| Title              | What it does in a few words, in the people's language.                                                                                                           |
+| What it keeps      | The records, files, folders, accounts and areas it looks after, one per line. Nothing another Bot keeps.                                                         |
+| Whom it reports to | The lead of its team, a Bot or a person, or the main Bot when no team fits.                                                                                      |
+| Tools              | Only what the job uses. Read `abilities.tools` for the names; a Bot that never browses or runs commands has no use for those tools.                              |
+| Connections, keys  | Its connections to the services the job uses, and the keys its scripts read.                                                                                     |
+| Know-how           | The skills it starts with. See "Its know-how".                                                                                                                   |
+| How it answers     | A tone, a length and rules for its answers, when the job or the people ask for one. See "How it answers".                                                        |
+| Routines           | What it does on its own, at a time. See "Routines".                                                                                                              |
+| Hermes settings    | Only those the job needs changed, with `hermesSettings.set`. It takes a short list from a Bot, and refuses any other with the reason or the action that owns it. |
+| First task         | A small, real piece of its job, done in its first hour, that proves it can do the job: a first draft, a first list, a first check of an account.                 |
 
 ## Steps
 
@@ -88,5 +88,6 @@ This is a setting of its own (`answerStyle`, in `set_up_bot` `answer_style`), so
 - Give each routine an instruction a fresh session understands alone: what to read, what to do, what to hand on and what its result is.
 - Its result goes where someone acts on it: a card in the Bot's chat (`card`) by default, only the list of runs (`list`) for a routine nobody reads each time.
 - When a run matters only when something changed (a new message, a stock below its limit, a goal number to report), give it a check: a file of the working folder (`.py`, `.js`, `.mjs` or `.sh`) that runs first. Its output is handed to the Bot, and a last line of `{"wakeAgent": false}` ends the run without waking the Bot, so a run with nothing to do costs no model use.
+- `routines.setCheck` sets the check, only in an owner's turn and only while your commands run on the server. The file lies in a folder of its own inside the working folder, never at its root, with only what it loads. When a program there changes, the check stops until it is set again. Data it keeps there (`.json`, `.csv`, `.txt` and the like) may change. A Node check's packages go in that folder.
 - A goal's number: a routine that reads the number where it comes from, writes it to the goal's file in the working folder and reports it with `report_metric`, as often as the number changes, and no more.
 - Set no routine for something that happens once; a card does that.

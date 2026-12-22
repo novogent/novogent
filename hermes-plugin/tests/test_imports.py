@@ -22,6 +22,7 @@ HERMES_PROVIDES = {
     "hermes_yaml",
     "persistence_assembly",
     "plugins",
+    "psutil",
     "pydantic",
     "speech",
     "terminal_backends",

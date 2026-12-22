@@ -31,7 +31,7 @@ overdue-invoices/
     overdue.py     lists unpaid invoices from the accounting service's API
 ```
 
-- Write your own with `skill_manage`, its files included. Write one for another Bot with `abilities.createSkill`, its scripts and references in `files`, and change it with `abilities.saveSkill`, its `files` and `remove`, and the `version` that `abilities.skill` gave you; `abilities.skillFile` reads one of its files. Hermes scans each file and takes the whole change or none of it.
+- Write your own with `skill_manage`, its files included. Write one for another Bot with `abilities.createSkill`, its scripts and references in `files`, and change it with `abilities.saveSkill`, its `files` and `remove`, and the `version` that `abilities.skill` gave you; `abilities.skillFile` reads one of its files with that same `version`. Hermes scans each file and takes the whole change or none of it.
 
 This is how Novogent recommends writing a skill, not a rule: when the company works another way, follow it.
 
@@ -40,7 +40,7 @@ This is how Novogent recommends writing a skill, not a rule: when the company wo
 A skill is never copied. It is one folder, and each Bot uses it or not.
 
 - A new skill is yours alone.
-- When another Bot needs it too, `abilities.shareSkill` turns it on for the Bots you name. From then on it is the company's, in the working folder's `skills/` folder, and a change to it reaches every Bot that uses it. Change it only when the change holds for all of them.
+- When another Bot needs it too, `abilities.shareSkill` turns it on for the Bots you name; it takes the `version` that `abilities.skill` gave you. From then on it is the company's, in the working folder's `skills/` folder, and a change to it reaches every Bot that uses it. Only an owner changes it, so change it in an owner's turn, and only when the change holds for all of them. Change it with `skill_manage` or `abilities.saveSkill`; your tools for writing files are refused in that folder.
 - `abilities.setSkill` says when one Bot uses it: `off`, `needed` (it opens the skill when the work fits the description) or `always` (the whole text is in every conversation). `always` costs its length on every turn, so keep it for a few short rules people want in all of a Bot's work.
 - `abilities.setSkillForNewBots` says whether a Bot made later starts with it.
 

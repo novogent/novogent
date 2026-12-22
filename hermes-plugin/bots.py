@@ -4,19 +4,30 @@ Novogent makes such a Bot with setup instructions as its SOUL. Once the person a
 proposes, it calls `set_up_bot`, which gives the profile its name, title, instructions and way of
 answering; the rest of its setup (tools, routines, its directory entry) follows references/setup.md of
 Novogent's guide.
+
+A Bot's instructions steer everyone's conversations with it, so the Novogent server makes this change
+as it makes one from the Bot's page: only for a person who may manage the Bot, with the earlier texts
+in the change log, where a person puts them back.
 """
 
 import json
-import os
-import shutil
-import subprocess
-from pathlib import Path
 
-from . import style
+from . import api, company, files, style
 
 NAME_MAX = 40
 TITLE_MAX = 80
 INSTRUCTIONS_MAX = 20_000
+MAIN_BOT = "The main Bot changes on its page in Novogent, not with this tool."
+UNCHANGED = "You were not set up and nothing about you changed. {reason}"
+UNREACHABLE = "Novogent's server cannot be reached right now, so try again later."
+UNREAD = (
+    "Novogent could not read what you are now. Change yourself with botAdmin.setInstructions and "
+    "botAdmin.setAnswerStyle in run_novogent_action."
+)
+UNNAMED = (
+    "Your instructions are saved, but your name and title could not be. Ask the person to set them on "
+    "your page in Novogent."
+)
 
 SET_UP_BOT = {
     "name": "set_up_bot",
@@ -71,61 +82,56 @@ def _text(args: dict, key: str, limit: int) -> str:
     return value.strip()
 
 
-def set_up(home: Path, args: dict, refresh, keep_style) -> dict:
-    """Writes the profile at `home`; `refresh(profile)` asks its sessions to rebuild their prompt and
-    `keep_style(style)` saves how it answers in its configuration."""
-    if home.parent.name != "profiles":
-        return {"ok": False, "error": "The main Bot changes on its page in Novogent, not with this tool."}
+def _wanted(args: dict) -> dict:
+    """The fields of `botAdmin.update` the call gives; raises ValueError with what does not fit."""
+    chosen = style.checked(args["answer_style"]) if args.get("answer_style") else None
+    return {
+        "name": _text(args, "name", NAME_MAX),
+        "role": _text(args, "title", TITLE_MAX),
+        "soul": f"{_text(args, 'instructions', INSTRUCTIONS_MAX)}\n"[:INSTRUCTIONS_MAX],
+        **({"answerStyle": {**chosen, "tone": chosen["tone"] or None, "length": chosen["length"] or None}}
+           if chosen else {}),
+    }
+
+
+def _refused(reason: str) -> dict:
+    return {"ok": False, "error": UNCHANGED.format(reason=reason)}
+
+
+def set_up(root, profile: str, args: dict, call) -> dict:
+    """Has the server give the Bot at `profile` what `args` says; `call` is the channel to it."""
+    if profile == "default":
+        return {"ok": False, "error": MAIN_BOT}
     try:
-        name = _text(args, "name", NAME_MAX)
-        title = _text(args, "title", TITLE_MAX)
-        instructions = _text(args, "instructions", INSTRUCTIONS_MAX)
-        chosen = style.checked(args["answer_style"]) if args.get("answer_style") else None
+        wanted = _wanted(args)
     except ValueError as error:
-        return {"ok": False, "error": str(error)}
-    from hermes_cli.profiles import write_profile_meta
+        return _refused(f"{error}.")
+    bot_id = files.workspace_for(root, profile)[0]
+    if not bot_id:
+        return _refused(UNREACHABLE)
 
-    if chosen:
-        keep_style(chosen)
-    (home / "SOUL.md").write_text(instructions + "\n", encoding="utf-8")
-    write_profile_meta(home, display_name=name, description=title, description_auto=False)
-    # The chat replays the prompt it stored at its start; the refresh makes its next turn the new Bot.
-    refresh(home.name)
-    return {"ok": True, "name": name, "title": title}
+    def run(action: str, given: dict) -> dict:
+        return api.run(root, profile, {"action": action, "input": {"botId": bot_id, **given}}, None, call)
 
-
-def _hermes() -> list[str]:
-    import hermes_constants
-
-    launcher = Path(hermes_constants.__file__).resolve().parent / ".hermes" / "bin" / "hermes"
-    if launcher.is_file():
-        return [str(launcher)]
-    found = shutil.which("hermes")
-    if found is None:
-        raise RuntimeError("the hermes command is not installed")
-    return [found]
-
-
-def refresh_prompts(profile: str) -> None:
-    """Hermes's own `sessions refresh-prompts`, the path it offers while the gateway runs."""
-    subprocess.run(
-        [*_hermes(), "-p", profile, "sessions", "refresh-prompts", "--json"],
-        check=True,
-        capture_output=True,
-        timeout=60,
-        env=dict(os.environ),
-    )
+    held = run("botAdmin.get", {})
+    if held.get("ok") is not True:
+        return _refused(str(held.get("error") or UNREACHABLE))
+    try:
+        look = held["result"]["result"]["bot"]
+        kept = {"hue": look["hue"], "template": look["template"]}
+    except (KeyError, TypeError):
+        return _refused(UNREAD)
+    saved = run("botAdmin.update", {**kept, **wanted})
+    if saved.get("ok") is not True:
+        return _refused(str(saved.get("error") or UNREACHABLE))
+    if (saved.get("result") or {}).get("result", {}).get("look") == "unavailable":
+        return {"ok": False, "error": UNNAMED}
+    return {"ok": True, "name": wanted["name"], "title": wanted["role"]}
 
 
-def setting_up(keep_style):
-    """The `set_up_bot` handler, which saves the Bot's way of answering with `keep_style`."""
-
-    def set_up_bot(args: dict, **_kwargs) -> str:
-        from hermes_constants import get_hermes_home
-
-        try:
-            return json.dumps(set_up(get_hermes_home(), args, refresh_prompts, keep_style))
-        except (OSError, subprocess.SubprocessError, RuntimeError) as error:
-            return json.dumps({"ok": False, "error": f"Setting up failed: {error}"})
-
-    return set_up_bot
+def set_up_bot(args: dict, **_kwargs) -> str:
+    """The `set_up_bot` handler."""
+    try:
+        return json.dumps(set_up(company._root(), company._profile(), args, company.call_server))
+    except (OSError, ValueError) as error:
+        return json.dumps(_refused(f"Setting up failed: {error}"))

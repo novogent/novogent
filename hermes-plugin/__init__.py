@@ -1,7 +1,7 @@
 """Novogent's Hermes plugin: backend routes (dashboard/plugin_api.py) and the tools Bots use."""
 
 from . import actions, api, approvals, bots, budget, chat, company, computer, facts, guide, reactions, replies, sends, snapshots, style, teammates, voice
-from . import apart, authority, messages, notes, own_notes, reach, readings, rules, scan_requests, secret_requests, standing, turns, work
+from . import apart, authority, connections, messages, notes, own_notes, reach, readings, rules, scan_requests, secret_requests, standing, turns, work
 
 
 def register(ctx):
@@ -10,7 +10,7 @@ def register(ctx):
         name="set_up_bot",
         toolset="novogent",
         schema=bots.SET_UP_BOT,
-        handler=bots.setting_up(lambda chosen: ctx.set_config(style.KEY, chosen)),
+        handler=bots.set_up_bot,
     )
     ctx.register_tool(
         name="ask_to_take_over",
@@ -103,6 +103,8 @@ def register(ctx):
     ctx.register_hook("post_tool_call", work.record)
     # A message to another Bot needs the owner's link and a person who may talk with that Bot.
     ctx.register_hook("pre_tool_call", messages.gate)
+    # A connection is a web address, never a program Hermes would start on the server.
+    ctx.register_hook("pre_tool_call", connections.gate)
     # What one person said to a Bot several people work with stays out of the others' sessions.
     ctx.register_hook("pre_tool_call", apart.gate(ctx.get_config))
     # What an owner turned off in conversations stays closed there and open to routines and cards.

@@ -6,15 +6,19 @@ provider loads it by file path from the synthetic namespace Hermes loads provide
 """
 
 import hashlib
+import http.client
 import json
 import re
 import sys
+import time
 import types
 import urllib.error
 import urllib.request
 from contextvars import ContextVar
 from pathlib import Path
 from uuid import UUID, uuid4
+
+import psutil
 
 CHANNEL_FILE = "server.json"
 TIMEOUT_S = 15
@@ -38,7 +42,53 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
 
 
-_direct = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+def _answers(pid, port: int, caller: tuple[str, int], timeout: float) -> bool:
+    """Whether process `pid`, one of this user's, holds the other end of the connection `caller` made.
+
+    A server that was killed leaves its file, and any user of this machine could then listen on its
+    port. The system says who took the connection, so nothing is sent to anybody else.
+    """
+    if type(pid) is not int:
+        return False
+    deadline = time.monotonic() + timeout
+    try:
+        server = psutil.Process(pid)
+        if server.username() != psutil.Process().username():
+            return False
+        while True:
+            held = [each for each in server.net_connections("tcp") if each.laddr and each.laddr.port == port]
+            # A server that listens on IPv6 as well sees the caller as `::ffff:127.0.0.1`.
+            if any(each.raddr and (each.raddr.ip.rpartition(":")[2], each.raddr.port) == caller for each in held):
+                return True
+            listens = any(each.status == psutil.CONN_LISTEN for each in held)
+            if not listens or time.monotonic() > deadline:
+                return False
+            # It listens and has not taken the connection yet.
+            time.sleep(0.005)
+    except (psutil.Error, OSError, ValueError, OverflowError):
+        return False
+
+
+class _ServerConnection(http.client.HTTPConnection):
+    """A connection that carries nothing until the server's own process has taken it."""
+
+    def __init__(self, *args, pid, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._pid = pid
+
+    def connect(self):
+        super().connect()
+        if not _answers(self._pid, self.port, self.sock.getsockname()[:2], self.timeout):
+            self.close()
+            raise ConnectionRefusedError("Another process listens on the server's port")
+
+
+class _ToServer(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_ServerConnection, req, pid=req.server_pid)
+
+
+_direct = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect(), _ToServer())
 
 
 def decision_call(tool_name, args, next_call, session_id="", turn_id="", tool_call_id="", **_kwargs):
@@ -61,7 +111,8 @@ def _event_id(profile: str, name: str, session: str | None) -> str:
 
 
 def is_open(root: Path) -> bool:
-    """Whether a Novogent server runs beside this Hermes; it takes its address away as it stops."""
+    """Whether a Novogent server runs beside this Hermes; it takes its address away as it stops.
+    One that was killed leaves it, and its Bots' work stays guarded until a server runs again."""
     return (root / "novogent" / CHANNEL_FILE).exists()
 
 
@@ -86,7 +137,7 @@ def call_server(
     tool's own call has all three from the middleware."""
     try:
         channel = json.loads((root / "novogent" / CHANNEL_FILE).read_text(encoding="utf-8"))
-        url, token = channel["url"], channel["token"]
+        url, token, pid = channel["url"], channel["token"], channel["pid"]
     except (OSError, ValueError, KeyError, TypeError):
         return {"ok": False, "error": UNREACHABLE}
     origin = re.fullmatch(r"http://127\.0\.0\.1:([1-9][0-9]{0,4})", url) if isinstance(url, str) else None
@@ -114,6 +165,7 @@ def call_server(
         headers={"content-type": "application/json", "authorization": f"Bearer {token}"},
         method="POST",
     )
+    request.server_pid = pid
     try:
         with opener(request, timeout=timeout) as response:
             return json.loads(response.read())

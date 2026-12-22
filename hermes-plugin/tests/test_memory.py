@@ -62,7 +62,7 @@ class MemoryTest(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp())
         (self.root / "novogent").mkdir()
         (self.root / "novogent" / "server.json").write_text(
-            json.dumps({"url": "http://127.0.0.1:5731", "token": TOKEN})
+            json.dumps({"url": "http://127.0.0.1:5731", "token": TOKEN, "pid": os.getpid()})
         )
         self.home = self.root / "profiles" / "ada"
         self.home.mkdir(parents=True)

@@ -18,6 +18,7 @@ import secrets
 import shutil
 import subprocess
 import time
+import unicodedata
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterator, Optional
 
@@ -46,7 +47,16 @@ CONTENT_SECONDS = 20
 SNIPPET_MAX = 400
 # Names Hermes's own writes refuse too: an env file holds secrets, `.git` is the repository itself.
 _REFUSED_NAME = re.compile(r"^\.env(\..*)?$", re.IGNORECASE)
+# The spellings of `.git` that macOS and Windows disks open as the same entry.
+_GIT_NAME = re.compile(r"^(\.git|git~1)[ .]*(:.*)?$", re.IGNORECASE)
+_GIT_IGNORED = re.compile("[\u200c-\u200f\u202a-\u202e\u2060\u206a-\u206f\ufeff]")
 _ID = re.compile(r"^[0-9a-f]{24}$")
+# Files Hermes reads to a Bot as instructions once it opens anything beside them. The same list as in
+# packages/api/src/files/upload-names.ts (tests/test_files.py compares them).
+_INSTRUCTIONS = frozenset({
+    "agents.override.md", "agents.md", "claude.md", ".cursorrules", ".hermes.md", "hermes.md",
+})
+_NAME_END = re.compile("[\\s.\ufeff]+$")
 
 router = APIRouter()
 
@@ -114,21 +124,42 @@ def _named(rel: str) -> tuple[Path, Path]:
     return path, root
 
 
+def _is_git(name: str) -> bool:
+    """Whether a name is a repository's own folder, however a disk lets it be written."""
+    return bool(_GIT_NAME.match(_GIT_IGNORED.sub("", name)))
+
+
+def _holds_sent_files(parent: PurePosixPath) -> bool:
+    """Whether a folder keeps what people sent, `attachments` or `bots/<bot>/uploads`, or lies in one."""
+    # Compared folded: a disk that ignores letter case opens the folder by any spelling.
+    names = [part.casefold() for part in parent.parts]
+    return names[:1] == ["attachments"] or (names[:1] == ["bots"] and names[2:3] == ["uploads"])
+
+
+def _kept_name(name: str) -> str:
+    """The name a sent file is kept under, `uploadName` of the server: `.txt` behind an instruction file's."""
+    folded = unicodedata.normalize("NFKC", name).upper().lower()
+    return f"{name}.txt" if _NAME_END.sub("", folded) in _INSTRUCTIONS else name
+
+
 def _writable(rel: str) -> tuple[Path, Path]:
-    """Where a new entry named by `rel` would go: its real parent folder inside the folder."""
+    """Where a new entry named by `rel` goes: its real parent folder inside the folder, and in one
+    that keeps what people sent, a name no Bot reads as its instructions."""
     root = _root()
     parts = _parts(rel)
     if not parts:
         raise HTTPException(status_code=400, detail="The working folder itself cannot be written")
-    if any(part == ".git" for part in parts) or _REFUSED_NAME.match(parts[-1]):
+    if any(map(_is_git, parts)) or _REFUSED_NAME.match(parts[-1]):
         raise HTTPException(status_code=403, detail="That name is not allowed")
     try:
         parent = root.joinpath(*parts[:-1]).resolve(strict=True)
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="The folder does not exist")
-    if not _under(root, parent) or not parent.is_dir():
+    # A link can lead into a repository's folder under another name.
+    if not _under(root, parent) or not parent.is_dir() or any(map(_is_git, parent.relative_to(root).parts)):
         raise HTTPException(status_code=403, detail="Path outside the working folder")
-    return parent / parts[-1], root
+    sent = _holds_sent_files(PurePosixPath(_relative(root, parent)))
+    return parent / (_kept_name(parts[-1]) if sent else parts[-1]), root
 
 
 def _relative(root: Path, path: Path) -> str:
@@ -269,7 +300,7 @@ def search(q: str, limit: int = SEARCH_LIMIT, inside: bool = False, under: str =
     deadline = time.monotonic() + CONTENT_SECONDS
     truncated = False
     for folder, dirs, files in os.walk(start, followlinks=False):
-        dirs[:] = sorted(d for d in dirs if d != ".git")
+        dirs[:] = sorted(d for d in dirs if not _is_git(d))
         for name in sorted(files) if inside else sorted(dirs) + sorted(files):
             scanned += 1
             if scanned > SEARCH_SCAN_MAX:
@@ -357,7 +388,7 @@ def find(
         for folder, dirs, names in os.walk(start, followlinks=False):
             base = Path(folder)
             dirs[:] = [
-                d for d in dirs if d != ".git" and not _is_local_sensitive_path(base / d, stores, str(base / d))
+                d for d in dirs if not _is_git(d) and not _is_local_sensitive_path(base / d, stores, str(base / d))
             ]
             for name in names:
                 state["scanned"] += 1
@@ -402,7 +433,7 @@ def move(payload: Move) -> dict:
     source, root = _named(payload.source)
     if source == root:
         raise HTTPException(status_code=400, detail="The working folder itself cannot be moved")
-    if _REFUSED_NAME.match(source.name):
+    if _REFUSED_NAME.match(source.name) or any(map(_is_git, source.relative_to(root).parts)):
         raise HTTPException(status_code=403, detail="That file is not moved here")
     target, _ = _writable(payload.to)
     if target == source:
@@ -429,10 +460,13 @@ def trash(payload: Trashed) -> dict:
     _purge(bin_, TRASH_KEEP_SECS)
     trash_id = secrets.token_hex(12)
     slot = bin_ / trash_id
-    slot.mkdir()
+    # The entry gets a folder of its own, so a link called meta.json never takes the record's place.
+    (slot / "item").mkdir(parents=True)
     rel = _relative(root, source)
-    shutil.move(str(source), str(slot / source.name))
-    (slot / "meta.json").write_text(json.dumps({"path": rel, "name": source.name, "at": time.time()}))
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    with os.fdopen(os.open(slot / "meta.json", flags, 0o600), "w", encoding="utf-8") as record:
+        json.dump({"path": rel}, record)
+    shutil.move(str(source), str(slot / "item" / source.name))
     os.utime(slot)
     return {"id": trash_id, "path": rel}
 
@@ -448,11 +482,11 @@ def restore(payload: Restore) -> dict:
         raise HTTPException(status_code=400, detail="Not a trash id")
     slot = _state("trash") / payload.id
     try:
-        meta = json.loads((slot / "meta.json").read_text())
-    except (FileNotFoundError, ValueError):
+        path = json.loads((slot / "meta.json").read_text(encoding="utf-8"))["path"]
+        [item] = (slot / "item").iterdir()
+    except (OSError, ValueError, KeyError, TypeError):
         raise HTTPException(status_code=404, detail="Nothing to bring back")
-    item = slot / str(meta["name"])
-    parts = _parts(str(meta["path"]))
+    parts = _parts(path)
     root = _root()
     parent = root
     for part in parts[:-1]:
@@ -565,12 +599,43 @@ def raw(path: str) -> FileResponse:
     return FileResponse(str(real), media_type="application/octet-stream", filename=real.name)
 
 
-def _git(root: Path, *args: str) -> Optional[str]:
+def _repository(folder: Path, root: Path) -> Optional[Path]:
+    """The folder between `folder` and the working folder whose own `.git` folder holds its history.
+
+    A `.git` that is a link or a file, or one that names another repository's folder, points
+    wherever its writer likes, so nothing is read through it.
+    """
+    for where in (folder, *folder.parents):
+        git = where / ".git"
+        if git.is_symlink() or git.exists():
+            own = git.is_dir() and not git.is_symlink() and not (git / "commondir").exists()
+            return where if own else None
+        if where == root:
+            return None
+    return None
+
+
+def _git(repository: Path, *args: str) -> Optional[str]:
+    """A git command's output. Everyone who may write in the folder may have written the repository's
+    own configuration, so git runs with every program it could name there switched off."""
+    from hermes_cli._subprocess_compat import harden_git_argv, workspace_git
+
+    base = {
+        **os.environ,
+        "GIT_ALLOW_PROTOCOL": "",
+        "GIT_CEILING_DIRECTORIES": str(repository.parent),
+        "GIT_OPTIONAL_LOCKS": "0",
+    }
     try:
+        guarded = workspace_git(repository, base)
+        if guarded is None:
+            return None
         done = subprocess.run(
-            ["git", "-C", str(root), *args], capture_output=True, text=True, timeout=15, check=False,
+            [guarded.git, "--no-pager", "-c", "safe.bareRepository=explicit", *harden_git_argv(args)],
+            capture_output=True, text=True, timeout=15, check=False, cwd=repository,
+            env=guarded.env, stdin=subprocess.DEVNULL,
         )
-    except (OSError, subprocess.TimeoutExpired):
+    except (OSError, ValueError, subprocess.SubprocessError):
         return None
     return done.stdout if done.returncode == 0 else None
 
@@ -579,16 +644,17 @@ def _git(root: Path, *args: str) -> Optional[str]:
 def history(path: str, limit: int = 30) -> dict:
     """The commits that changed an entry, newest first, when it is in a git repository.
 
-    Git runs in the entry's own folder, so a project folder kept in git inside the working folder
-    has its history as well as a working folder that is one repository.
+    The nearest repository counts, so a project folder kept in git inside the working folder has its
+    history as well as a working folder that is one repository.
     """
-    real, _root = _existing(path)
-    where, name = (real, ".") if real.is_dir() else (real.parent, real.name)
-    if _git(where, "rev-parse", "--is-inside-work-tree") is None:
+    real, root = _existing(path)
+    repository = _repository(real if real.is_dir() else real.parent, root)
+    if repository is None or _git(repository, "rev-parse", "--is-inside-work-tree") is None:
         return {"repository": False, "commits": []}
     limit = max(1, min(limit, HISTORY_LIMIT))
     follow = ["--follow"] if real.is_file() else []
-    out = _git(where, "log", f"-n{limit}", *follow, "--format=%H%x1f%at%x1f%an%x1f%s", "--", name)
+    name = real.relative_to(repository).as_posix()
+    out = _git(repository, "log", f"-n{limit}", *follow, "--format=%H%x1f%at%x1f%an%x1f%s", "--", name)
     commits = []
     for line in (out or "").splitlines():
         fields = line.split("\x1f")

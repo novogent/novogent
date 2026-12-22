@@ -61,6 +61,25 @@ class FactsTest(unittest.TestCase):
             ["## Who keeps what\n- Bora: invoices", "# Company goals\n- goal-1"],
         )
 
+    def test_a_conversation_from_a_messaging_app_is_told_neither_directory_nor_goals(self):
+        from gateway.session_context import clear_session_vars, set_session_vars
+
+        self.write("workspace.json", json.dumps({"root": "/srv/acme/work", "botIds": {"ada": ADA}}))
+        self.write("roles.json", json.dumps({ADA: "You report to Deniz."}))
+        self.write("directory.md", "## Who keeps what\n- Bora: invoices")
+        self.write("goals.md", "# Company goals\n- goal-1")
+        told = {}
+        for platform in ("telegram", "desktop"):
+            tokens = set_session_vars(platform=platform)
+            try:
+                told[platform] = facts.render(self.root, "ada")
+            finally:
+                clear_session_vars(tokens)
+            self.assertIn("You report to Deniz.", told[platform])
+        for text in ("invoices", "goal-1"):
+            self.assertNotIn(text, told["telegram"])
+            self.assertIn(text, told["desktop"])
+
     def test_facts_are_told_once_and_again_only_when_they_change(self):
         history = []
         self.write("goals.md", "# Company goals\n- old")

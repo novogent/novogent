@@ -3,6 +3,9 @@
 import json
 import os
 import runpy
+import socket
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -68,6 +71,7 @@ class Server:
 class CompanyTest(unittest.TestCase):
     def setUp(self):
         self.root = self.new_root()
+        self.group_title = self.enterContext(mock.patch.object(company, "_group_title", return_value=None))
 
     def new_root(self):
         folder = tempfile.TemporaryDirectory()
@@ -78,7 +82,7 @@ class CompanyTest(unittest.TestCase):
 
     def channel(self, url, token=TOKEN, root=None):
         file = (root or self.root) / "novogent" / "server.json"
-        file.write_text(json.dumps({"url": url, "token": token}))
+        file.write_text(json.dumps({"url": url, "token": token, "pid": os.getpid()}))
 
     def test_a_file_for_every_bot_is_empty_before_the_server_wrote_it(self):
         self.assertEqual(company.read_text(self.root, company.POLICY_FILE), "")
@@ -143,6 +147,19 @@ class CompanyTest(unittest.TestCase):
             else:
                 self.assertEqual(UUID(body["event_id"]).version, 4)
 
+    def test_what_a_bot_raises_in_a_group_names_the_group_or_is_not_sent(self):
+        server = Server()
+        self.addCleanup(server.close)
+        self.channel(server.origin)
+        self.group_title.return_value = "Group: r1"
+        company.call_server(self.root, "escalate", "ada", {}, session="seat")
+        company.call_server(self.root, "report_metric", "ada", {}, session="seat")
+        self.assertEqual([body.get("session_title") for _, _, body in server.calls], ["Group: r1", None])
+        self.group_title.side_effect = OSError
+        answer = company.call_server(self.root, "hold_send", "ada", {}, session="seat")
+        self.assertEqual(answer, {"ok": False, "error": company.UNPLACED})
+        self.assertEqual(len(server.calls), 2)
+
     def test_only_a_replay_of_the_same_hermes_call_reuses_its_event(self):
         self.assertIn(module("turns").tool_call, registrations().middleware["tool_execution"])
         server = Server()
@@ -194,6 +211,28 @@ class CompanyTest(unittest.TestCase):
         answer = company.call_server(self.root, "record_decision", "ada", {"title": "x"})
         self.assertEqual(answer, {"ok": False, "error": company.UNREACHABLE})
 
+    def test_whoever_listens_on_the_servers_port_in_its_place_is_sent_nothing(self):
+        listener = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(listener.close)
+        ended = subprocess.Popen([sys.executable, "-c", ""])
+        ended.wait()
+        # The server's own process, still there after it lost its port.
+        running = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE)
+        self.addCleanup(running.communicate)
+        origin = f"http://127.0.0.1:{listener.getsockname()[1]}"
+        for pid in (ended.pid, running.pid, 1, None, 0, -1, "1"):
+            with self.subTest(pid=pid):
+                (self.root / "novogent" / "server.json").write_text(
+                    json.dumps({"url": origin, "token": TOKEN, "pid": pid})
+                )
+                answer = company.call_server(self.root, "record_decision", "ada", {})
+                self.assertEqual(answer, {"ok": False, "error": company.UNREACHABLE})
+                caller, _ = listener.accept()
+                with caller:
+                    self.assertEqual(caller.recv(1), b"")
+        # Its Bots stay under the company's rules meanwhile.
+        self.assertTrue(company.is_open(self.root))
+
     def test_only_the_exact_loopback_origin_and_a_valid_grant_reach_the_opener(self):
         def unexpected(*_args, **_kwargs):
             self.fail("An invalid channel reached the HTTP client")
@@ -213,7 +252,7 @@ class CompanyTest(unittest.TestCase):
                 self.channel(origin)
                 refused()
         url = base + "5731"
-        (self.root / "novogent" / "server.json").write_text(json.dumps({"url": url}))
+        (self.root / "novogent" / "server.json").write_text(json.dumps({"url": url, "pid": os.getpid()}))
         refused()
         for token in (None, 42, "", TOKEN[:-1], TOKEN + "A", TOKEN[:-1] + " ", TOKEN[:-1] + "+", TOKEN + "\n"):
             self.channel(url, token)
@@ -260,13 +299,16 @@ class CompanyTest(unittest.TestCase):
         self.assertEqual(parameters["required"], ["title"])
         self.assertFalse(parameters["additionalProperties"])
 
-    def test_an_escalation_needs_its_options_recommendation_cost_silence_default_and_deadline(self):
+    def test_an_escalation_needs_its_title_cost_and_deadline(self):
         parameters = company.ESCALATE["parameters"]
         self.assertEqual(
             set(parameters["required"]),
-            {"title", "options", "recommendation", "cost_of_waiting", "silence_default", "deadline_minutes"},
+            {"title", "cost_of_waiting", "deadline_minutes"},
         )
         self.assertEqual(parameters["properties"]["options"]["minItems"], 2)
+        # The call an owner may allow reaches the server only through these two.
+        self.assertEqual(parameters["properties"]["action"]["maxLength"], 100)
+        self.assertEqual(parameters["properties"]["input"]["type"], "object")
         self.assertFalse(parameters["additionalProperties"])
         self.assertEqual(company.FIND_PRECEDENT["parameters"]["required"], ["query"])
 

@@ -63,4 +63,4 @@ The note lists the rules strongest first: where two conflict, the one higher up 
 
 - It changed since you read it: read it again, then save on the new text.
 - No room: shorten or join rules, or give the long one `readWhen`.
-- A binding rule: only whoever answers for it changes it, an owner for everyone's, the lead for a team's. Say so, and for everyone's ask the owners with `escalate` and `for_owner` true when the person wants it changed.
+- A binding rule: only whoever answers for it changes it, an owner for everyone's, the lead for a team's. Say so, and for everyone's ask the owners with `escalate`, `for_owner` true and the save as `action` and `input` when the person wants it changed.

@@ -13,6 +13,9 @@ WITHDRAWN = (
     "The person this work runs for may no longer give this Bot work, so it stops here. Someone who "
     "may saves the routine or card again to take it over."
 )
+CHAT_WITHDRAWN = (
+    "The person this conversation belongs to may no longer talk with this Bot, so it stops here."
+)
 
 
 def _unique(pairs):
@@ -51,13 +54,17 @@ def _policy(root: Path) -> tuple[str, bool] | None:
 
 def gate(session_id="", turn_id="", tool_name="", **_kwargs):
     """A managed home needs a fresh verdict for each call. A home without a grant file asks only
-    about what depends on a person: a tool that acts for one, and a routine's or a card's run."""
+    about what depends on a person: a tool that acts for one, a routine's or a card's run, and a
+    turn as it starts, which a loop or a goal also starts in a conversation nobody may use now."""
+    needed = True
     try:
         root = company._root()
         policy = _policy(root)
         acts = {"acts": True} if tool_name in turns.ACTING else {}
         run = turns.current_run()
-        if policy is None and not ((acts or run) and company.is_open(root)):
+        # Without a grant an ordinary turn goes on while the server is away.
+        needed = bool(policy or acts or run)
+        if policy is None and not ((acts or run or not tool_name) and company.is_open(root)):
             return None
         answer = company.call_server(
             root, "check_authority", company._profile(),
@@ -67,11 +74,11 @@ def gate(session_id="", turn_id="", tool_name="", **_kwargs):
         )
         match answer:
             case {"ok": True, "result": {"allowed": False, "withdrawn": True}}:
-                return {"action": "block", "message": WITHDRAWN}
+                return {"action": "block", "message": WITHDRAWN if run else CHAT_WITHDRAWN}
             case {"ok": True, "result": {"allowed": True, **fields}, **extra} if not fields and not extra:
                 if _policy(root) == policy:
                     return None
     except Exception:
         # Hermes skips a pre_llm_call callback that raises. Always return a veto on failure.
         pass
-    return {"action": "block", "message": REFUSAL}
+    return {"action": "block", "message": REFUSAL} if needed else None

@@ -13,7 +13,17 @@ import json
 from pathlib import Path
 
 # computer.py, sends.py and teammates.py reach the channel through this module, UNREACHABLE included.
-from .channel import UNREACHABLE, call_server, is_open
+from . import channel
+from .channel import UNREACHABLE, is_open
+
+# What a Bot raises is for somebody in the conversation it comes from.
+_RAISES = frozenset(
+    {"record_decision", "escalate", "ask_review", "ask_to_take_over", "hold_send", "raise_card"}
+)
+UNPLACED = (
+    "Novogent could not tell which conversation this comes from, so nothing was recorded. Say it in "
+    "your reply here instead."
+)
 
 # Hermes renders the sections of every plugin within 8000 characters in all and leaves out the one that
 # does not fit, so the caps here and in style.py add up to less (tests/test_prompt_budget.py).
@@ -121,7 +131,7 @@ ESCALATE = {
                 "items": {"type": "string", "maxLength": 120},
                 "minItems": 2,
                 "maxItems": 6,
-                "description": "The choices, each in a few words.",
+                "description": "The choices, each in a few words. Leave them, the recommendation and the silence default out with an action: Novogent asks the owner to allow it or not.",
             },
             "recommendation": {
                 "type": "string",
@@ -153,17 +163,19 @@ ESCALATE = {
             "amount": AMOUNT,
             "for_owner": {
                 "type": "boolean",
-                "description": "True when you ask for something only an owner of the installation may allow, such as an install another person asked for: only an owner answers it, and the turn their answer starts runs with that owner's rights.",
+                "description": "True when only an owner of the installation may allow it, such as an install another person asked for. Only an owner answers, and the answer gives you none of their rights, so name the action and its input to have it run.",
+            },
+            "action": {
+                "type": "string",
+                "maxLength": 100,
+                "description": "With for_owner: the one Novogent action to have run, by its name from find_novogent_action. An owner allows it once or not; Novogent then runs it, never you.",
+            },
+            "input": {
+                "type": "object",
+                "description": "The whole input of that action, exactly as it should run.",
             },
         },
-        "required": [
-            "title",
-            "options",
-            "recommendation",
-            "cost_of_waiting",
-            "silence_default",
-            "deadline_minutes",
-        ],
+        "required": ["title", "cost_of_waiting", "deadline_minutes"],
         "additionalProperties": False,
     },
 }
@@ -446,6 +458,32 @@ def _profile() -> str:
     from hermes_cli.profiles import current_profile_name
 
     return current_profile_name("default") or "default"
+
+
+def _group_title(session_id: str) -> str | None:
+    """The title of a Bot's seat in a group (`Group: <room id>`), a hidden session the server knows
+    the group by; None for any other session."""
+    from persistence_assembly import open_persistence, profile_scope
+
+    persistence = open_persistence(profile_scope(), eager=True)
+    try:
+        record = persistence.sessions.get(session_id)
+        return record.title if record is not None and record.source == "bot_room" else None
+    finally:
+        persistence.close()
+
+
+def call_server(root: Path, name: str, profile: str, args: dict, *, session: str | None = None, **more) -> dict:
+    """`channel.call_server`, with the group named for a tool that raises something from its seat."""
+    chat = session or channel.CALL.get()[0]
+    if name in _RAISES and chat:
+        try:
+            title = _group_title(chat)
+        except Exception:
+            return {"ok": False, "error": UNPLACED}
+        if title:
+            more["session_title"] = title
+    return channel.call_server(root, name, profile, args, session=session, **more)
 
 
 def read_text(root: Path, name: str) -> str:

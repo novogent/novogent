@@ -3,20 +3,34 @@
  * Copies Novogent's shared controls (packages/ui) and design tokens into the guide's app template,
  * so an app a Bot builds draws with the controls, type and colours of Novogent's own screens. The
  * template is a project of its own, built outside the workspace, so it gets the files rather than
- * the packages, and the dependency versions the workspace uses.
+ * the packages, and the dependency versions the workspace uses with the lockfile npm makes of them.
  *
  * `pnpm app-kit` writes the copy; `pnpm app-kit:check` fails when it is out of date.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 import { readWorkspace } from "./workspace.mjs";
 
 export const TEMPLATE = "hermes-plugin/skills/guide/assets/app";
 /** The folder of the template that this script owns whole. */
 export const KIT = `${TEMPLATE}/src/novogent`;
+/** What `npm ci` installs an app from: the exact version and checksum of every package. */
+const LOCK = "package-lock.json";
+const REGISTRY = "https://registry.npmjs.org/";
 
 const UI = "packages/ui/src";
 // A toast needs the theme provider of the web app, which an app's frame does not have.
@@ -167,6 +181,38 @@ export function templateManifest(root) {
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
+/** Whether the lockfile `lock` was made for `manifest`, as `npm ci` asks before it installs. */
+export function locks(lock, manifest) {
+  if (lock === null) return false;
+  const asked = ({ name, dependencies, devDependencies }) => ({
+    name,
+    dependencies,
+    devDependencies,
+  });
+  const made = JSON.parse(lock).packages?.[""] ?? {};
+  return isDeepStrictEqual(asked(made), asked(JSON.parse(manifest)));
+}
+
+/**
+ * The lockfile of `manifest`, resolved by npm in a folder of its own, because the workspace's npm
+ * settings are not an app's. The versions `lock` holds stay where the manifest still allows them.
+ */
+function resolveLock(manifest, lock) {
+  const folder = mkdtempSync(join(tmpdir(), "novogent-app-kit-"));
+  try {
+    writeFileSync(join(folder, "package.json"), manifest);
+    if (lock !== null) writeFileSync(join(folder, LOCK), lock);
+    const flags = ["--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"];
+    execFileSync("npm", ["install", ...flags, "--registry", REGISTRY], {
+      cwd: folder,
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+    return readFileSync(join(folder, LOCK), "utf8");
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
 function listed(folder) {
   if (!existsSync(folder)) return [];
   return readdirSync(folder, { recursive: true, withFileTypes: true })
@@ -178,6 +224,8 @@ async function main(root, check) {
   const files = await kitFiles(root);
   const manifestPath = join(root, TEMPLATE, "package.json");
   const manifest = templateManifest(root);
+  const lockPath = join(root, TEMPLATE, LOCK);
+  const lock = existsSync(lockPath) ? readFileSync(lockPath, "utf8") : null;
   const kitFolder = join(root, KIT);
   if (check) {
     const stale = [
@@ -189,6 +237,7 @@ async function main(root, check) {
         .filter((path) => !files.has(path))
         .map((path) => `${KIT}/${path}`),
       ...(readFileSync(manifestPath, "utf8") === manifest ? [] : [`${TEMPLATE}/package.json`]),
+      ...(locks(lock, manifest) ? [] : [`${TEMPLATE}/${LOCK}`]),
     ];
     if (stale.length === 0) {
       console.log(`The app template's kit is current (${files.size} files).`);
@@ -206,6 +255,7 @@ async function main(root, check) {
     writeFileSync(at, text);
   }
   writeFileSync(manifestPath, manifest);
+  if (!locks(lock, manifest)) writeFileSync(lockPath, resolveLock(manifest, lock));
   console.log(`Wrote ${files.size} files to ${KIT} and the template's dependency versions.`);
   return 0;
 }

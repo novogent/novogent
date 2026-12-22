@@ -21,6 +21,10 @@ DELIVERY = (
     "A routine does not post into another Bot's chat or a group. Have the routine ask that Bot with ask_teammate "
     "when it runs, or keep its result with deliver local."
 )
+FAILURES = (
+    "A routine's failures go where its results go, so failure_deliver names no other place and nothing was "
+    "changed. Leave it out, or set it to local to keep failures to the routine's own page."
+)
 
 
 def _recipients(target: str) -> tuple[list[str], list[str]]:
@@ -43,13 +47,16 @@ def _block(message: str) -> dict:
     return {"action": "block", "message": message}
 
 
+def _lane(targets) -> list[str]:
+    listed = targets if isinstance(targets, (list, tuple)) else [targets]
+    return [name for each in listed for part in str(each or "").split(",") if (name := part.strip())]
+
+
 def _posts_elsewhere(args: dict) -> bool:
     """Whether a routine's delivery names another Bot's chat or a group's room."""
     from cron.scheduler_delivery import parse_bot_chat_deliver_token
 
-    targets = args.get("deliver")
-    listed = targets if isinstance(targets, list) else [targets]
-    parts = [part.strip() for each in listed for part in str(each or "").split(",")]
+    parts = _lane(args.get("deliver"))
     names = [parse_bot_chat_deliver_token(part) for part in parts]
     return any(part.lower().startswith("room:") for part in parts) or any(
         name and name.lower() != company._profile() for name in names
@@ -63,7 +70,11 @@ def gate(tool_name="", args=None, session_id="", turn_id="", **_kwargs):
     args = args if isinstance(args, dict) else {}
     try:
         if tool_name == ROUTINES:
-            return _block(DELIVERY) if _posts_elsewhere(args) else None
+            if _posts_elsewhere(args):
+                return _block(DELIVERY)
+            # Novogent keeps a result private by where the routine delivers and reads no second lane.
+            failures = {name.lower() for name in _lane(args.get("failure_deliver"))}
+            return _block(FAILURES) if failures - {"local"} else None
         # Withdrawing one's own message sends nothing; Hermes checks who wrote it.
         if str(args.get("cancel") or "").strip():
             return None

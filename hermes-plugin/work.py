@@ -14,27 +14,35 @@ ROUTINES = "cronjob_manage"
 CARDS = "kanban_create"
 LINKS = "kanban_link"
 REVIEW = "kanban_request_review"
-# Hermes's other tools on one card, and how each uses it: a comment or a release sets its Bot to
-# work with words from this turn. A run's own card is its own to report on.
+# Hermes's other tools on one card, and how each uses it: a comment, a reason or a summary is read by
+# the card's next run, its reviewer or the cards under it, so the work goes on with words from this
+# turn. A run's own card is its own to report on.
 _ON_A_CARD = {
     "kanban_show": "use",
     "kanban_attachments": "use",
+    "kanban_heartbeat": "use",
     "kanban_attach": "steer",
     "kanban_attach_url": "steer",
     "kanban_comment": "steer",
     "kanban_unblock": "steer",
     "kanban_request_changes": "steer",
-    REVIEW: "use",
-    "kanban_complete": "use",
-    "kanban_block": "use",
-    "kanban_schedule": "use",
-    "kanban_heartbeat": "use",
+    REVIEW: "steer",
+    "kanban_complete": "steer",
+    "kanban_block": "steer",
+    "kanban_schedule": "steer",
 }
 LIST = "kanban_list"
 GUARDED = frozenset({ROUTINES, CARDS, LINKS, LIST, *_ON_A_CARD})
-# What changes the words or the owner of a routine that already exists.
-_REWRITES = frozenset({"update", "resume"})
+# What leaves the words of every routine as they are. `create` makes one, a run may carry words of
+# its own (`prompt`), and any other action, one Hermes adds later included, counts as a rewrite.
+_KEEPS_WORDS = frozenset({"list", "pause", "remove", "cancel"})
+_RUNS = frozenset({"run", "run_now", "trigger"})
 UNCHECKED = "Novogent could not check whose work this is, so nothing was changed. Try again later."
+PROGRAM = (
+    "A routine's script runs on the server itself, so this tool sets none. In an owner's turn set a file "
+    "of the working folder with run_novogent_action, action routines.setCheck. To wake only when a web "
+    "page changed, give `monitor` its http(s) address."
+)
 
 
 def _job_id(ref) -> str | None:
@@ -45,6 +53,30 @@ def _job_id(ref) -> str | None:
     return job["id"] if job else None
 
 
+def _action(args: dict) -> str:
+    """What a call does to the routines, read as Hermes reads it."""
+    return str(args.get("action") or "").strip().lower()
+
+
+def _runs_program(args: dict) -> bool:
+    """Whether the call puts a program of the server before a routine, or moves the one it has."""
+    action = _action(args)
+    if action in _KEEPS_WORDS or action in _RUNS:
+        return False
+    if any(args.get(key) for key in ("script", "monitor_script", "interpreter", "no_agent")):
+        return True
+    # Hermes reads a `monitor` that is no web address as the path of a script.
+    monitor = str(args.get("monitor") or "").strip().lower()
+    if monitor and not monitor.startswith(("http://", "https://")):
+        return True
+    if action == "create" or not str(args.get("workdir") or "").strip():
+        return False
+    from cron.jobs import resolve_job_ref
+
+    job = resolve_job_ref(str(args.get("job_id") or "")) or {}
+    return bool(job.get("script") or job.get("monitor_script"))
+
+
 def _others(ids, run: dict | None) -> list[str]:
     """The cards among `ids` that are not the run's own."""
     own = run["id"] if run and run["kind"] == "card" else None
@@ -53,7 +85,7 @@ def _others(ids, run: dict | None) -> list[str]:
 
 
 def _questions(tool_name: str, args: dict, run: dict | None) -> list[dict]:
-    """What to ask the server before the call; empty for a call that touches nobody's work."""
+    """What to ask the server before the call; empty for a card tool on the run's own card."""
     if tool_name == LIST:
         return [{"op": "may_list"}]
     if tool_name != ROUTINES:
@@ -66,14 +98,15 @@ def _questions(tool_name: str, args: dict, run: dict | None) -> list[dict]:
         cards = _others(ids, run)
         asked = [{"op": "may_touch", "ids": cards, "as": how}] if cards else []
         to = args.get("assignee") if tool_name == CARDS else args.get("reviewer") if tool_name == REVIEW else None
-        return [*asked, {"op": "may_hand", "assignee": to}] if isinstance(to, str) and to else asked
-    action = str(args.get("action") or "").strip().lower()
-    if action == "list":
-        return []
-    if action not in _REWRITES:
+        # Hermes writes any value that is not empty as text, a number included.
+        return [*asked, {"op": "may_hand", "assignee": str(to).strip()}] if to else asked
+    action = _action(args)
+    if action == "create" or action in _KEEPS_WORDS or (action in _RUNS and not args.get("prompt")):
         return [{"op": "may_schedule"}]
     job = _job_id(args.get("job_id"))
-    return [{"op": "may_schedule", "id": job}] if job else []
+    if not job:
+        return [{"op": "may_schedule"}]
+    return [{"op": "may_start" if action in _RUNS else "may_schedule", "id": job}]
 
 
 def gate(tool_name="", args=None, session_id="", turn_id="", **_kwargs):
@@ -85,7 +118,10 @@ def gate(tool_name="", args=None, session_id="", turn_id="", **_kwargs):
         if not company.is_open(root):
             return None
         run = turns.current_run()
-        for question in _questions(tool_name, args if isinstance(args, dict) else {}, run):
+        args = args if isinstance(args, dict) else {}
+        if tool_name == ROUTINES and _runs_program(args):
+            return {"action": "block", "message": PROGRAM}
+        for question in _questions(tool_name, args, run):
             answer = company.call_server(
                 root, "note_work", company._profile(), question,
                 session=session_id or None, turn=turn_id or None, run=run,
@@ -108,14 +144,18 @@ def _made(tool_name: str, args: dict, result) -> dict | None:
         return None
     if tool_name == CARDS and isinstance(made.get("task_id"), str):
         return {"op": "handed", "id": made["task_id"]}
-    action = str(args.get("action") or "").strip().lower()
     if tool_name != ROUTINES:
         return None
-    if action == "create" and isinstance(made.get("job_id"), str):
-        return {"op": "scheduled", "id": made["job_id"]}
-    # Named again after a change: the server keeps its result out of another person's chat.
-    job = _job_id(args.get("job_id")) if action in _REWRITES else None
-    return {"op": "scheduled", "id": job} if job else None
+    action = _action(args)
+    if action == "create":
+        return {"op": "scheduled", "id": made["job_id"]} if isinstance(made.get("job_id"), str) else None
+    if action in _KEEPS_WORDS or action in _RUNS:
+        return None
+    # Named again after a change: the server keeps its result out of another person's chat. Hermes's
+    # answer comes first, because the call may have renamed the routine it named.
+    changed = made.get("job")
+    job = changed.get("job_id") if isinstance(changed, dict) else _job_id(args.get("job_id"))
+    return {"op": "scheduled", "id": job} if isinstance(job, str) else None
 
 
 def record(tool_name="", args=None, result=None, session_id="", turn_id="", **_kwargs):

@@ -11,11 +11,11 @@ A live page is one HTML file you write that people open and use in the reply, su
 
 The page is drawn as one card in the reply, the width of the chat column and as tall as its content up to 1200px. Its scripts run and it can load libraries from the web; put a library's `<script>` at the end of the body. Design it as "Designing a page" says: that is what decides whether people like it.
 
-Your own pictures show in the page when it names them by a path in `src`, `srcset`, `poster` or CSS `url()`, relative to the page or absolute, such as `<img src="img/01.png">`: the chat puts them into the page. Each must be a PNG, JPEG, GIF or WebP file in the working folder, and a page's pictures together at most 10 MB. A path a script puts together while the page runs does not load. Pictures from the web load as they are.
+Your own pictures show in the page when it names them by a path in `src`, `srcset`, `poster` or CSS `url()`, relative to the page or absolute, such as `<img src="img/01.png">`: the chat puts them into the page. Each must be a PNG, JPEG, GIF or WebP file in the page's own folder or below it, and a page's pictures together at most 10 MB, where a picture used twice counts twice. A path a script puts together while the page runs does not load. Pictures from the web load as they are.
 
 When people will come back to the page, or it has to keep what they enter, publish the same file as an app (`references/apps.md`, "Keep a live page as an app"). A tool people ask for as an app is built from the app template instead, in Novogent's own controls.
 
-Pages talk back. `data-hermes-send="prompt"` on a clickable element, or `window.hermes.send("prompt")`, sends that prompt to you as a hidden turn. Answer it by updating the page's file, not with prose.
+Pages talk back. `data-hermes-send="prompt"` on a clickable element, or `window.hermes.send("prompt")`, sends that prompt to you as a hidden turn. It is sent only right after the person's press, never while the page loads or on a timer. Answer it by updating the page's file, not with prose.
 
 ## Designing a page
 
