@@ -121,12 +121,44 @@ test("the desktop window signs in through the person's browser, where they appro
   });
   try {
     const browserPage = await approver.newPage();
+    // Approve takes a press only after a moment in view; the page notes how it first appeared.
+    await browserPage.addInitScript(() => {
+      new MutationObserver((_, observer) => {
+        const approve = document.querySelector<HTMLButtonElement>('button[name="approve"]');
+        if (!approve) return;
+        Reflect.set(window, "novogentApproveAtFirst", approve.disabled);
+        observer.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
     await browserPage.goto(path);
     await expect(deviceCode(browserPage), "the browser shows the same code").toHaveText(
       shown ?? "",
       { timeout: 30_000 },
     );
-    await browserPage.locator('button[name="approve"]').focus();
+    expect(
+      await browserPage.evaluate(() => Reflect.get(window, "novogentApproveAtFirst")),
+      "a click carried over from another page approves nothing",
+    ).toBe(true);
+    const approve = browserPage.locator('button[name="approve"]');
+    await expect(approve).toBeEnabled();
+    // Another window over this one takes its focus and leaves it visible. Playwright keeps every
+    // page focused, so the page is told what a browser would tell it.
+    await browserPage.evaluate(() => {
+      Object.defineProperty(document, "hasFocus", { value: () => false, configurable: true });
+      window.dispatchEvent(new Event("blur"));
+    });
+    await expect(approve).toBeDisabled();
+    await browserPage.waitForTimeout(1_500);
+    await expect(approve, "under another window it never gets ready").toBeDisabled();
+    const uncovered = await browserPage.evaluate(async () => {
+      Reflect.deleteProperty(document, "hasFocus");
+      window.dispatchEvent(new Event("focus"));
+      await new Promise(requestAnimationFrame);
+      return document.querySelector<HTMLButtonElement>('button[name="approve"]')?.disabled;
+    });
+    expect(uncovered, "the click that closed the other window approves nothing").toBe(true);
+    await expect(approve).toBeEnabled();
+    await approve.focus();
     await browserPage.keyboard.press("Enter");
     await expect(outcome(browserPage, "approved")).toBeVisible();
   } finally {

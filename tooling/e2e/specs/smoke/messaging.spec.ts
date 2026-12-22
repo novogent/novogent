@@ -49,6 +49,7 @@ const overview = (
   restartNeeded: false,
   channels: { telegram: off, whatsapp: off, ...channels },
   platforms: [],
+  owners: {},
   ...change,
 });
 const field = (key: string, change: Record<string, unknown> = {}) => ({
@@ -549,6 +550,33 @@ test("another app is set up from the settings Hermes declares, and a refused val
     /.+/,
   );
   await expect(page.locator("#platform-field-SLACK_BOT_TOKEN")).toHaveValue("");
+
+  // Steps waiting for approval there wait until the owner names somebody, by the app's own id.
+  const naming = page.locator("main #channel-owner");
+  const name = naming.locator('button[type="submit"]');
+  await expect(name, "nobody is named without an id").toBeDisabled();
+  await page.unroute(SAVE_PLATFORM);
+  const named: unknown[] = [];
+  await page.route(SAVE_PLATFORM, (route) => {
+    named.push(route.request().postDataJSON());
+    return answer(route, { ok: true, restart: "needed" });
+  });
+  await naming.locator("input").fill(" U01SMOKE1 ");
+  await name.click();
+  await expect(naming.locator("input")).toHaveValue("");
+  expect(named, "only the id goes along").toEqual([
+    { json: { botId: fixtures.ada, platform: "slack", owner: "U01SMOKE1" } },
+  ]);
+  await page.unroute(OVERVIEW);
+  await page.route(OVERVIEW, (route) => answer(route, { ...saved, owners: { slack: ["U0LEFT"] } }));
+  await page.reload();
+  await naming.locator('[data-remove-owner="U0LEFT"]').click();
+  await expect
+    .poll(() => named.at(-1), "a name is taken back")
+    .toEqual({
+      json: { botId: fixtures.ada, platform: "slack", removeOwner: "U0LEFT" },
+    });
+
   await capture("messaging-platform-saved", async (each) => {
     await mock(each, { overview: saved });
     await open(each, "?platform=slack");
@@ -561,6 +589,7 @@ test("another app is set up from the settings Hermes declares, and a refused val
     });
     await open(each, "?platform=slack");
     await expect(each.locator("main #platform-settings")).toHaveCount(0);
+    await expect(each.locator("main #channel-owner")).toHaveCount(0);
   });
 });
 

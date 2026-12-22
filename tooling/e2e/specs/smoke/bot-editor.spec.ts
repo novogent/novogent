@@ -305,9 +305,29 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
       await (await download).saveAs(file);
     });
 
-    await test.step("the file brings it back in as a copy", async () => {
+    await test.step("the file brings it back in as a copy, once its text is read", async () => {
       await openPicker(page);
+      const calls: string[] = [];
+      page.on("request", (request) => {
+        if (request.url().endsWith("/rpc/botAdmin/import")) calls.push(request.url());
+      });
+      const review = page.locator("dialog[open] #arrival-review");
       await page.locator('input[type="file"]').setInputFiles(file, ACT);
+      await expect(review, "the file's instructions show first").toContainText("SOUL.md", {
+        timeout: 60_000,
+      });
+      const soul = review.locator('[data-text-file="SOUL.md"]');
+      await soul.locator("summary").click(ACT);
+      await expect(
+        soul.locator("details > p"),
+        "a file in the list opens its text",
+      ).not.toBeEmpty();
+      await page.keyboard.press("Escape");
+      await expect(review).toHaveCount(0);
+      expect(calls, "a file left unread is not brought in").toEqual([]);
+      await page.locator('input[type="file"]').setInputFiles(file, ACT);
+      await expect(review).toBeVisible({ timeout: 60_000 });
+      await sheet(page).locator('button[name="accept-arrival"]').click(ACT);
       const imported = await createdChat(page, stack, cookies);
       copy = imported.id;
       made.unshift(copy);

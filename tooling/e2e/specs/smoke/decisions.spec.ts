@@ -215,8 +215,7 @@ test("an escalation waits in the chat and under Decisions, and an answer there r
   await expect(page.locator("#option-1")).toBeVisible({ timeout: 60_000 });
   await capture("decision-waiting", (each) => openDecision(each, id));
 
-  // Answered by keyboard with a note for the Bot.
-  await page.locator('input[name="decision-note"]').fill("Yearly is cheaper");
+  // Answered by keyboard.
   await page.locator("#option-1").focus();
   await page.keyboard.press("Enter");
   await expect(toast(page).last()).toBeVisible({ timeout: 30_000 });
@@ -231,7 +230,7 @@ test("an escalation waits in the chat and under Decisions, and an answer there r
     .toBe(true);
   const after = cardNow(card);
   expect(after.status, "the answer moves the card back to ready").toBe("ready");
-  expect(after.comments.join("\n")).toContain(`Decision on "${title}": Renew for a year`);
+  expect(after.comments.join("\n")).toContain(`Decision on "${title}": "Renew for a year"`);
   await capture("decision-answered", (each) => openDecision(each, id));
 
   // The chat: the escalation reads as answered, then the decision-made line and the Bot's reply.
@@ -339,6 +338,40 @@ test("an answer in the chat reaches the Bot, and an escalation without a silence
   await openChat(page);
   await expect(madeLine(page, id)).toBeVisible({ timeout: 60_000 });
   await settled(page);
+
+  // An answer in the person's own words, from the chat's card and from the decision's page.
+  const written = async (question: string, words: string, open: (id: string) => Promise<void>) => {
+    await openChat(page);
+    await say(page, `Ask it [[scenario: escalate ${question}|30]]`);
+    const asked = await decisionTitled(stack, cookies, question);
+    await settled(page);
+    await open(asked.id);
+    await page.locator('button[name="write-answer"]').click();
+    await expect(page.locator('textarea[name="own-answer"]')).toBeFocused();
+    await expect(page.locator('button[name="send-answer"]')).toBeDisabled();
+    await page.locator('textarea[name="own-answer"]').fill(words);
+    await page.locator('button[name="send-answer"]').click();
+    await expect
+      .poll(async () => (await decisionNow(stack, cookies, asked.id)).delivered, {
+        timeout: 120_000,
+      })
+      .toBe(true);
+    expect((await decisionNow(stack, cookies, asked.id)).choice).toBe("own");
+    await openDecision(page, asked.id);
+    await expect(page.locator("#decision-outcome")).toContainText(words);
+    await openChat(page);
+    await expect(madeLine(page, asked.id)).toContainText(words, { timeout: 60_000 });
+    await expect(log(page).locator("article").last()).toContainText("in their own words", {
+      timeout: 120_000,
+    });
+    await settled(page);
+  };
+  await written(`Paint the office ${tag}?`, "Only the front room", async (asked) => {
+    await expect(escalation(page, asked)).toBeVisible();
+  });
+  await written(`Move the desks ${tag}?`, "After the holidays", (asked) =>
+    openDecision(page, asked),
+  );
 
   const missing = `No default ${tag}?`;
   await say(page, `Ask it [[scenario: escalate-incomplete ${missing}|30]]`);

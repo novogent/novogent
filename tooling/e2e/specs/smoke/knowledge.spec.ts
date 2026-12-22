@@ -432,6 +432,20 @@ test("know-how written for bora is always in use, then one text for ada too, cha
     await expect(form).toHaveCount(0, { timeout: 60_000 });
     expect(readFileSync(own, "utf8")).toContain("Use it for every price quote.");
 
+    // A script beside the text can be read before it is shared: another Bot would run it too.
+    const scripts = join(skills, name, "scripts");
+    mkdirSync(scripts);
+    writeFileSync(join(scripts, "total.sh"), `echo "total\u200b ${tag}"\n`);
+    await openSkill(page);
+    await page.locator("main button", { hasText: "scripts/total.sh" }).click();
+    await expect(
+      form.locator("#skill-file-text"),
+      "a character nobody would see is written out",
+    ).toHaveText(`echo "total\\u200b ${tag}"`);
+    await page.keyboard.press("Escape");
+    await expect(form).toHaveCount(0);
+    rmSync(scripts, { recursive: true });
+
     await openSkill(page);
     await capture("skill-own", (each) => openSkill(each));
     await expect(use("needed")).toBeChecked();

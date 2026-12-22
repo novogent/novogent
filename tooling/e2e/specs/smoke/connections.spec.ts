@@ -102,6 +102,10 @@ test("a key typed into the card a Bot shows in its chat reaches the connection a
   await composer(page).press("Enter");
   await expect(keyField(page)).toBeVisible({ timeout: 90_000 });
   await expect(keyField(page)).toHaveAttribute("type", "password");
+  await expect(
+    log(page).locator("[data-connection-address]").last(),
+    "the card shows the whole address the key would go to",
+  ).toHaveText(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/);
 
   await capture("chat-connect-card", async (each) => {
     await each.goto(`/bots/${fixtures.bora}`);

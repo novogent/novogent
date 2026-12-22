@@ -817,6 +817,47 @@ test("a reply draws maths, a diagram and a live page whose button prompts the Bo
   await expect(full).toBeFocused();
 });
 
+test("a diagram in a reply fetches no address it names, and one with a picture shows as its source", async ({
+  page,
+  stack,
+}) => {
+  const leak = `${new URL(stack.web).origin}/leak`;
+  const fetched: string[] = [];
+  // A request the drawing's own policy stops never gets as far as this handler.
+  await page.route(`${leak}**`, (route) => {
+    fetched.push(route.request().url());
+    return route.fulfill({ status: 204 });
+  });
+  const picture = `$$x$$ <img src='${leak}?alias'>`;
+  const escaped = Array.from(
+    picture,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  ).join("");
+  const css = `rect{mask-image:url(${leak}?css)}`;
+  const sources = [
+    `flowchart LR\nA@{ img: "${leak}?node", label: "x" } --> B`,
+    `%%{init: ${JSON.stringify({ themeCSS: css })}}%%\ngraph TD; A-->B`,
+    `sequenceDiagram\nA->>B: $$x$$ <img src='${leak}?label'>`,
+    `sequenceDiagram\nparticipant A@{ "alias": "${escaped}" }\nA->>B: hello`,
+  ];
+  await settleChat(page, fixtures.bora);
+  const asked = `diagrams ${tag()}`;
+  const blocks = sources.map((source) => `\`\`\`mermaid\n${source}\n\`\`\``);
+  await say(page, [asked, ...blocks].join("\n\n"));
+  const reply = log(page).locator("article", { hasText: `Fake reply: ${asked}` });
+  await expect(reply).toBeVisible({ timeout: 60_000 });
+  const diagrams = reply.locator("[data-diagram]");
+  await expect(diagrams).toHaveCount(sources.length);
+  // They draw one after another, so the last one drawn means the first was tried.
+  for (const index of [1, 2, 3])
+    await expect(diagrams.nth(index)).toHaveAttribute("data-diagram", "drawn", {
+      timeout: 30_000,
+    });
+  await expect(diagrams.first()).toHaveAttribute("data-diagram", "source");
+  await expect(diagrams.first().locator("pre")).toContainText("img:");
+  expect(fetched, "no diagram reaches an address").toEqual([]);
+});
+
 test("find in chat counts matches, steps through them both ways and closes with Escape", async ({
   page,
   capture,

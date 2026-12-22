@@ -34,11 +34,21 @@ async function switchToProxy(page: Page): Promise<void> {
 test("Settings leads the owner to remote access, which names the way people reach Novogent now", async ({
   page,
   capture,
+  stack,
+  owner,
 }) => {
   await page.goto("/settings");
   await page.locator('a[href="/settings/remote-access"]').click(ACT);
   await expect(page.locator("#remote-access-now")).toBeVisible({ timeout: 60_000 });
   await expect(form(page).locator('input[type="radio"][value="local"]')).toBeChecked();
+  // A tunnel goes to the socket only the server's account can open, or the port where there is none.
+  const { cookies } = await owner.session();
+  const { socket, port } = (await rpc(stack, "remoteAccess/status", undefined, cookies)) as {
+    socket: string | null;
+    port: number;
+  };
+  await choose(page, "cloudflare-token");
+  await expect(form(page)).toContainText(socket ? `unix:${socket}` : `http://127.0.0.1:${port}`);
   await capture("remote-access-form", open);
 });
 

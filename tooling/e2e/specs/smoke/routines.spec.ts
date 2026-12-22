@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
@@ -236,7 +236,9 @@ test("a routine's page runs it now and shows what it found, then edits it and de
   const made = await make(stack, cookies, `Smoke run ${tag()}`);
   const detail = `/bots/${fixtures.bora}/routines/${made.id}`;
   const runs = (each: Page) => each.locator('main section[aria-labelledby="routine-runs"] ol > li');
-  const gate = `smoke-gate-${tag()}.sh`;
+  // A check lies in a folder of its own, never beside what else the working folder holds.
+  const gateFolder = `smoke-gate-${tag()}`;
+  const gate = `${gateFolder}/gate.sh`;
   const openDetail = async (each: Page) => {
     await each.goto(detail);
     await expect(each.locator("[data-action=run]")).toBeVisible({ timeout: 60_000 });
@@ -288,6 +290,7 @@ test("a routine's page runs it now and shows what it found, then edits it and de
       await expect(sheet(each).locator("textarea")).toBeVisible();
     });
     // The edit also gives the routine a file of the working folder to run before bora.
+    mkdirSync(join(workingFolder(), gateFolder), { recursive: true });
     writeFileSync(join(workingFolder(), gate), `echo "$1"\necho '{"wakeAgent": false}'\n`);
     await page.locator("[data-action=edit]").click();
     await sheet(page).locator("input").first().fill(renamed);
@@ -309,7 +312,7 @@ test("a routine's page runs it now and shows what it found, then edits it and de
     await expect(
       rpc(
         stack,
-        "routines/update",
+        "routines/setCheck",
         { botId: fixtures.bora, routineId: made.id, check: { file: "../outside.sh" } },
         cookies,
       ),
@@ -338,7 +341,7 @@ test("a routine's page runs it now and shows what it found, then edits it and de
     });
     await expect(card(page, made.id)).toHaveCount(0, { timeout: 60_000 });
   } finally {
-    rmSync(join(workingFolder(), gate), { force: true });
+    rmSync(join(workingFolder(), gateFolder), { recursive: true, force: true });
     await cleanUp(stack, cookies);
   }
 });

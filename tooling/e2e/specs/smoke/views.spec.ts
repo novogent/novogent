@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
-import { rpc } from "../../src/account.ts";
+import { createInvitationToken, newCredentials, rpc, signUp } from "../../src/account.ts";
 import { settleChat } from "../../src/chat.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
@@ -38,6 +38,7 @@ test("a reply draws its data with a registered view, which the Views page shows 
   page,
   stack,
   owner,
+  browser,
   capture,
 }) => {
   const { cookies } = await owner.session();
@@ -110,6 +111,25 @@ test("a reply draws its data with a registered view, which the Views page shows 
       each.locator(`[data-view="${NAME}"] iframe`).contentFrame().locator("#clicks"),
     ).toBeVisible({ timeout: 60_000 });
   });
+
+  // A member sees the view drawn; taking it away from everyone is an owner's.
+  const invited = await createInvitationToken(stack, cookies, "Smoke views member");
+  const member = await signUp(stack, newCredentials("Smoke views member"), invited);
+  const theirs = await browser.newContext({
+    baseURL: stack.web,
+    serviceWorkers: "block",
+    storageState: { cookies: member, origins: [] },
+  });
+  try {
+    const seen = await theirs.newPage();
+    await seen.goto(`/company/views?view=${NAME}`);
+    await expect(
+      seen.locator(`[data-view="${NAME}"] iframe`).contentFrame().locator("#clicks"),
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(seen.locator('[data-action="remove-view"]')).toHaveCount(0);
+  } finally {
+    await theirs.close();
+  }
 
   await page.locator('[data-action="remove-view"]').first().click();
   await expect(row).toHaveCount(0, { timeout: 30_000 });

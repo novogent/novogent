@@ -538,6 +538,10 @@ test("a Bot's own folder, filters by kind and date, the grid, the preview and a 
     timeout: 60_000,
   });
   await view(DRAWING);
+  // A picture written into the page has no address a person could open the drawing's script at.
+  await expect(page.locator("[data-image]")).toHaveAttribute("src", /^data:image\/svg\+xml/, {
+    timeout: 60_000,
+  });
   await expect
     .poll(
       () => page.locator("[data-image]").evaluate((image: HTMLImageElement) => image.naturalWidth),
