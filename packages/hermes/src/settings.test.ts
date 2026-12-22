@@ -142,5 +142,6 @@ test("a setting takes effect when Hermes's guide says, and at the next session o
   assert.equal(appliesWhen("compression.threshold"), "now");
   assert.equal(appliesWhen("streaming.enabled"), "messagingRestart");
   assert.equal(appliesWhen("compressionist"), "nextSession");
-  assert.equal(appliesWhen("timezone"), "nextSession");
+  assert.equal(appliesWhen("timezone"), "messagingRestart");
+  assert.equal(appliesWhen("agent.max_turns"), "nextSession");
 });

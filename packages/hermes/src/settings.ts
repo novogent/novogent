@@ -155,6 +155,8 @@ const APPLIES: readonly { keys: string; applies: SettingApplies }[] = [
   { keys: "webapp", applies: "messagingRestart" },
   { keys: "gateway.api_port", applies: "messagingRestart" },
   { keys: "gateway.sessiondb_loop_guard", applies: "messagingRestart" },
+  // Hermes reads its clock's zone once per process.
+  { keys: "timezone", applies: "messagingRestart" },
 ];
 
 /** Whether `key` is `keys` or a setting inside it. */
