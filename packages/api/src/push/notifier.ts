@@ -178,7 +178,7 @@ const tagOf = (fact: NoteFact) => {
     case "review":
       return `novogent-decision-${fact.decisionId}`;
     case "budget":
-      return `novogent-budget-${fact.team ? `team-${fact.team}` : fact.botId || "company"}`;
+      return `novogent-budget-${fact.plan ? "plan" : fact.team ? `team-${fact.team}` : fact.botId || "company"}`;
     case "card":
       return `novogent-card-${fact.cardId}`;
     default:

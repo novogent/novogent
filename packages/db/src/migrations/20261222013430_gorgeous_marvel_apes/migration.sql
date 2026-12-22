@@ -1,0 +1,1 @@
+ALTER TABLE `operating_policy` ADD `plan_reserve` integer DEFAULT 0 NOT NULL;

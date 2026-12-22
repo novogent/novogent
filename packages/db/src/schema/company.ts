@@ -46,6 +46,8 @@ export const operatingPolicy = sqliteTable("operating_policy", {
   approvalMode: text("approval_mode", { enum: APPROVAL_MODES }).notNull(),
   /** A Bot's message to someone outside the company waits as a draft a person sends or cancels. */
   holdSends: integer("hold_sends", { mode: "boolean" }).notNull().default(false),
+  /** The percent of every subscription Bots leave unused; with 0 they may use all of it. */
+  planReserve: integer("plan_reserve").notNull().default(0),
   /** Every Bot's Hermes takes file snapshots its chats restore from; written as approvalMode is. */
   fileSnapshots: integer("file_snapshots", { mode: "boolean" }).notNull().default(true),
   /** When a Bot says, unasked, that a person's approach has a better form; an error it always names. */

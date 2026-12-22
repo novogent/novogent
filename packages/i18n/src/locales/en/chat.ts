@@ -53,6 +53,8 @@ export const chat = {
     "The workspace reached its budget for this month, so {{name}} takes no new messages.",
   budgetStoppedTeam:
     "{{name}} takes no new messages: the team it belongs to reached its budget for this month.",
+  planStopped:
+    "The subscription {{name}} runs on is down to the share kept back, so it takes no new messages until the subscription renews.",
   budgetOpen: "Open Budget",
   stopped: "Stopped",
   failed: "{{name}} couldn’t finish this reply.",

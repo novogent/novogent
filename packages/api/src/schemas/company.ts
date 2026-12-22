@@ -33,6 +33,9 @@ const closedListItemSchema = z.union([
   z.object({ id: z.string().regex(OWN_TOPIC), text: ownText, on: z.boolean() }),
 ]);
 
+/** The shares of a subscription, in percent, the policy can keep back; 0 keeps none. */
+export const PLAN_RESERVES = [0, 10, 25, 50] as const;
+
 /**
  * The company's operating policy (plan 5.4) as people edit it. Every built-in topic appears once,
  * switched on or off; the company's own topics follow it.
@@ -56,6 +59,11 @@ export const operatingPolicySchema = z.object({
   fileSnapshots: z.boolean(),
   /** A Bot's message to someone outside the company waits as a draft a person sends or cancels. */
   holdSends: z.boolean(),
+  /**
+   * The percent of every subscription Bots leave unused: a Bot whose own model runs on one stops
+   * when no more than this is left, until the subscription starts again.
+   */
+  planReserve: z.literal(PLAN_RESERVES),
   advice: adviceSchema,
   /** The Bot that runs the weekly and nightly reviews (the learning loop); null when none does. */
   reviewBot: botIdSchema.nullable(),

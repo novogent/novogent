@@ -1,4 +1,5 @@
 import {
+  PLAN_RESERVES,
   POLICY_FIELDS,
   POLICY_MAX_CHARS,
   type Advice,
@@ -52,6 +53,7 @@ import { Page } from "@/components/page";
 import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
 import { ListSkeleton, LoadError } from "@/components/states";
+import { useNumbers } from "@/lib/use-numbers";
 import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/company/policy")({
@@ -152,6 +154,7 @@ function PolicyForm({
   const { t } = useTranslation();
   const wide = useWide();
   const words = useRosterWords();
+  const numbers = useNumbers();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<OperatingPolicy>(view.policy);
   const [spend, setSpend] = useState(dollarsText(view.policy.spendLimitCents));
@@ -554,6 +557,31 @@ function PolicyForm({
     </>
   );
 
+  const reserve = choice({
+    id: "policy-reserve",
+    section: "reserve",
+    title: t("company.policy.reserve.title"),
+    question: t("company.policy.reserve.question"),
+    legend: t("company.policy.reserve.question"),
+    value: String(draft.planReserve),
+    options: PLAN_RESERVES.map((percent) => ({
+      value: String(percent),
+      label: percent === 0 ? t("company.policy.reserve.none") : numbers.percent(percent),
+      name: percent === 0 ? t("company.policy.reserve.none") : numbers.percent(percent),
+    })),
+    onChange: (value) =>
+      change({
+        ...draft,
+        planReserve: PLAN_RESERVES.find((percent) => String(percent) === value) ?? 0,
+      }),
+    footer: t(
+      draft.planReserve === 0
+        ? "company.policy.reserve.noneFooter"
+        : "company.policy.reserve.footer",
+      { percent: numbers.percent(draft.planReserve) },
+    ),
+  });
+
   const groupTitle = (each: Group) =>
     each === "work"
       ? t("company.policy.groups.work")
@@ -654,6 +682,7 @@ function PolicyForm({
                 <>
                   {levels}
                   {spendCard}
+                  {reserve}
                 </>
               ) : group === "closed" ? (
                 closed
@@ -702,6 +731,7 @@ function PolicyForm({
           <div className="space-y-3">
             {levels}
             {spendCard}
+            {reserve}
             {closed}
             {advice}
             {safety}

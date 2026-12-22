@@ -247,6 +247,28 @@ test("a Bot's chat shows its team from the chart: a member's lead opens the lead
   }
 });
 
+test("the owner keeps back a share of every subscription, and the choice is saved", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  const { policy: initial } = await policyNow(stack, cookies);
+  const reserve = form(page).locator('[data-section="reserve"]');
+  try {
+    await openPolicy(page);
+    await expect(reserve.locator('input[value="0"]'), "off until an owner sets it").toBeChecked();
+    await reserve.locator('label:has(input[type="radio"][value="25"])').click();
+    await save(page).click();
+    await expect(page.locator('[data-policy-status="saved"]')).toBeVisible({ timeout: 60_000 });
+    expect((await policyNow(stack, cookies)).policy.planReserve).toBe(25);
+    await page.reload();
+    await expect(reserve.locator('input[value="25"]')).toBeChecked({ timeout: 60_000 });
+  } finally {
+    await restorePolicy(stack, cookies, initial);
+  }
+});
+
 test("the approval mode reaches the request the page sends, and a refused save says why", async ({
   page,
   capture,

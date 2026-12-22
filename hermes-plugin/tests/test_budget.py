@@ -35,7 +35,7 @@ class GateTest(unittest.TestCase):
         self.write(json.dumps({"reason": "Spent $5.20 of $5.00 this month.", "at": "2026-12-01"}))
         verdict = budget.gate(session_id="s1", user_message="hi")
         self.assertEqual(verdict["action"], "block")
-        self.assertIn("reached its budget", verdict["message"])
+        self.assertIn("reached a limit on its model use", verdict["message"])
         self.assertIn("Spent $5.20 of $5.00 this month.", verdict["message"])
 
     def test_an_unreadable_stop_file_still_stops_the_bot(self):

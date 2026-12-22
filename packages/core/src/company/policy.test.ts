@@ -25,6 +25,7 @@ const saved: OperatingPolicy = {
   approvalMode: "off",
   fileSnapshots: true,
   holdSends: false,
+  planReserve: 0,
   advice: "matters",
   reviewBot: null,
 };

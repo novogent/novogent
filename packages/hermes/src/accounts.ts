@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { HermesApiError } from "./api";
 import type { HermesHub } from "./hub";
+import { assertProfileName } from "./profile-name";
 
 // The model accounts every Bot thinks with, through the company Hermes's HTTP API: sign-ins
 // (`/api/providers/oauth`), API keys (`/api/env`), model servers (`/api/providers/custom-endpoints`)
@@ -141,6 +142,23 @@ export async function readAccounts(hub: HermesHub): Promise<HermesAccounts> {
     api.request("GET", "/api/providers/custom-endpoints", { schema: endpointListSchema }),
   ]);
   return { options, signIns: oauth.providers, env, endpoints: custom.endpoints };
+}
+
+/**
+ * The provider a Bot's own model runs on, with its plan usage from Hermes's cache, which this read
+ * also asks Hermes to renew in the background; null when the Bot has none connected.
+ */
+export async function botProvider(
+  hub: HermesHub,
+  profile: string,
+): Promise<HermesModelProvider | null> {
+  assertProfileName(profile);
+  const { providers } = await hub.api.request("GET", "/api/model/options", {
+    profile,
+    query: CONNECTED_ONLY,
+    schema: modelOptionsSchema,
+  });
+  return providers.find((row) => row.is_current) ?? null;
 }
 
 /** Hermes's own runtime for models on this machine, as `/api/model/options` names it. */

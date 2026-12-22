@@ -1248,6 +1248,13 @@ console.log(
   `cost: ${profile} $${spent.toFixed(2)} in a year, its Bot Chat $${chatCost.toFixed(2)}`,
 );
 
+// What the plan reserve reads: the service each Bot's own model runs on.
+const thinksWith = await accounts
+  .botProvider(hub, profile)
+  .catch((error: unknown) => fail(`plan: ${String(error)}`));
+if (!thinksWith) fail(`plan: Hermes names no service for ${profile}`);
+console.log(`plan: ${profile} runs on ${thinksWith?.slug}`);
+
 // A budget stop and its lift: the plugin's refusal file and Hermes's sentinel in the Bot's home,
 // both gone after the lift. The Bot is not the main profile, whose home every profile shares.
 const home = join(devHome, "profiles", profile);

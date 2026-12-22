@@ -22,8 +22,8 @@ import { Markdown } from "./markdown";
 import { usePaneId } from "./pane";
 
 /**
- * The Bot is stopped by its budget or the company's: it takes no new messages until a person
- * raises the budget or lets it work again, both on the Budget screen.
+ * The Bot is stopped by a budget or by the share of its subscription kept back: it takes no new
+ * messages until a person raises the budget or lets it work again, both on the Budget screen.
  */
 export function BudgetNote({ by, name }: { by: BudgetStopper; name: string }) {
   const { t } = useTranslation();
@@ -43,7 +43,9 @@ export function BudgetNote({ by, name }: { by: BudgetStopper; name: string }) {
         ? t("chat.budgetStoppedCompany", { name })
         : by === "team"
           ? t("chat.budgetStoppedTeam", { name })
-          : t("chat.budgetStopped", { name })}
+          : by === "plan"
+            ? t("chat.planStopped", { name })
+            : t("chat.budgetStopped", { name })}
     </Notice>
   );
 }

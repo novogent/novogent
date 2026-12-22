@@ -12,6 +12,9 @@ import { recordModelUsage } from "../memory/model";
 import { listAudit, undoChange } from "./audit";
 import { setBudgetInputSchema } from "../schemas/budget";
 import { BudgetDesk, type BudgetHermes } from "./budget";
+import type { BotPlan } from "./budget-actions";
+import { changePolicy, readPolicy } from "./policy";
+import type { OperatingPolicy } from "../schemas/company";
 import type { Actor } from "@novogent/db/audit";
 
 let store: TestDatabase;
@@ -44,6 +47,7 @@ function fakeHermes(bots = [MAIN_ID, ADA_ID, BORA_ID]) {
     ["card-3", { assignee: BORA_ID, status: "todo" }],
   ]);
   const ended: string[] = [];
+  const plans = new Map<string, BotPlan>();
   const pause: { held: { since: string | null; by: string | null } | null } = { held: null };
   const hermes: BudgetHermes = {
     connection: async (botId) => ({ home: stopped, binding: botId }),
@@ -58,6 +62,7 @@ function fakeHermes(bots = [MAIN_ID, ADA_ID, BORA_ID]) {
       ),
       auxiliary: auxiliary.get(botId) ?? 0,
     }),
+    plan: async (botId) => plans.get(botId) ?? null,
     stop: async (botId, reason) => {
       stopped.set(botId, reason);
       // The main profile's home is the root every Bot shares, so it gets no sentinel.
@@ -100,7 +105,7 @@ function fakeHermes(bots = [MAIN_ID, ADA_ID, BORA_ID]) {
       return [pause.held ? "paused" : "running"];
     },
   };
-  return { hermes, spend, free, auxiliary, stopped, routines, cards, ended, pause };
+  return { hermes, spend, free, auxiliary, stopped, routines, cards, ended, pause, plans };
 }
 
 type Told = { botId: string; event: string; spentCents: number; limitCents: number };
@@ -164,6 +169,76 @@ test("a Bot's budget tells people once at its warning share, then stops the Bot 
   assert.deepEqual(state.warned, [{ botId: ADA_ID, team: null }]);
   assert.equal(await desk.stoppedBy(ADA_ID), "bot");
   assert.equal(await desk.stoppedBy(BORA_ID), null);
+});
+
+async function keepBack(planReserve: OperatingPolicy["planReserve"]) {
+  const { policy, updatedAt } = await readPolicy(store.db);
+  await changePolicy(store.db, owner, { ...policy, planReserve }, updatedAt?.getTime() ?? null);
+}
+
+test("a Bot stops when its subscription is down to the reserve and runs again once it renews", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk, told } = deskFor(fake, now);
+  const resetsAt = december(5);
+  const plan = { service: "openai-codex", name: "ChatGPT", left: 20, resetsAt };
+  fake.plans.set(ADA_ID, plan);
+  fake.plans.set(BORA_ID, {
+    service: "openrouter",
+    name: "OpenRouter",
+    left: null,
+    resetsAt: null,
+  });
+  await desk.check();
+  assert.equal(fake.stopped.size, 0, "the policy keeps nothing back");
+
+  await keepBack(25);
+  await desk.check();
+  assert.match(fake.stopped.get(ADA_ID) ?? "", /ChatGPT subscription has 20% left.*keeps 25% back/);
+  assert.equal(fake.stopped.size, 1, "a service with no plan stops no Bot");
+  assert.equal(await desk.stoppedBy(ADA_ID), "plan");
+  assert.equal(fake.cards.get("card-1")?.status, "scheduled");
+  assert.deepEqual((await desk.state()).bots.find((bot) => bot.botId === ADA_ID)?.stopPlan, {
+    name: "ChatGPT",
+    left: 20,
+    keep: 25,
+    resetsAt,
+  });
+  assert.equal(told.length, 1);
+
+  // A plan that cannot be read, or whose reading is from before it renewed, says nothing new.
+  fake.plans.delete(ADA_ID);
+  now.at += 2 * 60_000;
+  await desk.check();
+  assert.equal(fake.stopped.has(ADA_ID), true);
+  fake.plans.set(ADA_ID, plan);
+  now.at = resetsAt + 60_000;
+  await desk.check();
+  assert.equal(fake.stopped.has(ADA_ID), false);
+  assert.equal(await desk.stoppedBy(ADA_ID), null);
+  assert.equal(fake.cards.get("card-1")?.status, "ready");
+});
+
+test("a person's resume holds until the subscription renews, and a policy without a reserve stops nothing", async () => {
+  const fake = fakeHermes();
+  const now = { at: december(3) };
+  const { desk } = deskFor(fake, now);
+  const plan = { service: "openai-codex", name: "ChatGPT", left: 5 };
+  fake.plans.set(ADA_ID, { ...plan, resetsAt: december(5) });
+  await keepBack(10);
+  await desk.check();
+  assert.equal(await desk.resume(owner, ADA_ID), true);
+  now.at += 2 * 60_000;
+  await desk.check();
+  assert.equal(fake.stopped.has(ADA_ID), false);
+
+  now.at = december(6);
+  fake.plans.set(ADA_ID, { ...plan, resetsAt: december(12) });
+  await desk.check();
+  assert.equal(fake.stopped.has(ADA_ID), true, "the next period has its own stop");
+  await keepBack(0);
+  await desk.check();
+  assert.equal(fake.stopped.has(ADA_ID), false);
 });
 
 test("a Bot whose model costs nothing per call is named as unpriced and never stopped by a dollar budget", async () => {

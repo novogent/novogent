@@ -47,6 +47,19 @@ export const companyPauseEvent = sqliteTable("company_pause_event", {
   at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
 });
 
+/** The rule id of the stops the operating policy's plan reserve makes; no `budget_rule` row has it. */
+export const PLAN_RESERVE = "plan";
+
+/** A subscription as it stood when it stopped a Bot; `left` and `keep` are percents. */
+export interface PlanStop {
+  service: string;
+  name: string;
+  left: number;
+  keep: number;
+  /** When its tightest window starts again, in milliseconds; null when the service does not say. */
+  resetsAt: number | null;
+}
+
 /** What a budget event did: told people, stopped a Bot, or let it run again. */
 export const BUDGET_EVENT_KINDS = ["warned", "stopped", "resumed", "lifted"] as const;
 
@@ -69,8 +82,15 @@ export const budgetEvent = sqliteTable(
     limitCents: integer("limit_cents").notNull(),
     actorKind: text("actor_kind", { enum: ACTOR_KINDS }).notNull(),
     actorId: text("actor_id"),
-    /** A stop holds these cards and routines. A lift keeps them until its home acknowledges release. */
-    data: text("data", { mode: "json" }).$type<{ cards?: string[]; routines?: string[] }>(),
+    /**
+     * A stop holds these cards and routines. A lift keeps them until its home acknowledges release.
+     * `plan` is the subscription a `PLAN_RESERVE` stop came from; its amounts in cents are 0.
+     */
+    data: text("data", { mode: "json" }).$type<{
+      cards?: string[];
+      routines?: string[];
+      plan?: PlanStop;
+    }>(),
     at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
   },
   (table) => [

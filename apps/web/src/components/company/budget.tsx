@@ -19,7 +19,7 @@ import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { usePlanOf } from "@/components/company/plan-use";
-import { PlanLine } from "@/components/settings/plan-line";
+import { PlanLine, useBackAt } from "@/components/settings/plan-line";
 import { Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
@@ -419,6 +419,7 @@ export function BudgetEditor({
   const spend =
     scope.botId === null ? undefined : state.bots.find((bot) => bot.botId === scope.botId);
   const planOf = usePlanOf(spend);
+  const backAt = useBackAt();
   const stoppedBy = spend?.stoppedBy ?? null;
   const stopTeam = state.teams.find((each) => each.lead === spend?.stopTeam)?.name ?? "";
 
@@ -527,7 +528,19 @@ export function BudgetEditor({
         ? t("company.budget.sheet.stoppedCompany")
         : stoppedBy === "team"
           ? t("company.budget.sheet.stoppedTeam", { team: stopTeam })
-          : t("company.budget.sheet.stopped")}
+          : stoppedBy === "plan" && spend?.stopPlan
+            ? t(
+                spend.stopPlan.resetsAt === null
+                  ? "company.budget.sheet.stoppedPlan"
+                  : "company.budget.sheet.stoppedPlanUntil",
+                {
+                  service: spend.stopPlan.name,
+                  left: spend.stopPlan.left,
+                  keep: spend.stopPlan.keep,
+                  time: backAt(new Date(spend.stopPlan.resetsAt ?? 0)),
+                },
+              )
+            : t("company.budget.sheet.stopped")}
     </Notice>
   ) : null;
 

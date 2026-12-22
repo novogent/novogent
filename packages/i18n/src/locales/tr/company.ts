@@ -369,6 +369,15 @@ export const company: Catalog["company"] = {
       footer: "Bot bir karar için sormadan en fazla bu kadar harcar. Üstünde bir kişi karar verir.",
       invalid: "Dolar cinsinden bir tutar gir, örneğin 50 ya da 12.50.",
     },
+    reserve: {
+      title: "Abonelikler",
+      question: "Bot’lar bir aboneliğin ne kadarını sana bıraksın?",
+      none: "Hiç",
+      noneFooter:
+        "Bot’lar ChatGPT gibi bir aboneliğin tamamını kullanabilir. Dolar bütçeleri bu kullanımı ölçmez.",
+      footer:
+        "Bir Bot, kullandığı abonelikte {{percent}} kalınca durur, abonelik yenilenince işine döner. Kalan payını bildiren aboneliklerde çalışır.",
+    },
     closed: {
       title: "Her zaman kişiye gider",
       topics: {
@@ -562,6 +571,7 @@ export const company: Catalog["company"] = {
     stoppedBot: "Bütçesi dolduğu için durdu",
     stoppedTeam: "{{team}} ekibinin bütçesi dolduğu için durdu",
     stoppedCompany: "Çalışma alanı bütçesi doldu",
+    stoppedPlan: "{{service}} aboneliğinin bir payını ayırmak için durdu",
     near: "Bütçesinin %{{percent}} kadarını geçti",
     unpriced: "Modeli abonelikle çalışıyor ya da fiyatı yok; bu bütçe onu durduramaz.",
     onPlan: "{{service}} planı:",
@@ -624,13 +634,17 @@ export const company: Catalog["company"] = {
       noSpend: "Bu ay henüz harcama yok.",
       notCounted: "Sayılmıyor",
       unpricedNote:
-        "Hermes bu modeller için bir şey saymıyor: ya planları onları içeriyor (planda kalan pay yanlarında) ya da fiyatları yok. Hiçbir bütçe kullanımlarını ölçmez ya da durdurmaz.",
+        "Hermes bu modeller için bir şey saymıyor: ya planları onları içeriyor (planda kalan pay yanlarında) ya da fiyatları yok. Bütçeler bu kullanımı ölçmez. Bir aboneliğin belli bir payını çalışma kurallarından ayırabilirsin.",
       stopped:
         "Durdu: yürüttüğü iş bitirildi, yeni iş almıyor; görevleri ve rutinleri bütçe izin verene ya da sen yeniden çalıştırana kadar duraklatıldı. Üzerinde çalıştığı görev o zaman yeniden denenir.",
       stoppedCompany:
         "Çalışma alanı bütçesi dolduğu için Bot’un yürüttüğü iş durdu. Bütçe izin verene ya da sen Bot’u yeniden çalıştırana kadar yeni iş almaz.",
       stoppedTeam:
         "{{team}} ekibinin bütçesi dolduğu için durdu: o bütçe izin verene ya da sen yeniden çalıştırana kadar yeni iş almıyor.",
+      stoppedPlan:
+        "Durdu: {{service}} aboneliğinde %{{left}} kalmıştı ve çalışma kuralları %{{keep}} pay ayırıyor. Abonelik yenilenince ya da sen çalıştırınca Bot işine döner.",
+      stoppedPlanUntil:
+        "Durdu: {{service}} aboneliğinde %{{left}} kalmıştı ve çalışma kuralları %{{keep}} pay ayırıyor. Abonelik yenilenince ({{time}}) ya da sen çalıştırınca Bot işine döner.",
     },
   },
   goals: {
@@ -921,6 +935,11 @@ export const company: Catalog["company"] = {
     accessUndo: "{{name}}, {{person}} kişisinin {{bot}} erişimindeki değişikliği geri aldı",
     link: "{{name}}, {{from}} Bot'unun {{to}} Bot'una yazmasına izin verdi",
     linkRemoved: "{{name}}, {{from}} Bot'unun {{to}} Bot'una yazmasını durdurdu",
+    sharedOpened: {
+      group: "{{name}} bir grup başlattı",
+      topic: "{{name}} ortak bir sohbet başlattı",
+    },
+    sharedLeft: "{{person}} ortak bir sohbetten çıktı, işlemi yapan: {{name}}",
     linkUndo: "{{name}}, {{from}} Bot'unun {{to}} Bot'una yazma iznindeki değişikliği geri aldı",
     undoneAccessToast: "Geri alındı. Erişimi eskisi gibi.",
     undoneOwnerToast: "Geri alındı. Sahipler eskisi gibi.",
@@ -988,6 +1007,7 @@ export const company: Catalog["company"] = {
       approvalMode: "riskli komutlar",
       fileSnapshots: "dosya kopyaları",
       holdSends: "dışarıya giden mesajlar",
+      planReserve: "aboneliklerden ayrılan pay",
       advice: "Bot’ların görüş bildirmesi",
       reviewBot: "incelemeleri yazan Bot",
     },

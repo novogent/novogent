@@ -49,6 +49,10 @@ const ENGLISH: Record<NoteKey, string> = {
     "Every Bot stopped: the Bots spent {{spent}} of the {{limit}} budget this month",
   "notifications.note.budgetWarnedHidden": "Close to this month’s budget",
   "notifications.note.budgetStoppedHidden": "Stopped by this month’s budget",
+  "notifications.note.planTitle": "{{name}} subscription",
+  "notifications.note.planStopped":
+    "{{left}}% left. The Bots on it stopped, to keep the rest for you",
+  "notifications.note.planStoppedHidden": "The Bots on it stopped",
   "notifications.note.teamBudget": "{{name}}’s team budget",
   "notifications.note.teamBudgetWarned":
     "The team spent {{spent}} of its {{limit}} budget this month",
@@ -296,7 +300,20 @@ test("a budget's note names the Bot, the team or the company and the amounts in 
     event: "stopped",
     spentCents: 1_025,
     limitCents: 1_000,
+    plan: null,
   };
+  const plan: NoteFact = {
+    ...stopped,
+    botId: "",
+    botName: "",
+    spentCents: 0,
+    limitCents: 0,
+    plan: { name: "ChatGPT", left: 9 },
+  };
+  assert.deepEqual(noteText(plan, t, shown), {
+    title: "ChatGPT subscription",
+    body: "9% left. The Bots on it stopped, to keep the rest for you",
+  });
   assert.deepEqual(noteText(stopped, t, shown), {
     title: "Ada",
     body: "Stopped: spent $10.25 of its $10.00 budget this month",

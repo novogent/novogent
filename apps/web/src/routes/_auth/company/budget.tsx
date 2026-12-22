@@ -272,6 +272,11 @@ function useBotStatus(state: BudgetMonth) {
     if (stoppedBy === "team")
       return { text: t("company.budget.stoppedTeam", { team }), tone: "danger" };
     if (stoppedBy === "bot") return { text: t("company.budget.stoppedBot"), tone: "danger" };
+    if (stoppedBy === "plan")
+      return {
+        text: t("company.budget.stoppedPlan", { service: line.spend?.stopPlan?.name ?? "" }),
+        tone: "danger",
+      };
     if (line.standing.level === "near" && line.standing.rule)
       return {
         text: t("company.budget.near", { percent: line.standing.rule.warnPercent }),

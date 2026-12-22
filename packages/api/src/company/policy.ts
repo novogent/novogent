@@ -33,12 +33,13 @@ export const DEFAULT_POLICY: OperatingPolicy = {
   approvalMode: "off",
   fileSnapshots: true,
   holdSends: true,
+  planReserve: 0,
   advice: "matters",
   reviewBot: null,
 };
 
-/** The fields only a Hermes setting of every Bot carries; no Bot's prompt reads them. */
-const SETTING_ONLY: ReadonlySet<PolicyField> = new Set(["fileSnapshots"]);
+/** The fields a Hermes setting or the server itself applies; no Bot's prompt reads them. */
+const SETTING_ONLY: ReadonlySet<PolicyField> = new Set(["fileSnapshots", "planReserve"]);
 
 // Rebuilding every running prompt for a field no Bot's prompt reads would only cost prompt caches.
 const reachesPrompts = (fields: readonly PolicyField[]): boolean =>
@@ -203,6 +204,7 @@ export async function readPolicy(db: Reader): Promise<StoredPolicy> {
       approvalMode: row.approvalMode,
       fileSnapshots: row.fileSnapshots,
       holdSends: row.holdSends,
+      planReserve: row.planReserve,
       advice: row.advice,
       reviewBot: row.reviewBot,
     }),

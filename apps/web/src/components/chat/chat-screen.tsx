@@ -281,7 +281,9 @@ export function ChatScreen({
         ? "team"
         : chat.error === "budget_company"
           ? "company"
-          : null;
+          : chat.error === "budget_plan"
+            ? "plan"
+            : null;
   // A routine that shows its results as cards keeps them out of the chat's history; its runs are
   // read beside it and drawn where each ended. Topics hold no routine results.
   const runs = useQuery({

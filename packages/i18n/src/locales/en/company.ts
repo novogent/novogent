@@ -369,6 +369,15 @@ export const company = {
       footer: "A Bot spends up to this on one decision without asking. Above it, a person decides.",
       invalid: "Enter an amount in dollars, like 50 or 12.50.",
     },
+    reserve: {
+      title: "Subscriptions",
+      question: "How much of a subscription do Bots leave for you?",
+      none: "None",
+      noneFooter:
+        "Bots may use all of a subscription such as ChatGPT. Budgets in dollars don’t measure it.",
+      footer:
+        "A Bot stops when the subscription it runs on is down to {{percent}}, and works again once it renews. This works for subscriptions that report what is left.",
+    },
     closed: {
       title: "Always goes to a person",
       topics: {
@@ -559,6 +568,7 @@ export const company = {
     stoppedBot: "Stopped by its budget",
     stoppedTeam: "Stopped by {{team}}’s team budget",
     stoppedCompany: "Workspace budget reached",
+    stoppedPlan: "Stopped to keep part of {{service}} back",
     near: "Past {{percent}}% of its budget",
     unpriced: "Its model runs on a subscription or has no price, so this budget can’t stop it.",
     onPlan: "{{service}} plan:",
@@ -621,13 +631,17 @@ export const company = {
       noSpend: "Nothing spent this month yet.",
       notCounted: "Not counted",
       unpricedNote:
-        "Hermes counts nothing for these models: their plan includes them, with what is left of it beside them, or they have no price. No budget measures or stops their use.",
+        "Hermes counts nothing for these models: their plan includes them, with what is left of it beside them, or they have no price. No budget measures their use. The operating policy can keep back a share of a subscription.",
       stopped:
         "Stopped: the work it had running ended, it takes no new work, and its tasks and routines stay paused until the budget allows it or you let it work again; a task it was on is tried again then.",
       stoppedCompany:
         "The workspace reached its budget. The Bot stopped its current work and takes no new work until the budget allows it or you resume the Bot.",
       stoppedTeam:
         "Stopped by {{team}}’s team budget: it takes no new work until that budget allows it or you let it work again.",
+      stoppedPlan:
+        "Stopped: {{service}} had {{left}}% left, and the operating policy keeps {{keep}}% back. The Bot works again once the subscription renews or you resume it.",
+      stoppedPlanUntil:
+        "Stopped: {{service}} had {{left}}% left, and the operating policy keeps {{keep}}% back. The Bot works again once the subscription renews ({{time}}) or you resume it.",
     },
   },
   goals: {
@@ -916,6 +930,11 @@ export const company = {
     accessUndo: "{{name}} undid a change to {{person}}'s access to {{bot}}",
     link: "{{name}} let {{from}} write to {{to}}",
     linkRemoved: "{{name}} stopped {{from}} writing to {{to}}",
+    sharedOpened: {
+      group: "{{name}} started a group",
+      topic: "{{name}} started a shared conversation",
+    },
+    sharedLeft: "{{person}} is out of a shared conversation, by {{name}}",
     linkUndo: "{{name}} undid a change to whether {{from}} may write to {{to}}",
     undoneAccessToast: "Undone. Their access is as it was.",
     undoneOwnerToast: "Undone. The owners are as they were.",
@@ -982,6 +1001,7 @@ export const company = {
       approvalMode: "risky commands",
       fileSnapshots: "file snapshots",
       holdSends: "messages to people outside",
+      planReserve: "the share of subscriptions kept back",
       advice: "when Bots speak up",
       reviewBot: "who writes the reviews",
     },

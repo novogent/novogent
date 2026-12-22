@@ -13,7 +13,7 @@
  * choices here: a Bot turned off sends none, hidden text keeps replies and questions out of notes
  * and the tray, and quiet hours show notes without sound.
  */
-import type { BudgetScope } from "@novogent/api/schemas/budget";
+import type { BotSpend, BudgetScope } from "@novogent/api/schemas/budget";
 import {
   inQuietHours,
   levelHears,
@@ -501,7 +501,10 @@ function useDesktopBudget(
   useEffect(() => {
     if (!bridge || !choices || !state.data) return;
     const data = state.data;
-    const news = new Map<string, { event: "warned" | "stopped"; scope: BudgetScope }>();
+    const news = new Map<
+      string,
+      { event: "warned" | "stopped"; scope: BudgetScope; plan?: BotSpend["stopPlan"] }
+    >();
     const add = (event: "warned" | "stopped", scope: BudgetScope) =>
       news.set(JSON.stringify([event, scope.botId, scope.team]), { event, scope });
     for (const scope of data.warned) add("warned", scope);
@@ -509,17 +512,23 @@ function useDesktopBudget(
       if (bot.stoppedBy === "company") add("stopped", COMPANY_SCOPE);
       else if (bot.stoppedBy === "team") add("stopped", { botId: null, team: bot.stopTeam });
       else if (bot.stoppedBy === "bot") add("stopped", { botId: bot.botId, team: null });
+      else if (bot.stopPlan)
+        news.set(JSON.stringify(["plan", bot.stopPlan.name, bot.stopPlan.resetsAt]), {
+          event: "stopped",
+          scope: COMPANY_SCOPE,
+          plan: bot.stopPlan,
+        });
     }
     const known = told.current;
     told.current = new Set(news.keys());
     if (!known) return;
     const silent = inQuietHours(choices.quietHours, Date.now());
-    for (const [key, { event, scope }] of news) {
+    for (const [key, { event, scope, plan }] of news) {
       if (known.has(key)) continue;
       const { botId, team } = scope;
       if (!levelHears(levelOf(choices.bots, botId ?? ""), "budget")) continue;
       const standing = budgetStanding(data, scope);
-      if (!standing.rule) continue;
+      if (!standing.rule && !plan) continue;
       const text = noteText(
         {
           kind: "budget",
@@ -529,7 +538,8 @@ function useDesktopBudget(
           teamName: data.teams.find((each) => each.lead === team)?.name ?? "",
           event,
           spentCents: standing.spentCents,
-          limitCents: standing.rule.limitCents,
+          limitCents: standing.rule?.limitCents ?? 0,
+          plan: plan ?? null,
         },
         (name, values) => t(name, values ?? {}),
         { hideContent: choices.hideContent, language: i18n.resolvedLanguage ?? i18n.language },
@@ -540,7 +550,9 @@ function useDesktopBudget(
         body: text.body.slice(0, LINE_MAX),
         silent,
         budget: { botId, team },
-        eventId: `${data.month}:${event}:${standing.rule.limitCents}:${standing.rule.warnPercent}`,
+        eventId: plan
+          ? key
+          : `${data.month}:${event}:${standing.rule?.limitCents}:${standing.rule?.warnPercent}`,
       });
     }
   }, [state.data, choices, botName, t, i18n.resolvedLanguage, i18n.language]);

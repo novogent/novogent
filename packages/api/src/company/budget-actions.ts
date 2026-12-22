@@ -1,11 +1,23 @@
-import { budget, kanban, routines, type HermesHub } from "@novogent/hermes";
+import { accounts, budget, kanban, routines, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
+import { planOf } from "./account-actions";
 import { BindingError } from "./bindings";
 
 const reason = z.string().min(1).max(1024);
 const card = z.string().regex(kanban.CARD_ID);
 const routine = z.string().min(1).max(256);
+/**
+ * The service a Bot's own model runs on, with what is left of its plan in percent and when that
+ * window starts again, in milliseconds. `left` is null when the service reports no plan.
+ */
+const botPlan = z.strictObject({
+  service: z.string(),
+  name: z.string(),
+  left: z.number().nullable(),
+  resetsAt: z.number().nullable(),
+});
+export type BotPlan = z.infer<typeof botPlan>;
 export const budgetAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("stop"), reason }),
   z.strictObject({ op: z.literal("resume") }),
@@ -15,6 +27,7 @@ export const budgetAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("release"), card }),
   z.strictObject({ op: z.literal("routines") }),
   z.strictObject({ op: z.literal("enable"), routine, enabled: z.boolean() }),
+  z.strictObject({ op: z.literal("plan") }),
 ]);
 export type BudgetAction = z.infer<typeof budgetAction>;
 export const budgetResult = z.discriminatedUnion("op", [
@@ -26,6 +39,7 @@ export const budgetResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("release") }),
   z.strictObject({ op: z.literal("routines"), ids: z.array(routine) }),
   z.strictObject({ op: z.literal("enable") }),
+  z.strictObject({ op: z.literal("plan"), plan: botPlan.nullable() }),
 ]);
 
 /** The verified installation and profile select the board and scheduler. Card IDs alone are local. */
@@ -92,6 +106,23 @@ export async function controlBudget(
         op,
         ids: (await jobs.list(profile)).filter((job) => job.enabled !== false).map((job) => job.id),
       };
+    case "plan": {
+      const row = await accounts.botProvider(hub, profile);
+      if (!row) return { op, plan: null };
+      // A window for one family of models does not stop the service, as on its plan line.
+      const [tightest] = planOf(row.usage)
+        .filter((window) => window.family === null)
+        .sort((a, b) => a.left - b.left);
+      return {
+        op,
+        plan: {
+          service: row.slug,
+          name: accounts.serviceName(row.slug, row.name),
+          left: tightest?.left ?? null,
+          resetsAt: tightest?.resetsAt?.getTime() ?? null,
+        },
+      };
+    }
     case "enable": {
       const job = await jobs.setEnabled(profile, action.routine, action.enabled);
       if (job.id !== action.routine || (job.enabled !== false) !== action.enabled)

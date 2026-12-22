@@ -420,6 +420,7 @@ test("a budget's note reaches the person even in that Bot's chat, which does not
       event: "stopped",
       spentCents: 120,
       limitCents: 100,
+      plan: null,
     },
   });
   assert.deepEqual(s.to(), [laptop]);

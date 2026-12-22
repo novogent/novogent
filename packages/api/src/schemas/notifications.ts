@@ -269,7 +269,8 @@ export type NoteFact =
   /**
    * A monthly budget reached its warning share, or its limit and stopped its Bots. `botId` and
    * `botName` are empty for the company's budget and a team's; `team` (the member's key) and
-   * `teamName` are empty except for a team's. Amounts are US cents.
+   * `teamName` are empty except for a team's. Amounts are US cents. With `plan`, a subscription is
+   * down to the share the policy keeps back and stopped the Bots on it: the rest is empty then.
    */
   | {
       kind: "budget";
@@ -280,6 +281,7 @@ export type NoteFact =
       event: "warned" | "stopped";
       spentCents: number;
       limitCents: number;
+      plan: { name: string; left: number } | null;
     }
   /** A routine started failing; told once per run of failures. */
   | {

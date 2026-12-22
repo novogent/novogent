@@ -34,6 +34,9 @@ export const notifications = {
     teamBudgetStopped: "The team stopped: it spent {{spent}} of its {{limit}} budget this month",
     budgetWarnedHidden: "Close to this month’s budget",
     budgetStoppedHidden: "Stopped by this month’s budget",
+    planTitle: "{{name}} subscription",
+    planStopped: "{{left}}% left. The Bots on it stopped, to keep the rest for you",
+    planStoppedHidden: "The Bots on it stopped",
   },
   settings: {
     title: "Notifications",

@@ -106,6 +106,8 @@ const missed = (): PolicyApplied => ({ written: false, everyBot: false, failed: 
 /** A revision can be superseded while a Hermes is refreshing a warm chat. Re-read inside the queue. */
 export async function publishCompany(source: CompanySource, change?: PolicyChange) {
   const { db } = source;
+  // The server applies the plan reserve itself, whichever way the policy changed.
+  if (change?.fields.includes("planReserve")) void budgetDesk(source).applyNow();
   const previous = publishing.get(db) ?? Promise.resolve();
   const run = previous.catch(() => undefined).then(() => deliver(source, change));
   publishing.set(db, run);

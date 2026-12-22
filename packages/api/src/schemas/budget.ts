@@ -30,8 +30,11 @@ const budgetLimitRuleSchema = z.object({
 export const budgetRuleSchema = budgetLimitRuleSchema.extend({ updatedAt: z.number() });
 export type BudgetRule = z.infer<typeof budgetRuleSchema>;
 
-/** Which budget stops a Bot: its own, a team's it belongs to, or the company's. */
-export const budgetStopperSchema = z.enum(["bot", "team", "company"]);
+/**
+ * What stops a Bot: its own budget, a team's it belongs to, the company's, or `plan`, the share of
+ * its subscription the operating policy keeps back.
+ */
+export const budgetStopperSchema = z.enum(["bot", "team", "company", "plan"]);
 export type BudgetStopper = z.infer<typeof budgetStopperSchema>;
 
 /** One Bot's spend this month, in US dollars as Hermes counts them. */
@@ -54,6 +57,15 @@ export const botSpendSchema = z.object({
   stoppedBy: budgetStopperSchema.nullable(),
   /** The team whose budget stops it, when `stoppedBy` is `team`. */
   stopTeam: memberKeySchema.nullable(),
+  /** The subscription that stops it, when `stoppedBy` is `plan`, as it stood then, in percents. */
+  stopPlan: z
+    .object({
+      name: z.string(),
+      left: z.number(),
+      keep: z.number(),
+      resetsAt: z.number().nullable(),
+    })
+    .nullable(),
 });
 export type BotSpend = z.infer<typeof botSpendSchema>;
 

@@ -7,6 +7,8 @@ import {
   budgetReading,
   budgetRule,
   COMPANY_BUDGET,
+  PLAN_RESERVE,
+  type PlanStop,
   type StoredUsage,
 } from "@novogent/db/schema/budget";
 import { botBinding } from "@novogent/db/schema/installations";
@@ -15,7 +17,8 @@ import type { botModels } from "@novogent/hermes";
 import { and, asc, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
 
 import { activeBinding, BindingError } from "./bindings";
-import { controlBudget, type BudgetAction } from "./budget-actions";
+import { controlBudget, type BotPlan, type BudgetAction } from "./budget-actions";
+import { readPolicy } from "./policy";
 import { companyDirectory, type CompanySource } from "./installations";
 import { cents, companyTotal, currentSpend, memorySpend, readings } from "./meter";
 import { latestPause, recordPause, rootPauses, type PauseTarget, type RootState } from "./pause";
@@ -50,10 +53,19 @@ import {
 // lasts until the limit rises above the month's spend, a person resumes the Bot, the month turns
 // or, for a team's, the Bot leaves the team; lifting it releases exactly what it parked and paused.
 // A team is read from the organization chart on every pass, so it is always the chart as it stands.
+//
+// A subscription has no price, so no budget in dollars measures it. The operating policy's plan
+// reserve stops a Bot whose own model runs on a subscription once no more than that share is left,
+// with the same stop, until the subscription starts again or a person resumes the Bot.
 
 /** How often spend is read while some budget exists, and otherwise, to keep month baselines close. */
 const WATCH_MS = 20_000;
 const IDLE_MS = 15 * 60_000;
+/** How often each Bot's plan is read while the policy keeps a share back. */
+const PLAN_MS = 60_000;
+const PLANS_AT_ONCE = 4;
+/** How long a person's resume holds when the service does not say when its plan starts again. */
+const PLAN_RESUME_MS = 24 * 60 * 60_000;
 
 /** A procedure's refusal of work that would start a Bot's turn while the company is paused. */
 export const PAUSED_ERROR = { PAUSED: { status: 409 } } as const;
@@ -70,8 +82,14 @@ export function scopeOfRule(ruleId: string): BudgetScope {
 }
 
 const stopperOf = (ruleId: string): BudgetStopper =>
-  ruleId.startsWith("team:") ? "team" : ruleId === COMPANY_BUDGET ? "company" : "bot";
-const NARROWEST: Record<BudgetStopper, number> = { bot: 0, team: 1, company: 2 };
+  ruleId.startsWith("team:")
+    ? "team"
+    : ruleId === COMPANY_BUDGET
+      ? "company"
+      : ruleId === PLAN_RESERVE
+        ? "plan"
+        : "bot";
+const NARROWEST: Record<BudgetStopper, number> = { bot: 0, team: 1, company: 2, plan: 3 };
 
 /** Whether the Bot belongs to the team `lead` leads in the chart: it is the lead or reports to it. */
 const inTeam = (lines: ReadonlyMap<string, string | null>, botId: string, lead: string) =>
@@ -87,6 +105,8 @@ export interface BudgetHermes {
   connection(botId: string): Promise<BudgetTarget | null>;
   bots(): Promise<string[]>;
   usage(botId: string): Promise<botModels.BotUsage>;
+  /** The service the Bot's own model runs on and what is left of its plan. */
+  plan(botId: string): Promise<BotPlan | null>;
   stop(botId: string, reason: string): Promise<{ sentinel: boolean }>;
   resume(botId: string): Promise<void>;
   /**
@@ -141,6 +161,11 @@ export function budgetHermes(context: CompanySource): BudgetHermes {
       if (!usage) throw new BindingError("unreachable");
       return usage;
     },
+    plan: async (botId) => {
+      const result = await run(botId, { op: "plan" });
+      if (result.op !== "plan") throw new BindingError("mismatch");
+      return result.plan;
+    },
     stop: async (botId, reason) => {
       const result = await run(botId, { op: "stop", reason });
       if (result.op !== "stop") throw new BindingError("mismatch");
@@ -178,6 +203,21 @@ export function budgetHermes(context: CompanySource): BudgetHermes {
       (await companyDirectory(context)).bots.find((bot) => bot.id === botId)?.name ?? null,
     pauses: (desired, scope) => rootPauses(context, desired, scope),
   };
+}
+
+const planView = (plan: PlanStop | null) =>
+  plan && { name: plan.name, left: plan.left, keep: plan.keep, resetsAt: plan.resetsAt };
+
+/** What the Bot and its cards read about its stop. */
+function stopReason({ ruleId, spentCents, limitCents, month, data }: EventRow): string {
+  if (data?.plan) {
+    const { name, left, keep, resetsAt } = data.plan;
+    const until = resetsAt ? ` It starts again at ${new Date(resetsAt).toISOString()}.` : "";
+    return `Its ${name} subscription has ${left}% left, and the company keeps ${keep}% back.${until}`;
+  }
+  const scope = scopeOfRule(ruleId);
+  const whose = scope.team !== null ? "its team's" : scope.botId === null ? "the company's" : "its";
+  return `It spent ${dollars(spentCents)} of ${whose} ${dollars(limitCents)} budget for ${month}.`;
 }
 
 type EventRow = typeof budgetEvent.$inferSelect;
@@ -244,6 +284,7 @@ export class BudgetDesk extends CompanyDesk {
   private stopped = true;
   private missing = new Set<string>();
   private lastMemory = 0;
+  private readonly plans = new Map<string, { at: number; plan: BotPlan | null }>();
   private readonly receipts = new Map<
     string,
     BudgetTarget & {
@@ -349,7 +390,8 @@ export class BudgetDesk extends CompanyDesk {
     if (this.stopped) return;
     if (this.timer) clearTimeout(this.timer);
     const [rule] = await this.db.select({ id: budgetRule.id }).from(budgetRule).limit(1);
-    this.timer = setTimeout(() => void this.check(), rule ? WATCH_MS : IDLE_MS);
+    const keeps = (await readPolicy(this.db)).policy.planReserve > 0;
+    this.timer = setTimeout(() => void this.check(), rule || keeps ? WATCH_MS : IDLE_MS);
     this.timer.unref?.();
   }
 
@@ -488,7 +530,11 @@ export class BudgetDesk extends CompanyDesk {
     const [rules, stops, warnedRows] = await Promise.all([
       this.rulesAt(monthStart(month)),
       this.db
-        .select({ ruleId: budgetEvent.ruleId, botId: budgetEvent.botId })
+        .select({
+          ruleId: budgetEvent.ruleId,
+          botId: budgetEvent.botId,
+          data: budgetEvent.data,
+        })
         .from(budgetEvent)
         .where(and(eq(budgetEvent.month, before), eq(budgetEvent.kind, "stopped"))),
       this.warnedIn(before),
@@ -542,17 +588,24 @@ export class BudgetDesk extends CompanyDesk {
   private async spendView(
     spends: ReadonlyMap<string, MonthSpend>,
     memory: number,
-    stops: readonly { ruleId: string; botId: string | null }[],
+    stops: readonly Pick<EventRow, "ruleId" | "botId" | "data">[],
     lines: ReadonlyMap<string, string | null>,
     rules: readonly { team: string | null }[],
   ): Promise<Pick<BudgetMonth, "bots" | "teams" | "spent" | "memorySpent">> {
-    const stopper = new Map<string, { by: BudgetStopper; team: string | null }>();
+    const stopper = new Map<
+      string,
+      { by: BudgetStopper; team: string | null; plan: PlanStop | null }
+    >();
     for (const stop of stops) {
       if (!stop.botId) continue;
       const by = stopperOf(stop.ruleId);
       const held = stopper.get(stop.botId);
       if (held && NARROWEST[held.by] <= NARROWEST[by]) continue;
-      stopper.set(stop.botId, { by, team: scopeOfRule(stop.ruleId).team });
+      stopper.set(stop.botId, {
+        by,
+        team: scopeOfRule(stop.ruleId).team,
+        plan: by === "plan" ? (stop.data?.plan ?? null) : null,
+      });
     }
     const bots = [...spends.entries()].map(([botId, spend]) => ({
       botId,
@@ -563,6 +616,7 @@ export class BudgetDesk extends CompanyDesk {
       unpriced: spend.unpriced,
       stoppedBy: stopper.get(botId)?.by ?? null,
       stopTeam: stopper.get(botId)?.team ?? null,
+      stopPlan: planView(stopper.get(botId)?.plan ?? null),
     }));
     return {
       bots,
@@ -750,8 +804,10 @@ export class BudgetDesk extends CompanyDesk {
     const system: Actor = { kind: "system", id: null };
     // A month boundary alone cannot prove that the new month is under budget.
     for (const stop of await activeStops(this.db)) {
-      if (!rules.some((rule) => rule.id === stop.ruleId)) await this.lift(stop, "lifted", system);
+      if (stop.ruleId !== PLAN_RESERVE && !rules.some((rule) => rule.id === stop.ruleId))
+        await this.lift(stop, "lifted", system);
     }
+    await this.applyReserve(hermes, bots, month);
     for (const rule of rules) {
       const covered = coveredBy(rule, bots, lines);
       const complete = covered.every((id) => !this.missing.has(id));
@@ -797,6 +853,78 @@ export class BudgetDesk extends CompanyDesk {
       }
     }
     await this.reconcile(hermes);
+  }
+
+  /**
+   * Stops each Bot whose own model runs on a subscription with no more than the policy's reserve
+   * left, and lifts the stop once more is left, the plan starts again, the Bot moves to another
+   * service or the policy keeps nothing back. A plan that cannot be read starts and lifts nothing.
+   */
+  private async applyReserve(hermes: BudgetHermes, bots: string[], month: string): Promise<void> {
+    const system: Actor = { kind: "system", id: null };
+    const keep = (await readPolicy(this.db)).policy.planReserve;
+    const held = (await activeStops(this.db)).filter((stop) => stop.ruleId === PLAN_RESERVE);
+    if (keep === 0) {
+      this.plans.clear();
+      for (const stop of held) await this.lift(stop, "lifted", system);
+      return;
+    }
+    const now = this.now();
+    const due = bots.filter((id) => now - (this.plans.get(id)?.at ?? 0) >= PLAN_MS);
+    for (let at = 0; at < due.length; at += PLANS_AT_ONCE)
+      await Promise.all(
+        due.slice(at, at + PLANS_AT_ONCE).map(async (id) => {
+          this.plans.set(id, { at: now, plan: await hermes.plan(id).catch(() => null) });
+        }),
+      );
+    const low = new Map<string, PlanStop>();
+    for (const botId of bots) {
+      const plan = this.plans.get(botId)?.plan ?? null;
+      // A window that has started again since it was read says nothing about what is left now.
+      const left = plan?.resetsAt && plan.resetsAt <= now ? null : (plan?.left ?? null);
+      const stop = held.find((row) => row.botId === botId);
+      const over = plan !== null && left !== null && left <= keep;
+      if (stop) {
+        const before = stop.data?.plan;
+        const renewed = !!before?.resetsAt && before.resetsAt <= now;
+        const moved = plan !== null && plan.service !== before?.service;
+        if (!over && (left !== null || moved || renewed)) await this.lift(stop, "lifted", system);
+        continue;
+      }
+      if (!over || (await this.resumedOnPlan(botId, plan.service, now))) continue;
+      const stopped = { ...plan, left, keep };
+      await this.record({ id: PLAN_RESERVE, limitCents: 0 }, botId, month, "stopped", 0, system, {
+        plan: stopped,
+      });
+      low.set(plan.service, stopped);
+    }
+    for (const plan of low.values()) await this.tellPlan(plan);
+  }
+
+  /** Whether a person let the Bot go on with this plan, which holds until the plan starts again. */
+  private async resumedOnPlan(botId: string, service: string, now: number): Promise<boolean> {
+    const [latest, stop] = await this.db
+      .select()
+      .from(budgetEvent)
+      .where(and(eq(budgetEvent.ruleId, PLAN_RESERVE), eq(budgetEvent.botId, botId)))
+      .orderBy(desc(budgetEvent.at))
+      .limit(2);
+    if (latest?.kind !== "resumed" || stop?.data?.plan?.service !== service) return false;
+    return now < (stop.data.plan.resetsAt ?? latest.at.getTime() + PLAN_RESUME_MS);
+  }
+
+  private async tellPlan({ name, left }: PlanStop): Promise<void> {
+    await this.hear({
+      kind: "budget",
+      botId: "",
+      botName: "",
+      team: "",
+      teamName: "",
+      event: "stopped",
+      spentCents: 0,
+      limitCents: 0,
+      plan: { name, left },
+    });
   }
 
   /** A non-null payload on a lift is the durable instruction to release what was parked. */
@@ -864,14 +992,11 @@ export class BudgetDesk extends CompanyDesk {
       let status: "applied" | "failed" = "failed";
       try {
         if (current) {
-          const scope = scopeOfRule(current.ruleId);
-          const whose =
-            scope.team !== null ? "its team's" : scope.botId === null ? "the company's" : "its";
-          const reason = `It spent ${dollars(current.spentCents)} of ${whose} ${dollars(current.limitCents)} budget for ${current.month}.`;
+          const reason = stopReason(current);
           const save = () =>
             this.db
               .update(budgetEvent)
-              .set({ data: { cards: [...cards], routines: [...routines] } })
+              .set({ data: { ...current.data, cards: [...cards], routines: [...routines] } })
               .where(eq(budgetEvent.id, current.id));
           const { sentinel } = await hermes.stop(botId, reason);
           if (!confirmed || workEnded !== true)
@@ -934,12 +1059,13 @@ export class BudgetDesk extends CompanyDesk {
   }
 
   private async record(
-    rule: RuleRow,
+    rule: Pick<RuleRow, "id" | "limitCents">,
     botId: string | null,
     month: string,
     kind: EventRow["kind"],
     spent: number,
     actor: Actor,
+    data: EventRow["data"] = null,
   ): Promise<EventRow> {
     const [row] = await this.db
       .insert(budgetEvent)
@@ -953,6 +1079,7 @@ export class BudgetDesk extends CompanyDesk {
         limitCents: rule.limitCents,
         actorKind: actor.kind,
         actorId: actor.id,
+        data,
         at: await this.moment(),
       })
       .returning();
@@ -992,8 +1119,8 @@ export class BudgetDesk extends CompanyDesk {
     const teamName = rule.team
       ? ((await this.memberNames([rule.team])).get(rule.team) ?? parseMember(rule.team).ref)
       : "";
-    const fact = {
-      kind: "budget" as const,
+    await this.hear({
+      kind: "budget",
       botId: rule.botId ?? "",
       botName,
       team: rule.team ?? "",
@@ -1001,7 +1128,11 @@ export class BudgetDesk extends CompanyDesk {
       event: kind,
       spentCents: spent,
       limitCents: rule.limitCents,
-    };
+      plan: null,
+    });
+  }
+
+  private async hear(fact: Extract<NoteFact, { kind: "budget" }>): Promise<void> {
     try {
       if (this.options.tell) await this.options.tell(fact);
       else await notifierFor(this.db).hear({ kind: "note", fact });

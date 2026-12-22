@@ -16,10 +16,13 @@ export function useNumbers() {
       notation: "compact",
       maximumFractionDigits: 1,
     });
+    const percent = new Intl.NumberFormat(language, { style: "percent" });
     const day = new Intl.DateTimeFormat(language, { day: "numeric", month: "short" });
     return {
       cost: (value: number) => (value > 0 && value < 1 ? cents : dollars).format(value),
       count: (value: number) => compact.format(value),
+      /** A whole percent in the person's language, such as 25 as "25%". */
+      percent: (value: number) => percent.format(value / 100),
       // Hermes names a day by the server's local date; noon keeps it on that date everywhere.
       day: (value: string) => day.format(new Date(`${value}T12:00:00`)),
     };

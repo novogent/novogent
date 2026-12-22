@@ -36,6 +36,9 @@ export type NoteKey =
   | "notifications.note.companyBudget"
   | "notifications.note.budgetWarned"
   | "notifications.note.budgetStopped"
+  | "notifications.note.planTitle"
+  | "notifications.note.planStopped"
+  | "notifications.note.planStoppedHidden"
   | "notifications.note.companyBudgetWarned"
   | "notifications.note.companyBudgetStopped"
   | "notifications.note.budgetWarnedHidden"
@@ -181,6 +184,16 @@ export function noteText(
           : clip(t("notifications.note.takeover", { step: oneLine(fact.step) })),
       };
     case "budget": {
+      if (fact.plan)
+        return {
+          title: clip(
+            t("notifications.note.planTitle", { name: oneLine(fact.plan.name) }),
+            NOTE_TITLE_MAX,
+          ),
+          body: hideContent
+            ? t("notifications.note.planStoppedHidden")
+            : clip(t("notifications.note.planStopped", { left: String(fact.plan.left) })),
+        };
       const team = fact.team !== "";
       const company = fact.botId === "" && !team;
       const title = team

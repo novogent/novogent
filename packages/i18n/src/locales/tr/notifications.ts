@@ -36,6 +36,9 @@ export const notifications: Catalog["notifications"] = {
     teamBudgetStopped: "Ekip durdu: bu ayki {{limit}} bütçesinin {{spent}} kadarını harcadı",
     budgetWarnedHidden: "Bu ayki bütçesine yaklaştı",
     budgetStoppedHidden: "Bu ayki bütçesi dolduğu için durdu",
+    planTitle: "{{name}} aboneliği",
+    planStopped: "%{{left}} kaldı. Kalanı sana ayırmak için bu abonelikteki Bot’lar durdu",
+    planStoppedHidden: "Bu abonelikteki Bot’lar durdu",
   },
   settings: {
     title: "Bildirimler",

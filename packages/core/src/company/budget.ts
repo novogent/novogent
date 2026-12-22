@@ -55,7 +55,7 @@ export function budgetStanding(state: BudgetMonth, scope: BudgetScope): BudgetSt
 
 export type { BudgetStopper };
 
-/** What holds a Bot's new work: the company-wide pause, or the budget that stopped it. */
+/** What holds a Bot's new work: the company-wide pause, or the budget or plan that stopped it. */
 export type SendStop = BudgetStopper | "paused";
 
 /**
@@ -68,5 +68,5 @@ export function sendStopOf(error: unknown): SendStop | null {
   if (error.code !== "BUDGET_STOPPED" || !("data" in error)) return null;
   if (!error.data || typeof error.data !== "object") return null;
   const by = "by" in error.data ? error.data.by : null;
-  return by === "bot" || by === "team" || by === "company" ? by : null;
+  return by === "bot" || by === "team" || by === "company" || by === "plan" ? by : null;
 }

@@ -43,7 +43,7 @@ import { SKILL, skillKind, skillOf, skillReturns } from "./skill-records";
 import { toldParts } from "./told";
 import { restoreViewIn, ViewNotFound } from "./views";
 import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
-import { checkLength, writePolicy, type PolicyChange } from "./policy";
+import { checkLength, DEFAULT_POLICY, writePolicy, type PolicyChange } from "./policy";
 
 /** The entry is not the latest change of its record, so undoing it would lose a later one. */
 export class NotUndoable extends Error {
@@ -516,7 +516,11 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
         await writeMemberIn(tx, actor, entry.subjectId, back, { undoes: entry.id });
         return { subject: "member" };
       }
-      const previous = operatingPolicySchema.parse(entry.before);
+      const previous = operatingPolicySchema.parse({
+        // An entry written before the policy had one of its fields leaves that field at its default.
+        ...DEFAULT_POLICY,
+        ...z.record(z.string(), z.unknown()).parse(entry.before),
+      });
       checkLength(previous);
       return {
         subject: "policy",
