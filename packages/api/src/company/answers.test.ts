@@ -8,6 +8,7 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub, type Ask, type AskAnswer, type SubmitOptions } from "@novogent/hermes";
 import { z } from "zod";
 
+import { testConversation } from "../access/access.fixtures";
 import {
   AnswerNotUndoable,
   keepAnswerPatterns,
@@ -42,6 +43,7 @@ async function fakeHub(t: TestContext) {
   t.after(() => hub.close());
   await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
   const ada = botIdOf(hub, "ada");
+  await testConversation(store.db, deniz.id, ada);
   const bot = hub.bot("ada");
   t.mock.method(bot, "send", async (text: string, options: SubmitOptions) => {
     assert.deepEqual(options.onBehalfOf, { id: "person:u1", name: deniz.name });
@@ -116,6 +118,16 @@ test("a value reaches the Bot once and never enters the company's audit", async 
     [listed?.botId, listed?.kind, listed?.said, listed?.undo],
     [ada, "value", null, null],
   );
+});
+
+test("an ask in somebody else's conversation is answered by nobody but them", async (t) => {
+  const { source, bot, ada } = await fakeHub(t);
+  t.mock.method(bot, "openAsks", () => [approval("p1")]);
+  const respond = t.mock.method(bot, "respond", async () => true);
+  const answer = { kind: "approval", choice: "once" } as const;
+  const missed = await respondToAsk(source, "u2", { botId: ada, askId: "p1", answer });
+  assert.deepEqual(missed, { answered: false, answer: null });
+  assert.equal(respond.mock.callCount(), 0);
 });
 
 test("a settled ask leaves no tentative audit row and a dismissal creates none", async (t) => {

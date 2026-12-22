@@ -47,7 +47,7 @@ function send(body: unknown, token = channel.token) {
   );
 }
 
-const anyone = () => true;
+const anyone = async (sessions: ReadonlySet<string>) => sessions;
 
 const action = (tool: string, at: number, outcome = "ok") => ({
   tool,
@@ -112,7 +112,7 @@ test("a conversation's summaries stay with whoever may open it; a routine's are 
     action("todo", now),
   ];
   assert.equal((await send({ profile: "bora", args: { actions } })).status, 200);
-  const page = await listActions(store.db, { botId: boraId, limit: 10 }, () => false);
+  const page = await listActions(store.db, { botId: boraId, limit: 10 }, async () => new Set());
   assert.deepEqual(
     page.actions.map((each) => [each.tool, each.summary]),
     [

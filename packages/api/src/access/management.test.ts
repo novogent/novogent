@@ -153,6 +153,7 @@ test("whoever writes to the Bot runs its skills and no command that changes it",
   await testGrant(store.db, "owner", ada, "message");
   const ran: string[] = [];
   const bot = hub.bot("ada");
+  bot.personChat = async (title) => title.slice(-16);
   bot.commands = async () => ({
     pairs: [
       ["/tools", "Manage tools"],

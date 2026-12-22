@@ -2,6 +2,7 @@ import type { Access } from "../access/access";
 import { companyRoster } from "../live/company-roster";
 import { activeBinding, BindingError } from "../company/bindings";
 import { rosterReaders, type CompanySource } from "../company/installations";
+import { conversationFor } from "../company/conversations";
 import { RemoteHome } from "../company/remote";
 import {
   ProfileWriteConflict,
@@ -10,6 +11,8 @@ import {
   type ChatSearchHit,
 } from "@novogent/hermes";
 import { choosePrimary } from "@novogent/auth/bot-access";
+import { BOT_CHAT, readConversations } from "@novogent/auth/conversations";
+import { NoSuchTopic } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -79,11 +82,46 @@ function toChatMatch(botId: string, hit: ChatSearchHit): ChatMatch {
   };
 }
 
+/**
+ * The passages from the person's own chats, each named as they know the chat. A topic nobody is
+ * recorded for is looked at once more, because it can be from before anyone else came.
+ */
+async function ownHits(
+  source: CompanySource,
+  botId: string,
+  userId: string,
+  hits: readonly ChatSearchHit[],
+): Promise<ChatSearchHit[]> {
+  const held = (await readConversations(source.db, userId)).get(botId);
+  const own: ChatSearchHit[] = [];
+  for (const hit of hits) {
+    const { topic } = hit;
+    if (!topic) {
+      if (held?.main === BOT_CHAT) own.push(hit);
+    } else if (topic.id === held?.main) own.push({ ...hit, topic: null });
+    else if (held?.topics.has(topic.id))
+      own.push({ ...hit, topic: { ...topic, title: held.topics.get(topic.id) ?? topic.title } });
+    else {
+      const known = await conversationFor(source, botId, userId, topic.id).catch(
+        (error: unknown) => {
+          if (error instanceof NoSuchTopic) return null;
+          throw error;
+        },
+      );
+      if (known) own.push(hit);
+    }
+  }
+  return own;
+}
+
 async function searchRoster(
   context: CompanySource & { access: Access },
   query: string,
   signal?: AbortSignal,
 ) {
+  const { person } = context.access;
+  if (!person) return { matches: [], partial: false };
+  const userId = person.id;
   const sources = await rosterReaders(context);
   const hits: ChatMatch[] = [];
   let partial = false;
@@ -108,7 +146,8 @@ async function searchRoster(
             (await activeBinding(context.db, bot.botId)).bindingId !== bot.bindingId
           )
             throw new BindingError("changed");
-          if (!running.aborted) hits.push(...result.hits.map((hit) => toChatMatch(bot.botId, hit)));
+          const own = await ownHits(context, bot.botId, userId, result.hits);
+          if (!running.aborted) hits.push(...own.map((hit) => toChatMatch(bot.botId, hit)));
         } catch {
           partial = true;
         }
@@ -162,7 +201,7 @@ export const rosterRouter = {
       return { ok: true };
     }),
 
-  /** Searches the Bot Chat of each Bot the caller may talk to and topics; Bots are matched by name and role on the client. */
+  /** Searches the caller's own chats with the Bots they may talk to; Bots are matched by name and role on the client. */
   search: protectedProcedure
     .input(rosterSearchInputSchema)
     .output(rosterSearchSchema)

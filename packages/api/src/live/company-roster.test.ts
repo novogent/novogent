@@ -14,6 +14,7 @@ test(
     let running = true;
     for (const hub of [local, second]) {
       Object.assign(hub.bot("default"), {
+        personChats: async () => [],
         call: async (method: string) => {
           if (method === "profiles.list")
             return { profiles: [{ name: "default", is_default: true }] };

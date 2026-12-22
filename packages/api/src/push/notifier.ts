@@ -1,6 +1,7 @@
 import type { CompanySource } from "../company/installations";
 import { createHash, randomUUID } from "node:crypto";
 
+import { readConversationsWith } from "@novogent/auth/conversations";
 import type { Database } from "@novogent/db";
 import { session, user } from "@novogent/db/schema/auth";
 import {
@@ -739,6 +740,8 @@ export class Notifier {
       const open: OpenAsk | null = ask ? { notice, heard: new Map() } : null;
       if (open && ask) this.asks.set(moment.key, open);
       for (const [userId, devices] of listeners) {
+        // Before anything is kept: a note replaces the one before it about the same Bot.
+        if (!(await this.hears(userId, fact))) continue;
         await this.refreshPresence(userId);
         const audience = this.presence.audience(userId, shownIn(fact), devices);
         const remaining = new Set(devices.filter((id) => !audience?.to.includes(id)));
@@ -754,6 +757,15 @@ export class Notifier {
         if (audience) await this.send(notice, userId, audience.to, ask);
       }
     });
+  }
+
+  private async hears(userId: string, fact: NoteFact): Promise<boolean> {
+    const { db } = this.options;
+    const [access, own] = await Promise.all([
+      accessFor({ db }, userId),
+      readConversationsWith(db, userId, fact.botId),
+    ]);
+    return hearsOf(access, fact, own.main);
   }
 
   /** Kept for the devices the person is not at, while they are at one but not in the app. */
@@ -828,7 +840,7 @@ export class Notifier {
       }
     } else if (fact.kind !== "budget") return;
     // Read as the note leaves, so one held or queued before the access ended is never sent.
-    if (!hearsOf(await accessFor({ db }, userId), fact)) return;
+    if (!(await this.hears(userId, fact))) return;
     const setting = await this.settingOf(userId);
     if (!this.options.deliver) await this.vapid();
     const at = this.now();

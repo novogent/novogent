@@ -1,3 +1,5 @@
+import { BOT_CHAT, type Conversations } from "@novogent/auth/conversations";
+
 import type { Board, BoardCard } from "../schemas/board";
 import type { BudgetMonth, BudgetState } from "../schemas/budget";
 import type { DecisionView } from "../schemas/company";
@@ -7,7 +9,14 @@ import type { HubBoard } from "../schemas/hub";
 import type { NoteFact } from "../schemas/notifications";
 import type { Organization } from "../schemas/organization";
 import type { Scorecard } from "../schemas/reports";
-import type { CallerRoster, Roster, RosterBot } from "../schemas/roster";
+import {
+  RESTING,
+  type CallerRoster,
+  type RosterBot,
+  type RosterWork,
+  type SharedRoster,
+  type SharedRosterBot,
+} from "../schemas/roster";
 import { noSuchBot, type Access } from "./access";
 
 // What a caller may see of records that hold more than one Bot (ADR-029). Each filter runs before
@@ -17,25 +26,50 @@ import { noSuchBot, type Access } from "./access";
 export const worksWith = (access: Access, botId: string): boolean =>
   access.may(botId, "message") || access.may(botId, "assign");
 
-/** What a Bot that may not be talked to shows: who it is, and nothing of its conversations. */
-const closed = (row: RosterBot): RosterBot => ({
-  ...row,
-  last: null,
-  elsewhere: [],
-  live: { running: false, activity: null, asks: [], ended: null },
-});
+/** What the caller holds: their conversations by Bot, and whether they are the only person here. */
+export interface Held {
+  alone: boolean;
+  by: ReadonlyMap<string, Conversations>;
+}
+
+/** Work as the caller reads it: a chat that is not theirs has no title. */
+function workOf(work: RosterWork, own: (session: string | undefined) => boolean): RosterWork {
+  if (work.kind !== "chat") return work;
+  const { session, ...shown } = work;
+  return own(session) ? shown : { ...shown, title: null };
+}
 
 /**
- * The roster of the caller's visible Bots, each with its chat only where they may talk to it.
- * `primaryId` is the Bot they chose for their home.
+ * A Bot with the caller's own conversation in place of the Bot Chat, or, where they may not talk to
+ * it, with who it is and nothing of its conversations.
  */
-export function rosterFor(access: Access, roster: Roster, primaryId: string | null): CallerRoster {
+function rowFor(access: Access, row: SharedRosterBot, { alone, by }: Held): RosterBot {
+  const { people, ...shown } = row;
+  if (!access.may(row.bot.id, "message"))
+    return { ...shown, last: null, elsewhere: [], live: RESTING };
+  const held = by.get(row.bot.id);
+  const main = held?.main ?? null;
+  const mine = main === BOT_CHAT ? row : people.find(({ session }) => session === main);
+  const own = (session: string | undefined) =>
+    alone || (session !== undefined && held?.topics.has(session) === true);
+  return {
+    ...shown,
+    live: mine?.live ?? RESTING,
+    last: mine?.last ?? null,
+    elsewhere: row.elsewhere.map((work) => workOf(work, own)),
+  };
+}
+
+/** The roster of the caller's visible Bots. `primaryId` is the Bot they chose for their home. */
+export function rosterFor(
+  access: Access,
+  roster: SharedRoster,
+  primaryId: string | null,
+  held: Held,
+): CallerRoster {
   const bots = roster.bots
     .filter(({ bot }) => access.sees(bot.id))
-    .map((row) => ({
-      ...(access.may(row.bot.id, "message") ? row : closed(row)),
-      can: access.on(row.bot.id),
-    }));
+    .map((row) => ({ ...rowFor(access, row, held), can: access.on(row.bot.id) }));
   const filed = new Set(bots.map(({ sectionId }) => sectionId));
   return {
     ...roster,
@@ -137,11 +171,15 @@ export function seesDecision(
   return (forOwner && access.owner) || (decision.bot !== null && worksWith(access, decision.bot));
 }
 
-/** Whether a note may tell the person `fact`, by the right that opens what it is about. */
-export function hearsOf(access: Access, fact: NoteFact): boolean {
+/**
+ * Whether a note may tell the person `fact`, by the right that opens what it is about. What a Bot
+ * writes or asks in a conversation is for the person of that conversation; `main` is theirs.
+ */
+export function hearsOf(access: Access, fact: NoteFact, main: string | null): boolean {
   switch (fact.kind) {
     case "reply":
     case "ask":
+      return access.may(fact.botId, "message") && main === (fact.session ?? BOT_CHAT);
     case "takeover":
       return access.may(fact.botId, "message");
     case "routine":

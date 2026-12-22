@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { HermesApi } from "./api";
-import { BOT_CHAT_TITLE, isTopicRow, PERSON_SOURCES } from "./chats";
+import { BOT_CHAT_TITLE, isTopicRow, PERSON_CHAT_TITLE, PERSON_SOURCES } from "./chats";
 import type { BotConnection } from "./connection";
 import { hermesProfileSchema } from "./schemas";
 
@@ -65,6 +65,8 @@ export interface ActiveSession {
   id: string;
   /** The Bot Chat (by its title), as opposed to a routine run, a task or another app's chat. */
   botChat: boolean;
+  /** A person's own main conversation (by its title). */
+  personChat: boolean;
   status: "working" | "waiting" | "idle";
   source: string | null;
   /** Hermes's title for it; a routine run has none, a group member's copy is `Group: <room id>`. */
@@ -77,6 +79,7 @@ export async function activeSessions(bot: BotConnection): Promise<ActiveSession[
   return sessions.map((row) => ({
     id: row.id,
     botChat: row.title === BOT_CHAT_TITLE,
+    personChat: PERSON_CHAT_TITLE.test(row.title ?? ""),
     // A turn admitted but not yet started is already work in progress.
     status:
       row.status === "waiting"

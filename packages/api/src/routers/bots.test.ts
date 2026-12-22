@@ -10,6 +10,7 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { ChatNotExported, HermesHub, type BotEvent } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
+import { testConversation } from "../access/access.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
@@ -82,6 +83,7 @@ test("a chat exports in the asked format with secrets hidden as asked, and a ref
   const asked: Parameters<Export>[] = [];
   const hub = await chatHub();
   const botId = botIdOf(hub, "ada");
+  await testConversation(store.db, session.user.id, botId, "topic-1");
   const context = (exportChat: Export) => {
     Object.assign(hub.bot("ada"), { exportChat });
     return busyContext(session, hub);

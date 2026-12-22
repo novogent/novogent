@@ -88,13 +88,13 @@ function parseCursor(cursor: string | undefined): { at: Date; id: string } | nul
 
 /**
  * A Bot's actions within the retention, newest first, one page at a time. A summary repeats a few
- * words of what a conversation is about, so `reads` decides it by the session the action ran in;
- * a routine's and a card's are the Bot's own work.
+ * words of what a conversation is about, so `readable` picks the sessions it may be shown from; a
+ * routine's and a card's are the Bot's own work.
  */
 export async function listActions(
   db: Database,
   input: { botId: string; cursor?: string; limit: number },
-  reads: (session: string | null) => boolean,
+  readable: (sessions: ReadonlySet<string>) => Promise<ReadonlySet<string>>,
   now = Date.now(),
 ): Promise<{ actions: BotAction[]; next: string | null }> {
   const after = parseCursor(input.cursor);
@@ -117,12 +117,16 @@ export async function listActions(
     .limit(input.limit + 1);
   const page = rows.slice(0, input.limit);
   const last = page.at(-1);
+  const open = await readable(
+    new Set(page.flatMap(({ session, unattended }) => (session && !unattended ? [session] : []))),
+  );
   return {
     actions: page.map((row) => ({
       id: row.id,
       tool: row.tool,
       outcome: row.outcome,
-      summary: row.unattended || reads(row.session) ? row.summary : null,
+      summary:
+        row.unattended || (row.session !== null && open.has(row.session)) ? row.summary : null,
       durationMs: row.durationMs,
       at: row.at,
     })),

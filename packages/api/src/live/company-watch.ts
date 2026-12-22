@@ -17,12 +17,12 @@ const TURN_PAGE_ITEMS = 50;
 export function companyWatch(source: CompanySource): WatchSources {
   return {
     subscribeRoster: (listener) => companyRoster(source).subscribe(listener),
-    async followChat(botId, signal, receive, routinesChanged) {
+    async followChat(botId, session, signal, receive, routinesChanged) {
       const target = await locateProfile(source, botId);
       if (signal.aborted) return;
       if (target.kind === "remote") {
         const active = AbortSignal.any([signal, target.home.signal]);
-        for await (const event of target.home.followChat(target.bot, null, active)) {
+        for await (const event of target.home.followChat(target.bot, session, active)) {
           if (
             active.aborted ||
             source.installations?.destination(target.bot.installationId) !== target.home
@@ -34,8 +34,8 @@ export function companyWatch(source: CompanySource): WatchSources {
       }
 
       const connection = target.hub.bot(target.bot.profile.name);
-      // The local roster starts an existing Bot Chat. Watching alone must not create one.
-      const live = connectionLive(target.hub, connection);
+      // The local roster starts an existing chat. Watching alone must not create one.
+      const live = connectionLive(target.hub, connection, session);
       const release = connection.subscribe((event) => {
         if (event.type === "changed" && event.what === "cron") routinesChanged();
       });
@@ -63,7 +63,7 @@ export function companyWatch(source: CompanySource): WatchSources {
       const run = reply.op === "runs" ? reply.value[0] : null;
       return run ? toRun(run) : null;
     },
-    async turnSource(botId, userRowId, signal) {
+    async turnSource(botId, session, userRowId, signal) {
       let cursor: string | undefined;
       for (let page = 0; page < TURN_PAGES; page += 1) {
         const reply = await runChat(
@@ -73,7 +73,7 @@ export function companyWatch(source: CompanySource): WatchSources {
             kind: "history",
             action: {
               op: "history",
-              topic: null,
+              topic: session,
               limit: TURN_PAGE_ITEMS,
               ...(cursor ? { cursor } : {}),
             },

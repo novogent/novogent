@@ -30,6 +30,8 @@ async function say(page: Page, url: string, text: string, answer: RegExp): Promi
   await composer.fill(text);
   await composer.press("Enter");
   await expect(log(page).getByText(answer).last()).toBeVisible({ timeout: 120_000 });
+  // A message sent while the turn closes is not taken into it, which the chat says as not sent.
+  await expect(page.locator("#chat-stop")).toBeHidden({ timeout: 30_000 });
 }
 
 const call = (tool: string, args: Record<string, unknown>) =>

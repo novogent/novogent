@@ -16,6 +16,8 @@ export const topicSchema = z.object({
   lastReply: z.string().nullable(),
   /** When it last moved (ms). */
   at: z.number().nullable(),
+  /** When it was opened (ms). */
+  startedAt: z.number().nullable(),
   messages: z.number().int().nonnegative(),
   running: z.boolean(),
   pinned: z.boolean(),

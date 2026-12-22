@@ -1,0 +1,191 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { grantSoleOwner } from "@novogent/auth/bot-access";
+import { user } from "@novogent/db/schema/auth";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { HermesHub, NoSuchTopic, type Topic } from "@novogent/hermes";
+import { call, ORPCError } from "@orpc/server";
+import { eq } from "drizzle-orm";
+
+import { testGrant, testPerson } from "../access/access.fixtures";
+import type { Context } from "../context";
+import { appRouter } from "../routers/index";
+import { conversationFor, personChatTitle, recheckMain } from "./conversations";
+import { botIdOf } from "./identity";
+import { bindTestProfiles } from "./identity.fixtures";
+
+// Two people and one Bot, on a real database. The hub's Bot stands in for Hermes's session store:
+// it finds a person's chat by its title and lists every topic whoever asks, as Hermes does.
+
+let store: TestDatabase;
+let hub: HermesHub;
+let ada: string;
+let deniz: Context["session"];
+let rows: Topic[];
+let chats: Map<string, string>;
+let stopped: (string | null)[];
+
+const topic = (id: string, over: Partial<Topic> = {}): Topic => ({
+  id,
+  title: id,
+  preview: null,
+  lastReply: null,
+  at: 1,
+  startedAt: Date.now(),
+  messages: 0,
+  running: false,
+  pinned: false,
+  archived: false,
+  ...over,
+});
+
+beforeEach(async () => {
+  store = createTestDatabase();
+  hub = new HermesHub({ install: { home: "/unused", agentDir: "unused", bin: "unused" } });
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  ada = botIdOf(hub, "ada");
+  rows = [];
+  chats = new Map();
+  stopped = [];
+  let made = 0;
+  Object.assign(hub.bot("ada"), {
+    personChat: async (title: string) => {
+      const session = chats.get(title) ?? `private-${(made += 1)}`;
+      chats.set(title, session);
+      return session;
+    },
+    listTopics: async ({ archived = false } = {}) => (archived ? [] : [...rows]),
+    createTopic: async (title?: string) => {
+      const taken = rows.some((row) => row.title === title);
+      const row = topic(`topic-${(made += 1)}`, { title: taken ? `${title} #2` : (title ?? null) });
+      rows.push(row);
+      return row;
+    },
+    pinTopic: async () => undefined,
+    renameTopic: async () => undefined,
+    interrupt: async (session: string | null = null) => void stopped.push(session),
+    subscribe: () => () => undefined,
+  });
+  deniz = await testPerson(store.db, "deniz", { owner: true });
+});
+afterEach(() => store.close());
+
+const contextOf = (session: Context["session"]): Context => ({
+  session,
+  db: store.db,
+  trustedOrigins: [],
+  hermes: async () => hub,
+});
+const source = () => ({ db: store.db, hermes: async () => hub });
+
+/** Mert arrives after Deniz worked with the Bot alone. */
+async function joins(id = "mert") {
+  const session = await testPerson(store.db, id);
+  await store.db
+    .update(user)
+    .set({ createdAt: new Date(Date.now() + 1000) })
+    .where(eq(user.id, id));
+  await testGrant(store.db, id, ada, "message");
+  return session;
+}
+
+const missing = (error: unknown) => error instanceof ORPCError && error.code === "NOT_FOUND";
+
+test("whoever was alone with a Bot keeps its Bot Chat, and the next person gets one chat of their own", async () => {
+  await grantSoleOwner(store.db);
+  const mert = await joins();
+  assert.equal(await conversationFor(source(), ada, "deniz", null), null);
+  const opened = await Promise.all(
+    [1, 2, 3].map(() => conversationFor(source(), ada, "mert", null)),
+  );
+  const [own] = opened;
+  assert.ok(own);
+  assert.deepEqual(new Set(opened), new Set([own]));
+  assert.deepEqual([...chats.keys()], [personChatTitle(ada, "mert")]);
+
+  for (const session of [deniz, mert])
+    await call(appRouter.bots.stop, { botId: ada }, { context: contextOf(session) });
+  assert.deepEqual(stopped, [null, own]);
+});
+
+test("a Bot Chat nobody was alone with opens for nobody", async () => {
+  await joins();
+  const both = await Promise.all(
+    ["deniz", "mert"].map((id) => conversationFor(source(), ada, id, null)),
+  );
+  assert.ok(both.every((session) => session !== null));
+  assert.notEqual(both[0], both[1]);
+});
+
+test("a copied reference to somebody else's conversation reads as none and reaches nothing", async () => {
+  await grantSoleOwner(store.db);
+  const context = contextOf(deniz);
+  const theirs = await call(appRouter.topics.create, { botId: ada, title: "Pay" }, { context });
+  const mert = await joins();
+  const own = await conversationFor(source(), ada, "mert", null);
+  assert.ok(own);
+  const visitor = { context: contextOf(mert) };
+  const copied = { botId: ada, topic: theirs.id };
+  assert.deepEqual(await call(appRouter.topics.list, { botId: ada }, visitor), []);
+  await assert.rejects(call(appRouter.bots.stop, copied, visitor), missing);
+  await assert.rejects(call(appRouter.pins.list, copied, visitor), missing);
+  await assert.rejects(call(appRouter.topics.pin, { ...copied, pinned: true }, visitor), missing);
+  await assert.rejects(
+    call(appRouter.topics.rename, { ...copied, title: "Mine" }, visitor),
+    missing,
+  );
+  // An owner reads another person's chat no more than anyone else does.
+  await assert.rejects(call(appRouter.bots.stop, { botId: ada, topic: own }, { context }), missing);
+  assert.deepEqual(stopped, []);
+  // A person's main chat is no topic, so nothing renames or pins it away.
+  await assert.rejects(
+    call(appRouter.topics.pin, { botId: ada, topic: own, pinned: true }, visitor),
+    missing,
+  );
+});
+
+test("the same topic title gives two people two topics, and each reads the title they gave", async () => {
+  await grantSoleOwner(store.db);
+  const context = contextOf(deniz);
+  const input = { botId: ada, title: "Pay" };
+  const first = await call(appRouter.topics.create, input, { context });
+  const mert = { context: contextOf(await joins()) };
+  const second = await call(appRouter.topics.create, input, mert);
+  assert.notEqual(first.id, second.id);
+  assert.equal(second.title, "Pay");
+  assert.equal((await call(appRouter.topics.create, input, mert)).id, second.id);
+  const listed = await call(appRouter.topics.list, { botId: ada }, mert);
+  assert.deepEqual(
+    listed.map(({ id, title }) => [id, title]),
+    [[second.id, "Pay"]],
+  );
+});
+
+test("a topic from before the others came opens for who was alone; one from after opens for nobody", async () => {
+  await grantSoleOwner(store.db);
+  const mert = await joins();
+  rows.push(topic("old", { startedAt: Date.now() - 60_000 }));
+  rows.push(topic("unsure", { startedAt: Date.now() + 60_000 }));
+  const listed = await call(appRouter.topics.list, { botId: ada }, { context: contextOf(deniz) });
+  assert.deepEqual(
+    listed.map(({ id }) => id),
+    ["old"],
+  );
+  assert.deepEqual(
+    await call(appRouter.topics.list, { botId: ada }, { context: contextOf(mert) }),
+    [],
+  );
+  for (const id of ["deniz", "mert"])
+    await assert.rejects(conversationFor(source(), ada, id, "unsure"), NoSuchTopic);
+});
+
+test("a chat Hermes lost is made again for the same person", async () => {
+  await joins();
+  const lost = await conversationFor(source(), ada, "mert", null);
+  chats.clear();
+  recheckMain(source(), ada, "mert");
+  const next = await conversationFor(source(), ada, "mert", null);
+  assert.notEqual(next, lost);
+  await assert.rejects(conversationFor(source(), ada, "mert", lost), NoSuchTopic);
+});

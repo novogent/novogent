@@ -53,6 +53,66 @@ function smokeMessage(): string {
   return `Smoke check ${randomBytes(4).toString("hex")} ${words}`;
 }
 
+test("two people with one Bot each keep their own chat, also when one opens it twice at once", async ({
+  page,
+  browser,
+  owner,
+  stack,
+}) => {
+  test.setTimeout(240_000);
+  const { cookies } = await owner.session();
+  const tag = randomBytes(4).toString("hex");
+  const theirs = `Owner only ${tag}`;
+  const mine = `Second only ${tag}`;
+  const say = async (on: Page, text: string) => {
+    await composer(on).fill(text);
+    await composer(on).press("Enter");
+    await expect(log(on).getByText(`Fake reply: ${text}`)).toBeVisible({ timeout: 90_000 });
+    await expect(on.locator("#chat-stop")).toBeHidden();
+  };
+  await openChat(page);
+  await say(page, theirs);
+  const topic = (await rpc(
+    stack,
+    "topics/create",
+    { botId: fixtures.ada, title: `Pay ${tag}` },
+    cookies,
+  )) as { id: string };
+
+  const name = `Chat ${tag}`;
+  const rights = { message: true, share: false, assign: false, manage: false };
+  const token = await createInvitationToken(stack, cookies, name, [
+    { botId: fixtures.ada, rights },
+  ]);
+  const own = await signUp(stack, newCredentials(name), token);
+  const context = await browser.newContext({
+    baseURL: stack.web,
+    serviceWorkers: "block",
+    storageState: { cookies: own, origins: [] },
+  });
+  try {
+    const [first, other] = [await context.newPage(), await context.newPage()];
+    await Promise.all([openChat(first), openChat(other)]);
+    await say(first, mine);
+    await expect(log(other).getByText(`Fake reply: ${mine}`)).toBeVisible({ timeout: 60_000 });
+    await first.reload();
+    await expect(log(first).getByText(`Fake reply: ${mine}`)).toBeVisible({ timeout: 60_000 });
+    await expect(first.getByText(theirs)).toHaveCount(0);
+
+    const input = { botId: fixtures.ada, topic: topic.id };
+    await expect(rpc(stack, "bots/history", { ...input, limit: 5 }, own)).rejects.toThrow(/404/);
+    await expect(rpc(stack, "topics/archive", { ...input, archived: true }, own)).rejects.toThrow(
+      /404/,
+    );
+    expect(await rpc(stack, "topics/list", { botId: fixtures.ada }, own)).toEqual([]);
+  } finally {
+    await context.close();
+  }
+  await page.reload();
+  await expect(log(page).getByText(`Fake reply: ${theirs}`)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(mine)).toHaveCount(0);
+});
+
 test("a message to ada streams the fake model's reply, and the history shows it after a reload", async ({
   page,
   capture,
@@ -226,79 +286,6 @@ test("two tabs of one browser each hold a Bot's chat, and the second still sends
   await page.bringToFront();
   await expect(composer(page)).toBeEnabled();
   await second.close();
-});
-
-test("two people share a Bot's chat: each sees the other's message at once, and neither cuts the other's reply short", async ({
-  page,
-  browser,
-  stack,
-  owner,
-}) => {
-  const follower = "Chat follower";
-  const { cookies } = await owner.session();
-  const member = await signUp(
-    stack,
-    newCredentials(follower),
-    await createInvitationToken(stack, cookies, follower),
-  );
-  const context = await browser.newContext({
-    baseURL: stack.web,
-    serviceWorkers: "block",
-    storageState: { cookies: member, origins: [] },
-  });
-  try {
-    const other = await context.newPage();
-    await settleChat(page, fixtures.ada);
-    await openChat(other);
-    const tag = randomBytes(4).toString("hex");
-    // The long scenario streams its reply for about 15 s.
-    const asked = `Owner asks ${tag} [[scenario: long]]`;
-    await composer(page).fill(asked);
-    await composer(page).press("Enter");
-    const writing = log(other).locator('article[aria-busy="true"]');
-    await expect(writing).toContainText("A long reply", { timeout: 60_000 });
-    const byOwner = log(other).locator('[data-role="user"]').filter({ hasText: asked });
-    await expect(
-      byOwner.locator("[data-writer]"),
-      "the owner's message shows with their name",
-    ).toHaveText(owner.name, { timeout: 5_000 });
-    await expect(writing, "while the reply is still being written").toHaveCount(1);
-
-    const added = `Follower adds ${tag}`;
-    await composer(other).fill(added);
-    await composer(other).press("Enter");
-    await expect(
-      log(other).locator('[data-role="user"][data-pending="queued"]').filter({ hasText: added }),
-      "a message sent during another person's reply waits its turn",
-    ).toBeVisible({ timeout: 30_000 });
-    const waiting = log(page).locator('[data-role="user"]').filter({ hasText: added });
-    await expect(waiting.locator("[data-writer]")).toHaveText(follower, { timeout: 30_000 });
-    await expect(waiting.locator('button[name="take-back"]')).toHaveCount(0);
-
-    // ada's chat keeps earlier runs' long replies, so only what follows this run's message counts.
-    const after = (each: Page, mark: string) =>
-      log(each).evaluate((element, from) => {
-        const all = element.textContent ?? "";
-        const at = all.indexOf(from);
-        return at < 0 ? "" : all.slice(at);
-      }, mark);
-    await expect
-      .poll(() => after(page, asked), {
-        message: "the owner's reply runs to its end",
-        timeout: 60_000,
-      })
-      .toContain("That is the end of the long reply.");
-    for (const each of [page, other])
-      await expect
-        .poll(() => after(each, added), { timeout: 60_000 })
-        .toContain(`Fake reply: ${added}`);
-    await expect(
-      log(page).locator('[data-role="user"]').filter({ hasText: asked }).locator("[data-writer]"),
-      "a person's own message carries their own name too",
-    ).toHaveText(owner.name);
-  } finally {
-    await context.close();
-  }
 });
 
 test("the history cannot be read: the chat says so and tries again", async ({ capture }) => {

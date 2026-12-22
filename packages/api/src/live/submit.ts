@@ -24,17 +24,19 @@ export async function submitWhenFree(send: () => Promise<unknown>): Promise<void
 }
 
 /**
- * Starts a turn in a Bot's Bot Chat with the server's own words, after the turn running there now.
+ * Starts a turn in one chat of a Bot (`topic`, or its Bot Chat) with the server's own words, after
+ * the turn running there now.
  * `onBehalfOf` runs it with that person's rights; `hidden` stores no message of theirs for it, and
  * a turn with no stored message runs with no person's rights.
  */
-export async function sendToBotChat(
+export async function sendToChat(
   hub: HermesHub,
-  botId: string,
+  { botId, topic }: { botId: string; topic: string | null },
   text: string,
-  options: { onBehalfOf?: Author; hidden?: boolean } = {},
+  given: { onBehalfOf?: Author; hidden?: boolean } = {},
 ): Promise<void> {
+  const options = topic ? { ...given, topic } : given;
   const bot = companyBot(hub, botId);
-  if (botLive(hub, botId).running) await bot.send(text, { ...options, queued: true });
+  if (botLive(hub, botId, topic).running) await bot.send(text, { ...options, queued: true });
   else await submitWhenFree(() => bot.send(text, options));
 }

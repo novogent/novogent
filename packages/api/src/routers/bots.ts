@@ -1,9 +1,10 @@
 import { MAX_UPLOAD_BYTES, stageAttachment, transferBytes } from "../files/attachments";
 import { companyBot, profileName } from "../company/identity";
 import { BindingError } from "../company/bindings";
+import { recheckMain } from "../company/conversations";
 import { runChatAt, runMessage } from "../company/chat-dispatch";
 import { locateProfile } from "../company/profile-dispatch";
-import { folder, profiles, type HermesHub } from "@novogent/hermes";
+import { folder, NoSuchTopic, profiles, type HermesHub } from "@novogent/hermes";
 import { ORPCError, eventIterator } from "@orpc/server";
 import { z } from "zod";
 
@@ -201,7 +202,11 @@ export const botsRouter = {
       const hub = target.hub;
       hub.prefer(target.bot.profile.name);
       const live = botLive(hub, botId, topic);
-      await live.start();
+      await live.start().catch((error: unknown) => {
+        // The stream is already open, past the check that looks for a lost chat again.
+        if (error instanceof NoSuchTopic && userId) recheckMain(context, botId, userId);
+        throw error;
+      });
       lookout.follow(botId, topic, live);
       yield* streamFrom<ChatEvent>(
         (listener) => {

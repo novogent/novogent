@@ -32,7 +32,7 @@ A server can host multiple workspaces. Each has its own address, database, accou
 
 These principles shape every feature, and the ones agents meet most often are enforced in [AGENTS.md](../../AGENTS.md):
 
-- Bots, not sessions: the main object is the Bot, and a Bot's main conversation is its one Bot Chat; a person can keep topics beside it.
+- Bots, not sessions: the main object is the Bot, and each person has one main conversation with a Bot, which nobody else reads, and can keep topics beside it.
 - Work that was given is done: minimum verification is the default, and safety comes from records and easy undo.
 - Ask less of the person: every feature is tested by whether it helped them hand work off or gave them one more thing to manage.
 - State shows in the face, detail on request.

@@ -154,6 +154,7 @@ export function EditRoutineSheet({
           }
           botName={botName}
           channels={choices.data?.channels ?? []}
+          review={choices.data?.review === true}
           past={problem === "past"}
         />
         <CheckField

@@ -14,7 +14,8 @@ const delivery = z.strictObject({
 export const teammateAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("origin"), session: z.string().min(1).max(200) }),
   z.strictObject({ op: z.literal("canonical"), session: z.string().min(1).max(512) }),
-  z.strictObject({ op: z.literal("relay"), delivery }),
+  /** `topic` is a person's own conversation; null is the Bot Chat. */
+  z.strictObject({ op: z.literal("relay"), delivery, topic: topicIdSchema.nullable() }),
 ]);
 export const teammateResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("origin"), topic: topicIdSchema.nullable() }),
@@ -42,5 +43,8 @@ export async function executeTeammate(
       main: action.session === chat.sessionId || action.session === chat.storedSessionId,
     };
   }
-  return { op, receipt: await bot.relayDelivery(action.delivery) };
+  const receipt = action.topic
+    ? await bot.relayTo(action.topic, action.delivery)
+    : await bot.relayDelivery(action.delivery);
+  return { op, receipt };
 }

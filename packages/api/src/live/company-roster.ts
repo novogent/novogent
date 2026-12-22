@@ -13,11 +13,20 @@ import {
   type RosterReader,
 } from "../company/installations";
 import { RemoteHome } from "../company/remote";
-import type { Roster, RosterBot, Section } from "../schemas/roster";
+import {
+  RESTING,
+  type Section,
+  type SharedRoster as Roster,
+  type SharedRosterBot as RosterBot,
+} from "../schemas/roster";
 import { rosterWatch } from "./roster";
 
 type Home = RemoteHome | HermesHub;
 type Listener = (roster: Roster) => void;
+
+/** The people's conversations of a Bot out of reach: what was last said, and nothing running. */
+const atRest = (people: RosterBot["people"]): RosterBot["people"] =>
+  people.map((each) => ({ ...each, live: RESTING, followed: false }));
 
 function resting(
   member: Pick<BoundProfile, "main" | "botId" | "profile">,
@@ -29,7 +38,8 @@ function resting(
     last: previous?.last ?? null,
     sectionId: sectionPlacement(member.profile)?.id ?? null,
     elsewhere: [],
-    live: { running: false, activity: null, asks: [], ended: null },
+    live: RESTING,
+    people: atRest(previous?.people ?? []),
   };
 }
 
@@ -319,7 +329,8 @@ class CompanyRoster {
       ...row,
       reachable: false,
       elsewhere: [],
-      live: { running: false, activity: null, asks: [], ended: null },
+      live: RESTING,
+      people: atRest(row.people),
     }));
     release?.();
     this.emit();

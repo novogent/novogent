@@ -18,6 +18,7 @@ const row: Topic = {
   preview: null,
   lastReply: null,
   at: 20,
+  startedAt: 10,
   messages: 2,
   running: false,
   pinned: false,

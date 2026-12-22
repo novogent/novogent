@@ -13,6 +13,7 @@ import type { BotCaller, ServerContext } from "../context";
 import { profileNameSchema } from "../schemas/bots";
 import { runRoutineAction } from "./ability-dispatch";
 import { requireApart } from "./apart";
+import { holdsBotChat, keepResultPrivate } from "./routine-results";
 import { activeBinding } from "./bindings";
 import type { Run } from "./callbacks";
 import { companyCard, workerCardId } from "./company-board";
@@ -174,12 +175,16 @@ export async function noteMessage(
   { to }: z.infer<typeof messageArgs>,
 ): Promise<{ allowed: true }> {
   const reach = await messageReach(source, caller);
+  const asker = askerOf({ session: null, bot: caller });
   for (const profile of to) {
     const target = await neighbour(source.db, caller.profile, profile);
     if (!target || !reach.has(target)) throw noReach(profile);
     await requireApart(source, target).catch(() => {
       throw new ToolRefusal(`${profile} can't take a message right now. Carry on without it.`);
     });
+    // Hermes's own tool writes into the Bot Chat, which is one person's.
+    if (!asker || !(await holdsBotChat(source.db, target, asker)))
+      throw new ToolRefusal(`Reach ${profile} with ask_teammate in this turn.`);
   }
   return { allowed: true };
 }
@@ -220,6 +225,8 @@ export async function noteWork(
       break;
     }
     case "scheduled":
+      // First, so a routine whose result could not be kept private is left with nobody behind it.
+      await keepResultPrivate(source, botId, args.id, asker);
       await recordNewAuthority(db, { kind: "routine", botId, routineId: args.id }, asker);
       break;
     case "handed":

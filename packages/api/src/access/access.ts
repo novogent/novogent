@@ -23,6 +23,9 @@ export const noSuchBot = () => new ORPCError("NOT_FOUND", { message: "No such Bo
 const notAllowed = () =>
   new ORPCError("FORBIDDEN", { message: "Your access to this Bot does not cover this." });
 
+const NO_CHAT =
+  "A conversation belongs to the person in it, so work that runs without them opens none.";
+
 export class Access {
   constructor(
     /** The person the call acts for, as their account stands now; null when nobody asked. */
@@ -63,6 +66,12 @@ export class Access {
    */
   unattended(): Access {
     return new Access(null, this.actingBot, this.rights);
+  }
+
+  /** The person whose own conversations the call may open; work nobody sits in has none. */
+  requirePerson(): Person {
+    if (!this.person) throw new ORPCError("FORBIDDEN", { message: NO_CHAT });
+    return this.person;
   }
 
   /** The active Bots the caller has `need` on. */

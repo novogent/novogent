@@ -586,6 +586,7 @@ async function runTool(
         session: session.id,
         turn: input.turn,
         reach: async () => messageReach(options, await caller()),
+        asker: async () => askerOf({ session: null, bot: await caller() }),
         signal,
       });
     case "ask_review":

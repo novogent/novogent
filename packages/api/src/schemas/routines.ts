@@ -251,6 +251,8 @@ export const routineChoicesSchema = z.object({
   presets: z.array(presetSchema),
   /** Connected messaging platforms that can carry results too. */
   channels: z.array(z.object({ id: channelIdSchema, name: z.string() })),
+  /** Whether the Bot can review results in the caller's chat: Hermes delivers to the Bot Chat alone. */
+  review: z.boolean(),
 });
 export type RoutineChoices = z.infer<typeof routineChoicesSchema>;
 

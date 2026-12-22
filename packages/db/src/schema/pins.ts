@@ -6,7 +6,7 @@ import { user } from "./auth";
 const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
 /**
- * A message pinned in a Bot's chat, shown to everyone at the company in that chat's list of pinned
+ * A message pinned in a Bot's chat, shown to the person of that chat in its list of pinned
  * messages. `rowId` is the message's row in Hermes's session store, unique across the Bot's chats;
  * `text` is a copy taken when it was pinned, so the list reads without the transcript. Unpinning
  * deletes the row, and a pin is itself the undo of an unpin.

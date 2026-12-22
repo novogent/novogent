@@ -2,13 +2,14 @@ import { discoverBots } from "./identity";
 import type { Database } from "@novogent/db";
 import { goal } from "@novogent/db/schema/goals";
 import { orgMember } from "@novogent/db/schema/organization";
-import { setup, type Author, type HermesHub } from "@novogent/hermes";
+import { setup, type HermesHub } from "@novogent/hermes";
 
 import { primaryProfile } from "../bot-record";
-import { sendToBotChat } from "../live/submit";
+import { sendToChat } from "../live/submit";
 import type { WorkspacePurpose } from "../schemas/setup";
 import { savedRoster } from "./bindings";
-import { companyHomes } from "./installations";
+import { conversationFor } from "./conversations";
+import { companyHomes, type CompanySource } from "./installations";
 import { readPolicy } from "./policy";
 
 /** What says whether a company has anything set up beyond its main Bot. */
@@ -65,21 +66,21 @@ export function setupPrompt(owner: string, language: string, purpose: WorkspaceP
 const starts = new WeakMap<Database, Promise<boolean>>();
 
 /**
- * Hands a new company's setup to its main Bot: a turn in its Bot Chat with no message of the
+ * Hands a new company's setup to its main Bot: a turn in the owner's chat with no message of the
  * owner's shown, so the Bot's questions open the chat. No person started that turn, so it reads
  * what any member may and changes nothing of the owner's; the owner's answer starts the turn that
  * does. Resolves false and sends nothing when the company is not new.
  */
 export function beginSetup(
-  db: Database,
-  hub: HermesHub,
-  owner: Author,
+  source: CompanySource,
+  owner: { id: string; name: string },
   language: string,
   purpose: WorkspacePurpose,
 ): Promise<boolean> {
+  const { db } = source;
   const running = starts.get(db);
   if (running) return running;
-  const start = startIfNew(db, hub, owner, language, purpose);
+  const start = startIfNew(source, owner, language, purpose);
   starts.set(db, start);
   void start.then(
     (started) => {
@@ -127,15 +128,16 @@ export async function readCompanyFacts(
 }
 
 async function startIfNew(
-  db: Database,
-  hub: HermesHub,
-  owner: Author,
+  source: CompanySource,
+  owner: { id: string; name: string },
   language: string,
   purpose: WorkspacePurpose,
 ): Promise<boolean> {
-  const facts = await readCompanyFacts(db, hub);
+  const hub = await source.hermes();
+  const facts = await readCompanyFacts(source.db, hub);
   if (!facts || !isNewCompany(facts)) return false;
-  await sendToBotChat(hub, facts.main, setupPrompt(owner.name, language, purpose), {
+  const topic = await conversationFor(source, facts.main, owner.id, null);
+  await sendToChat(hub, { botId: facts.main, topic }, setupPrompt(owner.name, language, purpose), {
     hidden: true,
   });
   return true;

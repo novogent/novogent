@@ -34,6 +34,8 @@ export {
 export { deliveredReply } from "./silence";
 export {
   BOT_CHAT_TITLE,
+  PERSON_CHAT_TITLE,
+  titlesMatch,
   ChatBusy,
   ChatNotExported,
   NoSuchMessage,

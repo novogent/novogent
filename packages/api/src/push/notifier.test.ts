@@ -7,7 +7,7 @@ import { botBinding, hermesInstallation } from "@novogent/db/schema/installation
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { eq } from "drizzle-orm";
 
-import { testGrant } from "../access/access.fixtures";
+import { testConversation, testGrant } from "../access/access.fixtures";
 import type { Moment } from "../live/watch";
 import type { Ask } from "../schemas/chat";
 import type { NoteFact, PresenceInput } from "../schemas/notifications";
@@ -50,6 +50,7 @@ function setup(options: { realPush?: boolean } = {}) {
   const devices = new Map<string, string>();
   const tabs = new Map<string, string>();
   let bound = false;
+  let people = 0;
   const clock = { now: Date.UTC(2026, 10, 29, 12, 0) };
   const sent: Sent[] = [];
   const watching = { started: 0, stopped: 0, tell: null as ((moment: Moment) => void) | null };
@@ -111,8 +112,13 @@ function setup(options: { realPush?: boolean } = {}) {
     }
     const id = `user-${randomBytes(6).toString("hex")}`;
     await store.db.insert(user).values({ id, name, email: `${id}@example.test` });
-    for (const botId of [ada, bora, cleo, namesake])
+    // The first person holds each Bot Chat; everyone after them has a chat of their own.
+    const session = people === 0 ? undefined : `chat-${people}`;
+    people += 1;
+    for (const botId of [ada, bora, cleo, namesake]) {
       await testGrant(store.db, id, botId, "message", "assign");
+      await testConversation(store.db, id, botId, session, true);
+    }
     return id;
   }
 
@@ -189,12 +195,14 @@ function setup(options: { realPush?: boolean } = {}) {
   };
 }
 
-const reply = (botId = ada): Moment => ({
+/** A reply in the first person's chat, or in the one `session` names. */
+const reply = (botId = ada, session?: string): Moment => ({
   kind: "note",
   fact: {
     kind: "reply",
     botId,
     botName: botId === ada || botId === namesake ? "ADA" : "BORA",
+    ...(session ? { session } : {}),
     text: "Done",
   },
 });
@@ -307,7 +315,7 @@ test("re-authentication rotates the registration, keeping only the same person's
   assert.notEqual(theirs, fresh);
   assert.deepEqual((await s.notifier.overview(me)).devices, []);
   assert.equal((await s.notifier.overview(other)).devices[0]?.bots, null);
-  await s.hear(reply());
+  await s.hear(reply(ada, "chat-1"));
   assert.deepEqual(s.to(), [theirs]);
 });
 
@@ -362,14 +370,19 @@ test("nowhere in the app: every device hears; using one device: only that one", 
   assert.deepEqual(s.to(), [laptop]);
 });
 
-test("a reply of a Bot the person lost reaches no device of theirs, and still reaches a colleague", async () => {
+test("a reply reaches the person of its chat alone, and nobody once they lost the Bot", async () => {
   const s = setup();
   const mert = await s.person("Mert");
   const ece = await s.person("Ece");
-  await s.device(mert);
+  const phone = await s.device(mert);
   const colleague = await s.device(ece);
+  await s.hear(reply());
+  await s.hear(reply(ada, "chat-1"));
+  assert.deepEqual(s.to(), [phone, colleague]);
+  s.clear();
   await testGrant(s.store.db, mert, ada);
   await s.hear(reply());
+  await s.hear(reply(ada, "chat-1"));
   assert.deepEqual(s.to(), [colleague]);
 });
 
@@ -613,8 +626,10 @@ test("matching runs on two homes each reach every listener once, and a revoked h
     .update(hermesInstallation)
     .set({ revokedAt: new Date(s.clock.now) })
     .where(eq(hermesInstallation.id, "remote"));
-  await s.hear(reply(namesake));
-  await s.hear(reply(ada));
+  for (const session of [undefined, "chat-1"]) {
+    await s.hear(reply(namesake, session));
+    await s.hear(reply(ada, session));
+  }
   assert.deepEqual(s.to().sort(), [phone, laptop].sort());
   assert.ok(s.sent.every(({ payload }) => payload.href === `/bots/${ada}`));
 });
@@ -670,6 +685,7 @@ test("each person chooses for themselves: a Bot turned off, hidden text, quiet h
   const theirs = await s.device(other);
   await s.notifier.setBot(me, ada, "off");
   await s.hear(reply(ada));
+  await s.hear(reply(ada, "chat-1"));
   assert.deepEqual(s.to(), [theirs]);
   s.clear();
   await s.notifier.update(me, {
@@ -677,6 +693,7 @@ test("each person chooses for themselves: a Bot turned off, hidden text, quiet h
     quietHours: { start: 11 * 60, end: 13 * 60, timeZone: "UTC" },
   });
   await s.hear(reply(bora));
+  await s.hear(reply(bora, "chat-1"));
   const sent = s.sent.find((each) => each.device === mine);
   assert.equal(sent?.payload.body, "reply hidden (en)");
   assert.equal(sent?.payload.silent, true, "noon is inside 11:00 to 13:00");

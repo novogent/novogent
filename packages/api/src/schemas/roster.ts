@@ -37,6 +37,9 @@ export const rosterLiveSchema = z.object({
 });
 export type RosterLive = z.infer<typeof rosterLiveSchema>;
 
+/** A chat nothing runs in. */
+export const RESTING: RosterLive = { running: false, activity: null, asks: [], ended: null };
+
 const workFields = {
   /** The routine's name, the task's or the chat's title; null when Hermes gives none (yet). */
   title: z.string().nullable(),
@@ -59,7 +62,13 @@ export const rosterWorkSchema = z.discriminatedUnion("kind", [
     /** Which of Novogent's reviews the routine runs; null for any other routine. */
     review: reviewKindSchema.nullable(),
   }),
-  z.object({ kind: z.enum(["group", "chat"]), ...workFields }),
+  z.object({ kind: z.literal("group"), ...workFields }),
+  z.object({
+    kind: z.literal("chat"),
+    ...workFields,
+    /** Its session, by which the server decides who reads its title. No client receives it. */
+    session: z.string().optional(),
+  }),
   z.object({
     kind: z.literal("task"),
     ...workFields,
@@ -101,6 +110,24 @@ export const rosterSchema = z.object({
   canSort: z.boolean(),
 });
 export type Roster = z.infer<typeof rosterSchema>;
+
+/**
+ * A Bot as the server follows it for everyone. `live` and `last` are its Bot Chat's; `people` holds
+ * the main conversations of the people whose chat with the Bot is a session of their own.
+ */
+export const sharedRosterBotSchema = rosterBotSchema.extend({
+  people: z.array(
+    z.object({
+      session: topicIdSchema,
+      live: rosterLiveSchema,
+      last: rosterBotSchema.shape.last,
+      /** The server follows its events, because someone has it open or it runs. */
+      followed: z.boolean(),
+    }),
+  ),
+});
+export type SharedRosterBot = z.infer<typeof sharedRosterBotSchema>;
+export type SharedRoster = Omit<Roster, "bots"> & { bots: SharedRosterBot[] };
 
 /** The roster as one person sees it: the Bots visible to them, with what they may do on each. */
 export const callerRosterSchema = rosterSchema.extend({

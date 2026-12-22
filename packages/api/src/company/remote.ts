@@ -20,7 +20,7 @@ import type { ModelAction } from "./model-host";
 import type { PickerAction } from "./model-picker";
 import type { RosterAction } from "./filing";
 import { toBot } from "../bot-record";
-import type { RosterBot } from "../schemas/roster";
+import type { SharedRosterBot } from "../schemas/roster";
 import type { SnapshotAction } from "../files/snapshots";
 import { Download, type FileQuery } from "../files/downloads";
 import { transferAttachment, transferBytes } from "../files/attachments";
@@ -356,7 +356,7 @@ export class RemoteHome {
     bots: BoundProfile[],
     since: ReadonlyMap<string, number>,
     signal: AbortSignal,
-    emit: (bots: RosterBot[]) => void,
+    emit: (bots: SharedRosterBot[]) => void,
   ) {
     const operation = randomUUID();
     const members = bots.map((bot) => {
@@ -365,7 +365,7 @@ export class RemoteHome {
       return { ...destination(bot), botId: bot.botId, bindingId: bot.bindingId, since: start };
     });
     const targets = new Map(bots.map((bot) => [bot.bindingId, bot]));
-    const pending = new Map<string, RosterBot>();
+    const pending = new Map<string, SharedRosterBot>();
     let sequence = 0;
     const input = { stamp: { ...this.session, operation }, members };
     const events = await this.client.presence(input, { signal });

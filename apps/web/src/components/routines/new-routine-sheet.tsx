@@ -207,6 +207,7 @@ export function NewRoutineSheet({
           onDraft={setDraft}
           botName={botName}
           channels={choices.data?.channels ?? []}
+          review={choices.data?.review === true}
           past={problem === "past"}
           onBack={() => pick({ page: "pick" })}
           onSubmit={submit}
@@ -290,6 +291,7 @@ function PageForm({
   onDraft,
   botName,
   channels,
+  review,
   past,
   onBack,
   onSubmit,
@@ -301,6 +303,7 @@ function PageForm({
   onDraft: (draft: RoutineDraft) => void;
   botName: string;
   channels: { id: string; name: string }[];
+  review: boolean;
   past: boolean;
   onBack: () => void;
   onSubmit: () => void;
@@ -392,6 +395,7 @@ function PageForm({
             singleDay={preset?.days === "one"}
             botName={botName}
             channels={channels}
+            review={review}
             past={past}
             notify
           />

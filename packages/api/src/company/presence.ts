@@ -4,7 +4,7 @@ import { z } from "zod";
 import { RosterWatch } from "../live/roster";
 import { streamFrom } from "../live/stream";
 import { botIdSchema } from "../schemas/bots";
-import { rosterBotSchema, type Roster } from "../schemas/roster";
+import { sharedRosterBotSchema, type SharedRoster } from "../schemas/roster";
 import { BindingError } from "./bindings";
 import { hostTarget } from "./callbacks";
 
@@ -29,7 +29,7 @@ export const presenceFrame = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("bot"),
     bindingId: z.uuid(),
-    state: rosterBotSchema.omit({ bot: true }),
+    state: sharedRosterBotSchema.omit({ bot: true }),
     section: z.string().nullable(),
   }),
   z.strictObject({ kind: z.literal("end"), sequence: z.int().nonnegative() }),
@@ -69,7 +69,10 @@ export async function* followPresence(
     },
   });
   let sequence = 0;
-  for await (const roster of streamFrom<Roster>((listener) => watch.subscribe(listener), signal)) {
+  for await (const roster of streamFrom<SharedRoster>(
+    (listener) => watch.subscribe(listener),
+    signal,
+  )) {
     if (roster.status !== "ready") throw new BindingError("unreachable");
     await discover();
     for (const { bot, ...state } of roster.bots) {

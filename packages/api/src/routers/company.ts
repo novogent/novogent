@@ -50,6 +50,7 @@ import {
   readPolicy,
   renderPolicy,
 } from "../company/policy";
+import { withOwnChats } from "../company/conversations";
 import { viewDesk } from "../company/views";
 import { appDesk } from "../apps/desk";
 import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
@@ -71,6 +72,7 @@ import {
   policyViewSchema,
   POLICY_MAX_CHARS,
   waitingDecisionsSchema,
+  type DecisionView,
   type PolicyView,
 } from "../schemas/company";
 
@@ -118,6 +120,11 @@ const decisionScope = (access: Access): DecisionScope => ({
   bots: [...new Set([...access.bots("message"), ...access.bots("assign")])],
   forOwner: access.owner,
 });
+
+const withOwnChat = async (
+  context: Parameters<typeof withOwnChats>[0],
+  view: DecisionView,
+): Promise<DecisionView> => (await withOwnChats(context, [view]))[0] ?? view;
 
 /** The decision desk, once the caller may see decision `id`; any other is no decision. */
 async function decisionsOf(
@@ -362,14 +369,16 @@ export const companyRouter = {
   decisions: protectedProcedure
     .input(decisionsInputSchema)
     .output(decisionsPageSchema)
-    .handler(({ context, input }) =>
-      listDecisions(context.db, decisionScope(context.access), input),
-    ),
+    .handler(async ({ context, input }) => {
+      const page = await listDecisions(context.db, decisionScope(context.access), input);
+      return { ...page, decisions: await withOwnChats(context, page.decisions) };
+    }),
 
   /** Every decision waiting for a person, newest first, unpaged: what waits is never cut short. */
-  waiting: protectedProcedure
-    .output(waitingDecisionsSchema)
-    .handler(({ context }) => listWaiting(context.db, decisionScope(context.access))),
+  waiting: protectedProcedure.output(waitingDecisionsSchema).handler(async ({ context }) => {
+    const { decisions } = await listWaiting(context.db, decisionScope(context.access));
+    return { decisions: await withOwnChats(context, decisions) };
+  }),
 
   decision: protectedProcedure
     .input(z.object({ id: z.string().min(1).max(64) }))
@@ -378,7 +387,7 @@ export const companyRouter = {
     .handler(async ({ context, input, errors }) => {
       const view = await readDecision(context.db, input.id);
       if (!view || !seesDecision(context.access, view)) throw errors.NOT_FOUND();
-      return view;
+      return withOwnChat(context, view);
     }),
 
   /**
@@ -400,6 +409,7 @@ export const companyRouter = {
             ? { device: input.notificationDevice, sessionId: context.session?.session.id }
             : undefined,
         )
+        .then((view) => withOwnChat(context, view))
         .catch((error: unknown) => refusal(error, errors)),
     ),
 
@@ -411,6 +421,7 @@ export const companyRouter = {
     .handler(async ({ context, input, errors }) =>
       (await decisionsOf(context, input.id, errors))
         .answerReview(context.actor, input)
+        .then((view) => withOwnChat(context, view))
         .catch((error: unknown) => refusal(error, errors)),
     ),
 
@@ -425,6 +436,7 @@ export const companyRouter = {
     .handler(async ({ context, input, errors }) =>
       (await decisionsOf(context, input.id, errors))
         .reverse(context.actor, input, context.person.superadmin === true)
+        .then((view) => withOwnChat(context, view))
         .catch((error: unknown) => refusal(error, errors)),
     ),
 

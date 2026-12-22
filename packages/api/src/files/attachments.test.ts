@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { call } from "@orpc/server";
 
+import { testConversation } from "../access/access.fixtures";
 import { enrollmentFixture } from "../company/enrollment.fixtures";
 import { appRouter } from "../routers";
 import {
@@ -29,6 +30,7 @@ test("the selected home stages a multi-frame file and an image only in the selec
   assert.ok(other);
   const calls: string[] = [];
   const topic = "topic-1";
+  await testConversation(db, owner.user.id, other.id, topic);
   const content = new Uint8Array(CHUNK_BYTES * 5 + 13);
   content.set([1, 2, 3], content.length - 3);
   const wrong = async (): Promise<never> => {

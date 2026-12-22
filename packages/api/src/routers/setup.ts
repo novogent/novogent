@@ -91,14 +91,7 @@ export const setupRouter = {
     .input(beginSetupInputSchema)
     .output(beginSetupSchema)
     .handler(async ({ context, input }) => {
-      const owner = { id: `person:${context.person.id}`, name: context.person.name };
-      const started = await beginSetup(
-        context.db,
-        await context.hermes(),
-        owner,
-        input.language,
-        input.purpose,
-      );
+      const started = await beginSetup(context, context.person, input.language, input.purpose);
       // Only a choice made in the welcome seeds this person's menu. A saved layout always wins.
       if (started && !context.bot && input.purpose !== "custom") {
         try {

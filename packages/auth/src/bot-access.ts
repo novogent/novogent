@@ -1,6 +1,7 @@
 import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 import { botAccess, botLink, primaryBot } from "@novogent/db/schema/access";
+import { solePerson, takeBotChatIn } from "./conversations";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
 import { botBinding, hermesInstallation, hermesPeer } from "@novogent/db/schema/installations";
@@ -347,7 +348,10 @@ export async function grantMaker(
           ),
         )
         .limit(1);
-      return decided ? null : writeAccessIn(tx, actor, target, ALL_RIGHTS);
+      if (decided) return null;
+      if ((await solePerson(tx)) === target.userId)
+        await takeBotChatIn(tx, target.botId, target.userId);
+      return writeAccessIn(tx, actor, target, ALL_RIGHTS);
     },
     { behavior: "immediate" },
   );
@@ -396,9 +400,11 @@ export async function grantSoleOwner(db: Database): Promise<void> {
         .from(auditEntry)
         .where(eq(auditEntry.subject, BOT_LINK));
       const decided = new Set(rows.map(({ record }) => record));
+      const sole = await solePerson(tx);
       for (const botId of open.botIds) {
         const target = { userId: open.userId, botId };
         const partOf = await writeAccessIn(tx, SERVER, target, ALL_RIGHTS);
+        if (sole === open.userId) await takeBotChatIn(tx, botId, open.userId);
         for (const other of others)
           for (const link of [
             { from: botId, to: other },

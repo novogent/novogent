@@ -31,6 +31,7 @@ function running(hub: HermesHub) {
 const from = (session: string | null, ...bots: string[]) => ({
   session,
   reach: async () => new Set(bots),
+  asker: async () => null,
 });
 
 /** A hub that serves no gateway: the Bots, the Bot Chat and the delivery are stood in for. */
@@ -134,7 +135,12 @@ test("namesakes require a handle and cannot intercept a different Bot's handle",
 test("a Bot out of reach gets nothing, also when its link goes right before the send", async (t) => {
   const { hermes, delivered, ada, bora } = await hub(t);
   const ask = (reach: () => Promise<ReadonlySet<string>>, message = "?", session = "a-topic") =>
-    askTeammate(hermes, ada, { teammate: bora, message }, { session, turn: "t1", reach });
+    askTeammate(
+      hermes,
+      ada,
+      { teammate: bora, message },
+      { session, turn: "t1", reach, asker: async () => null },
+    );
   await assert.rejects(
     ask(async () => new Set()),
     /may not write to a Bot named/,

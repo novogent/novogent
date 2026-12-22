@@ -63,6 +63,10 @@ export function RoutinePane({
   const [deleting, setDeleting] = useState(false);
   const [picking, setPicking] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  const delivery = useQuery({
+    ...orpc.routines.choices.queryOptions({ input: { botId } }),
+    enabled: choosing,
+  });
   const [ranAt, setRanAt] = useState<number | null>(null);
   const [fast, setFast] = useState(false);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
@@ -342,7 +346,12 @@ export function RoutinePane({
 
       <Sheet open={choosing} onOpenChange={setChoosing} title={t("routines.detail.result")}>
         <div className="space-y-4 pb-2">
-          <ResultChoice value={result} onChange={choose} botName={botName} />
+          <ResultChoice
+            value={result}
+            onChange={choose}
+            botName={botName}
+            review={delivery.data?.review === true}
+          />
           {/* A routine that also sends to a messaging app reaches the person there; its own result
               notifications would only repeat it. */}
           {result === "review" || routine.delivery.channels.length === 0 ? (

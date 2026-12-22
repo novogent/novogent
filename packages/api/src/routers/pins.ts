@@ -10,8 +10,8 @@ import { chatPinSchema, PIN_TEXT_MAX, pinChatSchema, pinInputSchema } from "../s
 
 /**
  * Messages pinned in a Bot's chats, each listed in its own chat (the Bot Chat or a topic). Hermes
- * keeps no pins, so they are Novogent's records, shared by every account as the chat itself is; the
- * newest pin comes first.
+ * keeps no pins, so they are Novogent's records and belong to the person whose chat it is; the newest pin
+ * comes first.
  */
 const inChat = (input: z.infer<typeof pinChatSchema>) =>
   and(

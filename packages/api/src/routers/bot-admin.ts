@@ -2,6 +2,7 @@ import { eventIterator } from "@orpc/server";
 import { z } from "zod";
 import { followMaking } from "../bot-making";
 import { changeInstructions, recordInstructions } from "../company/instructions";
+import { conversationFor } from "../company/conversations";
 import { BindingError } from "../company/bindings";
 import { runProfile, showProfile } from "../company/profile-dispatch";
 import { editDraft } from "../company/profile-actions";
@@ -175,14 +176,21 @@ export const botAdminRouter = {
     }),
 
   /**
-   * The week behind the Bot page's "This week": when the person wrote in the Bot Chat over the
-   * last seven days, the tools the Bot used there meanwhile, and Hermes's cost rows for 31 days.
+   * The week behind the Bot page's "This week": when the caller wrote in their chat over the last
+   * seven days, the tools the Bot used there meanwhile, and Hermes's cost rows for 31 days. Without
+   * a chat of their own they read the costs alone.
    */
   week: protectedProcedure
     .input(botInput)
     .output(botWeekSchema)
     .handler(async ({ context, input, signal }) => {
-      const { result } = await runProfile(context, input.botId, { op: "week" }, signal);
+      const { access } = context;
+      const { botId } = input;
+      const chat =
+        access.person && access.may(botId, "message")
+          ? { topic: await conversationFor(context, botId, access.person.id, null) }
+          : null;
+      const { result } = await runProfile(context, botId, { op: "week", chat }, signal);
       if (result.op !== "week") throw new BindingError("mismatch");
       return result.week;
     }),

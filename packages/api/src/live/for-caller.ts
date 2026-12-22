@@ -1,25 +1,43 @@
 import { followAccess, readPrimary } from "@novogent/auth/bot-access";
+import { readConversations, solePerson } from "@novogent/auth/conversations";
 
 import { accessFor, type Access } from "../access/access";
-import { groupsFor, rosterFor } from "../access/filters";
+import { groupsFor, rosterFor, type Held } from "../access/filters";
 import type { Context } from "../context";
 import type { LiveEvent } from "../schemas/live";
-import type { Roster } from "../schemas/roster";
+import type { SharedRoster } from "../schemas/roster";
 
 /** What the watches publish for the whole company, before one person's rights are applied. */
 type Shared =
-  | { type: "roster"; roster: Roster }
+  | { type: "roster"; roster: SharedRoster }
   | Extract<LiveEvent, { type: "groups" | "requests" }>;
 
-function seen(access: Access, primaryId: string | null, event: Shared): LiveEvent | null {
+/** The person's own part of the roster, read while they have one to receive. */
+interface Own {
+  primaryId: string | null;
+  held: Held;
+}
+
+function seen(access: Access, own: Own | null, event: Shared): LiveEvent | null {
   switch (event.type) {
     case "roster":
-      return { type: "roster", roster: rosterFor(access, event.roster, primaryId) };
+      return (
+        own && { type: "roster", roster: rosterFor(access, event.roster, own.primaryId, own.held) }
+      );
     case "groups":
       return { type: "groups", groups: groupsFor(access, event.groups) };
     case "requests":
       return access.owner ? event : null;
   }
+}
+
+async function ownOf({ db }: Pick<Context, "db">, userId: string): Promise<Own> {
+  const [primaryId, by, alone] = await Promise.all([
+    readPrimary(db, userId),
+    readConversations(db, userId),
+    solePerson(db),
+  ]);
+  return { primaryId, held: { by, alone: alone === userId } };
 }
 
 /**
@@ -43,13 +61,13 @@ export function forCaller(
       while (waiting.size > 0 && !stopped) {
         const access = await accessFor(context, userId);
         const withRoster = waiting.has("roster");
-        const primaryId = withRoster ? await readPrimary(context.db, userId) : null;
+        const own = withRoster ? await ownOf(context, userId) : null;
         if (stopped) return;
         const types = [...waiting].filter((type) => type !== "roster" || withRoster);
         for (const type of types) waiting.delete(type);
         for (const type of types) {
           const event = latest.get(type);
-          const shown = event && seen(access, primaryId, event);
+          const shown = event && seen(access, own, event);
           if (shown) emit(shown);
         }
       }

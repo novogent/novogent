@@ -1,4 +1,5 @@
 import type { Access } from "../access/access";
+import { holdsBotChat, keepResultPrivate } from "../company/routine-results";
 import { askerOf, forgetAuthority, recordAuthority } from "../access/authority";
 import type { HookAction } from "../company/hook-actions";
 
@@ -409,21 +410,30 @@ async function change(
   action: Extract<RoutineAction, { op: "create" | "update" | "setOn" }>,
   signal?: AbortSignal,
 ) {
+  const asker = askerOf(context);
+  const reviews = asker !== null && (await holdsBotChat(context.db, botId, asker));
+  if (action.op !== "setOn" && action.result === "review" && !reviews)
+    action = { ...action, result: "card" };
   // Whoever sets what a routine does, or turns it on, is who its runs act for. An existing one
   // changes hands first: a run that starts meanwhile must not carry new words with old rights.
-  const asker = askerOf(context);
   if (action.op === "update" || (action.op === "setOn" && action.on))
     await recordAuthority(
       context.db,
       { kind: "routine", botId, routineId: action.routineId },
       asker,
     );
-  const {
-    value: { job, check },
-  } = await request(context, botId, action, signal);
+  const { value } = await request(context, botId, action, signal);
+  const { check } = value;
+  let { job } = value;
   if (action.op !== "create" && action.routineId !== job.id) throw new BindingError("mismatch");
   if (action.op === "create")
     await recordAuthority(context.db, { kind: "routine", botId, routineId: job.id }, asker);
+  if (
+    !reviews &&
+    !(action.op === "setOn" && !action.on) &&
+    toDelivery(job.profile, job.deliver).chat
+  )
+    job = (await keepResultPrivate(context, botId, job.id, asker, signal)) ?? job;
   const mode = action.op === "setOn" ? undefined : action.result;
   if (mode !== undefined && (action.op === "update" || mode === "list"))
     await saveResult(context.db, botId, job.id, mode);
@@ -538,7 +548,12 @@ export const routinesRouter = {
     .errors(errors)
     .handler(async ({ context, input, signal }) => {
       const { value } = await request(context, input.botId, { op: "choices" }, signal);
-      return { presets: value.blueprints.map(toPreset), channels: value.channels };
+      const { person } = context.access;
+      return {
+        presets: value.blueprints.map(toPreset),
+        channels: value.channels,
+        review: person !== null && (await holdsBotChat(context.db, input.botId, person.id)),
+      };
     }),
 
   /** Sets up a routine from a ready-made one or from the person's own words. */

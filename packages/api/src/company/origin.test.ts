@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import { writeLinkIn } from "@novogent/auth/bot-access";
 
-import { testGrant, testPerson } from "../access/access.fixtures";
+import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
 import { recordAuthority } from "../access/authority";
 import { UNASKED_READS } from "../access/unasked";
 import { actionsOf } from "../bot-calls";
@@ -191,12 +191,14 @@ test("Hermes's own routine and card tools ask for the same rights and keep the f
   assert.ok((await tool("note_work", { op: "may_schedule" }, at)).ok);
   assert.ok((await tool("note_work", { op: "may_hand", assignee: "ada" }, at)).ok);
   assert.ok(!(await tool("note_work", { op: "may_hand", assignee: "bora" }, at)).ok);
+  await testConversation(store.db, "mert", ada);
   assert.ok((await tool("note_work", { op: "scheduled", id: "abc123" }, at)).ok);
 
   // Another person's turn cannot take the routine by naming it as made; changing it does.
   running.set("s2", "person:olga/1");
   await begin("s2", "t2");
-  await tool("note_work", { op: "scheduled", id: "abc123" }, { session: "s2", turn: "t2" });
+  const named = tool("note_work", { op: "scheduled", id: "abc123" }, { session: "s2", turn: "t2" });
+  await assert.rejects(named, "its result may be going into mert's chat, and Hermes is away");
   await testGrant(store.db, "mert", ada, "message");
   assert.equal(await runStands(server(), ada, routine), false, "still mert's");
   assert.ok(!(await tool("note_work", { op: "may_schedule", id: "abc123" }, at)).ok);
@@ -221,6 +223,7 @@ test("a Bot writes only over its own link and only for a person who may talk wit
   await link(bora, ada);
   assert.equal(await write(olga, "bora"), false, "the way back is another link");
   await link(ada, bora);
+  await testConversation(store.db, "olga", bora);
   assert.equal(await write(olga, "bora"), true);
   assert.equal(await write(mert, "bora"), false, "mert may not talk with Bora");
   assert.equal(await write({ session: "s-olga", turn: "t0" }, "bora"), false, "nobody asks");
@@ -236,7 +239,8 @@ test("a Bot writes only over its own link and only for a person who may talk wit
     "Bora's Hermes did not say it keeps two people apart",
   );
   await testGrant(store.db, "olga", bora);
-  assert.equal(await write(mert, "bora"), true);
+  const theirs = await tool("note_message", { to: ["bora"] }, mert);
+  assert.match(errorOf(theirs), /ask_teammate/, "Bora's Bot Chat is olga's");
   await link(ada, bora, false);
   assert.equal(await write(mert, "bora"), false);
 });

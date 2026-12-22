@@ -225,6 +225,7 @@ test(
         running: true,
         pinned: false,
         archived: false,
+        startedAt: null,
       },
     ];
     const valid = { title: "Shared a decision", level: 2 };

@@ -95,6 +95,14 @@ export const admissionStatusSchema = z.object({
   outcome: z.string().nullish(),
 });
 
+/** `prompt.receipt` with `include_result`: an admission and, once its turn ended, what the turn said. */
+export const turnReceiptSchema = admissionStatusSchema.extend({
+  result: z
+    .object({ final_response: z.string().nullish(), error: z.string().nullish() })
+    .nullish()
+    .catch(null),
+});
+
 /**
  * One entry of the `pending` list `session.info` carries: a message admitted to the session, still
  * `queued` behind the running turn or already `started`. A finished one leaves the list.

@@ -9,7 +9,7 @@ import { HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
 import type { z } from "zod";
 
-import { testGrant } from "../access/access.fixtures";
+import { testConversation, testGrant } from "../access/access.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
@@ -95,6 +95,7 @@ async function fakeHub(answers: Record<string, Answer>) {
       if (!answer) throw Object.assign(new Error("method not found"), { code: -32601 });
       return schema.parse(answer(params));
     },
+    personChat: async () => "member-chat",
     subscribe: () => () => undefined,
     belongsTo: () => false,
   };
@@ -121,6 +122,7 @@ test("a chat's snapshots are listed, and how the files differ from one reads fil
     "rollback.diff": () => ({ stat: " 2 files changed", diff: DIFF }),
   });
   const chat = { botId, topic: "topic-1" };
+  await testConversation(store.db, owner.user.id, botId, chat.topic);
 
   const listed = await call(appRouter.checkpoints.list, chat, { context: context(owner, hub) });
   assert.deepEqual(listed, {
@@ -208,6 +210,10 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
   });
 
   for (const person of [owner, member]) await testGrant(store.db, person.user.id, botId, "message");
+  await testConversation(store.db, owner.user.id, botId);
+  await testConversation(store.db, owner.user.id, botId, "topic-1");
+  await testConversation(store.db, member.user.id, botId, "member-chat", true);
+  await testConversation(store.db, member.user.id, botId, "another-topic");
   const before = await call(
     appRouter.checkpoints.diff,
     { botId, checkpoint: OLD },
@@ -254,19 +260,27 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
   assert.deepEqual(all, { ok: true, kept: ["hand.md"], rewound: true });
   assert.deepEqual(calls.at(-1), {
     method: "rollback.restore",
-    params: { session_id: "bot-chat", hash: OLD },
+    params: { session_id: "member-chat", hash: OLD },
   });
 
   running = true;
+  const read = await call(
+    appRouter.checkpoints.diff,
+    { botId, checkpoint: OLD },
+    { context: context(owner, hub) },
+  );
+  assert.ok(read.ok && read.version);
+  assert.notEqual(read.version, version, "what one person read is no version in another's chat");
+  const own = read.version;
   const one = await call(
     appRouter.checkpoints.restore,
-    { botId, version, checkpoint: OLD, file: "notes.md" },
+    { botId, version: own, checkpoint: OLD, file: "notes.md" },
     { context: context(owner, hub) },
   );
   assert.deepEqual(one, { ok: true, kept: [], rewound: false });
   const busy = await call(
     appRouter.checkpoints.restore,
-    { botId, version, checkpoint: OLD },
+    { botId, version: own, checkpoint: OLD },
     { context: context(owner, hub) },
   );
   assert.deepEqual(busy, { ok: false, reason: "busy", detail: "session busy" });
@@ -274,7 +288,7 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
   calls.length = 0;
   const gone = await call(
     appRouter.checkpoints.restore,
-    { botId, version, checkpoint: "c".repeat(40) },
+    { botId, version: own, checkpoint: "c".repeat(40) },
     { context: context(owner, hub) },
   );
   assert.deepEqual(gone, { ok: false, reason: "gone", detail: null });
@@ -283,7 +297,7 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
     false,
   );
 
-  // Both restores that went through are in the Bot Chat's record; a topic has none.
+  // Each restore that went through is in the record of its own chat, and nobody else reads it.
   const restores = await call(
     appRouter.checkpoints.restores,
     { botId },
@@ -294,12 +308,6 @@ test("a restore puts the files back and is recorded in its chat; a refused one s
       .map(({ checkpoint, checkpointAt, file, by }) => ({ checkpoint, checkpointAt, file, by }))
       .sort((a, b) => String(a.by).localeCompare(String(b.by))),
     [
-      {
-        checkpoint: OLD,
-        checkpointAt: Date.parse("2026-12-17T07:00:00Z"),
-        file: null,
-        by: "Member",
-      },
       {
         checkpoint: OLD,
         checkpointAt: Date.parse("2026-12-17T07:00:00Z"),

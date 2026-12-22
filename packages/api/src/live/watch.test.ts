@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { plainLook } from "@novogent/avatar";
 
 import type { Ask, ChatEvent } from "../schemas/chat";
-import type { Roster } from "../schemas/roster";
+import type { SharedRoster } from "../schemas/roster";
 import type { Routine, RoutineRun } from "../schemas/routines";
 import { BotWatch, type Moment, type TurnSource, type WatchSources } from "./watch";
 
@@ -17,14 +17,16 @@ interface Member {
   home?: string;
   offline?: boolean;
   asks?: Ask[];
+  /** The sessions of people's own conversations. */
+  people?: string[];
 }
 
-function rosterOf(bots: Member[]): Roster {
+function rosterOf(bots: Member[]): SharedRoster {
   return {
     status: "ready",
     canSort: true,
     sections: [],
-    bots: bots.map(({ id, name, profileName, home, offline, asks }) => ({
+    bots: bots.map(({ id, name, profileName, home, offline, asks, people }) => ({
       bot: {
         id,
         profileName: profileName ?? id,
@@ -50,6 +52,12 @@ function rosterOf(bots: Member[]): Roster {
       live: { running: false, activity: null, asks: asks ?? [], ended: null },
       elsewhere: [],
       last: null,
+      people: (people ?? []).map((session) => ({
+        session,
+        live: { running: false, activity: null, asks: [], ended: null },
+        last: null,
+        followed: true,
+      })),
       sectionId: null,
       reachable: !offline,
     })),
@@ -83,7 +91,7 @@ function routine(over: Partial<Routine> & { id: string }): Routine {
 function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
   const told: Moment[] = [];
   const liveListeners = new Map<string, (event: ChatEvent) => void>();
-  let rosterListener: ((roster: Roster) => void) | null = null;
+  let rosterListener: ((roster: SharedRoster) => void) | null = null;
   let routines: Routine[] = [];
   let offline: string[] = [];
   const runs = new Map<string, RoutineRun>();
@@ -95,7 +103,9 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
         rosterListener = null;
       };
     },
-    followChat(botId, signal, listener) {
+    followChat(bot, session, signal, listener) {
+      // A person's own conversation is fed under `bot/session`.
+      const botId = session === null ? bot : `${bot}/${session}`;
       assert.equal(liveListeners.has(botId), false);
       liveListeners.set(botId, listener);
       for (const event of initial.snapshot?.[botId] ?? []) listener(event);
@@ -112,7 +122,8 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
     },
     routines: async () => ({ listing: { routines, offline }, owners: new Map([["bora", "Bora"]]) }),
     latestRun: async (botId, id) => runs.get(`${botId}/${id}`) ?? null,
-    turnSource: async (botId, userRowId) => turnSources.get(`${botId}/${userRowId}`) ?? null,
+    turnSource: async (botId, _session, userRowId) =>
+      turnSources.get(`${botId}/${userRowId}`) ?? null,
   };
   const watch = new BotWatch(sources, (moment) => told.push(moment), 60 * 60_000);
   watch.start();
@@ -176,6 +187,23 @@ test("a reply that finishes is told under the Bot's name with what it wrote", ()
       fact: { kind: "reply", botId: "ada", botName: "Ada", text: "Done." },
     },
   ]);
+  w.watch.stop();
+});
+
+test("a reply in a person's own conversation is told with it, apart from the Bot Chat's", () => {
+  const w = setup();
+  w.roster([{ id: "ada", name: "Ada", people: ["s-deniz"] }]);
+  w.event("ada", start);
+  w.event("ada/s-deniz", start);
+  w.event("ada/s-deniz", end("Only for Deniz."));
+  w.event("ada", end("Done."));
+  assert.deepEqual(
+    w.told.map((moment) => moment.kind === "note" && moment.fact),
+    [
+      { kind: "reply", botId: "ada", botName: "Ada", text: "Only for Deniz.", session: "s-deniz" },
+      { kind: "reply", botId: "ada", botName: "Ada", text: "Done." },
+    ],
+  );
   w.watch.stop();
 });
 

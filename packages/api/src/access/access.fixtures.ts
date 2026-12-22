@@ -6,6 +6,7 @@ import {
   writeAccessIn,
   type BotRight,
 } from "@novogent/auth/bot-access";
+import { BOT_CHAT, keepConversation } from "@novogent/auth/conversations";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import type { AnyRouter } from "@orpc/server";
@@ -63,6 +64,17 @@ export async function testGrant(
   await db.transaction((tx) =>
     writeAccessIn(tx, { kind: "system", id: null }, { userId, botId }, next),
   );
+}
+
+/** Records a conversation as the person's: the Bot's own Bot Chat, their main one, or a topic. */
+export async function testConversation(
+  db: Database,
+  userId: string,
+  botId: string,
+  session: string = BOT_CHAT,
+  main = session === BOT_CHAT,
+): Promise<void> {
+  await keepConversation(db, { botId, session, userId, main });
 }
 
 /** Gives every procedure of a router a test makes for itself one policy, and returns the router. */

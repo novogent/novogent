@@ -11,6 +11,7 @@ import {
   type ActiveSession,
   type HermesHub,
   type RosterProfile,
+  type Topic,
 } from "@novogent/hermes";
 
 import { toBot } from "../bot-record";
@@ -20,12 +21,13 @@ import type { BoardCard } from "../schemas/board";
 import type { ReviewKind } from "../schemas/reports";
 import type { Ask, ChatEvent } from "../schemas/chat";
 import type {
-  Roster,
   RosterActivity,
   RosterBot,
   RosterLive,
   RosterWork,
   Section,
+  SharedRoster as Roster,
+  SharedRosterBot,
 } from "../schemas/roster";
 import { connectionLive } from "./bot-live";
 
@@ -71,12 +73,10 @@ interface LiveState {
   endedAt: number;
 }
 
-interface Entry {
-  id: string;
-  listed: BoundProfile;
-  profile: RosterProfile | null;
-  /** When the stored chat in `profile` was asked for (ms). */
-  readAt: number;
+/** A conversation the roster follows: the Bot Chat, or one person's own main conversation. */
+interface Lane {
+  /** Its session; null for the Bot Chat. */
+  session: string | null;
   /**
    * The newest reply end that a stored chat read begun after it confirms (ms): until then the
    * chat's preview is the previous reply, and its time must not move without its text.
@@ -84,15 +84,31 @@ interface Entry {
   movedAt: number;
   /** The chat's newest message as the last stored read at rest showed it (see `readAtRest`). */
   last: RosterBot["last"];
+  live: LiveState;
+  liveStarted: boolean;
+}
+
+interface Entry {
+  id: string;
+  listed: BoundProfile;
+  profile: RosterProfile | null;
+  /** When the stored chats were asked for (ms). */
+  readAt: number;
+  chat: Lane;
+  people: Map<string, Lane>;
   stale: boolean;
   /** When the stored chat was last said to have changed (ms); a read asked before it is stale. */
   staleAt: number;
   sessions: ActiveSession[];
   reachable: boolean;
-  live: LiveState;
-  liveStarted: boolean;
   release: (() => void)[];
 }
+
+const lanesOf = (entry: Entry): Lane[] => [entry.chat, ...entry.people.values()];
+
+/** Whether `row` is the live session of the lane. */
+const isLane = (lane: Lane, row: ActiveSession): boolean =>
+  lane.session === null ? row.botChat : row.id === lane.session;
 
 const freshLive = (): LiveState => ({
   running: false,
@@ -104,6 +120,14 @@ const freshLive = (): LiveState => ({
   ended: null,
   startedAt: 0,
   endedAt: 0,
+});
+
+const freshLane = (session: string | null): Lane => ({
+  session,
+  movedAt: 0,
+  last: null,
+  live: freshLive(),
+  liveStarted: false,
 });
 
 /**
@@ -156,8 +180,8 @@ interface RunRoutine {
 
 /**
  * A Bot's work outside its Bot Chat, from the sessions Hermes runs for it and its newest task worker
- * run with the board card it runs, waiting runs first. The Bot Chat itself is the live view's (see
- * `liveOf`).
+ * run with the board card it runs, waiting runs first. The Bot Chat and people's own main
+ * conversations are the live views' (see `liveOf`).
  */
 export function workOf(input: {
   sessions: readonly ActiveSession[];
@@ -170,7 +194,7 @@ export function workOf(input: {
 }): RosterWork[] {
   const work: RosterWork[] = [];
   for (const session of input.sessions) {
-    if (session.status === "idle" || session.botChat) continue;
+    if (session.status === "idle" || session.botChat || session.personChat) continue;
     const waiting = session.status === "waiting";
     const groupId = hermesGroups.roomOfMemberCopy(session.title);
     if (session.source === "cron") {
@@ -192,6 +216,7 @@ export function workOf(input: {
         groupId: null,
         source: session.source,
         waiting,
+        session: session.id,
       });
     }
   }
@@ -378,7 +403,9 @@ export class RosterWatch {
   private schedule(): void {
     if (!this.running) return;
     const busy = [...this.entries.values()].some(
-      (entry) => entry.live.running || entry.sessions.some((s) => s.status !== "idle"),
+      (entry) =>
+        lanesOf(entry).some(({ live }) => live.running) ||
+        entry.sessions.some((s) => s.status !== "idle"),
     );
     // While Hermes does not answer, each try waits longer, up to the idle pace.
     const delay =
@@ -427,14 +454,12 @@ export class RosterWatch {
         listed: row,
         profile: null,
         readAt: 0,
-        movedAt: 0,
-        last: null,
+        chat: freshLane(null),
+        people: new Map(),
         stale: true,
         staleAt: 0,
         sessions: [],
         reachable: true,
-        live: freshLive(),
-        liveStarted: false,
         release: [],
       };
       this.entries.set(row.botId, entry);
@@ -450,26 +475,31 @@ export class RosterWatch {
     const reread = entry.stale || now - entry.readAt >= PROFILE_EVERY_MS;
     try {
       const bot = this.hub.bot(entry.listed.profile.name);
-      const [sessions, profile] = await Promise.all([
+      const [sessions, stored] = await Promise.all([
         withTimeout(activeSessions(bot), CALL_TIMEOUT_MS),
-        reread ? withTimeout(readRosterProfile(bot), CALL_TIMEOUT_MS) : Promise.resolve(undefined),
+        reread
+          ? withTimeout(Promise.all([readRosterProfile(bot), bot.personChats()]), CALL_TIMEOUT_MS)
+          : Promise.resolve(undefined),
       ]);
       entry.sessions = sessions;
+      if (stored) this.keep(entry, ...stored, now);
       // A turn whose end never reached the live view (a dropped connection) is over once Hermes
-      // lists the Bot Chat at rest and nothing was heard for a while.
-      const chat = sessions.find((session) => session.botChat);
-      if (
-        entry.live.running &&
-        (!chat || chat.status === "idle") &&
-        now - entry.live.heardAt > QUIET_TURN_MS
-      ) {
-        entry.live.running = false;
-        entry.live.steps.clear();
-        entry.live.writing = false;
+      // lists the chat at rest and nothing was heard for a while.
+      for (const lane of lanesOf(entry)) {
+        const chat = sessions.find((session) => isLane(lane, session));
+        const { live } = lane;
+        if (
+          live.running &&
+          (!chat || chat.status === "idle") &&
+          now - live.heardAt > QUIET_TURN_MS
+        ) {
+          live.running = false;
+          live.steps.clear();
+          live.writing = false;
+        }
       }
-      if (profile !== undefined) this.keep(entry, profile, now);
       entry.reachable = true;
-      this.startLive(entry);
+      for (const lane of lanesOf(entry)) this.startLive(entry, lane);
     } catch {
       entry.reachable = false;
     }
@@ -538,31 +568,32 @@ export class RosterWatch {
     }
   }
 
-  /** A Bot whose Bot Chat exists is followed through its live view, as the chat screen follows it. */
-  private startLive(entry: Entry): void {
-    if (
-      entry.liveStarted ||
-      !entry.profile?.canonical_session ||
-      this.entries.get(entry.id) !== entry
-    )
-      return;
-    entry.liveStarted = true;
-    const live = connectionLive(this.hub, this.hub.bot(entry.listed.profile.name));
+  /**
+   * A Bot Chat that exists is followed through its live view, as the chat screen follows it, and a
+   * person's own conversation once Hermes runs it: following opens a session, and most rest.
+   */
+  private startLive(entry: Entry, lane: Lane): void {
+    const there =
+      lane.session === null
+        ? Boolean(entry.profile?.canonical_session)
+        : entry.sessions.some((session) => isLane(lane, session));
+    if (lane.liveStarted || !there || this.entries.get(entry.id) !== entry) return;
+    lane.liveStarted = true;
+    const live = connectionLive(this.hub, this.hub.bot(entry.listed.profile.name), lane.session);
     live.start().then(
       () => {
         if (this.entries.get(entry.id) !== entry) return;
-        entry.release.push(live.subscribe((event) => this.onLive(entry, event)));
-        for (const event of live.snapshot()) this.onLive(entry, event, true);
+        entry.release.push(live.subscribe((event) => this.onLive(entry, lane, event)));
+        for (const event of live.snapshot()) this.onLive(entry, lane, event, true);
         this.emitSoon();
       },
       () => {
-        entry.liveStarted = false;
+        lane.liveStarted = false;
       },
     );
   }
 
-  private onLive(entry: Entry, event: ChatEvent, replay = false): void {
-    const live = entry.live;
+  private onLive(entry: Entry, { live }: Lane, event: ChatEvent, replay = false): void {
     live.heardAt = Date.now();
     switch (event.type) {
       case "turn.start":
@@ -642,24 +673,30 @@ export class RosterWatch {
     }, EMIT_DELAY_MS);
   }
 
-  private toRosterBot(entry: Entry): RosterBot {
+  private toRosterBot(entry: Entry): SharedRosterBot {
     const profile = entry.profile;
     const placement = sectionPlacement(profile ?? entry.listed.profile);
     return {
       bot: toBot({ ...entry.listed, profile: profile ?? entry.listed.profile }),
-      live: this.liveOf(entry),
+      live: this.liveOf(entry, entry.chat),
       elsewhere: this.elsewhereOf(entry),
-      last: entry.last,
+      last: entry.chat.last,
+      people: [...entry.people].map(([session, lane]) => ({
+        session,
+        live: this.liveOf(entry, lane),
+        last: lane.last,
+        followed: lane.liveStarted,
+      })),
       sectionId: placement?.id ?? null,
       reachable: entry.reachable && this.status !== "unreachable",
     };
   }
 
-  private liveOf(entry: Entry): RosterLive {
-    const live = entry.live;
+  private liveOf(entry: Entry, lane: Lane): RosterLive {
+    const { live } = lane;
     let activity: RosterActivity | null = null;
-    // A Bot Chat not followed live yet is known only from Hermes's list: running, nothing more.
-    if (!entry.liveStarted && entry.sessions.some((s) => s.botChat && s.status !== "idle")) {
+    // A chat not followed live yet is known only from Hermes's list: running, nothing more.
+    if (!lane.liveStarted && entry.sessions.some((s) => isLane(lane, s) && s.status !== "idle")) {
       return { running: true, activity: null, asks: [], ended: live.ended };
     }
     if (live.running) {
@@ -708,14 +745,36 @@ export class RosterWatch {
   }
 
   /** A stored chat read begun after a reply was seen ending carries that reply, so its end counts. */
-  private keep(entry: Entry, profile: Entry["profile"], askedAt: number): void {
+  private keep(
+    entry: Entry,
+    profile: Entry["profile"],
+    people: readonly Topic[],
+    askedAt: number,
+  ): void {
     const first = entry.readAt === 0;
     entry.profile = profile;
     entry.readAt = askedAt;
     entry.stale = entry.staleAt > askedAt;
-    if (entry.live.endedAt <= askedAt) entry.movedAt = Math.max(entry.movedAt, entry.live.endedAt);
-    if (first || readAtRest(entry.live, askedAt))
-      entry.last = lastOf(profile?.canonical_session, entry.movedAt);
+    const moved = (lane: Lane) => {
+      if (lane.live.endedAt <= askedAt) lane.movedAt = Math.max(lane.movedAt, lane.live.endedAt);
+      return lane.movedAt;
+    };
+    const { chat } = entry;
+    const at = moved(chat);
+    if (first || readAtRest(chat.live, askedAt)) chat.last = lastOf(profile?.canonical_session, at);
+    const listed = new Set(people.map(({ id }) => id));
+    for (const id of entry.people.keys()) if (!listed.has(id)) entry.people.delete(id);
+    for (const row of people) {
+      const known = entry.people.get(row.id);
+      const lane = known ?? freshLane(row.id);
+      entry.people.set(row.id, lane);
+      const movedAt = moved(lane);
+      if (known && !readAtRest(lane.live, askedAt)) continue;
+      lane.last =
+        row.messages === 0
+          ? null
+          : { text: row.lastReply ?? row.preview ?? "", at: Math.max(row.at ?? 0, movedAt) };
+    }
   }
 }
 

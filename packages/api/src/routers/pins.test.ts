@@ -1,3 +1,4 @@
+import { testConversation } from "../access/access.fixtures";
 import { botIdOf } from "../company/identity";
 import { HermesHub } from "@novogent/hermes";
 import { bindTestProfiles } from "../company/identity.fixtures";
@@ -13,7 +14,7 @@ import type { Context } from "../context";
 import { appRouter } from "./index";
 
 // Pins are Novogent's records beside Hermes's chat: a signed-in person pins and unpins a message
-// for everyone, and a caller without a session is refused before the table is reached.
+// in a conversation of theirs, and a caller without a session is refused before the table is reached.
 
 const env = {
   NODE_ENV: "test",
@@ -58,9 +59,11 @@ async function signedIn(): Promise<Session> {
   return session;
 }
 
-test("a person pins a message once, everyone sees who pinned it, and unpinning removes it", async () => {
+test("a person pins a message once in their own chat, and unpinning removes it", async () => {
   const { pins } = appRouter;
-  const ctx = { context: context(await signedIn()) };
+  const session = await signedIn();
+  await testConversation(store.db, session.user.id, ada, "20261204_101500_abc123");
+  const ctx = { context: context(session) };
   const message = {
     botId: ada,
     rowId: 7,

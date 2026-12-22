@@ -32,6 +32,7 @@ import {
   type BotLook,
 } from "../schemas/bots";
 import { approvalModeSchema } from "../schemas/company";
+import { topicIdSchema } from "../schemas/topics";
 import { toldDifference, toldSchema, type Told } from "./told";
 
 export const editDraft = botDraftSchema.partial({ soul: true });
@@ -90,7 +91,11 @@ export const profileAction = z.discriminatedUnion("op", [
     look: botLookSchema,
   }),
   z.strictObject({ op: z.literal("details") }),
-  z.strictObject({ op: z.literal("week") }),
+  /** `chat` is the conversation to count; null counts none and reads the costs alone. */
+  z.strictObject({
+    op: z.literal("week"),
+    chat: z.strictObject({ topic: topicIdSchema.nullable() }).nullable(),
+  }),
   z.strictObject({ op: z.literal("edit"), draft: editDraft.strict() }),
   z.strictObject({ op: z.literal("instructions"), wanted: toldSchema.strict() }),
   z.strictObject({ op: z.literal("tools") }),
@@ -201,15 +206,16 @@ const PAGE_ROWS = 500;
 /** Transcript times arrive in seconds; anything already in milliseconds passes through. */
 const epochMs = (value: number) => (value < 1e12 ? value * 1000 : value);
 
-async function week(hub: HermesHub, profile: string) {
+async function week(hub: HermesHub, profile: string, chat: { topic: string | null } | null) {
   const bot = hub.bot(profile);
   const since = Date.now() - 8 * DAY_MS;
   const messages: number[] = [];
   const tools = new Map<string, number>();
   let cursor: string | undefined;
-  for (let page = 0; page < WEEK_PAGES; page += 1) {
+  for (let page = 0; chat && page < WEEK_PAGES; page += 1) {
     const { rows, nextCursor } = await bot.history({
       limit: PAGE_ROWS,
+      topic: chat.topic,
       ...(cursor ? { cursor } : {}),
     });
     let older = false;
@@ -263,7 +269,7 @@ export async function atProfile(
       };
     }
     case "week":
-      return { op, week: await week(hub, profile) };
+      return { op, week: await week(hub, profile, action.chat) };
     case "instructions": {
       const { wanted } = action;
       const change = toldDifference(await readTold(hub, profile), wanted);

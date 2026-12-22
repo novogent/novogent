@@ -1,4 +1,5 @@
 import { BindingError } from "./company/bindings";
+import { recheckMain } from "./company/conversations";
 import { NoSuchBot, NoSuchTopic } from "@novogent/hermes";
 import { ORPCError, os } from "@orpc/server";
 
@@ -18,7 +19,7 @@ const NEEDS_A_PERSON =
  * A call naming a Bot whose Hermes profile is gone, or a topic that is not one of the Bot's,
  * answers as missing, not as a server failure.
  */
-const missingBot = o.middleware(async ({ next }) => {
+const missingBot = o.middleware(async ({ context, next }, input) => {
   try {
     return await next();
   } catch (error) {
@@ -40,6 +41,9 @@ const missingBot = o.middleware(async ({ next }) => {
       throw new ORPCError("NOT_FOUND", { message: "No such Bot.", cause: error });
     }
     if (error instanceof NoSuchTopic) {
+      const person = context.bot ? context.bot.person : context.session?.user;
+      const botId = typeof input === "object" && input !== null && Reflect.get(input, "botId");
+      if (person && typeof botId === "string") recheckMain(context, botId, person.id);
       throw new ORPCError("NOT_FOUND", { message: "No such topic.", cause: error });
     }
     throw error;

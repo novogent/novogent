@@ -1,4 +1,5 @@
 import { listActions } from "../company/actions";
+import { ownSessions } from "../company/conversations";
 import { protectedProcedure } from "../index";
 import { actionsInputSchema, actionsPageSchema } from "../schemas/actions";
 
@@ -8,6 +9,11 @@ export const actionsRouter = {
     .input(actionsInputSchema)
     .output(actionsPageSchema)
     .handler(({ context, input }) =>
-      listActions(context.db, input, () => context.access.may(input.botId, "message")),
+      listActions(context.db, input, async (sessions) => {
+        const { access } = context;
+        return access.person && access.may(input.botId, "message")
+          ? ownSessions(context, input.botId, access.person.id, sessions)
+          : new Set();
+      }),
     ),
 };

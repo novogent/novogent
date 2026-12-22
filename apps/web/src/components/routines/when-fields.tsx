@@ -23,6 +23,7 @@ export function WhenFields({
   keepText,
   botName,
   channels,
+  review,
   past,
   notify = false,
 }: {
@@ -33,6 +34,7 @@ export function WhenFields({
   keepText?: string;
   botName: string;
   channels: RoutineChoices["channels"];
+  review: boolean;
   past: boolean;
   notify?: boolean;
 }) {
@@ -133,7 +135,12 @@ export function WhenFields({
         </Field>
       ) : null}
 
-      <ResultChoice value={draft.result} onChange={(result) => set({ result })} botName={botName} />
+      <ResultChoice
+        value={draft.result}
+        onChange={(result) => set({ result })}
+        botName={botName}
+        review={review}
+      />
 
       {channels.length > 0 ? (
         <ul aria-label={t("routines.form.results")} className="-mt-3 card overflow-hidden">
@@ -169,12 +176,17 @@ export function WhenFields({
   );
 }
 
-/** How a routine's results arrive: a card in the chat, the Bot's review, or the list of runs. */
+/**
+ * How a routine's results arrive: a card in the chat, the Bot's review, or the list of runs.
+ * `review` says whether the Bot can review them in the person's own chat.
+ */
 export function ResultChoice({
   value,
   onChange,
   botName,
+  review,
 }: {
+  review: boolean;
   value: RoutineDraft["result"];
   onChange: (value: RoutineDraft["result"]) => void;
   botName: string;
@@ -191,11 +203,15 @@ export function ResultChoice({
           label: t("routines.form.result.card"),
           hint: t("routines.form.result.cardNote", { name: botName }),
         },
-        {
-          value: "review",
-          label: t("routines.form.result.review", { name: botName }),
-          hint: t("routines.form.result.reviewNote", { name: botName }),
-        },
+        ...(review || value === "review"
+          ? [
+              {
+                value: "review" as const,
+                label: t("routines.form.result.review", { name: botName }),
+                hint: t("routines.form.result.reviewNote", { name: botName }),
+              },
+            ]
+          : []),
         {
           value: "list",
           label: t("routines.form.result.list"),

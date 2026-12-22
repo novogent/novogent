@@ -7,6 +7,12 @@ import { z } from "zod";
 export const BOT_CHAT_TITLE = "Bot Chat";
 
 /**
+ * A person's own main conversation with a Bot whose Bot Chat is another person's. Hermes finds it by
+ * this title, made from the person and the Bot, so two first opens get the same session.
+ */
+export const PERSON_CHAT_TITLE = /^Private chat [0-9a-f]{16}$/;
+
+/**
  * A topic is one of the Bot's other conversations, named by its stored session id, which Hermes
  * keeps the same through compression and resets of a gateway-created session.
  */
@@ -23,7 +29,7 @@ export function assertTopicId(id: string): void {
 /** The conversation is not one of this Bot's topics: another Bot's, a routine run, a group seat or gone. */
 export class NoSuchTopic extends Error {}
 
-/** The title is the main chat's, or another topic of the same Bot already has it. */
+/** The title is one Novogent finds a main chat by. */
 export class TopicTitleTaken extends Error {}
 
 /** The chat has no message with that stored row id to continue from. */
@@ -98,6 +104,8 @@ export interface Topic {
   lastReply: string | null;
   /** When it last moved (ms). */
   at: number | null;
+  /** When it was opened (ms). */
+  startedAt: number | null;
   messages: number;
   running: boolean;
   pinned: boolean;
@@ -107,7 +115,10 @@ export interface Topic {
 const sameTitle = (a: string, b: string) =>
   a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
 
-/** True for a conversation of the profile that is a topic: a person's, and not the Bot Chat. */
+/**
+ * True for a conversation of the profile that is a person's and not the Bot Chat: a topic, or a
+ * person's own main conversation.
+ */
 export function isTopicRow(row: SessionRow): boolean {
   return (
     TOPIC_ID.test(row.id) &&
@@ -124,6 +135,7 @@ export function toTopic(row: SessionRow, archived: boolean): Topic {
     preview: row.preview?.trim() || null,
     lastReply: row.last_reply?.trim() || null,
     at: seconds === null ? null : Math.round(seconds * 1000),
+    startedAt: row.started_at == null ? null : Math.round(row.started_at * 1000),
     messages: row.message_count ?? 0,
     running: row.running ?? false,
     pinned: row.pinned ?? false,
@@ -138,7 +150,8 @@ export function toTopic(row: SessionRow, archived: boolean): Topic {
 export function topicTitle(title: string): string {
   const line = title.replace(/\s+/g, " ").trim().slice(0, TOPIC_TITLE_MAX).trim();
   if (!line) throw new Error("A topic title cannot be empty");
-  if (sameTitle(line, BOT_CHAT_TITLE)) throw new TopicTitleTaken(line);
+  if (sameTitle(line, BOT_CHAT_TITLE) || /^private chat [0-9a-f]{16}\b/i.test(line))
+    throw new TopicTitleTaken(line);
   return line;
 }
 

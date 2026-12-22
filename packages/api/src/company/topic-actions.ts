@@ -2,6 +2,7 @@ import {
   ChatBusy,
   NoSuchMessage,
   NoSuchTopic,
+  PERSON_CHAT_TITLE,
   TopicTitleTaken,
   type HermesHub,
 } from "@novogent/hermes";
@@ -13,6 +14,8 @@ import { topicIdSchema, topicSchema, topicTitleSchema } from "../schemas/topics"
 export const topicAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("list"), archived: z.boolean() }),
   z.strictObject({ op: z.literal("create"), title: topicTitleSchema.optional() }),
+  /** Finds or makes a person's own main conversation, which Hermes knows by its title. */
+  z.strictObject({ op: z.literal("person"), title: z.string().regex(PERSON_CHAT_TITLE) }),
   z.strictObject({
     op: z.literal("branch"),
     topic: topicIdSchema.optional(),
@@ -28,6 +31,7 @@ const changed = z.enum(["OK", "NO_SUCH_TOPIC"]);
 export const topicResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("list"), topics: z.array(topic) }),
   z.strictObject({ op: z.literal("create"), outcome: topic.or(z.literal("TITLE_TAKEN")) }),
+  z.strictObject({ op: z.literal("person"), session: topicIdSchema }),
   z.strictObject({
     op: z.literal("branch"),
     outcome: topic.or(z.enum(["NO_SUCH_MESSAGE", "CHAT_BUSY", "NO_SUCH_TOPIC"])),
@@ -53,6 +57,8 @@ export async function executeTopic(
       }
       case "create":
         return { op, outcome: await bot.createTopic(action.title) };
+      case "person":
+        return { op, session: await bot.personChat(action.title) };
       case "branch":
         return { op, outcome: await bot.branchTopic(action.topic ?? null, action.rowId) };
       case "rename":
@@ -71,7 +77,7 @@ export async function executeTopic(
     if (op === "branch" && error instanceof NoSuchMessage)
       return { op, outcome: "NO_SUCH_MESSAGE" };
     if (op === "branch" && error instanceof ChatBusy) return { op, outcome: "CHAT_BUSY" };
-    if (error instanceof NoSuchTopic && op !== "list" && op !== "create")
+    if (error instanceof NoSuchTopic && op !== "list" && op !== "create" && op !== "person")
       return { op, outcome: "NO_SUCH_TOPIC" };
     throw error;
   }

@@ -13,6 +13,7 @@ export * from "./whats-new";
 export * from "./appearance";
 export * from "./templates";
 export * from "./cards";
+export * from "./conversations";
 export * from "./lookout";
 export * from "./memory";
 export * from "./actions";

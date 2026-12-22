@@ -12,6 +12,7 @@ import { acceptsAnswer } from "./answer-actions";
 import { BindingError } from "./bindings";
 import { runChat, runChatAt } from "./chat-dispatch";
 import { answerMark } from "./decision-mark";
+import { ownsConversation } from "@novogent/auth/conversations";
 import type { CompanySource } from "./installations";
 import { locateProfile } from "./profile-dispatch";
 
@@ -151,6 +152,8 @@ export async function respondToAsk(
   if (ask.id !== askId || (topic !== null && topic !== ask.sessionId)) {
     throw new BindingError("mismatch");
   }
+  // An ask is found by its id alone, so whose conversation it stands in is checked here.
+  if (!(await ownsConversation(source.db, botId, personId, topic))) return missed;
   const responding = replies.get(source.db) ?? new Set<string>();
   if (!acceptsAnswer(ask, answer) || responding.has(handle)) return missed;
   replies.set(source.db, responding);

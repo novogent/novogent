@@ -8,6 +8,7 @@ import { z } from "zod";
 import { companyDirectory, type CompanySource } from "./installations";
 import { runTeammateAction } from "./ability-dispatch";
 import { requireApart } from "./apart";
+import { conversationFor } from "./conversations";
 import { budgetDesk } from "./budget";
 import { locateProfile } from "./profile-dispatch";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
@@ -53,21 +54,24 @@ export interface Asking {
   turn?: string | null | undefined;
   /** The Bots this turn may write to, read again right before the question is sent. */
   reach: () => Promise<ReadonlySet<string>>;
+  /** The account the turn acts for: the teammate is asked in that person's own conversation. */
+  asker: () => Promise<string | null>;
   timeoutMs?: number;
   now?: number;
   signal?: AbortSignal;
 }
 
 /**
- * Asks `teammate` in its Bot Chat as `botId` and answers with its reply. The question shows in
- * the teammate's Bot Chat as that Bot's message; the asking turn waits for the reply. On
- * one installation Hermes owns delivery from Bot Chat through `message_agent`.
+ * Asks `teammate` as `botId` and answers with its reply. The question shows as that Bot's message
+ * in the teammate's conversation with the person the turn acts for; the asking turn waits for the
+ * reply. Where that is the teammate's Bot Chat, on one installation, Hermes owns delivery from Bot
+ * Chat through `message_agent`.
  */
 export async function askTeammate(
   source: CompanySource,
   botId: string,
   args: TeammateArgs,
-  { session, turn, reach, timeoutMs = ASK_TIMEOUT_MS, now = Date.now(), signal }: Asking,
+  { session, turn, reach, asker, timeoutMs = ASK_TIMEOUT_MS, now = Date.now(), signal }: Asking,
 ): Promise<Record<string, unknown>> {
   const { bots, complete } = await companyDirectory(source);
   const sender = bots.find((bot) => bot.id === botId);
@@ -107,7 +111,9 @@ export async function askTeammate(
   const from = await locateProfile(source, botId);
   const to = await locateProfile(source, target.id);
   const across = to.bot.installationId !== from.bot.installationId;
-  if (session && !across) {
+  const person = await asker();
+  const topic = person ? await conversationFor(source, target.id, person, null) : null;
+  if (session && !across && topic === null) {
     const chat = await runTeammateAction(source, botId, { op: "canonical", session }, signal);
     if (chat.op !== "canonical" || chat.main)
       throw new ToolRefusal("This is your Bot Chat: reach a teammate with message_agent here.");
@@ -154,7 +160,12 @@ export async function askTeammate(
       }
       // The later calls of one delivery only read its receipt.
       if (!sent && !(await reach()).has(target.id)) throw noReach(args.teammate);
-      const result = await runTeammateAction(source, target.id, { op: "relay", delivery }, signal);
+      const result = await runTeammateAction(
+        source,
+        target.id,
+        { op: "relay", delivery, topic },
+        signal,
+      );
       sent = true;
       await from.verify();
       if (result.op !== "relay") throw new ToolRefusal("The teammate did not confirm delivery.");
@@ -174,7 +185,7 @@ export async function askTeammate(
       return {
         teammate: target.id,
         reply: null,
-        message: `${name} is still working on it. Its answer will be in its Bot Chat; carry on without it or ask again later.`,
+        message: `${name} is still working on it. Its answer will be in its own chat; carry on without it or ask again later.`,
       };
   }
 }

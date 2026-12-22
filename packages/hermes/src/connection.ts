@@ -22,11 +22,11 @@ import {
   isTopicRow,
   NoSuchMessage,
   NoSuchTopic,
+  PERSON_CHAT_TITLE,
   sessionListSchema,
   titlesMatch,
   toTopic,
   topicTitle,
-  TopicTitleTaken,
   type ChatExportFormat,
   type SessionRow,
   type Topic,
@@ -69,6 +69,7 @@ import {
   sessionPendingSchema,
   steerResultSchema,
   submitResultSchema,
+  turnReceiptSchema,
   transcriptSchema,
   turnAdmission,
   turnInput,
@@ -356,12 +357,13 @@ export class BotConnection {
   /**
    * Topic rows from both of Hermes's listings: the live one holds the conversations someone has
    * open, and the stored one those closed by their last viewer or left unrestored by a restart.
-   * `query` searches the stored listing for an id or title past its first page.
+   * `query` searches the stored listing for an id or title past its first page; `live` reads the
+   * live one too.
    */
-  private async topicRows(hidden: boolean, query?: string): Promise<SessionRow[]> {
+  private async topicRows(hidden: boolean, query?: string, live = !query): Promise<SessionRow[]> {
     const base = { picker: true, limit: 200, ...(hidden ? { include_hidden: true } : {}) };
-    const [live, stored] = await Promise.all([
-      query ? { sessions: [] } : this.request("session.list", base, sessionListSchema),
+    const [open, stored] = await Promise.all([
+      live ? this.request("session.list", base, sessionListSchema) : { sessions: [] },
       this.request(
         "session.list",
         { ...base, scope: "stored", ...(query ? { query } : {}) },
@@ -369,7 +371,7 @@ export class BotConnection {
       ),
     ]);
     const seen = new Set<string>();
-    return [...live.sessions, ...stored.sessions].filter((row) => {
+    return [...open.sessions, ...stored.sessions].filter((row) => {
       if (seen.has(row.id) || !isTopicRow(row)) return false;
       seen.add(row.id);
       return true;
@@ -377,11 +379,39 @@ export class BotConnection {
   }
 
   /**
+   * The session of a person's own main conversation, by its title ({@link PERSON_CHAT_TITLE}).
+   * Hermes resolves or makes it under one lock, as it does the Bot Chat.
+   */
+  async personChat(title: string): Promise<string> {
+    if (!PERSON_CHAT_TITLE.test(title)) throw new Error("Not a person's chat title");
+    const raw = await this.request(
+      "session.create",
+      {
+        title,
+        follow_profile_config: true,
+        ...(this.options.cwd ? { cwd: this.options.cwd } : {}),
+      },
+      z.unknown(),
+    );
+    const opened = sessionOpenSchema.parse(raw);
+    const id = opened.stored_session_id ?? opened.session_id;
+    await this.keepInWorkspace(id, raw);
+    return id;
+  }
+
+  /** The people's own main conversations with this Bot, as Hermes lists them. */
+  async personChats(): Promise<Topic[]> {
+    return (await this.topicRows(true, "Private chat ", true))
+      .filter((row) => PERSON_CHAT_TITLE.test(row.title ?? ""))
+      .map((row) => toTopic(row, false));
+  }
+
+  /**
    * Starts a topic, named or not (Hermes names an unnamed one after its first exchange). A title
-   * another topic has opens that topic, as Hermes's titled create does; the main chat's is refused.
+   * another conversation has is numbered, so nobody is handed that one; a main chat's is refused.
    */
   async createTopic(title?: string): Promise<Topic> {
-    const name = title === undefined ? undefined : topicTitle(title);
+    const name = title === undefined ? undefined : await this.freeTitle(topicTitle(title));
     const raw = await this.request(
       "session.create",
       {
@@ -402,6 +432,7 @@ export class BotConnection {
         preview: null,
         lastReply: null,
         at: Date.now(),
+        startedAt: Date.now(),
         messages: 0,
         running: false,
         pinned: false,
@@ -410,19 +441,14 @@ export class BotConnection {
     );
   }
 
-  /** Renames a topic; a title another topic of this Bot has is refused rather than taken from it. */
+  /**
+   * Renames a topic. Hermes gives a taken title to its newest writer, so one another conversation
+   * has is numbered instead of taken from it.
+   */
   async renameTopic(topic: string, title: string): Promise<void> {
     const name = topicTitle(title);
     await this.requireTopic(topic, true);
-    // Hermes gives a taken title to its newest writer, so another topic's title is refused here.
-    const [shown, holders] = await Promise.all([this.topicRows(true), this.topicRows(true, name)]);
-    if (
-      [...shown, ...holders].some(
-        (row) => row.id !== topic && row.title && titlesMatch(row.title, name),
-      )
-    )
-      throw new TopicTitleTaken(name);
-    await this.mutateSession(topic, "rename", { title: name });
+    await this.mutateSession(topic, "rename", { title: await this.freeTitle(name, topic) });
   }
 
   /** Archives a topic, or brings an archived one back. */
@@ -473,6 +499,7 @@ export class BotConnection {
         preview: null,
         lastReply: null,
         at: Date.now(),
+        startedAt: Date.now(),
         messages: 0,
         running: false,
         pinned: false,
@@ -484,9 +511,10 @@ export class BotConnection {
   /**
    * `base`, else the next `base #n` no session of the profile holds, as Hermes numbers its own
    * branches. Hermes keeps titles unique and refuses a branch that takes a held one, and only its
-   * title lookup sees every holder: a branch nobody opened drops out of both listings.
+   * title lookup sees every holder: a branch nobody opened drops out of both listings. A title
+   * `own` holds is free for it.
    */
-  private async freeTitle(base: string): Promise<string> {
+  private async freeTitle(base: string, own?: string): Promise<string> {
     let name = topicTitle(base);
     let number = 1;
     for (let attempt = 0; attempt < FREE_TITLE_TRIES; attempt += 1) {
@@ -496,8 +524,9 @@ export class BotConnection {
         sessionListSchema,
       );
       // Hermes answers a title with its holder, or with the newest `title #n` when one exists.
-      if (sessions.length === 0) return name;
-      const numbered = /^(.*) #(\d+)$/.exec(sessions[0]?.title ?? "");
+      const [holder] = sessions;
+      if (!holder || (holder.id === own && titlesMatch(holder.title ?? "", name))) return name;
+      const numbered = /^(.*) #(\d+)$/.exec(holder.title ?? "");
       number =
         Math.max(
           number,
@@ -881,6 +910,41 @@ export class BotConnection {
       relayReceiptSchema,
       60_000,
     );
+  }
+
+  /**
+   * Hands a teammate's message to one person's own conversation with this Bot, as a turn that Bot
+   * wrote, and answers with its receipt as {@link relayDelivery} does: Hermes's relay reaches only
+   * the Bot Chat. The delivery's id is the submission's, so asking again reads the same turn.
+   */
+  async relayTo(topic: string, delivery: TeammateDelivery): Promise<RelayReceipt> {
+    const { sessionId } = await this.open(topic);
+    const { admission_id } = await this.request(
+      "prompt.submit",
+      {
+        session_id: sessionId,
+        text: delivery.message,
+        submission_id: `relay-${delivery.id}`,
+        queued: true,
+        turn_author: {
+          id: `bot:${delivery.from.profile}`,
+          name: delivery.from.handle,
+          is_bot: true,
+        },
+      },
+      submitResultSchema,
+    );
+    if (!admission_id) return { status: "refused" };
+    const { status, outcome, result } = await this.request(
+      "prompt.receipt",
+      { session_id: sessionId, admission_id, include_result: true },
+      turnReceiptSchema,
+    );
+    // A turn the gateway lost in a restart never runs again.
+    if (status === "unknown") return { status: "failed", reason: "lost" };
+    if (status !== "terminal") return { status };
+    if (outcome !== "completed") return { status: "failed", error: result?.error, reason: outcome };
+    return { status: "settled", reply: result?.final_response };
   }
 
   /** Stops the running turn. */

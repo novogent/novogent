@@ -19,7 +19,7 @@ ELSEWHERE = (
 )
 DELIVERY = (
     "A routine does not post into another Bot's chat. Have the routine ask that Bot with ask_teammate "
-    "when it runs, or deliver to your own chat."
+    "when it runs, or keep its result with deliver local."
 )
 
 

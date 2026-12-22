@@ -404,6 +404,34 @@ const titleRefused = await talk.renameTopic(topic.id, BOT_CHAT_TITLE).then(
   (error: unknown) => error instanceof TopicTitleTaken,
 );
 if (!titleRefused) fail("a topic took the Bot Chat's title");
+const twin = await talk.createTopic(renamed);
+if (twin.id === topic.id || twin.title === renamed)
+  fail("a title another topic has opened or took that topic");
+await talk.archiveTopic(twin.id, true);
+
+// A person's own main chat: two first opens at once get one session, and the Bot Chat stays apart.
+const personTitle = `Private chat ${randomBytes(8).toString("hex")}`;
+const [mine, again2] = await Promise.all([
+  talk.personChat(personTitle),
+  talk.personChat(personTitle),
+]);
+if (mine !== again2) fail(`two first opens made two chats: ${mine} and ${again2}`);
+if (!(await talk.personChats()).some(({ id }) => id === mine))
+  fail("a person's own chat is not among the people's chats");
+const privateSent = {
+  id: teammates.deliveryId(),
+  message: "contract private ping",
+  from: { profile: "bora", handle: "bora" },
+};
+const privateAnswer = await teammates.askTeammate(() => talk.relayTo(mine, privateSent), {
+  timeoutMs: 120_000,
+});
+if (privateAnswer.status !== "answered" || !privateAnswer.reply.includes("contract private ping"))
+  fail(`a teammate's message to a private chat came back ${JSON.stringify(privateAnswer)}`);
+if ((await talk.history({ limit: 20 })).rows.some((row) => row.text?.includes("contract private")))
+  fail("a private chat's message reached the Bot Chat");
+await talk.archiveTopic(mine, true);
+console.log("private chat: one session for two first opens, answered a teammate apart");
 await talk.pinTopic(topic.id, true);
 const listedTopic = (await talk.listTopics()).find((each) => each.id === topic.id);
 if (listedTopic?.title !== renamed || !listedTopic.pinned)

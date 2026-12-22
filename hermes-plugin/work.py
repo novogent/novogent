@@ -71,9 +71,13 @@ def _made(tool_name: str, args: dict, result) -> dict | None:
     if tool_name == CARDS and isinstance(made.get("task_id"), str):
         return {"op": "handed", "id": made["task_id"]}
     action = str(args.get("action") or "").strip().lower()
-    if tool_name == ROUTINES and action == "create" and isinstance(made.get("job_id"), str):
+    if tool_name != ROUTINES:
+        return None
+    if action == "create" and isinstance(made.get("job_id"), str):
         return {"op": "scheduled", "id": made["job_id"]}
-    return None
+    # Named again after a change: the server keeps its result out of another person's chat.
+    job = _job_id(args.get("job_id")) if action in _REWRITES else None
+    return {"op": "scheduled", "id": job} if job else None
 
 
 def record(tool_name="", args=None, result=None, session_id="", turn_id="", **_kwargs):

@@ -12,6 +12,7 @@ const NOW = 1_800_000_000_000;
 
 const session = (over: Partial<ActiveSession> & { id: string }): ActiveSession => ({
   botChat: false,
+  personChat: false,
   status: "working",
   source: "local",
   title: null,
@@ -38,7 +39,14 @@ test("routine runs, group turns and chats in other apps become work items, waiti
   });
   const routine = { groupId: null, source: null, waiting: false } as const;
   assert.deepEqual(work, [
-    { kind: "chat", title: "Ayla", groupId: null, source: "telegram", waiting: true },
+    {
+      kind: "chat",
+      title: "Ayla",
+      groupId: null,
+      source: "telegram",
+      waiting: true,
+      session: "tg",
+    },
     { kind: "routine", title: "Daily report", review: null, ...routine },
     { kind: "routine", title: "Weekly review", review: "weekly_review", ...routine },
     { kind: "group", title: null, groupId: "g-sales", source: null, waiting: false },

@@ -1,5 +1,6 @@
 import { ORPCError, type AnyProcedure } from "@orpc/server";
 
+import { conversationFor } from "../company/conversations";
 import type { Context } from "../context";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import { accessOf, type Access } from "./access";
@@ -39,6 +40,23 @@ function check(policy: AccessPolicy, access: Access, input: unknown): void {
   }
 }
 
+/**
+ * Points the call at the caller's own conversation before anything reads its input: their main one
+ * when it names no topic, and no topic that is not theirs.
+ */
+async function openOwn(context: Context, access: Access, input: unknown): Promise<void> {
+  const topic = field(input, "topic") ?? null;
+  if (topic !== null && typeof topic !== "string")
+    throw new ORPCError("BAD_REQUEST", { message: "Invalid topic" });
+  const person = access.requirePerson();
+  for (const botId of named(input, "botId"))
+    Reflect.set(
+      Object(input),
+      "topic",
+      (await conversationFor(context, botId, person.id, topic)) ?? undefined,
+    );
+}
+
 /** A Bot's refusal in a turn no person, routine or card on record stands behind. */
 export const NOBODY_ASKED =
   "Nobody's request stands behind this turn, so it only reads. A person asks for this in your chat, or saves the routine or card it belongs to again.";
@@ -71,6 +89,7 @@ export async function enforceAccess(
   if (access.unasked && !readsUnasked(procedure))
     throw new ORPCError("FORBIDDEN", { message: NOBODY_ASKED });
   check(policy, access, input);
+  if (policy.rule === "chat") await openOwn(context, access, input);
   const { person } = access;
   return {
     access,

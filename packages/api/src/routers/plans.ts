@@ -7,7 +7,9 @@ import { primaryProfile } from "../bot-record";
 import { discoverBots } from "../company/identity";
 import type { Context } from "../context";
 import { superadminProcedure } from "../index";
-import { sendToBotChat } from "../live/submit";
+import { askerOf } from "../access/authority";
+import { conversationFor } from "../company/conversations";
+import { sendToChat } from "../live/submit";
 import { newProfileNameSchema } from "../schemas/bots";
 import {
   placementInput,
@@ -161,8 +163,12 @@ async function bringIn(
   );
   settle();
   const main = primaryProfile(await discoverBots(hub));
-  if (main)
-    await sendToBotChat(hub, main.botId, appliedPrompt(plan, made, problems), { hidden: true });
+  if (main) {
+    const { botId } = main;
+    const asker = askerOf(context);
+    const topic = asker ? await conversationFor(context, botId, asker, null) : null;
+    await sendToChat(hub, { botId, topic }, appliedPrompt(plan, made, problems), { hidden: true });
+  }
 }
 
 export const plansRouter = {
