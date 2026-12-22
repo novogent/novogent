@@ -71,6 +71,16 @@ export function fromOwnPage(headers: Headers, origins: ReadonlySet<string>): boo
 }
 
 /**
+ * A request's log line without the keys its address carries: a query can hold a one-time ticket,
+ * and a shared template and an app's frame are opened by a key in the path.
+ */
+export const loggedAddress = (line: string): string =>
+  line
+    .replace(/\?\S*/, "")
+    .replace(/(\/api\/templates\/)[^\s/]+/, "$1*")
+    .replace(/(\/app-frame\/[^\s/]+\/)[^\s/]+/, "$1*");
+
+/**
  * A failed call as the log keeps it. A refused input is told by its field names only: the error
  * carries the whole input, secrets a person typed included.
  */

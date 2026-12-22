@@ -38,7 +38,14 @@ import type { WorkspaceManager } from "@novogent/api/context";
 import { clientAddress, trustedProxies } from "./client-address";
 import { workspaceContext } from "./context";
 import { liveSocketRoute } from "./live-socket";
-import { bodyMaximum, failureText, fromOwnPage, limitBody, SIGNED_OUT_BODY } from "./request-gate";
+import {
+  bodyMaximum,
+  failureText,
+  fromOwnPage,
+  limitBody,
+  loggedAddress,
+  SIGNED_OUT_BODY,
+} from "./request-gate";
 import { screenRoute } from "./screen-relay";
 import { socketUpgrade } from "./sockets";
 import { voiceRoute } from "./voice-relay";
@@ -93,8 +100,7 @@ export async function workspaceApplication(
     const development = ENV.NODE_ENV === "development";
     const apiHandler = apiHandlerFor(development);
 
-    // A query can carry a one-time secret, such as a passkey sign-up ticket; the log keeps the path.
-    app.use(logger((line) => log(line.replace(/\?\S*/, ""))));
+    app.use(logger((line) => log(loggedAddress(line))));
     // Cloudflare, the default remote access, answers with its own HTML page in place of a 502 or 504
     // from the server, so a client would lose the error's code; a 503 reaches the client as sent.
     app.use(async (c, next) => {
