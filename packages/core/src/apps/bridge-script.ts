@@ -12,6 +12,7 @@ import { HTML_TAG } from "../chat/html-tag.ts";
  * is `novogent.page` from the start too; a later one arrives through `onPage`, never a reload.
  * The web frame transfers its reply port only to its parent. Another document navigating this
  * window can neither post on that port nor receive its replies.
+ * `capture` looks for the press here: the press that opened the app counts only for the page around it.
  * A live page of a reply published as an app finds what the reply's frame gave it: `html`,
  * `window.hermes.send` and `data-hermes-send`, which go the way `novogent.send` does.
  */
@@ -67,6 +68,8 @@ list:function(o){o=o||{};return call("apps.files.list",{collection:c,person:o.pe
 open:function(id){return ask({type:"novogent:file",file:String(id)});},
 url:function(id){id=String(id);if(!urls[id]){urls[id]=ask({type:"novogent:file",file:id}).then(function(f){return URL.createObjectURL(f);});urls[id].catch(function(){delete urls[id];});}return urls[id];},
 remove:function(id){return call("apps.files.remove",{id:String(id)}).then(function(r){var u=urls[id];delete urls[id];if(u)u.then(URL.revokeObjectURL,function(){});return r;});}};}
+function capture(k){var a=navigator.userActivation;if(a&&!a.isActive){var er=new Error("Call capture from a press, such as a button's click.");er.code="NEEDS_PRESS";return Promise.reject(er);}
+return ask({type:"novogent:capture",kind:String(k)});}
 function watch(c,f,o){var on=true,busy=false,again=false,timer=null;
 function read(){timer=null;if(!on)return;if(busy){again=true;return;}busy=true;
 rec(c).list(o).then(function(r){if(on)f(r);},function(e){if(on&&o.onError)o.onError(e);}).catch(function(e){problem((e&&e.stack)||String(e));}).then(function(){
@@ -77,7 +80,7 @@ return function(){if(!on)return;on=false;clearTimeout(timer);watches=watches.fil
 if(!watches.some(function(w){return w.c===c;}))follow(c,false);};}
 function follow(c,on){ready.then(function(){post({type:"novogent:watch",collection:c,on:on});});}
 ${HTML_TAG}
-window.novogent={data:null,html:html,ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",page:bare(start),call:call,records:rec,files:files,capture:function(k){return ask({type:"novogent:capture",kind:String(k)});},backend:backend,
+window.novogent={data:null,html:html,ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",page:bare(start),call:call,records:rec,files:files,capture:capture,backend:backend,
 send:function(p){return ask({type:"novogent:send",prompt:String(p==null?"":p)});},
 ask:function(p,o){return ask({type:"novogent:ask",prompt:String(p==null?"":p),schema:o&&o.schema});},
 navigate:function(to){post({type:"novogent:navigate",to:String(to)});},

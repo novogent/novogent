@@ -122,6 +122,9 @@ test("an app of one page opens beside the chat, follows its records, asks a mode
   const frame = panel.locator(`[data-app-frame="${TOOL}"] iframe`).contentFrame();
   await expect(frame.locator("#edition")).toHaveText("one", { timeout: 60_000 });
   await expect(page, "the chat stays open").toHaveURL(new RegExp(`/bots/${ada}$`));
+  // The press that opened the app is not one inside it, so the camera stays shut.
+  await expect(frame.locator("body")).toHaveAttribute("data-unpressed", "NEEDS_PRESS");
+  await expect(page.locator("[data-app-capture]")).toHaveCount(0);
 
   // A record written elsewhere reaches the open page.
   await expect(frame.locator("#count")).toHaveText("0");
@@ -136,7 +139,6 @@ test("an app of one page opens beside the chat, follows its records, asks a mode
 
   // A file the person picks is kept and shown; the camera and the recorder are Novogent's own, open
   // only from a press, and hand over nothing before Use.
-  await expect(frame.locator("body")).toHaveAttribute("data-unpressed", "NEEDS_PRESS");
   await frame.locator("#pick").setInputFiles({
     name: "dot.svg",
     mimeType: "image/svg+xml",

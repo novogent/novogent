@@ -155,7 +155,7 @@ export function AppFrame({
       followRecords: (onChange) => followAppRecords(client, app.name, onChange),
       capture: (kind) =>
         new Promise((resolve, reject) => {
-          // A press inside the frame counts for this page too, so the camera never opens by itself.
+          // The bridge asks for a press inside the frame; one there counts for this page too.
           if (navigator.userActivation?.isActive === false)
             return reject(
               Object.assign(new Error("Call capture from a press, such as a button's click."), {
