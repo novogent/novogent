@@ -9,9 +9,9 @@ import { preloadPalette } from "./layer";
 import { applePlatform, openPalette } from "./state";
 
 /**
- * Opens search and commands: a named row with its keys on the page rail from 900 px, and a
- * magnifier at the end of a phone's tab page bar, where no key opens it. It reaches every Bot,
- * chat, routine, page and command.
+ * Opens search and commands: a field with its keys over the page rail's rows from 900 px (folded,
+ * a round icon), and a magnifier at the end of a phone's tab page bar, where no key opens it. It
+ * reaches every Bot, chat, routine, page and command.
  */
 export function PaletteButton({ size }: { size: "lg" | "sm" | "rail" }) {
   const { t } = useTranslation();
@@ -32,7 +32,10 @@ export function PaletteButton({ size }: { size: "lg" | "sm" | "rail" }) {
       title={rail && !folded ? undefined : t("palette.openWithKeys", { keys })}
       className={
         rail
-          ? railItem(place)
+          ? railItem(
+              place,
+              folded ? "mb-1" : "mb-1.5 bg-fill-1 text-ink/60 ring-1 ring-line-strong ring-inset",
+            )
           : iconButtonVariants({ variant: size === "lg" ? "raised" : "quiet", size })
       }
     >
