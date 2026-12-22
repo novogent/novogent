@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { developmentBots, rpc } from "../../src/account.ts";
 import { settleChat } from "../../src/chat.ts";
+import { fakeMicLaunch, fakeMicRecording } from "../../src/fake-mic.ts";
 import { workingFolder } from "../../src/files.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -11,11 +12,12 @@ import { expect, test } from "../../src/test.ts";
 // through the API, opens at its own page in a frame with an opaque origin, moves between its pages
 // from the rail and from inside without a reload, writes a record through the bridge as the person
 // using it, and is listed and removed on the Company apps page. An app of one page opens beside the
-// chat from its card, follows its records, asks its Bot's model within a daily limit and goes back
-// to an earlier version. Elements are found by id and data
+// chat from its card, follows its records, asks its Bot's model within a daily limit and keeps
+// a picked file, a photo and a recording, and goes back to an earlier version. Elements are found by id and data
 // attributes, never by translated text.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
+test.use({ launchOptions: fakeMicLaunch(fakeMicRecording(5)) });
 
 const NAME = `smoke-notes-${randomBytes(3).toString("hex")}`;
 const FOLDER = `apps/${NAME}`;
@@ -58,17 +60,31 @@ const toolPage = (edition: string) => `<!doctype html><html><head><meta charset=
   name: TOOL,
   title: "Smoke tool",
   ask: true,
-  collections: { notes: {} },
+  collections: { notes: {}, photos: { access: "private" } },
 })}</script></head>
 <body><p id="edition">${edition}</p><p id="count"></p>
 <button id="ask" type="button">Ask</button><p id="answer"></p>
 <button id="shape" type="button">Ask for JSON</button><p id="shaped"></p>
+<input id="pick" type="file"><button id="photo" type="button">Photo</button>
+<button id="voice" type="button">Voice</button><p id="kept"></p><img id="shown" alt="">
 <script>
 const at = (id) => document.getElementById(id);
 novogent.records("notes").watch((page) => { at("count").textContent = String(page.records.length); });
 const answer = (id, call) => call.then((value) => { at(id).textContent = JSON.stringify(value); },
   (error) => { at(id).textContent = error.code; });
 at("ask").onclick = () => answer("answer", novogent.ask("Summarize this"));
+const photos = novogent.files("photos");
+const keep = async (file) => {
+  if (!file) { at("kept").textContent = "nothing"; return; }
+  const made = await photos.put(file);
+  if (made.type.startsWith("image/")) at("shown").src = await photos.url(made.id);
+  const { files } = await photos.list();
+  at("kept").textContent = made.type + " " + files.length;
+};
+at("pick").onchange = () => keep(at("pick").files[0]);
+at("photo").onclick = () => novogent.capture("photo").then(keep);
+at("voice").onclick = () => novogent.capture("audio").then(keep);
+novogent.ready.then(() => novogent.capture("photo")).catch((error) => { document.body.dataset.unpressed = error.code; });
 at("shape").onclick = () => answer("shaped", novogent.ask("Sort this", { schema: { type: "object" } }));
 </script></body></html>`;
 
@@ -117,6 +133,37 @@ test("an app of one page opens beside the chat, follows its records, asks a mode
   await expect(frame.locator("#answer")).toHaveText('"Fake summary"', { timeout: 60_000 });
   await frame.locator("#shape").click();
   await expect(frame.locator("#shaped")).toHaveText("BAD_GATEWAY", { timeout: 60_000 });
+
+  // A file the person picks is kept and shown; the camera and the recorder are Novogent's own, open
+  // only from a press, and hand over nothing before Use.
+  await expect(frame.locator("body")).toHaveAttribute("data-unpressed", "NEEDS_PRESS");
+  await frame.locator("#pick").setInputFiles({
+    name: "dot.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'),
+  });
+  await expect(frame.locator("#kept")).toHaveText("image/svg+xml 1", { timeout: 30_000 });
+  const drawn = () =>
+    frame.locator("#shown").evaluate((image) => (image as HTMLImageElement).naturalWidth);
+  await expect.poll(drawn).toBe(8);
+  await frame.locator("#photo").click();
+  const camera = page.locator('[data-app-capture="photo"]');
+  await camera.locator('[data-action="capture-take"]').click({ timeout: 30_000 });
+  await expect(frame.locator("#kept"), "nothing goes before Use").toHaveText("image/svg+xml 1");
+  await camera.locator('[data-action="capture-use"]').click();
+  await expect(camera).toHaveCount(0);
+  await expect(frame.locator("#kept")).toHaveText("image/jpeg 2", { timeout: 30_000 });
+  await expect.poll(drawn).toBeGreaterThan(100);
+  await frame.locator("#voice").click();
+  const voice = page.locator('[data-app-capture="audio"]');
+  await voice.locator('[data-action="capture-start"]').click();
+  await voice.locator('[data-action="capture-stop"]').click({ timeout: 30_000 });
+  await voice.locator('[data-action="capture-use"]').click({ timeout: 30_000 });
+  await expect(frame.locator("#kept")).toHaveText(/^audio\/\w+ 3$/, { timeout: 30_000 });
+  await frame.locator("#photo").click();
+  await expect(camera).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(frame.locator("#kept")).toHaveText("nothing");
 
   // A new version takes over in the panel; an earlier one opens to read and can be put back.
   await publish("two");

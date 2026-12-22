@@ -68,6 +68,7 @@ test("the host runs the page's calls as its app, greets it with the theme and re
     storage: { read: () => ({}), write: () => undefined },
     fonts: async () => [],
     followRecords: () => () => undefined,
+    capture: async () => null,
   });
   host.setTheme(theme);
   host.receive({ type: "novogent:call", id: 0, action: "board.list" });
@@ -167,6 +168,7 @@ test("the host keeps the app's page and Novogent's address in step and refuses a
     storage: { read: () => ({}), write: () => undefined },
     fonts: async () => [],
     followRecords: () => () => undefined,
+    capture: async () => null,
   });
   host.receive({ type: "novogent:ready" });
   host.setTheme(theme);
@@ -214,6 +216,7 @@ test("a page hears only the collections it follows, and the stream is let go wit
     openPage: () => undefined,
     storage: { read: () => ({}), write: () => undefined },
     fonts: async () => [],
+    capture: async () => null,
     followRecords: (onChange) => {
       heard = onChange;
       return () => {
@@ -274,6 +277,7 @@ test("a question reaches the server with the frame's grant, and a used-up day is
     storage: { read: () => ({}), write: () => undefined },
     fonts: async () => [],
     followRecords: () => () => undefined,
+    capture: async () => null,
   });
   const schema = { type: "object" };
   host.receive({ type: "novogent:ready" });
@@ -292,4 +296,67 @@ test("a question reaches the server with the frame's grant, and a used-up day is
   ]);
   host.close();
   assert.deepEqual(reports, []);
+});
+
+test("a page keeps files as its app, and gets a photo only from the person and one at a time", async () => {
+  const posted: AppHostMessage[] = [];
+  const puts: { app: string; grant: string; collection: string; file: File }[] = [];
+  let give: (file: File | null) => void = () => undefined;
+  const host = createAppHost({
+    client: {
+      apps: {
+        files: {
+          put: async (input: (typeof puts)[number]) => {
+            puts.push(input);
+            return { id: "f1" };
+          },
+        },
+        report: async () => ({ ok: true as const }),
+      },
+    } as unknown as Parameters<typeof createAppHost>[0]["client"],
+    app: {
+      grant,
+      name: "claims",
+      title: "Claims",
+      version: "app-1",
+      earlier: false,
+      url: "/app-frame/app-1/x/",
+      bot: "b~0123456789abcdef0123456789abcdef",
+      fonts: [],
+    },
+    person: { id: "u1", name: "Deniz" },
+    locale: "tr",
+    page: "",
+    post: (message) => posted.push(message),
+    navigate: () => undefined,
+    openPage: () => undefined,
+    storage: { read: () => ({}), write: () => undefined },
+    fonts: async () => [],
+    followRecords: () => () => undefined,
+    capture: () => new Promise((resolve) => (give = resolve)),
+  });
+  const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const result = (id: number) =>
+    posted.find((message) => message.type === "novogent:result" && message.id === id);
+  host.receive({ type: "novogent:ready" });
+  const upload = { type: "novogent:upload", collection: "receipts", name: "a.txt" };
+  host.receive({ ...upload, id: 1, file: new Blob(["hi"], { type: "text/plain" }) });
+  host.receive({ ...upload, id: 2, file: "not a file" });
+  host.receive({ ...upload, id: 3, file: new Blob([new Uint8Array(25 * 1024 * 1024 + 1)]) });
+  host.receive({ type: "novogent:capture", id: 4, kind: "photo" });
+  host.receive({ type: "novogent:capture", id: 5, kind: "photo" });
+  await turn();
+  assert.deepEqual(
+    puts.map(({ app, collection, file }) => [app, collection, file.name, file.type]),
+    [["claims", "receipts", "a.txt", "text/plain"]],
+  );
+  const code = (id: number) => {
+    const message = result(id);
+    return message?.type === "novogent:result" && !message.ok ? message.error.code : null;
+  };
+  assert.deepEqual([code(3), code(5)], ["PAYLOAD_TOO_LARGE", "TOO_MANY_REQUESTS"]);
+  assert.equal(result(4), undefined);
+  give(null);
+  await turn();
+  assert.deepEqual(result(4), { type: "novogent:result", id: 4, ok: true, value: null });
 });

@@ -1003,6 +1003,11 @@ export const company: Catalog["company"] = {
       removed: "{{name}}, {{app}} içinde {{collection}} listesinden bir kaydı kaldırdı",
       undo: "{{name}}, {{app}} içinde {{collection}} listesindeki bir kaydı önceki haline döndürdü",
     },
+    appUpload: {
+      created: "{{name}}, {{app}} içinde {{collection}} listesine bir dosya ekledi",
+      removed: "{{name}}, {{app}} içinde {{collection}} listesinden bir dosyayı kaldırdı",
+      undo: "{{name}}, {{app}} içinde {{collection}} listesindeki bir dosya değişikliğini geri aldı",
+    },
     undoneAppToast: "Geri alındı. Uygulama önceki haline döndü.",
     instructions: "{{name}}, {{bot}} Bot’unun talimatlarını değiştirdi",
     instructionsUndo: "{{name}}, {{bot}} Bot’unun önceki talimatlarını geri getirdi",

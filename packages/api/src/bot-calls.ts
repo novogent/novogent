@@ -476,11 +476,15 @@ export async function runAction(
 
 // An app's page (ADR-028) runs the actions a Bot runs, as the person looking at it, except what only
 // the owner does, a code a phone scans, and the apps' own publishing: those stay in Novogent itself.
+/** The actions on an app's own records and files, which its page runs with no line in its manifest. */
+export const isPageData = (name: string) =>
+  name.startsWith("apps.records.") || name === "apps.files.list" || name === "apps.files.remove";
+
 const pageMay = (name: string, access: ActionAccess) =>
   access !== "owner" &&
   !["settings.menu", "settings.setMenu", "settings.undoMenu"].includes(name) &&
   !isScanAction(name) &&
-  (!name.startsWith("apps.") || name.startsWith("apps.records."));
+  (!name.startsWith("apps.") || isPageData(name));
 
 /** The names of every action an app's page may run, which an app's manifest picks from. */
 export function pageActionNames(): string[] {

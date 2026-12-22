@@ -995,6 +995,11 @@ export const company = {
       removed: "{{name}} removed a record from {{collection}} in {{app}}",
       undo: "{{name}} put a record in {{collection}} in {{app}} back as it was",
     },
+    appUpload: {
+      created: "{{name}} added a file to {{collection}} in {{app}}",
+      removed: "{{name}} removed a file from {{collection}} in {{app}}",
+      undo: "{{name}} undid a change to a file in {{collection}} in {{app}}",
+    },
     undoneAppToast: "Undone. The app is back as it was before.",
     instructions: "{{name}} changed {{bot}}’s instructions",
     instructionsUndo: "{{name}} put {{bot}}’s earlier instructions back",

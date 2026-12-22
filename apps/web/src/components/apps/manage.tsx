@@ -199,7 +199,9 @@ export function AppDetail({ app }: { app: AppSummary }) {
           </Fact>
           <Fact label={t("apps.facts.collections")}>
             <Pills
-              items={app.collections.map((collection) => collection.name)}
+              items={app.collections.map(({ name, access }) =>
+                access === "shared" ? name : `${name} · ${t(`apps.facts.access.${access}`)}`,
+              )}
               empty={t("apps.facts.none")}
             />
           </Fact>

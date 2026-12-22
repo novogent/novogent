@@ -2,7 +2,7 @@ import { appBackends, folder } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { pageActionNames, runPageAction } from "../bot-calls";
+import { isPageData, pageActionNames, runPageAction } from "../bot-calls";
 import { askModel, AskRefused } from "../apps/ask";
 import { opens, readAudience, viewerOf } from "../apps/audience";
 import {
@@ -15,7 +15,9 @@ import {
   AudienceMoved,
 } from "../apps/desk";
 import { appFrameUrl, bridgeGrant, bridgeGrantHolds, workspaceFrameKey } from "../apps/frame";
-import { RecordDesk, RecordMoved, RecordNotFound, RecordRefused } from "../apps/records";
+import { RecordRefused } from "../apps/collections";
+import { RecordDesk, RecordMoved, RecordNotFound } from "../apps/records";
+import { UploadDesk, UploadNotFound, UploadsFull } from "../apps/uploads";
 import type { Context } from "../context";
 import { protectedProcedure, signedInProcedure, type Caller } from "../index";
 import {
@@ -35,17 +37,25 @@ import {
   appRecordsInputSchema,
   appRecordsPageSchema,
   appSummarySchema,
+  appUploadInputSchema,
+  appUploadSchema,
+  appUploadsInputSchema,
+  appUploadsPageSchema,
   openAppInputSchema,
   openAppSchema,
+  openAppUploadInputSchema,
   publishAppInputSchema,
   publishedAppSchema,
   putAppRecordInputSchema,
+  putAppUploadInputSchema,
   reportAppProblemsInputSchema,
   restoreAppInputSchema,
   setAppAskLimitsInputSchema,
   setAppAudienceInputSchema,
 } from "../schemas/apps";
+import { ATTACHMENTS_FOLDER } from "../schemas/files";
 import { botsRouter } from "./bots";
+import { inFolder, requireUploader } from "./files";
 
 // Company apps (ADR-028): web projects Bots publish from the working folder, opened from the rail in
 // a frame that reaches the company only through `apps.call`, as the person looking at it. An app is
@@ -107,20 +117,25 @@ async function published<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Runs a records call on an app that is open to the caller, answering its refusals with codes a
- * page and a Bot read.
+ * Runs a call on the records or files of an app that is open to the caller, answering its refusals
+ * with codes a page and a Bot read.
  */
 async function recorded<T>(
   context: Context & Caller,
   app: string,
-  work: (desk: RecordDesk) => Promise<T>,
+  work: (desk: RecordDesk, files: UploadDesk) => Promise<T>,
 ): Promise<T> {
+  const viewer = viewerOf(context);
   try {
     return await published(async () => {
-      await appDesk(context.db).opened(app, viewerOf(context));
-      return work(new RecordDesk(context.db));
+      await appDesk(context.db).opened(app, viewer);
+      return work(new RecordDesk(context.db, viewer), new UploadDesk(context.db, viewer));
     });
   } catch (error) {
+    if (error instanceof UploadNotFound)
+      throw new ORPCError("NOT_FOUND", { message: "No file by that id." });
+    if (error instanceof UploadsFull)
+      throw new ORPCError("PAYLOAD_TOO_LARGE", { message: error.message });
     if (error instanceof RecordNotFound)
       throw new ORPCError("NOT_FOUND", { message: "No record by that id." });
     if (error instanceof RecordMoved)
@@ -373,9 +388,12 @@ export const appsRouter = {
     .output(z.object({ result: z.unknown() }))
     .handler(async ({ context, input }) => {
       const { row, earlier } = await frameVersion(context, input);
-      if (earlier && !["apps.records.list", "apps.records.get"].includes(input.action))
+      if (
+        earlier &&
+        !["apps.records.list", "apps.records.get", "apps.files.list"].includes(input.action)
+      )
         throw readsOnly();
-      const own = input.action.startsWith("apps.records.");
+      const own = isPageData(input.action);
       if (!own && !declared(row.actions, input.action))
         throw new ORPCError("FORBIDDEN", {
           message: `${input.action} is not among the actions the app's manifest names.`,
@@ -472,6 +490,61 @@ export const appsRouter = {
       .handler(async ({ context, input }) => {
         await recorded(context, input.app, (desk) => desk.remove(context.actor, input));
         return { removed: true as const };
+      }),
+  },
+
+  files: {
+    /** Keeps a file a person put into the open app, in one of its collections. */
+    put: signedInProcedure
+      .input(putAppUploadInputSchema)
+      .output(appUploadSchema)
+      .handler(async ({ context, input }) => {
+        if ((await frameVersion(context, input)).earlier) throw readsOnly();
+        return recorded(context, input.app, (_, files) => files.put(context.actor, input));
+      }),
+
+    /** A kept file with its bytes, for the open app's page; it has no address of its own. */
+    open: signedInProcedure
+      .input(openAppUploadInputSchema)
+      .output(z.instanceof(File))
+      .handler(async ({ context, input }) => {
+        await frameVersion(context, input);
+        return recorded(context, input.app, (_, files) => files.open(input));
+      }),
+
+    /** A page of the files kept in a collection; `next` starts the following page. */
+    list: protectedProcedure
+      .input(appUploadsInputSchema)
+      .output(appUploadsPageSchema)
+      .handler(({ context, input }) =>
+        recorded(context, input.app, (_, files) => files.list(input)),
+      ),
+
+    /** Removes a file; an undo in the change log brings it back for 30 days. */
+    remove: protectedProcedure
+      .input(appUploadInputSchema)
+      .output(z.object({ removed: z.literal(true) }))
+      .handler(async ({ context, input }) => {
+        await recorded(context, input.app, (_, files) => files.remove(context.actor, input));
+        return { removed: true as const };
+      }),
+
+    /**
+     * Copies a kept file into the working folder's attachments and returns its path, for a Bot to
+     * read. Every Bot reads that folder, so an app's page cannot ask for it.
+     */
+    copy: protectedProcedure
+      .input(appUploadInputSchema)
+      .output(z.object({ path: z.string() }))
+      .handler(async ({ context, input }) => {
+        requireUploader(context.access);
+        const file = await recorded(context, input.app, (_, files) => files.open(input));
+        const hub = await context.hermes();
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const { path } = await inFolder(() =>
+          folder.save(hub.api, `${ATTACHMENTS_FOLDER}/${file.name}`, bytes),
+        );
+        return { path };
       }),
   },
 };

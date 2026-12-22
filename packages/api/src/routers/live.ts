@@ -13,6 +13,7 @@ import { pageProofs } from "../company/page-proofs";
 import { reportDesk } from "../company/reports";
 import { viewDesk } from "../company/views";
 import { ruleDesk } from "../company/rules";
+import { hears } from "../apps/collections";
 import { appDesk } from "../apps/desk";
 import type { Context } from "../context";
 import { signedInProcedure } from "../index";
@@ -50,16 +51,19 @@ function followCompany(context: Context, emit: Emit): () => void {
   };
 }
 
-/** Names each collection whose records changed, of the apps open to the person when it did. */
-function followAppRecords({ db }: Context, userId: string, emit: Emit): () => void {
-  const desk = appDesk(db);
-  const viewer = { userId, owner: false, shared: false };
+/** Names each collection whose records changed, when the person may read the one that did. */
+function followAppRecords(
+  { db }: Context,
+  { id: userId, superadmin }: { id: string; superadmin?: boolean | null },
+  emit: Emit,
+): () => void {
+  const viewer = { userId, owner: superadmin === true, shared: false };
   let stopped = false;
-  const release = desk.followRecords((place) => {
-    void desk
-      .isOpen(place.app, viewer)
-      .then((open) => {
-        if (open && !stopped) emit({ type: "appRecords", ...place });
+  const release = appDesk(db).followRecords((row) => {
+    void hears(db, viewer, row)
+      .then((heard) => {
+        if (heard && !stopped)
+          emit({ type: "appRecords", app: row.app, collection: row.collection });
       })
       // No caller waits on an emission; the page reads its records again when the stream reopens.
       // @allow-console
@@ -152,7 +156,7 @@ export const liveRouter = {
     const superadmin = context.session.user.superadmin === true;
     yield* streamFrom<LiveEvent>((emit) => {
       const company = followCompany(context, emit);
-      const records = followAppRecords(context, context.session.user.id, emit);
+      const records = followAppRecords(context, context.session.user, emit);
       const menu = watchMenu(context.db, context.session.user.id, () => emit({ type: "menu" }));
       const own = forCaller(context, context.session.user.id, emit);
       const hermes = followHermes(context, own.receive, superadmin);

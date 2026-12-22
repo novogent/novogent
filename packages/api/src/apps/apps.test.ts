@@ -21,7 +21,8 @@ import { appRouter } from "../routers/index";
 import type { AppViewer } from "./audience";
 import { appDesk, AppRefused } from "./desk";
 import { appFrameUrl, frameKeyOf, serveAppFrame } from "./frame";
-import { RecordDesk, RecordMoved, RecordRefused } from "./records";
+import { hears, RecordRefused } from "./collections";
+import { RecordDesk, RecordMoved } from "./records";
 
 const env = {
   NODE_ENV: "test",
@@ -286,7 +287,7 @@ test("a record written against an old revision is refused, and an undo puts the 
     [],
     ASKER,
   );
-  const records = new RecordDesk(store.db);
+  const records = new RecordDesk(store.db, ASKER);
   const place = { app: "notes", collection: "notes" };
   const made = await records.put(ada, { ...place, id: "n1", data: { text: "first" } });
   assert.equal(made.revision, 1);
@@ -389,7 +390,7 @@ test("an app's page runs only the actions its manifest names, and never one only
   );
   assert.ok(result && typeof result === "object" && "id" in result);
   const [kept] = (
-    await new RecordDesk(store.db).list({ app: "notes", collection: "notes", limit: 5 })
+    await new RecordDesk(store.db, ASKER).list({ app: "notes", collection: "notes", limit: 5 })
   ).records;
   assert.deepEqual(kept?.data, { text: "hello" });
 });
@@ -674,6 +675,128 @@ test("a record's write, removal and undo each name its collection to who follows
   await call(appRouter.company.undo, { id: entries[0]?.id ?? "" }, { context });
   release();
   assert.deepEqual(heard, ["notes/notes", "notes/notes", "notes/notes"]);
-  const asked = (userId: string) => desk.isOpen("notes", { userId, owner: false, shared: false });
+  const row = { ...place, access: "shared" as const, personId: "" };
+  const asked = (userId: string) => hears(store.db, { userId, owner: false, shared: false }, row);
   assert.deepEqual([await asked(deniz.user.id), await asked(mert.user.id)], [true, false]);
+});
+
+test("a private collection is each person's own, a managed one its manager's too, and files follow the same rule", async () => {
+  const deniz = await testPerson(store.db, "deniz", { on: [ada.id] });
+  const ece = await testPerson(store.db, "ece", { on: [ada.id] });
+  const mert = await testPerson(store.db, "mert", { on: [ada.id] });
+  const boss = await testPerson(store.db, "boss", { owner: true });
+  const as = (session: Session): Context => ({
+    session,
+    db: store.db,
+    trustedOrigins: [env.CORS_ORIGIN],
+    frameKey: frameKeyOf("a server secret"),
+    hermes: async () => hub,
+  });
+  const code = (expected: string) => (error: unknown) =>
+    error instanceof ORPCError && error.code === expected;
+  const { apps, company } = appRouter;
+  const collections = { diary: { access: "private" }, claims: { access: "managed" } };
+  notesApp({ collections });
+  await call(apps.publish, { folder: "apps/notes" }, { context: as(deniz) });
+  await call(
+    apps.setAudience,
+    { name: "notes", seen: { everyone: false, people: [] }, next: { everyone: true, people: [] } },
+    { context: as(deniz) },
+  );
+  const diary = { app: "notes", collection: "diary" };
+  const claims = { app: "notes", collection: "claims" };
+  const heard: string[] = [];
+  const checks: Promise<unknown>[] = [];
+  const release = appDesk(store.db).followRecords((row) => {
+    for (const userId of ["deniz", "ece", "mert"])
+      checks.push(
+        hears(store.db, { userId, owner: false, shared: false }, row).then((heards) =>
+          heards ? heard.push(`${row.collection}:${userId}`) : 0,
+        ),
+      );
+  });
+
+  // The same id is each person's own in a private collection, and the app's person reads no other's.
+  await call(apps.records.put, { ...diary, id: "day", data: "ece" }, { context: as(ece) });
+  await call(apps.records.put, { ...diary, id: "day", data: "deniz" }, { context: as(deniz) });
+  const day = await call(apps.records.get, { ...diary, id: "day" }, { context: as(ece) });
+  assert.deepEqual([day.data, day.person?.id], ["ece", "ece"]);
+  const mine = await call(apps.records.list, diary, { context: as(deniz) });
+  assert.deepEqual(
+    mine.records.map((record) => record.data),
+    ["deniz"],
+  );
+  await assert.rejects(
+    call(apps.records.list, { ...diary, person: "ece" }, { context: as(boss) }),
+    code("BAD_REQUEST"),
+  );
+
+  // A claim is Ece's and the managers', who change it as hers; Mert finds nothing.
+  const claim = { ...claims, id: "c1" };
+  await call(apps.records.put, { ...claim, data: { state: "open" } }, { context: as(ece) });
+  const settled = await call(
+    apps.records.put,
+    { ...claim, data: { state: "paid" }, revision: 1 },
+    { context: as(deniz) },
+  );
+  assert.deepEqual([settled.person?.id, settled.by.id, settled.revision], ["ece", "deniz", 2]);
+  assert.equal((await call(apps.records.list, claims, { context: as(boss) })).records.length, 1);
+  assert.deepEqual((await call(apps.records.list, claims, { context: as(mert) })).records, []);
+  await assert.rejects(call(apps.records.get, claim, { context: as(mert) }), code("NOT_FOUND"));
+  await assert.rejects(call(apps.records.remove, claim, { context: as(mert) }), code("NOT_FOUND"));
+  await assert.rejects(
+    call(apps.records.put, { ...claim, data: {} }, { context: as(mert) }),
+    code("BAD_REQUEST"),
+  );
+  await Promise.all(checks);
+  release();
+  assert.deepEqual([...new Set(heard)].sort(), [
+    "claims:deniz",
+    "claims:ece",
+    "diary:deniz",
+    "diary:ece",
+  ]);
+
+  // The change log puts the claim back as Ece's.
+  const latest = async (subject: "appRecord" | "appUpload") =>
+    (await listAudit(store.db, { limit: 1, subjects: [subject] })).entries[0]?.id ?? "";
+  await call(company.undo, { id: await latest("appRecord") }, { context: as(boss) });
+  const back = await call(apps.records.get, claim, { context: as(ece) });
+  assert.deepEqual([back.data, back.person?.id], [{ state: "open" }, "ece"]);
+
+  // A file has its collection's readers, and comes back after its removal is undone.
+  const opened = async (session: Session) => {
+    const { grant } = await call(apps.open, { name: "notes" }, { context: as(session) });
+    return { app: "notes", grant };
+  };
+  const file = new File(["receipt"], "../a/receipt.txt", { type: "text/plain" });
+  const kept = await call(
+    apps.files.put,
+    { ...(await opened(ece)), collection: "claims", file },
+    { context: as(ece) },
+  );
+  assert.deepEqual([kept.name, kept.size, kept.person?.id], ["a receipt.txt", 7, "ece"]);
+  const read = async (session: Session) =>
+    (
+      await call(
+        apps.files.open,
+        { ...(await opened(session)), id: kept.id },
+        { context: as(session) },
+      )
+    ).text();
+  assert.equal(await read(deniz), "receipt");
+  await assert.rejects(read(mert), code("NOT_FOUND"));
+  const one = { app: "notes", id: kept.id };
+  await assert.rejects(call(apps.files.remove, one, { context: as(mert) }), code("NOT_FOUND"));
+  await assert.rejects(call(apps.files.copy, one, { context: as(mert) }), code("NOT_FOUND"));
+  await call(apps.files.remove, one, { context: as(ece) });
+  await assert.rejects(read(ece), code("NOT_FOUND"));
+  await call(company.undo, { id: await latest("appUpload") }, { context: as(boss) });
+  assert.equal(await read(ece), "receipt");
+
+  // A later version that opens the diary to all shows nobody what was written in it before.
+  notesApp({ collections: { ...collections, diary: {} } });
+  const { app } = await call(apps.publish, { folder: "apps/notes" }, { context: as(deniz) });
+  assert.match(app.problems.map(({ message }) => message).join(), /diary is shared now/);
+  assert.deepEqual((await call(apps.records.list, diary, { context: as(deniz) })).records, []);
 });

@@ -74,7 +74,8 @@
         "zip"
       ],
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Novogent uses the microphone when you talk to a Bot."
+        "NSMicrophoneUsageDescription": "Novogent uses the microphone when you talk to a Bot or record your voice for an app.",
+        "NSCameraUsageDescription": "Novogent uses the camera when you take a photo for an app."
       }
     },
     "win": {

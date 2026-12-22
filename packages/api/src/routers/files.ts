@@ -37,7 +37,7 @@ import {
 } from "../schemas/files";
 
 /** Hermes's folder refusals as the errors a client words; anything else is a failure. */
-async function inFolder<T>(run: () => Promise<T>): Promise<T> {
+export async function inFolder<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (error) {
@@ -61,7 +61,7 @@ async function inFolder<T>(run: () => Promise<T>): Promise<T> {
 }
 
 /** An owner uploads anywhere; whoever gives a Bot work uploads the files that go with it. */
-function requireUploader(access: Access): void {
+export function requireUploader(access: Access): void {
   if (!access.owner && access.bots("assign").size === 0)
     throw new ORPCError("FORBIDDEN", { message: "You give no Bot work." });
 }

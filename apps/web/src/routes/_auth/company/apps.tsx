@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_auth/company/apps")({
   component: AppsScreen,
 });
 
-const SUBJECTS = ["app", "appAudience", "appRecord"] as const;
+const SUBJECTS = ["app", "appAudience", "appRecord", "appUpload"] as const;
 
 /**
  * The company's apps (ADR-028): what Bots published, where each comes from, what it may reach and

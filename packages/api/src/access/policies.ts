@@ -122,6 +122,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     ask: opened,
     report: opened,
     records: { list: opened, get: opened, put: opened, remove: opened },
+    files: { put: opened, open: opened, list: opened, remove: opened, copy: GIVEN },
   },
   bots: {
     list: filtered("the caller's visible Bots"),

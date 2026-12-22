@@ -21,7 +21,23 @@ export interface StoredAppFile {
 /** A collection of records an app keeps, with the JSON Schema each record must meet, if any. */
 export interface StoredAppCollection {
   schema: Record<string, unknown> | null;
+  /** Who has its rows; left out for a shared one. */
+  access?: StoredCollectionAccess;
 }
+
+const COLLECTION_ACCESS = ["shared", "private", "managed"] as const;
+/**
+ * Who has a collection's rows: everyone the app is open to, each person only their own, or each
+ * person their own and whoever manages the app all.
+ */
+export type StoredCollectionAccess = (typeof COLLECTION_ACCESS)[number];
+
+/** Whose a row of a collection is, kept with the access it was written under. */
+const keptFor = {
+  access: text("access", { enum: COLLECTION_ACCESS }).default("shared").notNull(),
+  /** The person's account id; empty for a shared row. */
+  personId: text("person_id").default("").notNull(),
+};
 
 /** A page of the app the rail lists under its row: its path below the app's address and its title. */
 export interface StoredAppPage {
@@ -167,6 +183,7 @@ export const appRecord = sqliteTable(
   {
     app: text("app").notNull(),
     collection: text("collection").notNull(),
+    ...keptFor,
     id: text("id").notNull(),
     data: text("data", { mode: "json" }).$type<unknown>().notNull(),
     /** Counts the record's writes, so a write made against an older one can be refused. */
@@ -177,9 +194,33 @@ export const appRecord = sqliteTable(
     actorId: text("actor_id"),
   },
   (table) => [
-    primaryKey({ columns: [table.app, table.collection, table.id] }),
+    primaryKey({
+      columns: [table.app, table.collection, table.access, table.personId, table.id],
+    }),
     index("app_record_collection_at_idx").on(table.app, table.collection, table.at),
   ],
+);
+
+/**
+ * A file people put into an app, kept in one of its collections and read by whoever has that
+ * collection's rows. A removed one keeps its bytes for 30 days, so an undo brings it back.
+ */
+export const appUpload = sqliteTable(
+  "app_upload",
+  {
+    id: text("id").primaryKey(),
+    app: text("app").notNull(),
+    collection: text("collection").notNull(),
+    ...keptFor,
+    name: text("name").notNull(),
+    type: text("type").notNull(),
+    size: integer("size").notNull(),
+    at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
+    removedAt: integer("removed_at", { mode: "timestamp_ms" }),
+    // Last, so a read of the columns before it never walks the bytes.
+    bytes: blob("bytes", { mode: "buffer" }).notNull(),
+  },
+  (table) => [index("app_upload_place_idx").on(table.app, table.collection, table.id)],
 );
 
 /** What went wrong while people used a version: an error its page threw, or a call it failed. */

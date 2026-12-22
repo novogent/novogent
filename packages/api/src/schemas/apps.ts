@@ -59,6 +59,19 @@ export const APP_PROBLEMS_PER_REPORT = 10;
 export const APP_PROMPT_MAX = 440;
 export const APP_PROMPT_GAP_MS = 1_000;
 
+/** The largest file a page puts into its app, and the most one app keeps in all. */
+export const APP_UPLOAD_LIMITS = {
+  fileBytes: 25 * 1024 * 1024,
+  totalBytes: 1024 * 1024 * 1024,
+} as const;
+
+/**
+ * Who has a collection's records and files: everyone the app is open to, each person only their
+ * own, or each person their own and whoever manages the app (its person and the owners) all.
+ */
+export const APP_COLLECTION_ACCESS = ["shared", "private", "managed"] as const;
+export const appCollectionAccessSchema = z.enum(APP_COLLECTION_ACCESS);
+
 /** The longest question a page asks a model, in characters. */
 export const APP_ASK_MAX = 32_000;
 /** The JSON Schema a page wants an answer in. */
@@ -203,7 +216,10 @@ export const appManifestSchema = z
       .record(
         appCollectionSchema,
         z
-          .object({ schema: z.record(z.string(), z.unknown()).optional() })
+          .object({
+            schema: z.record(z.string(), z.unknown()).optional(),
+            access: appCollectionAccessSchema.default("shared"),
+          })
           .strict()
           .refine(
             (value) => jsonLength(value.schema ?? {}) <= 16 * 1024,
@@ -273,7 +289,9 @@ export const appSummarySchema = z.object({
   network: z.array(z.string()),
   /** Its page may ask the model of its Bot, within the app's daily limits. */
   ask: z.boolean(),
-  collections: z.array(z.object({ name: z.string(), schema: z.boolean() })),
+  collections: z.array(
+    z.object({ name: z.string(), schema: z.boolean(), access: appCollectionAccessSchema }),
+  ),
   files: z.number().int().min(0),
   bytes: z.number().int().min(0),
   /** The server part Hermes runs for the app; null for an app with none. */
@@ -438,6 +456,9 @@ export const appBackendAnswerSchema = z.object({
   body: z.unknown(),
 });
 
+/** Whose a record or a file is; null in a shared collection. */
+const keptFor = z.object({ id: z.string(), name: z.string().nullable() }).nullable();
+
 export const appRecordSchema = z.object({
   id: z.string(),
   data: z.unknown(),
@@ -445,6 +466,7 @@ export const appRecordSchema = z.object({
   createdAt: z.number(),
   at: z.number(),
   by: authorSchema.refine(validAuthor),
+  person: keptFor,
 });
 export type AppRecord = z.infer<typeof appRecordSchema>;
 
@@ -458,8 +480,16 @@ export const appAskAnswerSchema = z.object({ text: z.string(), data: z.unknown()
 
 const recordPlace = { app: appNameSchema, collection: appCollectionSchema };
 
+const onePerson = z
+  .string()
+  .min(1)
+  .max(64)
+  .optional()
+  .describe("In a managed collection, only this person's; left out, all the reader may see");
+
 export const appRecordsInputSchema = z.object({
   ...recordPlace,
+  person: onePerson,
   /** The id after which the page starts, from the last page's `next`. */
   after: appRecordIdSchema.optional(),
   limit: z.number().int().min(1).max(APP_RECORDS_PAGE_MAX).default(100),
@@ -482,6 +512,38 @@ export const putAppRecordInputSchema = z.object({
    * since, and 0 refuses one that already exists. Absent writes over whatever stands.
    */
   revision: z.number().int().min(0).optional(),
+});
+
+/** A file people put into an app, kept in one of its collections. */
+export const appUploadSchema = z.object({
+  id: z.string(),
+  collection: z.string(),
+  name: z.string(),
+  type: z.string(),
+  size: z.number().int().min(0),
+  at: z.number(),
+  person: keptFor,
+});
+export type AppUpload = z.infer<typeof appUploadSchema>;
+
+const uploadId = z.string().regex(/^[A-Za-z0-9_-]{16}$/, "A file's id, as its upload gave it");
+
+export const putAppUploadInputSchema = z.object({
+  ...bridge,
+  collection: appCollectionSchema,
+  file: z.file().max(APP_UPLOAD_LIMITS.fileBytes),
+});
+export const openAppUploadInputSchema = z.object({ ...bridge, id: uploadId });
+export const appUploadInputSchema = z.object({ app: appNameSchema, id: uploadId });
+export const appUploadsInputSchema = z.object({
+  ...recordPlace,
+  person: onePerson,
+  after: uploadId.optional(),
+  limit: z.number().int().min(1).max(APP_RECORDS_PAGE_MAX).default(100),
+});
+export const appUploadsPageSchema = z.object({
+  files: z.array(appUploadSchema),
+  next: z.string().nullable(),
 });
 
 /** What went wrong while a person used an app: an error its page threw, or a call that failed. */

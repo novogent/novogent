@@ -97,10 +97,10 @@ test("a new window is a sign-in only when the company's Novogent opens it empty"
   assert.equal(signInNavigation("file:///etc/passwd"), false);
 });
 
-test("only the company's Novogent gets permissions, and only the microphone of media", () => {
+test("only the company's Novogent gets permissions, the camera and microphone among them", () => {
   assert.equal(permissionAllowed("notifications", SERVER, SERVER), true);
-  assert.equal(permissionAllowed("media", SERVER, SERVER, ["audio"]), true);
-  assert.equal(permissionAllowed("media", SERVER, SERVER, ["audio", "video"]), false);
+  assert.equal(permissionAllowed("media", SERVER, SERVER), true);
+  assert.equal(permissionAllowed("media", "https://example.com", SERVER), false);
   assert.equal(permissionAllowed("geolocation", SERVER, SERVER), false);
   assert.equal(permissionAllowed("notifications", "https://example.com", SERVER), false);
   assert.equal(permissionAllowed("notifications", SERVER, null), false);

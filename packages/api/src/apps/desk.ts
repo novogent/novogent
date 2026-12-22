@@ -7,13 +7,15 @@ import { user } from "@novogent/db/schema/auth";
 import {
   appFile,
   appProblem,
+  appRecord,
   appVersion,
   type StoredAppFile,
   type StoredAppProblem,
+  type StoredCollectionAccess,
 } from "@novogent/db/schema/apps";
 import { appBackends, type HermesHub } from "@novogent/hermes";
 import { pageFonts, type PageFontFamily } from "@novogent/tokens/page";
-import { asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { unpackSource } from "../company/app-source-actions";
 import { iconMask, pageStyles } from "../company/page-styles";
@@ -49,6 +51,7 @@ import {
 } from "./audience";
 import { askedToday, readAskLimits, writeAskLimitsIn } from "./ask-limits";
 import { PAGE_STYLES, pageProblems } from "./page";
+import { peopleNamed } from "./people";
 import { AppRefused } from "./refusal";
 
 export { AppRefused } from "./refusal";
@@ -351,6 +354,7 @@ const summaryOf = (
     collections: Object.entries(row.collections).map(([name, collection]) => ({
       name,
       schema: collection.schema !== null,
+      access: collection.access ?? "shared",
     })),
     files: files.length,
     bytes: files.reduce((total, file) => total + file.size, 0),
@@ -398,12 +402,29 @@ export class AppDesk extends CompanyDesk {
         ...more.flatMap((id) => id ?? []),
       ]),
     ];
-    if (ids.length === 0) return new Map<string, string>();
-    const found = await this.db
-      .select({ id: user.id, name: user.name })
-      .from(user)
-      .where(inArray(user.id, ids));
-    return new Map(found.map((row) => [row.id, row.name]));
+    return peopleNamed(this.db, ids);
+  }
+
+  /** The collections whose kept records the manifest's access no longer finds. */
+  private async leftBehind(manifest: AppManifest): Promise<StoredAppProblem[]> {
+    const kept = await this.db
+      .select({ collection: appRecord.collection, access: appRecord.access, records: count() })
+      .from(appRecord)
+      .where(eq(appRecord.app, manifest.name))
+      .groupBy(appRecord.collection, appRecord.access);
+    return kept.flatMap(({ collection, access, records }) => {
+      const now = manifest.collections[collection]?.access;
+      return now === undefined || now === access
+        ? []
+        : [
+            {
+              file: APP_MANIFEST,
+              message:
+                `${collection} is ${now} now, and ${records} records written while it was ${access} are not shown. ` +
+                "They stay kept: put its access back, or name a new collection for the new access.",
+            },
+          ];
+    });
   }
 
   private byOf(
@@ -689,21 +710,27 @@ export class AppDesk extends CompanyDesk {
       collections: Object.fromEntries(
         Object.entries(manifest.collections).map(([name, collection]) => [
           name,
-          { schema: collection.schema ?? null },
+          {
+            schema: collection.schema ?? null,
+            ...(collection.access === "shared" ? {} : { access: collection.access }),
+          },
         ]),
       ),
       files,
       backend,
-      problems: page
-        ? [
-            ...pageProblems(index, new Set(built.map(({ path }) => path)), manifest.network).map(
-              (message) => ({ file: folderPath, message }),
-            ),
-            ...buildProblems(manifest, "", iconFound ? manifest.icon : null, callable).map(
-              ({ message }) => ({ file: folderPath, message }),
-            ),
-          ]
-        : buildProblems(manifest, index, iconFound ? manifest.icon : null, callable),
+      problems: [
+        ...(await this.leftBehind(manifest)),
+        ...(page
+          ? [
+              ...pageProblems(index, new Set(built.map(({ path }) => path)), manifest.network).map(
+                (message) => ({ file: folderPath, message }),
+              ),
+              ...buildProblems(manifest, "", iconFound ? manifest.icon : null, callable).map(
+                ({ message }) => ({ file: folderPath, message }),
+              ),
+            ]
+          : buildProblems(manifest, index, iconFound ? manifest.icon : null, callable)),
+      ],
     };
     const entry = await this.db.transaction(
       async (tx) => {
@@ -976,20 +1003,18 @@ export class AppDesk extends CompanyDesk {
     return () => this.recordListeners.delete(listener);
   }
 
-  recordChanged({ app, collection }: AppCollection): void {
-    for (const listener of this.recordListeners) listener({ app, collection });
-  }
-
-  /** Whether the app is published and open to the viewer. */
-  async isOpen(name: string, viewer: AppViewer): Promise<boolean> {
-    return opens(await readAudience(this.db, name), viewer);
+  recordChanged({ app, collection, access, personId }: AppCollection): void {
+    for (const listener of this.recordListeners) listener({ app, collection, access, personId });
   }
 }
 
-/** One collection of one app. */
+/** One collection of one app, as the access of its rows and the person they belong to keep it. */
 export interface AppCollection {
   app: string;
   collection: string;
+  access: StoredCollectionAccess;
+  /** Whose rows; empty for the ones a shared collection keeps. */
+  personId: string;
 }
 
 const desks = new WeakMap<Database, AppDesk>();

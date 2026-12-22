@@ -16,7 +16,7 @@ import { HTML_TAG } from "../chat/html-tag.ts";
  * `window.hermes.send` and `data-hermes-send`, which go the way `novogent.send` does.
  */
 export const APP_BRIDGE = `(function(){
-var D=document,R=D.documentElement,seq=0,waiting={},themed=[],paged=[],watches=[],seen={},helloed,hello=null,port=null;
+var D=document,R=D.documentElement,seq=0,waiting={},urls={},themed=[],paged=[],watches=[],seen={},helloed,hello=null,port=null;
 function post(m){if(port){port.postMessage(m);return true;}
 var w=window.ReactNativeWebView;if(w&&w.postMessage){w.postMessage(JSON.stringify(m));return true;}return false;}
 function memory(mirror){var d={};var s={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null;},
@@ -57,11 +57,16 @@ function problem(m){m=String(m||"").slice(0,500);if(!m||seen[m])return;seen[m]=1
 addEventListener("error",function(e){problem((e.error&&e.error.stack)||e.message||(e.target&&e.target.src?"Could not load "+e.target.src:""));},true);
 addEventListener("unhandledrejection",function(e){var r=e.reason;problem((r&&r.stack)||(r&&r.message)||String(r));});
 function nf(o){try{return new Intl.NumberFormat(window.novogent.locale,o);}catch(x){return new Intl.NumberFormat(undefined,o);}}
-function rec(c){return {list:function(o){o=o||{};return call("apps.records.list",{collection:c,after:o.after,limit:o.limit});},
+function rec(c){return {list:function(o){o=o||{};return call("apps.records.list",{collection:c,person:o.person,after:o.after,limit:o.limit});},
 get:function(id){return call("apps.records.get",{collection:c,id:id});},
 put:function(data,o){o=o||{};return call("apps.records.put",{collection:c,id:o.id,data:data,revision:o.revision});},
 remove:function(id){return call("apps.records.remove",{collection:c,id:id});},
 watch:function(f,o){return watch(String(c),f,o||{});}};}
+function files(c){c=String(c);return {put:function(f,o){return ask({type:"novogent:upload",collection:c,file:f,name:String((o&&o.name)||(f&&f.name)||"file")});},
+list:function(o){o=o||{};return call("apps.files.list",{collection:c,person:o.person,after:o.after,limit:o.limit});},
+open:function(id){return ask({type:"novogent:file",file:String(id)});},
+url:function(id){id=String(id);if(!urls[id]){urls[id]=ask({type:"novogent:file",file:id}).then(function(f){return URL.createObjectURL(f);});urls[id].catch(function(){delete urls[id];});}return urls[id];},
+remove:function(id){return call("apps.files.remove",{id:String(id)}).then(function(r){var u=urls[id];delete urls[id];if(u)u.then(URL.revokeObjectURL,function(){});return r;});}};}
 function watch(c,f,o){var on=true,busy=false,again=false,timer=null;
 function read(){timer=null;if(!on)return;if(busy){again=true;return;}busy=true;
 rec(c).list(o).then(function(r){if(on)f(r);},function(e){if(on&&o.onError)o.onError(e);}).catch(function(e){problem((e&&e.stack)||String(e));}).then(function(){
@@ -72,7 +77,7 @@ return function(){if(!on)return;on=false;clearTimeout(timer);watches=watches.fil
 if(!watches.some(function(w){return w.c===c;}))follow(c,false);};}
 function follow(c,on){ready.then(function(){post({type:"novogent:watch",collection:c,on:on});});}
 ${HTML_TAG}
-window.novogent={data:null,html:html,ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",page:bare(start),call:call,records:rec,backend:backend,
+window.novogent={data:null,html:html,ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",page:bare(start),call:call,records:rec,files:files,capture:function(k){return ask({type:"novogent:capture",kind:String(k)});},backend:backend,
 send:function(p){return ask({type:"novogent:send",prompt:String(p==null?"":p)});},
 ask:function(p,o){return ask({type:"novogent:ask",prompt:String(p==null?"":p),schema:o&&o.schema});},
 navigate:function(to){post({type:"novogent:navigate",to:String(to)});},

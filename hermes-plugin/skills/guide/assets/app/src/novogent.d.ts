@@ -7,10 +7,14 @@ interface NovogentRecord<T> {
   revision: number;
   createdAt: number;
   at: number;
+  /** Whose record it is; null in a shared collection. */
+  person: { id: string; name: string | null } | null;
 }
 
 interface NovogentCollection<T> {
+  /** `person` keeps to one person's records of a managed collection. */
   list(options?: {
+    person?: string;
     after?: string;
     limit?: number;
   }): Promise<{ records: NovogentRecord<T>[]; next: string | null }>;
@@ -24,8 +28,39 @@ interface NovogentCollection<T> {
    */
   watch(
     listener: (page: { records: NovogentRecord<T>[]; next: string | null }) => void,
-    options?: { after?: string; limit?: number; onError?: (error: NovogentError) => void },
+    options?: {
+      person?: string;
+      after?: string;
+      limit?: number;
+      onError?: (error: NovogentError) => void;
+    },
   ): () => void;
+}
+
+/** A file people put into the app, kept in one of its collections. */
+interface NovogentFile {
+  id: string;
+  collection: string;
+  name: string;
+  type: string;
+  size: number;
+  at: number;
+  /** Whose file it is; null in a shared collection. */
+  person: { id: string; name: string | null } | null;
+}
+
+interface NovogentFiles {
+  /** Keeps a file of up to 25 MB. Store its `id` in the record it belongs to. */
+  put(file: Blob, options?: { name?: string }): Promise<NovogentFile>;
+  list(options?: {
+    person?: string;
+    after?: string;
+    limit?: number;
+  }): Promise<{ files: NovogentFile[]; next: string | null }>;
+  open(id: string): Promise<File>;
+  /** An address for `<img src>` or a download link, good only in this page while it is open. */
+  url(id: string): Promise<string>;
+  remove(id: string): Promise<{ removed: true }>;
 }
 
 /** A refused call or prompt: `code` says why, such as CONFLICT, FORBIDDEN or NOT_FOUND. */
@@ -62,6 +97,13 @@ interface Novogent {
    */
   onPage(listener: (page: string) => void): () => void;
   records<T = unknown>(collection: string): NovogentCollection<T>;
+  /** The files kept in a collection, open to whoever has its records. */
+  files(collection: string): NovogentFiles;
+  /**
+   * Opens Novogent's own camera or recorder and resolves to what the person took, or to null when
+   * they close it. Call it from a click; the page itself never gets the camera or the microphone.
+   */
+  capture(kind: "photo" | "audio"): Promise<File | null>;
   /** Runs one of the actions the manifest names, as the person using the app. */
   call<T = unknown>(action: string, input?: unknown): Promise<T>;
   /**

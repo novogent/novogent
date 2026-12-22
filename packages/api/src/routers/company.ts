@@ -257,6 +257,7 @@ export const companyRouter = {
             "appAudience",
             "appAskLimits",
             "appRecord",
+            "appUpload",
           ]),
         }),
         /** `left`: parts of the hand-over changed since, or memory facts it could not reach. */
@@ -378,9 +379,10 @@ export const companyRouter = {
         return { subject: undone.subject };
       }
       if (undone.subject === "appRecord") {
-        appDesk(context.db).recordChanged(undone);
+        appDesk(context.db).recordChanged(undone.place);
         return { subject: undone.subject };
       }
+      if (undone.subject === "appUpload") return { subject: undone.subject };
       if (undone.subject === "goal" || undone.subject === "project") {
         goalDesk(context).settled();
         return { subject: undone.subject };

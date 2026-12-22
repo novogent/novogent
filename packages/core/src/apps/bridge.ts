@@ -2,6 +2,7 @@ import {
   APP_COLLECTIONS_MAX,
   APP_PROMPT_GAP_MS,
   APP_PROMPT_MAX,
+  APP_UPLOAD_LIMITS,
   appAskInputSchema,
   appBackendInputSchema,
   appPagePathSchema,
@@ -15,6 +16,9 @@ import type { FrameTheme, PageFontFace } from "../chat/frame.ts";
 // only through this bridge, which its host (a web frame, a phone's web view) answers as the person
 // looking at it. The server puts `APP_BRIDGE` (./bridge-script) first in the page's head;
 // `createAppHost` is the host's half, the same on every client.
+
+/** What a page may ask the person to take with Novogent's own camera or recorder. */
+export type AppCapture = "photo" | "audio";
 
 /** A message the app's page posts to its host, read from the frame's object or a web view's string. */
 export type AppMessage =
@@ -31,6 +35,12 @@ export type AppMessage =
   | { type: "novogent:send"; id: number; prompt: string }
   /** The page asks the model of the app's Bot and waits for its answer. */
   | { type: "novogent:ask"; id: number; prompt: string; schema: unknown }
+  /** The page puts a file into one of its collections. */
+  | { type: "novogent:upload"; id: number; collection: string; name: string; file: Blob }
+  /** The page reads a file kept in the app. */
+  | { type: "novogent:file"; id: number; file: string }
+  /** The page asks the person for a photo or a voice recording, which Novogent takes. */
+  | { type: "novogent:capture"; id: number; kind: AppCapture }
   /** The page follows a collection's records from now on, or no longer with `on` false. */
   | { type: "novogent:watch"; collection: string; on: boolean }
   | { type: "novogent:navigate"; to: string }
@@ -79,6 +89,27 @@ export function readAppMessage(data: unknown): AppMessage | null {
     case "novogent:ask":
       return counted && typeof value.prompt === "string"
         ? { type: value.type, id: id as number, prompt: value.prompt, schema: value.schema }
+        : null;
+    case "novogent:upload":
+      return counted &&
+        typeof value.collection === "string" &&
+        typeof value.name === "string" &&
+        value.file instanceof Blob
+        ? {
+            type: value.type,
+            id: id as number,
+            collection: value.collection,
+            name: value.name,
+            file: value.file,
+          }
+        : null;
+    case "novogent:file":
+      return counted && typeof value.file === "string"
+        ? { type: value.type, id: id as number, file: value.file }
+        : null;
+    case "novogent:capture":
+      return counted && (value.kind === "photo" || value.kind === "audio")
+        ? { type: value.type, id: id as number, kind: value.kind }
         : null;
     case "novogent:watch":
       return typeof value.collection === "string"
@@ -167,6 +198,7 @@ export function createAppHost({
   storage,
   fonts,
   followRecords,
+  capture,
 }: {
   client: AppClient;
   app: OpenApp & { name: string };
@@ -183,6 +215,12 @@ export function createAppHost({
   fonts: () => Promise<PageFontFace[]>;
   /** Follows the app's records (`followAppRecords`), a collection or, with null, all of them. */
   followRecords: (onChange: (collection: string | null) => void) => () => void;
+  /**
+   * Takes a photo or a recording in Novogent's own window and resolves to it, or to null when the
+   * person closes it. The page never holds the camera or the microphone: browsers refuse both to a
+   * frame without an origin, and what the person has not confirmed never reaches the app.
+   */
+  capture: (kind: AppCapture) => Promise<File | null>;
 }) {
   let theme: FrameTheme | null = null;
   const bridge = {
@@ -317,6 +355,47 @@ export function createAppHost({
     }
   };
 
+  const answer = async (id: number, what: string, work: () => Promise<unknown>) => {
+    try {
+      post({ type: "novogent:result", id, ok: true, value: await work() });
+    } catch (error) {
+      const code =
+        isRecord(error) && typeof error.code === "string" ? error.code : "INTERNAL_SERVER_ERROR";
+      const text = error instanceof Error ? error.message : String(error);
+      problem("call", `${what}: ${code} ${text}`);
+      fail(id, code, text);
+    }
+  };
+
+  const upload = (message: Extract<AppMessage, { type: "novogent:upload" }>) => {
+    const { id, collection, name, file } = message;
+    if (file.size > APP_UPLOAD_LIMITS.fileBytes)
+      return fail(
+        id,
+        "PAYLOAD_TOO_LARGE",
+        `A file holds at most ${APP_UPLOAD_LIMITS.fileBytes / 1024 ** 2} MB.`,
+      );
+    void answer(id, `files("${collection}").put`, () =>
+      client.apps.files.put({
+        ...bridge,
+        collection,
+        file: new File([file], name, { type: file.type }),
+      }),
+    );
+  };
+
+  let capturing = false;
+  const take = async (id: number, kind: AppCapture) => {
+    if (capturing)
+      return fail(id, "TOO_MANY_REQUESTS", "The person is still taking the one before.");
+    capturing = true;
+    try {
+      await answer(id, `capture("${kind}")`, () => capture(kind));
+    } finally {
+      capturing = false;
+    }
+  };
+
   const send = async (id: number, prompt: string) => {
     const text = prompt.trim();
     if (!text) return fail(id, "BAD_REQUEST", "The prompt is empty.");
@@ -367,6 +446,17 @@ export function createAppHost({
           return;
         case "novogent:ask":
           void ask(message);
+          return;
+        case "novogent:upload":
+          upload(message);
+          return;
+        case "novogent:file":
+          void answer(message.id, "files.open", () =>
+            client.apps.files.open({ ...bridge, id: message.file }),
+          );
+          return;
+        case "novogent:capture":
+          void take(message.id, message.kind);
           return;
         case "novogent:watch":
           // A manifest names at most this many, so a page cannot grow the set without end.

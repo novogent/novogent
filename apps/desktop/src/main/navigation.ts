@@ -94,8 +94,8 @@ export function signInNavigation(url: string): boolean {
 }
 
 /**
- * Permissions the company's Novogent gets: notifications, the microphone (audio only, for voice),
- * the clipboard and full screen. Every other page and every other permission is refused.
+ * Permissions the company's Novogent gets: notifications, the microphone for voice, the camera for
+ * a photo an app asks for, the clipboard and full screen. Every other page and every other permission is refused.
  */
 const GRANTED: ReadonlySet<string> = new Set([
   "notifications",
@@ -109,8 +109,6 @@ export function permissionAllowed(
   permission: string,
   requestingOrigin: string | null,
   server: string | null,
-  mediaTypes: readonly string[] = [],
 ): boolean {
-  if (server === null || requestingOrigin !== server || !GRANTED.has(permission)) return false;
-  return permission !== "media" || mediaTypes.every((type) => type === "audio");
+  return server !== null && requestingOrigin === server && GRANTED.has(permission);
 }

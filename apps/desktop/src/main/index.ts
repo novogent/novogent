@@ -984,10 +984,9 @@ function prepareSession(ses: Session, id: string | null): void {
     });
   ses.setPermissionRequestHandler((contents, permission, callback, details) => {
     const slot = slotOf(contents);
-    const mediaTypes = "mediaTypes" in details ? (details.mediaTypes ?? []) : [];
     callback(
       slot !== null &&
-        permissionAllowed(permission, originOf(details.requestingUrl), serverOf(slot), mediaTypes),
+        permissionAllowed(permission, originOf(details.requestingUrl), serverOf(slot)),
     );
   });
   ses.setPermissionCheckHandler((contents, permission, requestingOrigin) => {

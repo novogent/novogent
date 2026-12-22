@@ -274,6 +274,9 @@ export type AppAskLimits = z.infer<typeof appAskLimitsSchema>;
 export const appRecordValuesSchema = z.object({ data: z.unknown() });
 export type AppRecordValues = z.infer<typeof appRecordValuesSchema>;
 
+/** Where a file put into an app is kept, as the change log records it. */
+export const appUploadValuesSchema = z.object({ app: z.string(), collection: z.string() });
+
 /** What every audit entry carries, whatever it changed. */
 const auditEntryBase = {
   id: z.string(),
@@ -490,6 +493,13 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     collection: z.string(),
     recordId: z.string(),
     kind: z.enum(["created", "changed", "removed"]),
+  }),
+  /** A file put into an app or taken away; its name may be private and is not listed. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("appUpload"),
+    ...appUploadValuesSchema.shape,
+    kind: z.enum(["created", "removed"]),
   }),
 ]);
 export type AuditEntry = z.infer<typeof auditEntrySchema>;

@@ -2,6 +2,7 @@ import type { AppSummary } from "@novogent/api/schemas/apps";
 import {
   createAppHost,
   followAppRecords,
+  type AppCapture,
   type AppHostMessage,
   type FrameTheme,
 } from "@novogent/core";
@@ -9,7 +10,7 @@ import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { LoadError } from "@/components/states";
 import { authClient } from "@/lib/auth-client";
@@ -17,6 +18,17 @@ import { pageFontFaces } from "@/lib/page-fonts";
 import { useFrameLocale, useFrameTheme } from "@/lib/page-frame";
 import { SERVER_URL } from "@/lib/server-url";
 import { client, orpc } from "@/utils/orpc";
+
+/** Loaded the first time an app asks for a photo or a recording. */
+const CaptureSheet = lazy(() =>
+  import("./capture").then((module) => ({ default: module.CaptureSheet })),
+);
+
+/** A photo or a recording an app waits for. */
+interface Taking {
+  kind: AppCapture;
+  done: (file: File | null) => void;
+}
 
 /** What an app's page may do, as a Bot's page may: run scripts, submit, open links, save files. */
 const APP_SANDBOX =
@@ -99,6 +111,7 @@ export function AppFrame({
   } | null>(null);
   if (theme && opened && start?.version !== opened.version)
     setStart({ version: opened.version, scheme: theme.scheme, page });
+  const [taking, setTaking] = useState<Taking | null>(null);
   const hostRef = useRef<ReturnType<typeof createAppHost> | null>(null);
   // The host outlives a move between pages, so it starts from the page open when it is made.
   const pageRef = useRef(page);
@@ -140,6 +153,23 @@ export function AppFrame({
       storage: deviceStorage(storageKey(personId, app.name)),
       fonts: () => pageFontFaces(opened.fonts),
       followRecords: (onChange) => followAppRecords(client, app.name, onChange),
+      capture: (kind) =>
+        new Promise((resolve, reject) => {
+          // A press inside the frame counts for this page too, so the camera never opens by itself.
+          if (navigator.userActivation?.isActive === false)
+            return reject(
+              Object.assign(new Error("Call capture from a press, such as a button's click."), {
+                code: "NEEDS_PRESS",
+              }),
+            );
+          setTaking({
+            kind,
+            done: (file) => {
+              setTaking(null);
+              resolve(file);
+            },
+          });
+        }),
     });
     hostRef.current = host;
     // Accept one port from this sandbox. Keep both requests and replies on that document's port.
@@ -168,6 +198,7 @@ export function AppFrame({
       port?.close();
       host.close();
       hostRef.current = null;
+      setTaking(null);
     };
   }, [frameKey, opened, personId, personName, app.name, locale, router]);
 
@@ -209,6 +240,11 @@ export function AppFrame({
           className="size-full animate-pulse bg-fill-1"
         />
       )}
+      {taking ? (
+        <Suspense fallback={null}>
+          <CaptureSheet kind={taking.kind} app={app.title} onDone={taking.done} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

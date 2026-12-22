@@ -170,6 +170,12 @@ export function useChangeLines() {
         app: appTitle(entry.app),
       });
     }
+    if (entry.subject === "appUpload")
+      return t(`company.changes.appUpload.${entry.undoes ? "undo" : entry.kind}`, {
+        name,
+        collection: entry.collection,
+        app: appTitle(entry.app),
+      });
     if (entry.subject === "instructions") {
       const bot = botName(entry.botId);
       const what =
@@ -237,6 +243,7 @@ export function useChangeLines() {
       entry.subject === "view" ||
       entry.subject === "app" ||
       entry.subject === "appRecord" ||
+      entry.subject === "appUpload" ||
       entry.subject === "botLink"
     )
       return "";
@@ -353,7 +360,8 @@ export function useUndoChange() {
         result.subject === "app" ||
         result.subject === "appAudience" ||
         result.subject === "appAskLimits" ||
-        result.subject === "appRecord"
+        result.subject === "appRecord" ||
+        result.subject === "appUpload"
       ) {
         void queryClient.invalidateQueries({ queryKey: orpc.apps.key() });
         toast(t("company.changes.undoneAppToast"));

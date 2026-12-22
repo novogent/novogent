@@ -740,7 +740,7 @@ export const ACTION_LINES: {
   },
   apps: {
     about:
-      "The company's own web apps, built in the working folder and opened from the rail: list them, publish a build as a new version, read what went wrong in one, remove one, read or change the records an app keeps, and call an app's server part.",
+      "The company's own web apps, built in the working folder and opened from the rail: list them, publish a build as a new version, read what went wrong in one, remove one, read or change the records and files an app keeps, and call an app's server part.",
     actions: {
       list: "List the company's apps with their versions, icons and record collections.",
       get: "Read one app: who published it, its actions, outside addresses, files, server part and problems.",
@@ -765,6 +765,13 @@ export const ACTION_LINES: {
         get: "Read one record of an app.",
         put: "Add a record to an app's collection, or change one.",
         remove: "Remove a record from an app's collection.",
+      },
+      files: {
+        put: "Keep a file a person put into an open app.",
+        open: "Show a file kept in an app on a person's screen.",
+        list: "List the files people put into an app's collection, such as receipts or contracts.",
+        remove: "Remove a file from an app.",
+        copy: "Copy a file kept in an app, such as a receipt's photo, into the working folder, to read or work on it.",
       },
     },
   },

@@ -21,7 +21,8 @@ import { z } from "zod";
 import { AppNotFound, restoreAppIn } from "../apps/desk";
 import { APP_AUDIENCE, writeAudienceIn } from "../apps/audience";
 import { APP_ASK_LIMITS, DEFAULT_ASK_LIMITS, writeAskLimitsIn } from "../apps/ask-limits";
-import { recordPlace, writeRecordIn } from "../apps/records";
+import { recordPlace, writeRecordIn, type RecordPlace } from "../apps/records";
+import { APP_UPLOAD, keepUploadIn } from "../apps/uploads";
 import { budgetValuesSchema, type BudgetScope } from "../schemas/budget";
 import {
   AUDIT_SUBJECTS,
@@ -30,6 +31,7 @@ import {
   appAskLimitsSchema,
   appAudienceValuesSchema,
   appRecordValuesSchema,
+  appUploadValuesSchema,
   appValuesSchema,
   goalValuesSchema,
   memberValuesSchema,
@@ -420,6 +422,16 @@ export async function listAudit(
           kind: entry.before === null ? "created" : entry.after === null ? "removed" : "changed",
         };
       }
+      case APP_UPLOAD: {
+        const place = appUploadValuesSchema.safeParse(entry.after ?? entry.before);
+        return {
+          ...base,
+          subject: "appUpload",
+          app: place.data?.app ?? "",
+          collection: place.data?.collection ?? "",
+          kind: entry.after === null ? "removed" : "created",
+        };
+      }
       case "handover": {
         const moved = handOverValues.safeParse(entry.after ?? entry.before);
         const from = moved.success ? moved.data.from : entry.subjectId;
@@ -508,7 +520,8 @@ export type UndoneChange =
   | { subject: "app"; name: string }
   | { subject: "appAudience" }
   | { subject: "appAskLimits" }
-  | { subject: "appRecord"; app: string; collection: string };
+  | { subject: "appRecord"; place: RecordPlace }
+  | { subject: "appUpload" };
 
 /**
  * Restores the value a change replaced, as a change of its own that names the one it undoes. Only
@@ -666,7 +679,14 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
         const before = recordValues(entry.before);
         const place = recordPlace(entry.subjectId);
         await writeRecordIn(tx, actor, place, before?.data, { undoes: entry.id });
-        return { subject: "appRecord", app: place.app, collection: place.collection };
+        return { subject: "appRecord", place };
+      }
+      if (entry.subject === APP_UPLOAD) {
+        const kept = entry.before !== null;
+        // A file removed long enough ago is gone for good.
+        if (!(await keepUploadIn(tx, actor, entry.subjectId, kept, { undoes: entry.id })))
+          throw new NotUndoable(id);
+        return { subject: "appUpload" };
       }
       if (entry.subject === "member") {
         const back = memberValues(entry.before) ?? { title: null, reportsTo: null, keeps: null };
