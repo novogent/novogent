@@ -7,7 +7,7 @@ import type {
   WorkItem,
 } from "@novogent/api/schemas/goals";
 import { dateFormat, goalTrend, numberFrom, numberText, type GoalTrend } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
@@ -164,9 +164,12 @@ const ownersOf = (goal: GoalView): string[] => [
 
 /** Up to four of a goal's Bots side by side, named for a screen reader. */
 function Owners({ ids, bots }: { ids: string[]; bots: Bot[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (ids.length === 0) return null;
-  const names = ids.map((id) => botOf(bots, id)?.name ?? id).join(", ");
+  const names = joinList(
+    ids.map((id) => botOf(bots, id)?.name ?? id),
+    i18n.language,
+  );
   return (
     <span role="img" aria-label={t("company.goals.owners", { names })} className="flex shrink-0">
       <FaceRow

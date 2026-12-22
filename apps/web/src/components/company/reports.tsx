@@ -13,7 +13,7 @@ import {
   useGoalTicks,
   useReportTicks,
 } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button, IconButton, buttonVariants } from "@novogent/ui/components/button";
 import { Select } from "@novogent/ui/components/select";
 import { Skeleton } from "@novogent/ui/components/skeleton";
@@ -602,7 +602,7 @@ function ScoreTile({
  * measured, hollow at the end of a dashed line when it was not.
  */
 function Trend({ line, values }: { line: ScorecardLine; values: (number | null)[] | null }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const words = useScorecardWords();
   const known = (values ?? []).flatMap((value, at) => (value === null ? [] : [{ at, value }]));
   const first = known[0];
@@ -624,7 +624,10 @@ function Trend({ line, values }: { line: ScorecardLine; values: (number | null)[
       aria-label={t("company.reports.scorecard.trend", {
         goal: line.title,
         count: values.length,
-        values: known.map((each) => words.amount(each.value, line.unit)).join(", "),
+        values: joinList(
+          known.map((each) => words.amount(each.value, line.unit)),
+          i18n.language,
+        ),
       })}
       className="relative mt-3 h-8.5"
     >

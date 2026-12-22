@@ -1,7 +1,7 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { GroupMember } from "@novogent/api/schemas/groups";
 import { shownNames } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
@@ -47,8 +47,11 @@ export function useJoinNames(): (names: readonly string[]) => string {
     (names: readonly string[]) => {
       const shown = shownNames(names);
       if (shown.more === 0) return list.format(shown.names);
-      return t("groups.andMore", { names: shown.names.join(", "), count: shown.more });
+      return t("groups.andMore", {
+        names: joinList(shown.names, i18n.language),
+        count: shown.more,
+      });
     },
-    [list, t],
+    [i18n.language, list, t],
   );
 }

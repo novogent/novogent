@@ -16,7 +16,7 @@ import {
   type OrgBranch,
   type RosterRow,
 } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, MainActionIcon, mainActionClass } from "@novogent/ui/components/button";
 import { Field, Input, Textarea } from "@novogent/ui/components/field";
@@ -840,7 +840,7 @@ export function MemberDetail({
   onHandOver: (member: OrgMember) => void;
   onAccess: (member: OrgMember) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const words = useRosterWords();
   const money = useMoney();
   const titleLine = useTitleLine(view);
@@ -922,7 +922,10 @@ export function MemberDetail({
         </DetailTerm>
         {team.length > 0 ? (
           <DetailTerm label={t("company.organization.detail.team")}>
-            {team.map((each) => each.name).join(", ")}
+            {joinList(
+              team.map((each) => each.name),
+              i18n.language,
+            )}
           </DetailTerm>
         ) : null}
         {keeps.length > 0 ? (

@@ -1,4 +1,4 @@
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { toast } from "sonner";
 
 import { useBotNames } from "@/lib/use-bot-names";
@@ -18,12 +18,15 @@ export function useKeeperDraft() {
 
 /** Says which Bots a change did not reach, so the person knows to try again. */
 export function useKeptNote() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const botName = useBotNames();
   return (failed: string[]) => {
     if (failed.length === 0) return;
     toast.warning(
-      t("memory.setup.kept", { count: failed.length, names: failed.map(botName).join(", ") }),
+      t("memory.setup.kept", {
+        count: failed.length,
+        names: joinList(failed.map(botName), i18n.language),
+      }),
     );
   };
 }

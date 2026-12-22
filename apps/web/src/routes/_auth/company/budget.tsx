@@ -1,7 +1,7 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { BotSpend, BudgetMonth, BudgetState } from "@novogent/api/schemas/budget";
 import { budgetStanding, COMPANY_SCOPE, dateFormat, type BudgetStanding } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
 import { FilterPills } from "@novogent/ui/components/filter-pills";
@@ -85,7 +85,7 @@ const teamRowId = (lead: string) => `budget-team-${lead.replace(":", "-")}`;
  * company's card, every budget in a table and the open one's editor share the page.
  */
 function BudgetScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const botName = useBotNames();
   const wide = useWide();
   const state = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
@@ -155,7 +155,9 @@ function BudgetScreen() {
               role="status"
               className="mb-3 px-4 text-footnote text-pretty text-ink-2"
             >
-              {t("company.budget.missing", { bots: state.data.missing.map(botName).join(", ") })}
+              {t("company.budget.missing", {
+                bots: joinList(state.data.missing.map(botName), i18n.language),
+              })}
             </p>
           ) : null}
           {period === "now"
@@ -965,7 +967,7 @@ function BudgetTable({
   chosen: Chosen;
   onChoose: (chosen: Chosen, focus: boolean) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const status = useBotStatus(state);
   const editable = state.canEdit;
 
@@ -1055,7 +1057,9 @@ function BudgetTable({
             mark={<TeamMark team={team} size={32} />}
             name={t("company.budget.team", { name: team.name })}
             role={
-              team.members.length === 0 ? t("company.budget.teamEmpty") : team.members.join(", ")
+              team.members.length === 0
+                ? t("company.budget.teamEmpty")
+                : joinList(team.members, i18n.language)
             }
             standing={team.standing}
             stop={null}

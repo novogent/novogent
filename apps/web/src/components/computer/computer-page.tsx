@@ -1,6 +1,6 @@
 import type { AvailableComputer, ComputerAsk } from "@novogent/api/schemas/computer";
 import { computerView, dateFormat, isYours } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -429,7 +429,8 @@ function Details({ status }: { status: AvailableComputer }) {
       }),
     ]);
   }
-  if (status.missing.length) rows.push([t("computer.details.missing"), status.missing.join(", ")]);
+  if (status.missing.length)
+    rows.push([t("computer.details.missing"), joinList(status.missing, i18n.language)]);
   if (status.blocker) rows.push([t("computer.details.blocker"), status.blocker]);
   return (
     <details className="card px-4 py-1">

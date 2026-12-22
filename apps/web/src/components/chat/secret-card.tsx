@@ -1,7 +1,7 @@
 import type { SecretAnswer } from "@novogent/api/schemas/chat";
 import type { SecretOutcome } from "@novogent/api/schemas/secret-requests";
 import { secretCardView, secretValuesReady } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,7 +28,7 @@ export function SecretAnswerLine({
   by: string | undefined;
   dimmed: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <RequestEndLine
       request="secrets"
@@ -39,7 +39,7 @@ export function SecretAnswerLine({
     >
       {t(`chat.wake.secret.${answer.outcome}`, {
         name: by ?? t("chat.wake.secret.someone"),
-        labels: answer.labels.join(", "),
+        labels: joinList(answer.labels, i18n.language),
       })}
     </RequestEndLine>
   );
@@ -63,7 +63,7 @@ export function SecretCard({
   topic: string | null;
   callId: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const asker = useAsker(botId, null);
   const input = { botId, topic, callId };
@@ -128,7 +128,7 @@ export function SecretCard({
             </span>
             {view.hosts.length > 0 ? (
               <span className="block text-ink" data-secret-hosts>
-                {t("asks.request.goesTo", { hosts: view.hosts.join(", ") })}
+                {t("asks.request.goesTo", { hosts: joinList(view.hosts, i18n.language) })}
               </span>
             ) : null}
           </>

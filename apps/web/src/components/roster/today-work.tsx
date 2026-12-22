@@ -1,5 +1,5 @@
 import { todaysWork } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -18,7 +18,7 @@ import type { Density } from "./row";
  * shows what is known without claiming a company-wide total.
  */
 export function TodayWork({ density }: { density: Density }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { roster } = useShell();
   useBoardLive();
   const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
@@ -30,10 +30,10 @@ export function TodayWork({ density }: { density: Density }) {
   if (!work && !partial) return null;
   const roomy = density === "roomy";
   const line = work?.open.length
-    ? work.open
-        .slice(0, 3)
-        .map((task) => task.title)
-        .join(", ")
+    ? joinList(
+        work.open.slice(0, 3).map((task) => task.title),
+        i18n.language,
+      )
     : partial
       ? null
       : t("roster.today.allDone");

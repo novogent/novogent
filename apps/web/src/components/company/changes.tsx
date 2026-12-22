@@ -8,7 +8,7 @@ import {
 } from "@novogent/api/schemas/company";
 import { writtenOut } from "@novogent/api/schemas/written-out";
 import { keepsLine, memberOf, platformName, readableName } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { ORPCError } from "@orpc/client";
@@ -57,9 +57,10 @@ export function useChangeLines() {
     const items = Array.isArray(value) ? value : [value];
     if (items.every((item) => item === null || item === undefined || item === ""))
       return t("company.changes.settingEmpty");
-    const text = items
-      .map((item) => (typeof item === "object" ? JSON.stringify(item) : String(item)))
-      .join(", ");
+    const text = joinList(
+      items.map((item) => (typeof item === "object" ? JSON.stringify(item) : String(item))),
+      i18n.language,
+    );
     return text.length > SETTING_CHARS ? `${text.slice(0, SETTING_CHARS - 1)}…` : text;
   };
   const title = (entry: AuditEntry) => {
@@ -280,17 +281,20 @@ export function useChangeLines() {
       return entry.undoes ? "" : t("company.changes.restoredDetail");
     if (entry.subject === "restoredSenders")
       return t("company.changes.restoredSendersDetail", {
-        items: [
-          ...entry.senders.map(({ profile, platform, userId }) =>
-            t("company.changes.restoredSender", {
-              platform: platformName(platform),
-              id: userId,
-              profile,
-            }),
-          ),
-          ...entry.settings.map((setting) => t("company.changes.restoredSetting", setting)),
-          ...entry.webhooks.map((name) => t("company.changes.restoredWebhook", { name })),
-        ].join(", "),
+        items: joinList(
+          [
+            ...entry.senders.map(({ profile, platform, userId }) =>
+              t("company.changes.restoredSender", {
+                platform: platformName(platform),
+                id: userId,
+                profile,
+              }),
+            ),
+            ...entry.settings.map((setting) => t("company.changes.restoredSetting", setting)),
+            ...entry.webhooks.map((name) => t("company.changes.restoredWebhook", { name })),
+          ],
+          i18n.language,
+        ),
       });
     if (entry.subject === "answer") return entry.asked ?? "";
     if (entry.subject === "appAskLimits")
@@ -346,10 +350,10 @@ export function useChangeLines() {
             percent: entry.after.warnPercent,
           })
         : t("company.changes.budgetNone");
-    return entry.fields
-      .filter(isPolicyField)
-      .map((field) => t(`company.changes.fields.${field}`))
-      .join(", ");
+    return joinList(
+      entry.fields.filter(isPolicyField).map((field) => t(`company.changes.fields.${field}`)),
+      i18n.language,
+    );
   };
   return { title, detail };
 }

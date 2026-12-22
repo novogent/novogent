@@ -58,6 +58,23 @@ export function directionOf(language: string): "ltr" | "rtl" {
   return RIGHT_TO_LEFT.has(parts(language)?.script ?? "") ? "rtl" : "ltr";
 }
 
+/** The comma each script sets between the items of a list, with its space; Latin's stands for the rest. */
+const COMMAS: Readonly<Record<string, string>> = {
+  Arab: "\u060C ",
+  Ethi: "\u1363 ",
+  Hans: "\u3001",
+  Hant: "\u3001",
+  Jpan: "\u3001",
+};
+
+/**
+ * Items side by side with the language's own comma and no "and", for names in a label or a detail
+ * line. A list inside a sentence takes `Intl.ListFormat`, which has no such form in every language.
+ */
+export function joinList(items: readonly string[], language: string): string {
+  return items.join(COMMAS[parts(language)?.script ?? ""] ?? ", ");
+}
+
 /**
  * What readers of a language take when their own tag is not there: Portuguese outside Brazil follows
  * Portugal, both written Norwegians are read by all, and Serbian readers know both its scripts.

@@ -4,7 +4,7 @@ import {
   type UsageLine,
   type UsageWindow,
 } from "@novogent/api/schemas/budget";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { cn } from "@novogent/ui/lib/utils";
@@ -83,7 +83,7 @@ function UsageScreen() {
 }
 
 function Usage({ usage, busy }: { usage: UsageHistory; busy: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const numbers = useNumbers();
   const botName = useBotNames();
   const tokens = (line: UsageLine) =>
@@ -171,7 +171,9 @@ function Usage({ usage, busy }: { usage: UsageHistory; busy: boolean }) {
         {usage.unpriced ? <p id="usage-unpriced">{t("company.usage.unpriced")}</p> : null}
         {usage.missing.length > 0 ? (
           <p id="usage-missing" role="status">
-            {t("company.usage.missing", { bots: usage.missing.map(botName).join(", ") })}
+            {t("company.usage.missing", {
+              bots: joinList(usage.missing.map(botName), i18n.language),
+            })}
           </p>
         ) : null}
       </div>

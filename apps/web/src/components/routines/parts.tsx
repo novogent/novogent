@@ -1,6 +1,6 @@
 import type { Routine, RoutineList } from "@novogent/api/schemas/routines";
 import type { GalleryKey } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import {
   AlarmClock,
@@ -64,7 +64,7 @@ export function RoutinesHeld({ list }: { list: RoutineList }) {
 }
 
 function RoutinesUnavailable({ ids }: { ids: string[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { roster } = useShell();
   const machines = useBotMachines();
   const missing = new Set(ids);
@@ -78,7 +78,7 @@ function RoutinesUnavailable({ ids }: { ids: string[] }) {
           {t("routines.offline", { count: ids.length })}
         </h2>
         {names.length ? (
-          <p className="mt-0.5 text-footnote text-ink-2">{names.join(", ")}</p>
+          <p className="mt-0.5 text-footnote text-ink-2">{joinList(names, i18n.language)}</p>
         ) : null}
       </Notice>
     </section>

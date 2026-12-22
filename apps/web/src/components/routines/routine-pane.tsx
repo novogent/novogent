@@ -1,6 +1,6 @@
 import type { Routine, RoutineResult } from "@novogent/api/schemas/routines";
 import { checkLine, prettyModel } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
@@ -48,7 +48,7 @@ export function RoutinePane({
   onDeleted: () => void;
   className?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const words = useRoutineWords();
@@ -323,7 +323,7 @@ export function RoutinePane({
             {routine.delivery.channels.length
               ? t("routines.detail.alsoTo", {
                   result: resultName(routine.result),
-                  channels: routine.delivery.channels.join(", "),
+                  channels: joinList(routine.delivery.channels, i18n.language),
                 })
               : resultName(routine.result)}
           </Detail>

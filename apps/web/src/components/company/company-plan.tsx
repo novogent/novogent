@@ -1,7 +1,7 @@
 import type { PlanChangeView, PlanState, PlanView } from "@novogent/api/schemas/plans";
 import { PLAN_MAIN, PLAN_OWNER } from "@novogent/api/schemas/template-format";
 import { describeWhen, readableName } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
@@ -179,7 +179,7 @@ function Team({
   /** The switch that moves a Bot between the two groups; null where nobody may. */
   control?: (bot: PlanBot) => ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const main = useMainBot();
   const mainName = main?.name ?? t("settings.mainBot.fallback");
   const now = view.bots.filter((bot) => bot.start === "now" || bot.botId);
@@ -223,7 +223,9 @@ function Team({
         ) : null}
         {bot.firstTask ? <Fact name={t("plan.team.first")}>{bot.firstTask}</Fact> : null}
         {bot.skills.length > 0 ? (
-          <Fact name={t("plan.team.knows")}>{bot.skills.map(readableName).join(", ")}</Fact>
+          <Fact name={t("plan.team.knows")}>
+            {joinList(bot.skills.map(readableName), i18n.language)}
+          </Fact>
         ) : null}
         {bot.accounts.length > 0 ? (
           <Fact name={t("plan.team.needs")}>
@@ -356,7 +358,7 @@ function Rules({ view }: { view: PlanView }) {
 
 /** What else comes with the plan: the views, the group chats and the records it starts. */
 function Brings({ view }: { view: PlanView }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const rows = [
     { title: t("botEditor.comes.views"), names: view.views.map(({ name }) => name) },
     { title: t("plan.brings.groups"), names: view.groups.map(({ name }) => name) },
@@ -366,7 +368,7 @@ function Brings({ view }: { view: PlanView }) {
   return (
     <ListGroup title={t("plan.brings.title")}>
       {rows.map(({ title, names }) => (
-        <Row key={title} wrap title={title} subtitle={names.join(", ")} />
+        <Row key={title} wrap title={title} subtitle={joinList(names, i18n.language)} />
       ))}
     </ListGroup>
   );

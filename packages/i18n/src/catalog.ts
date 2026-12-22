@@ -18,6 +18,7 @@ export {
   directionOf,
   fallbackLanguage,
   isBeta,
+  joinList,
   languages,
   matchLanguage,
   pickLanguage,

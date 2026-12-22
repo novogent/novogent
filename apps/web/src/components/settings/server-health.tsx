@@ -1,7 +1,7 @@
 import { companyMain } from "@novogent/api/schemas/bot-id";
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { SecurityAudit } from "@novogent/api/schemas/health";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScrollText } from "lucide-react";
@@ -179,7 +179,7 @@ function ConfigIssues({ home, bots }: HealthProps) {
 }
 
 function SecurityCheck({ home }: { home: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const format = useFormat();
   const queryClient = useQueryClient();
   const options = orpc.settings.securityAudit.queryOptions({ input: { home } });
@@ -267,7 +267,9 @@ function SecurityCheck({ home }: { home: string }) {
               {finding.summary ? <p className="text-ink">{finding.summary}</p> : null}
               <p>
                 {finding.fixedIn.length > 0
-                  ? t("settings.health.fixedIn", { versions: finding.fixedIn.join(", ") })
+                  ? t("settings.health.fixedIn", {
+                      versions: joinList(finding.fixedIn, i18n.language),
+                    })
                   : t("settings.health.noFix")}
               </p>
               <p className="font-mono text-caption break-all select-text">

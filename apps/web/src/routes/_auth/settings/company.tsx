@@ -1,4 +1,4 @@
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeftRight, Bot as BotIcon, ChartPie, Network, Users, Wallet } from "lucide-react";
@@ -52,14 +52,15 @@ function CompanySettingsScreen() {
  * (each named by who leads it) are named under their rows.
  */
 function Contents({ owner }: { owner: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const chart = useQuery({
     ...orpc.organization.chart.queryOptions(),
     meta: { ownErrorState: true },
   });
   const members = chart.data?.members ?? [];
-  const named = (names: string[]) => (names.length > 0 ? { subtitle: names.join(", ") } : {});
+  const named = (names: string[]) =>
+    names.length > 0 ? { subtitle: joinList(names, i18n.language) } : {};
   const people = members.filter((member) => member.kind === "person");
   const leads = (chart.data?.teams ?? []).flatMap((key) =>
     members.filter((member) => member.key === key).map((member) => member.name),

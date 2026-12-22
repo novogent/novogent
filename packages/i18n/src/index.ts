@@ -9,6 +9,7 @@ export {
   directionOf,
   fallbackLanguage,
   isBeta,
+  joinList,
   languages,
   loadEnglish,
   loadFixedT,

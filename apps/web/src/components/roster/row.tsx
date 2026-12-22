@@ -1,5 +1,5 @@
 import { keptBy, type AskNeed, type RosterFace, type RosterRow } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
@@ -110,7 +110,7 @@ export function RosterRowView({
   topics?: RowTopicsChip | null;
   ref?: Ref<HTMLDivElement>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const words = useRosterWords();
   const machine = useRosterMachine(row.id);
   const [menu, setMenu] = useState(false);
@@ -231,13 +231,14 @@ export function RosterRowView({
           data-topics-toggle={row.id}
           aria-expanded={topics.open}
           aria-controls={topics.open ? topics.listId : undefined}
-          aria-label={[
-            row.bot.name,
-            t("topics.count", { count: topics.count }),
-            topics.running > 0 ? t("topics.running", { count: topics.running }) : null,
-          ]
-            .filter(Boolean)
-            .join(", ")}
+          aria-label={joinList(
+            [
+              row.bot.name,
+              t("topics.count", { count: topics.count }),
+              topics.running > 0 ? t("topics.running", { count: topics.running }) : null,
+            ].filter((each) => each !== null),
+            i18n.language,
+          )}
           onClick={topics.onToggle}
           className={cn(
             "pressable absolute end-3 rounded-full before:absolute before:-inset-x-2 before:-inset-y-2.5 compact:before:hidden",

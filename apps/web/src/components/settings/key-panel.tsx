@@ -1,5 +1,5 @@
 import type { KeyOption } from "@novogent/api/schemas/accounts";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
@@ -28,7 +28,7 @@ export function KeyPanel({
   notHere?: string[];
   onConnected: (name: string, verified: boolean) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { home } = useModelHome();
   const [key, setKey] = useState(ways[0]?.key ?? "");
   const [value, setValue] = useState("");
@@ -145,7 +145,7 @@ export function KeyPanel({
       </Button>
       {notHere.length > 0 ? (
         <p className="px-4 text-footnote text-pretty text-ink-2">
-          {t("accounts.ways.notHere", { names: notHere.join(", ") })}
+          {t("accounts.ways.notHere", { names: joinList(notHere, i18n.language) })}
         </p>
       ) : null}
     </form>

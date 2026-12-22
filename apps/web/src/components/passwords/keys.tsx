@@ -1,5 +1,5 @@
 import { newKeyNameSchema, type BotKey } from "@novogent/api/schemas/passwords";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
 import { isDefinedError } from "@orpc/client";
@@ -109,7 +109,7 @@ export function BotKeys({ botId, name }: { botId: string; name: string }) {
 
 /** Adds a key under a name the person chooses; the Bot's commands and scripts read it by that name. */
 function AddKey({ botId, name, onAdded }: { botId: string; name: string; onAdded: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [keyName, setKeyName] = useState("");
   const [value, setValue] = useState("");
@@ -130,7 +130,10 @@ function AddKey({ botId, name, onAdded }: { botId: string; name: string; onAdded
         onAdded();
         toast(
           result.failed.length
-            ? t("passwords.keys.addedSome", { what: input.name, bots: result.failed.join(", ") })
+            ? t("passwords.keys.addedSome", {
+                what: input.name,
+                bots: joinList(result.failed, i18n.language),
+              })
             : t("passwords.keys.added", { what: input.name }),
         );
         close();

@@ -1,7 +1,7 @@
 import { writtenOut } from "@novogent/api/schemas/written-out";
 import type { TemplatePreview } from "@novogent/api/schemas/templates";
 import { profileNameFor, botNameFromFile } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { BOT_HUES, DEFAULT_BOT_HUE } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
@@ -126,7 +126,7 @@ function FromLinkScreen() {
 }
 
 function Review({ link, template }: { link: string; template: TemplatePreview }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { roster } = useShell();
@@ -287,7 +287,9 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
                 ) : null}
                 {routine.skills.length > 0 ? (
                   <p className="text-caption break-words text-ink-2">
-                    {t("botEditor.fromLink.routineSkills", { skills: routine.skills.join(", ") })}
+                    {t("botEditor.fromLink.routineSkills", {
+                      skills: joinList(routine.skills, i18n.language),
+                    })}
                   </p>
                 ) : null}
                 {routine.prompt ? (
@@ -308,7 +310,7 @@ function Review({ link, template }: { link: string; template: TemplatePreview })
 
       {template.leftOut.length > 0 ? (
         <p data-template-left-out className="px-4 text-footnote text-pretty text-ink-2">
-          {t("botEditor.fromLink.leftOut", { items: template.leftOut.join(", ") })}
+          {t("botEditor.fromLink.leftOut", { items: joinList(template.leftOut, i18n.language) })}
         </p>
       ) : null}
 

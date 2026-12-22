@@ -1,4 +1,4 @@
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { useNavigate } from "@tanstack/react-router";
 import { AlarmClock, ListTodo, MessageSquarePlus, PanelRight, Plus, Users } from "lucide-react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
@@ -45,7 +45,7 @@ export function ChatBar({
   topic: string | null;
   onPanel: (tab: PanelTab) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { giveTask } = useShell();
   const { may } = useBotRights(botId);
@@ -96,11 +96,14 @@ export function ChatBar({
           ) : null}
           <Item
             item="topics"
-            label={[
-              t("topics.label"),
-              ...(count > 0 ? [t("topics.count", { count })] : []),
-              ...(running > 0 ? [t("topics.running", { count: running })] : []),
-            ].join(", ")}
+            label={joinList(
+              [
+                t("topics.label"),
+                ...(count > 0 ? [t("topics.count", { count })] : []),
+                ...(running > 0 ? [t("topics.running", { count: running })] : []),
+              ],
+              i18n.language,
+            )}
             current={openId !== null}
             opens
             onPress={() => setSheet(true)}

@@ -1,6 +1,6 @@
 import type { RoleView } from "@novogent/api/schemas/plans";
 import { describeWhen, readableName } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Switch } from "@novogent/ui/components/switch";
 import { AlarmClock, BookOpen, ClipboardList, KeyRound, LayoutTemplate } from "lucide-react";
 
@@ -29,7 +29,7 @@ export function ComesWith({
   kept: KeptParts;
   onKept: (kept: KeptParts) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { words } = useRoutineWords();
   const toggle = (id: string, on: boolean) => {
     const off = new Set(kept.off);
@@ -103,7 +103,10 @@ export function ComesWith({
                 </Tile>
               }
               title={t("botEditor.comes.knowHow")}
-              subtitle={skills.map(({ name }) => readableName(name)).join(", ")}
+              subtitle={joinList(
+                skills.map(({ name }) => readableName(name)),
+                i18n.language,
+              )}
             />
           ) : null}
           {views.length > 0 ? (
@@ -115,7 +118,10 @@ export function ComesWith({
                 </Tile>
               }
               title={t("botEditor.comes.views")}
-              subtitle={views.map(({ name }) => name).join(", ")}
+              subtitle={joinList(
+                views.map(({ name }) => name),
+                i18n.language,
+              )}
             />
           ) : null}
         </ListGroup>

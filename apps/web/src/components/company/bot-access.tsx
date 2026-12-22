@@ -6,7 +6,7 @@ import {
   type ChatReach,
 } from "@novogent/api/schemas/company";
 import type { OrgMember } from "@novogent/api/schemas/organization";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { SearchField } from "@novogent/ui/components/search-field";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Switch } from "@novogent/ui/components/switch";
@@ -377,7 +377,7 @@ export function AccessList({
   view: ChartView;
   onOpen: (member: OrgMember) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const access = useAccessState(true);
   const [kind, setKind] = useState<OrgMember["kind"]>("person");
   const { members } = view.chart;
@@ -386,10 +386,13 @@ export function AccessList({
   const line = (state: AccessState, member: OrgMember) => {
     if (member.kind === "person")
       return (
-        named(
-          state.grants.filter(({ userId }) => userId === member.ref).map(({ botId }) => botId),
-          "bot",
-        ).join(", ") || t("company.access.noBotYet")
+        joinList(
+          named(
+            state.grants.filter(({ userId }) => userId === member.ref).map(({ botId }) => botId),
+            "bot",
+          ),
+          i18n.language,
+        ) || t("company.access.noBotYet")
       );
     const people = named(
       state.grants.filter(({ botId }) => botId === member.ref).map(({ userId }) => userId),
@@ -400,8 +403,10 @@ export function AccessList({
       "bot",
     );
     return [
-      people.length > 0 ? people.join(", ") : t("company.access.nobodyYet"),
-      ...(to.length > 0 ? [t("company.access.writesToList", { names: to.join(", ") })] : []),
+      people.length > 0 ? joinList(people, i18n.language) : t("company.access.nobodyYet"),
+      ...(to.length > 0
+        ? [t("company.access.writesToList", { names: joinList(to, i18n.language) })]
+        : []),
     ].join(" · ");
   };
   return (

@@ -5,7 +5,7 @@ import {
   backupKeepSchema,
 } from "@novogent/api/schemas/backups";
 import { dateFormat, isZone, readerZone } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { isDefinedError } from "@orpc/client";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
@@ -50,7 +50,7 @@ function useServerTime(zone: string) {
 
 /** When backups run: any cron pattern on the server's clock, with shortcuts and its next runs. */
 export function SchedulePlace({ status }: { status: BackupStatus }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const update = useStatusUpdate();
   const time = useServerTime(status.zone);
   const [schedule, setSchedule] = useState(status.schedule);
@@ -118,7 +118,7 @@ export function SchedulePlace({ status }: { status: BackupStatus }) {
           label={t("settings.backups.schedule.label")}
           hint={
             runs.length > 0
-              ? `${where} ${t("settings.backups.schedule.next", { runs: runs.map(time).join(", ") })}`
+              ? `${where} ${t("settings.backups.schedule.next", { runs: joinList(runs.map(time), i18n.language) })}`
               : where
           }
           error={invalid ? t("settings.backups.schedule.invalid") : null}

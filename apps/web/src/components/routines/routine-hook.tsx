@@ -1,5 +1,5 @@
 import type { HookSigner, RoutineHook } from "@novogent/api/schemas/routines";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
 import { Switch } from "@novogent/ui/components/switch";
@@ -61,7 +61,7 @@ export function RoutineHookSection({
   heading: "h2" | "h3";
   headingClass: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const failureText = useFailureText();
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
@@ -135,7 +135,7 @@ export function RoutineHookSection({
           <p className="text-footnote text-ink-2">
             {t("routines.hook.signedAs", { signer: t(`routines.hook.signers.${current.signer}`) })}
             {current.events.length
-              ? ` ${t("routines.hook.events", { events: current.events.join(", ") })}`
+              ? ` ${t("routines.hook.events", { events: joinList(current.events, i18n.language) })}`
               : ""}
           </p>
           {current.on ? <ListenerNote state={hook.data.listener} botId={botId} /> : null}

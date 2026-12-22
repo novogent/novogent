@@ -8,7 +8,7 @@ import {
   botDraftFromTemplate,
   type BotDraft,
 } from "@novogent/core";
-import { useLanguage, useTranslation } from "@novogent/i18n";
+import { joinList, useLanguage, useTranslation } from "@novogent/i18n";
 import { BOT_HUES, DEFAULT_BOT_HUE } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/_auth/bots/new")({
 const CEREMONY_MS = 1000;
 
 function NewBotScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const language = useLanguage();
   const { start } = Route.useSearch();
   const navigate = useNavigate();
@@ -171,7 +171,7 @@ function NewBotScreen() {
       );
       if (!saved) return;
       if (saved.missed) {
-        const parts = saved.missed.join(", ");
+        const parts = joinList(saved.missed, i18n.language);
         toast.error(t("botEditor.missed", { name: saved.bot.name, parts }));
       }
       if (saved.look === "unavailable") {

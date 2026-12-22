@@ -1,6 +1,6 @@
 import type { MaintenanceRisk } from "@novogent/api/schemas/settings";
 import type { HermesRepairEvent } from "@novogent/api/schemas/settings";
-import { pickLanguage, useTranslation } from "@novogent/i18n";
+import { joinList, pickLanguage, useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -162,13 +162,14 @@ export function RepairProgress({ repair }: { repair: ReturnType<typeof useRepair
  * words on the cause and the repair's steps as they run.
  */
 export function MaintenanceWarning({ risk }: { risk: MaintenanceRisk }) {
-  const { t } = useTranslation();
-  const names = risk
-    .map(({ machine, bots }) => {
+  const { t, i18n } = useTranslation();
+  const names = joinList(
+    risk.map(({ machine, bots }) => {
       const name = machine ?? t("settings.unknownMachine");
-      return bots.length ? `${name} (${bots.join(", ")})` : name;
-    })
-    .join(", ");
+      return bots.length ? `${name} (${joinList(bots, i18n.language)})` : name;
+    }),
+    i18n.language,
+  );
   return (
     <p className="text-footnote text-pretty text-ink-2">
       {t("settings.maintenanceRisk", { names })}

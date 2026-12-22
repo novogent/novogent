@@ -19,7 +19,7 @@ import {
   setLevel,
   switchTopic,
 } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button, IconButton, iconButtonVariants } from "@novogent/ui/components/button";
 import { Input, Textarea } from "@novogent/ui/components/field";
 import { Segmented } from "@novogent/ui/components/segmented";
@@ -151,7 +151,7 @@ function PolicyForm({
   saved: string | null;
   onSaved: (saved: Saved | null) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const wide = useWide();
   const words = useRosterWords();
   const numbers = useNumbers();
@@ -173,7 +173,7 @@ function PolicyForm({
   const savedWords = (applied: PolicyApplied | null): string => {
     if (applied && (!applied.written || !applied.everyBot)) return t("company.policy.savedOffline");
     if (applied && applied.failed.length > 0)
-      return t("company.policy.savedPartly", { bots: applied.failed.join(", ") });
+      return t("company.policy.savedPartly", { bots: joinList(applied.failed, i18n.language) });
     return t("company.policy.saved");
   };
 

@@ -6,7 +6,7 @@ import type {
   AccessStep,
   RemoteAccess,
 } from "@novogent/api/schemas/remote-access";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Spinner } from "@novogent/ui/components/spinner";
@@ -83,7 +83,7 @@ type Phase =
  * the way up step by step, saves it and restarts with it.
  */
 function RemoteAccessScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
   const owner = access.data?.superadmin === true;
   const status = useQuery({
@@ -109,7 +109,9 @@ function RemoteAccessScreen() {
             >
               <p>{t("settings.remoteAccess.notInstalled")}</p>
               <p className="mt-1 [overflow-wrap:anywhere]">
-                {t("settings.remoteAccess.answersAt", { addresses: data.addresses.join(", ") })}
+                {t("settings.remoteAccess.answersAt", {
+                  addresses: joinList(data.addresses, i18n.language),
+                })}
               </p>
             </EmptyState>
           )
@@ -120,14 +122,14 @@ function RemoteAccessScreen() {
 }
 
 function Current({ status }: { status: Installed }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const others = status.addresses.filter((address) => address !== status.url);
   return (
     <ListGroup
       title={t("settings.remoteAccess.now")}
       footer={
         others.length > 0
-          ? t("settings.remoteAccess.alsoAt", { addresses: others.join(", ") })
+          ? t("settings.remoteAccess.alsoAt", { addresses: joinList(others, i18n.language) })
           : undefined
       }
     >

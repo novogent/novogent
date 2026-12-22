@@ -1,7 +1,7 @@
 import type { Invitation, InvitedBot } from "@novogent/api/schemas/access";
 import type { BotRights } from "@novogent/api/schemas/company";
 import { dateFormat } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { hueForBot } from "@novogent/tokens";
 import { Field, Input } from "@novogent/ui/components/field";
@@ -267,7 +267,7 @@ function InvitationRow({
   revoking: boolean;
   onRevoke: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const formatTime = useTimeFormat();
   const { rows } = useShell().roster;
   const names = invitation.bots.flatMap(
@@ -296,7 +296,7 @@ function InvitationRow({
         </p>
         {names.length > 0 ? (
           <p data-invited className="text-footnote text-pretty text-ink-2">
-            {t("invitations.gives", { names: names.join(", ") })}
+            {t("invitations.gives", { names: joinList(names, i18n.language) })}
           </p>
         ) : null}
         <p className="text-caption text-ink-2">

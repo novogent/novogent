@@ -1,6 +1,6 @@
 import type { TemplateShare, TemplateSources } from "@novogent/api/schemas/templates";
 import { dateFormat } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
 import { Switch } from "@novogent/ui/components/switch";
@@ -242,17 +242,18 @@ function OpenShares({ botId }: { botId: string }) {
     onError: () => toast.error(t("botEditor.share.stopFailed")),
   });
   const parts = (share: TemplateShare) =>
-    [
-      share.instructions ? t("botEditor.share.partInstructions") : null,
-      share.skills.length > 0
-        ? t("botEditor.share.partSkills", { count: share.skills.length })
-        : null,
-      share.routines.length > 0
-        ? t("botEditor.share.partRoutines", { count: share.routines.length })
-        : null,
-    ]
-      .filter(Boolean)
-      .join(", ");
+    joinList(
+      [
+        share.instructions ? t("botEditor.share.partInstructions") : null,
+        share.skills.length > 0
+          ? t("botEditor.share.partSkills", { count: share.skills.length })
+          : null,
+        share.routines.length > 0
+          ? t("botEditor.share.partRoutines", { count: share.routines.length })
+          : null,
+      ].filter((each) => each !== null),
+      i18n.language,
+    );
 
   if (!shares.data?.length) return null;
   return (

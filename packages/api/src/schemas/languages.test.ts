@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { directionOf, nearestLanguage } from "@novogent/i18n/languages";
+import { directionOf, joinList, nearestLanguage } from "@novogent/i18n/languages";
+
+test("a list takes the comma of the script its language is written in", () => {
+  const joined = ["tr", "ja", "zh-Hans", "ar", "am"].map((each) => joinList(["Ada", "Bora"], each));
+  assert.deepEqual(joined, ["Ada, Bora", "Ada、Bora", "Ada、Bora", "Ada، Bora", "Ada፣ Bora"]);
+});
 
 test("a person's languages find the nearest one Novogent speaks, in a script they read", () => {
   const supported = ["en", "es", "pt-BR", "zh-Hans"];

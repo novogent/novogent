@@ -1,5 +1,5 @@
 import { machineLabel, type Machine, type PairingRequest } from "@novogent/api/schemas/enrollment";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -22,7 +22,7 @@ const dot = {
 } satisfies Record<Machine["state"], string>;
 
 function PluginStatus({ machine }: { machine: Machine }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const capabilities = useQuery({
     ...orpc.capabilities.read.queryOptions({ input: { home: machine.id } }),
     staleTime: 0,
@@ -36,7 +36,7 @@ function PluginStatus({ machine }: { machine: Machine }) {
   } else if (capabilities.data.plugin) {
     parts.push(
       capabilities.data.plugin.version,
-      capabilities.data.modules.join(", ") || t("settings.machines.noModules"),
+      joinList(capabilities.data.modules, i18n.language) || t("settings.machines.noModules"),
     );
   } else {
     parts.push(t("settings.server.pluginOff"));
