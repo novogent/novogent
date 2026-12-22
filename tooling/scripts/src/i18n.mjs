@@ -4,7 +4,8 @@
  * the other languages are translated from those in batches with this command, which finds what a
  * language lacks, checks what a translator hands back and writes it to the files.
  *
- * A unit is one group of the catalog (`chat`) or one template (`templates/roles/sales`). Each unit
+ * A unit is one group of the catalog (`chat`), one template (`templates/roles/sales`) or the search
+ * words of one category of icons (`icons/finance`). Each unit
  * is a file of its own in each language, so translators of different units never touch one file.
  * `packages/i18n/sources/<language>/<unit>.json` keeps a hash of the English each text was
  * translated from, which is how a text whose English changed since is found again.
@@ -19,6 +20,9 @@ const REPOSITORY = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const I18N = "packages/i18n";
 const LOCALES = `${I18N}/src/locales`;
 const TEMPLATES = "templates";
+const ICONS = "icons";
+const ICON_CATEGORIES = `${I18N}/src/icon-categories.ts`;
+const ICON_WORDS = `${I18N}/src/icon-words`;
 const PLURAL = /_(zero|one|two|few|many|other)$/;
 
 const USAGE = `Usage:
@@ -142,20 +146,35 @@ export function workspaceAt(root = REPOSITORY) {
             .filter((unit) => existsSync(at(`${unit}/locales/en.json`)))
         : [],
     ),
+    ...all(text(ICON_CATEGORIES) ?? "", /^    id: "([\w-]+)",$/gm).map((id) => `${ICONS}/${id}`),
   ];
   const isTemplate = (unit) => unit.startsWith(`${TEMPLATES}/`);
-  const fileOf = (language, unit) =>
-    isTemplate(unit) ? `${unit}/locales/${language}.json` : `${LOCALES}/${language}/${unit}.ts`;
+  const isIcons = (unit) => unit.startsWith(`${ICONS}/`);
+  const nameOf = (unit) => (isIcons(unit) ? unit.slice(ICONS.length + 1) : unit);
+  const fileOf = (language, unit) => {
+    if (isTemplate(unit)) return `${unit}/locales/${language}.json`;
+    return `${isIcons(unit) ? ICON_WORDS : LOCALES}/${language}/${nameOf(unit)}.ts`;
+  };
   const ledgerOf = (language, unit) => `${I18N}/sources/${language}/${unit}.json`;
 
+  /** A category's name and words, which English and Turkish keep side by side in one file. */
+  async function iconTexts(language, unit) {
+    const url = pathToFileURL(at(ICON_CATEGORIES)).href;
+    const { iconCategories } = await import(`${url}?${hashOf(text(ICON_CATEGORIES))}`);
+    const { name, icons } = iconCategories.find(({ id }) => id === nameOf(unit));
+    const words = Object.entries(icons).map(([icon, each]) => [icon, each[language]]);
+    return flat({ name: name[language], icons: Object.fromEntries(words) });
+  }
+
   async function textsOf(language, unit) {
+    if (isIcons(unit) && sources.includes(language)) return iconTexts(language, unit);
     const file = fileOf(language, unit);
     const content = text(file);
     if (content === null) return new Map();
     if (isTemplate(unit)) return flat(JSON.parse(content));
     // The hash keeps Node from answering a file it read before with its old words.
     const module = await import(`${pathToFileURL(at(file)).href}?${hashOf(content)}`);
-    return flat(module[camel(unit)]);
+    return flat(module[camel(nameOf(unit))]);
   }
 
   /** What a unit holds in English and in `language`, entry by entry. */
@@ -197,7 +216,7 @@ export function workspaceAt(root = REPOSITORY) {
       file,
       isTemplate(unit)
         ? `${tree}\n`
-        : `import type { Translated } from "../../translation";\n\nexport const ${camel(unit)}: Translated = ${tree};\n`,
+        : `import type { Translated } from "../../translation";\n\nexport const ${camel(nameOf(unit))}: Translated = ${tree};\n`,
     );
     const kept = [...english.keys()].filter((key) => own.has(key) && ledger[key]);
     const ledgerFile = ledgerOf(language, unit);
@@ -217,6 +236,19 @@ export function workspaceAt(root = REPOSITORY) {
     save(
       file,
       `${joined.map((unit) => `import { ${camel(unit)} } from "./${unit}";`).join("\n")}\n\nexport const ${constantOf(language)} = {\n${joined.map((unit) => `  ${camel(unit)},`).join("\n")}\n};\n`,
+    );
+    return file;
+  }
+
+  /** Joins the icon words of a language under their category ids. */
+  function writeIconIndex(language) {
+    const joined = units()
+      .filter((unit) => isIcons(unit) && existsSync(at(fileOf(language, unit))))
+      .map(nameOf);
+    const file = `${ICON_WORDS}/${language}/index.ts`;
+    save(
+      file,
+      `import type { Translated } from "../../translation";\n\n${joined.map((id) => `import { ${camel(id)} } from "./${id}";`).join("\n")}\n\nexport const iconWords: Record<string, Translated> = {\n${joined.map((id) => `  "${id}": ${camel(id)},`).join("\n")}\n};\n`,
     );
     return file;
   }
@@ -314,6 +346,7 @@ export function workspaceAt(root = REPOSITORY) {
       const files = stored.flatMap(({ unit, english, own, ledger }) =>
         writeUnit(language, unit, english, own, ledger),
       );
+      if (stored.some(({ unit }) => isIcons(unit))) files.push(writeIconIndex(language));
       return [...files, writeIndex(language)];
     },
 
@@ -376,10 +409,23 @@ export function workspaceAt(root = REPOSITORY) {
         /(const avatarWords[^{]*\{[\s\S]*?)(\n\};)/,
         (_, head, end) => `${head}\n${lines("/avatar", "avatar").trimEnd()}${end}`,
       );
+      if (text(ICON_CATEGORIES) !== null) {
+        files.push(ICON_CATEGORIES);
+        const loaders = wanted.map(
+          (language) =>
+            `  "${language}": () => import("./icon-words/${language}").then((module) => module.iconWords),\n`,
+        );
+        replaced(
+          ICON_CATEGORIES,
+          /(const iconWords[^{]*\{[\s\S]*?)\n?\};/,
+          (_, head) => `${head}\n${loaders.join("")}};`,
+        );
+      }
       for (const language of wanted) {
         for (const unit of units().filter((each) => !isTemplate(each)))
           files.push(...writeUnit(language, unit, new Map(), new Map(), {}));
         files.push(writeIndex(language));
+        if (text(ICON_CATEGORIES) !== null) files.push(writeIconIndex(language));
       }
       return files;
     },

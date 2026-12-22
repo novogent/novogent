@@ -1,13 +1,17 @@
 // Categories and English words: see THIRD_PARTY_NOTICES.md "Icon categories and search words".
-import type { Language } from "./catalog";
+import type { Language, SourceLanguage } from "./languages";
+import type { Translated } from "./translation";
 
 /** Icons of one subject, by their Lucide names. */
 export interface IconCategory {
   id: string;
-  name: Record<Language, string>;
+  name: Record<SourceLanguage, string>;
   /** Each icon's name first, then the other words that find it. */
-  icons: Record<string, Record<Language, string>>;
+  icons: Record<string, Record<SourceLanguage, string>>;
 }
+
+/** The words of the translated languages, by category; `pnpm i18n` writes them. */
+export const iconWords: Partial<Record<Language, () => Promise<Record<string, Translated>>>> = {};
 
 /**
  * Every icon a person can choose, each in one category. Only the server reads it and sends the
