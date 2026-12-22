@@ -111,6 +111,19 @@ export const hookPortFor = (port: number): number => port + 4;
 /** The workspace folder a new installation offers: `~/Novogent`. */
 export const defaultWorkspace = (): string => join(homedir(), "Novogent");
 
+/** macOS allows 104 bytes for a socket's path and Linux 108, the closing zero included. */
+const SOCKET_PATH_MAX = 103;
+
+/**
+ * The Unix socket a tunnel reaches this installation's server through. It stands in the owner's
+ * private folder, so no other account can answer on it while the server is down, as one could on
+ * the port. Null where the tunnel must use the port: Windows, or a home with a longer path.
+ */
+export function serverSocket(layout: Layout): string | null {
+  const path = join(layout.home, "server.sock");
+  return process.platform === "win32" || Buffer.byteLength(path) > SOCKET_PATH_MAX ? null : path;
+}
+
 /** The parts of a `novogent` package the server and Hermes read. */
 export function packageParts(root: string) {
   return {

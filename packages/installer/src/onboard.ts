@@ -23,14 +23,16 @@ import {
   type ServiceManager,
   type SystemReport,
 } from "./detect/system";
-import { waitForServer, waitsForOwner } from "./finish";
+import { answersOn, waitForServer, waitsForOwner } from "./finish";
 import { assertCompanyPath, DEFAULT_PORT, defaultWorkspace, layoutOf, type Layout } from "./layout";
+import { installTunnel, stopServer, tunnelNeedsPort } from "./listening";
 import { homeLines, hermesLines, systemLines } from "./report";
 import { writeServerEnv } from "./server-env";
 import { run } from "./run";
 import {
   ensureOwnerCode,
   readState,
+  securePrivate,
   writeState,
   type HermesChoice,
   type InstallState,
@@ -260,7 +262,7 @@ async function chooseWorkspace(ui: Ui, flags: OnboardFlags, previous?: string): 
   assertCompanyPath(folder);
   const repository = insideGitRepository(folder);
   if (repository) ui.warn(t("workspace.inRepository", { repository }));
-  mkdirSync(folder, { recursive: true });
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
   return folder;
 }
 
@@ -272,7 +274,7 @@ async function ownServerOn(
 ): Promise<boolean> {
   const services = servicesFor(manager);
   if (services && !(await services.status("server", layout)).running) return false;
-  return (await waitForServer(port, 3_000)) !== null;
+  return answersOn(port);
 }
 
 async function choosePort(
@@ -339,9 +341,12 @@ async function installServices(
   await ui.task(
     t("service.installing"),
     async () => {
+      // The earlier connector may need the port the server leaves now.
+      if (previousConnector && (await services.status("tunnel", layout)).installed)
+        await services.stop("tunnel", layout);
+      await stopServer(services, layout);
       await services.install(serverService(layout));
-      if (plan.connector)
-        await services.install({ part: "tunnel", command: plan.connector, layout });
+      if (plan.connector) await installTunnel(services, layout, plan.access, plan.connector);
       else if (previousConnector) await services.uninstall("tunnel", layout);
     },
     () => t("service.installed", { manager: services.manager }),
@@ -349,8 +354,9 @@ async function installServices(
   await ui.task(
     t("service.starting"),
     async () => {
-      await services.restart("server", layout);
-      if (plan.connector) await services.restart("tunnel", layout);
+      await services.start("server", layout);
+      if (plan.connector && !tunnelNeedsPort(layout, plan.access))
+        await services.restart("tunnel", layout);
     },
     () => t("service.started"),
   );
@@ -371,6 +377,8 @@ export async function onboard(ui: Ui, flags: OnboardFlags): Promise<OnboardResul
 
     const system = await checkSystem(ui);
     const hermes = await settleHermes(ui, flags);
+    // Before the first file goes in: it can hold a key.
+    securePrivate(layout);
     const node = await settleNode(ui, layout, hermes.bin);
     const choice = await chooseHome(ui, flags, layout, hermes, previous?.hermes);
     const workspace = await chooseWorkspace(ui, flags, previous?.workspace);
@@ -448,7 +456,7 @@ export async function onboard(ui: Ui, flags: OnboardFlags): Promise<OnboardResul
       );
       const version = await ui.task(
         t("health.waiting"),
-        () => waitForServer(port),
+        () => waitForServer(layout, port),
         (answer) => (answer === null ? t("health.timeout") : t("health.up", { version: answer })),
       );
       if (version === null) {

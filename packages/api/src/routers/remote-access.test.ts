@@ -115,6 +115,11 @@ test("the owner switches an installation to an own domain and learns where it an
     context: context(session, home),
   });
   assert.equal(status.installed && status.kind, "local");
+  const socket = join(home, "server.sock");
+  assert.equal(
+    status.installed && status.socket,
+    process.platform === "win32" || Buffer.byteLength(socket) > 103 ? null : socket,
+  );
 
   const seen = await events(
     await call(
@@ -145,6 +150,12 @@ test("a malformed address ends the change unsaved, and a server without the inst
     ),
   );
   assert.deepEqual(failed, [{ type: "failed", problem: "hostname" }]);
+  // What a card sends when a Bot asks for a token beside a way of access that takes none.
+  const typed = { kind: "lan", token: randomBytes(12).toString("hex") } as const;
+  await assert.rejects(
+    call(appRouter.remoteAccess.change, typed, { context: context(session, home) }),
+    (error: unknown) => error instanceof ORPCError && error.code === "BAD_REQUEST",
+  );
   assert.doesNotMatch(readFileSync(join(home, "novogent.env"), "utf8"), /NOVOGENT_URL/);
 
   assert.deepEqual(

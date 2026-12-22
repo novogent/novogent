@@ -13,6 +13,7 @@ import { join } from "node:path";
 
 import {
   backupFiles,
+  KEEP_FREE_BYTES,
   lastRestore,
   restoreWay,
   runningRestore,
@@ -162,9 +163,6 @@ function held(home: string, id: string): { size: number; part: string } {
     throw new ORPCError("NOT_FOUND", { message: "No such upload." });
   return { size: upload.size, part: partOf(home, id) };
 }
-
-/** What an upload leaves free on the disk, so the database and the Bots still write while it lands. */
-const KEEP_FREE_BYTES = 1024 ** 3;
 
 /** Starts an upload of `size` bytes; an earlier upload, whole or not, is dropped for it. */
 export async function startUpload(home: string, size: number): Promise<BackupUpload> {

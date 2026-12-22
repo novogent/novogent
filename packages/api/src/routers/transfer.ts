@@ -12,7 +12,9 @@ import {
   SettingsNeedMapping,
 } from "../company/transfer";
 import { signedInOwnerProcedure, superadminProcedure } from "../index";
+import { hookSecretsLeft } from "../routines/hook-secrets";
 import { POLICY_MAX_CHARS } from "../schemas/company";
+import { routineRefSchema } from "../schemas/routines";
 import {
   setOwnerInputSchema,
   SETTINGS_FILE_MAX_BYTES,
@@ -84,11 +86,14 @@ export const transferRouter = {
 
   /**
    * Makes a person with an account an owner of the installation, or a member again; an owner may
-   * step down too, while another owner remains. The change log's undo puts either back.
+   * step down too, while another owner remains. The change log's undo puts either back. `webhooks`
+   * is what `webhooksLeft` answers after it.
    */
   setOwner: signedInOwnerProcedure
     .input(setOwnerInputSchema)
-    .output(z.object({ userId: z.string(), owner: z.boolean() }))
+    .output(
+      z.object({ userId: z.string(), owner: z.boolean(), webhooks: z.array(routineRefSchema) }),
+    )
     .errors({ NOT_FOUND: {}, UNCHANGED: { status: 409 }, LAST_OWNER: { status: 409 } })
     .handler(async ({ context, input, errors }) => {
       const actor = context.actor;
@@ -103,6 +108,15 @@ export const transferRouter = {
           throw error;
         });
       accessChanged(context.db);
-      return input;
+      return { ...input, webhooks: await hookSecretsLeft(context.db) };
     }),
+
+  /**
+   * The routines somebody who is no owner any more can still start from outside, because they know
+   * the webhook's secret: it holds until `routines.saveHook` makes a new one. The undo of a
+   * promotion leaves such routines too, so the list is read and not only answered by `setOwner`.
+   */
+  webhooksLeft: superadminProcedure
+    .output(z.array(routineRefSchema))
+    .handler(({ context }) => hookSecretsLeft(context.db)),
 };

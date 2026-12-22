@@ -10,7 +10,9 @@ import {
   type AccessRun,
 } from "./access";
 import { detectTailscale, lanAddresses, type TailscaleReport } from "./detect/network";
-import { layoutOf, serviceHome, type Layout } from "./layout";
+import { listeningPort } from "./finish";
+import { layoutOf, serverSocket, serviceHome, type Layout } from "./layout";
+import { installTunnel, tunnelNeedsPort } from "./listening";
 import { trustedOrigins, writeAccessEnv } from "./server-env";
 import { readInstallation, writeState, type Access, type InstallState } from "./state";
 import { originCert } from "./steps/cloudflare";
@@ -38,7 +40,8 @@ const hasConnector = (access: Access) =>
 
 /**
  * Makes `plan` the installation's way of access: the server's settings, the installer's record and
- * the tunnel's service, which starts now. The server takes the change at its next start.
+ * the tunnel's service, which starts now unless it needs the port of a server that is down. The
+ * server takes the change at its next start.
  */
 export async function commitAccess(
   layout: Layout,
@@ -51,8 +54,12 @@ export async function commitAccess(
   const services = servicesFor(state.service);
   if (services) {
     if (plan.connector) {
-      await services.install({ part: "tunnel", command: plan.connector, layout });
-      await services.restart("tunnel", layout);
+      await installTunnel(services, layout, plan.access, plan.connector);
+      if (
+        !tunnelNeedsPort(layout, plan.access) ||
+        (await listeningPort(serviceHome(layout.home))) !== null
+      )
+        await services.restart("tunnel", layout);
     } else if (hasConnector(state.access)) await services.uninstall("tunnel", layout);
   }
   if (state.access.kind !== plan.access.kind) await releaseAccess(state.access);
@@ -65,6 +72,8 @@ export interface AccessOverview {
   /** The address people open. */
   url: string;
   port: number;
+  /** The Unix socket a tunnel reaches the server through; null where it uses the port. */
+  socket: string | null;
   /** A service runs the server, so it restarts with a change by itself. */
   restarts: boolean;
   /** The address the local network would open, or null when the machine has none. */
@@ -84,6 +93,7 @@ export async function readAccess(home: string): Promise<AccessOverview | null> {
     access: state.access,
     url: workspaceAddress(layout, state),
     port: state.port,
+    socket: serverSocket(layout),
     restarts: servicesFor(state.service) !== null,
     lan: lan ? `http://${lan.address}:${state.port}` : null,
     tailscale: await detectTailscale(),

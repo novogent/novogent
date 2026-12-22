@@ -1,11 +1,19 @@
 import { spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
 import { z } from "zod";
 
-import type { Layout } from "../layout";
+import { serverSocket, type Layout } from "../layout";
 import { run, which } from "../run";
 import type { Ui } from "../ui";
 
@@ -38,7 +46,7 @@ export async function downloadCloudflared(layout: Layout): Promise<string> {
   const { name, archive } = assetName();
   const response = await fetch(`${RELEASES}/${name}`, { signal: AbortSignal.timeout(180_000) });
   if (!response.ok) throw new Error(`${RELEASES}/${name} answered ${response.status}`);
-  mkdirSync(layout.bin, { recursive: true });
+  mkdirSync(layout.bin, { recursive: true, mode: 0o700 });
   const bytes = Buffer.from(await response.arrayBuffer());
   const target = ownBinary(layout);
   if (archive) {
@@ -163,28 +171,30 @@ export async function routeDns(bin: string, id: string, hostname: string, overwr
   ]);
 }
 
-/** The connector's settings: the hostname goes to the server on loopback, anything else is a 404. */
+/**
+ * The connector's settings: the hostname goes to the server, through its private socket where it has
+ * one, and anything else is a 404. False when the file already said so.
+ */
 export function writeTunnelConfig(
   layout: Layout,
   id: string,
   hostname: string,
   port: number,
-): string {
+): boolean {
   const files = tunnelFiles(layout);
-  writeFileSync(
-    files.config,
-    [
-      `tunnel: ${id}`,
-      `credentials-file: ${JSON.stringify(files.credentials)}`,
-      "ingress:",
-      `  - hostname: ${JSON.stringify(hostname)}`,
-      `    service: http://127.0.0.1:${port}`,
-      "  - service: http_status:404",
-      "",
-    ].join("\n"),
-    { mode: 0o600 },
-  );
-  return files.config;
+  const socket = serverSocket(layout);
+  const text = [
+    `tunnel: ${id}`,
+    `credentials-file: ${JSON.stringify(files.credentials)}`,
+    "ingress:",
+    `  - hostname: ${JSON.stringify(hostname)}`,
+    `    service: ${JSON.stringify(socket ? `unix:${socket}` : `http://127.0.0.1:${port}`)}`,
+    "  - service: http_status:404",
+    "",
+  ].join("\n");
+  if (existsSync(files.config) && readFileSync(files.config, "utf8") === text) return false;
+  writeFileSync(files.config, text, { mode: 0o600 });
+  return true;
 }
 
 /** Keeps a dashboard tunnel's token owner-only; the service reads it with `--token-file`. */
@@ -195,48 +205,60 @@ export function writeToken(layout: Layout, token: string): string {
   return file;
 }
 
-/** The connector's command line for its service, by kind of tunnel. */
+/**
+ * The connector's command line for its service, by kind of tunnel. Told to stop, it takes no new
+ * request and lets go of the open ones in a second instead of thirty: the server stops with it.
+ */
 export function connectorCommand(
   bin: string,
   layout: Layout,
   tunnel: "config" | "token",
 ): string[] {
-  const base = [bin, "tunnel", "--no-autoupdate"];
+  const base = [bin, "tunnel", "--no-autoupdate", "--grace-period", "1s"];
   if (tunnel === "config") return [...base, "--config", tunnelFiles(layout).config, "run"];
   return [...base, "run", "--token-file", tunnelFiles(layout).token];
 }
 
+// The address cloudflared prints on its own output. Its metrics port says it too, but any account
+// of this computer can hold that port first and name an origin the server would then trust.
+const QUICK_ADDRESS = /https:\/\/([a-z0-9-]+\.trycloudflare\.com)[\s|]/;
+
 /**
  * Starts a temporary tunnel with no Cloudflare account (`trycloudflare.com`) and resolves its
  * address once Cloudflare assigned one. Its address changes on every start: for a first try only.
+ * It leads to a loopback `port`, because cloudflared opens a temporary tunnel only with `--url`.
  */
-export async function startQuickTunnel(bin: string, port: number, metricsPort: number) {
-  const child = spawn(
-    bin,
-    [
-      "tunnel",
-      "--no-autoupdate",
-      "--url",
-      `http://127.0.0.1:${port}`,
-      "--metrics",
-      `127.0.0.1:${metricsPort}`,
-    ],
-    { stdio: "ignore" },
+export async function startQuickTunnel(bin: string, port: number) {
+  const child = spawn(bin, ["tunnel", "--no-autoupdate", "--url", `http://127.0.0.1:${port}`], {
+    stdio: ["ignore", "ignore", "pipe"],
+    windowsHide: true,
+  });
+  const address = Promise.withResolvers<string>();
+  const ended = new Promise<void>((done) => {
+    const end = (why: string) => {
+      address.reject(new Error(why));
+      done();
+    };
+    child.once("error", (error) => end(error.message));
+    child.once("close", (code) => end(`cloudflared exited with ${code ?? "a signal"}`));
+  });
+  let output = "";
+  // Read on after the address too: cloudflared stops when nobody takes its log.
+  child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+    if (output.length < 64 << 10) output += chunk;
+    const hostname = QUICK_ADDRESS.exec(output)?.[1];
+    if (hostname) address.resolve(`https://${hostname}`);
+  });
+  const timer = setTimeout(
+    () => address.reject(new Error("Cloudflare gave the temporary tunnel no address in a minute")),
+    60_000,
   );
-  const deadline = Date.now() + 60_000;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) throw new Error(`cloudflared exited with ${child.exitCode}`);
-    try {
-      const answer = await fetch(`http://127.0.0.1:${metricsPort}/quicktunnel`, {
-        signal: AbortSignal.timeout(2_000),
-      });
-      const { hostname } = z.object({ hostname: z.string() }).parse(await answer.json());
-      if (hostname) return { url: `https://${hostname}`, child };
-    } catch {
-      // Not up yet.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  try {
+    return { url: await address.promise, child, ended };
+  } catch (error) {
+    child.kill();
+    throw error;
+  } finally {
+    clearTimeout(timer);
   }
-  child.kill();
-  throw new Error("Cloudflare gave the temporary tunnel no address within a minute");
 }

@@ -229,7 +229,7 @@ export const installer: Catalog["installer"] = {
       label: "Token ile Cloudflare Tunnel",
       hint: "Tüneli Cloudflare panelinde oluşturup token'ını yapıştır; burada tarayıcı gerekmez",
       steps:
-        "1. Cloudflare panelinde: Zero Trust > Networks > Tunnels > Create a tunnel (Cloudflared).\n2. Bir public hostname ekle ve servisini http://127.0.0.1:{{port}} yap\n3. Orada gösterilen kurulum komutundaki token'ı kopyala (--token sonrasındaki uzun metin).",
+        "1. Cloudflare panelinde: Zero Trust > Networks > Tunnels > Create a tunnel (Cloudflared).\n2. Bir public hostname ekle ve servis olarak şunu gir: {{service}}\n3. Orada gösterilen kurulum komutundaki token'ı kopyala (--token sonrasındaki uzun metin).",
       token: "Tünel token'ı",
       invalid: "Bu bir tünel token'ına benzemiyor.",
     },

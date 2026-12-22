@@ -17,8 +17,9 @@ x-honcho: &honcho
   image: ghcr.io/plastic-labs/honcho@sha256:eb906a2d251aa48b22347e4465b40785ea7a84e2bfd1105780416bf1f0121099 # v3.6.0
   restart: unless-stopped
   network_mode: host
+  # SCRAM proves the database to Honcho too, so another program on the port never gets the password.
   environment: &honcho-env
-    DB_CONNECTION_URI: postgresql+psycopg://honcho:${HONCHO_DB_PASSWORD}@127.0.0.1:${HONCHO_DB_PORT:-5837}/honcho
+    DB_CONNECTION_URI: postgresql+psycopg://honcho:${HONCHO_DB_PASSWORD}@127.0.0.1:${HONCHO_DB_PORT:-5837}/honcho?require_auth=scram-sha-256
     CACHE_ENABLED: "false"
     PYTHON_DOTENV_DISABLED: "1"
     HONCHO_CONFIG_TOML_DISABLED: "1"
@@ -38,8 +39,21 @@ services:
     image: pgvector/pgvector@sha256:e0b617fffc06dd37323ee99873c7a8683f19f1dce34633670262b0113ce32638 # pg15
     restart: unless-stopped
     network_mode: host
+    # The image trusts 127.0.0.1 without a password, and here that is the machine's own loopback. These
+    # rules replace the image's at every start, so a database made earlier asks for it as well.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        {
+          echo 'local all all trust'
+          echo 'host all all 127.0.0.1/32 scram-sha-256'
+        } > /etc/postgresql/pg_hba.conf && exec docker-entrypoint.sh "$$@"
+      - database
     command:
       - postgres
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
       - -c
       - listen_addresses=127.0.0.1
       - -c
@@ -73,7 +87,14 @@ services:
         - CMD
         - /app/.venv/bin/python
         - -c
-        - import os, urllib.request; urllib.request.urlopen(f"http://127.0.0.1:{os.environ.get('HONCHO_PORT', '5836')}/health", timeout=2).read()
+        # Healthy only while this container's own server holds the port, not whoever answers on it.
+        - |
+          import os, urllib.request
+          port = int(os.environ.get("HONCHO_PORT", "5836"))
+          own = [os.readlink(f"/proc/1/fd/{fd}") for fd in os.listdir("/proc/1/fd")]
+          rows = [line.split() for line in open("/proc/net/tcp")]
+          assert any(row[1] == f"0100007F:{port:04X}" and row[3] == "0A" and f"socket:[{row[9]}]" in own for row in rows)
+          urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2).read()
       interval: 5s
       timeout: 5s
       retries: 40

@@ -1,5 +1,6 @@
 import { recoveryLedger, resetRestoredTrust, checkLiveTrust } from "./ledger";
-import { closeEndedAccess } from "./restored-access";
+import { closeEndedAccess, recordClosedSenders } from "./restored-access";
+import { closeEndedSenders } from "./restored-senders";
 import {
   chmodSync,
   copyFileSync,
@@ -52,12 +53,14 @@ export interface OpenedBackup {
   /** Where it was opened, inside the installation's `backups/`; the restore removes it. */
   folder: string;
   manifest: BackupManifest;
-  machines: Map<string, Awaited<ReturnType<typeof openCompanion>>>;
+  /** The one machine's part it was opened for; a company's own restore leaves them all sealed. */
+  machine: Awaited<ReturnType<typeof openCompanion>> | null;
 }
 
 /**
  * Opens a backup with the recovery key (the key alone or the key file Settings saves), to read what
- * it holds before putting it in place.
+ * it holds before putting it in place. `only` names the enrolled machine whose part is wanted: that
+ * machine wrote it, so no other restore opens it, and bad bytes in one never cost the company its own.
  */
 export async function openBackup(
   home: string,
@@ -93,20 +96,16 @@ export async function openBackup(
       checkCapacity(dirname(hermesHomeOf(target)), join(folder, PARTS.hermes));
       checkCapacity(dirname(databaseOf(layoutOf(home))), join(folder, PARTS.database));
     }
-    const machines: OpenedBackup["machines"] = new Map();
-    for (const entry of manifest.machines) {
-      if (only && only !== entry.home.id) continue;
-      if (!manifest.primary) return invalidBackup();
-      const request = {
-        home: entry.home,
-        company: manifest.primary.id,
-        recipient: manifest.recipient,
-        generation: manifest.generation,
-      };
-      machines.set(entry.home.id, await openCompanion(folder, key, request));
-    }
-    if (only && !machines.has(only)) invalidBackup();
-    return { folder, manifest, machines };
+    if (!only) return { folder, manifest, machine: null };
+    const entry = manifest.machines.find(({ home: machine }) => machine.id === only);
+    if (!entry || !manifest.primary) return invalidBackup();
+    const machine = await openCompanion(folder, key, {
+      home: entry.home,
+      company: manifest.primary.id,
+      recipient: manifest.recipient,
+      generation: manifest.generation,
+    });
+    return { folder, manifest, machine };
   } catch {
     rmSync(folder, { recursive: true, force: true });
     throw new BackupError(
@@ -310,7 +309,9 @@ export async function restoreOpened(
     copyFileSync(part(PARTS.database), next);
     chmodSync(next, 0o600);
     resetRestoredTrust(next, manifest.primary, proofs);
-    closeEndedAccess(next, database);
+    const known = closeEndedAccess(next, database);
+    const closed = closeEndedSenders(staged, known ? hermesHome : null);
+    if (closed) recordClosedSenders(next, closed);
     for (const suffix of ["-wal", "-shm", "-journal"]) omit(database + suffix);
     const secret = target(layout.secret);
     copyFileSync(part(PARTS.secret), secret);

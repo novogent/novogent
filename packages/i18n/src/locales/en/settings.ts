@@ -408,6 +408,8 @@ export const settings = {
       "Cloudflare asks you to sign in first: a link shows up here, and you choose the domain and approve.",
     tokenSteps:
       "In Cloudflare’s dashboard, open Zero Trust, Networks, Tunnels and create a tunnel (Cloudflared). Add a public hostname whose service is http://127.0.0.1:{{port}}, then copy the token from the install command shown there: the long text after --token.",
+    tokenStepsSocket:
+      "In Cloudflare’s dashboard, open Zero Trust, Networks, Tunnels and create a tunnel (Cloudflared). Add a public hostname whose service is unix:{{socket}}, then copy the token from the install command shown there: the long text after --token.",
     token: "Tunnel token",
     tokenHint: "It stays on this computer, readable only by Novogent.",
     proxyUrl: "The address people open",

@@ -139,12 +139,18 @@ export function S3Place({ status }: { status: BackupStatus }) {
   );
   const set = (field: keyof typeof EMPTY) => (event: { target: { value: string } }) =>
     setTarget((now) => ({ ...now, [field]: event.target.value }));
+  // The saved secret goes only where it was given for.
+  const kept =
+    status.s3 !== null &&
+    (["endpoint", "region", "bucket", "accessKeyId"] as const).every(
+      (field) => status.s3?.[field] === target[field].trim(),
+    );
   const complete =
     target.endpoint.trim() &&
     target.region.trim() &&
     target.bucket.trim() &&
     target.accessKeyId.trim() &&
-    (secret.trim() || status.s3?.accessKeyId === target.accessKeyId.trim());
+    (secret.trim() || kept);
 
   return (
     <section aria-labelledby="backup-s3-title" className="space-y-3">
@@ -208,7 +214,7 @@ export function S3Place({ status }: { status: BackupStatus }) {
         />
         <TextInput
           label={t("settings.backups.s3.secretAccessKey")}
-          hint={status.s3 ? t("settings.backups.s3.secretKept") : undefined}
+          hint={kept ? t("settings.backups.s3.secretKept") : undefined}
           error={problem}
           type="password"
           value={secret}

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { once } from "node:events";
 import {
   mkdirSync,
   mkdtempSync,
@@ -9,6 +10,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -16,7 +18,12 @@ import { afterEach, beforeEach, test } from "node:test";
 import { createAuth, type Session } from "@novogent/auth";
 import { createInvitation } from "@novogent/auth/invitations";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import { backupFiles, makeRecoveryKey } from "@novogent/installer/backup";
+import {
+  backupFiles,
+  changeBackupSettings,
+  makeRecoveryKey,
+  readBackupSettings,
+} from "@novogent/installer/backup";
 import { call, ORPCError } from "@orpc/server";
 
 import { followBackup, runningStep, startBackup } from "../backups/job";
@@ -160,6 +167,48 @@ test("a member cannot restore, list or upload a backup, and a Bot never fills th
     undefined,
     "nothing started",
   );
+});
+
+test("a saved storage secret signs only for the place it was typed for", async (t) => {
+  const home = installation("none");
+  const owner = { context: context(await signUp(), home) };
+  const asked: string[] = [];
+  const storage = createServer((request, answer) => {
+    asked.push(request.url ?? "");
+    answer.end("<ListBucketResult></ListBucketResult>");
+  });
+  storage.listen(0, "127.0.0.1");
+  await once(storage, "listening");
+  t.after(() => storage.close());
+  const address = storage.address();
+  assert.ok(address && typeof address === "object");
+  const place = {
+    endpoint: `http://127.0.0.1:${address.port}`,
+    region: "auto",
+    bucket: "backups",
+    prefix: "",
+    accessKeyId: "novogent",
+  };
+  const secretAccessKey = randomBytes(20).toString("hex");
+  changeBackupSettings(home, (settings) => ({ ...settings, s3: { ...place, secretAccessKey } }));
+  const save = (change: Partial<typeof place>) =>
+    call(appRouter.backups.setS3, { target: { ...place, ...change, secretAccessKey: "" } }, owner);
+  for (const change of [
+    { endpoint: "https://elsewhere.example.test" },
+    { region: "eu-central-1" },
+    { bucket: "others" },
+    { accessKeyId: "another" },
+  ])
+    await assert.rejects(save(change), refused("S3_NEEDS_SECRET"));
+  assert.deepEqual(asked, [], "nothing was signed with it");
+
+  await save({ prefix: "novogent/" });
+  assert.ok(asked.length > 0);
+  assert.deepEqual(readBackupSettings(home).s3, {
+    ...place,
+    prefix: "novogent/",
+    secretAccessKey,
+  });
 });
 
 test("a key that is no recovery key is the wrong key, and a server nothing restarts says so before anything starts", async () => {

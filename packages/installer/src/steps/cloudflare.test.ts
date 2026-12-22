@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { layoutOf } from "../layout.ts";
-import { createTunnel } from "./cloudflare.ts";
+import { createTunnel, startQuickTunnel, writeTunnelConfig } from "./cloudflare.ts";
 
 // A stand-in `cloudflared` that knows one tunnel and, as the real one does, refuses to write a
 // credentials file that already exists.
@@ -42,5 +42,37 @@ test(
     assert.equal((await createTunnel(bin, layout, "novogent-example")).id, "tunnel-1");
     assert.match(readFileSync(credentials, "utf8"), /tunnel-1/);
     assert.equal(existsSync(`${credentials}.new`), false);
+
+    // The connector reaches the server through the socket in the owner's folder, not the port.
+    assert.equal(writeTunnelConfig(layout, "tunnel-1", "a.example.com", 5731), true);
+    const config = readFileSync(join(layout.tunnel, "config.yml"), "utf8");
+    assert.ok(config.includes(`service: "unix:${join(home, "server.sock")}"`), config);
+    assert.equal(writeTunnelConfig(layout, "tunnel-1", "a.example.com", 5731), false);
+  },
+);
+
+test(
+  "a temporary tunnel's address is the one cloudflared prints, and only a whole one counts",
+  { skip: process.platform === "win32" },
+  async (t) => {
+    const home = mkdtempSync(join(tmpdir(), "novogent-quick-"));
+    t.after(() => rmSync(home, { recursive: true, force: true }));
+    const bin = join(home, "cloudflared");
+    // As the real one, it opens a temporary tunnel only to an address named with --url.
+    const prints = (line: string) => {
+      writeFileSync(
+        bin,
+        `#!/bin/sh\ncase "$*" in *"--url http://127.0.0.1:5731"*) echo '${line}' >&2 ;; *) exit 1 ;; esac\n`,
+      );
+      chmodSync(bin, 0o755);
+      return startQuickTunnel(bin, 5731);
+    };
+    const { url, ended } = await prints("INF |  https://a-b.trycloudflare.com  |");
+    assert.equal(url, "https://a-b.trycloudflare.com");
+    await ended;
+    await assert.rejects(
+      prints("INF |  https://a.trycloudflare.com,https://evil.example  |"),
+      /cloudflared exited with 0/,
+    );
   },
 );

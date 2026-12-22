@@ -31,6 +31,7 @@ export {
   packageParts,
   type Layout,
 } from "./layout";
+export { abandonServer, announceServer } from "./listening";
 export {
   backupNow,
   connect,
@@ -56,6 +57,7 @@ export {
   readOwnerCode,
   readInstallation,
   readState,
+  securePrivate,
   type InstallState,
 } from "./state";
 export { readPackage } from "./steps/app";

@@ -224,9 +224,14 @@ export const backupsRouter = {
         return statusOf(home);
       }
       const saved = readBackupSettings(home).s3;
-      const secretAccessKey =
-        input.target.secretAccessKey ||
-        (saved?.accessKeyId === input.target.accessKeyId ? saved.secretAccessKey : "");
+      const { secretAccessKey: typed, ...place } = input.target;
+      // A saved secret signs only for the place it was typed for, or another address could learn it.
+      const same =
+        saved?.endpoint === place.endpoint &&
+        saved.region === place.region &&
+        saved.bucket === place.bucket &&
+        saved.accessKeyId === place.accessKeyId;
+      const secretAccessKey = typed || (same ? saved.secretAccessKey : "");
       if (!secretAccessKey) throw errors.S3_NEEDS_SECRET();
       const target = { ...input.target, secretAccessKey };
       try {

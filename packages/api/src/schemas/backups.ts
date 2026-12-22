@@ -198,8 +198,8 @@ export const backupFolderInputSchema = z.object({
 });
 
 /**
- * S3-compatible storage. An empty secret key keeps the one saved with the same access key, so the
- * app can change the bucket or prefix without asking for the secret again.
+ * S3-compatible storage. An empty secret key keeps the one saved for the same address, region,
+ * bucket and access key, so the app can change the prefix without asking for the secret again.
  */
 export const backupS3InputSchema = z.object({
   target: s3TargetSchema

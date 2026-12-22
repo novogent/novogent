@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   closeSync,
@@ -28,6 +29,8 @@ export interface ServiceSpec {
   command: string[];
   layout: Layout;
   workingDirectory?: string;
+  /** False for a tunnel only the server starts: the service manager never does by itself. */
+  autostart?: boolean;
 }
 
 export interface ServiceStatus {
@@ -123,7 +126,11 @@ const systemd: Services = {
       this.render(spec),
     );
     await must("systemctl", ["--user", "daemon-reload"]);
-    await must("systemctl", ["--user", "enable", `${serviceName(spec.part, spec.layout)}.service`]);
+    await must("systemctl", [
+      "--user",
+      spec.autostart === false ? "disable" : "enable",
+      `${serviceName(spec.part, spec.layout)}.service`,
+    ]);
   },
   start: async (part, layout) =>
     void (await must("systemctl", ["--user", "start", `${serviceName(part, layout)}.service`])),
@@ -176,8 +183,13 @@ const escapeXml = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const launchdLabel = (part: Part, layout: Layout) => `com.${serviceName(part, layout)}`;
-const launchdPlist = (part: Part, layout: Layout) =>
+const agentPlist = (part: Part, layout: Layout) =>
   join(homedir(), "Library", "LaunchAgents", `${launchdLabel(part, layout)}.plist`);
+/** launchd loads every job in LaunchAgents at sign-in, and one kept here only when it is started. */
+const heldPlist = (part: Part, layout: Layout) =>
+  join(layout.tunnel, `${launchdLabel(part, layout)}.plist`);
+const launchdPlist = (part: Part, layout: Layout) =>
+  existsSync(heldPlist(part, layout)) ? heldPlist(part, layout) : agentPlist(part, layout);
 const logFile = (part: Part, layout: Layout) => join(layout.logs, `${part}.log`);
 const domain = () => `gui/${userInfo().uid}`;
 
@@ -218,10 +230,14 @@ const launchd: Services = {
       "",
     ].join("\n"),
   async install(spec) {
+    const { part, layout } = spec;
     mkdirSync(join(homedir(), "Library", "LaunchAgents"), { recursive: true });
-    mkdirSync(spec.layout.logs, { recursive: true });
-    await bootout(spec.part, spec.layout);
-    writeFileSync(launchdPlist(spec.part, spec.layout), this.render(spec));
+    mkdirSync(layout.logs, { recursive: true, mode: 0o700 });
+    await bootout(part, layout);
+    const places = [agentPlist(part, layout), heldPlist(part, layout)];
+    const [file, other] = spec.autostart === false ? places.toReversed() : places;
+    rmSync(other!, { force: true });
+    writeFileSync(file!, this.render(spec));
   },
   start: async (part, layout) => {
     const loaded = await run("launchctl", ["print", `${domain()}/${launchdLabel(part, layout)}`]);
@@ -270,7 +286,7 @@ const schtasks: Services = {
       .map((arg) => (/\s/.test(arg) ? `"${arg}"` : arg))
       .join(" "),
   async install(spec) {
-    mkdirSync(spec.layout.logs, { recursive: true });
+    mkdirSync(spec.layout.logs, { recursive: true, mode: 0o700 });
     await must("schtasks", [
       "/Create",
       "/TN",
@@ -278,7 +294,8 @@ const schtasks: Services = {
       "/TR",
       this.render(spec),
       "/SC",
-      "ONLOGON",
+      // Windows has no task without a time: one midnight that is past never comes.
+      ...(spec.autostart === false ? ["ONCE", "/ST", "00:00"] : ["ONLOGON"]),
       "/RL",
       "LIMITED",
       "/F",
@@ -331,6 +348,20 @@ function lastLines(file: string): string[] {
   // A read that starts inside the file starts inside a line too.
   if (length < size) lines.shift();
   return lines.filter((line) => line !== "").slice(-RECENT_LINES);
+}
+
+/**
+ * Stops the tunnel within this call, for a server that leaves its port right after. The connector
+ * takes no new visitor from the moment it is told, so a slow end is not waited for.
+ */
+export function stopTunnelNow(manager: ServiceManager, layout: Layout): void {
+  const stop = {
+    systemd: ["systemctl", "--user", "stop", `${serviceName("tunnel", layout)}.service`],
+    launchd: ["launchctl", "bootout", `${domain()}/${launchdLabel("tunnel", layout)}`],
+    schtasks: ["schtasks", "/End", "/TN", taskName("tunnel", layout)],
+    none: null,
+  }[manager];
+  if (stop) spawnSync(stop[0]!, stop.slice(1), { stdio: "ignore", timeout: 3_000 });
 }
 
 export const servicesFor = (manager: ServiceManager): Services | null =>

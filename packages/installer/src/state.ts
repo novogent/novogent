@@ -1,6 +1,15 @@
 import { randomBytes } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 
 import { newOwnerCode } from "@novogent/auth/owner-code";
 import { languages } from "@novogent/i18n/languages";
@@ -82,9 +91,35 @@ export function readInstallation(layout: Layout): InstallState | null {
   return existsSync(layout.current) ? readState(layout) : null;
 }
 
+/**
+ * Creates the installation's private folders, or closes the ones an earlier version left open: no
+ * other account of this computer reads its database, keys or log.
+ */
+export function securePrivate(layout: Layout): void {
+  const data = dirname(layout.database);
+  for (const folder of [layout.home, data, layout.logs]) {
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
+    keepPrivate(folder, 0o700);
+  }
+  for (const suffix of ["", "-wal", "-shm"]) keepPrivate(`${layout.database}${suffix}`, 0o600);
+  for (const name of readdirSync(layout.logs)) keepPrivate(join(layout.logs, name), 0o600);
+}
+
+function keepPrivate(path: string, mode: number) {
+  if (process.platform === "win32") return;
+  const info = lstatSync(path, { throwIfNoEntry: false });
+  if (!info || info.isSymbolicLink() || (info.mode & 0o777) === mode) return;
+  try {
+    chmodSync(path, mode);
+  } catch (error) {
+    // A container's volume can belong to another user, who then decides who opens it.
+    if (!(error instanceof Error && "code" in error && error.code === "EPERM")) throw error;
+  }
+}
+
 /** Writes beside the target and renames, so a crash never leaves half a file. */
 export function writeAtomic(file: string, text: string, mode: number): void {
-  mkdirSync(dirname(file), { recursive: true });
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
   const temp = `${file}.${process.pid}.tmp`;
   writeFileSync(temp, text, { mode });
   renameSync(temp, file);

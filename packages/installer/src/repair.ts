@@ -2,10 +2,11 @@ import { mkdirSync } from "node:fs";
 
 import { waitForServer } from "./finish";
 import { sharedHermesWarning } from "./impact";
+import { restartServer } from "./listening";
 import { installed } from "./manage";
 import { settleHermes } from "./onboard";
 import { writeHermesEnv } from "./server-env";
-import { writeState, type HermesChoice, type InstallState } from "./state";
+import { securePrivate, writeState, type HermesChoice, type InstallState } from "./state";
 import { currentRoot } from "./steps/app";
 import { readyHome, refreshGatewayService, reportGateway } from "./steps/hermes";
 import { settleNode } from "./steps/node";
@@ -49,6 +50,7 @@ export async function repair(
       { hermesBin: state.hermes.bin, skipBrowser: true },
       sharesRuntime(home),
     );
+    securePrivate(layout);
     const node = await settleNode(ui, layout, hermes.bin);
     const choice: HermesChoice = {
       ...state.hermes,
@@ -59,7 +61,7 @@ export async function repair(
     if (choice.bin !== state.hermes.bin)
       ui.info(t("repair.moved", { from: state.hermes.bin, to: choice.bin }));
 
-    mkdirSync(state.workspace, { recursive: true });
+    mkdirSync(state.workspace, { recursive: true, mode: 0o700 });
     await readyHome(ui, choice, state.workspace, layout.current);
 
     // Novogent installs a gateway service only for the person's own home (see `onboard`); one it
@@ -100,15 +102,12 @@ export async function repair(
       if (restart || !(await services.status("server", layout)).running) {
         await ui.task(
           t("service.starting"),
-          async () => {
-            await services.install(serverService(layout));
-            await services.restart("server", layout);
-          },
+          () => restartServer(services, layout, serverService(layout)),
           () => t("service.started"),
         );
         const version = await ui.task(
           t("health.waiting"),
-          () => waitForServer(state.port),
+          () => waitForServer(layout, state.port),
           (answer) => (answer === null ? t("health.timeout") : t("health.up", { version: answer })),
         );
         if (version === null) ui.fail(t("health.failed"));

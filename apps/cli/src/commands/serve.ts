@@ -6,6 +6,8 @@ import { pathToFileURL } from "node:url";
 import { hermesRoot } from "@novogent/hermes/install";
 
 import {
+  abandonServer,
+  announceServer,
   DEFAULT_PORT,
   ensureOwnerCode,
   hookPortFor,
@@ -15,6 +17,7 @@ import {
   packageParts,
   readEnvFile,
   readState,
+  securePrivate,
   trustedOrigins,
   type Layout,
 } from "@novogent/installer";
@@ -117,8 +120,8 @@ async function ensurePlugin(layout: Layout, env: NodeJS.ProcessEnv, source: stri
 }
 
 function redirectOutput(file: string) {
-  mkdirSync(dirname(file), { recursive: true });
-  const stream = createWriteStream(file, { flags: "a" });
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  const stream = createWriteStream(file, { flags: "a", mode: 0o600 });
   const write = ((chunk: string | Uint8Array, ...rest: unknown[]) =>
     stream.write(chunk, ...(rest as []))) as typeof process.stdout.write;
   process.stdout.write = write;
@@ -129,12 +132,36 @@ function redirectOutput(file: string) {
 export async function serve(options: { home: string; log?: string }): Promise<void> {
   if (options.log) redirectOutput(options.log);
   const layout = layoutOf(options.home);
+  // While the port is not ours, nothing may send the company's visitors to it: before the start,
+  // where a server that was killed left the ways open, and after one that failed.
+  const closeRemote = () =>
+    abandonServer(layout).catch((problem: Error) =>
+      console.error(`[novogent] Remote access did not close: ${problem.message}`),
+    );
+  // A service manager's own PATH may not reach `tailscale`; the server takes this one too.
+  process.env.PATH = readEnvFile(layout.env).PATH || process.env.PATH;
+  await closeRemote();
+  try {
+    await startServer(layout);
+  } catch (error) {
+    await closeRemote();
+    throw error;
+  }
+  // The server made its database just now; the folder kept it closed until here.
+  securePrivate(layout);
+  await announceServer(layout, Number(process.env.PORT), (line) =>
+    console.error(`[novogent] ${line}`),
+  );
+}
+
+async function startServer(layout: Layout): Promise<void> {
   await recoverInstalledRestore(layout.home);
   const root = packageRoot();
   const pkg = packageParts(root);
   const env = serverEnvironment(layout, pkg, process.env);
   assertOwnHome(layout.home, env.HERMES_HOME);
-  mkdirSync(dirname(layout.database), { recursive: true });
+  // Before the server opens its files, so an installation made open is closed at its next start.
+  securePrivate(layout);
   env.BETTER_AUTH_SECRET ||= ensureSecret(layout.secret);
   if (!env.NOVOGENT_OWNER_CODE) {
     const made = !existsSync(layout.ownerCode);
@@ -143,7 +170,7 @@ export async function serve(options: { home: string; log?: string }): Promise<vo
     if (made)
       console.log(`[novogent] The first account needs the owner code in ${layout.ownerCode}`);
   }
-  mkdirSync(env.NOVOGENT_WORKSPACE as string, { recursive: true });
+  mkdirSync(env.NOVOGENT_WORKSPACE as string, { recursive: true, mode: 0o700 });
   Object.assign(process.env, env);
 
   try {

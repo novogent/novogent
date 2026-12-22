@@ -20,9 +20,8 @@ import { z } from "zod";
 import { defaultHermesHome } from "../detect/hermes";
 import { layoutOf, serviceHome, type Layout } from "../layout";
 import { readEnvFile, readInstallation, type InstallState } from "../state";
-import { backupHermes } from "../steps/hermes";
 import { dumpHoncho, honchoFiles, honchoInstalled, honchoRunning } from "../steps/honcho";
-import { sealArchive } from "./archive";
+import { dumpLeavingRoom, freeBytes, requireRoom, sealArchive } from "./archive";
 import { BackupError } from "./errors";
 import { holdRunning } from "./running";
 import { backupMissingSchema, BACKUP_NAME, type BackupMissing } from "./schemas";
@@ -39,6 +38,7 @@ import {
   linksSchema,
   pluginLinks,
   recoveryMark,
+  stageHermes,
   workspaceDigest,
   type CaptureRequest,
 } from "./snapshot";
@@ -225,13 +225,23 @@ export interface MakeOptions {
   /** Marks the backup a restore takes first, kept apart from the others. */
   label?: "before-restore";
   now?: Date;
+  /** The free bytes of the backups' disk (a test names its own). */
+  free?: () => number;
 }
+
+/** What a copy of a SQLite database can take: the file and the writes not yet folded into it. */
+const databaseBytes = (file: string) =>
+  [file, `${file}-wal`].reduce(
+    (bytes, part) => bytes + (statSync(part, { throwIfNoEntry: false })?.size ?? 0),
+    0,
+  );
 
 /**
  * Backs the whole installation up into one file encrypted to the recovery key: Hermes's own backup
  * of its home, Novogent's database and secrets, the tunnel's credentials, the company's working
  * folder, and the Honcho Novogent runs for memory with its database. A part that cannot be held
- * (Honcho stopped) is named in the result rather than stopping the backup.
+ * (Honcho stopped) is named in the result rather than stopping the backup. A disk without room for
+ * the next part stops it before that part is written, and one that fills during a dump ends the dump.
  */
 export async function makeBackup(home: string, options: MakeOptions): Promise<MadeBackup> {
   const layout = layoutOf(home);
@@ -242,6 +252,7 @@ export async function makeBackup(home: string, options: MakeOptions): Promise<Ma
   const release = holdRunning(files.running);
   const now = options.now ?? new Date();
   const staging = join(files.folder, `.staging-${process.pid}-${now.getTime()}`);
+  const { free = () => freeBytes(files.folder) } = options;
   try {
     mkdirSync(staging, { recursive: true, mode: 0o700 });
     const missing: BackupMissing[] = [];
@@ -280,24 +291,23 @@ export async function makeBackup(home: string, options: MakeOptions): Promise<Ma
         );
         item.digest = await fileDigest(file);
         checkpoints.push(async () => {
-          if (
-            options.peer?.(machine.id) !== peer ||
-            (await peer.recoveryMark(AbortSignal.timeout(120_000))) !== mark
-          )
-            invalidBackup();
+          const now = await peer.recoveryMark(AbortSignal.timeout(120_000)).catch(() => null);
+          if (now === mark && options.peer?.(machine.id) === peer) return;
+          item.digest = null;
+          rmSync(file, { force: true });
         });
       } catch {
         rmSync(file, { force: true });
       }
     }
-    if (machines.some((machine) => !machine.digest)) missing.push("machines");
 
-    const hermes = await backupHermes(choice, join(staging, PARTS.hermes));
+    const hermes = await stageHermes(choice, join(staging, PARTS.hermes), free);
     if (hermes === "failed") throw new BackupError("hermes", "hermes backup failed");
     if (hermes === "partial") missing.push("hermesFiles");
 
     options.step?.("database");
     mkdirSync(join(staging, PARTS.novogent), { mode: 0o700 });
+    requireRoom(free() - databaseBytes(databaseOf(layout)));
     try {
       await copyDatabase(databaseOf(layout), join(staging, PARTS.database));
       if (!isDeepStrictEqual(registry, recoveryLedger(join(staging, PARTS.database))))
@@ -317,16 +327,21 @@ export async function makeBackup(home: string, options: MakeOptions): Promise<Ma
       options.step?.("memory");
       mkdirSync(join(staging, PARTS.honcho), { mode: 0o700 });
       cpSync(honchoFiles(home).env, join(staging, PARTS.honchoEnv));
+      requireRoom(free());
       try {
         if (!(await honchoRunning(home))) throw new Error("Honcho is not running");
-        await dumpHoncho(home, join(staging, PARTS.honchoDump));
+        const dump = join(staging, PARTS.honchoDump);
+        await dumpLeavingRoom(dump, free, (signal) => dumpHoncho(home, dump, signal));
         honcho = true;
-      } catch {
+      } catch (error) {
+        if (error instanceof BackupError) throw error;
         missing.push("memory");
       }
     }
 
+    // A machine that changed since its part was taken loses only that part, never the company's.
     for (const verify of checkpoints) await verify();
+    if (machines.some((machine) => !machine.digest)) missing.unshift("machines");
     if (before !== (await recoveryMark(hermesHome, workspace)))
       throw new BackupError("busy", "Hermes changed while creating the recovery point");
     if (primary) await directoryProofs(hermesHome, primary);
@@ -364,6 +379,7 @@ export async function makeBackup(home: string, options: MakeOptions): Promise<Ma
         workspace,
         recipient: options.recipient,
         output: `${output}.part`,
+        free,
       });
       if (manifest.integrity.workspace !== (await workspaceDigest(workspace))) invalidBackup();
       if (existsSync(output)) throw new Error("A backup already exists at this time");

@@ -1,8 +1,8 @@
 // Builds the `novogent` package: the `novogent` command, the server, the web app, Novogent's Hermes
 // plugin, the database migrations and the ready-made templates, laid out as `src/layout.ts` reads
 // them, then packs it with npm. The package's dependencies are exactly the bare imports the server
-// bundle kept, at the versions the workspace resolved, so `npm install` brings the database's
-// native binding for whichever machine installs it.
+// bundle kept, at the versions the workspace resolved, and its shrinkwrap pins everything under
+// them, so an installation brings the reviewed packages with its own machine's native binding.
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
@@ -18,6 +18,8 @@ import {
 import { builtinModules } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { shrinkwrap } from "@novogent/installer/shrinkwrap";
 
 const cli = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = resolve(cli, "../..");
@@ -124,36 +126,40 @@ try {
   // Built outside a checkout (a source archive): the package carries no commit.
 }
 
-writeFileSync(
-  join(out, "package.json"),
-  `${JSON.stringify(
-    {
-      name: "novogent",
-      version,
-      description: "Run a company with AI employees, called Bots, on your own machine.",
-      license,
-      homepage: "https://github.com/novogent/novogent",
-      type: "module",
-      bin: { novogent: "bin/novogent.mjs" },
-      files: [
-        "bin",
-        "server",
-        "web",
-        "hermes-plugin",
-        "migrations",
-        "templates",
-        "LICENSE.md",
-        "THIRD_PARTY_NOTICES.md",
-      ],
-      engines: { node: `>=${minNode}` },
-      dependencies,
-      novogent: { workspaces: 1, commit, builtAt: new Date().toISOString() },
-    },
-    null,
-    2,
-  )}\n`,
+const manifest = {
+  name: "novogent",
+  version,
+  description: "Run a company with AI employees, called Bots, on your own machine.",
+  license,
+  homepage: "https://github.com/novogent/novogent",
+  type: "module",
+  bin: { novogent: "bin/novogent.mjs" },
+  files: [
+    "bin",
+    "server",
+    "web",
+    "hermes-plugin",
+    "migrations",
+    "templates",
+    "npm-shrinkwrap.json",
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md",
+  ],
+  engines: { node: `>=${minNode}` },
+  dependencies,
+  novogent: { workspaces: 1, commit, builtAt: new Date().toISOString() },
+};
+const pinned = shrinkwrap(
+  readFileSync(join(root, "pnpm-lock.yaml"), "utf8"),
+  "apps/server",
+  manifest,
 );
-console.log(`novogent ${version}: ${Object.keys(dependencies).length} dependencies`);
+const write = (name, data) => writeFileSync(join(out, name), `${JSON.stringify(data, null, 2)}\n`);
+write("package.json", manifest);
+write("npm-shrinkwrap.json", pinned);
+console.log(
+  `novogent ${version}: ${Object.keys(dependencies).length} dependencies, ${Object.keys(pinned.packages).length - 1} packages pinned`,
+);
 for (const [name, at] of Object.entries(dependencies)) console.log(`  ${name} ${at}`);
 
 if (!args.has("--no-pack")) {

@@ -21,6 +21,17 @@ import { readEnvFile, writeAtomic, writeEnvFile } from "../state";
 // server's Settings, Memory and `novogent onboard` both set it up here; update and uninstall follow.
 
 /**
+ * Python that succeeds only when the api container's own server holds Honcho's port and answers.
+ * The port is on the machine's loopback, where any local account can answer `/health` instead.
+ */
+const OWN_ANSWER = `import os, urllib.request
+port = int(os.environ.get("HONCHO_PORT", "5836"))
+own = [os.readlink(f"/proc/1/fd/{fd}") for fd in os.listdir("/proc/1/fd")]
+rows = [line.split() for line in open("/proc/net/tcp")]
+assert any(row[1] == f"0100007F:{port:04X}" and row[3] == "0A" and f"socket:[{row[9]}]" in own for row in rows)
+urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2).read()`;
+
+/**
  * The compose file Novogent runs Honcho with. deploy/honcho/compose.yaml is the same file for a
  * Honcho run by hand or by a platform, and a test refuses the two drifting apart.
  */
@@ -43,8 +54,9 @@ x-honcho: &honcho
   image: ghcr.io/plastic-labs/honcho@sha256:eb906a2d251aa48b22347e4465b40785ea7a84e2bfd1105780416bf1f0121099 # v3.6.0
   restart: unless-stopped
   network_mode: host
+  # SCRAM proves the database to Honcho too, so another program on the port never gets the password.
   environment: &honcho-env
-    DB_CONNECTION_URI: postgresql+psycopg://honcho:\${HONCHO_DB_PASSWORD}@127.0.0.1:\${HONCHO_DB_PORT:-5837}/honcho
+    DB_CONNECTION_URI: postgresql+psycopg://honcho:\${HONCHO_DB_PASSWORD}@127.0.0.1:\${HONCHO_DB_PORT:-5837}/honcho?require_auth=scram-sha-256
     CACHE_ENABLED: "false"
     PYTHON_DOTENV_DISABLED: "1"
     HONCHO_CONFIG_TOML_DISABLED: "1"
@@ -64,8 +76,21 @@ services:
     image: pgvector/pgvector@sha256:e0b617fffc06dd37323ee99873c7a8683f19f1dce34633670262b0113ce32638 # pg15
     restart: unless-stopped
     network_mode: host
+    # The image trusts 127.0.0.1 without a password, and here that is the machine's own loopback. These
+    # rules replace the image's at every start, so a database made earlier asks for it as well.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        {
+          echo 'local all all trust'
+          echo 'host all all 127.0.0.1/32 scram-sha-256'
+        } > /etc/postgresql/pg_hba.conf && exec docker-entrypoint.sh "$$@"
+      - database
     command:
       - postgres
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
       - -c
       - listen_addresses=127.0.0.1
       - -c
@@ -99,7 +124,9 @@ services:
         - CMD
         - /app/.venv/bin/python
         - -c
-        - import os, urllib.request; urllib.request.urlopen(f"http://127.0.0.1:{os.environ.get('HONCHO_PORT', '5836')}/health", timeout=2).read()
+        # Healthy only while this container's own server holds the port, not whoever answers on it.
+        - |
+          ${OWN_ANSWER.split("\n").join("\n          ")}
       interval: 5s
       timeout: 5s
       retries: 40
@@ -271,15 +298,21 @@ async function writeFiles(
   mkdirSync(files.folder, { recursive: true, mode: 0o700 });
   chmodSync(files.folder, 0o700);
   const kept = readEnvFile(files.env);
-  const first = !kept.HONCHO_JWT_SECRET;
   const ports = honchoPorts(serverPort);
-  if (first && !((await portFree(ports.api)) && (await portFree(ports.db))))
-    throw new HonchoError("portsBusy", `Port ${ports.api} or ${ports.db} is taken`);
+  const api = kept.HONCHO_PORT ?? String(ports.api);
+  const db = kept.HONCHO_DB_PORT ?? String(ports.db);
+  // Somebody else may have taken a port since the last run, so only our own container excuses it.
+  const running = await runningServices(project(home));
+  if (
+    (!running.includes("api") && !(await portFree(Number(api)))) ||
+    (!running.includes("database") && !(await portFree(Number(db))))
+  )
+    throw new HonchoError("portsBusy", `Port ${api} or ${db} is taken`);
   const settings: Record<string, string> = {
     HONCHO_DB_PASSWORD: kept.HONCHO_DB_PASSWORD ?? randomBytes(24).toString("base64url"),
     HONCHO_JWT_SECRET: kept.HONCHO_JWT_SECRET ?? randomBytes(32).toString("base64url"),
-    HONCHO_PORT: kept.HONCHO_PORT ?? String(ports.api),
-    HONCHO_DB_PORT: kept.HONCHO_DB_PORT ?? String(ports.db),
+    HONCHO_PORT: api,
+    HONCHO_DB_PORT: db,
     // Fixed when the database is made; a model that makes larger vectors is asked for this size.
     HONCHO_EMBEDDING_DIMENSIONS: kept.HONCHO_EMBEDDING_DIMENSIONS ?? String(HONCHO_DIMENSIONS),
     ...(model
@@ -296,18 +329,12 @@ async function writeFiles(
   return settings;
 }
 
-async function waitForHealth(url: string, timeoutMs: number): Promise<boolean> {
+/** Waits for the project's own Honcho to answer; the database is made on the first start. */
+async function waitForHealth(target: Project, timeoutMs: number): Promise<boolean> {
+  const check = ["exec", "-T", "api", "/app/.venv/bin/python", "-c", OWN_ANSWER];
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
-    try {
-      const answer = await fetch(`${url}/health`, {
-        signal: AbortSignal.timeout(3_000),
-        redirect: "error",
-      });
-      if (answer.ok) return true;
-    } catch {
-      // Not up yet: the database is made on the first start.
-    }
+    if ((await compose(target, check, 15_000)).ok) return true;
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
   return false;
@@ -343,8 +370,8 @@ export async function setUpHoncho(
   if (!started.ok) throw new HonchoError("start", "Could not start Honcho");
   setup.step?.("wait");
   const url = `http://127.0.0.1:${settings.HONCHO_PORT}`;
-  if (!(await waitForHealth(url, 5 * 60_000)))
-    throw new HonchoError("timeout", `No answer from ${url}/health`);
+  if (!(await waitForHealth(target, 5 * 60_000)))
+    throw new HonchoError("timeout", `Honcho did not answer on ${url}`);
   return { url, adminKey: honchoAdminKey(settings.HONCHO_JWT_SECRET ?? "") };
 }
 
@@ -389,7 +416,7 @@ export async function removeHoncho(home: string, purge: boolean): Promise<void> 
   if (purge) rmSync(honchoFiles(home).folder, { recursive: true, force: true });
 }
 
-/** The database tool's connection to Honcho's database, inside its own container. */
+/** The database tool's connection to Honcho's database, over the socket inside its own container. */
 function inDatabase(target: Project, tool: string, args: readonly string[]): string[] {
   const port = readEnvFile(target.files.env).HONCHO_DB_PORT ?? "5837";
   return composeArgs(target, [
@@ -397,8 +424,6 @@ function inDatabase(target: Project, tool: string, args: readonly string[]): str
     "-T",
     "database",
     tool,
-    "-h",
-    "127.0.0.1",
     "-p",
     port,
     "-U",
@@ -409,13 +434,18 @@ function inDatabase(target: Project, tool: string, args: readonly string[]): str
   ]);
 }
 
-/** Writes Honcho's database to `file` in PostgreSQL's own format, read while Honcho runs. */
-export async function dumpHoncho(home: string, file: string): Promise<void> {
+/**
+ * Writes Honcho's database to `file` in PostgreSQL's own format, read while Honcho runs. An aborted
+ * `signal` ends the Docker client and the writing; Docker may let `pg_dump` run on in the container,
+ * where it writes no file.
+ */
+export async function dumpHoncho(home: string, file: string, signal?: AbortSignal): Promise<void> {
   const dumped = await runStreaming(
     which("docker") ?? "docker",
     inDatabase(project(home), "pg_dump", ["--format=custom"]),
     { output: file },
     30 * 60_000,
+    signal,
   );
   if (!dumped.ok) throw new HonchoError("database", "Could not export Honcho's database");
 }
@@ -533,11 +563,8 @@ async function finishRestore(home: string, decision: "commit" | "rollback", expe
         const resumed = await compose(prior, ["start", ...running], 5 * 60_000);
         if (!resumed.ok)
           throw new HonchoError("start", "Could not restart the previous Honcho project");
-        if (running.includes("api")) {
-          const port = portSchema.safeParse(readEnvFile(prior.files.env).HONCHO_PORT);
-          if (!port.success || !(await waitForHealth(`http://127.0.0.1:${port.data}`, 5 * 60_000)))
-            throw new HonchoError("timeout", "The previous Honcho did not answer");
-        }
+        if (running.includes("api") && !(await waitForHealth(prior, 5 * 60_000)))
+          throw new HonchoError("timeout", "The previous Honcho did not answer");
       }
       record(home, { ...journal, phase: "staging" });
     }
@@ -606,7 +633,7 @@ export async function prepareHonchoRestore(home: string, restore: HonchoRestore)
     if (!started.ok) throw new HonchoError("start", "Could not start the new Honcho project");
     restore.step?.("wait");
     const url = `http://127.0.0.1:${settings.HONCHO_PORT}`;
-    if (!(await waitForHealth(url, 5 * 60_000)))
+    if (!(await waitForHealth(candidate, 5 * 60_000)))
       throw new HonchoError("timeout", "The new Honcho did not answer");
     record(home, { ...journal, phase: "ready" });
     return { url, commit: () => finishRestore(home, "commit", next), rollback };

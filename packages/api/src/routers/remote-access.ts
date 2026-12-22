@@ -7,7 +7,9 @@ import {
   serviceHome,
 } from "@novogent/installer/access";
 import { eventIterator } from "@orpc/server";
+import { z } from "zod";
 
+import { onOwnDevice } from "../access/own-device";
 import { superadminProcedure } from "../index";
 import {
   accessChangeEventSchema,
@@ -22,6 +24,20 @@ import {
 const STARTED_AT = new Date();
 // The restart waits this long after the change ends, so its last event reaches the person first.
 const RESTART_DELAY_MS = 1_000;
+
+const [local, lan, cloudflare, cloudflareToken, tailscale, proxy] = accessChoiceSchema.options;
+/**
+ * A way of access with only its own fields: a card that asks for a token beside a way that takes
+ * none would otherwise make that change on whatever the owner typed.
+ */
+const exactChoice = z.discriminatedUnion("kind", [
+  local.strict(),
+  lan.strict(),
+  cloudflare.strict(),
+  cloudflareToken.strict(),
+  tailscale.strict(),
+  proxy.strict(),
+]);
 
 /** Sibling address changes compete for the same hostnames and service restart. */
 const changing = new Set<string>();
@@ -125,6 +141,7 @@ export const remoteAccessRouter = {
       url: found.url,
       addresses: [found.url, ...others],
       port: found.port,
+      socket: found.socket,
       restarts: found.restarts,
       lan: found.lan,
       tailscale: found.tailscale.running
@@ -140,10 +157,12 @@ export const remoteAccessRouter = {
 
   /**
    * Sets up another way of access step by step, as `novogent connect` does, saves it and restarts
-   * the server with it. The owner's explicit choice here is the authorization ADR-013 asks for.
+   * the server with it. The owner's explicit choice on their own device is the authorization
+   * ADR-013 asks for; a Bot only opens the card that takes the tunnel's token from them.
    */
   change: superadminProcedure
-    .input(accessChoiceSchema)
+    .use(onOwnDevice("/settings/remote-access"))
+    .input(exactChoice)
     .output(eventIterator(accessChangeEventSchema))
     .handler(async function* ({ context, input, signal }) {
       yield* changeEvents(context.installation, input, signal);

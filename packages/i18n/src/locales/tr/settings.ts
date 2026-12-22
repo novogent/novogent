@@ -406,6 +406,8 @@ export const settings: Catalog["settings"] = {
       "Cloudflare önce giriş ister: burada bir bağlantı çıkar, alan adını seçip onaylarsın.",
     tokenSteps:
       "Cloudflare panelinde Zero Trust, Networks, Tunnels altından bir tünel oluştur (Cloudflared). Servisi http://127.0.0.1:{{port}} olan bir public hostname ekle, sonra orada gösterilen kurulum komutundaki token’ı kopyala: --token’dan sonraki uzun metin.",
+    tokenStepsSocket:
+      "Cloudflare panelinde Zero Trust, Networks, Tunnels altından bir tünel oluştur (Cloudflared). Servisi unix:{{socket}} olan bir public hostname ekle, sonra orada gösterilen kurulum komutundaki token’ı kopyala: --token’dan sonraki uzun metin.",
     token: "Tünel token’ı",
     tokenHint: "Bu bilgisayarda kalır, yalnız Novogent okuyabilir.",
     proxyUrl: "İnsanların açacağı adres",

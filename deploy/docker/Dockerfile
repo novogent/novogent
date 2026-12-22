@@ -21,8 +21,13 @@ RUN pnpm novogent:pack && mv apps/cli/dist/novogent-*.tgz /novogent.tgz
 FROM ${HERMES_IMAGE}
 USER root
 COPY --from=build /novogent.tgz /tmp/novogent.tgz
-# npm installs the database's native binding for this image's platform.
-RUN npm install --prefix /opt/novogent --omit=dev --no-audit --no-fund /tmp/novogent.tgz && \
+# npm ci brings exactly the packages the package's shrinkwrap pins, for this image's platform, and
+# runs none of their scripts.
+RUN mkdir -p /opt/novogent/node_modules/novogent && \
+    tar -xzf /tmp/novogent.tgz -C /opt/novogent/node_modules/novogent \
+      --strip-components=1 --no-same-owner && \
+    npm ci --prefix /opt/novogent/node_modules/novogent --omit=dev --ignore-scripts \
+      --no-audit --no-fund && \
     ln -s /opt/novogent/node_modules/novogent/bin/novogent.mjs /usr/local/bin/novogent && \
     rm /tmp/novogent.tgz && npm cache clean --force
 # Not /opt/data/novogent: that folder is the company's, shared with the Bots through the plugin.

@@ -1,9 +1,15 @@
 import { listenForBackup, serverBackup } from "./handoff.ts";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { pipeline } from "node:stream/promises";
 import { HermesHub, profileDirectory } from "@novogent/hermes";
 import { recoveryLedger } from "./ledger.ts";
-import { recoveryMark, companionMark, captureCompanion, companionFile } from "./snapshot.ts";
+import {
+  recoveryMark,
+  companionMark,
+  captureCompanion,
+  companionFile,
+  stageHermes,
+} from "./snapshot.ts";
 import { restoreCompanion } from "./replacement.ts";
 import assert from "node:assert/strict";
 import {
@@ -25,7 +31,7 @@ import {
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 
@@ -33,7 +39,7 @@ import { createTestDatabase } from "@novogent/db/testing";
 
 import { layoutOf } from "../layout.ts";
 import { readBackupSettings, changeBackupSettings } from "./settings.ts";
-import { sealArchive } from "./archive.ts";
+import { KEEP_FREE_BYTES, sealArchive } from "./archive.ts";
 import { PARTS, makeBackup, sidecarOf, type BackupPeer } from "./make.ts";
 import { BackupError } from "./errors.ts";
 import { makeRecoveryKey } from "./keys.ts";
@@ -42,6 +48,7 @@ import { lastRestore, restorableBackups, runRestore, startRestore } from "./rest
 import { beyondKeep, runBackup } from "./run-backup.ts";
 import { checkS3, downloadFromS3, listS3, S3Error, uploadToS3, deleteFromS3 } from "./s3.ts";
 import { writeState } from "../state.ts";
+import { honchoFiles } from "../steps/honcho.ts";
 
 // A stand-in for `hermes`: its backup is the home's config.yaml, which its import puts back, so a
 // restore elsewhere shows whether the old home's paths were moved to the new one. It notes each
@@ -222,6 +229,33 @@ esac
   const made = await makeBackup(main.home, { recipient, peer });
   assert.deepEqual(made.manifest.missing, []);
   assert.equal(readFileSync(sidecarOf(made.file), "utf8").includes(installationId), false);
+  // A machine that sends anything but its part, or changes after it, costs only that part.
+  let marks = 0;
+  const hostile = (mark: () => string): BackupPeer => ({
+    recoveryMark: () => Promise.resolve(mark()),
+    capture: async (_request, file) => writeFileSync(file, randomBytes(512)),
+  });
+  const backupWith = (machine: BackupPeer, at: number) =>
+    makeBackup(main.home, {
+      recipient,
+      now: new Date(at),
+      peer: (id) => (id === installationId ? machine : undefined),
+    });
+  const junk = await backupWith(
+    hostile(() => "same"),
+    2000,
+  );
+  assert.deepEqual(junk.manifest.missing, []);
+  const kept = await openBackup(target.home, junk.file, key);
+  assert.equal(companyIn(join(kept.folder, PARTS.database)), "owner");
+  rmSync(kept.folder, { recursive: true });
+  await assert.rejects(openBackup(target.home, junk.file, key, installationId), BackupError);
+  const changing = await backupWith(
+    hostile(() => String(marks++)),
+    3000,
+  );
+  assert.deepEqual(changing.manifest.missing, ["machines"]);
+
   const open = () => openBackup(target.home, made.file, key);
   const damaged = await open();
   writeFileSync(join(damaged.folder, companionFile(installationId)), "changed");
@@ -436,6 +470,94 @@ test("a backup opens only with its recovery key and restores on another computer
     join(target.layout.current, "hermes-plugin"),
   );
   assert.ok(!existsSync(opened.folder));
+});
+
+test("a backup the disk has no room for stops before the part that does not fit is written", async (t) => {
+  const { root, home, hermes, layout } = installation(t, "full");
+  const { recipient } = await makeRecoveryKey();
+  writeFileSync(
+    join(root, "hermes-bin"),
+    FAKE_HERMES.replace("backup)", `backup) echo ran >> "$HERMES_HOME/../backup-calls";`),
+  );
+  mkdirSync(join(hermes, "backups"));
+  writeFileSync(join(hermes, "backups", "old.zip"), Buffer.alloc(8 << 20));
+  writeFileSync(join(hermes, "profiles", "bora", "long.log"), Buffer.alloc(2 << 20));
+  const ran = join(root, "backup-calls");
+  const noRoom = { name: "BackupError", problem: "archive" };
+  const withRoom = (bytes: number) =>
+    makeBackup(home, { recipient, free: () => KEEP_FREE_BYTES + bytes });
+
+  await assert.rejects(withRoom(2 << 20), noRoom);
+  assert.equal(existsSync(ran), false, "Hermes writes nothing on a disk its files do not fit");
+
+  writeFileSync(`${layout.database}-wal`, Buffer.alloc(6 << 20));
+  await assert.rejects(withRoom(4 << 20), noRoom);
+  assert.equal(existsSync(ran), true, "Hermes's part fits, and the database's does not");
+  rmSync(`${layout.database}-wal`);
+  assert.deepEqual(
+    readdirSync(join(home, "backups")).filter((name) => name.includes("stag")),
+    [],
+  );
+
+  assert.ok(existsSync((await withRoom(64 << 20)).file));
+});
+
+test("a disk that fills while Hermes or Honcho writes its dump ends that dump and the backup", async (t) => {
+  const { root, home, hermes } = installation(t, "filling");
+  const { recipient } = await makeRecoveryKey();
+  const noRoom = { name: "BackupError", problem: "archive" };
+  const pid = join(root, "dump-pid");
+  // Writes a part, then runs on until it is ended.
+  const dump = `echo $$ > "${pid}"; echo part`;
+  const filledBy = (file: () => string) => () =>
+    KEEP_FREE_BYTES + (statSync(file(), { throwIfNoEntry: false })?.size ? -1 : 64 << 20);
+  const ended = () => {
+    assert.throws(() => process.kill(Number(readFileSync(pid, "utf8")), 0), { code: "ESRCH" });
+    rmSync(pid);
+  };
+
+  const slow = join(root, "slow-hermes");
+  writeFileSync(slow, `#!/bin/sh\n${dump} > "$3"\nexec sleep 30\n`);
+  chmodSync(slow, 0o755);
+  const zip = join(root, "hermes.zip");
+  const choice = { bin: slow, home: hermes, lockDir: null };
+  await assert.rejects(
+    stageHermes(
+      choice,
+      zip,
+      filledBy(() => zip),
+    ),
+    noRoom,
+  );
+  ended();
+  assert.equal(existsSync(zip), false);
+
+  const path = process.env.PATH;
+  t.after(() => {
+    process.env.PATH = path;
+  });
+  process.env.PATH = `${root}${delimiter}${path ?? ""}`;
+  writeFileSync(
+    join(root, "docker"),
+    `#!/bin/sh\ncase "$*" in\n  *pg_dump*) ${dump}; exec sleep 30 ;;\n  *) echo api ;;\nesac\n`,
+  );
+  chmodSync(join(root, "docker"), 0o755);
+  const { env } = honchoFiles(home);
+  mkdirSync(dirname(env), { recursive: true });
+  writeFileSync(env, "", { mode: 0o600 });
+  const backups = join(home, "backups");
+  const staged = () =>
+    join(
+      backups,
+      readdirSync(backups).find((name) => name.startsWith(".staging-")) ?? "",
+      PARTS.honchoDump,
+    );
+  await assert.rejects(makeBackup(home, { recipient, free: filledBy(staged) }), noRoom);
+  ended();
+  assert.deepEqual(
+    readdirSync(backups).filter((name) => name.includes("backup") || name.includes("staging")),
+    [],
+  );
 });
 
 test("a backup without a recovery key is refused and recorded nowhere", async (t) => {

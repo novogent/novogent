@@ -8,6 +8,7 @@ export {
   companionMark,
   type CaptureRequest,
 } from "./snapshot";
+export { KEEP_FREE_BYTES } from "./archive";
 export { listenForBackup, serverBackup } from "./handoff";
 export { BackupError } from "./errors";
 export { isRecoveryKey, makeRecoveryKey, recoveryKeyIn } from "./keys";

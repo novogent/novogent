@@ -4,7 +4,7 @@ import { hostname } from "node:os";
 import { join } from "node:path";
 
 import { lanAddresses, detectTailscale } from "./detect/network";
-import type { Layout } from "./layout";
+import { serverSocket, type Layout } from "./layout";
 import { run } from "./run";
 import type { Access } from "./state";
 import {
@@ -237,9 +237,7 @@ export async function planAccess(choice: AccessChoice, context: AccessRun): Prom
       checkHost(status.dnsName);
       // Tailscale's own HTTPS proxy: it keeps serving across restarts and needs no service of ours.
       const served = await context.step("serve", () =>
-        run("tailscale", ["serve", "--bg", "--https=443", `http://127.0.0.1:${port}`], {
-          timeoutMs: 60_000,
-        }),
+        run("tailscale", tailscaleServe(port), { timeoutMs: 60_000 }),
       );
       if (!served.ok)
         throw new AccessError("tailscaleServe", (served.stderr || served.stdout).trim());
@@ -260,7 +258,7 @@ export async function planAccess(choice: AccessChoice, context: AccessRun): Prom
       if (proxyAddress !== undefined && !isIP(proxyAddress)) throw new AccessError("proxyAddress");
       checkHost(new URL(url).hostname);
       const folder = join(layout.home, "proxy");
-      mkdirSync(folder, { recursive: true });
+      mkdirSync(folder, { recursive: true, mode: 0o700 });
       const target = proxyAddress ? `<this-machine-address>:${port}` : `127.0.0.1:${port}`;
       const host = new URL(url).host;
       writeFileSync(join(folder, "Caddyfile"), caddyfile(host, target));
@@ -334,7 +332,7 @@ async function askHostname(ui: Ui, flags: AccessFlags, initial?: string): Promis
 async function askChoice(
   ui: Ui,
   kind: AccessKind,
-  context: { port: number; flags: AccessFlags; current?: Access },
+  context: { layout: Layout; port: number; flags: AccessFlags; current?: Access },
 ): Promise<AccessChoice> {
   const { t } = ui;
   const { flags, current } = context;
@@ -352,10 +350,9 @@ async function askChoice(
       };
     }
     case "cloudflare-token": {
-      ui.note(
-        t("access.cloudflareToken.steps", { port: context.port }),
-        t("access.cloudflareToken.label"),
-      );
+      const socket = serverSocket(context.layout);
+      const service = socket ? `unix:${socket}` : `http://127.0.0.1:${context.port}`;
+      ui.note(t("access.cloudflareToken.steps", { service }), t("access.cloudflareToken.label"));
       const token =
         process.env.NOVOGENT_TUNNEL_TOKEN ??
         (await ui.secret(t("access.cloudflareToken.token"), (text) =>
@@ -455,10 +452,18 @@ export async function applyAccess(
   return plan;
 }
 
+/** Tailscale forwards by port alone here: over a Unix socket it hides the address people opened. */
+export const tailscaleServe = (port: number) => [
+  "serve",
+  "--bg",
+  "--https=443",
+  `http://127.0.0.1:${port}`,
+];
+export const TAILSCALE_OFF = ["serve", "--https=443", "off"];
+
 /** Undoes what an access set up outside Novogent's own folder: Tailscale keeps serving otherwise. */
 export async function releaseAccess(previous: Access): Promise<void> {
-  if (previous.kind === "tailscale")
-    await run("tailscale", ["serve", "--https=443", "off"], { timeoutMs: 30_000 });
+  if (previous.kind === "tailscale") await run("tailscale", TAILSCALE_OFF, { timeoutMs: 30_000 });
 }
 
 export const caddyfile = (host: string, target: string) =>

@@ -23,6 +23,7 @@ import { compareVersions } from "./detect/system";
 import { waitForServer } from "./finish";
 import { sharedHermesWarning } from "./impact";
 import { layoutOf, packageParts, type Layout } from "./layout";
+import { stopServer } from "./listening";
 import { installed, refreshMemory, reloadPlugin, sizeOf } from "./manage";
 import { run } from "./run";
 import {
@@ -178,10 +179,10 @@ async function startAndCheck(
   const answer = await ui.task(
     t("update.waiting", { version }),
     async () => {
-      const first = await waitForServer(port, timeoutMs);
+      const first = await waitForServer(layout, port, timeoutMs);
       if (first !== version) return first;
       await new Promise((resolve) => setTimeout(resolve, STEADY_MS));
-      return waitForServer(port, 15_000);
+      return waitForServer(layout, port, 15_000);
     },
     (answered) =>
       answered === version ? t("health.up", { version }) : t("update.noAnswer", { version }),
@@ -359,7 +360,7 @@ async function switchVersion(
   if (services)
     await ui.task(
       t("update.stopping"),
-      () => services.stop("server", layout),
+      () => stopServer(services, layout),
       () => t("update.stopped"),
     );
   let trial: Trial = { ok: true, applied: 0, ms: 0 };
@@ -501,7 +502,7 @@ async function switchVersion(
       ));
     if (services && answered) {
       const checks = await Promise.all(
-        siblings.map((child) => waitForServer(child.next.port, 5000)),
+        siblings.map((child) => waitForServer(child.layout, child.next.port, 5000)),
       );
       answered = checks.every((version) => version === built.version);
     }
@@ -576,7 +577,7 @@ async function revert(
     return 1;
   }
   ui.step(t("update.reverting", { version: state.version }));
-  await services.stop("server", layout);
+  await stopServer(services, layout);
   undoTransfer?.();
   if (saved) putDatabaseBack(saved, databaseOf(layout));
   activate(layout, fromRoot);

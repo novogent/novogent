@@ -27,6 +27,11 @@ export const remoteAccessSchema = z.discriminatedUnion("installed", [
     /** Every address the server answers at now, `url` first. */
     addresses: z.array(z.string()),
     port: z.number().int(),
+    /**
+     * The path of the Unix socket a tunnel reaches the server through (`unix:<path>` in Cloudflare),
+     * which no other account of the machine can answer on; null where the tunnel uses the port.
+     */
+    socket: z.string().nullable(),
     /** A service runs the server, so a change applies by itself; otherwise at the next start. */
     restarts: z.boolean(),
     /** The address the local network would give, or null when the machine has none. */

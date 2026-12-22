@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { waitForServer } from "../finish";
 import { layoutOf, serviceHome } from "../layout";
+import { restartServer, stopServer } from "../listening";
 import { readInstallation, writeAtomic } from "../state";
 import { startGatewayService, stopGatewayOf } from "../steps/hermes";
 import type { HonchoProblem } from "../steps/honcho";
@@ -287,9 +288,8 @@ export async function runRestore(
       await recoverInstalledRestore(home);
       if (state.gatewayService) await startGatewayService(state.hermes);
       if (!services) return "startYourself";
-      await services.install(serverService(service));
-      await services.restart("server", service);
-      return (await waitForServer(state.port, options.serverWaitMs)) === null
+      await restartServer(services, service, serverService(service));
+      return (await waitForServer(layout, state.port, options.serverWaitMs)) === null
         ? "notAnswering"
         : "started";
     } catch {
@@ -349,7 +349,7 @@ export async function runRestore(
     let result: RestoreResult;
     let restoring = false;
     try {
-      if (services) await services.stop("server", service);
+      if (services) await stopServer(services, service);
       await stopGatewayOf(state.hermes);
       restoring = true;
       result = await restoreOpened(home, opened, { step: stage });

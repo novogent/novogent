@@ -331,8 +331,10 @@ function Change({ status }: { status: Installed }) {
 
         {kind === "cloudflare-token" ? (
           <>
-            <p className="px-4 text-footnote text-pretty text-ink-2">
-              {t("settings.remoteAccess.tokenSteps", { port: status.port })}
+            <p className="px-4 text-footnote text-pretty text-ink-2 [overflow-wrap:anywhere]">
+              {status.socket
+                ? t("settings.remoteAccess.tokenStepsSocket", { socket: status.socket })
+                : t("settings.remoteAccess.tokenSteps", { port: status.port })}
             </p>
             <Field
               label={t("settings.remoteAccess.token")}

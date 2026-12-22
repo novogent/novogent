@@ -13,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, sep } from "node:path";
 
+import { extract } from "tar";
 import { z } from "zod";
 
 import { compareVersions } from "../detect/system";
@@ -97,9 +98,10 @@ export function activeVersion(layout: Layout): string | null {
 }
 
 /**
- * Installs the package at `source` as a version of its own: `npm pack` makes its tarball and `npm
- * install` puts it with its dependencies (the database's native binding for this machine among
- * them) under `versions/<folder>/`. The running version is not touched until `activate`.
+ * Installs the package at `source` as a version of its own under `versions/<folder>/`: `npm pack`
+ * makes its tarball and `npm ci` brings exactly the packages its shrinkwrap pins, for this machine
+ * (`npm install` of a tarball ignores one). No package's own script runs. The running version is
+ * not touched until `activate`.
  */
 export async function installVersion(
   layout: Layout,
@@ -113,28 +115,34 @@ export async function installVersion(
     return target;
   if (activeVersion(layout) === folder) throw new Error("Cannot replace the active version");
   const work = mkdtempSync(join(tmpdir(), "novogent-pack-"));
+  // Only a whole version gets the name a later run takes for an installed one.
+  const partial = join(layout.versions, `${folder}.partial`);
   try {
     const packed = await npm(node, ["pack", source, "--pack-destination", work, "--silent"]);
     if (!packed.ok) throw new Error(`npm pack: ${(packed.stderr || packed.stdout).trim()}`);
     const tarball = readdirSync(work).find((name) => name.endsWith(".tgz"));
     if (!tarball) throw new Error("npm pack wrote no tarball");
-    const prefix = join(layout.versions, folder);
-    rmSync(prefix, { recursive: true, force: true });
-    mkdirSync(prefix, { recursive: true });
+    rmSync(partial, { recursive: true, force: true });
+    const root = installedRoot(layout, `${folder}.partial`);
+    mkdirSync(root, { recursive: true, mode: 0o700 });
+    await extract({ file: join(work, tarball), cwd: root, strip: 1, strict: true });
     const installed = await npm(node, [
-      "install",
+      "ci",
       "--prefix",
-      prefix,
+      root,
       "--omit=dev",
+      "--ignore-scripts",
       "--no-audit",
       "--no-fund",
       "--loglevel=error",
-      join(work, tarball),
     ]);
-    if (!installed.ok)
-      throw new Error(`npm install: ${(installed.stderr || installed.stdout).trim()}`);
+    if (!installed.ok) throw new Error(`npm ci: ${(installed.stderr || installed.stdout).trim()}`);
+    const prefix = join(layout.versions, folder);
+    rmSync(prefix, { recursive: true, force: true });
+    renameSync(partial, prefix);
     return target;
   } finally {
+    rmSync(partial, { recursive: true, force: true });
     rmSync(work, { recursive: true, force: true });
   }
 }

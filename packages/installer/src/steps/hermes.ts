@@ -2,6 +2,7 @@ import {
   existsSync,
   lstatSync,
   mkdirSync,
+  mkdtempSync,
   readlinkSync,
   rmSync,
   symlinkSync,
@@ -43,18 +44,18 @@ export async function installHermes(
   const response = await fetch(installerUrl(), { signal: AbortSignal.timeout(60_000) });
   if (!response.ok) throw new Error(`${installerUrl()} answered ${response.status}`);
   const script = await response.text();
-  const folder = join(tmpdir(), `novogent-hermes-installer-${process.pid}`);
-  mkdirSync(folder, { recursive: true });
+  // A new folder of this account each time: a name another account can guess, it can fill first.
+  const folder = mkdtempSync(join(tmpdir(), "novogent-hermes-installer-"));
   try {
     if (process.platform === "win32") {
       const file = join(folder, "install.ps1");
-      writeFileSync(file, script);
+      writeFileSync(file, script, { flag: "wx" });
       const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", file, "-NonInteractive"];
       if (options.skipBrowser) args.push("-SkipBrowser");
       return await attach("powershell.exe", args);
     }
     const file = join(folder, "install.sh");
-    writeFileSync(file, script, { mode: 0o700 });
+    writeFileSync(file, script, { mode: 0o700, flag: "wx" });
     const args = [file, "--non-interactive"];
     if (options.skipBrowser) args.push("--skip-browser");
     return await attach("bash", args);
@@ -78,15 +79,18 @@ const envOf = (choice: Pick<HermesChoice, "home" | "lockDir">) =>
 /**
  * Hermes's own backup of the whole home (`hermes backup`): every profile, its sessions, memory,
  * skills, scheduled jobs, settings, keys and sign-ins, its live databases copied consistently.
- * `partial` is a zip Hermes wrote with some files left out (its exit status 1).
+ * `partial` is a zip Hermes wrote with some files left out (its exit status 1). An aborted `signal`
+ * ends it as `failed`.
  */
 export async function backupHermes(
   choice: Pick<HermesChoice, "bin" | "home" | "lockDir">,
   file: string,
+  signal?: AbortSignal,
 ): Promise<"complete" | "partial" | "failed"> {
   const result = await run(choice.bin, ["backup", "--output", file, "--keep", "0"], {
     env: envOf(choice),
     timeoutMs: 60 * 60_000,
+    signal,
   });
   if (result.ok) return "complete";
   return result.code === 1 && existsSync(file) ? "partial" : "failed";
@@ -134,7 +138,7 @@ export async function importHermes(
  * one read-only command does it. The lock directory is owner-only, as Hermes wants it.
  */
 export async function prepareHome(choice: HermesChoice, cwd: string): Promise<void> {
-  if (choice.home) mkdirSync(choice.home, { recursive: true });
+  if (choice.home) mkdirSync(choice.home, { recursive: true, mode: 0o700 });
   if (choice.lockDir) mkdirSync(choice.lockDir, { recursive: true, mode: 0o700 });
   const result = await run(choice.bin, ["profile", "list"], {
     env: envOf(choice),

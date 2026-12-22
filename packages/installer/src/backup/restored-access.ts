@@ -2,6 +2,8 @@ import { randomBytes } from "node:crypto";
 import { lstatSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
+import type { ClosedSenders } from "./restored-senders";
+
 const RIGHTS = ["message", "share", "assign", "manage"] as const;
 const PARTS = ["computer", "accounts", "files"] as const;
 type Row = Record<string, unknown>;
@@ -14,9 +16,10 @@ const flags = <Name extends string>(names: readonly Name[], of: (name: Name) => 
  * Closes, in the isolated copy a restore puts in place, access to Bots that ended after the backup
  * was made. What the company being replaced still gives stays, and each closed right or link is an
  * audit entry of its own. On a computer that does not hold that company nobody can tell what ended,
- * so only the owners keep their Bots, and one entry gives everything back at once.
+ * so only the owners keep their Bots, and one entry gives everything back at once. Returns whether
+ * the replaced company could say what ended.
  */
-export function closeEndedAccess(restoredFile: string, liveFile: string): void {
+export function closeEndedAccess(restoredFile: string, liveFile: string): boolean {
   for (const file of [restoredFile, liveFile])
     if (!lstatSync(file).isFile()) throw new Error("A company database is missing");
   const db = new DatabaseSync(restoredFile);
@@ -24,15 +27,28 @@ export function closeEndedAccess(restoredFile: string, liveFile: string): void {
     db.exec("PRAGMA trusted_schema = OFF; PRAGMA foreign_keys = ON");
     db.prepare("ATTACH DATABASE ? AS live").run(liveFile);
     db.exec("BEGIN IMMEDIATE");
-    if (holdsCompany(db)) closeEndedSince(db);
+    const known = holdsCompany(db);
+    if (known) closeEndedSince(db);
     else closeUnconfirmed(db);
     keepPartsOff(db);
     db.exec(`DELETE FROM main.primary_bot WHERE NOT EXISTS (
       SELECT 1 FROM main.bot_access AS a WHERE a.user_id = primary_bot.user_id
         AND a.bot_id = primary_bot.bot_id AND a.can_message = 1)`);
     db.exec("COMMIT");
+    return known;
   } finally {
     // Closing a connection with an uncommitted transaction rolls every change back.
+    db.close();
+  }
+}
+
+/** Records in the restored copy the outside senders and webhooks the same restore closed. */
+export function recordClosedSenders(restoredFile: string, closed: ClosedSenders): void {
+  const db = new DatabaseSync(restoredFile);
+  try {
+    db.exec("PRAGMA trusted_schema = OFF");
+    recorder(db)("restoredSenders", "company", closed, null);
+  } finally {
     db.close();
   }
 }

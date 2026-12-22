@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { applyAccess, chooseAccess, releaseAccess, type AccessFlags } from "./access";
+import { applyAccess, chooseAccess, type AccessFlags } from "./access";
 import {
   backupFiles,
   BackupError,
@@ -14,9 +14,10 @@ import {
 } from "./backup";
 import { commitAccess } from "./access-change";
 import { defaultHermesHome, detectHermes, hermesHomeRoot, inspectHome } from "./detect/hermes";
-import { detectSystem, freePort } from "./detect/system";
+import { detectSystem } from "./detect/system";
 import { setupLink, waitForServer, waitsForOwner } from "./finish";
 import { layoutOf, serviceHome, type Layout } from "./layout";
+import { borrowedPort, closeWays, restartServer, tunnelNeedsPort } from "./listening";
 import { hermesLines, homeLines, systemLines } from "./report";
 import {
   readEnvFile,
@@ -103,7 +104,7 @@ async function reportInstall(ui: Ui, layout: Layout, state: InstallState) {
       }),
     );
   }
-  const health = await waitForServer(state.port, 3_000);
+  const health = await waitForServer(layout, state.port, 3_000);
   lines.push(
     health === null ? `✗ ${t("status.down")}` : `✓ ${t("status.up", { version: health })}`,
   );
@@ -121,7 +122,10 @@ export async function status(ui: Ui, home: string): Promise<number> {
   return 0;
 }
 
-/** `novogent start|stop|restart`: the server's service, and the tunnel's when it has one. */
+/**
+ * `novogent start|stop|restart`: the server's service, and the tunnel's when it has one. A tunnel
+ * that needs the server's port is started by the server itself, once it holds the port.
+ */
 export async function control(
   ui: Ui,
   home: string,
@@ -134,9 +138,11 @@ export async function control(
     ui.fail(ui.t("manage.noService"));
     return 1;
   }
-  await services[action]("server", found.layout);
+  if (action === "stop") await closeWays(found.layout);
+  if (action === "restart") await restartServer(services, found.layout);
+  else await services[action]("server", found.layout);
   for (const { layout, state } of [found, ...installedWorkspaces(found.layout, found.state)]) {
-    if (state.access.kind === "cloudflare" || state.access.kind === "cloudflare-token")
+    if (state.access.kind === "cloudflare" && !tunnelNeedsPort(layout, state.access))
       await services[action]("tunnel", layout);
     if (action === "stop") await stopGateway(ui, state);
   }
@@ -181,11 +187,10 @@ async function restartAndWait(
   }
   // This version's service definition replaces the installed one, so a change to it reaches an
   // installation through its next update.
-  await services.install(serverService(layout));
-  await services.restart("server", layout);
+  await restartServer(services, layout, serverService(layout));
   const version = await ui.task(
     t("health.waiting"),
-    () => waitForServer(state.port),
+    () => waitForServer(layout, state.port),
     (answer) => (answer === null ? t("health.timeout") : t("health.up", { version: answer })),
   );
   await then?.(ui, state);
@@ -260,6 +265,7 @@ export async function connect(ui: Ui, home: string, flags: AccessFlags): Promise
 /**
  * `novogent tunnel --quick`: a temporary Cloudflare address with no account, for a first try. The
  * server trusts it until `until` settles (Ctrl+C in a terminal), when the address goes away again.
+ * cloudflared reaches the server through a port this process holds, never one the server can leave.
  */
 export async function quickTunnel(ui: Ui, home: string, until: Promise<void>): Promise<number> {
   const { t } = ui;
@@ -273,24 +279,38 @@ export async function quickTunnel(ui: Ui, home: string, until: Promise<void>): P
       () => downloadCloudflared(layout),
       () => t("access.cloudflare.downloaded"),
     ));
-  const { url, child } = await ui.task(t("quick.starting"), async () =>
-    startQuickTunnel(bin, state.port, await freePort(20241)),
+  const lent = new AbortController();
+  const { url, child, ended } = await ui.task(t("quick.starting"), async () =>
+    startQuickTunnel(bin, await borrowedPort(layout, state.port, lent.signal)),
   );
-  const saved = readEnvFile(layout.env);
-  const trusted = [saved.TRUSTED_ORIGINS, url].filter(Boolean).join(",");
-  writeEnvFile(layout.env, { ...saved, TRUSTED_ORIGINS: trusted });
   const services = servicesFor(state.service);
-  await services?.restart("server", layout);
-  await waitForServer(state.port);
-  ui.address(url, t("quick.ready"));
-  ui.warn(t("quick.temporary"));
-  await Promise.race([until, new Promise<void>((done) => child.once("exit", () => done()))]);
-  child.kill();
-  // Read again: remote access may have changed in Settings while the address was up.
-  const now = readEnvFile(layout.env);
-  const kept = (now.TRUSTED_ORIGINS ?? "").split(",").filter((origin) => origin && origin !== url);
-  writeEnvFile(layout.env, { ...now, TRUSTED_ORIGINS: kept.join(",") || undefined });
-  await services?.restart("server", layout);
+  let answered = false;
+  try {
+    const saved = readEnvFile(layout.env);
+    const trusted = [saved.TRUSTED_ORIGINS, url].filter(Boolean).join(",");
+    writeEnvFile(layout.env, { ...saved, TRUSTED_ORIGINS: trusted });
+    if (services) await restartServer(services, layout);
+    answered = (await waitForServer(layout, state.port)) !== null;
+    if (answered) {
+      ui.address(url, t("quick.ready"));
+      ui.warn(t("quick.temporary"));
+      await Promise.race([until, ended]);
+    }
+  } finally {
+    child.kill();
+    lent.abort();
+    // Read again: remote access may have changed in Settings while the address was up.
+    const now = readEnvFile(layout.env);
+    const kept = (now.TRUSTED_ORIGINS ?? "")
+      .split(",")
+      .filter((origin) => origin && origin !== url);
+    writeEnvFile(layout.env, { ...now, TRUSTED_ORIGINS: kept.join(",") || undefined });
+  }
+  if (services) await restartServer(services, layout);
+  if (!answered) {
+    ui.fail(t("health.failed"));
+    return 1;
+  }
   ui.outro(t("quick.closed"));
   return 0;
 }
@@ -302,7 +322,7 @@ export async function rollback(ui: Ui, home: string): Promise<number> {
   const { layout, state } = found;
   const active = activeVersion(layout);
   const older = readdirSync(layout.versions)
-    .filter((name) => name !== active)
+    .filter((name) => name !== active && !name.endsWith(".partial"))
     .map((name) => join(layout.versions, name))
     .filter((path) => statSync(path).isDirectory())
     .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
@@ -356,13 +376,13 @@ export async function uninstall(ui: Ui, home: string, purge: boolean): Promise<n
   if (purge && !canPurge()) return 1;
   const services = servicesFor(state.service);
   const children = installedWorkspaces(layout, state);
+  await closeWays(layout);
   if (services) await services.uninstall("server", layout);
   // Before the versions go: the gateways run the plugin from the current one.
   for (const target of [found, ...children]) {
     if (services) await services.uninstall("tunnel", target.layout);
     await stopGateway(ui, target.state);
     await removeHoncho(target.layout.home, false);
-    await releaseAccess(target.state.access);
   }
   rmSync(layout.versions, { recursive: true, force: true });
   rmSync(layout.current, { force: true });

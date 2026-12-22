@@ -7,6 +7,7 @@ import type { Layout } from "../layout";
 import type { HermesChoice } from "../state";
 import { PARTS } from "./make";
 import { activateLinks, openBackup, stageImport } from "./restore";
+import { closeEndedSenders } from "./restored-senders";
 import { directoryProofs, invalidBackup } from "./snapshot";
 import { recoverSwitch, switchGeneration } from "./switch";
 
@@ -39,7 +40,7 @@ export async function restoreCompanion(input: {
   }));
   const [hermes, work] = changes;
   try {
-    const archive = opened.machines.get(installation);
+    const archive = opened.machine;
     if (
       !archive ||
       manifest.primary?.id !== company ||
@@ -56,6 +57,8 @@ export async function restoreCompanion(input: {
       [source, hermes.live],
       [from, workspace],
     ]);
+    // This machine is empty, so nobody can tell which outside senders and webhooks ended since.
+    closeEndedSenders(hermes.staged, null);
     cpSync(archive.work, work.staged, {
       recursive: true,
       force: false,

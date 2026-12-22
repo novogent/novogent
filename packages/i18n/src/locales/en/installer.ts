@@ -230,7 +230,7 @@ export const installer = {
       label: "Cloudflare Tunnel with a token",
       hint: "Create the tunnel in Cloudflare's dashboard and paste its token; needs no browser here",
       steps:
-        "1. In Cloudflare's dashboard: Zero Trust > Networks > Tunnels > Create a tunnel (Cloudflared).\n2. Add a public hostname and set its service to http://127.0.0.1:{{port}}\n3. Copy the token from the install command shown there (the long text after --token).",
+        "1. In Cloudflare's dashboard: Zero Trust > Networks > Tunnels > Create a tunnel (Cloudflared).\n2. Add a public hostname and set its service to {{service}}\n3. Copy the token from the install command shown there (the long text after --token).",
       token: "Tunnel token",
       invalid: "That does not look like a tunnel token.",
     },

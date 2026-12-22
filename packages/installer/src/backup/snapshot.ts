@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { lstat, mkdtemp, readdir, readlink, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, sep, join } from "node:path";
+import { basename, dirname, sep, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
 import { PROFILE_NAME, profileDirectory, type HermesHub } from "@novogent/hermes";
@@ -20,7 +20,8 @@ import { z } from "zod";
 
 import { inspectHome } from "../detect/hermes";
 import { backupHermes } from "../steps/hermes";
-import { sealArchive, openArchive } from "./archive";
+import type { HermesChoice } from "../state";
+import { dumpLeavingRoom, freeBytes, openArchive, requireRoom, sealArchive } from "./archive";
 import { recoveryHomeSchema, type RecoveryHome } from "./ledger";
 
 export const linksSchema = z.record(
@@ -183,6 +184,52 @@ export async function recoveryMark(home: string, workspace: string) {
   return createHash("sha256").update(first).update(second).digest("hex");
 }
 
+/**
+ * The large folders `hermes backup` leaves out: at any depth, at the top of the home or of one
+ * profile, and at the top of the home alone. A name missing here only asks for more room.
+ */
+const NEVER_BACKED_UP = new Set(
+  (
+    "backups state-snapshots checkpoints browser-profiles browser-profile node_modules " +
+    "__pycache__ .git .venv venv site-packages .cache"
+  ).split(" "),
+);
+const NOT_OF_A_PROFILE = new Set("installs tools models runtimes node browser_profiles".split(" "));
+const NOT_OF_THE_HOME = new Set([...NOT_OF_A_PROFILE, "hermes-agent"]);
+const NONE: ReadonlySet<string> = new Set();
+
+/** The bytes of the files `hermes backup` reads from a home. */
+async function homeBytes(home: string): Promise<number> {
+  const profiles = join(home, "profiles");
+  const bytesIn = async (folder: string, leftOut: ReadonlySet<string>): Promise<number> => {
+    let bytes = 0;
+    // A running Hermes removes files and folders between a listing and the look at each.
+    for (const entry of await readdir(folder, { withFileTypes: true }).catch(() => [])) {
+      const { name } = entry;
+      const path = join(folder, name);
+      if (entry.isFile()) bytes += (await lstat(path).catch(() => null))?.size ?? 0;
+      else if (entry.isDirectory() && !NEVER_BACKED_UP.has(name) && !leftOut.has(name))
+        bytes += await bytesIn(path, folder === profiles ? NOT_OF_A_PROFILE : NONE);
+    }
+    return bytes;
+  };
+  return bytesIn(home, NOT_OF_THE_HOME);
+}
+
+/**
+ * Hermes's own backup of `choice.home` into `file`, refused while the disk could not hold all it
+ * reads: Hermes looks at no free space, and names no size before it is done. A disk that fills
+ * while it runs ends it.
+ */
+export async function stageHermes(
+  choice: Pick<HermesChoice, "bin" | "lockDir"> & { home: string },
+  file: string,
+  free = () => freeBytes(dirname(file)),
+) {
+  requireRoom(free() - (await homeBytes(choice.home)));
+  return dumpLeavingRoom(file, free, (signal) => backupHermes(choice, file, signal));
+}
+
 function companionPaths(hub: HermesHub) {
   if (!hub.install.home || !hub.workspace) return invalidBackup();
   return { source: realpathSync(hub.install.home), workspace: realpathSync(hub.workspace) };
@@ -228,7 +275,7 @@ export async function* captureCompanion(
   const staging = await mkdtemp(join(tmpdir(), "novogent-snapshot-"));
   try {
     const archive = join(staging, "hermes.zip");
-    const result = await backupHermes(
+    const result = await stageHermes(
       { bin: hub.install.bin, home: source, lockDir: hub.install.lockDir ?? null },
       archive,
     );

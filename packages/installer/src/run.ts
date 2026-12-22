@@ -16,6 +16,8 @@ export interface RunOptions {
   cwd?: string;
   timeoutMs?: number;
   input?: string;
+  /** Ends the program when aborted; the result, a failed one, still comes after its exit. */
+  signal?: AbortSignal;
 }
 
 /** Runs a program without a shell and collects its output; never throws for a failed exit. */
@@ -30,6 +32,7 @@ export function run(command: string, args: readonly string[], options: RunOption
         timeout: options.timeoutMs ?? 60_000,
         maxBuffer: 16 << 20,
         windowsHide: true,
+        signal: options.signal,
       },
       (error, stdout, stderr) => {
         const code =
@@ -38,7 +41,13 @@ export function run(command: string, args: readonly string[], options: RunOption
             : error
               ? null
               : 0;
-        done({ ok: !error, code, stdout: String(stdout), stderr: String(stderr) });
+        const finish = () =>
+          done({ ok: !error, code, stdout: String(stdout), stderr: String(stderr) });
+        // Node calls back for an abort as soon as it signals the program, which may still write.
+        const running =
+          child.pid !== undefined && child.exitCode === null && child.signalCode === null;
+        if (options.signal?.aborted && running) child.once("exit", finish);
+        else finish();
       },
     );
     if (options.input !== undefined) child.stdin?.end(options.input);
@@ -47,17 +56,20 @@ export function run(command: string, args: readonly string[], options: RunOption
 
 /**
  * Runs a program with its input read from `input` and its output written to `output`, files too
- * large to hold in memory (a database dump); only the error output is collected.
+ * large to hold in memory (a database dump); only the error output is collected. An aborted `signal`
+ * ends the program and the writing, and the result, a failed one, still comes after its exit.
  */
 export async function runStreaming(
   command: string,
   args: readonly string[],
   files: { input?: string; output?: string },
   timeoutMs: number,
+  signal?: AbortSignal,
 ): Promise<RunResult> {
   const child = spawn(command, args, {
     stdio: [files.input ? "pipe" : "ignore", files.output ? "pipe" : "ignore", "pipe"],
     windowsHide: true,
+    signal,
   });
   const timer = setTimeout(() => child.kill("SIGTERM"), timeoutMs);
   let stderr = "";
@@ -65,12 +77,19 @@ export async function runStreaming(
     if (stderr.length < 64 << 10) stderr += String(chunk);
   });
   const exited = new Promise<number | null>((done) => {
-    child.on("error", () => done(null));
+    // An abort is an error too, of a program that started and has yet to close.
+    child.on("error", () => {
+      if (child.pid === undefined) done(null);
+    });
     child.on("close", (code) => done(code));
   });
   const streams = [
-    files.input && child.stdin ? pipeline(createReadStream(files.input), child.stdin) : null,
-    files.output && child.stdout ? pipeline(child.stdout, createWriteStream(files.output)) : null,
+    files.input && child.stdin
+      ? pipeline(createReadStream(files.input), child.stdin, { signal })
+      : null,
+    files.output && child.stdout
+      ? pipeline(child.stdout, createWriteStream(files.output), { signal })
+      : null,
   ];
   const piped = await Promise.allSettled(streams.filter((stream) => stream !== null));
   const code = await exited;

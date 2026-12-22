@@ -39,6 +39,13 @@ test("Novogent runs Honcho with the compose file deploy/honcho ships", () => {
   assert.ok(HONCHO_COMPOSE.includes(`\${HONCHO_EMBEDDING_DIMENSIONS:-${HONCHO_DIMENSIONS}}`));
 });
 
+test("Honcho's database asks every program on the machine for its password", () => {
+  assert.match(HONCHO_COMPOSE, /host all all 127\.0\.0\.1\/32 scram-sha-256/);
+  assert.match(HONCHO_COMPOSE, /- hba_file=\/etc\/postgresql\/pg_hba\.conf/);
+  assert.doesNotMatch(HONCHO_COMPOSE, /host .*trust/);
+  assert.match(HONCHO_COMPOSE, /\/honcho\?require_auth=scram-sha-256/);
+});
+
 test("preparing Honcho keeps its secrets owner-only and the same on every run, and needs Docker", async (t) => {
   const scratch = mkdtempSync(join(tmpdir(), "novogent-honcho-"));
   const path = process.env.PATH;
@@ -107,7 +114,7 @@ function restoreFixture(t: TestContext) {
     rmSync(home, { recursive: true, force: true });
   });
   Object.defineProperty(process, "platform", { ...platform, value: "linux" });
-  const controls = { busy: false, unhealthy: false };
+  const controls = { busy: false };
   t.mock.method(
     Server.prototype,
     "listen",
@@ -121,16 +128,12 @@ function restoreFixture(t: TestContext) {
     done();
     return this;
   });
+  // Each look at the clock is three minutes later, so a wait that never succeeds ends after one try.
   const now = Date.now;
   let elapsed = 0;
-  t.mock.method(Date, "now", () => now() + elapsed);
-  t.mock.method(globalThis, "fetch", async (url: string) => {
-    if (controls.unhealthy && url === "http://127.0.0.1:15836/health") {
-      elapsed += 6 * 60_000;
-      return new Response(null, { status: 503 });
-    }
-    return new Response(null);
-  });
+  t.mock.method(Date, "now", () => now() + (elapsed += 3 * 60_000));
+  // Whoever holds the port answers this; only the container can say the port is its own.
+  t.mock.method(globalThis, "fetch", async () => new Response(null));
   const docker = join(home, "docker");
   writeFileSync(
     docker,
@@ -139,6 +142,7 @@ function restoreFixture(t: TestContext) {
       'dir="${0%/*}"',
       'echo "$@" >> "$dir/calls"',
       'case " $* " in',
+      '  *" exec -T api "*) if [ -f "$dir/foreign" ] && [ "$3" != "$(/bin/cat "$dir/foreign")" ]; then exit 1; fi ;;',
       '  *" info "*) echo 27.0.0 ;;',
       '  *" ps "*) if [ ! -f "$dir/idle" ]; then echo database; echo api; echo deriver; fi ;;',
       '  *" pg_restore "*) /bin/cat >/dev/null; if [ -f "$dir/import-fails" ]; then echo private-output >&2; exit 1; fi ;;',
@@ -177,6 +181,31 @@ function restoreFixture(t: TestContext) {
   };
 }
 
+test("the admin key goes only to a Honcho whose own container holds the port", async (t) => {
+  const f = restoreFixture(t);
+  const setup = { serverPort: 15831, model: { address: "http://127.0.0.1:15831/v1", key: "k" } };
+  const honcho = await setUpHoncho(f.home, setup);
+  assert.equal(honcho?.url, "http://127.0.0.1:15846");
+  assert.equal(honcho?.adminKey.split(".").length, 3);
+
+  writeFileSync(join(f.home, "foreign"), "");
+  await assert.rejects(
+    setUpHoncho(f.home, setup),
+    (error) => error instanceof HonchoError && error.problem === "timeout",
+  );
+});
+
+test("a port somebody else took since the last run stops the setup before anything starts", async (t) => {
+  const f = restoreFixture(t);
+  writeFileSync(join(f.home, "idle"), "");
+  f.controls.busy = true;
+  await assert.rejects(
+    setUpHoncho(f.home, { serverPort: 15831, model: null }),
+    (error) => error instanceof HonchoError && error.problem === "portsBusy",
+  );
+  assert.ok(f.calls().every((call) => !call.includes(" up ") && !call.includes(" pull ")));
+});
+
 test("invalid settings or a missing dump cannot stop or overwrite the active project", async (t) => {
   const f = restoreFixture(t);
   for (const port of ["0", "65536", "1.5", "15836", "15831", "-1", "1e4"]) {
@@ -209,7 +238,8 @@ for (const failure of ["database", "timeout", "portsBusy"] as const) {
   test(`a restore failure (${failure}) brings back only the previous services and keeps their data`, async (t) => {
     const f = restoreFixture(t);
     if (failure === "database") writeFileSync(join(f.home, "import-fails"), "");
-    f.controls.unhealthy = failure === "timeout";
+    // Only the previous project's own server holds its port.
+    if (failure === "timeout") writeFileSync(join(f.home, "foreign"), f.project);
     f.controls.busy = failure === "portsBusy";
     await assert.rejects(
       prepareHonchoRestore(f.home, f.restore),

@@ -169,7 +169,7 @@ export async function installationPort(
 }
 
 /** The first free port from `preferred`, then upward from 5741 (above Novogent's development block). */
-export async function freePort(preferred: number): Promise<number> {
+async function freePort(preferred: number): Promise<number> {
   if (await portFree(preferred)) return preferred;
   for (let port = 5741; port < 5800; port += 1) if (await portFree(port)) return port;
   throw new Error("No free port between 5741 and 5799");

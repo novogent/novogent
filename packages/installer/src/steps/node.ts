@@ -97,7 +97,7 @@ export function launcherScript(choice: NodeChoice, hermesBin: string): string {
 }
 
 export function writeLauncher(layout: Layout, choice: NodeChoice, hermesBin: string): void {
-  mkdirSync(dirname(layout.node), { recursive: true });
+  mkdirSync(dirname(layout.node), { recursive: true, mode: 0o700 });
   writeFileSync(layout.node, launcherScript(choice, hermesBin), { mode: 0o755 });
   chmodSync(layout.node, 0o755);
 }

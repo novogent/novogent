@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 
-import { checkGateway, refreshGatewayService } from "./hermes.ts";
+import { checkGateway, installHermes, refreshGatewayService } from "./hermes.ts";
 
 // A stand-in `hermes` that answers the gateway commands from files in its home.
 const SCRIPT = `#!/bin/sh
@@ -42,6 +51,38 @@ test(
     });
     writeFileSync(join(home, "ready"), "");
     assert.deepEqual(await checkGateway(choice), { ready: true, reason: null });
+  },
+);
+
+test(
+  "Hermes's installer runs from a new private folder, never one that was there",
+  posix,
+  async (t) => {
+    const { home } = fakeHermes(t);
+    const temporary = process.env.TMPDIR;
+    process.env.TMPDIR = home;
+    t.after(() => {
+      if (temporary === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = temporary;
+    });
+    const planted = join(home, `novogent-hermes-installer-${process.pid}`);
+    mkdirSync(planted);
+    writeFileSync(join(planted, "install.sh"), "planted");
+    t.mock.method(globalThis, "fetch", () => Promise.resolve(new Response("the installer")));
+    let folder = "";
+    const code = await installHermes(
+      (_command, [script = ""]) => {
+        folder = dirname(script);
+        assert.notEqual(folder, planted);
+        assert.equal(statSync(folder).mode & 0o777, 0o700);
+        assert.equal(readFileSync(script, "utf8"), "the installer");
+        return Promise.resolve(3);
+      },
+      { skipBrowser: true },
+    );
+    assert.equal(code, 3);
+    assert.equal(existsSync(folder), false);
+    assert.equal(readFileSync(join(planted, "install.sh"), "utf8"), "planted");
   },
 );
 
